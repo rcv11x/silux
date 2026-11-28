@@ -86,6 +86,19 @@ impl Camera {
     }
 }
 
+/// A triangle that gives light, as a path asks it for some: a corner, two
+/// edges, the side it shines on and how much.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Emitter {
+    pub corner: Vec3,
+    pub edge1: Vec3,
+    pub edge2: Vec3,
+    /// Unit length, out of its bright side.
+    pub normal: Vec3,
+    pub emission: Vec3,
+    pub area: f32,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Scene {
     pub spheres: Vec<Sphere>,
@@ -93,6 +106,14 @@ pub struct Scene {
     /// One per triangle, by its index.
     pub facets: Vec<Facet>,
     pub materials: Vec<Material>,
+    /// The triangles of the tree that give light, once more.
+    pub emitters: Vec<Emitter>,
+    /// How bright the sky is.
+    pub sky: f32,
+    /// Matte surfaces ask the lights directly. Off, a path only gets light
+    /// by running into one: the same picture with far more noise, which is
+    /// what the tests compare with.
+    pub direct: bool,
     pub camera: Camera,
 }
 
@@ -229,7 +250,8 @@ impl Mesh {
 
 const FLOOR: u32 = 0;
 const GLASS: u32 = 1;
-const FIRST_BEAD_MATERIAL: u32 = 2;
+const LAMP: u32 = 2;
+const FIRST_BEAD_MATERIAL: u32 = 3;
 const RINGS: u32 = 14;
 const FIRST_RING: f32 = 5.6;
 const RING_STEP: f32 = 0.64;
@@ -251,6 +273,9 @@ fn materials() -> Vec<Material> {
         Material::Glass {
             index: 1.5,
             tint: vec3(0.98, 0.9, 0.72),
+        },
+        Material::Light {
+            emission: vec3(14.0, 13.0, 11.6),
         },
         diffuse(0.85, 0.42, 0.1),
         diffuse(0.8, 0.8, 0.78),
@@ -280,6 +305,17 @@ pub fn prototype(detail: u32) -> Result<Scene> {
         [corner(-1.0, -1.0), corner(1.0, 1.0), corner(-1.0, 1.0)],
     ] {
         mesh.push(Triangle { v0, v1, v2 }, below, FLOOR);
+    }
+
+    // A lamp over one side: a square that shines down.
+    let (height, half) = (16.0, 4.0);
+    let above = vec3(-7.0, height + 1.0, -8.0);
+    let lamp = |x: f32, z: f32| vec3(above.x + x * half, height, above.z + z * half);
+    for [v0, v1, v2] in [
+        [lamp(-1.0, -1.0), lamp(1.0, -1.0), lamp(1.0, 1.0)],
+        [lamp(-1.0, -1.0), lamp(1.0, 1.0), lamp(-1.0, 1.0)],
+    ] {
+        mesh.push(Triangle { v0, v1, v2 }, above, LAMP);
     }
 
     // A cut-glass ball: few faces, so the light breaks on each one.
@@ -317,20 +353,30 @@ pub fn prototype(detail: u32) -> Result<Scene> {
                 fuzz: 0.04,
             },
         },
-        Sphere {
-            center: vec3(-9.0, 18.0, -10.0),
-            radius: 5.0,
-            material: Material::Light {
-                emission: vec3(9.0, 8.4, 7.6),
-            },
-        },
     ];
+    let mut emitters = Vec::new();
+    for (triangle, facet) in mesh.triangles.iter().zip(&mesh.facets) {
+        if let Some(Material::Light { emission }) = materials.get(facet.material as usize) {
+            let (edge1, edge2) = (triangle.v1 - triangle.v0, triangle.v2 - triangle.v0);
+            emitters.push(Emitter {
+                corner: triangle.v0,
+                edge1,
+                edge2,
+                normal: facet.normal,
+                emission: *emission,
+                area: 0.5 * edge1.cross(edge2).length(),
+            });
+        }
+    }
 
     Ok(Scene {
         spheres,
         bvh: bvh::build(&mesh.triangles)?,
         facets: mesh.facets,
         materials,
+        emitters,
+        sky: 0.5,
+        direct: true,
         camera: Camera::looking(vec3(0.0, 7.5, -19.0), vec3(0.0, 1.0, 0.0), 0.36, 16.0 / 9.0),
     })
 }
@@ -371,14 +417,14 @@ mod tests {
     #[test]
     fn the_scene_has_the_bits_it_had() {
         let scene = prototype(0).unwrap();
-        assert_eq!(scene.triangles(), 2 + 80 + 1334 * 20);
-        assert_eq!(fingerprint(&scene), 0x9FB3_2EFB_3815_A26B);
+        assert_eq!(scene.triangles(), 2 + 2 + 80 + 1334 * 20);
+        assert_eq!(fingerprint(&scene), 0x51E6_E745_E248_EABA);
     }
 
     #[test]
     fn detail_cuts_each_bead_triangle_in_four() {
         let (coarse, fine) = (prototype(0).unwrap(), prototype(1).unwrap());
-        assert_eq!(fine.triangles() - 82, 4 * (coarse.triangles() - 82));
+        assert_eq!(fine.triangles() - 84, 4 * (coarse.triangles() - 84));
         assert!(fine.bytes() > 3 * coarse.bytes());
         assert_eq!(prototype(MAX_DETAIL + 1), Err(Error::BadSetting("detail")));
     }

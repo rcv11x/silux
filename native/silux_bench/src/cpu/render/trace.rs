@@ -20,8 +20,9 @@
 //! the speed and nothing else.
 
 use super::bvh::{octant, Bvh, EMPTY, LEAF, STACK, WIDTH};
-use super::math::{floor_i32, sin_cos_turns, smaller, unit_f32, vec3, Vec3};
-use super::scene::{Material, Scene};
+use super::math::{vec3, Vec3};
+use super::scene::Scene;
+use super::shade::shade;
 use super::simd::Lanes;
 use crate::common::rng::Rng;
 
@@ -29,10 +30,8 @@ use crate::common::rng::Rng;
 pub const NO_HIT: u32 = u32::MAX;
 /// A ray starts this far from where the last one ended, so it doesn't hit
 /// the surface it leaves.
-const START: f32 = 1e-3;
+pub(super) const START: f32 = 1e-3;
 pub const MAX_BOUNCES: u32 = 12;
-/// From this bounce on, a path that carries little light may end.
-const ROULETTE_FROM: u32 = 3;
 /// The most paths a thread carries at once. A power of two: an index into a
 /// round's lists is wrapped with a mask.
 pub const MAX_WAVE: usize = 32;
@@ -97,6 +96,8 @@ struct Flight {
     /// The child taken off the stack for this round.
     current: u32,
     top: usize,
+    /// Any hit will do: the ray only asks whether something is in the way.
+    any: bool,
     overflowed: bool,
     /// The children still to visit: where each one's box starts along the
     /// ray, and the child.
@@ -117,15 +118,18 @@ impl Flight {
             first_triangle: 0,
             current: EMPTY,
             top: 0,
+            any: false,
             overflowed: false,
             near: [0.0; STACK],
             child: [EMPTY; STACK],
         }
     }
 
-    /// Set off along a ray that has to beat `nearest`.
+    /// Set off along a ray that has to beat `nearest`. With `any`, the
+    /// first thing it hits ends it: one that already has a hit doesn't go
+    /// into the tree at all.
     #[inline(always)]
-    fn launch(&mut self, bvh: &Bvh, origin: Vec3, direction: Vec3, nearest: Nearest) {
+    fn launch(&mut self, bvh: &Bvh, origin: Vec3, direction: Vec3, nearest: Nearest, any: bool) {
         let inverse = vec3(1.0 / direction.x, 1.0 / direction.y, 1.0 / direction.z);
         self.origin = origin;
         self.direction = direction;
@@ -136,8 +140,9 @@ impl Flight {
         self.backwards = [inverse.x < 0.0, inverse.y < 0.0, inverse.z < 0.0];
         self.octant = octant(self.backwards);
         self.nearest = nearest;
+        self.any = any;
         self.top = 0;
-        if bvh.root != EMPTY {
+        if bvh.root != EMPTY && !(any && nearest.prim != NO_HIT) {
             if let (Some(near), Some(child)) = (self.near.first_mut(), self.child.first_mut()) {
                 (*near, *child) = (0.0, bvh.root);
                 self.top = 1;
@@ -328,28 +333,64 @@ unsafe fn leaf_step<L: Lanes>(bvh: &Bvh, flight: &mut Flight) {
                 flight.nearest = Nearest { t, prim };
             }
         }
+        if flight.any {
+            flight.top = 0;
+        }
     }
 }
 
-/// A path between the camera and wherever it ends, one ray at a time.
-struct Path {
-    flight: Flight,
-    origin: Vec3,
-    direction: Vec3,
-    /// How much of the light found from here on reaches the camera.
-    carried: Vec3,
-    light: Vec3,
-    bounce: u32,
-    rng: Rng,
+/// What a path's ray in flight is for.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Errand {
+    /// Finding what the path hits next.
+    Next,
+    /// Asking whether a light reaches the last point: the light it brings
+    /// if nothing is in the way, and whether the path goes on afterwards.
+    Shadow { light: Vec3, goes_on: bool },
 }
 
-/// Send the path's current ray into the scene: the spheres are tested here,
-/// and the tree is left for the rounds.
+/// A path between the camera and wherever it ends, one ray at a time.
+pub(super) struct Path {
+    flight: Flight,
+    errand: Errand,
+    /// Where the path is and where it goes next.
+    pub origin: Vec3,
+    pub direction: Vec3,
+    /// How much of the light found from here on reaches the camera.
+    pub carried: Vec3,
+    pub light: Vec3,
+    pub bounce: u32,
+    /// The path comes straight from the camera, a mirror or glass: a light
+    /// it runs into wasn't already asked for at the last point.
+    pub sharp: bool,
+    pub rng: Rng,
+}
+
+impl Path {
+    /// What the ray that just ended hit.
+    pub fn hit(&self) -> Nearest {
+        self.flight.nearest
+    }
+}
+
+/// Send a ray from where the path is: the spheres are tested here, and the
+/// tree is left for the rounds. `limit` and `any` are for a ray that asks
+/// whether anything is nearer than a light.
 #[inline(always)]
-fn launch(scene: &Scene, path: &mut Path, counters: &mut Counters) {
+fn launch(
+    scene: &Scene,
+    path: &mut Path,
+    direction: Vec3,
+    limit: f32,
+    any: bool,
+    counters: &mut Counters,
+) {
     counters.rays += 1;
-    let (origin, direction) = (path.origin, path.direction);
-    let mut nearest = NOTHING;
+    let origin = path.origin;
+    let mut nearest = Nearest {
+        t: limit,
+        prim: NO_HIT,
+    };
     for (sphere, index) in scene.spheres.iter().zip(0u32..) {
         let from_center = origin - sphere.center;
         let half_b = from_center.dot(direction);
@@ -369,125 +410,8 @@ fn launch(scene: &Scene, path: &mut Path, counters: &mut Counters) {
         }
     }
     path.flight.first_triangle = scene.spheres.len() as u32;
-    path.flight.launch(&scene.bvh, origin, direction, nearest);
-}
-
-#[inline(always)]
-fn sky(direction: Vec3) -> Vec3 {
-    let up = 0.5 * (direction.y + 1.0);
-    vec3(0.75, 0.78, 0.82) * (1.0 - up) + vec3(0.25, 0.42, 0.78) * up
-}
-
-#[inline(always)]
-fn mirrored(direction: Vec3, normal: Vec3) -> Vec3 {
-    direction - normal * (2.0 * direction.dot(normal))
-}
-
-/// A direction around `normal`, more likely the closer to it: what a matte
-/// surface does with light.
-#[inline(always)]
-fn scattered(normal: Vec3, rng: &mut Rng) -> Vec3 {
-    let (out, around) = (unit_f32(rng.next_u64()), unit_f32(rng.next_u64()));
-    let (sin, cos) = sin_cos_turns(around);
-    let spread = out.sqrt();
-    // Two directions square to the normal and to each other, without a
-    // branch on which axis the normal is close to (Duff and others, 2017).
-    let sign = if normal.z < 0.0 { -1.0 } else { 1.0 };
-    let a = -1.0 / (sign + normal.z);
-    let b = normal.x * normal.y * a;
-    let first = vec3(
-        1.0 + sign * normal.x * normal.x * a,
-        sign * b,
-        -sign * normal.x,
-    );
-    let second = vec3(b, sign + normal.y * normal.y * a, -normal.y);
-    (first * (spread * cos) + second * (spread * sin) + normal * (1.0 - out).sqrt()).normalized()
-}
-
-/// How much of the light glass reflects at this angle (Schlick).
-#[inline(always)]
-fn reflectance(cos: f32, index: f32) -> f32 {
-    let head_on = (1.0 - index) / (1.0 + index);
-    let head_on = head_on * head_on;
-    let away = 1.0 - cos;
-    head_on + (1.0 - head_on) * away * away * away * away * away
-}
-
-/// What the path's ray found, and what the path does about it: `true` if it
-/// goes on with another ray, already set in the path.
-#[inline(always)]
-fn shade(scene: &Scene, path: &mut Path) -> bool {
-    let hit = path.flight.nearest;
-    let direction = path.direction;
-    if hit.prim == NO_HIT {
-        path.light = path.light + path.carried * sky(direction);
-        return false;
-    }
-    let point = path.origin + direction * hit.t;
-    let Some((outward, material)) = scene.surface(hit.prim, point) else {
-        return false;
-    };
-    let outside = outward.dot(direction) < 0.0;
-    let normal = if outside { outward } else { -outward };
-    match material {
-        Material::Light { emission } => {
-            path.light = path.light + path.carried * emission;
-            return false;
-        }
-        Material::Diffuse { albedo } => {
-            path.carried = path.carried * albedo;
-            path.direction = scattered(normal, &mut path.rng);
-        }
-        Material::Checker { dark, pale } => {
-            let square = floor_i32(point.x * 0.5).wrapping_add(floor_i32(point.z * 0.5));
-            path.carried = path.carried * if square & 1 == 0 { dark } else { pale };
-            path.direction = scattered(normal, &mut path.rng);
-        }
-        Material::Metal { albedo, fuzz } => {
-            let bounced = (mirrored(direction, normal) + scattered(normal, &mut path.rng) * fuzz)
-                .normalized();
-            if bounced.dot(normal) <= 0.0 {
-                return false;
-            }
-            path.carried = path.carried * albedo;
-            path.direction = bounced;
-        }
-        Material::Glass { index, tint } => {
-            let ratio = if outside { 1.0 / index } else { index };
-            let cos_in = -direction.dot(normal);
-            let sin2_out = ratio * ratio * (1.0 - cos_in * cos_in);
-            // Past the critical angle everything reflects.
-            let cos_out = if sin2_out < 1.0 {
-                Some((1.0 - sin2_out).sqrt())
-            } else {
-                None
-            };
-            let rng = &mut path.rng;
-            let through = cos_out.filter(|&cos_out| {
-                // Schlick's curve is for the angle on the thin side.
-                let cos = if outside { cos_in } else { cos_out };
-                unit_f32(rng.next_u64()) >= reflectance(cos, index)
-            });
-            match through {
-                Some(cos_out) => {
-                    path.direction =
-                        (direction * ratio + normal * (ratio * cos_in - cos_out)).normalized();
-                    path.carried = path.carried * tint;
-                }
-                None => path.direction = mirrored(direction, normal),
-            }
-        }
-    }
-    path.origin = point;
-    if path.bounce >= ROULETTE_FROM {
-        let keep = smaller(path.carried.max_component(), 0.95);
-        if unit_f32(path.rng.next_u64()) >= keep {
-            return false;
-        }
-        path.carried = path.carried * (1.0 / keep);
-    }
-    path.bounce += 1;
-    path.bounce < MAX_BOUNCES
+    path.flight
+        .launch(&scene.bvh, origin, direction, nearest, any);
 }
 
 /// One of the paths a thread carries, and the pixel it is working for.
@@ -516,20 +440,52 @@ impl Slot {
         self.path.carried = Vec3::splat(1.0);
         self.path.light = Vec3::ZERO;
         self.path.bounce = 0;
+        self.path.sharp = true;
         self.path.rng = rng;
-        launch(scene, &mut self.path, counters);
+        self.path.errand = Errand::Next;
+        launch(
+            scene,
+            &mut self.path,
+            direction,
+            f32::INFINITY,
+            false,
+            counters,
+        );
     }
 
-    /// The path's ray has nothing left to visit: shade what it found. When
-    /// the path ends there, the light it brought; otherwise its next ray is
-    /// on its way.
+    /// The path's ray has nothing left to visit. When the path ends there,
+    /// the light it brought; otherwise its next ray is on its way: first
+    /// one towards a light, if the surface asks for it, and then the one
+    /// that carries the path on.
     #[inline(always)]
     pub fn settle(&mut self, scene: &Scene, counters: &mut Counters) -> Option<Vec3> {
-        if shade(scene, &mut self.path) {
-            launch(scene, &mut self.path, counters);
-            return None;
+        let path = &mut self.path;
+        let goes_on = match path.errand {
+            Errand::Shadow { light, goes_on } => {
+                if path.hit().prim == NO_HIT {
+                    path.light = path.light + light;
+                }
+                goes_on
+            }
+            Errand::Next => {
+                let shaded = shade(scene, path);
+                if let Some(shadow) = shaded.shadow {
+                    path.errand = Errand::Shadow {
+                        light: shadow.light,
+                        goes_on: shaded.goes_on,
+                    };
+                    launch(scene, path, shadow.direction, shadow.limit, true, counters);
+                    return None;
+                }
+                shaded.goes_on
+            }
+        };
+        if !goes_on {
+            return Some(path.light);
         }
-        Some(self.path.light)
+        path.errand = Errand::Next;
+        launch(scene, path, path.direction, f32::INFINITY, false, counters);
+        None
     }
 
     fn overflowed(&self) -> bool {
@@ -630,9 +586,11 @@ impl Scratch {
                     flight: Flight::idle(),
                     origin: Vec3::ZERO,
                     direction: Vec3::ZERO,
+                    errand: Errand::Next,
                     carried: Vec3::ZERO,
                     light: Vec3::ZERO,
                     bounce: 0,
+                    sharp: true,
                     rng: Rng::new(0),
                 },
                 pixel: 0,
@@ -674,6 +632,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::cpu::render::bvh::tests::scattered as scattered_triangles;
     use crate::cpu::render::bvh::{build, Triangle};
+    use crate::cpu::render::math::unit_f32;
     use crate::cpu::render::simd::Portable;
     #[cfg(target_arch = "x86_64")]
     use crate::cpu::render::simd::{Avx2, Sse2};
@@ -742,7 +701,7 @@ pub(crate) mod tests {
     unsafe fn walked<L: Lanes>(bvh: &Bvh, origin: Vec3, direction: Vec3) -> (Nearest, Counters) {
         let mut flight = Box::new(Flight::idle());
         let mut counters = Counters::default();
-        flight.launch(bvh, origin, direction, NOTHING);
+        flight.launch(bvh, origin, direction, NOTHING, false);
         // SAFETY: the caller's guarantee.
         unsafe { fly::<L>(bvh, &mut flight, &mut counters) };
         (flight.nearest, counters)
@@ -949,32 +908,59 @@ pub(crate) mod tests {
         assert_eq!(flight.take(), Taken::default());
     }
 
+    /// A ray that only asks whether something is in the way stops at the
+    /// first thing it hits, and doesn't look beyond its limit.
     #[test]
-    fn a_scattered_direction_is_a_unit_on_the_normals_side() {
-        let mut rng = Rng::new(8);
-        for normal in [
-            vec3(0.0, 0.0, 1.0),
-            vec3(0.0, 0.0, -1.0),
-            vec3(0.0, 1.0, 0.0),
-            vec3(0.6, -0.8, 0.0),
-            vec3(-0.48, 0.6, -0.64),
-        ] {
-            let mut mean = Vec3::ZERO;
-            for _ in 0..2000 {
-                let direction = scattered(normal, &mut rng);
-                assert!((direction.length() - 1.0).abs() < 1e-5);
-                assert!(direction.dot(normal) >= 0.0);
-                mean = mean + direction * (1.0 / 2000.0);
-            }
-            // Weighted by the cosine, the mean is two thirds of the normal.
-            assert!((mean - normal * (2.0 / 3.0)).length() < 0.05, "{mean:?}");
+    fn a_ray_that_takes_any_hit_stops_at_the_first() {
+        let mut triangles = Vec::new();
+        for wall in 1..=6 {
+            let z = wall as f32 * 10.0;
+            let one = Triangle {
+                v0: vec3(-4.0, -4.0, z),
+                v1: vec3(4.0, -4.0, z),
+                v2: vec3(0.0, 4.0, z),
+            };
+            triangles.extend([one; 8]);
         }
-    }
+        let bvh = build(&triangles).unwrap();
+        let towards = vec3(0.0, 0.0, 1.0);
+        let within = |limit: f32| {
+            let mut flight = Box::new(Flight::idle());
+            let mut counters = Counters::default();
+            let nothing_yet = Nearest {
+                t: limit,
+                prim: NO_HIT,
+            };
+            flight.launch(&bvh, Vec3::ZERO, towards, nothing_yet, true);
+            // SAFETY: plain floats run anywhere.
+            unsafe { fly::<Portable>(&bvh, &mut flight, &mut counters) };
+            (flight.nearest.prim != NO_HIT, counters.leaves)
+        };
+        // Six walls on the way: the first is enough.
+        assert_eq!(within(f32::INFINITY), (true, 1));
+        assert_eq!(within(10.0), (true, 1));
+        // Nothing before the first wall: its box isn't even opened.
+        assert_eq!(within(9.5), (false, 0));
+        // One that starts with a hit doesn't go into the tree.
+        let mut flight = Box::new(Flight::idle());
+        flight.launch(&bvh, Vec3::ZERO, towards, Nearest { t: 3.0, prim: 0 }, true);
+        assert_eq!(flight.top, 0);
 
-    #[test]
-    fn glass_reflects_little_head_on_and_everything_at_a_glance() {
-        assert!((reflectance(1.0, 1.5) - 0.04).abs() < 1e-6);
-        assert!((reflectance(0.0, 1.5) - 1.0).abs() < 1e-6);
+        // Many triangles in one place, in many leaves, all as far: a ray
+        // after the nearest has to look at every one for the lowest number,
+        // and one that takes any stops at the first leaf.
+        let one = triangles[0];
+        let bvh = build(&vec![one; 300]).unwrap();
+        let leaves = |any: bool| {
+            let mut flight = Box::new(Flight::idle());
+            let mut counters = Counters::default();
+            flight.launch(&bvh, Vec3::ZERO, towards, NOTHING, any);
+            // SAFETY: plain floats run anywhere.
+            unsafe { fly::<Portable>(&bvh, &mut flight, &mut counters) };
+            assert_eq!(flight.nearest.t, 10.0);
+            counters.leaves
+        };
+        assert_eq!((leaves(true), leaves(false)), (1, 40));
     }
 
     #[test]

@@ -9,6 +9,7 @@ pub mod bvh;
 pub mod film;
 pub mod math;
 pub mod scene;
+mod shade;
 mod simd;
 pub mod trace;
 

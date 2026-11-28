@@ -428,24 +428,24 @@ pub(crate) mod tests {
     #[test]
     fn the_bits_are_the_ones_pinned() {
         let scene = prototype(0).unwrap();
-        // The picture first: it has had these bits since the first engine,
-        // through every change to the tree and to the order it is walked in.
+        // The picture first: it doesn't depend on the tree or on the order
+        // it is walked in, so a change to either leaves this number alone.
         let mut all = Fingerprint::default();
         for picture in pictures(Kernel::widest(), &scene, 3) {
             all.word(picture);
         }
-        assert_eq!(all.finish(), 0xB77D_D72E_C92D_8B91);
+        assert_eq!(all.finish(), 0x6842_0C6F_0BD6_2DC4);
         let mut all = Fingerprint::default();
         let mut work = Counters::default();
         for (print, counters) in table(Kernel::widest(), &scene, 3) {
             all.word(print);
             work.add(counters);
         }
-        assert_eq!(all.finish(), 0x1EF7_5AE6_E255_799D);
+        assert_eq!(all.finish(), 0xEE20_14A0_299A_BA05);
         // The work is the same too: it is what the units weigh.
         assert_eq!(
             (work.paths, work.rays, work.nodes, work.leaves, work.strays),
-            (20_736, 49_832, 304_556, 121_627, 0)
+            (20_736, 68_663, 371_360, 124_528, 0)
         );
     }
 
@@ -463,6 +463,51 @@ pub(crate) mod tests {
         let differ = exact.iter().zip(&fused).filter(|(a, b)| a.0 != b.0).count();
         assert!(differ > 0);
         assert!(differ < exact.len());
+    }
+
+    /// Asking the lights directly gives the picture that waiting to run
+    /// into them gives, only with less noise: over a whole picture the two
+    /// agree to within that noise. A wrong factor in the light a point
+    /// gets, a light counted twice or a lamp in its own way shows here.
+    #[test]
+    fn asking_the_lights_gives_what_running_into_them_gives() {
+        let total = |scene: &Scene| {
+            let mut scratch = Scratch::default();
+            let mut total = [0.0f64; 3];
+            let mut work = Counters::default();
+            for pass in 0..8 {
+                for tile in 0..SMALL.tiles() {
+                    let mut sums = vec![0.0; SMALL.floats(tile).unwrap()];
+                    let unit = Unit { pass, tile };
+                    let kernel = Kernel::widest();
+                    work.add(
+                        render_unit(kernel, scene, SMALL, unit, &mut scratch, &mut sums).unwrap(),
+                    );
+                    for pixel in sums.chunks_exact(3) {
+                        for (total, sum) in total.iter_mut().zip(pixel) {
+                            *total += f64::from(*sum);
+                        }
+                    }
+                }
+            }
+            (total, work)
+        };
+        let mut scene = prototype(0).unwrap();
+        assert_eq!(scene.emitters.len(), 2);
+        let (asked, asking) = total(&scene);
+        scene.direct = false;
+        let (met, meeting) = total(&scene);
+        for (asked, met) in asked.iter().zip(met) {
+            assert!((asked / met - 1.0).abs() < 0.02, "{asked} asked, {met} met");
+        }
+        // The lamp is a good part of the light: without it, far less.
+        scene.emitters.clear();
+        scene.direct = true;
+        let (dark, _) = total(&scene);
+        assert!(dark[0] < 0.8 * asked[0], "{dark:?} {asked:?}");
+        // Asking costs rays: one more at every matte surface a path meets.
+        assert_eq!(asking.paths, meeting.paths);
+        assert!(asking.rays > meeting.rays * 5 / 4);
     }
 
     #[test]
