@@ -21,6 +21,8 @@ que hace falta.
 - En una ventana baja, las filas de la barra lateral se juntan un poco en vez de que la lista de secciones se desplace
 - La pregunta del informe en la barra lateral va en una línea, «¿Mandas tu informe?», con su × dentro
 - La telemetría de la Radeon 890M y las demás integradas de Strix Point (versión 3.0) se lee, con el reloj del SoC
+- La Radeon 890M dice su consumo, el de la gráfica sola, aparte del del procesador entero
+- Los procesadores de AMD con dos tipos de núcleo (Zen 5 y Zen 5c) separan sus núcleos de rendimiento y de eficiencia, por lo que dice cada núcleo
 - Al guardar o mandar el informe, el archivo se llama por el día y el procesador: `informe-silux-2026-11-28-ryzen-ai-9-hx-370.md`
 - La memoria de una Radeon dice sus Gbps también en su máximo, y la terminal la escribe igual que la ventana
 - Sin monitor conectado o sin bibliotecas gráficas, Gráficos lo dice en una frase en vez de en una fila con guiones
@@ -36,6 +38,7 @@ que hace falta.
 - Los nombres de Motorcomm y de los monitores Vestel, sin el punto final ni la razón social
 - El nombre de una ranura de la placa, sin los puntos y coma del firmware
 - Una batería que el firmware no nombra ya no sale como «standard» de «OEM»
+- El fabricante de un dispositivo USB, sin la razón social que escribe él mismo («MediaTek Inc.»)
 
 ### Problemas conocidos
 
