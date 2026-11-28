@@ -428,11 +428,19 @@ class ResponsiveRow(QWidget):
     """
 
     def __init__(self, min_item_width: int = 200, parent: Optional[QWidget] = None,
-                 span_last: bool = False):
+                 span_last: bool = False, lone_keeps_its_column: bool = False):
         """`span_last`: si la última fila queda a medias, su último hijo se
-        estira hasta el borde en vez de dejar un hueco a su derecha."""
+        estira hasta el borde en vez de dejar un hueco a su derecha.
+
+        `lone_keeps_its_column`: a single child left visible takes the column
+        it would have with all of them, not the whole row. Stat tiles want
+        it: a lone one across the page is a wide empty box."""
         super().__init__(parent)
         self._span_last = span_last
+        self._lone_keeps_its_column = lone_keeps_its_column
+        # What holds the empty columns beside a lone child: the grid leaves
+        # no gap around an empty column, and the child came out wider.
+        self._fillers: list[QWidget] = []
         # El ancho mínimo se da en unidades de densidad normal y se escala con
         # la densidad activa, o en modo compacto sobrarían columnas vacías.
         scale = theme.METRICS.cell_w / theme.NORMAL.cell_w
@@ -493,13 +501,16 @@ class ResponsiveRow(QWidget):
     def _a_la_vista(self) -> list[QWidget]:
         return [w for w in self._items if not self._escondido(w)]
 
-    def _wanted_columns(self) -> int:
-        visibles = self._a_la_vista()
+    def _wanted_columns(self, everyone: bool = False) -> int:
+        """How many columns fit the visible children; with `everyone`, all
+        of them, the hidden ones at the minimum width."""
+        visibles = self._items if everyone else self._a_la_vista()
         count = len(visibles)
         if not count:
             return 1
         gap = self._grid.spacing()
-        anchos = [self._column_width(w) for w in visibles]
+        anchos = [self._min_item_width if self._escondido(w) else self._column_width(w)
+                  for w in visibles]
         usable = max(self.width(), max(anchos))
         fits = int(max(1, (usable + gap) // (self._min_item_width + gap)))
         for tope in range(fits, 0, -1):
@@ -513,6 +524,8 @@ class ResponsiveRow(QWidget):
     def _relayout(self, force: bool = False) -> None:
         columns = self._wanted_columns()
         visibles = self._a_la_vista()
+        if self._lone_keeps_its_column and len(visibles) == 1:
+            columns = max(columns, self._wanted_columns(everyone=True))
         if columns == self._columns and visibles == self._colocados and not force:
             return
         self._columns = columns
@@ -531,6 +544,13 @@ class ResponsiveRow(QWidget):
             ultimo = index == len(visibles) - 1
             ancho = (columns - index % columns) if (self._span_last and ultimo) else 1
             self._grid.addWidget(widget, index // columns, index % columns, 1, ancho)
+        empty = range(len(visibles), columns) if len(visibles) == 1 else range(0)
+        while len(self._fillers) < len(empty):
+            self._fillers.append(QWidget(self))
+        for index, filler in enumerate(self._fillers):
+            if index < len(empty):
+                self._grid.addWidget(filler, 0, empty[index])
+            filler.setVisible(index < len(empty))
         for column in range(columns):
             self._grid.setColumnStretch(column, 1)
 

@@ -606,7 +606,7 @@ class GpuSection(QWidget):
         return card
 
     def _build_tiles(self) -> QWidget:
-        fila = ResponsiveRow(min_item_width=150)
+        fila = ResponsiveRow(min_item_width=150, lone_keeps_its_column=True)
         self.tile_usage = StatTile(_("gpu.tile.usage"), "%", self._p)
         self.tile_temp = StatTile(_("gpu.tile.temp"), render.temperature_unit(), self._p)
         self.tile_power = StatTile(_("gpu.tile.power"), "W", self._p)
