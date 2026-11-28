@@ -357,7 +357,7 @@ amdgpu · Mesa 25.0.7 · 15.9 GiB · 32 CU · principal
 - Núcleo: 52 MHz
 - Núcleo (máximo): 2.79 GHz
 - Memoria: 912 MHz · 7.3 Gbps efectivos
-- Memoria (máximo): 2516 MHz
+- Memoria (máximo): 2516 MHz · 20.1 Gbps efectivos
 - SoC: 505 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 16

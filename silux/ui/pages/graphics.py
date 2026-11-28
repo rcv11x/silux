@@ -778,7 +778,7 @@ class GpuSection(QWidget):
         k(_("gpu.clock.memory"), render.gpu_memory_clock(gpu, gpu.clocks.memory_hz, rate=True))
         k(_("gpu.clock.memeff"), render.hz(gpu.clocks.memory_effective_hz),
           tooltip=_("gpu.tip.memeff"))
-        k(_("gpu.clock.memmax"), render.gpu_memory_clock(gpu, gpu.clocks.memory_max_hz))
+        k(_("gpu.clock.memmax"), render.gpu_memory_clock(gpu, gpu.clocks.memory_max_hz, rate=True))
         k("SoC", render.hz(gpu.clocks.soc_hz))
         k(_("gpu.clock.profile"), gpu.clocks.performance_level or d)
         k(_("gpu.clock.pstate"), render.performance_state(gpu.clocks.performance_state),

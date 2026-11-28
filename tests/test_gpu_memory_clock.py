@@ -27,9 +27,23 @@ class TestTheRadeonsMemoryClock(unittest.TestCase):
             clocks = section.clocks._values
             self.assertEqual(clocks[_("gpu.clock.memory")].full_text(),
                              _("gpu.clock.memrate").format(clock="2516 MHz", rate="20.1 Gbps"))
-            self.assertEqual(clocks[_("gpu.clock.memmax")].full_text(), "2516 MHz")
+            self.assertEqual(clocks[_("gpu.clock.memmax")].full_text(),
+                             _("gpu.clock.memrate").format(clock="2516 MHz", rate="20.1 Gbps"))
             self.assertEqual(section.tile_clock.detail.full_text(),
                              _("gpu.tile.memclock").format(valor="2516 MHz"))
+
+    def test_the_maximum_carries_its_rate_like_the_current_one(self):
+        """An RX 7600 read «Memoria: 192 MHz · 1.5 Gbps efectivos» and
+        «Memoria (máximo): 2248 MHz»: the same clock, written two ways."""
+        snapshot = shared_snapshot(EQUIPOS / "i7-6700k")
+        with pantalla.Ventana(snapshot) as window:
+            window.select_section("Gráficos")
+            qt.app().processEvents()
+            page = window.stack.currentWidget()
+            index = next(i for i, g in enumerate(snapshot.gpus) if g.vendor == "AMD")
+            clocks = page._sections[index].clocks._values
+            self.assertEqual(clocks[_("gpu.clock.memmax")].full_text(),
+                             _("gpu.clock.memrate").format(clock="2248 MHz", rate="18.0 Gbps"))
 
     def test_an_nvidia_stays_as_nvidia_smi_gives_it(self):
         gpu = next(g for g in shared_snapshot(EQUIPOS / "i7-12700kf").gpus

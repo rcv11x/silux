@@ -366,7 +366,7 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 
 - Núcleo: 687 MHz
 - Núcleo (máximo): 2.90 GHz
-- Memoria (máximo): 2800 MHz
+- Memoria (máximo): 2800 MHz · 5.6 Gbps efectivos
 - SoC: 684 MHz
 - Perfil de rendimiento: auto
 
