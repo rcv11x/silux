@@ -115,6 +115,11 @@ DEPENDENCIES = (
                 "arch": "xdg-utils",
                 "gentoo": "x11-misc/xdg-utils"},
                "deps.xdgopen"),
+    # Only where RPM is the system's manager (Fedora, openSUSE), to count its
+    # packages: there it always is.
+    Dependency("rpm", "program", ("rpm",),
+               {"debian": "rpm", "ubuntu": "rpm", "fedora": "rpm", "arch": "rpm-tools",
+                "gentoo": "app-arch/rpm"}),
     Dependency("gio", "program", ("gio",),
                {"debian": "libglib2.0-bin", "ubuntu": "libglib2.0-bin", "fedora": "glib2",
                 "arch": "glib2",

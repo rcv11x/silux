@@ -90,6 +90,44 @@ class TestTheSources(unittest.TestCase):
         self.assertEqual(found["packages"], [["dpkg", 2], ["snap", 2]])
         self.assertEqual(found["desktop_version"], "5.27.5")
 
+    def rpm_answers(self, out: str, database=True):
+        """rpm, as `rpm -qa --queryformat '%{NAME}\\t%{VERSION}\\n'` prints."""
+        rpmdb = self.root / "rpm"
+        rpmdb.mkdir()
+        if database:
+            (rpmdb / "rpmdb.sqlite").write_text("")
+        self.paths(PACMAN_LOCAL=str(self.root / "none"), DPKG_STATUS=str(self.root / "none"),
+                   FLATPAK_APPS=(), SNAPS=str(self.root / "none"),
+                   RPM_DATABASES=(str(rpmdb),))
+        done = mock.Mock(returncode=0, stdout=out)
+        run = mock.patch.object(system.subprocess, "run", return_value=done)
+        self.addCleanup(run.stop)
+        found = mock.patch.object(system.system_deps, "program_path", return_value="/usr/bin/rpm")
+        self.addCleanup(found.stop)
+        return run.start(), found.start()
+
+    def test_rpm_on_fedora_counts_and_finds_the_plasma_version(self):
+        run, _found = self.rpm_answers("plasma-workspace\t6.5.3\nkernel-core\t6.17.8\n"
+                                       "gpg-pubkey\te99d6ad1\n")
+        found = system.installed_software("KDE")
+        self.assertEqual(found, {"packages": [["rpm", 3]], "desktop_version": "6.5.3"})
+        command = run.call_args.args[0]
+        self.assertEqual(command[:2], ["/usr/bin/rpm", "-qa"])
+
+    def test_opensuse_names_plasma_with_its_generation(self):
+        self.rpm_answers("plasma6-workspace\t6.5.3\nzypper\t1.14.89\n")
+        self.assertEqual(system.installed_software("KDE")["desktop_version"], "6.5.3")
+
+    def test_xfce_on_an_rpm_system(self):
+        self.rpm_answers("xfce4-session\t4.20.2\n")
+        self.assertEqual(system.installed_software("XFCE")["desktop_version"], "4.20.2")
+
+    def test_rpm_installed_without_its_database_is_not_asked(self):
+        """Debian can carry the rpm tool with no packages of its own."""
+        run, _found = self.rpm_answers("", database=False)
+        self.assertEqual(system.installed_software("KDE")["packages"], [])
+        run.assert_not_called()
+
     def test_access_control_from_the_active_modules(self):
         lsm = self.root / "lsm"
         enforce = self.root / "enforce"

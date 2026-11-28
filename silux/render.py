@@ -3196,7 +3196,8 @@ def monitor_color(edid) -> str:
 
 
 # How each package manager is called beside its count.
-PACKAGE_MANAGERS = {"pacman": "pacman", "dpkg": "dpkg", "flatpak": "Flatpak", "snap": "Snap"}
+PACKAGE_MANAGERS = {"pacman": "pacman", "dpkg": "dpkg", "rpm": "RPM", "flatpak": "Flatpak",
+                    "snap": "Snap"}
 
 
 def packages(counts) -> Optional[str]:

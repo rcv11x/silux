@@ -38,6 +38,7 @@ que hace falta.
 - Los nombres de Motorcomm y de los monitores Vestel, sin el punto final ni la razón social
 - El nombre de una ranura de la placa, sin los puntos y coma del firmware
 - Una batería que el firmware no nombra ya no sale como «standard» de «OEM»
+- En Fedora y openSUSE, Sistema cuenta los paquetes (RPM) y dice la versión del escritorio, también la de KDE, XFCE y los demás
 - El fabricante de un dispositivo USB, sin la razón social que escribe él mismo («MediaTek Inc.»)
 
 ### Problemas conocidos
@@ -145,7 +146,6 @@ que hace falta.
 - El camino AVX-512 de la prueba de memoria funciona, pero aún no se ha comparado con otras herramientas
 - Que una NVIDIA de portátil se quede dormida solo se ha probado en un modelo
 - En KDE, Dolphin puede no enseñar el icono del AppImage
-- En Fedora y openSUSE, Sistema aún no cuenta los paquetes ni dice la versión del escritorio (salvo la de GNOME)
 - En una ventana de menos de unos 830 px de alto, la lista de secciones se desplaza mientras la barra lateral pregunta por el informe
 
 ## 0.4-prueba14 (27 de noviembre de 2026)
