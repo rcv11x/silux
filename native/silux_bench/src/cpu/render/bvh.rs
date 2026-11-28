@@ -9,7 +9,7 @@
 //! to leaves of eight. The same tree serves every instruction tier; what
 //! changes between them is how many boxes one instruction tests.
 
-use super::math::{vec3, Vec3};
+use super::math::{larger, vec3, Vec3};
 use crate::common::error::{Error, Result};
 
 pub const WIDTH: usize = 8;
@@ -242,6 +242,9 @@ struct Binary {
     count: u32,
 }
 
+/// A box's margin, as a part of the scene's reach: sixteen times the last
+/// bit of a coordinate out there.
+const MARGIN: f32 = 1.0 / (1 << 19) as f32;
 /// Slices a group's extent is cut in along each axis, to try a cut between
 /// every two.
 const BINS: usize = 16;
@@ -281,6 +284,8 @@ struct Builder<'a> {
     centres: Vec<Vec3>,
     boxes: Vec<Aabb>,
     spare: Vec<Key>,
+    /// How much wider than its triangles every box is kept, on each side.
+    margin: f32,
     binary: Vec<Binary>,
     nodes: Vec<Node>,
     leaves: Vec<Leaf>,
@@ -516,9 +521,10 @@ impl Builder<'_> {
     }
 
     fn set_child(&mut self, node: usize, slot: usize, bounds: Aabb, child: u32) -> Result<()> {
+        let margin = Vec3::splat(self.margin);
         let node = self.nodes.get_mut(node).ok_or_else(|| internal("node"))?;
-        set_lanes(&mut node.lo, slot, bounds.lo)?;
-        set_lanes(&mut node.hi, slot, bounds.hi)?;
+        set_lanes(&mut node.lo, slot, bounds.lo - margin)?;
+        set_lanes(&mut node.hi, slot, bounds.hi + margin)?;
         *node.child.get_mut(slot).ok_or_else(|| internal("slot"))? = child;
         Ok(())
     }
@@ -566,6 +572,27 @@ impl Builder<'_> {
         self.leaves.push(leaf);
         Ok(LEAF | index)
     }
+}
+
+/// The margin every box is given: `MARGIN` of the farthest any triangle
+/// reaches from the origin.
+///
+/// The test of a box and the test of a triangle round differently. A ray
+/// that grazes a triangle on the face of its box could hit the one and miss
+/// the other by the last bit, and whether it did would depend on which
+/// boxes the tree happens to have. A margin many times that last bit makes
+/// the box test the lenient one, so what a ray hits is up to the triangles
+/// alone.
+fn margin_for(triangles: &[Triangle]) -> f32 {
+    let mut reach = 0.0;
+    for triangle in triangles {
+        for corner in [triangle.v0, triangle.v1, triangle.v2] {
+            for coordinate in [corner.x, corner.y, corner.z] {
+                reach = larger(coordinate.abs(), reach);
+            }
+        }
+    }
+    reach * MARGIN
 }
 
 /// A node's slots from the farthest to the nearest for rays going one way,
@@ -633,6 +660,7 @@ pub fn build(triangles: &[Triangle]) -> Result<Bvh> {
             .collect(),
         boxes: triangles.iter().map(Aabb::of).collect(),
         spare: Vec::new(),
+        margin: margin_for(triangles),
         binary: Vec::new(),
         nodes: Vec::new(),
         leaves: Vec::new(),
@@ -698,12 +726,9 @@ pub(crate) mod tests {
                     v1: v0 + lane(&leaf.e1, slot).unwrap(),
                     v2: v0 + lane(&leaf.e2, slot).unwrap(),
                 };
-                // The corners come back from an edge, so to the last bit or so.
-                let grown = Aabb {
-                    lo: within.lo - Vec3::splat(1e-4),
-                    hi: within.hi + Vec3::splat(1e-4),
-                };
-                assert!(grown.contains(Aabb::of(&triangle)));
+                // The corners come back from an edge, so to the last bit or
+                // so: well inside the margin every box has.
+                assert!(within.contains(Aabb::of(&triangle)));
                 found.push(leaf.id[slot]);
             }
             return;

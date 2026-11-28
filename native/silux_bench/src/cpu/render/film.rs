@@ -441,11 +441,11 @@ pub(crate) mod tests {
             all.word(print);
             work.add(counters);
         }
-        assert_eq!(all.finish(), 0x6CAD_44D0_5EC1_9103);
+        assert_eq!(all.finish(), 0x1EF7_5AE6_E255_799D);
         // The work is the same too: it is what the units weigh.
         assert_eq!(
             (work.paths, work.rays, work.nodes, work.leaves, work.strays),
-            (20_736, 49_832, 304_471, 121_365, 0)
+            (20_736, 49_832, 304_556, 121_627, 0)
         );
     }
 

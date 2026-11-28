@@ -372,7 +372,7 @@ mod tests {
     fn the_scene_has_the_bits_it_had() {
         let scene = prototype(0).unwrap();
         assert_eq!(scene.triangles(), 2 + 80 + 1334 * 20);
-        assert_eq!(fingerprint(&scene), 0x47D0_A9CD_7681_AA45);
+        assert_eq!(fingerprint(&scene), 0x9FB3_2EFB_3815_A26B);
     }
 
     #[test]
