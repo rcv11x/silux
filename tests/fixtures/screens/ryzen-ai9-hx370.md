@@ -554,7 +554,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - FHD WebCam · Kingcome · video · Alta velocidad · 480 Mb/s
 - USB2.1 Hub · GenesysLogic · concentrador · Alta velocidad · 480 Mb/s
   - YubiKey OTP+FIDO+CCID · Yubico · llave o lector de tarjetas · Velocidad completa · 12 Mb/s
-- Wireless_Device · MediaTek Inc. · inalámbrico · Alta velocidad · 480 Mb/s
+- Wireless_Device · MediaTek · inalámbrico · Alta velocidad · 480 Mb/s
 - USB3.2 Hub · GenesysLogic · concentrador · SuperSpeed · 5 Gb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.

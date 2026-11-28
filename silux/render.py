@@ -1597,9 +1597,10 @@ def usb_name(device) -> str:
 
 
 def usb_maker(device) -> str:
-    """Who makes it: as the device writes it, else usb.ids' as a brand (its
-    legal name, «Genesys Logic, Inc.», is not what's on the box)."""
-    return device.vendor or maker(device.ids_vendor) or ""
+    """Who makes it: what the device writes, else usb.ids', both as a brand
+    (the legal name, «MediaTek Inc.» or «Genesys Logic, Inc.», is not what's
+    on the box)."""
+    return maker(device.vendor) or maker(device.ids_vendor) or ""
 
 
 def sound_card(card) -> str:
