@@ -1,0 +1,2 @@
+/dev/nvme0n1p2 / ext4 rw,relatime,stripe=128 0 0
+/dev/nvme0n1p1 /boot/efi vfat rw,relatime,fmask=0022,dmask=0022,codepage=437,iocharset=iso8859-1,shortname=mixed,errors=remount-ro 0 0

@@ -5,7 +5,7 @@ model		: 94
 model name	: Intel(R) Core(TM) i7-6700K CPU @ 4.00GHz
 stepping	: 3
 microcode	: 0xf0
-cpu MHz		: 4200.000
+cpu MHz		: 4000.217
 cache size	: 8192 KB
 physical id	: 0
 siblings	: 8
@@ -33,7 +33,7 @@ model		: 94
 model name	: Intel(R) Core(TM) i7-6700K CPU @ 4.00GHz
 stepping	: 3
 microcode	: 0xf0
-cpu MHz		: 3999.712
+cpu MHz		: 4203.053
 cache size	: 8192 KB
 physical id	: 0
 siblings	: 8
@@ -61,7 +61,7 @@ model		: 94
 model name	: Intel(R) Core(TM) i7-6700K CPU @ 4.00GHz
 stepping	: 3
 microcode	: 0xf0
-cpu MHz		: 4200.000
+cpu MHz		: 4001.664
 cache size	: 8192 KB
 physical id	: 0
 siblings	: 8
@@ -117,7 +117,7 @@ model		: 94
 model name	: Intel(R) Core(TM) i7-6700K CPU @ 4.00GHz
 stepping	: 3
 microcode	: 0xf0
-cpu MHz		: 4000.332
+cpu MHz		: 4001.499
 cache size	: 8192 KB
 physical id	: 0
 siblings	: 8
@@ -145,7 +145,7 @@ model		: 94
 model name	: Intel(R) Core(TM) i7-6700K CPU @ 4.00GHz
 stepping	: 3
 microcode	: 0xf0
-cpu MHz		: 4200.000
+cpu MHz		: 4127.944
 cache size	: 8192 KB
 physical id	: 0
 siblings	: 8
@@ -173,7 +173,7 @@ model		: 94
 model name	: Intel(R) Core(TM) i7-6700K CPU @ 4.00GHz
 stepping	: 3
 microcode	: 0xf0
-cpu MHz		: 3999.787
+cpu MHz		: 4000.282
 cache size	: 8192 KB
 physical id	: 0
 siblings	: 8
@@ -201,7 +201,7 @@ model		: 94
 model name	: Intel(R) Core(TM) i7-6700K CPU @ 4.00GHz
 stepping	: 3
 microcode	: 0xf0
-cpu MHz		: 4200.000
+cpu MHz		: 4000.122
 cache size	: 8192 KB
 physical id	: 0
 siblings	: 8

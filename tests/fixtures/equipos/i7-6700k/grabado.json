@@ -96,7 +96,113 @@
   }
  },
  "gpuapi": {
-  "consultar": {}
+  "consultar": {
+   "opencl": [],
+   "opengl": {
+    "egl_vendor": "Mesa Project",
+    "egl_version": "1.5",
+    "glsl": "4.60",
+    "renderer": "AMD Radeon RX 7600 (radeonsi, navi33, ACO, DRM 3.64, 7.3.6-200.fc44.x86_64)",
+    "vendor": "AMD",
+    "version": "4.6 (Compatibility Profile) Mesa 26.2.7"
+   },
+   "vaapi": [
+    {
+     "codecs": [
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": true,
+       "name": "AV1",
+       "profiles": [
+        "Profile 0"
+       ]
+      },
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": true,
+       "name": "HEVC",
+       "profiles": [
+        "Main",
+        "Main 10"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": true,
+       "name": "H.264",
+       "profiles": [
+        "Constrained Baseline",
+        "Main",
+        "High"
+       ]
+      },
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": false,
+       "name": "VP9",
+       "profiles": [
+        "Profile 0",
+        "Profile 2"
+       ]
+      }
+     ],
+     "driver": "Mesa Gallium driver 26.2.7 for AMD Radeon RX 7600 (radeonsi, navi33, ACO, DRM 3.64, 7.3.6-200.fc44.x86_64)",
+     "node": "renderD129",
+     "version": "1.23"
+    }
+   ],
+   "vulkan": [
+    {
+     "api_version": "1.4.354",
+     "device_id": 29824,
+     "device_memory_bytes": 8589934592,
+     "driver_version": 109060103,
+     "instance_version": "1.4.341",
+     "kind": "dedicada",
+     "name": "AMD Radeon RX 7600 (RADV NAVI33)",
+     "vendor_id": 4098
+    },
+    {
+     "api_version": "1.3.354",
+     "device_id": 7171,
+     "device_memory_bytes": 6710886400,
+     "driver_version": 109060103,
+     "instance_version": "1.4.341",
+     "kind": "dedicada",
+     "name": "NVIDIA GeForce GTX 1060 6GB (NVK GP106)",
+     "vendor_id": 4318
+    },
+    {
+     "api_version": "1.4.354",
+     "device_id": 0,
+     "device_memory_bytes": 33513566208,
+     "driver_version": 109060103,
+     "instance_version": "1.4.341",
+     "kind": "CPU",
+     "name": "llvmpipe (LLVM 22.1.8, 256 bits)",
+     "vendor_id": 65541
+    }
+   ],
+   "vulkan_icds": [
+    "libvulkan_asahi.so",
+    "libvulkan_broadcom.so",
+    "libvulkan_dzn.so",
+    "libvulkan_freedreno.so",
+    "libvulkan_intel_hasvk.so",
+    "libvulkan_intel.so",
+    "libvulkan_lvp.so",
+    "libvulkan_nouveau.so",
+    "libvulkan_panfrost.so",
+    "libvulkan_powervr_mesa.so",
+    "libvulkan_radeon.so",
+    "libvulkan_virtio.so"
+   ],
+   "vulkan_rejected": []
+  }
  },
  "ioctl_red": {
   "br0:0x8915": "192.168.1.120",
@@ -105,6 +211,15 @@
   "enp14s0:0x891b": null,
   "lo:0x8915": "127.0.0.1",
   "lo:0x891b": "255.0.0.0"
+ },
+ "kernel": {
+  "errores": [
+   "x86/cpu: SGX disabled or unsupported by BIOS.",
+   "virt/tdx: TDX not supported by the host platform"
+  ]
+ },
+ "modinfo": {
+  "drivetemp": true
  },
  "nvml": {
   "abierta": false
@@ -204,10 +319,15 @@
   "1da2": "Sapphire Technology Limited"
  },
  "plataforma": {
+  "control_de_acceso": [
+   "selinux",
+   "enforcing"
+  ],
   "entorno": {
    "DESKTOP_SESSION": "/usr/share/wayland-sessions/plasma.desktop",
    "DISPLAY": ":0",
    "GDMSESSION": null,
+   "LANG": "es_ES.UTF-8",
    "SHELL": "/bin/bash",
    "WAYLAND_DISPLAY": "wayland-1",
    "XDG_CURRENT_DESKTOP": "KDE",
@@ -215,13 +335,22 @@
   },
   "kvm": true,
   "machine": "x86_64",
-  "procesos": 465,
+  "procesos": 469,
+  "software": {
+   "desktop_version": null,
+   "packages": [
+    [
+     "flatpak",
+     22
+    ]
+   ]
+  },
   "uname": {
    "machine": "x86_64",
    "node": "silux-pc",
-   "release": "7.3.5-200.fc44.x86_64",
+   "release": "7.3.6-200.fc44.x86_64",
    "system": "Linux",
-   "version": "#1 SMP PREEMPT_DYNAMIC Tue Nov 17 16:08:01 UTC 2026"
+   "version": "#1 SMP PREEMPT_DYNAMIC Mon Nov 23 20:01:19 UTC 2026"
   }
  },
  "realpath": {
@@ -231,105 +360,105 @@
   "/dev/sda1": "/dev/sda1"
  },
  "segunda_lectura": {
-  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:  451227    4300    0    0    0     0          0         0   451227    4300    0    0    0     0       0          0\nenp14s0: 573096304  565837    0    0    0     0          0     11708 94965235  243347    0    0    0     0       0          0\n   br0: 560001182  465991    0 13706    0     0          0     11708 94916660  243345    0    2    0     0       0          0\n",
-  "/proc/stat": "cpu  417500 20228 98941 10979429 29239 24829 10529 0 0 0\ncpu0 50784 2488 11574 1372191 3751 2909 1627 0 0 0\ncpu1 51878 2669 12299 1371011 3741 4273 1417 0 0 0\ncpu2 52998 2541 12241 1371342 3835 3199 1645 0 0 0\ncpu3 53968 2602 12460 1371339 3312 3065 1107 0 0 0\ncpu4 52595 2265 12848 1372928 3404 2844 1085 0 0 0\ncpu5 52927 2405 12666 1372880 3461 2780 1197 0 0 0\ncpu6 50103 2717 11893 1375714 4024 2610 945 0 0 0\ncpu7 52242 2537 12957 1372021 3707 3147 1503 0 0 0\nintr 39261389 37 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 61064 0 27458 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 1 1 0 0 1 0 1028915 274411 0 0 0 0 0 0 0 39580 0 0 0 0 0 0 0 77126 15423 18357 18593 18605 14632 14859 12681 14007 14536 1553638 45 4181 25246 242535 32891 32014 68907 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 78650724\nbtime 1795687818\nprocesses 33792\nprocs_running 2\nprocs_blocked 0\nsoftirq 21358781 297721 2754704 217 373027 1104462 0 33783 9447433 1453 7345981\n",
-  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/0000:02:00.0/0000:03:00.0/gpu_busy_percent": "1\n",
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo: 100731448   76971    0    0    0     0          0         0 100731448   76971    0    0    0     0       0          0\nenp14s0: 296387446385 226260016    0    0    0     0          0     30729 120997235672 99687362    0    0    0     0       0          0\n   br0: 284134202821 51536358    0 71356    0     0          0     30729 120997060593 99687360    0    2    0     0       0          0\n",
+  "/proc/stat": "cpu  1010883 311724 418274 52579943 2113191 100450 135100 0 0 0\ncpu0 127080 35370 48990 6473664 370178 10116 8199 0 0 0\ncpu1 126272 39422 52130 6600562 223136 12550 29794 0 0 0\ncpu2 128008 44883 57687 6549479 271492 12748 19419 0 0 0\ncpu3 127490 35277 48866 6621161 199703 14378 38964 0 0 0\ncpu4 126098 39017 52283 6614472 227905 11396 10185 0 0 0\ncpu5 125233 36753 49849 6519399 333969 10241 10818 0 0 0\ncpu6 126389 37767 54693 6633069 210949 17253 7815 0 0 0\ncpu7 124312 43231 53772 6568135 275854 11765 9901 0 0 0\nintr 191817452 37 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 8248 0 4066 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 1 1 0 0 1 0 5021720 1068243 0 0 0 0 0 0 0 480730 0 0 0 0 0 0 0 860 66273 60877 66924 57000 66190 67017 59937 66142 71657 6832960 1306 45 145385 17903632 2824283 2756729 9654985 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 304785777\nbtime 1795793147\nprocesses 96004\nprocs_running 1\nprocs_blocked 1\nsoftirq 138444595 1505641 15753709 4948832 32887318 5014241 0 4515568 39230626 1710 34586950\n",
+  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/0000:02:00.0/0000:03:00.0/gpu_busy_percent": "0\n",
   "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/0000:02:00.0/0000:03:00.0/hwmon/hwmon3/fan1_input": "0\n",
-  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/0000:02:00.0/0000:03:00.0/hwmon/hwmon3/freq1_input": "469000000\n",
+  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/0000:02:00.0/0000:03:00.0/hwmon/hwmon3/freq1_input": "0\n",
   "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/0000:02:00.0/0000:03:00.0/hwmon/hwmon3/freq2_input": "96000000\n",
-  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/0000:02:00.0/0000:03:00.0/hwmon/hwmon3/in0_input": "448\n",
-  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/0000:02:00.0/0000:03:00.0/hwmon/hwmon3/power1_average": "4000000\n",
-  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/0000:02:00.0/0000:03:00.0/hwmon/hwmon3/temp1_input": "31000\n",
-  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/0000:02:00.0/0000:03:00.0/hwmon/hwmon3/temp2_input": "32000\n",
+  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/0000:02:00.0/0000:03:00.0/hwmon/hwmon3/in0_input": "18\n",
+  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/0000:02:00.0/0000:03:00.0/hwmon/hwmon3/power1_average": "2000000\n",
+  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/0000:02:00.0/0000:03:00.0/hwmon/hwmon3/temp1_input": "30000\n",
+  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/0000:02:00.0/0000:03:00.0/hwmon/hwmon3/temp2_input": "31000\n",
   "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/0000:02:00.0/0000:03:00.0/hwmon/hwmon3/temp3_input": "28000\n",
   "/sys/devices/pci0000:00/0000:00:01.1/0000:04:00.0/hwmon/hwmon2/fan1_input": "0\n",
-  "/sys/devices/pci0000:00/0000:00:01.1/0000:04:00.0/hwmon/hwmon2/temp1_input": "42000\n",
-  "/sys/devices/pci0000:00/0000:00:17.0/ata5/host4/target4:0:0/4:0:0:0/block/sda/stat": "  310736     2784  7568920   115201   512437    97538 18858336   738783        0   177586   923019   208074        0 107297680    31391    36012    37643\n",
+  "/sys/devices/pci0000:00/0000:00:01.1/0000:04:00.0/hwmon/hwmon2/temp1_input": "40000\n",
+  "/sys/devices/pci0000:00/0000:00:17.0/ata5/host4/target4:0:0/4:0:0:0/block/sda/stat": " 1326115     7109 263605360   746093  2933010   496377 774509344  7202674        0  2478515  8516859   766433        0 702069824   221020   259438   347071\n",
   "/sys/devices/platform/coretemp.0/hwmon/hwmon4/temp1_input": "23000\n",
   "/sys/devices/platform/coretemp.0/hwmon/hwmon4/temp2_input": "19000\n",
   "/sys/devices/platform/coretemp.0/hwmon/hwmon4/temp3_input": "20000\n",
-  "/sys/devices/platform/coretemp.0/hwmon/hwmon4/temp4_input": "17000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon4/temp4_input": "21000\n",
   "/sys/devices/platform/coretemp.0/hwmon/hwmon4/temp5_input": "17000\n",
-  "/sys/devices/system/cpu/cpu0/cpuidle/state0/time": "183798\n",
-  "/sys/devices/system/cpu/cpu0/cpuidle/state1/time": "47209724\n",
-  "/sys/devices/system/cpu/cpu0/cpuidle/state2/time": "103855014\n",
-  "/sys/devices/system/cpu/cpu0/cpuidle/state3/time": "63842433\n",
-  "/sys/devices/system/cpu/cpu0/cpuidle/state4/time": "1356069814\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state0/time": "773513\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state1/time": "138847855\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state2/time": "366376586\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state3/time": "290452969\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state4/time": "4954966560\n",
   "/sys/devices/system/cpu/cpu0/cpuidle/state5/time": "0\n",
-  "/sys/devices/system/cpu/cpu0/cpuidle/state6/time": "12109914728\n",
-  "/sys/devices/system/cpu/cpu1/cpuidle/state0/time": "232883\n",
-  "/sys/devices/system/cpu/cpu1/cpuidle/state1/time": "53231532\n",
-  "/sys/devices/system/cpu/cpu1/cpuidle/state2/time": "113876981\n",
-  "/sys/devices/system/cpu/cpu1/cpuidle/state3/time": "85295421\n",
-  "/sys/devices/system/cpu/cpu1/cpuidle/state4/time": "1426003203\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state6/time": "62813370045\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state0/time": "934517\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state1/time": "141803555\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state2/time": "558506374\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state3/time": "376945142\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state4/time": "5189763079\n",
   "/sys/devices/system/cpu/cpu1/cpuidle/state5/time": "0\n",
-  "/sys/devices/system/cpu/cpu1/cpuidle/state6/time": "11969381426\n",
-  "/sys/devices/system/cpu/cpu2/cpuidle/state0/time": "206642\n",
-  "/sys/devices/system/cpu/cpu2/cpuidle/state1/time": "39634349\n",
-  "/sys/devices/system/cpu/cpu2/cpuidle/state2/time": "90177012\n",
-  "/sys/devices/system/cpu/cpu2/cpuidle/state3/time": "66227056\n",
-  "/sys/devices/system/cpu/cpu2/cpuidle/state4/time": "1362419854\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state6/time": "62013198880\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state0/time": "910101\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state1/time": "139458355\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state2/time": "565125922\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state3/time": "396890084\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state4/time": "4961276816\n",
   "/sys/devices/system/cpu/cpu2/cpuidle/state5/time": "0\n",
-  "/sys/devices/system/cpu/cpu2/cpuidle/state6/time": "12089852892\n",
-  "/sys/devices/system/cpu/cpu3/cpuidle/state0/time": "186117\n",
-  "/sys/devices/system/cpu/cpu3/cpuidle/state1/time": "40349217\n",
-  "/sys/devices/system/cpu/cpu3/cpuidle/state2/time": "87287249\n",
-  "/sys/devices/system/cpu/cpu3/cpuidle/state3/time": "61330448\n",
-  "/sys/devices/system/cpu/cpu3/cpuidle/state4/time": "1318280038\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state6/time": "62167131384\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state0/time": "1079240\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state1/time": "134948267\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state2/time": "685864225\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state3/time": "452855108\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state4/time": "5146449161\n",
   "/sys/devices/system/cpu/cpu3/cpuidle/state5/time": "0\n",
-  "/sys/devices/system/cpu/cpu3/cpuidle/state6/time": "12137129013\n",
-  "/sys/devices/system/cpu/cpu4/cpuidle/state0/time": "192167\n",
-  "/sys/devices/system/cpu/cpu4/cpuidle/state1/time": "39581211\n",
-  "/sys/devices/system/cpu/cpu4/cpuidle/state2/time": "85833494\n",
-  "/sys/devices/system/cpu/cpu4/cpuidle/state3/time": "61621167\n",
-  "/sys/devices/system/cpu/cpu4/cpuidle/state4/time": "1266285275\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state6/time": "61795938483\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state0/time": "883295\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state1/time": "136775684\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state2/time": "465276426\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state3/time": "366371335\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state4/time": "5076754172\n",
   "/sys/devices/system/cpu/cpu4/cpuidle/state5/time": "0\n",
-  "/sys/devices/system/cpu/cpu4/cpuidle/state6/time": "12208771743\n",
-  "/sys/devices/system/cpu/cpu5/cpuidle/state0/time": "205998\n",
-  "/sys/devices/system/cpu/cpu5/cpuidle/state1/time": "37648972\n",
-  "/sys/devices/system/cpu/cpu5/cpuidle/state2/time": "84050615\n",
-  "/sys/devices/system/cpu/cpu5/cpuidle/state3/time": "61415558\n",
-  "/sys/devices/system/cpu/cpu5/cpuidle/state4/time": "1240796633\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state6/time": "62407543448\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state0/time": "811869\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state1/time": "133773208\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state2/time": "446366409\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state3/time": "361919198\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state4/time": "4802069387\n",
   "/sys/devices/system/cpu/cpu5/cpuidle/state5/time": "0\n",
-  "/sys/devices/system/cpu/cpu5/cpuidle/state6/time": "12237401305\n",
-  "/sys/devices/system/cpu/cpu6/cpuidle/state0/time": "196121\n",
-  "/sys/devices/system/cpu/cpu6/cpuidle/state1/time": "42363353\n",
-  "/sys/devices/system/cpu/cpu6/cpuidle/state2/time": "87501816\n",
-  "/sys/devices/system/cpu/cpu6/cpuidle/state3/time": "57441978\n",
-  "/sys/devices/system/cpu/cpu6/cpuidle/state4/time": "1278634155\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state6/time": "62799436916\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state0/time": "913036\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state1/time": "169543785\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state2/time": "489466205\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state3/time": "419954914\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state4/time": "5296387611\n",
   "/sys/devices/system/cpu/cpu6/cpuidle/state5/time": "0\n",
-  "/sys/devices/system/cpu/cpu6/cpuidle/state6/time": "12229923686\n",
-  "/sys/devices/system/cpu/cpu7/cpuidle/state0/time": "219687\n",
-  "/sys/devices/system/cpu/cpu7/cpuidle/state1/time": "38985500\n",
-  "/sys/devices/system/cpu/cpu7/cpuidle/state2/time": "88552753\n",
-  "/sys/devices/system/cpu/cpu7/cpuidle/state3/time": "63759948\n",
-  "/sys/devices/system/cpu/cpu7/cpuidle/state4/time": "1275785475\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state6/time": "62067472978\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state0/time": "882289\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state1/time": "149498711\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state2/time": "437087716\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state3/time": "340923044\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state4/time": "4849431467\n",
   "/sys/devices/system/cpu/cpu7/cpuidle/state5/time": "0\n",
-  "/sys/devices/system/cpu/cpu7/cpuidle/state6/time": "12186019358\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state6/time": "62682784888\n",
   "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "4200000\n",
-  "/sys/devices/system/cpu/cpufreq/policy1/scaling_cur_freq": "4201058\n",
+  "/sys/devices/system/cpu/cpufreq/policy1/scaling_cur_freq": "4200000\n",
   "/sys/devices/system/cpu/cpufreq/policy2/scaling_cur_freq": "4200000\n",
   "/sys/devices/system/cpu/cpufreq/policy3/scaling_cur_freq": "4200000\n",
   "/sys/devices/system/cpu/cpufreq/policy4/scaling_cur_freq": "4200000\n",
-  "/sys/devices/system/cpu/cpufreq/policy5/scaling_cur_freq": "4200202\n",
-  "/sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq": "4200000\n",
-  "/sys/devices/system/cpu/cpufreq/policy7/scaling_cur_freq": "4100379\n",
-  "/sys/devices/virtual/powercap/intel-rapl/intel-rapl:0/energy_uj": "214258442707\n",
-  "/sys/devices/virtual/powercap/intel-rapl/intel-rapl:0/intel-rapl:0:0/energy_uj": "104847243980\n",
-  "/sys/devices/virtual/powercap/intel-rapl/intel-rapl:0/intel-rapl:0:1/energy_uj": "65490\n",
-  "/sys/devices/virtual/powercap/intel-rapl/intel-rapl:0/intel-rapl:0:2/energy_uj": "28304276295\n"
+  "/sys/devices/system/cpu/cpufreq/policy5/scaling_cur_freq": "4200000\n",
+  "/sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq": "4000357\n",
+  "/sys/devices/system/cpu/cpufreq/policy7/scaling_cur_freq": "4174113\n",
+  "/sys/devices/virtual/powercap/intel-rapl/intel-rapl:0/energy_uj": "203444175531\n",
+  "/sys/devices/virtual/powercap/intel-rapl/intel-rapl:0/intel-rapl:0:0/energy_uj": "185111935169\n",
+  "/sys/devices/virtual/powercap/intel-rapl/intel-rapl:0/intel-rapl:0:1/energy_uj": "65063\n",
+  "/sys/devices/virtual/powercap/intel-rapl/intel-rapl:0/intel-rapl:0:2/energy_uj": "138562236832\n"
  },
  "statfs": {
   "/": [
    243774464,
-   171784970,
-   171120434,
+   165611215,
+   164973775,
    4096
   ],
   "/boot": [
    249195,
-   91155,
-   73952,
+   91167,
+   73964,
    4096
   ],
   "/boot/efi": [
@@ -340,26 +469,20 @@
   ],
   "/home": [
    488378368,
-   221707563,
-   221375451,
+   197853290,
+   197582122,
    4096
   ]
  },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 15610439,
+   "InitRDTimestampMonotonic": 837677,
+   "UserspaceTimestampMonotonic": 8234411
+  },
+  "fallidos": []
+ },
  "usbids": {
-  "05e3:0610": [
-   "Genesys Logic, Inc.",
-   "Hub"
-  ],
-  "2b89:0043": [],
-  "0bda:8771": [],
-  "1050:0407": [
-   "Yubico.com",
-   "Yubikey 4/5 OTP+U2F+CCID"
-  ],
-  "05e3:0626": [
-   "Genesys Logic, Inc.",
-   "Hub"
-  ],
-  "041e:3280": []
+  "2b89:0043": []
  }
 }
