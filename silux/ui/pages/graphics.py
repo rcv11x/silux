@@ -289,13 +289,36 @@ AMD_SILENT = {
     "sensors": (("gpu.sensor.state", lambda g: g.throttled, "gpu.na.piece.state"),
                 ("gpu.sensor.hotspot", lambda g: g.hotspot_c, "gpu.na.piece.hotspot"),
                 ("gpu.sensor.memtemp", lambda g: g.memory_temp_c, "gpu.na.piece.memtemp"),
-                ("gpu.sensor.vrgfx", lambda g: g.vr_gfx_c, "gpu.na.piece.vrs"),
-                ("gpu.sensor.vrsoc", lambda g: g.vr_soc_c, "gpu.na.piece.vrs"),
-                ("gpu.sensor.vrmem", lambda g: g.vr_memory_c, "gpu.na.piece.vrs"),
-                ("gpu.sensor.vsoc", lambda g: g.voltage_soc_v, "gpu.na.piece.voltages"),
-                ("gpu.sensor.vmem", lambda g: g.voltage_memory_v, "gpu.na.piece.voltages"),
+                ("gpu.sensor.vrgfx", lambda g: g.vr_gfx_c, "gpu.na.piece.vrgfx"),
+                ("gpu.sensor.vrsoc", lambda g: g.vr_soc_c, "gpu.na.piece.vrsoc"),
+                ("gpu.sensor.vrmem", lambda g: g.vr_memory_c, "gpu.na.piece.vrmem"),
+                ("gpu.sensor.vsoc", lambda g: g.voltage_soc_v, "gpu.na.piece.vsoc"),
+                ("gpu.sensor.vmem", lambda g: g.voltage_memory_v, "gpu.na.piece.vmem"),
                 ("gpu.sensor.videouse", lambda g: g.video_busy_percent, None)),
 }
+
+# Pieces named together when the card gives none of them, and the name for
+# «the rest» when it gives some: an RX 7600 gives one regulator of three.
+AMD_SILENT_GROUPS = (
+    (("gpu.na.piece.vrgfx", "gpu.na.piece.vrsoc", "gpu.na.piece.vrmem"),
+     "gpu.na.piece.vrs", "gpu.na.piece.vrs.rest"),
+    (("gpu.na.piece.vsoc", "gpu.na.piece.vmem"), "gpu.na.piece.voltages", None),
+)
+
+
+def _grouped(names: list[str]) -> list[str]:
+    """The missing pieces' names, a whole group in one name."""
+    for members, whole, rest in AMD_SILENT_GROUPS:
+        missing = [n for n in names if n in members]
+        if len(missing) < 2:
+            continue
+        together = whole if len(missing) == len(members) else rest
+        if together is None:
+            continue
+        at = names.index(missing[0])
+        names = [n for n in names if n not in members]
+        names.insert(at, together)
+    return names
 
 
 def _silent_on_this_amd(gpu: Gpu) -> dict:
@@ -304,8 +327,8 @@ def _silent_on_this_amd(gpu: Gpu) -> dict:
     regla = {}
     for tarjeta, filas in AMD_SILENT.items():
         claves = tuple(clave for clave, valor, _nombre in filas if valor(gpu) is None)
-        nombres = list(dict.fromkeys(nombre for clave, valor, nombre in filas
-                                     if valor(gpu) is None and nombre))
+        nombres = _grouped(list(dict.fromkeys(nombre for clave, valor, nombre in filas
+                                              if valor(gpu) is None and nombre)))
         if claves:
             regla[tarjeta] = (claves, ("gpu.na.amd.silent", nombres) if nombres else None)
     return regla
