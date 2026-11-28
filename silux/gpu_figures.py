@@ -6,8 +6,10 @@ own formula. An architecture with no formula here gives none: no figure
 beats a wrong one, and no table of models fills a gap.
 
 - AMD: the units, the texture units, TFLOPS and both fill rates.
-- NVIDIA: TFLOPS only, from the CUDA cores NVML gives. NVML gives neither
-  ROPs nor texture units.
+- NVIDIA: TFLOPS only, from the CUDA cores NVML gives, with the boost
+  clock NVIDIA declares or the default application clock; with neither, no
+  figure. The top of its curve (`nvmlDeviceGetMaxClockInfo`) runs a quarter
+  above the spec sheet's. NVML gives neither ROPs nor texture units.
 - Intel with i915: TFLOPS only, from the execution units it gives.
 
 Each is a calculation, and the page says so with what it used.
@@ -46,8 +48,9 @@ class Figures:
     # The units come from the driver as they are (NVIDIA's cores, Intel's
     # EUs): not a calculation, and already on the page.
     units_read: bool = False
-    # The clock is the maker's declared boost, not the card's top one.
-    boost_clock: bool = False
+    # Which clock it is: «top» (the driver's highest step), «boost» (the
+    # one NVIDIA declares) or «application» (NVIDIA's default one).
+    clock_source: str = "top"
 
     @property
     def tflops(self) -> float:
@@ -89,13 +92,14 @@ def of(gpu) -> Optional[Figures]:
     no formula for it."""
     if gpu.driver == "amdgpu":
         return amd(gpu.compute_units, gpu.rops, gpu.isa, gpu.clocks.core_max_hz)
-    # With the boost clock NVIDIA declares where NVML gives it, as its spec
-    # sheet: the top of the curve is a quarter higher on an RTX 4060.
-    nvidia_clock = gpu.clocks.core_boost_hz or gpu.clocks.core_max_hz
-    if gpu.driver == "nvidia" and gpu.compute_units and nvidia_clock:
+    if gpu.driver == "nvidia":
+        clock, source = ((gpu.clocks.core_boost_hz, "boost") if gpu.clocks.core_boost_hz
+                         else (gpu.clocks.core_default_app_hz, "application"))
+        if not gpu.compute_units or not clock:
+            return None
         return Figures(shading_units=gpu.compute_units, texture_units=None,
-                       clock_hz=nvidia_clock, operations=NVIDIA_OPERATIONS,
-                       units_read=True, boost_clock=bool(gpu.clocks.core_boost_hz))
+                       clock_hz=clock, operations=NVIDIA_OPERATIONS,
+                       units_read=True, clock_source=source)
     clock = gpu.clocks.silicon_max_hz or gpu.clocks.core_max_hz
     if gpu.driver == "i915" and gpu.compute_units and clock:
         return Figures(shading_units=gpu.compute_units, texture_units=None,

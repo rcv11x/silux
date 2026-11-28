@@ -22,27 +22,34 @@ def _gpu(dump, driver):
 
 
 class TestNvidia(unittest.TestCase):
+    """With the clock NVIDIA declares, as its spec sheet does, or none: the
+    top of the curve NVML gives (3105 MHz on an RTX 4060) would say 19.1
+    TFLOPS against NVIDIA's 15.1."""
 
-    def test_its_cores_by_two_by_its_top_clock(self):
+    def gpu(self, **clocks):
         gpu = _gpu("i7-10700f", "nvidia")
-        figures = gpu_figures.of(gpu)
-        self.assertEqual((figures.shading_units, figures.clock_hz), (3072, 3_105_000_000))
-        self.assertAlmostEqual(figures.tflops, 19.08, delta=0.01)
-        self.assertIsNone(figures.gigapixels)
-        self.assertIsNone(figures.gigatexels)
+        return dataclasses.replace(gpu, clocks=dataclasses.replace(gpu.clocks, **clocks))
 
     def test_with_the_declared_boost_as_the_spec_sheet(self):
-        gpu = _gpu("i7-10700f", "nvidia")
-        gpu = dataclasses.replace(gpu, clocks=dataclasses.replace(
-            gpu.clocks, core_boost_hz=2_460_000_000))
-        figures = gpu_figures.of(gpu)
+        figures = gpu_figures.of(self.gpu(core_boost_hz=2_460_000_000))
         self.assertAlmostEqual(figures.tflops, 15.11, delta=0.01)
         rows = {field: tip for field, _value, tip in render.gpu_figure_rows(figures)}
         self.assertEqual(rows["gpu.field.fp32"], _("gpu.tip.fp32.boost").format(
             units=render.thousands(3072), ops=2, clock=render.hz(2_460_000_000)))
 
+    def test_else_with_the_default_application_clock(self):
+        figures = gpu_figures.of(self.gpu(core_default_app_hz=2_460_000_000))
+        self.assertEqual(figures.clock_source, "application")
+        rows = {field: tip for field, _value, tip in render.gpu_figure_rows(figures)}
+        self.assertIn(render.hz(2_460_000_000), rows["gpu.field.fp32"])
+
+    def test_with_neither_no_figure_and_never_the_top_clock(self):
+        gpu = _gpu("i7-10700f", "nvidia")
+        self.assertEqual(gpu.clocks.core_max_hz, 3_105_000_000)
+        self.assertIsNone(gpu_figures.of(gpu))
+
     def test_only_the_fp32_row(self):
-        figures = gpu_figures.of(_gpu("i7-10700f", "nvidia"))
+        figures = gpu_figures.of(self.gpu(core_boost_hz=2_460_000_000))
         self.assertEqual([f for f, _v, _t in render.gpu_figure_rows(figures)],
                          ["gpu.field.fp32"])
 

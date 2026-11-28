@@ -208,6 +208,9 @@ class NvidiaGpu:
     # The boost clock the maker declares, the one its spec sheet calculates
     # with: below `core_max_hz`, the top of the card's curve.
     core_boost_hz: Optional[int] = None
+    # The driver's default application clock: deprecated in CUDA 13, and
+    # what a card without a declared boost may still give.
+    core_default_app_hz: Optional[int] = None
     memory_hz: Optional[int] = None
     memory_max_hz: Optional[int] = None
     video_hz: Optional[int] = None
@@ -636,6 +639,8 @@ class Nvml:
             core_max_hz=mhz("nvmlDeviceGetMaxClockInfo", handle, ctypes.c_uint(CLOCK_GRAPHICS)),
             core_boost_hz=mhz("nvmlDeviceGetMaxCustomerBoostClock", handle,
                               ctypes.c_uint(CLOCK_GRAPHICS)),
+            core_default_app_hz=mhz("nvmlDeviceGetDefaultApplicationsClock", handle,
+                                    ctypes.c_uint(CLOCK_GRAPHICS)),
             memory_hz=mhz("nvmlDeviceGetClockInfo", handle, ctypes.c_uint(CLOCK_MEMORY)),
             memory_max_hz=mhz("nvmlDeviceGetMaxClockInfo", handle, ctypes.c_uint(CLOCK_MEMORY)),
             video_hz=mhz("nvmlDeviceGetClockInfo", handle, ctypes.c_uint(CLOCK_VIDEO)),

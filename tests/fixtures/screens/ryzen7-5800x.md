@@ -360,7 +360,6 @@ nvidia · 595.99.02 · 8 GiB · 5888 CUDA · principal
 - Driver: nvidia
 - Versión del driver: 595.99.02
 - Unidades de proceso: 5888 núcleos CUDA
-- Cálculo FP32: 24.7 TFLOPS (calculado a 2.10 GHz)
 
 NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.
 

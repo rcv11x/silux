@@ -27,7 +27,7 @@ que hace falta.
 - La memoria de una Radeon dice sus Gbps también en su máximo, y la terminal la escribe igual que la ventana
 - Sin monitor conectado o sin bibliotecas gráficas, Gráficos lo dice en una frase en vez de en una fila con guiones
 - La integrada de Intel pasada a una máquina virtual sale en Placa base con su nombre y «en el procesador»
-- Las gráficas NVIDIA e Intel dicen su cálculo FP32 (TFLOPS), marcado como calculado, con su reloj y la fórmula al pasar el ratón; en NVIDIA, con el turbo que declara el fabricante cuando el driver lo da
+- Las gráficas NVIDIA e Intel dicen su cálculo FP32 (TFLOPS), marcado como calculado, con su reloj y la fórmula al pasar el ratón; en NVIDIA, solo con el turbo que declara el fabricante o el reloj de aplicación del driver, como su ficha
 
 ### Arreglos
 

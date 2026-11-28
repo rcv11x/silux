@@ -1065,6 +1065,7 @@
   "gpu.tip.efficient": "La frecuencia que más trabajo saca por vatio (RP1). Por debajo gasta casi lo mismo y rinde menos; por encima, cada megahercio cuesta más.",
   "gpu.tip.fan.zerorpm": "Muchas tarjetas paran el ventilador cuando están frías (modo 0 RPM) y lo arrancan al calentarse: parado no es una avería.",
   "gpu.tip.fp32": "Calculado: {units} unidades × {ops} operaciones por ciclo × {clock}, el reloj máximo que da la tarjeta. El fabricante calcula con su reloj de turbo, que puede ser otro.",
+  "gpu.tip.fp32.application": "Calculado: {units} unidades × {ops} operaciones por ciclo × {clock}, el reloj de aplicación por defecto que da el driver.",
   "gpu.tip.fp32.boost": "Calculado: {units} unidades × {ops} operaciones por ciclo × {clock}, el turbo que declara el fabricante, el mismo con el que calcula su ficha.",
   "gpu.tip.hotspot": "El punto más caliente del chip, siempre por encima de la temperatura de borde. Es el que gobierna el ventilador.",
   "gpu.tip.isa": "El nombre del juego de instrucciones de sus shaders, el que usan Mesa y ROCm para compilar para esta tarjeta.",

@@ -1358,6 +1358,8 @@ class GpuClocks:
     core_max_hz: Optional[int] = None
     # An NVIDIA's boost clock as its maker declares it (NVML's customer boost).
     core_boost_hz: Optional[int] = None
+    # Its default application clock, where the driver still gives it.
+    core_default_app_hz: Optional[int] = None
     memory_max_hz: Optional[int] = None
     # The clock memory really travels at, the spec sheets' one: a GDDR6 with
     # its command clock at 1258 runs at 2505 effective.

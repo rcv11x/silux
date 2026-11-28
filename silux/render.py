@@ -1276,6 +1276,11 @@ def fill_rate(per_second: float, key: str) -> str:
     return _(key).format(n=f"{per_second:.1f}")
 
 
+# How the FP32 figure's tip names the clock it used.
+FP32_TIPS = {"top": "gpu.tip.fp32", "boost": "gpu.tip.fp32.boost",
+             "application": "gpu.tip.fp32.application"}
+
+
 def gpu_figure_rows(figures) -> list[tuple[str, str, str]]:
     """A card's calculated figures as (field, value, how it was worked out),
     each value saying it is calculated."""
@@ -1292,7 +1297,7 @@ def gpu_figure_rows(figures) -> list[tuple[str, str, str]]:
         rows.append(("gpu.field.tmus", f"{thousands(figures.texture_units)} {calculated}",
                      _("gpu.tip.tmus")))
     rows.append(("gpu.field.fp32", f"{tflops(figures.tflops)} {at_clock}",
-                 _("gpu.tip.fp32.boost" if figures.boost_clock else "gpu.tip.fp32").format(
+                 _(FP32_TIPS[figures.clock_source]).format(
                      units=thousands(figures.shading_units), ops=figures.operations,
                      clock=clock)))
     if figures.gigapixels is not None:

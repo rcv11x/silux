@@ -1065,6 +1065,7 @@
   "gpu.tip.efficient": "The frequency that gets the most work per watt (RP1). Below it, power barely drops and performance does; above it, each megahertz costs more.",
   "gpu.tip.fan.zerorpm": "Many cards stop their fan while cool (zero-RPM mode) and start it as they warm up: stopped is not a fault.",
   "gpu.tip.fp32": "Calculated: {units} units × {ops} operations per clock × {clock}, the top clock the card reports. The maker uses its boost clock, which may differ.",
+  "gpu.tip.fp32.application": "Calculated: {units} units × {ops} operations per clock × {clock}, the default application clock the driver reports.",
   "gpu.tip.fp32.boost": "Calculated: {units} units × {ops} operations per clock × {clock}, the boost clock the maker declares, the one its spec sheet uses.",
   "gpu.tip.hotspot": "The hottest point on the die, always above the edge temperature. It is what drives the fan.",
   "gpu.tip.isa": "The name of its shaders' instruction set, the one Mesa and ROCm compile for on this card.",
