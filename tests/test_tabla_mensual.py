@@ -26,6 +26,11 @@ class TestLaTareaMensual(unittest.TestCase):
         self.assertEqual((dia, mes, semana), ("1", "*", "*"))
         self.assertIn("workflow_dispatch:", self.texto)
 
+    def test_the_kernel_tag_from_kernel_org_and_the_failures_in_the_pr(self):
+        self.assertIn("--kernel-tag latest", self.texto)
+        self.assertIn("--failures", self.texto)
+        self.assertIn("Fuentes que fallaron", self.texto)
+
     def test_regenera_con_los_generadores_de_casa(self):
         for herramienta in ("tools/gen_cpu_db.py", "tools/gen_referencias_cpu.py"):
             with self.subTest(herramienta=herramienta):

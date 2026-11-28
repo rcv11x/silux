@@ -941,9 +941,10 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   septiembre de 2026, y desde 2022 casi todos los commits a las tablas de
   Intel y AMD de libcpuid son de la misma persona. El plan:
   - Una tabla propia en `silux/db/`, con la fuente y la fecha en cada regla.
-  - Intel: `arch/x86/include/asm/intel-family.h` del kernel, fijado a una
-    etiqueta (modelo → nombre en clave y segmento). Se toman los números y
-    los nombres, que son datos, no código.
+  - Intel: `arch/x86/include/asm/intel-family.h` del kernel (modelo →
+    nombre en clave y segmento). Hecho: el trabajo mensual toma la etiqueta
+    de la última estable de kernel.org y, si falla, se queda con la anterior
+    y lo dice en el PR.
   - AMD: no hay cabecera equivalente. Rangos de familia y modelo de las guías
     de AMD (PPR y guías de revisión), con el enlace en cada regla, como ya
     hace `families.json`; el `amd.c` del kernel confirma la generación Zen de
@@ -960,8 +961,8 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   - Los informes de la comunidad: `tools/anadir_cpu.py INFORME` saca la firma
     CPUID y la marca, dice qué regla falta y escribe un caso en
     `tests/fixtures/cpus/` con lo esperado; un test parametrizado los pasa
-    todos. Una generación nueva es subir la etiqueta del kernel, añadir la
-    regla de AMD con su enlace y pasar un informe real.
+    todos. Una generación nueva es añadir la regla de AMD con su enlace y
+    pasar un informe real.
   - Transición: la tabla de libcpuid se queda congelada, con su aviso, como
     último recurso, hasta que la propia cubra lo mismo (un script lo mide
     fila a fila). Luego se quita.

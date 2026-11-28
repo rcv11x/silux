@@ -1,0 +1,27 @@
+{
+ "latest_stable": {
+  "version": "7.3.6"
+ },
+ "releases": [
+  {
+   "moniker": "mainline",
+   "version": "7.4-rc4",
+   "iseol": false
+  },
+  {
+   "moniker": "stable",
+   "version": "7.3.6",
+   "iseol": false
+  },
+  {
+   "moniker": "stable",
+   "version": "7.2.15",
+   "iseol": true
+  },
+  {
+   "moniker": "longterm",
+   "version": "6.18.65",
+   "iseol": false
+  }
+ ]
+}
