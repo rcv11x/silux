@@ -9,6 +9,7 @@
 //! cpu_proto timed  --seconds S [--warmup S] [--kernel K] [--detail D] [--passes P]
 //!                  [--threads N|all | --cpus 0,1,… | --loose N]
 //!                  [--report-hz HZ --report-to FILE] [--rows FILE] [--label TEXT] [--wave N]
+//!                  [--units N]   (the first N units instead of a time: the same work)
 //! cpu_proto tiles  --csv FILE [--cpu C] [--kernel K] [--detail D] [--passes P] [--repeat R]
 //! cpu_proto counts [--cpu C] [--detail D] [--passes P] [--wave N]
 //! ```
@@ -502,6 +503,7 @@ fn timed(options: &Options) -> Result<ExitCode, Fail> {
         "rows",
         "label",
         "wave",
+        "units",
     ])?;
     let run_seconds: f64 = options.number("seconds", 10.0)?;
     let warmup: f64 = options.number("warmup", 2.0)?;
@@ -522,11 +524,28 @@ fn timed(options: &Options) -> Result<ExitCode, Fail> {
     plan.wave = options.number("wave", WAVE)?;
     plan.stop = Stop::AfterNs((run_seconds * 1e9) as u64);
     plan.warmup_ns = (warmup * 1e9) as u64;
+    // How far a run for a time gets depends on its speed, and the work
+    // further on isn't the work at the start. To compare two speeds, both
+    // render the same units: the warm-up is a run of its own, so that none
+    // of the counted work depends on how long it took.
+    let units: u64 = options.number("units", 0)?;
+    let before = Conditions::now();
+    if units > 0 {
+        plan.warmup_ns = 0;
+        plan.stop = Stop::AfterNs((warmup * 1e9) as u64);
+        run(&plan, &Control::default())?;
+        plan.stop = Stop::AfterUnits(units);
+    }
     plan.reporter = reporter;
 
-    let before = Conditions::now();
     let outcome = run(&plan, &Control::default())?;
     let after = Conditions::now();
+    let counted_ns = outcome
+        .workers
+        .iter()
+        .map(|worker| worker.ns)
+        .max()
+        .unwrap_or(0);
 
     let work = outcome.counters();
     let rate = outcome.rate();
@@ -583,6 +602,7 @@ fn timed(options: &Options) -> Result<ExitCode, Fail> {
         line,
         "{{\"label\":\"{}\",\"kernel\":\"{}\",\"detail\":{detail},\"passes\":{passes},\
          \"wave\":{},\"threads\":{},\"cpus\":[{}],\"seconds\":{run_seconds},\"warmup\":{warmup},\
+         \"fixed_units\":{units},\"counted_s\":{:.4},\
          \"report_hz\":{reported},\"rate\":{rate:.0},\"rays_per_s\":{:.0},\"paths_per_s\":{:.0},\
          \"units\":{},\"strays\":{},\"scene_mb\":{:.1},\"wall_s\":{:.3},",
         options.text("label").unwrap_or(""),
@@ -590,6 +610,7 @@ fn timed(options: &Options) -> Result<ExitCode, Fail> {
         plan.wave,
         outcome.workers.len(),
         cpus.join(","),
+        seconds(counted_ns),
         per_weight(work.rays),
         per_weight(work.paths),
         outcome
