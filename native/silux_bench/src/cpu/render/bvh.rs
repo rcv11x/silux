@@ -1,12 +1,13 @@
 //! The tree the rays walk: eight children to a node, eight triangles to a
 //! leaf, laid out so one node's boxes are tested in one go.
 //!
-//! The build is the same on every machine and with any number of threads:
-//! the triangles are sorted by where their centre falls on a space-filling
-//! curve, with a sort that never compares floats, and every later choice is
-//! made by position, with ties going to the lower index. The same tree
-//! serves every instruction tier; what changes between them is how many
-//! boxes one instruction tests.
+//! The build is the same on every machine: it runs on one thread, in one
+//! order, with operations IEEE 754 rounds exactly, and every tie goes to
+//! what comes first. The triangles start sorted by where their centre falls
+//! on a space-filling curve, and each group is then cut in two where the
+//! cut leaves the least surface to test (the surface area heuristic), down
+//! to leaves of eight. The same tree serves every instruction tier; what
+//! changes between them is how many boxes one instruction tests.
 
 use super::math::{vec3, Vec3};
 use crate::common::error::{Error, Result};
@@ -222,16 +223,15 @@ fn sorted_along_the_curve(triangles: &[Triangle]) -> Result<Vec<Key>> {
 enum Kind {
     /// Up to eight triangles.
     Leaf,
-    /// Up to eight leaves' worth of triangles: one wide node whose children
-    /// are all leaves, each a run of neighbours on the curve. Cutting these
-    /// few by the curve's bits instead leaves nodes and leaves half empty.
+    /// Up to eight leaves' worth of triangles that no cut tells apart: one
+    /// wide node whose children are all leaves, each a run of neighbours.
     Bundle,
     /// Two children.
     Split,
 }
 
 /// A node of the two-way tree the wide one is made from, over
-/// `first..first + count` of the sorted keys.
+/// `first..first + count` of the keys.
 #[derive(Debug, Clone, Copy)]
 struct Binary {
     kind: Kind,
@@ -242,9 +242,45 @@ struct Binary {
     count: u32,
 }
 
+/// Slices a group's extent is cut in along each axis, to try a cut between
+/// every two.
+const BINS: usize = 16;
+/// Past this many cuts one above another, a group is halved by position: no
+/// arrangement of triangles makes the tree deeper than a ray's stack takes.
+const MAX_CUTS: u32 = 40;
+
+fn along(v: Vec3, axis: usize) -> f32 {
+    match axis {
+        0 => v.x,
+        1 => v.y,
+        _ => v.z,
+    }
+}
+
+/// A cut across one axis: what falls in a slice up to `last` goes left.
+#[derive(Debug, Clone, Copy)]
+struct Cut {
+    axis: usize,
+    from: f32,
+    scale: f32,
+    last: usize,
+}
+
+impl Cut {
+    fn slice(&self, centre: Vec3) -> usize {
+        // The cast takes what isn't a number, and what is below, to 0.
+        (((along(centre, self.axis) - self.from) * self.scale) as usize).min(BINS - 1)
+    }
+}
+
 struct Builder<'a> {
     triangles: &'a [Triangle],
-    keys: &'a [Key],
+    /// The triangles in the tree's order: every node is a run of these.
+    keys: Vec<Key>,
+    /// Each triangle's centre and box, by its index.
+    centres: Vec<Vec3>,
+    boxes: Vec<Aabb>,
+    spare: Vec<Key>,
     binary: Vec<Binary>,
     nodes: Vec<Node>,
     leaves: Vec<Leaf>,
@@ -263,21 +299,121 @@ impl Builder<'_> {
         self.keys.get(first..end).ok_or_else(|| internal("keys"))
     }
 
-    fn triangle(&self, key: &Key) -> Result<&Triangle> {
-        self.triangles
+    fn centre(&self, key: &Key) -> Result<Vec3> {
+        self.centres
             .get(key.index as usize)
-            .ok_or_else(|| internal("triangle"))
+            .copied()
+            .ok_or_else(|| internal("centre"))
     }
 
-    /// Split `first..end` where the curve says the two halves part: at the
-    /// highest bit in which its ends differ. Codes that are all equal are
-    /// cut in the middle.
-    fn split(&mut self, first: usize, end: usize) -> Result<u32> {
+    fn boxed(&self, key: &Key) -> Result<Aabb> {
+        self.boxes
+            .get(key.index as usize)
+            .copied()
+            .ok_or_else(|| internal("box"))
+    }
+
+    /// The cut of `first..end` that leaves the least to test: for each axis
+    /// the group is spread over, the group in slices and every cut between
+    /// two of them, costed as each side's surface times the leaves its
+    /// triangles fill. `None` if every centre is in one place.
+    fn best_cut(&self, first: usize, end: usize) -> Result<Option<Cut>> {
         let keys = self.keys(first, end)?;
+        let mut spread = Aabb::EMPTY;
+        for key in keys {
+            spread = spread.with(self.centre(key)?);
+        }
+        let leaves = |count: u32| count.div_ceil(WIDTH as u32) as f32;
+        let mut best: Option<(f32, Cut)> = None;
+        for axis in 0..3 {
+            let (from, to) = (along(spread.lo, axis), along(spread.hi, axis));
+            if to - from <= 0.0 {
+                continue;
+            }
+            let mut cut = Cut {
+                axis,
+                from,
+                scale: BINS as f32 / (to - from),
+                last: 0,
+            };
+            let mut slices = [(0u32, Aabb::EMPTY); BINS];
+            for key in keys {
+                let slice = slices
+                    .get_mut(cut.slice(self.centre(key)?))
+                    .ok_or_else(|| internal("slice"))?;
+                *slice = (slice.0 + 1, slice.1.union(self.boxed(key)?));
+            }
+            // What lies right of each cut, from the far end back.
+            let mut right = [(0u32, Aabb::EMPTY); BINS];
+            let mut after = (0u32, Aabb::EMPTY);
+            for (slice, right) in slices.iter().zip(right.iter_mut()).rev() {
+                *right = after;
+                after = (after.0 + slice.0, after.1.union(slice.1));
+            }
+            let mut left = (0u32, Aabb::EMPTY);
+            for (last, (slice, right)) in slices.iter().zip(right).enumerate() {
+                left = (left.0 + slice.0, left.1.union(slice.1));
+                if left.0 == 0 || right.0 == 0 {
+                    continue;
+                }
+                let cost =
+                    left.1.half_area() * leaves(left.0) + right.1.half_area() * leaves(right.0);
+                if best.is_none_or(|(least, _)| cost < least) {
+                    cut.last = last;
+                    best = Some((cost, cut));
+                }
+            }
+        }
+        Ok(best.map(|(_, cut)| cut))
+    }
+
+    /// Put what `cut` sends left at the front of `first..end`, keeping each
+    /// side in the order it was in, and say where the right side begins.
+    fn part(&mut self, first: usize, end: usize, cut: Cut) -> Result<usize> {
+        let mut spare = std::mem::take(&mut self.spare);
+        spare.clear();
+        let mut middle = first;
+        for at in first..end {
+            let key = *self.keys.get(at).ok_or_else(|| internal("key"))?;
+            if cut.slice(self.centre(&key)?) <= cut.last {
+                *self.keys.get_mut(middle).ok_or_else(|| internal("key"))? = key;
+                middle += 1;
+            } else {
+                spare.push(key);
+            }
+        }
+        for (key, moved) in self
+            .keys
+            .get_mut(middle..end)
+            .ok_or_else(|| internal("keys"))?
+            .iter_mut()
+            .zip(&spare)
+        {
+            *key = *moved;
+        }
+        self.spare = spare;
+        Ok(middle)
+    }
+
+    /// Make the two-way tree over `first..end`, which is `cuts` cuts down.
+    fn split(&mut self, first: usize, end: usize, cuts: u32) -> Result<u32> {
+        let count = end - first;
         let index = self.binary.len() as u32;
-        if keys.len() <= WIDTH * WIDTH {
+        let halfway = first + count / 2;
+        let middle = if count <= WIDTH {
+            None
+        } else if cuts >= MAX_CUTS {
+            Some(halfway)
+        } else {
+            match self.best_cut(first, end)? {
+                Some(cut) => Some(self.part(first, end, cut)?),
+                None if count <= WIDTH * WIDTH => None,
+                None => Some(halfway),
+            }
+        };
+        let Some(middle) = middle else {
             self.binary.push(Binary {
-                kind: if keys.len() <= WIDTH {
+                kind: if count <= WIDTH {
                     Kind::Leaf
                 } else {
                     Kind::Bundle
@@ -286,18 +422,9 @@ impl Builder<'_> {
                 left: EMPTY,
                 right: EMPTY,
                 first: first as u32,
-                count: keys.len() as u32,
+                count: count as u32,
             });
             return Ok(index);
-        }
-        let (Some(low), Some(high)) = (keys.first(), keys.last()) else {
-            return Err(internal("empty range"));
-        };
-        let middle = if low.code == high.code {
-            first + keys.len() / 2
-        } else {
-            let bit = 63 - (low.code ^ high.code).leading_zeros();
-            first + keys.partition_point(|key| (key.code >> bit) & 1 == 0)
         };
         self.binary.push(Binary {
             kind: Kind::Split,
@@ -305,10 +432,10 @@ impl Builder<'_> {
             left: EMPTY,
             right: EMPTY,
             first: first as u32,
-            count: keys.len() as u32,
+            count: count as u32,
         });
-        let left = self.split(first, middle)?;
-        let right = self.split(middle, end)?;
+        let left = self.split(first, middle, cuts + 1)?;
+        let right = self.split(middle, end, cuts + 1)?;
         let bounds = self.binary(left)?.bounds.union(self.binary(right)?.bounds);
         let node = self
             .binary
@@ -399,7 +526,7 @@ impl Builder<'_> {
     fn bounds(&self, first: usize, end: usize) -> Result<Aabb> {
         let mut bounds = Aabb::EMPTY;
         for key in self.keys(first, end)? {
-            bounds = bounds.union(Aabb::of(self.triangle(key)?));
+            bounds = bounds.union(self.boxed(key)?);
         }
         Ok(bounds)
     }
@@ -424,8 +551,12 @@ impl Builder<'_> {
             e2: [[0.0; WIDTH]; 3],
             id: [EMPTY; WIDTH],
         };
-        for (slot, key) in self.keys(first, end)?.iter().enumerate() {
-            let triangle = self.triangle(key)?;
+        let keys = self.keys.get(first..end).ok_or_else(|| internal("keys"))?;
+        for (slot, key) in keys.iter().enumerate() {
+            let triangle = self
+                .triangles
+                .get(key.index as usize)
+                .ok_or_else(|| internal("triangle"))?;
             set_lanes(&mut leaf.v0, slot, triangle.v0)?;
             set_lanes(&mut leaf.e1, slot, triangle.v1 - triangle.v0)?;
             set_lanes(&mut leaf.e2, slot, triangle.v2 - triangle.v0)?;
@@ -492,15 +623,22 @@ pub fn build(triangles: &[Triangle]) -> Result<Bvh> {
         });
     }
     let keys = sorted_along_the_curve(triangles)?;
+    let count = keys.len();
     let mut builder = Builder {
         triangles,
-        keys: &keys,
+        keys,
+        centres: triangles
+            .iter()
+            .map(|t| (t.v0 + t.v1 + t.v2) * (1.0 / 3.0))
+            .collect(),
+        boxes: triangles.iter().map(Aabb::of).collect(),
+        spare: Vec::new(),
         binary: Vec::new(),
         nodes: Vec::new(),
         leaves: Vec::new(),
         depth: 0,
     };
-    let top = builder.split(0, keys.len())?;
+    let top = builder.split(0, count, 0)?;
     let root = builder.widen(top, 1)?;
     if builder.depth as usize * WIDTH > STACK {
         return Err(Error::BadSetting("tree depth"));

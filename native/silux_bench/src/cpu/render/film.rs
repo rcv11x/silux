@@ -369,7 +369,7 @@ pub(crate) mod tests {
         // The work is the same too: it is what the units weigh.
         assert_eq!(
             (work.paths, work.rays, work.nodes, work.leaves, work.strays),
-            (20_736, 49_832, 393_455, 332_621, 0)
+            (20_736, 49_832, 304_471, 121_365, 0)
         );
     }
 
