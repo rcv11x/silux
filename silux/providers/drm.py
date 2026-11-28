@@ -113,8 +113,6 @@ ENERGY_PMU = ("power", "energy-gpu")
 _DPM_LEVEL = re.compile(r"^\s*(\w+)\s*:\s*([\d.]+)\s*([MG])hz\s*(\*?)", re.IGNORECASE)
 # «32.0 GT/s PCIe»
 _SPEED = re.compile(r"([\d.]+)\s*GT/s")
-# «Navi 48 [Radeon RX 9070/9070 XT/9070 GRE]»
-_NAME_IN_BRACKETS = re.compile(r"^(.*?)\s*\[(.+)\]\s*$")
 
 
 # AMD writes the integrated GPU's name inside the processor's brand string:
@@ -179,18 +177,6 @@ def _names_the_gpu(subsystem_model: str, device_name: Optional[str]) -> bool:
         return set(re.findall(r"[a-z]{2,}", (text or "").lower())) - _GENERIC_WORDS
 
     return bool(words(subsystem_model) & words(device_name))
-
-
-def _split_name(text: str) -> tuple[Optional[str], Optional[str]]:
-    """pci.ids writes «codename [marketing name]»; this splits them. NVIDIA's
-    «Lite Hash Rate» revisions keep the short name it sells them by: LHR."""
-    if match := _NAME_IN_BRACKETS.match(text):
-        codename, name = match.group(1) or None, match.group(2)
-    else:
-        codename, name = None, text or None
-    if name:
-        name = name.replace("Lite Hash Rate", "LHR")
-    return codename, name
 
 
 def cards() -> list[pathlib.Path]:
@@ -444,7 +430,7 @@ class DrmGpus(Provider):
         if found_one := names.get((vendor_id, device_id)):
             brand, model = found_one
             gpu["vendor"] = gpu["vendor"] or brand
-            gpu["codename"], gpu["name"] = _split_name(model)
+            gpu["codename"], gpu["name"] = pciids.split_name(model)
         if _intel_codename_only(gpu, vendor_id):
             gpu["codename"], gpu["name"] = gpu["name"], None
         gpu["name"] = _intel_commercial_name(gpu.get("name"), vendor_id, device_id)
@@ -454,7 +440,7 @@ class DrmGpus(Provider):
             # 9070/9070 XT/9070 GRE» (three models) into the one it is.
             maker, model = found_one
             gpu["subsystem_name"] = maker or None
-            entry_key, marketing_name = _split_name(model)
+            entry_key, marketing_name = pciids.split_name(model)
             if marketing_name and _names_the_gpu(marketing_name, gpu.get("name")):
                 gpu["name"] = marketing_name
             gpu["codename"] = gpu.get("codename") or entry_key
