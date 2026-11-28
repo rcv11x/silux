@@ -474,6 +474,15 @@ class PciDevice:
     device_id: Optional[int] = None
     pci_class: Optional[str] = None          # class and subclass: "0403"
 
+    @property
+    def built_in(self) -> Optional[str]:
+        """Where an Intel integrated GPU lives when no driver of this system
+        describes it (bound to vfio-pci for a virtual machine): it is always
+        at 00:02.0, as `Gpu.built_in` decides."""
+        if self.kind != "gpu" or self.vendor_id != 0x8086 or not self.slot.endswith(":00:02.0"):
+            return None
+        return "chipset" if self.device_id in INTEL_CHIPSET_GRAPHICS else "cpu"
+
 
 @dataclass(frozen=True, slots=True)
 class Platform:

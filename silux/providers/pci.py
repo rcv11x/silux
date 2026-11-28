@@ -104,7 +104,7 @@ class PciDevices(Provider):
                 link = None
             out.append(PciDevice(
                 slot=fixed["slot"], kind=fixed["kind"],
-                name=own.get(fixed["slot"]) or fixed["name"],
+                name=own.get(fixed["slot"]) or _bare_name(fixed),
                 # Read each time: a driver installed or loaded shows at once.
                 vendor=fixed["vendor"], driver=_driver(node),
                 link=link,
@@ -167,6 +167,23 @@ class PciDevices(Provider):
             if (name := names.get(hop.name)):
                 return name
         return None
+
+
+def _bare_name(raw: dict) -> Optional[str]:
+    """A device's name when no page names it. A GPU no driver here describes
+    goes by what it's sold as, as on Graphics: Mesa's name for an Intel
+    («HD Graphics 530»), the bracketed one of pci.ids for the rest, not
+    «Skylake-S GT2 [HD Graphics 530]»."""
+    name = raw["name"]
+    if raw["kind"] != "gpu":
+        return name
+    from .. import db
+
+    vendor_id, device_id = raw["ids"]
+    if vendor_id == 0x8086 and device_id is not None:
+        if commercial := db.intel_gpus().get(f"{device_id:04x}"):
+            return commercial
+    return pciids.split_name(name)[1] if name else None
 
 
 class PlatformInfo(Provider):
