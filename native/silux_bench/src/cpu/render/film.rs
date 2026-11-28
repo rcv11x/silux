@@ -1,10 +1,13 @@
 //! The picture as units of work: a tile of it at one pass, the sums that
 //! unit must produce, and their fingerprint.
 //!
-//! Passes double: the first two add one sample to every pixel, the third
-//! two, the fourth four. Every sample has its own seed, from its pixel and
-//! its number, so which thread renders a unit, and when, doesn't change what
-//! comes out.
+//! The first passes double, so the whole picture is there at once and then
+//! clears up: one sample for every pixel, another, two, four. From the pass
+//! that would add `UNIT_SAMPLES` on, every pass adds that many: a unit that
+//! kept growing would end up taking seconds, and the figure would depend on
+//! which of those a run happened to end in. Every sample has its own seed,
+//! from its pixel and its number, so which thread renders a unit, and when,
+//! doesn't change what comes out.
 
 use super::math::{unit_f32, Vec3};
 use super::scene::Scene;
@@ -14,11 +17,16 @@ use super::simd::{Lanes, Portable};
 use super::trace::{Counters, Round, Scratch, Slot};
 use super::Kernel;
 use crate::common::error::{Error, Result};
-use crate::common::hash::{mix, of_floats};
+use crate::common::hash::{mix, of_floats, Fingerprint};
 use crate::common::rng::Rng;
 
-/// Past this a pass alone is millions of samples per pixel.
-pub const MAX_PASSES: u32 = 24;
+/// The samples a pass adds to each pixel once the first ones have doubled
+/// up to it. A power of two.
+pub const UNIT_SAMPLES: u32 = 32;
+/// More passes than any table has: this many are over a hundred thousand
+/// samples per pixel.
+pub const MAX_PASSES: u32 = 4096;
+const _: () = assert!(UNIT_SAMPLES.is_power_of_two());
 const SEED: u64 = 0x5111_0C5E_5EED_0001;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,9 +81,12 @@ impl Layout {
 
 /// The first sample a pass adds to each pixel, and how many.
 pub fn pass_samples(pass: u32) -> (u32, u32) {
+    // The passes that double: 1, 1, 2, 4… up to half a unit's samples.
+    let doubling = UNIT_SAMPLES.trailing_zeros() + 1;
     match pass {
         0 => (0, 1),
-        _ => (1 << (pass - 1), 1 << (pass - 1)),
+        _ if pass < doubling => (1 << (pass - 1), 1 << (pass - 1)),
+        _ => (UNIT_SAMPLES * (pass - doubling + 1), UNIT_SAMPLES),
     }
 }
 
@@ -256,8 +267,21 @@ pub fn render_unit(
     Ok(counters)
 }
 
-/// What a unit's sums have to be, as one number.
-pub fn fingerprint(sums: &[f32]) -> u64 {
+/// What a unit has to give, as one number: its sums and the work they took.
+/// A wrong turn in the tree seldom changes the picture, and nearly always
+/// the steps counted.
+pub fn fingerprint(sums: &[f32], work: &Counters) -> u64 {
+    let mut print = Fingerprint::default();
+    print.floats(sums);
+    for count in [work.nodes, work.leaves, work.rays, work.paths, work.strays] {
+        print.word(count);
+    }
+    print.finish()
+}
+
+/// A unit's sums alone, as one number: the picture, whatever tree and
+/// whatever order the rays walked it in.
+pub fn picture(sums: &[f32]) -> u64 {
     of_floats(sums)
 }
 
@@ -294,7 +318,22 @@ pub(crate) mod tests {
                 let counters =
                     render_unit(kernel, scene, SMALL, unit, &mut scratch, &mut sums).unwrap();
                 assert!(sums.iter().all(|sum| sum.is_finite() && *sum >= 0.0));
-                out.push((fingerprint(&sums), counters));
+                out.push((fingerprint(&sums, &counters), counters));
+            }
+        }
+        out
+    }
+
+    /// The picture of every unit of the first `passes` passes.
+    fn pictures(kernel: Kernel, scene: &Scene, passes: u32) -> Vec<u64> {
+        let mut scratch = Scratch::default();
+        let mut out = Vec::new();
+        for pass in 0..passes {
+            for tile in 0..SMALL.tiles() {
+                let mut sums = vec![0.0; SMALL.floats(tile).unwrap()];
+                let unit = Unit { pass, tile };
+                render_unit(kernel, scene, SMALL, unit, &mut scratch, &mut sums).unwrap();
+                out.push(picture(&sums));
             }
         }
         out
@@ -322,14 +361,44 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn each_pass_doubles_the_samples_so_far() {
+    fn the_first_passes_double_and_the_rest_add_a_units_samples() {
         let mut so_far = 0;
-        for pass in 0..12 {
+        let mut sizes = Vec::new();
+        for pass in 0..40 {
             let (first, count) = pass_samples(pass);
+            // No sample twice, and none left out.
             assert_eq!(first, so_far);
             so_far += count;
-            assert_eq!(so_far, 1 << pass);
+            sizes.push(count);
         }
+        assert_eq!(sizes[..7], [1, 1, 2, 4, 8, 16, 32]);
+        assert!(sizes[6..].iter().all(|size| *size == UNIT_SAMPLES));
+        assert_eq!(pass_samples(MAX_PASSES - 1).1, UNIT_SAMPLES);
+    }
+
+    #[test]
+    fn the_fingerprint_covers_the_picture_and_the_work() {
+        let sums = [0.5, 1.25, 3.0];
+        let work = Counters {
+            nodes: 9,
+            leaves: 4,
+            rays: 3,
+            paths: 1,
+            strays: 0,
+        };
+        let print = fingerprint(&sums, &work);
+        assert_ne!(fingerprint(&[0.5, 1.25, 3.5], &work), print);
+        for more in [
+            Counters { nodes: 10, ..work },
+            Counters { leaves: 5, ..work },
+            Counters { rays: 4, ..work },
+            Counters { paths: 2, ..work },
+            Counters { strays: 1, ..work },
+        ] {
+            assert_ne!(fingerprint(&sums, &more), print, "{more:?}");
+        }
+        // The picture alone doesn't know about the work.
+        assert_eq!(picture(&sums), of_floats(&sums));
     }
 
     /// The question the whole design rests on: every exact kernel this
@@ -359,13 +428,20 @@ pub(crate) mod tests {
     #[test]
     fn the_bits_are_the_ones_pinned() {
         let scene = prototype(0).unwrap();
-        let mut all = crate::common::hash::Fingerprint::default();
+        // The picture first: it has had these bits since the first engine,
+        // through every change to the tree and to the order it is walked in.
+        let mut all = Fingerprint::default();
+        for picture in pictures(Kernel::widest(), &scene, 3) {
+            all.word(picture);
+        }
+        assert_eq!(all.finish(), 0xB77D_D72E_C92D_8B91);
+        let mut all = Fingerprint::default();
         let mut work = Counters::default();
         for (print, counters) in table(Kernel::widest(), &scene, 3) {
             all.word(print);
             work.add(counters);
         }
-        assert_eq!(all.finish(), 0xB77D_D72E_C92D_8B91);
+        assert_eq!(all.finish(), 0x6CAD_44D0_5EC1_9103);
         // The work is the same too: it is what the units weigh.
         assert_eq!(
             (work.paths, work.rays, work.nodes, work.leaves, work.strays),
@@ -448,7 +524,7 @@ pub(crate) mod tests {
                 &mut sums,
             );
             assert_eq!(got, Ok(work));
-            assert_eq!(fingerprint(&sums), fingerprint(&expected));
+            assert_eq!(picture(&sums), picture(&expected));
             assert!(work.rays > work.paths && work.nodes > work.rays);
         }
     }
@@ -471,7 +547,7 @@ pub(crate) mod tests {
                 &mut scratch,
                 &mut sums,
             );
-            let got = (fingerprint(&sums), work.unwrap());
+            let got = (picture(&sums), work.unwrap());
             assert_eq!(*expected.get_or_insert(got), got, "{wave} at once");
         }
     }
@@ -484,7 +560,7 @@ pub(crate) mod tests {
         let mut fresh = Scratch::default();
         let kernel = Kernel::widest();
         let alone = render_unit(kernel, &scene, SMALL, unit, &mut fresh, &mut sums).unwrap();
-        let alone = (fingerprint(&sums), alone);
+        let alone = (picture(&sums), alone);
         // After other units, with a used scratch and stale sums.
         let mut used = Scratch::default();
         for tile in [3, 11, 0] {
@@ -494,7 +570,7 @@ pub(crate) mod tests {
         }
         sums.fill(123.0);
         let after = render_unit(kernel, &scene, SMALL, unit, &mut used, &mut sums).unwrap();
-        assert_eq!((fingerprint(&sums), after), alone);
+        assert_eq!((picture(&sums), after), alone);
     }
 
     #[test]

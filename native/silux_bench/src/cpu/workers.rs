@@ -331,7 +331,7 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<(Worker, Vec<
             &mut scratch,
             sums,
         )?;
-        let print = fingerprint(sums);
+        let print = fingerprint(sums, &counters);
         let end = now_ns();
         let counted = begin >= counted_from;
         if counted {

@@ -316,8 +316,8 @@ fn render(options: &Options) -> Result<ExitCode, Fail> {
         seconds(outcome.wall_ns),
     );
     let film = outcome.film.as_deref().ok_or("no film")?;
-    let (_, last) = pass_samples(passes.saturating_sub(1));
-    let samples = if passes <= 1 { 1 } else { last * 2 };
+    let (first, count) = pass_samples(passes.saturating_sub(1));
+    let samples = first + count;
     let pixels: Vec<u8> = film.iter().map(|sum| to_screen(*sum, samples)).collect();
     write_png(
         Path::new(png),
@@ -325,7 +325,15 @@ fn render(options: &Options) -> Result<ExitCode, Fail> {
         Layout::FULL.height,
         &pixels,
     )?;
-    println!("{png}: {samples} samples per pixel");
+    // Every sum of the whole picture as one number. Only the same from one
+    // run to another on a single thread: with more, the passes of a pixel
+    // are added in the order their threads finish.
+    let mut whole = Fingerprint::default();
+    whole.floats(film);
+    println!(
+        "{png}: {samples} samples per pixel, picture {:016x}",
+        whole.finish()
+    );
     if let Some(table) = options.text("table") {
         write_rows(Path::new(table), &outcome.rows)?;
     }
@@ -497,7 +505,8 @@ fn timed(options: &Options) -> Result<ExitCode, Fail> {
     ])?;
     let run_seconds: f64 = options.number("seconds", 10.0)?;
     let warmup: f64 = options.number("warmup", 2.0)?;
-    let passes: u32 = options.number("passes", 13)?;
+    // A table long enough that a run of minutes doesn't come round it often.
+    let passes: u32 = options.number("passes", 256)?;
     let kernel = options.kernel()?;
     let cpus = options.cpus()?;
     let (scene, detail, _) = options.scene()?;
