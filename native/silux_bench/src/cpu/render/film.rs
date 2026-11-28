@@ -11,7 +11,7 @@ use super::scene::Scene;
 #[cfg(target_arch = "x86_64")]
 use super::simd::{Avx2, Avx2Fused, Sse2};
 use super::simd::{Lanes, Portable};
-use super::trace::{radiance, Counters, Scratch};
+use super::trace::{Counters, Round, Scratch, Slot};
 use super::Kernel;
 use crate::common::error::{Error, Result};
 use crate::common::hash::{mix, of_floats};
@@ -101,7 +101,9 @@ fn finite(light: Vec3) -> Option<Vec3> {
 }
 
 /// The unit's sums, pixel by pixel: every sample of the pass, added in
-/// order.
+/// order. Each of the paths carried at once works for one pixel, a sample
+/// after another, so a pixel's sum is added in the same order however many
+/// are carried.
 ///
 /// # Safety
 /// The processor runs `L`'s instructions.
@@ -112,43 +114,69 @@ unsafe fn render<L: Lanes>(job: &Job, scratch: &mut Scratch, sums: &mut [f32]) -
         return counters;
     };
     let (first, count) = pass_samples(job.unit.pass);
+    let pixels = width as usize * height as usize;
     let (across, down) = (
         1.0 / job.layout.width as f32,
         1.0 / job.layout.height as f32,
     );
-    let mut pixels = sums.chunks_exact_mut(3);
-    for y in top..top + height {
-        for x in left..left + width {
-            let Some([red, green, blue]) = pixels.next() else {
-                return counters;
+    // The slot's next path: its pixel's next sample, from the camera.
+    let begin = |slot: &mut Slot, counters: &mut Counters| {
+        let x = left + (slot.pixel % width as usize) as u32;
+        let y = top + (slot.pixel / width as usize) as u32;
+        let pixel = u64::from(y) * u64::from(job.layout.width) + u64::from(x);
+        let mut rng = Rng::new(mix((pixel << 32 | u64::from(slot.sample)) ^ SEED));
+        let (dx, dy) = (unit_f32(rng.next_u64()), unit_f32(rng.next_u64()));
+        let (origin, direction) = job
+            .scene
+            .camera
+            .ray((x as f32 + dx) * across, (y as f32 + dy) * down);
+        slot.begin(job.scene, origin, direction, rng, counters);
+    };
+    let slots = scratch.slots();
+    let mut next = 0;
+    let mut live = 0;
+    for slot in slots.iter_mut() {
+        if next == pixels {
+            break;
+        }
+        (slot.pixel, slot.sample, slot.sum, slot.busy) = (next, first, Vec3::ZERO, true);
+        next += 1;
+        live += 1;
+        begin(slot, &mut counters);
+    }
+    let mut round = Round::default();
+    while live > 0 {
+        // SAFETY: the caller's guarantee.
+        unsafe { round.run::<L>(&job.scene.bvh, slots, &mut counters) };
+        for position in round.ended() {
+            let Some(slot) = slots.get_mut(position) else {
+                continue;
             };
-            let pixel = u64::from(y) * u64::from(job.layout.width) + u64::from(x);
-            let mut sum = Vec3::ZERO;
-            for sample in first..first + count {
-                let mut rng = Rng::new(mix((pixel << 32 | u64::from(sample)) ^ SEED));
-                let (dx, dy) = (unit_f32(rng.next_u64()), unit_f32(rng.next_u64()));
-                let (origin, direction) = job
-                    .scene
-                    .camera
-                    .ray((x as f32 + dx) * across, (y as f32 + dy) * down);
-                // SAFETY: the caller's guarantee.
-                let light = unsafe {
-                    radiance::<L>(
-                        job.scene,
-                        origin,
-                        direction,
-                        &mut rng,
-                        scratch,
-                        &mut counters,
-                    )
-                };
-                match finite(light) {
-                    Some(light) => sum = sum + light,
-                    None => counters.strays += 1,
-                }
-                counters.paths += 1;
+            let Some(light) = slot.settle(job.scene, &mut counters) else {
+                continue;
+            };
+            match finite(light) {
+                Some(light) => slot.sum = slot.sum + light,
+                None => counters.strays += 1,
             }
-            (*red, *green, *blue) = (sum.x, sum.y, sum.z);
+            counters.paths += 1;
+            slot.sample += 1;
+            if slot.sample == first + count {
+                let place = sums
+                    .get_mut(slot.pixel * 3..)
+                    .and_then(|rest| rest.first_chunk_mut::<3>());
+                if let Some([red, green, blue]) = place {
+                    (*red, *green, *blue) = (slot.sum.x, slot.sum.y, slot.sum.z);
+                }
+                if next == pixels {
+                    slot.busy = false;
+                    live -= 1;
+                    continue;
+                }
+                (slot.pixel, slot.sample, slot.sum) = (next, first, Vec3::ZERO);
+                next += 1;
+            }
+            begin(slot, &mut counters);
         }
     }
     counters
@@ -206,7 +234,6 @@ pub fn render_unit(
         layout,
         unit,
     };
-    scratch.overflowed = false;
     let counters = match kernel {
         Kernel::Portable => render_unit_portable(&job, scratch, sums),
         #[cfg(target_arch = "x86_64")]
@@ -221,7 +248,7 @@ pub fn render_unit(
         #[cfg(not(target_arch = "x86_64"))]
         _ => return Err(Error::BadSetting("kernel")),
     };
-    if scratch.overflowed {
+    if scratch.overflowed() {
         return Err(Error::Internal(
             "render: the walk's stack overflowed".to_owned(),
         ));
@@ -342,7 +369,7 @@ pub(crate) mod tests {
         // The work is the same too: it is what the units weigh.
         assert_eq!(
             (work.paths, work.rays, work.nodes, work.leaves, work.strays),
-            (20_736, 49_832, 389_047, 308_339, 0)
+            (20_736, 49_832, 393_455, 332_621, 0)
         );
     }
 
@@ -374,6 +401,78 @@ pub(crate) mod tests {
             assert_eq!(finite(Vec3 { x: bad, ..good }), None);
             assert_eq!(finite(Vec3 { y: bad, ..good }), None);
             assert_eq!(finite(Vec3 { z: bad, ..good }), None);
+        }
+    }
+
+    /// The rounds give each path what it gets alone: a unit rendered one
+    /// path after another, each to its end, has the same sums and took the
+    /// same work.
+    #[test]
+    fn the_rounds_give_what_one_path_at_a_time_gives() {
+        use crate::cpu::render::trace::tests::path_alone;
+        let scene = prototype(0).unwrap();
+        for unit in [Unit { pass: 0, tile: 8 }, Unit { pass: 3, tile: 14 }] {
+            let (left, top, width, height) = SMALL.rect(unit.tile).unwrap();
+            let (first, count) = pass_samples(unit.pass);
+            let (across, down) = (1.0 / SMALL.width as f32, 1.0 / SMALL.height as f32);
+            let mut expected = Vec::new();
+            let mut work = Counters::default();
+            for y in top..top + height {
+                for x in left..left + width {
+                    let pixel = u64::from(y) * u64::from(SMALL.width) + u64::from(x);
+                    let mut sum = Vec3::ZERO;
+                    for sample in first..first + count {
+                        let mut rng = Rng::new(mix((pixel << 32 | u64::from(sample)) ^ SEED));
+                        let (dx, dy) = (unit_f32(rng.next_u64()), unit_f32(rng.next_u64()));
+                        // Times the inverse, as the renderer does: dividing
+                        // rounds another way and is another ray.
+                        let (origin, direction) = scene
+                            .camera
+                            .ray((x as f32 + dx) * across, (y as f32 + dy) * down);
+                        let (light, counters) = path_alone(&scene, origin, direction, rng);
+                        sum = sum + light;
+                        work.add(counters);
+                        work.paths += 1;
+                    }
+                    expected.extend([sum.x, sum.y, sum.z]);
+                }
+            }
+            let mut scratch = Scratch::default();
+            let mut sums = vec![0.0; expected.len()];
+            let got = render_unit(
+                Kernel::Portable,
+                &scene,
+                SMALL,
+                unit,
+                &mut scratch,
+                &mut sums,
+            );
+            assert_eq!(got, Ok(work));
+            assert_eq!(fingerprint(&sums), fingerprint(&expected));
+            assert!(work.rays > work.paths && work.nodes > work.rays);
+        }
+    }
+
+    /// How many paths a thread carries at once is a matter of speed: one, a
+    /// few or the most give the same sums and the same work.
+    #[test]
+    fn carrying_more_paths_at_once_changes_no_result() {
+        let scene = prototype(0).unwrap();
+        let unit = Unit { pass: 2, tile: 9 };
+        let mut expected = None;
+        for wave in [1, 2, 3, 8, crate::cpu::render::trace::MAX_WAVE] {
+            let mut scratch = Scratch::carrying(wave);
+            let mut sums = vec![0.0; SMALL.floats(unit.tile).unwrap()];
+            let work = render_unit(
+                Kernel::widest(),
+                &scene,
+                SMALL,
+                unit,
+                &mut scratch,
+                &mut sums,
+            );
+            let got = (fingerprint(&sums), work.unwrap());
+            assert_eq!(*expected.get_or_insert(got), got, "{wave} at once");
         }
     }
 

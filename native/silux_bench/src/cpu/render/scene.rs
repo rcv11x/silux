@@ -346,8 +346,8 @@ mod tests {
             for lanes in node.lo.iter().chain(&node.hi) {
                 fingerprint.floats(lanes);
             }
-            for child in node.child {
-                fingerprint.word(u64::from(child));
+            for word in node.child.iter().chain(&node.order) {
+                fingerprint.word(u64::from(*word));
             }
         }
         for leaf in &scene.bvh.leaves {
@@ -372,7 +372,7 @@ mod tests {
     fn the_scene_has_the_bits_it_had() {
         let scene = prototype(0).unwrap();
         assert_eq!(scene.triangles(), 2 + 80 + 1334 * 20);
-        assert_eq!(fingerprint(&scene), 0xB4ED_D6DE_2402_8381);
+        assert_eq!(fingerprint(&scene), 0x9C0A_078A_2C79_5209);
     }
 
     #[test]

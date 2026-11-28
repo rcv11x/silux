@@ -39,6 +39,42 @@ pub(super) trait Lanes {
     /// One bit per lane, lane 0 lowest.
     unsafe fn bits(mask: Self::M) -> u32;
 
+    /// Put on a ray's stack the children of a node whose box it hit, in the
+    /// order the node asks for: `order` lists the eight slots three bits
+    /// each, the first in the low bits. `near` and `child` are the next
+    /// eight places of the stack, filled from the first; what is left after
+    /// the ones written holds anything. Returns how many were hit.
+    #[inline(always)]
+    unsafe fn push(
+        starts: Self::F,
+        hit: Self::M,
+        children: &[u32; 8],
+        order: u32,
+        near: &mut [f32; 8],
+        child: &mut [u32; 8],
+    ) -> usize {
+        let mut lanes = [0.0; 8];
+        // SAFETY: the caller's guarantee is this trait's.
+        let hits = unsafe {
+            Self::store(starts, &mut lanes);
+            Self::bits(hit)
+        };
+        // Every slot is written and only a hit moves on: no branch here
+        // depends on which were.
+        let mut count = 0;
+        for position in 0..8 {
+            let lane = (order >> (3 * position)) as usize & 7;
+            let place = (near.get_mut(count & 7), child.get_mut(count & 7));
+            let from = (lanes.get(lane), children.get(lane));
+            if let ((Some(near), Some(child)), (Some(start), Some(reference))) = (place, from) {
+                *near = *start;
+                *child = *reference;
+            }
+            count += (hits >> lane) as usize & 1;
+        }
+        count
+    }
+
     /// `a * b + c`.
     #[inline(always)]
     unsafe fn mul_add(a: Self::F, b: Self::F, c: Self::F) -> Self::F {
@@ -214,6 +250,31 @@ impl Lanes for Sse2 {
     }
 }
 
+/// For each set of hit lanes, the lanes themselves, packed at the front.
+#[cfg(target_arch = "x86_64")]
+static PACKED: [[u8; 8]; 256] = packed();
+
+#[cfg(target_arch = "x86_64")]
+// Evaluated when compiling: an index out of range here would stop the
+// build, not a run.
+#[allow(clippy::indexing_slicing)]
+const fn packed() -> [[u8; 8]; 256] {
+    let mut table = [[0; 8]; 256];
+    let mut hits = 0;
+    while hits < 256 {
+        let (mut lane, mut count) = (0, 0);
+        while lane < 8 {
+            if hits >> lane & 1 == 1 {
+                table[hits][count] = lane as u8;
+                count += 1;
+            }
+            lane += 1;
+        }
+        hits += 1;
+    }
+    table
+}
+
 /// The methods the two 256-bit tiers share, each compiled for `$features`.
 #[cfg(target_arch = "x86_64")]
 macro_rules! avx_lanes {
@@ -262,6 +323,44 @@ macro_rules! avx_lanes {
         #[target_feature(enable = $features)]
         unsafe fn bits(mask: Self::M) -> u32 {
             _mm256_movemask_ps(mask) as u32
+        }
+        /// With these instructions a register can be reordered by another:
+        /// first into the node's order, then with the hit ones in front.
+        #[inline]
+        #[target_feature(enable = $features)]
+        unsafe fn push(
+            starts: Self::F,
+            hit: Self::M,
+            children: &[u32; 8],
+            order: u32,
+            near: &mut [f32; 8],
+            child: &mut [u32; 8],
+        ) -> usize {
+            let places = _mm256_setr_epi32(0, 3, 6, 9, 12, 15, 18, 21);
+            let ordered = _mm256_and_si256(
+                _mm256_srlv_epi32(_mm256_set1_epi32(order as i32), places),
+                _mm256_set1_epi32(7),
+            );
+            // SAFETY: `children` is eight words, and the load asks for no
+            // alignment.
+            let children = unsafe { _mm256_loadu_si256(children.as_ptr().cast()) };
+            let hits = _mm256_movemask_ps(_mm256_permutevar8x32_ps(hit, ordered)) as usize;
+            let Some(front) = PACKED.get(hits & 0xFF) else {
+                return 0;
+            };
+            // SAFETY: `front` is eight bytes, which is what this load reads.
+            let front = unsafe { _mm256_cvtepu8_epi32(_mm_loadl_epi64(front.as_ptr().cast())) };
+            let starts = _mm256_permutevar8x32_ps(_mm256_permutevar8x32_ps(starts, ordered), front);
+            let children = _mm256_permutevar8x32_epi32(
+                _mm256_permutevar8x32_epi32(children, ordered),
+                front,
+            );
+            // SAFETY: each is eight writable words; no alignment is asked.
+            unsafe {
+                _mm256_storeu_ps(near.as_mut_ptr(), starts);
+                _mm256_storeu_si256(child.as_mut_ptr().cast(), children);
+            }
+            hits.count_ones() as usize
         }
     };
     (@pairs $features:literal; $($name:ident -> $out:ident = $op:ident;)*) => {$(
@@ -430,6 +529,79 @@ mod tests {
             // SAFETY: as above.
             let portable = unsafe { (everything::<Portable>(), products_and_sums::<Portable>()) };
             assert_eq!(avx2, portable);
+        }
+    }
+
+    /// What `push` leaves at the front of the stack, and how many.
+    ///
+    /// # Safety
+    /// The processor runs `L`'s instructions.
+    unsafe fn pushed<L: Lanes>(hits: u32, order: u32) -> (Vec<f32>, Vec<u32>) {
+        let starts: [f32; 8] = [10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0];
+        let children: [u32; 8] = [100, 101, 102, 103, 104, 105, 106, 107];
+        // A mask with exactly those lanes: a number is below 20 where the
+        // bit is set.
+        let mut limits = [0.0f32; 8];
+        for (lane, limit) in limits.iter_mut().enumerate() {
+            *limit = if hits >> lane & 1 == 1 { 0.0 } else { 99.0 };
+        }
+        let (mut near, mut child) = ([-1.0; 8], [0; 8]);
+        // SAFETY: the caller's guarantee.
+        let count = unsafe {
+            let hit = L::lt(L::load(&limits), L::splat(20.0));
+            L::push(
+                L::load(&starts),
+                hit,
+                &children,
+                order,
+                &mut near,
+                &mut child,
+            )
+        };
+        (near[..count].to_vec(), child[..count].to_vec())
+    }
+
+    #[test]
+    fn the_hit_children_go_on_the_stack_in_the_nodes_order() {
+        // The slots 5, 0, 7, 2, 1, 3, 6, 4, three bits each.
+        let order = [5, 0, 7, 2, 1, 3, 6, 4]
+            .iter()
+            .rev()
+            .fold(0u32, |order, slot| order << 3 | slot);
+        // SAFETY: plain floats run anywhere.
+        let (near, child) = unsafe { pushed::<Portable>(0b1010_0101, order) };
+        // Hit: 0, 2, 5 and 7, taken in the order above.
+        assert_eq!(child, vec![105, 100, 107, 102]);
+        assert_eq!(near, vec![15.0, 10.0, 17.0, 12.0]);
+        // SAFETY: as above.
+        assert_eq!(unsafe { pushed::<Portable>(0, order) }, (vec![], vec![]));
+        // SAFETY: as above.
+        let (_, all) = unsafe { pushed::<Portable>(0xFF, order) };
+        assert_eq!(all, vec![105, 100, 107, 102, 101, 103, 106, 104]);
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn every_tier_pushes_the_same_children_in_the_same_order() {
+        let avx2 = std::arch::is_x86_feature_detected!("avx2");
+        let mut order = 0o76543210u32;
+        for hits in 0..256u32 {
+            // Another permutation each time: rotate the slots and swap two.
+            order = order.rotate_left(3) & 0x00FF_FFFF | (order >> 21 & 7);
+            let slots: Vec<u32> = (0..8).map(|at| order >> (3 * at) & 7).collect();
+            let mut seen = slots.clone();
+            seen.sort_unstable();
+            assert_eq!(seen, (0..8).collect::<Vec<_>>(), "{order:o}");
+            // SAFETY: plain floats, and SSE2 is part of x86-64.
+            let (portable, sse2) =
+                unsafe { (pushed::<Portable>(hits, order), pushed::<Sse2>(hits, order)) };
+            assert_eq!(sse2, portable, "{hits:08b}");
+            assert_eq!(portable.1.len(), hits.count_ones() as usize);
+            if avx2 {
+                // SAFETY: the processor just said it has AVX2.
+                let wide = unsafe { pushed::<Avx2>(hits, order) };
+                assert_eq!(wide, portable, "{hits:08b}");
+            }
         }
     }
 

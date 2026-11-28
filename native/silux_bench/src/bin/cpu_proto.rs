@@ -8,9 +8,9 @@
 //! cpu_proto render --png FILE [--table FILE] [--kernel K] [--detail D] [--passes P] [--threads N|all]
 //! cpu_proto timed  --seconds S [--warmup S] [--kernel K] [--detail D] [--passes P]
 //!                  [--threads N|all | --cpus 0,1,… | --loose N]
-//!                  [--report-hz HZ --report-to FILE] [--rows FILE] [--label TEXT]
+//!                  [--report-hz HZ --report-to FILE] [--rows FILE] [--label TEXT] [--wave N]
 //! cpu_proto tiles  --csv FILE [--cpu C] [--kernel K] [--detail D] [--passes P] [--repeat R]
-//! cpu_proto counts [--cpu C] [--detail D] [--passes P]
+//! cpu_proto counts [--cpu C] [--detail D] [--passes P] [--wave N]
 //! ```
 
 use std::collections::HashMap;
@@ -29,7 +29,7 @@ use silux_bench::common::timer::now_ns;
 use silux_bench::common::topology::{allowed_cpus, on_cpu};
 use silux_bench::cpu::render::film::{pass_samples, render_unit, to_screen, Layout, Unit};
 use silux_bench::cpu::render::scene::{prototype, Scene};
-use silux_bench::cpu::render::trace::{Counters, Scratch};
+use silux_bench::cpu::render::trace::{Counters, Scratch, WAVE};
 use silux_bench::cpu::render::Kernel;
 use silux_bench::cpu::workers::{run, Outcome, Plan, Reporter, Row, Stop};
 
@@ -208,6 +208,7 @@ fn plan<'a>(scene: &'a Scene, kernel: Kernel, cpus: Vec<Option<usize>>, passes: 
         passes,
         stop: whole_table(passes),
         warmup_ns: 0,
+        wave: WAVE,
         keep_film: false,
         reporter: None,
     }
@@ -492,6 +493,7 @@ fn timed(options: &Options) -> Result<ExitCode, Fail> {
         "report-to",
         "rows",
         "label",
+        "wave",
     ])?;
     let run_seconds: f64 = options.number("seconds", 10.0)?;
     let warmup: f64 = options.number("warmup", 2.0)?;
@@ -508,6 +510,7 @@ fn timed(options: &Options) -> Result<ExitCode, Fail> {
     };
     let reported = reporter.as_ref().map_or(0.0, |reporter| reporter.hz);
     let mut plan = plan(&scene, kernel, cpus, passes);
+    plan.wave = options.number("wave", WAVE)?;
     plan.stop = Stop::AfterNs((run_seconds * 1e9) as u64);
     plan.warmup_ns = (warmup * 1e9) as u64;
     plan.reporter = reporter;
@@ -570,11 +573,12 @@ fn timed(options: &Options) -> Result<ExitCode, Fail> {
     write!(
         line,
         "{{\"label\":\"{}\",\"kernel\":\"{}\",\"detail\":{detail},\"passes\":{passes},\
-         \"threads\":{},\"cpus\":[{}],\"seconds\":{run_seconds},\"warmup\":{warmup},\
+         \"wave\":{},\"threads\":{},\"cpus\":[{}],\"seconds\":{run_seconds},\"warmup\":{warmup},\
          \"report_hz\":{reported},\"rate\":{rate:.0},\"rays_per_s\":{:.0},\"paths_per_s\":{:.0},\
          \"units\":{},\"strays\":{},\"scene_mb\":{:.1},\"wall_s\":{:.3},",
         options.text("label").unwrap_or(""),
         kernel.key(),
+        plan.wave,
         outcome.workers.len(),
         cpus.join(","),
         per_weight(work.rays),
@@ -743,8 +747,9 @@ fn read_counter(counter: &File) -> Option<u64> {
 /// What every kernel costs a ray in the processor's own counters, on one
 /// pinned thread: where the time goes when two kernels take the same.
 fn counts(options: &Options) -> Result<ExitCode, Fail> {
-    options.only(&["cpu", "detail", "passes"])?;
+    options.only(&["cpu", "detail", "passes", "wave"])?;
     let passes: u32 = options.number("passes", 4)?;
+    let wave = options.number("wave", WAVE)?;
     let cpu = options.number("cpu", allowed_cpus().first().copied().unwrap_or(0))?;
     let (scene, detail, built) = options.scene()?;
     println!("{}", describe(&scene, detail, built));
@@ -755,7 +760,7 @@ fn counts(options: &Options) -> Result<ExitCode, Fail> {
     {
         for events in EVENTS {
             let (work, ns, values) = on_cpu(Some(cpu), || {
-                let mut scratch = Scratch::default();
+                let mut scratch = Scratch::carrying(wave);
                 let mut sums = vec![0.0f32; layout.tile as usize * layout.tile as usize * 3];
                 let counters: Vec<Option<File>> = events
                     .iter()

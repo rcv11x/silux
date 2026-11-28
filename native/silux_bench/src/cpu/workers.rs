@@ -55,6 +55,9 @@ pub struct Plan<'a> {
     /// What is rendered before this has passed isn't counted: the cores are
     /// still coming up to speed.
     pub warmup_ns: u64,
+    /// How many paths each thread carries at once. It changes the speed and
+    /// no result.
+    pub wave: usize,
     /// Add every unit into a whole picture, to look at afterwards.
     pub keep_film: bool,
     pub reporter: Option<Reporter>,
@@ -267,7 +270,7 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<(Worker, Vec<
     let plan = shared.plan;
     let pinned = cpu.map_or(Ok(()), pin_current_thread);
     let meter = Meter::open();
-    let mut scratch = Scratch::default();
+    let mut scratch = Scratch::carrying(plan.wave);
     let largest = plan.layout.tile as usize * plan.layout.tile as usize * 3;
     let mut sums = vec![0.0f32; largest];
     let mut rows = Vec::with_capacity(ROWS_AT_START);
@@ -443,6 +446,7 @@ mod tests {
             passes: PASSES,
             stop,
             warmup_ns: 0,
+            wave: crate::cpu::render::trace::WAVE,
             keep_film: false,
             reporter: None,
         }
