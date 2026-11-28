@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import datetime
 import math
 import os
 import pathlib
@@ -1112,7 +1113,7 @@ class MainWindow(QMainWindow):
 
         # Over the preview: it can be open over the welcome.
         dialog = self._report_preview
-        sugerido = str(pathlib.Path.home() / "informe-silux.md")
+        sugerido = str(pathlib.Path.home() / self._report_file_name())
         destino, _filtro = QFileDialog.getSaveFileName(
             dialog, _("app.report.title"), sugerido, _("app.report.filter"))
         if not destino:
@@ -1128,6 +1129,12 @@ class MainWindow(QMainWindow):
             _("app.report.saved").format(ruta=render.home_path(destino)),
         )
 
+    def _report_file_name(self) -> str:
+        snapshot = getattr(self, "_last_snapshot", None)
+        types = snapshot.cpu.types if snapshot is not None else ()
+        return render.report_file_name(types[0].brand if types else None,
+                                       datetime.date.today())
+
     def _send_report(self) -> None:
         """Saved in the data folder, copied, and Discord opened: the person
         pastes it there. Nothing is sent from here."""
@@ -1138,8 +1145,12 @@ class MainWindow(QMainWindow):
 
         dialog = self._report_preview
         text = dialog.report()
-        path = history.reports_dir() / time.strftime(
-            f"informe-silux-{__version__}-%Y%m%d-%H%M%S.md")
+        path = history.reports_dir() / self._report_file_name()
+        # Sent twice the same day, the first one stays.
+        copy = 1
+        while path.exists():
+            copy += 1
+            path = path.with_name(f"{self._report_file_name()[:-3]}-{copy}.md")
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")

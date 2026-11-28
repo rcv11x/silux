@@ -59,6 +59,7 @@
   "app.page.unknown": "there is no section called “{nombre}”",
   "app.report.card": "Report",
   "app.report.failed": "Could not save:\n{error}",
+  "app.report.file": "silux-report",
   "app.report.filter": "Markdown (*.md);;Text (*.txt)",
   "app.report.saved": "Saved to {ruta}\n\nIt doesn't include the machine's name, its IP and MAC addresses or serial numbers. Send it in a GitHub issue (the «My CPU and board» template) or in the #silux-app-chat channel of the UniversoLinux Discord.",
   "app.report.sent": "Copied, and saved in {ruta}.\n\nIn the #silux-app-chat channel on UniversoLinux's Discord, paste it or drag the file there.",

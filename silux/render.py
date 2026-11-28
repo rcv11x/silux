@@ -3149,6 +3149,22 @@ def cpu_short_name(brand: Optional[str]) -> str:
     return clean or brand
 
 
+# What a file name drops from the processor's short name: the maker, the
+# generation in front of Intel's and the integrated graphics after AMD's.
+_NOT_IN_A_FILE_NAME = re.compile(r"\b(?:AMD|Intel|\d+th\s+Gen)\b|\s+w/\s.*$", re.IGNORECASE)
+
+
+def report_file_name(brand: Optional[str], day) -> str:
+    """«informe-silux-2026-11-28-ryzen-ai-9-hx-370.md»: the day and the
+    model, in lower case letters, digits and hyphens only."""
+    import unicodedata
+
+    model = _NOT_IN_A_FILE_NAME.sub(" ", cpu_short_name(brand)) if brand else ""
+    model = unicodedata.normalize("NFKD", model).encode("ascii", "ignore").decode().lower()
+    model = re.sub(r"[^a-z0-9]+", "-", model).strip("-")
+    return "-".join(p for p in (_("app.report.file"), day.isoformat(), model) if p) + ".md"
+
+
 def monitor_color(edid) -> str:
     """What the monitor declares in its extensions: HDR and colour spaces.
 
