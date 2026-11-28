@@ -522,8 +522,9 @@ class TestInstaladorDelAyudante(unittest.TestCase):
         self.assertNotIn("env", primera)
         interprete, *banderas = primera[2:].split()
         self.assertTrue(os.path.exists(interprete), primera)
-        # Isolated: no PYTHONPATH, PYTHONSTARTUP or user site-packages as root.
-        self.assertEqual(banderas, ["-I"])
+        # Isolated (no PYTHONPATH, PYTHONSTARTUP or user site-packages) and
+        # without `site`: a .pth in the system's site-packages runs at start.
+        self.assertEqual(banderas, ["-I", "-S"])
 
     def test_not_into_a_folder_someone_else_can_change(self):
         self.destino.parent.mkdir(parents=True)
@@ -583,6 +584,84 @@ class TestInstaladorDelAyudante(unittest.TestCase):
         cuerpo = original.split("\n", 1)[1]
         self.assertEqual(copia.split("\n", 1)[1], cuerpo)
 
+
+
+class TestTheInterpreterRootRuns(unittest.TestCase):
+    """The helper's shebang names the Python root runs it with: that file,
+    the links on the way to it and their folders must be root's and nobody
+    else's, as the helper's own folder. With no such Python, nothing is
+    installed. Tests can't be root: `OWNER` is whoever runs them."""
+
+    def setUp(self):
+        import tempfile
+
+        from silux.privileged import instalar
+        self.instalar = instalar
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        owner = mock.patch.object(instalar, "OWNER", os.getuid())
+        owner.start()
+        self.addCleanup(owner.stop)
+
+    def python(self, folder: str, mode: int = 0o755, folder_mode: int = 0o755) -> pathlib.Path:
+        place = self.root / folder
+        place.mkdir(parents=True, exist_ok=True)
+        place.chmod(folder_mode)
+        program = place / "python3"
+        program.write_text("#!/bin/sh\n")
+        program.chmod(mode)
+        return program
+
+    def choose(self, *candidates) -> str:
+        with mock.patch.object(self.instalar, "INTERPRETERS", tuple(str(c) for c in candidates)):
+            return self.instalar._interpreter()
+
+    def test_a_python_only_root_can_change_is_taken(self):
+        program = self.python("usr/bin")
+        self.assertEqual(self.choose(program), str(program))
+
+    def test_not_one_others_can_write(self):
+        program = self.python("usr/bin", mode=0o775)
+        with self.assertRaises(SystemExit):
+            self.choose(program)
+
+    def test_not_one_in_a_folder_a_group_can_write(self):
+        """/usr/local/bin of the `staff` group on an older Debian."""
+        program = self.python("usr/local/bin", folder_mode=0o775)
+        with self.assertRaises(SystemExit):
+            self.choose(program)
+
+    def test_nor_through_a_link_to_one(self):
+        target = self.python("opt/bin", mode=0o777)
+        link_folder = self.root / "usr/bin"
+        link_folder.mkdir(parents=True)
+        link = link_folder / "python3"
+        link.symlink_to(target)
+        with self.assertRaises(SystemExit):
+            self.choose(link)
+
+    def test_the_next_candidate_when_the_first_does_not_pass(self):
+        unsafe = self.python("usr/local/bin", folder_mode=0o775)
+        safe = self.python("usr/bin")
+        self.assertEqual(self.choose(unsafe, safe), str(safe))
+
+    def test_the_helper_runs_without_site(self):
+        """`-I -S` with the system's Python: the helper uses only the standard
+        library, and no site-packages path is left."""
+        import subprocess
+        import sys
+        python = next((p for p in ("/usr/bin/python3", "/bin/python3") if os.path.exists(p)),
+                      sys.executable)
+        helper = pathlib.Path(self.instalar.__file__).with_name("helper.py")
+        code = ("import importlib.util, sys; "
+                f"spec = importlib.util.spec_from_file_location('h', {str(helper)!r}); "
+                "spec.loader.exec_module(importlib.util.module_from_spec(spec)); "
+                "print(sum('-packages' in p for p in sys.path))")
+        done = subprocess.run([python, "-I", "-S", "-c", code], capture_output=True, text=True,
+                              timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.strip(), "0")
 
 class TestElInstaladorViajaConElPaquete(unittest.TestCase):
     """Vive dentro de `silux/` y no en `tools/`, y eso no es cosmético.

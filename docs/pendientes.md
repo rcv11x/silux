@@ -31,9 +31,6 @@ sin los pasos para reproducirlo: este archivo es público.
   ventanas de cinco minutos: en la app puede pasar, pero raro. Sigue
   abierto en el resto: es el primer reproductor, y apunta a vaciar y rehacer
   el contenido de un área de desplazamiento.
-* **`privileged/instalar.py`** · alta, condicionada · escribe el ayudante y
-  su regla de polkit sin comprobar que el destino no sea sustituible. No es
-  explotable con `/usr/local` en su estado normal.
 * **`providers/hwmon.py`** · media-alta · la clave de un sensor no incluye de
   qué nodo `hwmon` viene: dos aparatos con el mismo chip (dos NVMe iguales,
   dos gráficas) se pisan. Una fila se queda vacía, el mínimo y el máximo son
