@@ -444,5 +444,43 @@ class TestSeRecogeLoQueDejaronLasVersionesViejas(unittest.TestCase):
                 client.clean_old_copies()      # no debe lanzar nada
 
 
+
+class TestThePythonRootRuns(unittest.TestCase):
+    """Every command that runs a script as root runs it with `-I -S`: with
+    `-I` alone, the .pth files of the system's site-packages still run at
+    start. And with a Python only root can change, as the installed helper's
+    shebang (`instalar._only_root_changes`)."""
+
+    def test_every_inline_command_without_site(self):
+        command = client.inline_command("/usr/bin/python3", "x.py", "pass")
+        flags = command[1:command.index("-c")]
+        self.assertEqual(flags, ["-I", "-S"])
+
+    def test_the_commands_built_for_real(self):
+        qt.app()
+        for who, command in ordenes_de_pkexec().items():
+            if "-c" in command:
+                with self.subTest(who=who):
+                    self.assertIn("-S", command[:command.index("-c")])
+
+    def test_a_python_others_can_change_is_skipped(self):
+        import tempfile
+
+        from silux.privileged import instalar
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            pythons = []
+            for folder, mode in (("open", 0o777), ("closed", 0o755)):
+                place = root / folder
+                place.mkdir()
+                program = place / "python3"
+                program.write_text("#!/bin/sh\n")
+                program.chmod(0o755)
+                place.chmod(mode)
+                pythons.append(str(program))
+            with mock.patch.object(client, "SYSTEM_PYTHON", tuple(pythons)), \
+                    mock.patch.object(instalar, "OWNER", os.getuid()):
+                self.assertEqual(client.interpreter(), pythons[1])
+
 if __name__ == "__main__":
     unittest.main()

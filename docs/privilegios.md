@@ -73,8 +73,8 @@ La pide polkit, y lo que dice depende de qué se ejecute:
 
 | Caso | Orden | Lo que dice la ventana |
 |---|---|---|
-| «Dar permisos esta vez» | `/usr/bin/pkexec /usr/bin/python3 -I -c …` | la frase genérica de polkit, con la orden: «… run `/usr/bin/python3 -I -c import linecache…` as the super user» |
-| «Instalar el ayudante», al instalar | `/usr/bin/pkexec /usr/bin/python3 -I -c … instalar.py` | la misma |
+| «Dar permisos esta vez» | `/usr/bin/pkexec /usr/bin/python3 -I -S -c …` | la frase genérica de polkit, con la orden: «… run `/usr/bin/python3 -I -S -c import linecache…` as the super user» |
+| «Instalar el ayudante», al instalar | `/usr/bin/pkexec /usr/bin/python3 -I -S -c … instalar.py` | la misma |
 | Con el ayudante instalado | `pkexec /usr/local/libexec/silux/silux-helper` | la nuestra: «Silux necesita permiso para leer datos del hardware reservados al administrador: memoria, discos, voltaje, consumo y uso de la gráfica. Solo lee, no cambia nada.» |
 
 Los dos primeros no se pueden cambiar. pkexec elige la acción por la ruta del
@@ -128,9 +128,10 @@ gravedad.
   código al arrancar), con un Python que solo root puede cambiar (el
   archivo, los enlaces hasta él y sus carpetas, como la carpeta del
   ayudante); o un guion entero por `argv` a un Python del
-  sistema con `-I` (sin `PYTHONPATH`, `PYTHONSTARTUP`, `site-packages` del
-  usuario ni la carpeta actual en `sys.path`), sea el ayudante, el
-  instalador o el cargador de módulos. pkexec ya limpia el entorno y entra en
+  sistema con `-I -S` (sin `PYTHONPATH`, `PYTHONSTARTUP`, `site-packages` del
+  usuario ni la carpeta actual en `sys.path`, y sin `site`, cuyos `.pth` del
+  sistema corren al arrancar), que solo root puede cambiar, sea el ayudante,
+  el instalador o el cargador de módulos. pkexec ya limpia el entorno y entra en
   la carpeta de root; `-I` hace que no dependa de eso. Root no lee ni ejecuta
   nada que el usuario pueda cambiar: lo vigila `tests/test_pkexec.py`, que
   descubre leyendo el código cada sitio que monta una orden.

@@ -95,8 +95,10 @@ def inline_command(interpreter: str, name: str, source: str,
     a file can be.
     """
     # `-I`: as root, no PYTHONPATH, PYTHONSTARTUP, user site-packages or
-    # current folder, whatever pkexec left in the environment.
-    return [interpreter, "-I", "-c", BOOTSTRAP, name, source, *arguments]
+    # current folder, whatever pkexec left in the environment. `-S`: no
+    # `site` either, whose .pth files in the system's site-packages run code
+    # at start. What runs this way uses only the standard library.
+    return [interpreter, "-I", "-S", "-c", BOOTSTRAP, name, source, *arguments]
 
 
 # What the versions that copied the scripts into the cache to launch them
@@ -131,13 +133,18 @@ def interpreter() -> str:
     * The mount is FUSE and belongs to the user, so **root can't even read
       inside it**.
 
-    So the system's is used, for which the standard library is enough.
-    Outside an AppImage ours will do, but only if the user can't rewrite it:
-    a virtual environment of theirs can be, and then the path pkexec gets
-    becomes replaceable again, which is exactly what's being removed.
+    So the system's is used, for which the standard library is enough, and
+    only one nobody but root can change: the file, the links to it and their
+    folders, as the installed helper's (`/usr/local/bin` of the `staff`
+    group, on an older Debian, doesn't pass). Outside an AppImage ours will
+    do, but only if the user can't rewrite it: a virtual environment of
+    theirs can be, and then the path pkexec gets becomes replaceable again,
+    which is exactly what's being removed.
     """
+    from .instalar import _only_root_changes
+
     for path in SYSTEM_PYTHON:
-        if os.path.exists(path):
+        if os.path.exists(path) and _only_root_changes(path):
             return path
     if (not PrivilegedClient.empaquetado()
             and not writable_by_user(sys.executable)):
