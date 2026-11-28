@@ -341,7 +341,7 @@ class BoardPage(ScrollPage):
                     render.pcie_link(d.link, maximum=True) if d.link and not built else "",
                     d.driver or render.DASH]
             if con_ranura:
-                fila.append(d.slot_name or "")
+                fila.append(render.pci_slot_name(d.slot_name))
             filas.append(fila)
             pistas.append(_("board.pci.address").format(direccion=d.slot))
         self.pci.set_rows(filas, tooltips=pistas)

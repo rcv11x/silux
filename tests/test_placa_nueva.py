@@ -201,6 +201,16 @@ class TestEnLaPagina(unittest.TestCase):
             self.assertFalse(pagina.pci_pie.isVisible())
             self.assertTrue(pagina.pci.isVisible())
 
+    def test_a_slot_name_with_the_firmwares_separators(self):
+        """A laptop's table names its Wi-Fi slot «J98;M.2 WLAN slot;»: the
+        board's reference and the slot, joined as the firmware keeps them."""
+        con = dataclasses.replace(self.foto, pci_devices=tuple(
+            dataclasses.replace(d, slot_name="J98;M.2 WLAN slot;") if d.kind == "gpu" else d
+            for d in DISPOSITIVOS))
+        with pantalla.Ventana(con) as ventana:
+            pagina = self._pagina(ventana)
+            self.assertEqual(self._filas(pagina)[0][-1], "J98 · M.2 WLAN slot")
+
     def test_la_plataforma(self):
         with pantalla.Ventana(self.foto) as ventana:
             pagina = self._pagina(ventana)

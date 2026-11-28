@@ -3150,6 +3150,12 @@ def cpu_short_name(brand: Optional[str]) -> str:
     return clean or brand
 
 
+def pci_slot_name(raw: Optional[str]) -> str:
+    """A slot's name from the firmware's table, «J98 · M.2 WLAN slot» for
+    «J98;M.2 WLAN slot;»: some firmware separates its parts with semicolons."""
+    return " · ".join(part.strip() for part in (raw or "").split(";") if part.strip())
+
+
 # What a file name drops from the processor's short name: the maker, the
 # generation in front of Intel's and the integrated graphics after AMD's.
 _NOT_IN_A_FILE_NAME = re.compile(r"\b(?:AMD|Intel|\d+th\s+Gen)\b|\s+w/\s.*$", re.IGNORECASE)
