@@ -555,6 +555,10 @@ def core_type_label(cpu_type: CpuType, hybrid: bool, translate_key=None) -> str:
     # doesn't recognize «E core» anywhere.
     if (cpu_type.architecture or "").lower().startswith(("aarch64", "arm")):
         keys = {"performance": "core.type.big", "efficiency": "core.type.little"}
+    elif cpu_type.vendor == "AMD":
+        # AMD names neither P nor E: its CPUID says performance and efficiency.
+        keys = {"performance": "core.type.amd.performance",
+                "efficiency": "core.type.amd.efficiency"}
     else:
         keys = {"performance": "core.type.p", "efficiency": "core.type.e"}
     if cpu_type.key in keys:

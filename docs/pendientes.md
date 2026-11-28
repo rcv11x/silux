@@ -257,9 +257,10 @@ la memoria) no va: está propuesto en las notas
   - Sensores · baja · la 890M da 0 V en `vddnb` y Sensores enseña
     «Northbridge 0.000 V» al lado del núcleo «en reposo»: un raíl del SoC no
     está a 0 V con el equipo encendido.
-  - Gráficos · idea · la tabla 3.0 trae el consumo de la gráfica sola
-    (`average_gfx_power`, en mW), aparte del paquete: es la primera APU de la
-    que se podría dar el consumo de su gráfica.
+  - CPU · media · los núcleos Zen 5 y Zen 5c del HX 370 se separan con la
+    hoja 0x80000026 de CPUID, pero su volcado se hizo antes de que Silux la
+    preguntara: falta un informe suyo con la versión nueva para probarlo con
+    sus respuestas de verdad (hoy, con las de la especificación).
 * **De los informes de la prueba13** (volcados `ryzen5-9600x`, `i7-6700k`,
   `ryzen9-7900` e `i7-12700`), lo que queda:
   - CPU · media · «Activo 30 %» con el procesador parado: `cpuidle/stateN/time`

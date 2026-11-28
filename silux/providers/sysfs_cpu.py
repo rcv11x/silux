@@ -68,6 +68,52 @@ def _arm_cores(cpus: tuple[int, ...]) -> dict[str, list[int]]:
     return {names[i]: groups[key] for i, key in enumerate(order)}
 
 
+# AMD's heterogeneous cores (Zen 5 and Zen 5c on Strix Point) as the kernel
+# tells them apart in Linux 7.0: leaf 0x80000026 sets EAX bit 30 when the
+# cores differ (X86_FEATURE_AMD_HTR_CORES, scattered.c) and gives each core's
+# type in EBX bits 31:28, 0 for performance and 1 for efficiency
+# (`amd_type` in processor.h, read by topology_amd.c). The kernel shows it
+# only in debugfs, to root.
+AMD_TOPOLOGY_LEAF = 0x8000_0026
+AMD_HETEROGENEOUS = 1 << 30
+AMD_CORE_TYPES = {0: "performance", 1: "efficiency"}
+
+
+def _amd_cores(cpus: tuple[int, ...]) -> dict[str, list[int]]:
+    """Split an AMD's CPUs by the core type each one reports.
+
+    Empty unless the processor says its cores differ and every CPU answers a
+    known type: an unknown one is not guessed. Asked of each CPU pinned to
+    it, so a dump records each answer.
+    """
+    from ..rawcpuid import CpuidError, CpuidReader, is_supported, pinned
+
+    if not is_supported():
+        return {}
+    try:
+        reader = CpuidReader()
+    except CpuidError:
+        return {}
+    try:
+        if reader.vendor_id != "AuthenticAMD" or not reader.supports(AMD_TOPOLOGY_LEAF):
+            return {}
+        groups: dict[str, list[int]] = {}
+        for cpu in cpus:
+            with pinned(cpu):
+                eax, ebx, _ecx, _edx = reader(AMD_TOPOLOGY_LEAF)
+            if not eax & AMD_HETEROGENEOUS:
+                return {}
+            kind = AMD_CORE_TYPES.get((ebx >> 28) & 0xF)
+            if kind is None:
+                return {}
+            groups.setdefault(kind, []).append(cpu)
+    except CpuidError:
+        return {}
+    finally:
+        reader.close()
+    return groups if len(groups) == 2 else {}
+
+
 class SysfsTopology(Provider):
     """CPUs by core type and socket, and the cache hierarchy."""
 
@@ -141,6 +187,9 @@ class SysfsTopology(Provider):
             # publishes no PMU per type. It does say which core each CPU is,
             # which splits them just the same.
             if split := _arm_cores(tuple(buckets["general"])):
+                return split
+            # AMD publishes no PMU per type either: each core says which it is.
+            if split := _amd_cores(tuple(buckets["general"])):
                 return split
         return buckets or {"general": list(cpus)}
 
