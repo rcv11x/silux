@@ -553,10 +553,13 @@ mod tests {
         );
     }
 
+    /// On one thread: with more, the passes of a pixel reach the film in
+    /// the order their threads finish, and a sum of floats in another order
+    /// can differ in its last bit. The film is only to look at.
     #[test]
     fn the_film_is_the_sum_of_every_unit() {
         let scene = prototype(0).unwrap();
-        let mut plan = plan(&scene, some_cpus(3), whole_table());
+        let mut plan = plan(&scene, some_cpus(1), whole_table());
         plan.keep_film = true;
         let outcome = run(&plan, &Control::default()).unwrap();
         let film = outcome.film.unwrap();
