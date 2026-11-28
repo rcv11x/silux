@@ -1265,6 +1265,9 @@ PROCESSING_UNITS = {
 
 
 def tflops(value: float) -> str:
+    """«15.1 TFLOPS»; an integrated GPU's, under one, in GFLOPS: «405 GFLOPS»."""
+    if value < 1:
+        return f"{value * 1000:.0f} GFLOPS"
     return f"{value:.1f} TFLOPS"
 
 
@@ -1280,21 +1283,25 @@ def gpu_figure_rows(figures) -> list[tuple[str, str, str]]:
     clock = hz(figures.clock_hz)
     # A figure that depends on the clock says which one, in its own text.
     at_clock = _("gpu.calculated.at").format(clock=clock)
-    rows = [
-        ("gpu.field.units", f"{thousands(figures.shading_units)} {calculated}",
-         _("gpu.tip.units").format(cus=thousands(figures.shading_units // 64))),
-        ("gpu.field.tmus", f"{thousands(figures.texture_units)} {calculated}",
-         _("gpu.tip.tmus")),
-        ("gpu.field.fp32", f"{tflops(figures.tflops)} {at_clock}",
-         _("gpu.tip.fp32").format(units=thousands(figures.shading_units),
-                                  ops=figures.operations, clock=clock)),
-        ("gpu.field.texels", f"{fill_rate(figures.gigatexels, 'gpu.texels')} {at_clock}",
-         _("gpu.tip.texels").format(clock=clock)),
-    ]
+    rows = []
+    # Units the driver gives are already on the page, and aren't calculated.
+    if not figures.units_read:
+        rows.append(("gpu.field.units", f"{thousands(figures.shading_units)} {calculated}",
+                     _("gpu.tip.units").format(cus=thousands(figures.shading_units // 64))))
+    if figures.texture_units:
+        rows.append(("gpu.field.tmus", f"{thousands(figures.texture_units)} {calculated}",
+                     _("gpu.tip.tmus")))
+    rows.append(("gpu.field.fp32", f"{tflops(figures.tflops)} {at_clock}",
+                 _("gpu.tip.fp32.boost" if figures.boost_clock else "gpu.tip.fp32").format(
+                     units=thousands(figures.shading_units), ops=figures.operations,
+                     clock=clock)))
     if figures.gigapixels is not None:
-        rows.insert(3, ("gpu.field.pixels",
-                        f"{fill_rate(figures.gigapixels, 'gpu.pixels')} {at_clock}",
-                        _("gpu.tip.pixels").format(clock=clock)))
+        rows.append(("gpu.field.pixels",
+                     f"{fill_rate(figures.gigapixels, 'gpu.pixels')} {at_clock}",
+                     _("gpu.tip.pixels").format(clock=clock)))
+    if figures.gigatexels is not None:
+        rows.append(("gpu.field.texels", f"{fill_rate(figures.gigatexels, 'gpu.texels')} {at_clock}",
+                     _("gpu.tip.texels").format(clock=clock)))
     return rows
 
 

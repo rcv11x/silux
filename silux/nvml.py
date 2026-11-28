@@ -205,6 +205,9 @@ class NvidiaGpu:
     fan_percent: Optional[float] = None
     core_hz: Optional[int] = None
     core_max_hz: Optional[int] = None
+    # The boost clock the maker declares, the one its spec sheet calculates
+    # with: below `core_max_hz`, the top of the card's curve.
+    core_boost_hz: Optional[int] = None
     memory_hz: Optional[int] = None
     memory_max_hz: Optional[int] = None
     video_hz: Optional[int] = None
@@ -631,6 +634,8 @@ class Nvml:
                 self._integer("nvmlDeviceGetFanSpeed", handle)),
             core_hz=mhz("nvmlDeviceGetClockInfo", handle, ctypes.c_uint(CLOCK_GRAPHICS)),
             core_max_hz=mhz("nvmlDeviceGetMaxClockInfo", handle, ctypes.c_uint(CLOCK_GRAPHICS)),
+            core_boost_hz=mhz("nvmlDeviceGetMaxCustomerBoostClock", handle,
+                              ctypes.c_uint(CLOCK_GRAPHICS)),
             memory_hz=mhz("nvmlDeviceGetClockInfo", handle, ctypes.c_uint(CLOCK_MEMORY)),
             memory_max_hz=mhz("nvmlDeviceGetMaxClockInfo", handle, ctypes.c_uint(CLOCK_MEMORY)),
             video_hz=mhz("nvmlDeviceGetClockInfo", handle, ctypes.c_uint(CLOCK_VIDEO)),

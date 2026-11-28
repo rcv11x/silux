@@ -284,6 +284,7 @@ i915 · Mesa 25.2.6 · 12 EU · integrada · principal
 - Driver: i915
 - Versión del driver: Mesa 25.2.6
 - Unidades de proceso: 12 unidades de ejecución
+- Cálculo FP32: 125 GFLOPS (calculado a 650 MHz)
 
 i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de video propia: va dentro del firmware del equipo.
 
