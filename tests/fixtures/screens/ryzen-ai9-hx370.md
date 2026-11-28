@@ -580,8 +580,8 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 
 ## Batería
 
-standard
-OEM · Llena
+Batería
+Llena
 Li-ion · 99.1 Wh
 - Salud: 100 % (99.1 Wh de 99.1 Wh originales)
 - Carga: 100 % (99.1 Wh)
@@ -590,13 +590,13 @@ Li-ion · 99.1 Wh
 
 ### La celda
 
-- Fabricante: OEM
-- Modelo: standard
 - Tecnología: Li-ion
 - Tensión: 16.63 V
 - Tensión nominal: 15.48 V
 - Capacidad: 99.1 Wh
 - Capacidad de diseño: 99.1 Wh
+
+El firmware no da el fabricante ni el modelo de la celda.
 
 ## Sistema
 

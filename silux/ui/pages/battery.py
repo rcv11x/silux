@@ -100,6 +100,12 @@ class _SeccionBateria(QWidget):
         for campo in CELDA:
             self.celda.add(_(campo))
         celda.body.addWidget(self.celda)
+        # What the firmware leaves unnamed is hidden and said here.
+        self.celda_pie = QLabel("")
+        self.celda_pie.setObjectName("Muted")
+        self.celda_pie.setWordWrap(True)
+        self.celda_pie.setVisible(False)
+        celda.body.addWidget(self.celda_pie)
         columnas.add(celda)
 
         self.limites_card = Card(_("bat.card.limits"))
@@ -131,7 +137,8 @@ class _SeccionBateria(QWidget):
                 self.subtitle.setText(_("bat.nodata"))
             self.badges.set_chips([])
             return
-        self.title.setText(bateria.model or bateria.name)
+        # Not the kernel's node («BAT0») when the firmware names none.
+        self.title.setText(bateria.model or _("bat.unnamed"))
         self.subtitle.setText(" · ".join(x for x in (
             bateria.manufacturer or "", _(bateria.status or "bat.status.unknown"),
         ) if x))
@@ -193,6 +200,14 @@ class _SeccionBateria(QWidget):
         c = self.celda.set
         c(_("bat.vendor"), bateria.manufacturer or d)
         c(_("bat.model"), bateria.model or d)
+        unnamed = [piece for piece, value in (("bat.piece.vendor", bateria.manufacturer),
+                                              ("bat.piece.model", bateria.model)) if not value]
+        self.celda.set_visible(_("bat.vendor"), bool(bateria.manufacturer))
+        self.celda.set_visible(_("bat.model"), bool(bateria.model))
+        self.celda_pie.setText(_("bat.cell.unnamed").format(
+            campos=render.enumeration([_(piece) for piece in unnamed], "list.nor"))
+            if unnamed else "")
+        self.celda_pie.setVisible(bool(unnamed))
         c(_("bat.tech"), bateria.technology or d)
         c(_("bat.voltage"), f"{bateria.voltage_v:.2f} V"
           if bateria.voltage_v else d)
