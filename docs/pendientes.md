@@ -31,10 +31,6 @@ sin los pasos para reproducirlo: este archivo es público.
   ventanas de cinco minutos: en la app puede pasar, pero raro. Sigue
   abierto en el resto: es el primer reproductor, y apunta a vaciar y rehacer
   el contenido de un área de desplazamiento.
-* **`providers/hwmon.py`** · media-alta · la clave de un sensor no incluye de
-  qué nodo `hwmon` viene: dos aparatos con el mismo chip (dos NVMe iguales,
-  dos gráficas) se pisan. Una fila se queda vacía, el mínimo y el máximo son
-  la unión de los dos y el CSV escribe el dato de uno bajo el nombre del otro.
 * **`ui/pages/cpulive.py`** · media-alta · compone los relojes a mano en vez
   de con `render.hz`: 576 MHz sale «0.58 GHz» y un bus de 100 MHz «0.10 GHz».
 
@@ -668,11 +664,6 @@ la memoria) no va: está propuesto en las notas
 
 ## Empaquetado y CI
 
-* `.github/workflows/appimage.yml` · media · una vuelta de CI tarda 1 h 40
-  min a 1 h 55 min. Propuesta: los tests de anchura (cada volcado con cada
-  letra) solo en el trabajo normal de 3.14, el trabajo normal partido en dos,
-  `--dist worksteal` para que no quede un proceso solo al final, y la caché
-  de pip y de PySide6.
 
 * `tools/probar_en_minimo.py` · media · pasa la suite como root dentro del
   contenedor y sin `.git`, y el CI como usuario normal y con el repositorio:
