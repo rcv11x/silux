@@ -76,14 +76,15 @@ def _packages() -> list[pathlib.Path]:
 # With no limit declared at all, no single package draws this for a second.
 FALLBACK_CEILING_W = 1000.0
 # A power limit is 15 bits in eighths of a watt (Intel's SDM, MSR_PKG_POWER_
-# LIMIT), 4095.875 W at most. Firmware that sets no limit fills the field,
-# and the kernel reads 4095 or 4095.875 W.
-REGISTER_FULL_W = 4095.0
+# LIMIT), 4095.875 W at most. Firmware that sets no limit usually fills the
+# field, but some boards write other values no package reaches (3408.25 and
+# 4090 W). From the same kilowatt no package draws, a limit is left open.
+OPEN_LIMIT_W = FALLBACK_CEILING_W
 
 
-def fills_the_register(watts: float) -> bool:
-    """Whether a limit is the register's filler for «no limit»."""
-    return watts >= REGISTER_FULL_W
+def leaves_it_open(watts: float) -> bool:
+    """Whether a limit is the firmware's way of setting none."""
+    return watts >= OPEN_LIMIT_W
 # Where dropped readings are reported: the report's diagnosis, on no page.
 DISCARDED_PATH = "report.power.discarded"
 
@@ -103,9 +104,9 @@ def package_ceiling_w() -> float:
         if micro:
             limits[(read_text(str(constraint)) or "").lower()] = micro / 1e6
     peak = limits.pop("peak_power", None)
-    if peak is not None and not fills_the_register(peak):
+    if peak is not None and not leaves_it_open(peak):
         return peak
-    if not limits or any(fills_the_register(watts) for watts in limits.values()):
+    if not limits or any(leaves_it_open(watts) for watts in limits.values()):
         return FALLBACK_CEILING_W
     return 2 * max(limits.values())
 
@@ -192,7 +193,7 @@ def _read_limits(constraints: list[tuple[str, str, str]]) -> dict:
         micro = read_int(power_file)
         if micro is None:
             continue
-        if fills_the_register(micro / 1e6):
+        if leaves_it_open(micro / 1e6):
             limits[f"limit_{kind}_unlimited"] = True
             continue
         window = read_int(window_file)

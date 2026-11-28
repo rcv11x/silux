@@ -251,10 +251,6 @@ la memoria) no va: está propuesto en las notas
     integrada desactivada (volcado `ryzen5-9600x`) salen todos «en la placa».
 * **De los informes de la prueba13** (volcados `ryzen5-9600x`, `i7-6700k`,
   `ryzen9-7900` e `i7-12700`), lo que queda:
-  - CPU · media · límites de potencia abiertos que no llenan el registro:
-    una placa deja PL1 en 3408,2 W y PL2 en 4090 W, y CPU dice «0 % de
-    3408.2 W». `rapl.fills_the_register` solo los reconoce desde 4095 W
-    (volcado `i7-6700k`). Ningún procesador de escritorio pasa de 1000 W.
   - CPU · media · «Activo 30 %» con el procesador parado: `cpuidle/stateN/time`
     solo avanza cuando el hilo sale del estado, y `cpuidle.residency` cuenta
     como activo el hilo que duerme todo el intervalo. Hay que contrastar cada
