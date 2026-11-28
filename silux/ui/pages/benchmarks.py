@@ -26,7 +26,7 @@ from ..theme import Palette, ui_font
 from ..widgets import Button, Glide
 from .disktest import DiskTestRun, DiskTestTab
 from .memtest import MemoryTestRun, MemoryTestTab
-from .performance import PerformancePage
+from .performance import CpuTestRun, PerformancePage
 
 # Each tab's key, which `--tab` takes, and its name.
 TABS = (("cpu", "bench.tab.cpu"), ("memory", "bench.tab.memory"), ("disk", "bench.tab.disk"))
@@ -68,11 +68,12 @@ class BenchmarksPage(QWidget):
 
     def __init__(self, palette: Palette, prefs: Preferences, parent=None,
                  memory_run: Optional[MemoryTestRun] = None,
-                 disk_run: Optional[DiskTestRun] = None):
-        """`memory_run` and `disk_run`: the window's tests, which outlive
-        this page when the window rebuilds it."""
+                 disk_run: Optional[DiskTestRun] = None,
+                 cpu_run: Optional[CpuTestRun] = None):
+        """`memory_run`, `disk_run` and `cpu_run`: the window's tests, which
+        outlive this page when the window rebuilds it."""
         super().__init__(parent)
-        self.cpu_tab = PerformancePage(palette, prefs)
+        self.cpu_tab = PerformancePage(palette, prefs, run=cpu_run)
         self.memory_tab = MemoryTestTab(palette, prefs, run=memory_run)
         self.disk_tab = DiskTestTab(palette, prefs, run=disk_run)
         self._tabs = {"cpu": self.cpu_tab, "memory": self.memory_tab, "disk": self.disk_tab}
