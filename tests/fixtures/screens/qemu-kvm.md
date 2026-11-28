@@ -229,9 +229,7 @@ Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades 
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
-|---|---|---|---|
-| Sin bibliotecas gráficas | — | — | — |
+Este equipo no tiene bibliotecas gráficas.
 
 #### Monitores y salidas de video
 

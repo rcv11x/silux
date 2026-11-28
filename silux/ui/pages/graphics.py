@@ -538,6 +538,9 @@ class GpuSection(QWidget):
         self.api_card = api_card = Card(_("gpu.card.apis"))
         self.apis = Table([_(h) for h in API_HEADERS], numeric=(False, True, False, False))
         api_card.body.addWidget(self.apis)
+        # Nothing to list is a sentence, not a row of dashes.
+        self.apis_none = self._empty_note()
+        api_card.body.addWidget(self.apis_none)
         layout.addWidget(api_card)
 
         self.display_card = display_card = Card(_("gpu.card.displays"))
@@ -545,6 +548,8 @@ class GpuSection(QWidget):
         self.displays = Table([_(h) for h in DISPLAY_HEADERS],
                               numeric=(False, False, True, True, True, False), cede=(1,))
         display_card.body.addWidget(self.displays)
+        self.displays_none = self._empty_note()
+        display_card.body.addWidget(self.displays_none)
         # Las salidas sin nada enchufado, en una línea. Un MacBook Air de 11"
         # enseñaba cuatro filas seguidas —DP-1, DP-2, HDMI-A-1, HDMI-A-2— con
         # los seis campos a guiones y solo la quinta con datos: cuatro quintas
@@ -634,6 +639,17 @@ class GpuSection(QWidget):
         self.tile_temp.chart.set_formatter(
             lambda v: render.temperature(v, False), intervalo)
         return fila
+
+    @staticmethod
+    def _empty_note() -> QLabel:
+        """What a table says when it has nothing to list, as Devices says it
+        of the cameras."""
+        label = QLabel("")
+        label.setObjectName("Muted")
+        label.setWordWrap(True)
+        label.setFont(ui_font(theme.METRICS.small_pt))
+        label.setVisible(False)
+        return label
 
     @staticmethod
     def _pie(card: Card) -> QLabel:
@@ -827,12 +843,18 @@ class GpuSection(QWidget):
         # reason when it gave one.
         rejected = [(name, d, d, _("gpu.apis.rejected") + (f": {reason}" if reason else ""))
                     for name, reason in gpu.api_rejections]
-        self.apis.set_rows([
+        api_rows = [
             (api.name, api.version or d, render.api_driver(api, gpu) or d, api.extra or d)
             for api in gpu.apis
-        ] or rejected or [(_("gpu.apis.notasked") if self._apis_not_asked
-                           else _("gpu.apis.notseen") if self._apis_en_el_equipo
-                           else _("gpu.apis.none"), d, d, d)])
+        ] or rejected
+        if api_rows:
+            self.apis.set_rows(api_rows)
+        self.apis.setVisible(bool(api_rows))
+        self.apis_none.setText("" if api_rows else
+                               _("gpu.apis.notasked") if self._apis_not_asked
+                               else _("gpu.apis.notseen") if self._apis_en_el_equipo
+                               else _("gpu.apis.none"))
+        self.apis_none.setVisible(not api_rows)
 
         conectadas = [s for s in gpu.displays if s.connected]
         libres = [s.connector for s in gpu.displays if not s.connected]
@@ -851,8 +873,12 @@ class GpuSection(QWidget):
         self.displays.set_header(DISPLAY_HEADERS.index("gpu.display.res"),
                                  _("gpu.display.res.preferred" if preferred else "gpu.display.res"),
                                  two_lines=preferred)
-        self.displays.set_rows([_fila_de_salida(s, gpu.virtual, preferred) for s in conectadas]
-                               or [(vacia, d, d, d, d, d)])
+        if conectadas:
+            self.displays.set_rows([_fila_de_salida(s, gpu.virtual, preferred)
+                                    for s in conectadas])
+        self.displays.setVisible(bool(conectadas))
+        self.displays_none.setText("" if conectadas else vacia)
+        self.displays_none.setVisible(not conectadas)
         self.displays_free.setText(
             _("gpu.displays.free.one" if len(libres) == 1
               else "gpu.displays.free").format(n=len(libres),
