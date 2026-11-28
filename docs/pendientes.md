@@ -573,8 +573,6 @@ la memoria) no va: está propuesto en las notas
   cifra y solo cambia la letra cuando cambia el texto: una ficha que nunca
   recibe un valor se queda con la raya gruesa. Y al perder el dato,
   `unpolish()` deshace el `setFont` de justo antes.
-* **F-M3 · `ui/sampler.py`** · media · cerrar la ventana durante un muestreo
-  largo (con el diálogo de polkit abierto) aborta el proceso con código 134.
 * **F-M7 · `ui/pages/performance.py`** · media · la carga de fondo máxima no
   se ve: `CONDITION_FIELDS` no incluye su fila.
 * **F-M8 · `benchmark.py`** · media · el nombre y la descripción de cada

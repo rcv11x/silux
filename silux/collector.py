@@ -264,6 +264,16 @@ class Collector:
         # The module's sensors, and the hint that asked for it, are static.
         self.invalidate()
 
+    def abort(self) -> None:
+        """Cut, from another thread, a sample blocked on the helper or on
+        the password window."""
+        aborted: set[int] = set()
+        for provider in self.providers:
+            client = getattr(provider, "client", None)
+            if client is not None and id(client) not in aborted:
+                aborted.add(id(client))
+                client.abort()
+
     def close(self) -> None:
         # Providers share a client, so each is closed once even when several
         # hold it.

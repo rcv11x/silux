@@ -443,6 +443,18 @@ class PrivilegedClient:
                 f"no se pudo leer el ayudante: {exc}") from exc
 
 
+    def abort(self) -> None:
+        """End a request that is waiting on the helper or on the password
+        window, from another thread: pkexec is ended, the read returns at once
+        and the request fails. pkexec keeps the user's real uid, so the user
+        may signal it. For closing the window while the password is asked."""
+        process = self._process
+        if process is not None and process.poll() is None:
+            try:
+                process.terminate()
+            except OSError:
+                pass
+
     def close(self) -> None:
         process, self._process = self._process, None
         if process is None:
