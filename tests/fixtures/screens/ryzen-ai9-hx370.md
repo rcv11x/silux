@@ -38,7 +38,7 @@ Gráfica (compartida con la CPU) 35.0 °C · Disco 17.9 °C
 ### Red
 
 eno1 · 192.168.1.120
-Motorcomm Microelectronics. YT6801 Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
+Motorcomm YT6801 Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
 ↓ 279 B/s ↑ 437 B/s
 
 ### Placa base
@@ -224,7 +224,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 |---|---|---|---|---|
 | Gráfica | AMD Radeon 890M Graphics | en el procesador |  | amdgpu |
 | NVMe | WD Blue SN5100 1TB | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
-| Ethernet | Motorcomm Microelectronics. YT6801 Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | yt6801 |
+| Ethernet | Motorcomm YT6801 Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | yt6801 |
 | Wi-Fi | MediaTek MT7922 802.11ax PCI Express Wireless Network Adapter | PCIe 2.0 × 1 | PCIe 2.0 × 1 | mt7921e |
 | USB | AMD, controlador USB (1022:151e) | en el procesador |  | xhci_hcd |
 | USB | AMD, controlador USB (1022:151f) | en la placa |  | xhci_hcd |
@@ -473,7 +473,7 @@ Ocupado 374 GB · Libre 552 GB · Reservado 66.3 GB · Intercambio 8.6 GB
 ## Red
 
 eno1 · 192.168.1.120
-Motorcomm Microelectronics. YT6801 Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
+Motorcomm YT6801 Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
 puerta 192.168.1.1 · 1 de 2 activas
 - Bajando: 279 B/s (388 paquetes descartados)
 - Subiendo: 437 B/s
@@ -500,7 +500,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Velocidad del enlace: 1 Gb/s · dúplex completo
 - MTU: 1500
 - Driver: yt6801
-- Modelo: Motorcomm Microelectronics. YT6801 Gigabit Ethernet Controller
+- Modelo: Motorcomm YT6801 Gigabit Ethernet Controller
 - Ranura PCI: 0000:63:00.0
 
 ### wlp98s0

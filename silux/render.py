@@ -910,7 +910,7 @@ def fan(rpm_value: Optional[int], percent_value: Optional[float]) -> str:
 # What a legal name carries after the name, and nobody says.
 _LEGAL_FORM = re.compile(
     r"[,\s]+(?:Co\.?,?\s*Ltd\.?|Inc\.?|Corp(?:oration)?\.?|Ltd\.?|Limited|LLC|GmbH"
-    r"|S\.?A\.?|AG|B\.?V\.?)$", re.IGNORECASE)
+    r"|S\.?A\.?|AG|B\.?V\.?|A\.\s?[SŞ]\.?)$", re.IGNORECASE)
 _BRAND_IN_BRACKETS = re.compile(r"\[([^\]]+)\]\s*$")
 
 
@@ -936,7 +936,8 @@ def maker(name: Optional[str]) -> Optional[str]:
     clean = name.strip()
     while (short := _LEGAL_FORM.sub("", clean)) != clean and short:
         clean = short
-    return clean
+    # What's left of a full stop, never part of a brand.
+    return clean.rstrip(" .") or clean
 
 
 # A graphics card's memory maker, as amdgpu writes it: lowercase words of its

@@ -118,6 +118,14 @@ class TestLaMarcaYNoLaRazonSocial(unittest.TestCase):
             "XFX Limited": "XFX",
             "Framework Computer Inc": "Framework Computer",
             "Seagate": "Seagate",
+            # pci.ids writes it with a full stop, and it came out in the
+            # middle of a model: «Motorcomm Microelectronics. YT6801».
+            "Motorcomm Microelectronics.": "Motorcomm",
+            "Vestel Elektronik Sanayi ve Ticaret A. S.": "Vestel",
+            # The Turkish legal form, without a brand we know.
+            "Arçelik A.Ş.": "Arçelik",
+            "Ejemplo Elektronik A. S.": "Ejemplo Elektronik",
+            "Foo Microelectronics.": "Foo Microelectronics",
         }
         for crudo, marca in casos.items():
             with self.subTest(fabricante=crudo):

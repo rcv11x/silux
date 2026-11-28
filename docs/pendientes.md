@@ -270,9 +270,6 @@ la memoria) no va: está propuesto en las notas
     por las RPM.
   - Sensores · baja · la fila del voltaje del núcleo en reposo dice «en
     reposo» con cifras en mínimo, máximo y media.
-  - Gráficos · baja · un monitor Vestel sale con la razón social entera
-    («Vestel Elektronik Sanayi ve Ticaret A. S.»): `render.maker` no conoce
-    la forma «A. S.».
   - Gráficos · baja · una GTX 1060 6GB con NVK sale con «6.2 GiB»: falta ver
     sus montones de Vulkan (`vulkaninfo`).
   - Placa base · baja · la integrada en `vfio-pci` sale «en la placa», y es

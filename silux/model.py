@@ -988,6 +988,7 @@ VENDOR_ALIASES: dict[str, str] = {
     # As written in its monitors' EDID, hyphenated and in capitals.
     "giga-byte technology": "Gigabyte",
     "lg electronics": "LG",
+    "vestel elektronik": "Vestel",
     "american megatrends": "AMI",
     "hewlett-packard": "HP",
     # As pnp.ids names it, in its monitors' EDID.
@@ -1020,6 +1021,7 @@ VENDOR_ALIASES: dict[str, str] = {
     # Network and sound makers, as `pci.ids` writes them: the brand on the
     # box is the first word.
     "realtek semiconductor": "Realtek",
+    "motorcomm": "Motorcomm",
     "mediatek": "MediaTek",
     "qualcomm atheros": "Qualcomm Atheros",
     "broadcom inc": "Broadcom",
