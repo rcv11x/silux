@@ -16,9 +16,11 @@ pub const WIDTH: usize = 8;
 pub const LEAF: u32 = 1 << 31;
 /// No child in this slot. Tested before `LEAF`, whose bit it also has.
 pub const EMPTY: u32 = u32::MAX;
-/// The walk's stack. A node leaves at most `WIDTH` entries on it, so a tree
-/// this deep or less can't overflow it; `build` refuses a deeper one.
-pub const STACK: usize = 512;
+/// A ray's stack. A node leaves at most `WIDTH` entries on it, so a tree
+/// this deep or less can't overflow it; `build` refuses a deeper one. A
+/// power of two: an index into it is wrapped with a mask.
+pub const STACK: usize = 256;
+const _: () = assert!(STACK.is_power_of_two() && WIDTH == 8);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Triangle {
@@ -84,6 +86,19 @@ pub struct Node {
     pub lo: [[f32; WIDTH]; 3],
     pub hi: [[f32; WIDTH]; 3],
     pub child: [u32; WIDTH],
+    /// The order to put the children on a ray's stack, farthest first, so
+    /// the nearest is the next one off. One entry for each of the eight ways
+    /// a ray can go (`octant`), with the eight slots three bits each, the
+    /// first in the low bits. Sorting the children a ray hit at every node
+    /// costs more than the few boxes this approximation opens in vain.
+    pub order: [u32; WIDTH],
+}
+
+/// Which of the eight ways a ray goes: a bit for each axis it travels
+/// backwards along.
+pub fn octant(backwards: [bool; 3]) -> usize {
+    let [x, y, z] = backwards;
+    usize::from(x) | usize::from(y) << 1 | usize::from(z) << 2
 }
 
 /// Up to eight triangles, as a corner and two edges, one coordinate of all
@@ -346,6 +361,7 @@ impl Builder<'_> {
             let reference = self.widen(child, depth + 1)?;
             self.set_child(index, slot, bounds, reference)?;
         }
+        self.set_order(index)?;
         Ok(index as u32)
     }
 
@@ -354,8 +370,22 @@ impl Builder<'_> {
             lo: [[f32::INFINITY; WIDTH]; 3],
             hi: [[f32::NEG_INFINITY; WIDTH]; 3],
             child: [EMPTY; WIDTH],
+            order: [0; WIDTH],
         });
         self.nodes.len() - 1
+    }
+
+    /// Once a node has its children: the order to visit them in, for each
+    /// way a ray can go.
+    fn set_order(&mut self, node: usize) -> Result<()> {
+        let node = self.nodes.get_mut(node).ok_or_else(|| internal("node"))?;
+        let mut order = [0; WIDTH];
+        for (way, order) in order.iter_mut().enumerate() {
+            let backwards = [way & 1 != 0, way & 2 != 0, way & 4 != 0];
+            *order = visiting_order(node, backwards)?;
+        }
+        node.order = order;
+        Ok(())
     }
 
     fn set_child(&mut self, node: usize, slot: usize, bounds: Aabb, child: u32) -> Result<()> {
@@ -383,6 +413,7 @@ impl Builder<'_> {
             let leaf = self.leaf(start, stop)?;
             self.set_child(index, slot, bounds, leaf)?;
         }
+        self.set_order(index)?;
         Ok(index as u32)
     }
 
@@ -404,6 +435,32 @@ impl Builder<'_> {
         self.leaves.push(leaf);
         Ok(LEAF | index)
     }
+}
+
+/// A node's slots from the farthest to the nearest for rays going one way,
+/// three bits each. A box is as far as the corner such a ray reaches first,
+/// measured along the diagonal of that way; of two as far, the higher slot
+/// counts as farther, and a slot without a child as the farthest of all.
+fn visiting_order(node: &Node, backwards: [bool; 3]) -> Result<u32> {
+    let mut slots = Vec::with_capacity(WIDTH);
+    for slot in 0..WIDTH {
+        let (lo, hi) = (lane(&node.lo, slot), lane(&node.hi, slot));
+        let (Some(lo), Some(hi)) = (lo, hi) else {
+            return Err(internal("lane"));
+        };
+        let along = |backwards: bool, lo: f32, hi: f32| if backwards { -hi } else { lo };
+        let [x, y, z] = backwards;
+        let reach = along(x, lo.x, hi.x) + along(y, lo.y, hi.y) + along(z, lo.z, hi.z);
+        let empty = node.child.get(slot) == Some(&EMPTY);
+        slots.push((empty, reach, slot as u32));
+    }
+    // Nearest first, to pack them from the last position down.
+    slots.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2.cmp(&b.2)));
+    let mut order = 0;
+    for (position, (_, _, slot)) in (0..WIDTH as u32).rev().zip(slots) {
+        order |= slot << (3 * position);
+    }
+    Ok(order)
 }
 
 fn set_lanes(lanes: &mut [[f32; WIDTH]; 3], slot: usize, value: Vec3) -> Result<()> {
@@ -566,6 +623,41 @@ pub(crate) mod tests {
         assert!(triangles as f64 / bvh.leaves.len() as f64 > 7.0);
         assert_eq!(size_of::<Node>(), 256);
         assert_eq!(size_of::<Leaf>(), 320);
+    }
+
+    #[test]
+    fn every_order_lists_each_slot_once_and_the_nearest_last() {
+        let bvh = build(&scattered(5000, 3)).unwrap();
+        for node in &bvh.nodes {
+            for (way, order) in node.order.iter().enumerate() {
+                let slots: Vec<usize> = (0..WIDTH)
+                    .map(|at| (order >> (3 * at)) as usize & 7)
+                    .collect();
+                let mut seen = slots.clone();
+                seen.sort_unstable();
+                assert_eq!(seen, (0..WIDTH).collect::<Vec<_>>());
+                // Along the way's diagonal, each box starts no nearer than
+                // the one after it; the empty slots come first.
+                let reach = |slot: usize| {
+                    let (lo, hi) = (lane(&node.lo, slot).unwrap(), lane(&node.hi, slot).unwrap());
+                    let along =
+                        |bit: usize, lo: f32, hi: f32| if way & bit != 0 { -hi } else { lo };
+                    along(1, lo.x, hi.x) + along(2, lo.y, hi.y) + along(4, lo.z, hi.z)
+                };
+                let full: Vec<usize> = slots
+                    .iter()
+                    .copied()
+                    .filter(|s| node.child[*s] != EMPTY)
+                    .collect();
+                assert!(slots
+                    .iter()
+                    .take(WIDTH - full.len())
+                    .all(|s| node.child[*s] == EMPTY));
+                assert!(full.windows(2).all(|pair| reach(pair[0]) >= reach(pair[1])));
+            }
+        }
+        assert_eq!(octant([false, false, false]), 0);
+        assert_eq!(octant([true, false, true]), 5);
     }
 
     #[test]
