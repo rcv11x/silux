@@ -1037,7 +1037,7 @@
   "gpu.tile.memclock": "memory {valor}",
   "gpu.tile.nosensor": "No sensor",
   "gpu.tile.of": "of {valor}",
-  "gpu.tile.package": "shared with the CPU",
+  "gpu.tile.package": "the CPU's",
   "gpu.tile.power": "Power",
   "gpu.tile.temp": "Temperature",
   "gpu.tile.temp.package": "Package temperature",

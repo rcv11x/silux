@@ -321,7 +321,7 @@ AIstone Global · Strix · en el procesador
 amdgpu · Mesa 26.1.6 · 512 MiB · 16 CU · integrada
 - Uso: 1 % (video 0.0 %)
 - Frecuencia: 687 MHz
-- Temperatura: 35 °C (compartida con la CPU)
+- Temperatura: 35 °C (la de la CPU)
 
 #### Ahora mismo
 

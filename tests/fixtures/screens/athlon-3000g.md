@@ -267,7 +267,7 @@ MSI · Picasso/Raven 2 · en el procesador
 amdgpu · Mesa 26.3.1 · 512 MiB · 3 CU · integrada · principal
 - Uso: 0 %
 - Frecuencia: 400 MHz (memoria 933 MHz)
-- Temperatura: 27 °C (compartida con la CPU)
+- Temperatura: 27 °C (la de la CPU)
 
 #### Ahora mismo
 

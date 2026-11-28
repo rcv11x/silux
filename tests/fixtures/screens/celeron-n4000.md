@@ -259,7 +259,7 @@ Lenovo · GeminiLake · en el procesador
 i915 · Mesa 25.2.6 · 12 EU · integrada · principal
 - Uso: (necesita permisos)
 - Frecuencia: 100 MHz (en reposo el 0.0 % del tiempo)
-- Temperatura del paquete: 41 °C (compartida con la CPU)
+- Temperatura del paquete: 41 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
 > **Requiere permisos**

@@ -1037,7 +1037,7 @@
   "gpu.tile.memclock": "memoria {valor}",
   "gpu.tile.nosensor": "Sin sensor",
   "gpu.tile.of": "de {valor}",
-  "gpu.tile.package": "compartida con la CPU",
+  "gpu.tile.package": "la de la CPU",
   "gpu.tile.power": "Consumo",
   "gpu.tile.temp": "Temperatura",
   "gpu.tile.temp.package": "Temperatura del paquete",

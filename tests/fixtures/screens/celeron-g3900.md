@@ -264,7 +264,7 @@ ASUS · en el procesador
 i915 · Mesa 25.2.8 · 12 EU · integrada · principal
 - Uso: (necesita permisos)
 - Frecuencia: 350 MHz (en reposo el 0.0 % del tiempo)
-- Temperatura del paquete: 42 °C (compartida con la CPU)
+- Temperatura del paquete: 42 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
 > **Requiere permisos**

@@ -121,5 +121,45 @@ class TestNoPathsOnScreen(unittest.TestCase):
 per_dump(TestNoPathsOnScreen, "every_page_of_every_dump", TestNoPathsOnScreen._every_page)
 
 
+class TestTheSharedTemperatureFits(unittest.TestCase):
+    """The tile that says an APU's temperature is the processor's says it
+    whole: «compartida con la C…» was cut on a Radeon 890M. With the suite's
+    font it shows with the largest size at 900 px, where the tile is
+    narrowest."""
+
+    def test_its_detail_is_not_elided(self):
+        from PySide6.QtGui import QPalette
+
+        from silux.settings import Preferences
+        from silux.ui import theme
+        from silux.ui.app import MainWindow
+        from silux.ui.pages.graphics import GpuSection
+        from tests import geometry
+        from tests.test_equipos import shared_snapshot
+
+        app = qt.app()
+        saved = (theme.METRICS, app.styleSheet(), QPalette(app.palette()))
+
+        def restore():
+            theme.METRICS = saved[0]
+            app.setPalette(saved[2])
+            app.setStyleSheet(saved[1])
+
+        self.addCleanup(restore)
+        theme.set_density("normal", "máximo")
+        prefs = Preferences(font_scale="máximo", window_width=900,
+                            window_height=680).normalized()
+        theme.apply(app, prefs.theme, prefs.density, prefs.font_scale)
+        window = MainWindow(prefs)
+        self.addCleanup(window.close)
+        window.resize(900, 680)
+        window.show()
+        window._on_sample(shared_snapshot(EQUIPOS / "ryzen-ai9-hx370"))
+        window.select_section("Gráficos")
+        geometry.settle(app, 6)
+        detail = window.graphics_page.findChildren(GpuSection)[0].tile_temp.detail
+        self.assertEqual(detail.text(), _("gpu.tile.package"))
+
+
 if __name__ == "__main__":
     unittest.main()
