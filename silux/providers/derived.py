@@ -187,6 +187,9 @@ class DerivedSensors(Provider):
                  gpu.get("voltage_memory_v"), 21),
                 ("fan_pct", _("sensor.fan"), SensorKind.USAGE,
                  gpu.get("fan_percent"), 3),
+                # An APU's graphics alone, beside the package's from hwmon.
+                ("power_graphics", _("sensor.gpu.graphics"), SensorKind.POWER,
+                 gpu.get("graphics_power_w"), 7),
             ]
             if gpu.get("driver") == "nvidia":
                 # The proprietary driver has no hwmon: its temperature, power

@@ -322,6 +322,10 @@ class TestStrixPointV3(unittest.TestCase):
                       m.temp_hotspot_c, m.fan_rpm, m.link_width):
             self.assertIsNone(value)
 
+    def test_the_graphics_own_power(self):
+        # 0x084F at offset 124: 2127 mW, the graphics engine alone.
+        self.assertEqual(self.measures.graphics_power_w, 2.13)
+
     def test_the_package_power_and_the_controller_clock_are_not_read(self):
         """`average_socket_power` is the whole package (15.6 W here) and
         `average_uclk_frequency` the memory controller's clock (2341 MHz with

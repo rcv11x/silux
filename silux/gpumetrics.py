@@ -119,11 +119,14 @@ _V2_1 = {
 # voltages and no current clocks: just one-second averages, and the rules
 # allow the average where the instant isn't. The same traps as 2.1 stand:
 # `average_socket_power` is the whole package, and `average_uclk_frequency`
-# is the memory controller's clock, not the memory's effective one.
+# is the memory controller's clock, not the memory's effective one. What it
+# adds is `average_gfx_power`, the graphics engine's own power in mW, apart
+# from the package's: read as that, never as the card's `power_w`.
 _V3_0 = {
     "temp_edge": ("H", 4),           # temperature_gfx, in centidegrees
     "gfx_clock_average": ("H", 174),
     "soc_clock": ("H", 176),         # average_socclk_frequency
+    "graphics_power": ("I", 124),    # average_gfx_power, in milliwatts
 }
 
 # 1.0 is left out on purpose. In `gpu_metrics_v1_0` (kgd_pp_interface.h)
@@ -167,6 +170,8 @@ class Metrics:
     memory_activity_percent: Optional[float] = None
     video_activity_percent: Optional[float] = None
     socket_power_w: Optional[float] = None
+    # An APU's graphics engine alone, without the CPU cores or the SoC.
+    graphics_power_w: Optional[float] = None
     gfx_clock_hz: Optional[int] = None
     gfx_clock_average_hz: Optional[int] = None
     soc_clock_hz: Optional[int] = None
@@ -250,6 +255,8 @@ def parse(raw: bytes) -> Optional[Metrics]:
         memory_activity_percent=percent("memory_activity"),
         video_activity_percent=percent("video_activity"),
         socket_power_w=(lambda v: float(v) if v is not None else None)(field("socket_power")),
+        graphics_power_w=(lambda v: round(v / 1000, 2) if v is not None else None)(
+            field("graphics_power")),
         gfx_clock_hz=mhz("gfx_clock"),
         gfx_clock_average_hz=mhz("gfx_clock_average"),
         soc_clock_hz=mhz("soc_clock"),

@@ -261,6 +261,12 @@ NA_APU_AMD = {
     "memory": (("gpu.vram.rebar",), "gpu.na.apu.rebar"),
 }
 
+# The same APU when the firmware gives the graphics engine's own power
+# (gpu_metrics 3.0): the power tile shows that one, said to be the graphics'
+# alone, and only the SoC's temperature stays hidden.
+NA_APU_AMD_OWN_POWER = dict(
+    NA_APU_AMD, sensors=(("gpu.sensor.hotspot",), "gpu.na.apu.ownpower"))
+
 # Una Arc: su enlace no se lee con seguridad (`_arc_tras_su_conmutador` en
 # el proveedor), así que no hay enlace que enseñar.
 NA_ARC_ENLACE = {
@@ -369,7 +375,7 @@ def no_aplica(gpu: Gpu) -> tuple[dict[str, set[str]], dict[str, str]]:
     if gpu.no_temperature_sensor and gpu.temp_c is None:
         reglas.append(NA_SIN_TEMPERATURA)
     if gpu.integrated and gpu.vendor == "AMD":
-        reglas.append(NA_APU_AMD)
+        reglas.append(NA_APU_AMD if gpu.graphics_power_w is None else NA_APU_AMD_OWN_POWER)
     if gpu.fan_of_the_machine:
         reglas.append(NA_VENTILADOR_DEL_EQUIPO)
     if (gpu.integrated is False and gpu.driver in ("i915", "xe")
@@ -1223,7 +1229,14 @@ class GpuSection(QWidget):
                     gpu.hotspot_c, self._prefs.fahrenheit))
                 if gpu.hotspot_c is not None else "")
 
-        if gpu.power_w is None and candado is not None:
+        if gpu.graphics_power_w is not None:
+            # An APU's graphics alone: never the package's `power_w`, and a
+            # series of its own.
+            self.tile_power.update_value(
+                render.power_figure(gpu.graphics_power_w), gpu.graphics_power_w,
+                series=Series(f"{gpu.pci_slot or f'gpu{gpu.index}'}/power/graphics", "W"))
+            self.tile_power.set_detail(_("gpu.tile.power.graphics"))
+        elif gpu.power_w is None and candado is not None:
             self.tile_power.set_locked(_("lock.detail"), render.lock_tooltip(candado))
         else:
             series = Series(f"{gpu.pci_slot or f'gpu{gpu.index}'}/power", "W")

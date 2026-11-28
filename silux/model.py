@@ -1581,6 +1581,9 @@ class Gpu:
     hotspot_c: Optional[float] = None
     memory_temp_c: Optional[float] = None
     power_w: Optional[float] = None
+    # An APU's graphics engine alone, from the firmware's telemetry, where
+    # `power_w` would be the whole package's (gpu_metrics 3.0).
+    graphics_power_w: Optional[float] = None
     power_cap_w: Optional[float] = None
     # The limit the card ships with, and the range the driver accepts.
     power_cap_default_w: Optional[float] = None

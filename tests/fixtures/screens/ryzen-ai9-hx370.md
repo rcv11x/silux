@@ -322,6 +322,7 @@ amdgpu · Mesa 26.1.6 · 512 MiB · 16 CU · integrada
 - Uso: 1 % (video 0.0 %)
 - Frecuencia: 687 MHz
 - Temperatura: 35 °C (la de la CPU)
+- Consumo: 2.1 W (solo la gráfica)
 
 #### Ahora mismo
 
@@ -388,7 +389,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 - Voltaje: en reposo
 
-Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
+Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, la segunda temperatura que da el driver es la del SoC, no la de la gráfica. El consumo de arriba es el de la gráfica sola, de la telemetría del firmware; el del procesador entero está en CPU. amdgpu no da más sensores.
 
 #### Códecs de video por hardware
 
@@ -693,7 +694,7 @@ Cada medida: 15 s · sostenida · la medida de referencia · la prueba entera, 2
 
 ## Sensores
 
-SENSORES · 78 en 9 dispositivos
+SENSORES · 79 en 9 dispositivos
 *Sensor · Actual · Mín · Máx · Media*
 - AMD Ryzen AI 9 HX 370 w/ Radeon 890M
   - Temperaturas
@@ -765,6 +766,7 @@ SENSORES · 78 en 9 dispositivos
     - Borde · 35.0 °C · 35.0 · 35.0 · 35.0
   - Potencias
     - Paquete · 10.2 W · 10.2 · 10.2 · 10.2
+    - Gráfica · 2.1 W · 2.1 · 2.1 · 2.1
   - Uso
     - Uso del núcleo · 1.0 % · 1.0 · 1.0 · 1.0
     - Uso del motor de video · 0.0 % · 0.0 · 0.0 · 0.0

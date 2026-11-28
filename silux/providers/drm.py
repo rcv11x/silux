@@ -1427,6 +1427,7 @@ def _telemetry(gpu: dict, device: pathlib.Path,
     gpu["vr_memory_c"] = measures.temp_vr_mem_c
     gpu["voltage_soc_v"] = measures.voltage_soc_v
     gpu["voltage_memory_v"] = measures.voltage_memory_v
+    gpu["graphics_power_w"] = measures.graphics_power_w
 
     clocks: GpuClocks = gpu.get("clocks") or GpuClocks()
     gpu["clocks"] = dataclasses.replace(
