@@ -109,6 +109,23 @@ _V2_1 = {
     "throttle_status": ("I", 108),
 }
 
+# 3.0 is the APUs' table from SMU 14.0 on (Strix Point), `gpu_metrics_v3_0`
+# in kgd_pp_interface.h of Linux 7.0, filled by
+# smu_v14_0_0_get_gpu_metrics. Its 264 bytes were checked field by field
+# against a real Radeon 890M: the boot-time counter at 104 matched the uptime
+# and `current_gfx_maxfreq` at 224 the 2900 MHz of `pp_dpm_sclk`.
+#
+# It has no throttle reasons (only residency counters, «ASIC dependent»), no
+# voltages and no current clocks: just one-second averages, and the rules
+# allow the average where the instant isn't. The same traps as 2.1 stand:
+# `average_socket_power` is the whole package, and `average_uclk_frequency`
+# is the memory controller's clock, not the memory's effective one.
+_V3_0 = {
+    "temp_edge": ("H", 4),           # temperature_gfx, in centidegrees
+    "gfx_clock_average": ("H", 174),
+    "soc_clock": ("H", 176),         # average_socclk_frequency
+}
+
 # 1.0 is left out on purpose. In `gpu_metrics_v1_0` (kgd_pp_interface.h)
 # the first thing after the header is the `uint64_t system_clock_counter`,
 # and the kernel warns that this structure «is not naturally aligned»: its
@@ -121,13 +138,14 @@ VERSIONS = {
     (1, 2): _V1_0,
     (1, 3): _V1_3,
     (2, 1): _V2_1,
+    (3, 0): _V3_0,
 }
 
 # The versions whose temperatures come in centidegrees rather than degrees.
 # The driver copies what the firmware gives without converting it, while the
 # usual sensor functions divide by a hundred, so on 2.x a 44.1 arrives as
 # 4410.
-CENTIDEGREES = {(2, 1)}
+CENTIDEGREES = {(2, 1), (3, 0)}
 
 # A field of all ones is «this chip doesn't measure it». It must be dropped
 # before showing 65 535 degrees or a four-billion clock.

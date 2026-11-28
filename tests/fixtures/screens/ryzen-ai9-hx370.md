@@ -323,10 +323,6 @@ amdgpu · Mesa 26.1.6 · 512 MiB · 16 CU · integrada
 - Frecuencia: 687 MHz
 - Temperatura: 35 °C (compartida con la CPU)
 
-> **Esta versión no lo conoce todavía**
-> Esta tarjeta publica telemetría en la versión 3.0, que este programa todavía no interpreta.
-> Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
-
 #### Ahora mismo
 
 - Memoria de video: 482.1 MiB de 512 MiB · 94 %
@@ -371,6 +367,7 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 - Núcleo: 687 MHz
 - Núcleo (máximo): 2.90 GHz
 - Memoria (máximo): 2800 MHz
+- SoC: 684 MHz
 - Perfil de rendimiento: auto
 
 Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
@@ -696,7 +693,7 @@ Cada medida: 15 s · sostenida · la medida de referencia · la prueba entera, 2
 
 ## Sensores
 
-SENSORES · 77 en 9 dispositivos
+SENSORES · 78 en 9 dispositivos
 *Sensor · Actual · Mín · Máx · Media*
 - AMD Ryzen AI 9 HX 370 w/ Radeon 890M
   - Temperaturas
@@ -777,6 +774,7 @@ SENSORES · 77 en 9 dispositivos
     - Northbridge · 0.000 V · 0.000 · 0.000 · 0.000
   - Relojes
     - Núcleo · 687.0 MHz · 687.0 · 687.0 · 687.0
+    - SoC · 684.0 MHz · 684.0 · 684.0 · 684.0
   - Ocupación
     - Memoria de video · 482.0 MiB · 482.0 · 482.0 · 482.0
     - Memoria prestada al sistema · 588.0 MiB · 588.0 · 588.0 · 588.0
@@ -811,7 +809,6 @@ ACPI, spd5118: el driver numera las temperaturas sin decir dónde está cada son
 **Datos que faltan:**
 
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
-- `gpus.0.metrics` (esta versión no lo conoce todavía): Esta tarjeta publica telemetría en la versión 3.0, que este programa todavía no interpreta.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (este equipo no lo expone): Este equipo no publica cuánto tráfico mueve el controlador de memoria.

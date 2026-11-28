@@ -42,7 +42,7 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 
 | Gráficas | Probado en | | Notas |
 |---|---|---|---|
-| AMD con `amdgpu` | RX 9070 XT, RX 9060 XT, RX 5500 XT, RX 550, Radeon 740M, Vega 3 | ✅ | La telemetría del firmware, en las versiones 1.3 y 2.1. Las demás se reconocen y no se leen. |
+| AMD con `amdgpu` | RX 9070 XT, RX 9060 XT, RX 5500 XT, RX 550, Radeon 890M, Radeon 740M, Vega 3 | ✅ | La telemetría del firmware, en las versiones 1.3, 2.1 y 3.0. Las demás se reconocen y no se leen. |
 | AMD con `radeon` | Radeon R4/R5 | ⚠️ | Menos datos que con `amdgpu`. |
 | Intel con `i915` | UHD 630, 770, 620, 600 y G4, Iris Xe, HD 2500, 4600, 5500 y 510, GM965 | ⚠️ | Todo menos la temperatura, que no publica ningún camino. |
 | Intel Arc, e Intel con `xe` | — | ❔ | |
