@@ -249,6 +249,17 @@ la memoria) no va: está propuesto en las notas
     «en la placa»: cuelga de otro puente interno del procesador (`00:08.x`).
     Decidirlo pide mirar de qué puente cuelga cada dispositivo. Con la
     integrada desactivada (volcado `ryzen5-9600x`) salen todos «en la placa».
+* **De los informes de la 2026.11.28** (volcados `ryzen-ai9-hx370` e
+  `i7-6700k`):
+  - Gráficos · baja · con la letra máxima a 900 px, «punto caliente 104.0 °C»
+    no cabe en su ficha (pide 226 px de 201) y sale recortado: el detalle de
+    una ficha es de una línea.
+  - Sensores · baja · la 890M da 0 V en `vddnb` y Sensores enseña
+    «Northbridge 0.000 V» al lado del núcleo «en reposo»: un raíl del SoC no
+    está a 0 V con el equipo encendido.
+  - Gráficos · idea · la tabla 3.0 trae el consumo de la gráfica sola
+    (`average_gfx_power`, en mW), aparte del paquete: es la primera APU de la
+    que se podría dar el consumo de su gráfica.
 * **De los informes de la prueba13** (volcados `ryzen5-9600x`, `i7-6700k`,
   `ryzen9-7900` e `i7-12700`), lo que queda:
   - CPU · media · «Activo 30 %» con el procesador parado: `cpuidle/stateN/time`
@@ -256,11 +267,13 @@ la memoria) no va: está propuesto en las notas
     como activo el hilo que duerme todo el intervalo. Hay que contrastar cada
     hilo con su tiempo ocioso de `/proc/stat`. Se ve en un Ryzen 7 5700X3D con
     la preferencia de energía en `power`.
-  - Sistema · media · «Firmware: 7122.0 s» en el arranque: el FPDT de esa
-    placa no se pone a cero al reiniciar, y `system._boot` no lee
-    `reset_end_ns`, donde el firmware apunta su propio arranque. Antes,
-    comparar con `systemd-analyze` en el equipo (volcado `i7-6700k`, sin ese
-    archivo: hay que leerlo para que un volcado lo traiga).
+  - Sistema · media · «Firmware: 7122.0 s» en el arranque, y «423.8 s» con
+    la 2026.11.28: el FPDT de esa placa no se pone a cero al reiniciar, y
+    `system._boot` no lee `firmware_start_ns`, donde el firmware apunta su
+    propio arranque. Antes, comparar con `systemd-analyze` en el equipo
+    (volcado `i7-6700k`, que solo trae `bootloader_launch_ns` y
+    `exitbootservice_end_ns`: hay que leer el resto para que un volcado lo
+    traiga).
   - Red · baja · el puerto de un puente (`enp14s0` en `br0`) sale «sin
     dirección» y la cabecera «0 de 1 activa»: `NetworkInterface.active` pide
     una IP, y el puerto de un puente no la tiene nunca (volcado `i7-6700k`).

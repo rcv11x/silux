@@ -20,10 +20,26 @@ que hace falta.
 
 - En una ventana baja, las filas de la barra lateral se juntan un poco en vez de que la lista de secciones se desplace
 - La pregunta del informe en la barra lateral va en una línea, «¿Mandas tu informe?», con su × dentro
+- La telemetría de la Radeon 890M y las demás integradas de Strix Point (versión 3.0) se lee, con el reloj del SoC
+- Al guardar o mandar el informe, el archivo se llama por el día y el procesador: `informe-silux-2026-11-28-ryzen-ai-9-hx-370.md`
+- La memoria de una Radeon dice sus Gbps también en su máximo, y la terminal la escribe igual que la ventana
+- Sin monitor conectado o sin bibliotecas gráficas, Gráficos lo dice en una frase en vez de en una fila con guiones
+- La integrada de Intel pasada a una máquina virtual sale en Placa base con su nombre y «en el procesador»
 
 ### Arreglos
 
 - Mientras la barra lateral preguntaba por el informe, la lista de secciones se desplazaba en ventanas de menos de unos 830 px de alto
+- Los límites de 3408 W y 4090 W que algunas placas ponen al quitarlos salen «sin límite (quitado en la BIOS)», y el consumo ya no da un porcentaje de ellos
+- La temperatura de una integrada de AMD salía cortada, «compartida con la C…»: ahora dice «la de la CPU»
+- Una RX 7600 decía que su driver no publica sus reguladores justo debajo de la temperatura de uno: ahora nombra solo los que faltan
+- Una gráfica con una sola ficha, como una GeForce con nouveau, ya no la estira por toda la página
+- Los nombres de Motorcomm y de los monitores Vestel, sin el punto final ni la razón social
+- El nombre de una ranura de la placa, sin los puntos y coma del firmware
+- Una batería que el firmware no nombra ya no sale como «standard» de «OEM»
+
+### Problemas conocidos
+
+- En algunas placas el tiempo del firmware en el arranque sale de varios minutos
 
 ## 2026.11.28
 
