@@ -41,6 +41,7 @@ que hace falta.
 - Una batería que el firmware no nombra ya no sale como «standard» de «OEM»
 - En Fedora y openSUSE, Sistema cuenta los paquetes (RPM) y dice la versión del escritorio, también la de KDE, XFCE y los demás
 - El fabricante de un dispositivo USB, sin la razón social que escribe él mismo («MediaTek Inc.»)
+- Las Radeon RDNA dedicadas ya no dan TFLOPS ni rellenos calculados con un reloj por debajo del turbo de AMD: salían hasta un 15 % por debajo de su ficha. Sus unidades siguen
 
 ### Problemas conocidos
 

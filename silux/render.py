@@ -1296,10 +1296,11 @@ def gpu_figure_rows(figures) -> list[tuple[str, str, str]]:
     if figures.texture_units:
         rows.append(("gpu.field.tmus", f"{thousands(figures.texture_units)} {calculated}",
                      _("gpu.tip.tmus")))
-    rows.append(("gpu.field.fp32", f"{tflops(figures.tflops)} {at_clock}",
-                 _(FP32_TIPS[figures.clock_source]).format(
-                     units=thousands(figures.shading_units), ops=figures.operations,
-                     clock=clock)))
+    if figures.tflops is not None:
+        rows.append(("gpu.field.fp32", f"{tflops(figures.tflops)} {at_clock}",
+                     _(FP32_TIPS[figures.clock_source]).format(
+                         units=thousands(figures.shading_units), ops=figures.operations,
+                         clock=clock)))
     if figures.gigapixels is not None:
         rows.append(("gpu.field.pixels",
                      f"{fill_rate(figures.gigapixels, 'gpu.pixels')} {at_clock}",

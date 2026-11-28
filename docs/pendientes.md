@@ -310,11 +310,17 @@ la memoria) no va: está propuesto en las notas
   el control de acceso, los servicios ni los errores del kernel: salen al
   volcar de nuevo un equipo.
 
-* `gpu_figures.py` · baja · en NVIDIA e Intel solo sale el TFLOPS: NVML e
-  i915 no dan ROPs ni unidades de textura, y sin ellas no hay rellenos. Una
-  Intel con `xe` (Xe2, el doble de ancha) aún no tiene cifra. Y la ficha del
-  chip (proceso, transistores, fecha), una tabla con la fuente primaria de
-  cada fila.
+* `gpu_figures.py` · media · las cifras que dependen del reloj (TFLOPS y
+  rellenos) solo salen con el reloj que declara el fabricante: en una NVIDIA
+  sin turbo ni reloj de aplicación en NVML, y en las Radeon RDNA dedicadas
+  (su escalón más alto queda por debajo del turbo de AMD: 2520 frente a 2970
+  MHz en una RX 9070 XT), no hay. La frontera de RDNA sale de los volcados,
+  no de un documento de AMD. La solución: una tabla de gráficas con el turbo
+  de cada modelo de fuentes oficiales (las fichas de AMD, NVIDIA e Intel),
+  para tener TFLOPS reales en todas. En NVIDIA e Intel no hay rellenos: NVML
+  e i915 no dan ROPs ni unidades de textura. Una Intel con `xe` (Xe2, el
+  doble de ancha) aún no tiene cifra. Y la ficha del chip (proceso,
+  transistores, fecha), con la fuente primaria de cada fila.
 
 * `providers/devices.py` · media · el lector de huellas y la cámara de
   infrarrojos no se reconocen todavía. Los volcados ya guardan el nombre y el

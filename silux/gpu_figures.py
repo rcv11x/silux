@@ -5,7 +5,9 @@ compute units, the ROPs and the core's top clock, by each architecture's
 own formula. An architecture with no formula here gives none: no figure
 beats a wrong one, and no table of models fills a gap.
 
-- AMD: the units, the texture units, TFLOPS and both fill rates.
+- AMD: the units and the texture units always; TFLOPS and both fill rates
+  only where the driver's top clock is AMD's declared boost (integrated
+  GPUs and those before RDNA).
 - NVIDIA: TFLOPS only, from the CUDA cores NVML gives, with the boost
   clock NVIDIA declares or the default application clock; with neither, no
   figure. The top of its curve (`nvmlDeviceGetMaxClockInfo`) runs a quarter
@@ -17,6 +19,7 @@ Each is a calculation, and the page says so with what it used.
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass
 from typing import Optional
 
@@ -27,6 +30,14 @@ AMD_SHADERS_PER_CU = 64
 AMD_TMUS_PER_CU = 4
 AMD_KNOWN = range(6, 13)
 AMD_DUAL_ISSUE = (11, 12)
+# From RDNA on (gfx10), a dedicated card's top `pp_dpm_sclk` step falls
+# between AMD's game clock and its boost, and amdgpu doesn't publish the
+# boost: an RX 9070 XT tops at 2520 MHz against 2970, and its figures came
+# out 15 % under AMD's. Integrated ones and earlier cards top at the boost
+# (890M 2900, Vega 3 1100, RX 550 1183). The line is drawn from the suite's
+# dumps, not from any AMD document; a GPU table with each model's boost
+# from official sources would give every card its figures.
+AMD_TOP_STEP_IS_NOT_THE_BOOST = 10
 # A CUDA core does one fused multiply-add per clock: NVIDIA's own count of
 # FP32 operations, Ampere's doubled lanes included in its cores.
 NVIDIA_OPERATIONS = 2
@@ -40,7 +51,9 @@ INTEL_I915_OPERATIONS = 16
 class Figures:
     shading_units: int
     texture_units: Optional[int]
-    clock_hz: int
+    # None where no clock is the maker's: then only the units, and nothing
+    # that depends on a clock.
+    clock_hz: Optional[int]
     # Operations per unit and clock: 2 for a fused multiply-add, times 2 more
     # with dual issue.
     operations: int
@@ -53,16 +66,20 @@ class Figures:
     clock_source: str = "top"
 
     @property
-    def tflops(self) -> float:
+    def tflops(self) -> Optional[float]:
+        if not self.clock_hz:
+            return None
         return self.shading_units * self.operations * self.clock_hz / 1e12
 
     @property
     def gigapixels(self) -> Optional[float]:
-        return self.rops * self.clock_hz / 1e9 if self.rops else None
+        return self.rops * self.clock_hz / 1e9 if self.rops and self.clock_hz else None
 
     @property
     def gigatexels(self) -> Optional[float]:
-        return self.texture_units * self.clock_hz / 1e9 if self.texture_units else None
+        if not self.texture_units or not self.clock_hz:
+            return None
+        return self.texture_units * self.clock_hz / 1e9
 
 
 def _amd_generation(isa: Optional[str]) -> Optional[int]:
@@ -91,7 +108,12 @@ def of(gpu) -> Optional[Figures]:
     """A card's figures, with the top clock it reports; None where there is
     no formula for it."""
     if gpu.driver == "amdgpu":
-        return amd(gpu.compute_units, gpu.rops, gpu.isa, gpu.clocks.core_max_hz)
+        figures = amd(gpu.compute_units, gpu.rops, gpu.isa, gpu.clocks.core_max_hz)
+        dedicated_rdna = (not gpu.integrated and (_amd_generation(gpu.isa) or 0)
+                          >= AMD_TOP_STEP_IS_NOT_THE_BOOST)
+        if figures is not None and dedicated_rdna:
+            return dataclasses.replace(figures, clock_hz=None)
+        return figures
     if gpu.driver == "nvidia":
         clock, source = ((gpu.clocks.core_boost_hz, "boost") if gpu.clocks.core_boost_hz
                          else (gpu.clocks.core_default_app_hz, "application"))
