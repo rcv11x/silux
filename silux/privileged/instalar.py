@@ -110,6 +110,11 @@ def installed() -> bool:
 
 # The system Pythons the shebang may name, in order.
 INTERPRETERS = ("/usr/bin/python3", "/bin/python3", "/usr/local/bin/python3")
+# How root runs it: `-I` (no PYTHONPATH, PYTHONSTARTUP or user
+# site-packages) and `-S` (no `site`, whose .pth files in the system's
+# site-packages run code at start). The client replaces a helper installed
+# with other flags.
+SHEBANG_FLAGS = "-I -S"
 
 
 def _interpreter() -> str:
@@ -240,7 +245,7 @@ def install(body: str) -> None:
     # be the `staff` group's). The helper uses only the standard library.
     if body.startswith("#!"):
         body = body.split("\n", 1)[1]
-    body = f"#!{_interpreter()} -I -S\n" + body
+    body = f"#!{_interpreter()} {SHEBANG_FLAGS}\n" + body
 
     TARGET.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
     _check_folders(TARGET.parent)

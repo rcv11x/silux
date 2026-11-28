@@ -663,6 +663,33 @@ class TestTheInterpreterRootRuns(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout.strip(), "0")
 
+
+class TestAnInstalledHelperWithTheOldShebang(unittest.TestCase):
+    """The same helper with the shebang of before (`-I` without `-S`) is not
+    up to date: its body doesn't change, and without this it was never
+    replaced, so the hole stayed where it was installed."""
+
+    def installed(self, first_line: str) -> bool:
+        import tempfile
+
+        from silux.privileged import client, instalar
+        with tempfile.TemporaryDirectory() as tmp:
+            helper = pathlib.Path(tmp) / "silux-helper"
+            body = client.HELPER.read_text(encoding="utf-8").split("\n", 1)[1]
+            helper.write_text(f"{first_line}\n{body}", encoding="utf-8")
+            helper.chmod(0o755)
+            policy = pathlib.Path(tmp) / "org.silux.helper.policy"
+            policy.write_text(instalar.policy(), encoding="utf-8")
+            with mock.patch.object(client, "INSTALLED_HELPER", helper), \
+                    mock.patch.object(client, "INSTALLED_POLICY", policy):
+                return client.PrivilegedClient.up_to_date()
+
+    def test_without_s_it_is_replaced(self):
+        self.assertFalse(self.installed("#!/usr/bin/python3 -I"))
+
+    def test_with_the_current_flags_it_is_up_to_date(self):
+        self.assertTrue(self.installed("#!/usr/bin/python3 -I -S"))
+
 class TestElInstaladorViajaConElPaquete(unittest.TestCase):
     """Vive dentro de `silux/` y no en `tools/`, y eso no es cosmético.
 
@@ -844,9 +871,11 @@ class TestElAyudanteDesfasado(unittest.TestCase):
     def _instalados(self, carpeta, regla: str):
         """El ayudante de este programa y una regla, puestos donde se miran."""
         import pathlib
-        from silux.privileged import client
+        from silux.privileged import client, instalar
         binario = pathlib.Path(carpeta) / "silux-helper"
-        binario.write_text("#!/usr/bin/python3\n" + client.PrivilegedClient._body(
+        # The first line the installer writes, flags included.
+        binario.write_text(f"#!/usr/bin/python3 {instalar.SHEBANG_FLAGS}\n"
+                           + client.PrivilegedClient._body(
             client.HELPER.read_text(encoding="utf-8")), encoding="utf-8")
         binario.chmod(0o755)
         politica = pathlib.Path(carpeta) / "org.silux.helper.policy"

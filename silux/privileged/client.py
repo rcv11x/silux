@@ -396,7 +396,11 @@ class PrivilegedClient:
             rule = policy.read_text(encoding="utf-8")
         except OSError:
             return False
+        # Its own first line too: a helper installed before `-S` has the
+        # same body and has to be replaced all the same.
+        shebang = installed.split("\n", 1)[0]
         return (cls._body(installed) == cls._body(current)
+                and shebang.endswith(f" {instalar.SHEBANG_FLAGS}")
                 and rule == instalar.policy())
 
     @classmethod
