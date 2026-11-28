@@ -286,8 +286,6 @@ la memoria) no va: está propuesto en las notas
     reposo» con cifras en mínimo, máximo y media.
   - Gráficos · baja · una GTX 1060 6GB con NVK sale con «6.2 GiB»: falta ver
     sus montones de Vulkan (`vulkaninfo`).
-  - Placa base · baja · la integrada en `vfio-pci` sale «en la placa», y es
-    del procesador (volcado `i7-6700k`).
   - Memoria · baja · la latencia de un perfil del SPD sale con tres
     decimales («16.666 ns») donde otras salen con dos o ninguno. Y sin
     permisos, Inicio no dice el tipo de memoria aunque el SPD lo sepa
