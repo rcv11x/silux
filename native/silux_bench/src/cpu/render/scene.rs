@@ -6,6 +6,8 @@
 //! only changes how finely the small balls are cut: the picture stays the
 //! same and the tree grows fourfold with each step.
 
+pub mod emblem;
+
 use super::bvh::{self, Bvh, Triangle};
 use super::math::{floor_i32, sin_cos_turns, unit_f32, vec3, Vec3};
 use crate::common::error::{Error, Result};
@@ -248,6 +250,25 @@ impl Mesh {
     }
 }
 
+/// The triangles of a mesh that give light, as paths ask them for it.
+fn emitters_of(mesh: &Mesh, materials: &[Material]) -> Vec<Emitter> {
+    let mut emitters = Vec::new();
+    for (triangle, facet) in mesh.triangles.iter().zip(&mesh.facets) {
+        if let Some(Material::Light { emission }) = materials.get(facet.material as usize) {
+            let (edge1, edge2) = (triangle.v1 - triangle.v0, triangle.v2 - triangle.v0);
+            emitters.push(Emitter {
+                corner: triangle.v0,
+                edge1,
+                edge2,
+                normal: facet.normal,
+                emission: *emission,
+                area: 0.5 * edge1.cross(edge2).length(),
+            });
+        }
+    }
+    emitters
+}
+
 const FLOOR: u32 = 0;
 const GLASS: u32 = 1;
 const LAMP: u32 = 2;
@@ -354,20 +375,7 @@ pub fn prototype(detail: u32) -> Result<Scene> {
             },
         },
     ];
-    let mut emitters = Vec::new();
-    for (triangle, facet) in mesh.triangles.iter().zip(&mesh.facets) {
-        if let Some(Material::Light { emission }) = materials.get(facet.material as usize) {
-            let (edge1, edge2) = (triangle.v1 - triangle.v0, triangle.v2 - triangle.v0);
-            emitters.push(Emitter {
-                corner: triangle.v0,
-                edge1,
-                edge2,
-                normal: facet.normal,
-                emission: *emission,
-                area: 0.5 * edge1.cross(edge2).length(),
-            });
-        }
-    }
+    let emitters = emitters_of(&mesh, &materials);
 
     Ok(Scene {
         spheres,

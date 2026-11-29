@@ -13,6 +13,9 @@
 //! cpu_proto tiles  --csv FILE [--cpu C] [--kernel K] [--detail D] [--passes P] [--repeat R]
 //! cpu_proto counts [--cpu C] [--detail D] [--passes P] [--wave N]
 //! ```
+//!
+//! With `--detail` goes `--scene proto|a1|a2|a3`: the prototype's scene or
+//! one of the looks of the S on the chip.
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -29,6 +32,7 @@ use silux_bench::common::hash::Fingerprint;
 use silux_bench::common::timer::now_ns;
 use silux_bench::common::topology::{allowed_cpus, on_cpu};
 use silux_bench::cpu::render::film::{pass_samples, render_unit, to_screen, Layout, Unit};
+use silux_bench::cpu::render::scene::emblem::{emblem, LOOKS};
 use silux_bench::cpu::render::scene::{prototype, Scene};
 use silux_bench::cpu::render::trace::{Counters, Scratch, WAVE};
 use silux_bench::cpu::render::Kernel;
@@ -80,8 +84,11 @@ impl Options {
     }
 
     /// A mistyped option would measure something else without saying so.
+    /// What takes `--detail` builds a scene, and takes `--scene` too.
     fn only(&self, known: &[&str]) -> Result<(), Fail> {
-        match self.0.keys().find(|key| !known.contains(&key.as_str())) {
+        let builds = known.contains(&"detail");
+        let allowed = |key: &str| known.contains(&key) || (builds && key == "scene");
+        match self.0.keys().find(|key| !allowed(key.as_str())) {
             Some(unknown) => Err(format!("this command has no --{unknown}").into()),
             None => Ok(()),
         }
@@ -119,7 +126,18 @@ impl Options {
     fn scene(&self) -> Result<(Scene, u32, f64), Fail> {
         let detail = self.number("detail", 2)?;
         let begin = now_ns();
-        let scene = prototype(detail)?;
+        let scene = match self.text("scene").unwrap_or("proto") {
+            "proto" => prototype(detail)?,
+            name => {
+                // a1, a2…: the S on the chip, seen one of its ways.
+                let look = name
+                    .strip_prefix('a')
+                    .and_then(|number| number.parse::<usize>().ok())
+                    .and_then(|number| LOOKS.get(number.wrapping_sub(1)))
+                    .ok_or_else(|| format!("no scene called {name}"))?;
+                emblem(look, detail)?
+            }
+        };
         Ok((scene, detail, seconds(now_ns() - begin)))
     }
 
