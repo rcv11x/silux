@@ -246,12 +246,19 @@ class TestWithTheModule(CardCase):
         card = self.card()
         self.addCleanup(self.finish, card)
         self.short(card, seconds=1.0)
+        # The window hands every snapshot to the run.
+        snapshot = shared_snapshot(EQUIPOS / "i5-10400-turbo")
+        card._run.take(snapshot)
         card.start()
         self.assertTrue(wait(lambda: card._run.result is not None))
         result = card._run.result
         self.assertTrue(result.measured, (result.reason, result.detail))
         self.assertEqual(card.status.text(), render.cpu_test_outcome(result))
         self.assertEqual(result.table, NATIVE.cpu_info()["table"])
+        # With the conditions of the snapshots it was given.
+        self.assertEqual((result.governor, result.temperature_start_c),
+                         (snapshot.cpu.types[0].clocks.governor, snapshot.cpu.temperature_c))
+        self.assertIsNotNone(result.background_pct)
         self.assertEqual(cputest.load_history(), [result])
         self.assertTrue(card.run_button.isVisibleTo(card) and card.run_button.isEnabled())
 
@@ -279,6 +286,31 @@ class TestWithTheModule(CardCase):
         second.cancel_button.click()
         self.assertTrue(wait(lambda: not second.running))
         self.assertEqual(second.status.text(), _("cputest.reason.cancelled"))
+
+
+class TestTheWindowsSnapshots(CardCase):
+
+    def test_every_snapshot_reaches_the_run_whatever_page_is_open(self):
+        from tests.test_settings_feedback import _window
+
+        window = _window()
+        self.addCleanup(window.close)
+        window.select_section("Sensores")
+        first = shared_snapshot(EQUIPOS / "i5-10400-turbo")
+        window._on_sample(first)
+        run = window._cpu_run
+        with mock.patch.object(cputest, "native_module", return_value=None):
+            self.assertTrue(run.start(cputest.make_plan([0], seconds=1.0)))
+            window._on_sample(_hotter(first, 25.0))
+            self.assertTrue(wait(lambda: run.result is not None))
+        start = first.cpu.temperature_c
+        self.assertEqual((run.result.temperature_start_c, run.result.temperature_peak_c),
+                         (start, start + 25.0))
+
+
+def _hotter(snapshot, degrees: float):
+    cpu = dataclasses.replace(snapshot.cpu, package_temp_c=snapshot.cpu.temperature_c + degrees)
+    return dataclasses.replace(snapshot, cpu=cpu)
 
 
 class TestOneTestAtATime(CardCase):

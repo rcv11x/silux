@@ -48,6 +48,10 @@ class CpuTestRun(QObject):
         self.picture: Optional[cputest.Picture] = None
         self.tile = 0
         self.result: Optional[cputest.Result] = None
+        # The latest of the window's snapshots, and the conditions of the
+        # test under way, which follow them.
+        self._snapshot = None
+        self._watch: Optional[cputest.Watch] = None
         self._message.connect(self._on_message)
         self._done.connect(self._on_done)
 
@@ -66,6 +70,7 @@ class CpuTestRun(QObject):
         self.plan = plan
         self.result = None
         self.live = None
+        self._watch = cputest.Watch(self._snapshot)
         module = cputest.native_module()
         if module is not None:
             info = module.cpu_info()
@@ -95,12 +100,22 @@ class CpuTestRun(QObject):
     def cancel(self) -> None:
         self._stop.set()
 
+    def take(self, snapshot) -> None:
+        """One of the window's snapshots, whatever page is open: what the
+        test ran in comes from them."""
+        self._snapshot = snapshot
+        if self._watch is not None:
+            self._watch.take(snapshot)
+
     def _on_message(self, message: dict) -> None:
         if self.live is not None:
             self.progressed.emit(self.live.take(message))
 
     def _on_done(self, result: cputest.Result) -> None:
         self._thread = None
+        if self._watch is not None:
+            result = self._watch.apply(result)
+            self._watch = None
         self.result = result
         if result.measured:
             cputest.append_history(result)

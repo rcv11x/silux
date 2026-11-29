@@ -149,6 +149,16 @@ class TestTheHistory(unittest.TestCase):
         self.assertEqual(cputest.append_history(second), [second, first])
         self.assertEqual(cputest.load_history(), [second, first])
 
+    def test_the_conditions_are_saved_with_the_test(self):
+        result = cputest.Result(timestamp=100.0, rate=1.0, governor="powersave",
+                                energy_preference="balance_performance", turbo=True,
+                                on_battery=False, temperature_start_c=41.0,
+                                temperature_peak_c=88.5, temperature_end_c=86.0,
+                                throttled=True, throttled_ms=1250,
+                                background_pct=0.4, background_peak_pct=3.1)
+        cputest.append_history(result)
+        self.assertEqual(cputest.load_history(), [result])
+
     def test_a_field_from_a_newer_version_is_kept_when_saving_again(self):
         cputest.append_history(cputest.Result(timestamp=100.0, rate=1.0))
         path = cputest.history_path()
@@ -158,6 +168,124 @@ class TestTheHistory(unittest.TestCase):
         cputest.append_history(cputest.Result(timestamp=200.0, rate=2.0))
         kept = json.loads(path.read_text(encoding="utf-8"))["tests"]
         self.assertEqual([row.get("score") for row in kept], [None, 1234])
+
+
+class TestTheLoadOfOthers(unittest.TestCase):
+    """What other programs take while the test runs: the machine's busy
+    jiffies less the test's own. Readings are (seconds, total, idle, own)."""
+
+    def _load(self, *readings):
+        feed = iter(readings)
+        return cputest.Load(read=lambda: next(feed))
+
+    def test_it_is_what_is_busy_and_isnt_the_test(self):
+        # 16 CPUs at 100 jiffies a second: 1 600 a second. The test took
+        # 1 500 of the first second and 1 580 of the second.
+        load = self._load((0.0, 10_000, 9_000, 0), (1.0, 11_600, 9_000, 1_500),
+                          (2.0, 13_200, 9_000, 3_080), (2.0, 13_200, 9_000, 3_080))
+        load.take()
+        load.take()
+        # The most in one second, 100 of 1 600, and over the whole run 120
+        # of 3 200.
+        self.assertEqual((load.peak, load.whole()), (6.2, 3.8))
+
+    def test_its_own_work_isnt_anyone_elses(self):
+        load = self._load((0.0, 0, 0, 0), (1.0, 1_600, 0, 1_600), (1.0, 1_600, 0, 1_600))
+        load.take()
+        self.assertEqual((load.peak, load.whole()), (0.0, 0.0))
+        # Ticks counted a little apart can make it a hair below zero.
+        load = self._load((0.0, 0, 0, 0), (1.0, 1_600, 0, 1_603))
+        load.take()
+        self.assertEqual(load.peak, 0.0)
+
+    def test_a_reading_that_makes_no_window_gives_nothing_and_is_the_new_start(self):
+        # Two readings a tenth of a second apart, and then a counter that
+        # went backwards.
+        load = self._load((0.0, 0, 0, 0), (0.1, 160, 0, 100), (1.1, 1_760, 0, 1_700),
+                          (2.1, 1_000, 0, 1_800))
+        load.take()
+        self.assertIsNone(load.peak)
+        load.take()
+        self.assertEqual(load.peak, 0.0)
+        load.take()
+        self.assertEqual(load.peak, 0.0)
+
+    def test_without_proc_stat_there_is_no_load(self):
+        load = self._load(None, None, None)
+        load.take()
+        self.assertEqual((load.peak, load.whole()), (None, None))
+
+
+def later(snapshot, degrees: float, more: int = 0, ms: int = 0):
+    """The same machine a while later, `degrees` warmer, having throttled
+    `more` times for `ms` more milliseconds."""
+    cpu = snapshot.cpu
+    throttle = cpu.thermal_throttle
+    if throttle is not None:
+        throttle = dataclasses.replace(throttle, package_count=throttle.package_count + more,
+                                       package_ms=throttle.package_ms + ms)
+    cpu = dataclasses.replace(cpu, package_temp_c=cpu.temperature_c + degrees,
+                              thermal_throttle=throttle)
+    return dataclasses.replace(snapshot, cpu=cpu)
+
+
+class TestTheConditions(unittest.TestCase):
+    """What a test ran in, from the snapshots taken around it."""
+
+    def test_it_comes_from_the_snapshot_before_and_those_after(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        before = shared_snapshot(EQUIPOS / "i5-10400-turbo")
+        clocks = before.cpu.types[0].clocks
+        watch = cputest.Watch(before)
+        watch.take(later(before, 40.0, more=3, ms=1250))
+        watch.take(later(before, 35.0, more=3, ms=1250))
+        conditions = watch.conditions()
+        self.assertEqual(
+            {key: conditions[key] for key in ("governor", "energy_preference", "turbo")},
+            {"governor": clocks.governor, "energy_preference": clocks.energy_preference,
+             "turbo": clocks.turbo_enabled})
+        start = before.cpu.temperature_c
+        self.assertEqual((conditions["temperature_start_c"], conditions["temperature_peak_c"],
+                          conditions["temperature_end_c"]), (start, start + 40.0, start + 35.0))
+        self.assertEqual((conditions["throttled"], conditions["throttled_ms"]), (True, 1250))
+        # A desktop has no battery to be on.
+        self.assertIsNone(conditions["on_battery"])
+        # And the result takes them.
+        result = watch.apply(cputest.Result(timestamp=1.0, rate=2.0))
+        self.assertEqual((result.governor, result.throttled_ms, result.rate),
+                         (clocks.governor, 1250, 2.0))
+
+    def test_an_intel_that_didnt_throttle_says_so_and_an_amd_cant(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        intel = shared_snapshot(EQUIPOS / "i5-10400-turbo")
+        watch = cputest.Watch(intel)
+        watch.take(later(intel, 10.0))
+        self.assertEqual((watch.conditions()["throttled"], watch.conditions()["throttled_ms"]),
+                         (False, 0))
+        amd = shared_snapshot(EQUIPOS / "5800x3d")
+        self.assertIsNone(amd.cpu.thermal_throttle)
+        watch = cputest.Watch(amd)
+        watch.take(later(amd, 10.0))
+        self.assertEqual((watch.conditions()["throttled"], watch.conditions()["throttled_ms"]),
+                         (None, None))
+
+    def test_a_laptop_says_whether_it_ran_on_its_battery(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        laptop = shared_snapshot(EQUIPOS / "i5-8350u")
+        self.assertTrue(laptop.batteries)
+        for status, on_battery in (("bat.status.discharging", True),
+                                   ("bat.status.charging", False)):
+            batteries = tuple(dataclasses.replace(battery, status=status)
+                              for battery in laptop.batteries)
+            watch = cputest.Watch(dataclasses.replace(laptop, batteries=batteries))
+            self.assertEqual(watch.conditions()["on_battery"], on_battery, status)
+
+    def test_without_a_snapshot_nothing_is_known(self):
+        conditions = cputest.Watch(None).conditions()
+        self.assertEqual(set(conditions.values()), {None})
 
 
 CHILD = """
@@ -187,6 +315,10 @@ class TestTheChild(unittest.TestCase):
         self.assertEqual(answer["on_parent_death"], signal.SIGKILL, done.stderr)
         self.assertEqual(answer["asked"], ["control", "cpus", "frame_fd", "isa", "report_fd",
                                            "seconds", "warmup"])
+        # And what other programs took meanwhile, which it watches itself.
+        for key in ("background_pct", "background_peak_pct"):
+            self.assertIn(key, answer)
+            self.assertTrue(answer[key] is None or 0.0 <= answer[key] <= 100.0, answer)
 
 
 @unittest.skipUnless(NATIVE is not None, "this branch's silux_bench isn't installed")
@@ -213,6 +345,9 @@ class TestWithTheModule(unittest.TestCase):
         # Against the table the module is built with, named by its contents.
         self.assertRegex(result.table, r"^[0-9a-f]{8}$")
         self.assertEqual(result.table, NATIVE.cpu_info()["table"])
+        # What other programs took meanwhile, as a share of the machine.
+        self.assertGreaterEqual(result.background_pct, 0.0)
+        self.assertLessEqual(result.background_pct, 100.0)
 
     def test_the_tier_asked_for_is_the_one_it_runs(self):
         narrowest = NATIVE.cpu_info()["tiers"][0]
@@ -405,7 +540,30 @@ class TestFromTheTerminal(unittest.TestCase):
         printed = json.loads(out)
         self.assertEqual((printed["rate"], printed["table"]), (1.5e9, "5f0c21ab"))
         self.assertEqual(printed["threads"], [{"cpu": 0, "units": 10, "rate": 1.5e9, "mhz": 4000.0}])
-        self.assertEqual(cputest.load_history(), [result])
+        # What is saved is what was printed, with the conditions of this
+        # machine, whatever they are.
+        saved = cputest.load_history()
+        self.assertEqual(len(saved), 1)
+        self.assertEqual(json.loads(json.dumps(dataclasses.asdict(saved[0]))), printed)
+        self.assertEqual(dataclasses.replace(saved[0], **cputest.Watch(None).conditions()), result)
+
+    def test_the_conditions_come_from_a_snapshot_before_and_one_after(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        before = shared_snapshot(EQUIPOS / "i5-10400-turbo")
+        collector = mock.Mock()
+        collector.snapshot.side_effect = [before, later(before, 30.0, more=2, ms=400)]
+        module = mock.Mock(allowed_cpus=lambda: [0, 1])
+        result = cputest.Result(timestamp=300.0, rate=1.0)
+        with mock.patch("silux.cli.Collector", return_value=collector):
+            code, out, _err, _run = self._main([], module, result)
+        self.assertEqual(code, 0)
+        printed = json.loads(out)
+        start = before.cpu.temperature_c
+        self.assertEqual((printed["temperature_start_c"], printed["temperature_end_c"],
+                          printed["throttled"], printed["throttled_ms"]),
+                         (start, start + 30.0, True, 400))
+        self.assertEqual(printed["governor"], before.cpu.types[0].clocks.governor)
 
     def test_one_thread_runs_on_one_cpu(self):
         module = mock.Mock(allowed_cpus=lambda: [0, 1, 2, 3])

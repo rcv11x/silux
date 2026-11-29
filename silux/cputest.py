@@ -2,9 +2,10 @@
 process, on the CPUs it is told, for a time, and says how much it got done.
 
 Every unit of the picture is checked against a table built into the module,
-and every result says which table that was (`table`). No score comes of it
-yet: what is here is the plan, the child, stopping it, the result and this
-machine's earlier tests.
+and every result says which table that was (`table`), and what the machine
+was doing meanwhile. No score comes of it yet: what is here is the plan, the
+child, stopping it, the result with its conditions and this machine's
+earlier tests.
 """
 
 from __future__ import annotations
@@ -84,6 +85,23 @@ class Result:
     # Stopped before its time. It has no figure, but the units it rendered,
     # checked and got wrong until then are kept.
     interrupted: bool = False
+    # What it ran in, from the snapshots taken around it (`Watch`): the
+    # frequency driver's settings, whether a laptop was on its battery, the
+    # processor's temperature and whether it throttled for it, which only
+    # Intel counts (None elsewhere).
+    governor: Optional[str] = None
+    energy_preference: Optional[str] = None
+    turbo: Optional[bool] = None
+    on_battery: Optional[bool] = None
+    temperature_start_c: Optional[float] = None
+    temperature_peak_c: Optional[float] = None
+    temperature_end_c: Optional[float] = None
+    throttled: Optional[bool] = None
+    throttled_ms: Optional[int] = None
+    # The share of the machine other programs took while it ran, as the
+    # child saw it (`Load`): over the whole run, and the most in a second.
+    background_pct: Optional[float] = None
+    background_peak_pct: Optional[float] = None
 
     @property
     def measured(self) -> bool:
@@ -172,6 +190,130 @@ class Live:
         return self.cpus[worker] if 0 <= worker < len(self.cpus) else worker
 
 
+# -- what it ran in --------------------------------------------------------------
+
+class Watch:
+    """The conditions of a test, from the snapshots the window or the
+    terminal takes anyway: the one from before it starts, and those that
+    come while it runs and after it ends. Nothing here reads the machine."""
+
+    def __init__(self, before):
+        """`before`: the latest snapshot when the test starts, or None."""
+        self._before = before
+        self._last = before
+        self._peak = _temperature(before)
+
+    def take(self, snapshot) -> None:
+        self._last = snapshot
+        degrees = _temperature(snapshot)
+        if degrees is not None and (self._peak is None or degrees > self._peak):
+            self._peak = degrees
+
+    def conditions(self) -> dict:
+        """The `Result` fields they give."""
+        before, after = self._before, self._last
+        types = before.cpu.types if before is not None else ()
+        # cpufreq sets them for each policy; in practice every CPU has the
+        # same, and a type without a driver says nothing.
+        clocks = [kind.clocks for kind in types]
+
+        def first(name: str):
+            return next((value for value in (getattr(c, name) for c in clocks)
+                         if value is not None), None)
+
+        batteries = before.batteries if before is not None else ()
+        throttled, throttled_ms = _throttling(before, after)
+        return {
+            "governor": first("governor"),
+            "energy_preference": first("energy_preference"),
+            "turbo": first("turbo_enabled"),
+            "on_battery": (any(battery.status == "bat.status.discharging"
+                               for battery in batteries) if batteries else None),
+            "temperature_start_c": _temperature(before),
+            "temperature_peak_c": self._peak,
+            "temperature_end_c": _temperature(after),
+            "throttled": throttled,
+            "throttled_ms": throttled_ms,
+        }
+
+    def apply(self, result: Result) -> Result:
+        return dataclasses.replace(result, **self.conditions())
+
+
+def _temperature(snapshot) -> Optional[float]:
+    return snapshot.cpu.temperature_c if snapshot is not None else None
+
+
+def _throttling(before, after) -> tuple[Optional[bool], Optional[int]]:
+    """Whether the processor throttled for temperature between the two
+    snapshots, and for how long: what Intel's counters since boot say."""
+    from .providers.counters import increase
+
+    if before is None or after is None:
+        return None, None
+    first, last = before.cpu.thermal_throttle, after.cpu.thermal_throttle
+    if first is None or last is None:
+        return None, None
+    times = (increase(first.package_count, last.package_count),
+             increase(first.core_count, last.core_count))
+    if None in times:
+        return None, None
+    return any(times), increase(first.package_ms, last.package_ms)
+
+
+class Load:
+    """What other programs take of the machine while this process works:
+    the whole machine's busy jiffies less this process's own, read at the
+    same moment. Called in the test's child, which is the process."""
+
+    # The most the others took is looked for in windows about this long.
+    WINDOW_S = 1.0
+
+    def __init__(self, read: Optional[Callable[[], Optional[tuple]]] = None):
+        self._read = read or _times
+        self._first = self._last = self._read()
+        self.peak: Optional[float] = None
+
+    def take(self) -> None:
+        now = self._read()
+        share = _others(self._last, now, self.WINDOW_S)
+        if share is not None:
+            self.peak = share if self.peak is None else max(self.peak, share)
+        # Whatever came of it, this is where the next window starts.
+        self._last = now
+
+    def whole(self) -> Optional[float]:
+        """Over everything since it was made."""
+        return _others(self._first, self._read(), 0.0)
+
+
+def _times() -> Optional[tuple[float, int, int, int]]:
+    """Now: the whole machine's total and idle jiffies, and this process's
+    own, every thread's."""
+    from .providers import procfs
+
+    machine = procfs.times().get("cpu")
+    if machine is None:
+        return None
+    own = os.times()
+    ticks = os.sysconf("SC_CLK_TCK")
+    return time.monotonic(), machine[0], machine[1], round((own.user + own.system) * ticks)
+
+
+def _others(before, after, interval_s: float) -> Optional[float]:
+    from .providers.counters import increase, window_s
+
+    if before is None or after is None:
+        return None
+    if window_s(before[0], after[0], interval_s) is None:
+        return None
+    total, idle, own = (increase(a, b) for a, b in zip(before[1:], after[1:]))
+    if not total or idle is None or own is None:
+        return None
+    # Ticks counted a little apart can leave the others a hair below zero.
+    return round(max(0.0, (total - idle - own) / total * 100), 1)
+
+
 def make_plan(allowed: Sequence[int], threads: str = ALL, seconds: float = 60.0,
               types=None, isa: Optional[str] = None, report: bool = False) -> Plan:
     """The plan for every CPU in `allowed`, or for one: a CPU of the fast
@@ -251,7 +393,9 @@ def _result(answer: dict, asked: dict, stopped: bool = False) -> Result:
         units=int(answer.get("units", 0)),
         measured_seconds=answer.get("measured_seconds"), threads=threads,
         table=answer.get("table"), checked=int(answer.get("checked", 0)),
-        wrong=len(wrong), reason=reason, detail=detail, interrupted=interrupted, **asked)
+        wrong=len(wrong), reason=reason, detail=detail, interrupted=interrupted,
+        background_pct=answer.get("background_pct"),
+        background_peak_pct=answer.get("background_peak_pct"), **asked)
 
 
 # -- the child ---------------------------------------------------------------
@@ -280,11 +424,23 @@ def main() -> int:
     control = module.Control()
     # The parent closes this process's input to ask it to stop.
     childrun.when_input_closes(control.cancel)
+    load = Load()
+    done = threading.Event()
+
+    def follow() -> None:
+        while not done.wait(Load.WINDOW_S):
+            load.take()
+
+    follower = threading.Thread(target=follow, daemon=True)
+    follower.start()
     try:
         answer = _measure(plan, module, control)
     except Exception as error:  # whatever it was, the parent says it
         key = error.args[0] if len(error.args) == 2 else "failed"
         answer = {"reason": str(key), "detail": str(error.args[-1] if error.args else error)}
+    done.set()
+    follower.join(timeout=2 * Load.WINDOW_S)
+    answer = dict(answer, background_pct=load.whole(), background_peak_pct=load.peak)
     emit({"result": answer})
     return 0
 

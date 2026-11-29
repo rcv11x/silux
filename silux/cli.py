@@ -400,9 +400,10 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def cpu_test(snapshot: Snapshot, threads: str, seconds: float) -> int:
+def cpu_test(collector: Collector, threads: str, seconds: float) -> int:
     """Run the processor test and print its result as JSON: what a tester
-    sends back. A test that measured is saved with this machine's others."""
+    sends back. A test that measured is saved with this machine's others.
+    What it ran in comes from a snapshot before it and one after."""
     import dataclasses
 
     from . import cputest
@@ -411,9 +412,13 @@ def cpu_test(snapshot: Snapshot, threads: str, seconds: float) -> int:
     if module is None:
         print(_("cli.cputest.nomodule"), file=sys.stderr)
         return 1
+    snapshot = collector.snapshot()
     plan = cputest.make_plan(module.allowed_cpus(), threads, seconds,
                              types=snapshot.cpu.types if snapshot.cpu else None)
+    watch = cputest.Watch(snapshot)
     result = cputest.run(plan)
+    watch.take(collector.snapshot())
+    result = watch.apply(result)
     if result.measured:
         cputest.append_history(result)
     json.dump(dataclasses.asdict(result), sys.stdout, indent=2, ensure_ascii=False)
@@ -449,7 +454,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     collector = Collector()
 
     if args.cpu_test:
-        return cpu_test(collector.snapshot(), args.cpu_test_threads, args.cpu_test_seconds)
+        return cpu_test(collector, args.cpu_test_threads, args.cpu_test_seconds)
 
     if args.watch is not None:
         collector.snapshot()
