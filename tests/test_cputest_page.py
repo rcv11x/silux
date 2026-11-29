@@ -9,6 +9,8 @@ import time
 import unittest
 from unittest import mock
 
+from PySide6.QtCore import QRectF
+
 from silux import cputest, i18n, render
 from silux.i18n import _
 from tests.qt import app
@@ -261,6 +263,36 @@ class TestTheView(Case):
         view.set_overlays(True)
         self.assertEqual(self.colour(view, 0, 24).rgb(), framed.rgb())
 
+    def test_a_number_stays_in_its_tile_clear_of_the_captions_or_isnt_drawn(self):
+        view, _picture = self.view()
+        view.set_captions("Silux · Render · AMD Ryzen 7 5800X3D · 8 núcleos / 16 hilos · Todos",
+                          "0:10 de 5:00 · vuelta 3 · 6 673 cuadros comprobados")
+        for size in ((720, 405), (1280, 720), (1920, 1080)):
+            view.resize(*size)
+            captions = [box for box in view._caption_boxes() if not box.isEmpty()]
+            for tile in range(32 * 18):
+                label = view._label_box(15, tile)
+                if label.isEmpty():
+                    continue
+                # Its own tile's: moved under a caption, it read as the next
+                # row's.
+                self.assertTrue(view._tile_box(tile).contains(label.center()), (size, tile))
+                self.assertFalse(any(label.intersects(box) for box in captions), (size, tile))
+
+    def test_a_number_under_a_caption_goes_to_the_other_end_of_its_tile(self):
+        view, _picture = self.view()
+        # Tiles of 60 px: room at their other end.
+        view.resize(1920, 1080)
+        view.set_captions("Silux · Render · AMD Ryzen 7 5800X3D", "0:10 de 5:00 · vuelta 3")
+        top, _bottom = view._caption_boxes()
+        tile = view._tile_box(1)
+        self.assertTrue(top.intersects(QRectF(tile.center().x() - 5, tile.center().y() - 5,
+                                              10, 10)))
+        label = view._label_box(2, 1)
+        self.assertFalse(label.isEmpty())
+        self.assertFalse(label.intersects(top))
+        self.assertGreater(label.center().y(), tile.center().y())
+
     def test_a_number_never_goes_under_a_caption(self):
         view, _picture = self.view()
         view.set_captions("Silux · Render · AMD Ryzen 7 5800X3D", "0:10 de 5:00 · vuelta 3")
@@ -376,6 +408,13 @@ class TestTheLines(unittest.TestCase):
                          ["1 hilo · 5 min", "⚠ 50.0 M rayos/s"])
         self.assertEqual(render.cpu_test_history_tip(busy).splitlines(),
                          ["Con avisos", render.cpu_test_after("busy", busy)])
+
+    def test_in_the_list_a_date_of_this_year_goes_without_it(self):
+        # Midday, so no time zone moves it to another day.
+        moment = time.mktime((2026, 11, 29, 12, 5, 0, 0, 0, -1))
+        self.assertEqual(render.moment_short(moment, now=moment + 3600), "29/11 12:05")
+        earlier = time.mktime((2025, 3, 2, 12, 0, 0, 0, 0, -1))
+        self.assertEqual(render.moment_short(earlier, now=moment), "02/03/2025")
 
     def test_the_line_of_a_test_under_way(self):
         plan = cputest.make_plan([0, 1], seconds=300)
@@ -602,6 +641,114 @@ class TestTheSection(Case):
                                  count)
             self.assertEqual(len(section.cores_panel.mosaic.report_lines()), count)
 
+    def test_the_curve_goes_from_under_the_lowest_to_over_the_highest_and_isnt_a_wall(self):
+        from PySide6.QtGui import QFontMetrics
+
+        from silux.ui.pages.cputest import RateCurve
+
+        curve = RateCurve(self.palette)
+        self.addCleanup(curve.deleteLater)
+        self.assertIsNone(curve.scale())
+        curve.set_values([40e6, 50e6, 45e6], 60.0, 3.0)
+        low, high = curve.scale()
+        self.assertAlmostEqual(low, 0.8 * 40e6)
+        self.assertAlmostEqual(high, 1.05 * 50e6)
+        line = QFontMetrics(curve._font).height()
+        self.assertEqual(curve.maximumHeight(), 9 * line)
+        self.assertLessEqual(curve.maximumHeight(), 160)
+        self.assertEqual(render.rays_tick(47.6e6), "48 M")
+
+    def test_the_mosaic_shrinks_to_fit_and_says_its_clocks_on_one_line(self):
+        # Narrow enough that 128 of its largest squares don't fit beside
+        # the picture.
+        section = self.section(width=1300)
+        section.stage.set_room(600)
+        base = shared_snapshot(EQUIPOS / "5800x3d")
+        first = base.cpu.logical[0]
+        logical = tuple(dataclasses.replace(first, index=i, core_id=i // 2,
+                                            freq_hz=4_400_000_000) for i in range(128))
+        section.apply(dataclasses.replace(base, cpu=dataclasses.replace(base.cpu,
+                                                                         logical=logical)))
+        self.app.processEvents()
+        mosaic = section.cores_panel.mosaic
+        self.assertLess(mosaic.side, mosaic.largest)
+        self.assertLessEqual(mosaic.height(), round(section.view.height() * 0.45) + 1)
+        self.assertFalse(section.cores_panel.summary.wordWrap())
+        # Every square with its number, «127» too, in one letter for all: a
+        # square without one read as a gap.
+        from PySide6.QtGui import QFontMetrics
+
+        font = mosaic.number_font()
+        self.assertIsNotNone(font)
+        self.assertLessEqual(QFontMetrics(font).horizontalAdvance("127") + 2, mosaic.side)
+
+    def test_a_square_is_as_full_as_its_clock_is_near_the_highest(self):
+        from silux.ui.pages.cputest import CoreMosaic
+        from silux.settings import Preferences
+
+        mosaic = CoreMosaic(self.palette, Preferences().normalized())
+        self.addCleanup(mosaic.deleteLater)
+        base = shared_snapshot(EQUIPOS / "5800x3d")
+        top = max(kind.clocks.highest_hz for kind in base.cpu.types)
+        cells = tuple(dataclasses.replace(base.cpu.logical[i], freq_hz=hz, usage_percent=100.0)
+                      for i, hz in enumerate((top, top * 0.75, top * 0.4)))
+        mosaic.set_cpus(dataclasses.replace(base, cpu=dataclasses.replace(base.cpu,
+                                                                           logical=cells)))
+        self.assertEqual([round(mosaic.fill(cell), 2) for cell in cells], [1.0, 0.5, 0.0])
+        # Without a clock, how busy it is.
+        unclocked = dataclasses.replace(cells[0], freq_hz=None, usage_percent=30.0)
+        self.assertAlmostEqual(mosaic.fill(unclocked), 0.3)
+
+    def test_narrow_the_bar_keeps_the_whole_name_and_its_buttons_go_under_it(self):
+        section = self.section(width=560)
+        section.apply(shared_snapshot(EQUIPOS / "5800x3d"))
+        with mock.patch.object(cputest, "native_module", return_value=None):
+            section.start()
+            self.app.processEvents()
+            name = section.focus_what
+            self.assertEqual(name.text(), render.cpu_test_focus(
+                shared_snapshot(EQUIPOS / "5800x3d").cpu, section._run.plan))
+            self.assertTrue(section.focus_row.folded)
+            buttons = section.cancel_button.parentWidget()
+            self.assertGreaterEqual(buttons.y(), name.geometry().bottom())
+            # The whole of it: as tall as its words need at its width.
+            self.assertGreaterEqual(name.height(), name.heightForWidth(name.width()))
+            self.assertTrue(wait(lambda: not section.running))
+        # Wide, all on one line.
+        section = self.section(width=1700)
+        section.apply(shared_snapshot(EQUIPOS / "5800x3d"))
+        with mock.patch.object(cputest, "native_module", return_value=None):
+            section.start()
+            self.app.processEvents()
+            self.assertFalse(section.focus_row.folded)
+            self.assertTrue(wait(lambda: not section.running))
+
+    def test_the_earlier_tests_never_need_scrolling_sideways(self):
+        for logical in (16, 128):
+            cputest.append_history(cputest.Result(
+                timestamp=1.7e9, threads_asked="all", seconds_asked=1800.0, rate=1.0,
+                rays_per_s=123.4e6, logical=logical, background_pct=30.0))
+        for width in (700, 900, 1400, 1700, 2300):
+            section = self.section(width=width)
+            section.stage.set_room(600)
+            self.app.processEvents()
+            table = section.history
+            self.assertTrue(table.isVisibleTo(section))
+            self.assertFalse(section.history_empty.isVisibleTo(section))
+            # When, the test and its figure: nothing more to fit.
+            self.assertEqual(len(render.cpu_test_history_row(cputest.load_history()[0])), 3)
+            self.assertEqual(table.horizontalScrollBar().maximum(), 0, width)
+            self.assertEqual(table.verticalScrollBar().maximum(), 0, width)
+
+    def test_the_empty_cards_speak_in_the_letter_of_the_rest(self):
+        from silux.ui import theme
+        from silux.ui.theme import ui_font
+
+        section = self.section()
+        size = ui_font(theme.METRICS.base_pt).pointSizeF()
+        self.assertEqual(section.history_empty.font().pointSizeF(), size)
+        self.assertEqual(section.ranking_empty.font().pointSizeF(), size)
+
     def test_a_cell_under_the_pointer_lights_its_cpus_frame(self):
         from PySide6.QtCore import QEvent, QPointF, Qt
         from PySide6.QtGui import QMouseEvent
@@ -632,7 +779,7 @@ class TestTheSection(Case):
             self.assertTrue(section.focus.isVisibleTo(section))
             self.assertFalse(section.full.isVisibleTo(section))
             self.assertLess(section.header.sizeHint().height(), tall)
-            self.assertEqual(section.focus_what.full_text(), render.cpu_test_focus(
+            self.assertEqual(section.focus_what.text(), render.cpu_test_focus(
                 shared_snapshot(EQUIPOS / "5800x3d").cpu, section._run.plan))
             self.assertTrue(wait(lambda: states == [True, False]))
         self.assertTrue(section.full.isVisibleTo(section))
@@ -720,6 +867,20 @@ class TestWithTheModule(Case):
                                                           seconds=seconds, warmup=0.2)
                                       for plan in plans)
 
+    def test_while_it_runs_the_earlier_tests_stay_under_the_cores(self):
+        section = self.section(width=1700)
+        self.addCleanup(self.finish, section)
+        self.short(section)
+        section.start()
+        self.assertTrue(wait(lambda: section._run.live is not None))
+        self.app.processEvents()
+        # To compare the rate now with yours; and the column beside the
+        # picture isn't left mostly empty.
+        self.assertTrue(section.cores_panel.isVisibleTo(section))
+        self.assertTrue(section.history_card.isVisibleTo(section))
+        self.assertTrue(section.ranking_card.isVisibleTo(section))
+        self.assertGreater(section.history_card.y(), section.cores_panel.y())
+
     def test_it_paints_as_it_goes_and_says_how_it_goes(self):
         section = self.section()
         self.addCleanup(self.finish, section)
@@ -741,10 +902,9 @@ class TestWithTheModule(Case):
         self.assertEqual(section.cores_panel.rate.text(),
                          render.rays_per_second(run.live.rays_per_s))
         self.assertEqual(section.cores_panel.curve._values, run.live.history)
-        # Beside the picture, the curve takes the height the panel has spare.
-        self.assertTrue(section.stage.wide)
+        # A line of some 150 px at most, not a wall.
         curve = section.cores_panel.curve
-        self.assertGreater(curve.height(), curve.minimumHeight() * 1.5)
+        self.assertLessEqual(curve.height(), curve.maximumHeight())
 
         section.cancel_button.click()
         self.assertTrue(wait(lambda: not section.running))
@@ -847,9 +1007,10 @@ class TestWithTheModule(Case):
         top, bottom = big.view._captions
         self.assertIn(_("cputest.big.hint"), top)
         self.assertTrue(bottom.startswith(render.cpu_test_progress(run.live, run.plan)[:4]))
-        # The model, and its threads said once.
-        self.assertIn("AMD Ryzen 7 5800X3D", top)
-        self.assertEqual(top.count("hilos"), 1)
+        # The machine, and its threads said once.
+        big._hint.timeout.emit()
+        self.assertEqual(big.view._captions[0],
+                         "Silux · Render · AMD Ryzen 7 5800X3D · 8 núcleos / 16 hilos · Todos")
         # On black, whatever the theme.
         self.assertEqual(big.view._backdrop.rgb(), 0xFF000000)
         # The keys' words go a moment after, and come back when the pointer

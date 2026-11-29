@@ -1269,6 +1269,11 @@ def fill_rate(per_second: float, key: str) -> str:
     return _(key).format(n=f"{per_second:.1f}")
 
 
+def rays_tick(value: float) -> str:
+    """«48 M»: a mark on the axis of a curve of rays per second."""
+    return f"{figure(value / 1e6, 0)} M"
+
+
 def rays_per_second(value: Optional[float]) -> str:
     """«41.2 M rays/s», or that the rate is still being measured."""
     if _none(value):
@@ -1304,6 +1309,14 @@ CPU_TEST_REASONS = {"cancelled": "cputest.reason.cancelled",
 def moment(timestamp: float) -> str:
     """«29/11/2026 21:40»: when something was measured."""
     return time.strftime("%d/%m/%Y %H:%M", time.localtime(timestamp))
+
+
+def moment_short(timestamp: float, now: Optional[float] = None) -> str:
+    """«29/11 21:40» this year, and «29/11/2025» an earlier one: when, in a
+    narrow list."""
+    then = time.localtime(timestamp)
+    this_year = time.localtime(time.time() if now is None else now).tm_year
+    return time.strftime("%d/%m %H:%M" if then.tm_year == this_year else "%d/%m/%Y", then)
 
 
 def cpu_test_length(seconds: float) -> str:
@@ -1495,7 +1508,7 @@ def cpu_test_history_row(result) -> list[str]:
     figure = cpu_test_figure(result) if result.measured else cpu_test_outcome(result)
     if cputest.warnings_after(result):
         figure = f"⚠ {figure}"
-    return [moment(result.timestamp), test, figure]
+    return [moment_short(result.timestamp), test, figure]
 
 
 def cpu_test_history_tip(result) -> str:

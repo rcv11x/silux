@@ -258,17 +258,25 @@ class RenderView(QWidget):
         return max(2, QFontMetrics(self._font).lineWidth() * 2)
 
     def _label_box(self, cpu: int, tile: int) -> QRectF:
-        """The CPU's number, in the middle of its tile, or just clear of a
-        caption that would cover it."""
+        """The CPU's number, in the middle of its tile. Under a caption, at
+        the other end of the tile; and if that is under it too, nowhere (an
+        empty box): never a number under the words."""
         metrics = QFontMetrics(self._font)
         pad = metrics.averageCharWidth() // 2
         width = metrics.horizontalAdvance(str(cpu)) + 2 * pad
         height = metrics.height()
-        middle = self._tile_box(tile).center()
+        tile_box = self._tile_box(tile)
+        middle = tile_box.center()
         box = QRectF(middle.x() - width / 2, middle.y() - height / 2, width, height)
-        for caption, below in zip(self._caption_boxes(), (True, False)):
+        captions = [caption for caption in self._caption_boxes() if not caption.isEmpty()]
+        for caption, at_top in zip(self._caption_boxes(), (True, False)):
             if not caption.isEmpty() and box.intersects(caption):
-                box.moveTop(caption.bottom() + 2 if below else caption.top() - height - 2)
+                if at_top:
+                    box.moveBottom(tile_box.bottom() - 2)
+                else:
+                    box.moveTop(tile_box.top() + 2)
+        if any(box.intersects(caption) for caption in captions):
+            return QRectF()
         return box
 
     def _frame_box(self, cpu: int, tile: int) -> QRectF:
@@ -348,10 +356,10 @@ class RenderView(QWidget):
             corner = QPointF(x, y)
             painter.drawLine(corner, QPointF(x + dx * arm, y))
             painter.drawLine(corner, QPointF(x, y + dy * arm))
-        if not number:
+        label = self._label_box(cpu, tile)
+        if not number or label.isEmpty():
             painter.setOpacity(1.0)
             return
-        label = self._label_box(cpu, tile)
         painter.fillRect(label, self._p.q("surface", 0.8))
         painter.setFont(self._font)
         painter.setPen(colour)
