@@ -31,6 +31,9 @@ DESKTOP_PACKAGES = {
     "GNOME": ("gnome-shell",), "XFCE": ("xfce4-session",),
     "Cinnamon": ("cinnamon",), "MATE": ("mate-session-manager",),
     "LXQt": ("lxqt-session",), "Budgie": ("budgie-desktop",),
+    # Compositors that are the whole desktop, under the same package name in
+    # every family.
+    "Hyprland": ("hyprland",), "sway": ("sway",), "niri": ("niri",),
 }
 GNOME_VERSION = "/usr/share/gnome/gnome-version.xml"
 PACMAN_LOCAL = "/var/lib/pacman/local"

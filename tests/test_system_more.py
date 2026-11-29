@@ -75,6 +75,20 @@ class TestTheSources(unittest.TestCase):
         self.assertEqual(found, {"packages": [["pacman", 3], ["flatpak", 2]],
                                  "desktop_version": "6.8.3"})
 
+    def test_a_compositor_s_version_from_its_package(self):
+        # Hyprland, sway and niri are the desktop on their own: the session
+        # names them and their package carries the version.
+        for desktop, entry, version in (("Hyprland", "hyprland-0.52.1-1", "0.52.1"),
+                                        ("sway", "sway-1:1.10.1-2", "1.10.1"),
+                                        ("niri", "niri-25.08-1", "25.08")):
+            with self.subTest(desktop=desktop):
+                local = self.root / desktop / "local"
+                (local / entry).mkdir(parents=True)
+                self.paths(PACMAN_LOCAL=str(local), DPKG_STATUS=str(self.root / "none"),
+                           FLATPAK_APPS=(), SNAPS=str(self.root / "none"))
+                self.assertEqual(system.installed_software(desktop)["desktop_version"], version)
+                self.assertEqual(render.desktop(desktop, version), f"{desktop} {version}")
+
     def test_dpkg_counts_what_is_installed_and_strips_epoch_and_revision(self):
         status = self.root / "status"
         status.write_text(DPKG)
