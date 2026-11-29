@@ -12,6 +12,8 @@
 //!                  [--units N]   (the first N units instead of a time: the same work)
 //! cpu_proto tiles  --csv FILE [--cpu C] [--kernel K] [--detail D] [--passes P] [--repeat R]
 //! cpu_proto counts [--cpu C] [--detail D] [--passes P] [--wave N]
+//! cpu_proto drift  [--cpu C] [--kernel K] [--detail D] [--pass P] [--repeat R] [--wave N]
+//!                  [--raw 0x35,0x224,…]
 //! ```
 //!
 //! With `--detail` goes `--scene proto|a1|a2|a3`: the prototype's scene or
@@ -63,6 +65,7 @@ fn start() -> Result<ExitCode, Fail> {
         "timed" => timed(&options),
         "tiles" => tiles(&options),
         "counts" => counts(&options),
+        "drift" => drift(&options),
         other => Err(format!("no command called {other}").into()),
     }
 }
@@ -862,6 +865,95 @@ fn counts(options: &Options) -> Result<ExitCode, Fail> {
             }
             println!("{line} per ray");
         }
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+const PERF_TYPE_RAW: u32 = 4;
+
+/// One pass of the picture again and again on one pinned thread, with what
+/// each time cost in the processor's counters: the work is the same, so
+/// whatever moves with the time is what the time went on. `--raw` takes up
+/// to four of the processor's own event numbers.
+fn drift(options: &Options) -> Result<ExitCode, Fail> {
+    options.only(&["cpu", "kernel", "detail", "pass", "repeat", "wave", "raw"])?;
+    let pass: u32 = options.number("pass", 4)?;
+    let repeat: u32 = options.number("repeat", 12)?;
+    let wave = options.number("wave", WAVE)?;
+    let kernel = options.kernel()?;
+    let cpu = options.number("cpu", allowed_cpus().first().copied().unwrap_or(0))?;
+    let mut events = vec![
+        ("cycles".to_owned(), PERF_TYPE_HARDWARE, 0),
+        ("instructions".to_owned(), PERF_TYPE_HARDWARE, 1),
+    ];
+    for raw in options.text("raw").unwrap_or("").split(',').take(4) {
+        let digits = raw.trim_start_matches("0x");
+        if !digits.is_empty() {
+            let config = u64::from_str_radix(digits, 16).map_err(|_| format!("--raw {raw}"))?;
+            events.push((raw.to_owned(), PERF_TYPE_RAW, config));
+        }
+    }
+    let (scene, detail, built) = options.scene()?;
+    println!("{}", describe(&scene, detail, built));
+    let layout = Layout::FULL;
+    let lines = on_cpu(Some(cpu), || {
+        let mut scratch = Scratch::carrying(wave);
+        let mut sums = vec![0.0f32; layout.tile as usize * layout.tile as usize * 3];
+        let counters: Vec<Option<File>> = events
+            .iter()
+            .map(|(_, kind, config)| open_counter(*kind, *config))
+            .collect();
+        let read = |counters: &[Option<File>]| -> Vec<Option<u64>> {
+            counters
+                .iter()
+                .map(|counter| counter.as_ref().and_then(read_counter))
+                .collect()
+        };
+        let mut lines = Vec::new();
+        // Once more than asked: the first time warms the processor up.
+        for time in 0..=repeat {
+            let before = read(&counters);
+            let begin = now_ns();
+            let mut work = Counters::default();
+            for tile in 0..layout.tiles() {
+                let floats = layout.floats(tile).unwrap_or(0);
+                let Some(sums) = sums.get_mut(..floats) else {
+                    continue;
+                };
+                let unit = Unit { pass, tile };
+                work.add(render_unit(
+                    kernel,
+                    &scene,
+                    layout,
+                    unit,
+                    &mut scratch,
+                    sums,
+                )?);
+            }
+            let ns = now_ns() - begin;
+            let after = read(&counters);
+            if time == 0 {
+                continue;
+            }
+            let counted: Vec<Option<u64>> = after
+                .into_iter()
+                .zip(before)
+                .map(|(after, before)| after?.checked_sub(before?))
+                .collect();
+            lines.push((time, ns, work.rays.max(1), counted));
+        }
+        Ok(lines)
+    })?;
+    for (time, ns, rays, counted) in lines {
+        let rays = rays as f64;
+        let mut line = format!("{time:>3}: {:7.2} ns/ray", ns as f64 / rays);
+        for ((name, _, _), value) in events.iter().zip(counted) {
+            match value {
+                Some(value) => write!(line, ", {:9.4} {name}", value as f64 / rays)?,
+                None => write!(line, ", no {name}")?,
+            }
+        }
+        println!("{line}");
     }
     Ok(ExitCode::SUCCESS)
 }
