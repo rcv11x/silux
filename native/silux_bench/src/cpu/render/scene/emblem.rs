@@ -34,63 +34,52 @@ pub struct Look {
     /// S blurs with it.
     pub lens: f32,
     /// The light from the front and one side, the soft one from the other
-    /// side and the one from behind, which is at `rim_at`.
+    /// side, the one behind and above at `rim_at`, which is where the lid
+    /// mirrors towards the camera, and the one low behind the S, which
+    /// goes through the glass and lands on the lid in front of it.
     pub key: Vec3,
     pub fill: Vec3,
     pub rim: Vec3,
     pub rim_at: Vec3,
+    pub back: Vec3,
     pub sky: f32,
 }
 
-/// Three ways of looking at it, to choose from.
-pub const LOOKS: [Look; 3] = [
-    // A black board, amber glass, a warm light in front and a blue one
-    // behind, from close and to one side.
+/// Two ways of looking at it, to choose from: a green board under white
+/// light and amber glass in both.
+pub const LOOKS: [Look; 2] = [
+    // From well above, so that the gaps of the S are plain to see.
     Look {
         turn: -0.035,
-        absorb: vec3(0.04, 0.5, 2.1),
-        board: vec3(0.018, 0.019, 0.023),
-        eye: vec3(-6.0, 9.5, -11.0),
-        target: vec3(0.0, 0.9, 0.3),
-        half_height: 0.27,
-        lens: 0.1,
-        key: vec3(15.0, 12.6, 9.6),
-        fill: vec3(1.6, 1.9, 2.4),
-        rim: vec3(5.0, 8.0, 15.0),
-        rim_at: vec3(-2.0, 19.0, 13.0),
-        sky: 0.08,
-    },
-    // A green board under white light, from a little higher and further:
-    // more of the board.
-    Look {
-        turn: -0.035,
-        absorb: vec3(0.04, 0.5, 2.1),
+        absorb: vec3(0.05, 1.0, 3.6),
         board: vec3(0.008, 0.055, 0.03),
-        eye: vec3(-6.6, 10.6, -12.2),
+        eye: vec3(-5.6, 13.2, -10.25),
         target: vec3(0.0, 0.8, 0.4),
         half_height: 0.29,
-        lens: 0.08,
+        lens: 0.16,
         key: vec3(12.8, 12.4, 11.7),
         fill: vec3(2.0, 2.1, 2.4),
-        rim: vec3(9.0, 9.0, 9.6),
-        rim_at: vec3(-2.0, 19.0, 13.0),
+        rim: vec3(4.2, 4.2, 4.4),
+        rim_at: vec3(6.5, 16.5, 13.0),
+        back: vec3(26.0, 22.0, 17.0),
         sky: 0.1,
     },
-    // A dark blue board, a deeper orange, from lower and closer, with more
-    // of the background out of focus.
+    // From a little above where it was seen before: more of the board's
+    // parts in profile.
     Look {
         turn: -0.035,
-        absorb: vec3(0.03, 0.75, 2.8),
-        board: vec3(0.008, 0.02, 0.055),
-        eye: vec3(-5.2, 7.6, -10.4),
-        target: vec3(0.0, 0.9, 0.2),
-        half_height: 0.27,
+        absorb: vec3(0.05, 1.0, 3.6),
+        board: vec3(0.008, 0.055, 0.03),
+        eye: vec3(-6.1, 11.9, -11.3),
+        target: vec3(0.0, 0.8, 0.4),
+        half_height: 0.29,
         lens: 0.16,
-        key: vec3(15.0, 12.6, 9.6),
-        fill: vec3(1.6, 1.9, 2.4),
-        rim: vec3(5.0, 8.0, 15.0),
-        rim_at: vec3(-2.0, 19.0, 13.0),
-        sky: 0.08,
+        key: vec3(12.8, 12.4, 11.7),
+        fill: vec3(2.0, 2.1, 2.4),
+        rim: vec3(4.2, 4.2, 4.4),
+        rim_at: vec3(7.5, 15.0, 14.5),
+        back: vec3(26.0, 22.0, 17.0),
+        sky: 0.1,
     },
 ];
 
@@ -114,6 +103,9 @@ const STEEL: u32 = 16;
 const FERRITE: u32 = 17;
 const SLOT: u32 = 18;
 const HOLE: u32 = 19;
+const BACK: u32 = 20;
+const BRUSHED: u32 = 21;
+const ETCHED: u32 = 22;
 
 fn materials(look: &Look) -> Vec<Material> {
     let coated = |r, g, b, roughness| Material::Coated {
@@ -158,6 +150,11 @@ fn materials(look: &Look) -> Vec<Material> {
         Material::Diffuse {
             albedo: vec3(0.004, 0.004, 0.004),
         },
+        light(look.back),
+        // The lid's metal where the brush left it rougher, and where a
+        // laser marked it.
+        metal(0.7, 0.69, 0.66, 0.4),
+        coated(0.2, 0.2, 0.2, 0.7),
     ]
 }
 
@@ -181,9 +178,12 @@ const MIDDLE: f32 = 48.0;
 const HALF_WIDTH: f32 = 4.0;
 const RING_OUTER: f32 = 9.0;
 const RING_HOLE: f32 = 3.9;
-/// How thick the glass is, and how much of each edge is cut away.
-const THICKNESS: f32 = 10.0;
-const CUT: f32 = 1.1;
+/// How thick the glass is, and how much of each edge is cut away. Thinner
+/// than the gaps that make it an S and not an 8 (seven units between each
+/// ring and the middle bar): seen from one side, its far walls don't cover
+/// them.
+const THICKNESS: f32 = 5.5;
+const CUT: f32 = 0.8;
 /// What one unit of the logo measures in the scene.
 const SCALE: f32 = 0.088;
 
@@ -835,17 +835,67 @@ fn socket(mesh: &mut Mesh, sides: u32) {
         0.09,
         NICKEL,
     );
-    let mark = LID_TOP + 0.001;
-    let corner = 0.25 - LID_HALF;
+    lid_finish(mesh);
+}
+
+/// What makes the lid a lid and not a plate: the lines a brush left along
+/// it, and what a laser marked on it. No letters and nobody's sign: a
+/// triangle at its first corner, two rows of dashes where a part number
+/// goes and a square of dots where its code does.
+fn lid_finish(mesh: &mut Mesh) {
+    const FLAT: f32 = LID_HALF - 0.09;
+    let brushed = LID_TOP + 0.0006;
+    let marked = LID_TOP + 0.0012;
+    // Strips of uneven width, rougher and a shade darker, from side to
+    // side.
+    let mut z = -FLAT;
+    let mut strip = 0u64;
+    while z < FLAT {
+        let chance = mix((strip << 8 | 3) ^ SEED);
+        let wide = 0.02 + 0.07 * unit_f32(chance);
+        let until = (z + wide).min(FLAT);
+        if chance & 0x300 != 0 {
+            patch(mesh, [-FLAT, z, FLAT, until], brushed, BRUSHED);
+        }
+        z = until + 0.015 + 0.05 * unit_f32(mix(chance));
+        strip += 1;
+    }
+    let corner = 0.28 - LID_HALF;
     mesh.push(
         Triangle {
-            v0: vec3(corner, mark, corner),
-            v1: vec3(corner + 0.5, mark, corner),
-            v2: vec3(corner, mark, corner + 0.5),
+            v0: vec3(corner, marked, corner),
+            v1: vec3(corner + 0.5, marked, corner),
+            v2: vec3(corner, marked, corner + 0.5),
         },
-        vec3(corner, mark - 1.0, corner),
-        FERRITE,
+        vec3(corner, marked - 1.0, corner),
+        ETCHED,
     );
+    // The dashes, along the lid's near edge.
+    for row in 0..2u64 {
+        let z = -2.92 + 0.2 * row as f32;
+        let mut x = -1.9;
+        let mut dash = 0u64;
+        while x < 1.7 {
+            let chance = mix((row << 16 | dash << 8 | 4) ^ SEED);
+            let long = 0.06 + 0.22 * unit_f32(chance);
+            patch(mesh, [x, z, x + long, z + 0.1], marked, ETCHED);
+            x += long + 0.05 + 0.08 * unit_f32(mix(chance));
+            dash += 1;
+        }
+    }
+    // The square of dots, in its near right corner, with two solid sides.
+    const DOT: f32 = 0.055;
+    const DOTS: u64 = 12;
+    let (left, near) = (2.2, -2.95);
+    for row in 0..DOTS {
+        for column in 0..DOTS {
+            let chance = mix((row << 24 | column << 8 | 5) ^ SEED);
+            if row == 0 || column == 0 || chance & 1 == 0 {
+                let (x, z) = (left + DOT * column as f32, near + DOT * row as f32);
+                patch(mesh, [x, z, x + DOT, z + DOT], marked, ETCHED);
+            }
+        }
+    }
 }
 
 /// The power stages behind the socket and to its left: a row of cans, a row
@@ -943,36 +993,42 @@ const TAKEN: [[f32; 4]; 12] = [
     [-7.4, 12.2, -3.6, 14.5],
 ];
 
-/// The tracks under the mask: bundles that leave each side of the socket,
-/// turn half a right angle together and run on, and the memory's, straight
-/// to its slots.
-fn tracks(mesh: &mut Mesh) {
-    const HALF_WIDTH: f32 = 0.022;
-    const APART: f32 = 0.1;
-    // What a corner of a bundle moves along it for each unit across, so
-    // that its lines stay as far apart after the turn: the tangent of a
-    // quarter of a right angle.
+/// The tracks under the mask: from each side of the socket, bundles of thin
+/// lines that start at a row of vias, turn half a right angle all together
+/// and run on; and the memory's, straight to its slots.
+fn tracks(mesh: &mut Mesh, via_sides: u32) {
+    const HALF_WIDTH: f32 = 0.017;
+    const APART: f32 = 0.085;
+    // What a corner moves along its line for each unit across, so that the
+    // lines stay as far apart after the turn, and none crosses another: the
+    // tangent of a quarter of a right angle.
     const TURN: f32 = 0.414_213_57;
     for side in 0..4u64 {
-        for bundle in 0..3u64 {
-            let chance = mix((side << 16 | bundle << 8 | 2) ^ SEED);
-            let middle = (bundle as f32 - 1.0) * 2.7 + (unit_f32(chance) - 0.5) * 0.9;
-            let lines = 8 + (chance >> 40 & 7) as u32;
-            let turns_at = 5.6 + 2.6 * unit_f32(mix(chance));
-            let shift = 1.0 + 3.0 * unit_f32(mix(chance ^ 1));
-            let way = if chance & 1 == 0 { 1.0 } else { -1.0 };
-            let place = |aside: f32, out: f32| match side {
-                0 => (aside, -out),
-                1 => (out, aside),
-                2 => (aside, out),
-                _ => (-out, aside),
-            };
+        // The whole side turns the same way, at the same slant.
+        let all = mix((side << 16 | 2) ^ SEED);
+        let turns_at = 7.2 + 1.6 * unit_f32(all);
+        let shift = 0.8 + 1.4 * unit_f32(mix(all));
+        let way = if all & 1 == 0 { 1.0 } else { -1.0 };
+        let place = |aside: f32, out: f32| match side {
+            0 => (aside, -out),
+            1 => (out, aside),
+            2 => (aside, out),
+            _ => (-out, aside),
+        };
+        for bundle in 0..5u64 {
+            let chance = mix((side << 16 | bundle << 8 | 3) ^ SEED);
+            let middle = (bundle as f32 - 2.0) * 1.8 + (unit_f32(chance) - 0.5) * 0.3;
+            let lines = 7 + (chance >> 40 & 7) as u32;
             for line in 0..lines {
-                let off = (line as f32 - (lines - 1) as f32 * 0.5) * APART;
-                let aside = middle + off;
-                let first = turns_at - way * off * TURN;
+                let aside = middle + (line as f32 - (lines - 1) as f32 * 0.5) * APART;
+                let first = turns_at - way * aside * TURN;
                 let then = aside + way * shift;
-                track(mesh, place(aside, 4.6), place(aside, first), HALF_WIDTH);
+                // Every other line starts a little further out: its via
+                // wouldn't fit beside its neighbour's.
+                let from = 5.2 + 0.11 * (line & 1) as f32;
+                let (x, z) = place(aside, from);
+                via(mesh, x, z, 0.036, via_sides);
+                track(mesh, place(aside, from), place(aside, first), HALF_WIDTH);
                 track(
                     mesh,
                     place(aside, first),
@@ -991,6 +1047,69 @@ fn tracks(mesh: &mut Mesh) {
     for line in 0..44 {
         let z = (line as f32 - 21.5) * 0.14;
         track(mesh, (4.6, z), (6.8, z * 1.5), HALF_WIDTH);
+    }
+}
+
+/// What is printed in white on the board.
+const PRINT_WIDTH: f32 = 0.022;
+
+/// A printed line round a footprint.
+fn printed_box(mesh: &mut Mesh, footprint: [f32; 4]) {
+    let [x0, z0, x1, z1] = footprint;
+    for line in [
+        [x0, z0, x1, z0 + PRINT_WIDTH],
+        [x0, z1 - PRINT_WIDTH, x1, z1],
+        [x0, z0, x0 + PRINT_WIDTH, z1],
+        [x1 - PRINT_WIDTH, z0, x1, z1],
+    ] {
+        patch(mesh, line, PRINT_HEIGHT, SILK);
+    }
+}
+
+/// A row of printed dashes of uneven length from `x` on, where a board has
+/// its lettering: nothing that reads.
+fn printed_row(mesh: &mut Mesh, x: f32, z: f32, length: f32, number: u64) {
+    let mut at = x;
+    let mut dash = 0u64;
+    while at < x + length {
+        let chance = mix((number << 16 | dash << 8 | 6) ^ SEED);
+        let long = 0.05 + 0.16 * unit_f32(chance);
+        patch(mesh, [at, z, at + long, z + 0.09], PRINT_HEIGHT, SILK);
+        at += long + 0.04 + 0.06 * unit_f32(mix(chance));
+        dash += 1;
+    }
+}
+
+/// The board's print: a line round the socket and round each group of big
+/// parts, and rows of dashes beside them.
+fn print(mesh: &mut Mesh) {
+    for footprint in [
+        [-4.95, -4.95, 4.95, 4.95],
+        [-4.95, 5.05, 4.95, 6.05],
+        [-6.3, 6.4, 6.3, 7.8],
+        [-6.05, -3.85, -5.05, 3.85],
+        [-7.8, -3.95, -6.4, 3.95],
+        [-3.25, -9.65, -0.35, -6.75],
+        [2.45, -7.15, 4.05, -6.25],
+    ] {
+        printed_box(mesh, footprint);
+    }
+    let rows = [
+        (-4.9, -5.62, 2.2),
+        (1.2, -5.62, 1.5),
+        (-3.2, -6.5, 1.6),
+        (2.5, -7.5, 1.5),
+        (5.3, -3.0, 1.2),
+        (5.3, 2.4, 1.2),
+        (-4.6, 6.12, 1.8),
+        (1.5, 6.12, 2.4),
+        (-8.0, 4.25, 1.6),
+        (-3.0, -10.1, 2.6),
+        (1.0, -11.2, 3.0),
+        (-8.5, -8.4, 2.4),
+    ];
+    for ((x, z, length), number) in rows.into_iter().zip(0u64..) {
+        printed_row(mesh, x, z, length, number);
     }
 }
 
@@ -1018,16 +1137,34 @@ fn small_parts(mesh: &mut Mesh, via_sides: u32) {
             let (kind, pick) = (chance & 0xFF, (chance >> 8) & 0xFF);
             let along_x = (chance >> 16) & 1 == 0;
             if kind >= parts {
-                if kind < parts + 64 {
+                if kind < parts + 90 {
                     via(mesh, x, z, 0.05, via_sides);
                 }
                 continue;
             }
-            match pick {
-                0..=95 => two_ends(mesh, (x, z), (0.135, 0.07, 0.13), along_x, CERAMIC),
-                96..=159 => two_ends(mesh, (x, z), (0.085, 0.045, 0.08), along_x, CERAMIC),
-                160..=223 => two_ends(mesh, (x, z), (0.085, 0.045, 0.055), along_x, BLACK),
-                _ => small_chip(mesh, x, z, along_x),
+            let (long, wide) = match pick {
+                0..=95 => {
+                    two_ends(mesh, (x, z), (0.135, 0.07, 0.13), along_x, CERAMIC);
+                    (0.135, 0.07)
+                }
+                96..=159 => {
+                    two_ends(mesh, (x, z), (0.085, 0.045, 0.08), along_x, CERAMIC);
+                    (0.085, 0.045)
+                }
+                160..=223 => {
+                    two_ends(mesh, (x, z), (0.085, 0.045, 0.055), along_x, BLACK);
+                    (0.085, 0.045)
+                }
+                _ => {
+                    small_chip(mesh, x, z, along_x);
+                    (0.17, 0.17)
+                }
+            };
+            // Two parts in five have their outline printed round them.
+            if (chance >> 24) % 5 < 2 {
+                let (long, wide) = (long + 0.075, wide + 0.075);
+                let (half_x, half_z) = if along_x { (long, wide) } else { (wide, long) };
+                printed_box(mesh, [x - half_x, z - half_z, x + half_x, z + half_z]);
             }
         }
     }
@@ -1049,21 +1186,14 @@ fn board(mesh: &mut Mesh, detail: u32) {
         MASK,
     );
     let sides = 12 << detail;
+    let via_sides = 8 << detail;
     socket(mesh, sides);
     power(mesh, sides);
     memory(mesh);
     front(mesh);
-    tracks(mesh);
-    small_parts(mesh, 8 << detail);
-    // What is printed on the board: a line round the socket.
-    for [x0, z0, x1, z1] in [
-        [-4.95, -4.95, 4.95, -4.9],
-        [-4.95, 4.9, 4.95, 4.95],
-        [-4.95, -4.95, -4.9, 4.95],
-        [4.9, -4.95, 4.95, 4.95],
-    ] {
-        patch(mesh, [x0, z0, x1, z1], PRINT_HEIGHT, SILK);
-    }
+    tracks(mesh, via_sides);
+    small_parts(mesh, via_sides);
+    print(mesh);
 }
 
 /// Where the S lies: flat on the lid, turned as the look says, its middle
@@ -1092,7 +1222,13 @@ pub fn emblem(look: &Look, detail: u32) -> Result<Scene> {
     let origin = vec3(0.0, 0.0, 0.0);
     lamp(&mut mesh, vec3(-10.0, 14.0, -10.0), origin, (5.0, 5.0), KEY);
     lamp(&mut mesh, vec3(13.0, 7.0, -9.0), origin, (5.0, 4.0), FILL);
-    lamp(&mut mesh, look.rim_at, origin, (9.0, 2.0), RIM);
+    // Where the lid mirrors towards the camera: what it shows there, and
+    // under the glass, is this light.
+    lamp(&mut mesh, look.rim_at, origin, (7.0, 4.0), RIM);
+    // Low and far behind, out of the picture and over the heat sink: its
+    // light goes through the glass from the back.
+    let glass = vec3(0.0, LID_TOP + 0.2, 0.0);
+    lamp(&mut mesh, vec3(0.5, 8.0, 26.0), glass, (9.0, 3.0), BACK);
     glass_s(&mut mesh, &placing(look));
 
     let emitters = emitters_of(&mesh, &materials);
@@ -1218,7 +1354,8 @@ mod tests {
         let mut triangles = Vec::new();
         for look in &LOOKS {
             let scene = emblem(look, 0).unwrap();
-            assert_eq!(scene.emitters.len(), 6);
+            // Four lamps, two triangles each.
+            assert_eq!(scene.emitters.len(), 8);
             assert!(scene.spheres.is_empty());
             triangles.push(scene.triangles());
         }
@@ -1235,6 +1372,35 @@ mod tests {
         // What isn't round stays, and the rest doubles with each step.
         assert!(fine > coarse);
         assert_eq!(finer - fine, 2 * (fine - coarse));
+    }
+
+    /// What the brush and the laser left is on the flat of the lid, inside
+    /// its cut edge, and under the glass that lies on it: a strip sticking
+    /// out over the edge, or a mark the glass sat in, would show.
+    #[test]
+    fn the_lids_finish_is_on_its_flat_top_and_under_the_glass() {
+        let mut mesh = Mesh::default();
+        socket(&mut mesh, 12);
+        let flat = LID_HALF - 0.09 + 1e-4;
+        let under = placing(&LOOKS[0]).origin.y;
+        let mut marks = 0;
+        for (triangle, facet) in mesh.triangles.iter().zip(&mesh.facets) {
+            if facet.material != BRUSHED && facet.material != ETCHED {
+                continue;
+            }
+            marks += 1;
+            assert!(facet.normal.y > 0.999, "{:?}", facet.normal);
+            for corner in [triangle.v0, triangle.v1, triangle.v2] {
+                assert!(
+                    corner.x.abs() <= flat && corner.z.abs() <= flat,
+                    "{corner:?}"
+                );
+                assert!(corner.y > LID_TOP && corner.y < under, "{corner:?}");
+            }
+        }
+        // Strips from side to side, two rows of dashes, a square of dots
+        // and a triangle.
+        assert!(marks > 150, "{marks}");
     }
 
     /// No part stands where another is: a small part or a via in the
