@@ -1,0 +1,223 @@
+"""The processor test: the native module renders a picture in a child
+process, on the CPUs it is told, for a time, and says how much it got done.
+
+The scene isn't the final one yet and nothing checks the result against a
+table: every result says so (`table == "provisional"`), and no score comes
+of it. What is here is what doesn't depend on the scene: the plan, the
+child, stopping it, the result and this machine's earlier tests.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+import pathlib
+import sys
+import threading
+import time
+from dataclasses import dataclass
+from typing import Callable, Optional, Sequence
+
+from . import childrun, saved
+
+# What a test may take besides what it was asked to run for: starting the
+# child, building the scene and answering.
+MARGIN_S = 60
+# How long a child asked to stop has to answer before it is killed.
+GRACE_S = 2.0
+HISTORY_VERSION = 1
+MAX_ENTRIES = 60
+
+ALL, ONE = "all", "one"
+
+
+@dataclass(frozen=True)
+class Thread:
+    cpu: int
+    units: int
+    # Work per second.
+    rate: float
+    # The frequency it ran at while it was measured, where it could be read.
+    mhz: Optional[float] = None
+
+
+@dataclass(frozen=True)
+class Plan:
+    seconds: float
+    cpus: tuple[int, ...]
+    # ALL or ONE: what was asked for, whatever `cpus` came of it.
+    threads: str = ALL
+    # The instruction tier, or None for the widest the processor runs.
+    isa: Optional[str] = None
+    warmup: float = 3.0
+    # Whether the child says, as it goes, which tiles are done and which
+    # each thread is on: for a window that shows them.
+    report: bool = False
+
+
+@dataclass(frozen=True)
+class Result:
+    timestamp: float
+    threads_asked: str = ALL
+    seconds_asked: float = 0.0
+    isa: Optional[str] = None
+    # Work per second, of every thread together.
+    rate: Optional[float] = None
+    rays_per_s: Optional[float] = None
+    units: int = 0
+    measured_seconds: Optional[float] = None
+    threads: tuple[Thread, ...] = ()
+    # What the units were checked against: "provisional" is nothing yet.
+    table: Optional[str] = None
+    # Why there is no figure: "no_module", "not_started", "cancelled",
+    # "failed" or the native module's own key.
+    reason: Optional[str] = None
+    detail: str = ""
+
+    @property
+    def measured(self) -> bool:
+        return self.reason is None and self.rate is not None
+
+    @property
+    def comparable(self) -> bool:
+        """Whether its figure can be set beside another machine's: not
+        while the scene and its table are provisional."""
+        return self.measured and self.table != "provisional"
+
+
+def make_plan(allowed: Sequence[int], threads: str = ALL, seconds: float = 60.0,
+              types=None, isa: Optional[str] = None, report: bool = False) -> Plan:
+    """The plan for every CPU in `allowed`, or for one: a CPU of the fast
+    core type where the model's `types` say which that is."""
+    from . import memtest
+
+    cpus = tuple(allowed)
+    if threads == ONE:
+        one, _caches = memtest.pick_cpu(types, cpus)
+        cpus = () if one is None else (one,)
+    return Plan(seconds=float(seconds), cpus=cpus, threads=threads, isa=isa, report=report)
+
+
+# -- running it --------------------------------------------------------------
+
+def native_module():
+    """`silux_bench` if it is installed and has this test, or None."""
+    try:
+        import silux_bench
+    except ImportError:
+        return None
+    return silux_bench if hasattr(silux_bench, "render_run") else None
+
+
+def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
+        stop: Optional[threading.Event] = None) -> Result:
+    """Run the test in a child process and wait for it. Call from a thread.
+
+    `on_message` gets what the child says as it goes (`Plan.report`).
+    Setting `stop` asks the child to stop, and kills it if it doesn't: a
+    test that was stopped has no figure.
+    """
+    started = time.time()
+    asked = {"timestamp": started, "threads_asked": plan.threads,
+             "seconds_asked": plan.seconds}
+    if native_module() is None:
+        return Result(reason="no_module", **asked)
+    if not plan.cpus:
+        return Result(reason="failed", detail="no CPU to run on", **asked)
+    outcome = childrun.run("silux.cputest", json.dumps(dataclasses.asdict(plan)),
+                           on_message, stop, plan.seconds + plan.warmup + MARGIN_S,
+                           grace_s=GRACE_S)
+    if outcome.not_started is not None:
+        return Result(reason="not_started", detail=outcome.not_started, **asked)
+    if outcome.cancelled:
+        return Result(reason="cancelled", **asked)
+    if outcome.answer is None:
+        return Result(reason="failed", detail=outcome.detail, **asked)
+    return _result(outcome.answer, asked)
+
+
+def _result(answer: dict, asked: dict) -> Result:
+    threads = tuple(Thread(**saved.known(Thread, t)) for t in answer.get("threads", ()))
+    return Result(
+        isa=answer.get("isa"), rate=answer.get("rate"),
+        rays_per_s=answer.get("rays_per_s"), units=int(answer.get("units", 0)),
+        measured_seconds=answer.get("measured_seconds"), threads=threads,
+        table=answer.get("table"), reason=answer.get("reason"),
+        detail=answer.get("detail", ""), **asked)
+
+
+# -- the child ---------------------------------------------------------------
+
+def _measure(plan: dict, module, control) -> dict:
+    report = sys.stdout.fileno() if plan.get("report") else None
+    return module.render_run(
+        seconds=plan["seconds"], cpus=list(plan["cpus"]), isa=plan.get("isa"),
+        warmup=plan.get("warmup", 3.0), report_fd=report, control=control)
+
+
+def main() -> int:
+    # What it holds goes with this process, whatever the window died of.
+    childrun.die_with_parent()
+    plan = json.loads(sys.argv[1])
+
+    def emit(message: dict) -> None:
+        sys.stdout.write(json.dumps(message) + "\n")
+        sys.stdout.flush()
+
+    module = native_module()
+    if module is None:
+        emit({"result": {"reason": "no_module"}})
+        return 0
+    control = module.Control()
+    # The parent closes this process's input to ask it to stop.
+    childrun.when_input_closes(control.cancel)
+    try:
+        answer = _measure(plan, module, control)
+    except Exception as error:  # whatever it was, the parent says it
+        key = error.args[0] if len(error.args) == 2 else "failed"
+        answer = {"reason": str(key), "detail": str(error.args[-1] if error.args else error)}
+    emit({"result": answer})
+    return 0
+
+
+# -- this machine's earlier tests --------------------------------------------
+
+def history_path() -> pathlib.Path:
+    from . import history
+
+    return history.data_dir() / "cpu-tests.json"
+
+
+# The part of a saved test that is a list of rows of its own, and the field
+# that tells one row from another.
+PARTS = (("threads", Thread, ("cpu",), ()),)
+
+
+def _from_dict(row: dict) -> Result:
+    return saved.from_dict(Result, row, PARTS)
+
+
+def load_history() -> list[Result]:
+    """Saved tests, newest first."""
+    return saved.load(history_path(), HISTORY_VERSION, _from_dict)
+
+
+def save_history(results: Sequence[Result]) -> bool:
+    return saved.save(history_path(), HISTORY_VERSION, results[:MAX_ENTRIES], PARTS)
+
+
+def append_history(result: Result) -> list[Result]:
+    results = [result] + load_history()
+    save_history(results)
+    return results[:MAX_ENTRIES]
+
+
+def clear_history() -> None:
+    try:
+        history_path().unlink()
+    except OSError:
+        pass
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

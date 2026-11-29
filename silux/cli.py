@@ -382,6 +382,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-color", action="store_true", help=_("cli.opt.nocolor"))
     parser.add_argument("--with-identifiers", action="store_true", help=_("cli.opt.ids"))
     parser.add_argument("--db-info", action="store_true", help=_("cli.opt.dbinfo"))
+    parser.add_argument("--cpu-test", choices=("render",), help=_("cli.opt.cputest"))
+    parser.add_argument("--cpu-test-threads", choices=("all", "one"), default="all",
+                        help=_("cli.opt.cputest.threads"))
+    parser.add_argument("--cpu-test-seconds", type=float, default=60.0,
+                        metavar=_("cli.metavar.seconds"), help=_("cli.opt.cputest.seconds"))
     parser.add_argument("--version", action="version", help=_("cli.version"),
                         version=f"silux {__version__}"
                                 + (f" ({build_id()})" if build_id() else ""))
@@ -393,6 +398,27 @@ def build_parser() -> argparse.ArgumentParser:
                             ("--sin-permisos", "--without-permissions")):
         parser.alias(spanish, of=english)
     return parser
+
+
+def cpu_test(snapshot: Snapshot, threads: str, seconds: float) -> int:
+    """Run the processor test and print its result as JSON: what a tester
+    sends back. A test that measured is saved with this machine's others."""
+    import dataclasses
+
+    from . import cputest
+
+    module = cputest.native_module()
+    if module is None:
+        print(_("cli.cputest.nomodule"), file=sys.stderr)
+        return 1
+    plan = cputest.make_plan(module.allowed_cpus(), threads, seconds,
+                             types=snapshot.cpu.types if snapshot.cpu else None)
+    result = cputest.run(plan)
+    if result.measured:
+        cputest.append_history(result)
+    json.dump(dataclasses.asdict(result), sys.stdout, indent=2, ensure_ascii=False)
+    sys.stdout.write("\n")
+    return 0 if result.measured else 1
 
 
 def _comma_list(text: Optional[str]) -> Optional[list[str]]:
@@ -421,6 +447,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 0
 
     collector = Collector()
+
+    if args.cpu_test:
+        return cpu_test(collector.snapshot(), args.cpu_test_threads, args.cpu_test_seconds)
 
     if args.watch is not None:
         collector.snapshot()
