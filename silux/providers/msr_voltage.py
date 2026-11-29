@@ -33,7 +33,7 @@ from .. import rawcpuid
 from ..i18n import _
 from ..model import DriverHint, Need
 from ..privileged.client import HelperError, HelperMissingModule, PrivilegedClient
-from .base import Draft, Provider, is_virtual_machine, read_text
+from .base import Draft, Provider, first_cpuinfo, is_virtual_machine
 
 # The AMD families whose P-state registers this reads (Zen 1 to Zen 4, from
 # AMD's PPRs for families 17h and 19h). Bulldozer and the others before Zen
@@ -113,14 +113,7 @@ def intel_without_voltage() -> bool:
     a Pentium 4 leaves them at zero or holds something else there, so no
     permission brings the figure.
     """
-    fields: dict[str, str] = {}
-    for line in (read_text("/proc/cpuinfo") or "").splitlines():
-        key, sep, value = line.partition(":")
-        if not sep:
-            if fields:
-                break
-            continue
-        fields.setdefault(key.strip(), value.strip())
+    fields = first_cpuinfo()
     if fields.get("vendor_id") != "GenuineIntel":
         return False
     try:

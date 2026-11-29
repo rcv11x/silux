@@ -230,6 +230,19 @@ def read_text(path: str) -> Optional[str]:
         return None
 
 
+def first_cpuinfo() -> dict[str, str]:
+    """The first processor's block of /proc/cpuinfo, by field name."""
+    fields: dict[str, str] = {}
+    for line in (read_text("/proc/cpuinfo") or "").splitlines():
+        key, sep, value = line.partition(":")
+        if not sep:
+            if fields:
+                break
+            continue
+        fields.setdefault(key.strip(), value.strip())
+    return fields
+
+
 def is_suspended(device) -> bool:
     """Whether runtime PM has the device suspended (D3).
 
