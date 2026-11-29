@@ -104,6 +104,25 @@ class TestTheResult(unittest.TestCase):
         result = self._run(cputest.childrun.Outcome(answer=self.ANSWER, cancelled=True))
         self.assertEqual((result.reason, result.rate, result.measured), ("cancelled", None, False))
 
+    def test_a_stopped_test_keeps_what_it_did_until_then(self):
+        answer = dict(self.ANSWER, interrupted=True, checked=930, wrong=[], measured_seconds=6.5)
+        result = self._run(cputest.childrun.Outcome(answer=answer, cancelled=True))
+        self.assertEqual((result.reason, result.interrupted, result.rate, result.rays_per_s),
+                         ("cancelled", True, None, None))
+        self.assertEqual((result.units, result.checked, result.wrong, result.measured_seconds),
+                         (900, 930, 0, 6.5))
+        self.assertEqual(tuple(thread.cpu for thread in result.threads), (2, 3))
+        # One that ran to its end wasn't interrupted.
+        whole = self._run(cputest.childrun.Outcome(answer=dict(self.ANSWER, interrupted=False)))
+        self.assertEqual((whole.reason, whole.interrupted), (None, False))
+
+    def test_a_wrong_unit_counts_more_than_the_stop(self):
+        wrong = [{"cpu": 2, "pass": 1, "tile": 30}]
+        answer = dict(self.ANSWER, interrupted=True, checked=930, wrong=wrong)
+        result = self._run(cputest.childrun.Outcome(answer=answer, cancelled=True))
+        self.assertEqual((result.reason, result.interrupted, result.wrong), ("wrong_units", True, 1))
+        self.assertEqual(json.loads(result.detail), wrong)
+
     def test_a_child_that_fails_or_doesnt_start_says_why(self):
         failed = self._run(cputest.childrun.Outcome(detail="Traceback…"))
         self.assertEqual((failed.reason, failed.detail), ("failed", "Traceback…"))
@@ -224,6 +243,12 @@ class TestWithTheModule(unittest.TestCase):
         # the moment it is given before it is killed.
         self.assertTrue(said.is_set())
         self.assertLess(took, cputest.GRACE_S - 0.5)
+        # And it answered with what it had done, every unit checked.
+        self.assertTrue(result.interrupted)
+        self.assertGreater(result.checked, 0)
+        self.assertGreaterEqual(result.checked, result.units)
+        self.assertEqual(result.wrong, 0)
+        self.assertEqual(result.table, NATIVE.cpu_info()["table"])
 
     def test_it_says_as_it_goes_which_tiles_are_done_and_who_is_on_what(self):
         messages = []

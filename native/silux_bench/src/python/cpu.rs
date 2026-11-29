@@ -63,6 +63,8 @@ pub(super) fn cpu_info(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
 /// CPU, its units, its rate and the frequency it ran at. Every unit is
 /// checked against the table: `checked` says how many were, and `wrong`
 /// lists the ones that didn't give its fingerprint, each with its `cpu`.
+/// Cancelled through `control`, it stops within a unit and returns all the
+/// same, with `interrupted` true: what it gives is what was done until then.
 #[pyfunction]
 #[pyo3(signature = (*, seconds, cpus, isa = None, warmup = 3.0, report_fd = None, report_hz = 15.0, frame_fd = None, control = None))]
 #[allow(clippy::too_many_arguments)]
@@ -169,6 +171,7 @@ pub(super) fn render_run<'py>(
             .sum::<u64>(),
     )?;
     out.set_item("measured_seconds", counted_ns as f64 / 1e9)?;
+    out.set_item("interrupted", outcome.interrupted)?;
     out.set_item("threads", threads)?;
     out.set_item("strays", work.strays)?;
     out.set_item("table", table::key())?;

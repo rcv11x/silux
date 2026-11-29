@@ -115,6 +115,9 @@ pub struct Outcome {
     /// The sum of every sample of every pixel, three floats each, if asked.
     pub film: Option<Vec<f32>>,
     pub wall_ns: u64,
+    /// Stopped by `Control::cancel` before its time or its units were up:
+    /// what it holds is what was done until then.
+    pub interrupted: bool,
 }
 
 impl Outcome {
@@ -250,7 +253,7 @@ pub fn run(plan: &Plan, control: &Control) -> Result<Outcome> {
         shared.start_ns.store(start, Ordering::Relaxed);
         shared.gate.open(true);
         drop(opener);
-        let results: Vec<Result<(Worker, Vec<Row>)>> = handles
+        let results: Vec<Result<Done>> = handles
             .into_iter()
             .map(|handle| match handle.join() {
                 Ok(result) => result,
@@ -269,12 +272,13 @@ pub fn run(plan: &Plan, control: &Control) -> Result<Outcome> {
 
     let mut workers = Vec::new();
     let mut rows = Vec::new();
+    let mut interrupted = false;
     for result in results {
-        let (worker, own) = result?;
-        workers.push(worker);
-        rows.extend(own);
+        let done = result?;
+        workers.push(done.worker);
+        rows.extend(done.rows);
+        interrupted |= done.cancelled;
     }
-    control.check()?;
     rows.sort_by_key(|row| (row.index, row.begin_ns));
     let film = shared
         .film
@@ -285,10 +289,18 @@ pub fn run(plan: &Plan, control: &Control) -> Result<Outcome> {
         rows,
         film,
         wall_ns,
+        interrupted,
     })
 }
 
-fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<(Worker, Vec<Row>)> {
+/// What one thread did, and whether it left because of a cancel.
+struct Done {
+    worker: Worker,
+    rows: Vec<Row>,
+    cancelled: bool,
+}
+
+fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<Done> {
     let plan = shared.plan;
     let pinned = cpu.map_or(Ok(()), pin_current_thread);
     let meter = Meter::open();
@@ -320,8 +332,10 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<(Worker, Vec<
     };
     let mut first = None;
     let mut last = 0;
+    let mut cancelled = false;
     loop {
         if shared.control.is_cancelled() {
+            cancelled = true;
             break;
         }
         let begin = now_ns();
@@ -401,7 +415,11 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<(Worker, Vec<
         worker.ns = last.saturating_sub(begin);
         worker.hz = meter.end(mark, worker.ns as f64);
     }
-    Ok((worker, rows))
+    Ok(Done {
+        worker,
+        rows,
+        cancelled,
+    })
 }
 
 fn add_to_film(film: &mut [f32], layout: Layout, tile: u32, sums: &[f32]) {
@@ -789,12 +807,53 @@ mod tests {
     }
 
     #[test]
-    fn a_cancelled_run_stops_and_says_so() {
+    fn a_run_cancelled_before_it_starts_did_nothing_and_says_so() {
         let scene = prototype(0).unwrap();
         let control = Control::default();
         control.cancel();
         let plan = plan(&scene, some_cpus(2), Stop::AfterNs(60_000_000_000));
-        assert_eq!(run(&plan, &control), Err(Error::Cancelled));
+        let outcome = run(&plan, &control).unwrap();
+        assert!(outcome.interrupted);
+        assert_eq!(outcome.rows, vec![]);
+        let units: u64 = outcome.workers.iter().map(|worker| worker.units).sum();
+        assert_eq!(units, 0);
+    }
+
+    #[test]
+    fn a_cancelled_run_keeps_what_it_did() {
+        let scene = prototype(0).unwrap();
+        let expected = table(Kernel::widest(), &scene, PASSES);
+        let control = Control::default();
+        let plan = plan(&scene, some_cpus(2), Stop::AfterNs(60_000_000_000));
+        let outcome = std::thread::scope(|scope| {
+            // A pass of this picture takes a few milliseconds.
+            scope.spawn(|| {
+                std::thread::sleep(Duration::from_millis(300));
+                control.cancel();
+            });
+            run(&plan, &control)
+        })
+        .unwrap();
+        assert!(outcome.interrupted);
+        assert!(outcome.wall_ns < 30_000_000_000, "{}", outcome.wall_ns);
+        assert!(!outcome.rows.is_empty());
+        let units: u64 = outcome.workers.iter().map(|worker| worker.units).sum();
+        assert_eq!(units, outcome.rows.len() as u64);
+        for row in &outcome.rows {
+            let (print, counters) = expected[row.index as usize];
+            assert_eq!((row.fingerprint, row.counters), (print, counters));
+        }
+    }
+
+    #[test]
+    fn a_run_that_isnt_cancelled_isnt_interrupted() {
+        let scene = prototype(0).unwrap();
+        let outcome = run(
+            &plan(&scene, some_cpus(2), whole_table()),
+            &Control::default(),
+        )
+        .unwrap();
+        assert!(!outcome.interrupted);
     }
 
     #[test]

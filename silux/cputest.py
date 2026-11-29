@@ -81,6 +81,9 @@ class Result:
     # module's own key.
     reason: Optional[str] = None
     detail: str = ""
+    # Stopped before its time. It has no figure, but the units it rendered,
+    # checked and got wrong until then are kept.
+    interrupted: bool = False
 
     @property
     def measured(self) -> bool:
@@ -200,8 +203,9 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
 
     `on_message` gets what the child says as it goes (`Plan.report`).
     Setting `stop` asks the child to stop, and kills it if it doesn't: a
-    test that was stopped has no figure. The child paints every tile it
-    finishes in `picture`.
+    test that was stopped has no figure, but keeps what it checked until
+    then if the child answered. The child paints every tile it finishes in
+    `picture`.
     """
     started = time.time()
     asked = {"timestamp": started, "threads_asked": plan.threads,
@@ -219,29 +223,35 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
                            grace_s=GRACE_S)
     if outcome.not_started is not None:
         return Result(reason="not_started", detail=outcome.not_started, **asked)
-    if outcome.cancelled:
-        return Result(reason="cancelled", **asked)
+    if outcome.cancelled and outcome.answer is None:
+        return Result(reason="cancelled", interrupted=True, **asked)
     if outcome.answer is None:
         return Result(reason="failed", detail=outcome.detail, **asked)
-    return _result(outcome.answer, asked)
+    return _result(outcome.answer, asked, stopped=outcome.cancelled)
 
 
-def _result(answer: dict, asked: dict) -> Result:
+def _result(answer: dict, asked: dict, stopped: bool = False) -> Result:
     threads = tuple(Thread(**saved.known(Thread, t)) for t in answer.get("threads", ()))
     wrong = answer.get("wrong", ())
     reason = answer.get("reason")
     detail = answer.get("detail", "")
+    interrupted = stopped or bool(answer.get("interrupted"))
     if wrong and reason is None:
         # A unit that doesn't give its fingerprint is a wrong calculation:
-        # there is no figure, and the result says which CPUs.
+        # there is no figure, and the result says which CPUs. That a test
+        # was stopped matters less.
         reason = "wrong_units"
         detail = json.dumps(list(wrong)[:50])
+    elif interrupted and reason is None:
+        reason = "cancelled"
+    figure = reason is None
     return Result(
-        isa=answer.get("isa"), rate=answer.get("rate"),
-        rays_per_s=answer.get("rays_per_s"), units=int(answer.get("units", 0)),
+        isa=answer.get("isa"), rate=answer.get("rate") if figure else None,
+        rays_per_s=answer.get("rays_per_s") if figure else None,
+        units=int(answer.get("units", 0)),
         measured_seconds=answer.get("measured_seconds"), threads=threads,
         table=answer.get("table"), checked=int(answer.get("checked", 0)),
-        wrong=len(wrong), reason=reason, detail=detail, **asked)
+        wrong=len(wrong), reason=reason, detail=detail, interrupted=interrupted, **asked)
 
 
 # -- the child ---------------------------------------------------------------
