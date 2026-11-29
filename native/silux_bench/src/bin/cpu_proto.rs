@@ -626,12 +626,13 @@ fn timed(options: &Options) -> Result<ExitCode, Fail> {
     let mut line = String::new();
     write!(
         line,
-        "{{\"label\":\"{}\",\"kernel\":\"{}\",\"detail\":{detail},\"passes\":{passes},\
+        "{{\"label\":\"{}\",\"scene\":\"{}\",\"kernel\":\"{}\",\"detail\":{detail},\"passes\":{passes},\
          \"wave\":{},\"threads\":{},\"cpus\":[{}],\"seconds\":{run_seconds},\"warmup\":{warmup},\
          \"fixed_units\":{units},\"counted_s\":{:.4},\
          \"report_hz\":{reported},\"rate\":{rate:.0},\"rays_per_s\":{:.0},\"paths_per_s\":{:.0},\
          \"units\":{},\"strays\":{},\"scene_mb\":{:.1},\"wall_s\":{:.3},",
         options.text("label").unwrap_or(""),
+        options.text("scene").unwrap_or("proto"),
         kernel.key(),
         plan.wave,
         outcome.workers.len(),
