@@ -216,6 +216,10 @@ def run(args, window_options, out: pathlib.Path) -> int:
         application.quit()
 
     def capture_at(seconds: float, last: bool) -> None:
+        # As it reaches the screen: a timer fires between the layouts'
+        # requests, and the window caught halfway is one nobody sees.
+        for _turn in range(5):
+            application.processEvents()
         image = (section.big if args.big else window).grab().toImage()
         image.setText("silux-anonimo", "anonima")
         image.save(str(out.with_name(f"{out.stem}-{seconds:g}s{out.suffix}")))

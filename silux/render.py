@@ -1390,8 +1390,8 @@ def cpu_test_package(cpu, fahrenheit: bool = False) -> tuple[str, str]:
 
 
 def cpu_test_about(threads: str, seconds: float, count: int, one_cpu: Optional[int]) -> str:
-    """What a test of those choices does, in plain words: «Cinco minutos con
-    los 16 hilos al 100 %. Es la medida que se compara con otros equipos.»"""
+    """What a test of those choices does, in plain words: «5 minutos con los
+    16 hilos al 100 %. Es la que sirve para comparar con otros equipos.»"""
     span = _(CPU_TEST_SPANS[seconds]) if seconds in CPU_TEST_SPANS else duration(seconds)
     if threads == "one":
         what = _("cputest.about.one").format(span=span, cpu=one_cpu)
