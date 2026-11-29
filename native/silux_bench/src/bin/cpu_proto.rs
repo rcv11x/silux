@@ -949,7 +949,7 @@ fn drift(options: &Options) -> Result<ExitCode, Fail> {
         let mut line = format!("{time:>3}: {:7.2} ns/ray", ns as f64 / rays);
         for ((name, _, _), value) in events.iter().zip(counted) {
             match value {
-                Some(value) => write!(line, ", {:9.4} {name}", value as f64 / rays)?,
+                Some(value) => write!(line, ", {:11.6} {name}", value as f64 / rays)?,
                 None => write!(line, ", no {name}")?,
             }
         }
