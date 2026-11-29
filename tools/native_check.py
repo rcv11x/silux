@@ -7,11 +7,13 @@ is what ships:
     PYTHONHOME=squashfs-root/usr PYTHONPATH=squashfs-root/usr/lib/python \\
         squashfs-root/usr/bin/python3 tools/native_check.py [FOLDER]
 
-A short memory test and a short disk test, as the window runs them (each in
-a child process): the module loads and both come back with figures. The
-disk test reads a 64 MiB file without a name in FOLDER (the current one by
-default), which has to be on a disk, not in memory. Exits 1 with the reason
-if not.
+A short memory test, a short disk test and a short processor test, as the
+window runs them (each in a child process): the module loads and all come
+back with figures. The disk test reads a 64 MiB file without a name in
+FOLDER (the current one by default), which has to be on a disk, not in
+memory. The processor test runs once with each instruction tier this
+machine has, and every unit has to give the table's fingerprint. Exits 1
+with the reason if not.
 """
 
 import os
@@ -59,6 +61,25 @@ def check_disk(folder: str) -> int:
     sequential = result.measure("SEQ1M Q8T1", "read")
     print(f"disk: {result.engine}, sequential read "
           f"{sequential.median.bytes_per_second / 1e6:.0f} MB/s on {result.filesystem}")
+    return check_cpu()
+
+
+def check_cpu() -> int:
+    import dataclasses
+
+    from silux import cputest
+
+    native = cputest.native_module()
+    if native is None:
+        return fail("silux_bench has no processor test")
+    for tier in native.cpu_info()["tiers"]:
+        plan = cputest.make_plan(native.allowed_cpus()[:2], seconds=1.0, isa=tier)
+        result = cputest.run(dataclasses.replace(plan, warmup=0.2))
+        if not result.measured or result.wrong or not result.checked:
+            return fail(f"processor test with {tier}: {result.reason} {result.detail}, "
+                        f"{result.wrong} wrong of {result.checked}")
+        print(f"processor: {tier}, {result.checked} units checked against the "
+              f"{result.table} table, {result.rays_per_s / 1e6:.1f} M rays/s")
     return 0
 
 

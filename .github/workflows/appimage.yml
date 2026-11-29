@@ -251,6 +251,25 @@ jobs:
             cd "$GITHUB_WORKSPACE"
           done
 
+      # One native module for both packages, to the byte: the processor test's
+      # score has to be the same whichever of them a machine runs. The file
+      # inside each is the one that was built once, not two that agree.
+      - name: Comprobar que los dos paquetes llevan el mismo módulo nativo
+        run: |
+          built=$(unzip -p dist/native/*.whl '*.so' | sha256sum | cut -d' ' -f1)
+          echo "dist/native: $built"
+          for ai in silux-x86_64.AppImage silux-x86_64-compat.AppImage; do
+            rm -rf /tmp/modulo && mkdir /tmp/modulo && cd /tmp/modulo
+            "$GITHUB_WORKSPACE/dist/$ai" --appimage-extract > /dev/null
+            inside=$(find squashfs-root/usr/lib/python -name 'silux_bench*.so' -exec sha256sum {} + | cut -d' ' -f1)
+            echo "$ai: $inside"
+            cd "$GITHUB_WORKSPACE"
+            if [ "$inside" != "$built" ]; then
+              echo "::error::$ai no lleva el módulo nativo que se construyó"
+              exit 1
+            fi
+          done
+
       # The compat build is for old machines: its window, on the system its
       # glibc floor comes from, with only what any desktop has installed.
       # The image is the packager's COMPAT_BASE_IMAGE (tests/test_empaquetado.py).

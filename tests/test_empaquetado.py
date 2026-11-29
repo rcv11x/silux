@@ -287,6 +287,7 @@ class TestTheCompatAsksForNoNewerGlibc(unittest.TestCase):
         import tools.build_appimage as build
 
         with mock.patch.object(build.shutil, "which", lambda _: "/usr/bin/podman"), \
+             mock.patch.object(build, "build_native_module", return_value=0), \
              mock.patch.object(build.subprocess, "run") as run:
             run.return_value = mock.Mock(returncode=0)
             build.construir_en_contenedor(build.IMAGEN_BASE, compat)
@@ -362,6 +363,116 @@ class TestTheCompatAsksForNoNewerGlibc(unittest.TestCase):
         step = step[1].split("- name:", 1)[0]
         self.assertIn(build.COMPAT_BASE_IMAGE, step)
         self.assertIn("silux-x86_64-compat.AppImage --screenshot", step)
+
+
+class TestOneNativeModuleForBothPackages(unittest.TestCase):
+    """The processor test's score has to be the same whichever package a
+    machine runs, and that takes the same machine code: the native module is
+    built once and both packages carry that file."""
+
+    def setUp(self):
+        import tempfile
+        from unittest import mock
+
+        import tools.build_appimage as build
+
+        self.build = build
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.wheels = pathlib.Path(folder.name) / "native"
+        patch = mock.patch.object(build, "NATIVE_WHEELS", self.wheels)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def _build(self, builds: bool = True, returncode: int = 0):
+        """Ask for the module; the container, if it is started, leaves a wheel
+        or doesn't. The orders given to it."""
+        from unittest import mock
+
+        def container(order, **_):
+            if builds:
+                self.wheels.mkdir(parents=True, exist_ok=True)
+                (self.wheels / "silux_bench-0.1.0-cp310-abi3-linux_x86_64.whl").write_bytes(b"")
+            return mock.Mock(returncode=returncode)
+
+        with mock.patch.object(self.build.subprocess, "run", side_effect=container) as run:
+            code = self.build.build_native_module("podman")
+        return code, [call.args[0] for call in run.call_args_list]
+
+    def test_it_is_built_on_the_compats_base_for_plain_x86_64(self):
+        code, orders = self._build()
+        self.assertEqual((code, len(orders)), (0, 1))
+        order = orders[0]
+        self.assertIn(self.build.COMPAT_BASE_IMAGE, order)
+        self.assertNotIn(self.build.IMAGEN_BASE, order)
+        self.assertIn("SILUX_TARGET_CPU=x86-64", order)
+        floor = self.build.PYTHON_STANDALONE.format(version=self.build.PYTHON[True])
+        self.assertIn(f"SILUX_PYTHON={floor}", order)
+        self.assertEqual(order[-1], self.build.NATIVE_RECIPE)
+        self.assertIn('-C target-cpu=$SILUX_TARGET_CPU', self.build.NATIVE_RECIPE)
+
+    def test_the_one_already_built_from_these_sources_is_kept(self):
+        self.wheels.mkdir(parents=True)
+        (self.wheels / "silux_bench-0.1.0-cp310-abi3-linux_x86_64.whl").write_bytes(b"")
+        (self.wheels / "SOURCES").write_text(self.build.native_sources() + "\n")
+        self.assertEqual(self._build(), (0, []))
+        # From other sources, or with the wheel gone, it is built again.
+        (self.wheels / "SOURCES").write_text("0" * 64 + "\n")
+        self.assertEqual(len(self._build()[1]), 1)
+        (self.wheels / "SOURCES").write_text(self.build.native_sources() + "\n")
+        (self.wheels / "silux_bench-0.1.0-cp310-abi3-linux_x86_64.whl").unlink()
+        self.assertEqual(len(self._build()[1]), 1)
+
+    def test_the_sources_are_the_crate_and_the_recipe_not_what_building_leaves(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as root:
+            crate = pathlib.Path(root) / "native" / "silux_bench"
+            (crate / "src").mkdir(parents=True)
+            (crate / "src" / "lib.rs").write_text("pub fn one() {}\n")
+            (crate / "Cargo.toml").write_text("[package]\n")
+            with mock.patch.object(self.build, "ROOT", pathlib.Path(root)):
+                first = self.build.native_sources()
+                (crate / "target" / "release").mkdir(parents=True)
+                (crate / "target" / "release" / "libsilux_bench.so").write_bytes(b"\x7fELF")
+                self.assertEqual(self.build.native_sources(), first)
+                (crate / "src" / "lib.rs").write_text("pub fn two() {}\n")
+                changed = self.build.native_sources()
+                self.assertNotEqual(changed, first)
+                with mock.patch.object(self.build, "NATIVE_RECIPE", "another recipe"):
+                    self.assertNotEqual(self.build.native_sources(), changed)
+
+    def test_a_build_that_fails_or_leaves_no_wheel_stops_the_package(self):
+        from unittest import mock
+
+        self.assertNotEqual(self._build(builds=False)[0], 0)
+        self.assertNotEqual(self._build(returncode=3)[0], 0)
+        with mock.patch.object(self.build.shutil, "which", lambda _: "/usr/bin/podman"), \
+             mock.patch.object(self.build, "build_native_module", return_value=1), \
+             mock.patch.object(self.build.subprocess, "run") as run:
+            self.assertEqual(self.build.construir_en_contenedor(self.build.IMAGEN_BASE), 1)
+        run.assert_not_called()
+
+    def test_neither_package_compiles_it(self):
+        recipe = self.build.RECETA
+        for word in ("rustup", "cargo", "target-cpu", "/fuente/native"):
+            self.assertNotIn(word, recipe)
+        self.assertIn("uv pip install --quiet --python /opt/silux-python/bin/python "
+                      "/fuente/dist/native/*.whl", recipe)
+
+    def test_the_ci_compares_the_module_inside_both_packages(self):
+        workflow = (pathlib.Path(__file__).resolve().parent.parent
+                    / ".github" / "workflows" / "appimage.yml").read_text()
+        step = workflow.split("- name: Comprobar que los dos paquetes llevan el mismo módulo nativo", 1)
+        self.assertEqual(len(step), 2, "the CI step is gone")
+        step = step[1].split("- name:", 1)[0]
+        for name in (self.build.appimage_name(False), self.build.appimage_name(True)):
+            self.assertIn(name, step)
+        self.assertIn("sha256sum", step)
+        self.assertIn("exit 1", step)
+        # And it is the file that was built, not two that happen to agree.
+        self.assertIn("dist/native", step)
 
 
 class TestLasAccionesDelCiCorrenEnNode24(unittest.TestCase):
