@@ -28,6 +28,9 @@ que hace falta.
 - Sin monitor conectado o sin bibliotecas gráficas, Gráficos lo dice en una frase en vez de en una fila con guiones
 - La integrada de Intel pasada a una máquina virtual sale en Placa base con su nombre y «en el procesador»
 - Las gráficas NVIDIA e Intel dicen su cálculo FP32 (TFLOPS), marcado como calculado, con su reloj y la fórmula al pasar el ratón; en NVIDIA, solo con el turbo que declara el fabricante o el reloj de aplicación del driver, como su ficha
+- Las Radeon anteriores a RDNA (RX 400 y 500, Vega) y las integradas de AMD dicen sus TFLOPS y sus rellenos calculados, como las demás
+- En Hyprland, sway y niri, Sistema dice la versión del escritorio
+- El ayudante instalado para los permisos permanentes se ejecuta con un Python que solo puede cambiar root y sin cargar nada de fuera; el que ya estaba instalado pide reinstalarse una vez, con la contraseña
 
 ### Arreglos
 
@@ -42,6 +45,11 @@ que hace falta.
 - En Fedora y openSUSE, Sistema cuenta los paquetes (RPM) y dice la versión del escritorio, también la de KDE, XFCE y los demás
 - El fabricante de un dispositivo USB, sin la razón social que escribe él mismo («MediaTek Inc.»)
 - Las Radeon RDNA dedicadas ya no dan TFLOPS ni rellenos calculados con un reloj por debajo del turbo de AMD: salían hasta un 15 % por debajo de su ficha. Sus unidades siguen
+- Los Xeon E3 v2 salen con su nombre en clave y su encapsulado (LGA 1155), en vez de pedir permisos para saberlo
+- El anexo del informe podía llevar el nombre real de una interfaz de red con nombre propio (una VPN), que el resto del informe tapaba
+- Un Intel sin el contador de tráfico de la memoria ya no lee «Solo lo publican los procesadores Intel»
+- Cambiar el tema, la letra o el idioma con la prueba de procesador en marcha ya no la pierde: sigue, y su resultado se guarda
+- Cerrar Silux con la ventana de la contraseña abierta ya no lo hace cerrarse de golpe
 
 ### Problemas conocidos
 
