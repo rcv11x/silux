@@ -280,6 +280,8 @@ case "${1:-}" in
     --cli) shift; exec "$AQUI/usr/bin/python3" -c "$ARRANQUE" silux.cli "$@" ;;
     --report|--report=*|--json|--sensors|--watch|--db-info|--no-color|--with-identifiers|--version|\
     --short|--sections|--sections=*|--without-permissions|\
+    --cpu-test|--cpu-test=*|--cpu-test-threads|--cpu-test-threads=*|\
+    --cpu-test-seconds|--cpu-test-seconds=*|\
     --informe|--informe=*|--sensores|--vigilar|--base-de-datos|--sin-color|--con-identificadores|\
     --corto|--secciones|--secciones=*|--sin-permisos)
         exec "$AQUI/usr/bin/python3" -c "$ARRANQUE" silux.cli "$@" ;;
