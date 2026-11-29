@@ -546,6 +546,14 @@ la memoria) no va: está propuesto en las notas
   los deja a 23 de 36 px bajo el texto largo del SPD (`i5-12450h`). Hoy solo
   pasaba en la suite, con un ayudante viejo en el equipo. Que decida la foto,
   y que `FoldingRow` en columna pida el alto de todos sus botones.
+* `ui/sampler.py`, `gpuapi.py` · media · cerrar Silux o pulsar Ctrl+C en la
+  primera lectura aborta (código 134) si el hijo que pregunta a OpenGL,
+  Vulkan y OpenCL tarda más de 13 s: la ventana espera al hilo 3 + 10 s, el
+  hijo tiene hasta 20 s (`TIMEOUT_S`) y `Collector.abort` solo corta al
+  ayudante. Visto en `test_ctrl_c_as_the_appimage_starts_it` con la suite
+  cargando el equipo; solo pasa 6 de 6. Cortarlo pide `Popen` en
+  `gpuapi.query`, y rehacer las simulaciones de `subprocess.run` de
+  `tests/test_gpu_apis.py`.
 * `ui/app.py` · media · al abrir Silux en un sobremesa se ve un momento la
   sección Batería en el menú y luego desaparece: está desde el principio y
   `_ajustar_bateria` la esconde con la primera lectura. Tiene que no salir

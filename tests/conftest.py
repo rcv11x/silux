@@ -61,6 +61,8 @@ def _suite_font_for_each_test():
 
     qt.reset_font()
     yield
+    # After the test's own cleanups, which let its windows go.
+    qt.flush_deletes()
 
 
 def pytest_collection_modifyitems(config, items):
