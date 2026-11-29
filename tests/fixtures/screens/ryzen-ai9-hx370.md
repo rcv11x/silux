@@ -341,6 +341,11 @@ amdgpu · Mesa 26.1.6 · 512 MiB · 16 CU · integrada
 - ROPs (unidades de salida de render): 32
 - Motores de sombreado: 1
 - Caché L2: 2 MiB
+- Unidades de sombreado: 1 024 (calculado)
+- Unidades de texturas: 64 (calculado)
+- Cálculo FP32: 11.9 TFLOPS (calculado a 2.90 GHz)
+- Relleno de píxeles: 92.8 Gpíxeles/s (calculado a 2.90 GHz)
+- Relleno de texturas: 185.6 Gtexels/s (calculado a 2.90 GHz)
 
 ##### Identificadores
 

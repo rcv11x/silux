@@ -87,6 +87,21 @@ class _Request(ctypes.Structure):
 # Mesa's amdgpu_id.h).
 FAMILY_NV, NAVI21_REVISION = 143, 0x28
 
+# The shader generation (gfx6 to gfx12) of each family DEV_INFO answers. The
+# families are the kernel's `AMDGPU_FAMILY_*` (amdgpu_drm.h); which chips each
+# holds, and so their generation, is Mesa's `ac_query_gpu_info`. Mesa names
+# GCN chips by codename («polaris10»), never by ISA, so this is where the
+# generation of a card before RDNA comes from.
+GFX_GENERATION = {
+    110: 6,                                 # SI
+    120: 7, 125: 7,                         # CI, KV
+    130: 8, 135: 8,                         # VI (Tonga, Fiji, Polaris), CZ
+    141: 9, 142: 9,                         # AI (Vega), RV (Raven, Renoir)
+    143: 10, 144: 10, 146: 10, 149: 10, 151: 10,  # Navi 1x/2x and RDNA 2 APUs
+    145: 11, 148: 11, 150: 11,              # GC 11.0.0, 11.0.1, 11.5.0
+    152: 12,                                # GC 12.0.0
+}
+
 
 def _rops_per_backend(family: Optional[int], external_rev: Optional[int]) -> Optional[int]:
     if not family:

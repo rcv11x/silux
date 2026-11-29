@@ -1509,6 +1509,9 @@ class Gpu:
     userspace_driver: Optional[str] = None
     # The shader ISA Mesa and ROCm build for: «gfx1201».
     isa: Optional[str] = None
+    # The family amdgpu's DEV_INFO ioctl answers (`AMDGPU_FAMILY_*`): the
+    # generation where no library names the ISA.
+    amd_family: Optional[int] = None
     # The `gpu_metrics` version when the firmware publishes one this program
     # can't read yet. Kept to be able to say so and to put it in the report,
     # which is where its offset table can come from without the part at hand.

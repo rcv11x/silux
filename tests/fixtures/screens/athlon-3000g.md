@@ -286,6 +286,11 @@ Esta gráfica no publica cuánto se usa su motor de video.
 - Unidades de proceso: 3 unidades de cómputo
 - ROPs (unidades de salida de render): 4
 - Motores de sombreado: 1
+- Unidades de sombreado: 192 (calculado)
+- Unidades de texturas: 12 (calculado)
+- Cálculo FP32: 422 GFLOPS (calculado a 1.10 GHz)
+- Relleno de píxeles: 4.4 Gpíxeles/s (calculado a 1.10 GHz)
+- Relleno de texturas: 13.2 Gtexels/s (calculado a 1.10 GHz)
 
 ##### Identificadores
 

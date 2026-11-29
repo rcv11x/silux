@@ -34,6 +34,16 @@ class TestTheFormulas(unittest.TestCase):
         self.assertIsNone(gpu_figures.amd(64, 128, "gfx1301", 2_520_000_000))
         self.assertIsNone(gpu_figures.amd(64, 128, None, 2_520_000_000))
         self.assertIsNone(gpu_figures.amd(None, 128, "gfx1201", 2_520_000_000))
+        self.assertIsNone(gpu_figures.amd(64, 128, None, 2_520_000_000, family=999))
+
+    def test_the_family_where_no_library_names_the_isa(self):
+        """Mesa names a Polaris «polaris10», not «gfx803»; amdgpu's own
+        family (130, VI) says the same generation."""
+        figures = gpu_figures.amd(32, 32, None, 1_284_000_000, family=130)
+        self.assertEqual(figures.shading_units, 2048)
+        self.assertAlmostEqual(figures.tflops, 2048 * 2 * 1.284 / 1000)
+        # The ISA, when a library gives it, still decides.
+        self.assertEqual(gpu_figures.amd(64, 64, "gfx1201", 2_970_000_000, family=130).operations, 4)
 
 
 class TestOnThePage(unittest.TestCase):
@@ -42,7 +52,7 @@ class TestOnThePage(unittest.TestCase):
     15 % under AMD's, so they don't show. Its units don't depend on a clock
     and stay. Before RDNA, and integrated, the top step is the boost."""
 
-    def section_for(self, gpu_change=None):
+    def section_for(self, gpu_change=None, dump="5800x3d"):
         import dataclasses
 
         from silux.ui.pages.graphics import GpuSection
@@ -50,7 +60,7 @@ class TestOnThePage(unittest.TestCase):
         from tests.test_equipos import EQUIPOS, shared_snapshot
 
         app = qt.app()
-        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        snapshot = shared_snapshot(EQUIPOS / dump)
         if gpu_change:
             gpus = list(snapshot.gpus)
             gpus[snapshot.working_gpu] = dataclasses.replace(
@@ -84,12 +94,15 @@ class TestOnThePage(unittest.TestCase):
                 self.assertFalse(section.card.value_label(_(field)).isVisibleTo(section))
 
     def test_before_rdna_every_figure_says_its_clock(self):
-        """A Polaris (gfx803) tops at AMD's boost: all its figures show."""
+        """A Polaris tops at AMD's boost: all its figures show. An RX 580
+        2048SP, with no library naming its ISA."""
         from silux import render
         from silux.i18n import _
 
-        gpu, section = self.section_for({"isa": "gfx803"})
+        gpu, section = self.section_for(dump="xeon-e3-1270v2")
+        self.assertIsNone(gpu.isa)
         figures = gpu_figures.of(gpu)
+        self.assertEqual(figures.shading_units, 2048)
         at_clock = _("gpu.calculated.at").format(clock=render.hz(figures.clock_hz))
         self.assertEqual(section.card.value_label(_("gpu.field.fp32")).full_text(),
                          f"{render.tflops(figures.tflops)} {at_clock}")

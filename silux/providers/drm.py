@@ -369,6 +369,7 @@ class DrmGpus(Provider):
             bandwidth_bytes=info.bandwidth_bytes,
         )
         gpu["compute_units"] = info.compute_units or gpu.get("compute_units")
+        gpu["amd_family"] = info.family
         gpu["rops"] = info.rops
         gpu["shader_engines"] = info.shader_engines
         gpu["l2_cache_bytes"] = info.l2_cache_bytes

@@ -23,6 +23,8 @@ import dataclasses
 from dataclasses import dataclass
 from typing import Optional
 
+from .amdgpu import GFX_GENERATION
+
 # GCN (gfx6 to 9) and RDNA (gfx10 to 12): 64 stream processors and 4 texture
 # units per compute unit. RDNA 3 and 4 issue two FP32 operations per clock
 # (dual issue), which AMD counts in its TFLOPS.
@@ -82,19 +84,20 @@ class Figures:
         return self.texture_units * self.clock_hz / 1e9
 
 
-def _amd_generation(isa: Optional[str]) -> Optional[int]:
-    """«gfx1201» -> 12, «gfx906» -> 9, «gfx90a» -> 9."""
+def _amd_generation(isa: Optional[str], family: Optional[int] = None) -> Optional[int]:
+    """«gfx1201» -> 12, «gfx906» -> 9, «gfx90a» -> 9; with no ISA, the
+    generation of amdgpu's family (130 -> 8)."""
     if not isa or not isa.startswith("gfx") or len(isa) < 6:
-        return None
+        return GFX_GENERATION.get(family)
     try:
         return int(isa[3:-2])
     except ValueError:
-        return None
+        return GFX_GENERATION.get(family)
 
 
 def amd(compute_units: Optional[int], rops: Optional[int], isa: Optional[str],
-        clock_hz: Optional[int]) -> Optional[Figures]:
-    generation = _amd_generation(isa)
+        clock_hz: Optional[int], family: Optional[int] = None) -> Optional[Figures]:
+    generation = _amd_generation(isa, family)
     if not compute_units or not clock_hz or generation not in AMD_KNOWN:
         return None
     return Figures(shading_units=compute_units * AMD_SHADERS_PER_CU,
@@ -108,8 +111,9 @@ def of(gpu) -> Optional[Figures]:
     """A card's figures, with the top clock it reports; None where there is
     no formula for it."""
     if gpu.driver == "amdgpu":
-        figures = amd(gpu.compute_units, gpu.rops, gpu.isa, gpu.clocks.core_max_hz)
-        dedicated_rdna = (not gpu.integrated and (_amd_generation(gpu.isa) or 0)
+        figures = amd(gpu.compute_units, gpu.rops, gpu.isa, gpu.clocks.core_max_hz,
+                      gpu.amd_family)
+        dedicated_rdna = (not gpu.integrated and (_amd_generation(gpu.isa, gpu.amd_family) or 0)
                           >= AMD_TOP_STEP_IS_NOT_THE_BOOST)
         if figures is not None and dedicated_rdna:
             return dataclasses.replace(figures, clock_hz=None)
