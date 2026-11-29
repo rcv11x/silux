@@ -2037,6 +2037,8 @@ class Disk:
 PLAUSIBLE = {
     "%": (0.0, 100.0), "W": (0.0, 5000.0), "GHz": (0.0, 20.0), "MHz": (0.0, 20_000.0),
     "°C": (-60.0, 250.0), "°F": (-76.0, 482.0), "B/s": (0.0, 1e12),
+    # The processor test's rate: a few hundred million on the biggest machines.
+    "rays/s": (0.0, 1e11),
 }
 
 

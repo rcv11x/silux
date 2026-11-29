@@ -24,15 +24,15 @@ from ...settings import Preferences
 from .. import theme
 from ..theme import Palette, ui_font
 from ..widgets import Button, Glide
-from .cputest import CpuTestCard, CpuTestRun
+from .cputest import CpuTestRun, CpuTestSection
 from .disktest import DiskTestRun, DiskTestTab
 from .memtest import MemoryTestRun, MemoryTestTab
 from .performance import PerformancePage
 
 # Each tab's key, which `--tab` takes, and its name.
 TABS = (("cpu", "bench.tab.cpu"), ("memory", "bench.tab.memory"), ("disk", "bench.tab.disk"))
-# The tests that aren't a tab of their own, with their name: the render
-# preview, at the top of the processor's tab.
+# The tests that aren't a tab of their own, with their name: the render, at
+# the top of the processor's tab, over the test it replaces.
 INNER_TESTS = (("render", "cputest.title"),)
 
 
@@ -78,13 +78,14 @@ class BenchmarksPage(QWidget):
         outlive this page when the window rebuilds it."""
         super().__init__(parent)
         self.cpu_tab = PerformancePage(palette, prefs)
-        self.render_card = CpuTestCard(palette, run=cpu_run)
-        self.cpu_tab.add_first(self.render_card)
+        self.render_test = CpuTestSection(palette, prefs, run=cpu_run)
+        self.cpu_tab.add_first(self.render_test)
+        self.render_test.follow(self.cpu_tab)
         self.memory_tab = MemoryTestTab(palette, prefs, run=memory_run)
         self.disk_tab = DiskTestTab(palette, prefs, run=disk_run)
         self._tabs = {"cpu": self.cpu_tab, "memory": self.memory_tab, "disk": self.disk_tab}
         # Every test, a tab's or not: one at a time.
-        self._tests = {**self._tabs, "render": self.render_card}
+        self._tests = {**self._tabs, "render": self.render_test}
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)

@@ -160,6 +160,8 @@ class Metrics:
     mono_pt: int
     headline_px: int
     tile_value_pt: int
+    # The one figure a finished test is about (the processor test's rate).
+    hero_pt: int
     chart_height: int
     cell_w: int
     cell_h: int
@@ -178,7 +180,7 @@ class Metrics:
 SPACIOUS = Metrics(
     page_margin=18, section_gap=14, card_pad_h=18, card_pad_v=15, card_gap=11,
     grid_vspace=8, grid_hspace=22, base_pt=10, small_pt=10, mono_pt=10,
-    headline_px=22, tile_value_pt=20, chart_height=38, cell_w=176, cell_h=50,
+    headline_px=22, tile_value_pt=20, hero_pt=30, chart_height=38, cell_w=176, cell_h=50,
     indicator_px=15, arrow_px=14,
     nav_width=164, min_window_w=520, min_window_h=430,
 )
@@ -186,7 +188,7 @@ SPACIOUS = Metrics(
 NORMAL = Metrics(
     page_margin=14, section_gap=10, card_pad_h=15, card_pad_v=12, card_gap=8,
     grid_vspace=5, grid_hspace=16, base_pt=11, small_pt=10, mono_pt=10,
-    headline_px=23, tile_value_pt=20, chart_height=30, cell_w=166, cell_h=42,
+    headline_px=23, tile_value_pt=20, hero_pt=30, chart_height=30, cell_w=166, cell_h=42,
     indicator_px=15, arrow_px=14,
     nav_width=166, min_window_w=480, min_window_h=380,
 )
@@ -196,7 +198,7 @@ NORMAL = Metrics(
 COMPACT = Metrics(
     page_margin=8, section_gap=6, card_pad_h=10, card_pad_v=8, card_gap=4,
     grid_vspace=2, grid_hspace=11, base_pt=9, small_pt=8, mono_pt=8,
-    headline_px=18, tile_value_pt=15, chart_height=22, cell_w=132, cell_h=34,
+    headline_px=18, tile_value_pt=15, hero_pt=23, chart_height=22, cell_w=132, cell_h=34,
     indicator_px=15, arrow_px=14,
     nav_width=140, min_window_w=410, min_window_h=330,
 )
@@ -249,7 +251,7 @@ def _escalar(base: Metrics, factor: float) -> Metrics:
         base,
         base_pt=entero(base.base_pt), small_pt=entero(base.small_pt),
         mono_pt=entero(base.mono_pt), headline_px=entero(base.headline_px),
-        tile_value_pt=entero(base.tile_value_pt),
+        tile_value_pt=entero(base.tile_value_pt), hero_pt=entero(base.hero_pt),
         cell_w=entero(base.cell_w), cell_h=entero(base.cell_h),
         nav_width=entero(base.nav_width), chart_height=entero(base.chart_height),
         indicator_px=entero(base.indicator_px), arrow_px=entero(base.arrow_px),
