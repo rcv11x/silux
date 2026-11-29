@@ -12,6 +12,7 @@ import dataclasses
 import math
 import pathlib
 import re
+import time
 from typing import NamedTuple, Optional
 
 from .i18n import _
@@ -1300,14 +1301,75 @@ CPU_TEST_REASONS = {"cancelled": "cputest.reason.cancelled",
                     "no_module": "cputest.reason.no_module"}
 
 
+def moment(timestamp: float) -> str:
+    """«29/11/2026 21:40»: when something was measured."""
+    return time.strftime("%d/%m/%Y %H:%M", time.localtime(timestamp))
+
+
 def cpu_test_length(seconds: float) -> str:
     """«Estándar · 5 min», as the list offers it."""
     return _(CPU_TEST_LENGTHS.get(seconds, "cputest.length.stability")).format(
         length=duration(seconds))
 
 
-def cpu_test_threads(threads: str) -> str:
-    return _(CPU_TEST_THREADS.get(threads, "cputest.threads.all"))
+def cpu_test_threads(kind: str, count: Optional[int] = None) -> str:
+    """«Todos · 16 hilos», «Uno · 1 hilo», «Todos y uno»: the choice, and
+    how many threads it is where that is known."""
+    name = _(CPU_TEST_THREADS.get(kind, "cputest.threads.all"))
+    if kind == "both" or not count:
+        return name
+    return f"{name} · {threads(1 if kind == 'one' else count)}"
+
+
+def cpu_test_focus(cpu, plan) -> str:
+    """The bar of a test under way: «AMD Ryzen 7 5800X3D · Render · Todos ·
+    16 hilos · Estándar · 5 min»."""
+    name = cpu_short_name(cpu.types[0].brand) if cpu is not None and cpu.types else ""
+    parts = [name, _("cputest.test.render"), cpu_test_threads(plan.threads, len(plan.cpus)),
+             cpu_test_length(plan.seconds)]
+    return " · ".join(part for part in parts if part)
+
+
+def cpu_test_machine(cpu) -> str:
+    """«AMD Ryzen 7 5800X3D · 8 núcleos / 16 hilos», as Home names it."""
+    if not cpu.types:
+        return DASH
+    return (f"{cpu_short_name(cpu.types[0].brand)} · "
+            f"{cores(sum(t.cores for t in cpu.types))} / "
+            f"{threads(sum(t.threads for t in cpu.types))}")
+
+
+def cpu_test_cores(cpu) -> str:
+    """«16 hilos · 4.40 GHz de media · mín. 4.38 · máx. 4.45»."""
+    parts = [threads(len(cpu.logical))]
+    clocks = [logical.freq_hz for logical in cpu.logical if logical.freq_hz]
+    if clocks:
+        # The unit once, with the mean: the other two read as its kin.
+        parts += [_("cputest.cores.mean").format(v=hz(sum(clocks) / len(clocks), 2)),
+                  _("cputest.cores.min").format(v=figure(min(clocks) / 1e9, 2)),
+                  _("cputest.cores.max").format(v=figure(max(clocks) / 1e9, 2))]
+    return " · ".join(parts)
+
+
+def cpu_test_cell(logical, preferred: bool, fahrenheit: bool = False) -> str:
+    """What one CPU of the grid says under the pointer: its clock, usage and
+    temperature, and what being one of the preferred cores means."""
+    parts = [part for part in (
+        hz(logical.freq_hz, 2) if logical.freq_hz else "",
+        whole_percent(logical.usage_percent) if logical.usage_percent is not None else "",
+        temperature_whole(logical.temp_c, fahrenheit) if logical.temp_c is not None else "")
+        if part]
+    lines = [thread_name(logical.index)]
+    if parts:
+        lines.append(" · ".join(parts))
+    if preferred:
+        lines.append(_("cputest.cell.preferred"))
+    return "\n".join(lines)
+
+
+def cpu_test_package(cpu, fahrenheit: bool = False) -> tuple[str, str]:
+    """The package's temperature and power, «—» for what isn't known."""
+    return temperature_whole(cpu.temperature_c, fahrenheit), watts(cpu.power.package_w)
 
 
 def cpu_test_about(threads: str, seconds: float, count: int, one_cpu: Optional[int]) -> str:
@@ -1375,7 +1437,9 @@ def cpu_test_held(result, fahrenheit: bool = False) -> str:
 
     parts = []
     if (kept := cputest.sustained(result.curve)) is not None:
-        parts.append(_("cputest.held").format(pct=whole_percent(kept)))
+        # What rounds to all of it is all of it: «sin bajar».
+        parts.append(_("cputest.held.full") if kept >= 99.5
+                     else _("cputest.held").format(pct=whole_percent(kept)))
     if result.temperature_peak_c is not None:
         parts.append(_("cputest.peak").format(
             temp=temperature_whole(result.temperature_peak_c, fahrenheit)))
@@ -1399,6 +1463,44 @@ def cpu_test_scaling(every, one) -> str:
     if not (every.measured and one.measured and one.rate):
         return ""
     return _("cputest.scaling").format(n=f"{every.rate / one.rate:.1f}")
+
+
+def cpu_test_figure(result) -> str:
+    """A measured test's main figure: its score once there is a reference,
+    and its rays per second until then."""
+    from . import cputest
+
+    points = cputest.score(result)
+    if points is not None:
+        return _("cputest.points").format(n=thousands(round(points)))
+    return rays_per_second(result.rays_per_s)
+
+
+def cpu_test_secondary(result) -> str:
+    """Under a score, its rays per second; nothing under the rays."""
+    from . import cputest
+
+    return rays_per_second(result.rays_per_s) if cputest.score(result) is not None else ""
+
+
+def cpu_test_history_row(result) -> list[str]:
+    """A saved test as its row: when, the threads, the length, its figure
+    and whether it was measured clean."""
+    from . import cputest
+
+    threads_used = result.logical if result.threads_asked == "all" else 1
+    figure = cpu_test_figure(result) if result.measured else cpu_test_outcome(result)
+    warned = cputest.warnings_after(result)
+    return [moment(result.timestamp), cpu_test_threads(result.threads_asked, threads_used),
+            duration(result.seconds_asked), figure,
+            _("cputest.history.warned" if warned else "cputest.history.clean")]
+
+
+def cpu_test_share_lines(result, machine: str) -> list[str]:
+    """What the image to share says under the picture."""
+    return [machine, cpu_test_figure(result),
+            " · ".join((cpu_test_what(result), moment(result.timestamp),
+                        f"Silux {result.version}" if result.version else "Silux"))]
 
 
 def cpu_test_outcome(result) -> str:

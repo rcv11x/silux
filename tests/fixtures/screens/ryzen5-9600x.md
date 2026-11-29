@@ -685,10 +685,36 @@ Falta cuánto tardan el firmware y el cargador: GRUB 2.12-9+deb13u4 no lo public
 
 ## Rendimiento
 
-Prueba de procesador
+AMD Ryzen 5 9600X · 6 núcleos / 12 hilos
 La escena se renderiza a la vista, cuadro a cuadro, y cada cuadro se comprueba: la cifra dice cuánto trabajo hace el procesador y si lo hace bien.
-Prueba Render Núcleos Todos Duración Estándar · 5 min
+Prueba Render Núcleos Todos · 12 hilos Duración Estándar · 5 min
 Cinco minutos con los 12 hilos al 100 %. Es la medida que se compara con otros equipos.
+
+### Núcleos lógicos
+
+12 hilos · 3.43 GHz de media · mín. 0.62 · máx. 4.24
+- CPU 0: 4.24 GHz · 1.0 %
+- CPU 1: 2.49 GHz · 1.0 %
+- CPU 2: 4.24 GHz · 10.0 %
+- CPU 3: 2.12 GHz · 2.0 %
+- CPU 4: 4.16 GHz · 1.0 %
+- CPU 5: 3.85 GHz · 2.0 %
+- CPU 6: 4.10 GHz · 0.0 %
+- CPU 7: 4.23 GHz · 1.0 %
+- CPU 8: 624.00 MHz · 0.0 %
+- CPU 9: 4.24 GHz · 0.0 %
+- CPU 10: 2.69 GHz · 0.0 %
+- CPU 11: 4.23 GHz · 0.0 %
+
+Paquete 52 °C —
+
+### Tus pruebas anteriores
+
+Todavía no hay pruebas guardadas en este equipo.
+
+### Comparación
+
+Cuando haya medidas de referencia de otros procesadores, tu resultado saldrá aquí junto a ellas.
 Prueba de rendimiento
 Mide el procesador con cinco cargas distintas, primero en un solo hilo y después en todos. Lo interesante no es solo la cifra: es que cada carga escala de una forma, y ahí se ve qué aprovecha los hilos y qué se queda esperando a la memoria. Mientras dura, el equipo irá al máximo.
 Cada medida: 15 s · sostenida · la medida de referencia · la prueba entera, 2 min

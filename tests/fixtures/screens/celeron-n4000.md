@@ -614,14 +614,27 @@ Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el f
 
 ## Rendimiento
 
-Prueba de procesador
+Intel Celeron N4000 · 2 núcleos / 2 hilos
 La escena se renderiza a la vista, cuadro a cuadro, y cada cuadro se comprueba: la cifra dice cuánto trabajo hace el procesador y si lo hace bien.
-Prueba Render Núcleos Todos Duración Estándar · 5 min
+Prueba Render Núcleos Todos · 2 hilos Duración Estándar · 5 min
 Cinco minutos con los 2 hilos al 100 %. Es la medida que se compara con otros equipos.
+⚠ Va con la batería: enchufado, la cifra saldrá más alta.
 
-> **Antes de empezar**
-> Va con la batería: enchufado, la cifra saldrá más alta.
+### Núcleos lógicos
 
+2 hilos · 2.54 GHz de media · mín. 2.49 · máx. 2.59
+- CPU 0: 2.49 GHz
+- CPU 1: 2.59 GHz
+
+Paquete 41 °C —
+
+### Tus pruebas anteriores
+
+Todavía no hay pruebas guardadas en este equipo.
+
+### Comparación
+
+Cuando haya medidas de referencia de otros procesadores, tu resultado saldrá aquí junto a ellas.
 Prueba de rendimiento
 Mide el procesador con cinco cargas distintas, primero en un solo hilo y después en todos. Lo interesante no es solo la cifra: es que cada carga escala de una forma, y ahí se ve qué aprovecha los hilos y qué se queda esperando a la memoria. Mientras dura, el equipo irá al máximo.
 Cada medida: 15 s · sostenida · la medida de referencia · la prueba entera, 2 min

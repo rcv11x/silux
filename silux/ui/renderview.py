@@ -35,8 +35,14 @@ TRAIL_OPACITY = 0.7
 TRAIL = 3
 # How often a fading frame is repainted.
 FRAME_MS = 33
-# How much the scrim over the finished scene hides it before a test.
-TEASER_SCRIM = 0.62
+# Over the picture, whatever the theme: the scene is dark, and a light veil
+# washed it out. The words over it are light on a dark plate for the same
+# reason.
+SCRIM = QColor(0, 0, 0, 150)
+PLATE = QColor(0, 0, 0, 165)
+WORDS = QColor(242, 242, 242)
+# How much of the picture's width the line before a test may take.
+TEASER_WIDTH = 0.5
 
 
 class RenderView(QWidget):
@@ -56,10 +62,15 @@ class RenderView(QWidget):
         self.fading: dict[tuple[int, int], float] = {}
         # The tiles of the units that came out wrong, with their CPU.
         self.wrong: dict[int, int] = {}
+        # The CPU whose frame stands out, if one does.
+        self.highlighted: Optional[int] = None
+        # Frames and captions, or the picture alone.
+        self.overlays = True
         self._teaser: Optional[QImage] = None
         self._teaser_text = ""
         # Discreet words over the picture, at its top left and its bottom.
         self._captions: tuple[str, str] = ("", "")
+        self._backdrop: Optional[QColor] = None
         self._font = ui_font(theme.METRICS.small_pt, QFont.Weight.DemiBold)
         self._timer = QTimer(self)
         self._timer.setInterval(FRAME_MS)
@@ -93,6 +104,17 @@ class RenderView(QWidget):
         if self._image is None:
             self.update()
 
+    def set_backdrop(self, colour: Optional[QColor]) -> None:
+        """What fills around the picture; the surface's colour without one."""
+        self._backdrop = colour
+        self.update()
+
+    def set_overlays(self, shown: bool) -> None:
+        """Frames and captions, or the picture alone, to record it clean."""
+        if shown != self.overlays:
+            self.overlays = shown
+            self.update()
+
     def set_captions(self, top: str, bottom: str) -> None:
         """Words over the picture, small, at its top left and along its
         bottom; empty for none. Only where they were and are is repainted:
@@ -104,6 +126,21 @@ class RenderView(QWidget):
         region = QRegion()
         for box in (*before, *self._caption_boxes()):
             region += box.toAlignedRect().adjusted(-1, -1, 1, 1)
+        # The frames' numbers get out of their way: those may move too.
+        for cpu, tile in self.active.items():
+            region += self._frame_box(cpu, tile).toAlignedRect()
+        if not region.isEmpty():
+            self.update(region)
+
+    def highlight(self, cpu: Optional[int]) -> None:
+        """Make `cpu`'s frame stand out, or none."""
+        if cpu == self.highlighted:
+            return
+        region = QRegion()
+        for which in (self.highlighted, cpu):
+            if which is not None and which in self.active:
+                region += self._frame_box(which, self.active[which]).toAlignedRect()
+        self.highlighted = cpu
         if not region.isEmpty():
             self.update(region)
 
@@ -221,49 +258,80 @@ class RenderView(QWidget):
         return max(2, QFontMetrics(self._font).lineWidth() * 2)
 
     def _label_box(self, cpu: int, tile: int) -> QRectF:
-        """The CPU's number, in the middle of its tile."""
+        """The CPU's number, in the middle of its tile, or just clear of a
+        caption that would cover it."""
         metrics = QFontMetrics(self._font)
         pad = metrics.averageCharWidth() // 2
         width = metrics.horizontalAdvance(str(cpu)) + 2 * pad
         height = metrics.height()
         middle = self._tile_box(tile).center()
-        return QRectF(middle.x() - width / 2, middle.y() - height / 2, width, height)
+        box = QRectF(middle.x() - width / 2, middle.y() - height / 2, width, height)
+        for caption, below in zip(self._caption_boxes(), (True, False)):
+            if not caption.isEmpty() and box.intersects(caption):
+                box.moveTop(caption.bottom() + 2 if below else caption.top() - height - 2)
+        return box
 
     def _frame_box(self, cpu: int, tile: int) -> QRectF:
         line = self._line_width()
         box = self._tile_box(tile).adjusted(-line, -line, line, line)
         return box.united(self._label_box(cpu, tile))
 
+    def _caption_boxes(self) -> list[QRectF]:
+        """Where each caption's plate goes: the top one at the picture's top
+        left, the bottom one in the middle of its bottom."""
+        metrics = QFontMetrics(self._font)
+        pad = metrics.averageCharWidth()
+        target = self._target()
+        boxes = []
+        for text, at_top in zip(self._captions, (True, False)):
+            if not text or not self.overlays:
+                boxes.append(QRectF())
+                continue
+            width = min(target.width() - 2 * pad, metrics.horizontalAdvance(text) + 2 * pad)
+            height = metrics.height() + pad
+            y = target.top() + pad if at_top else target.bottom() - pad - height
+            x = target.left() + pad if at_top else target.center().x() - width / 2
+            boxes.append(QRectF(x, y, width, height))
+        return boxes
+
     # -- painting --------------------------------------------------------------
 
     def paintEvent(self, event) -> None:  # noqa: N802
         painter = QPainter(self)
-        painter.fillRect(self.rect(), self._p.q("surface_alt"))
+        painter.fillRect(self.rect(), self._backdrop or self._p.q("surface_alt"))
         # The image is over the picture's memory: once that is unmapped,
         # reading it would bring the window down.
         if self._image is not None and not self._picture.memory.closed:
             painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
             target = self._target()
             painter.drawImage(target, self._image)
-            # The frames of the tiles at its edges stay on the picture.
-            painter.save()
-            painter.setClipRect(target, Qt.ClipOperation.IntersectClip)
-            now = self._clock()
-            for (cpu, tile), left_at in self.fading.items():
-                opacity = self._opacity(left_at, now)
-                if opacity > 0 and tile not in self.wrong:
-                    self._paint_frame(painter, cpu, tile, self._p.q("accent"), opacity,
-                                      number=False)
-            for cpu, tile in self.active.items():
-                if tile not in self.wrong:
-                    self._paint_frame(painter, cpu, tile, self._p.q("accent"), 1.0)
-            for tile, cpu in self.wrong.items():
-                self._paint_frame(painter, cpu, tile, self._p.q("crit"), 1.0)
-            painter.restore()
+            if self.overlays:
+                # The frames of the tiles at its edges stay on the picture.
+                painter.save()
+                painter.setClipRect(target, Qt.ClipOperation.IntersectClip)
+                self._paint_frames(painter)
+                painter.restore()
         elif self._teaser is not None:
             self._paint_teaser(painter)
-        self._paint_captions(painter)
+        if self.overlays:
+            self._paint_captions(painter)
         painter.end()
+
+    def _paint_frames(self, painter: QPainter) -> None:
+        now = self._clock()
+        accent = self._p.q("accent")
+        for (cpu, tile), left_at in self.fading.items():
+            opacity = self._opacity(left_at, now)
+            if opacity > 0 and tile not in self.wrong:
+                self._paint_frame(painter, cpu, tile, accent, opacity, number=False)
+        for cpu, tile in self.active.items():
+            if tile in self.wrong:
+                continue
+            if cpu == self.highlighted:
+                painter.fillRect(self._tile_box(tile), self._p.q("accent", 0.35))
+            self._paint_frame(painter, cpu, tile, accent, 1.0)
+        for tile, cpu in self.wrong.items():
+            self._paint_frame(painter, cpu, tile, self._p.q("crit"), 1.0)
 
     def _paint_frame(self, painter: QPainter, cpu: int, tile: int, colour: QColor,
                      opacity: float, number: bool = True) -> None:
@@ -271,7 +339,8 @@ class RenderView(QWidget):
         painter.setOpacity(opacity)
         box = self._tile_box(tile)
         arm = min(box.width(), box.height()) / 3
-        painter.setPen(QPen(colour, self._line_width(), Qt.PenStyle.SolidLine,
+        width = self._line_width() * (2 if cpu == self.highlighted and number else 1)
+        painter.setPen(QPen(colour, width, Qt.PenStyle.SolidLine,
                             Qt.PenCapStyle.SquareCap, Qt.PenJoinStyle.MiterJoin))
         for x, y, dx, dy in ((box.left(), box.top(), 1, 1), (box.right(), box.top(), -1, 1),
                              (box.left(), box.bottom(), 1, -1),
@@ -294,43 +363,25 @@ class RenderView(QWidget):
         target = self._target()
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         painter.drawImage(target, self._teaser)
-        painter.fillRect(target, self._p.q("bg", TEASER_SCRIM))
+        painter.fillRect(target, SCRIM)
         if not self._teaser_text:
             return
-        # On a plate of the surface's colour, in the middle: over the scene
-        # itself the words crossed the S and read badly.
-        font = ui_font(theme.METRICS.base_pt + 2, QFont.Weight.DemiBold)
+        # On a plate, in the middle: over the scene itself the words crossed
+        # the S and read badly.
+        font = ui_font(theme.METRICS.base_pt, QFont.Weight.DemiBold)
         painter.setFont(font)
         metrics = QFontMetrics(font)
         pad = metrics.height()
         flags = int(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap)
-        widest = max(1, round(min(target.width() * 0.6, target.width() - 4 * pad)))
+        widest = max(1, round(min(target.width() * TEASER_WIDTH, target.width() - 4 * pad)))
         words = metrics.boundingRect(0, 0, widest, 10_000, flags, self._teaser_text)
-        plate = QRectF(0, 0, words.width() + 2 * pad, words.height() + 1.5 * pad)
+        plate = QRectF(0, 0, words.width() + 1.5 * pad, words.height() + pad)
         plate.moveCenter(target.center())
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(self._p.q("surface", 0.88))
+        painter.setBrush(PLATE)
         painter.drawRoundedRect(plate, pad / 2, pad / 2)
-        painter.setPen(self._p.q("ink"))
+        painter.setPen(WORDS)
         painter.drawText(plate, flags, self._teaser_text)
-
-    def _caption_boxes(self) -> list[QRectF]:
-        """Where each caption's pill goes: the top one at the picture's top
-        left, the bottom one in the middle of its bottom."""
-        metrics = QFontMetrics(self._font)
-        pad = metrics.averageCharWidth()
-        target = self._target()
-        boxes = []
-        for text, at_top in zip(self._captions, (True, False)):
-            if not text:
-                boxes.append(QRectF())
-                continue
-            width = min(target.width() - 2 * pad, metrics.horizontalAdvance(text) + 2 * pad)
-            height = metrics.height() + pad
-            y = target.top() + pad if at_top else target.bottom() - pad - height
-            x = target.left() + pad if at_top else target.center().x() - width / 2
-            boxes.append(QRectF(x, y, width, height))
-        return boxes
 
     def _paint_captions(self, painter: QPainter) -> None:
         if not any(self._captions):
@@ -338,14 +389,14 @@ class RenderView(QWidget):
         painter.setFont(self._font)
         metrics = QFontMetrics(self._font)
         pad = metrics.averageCharWidth()
-        for text, pill in zip(self._captions, self._caption_boxes()):
-            if not text:
+        for text, plate in zip(self._captions, self._caption_boxes()):
+            if not text or plate.isEmpty():
                 continue
-            height = pill.height()
+            height = plate.height()
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(self._p.q("bg", 0.62))
-            painter.drawRoundedRect(pill, height / 2, height / 2)
-            painter.setPen(self._p.q("ink"))
-            painter.drawText(pill, int(Qt.AlignmentFlag.AlignCenter),
+            painter.setBrush(PLATE)
+            painter.drawRoundedRect(plate, height / 2, height / 2)
+            painter.setPen(WORDS)
+            painter.drawText(plate, int(Qt.AlignmentFlag.AlignCenter),
                              metrics.elidedText(text, Qt.TextElideMode.ElideRight,
-                                                round(pill.width() - pad)))
+                                                round(plate.width() - pad)))

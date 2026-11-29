@@ -584,10 +584,28 @@ Esta distribución no declara versión ni variante.
 
 ## Rendimiento
 
-Prueba de procesador
+AMD Athlon 3000G with Radeon Vega Graphics · 2 núcleos / 4 hilos
 La escena se renderiza a la vista, cuadro a cuadro, y cada cuadro se comprueba: la cifra dice cuánto trabajo hace el procesador y si lo hace bien.
-Prueba Render Núcleos Todos Duración Estándar · 5 min
+Prueba Render Núcleos Todos · 4 hilos Duración Estándar · 5 min
 Cinco minutos con los 4 hilos al 100 %. Es la medida que se compara con otros equipos.
+
+### Núcleos lógicos
+
+4 hilos · 2.91 GHz de media · mín. 2.33 · máx. 3.49
+- CPU 0: 3.49 GHz · 17.8 %
+- CPU 1: 2.33 GHz · 1.0 %
+- CPU 2: 3.48 GHz · 1.0 %
+- CPU 3: 2.33 GHz · 4.0 %
+
+Paquete 28 °C —
+
+### Tus pruebas anteriores
+
+Todavía no hay pruebas guardadas en este equipo.
+
+### Comparación
+
+Cuando haya medidas de referencia de otros procesadores, tu resultado saldrá aquí junto a ellas.
 Prueba de rendimiento
 Mide el procesador con cinco cargas distintas, primero en un solo hilo y después en todos. Lo interesante no es solo la cifra: es que cada carga escala de una forma, y ahí se ve qué aprovecha los hilos y qué se queda esperando a la memoria. Mientras dura, el equipo irá al máximo.
 Cada medida: 15 s · sostenida · la medida de referencia · la prueba entera, 2 min

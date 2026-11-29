@@ -6,6 +6,7 @@ the end, and its large view. The real window, without a screen.
     python3 tools/capture_render.py --state idle --size 720x900 --light
     python3 tools/capture_render.py --state done --length 60 --out FILE
     python3 tools/capture_render.py --state running --big --after 20
+    python3 tools/capture_render.py --state running --simulate 128     # the panel's mosaic
 
 Only Silux's window is captured: it is grabbed, never the screen. What it
 shows comes from snapshots made anonymous, one a second as the sampler
@@ -14,7 +15,9 @@ does. A test still running after the capture is cancelled. Tests that end
 are saved to a temporary folder's history, not to the user's. It needs a
 native module with the processor test where Python finds it (for a
 worktree, its `target/pyext` on PYTHONPATH). Any other option goes to the
-window (`--compact`, `--font-scale`…).
+window (`--compact`, `--font-scale`…). `--simulate N` gives the snapshots N
+logical CPUs, made up from this machine's, to see the panel of a bigger
+machine: the test itself still runs on this one's.
 """
 
 from __future__ import annotations
@@ -39,6 +42,18 @@ def pictures() -> pathlib.Path:
     return pathlib.Path(base) / "silux-test"
 
 
+def simulated(snapshot, count: int):
+    """`snapshot` with `count` logical CPUs, each a copy of one of its own."""
+    import dataclasses
+
+    real = snapshot.cpu.logical
+    if not count or not real:
+        return snapshot
+    logical = tuple(dataclasses.replace(real[i % len(real)], index=i, core_id=i // 2)
+                    for i in range(count))
+    return dataclasses.replace(snapshot, cpu=dataclasses.replace(snapshot.cpu, logical=logical))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", choices=("idle", "running", "done"), default="running")
@@ -48,6 +63,8 @@ def main() -> int:
                         help="the test's length, one of those the tab offers")
     parser.add_argument("--threads", choices=("all", "one", "both"), default=None)
     parser.add_argument("--big", action="store_true", help="capture the large view")
+    parser.add_argument("--simulate", type=int, default=0,
+                        help="logical CPUs the snapshots say this machine has")
     parser.add_argument("--out", type=pathlib.Path, default=None)
     parser.add_argument("--size", default="1100x900")
     parser.add_argument("--light", action="store_true")
@@ -77,7 +94,7 @@ def main() -> int:
     for step in range(3):
         if step:
             time.sleep(collector.interval_s)
-        window._on_sample(anonymize(collector.snapshot()))
+        window._on_sample(simulated(anonymize(collector.snapshot()), args.simulate))
         application.processEvents()
     collector.interval_s = 1.0
     window.select_section("nav.benchmark")
@@ -91,7 +108,8 @@ def main() -> int:
 
     sampler = QTimer()
     sampler.setInterval(1000)
-    sampler.timeout.connect(lambda: window._on_sample(anonymize(collector.snapshot())))
+    sampler.timeout.connect(lambda: window._on_sample(
+        simulated(anonymize(collector.snapshot()), args.simulate)))
     sampler.start()
 
     if args.state != "idle":

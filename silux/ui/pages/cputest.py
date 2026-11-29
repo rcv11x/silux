@@ -10,44 +10,64 @@ is in the shared memory.
 
 from __future__ import annotations
 
-import collections
 import functools
+import math
 import pathlib
 import threading
+import time
 from typing import Optional, Sequence
 
-from PySide6.QtCore import QEvent, QObject, QSize, Qt, Signal
-from PySide6.QtGui import QFont, QImage, QKeySequence, QShortcut
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetrics,
+    QImage,
+    QKeySequence,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QShortcut,
+)
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QHBoxLayout,
+    QLabel,
+    QSizePolicy,
+    QToolTip,
+    QVBoxLayout,
+    QWidget,
+)
 
 from ... import cputest, render
 from ...i18n import _
 from ...settings import Preferences
 from .. import theme
-from ..corematrix import CoreMatrix
-from ..renderview import RenderView
+from ..renderview import WORDS, RenderView
 from ..theme import Palette, ui_font, value_font
 from ..widgets import (
     Button,
     Card,
     Divider,
     ElidingComboBox,
+    ElidingLabel,
     FoldingRow,
     Notice,
     ProgressLine,
-    Series,
-    Sparkline,
+    Table,
     paint_level,
     same_height,
 )
-from .cpulive import HISTORIAL, core_cells
 
 TEASER = pathlib.Path(__file__).resolve().parent.parent / "assets" / "render-teaser.jpg"
-# How many seconds of the rate its curve shows.
-CURVE_SECONDS = 60
 # The picture beside the panel only if it is at least this many times as
 # wide as the panel; otherwise the panel goes under it.
 PICTURE_TO_PANEL = 2
+# How long the keys' caption stays over the large view after the pointer
+# last moved.
+HINT_MS = 3000
+# How many earlier tests the list shows.
+HISTORY_ROWS = 5
 
 
 @functools.lru_cache(maxsize=1)
@@ -211,24 +231,214 @@ class CpuTestRun(QObject):
         return done / sum(lengths)
 
 
+class CoreMosaic(QWidget):
+    """A small square for each logical CPU, with its number, as full of the
+    accent as it is busy: a hundred and twenty-eight fit where sixteen
+    cards didn't. Under the pointer, what it is doing."""
+
+    # The CPU under the pointer, or None when it leaves.
+    hovered = Signal(object)
+
+    def __init__(self, palette: Palette, prefs: Preferences, parent=None):
+        super().__init__(parent)
+        self._p = palette
+        self._prefs = prefs
+        self._cpus: list = []
+        self._preferred: set[int] = set()
+        self._font = ui_font(theme.METRICS.small_pt, QFont.Weight.DemiBold)
+        # About two lines of the small letter: some 28 px at its size.
+        self.side = round(QFontMetrics(self._font).height() * 1.7)
+        self.gap = max(2, self.side // 9)
+        self._under: Optional[int] = None
+        policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+        self.setMouseTracking(True)
+
+    def set_cpus(self, snapshot) -> None:
+        cpus = list(snapshot.cpu.logical)
+        changed = len(cpus) != len(self._cpus)
+        self._cpus = cpus
+        self._preferred = render.best_core_ids(cpus)
+        if changed:
+            self.updateGeometry()
+        self.update()
+
+    def columns(self, width: Optional[int] = None) -> int:
+        width = self.width() if width is None else width
+        return max(1, (width + self.gap) // (self.side + self.gap))
+
+    def hasHeightForWidth(self) -> bool:  # noqa: N802
+        return True
+
+    def heightForWidth(self, width: int) -> int:  # noqa: N802
+        rows = math.ceil(len(self._cpus) / self.columns(width)) if self._cpus else 1
+        return rows * self.side + (rows - 1) * self.gap
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        width = 8 * (self.side + self.gap)
+        return QSize(width, self.heightForWidth(width))
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        return QSize(self.side, self.heightForWidth(self.side))
+
+    def _cell(self, index: int) -> QRectF:
+        columns = self.columns()
+        row, column = divmod(index, columns)
+        step = self.side + self.gap
+        return QRectF(column * step, row * step, self.side, self.side)
+
+    def _at(self, point) -> Optional[int]:
+        step = self.side + self.gap
+        column, row = int(point.x() // step), int(point.y() // step)
+        index = row * self.columns() + column
+        if column >= self.columns() or not 0 <= index < len(self._cpus):
+            return None
+        return index if self._cell(index).contains(point) else None
+
+    def mouseMoveEvent(self, event) -> None:  # noqa: N802
+        index = self._at(event.position())
+        cpu = self._cpus[index].index if index is not None else None
+        if cpu != self._under:
+            self._under = cpu
+            self.hovered.emit(cpu)
+            self.update()
+        if index is not None:
+            logical = self._cpus[index]
+            QToolTip.showText(event.globalPosition().toPoint(), render.cpu_test_cell(
+                logical, logical.core_id in self._preferred, self._prefs.fahrenheit), self)
+        else:
+            QToolTip.hideText()
+
+    def leaveEvent(self, event) -> None:  # noqa: N802
+        if self._under is not None:
+            self._under = None
+            self.hovered.emit(None)
+            self.update()
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        if not self._cpus:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setFont(self._font)
+        radius = self.side / 6
+        accent = self._p.q("accent")
+        for index, logical in enumerate(self._cpus):
+            cell = self._cell(index)
+            usage = max(0.0, min(100.0, logical.usage_percent or 0.0)) / 100
+            painter.setPen(QPen(self._p.q("ink") if logical.index == self._under
+                                else self._p.q("line_soft"), 1))
+            painter.setBrush(self._p.q("surface_alt"))
+            painter.drawRoundedRect(cell.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
+            if usage > 0:
+                fill = QColor(accent)
+                fill.setAlphaF(0.2 + 0.8 * usage)
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(fill)
+                painter.drawRoundedRect(cell.adjusted(1, 1, -1, -1), radius, radius)
+            painter.setPen(self._p.q("bg") if usage > 0.6 else self._p.q("ink"))
+            painter.drawText(cell, int(Qt.AlignmentFlag.AlignCenter), str(logical.index))
+        painter.end()
+
+    def report_lines(self) -> list[str]:
+        """Each CPU as the report writes it: its clock and its usage."""
+        return [f"- {render.thread_name(logical.index)}: " + " · ".join(
+            x for x in (render.hz(logical.freq_hz, 2) if logical.freq_hz else "",
+                        render.percent(logical.usage_percent)) if x and x != render.DASH)
+            for logical in self._cpus]
+
+
+class RateCurve(QWidget):
+    """The rate of every second of the test, from its start to its end, with
+    the time under it: how it went, at a glance."""
+
+    def __init__(self, palette: Palette, parent=None):
+        super().__init__(parent)
+        self._p = palette
+        self._values: list[float] = []
+        self._total_s = 0.0
+        self._warmup_s = 0.0
+        self._font = ui_font(theme.METRICS.small_pt)
+        line = QFontMetrics(self._font).height()
+        self.setMinimumHeight(line * 6)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+
+    def set_values(self, values: Sequence[float], total_s: float, warmup_s: float = 0.0) -> None:
+        """A rate a second, out of `total_s`, the first `warmup_s` of them
+        before the time counts: the axis says the counted time."""
+        if list(values) != self._values or (total_s, warmup_s) != (self._total_s,
+                                                                   self._warmup_s):
+            self._values = list(values)
+            self._total_s, self._warmup_s = total_s, warmup_s
+            self.update()
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setFont(self._font)
+        metrics = QFontMetrics(self._font)
+        line = metrics.height()
+        plot = QRectF(0, line + 2, self.width(), self.height() - 2 * line - 6)
+        painter.setPen(QPen(self._p.q("line"), 1))
+        painter.drawLine(plot.bottomLeft(), plot.bottomRight())
+        total = max(self._total_s, len(self._values), 1.0)
+        counted = max(0.0, total - self._warmup_s)
+        # The counted time under it: its start, its middle and its end.
+        painter.setPen(self._p.q("muted"))
+        for fraction, align in ((0.0, Qt.AlignmentFlag.AlignLeft),
+                                (0.5, Qt.AlignmentFlag.AlignHCenter),
+                                (1.0, Qt.AlignmentFlag.AlignRight)):
+            seconds = counted * fraction
+            x = plot.left() + plot.width() * (self._warmup_s + seconds) / total
+            width = plot.width() / 2
+            left = {0.0: x, 0.5: x - width / 2, 1.0: x - width}[fraction]
+            painter.drawText(QRectF(max(plot.left(), min(left, plot.right() - width)),
+                                    plot.bottom() + 3, width, line),
+                             int(align | Qt.AlignmentFlag.AlignTop), render.clock(seconds))
+        if len(self._values) < 2:
+            painter.end()
+            return
+        top = max(self._values) * 1.1 or 1.0
+        painter.drawText(QRectF(0, 0, self.width(), line), int(Qt.AlignmentFlag.AlignLeft),
+                         _("cputest.cores.max").format(
+                             v=render.rays_per_second(max(self._values))))
+        step = plot.width() / total
+        points = [QPointF(plot.left() + (i + 1) * step,
+                          plot.bottom() - value / top * plot.height())
+                  for i, value in enumerate(self._values)]
+        area = QPainterPath(QPointF(points[0].x(), plot.bottom()))
+        for point in points:
+            area.lineTo(point)
+        area.lineTo(points[-1].x(), plot.bottom())
+        painter.fillPath(area, self._p.q("accent", 0.18))
+        path = QPainterPath(points[0])
+        for point in points[1:]:
+            path.lineTo(point)
+        painter.setPen(QPen(self._p.q("accent"), 2))
+        painter.drawPath(path)
+        painter.end()
+
+
 class CoresPanel(Card):
-    """The cores while the test runs, with the package's temperature and
-    power, the rate of the moment and its curve."""
+    """The cores while the test runs: a line of their clocks, the mosaic,
+    the package's temperature and power, and the rate with its curve."""
 
     def __init__(self, palette: Palette, prefs: Preferences, parent=None):
         super().__init__(_("cpu.card.cores"), parent)
         self._p = palette
         self._prefs = prefs
-        self._history: dict[int, collections.deque] = collections.defaultdict(
-            lambda: collections.deque(maxlen=HISTORIAL))
         m = theme.METRICS
-        # Without each core's curve: the grid has to fit beside the picture.
-        # And every core at 100 % is the test, not an alarm.
-        self.cores = CoreMatrix(palette, history=False, busy_colours=False)
-        self.body.addWidget(self.cores)
+        self.summary = QLabel("")
+        self.summary.setObjectName("Muted")
+        self.summary.setWordWrap(True)
+        self.summary.setFont(ui_font(m.base_pt))
+        self.body.addWidget(self.summary)
+        self.mosaic = CoreMosaic(palette, prefs)
+        self.body.addWidget(self.mosaic)
 
-        self.package_temp = QLabel("")
-        self.package_power = QLabel("")
+        self.package_temp = QLabel(render.DASH)
+        self.package_power = QLabel(render.DASH)
         for label in (self.package_temp, self.package_power):
             # A value, so that its temperature takes the colour of its level.
             label.setObjectName("FieldValue")
@@ -253,12 +463,13 @@ class CoresPanel(Card):
         rate.addStretch(1)
         rate.addWidget(self.rate)
         part.addLayout(rate)
-        self.curve = Sparkline(palette, capacity=CURVE_SECONDS)
-        self.curve.set_series(Series("cputest/rate", "rays/s"))
-        self.curve.set_formatter(render.rays_per_second)
-        part.addWidget(self.curve)
+        self.curve = RateCurve(palette)
+        part.addWidget(self.curve, 1)
         self.rate_part.hide()
-        self.body.addWidget(self.rate_part)
+        self.body.addWidget(self.rate_part, 1)
+        # What the card gets beyond what it needs goes to the curve, not to
+        # the spring under its body.
+        self.layout().setStretchFactor(self.body, 1)
 
     @staticmethod
     def _caption(key: str) -> QLabel:
@@ -268,46 +479,72 @@ class CoresPanel(Card):
         return label
 
     def width_for(self, columns: int) -> int:
-        """How wide it has to be for its grid to have `columns` cells a row."""
-        if 0 < self.cores.width() < self.width():
-            chrome = self.width() - self.cores.width()
+        """How wide it has to be for its mosaic to have `columns` cells a row."""
+        if 0 < self.mosaic.width() < self.width():
+            chrome = self.width() - self.mosaic.width()
         else:
             margins = self.layout().contentsMargins()
             chrome = margins.left() + margins.right() + 2 * self.frameWidth()
-        return columns * theme.METRICS.cell_w + (columns - 1) * CoreMatrix.GAP + chrome
+        return columns * (self.mosaic.side + self.mosaic.gap) - self.mosaic.gap + chrome
 
     def apply(self, snapshot) -> None:
         cpu = snapshot.cpu
-        self.cores.set_cores(core_cells(snapshot, self._history, self._prefs.fahrenheit))
-        self.package_temp.setText(render.temperature_whole(cpu.temperature_c,
-                                                           self._prefs.fahrenheit))
+        self.summary.setText(render.cpu_test_cores(cpu))
+        self.mosaic.set_cpus(snapshot)
+        temperature, power = render.cpu_test_package(cpu, self._prefs.fahrenheit)
+        self.package_temp.setText(temperature)
+        self.package_power.setText(power)
         paint_level(self.package_temp, cpu.temp_level)
-        self.package_temp.setVisible(cpu.temperature_c is not None)
-        self.package_power.setText(render.watts(cpu.power.package_w))
-        self.package_power.setVisible(cpu.power.package_w is not None)
 
-    def show_rate(self, live: Optional[cputest.Live]) -> None:
-        """The rate of the moment, and the seconds its curve doesn't have."""
-        history = live.history if live is not None else []
+    def show_rate(self, live: Optional[cputest.Live], total_s: float,
+                  warmup_s: float = 0.0) -> None:
+        """The rate of the moment, and its curve so far."""
         rate = live.rays_per_s if live is not None else None
         self.rate.setText(render.DASH if rate is None else render.rays_per_second(rate))
-        if len(history) < self.curve.points:
-            self.curve.clear()
-        for value in history[self.curve.points:]:
-            self.curve.push(value)
-        self.curve.advance(1.0)
+        self.curve.set_values(live.history if live is not None else (), total_s, warmup_s)
 
     def set_running(self, running: bool) -> None:
         """A test starts, or there is none: the rate and its curve go with it."""
         if running:
             self.rate.setText(render.DASH)
-            self.curve.clear()
+            self.curve.set_values((), 0.0)
         self.rate_part.setVisible(running)
 
 
+def share_image(picture: QImage, lines: Sequence[str]) -> QImage:
+    """The picture with a band under it that says what it was: the machine,
+    the figure and the test, for sharing. Sizes go with the picture's."""
+    band = round(picture.height() * 0.2)
+    image = QImage(picture.width(), picture.height() + band, QImage.Format.Format_RGB32)
+    image.fill(QColor(16, 18, 22))
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+    painter.drawImage(0, 0, picture)
+    pad = band // 6
+    sizes = (band // 6, band // 4, band // 8)
+    weights = (QFont.Weight.DemiBold, QFont.Weight.Bold, QFont.Weight.Normal)
+    y = picture.height() + pad // 2
+    for text, size, weight in zip(lines, sizes, weights):
+        font = ui_font(1, weight)
+        font.setPixelSize(max(8, size))
+        painter.setFont(font)
+        painter.setPen(WORDS)
+        height = QFontMetrics(font).height()
+        painter.drawText(QRectF(pad, y, picture.width() - 2 * pad, height),
+                         int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), text)
+        y += height
+    painter.end()
+    return image
+
+
 class ResultPanel(Card):
-    """A finished test, big and plain: what was checked, the rate, what was
-    measured and how it held."""
+    """A finished test, big and plain: what was checked, its figure (the
+    score once there is a reference, its rays per second until then), what
+    was measured and how it held."""
+
+    # «Save image» was pressed.
+    save_requested = Signal()
 
     def __init__(self, palette: Palette, prefs: Preferences, parent=None):
         super().__init__(_("memtest.card.result"), parent)
@@ -321,18 +558,32 @@ class ResultPanel(Card):
         self.figure = QLabel("")
         self.figure.setWordWrap(True)
         self.figure.setFont(value_font(m.hero_pt, bold=True))
+        self.secondary = QLabel("")
+        self.secondary.setObjectName("Muted")
         self.what = QLabel("")
         self.what.setObjectName("Muted")
         self.held = QLabel("")
         self.second = QLabel("")
+        self.second.setFont(value_font(m.tile_value_pt, bold=True))
         self.scaling = QLabel("")
         self.scaling.setObjectName("Muted")
-        for label in (self.what, self.held, self.second, self.scaling):
+        for label in (self.secondary, self.what, self.held, self.scaling):
             label.setWordWrap(True)
             label.setFont(ui_font(m.base_pt))
-        for label in (self.checked, self.figure, self.what, self.held, self.second,
-                      self.scaling):
+        self.second.setWordWrap(True)
+        for label in (self.checked, self.figure, self.secondary, self.what, self.held,
+                      self.second, self.scaling):
             self.body.addWidget(label)
+        self.save_button = Button(_("cputest.button.save"))
+        self.save_button.setObjectName("GhostButton")
+        self.save_button.clicked.connect(self.save_requested)
+        self.saved = QLabel("")
+        self.saved.setObjectName("Muted")
+        self.saved.setWordWrap(True)
+        row = QHBoxLayout()
+        row.addWidget(self.save_button)
+        row.addWidget(self.saved, 1)
+        self.body.addLayout(row)
 
     def show_results(self, results: Sequence[cputest.Result]) -> None:
         first = results[0]
@@ -342,8 +593,11 @@ class ResultPanel(Card):
             self.checked.setProperty("tone", tone)
             self.checked.style().unpolish(self.checked)
             self.checked.style().polish(self.checked)
-        self.figure.setText(render.rays_per_second(first.rays_per_s) if first.measured else "")
+        self.figure.setText(render.cpu_test_figure(first) if first.measured else "")
         self.figure.setVisible(first.measured)
+        secondary = render.cpu_test_secondary(first) if first.measured else ""
+        self.secondary.setText(secondary)
+        self.secondary.setVisible(bool(secondary))
         self.what.setText(render.cpu_test_what(first) if first.threads else "")
         self.what.setVisible(bool(first.threads))
         held = render.cpu_test_held(first, self._prefs.fahrenheit) if first.measured else ""
@@ -352,18 +606,61 @@ class ResultPanel(Card):
         one = results[1] if len(results) > 1 else None
         if one is not None:
             self.second.setText(f"{_(render.CPU_TEST_RESULTS['one'])}: "
-                                + (render.rays_per_second(one.rays_per_s) if one.measured
+                                + (render.cpu_test_figure(one) if one.measured
                                    else render.cpu_test_outcome(one)))
         self.second.setVisible(one is not None)
         scaling = render.cpu_test_scaling(first, one) if one is not None else ""
         self.scaling.setText(scaling)
         self.scaling.setVisible(bool(scaling))
+        self.save_button.setVisible(first.measured)
+        self.saved.setText("")
+
+
+class RankingBars(QWidget):
+    """Processors side by side, each a bar as long as its figure, this one's
+    in the accent. Empty until there are measured figures to set beside."""
+
+    def __init__(self, palette: Palette, parent=None):
+        super().__init__(parent)
+        self._p = palette
+        # (name, figure, whether it is this machine's)
+        self._rows: list[tuple[str, float, bool]] = []
+        self._font = ui_font(theme.METRICS.base_pt)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+
+    def set_rows(self, rows: Sequence[tuple[str, float, bool]]) -> None:
+        self._rows = list(rows)
+        self.setFixedHeight(self.sizeHint().height())
+        self.update()
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        line = QFontMetrics(self._font).height()
+        return QSize(20 * line, len(self._rows) * (line + line // 2))
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        if not self._rows:
+            return
+        painter = QPainter(self)
+        painter.setFont(self._font)
+        line = QFontMetrics(self._font).height()
+        top = max(figure for _name, figure, _mine in self._rows) or 1.0
+        name_width = self.width() * 0.4
+        for row, (name, figure, mine) in enumerate(self._rows):
+            y = row * (line + line // 2)
+            painter.setPen(self._p.q("ink") if mine else self._p.q("muted"))
+            painter.drawText(QRectF(0, y, name_width - 6, line),
+                             int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
+                             name)
+            bar = QRectF(name_width, y + 2, (self.width() - name_width) * figure / top, line - 4)
+            painter.fillRect(bar, self._p.q("accent") if mine else self._p.q("line"))
+        painter.end()
 
 
 class Stage(QWidget):
     """The picture and the panel beside it, or under it when there isn't
     room for both. The picture never gets taller than `set_room` says, so
-    it fits in the window without scrolling."""
+    it fits in the window without scrolling; beside it, the panel is as
+    tall as the picture at least."""
 
     def __init__(self, view: RenderView, side: QWidget, panel_width, parent=None):
         """`panel_width`: how wide the panel beside the picture has to be."""
@@ -378,6 +675,9 @@ class Stage(QWidget):
         for child in (view, side):
             child.setParent(self)
         side.installEventFilter(self)
+
+    def report_children(self) -> tuple[QWidget, ...]:
+        return (self.view, self.side)
 
     def set_room(self, height: int) -> None:
         if height != self._room:
@@ -418,9 +718,10 @@ class Stage(QWidget):
         if self.wide:
             self.view.setGeometry(0, 0, picture.width(), picture.height())
             side_width = width - picture.width() - gap
-            side_height = self._side_height(side_width)
+            # As tall as the picture: what it holds grows to fill it.
+            side_height = max(self._side_height(side_width), picture.height())
             self.side.setGeometry(picture.width() + gap, 0, side_width, side_height)
-            total = max(picture.height(), side_height)
+            total = side_height
         else:
             self.view.setGeometry((width - picture.width()) // 2, 0,
                                   picture.width(), picture.height())
@@ -432,8 +733,10 @@ class Stage(QWidget):
 
 
 class RenderWindow(QWidget):
-    """The picture alone, in a window of its own or full screen (F11, Esc),
-    with the time, the figure and the cores over it, small: for recording."""
+    """The picture alone, in a window of its own or full screen (F11), on
+    black, with the time, the figure and the cores over it, small: for
+    recording. H takes the frames and the words off; Esc leaves full screen,
+    or closes it. The keys' words go a moment after the pointer stops."""
 
     def __init__(self, palette: Palette, run: CpuTestRun, captions):
         """`captions`: what to write over the picture now, top and bottom."""
@@ -443,14 +746,24 @@ class RenderWindow(QWidget):
         self._run = run
         self._captions = captions
         self.view = RenderView(palette)
+        self.view.set_backdrop(QColor(0, 0, 0))
+        self.view.setMouseTracking(True)
+        self.view.installEventFilter(self)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.view)
         self.view.set_teaser(teaser_image(), _("cputest.teaser"))
         if run.picture is not None:
             self.view.set_picture(run.picture, run.tile)
+        self.hint_shown = True
+        self._hint = QTimer(self)
+        self._hint.setSingleShot(True)
+        self._hint.setInterval(HINT_MS)
+        self._hint.timeout.connect(self._hide_hint)
+        self._hint.start()
         for key, action in ((Qt.Key.Key_F11, self.toggle_full_screen),
-                            (Qt.Key.Key_Escape, self.leave)):
+                            (Qt.Key.Key_Escape, self.leave),
+                            (Qt.Key.Key_H, self.toggle_overlays)):
             QShortcut(QKeySequence(key), self).activated.connect(action)
         run.started.connect(self._on_started)
         run.progressed.connect(self._on_progress)
@@ -463,19 +776,36 @@ class RenderWindow(QWidget):
             self.showNormal()
         else:
             self.showFullScreen()
-        self.refresh()
+        self.show_hint()
+
+    def toggle_overlays(self) -> None:
+        self.view.set_overlays(not self.view.overlays)
 
     def leave(self) -> None:
         """Out of full screen, or closed if it wasn't."""
         if self.isFullScreen():
             self.showNormal()
-            self.refresh()
+            self.show_hint()
         else:
             self.close()
 
+    def show_hint(self) -> None:
+        self.hint_shown = True
+        self._hint.start()
+        self.refresh()
+
+    def _hide_hint(self) -> None:
+        self.hint_shown = False
+        self.refresh()
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802
+        if event.type() == QEvent.Type.MouseMove and not self.hint_shown:
+            self.show_hint()
+        return False
+
     def refresh(self) -> None:
         top, bottom = self._captions()
-        if not self.isFullScreen():
+        if self.hint_shown:
             top = f"{top} · {_('cputest.big.hint')}" if top else _("cputest.big.hint")
         self.view.set_captions(top, bottom)
 
@@ -499,8 +829,10 @@ class RenderWindow(QWidget):
 
 
 class CpuTestSection(QWidget):
-    """The test's header (what to run, Start, what it will do), and under
-    it the picture with the cores or the result beside it."""
+    """The test's header (the processor, what to run, Start, what it will
+    do), and under it the picture with the cores or the result beside it.
+    While a test runs, the header folds to one bar and the picture takes
+    its height."""
 
     # Whether a test is under way: the other tests wait for it.
     running_changed = Signal(bool)
@@ -516,10 +848,9 @@ class CpuTestSection(QWidget):
         self._allowed: tuple[int, ...] = ()
         self._types: tuple = ()
         self._snapshot = None
+        self._busy = cputest.Busy()
         self._blocked: Optional[str] = None
-        self._warned: tuple[str, ...] = ()
         self._after: Optional[Notice] = None
-        self._before: Optional[Notice] = None
         self._scroll = None
         self.big: Optional[RenderWindow] = None
 
@@ -537,21 +868,46 @@ class CpuTestSection(QWidget):
         inside.setContentsMargins(0, 0, 0, 0)
         inside.setSpacing(m.section_gap)
         self.cores_panel = CoresPanel(palette, prefs)
+        self.cores_panel.mosaic.hovered.connect(self.view.highlight)
         self.result_panel = ResultPanel(palette, prefs)
+        self.result_panel.save_requested.connect(self.save_image)
         self.result_panel.hide()
         self._after_box = QVBoxLayout()
         self._after_box.setSpacing(6)
+        self.history_card = Card(_("cputest.history.title"))
+        self.history = Table([_("cputest.history.col.when"), _("cputest.history.col.mode"),
+                              _("cputest.history.col.length"), _("cputest.history.col.figure"),
+                              _("cputest.history.col.conditions")],
+                             numeric=(False, False, False, True, False))
+        self.history_empty = QLabel(_("cputest.history.empty"))
+        self.history_empty.setObjectName("Muted")
+        self.history_empty.setWordWrap(True)
+        self.history_card.body.addWidget(self.history)
+        self.history_card.body.addWidget(self.history_empty)
+        self.ranking_card = Card(_("cputest.ranking.title"))
+        self.ranking = RankingBars(palette)
+        self.ranking_empty = QLabel(_("cputest.ranking.empty"))
+        self.ranking_empty.setObjectName("Muted")
+        self.ranking_empty.setWordWrap(True)
+        self.ranking_card.body.addWidget(self.ranking)
+        self.ranking_card.body.addWidget(self.ranking_empty)
+        self._side = inside
         inside.addWidget(self.cores_panel)
         inside.addWidget(self.result_panel)
         inside.addLayout(self._after_box)
-        # Beside the picture, the cores two by two.
-        self.stage = Stage(self.view, side, functools.partial(self.cores_panel.width_for, 2))
+        inside.addWidget(self.history_card)
+        inside.addWidget(self.ranking_card)
+        inside.addStretch(0)
+        # Beside the picture, the mosaic at least ten cells a row.
+        self.stage = Stage(self.view, side, functools.partial(self.cores_panel.width_for, 10))
         column.addWidget(self.stage)
         self.header.installEventFilter(self)
 
         self._run.progressed.connect(self._on_progress)
         self._run.phase_started.connect(self._on_phase)
         self._run.finished.connect(self._on_finished)
+        self._fill_history()
+        self._fill_ranking()
         self._describe()
         if self._run.picture is not None:
             self.view.set_picture(self._run.picture, self._run.tile)
@@ -570,9 +926,14 @@ class CpuTestSection(QWidget):
         card = Card()
         m = theme.METRICS
         self.captions: list[QLabel] = []
-        title = QLabel(_("cputest.title"))
-        title.setObjectName("Headline")
-        title.setWordWrap(True)
+        # Everything, before and after a test.
+        self.full = QWidget()
+        full = QVBoxLayout(self.full)
+        full.setContentsMargins(0, 0, 0, 0)
+        full.setSpacing(card.body.spacing())
+        self.machine = QLabel(render.DASH)
+        self.machine.setObjectName("Headline")
+        self.machine.setWordWrap(True)
         intro = QLabel(_("cputest.intro"))
         intro.setObjectName("Subhead")
         intro.setWordWrap(True)
@@ -584,8 +945,8 @@ class CpuTestSection(QWidget):
         later.setEnabled(False)
         later.setToolTip(_("cputest.test.real.tip"))
         self.threads_box = ElidingComboBox()
-        for threads in (cputest.ALL, cputest.ONE, cputest.BOTH):
-            self.threads_box.addItem(render.cpu_test_threads(threads), threads)
+        for kind in (cputest.ALL, cputest.ONE, cputest.BOTH):
+            self.threads_box.addItem(render.cpu_test_threads(kind), kind)
         self.length_box = ElidingComboBox()
         for seconds in cputest.DURATIONS:
             self.length_box.addItem(render.cpu_test_length(seconds), seconds)
@@ -612,49 +973,70 @@ class CpuTestSection(QWidget):
         self.run_button = Button(_("cputest.button.run"))
         self.run_button.setObjectName("Primary")
         self.run_button.clicked.connect(self.start)
-        self.cancel_button = Button(_("bench.button.cancel"))
-        self.cancel_button.setObjectName("Danger")
-        self.cancel_button.clicked.connect(self._cancel)
-        self.cancel_button.hide()
         # The two buttons fold together, on one line.
         buttons = QWidget()
         pair = QHBoxLayout(buttons)
         pair.setContentsMargins(0, 0, 0, 0)
         pair.setSpacing(6)
-        for button in (self.big_button, self.run_button, self.cancel_button):
-            pair.addWidget(button)
+        pair.addWidget(self.big_button)
+        pair.addWidget(self.run_button)
         options.add_widget(buttons)
-        same_height(self.test_box, self.threads_box, self.length_box, self.big_button,
-                    self.run_button, self.cancel_button)
 
         self.about = QLabel("")
         self.about.setObjectName("Muted")
         self.about.setWordWrap(True)
         self.about.setFont(ui_font(m.base_pt))
-        self._before_box = QVBoxLayout()
-        self._before_box.setSpacing(6)
+        # What would spoil a test, on one line in amber, always there so that
+        # nothing moves when it comes or goes: the whole of it under the
+        # pointer.
+        self.warning = ElidingLabel("")
+        self.warning.setObjectName("WarnText")
+        self.warning.setFont(ui_font(m.base_pt))
         self.blocked_note = QLabel("")
         self.blocked_note.setObjectName("Muted")
         self.blocked_note.setWordWrap(True)
         self.blocked_note.hide()
-        self.progress = ProgressLine()
-        self.progress.label.setFont(ui_font(m.base_pt))
-        self.progress.hide()
-
-        air = card.body.spacing()
-        card.body.addWidget(title)
+        full.addWidget(self.machine)
         rows = QVBoxLayout()
-        rows.setSpacing(2 * air)
+        rows.setSpacing(2 * card.body.spacing())
         rows.addWidget(intro)
         rows.addWidget(options)
-        card.body.addLayout(rows)
-        card.body.addSpacing(m.card_gap)
-        card.body.addWidget(Divider())
-        card.body.addSpacing(m.card_gap)
-        card.body.addWidget(self.about)
-        card.body.addLayout(self._before_box)
-        card.body.addWidget(self.blocked_note)
-        card.body.addWidget(self.progress)
+        full.addLayout(rows)
+        full.addSpacing(m.card_gap)
+        full.addWidget(Divider())
+        full.addSpacing(m.card_gap)
+        full.addWidget(self.about)
+        full.addWidget(self.warning)
+        full.addWidget(self.blocked_note)
+
+        # While a test runs: one bar with what runs, how far, and Cancel.
+        self.focus = QWidget()
+        bar = QVBoxLayout(self.focus)
+        bar.setContentsMargins(0, 0, 0, 0)
+        bar.setSpacing(card.body.spacing())
+        row = QHBoxLayout()
+        row.setSpacing(m.grid_hspace)
+        self.focus_what = ElidingLabel("")
+        self.focus_what.setFont(ui_font(m.base_pt, QFont.Weight.DemiBold))
+        self.focus_big = Button(_("cputest.button.big"))
+        self.focus_big.setObjectName("GhostButton")
+        self.focus_big.clicked.connect(self.show_big)
+        self.cancel_button = Button(_("bench.button.cancel"))
+        self.cancel_button.setObjectName("Danger")
+        self.cancel_button.clicked.connect(self._cancel)
+        row.addWidget(self.focus_what, 1)
+        row.addWidget(self.focus_big)
+        row.addWidget(self.cancel_button)
+        bar.addLayout(row)
+        self.progress = ProgressLine()
+        self.progress.label.setFont(ui_font(m.base_pt))
+        bar.addWidget(self.progress)
+        self.focus.hide()
+        same_height(self.test_box, self.threads_box, self.length_box, self.big_button,
+                    self.run_button, self.focus_big, self.cancel_button)
+
+        card.body.addWidget(self.full)
+        card.body.addWidget(self.focus)
         return card
 
     def _caption(self, key: str) -> QLabel:
@@ -710,26 +1092,26 @@ class CpuTestSection(QWidget):
         count = len(plans[0].cpus) if plans else 0
         one = next((plan.cpus[0] for plan in plans if plan.threads == cputest.ONE and plan.cpus),
                    None)
+        for index in range(self.threads_box.count()):
+            self.threads_box.setItemText(index, render.cpu_test_threads(
+                self.threads_box.itemData(index), count))
+        # Its width is of its longest choice, which just changed.
+        self.threads_box.updateGeometry()
         self.about.setText(render.cpu_test_about(self.threads_box.currentData(),
                                                  self.length_box.currentData(), count, one))
         self._warn_before()
 
     def _warn_before(self) -> None:
-        codes = () if self.running else cputest.warnings_before(self._snapshot)
-        usage = self._snapshot.cpu.usage_percent if self._snapshot is not None else None
-        body = "\n".join(render.cpu_test_warning(code, usage) for code in codes)
-        if codes != self._warned:
-            self._warned = codes
-            if self._before is not None:
-                self._before.deleteLater()
-                self._before = None
-            if codes:
-                self._before = Notice(_("cputest.warn.title"), body)
-                self._before_box.addWidget(self._before)
-        elif self._before is not None:
-            label = self._before.findChild(QLabel, "NoticeBody")
-            if label is not None and label.text() != body:
-                label.setText(body)
+        """One amber line with what would spoil a test now; what the result
+        on screen already says of how it was measured isn't repeated."""
+        codes = () if self.running else cputest.warnings_before(self._snapshot,
+                                                                self._busy.others())
+        result = self._run.result
+        if result is not None and not self.running:
+            said = cputest.warnings_after(result)
+            codes = tuple(code for code in codes if code not in said)
+        text = " · ".join(render.cpu_test_warning(code, self._busy.others()) for code in codes)
+        self.warning.set_full_text(f"⚠ {text}" if text else "")
 
     # -- running -------------------------------------------------------------
 
@@ -755,19 +1137,23 @@ class CpuTestSection(QWidget):
         self.running_changed.emit(True)
 
     def _show_running(self) -> None:
-        self.run_button.hide()
+        """The header folds to its bar, and the cores take the panel."""
+        plan = self._run.plan
+        if plan is not None:
+            cpu = self._snapshot.cpu if self._snapshot is not None else None
+            self.focus_what.set_full_text(render.cpu_test_focus(cpu, plan))
+        self.full.hide()
+        self.focus.show()
         self.cancel_button.setEnabled(True)
-        self.cancel_button.show()
-        for box in (self.test_box, self.threads_box, self.length_box):
-            box.setEnabled(False)
-        self.about.hide()
-        self._warn_before()
-        self.progress.show()
         self.progress.begin(_("bench.state.preparing"))
         self.result_panel.hide()
         self._clear_after()
+        self.history_card.hide()
+        self.ranking_card.hide()
         self.cores_panel.set_running(True)
         self.cores_panel.show()
+        # The curve fills the picture's height while it runs.
+        self._side.setStretchFactor(self.cores_panel, 1)
         if self._snapshot is not None:
             self.cores_panel.apply(self._snapshot)
 
@@ -791,17 +1177,14 @@ class CpuTestSection(QWidget):
             self.progress.set_state(render.cpu_test_progress(live, plan, phase),
                                     self._run.fraction(), percent=False)
         if self.cores_panel.isVisible():
-            self.cores_panel.show_rate(live)
+            self.cores_panel.show_rate(live, plan.seconds + plan.warmup, plan.warmup)
 
     def _on_finished(self, results) -> None:
-        self.cancel_button.hide()
-        self.run_button.show()
+        self.focus.hide()
+        self.full.show()
         self.run_button.setEnabled(self._blocked is None)
-        for box in (self.test_box, self.threads_box, self.length_box):
-            box.setEnabled(True)
-        self.progress.hide()
-        self.about.show()
         self.cores_panel.set_running(False)
+        self._side.setStretchFactor(self.cores_panel, 0)
         self.view.show_progress((), {}, self._run.live.wrong if self._run.live else {})
         if results:
             self._show_results(tuple(results))
@@ -818,11 +1201,56 @@ class CpuTestSection(QWidget):
             body = "\n".join(render.cpu_test_after(code, results[0]) for code in codes)
             self._after = Notice(_("cputest.after.title"), body)
             self._after_box.addWidget(self._after)
+        self._fill_history()
+        self.history_card.show()
+        self.ranking_card.show()
 
     def _clear_after(self) -> None:
         if self._after is not None:
             self._after.deleteLater()
             self._after = None
+
+    def _fill_history(self) -> None:
+        results = [result for result in cputest.load_history() if result.measured]
+        rows = [render.cpu_test_history_row(result) for result in results[:HISTORY_ROWS]]
+        self.history.set_rows(rows)
+        self.history.setVisible(bool(rows))
+        self.history_empty.setVisible(not rows)
+
+    def _fill_ranking(self) -> None:
+        # Measured figures of other processors don't exist yet: nothing is
+        # set beside this one until they do.
+        self.ranking.set_rows(())
+        self.ranking.setVisible(False)
+        self.ranking_empty.setVisible(True)
+
+    # -- sharing -------------------------------------------------------------
+
+    def share_image(self) -> Optional[QImage]:
+        """The finished picture with what it was, for sharing."""
+        picture, result = self._run.picture, self._run.result
+        if picture is None or picture.memory.closed or result is None or not result.measured:
+            return None
+        image = QImage(picture.memory, picture.width, picture.height, picture.width * 4,
+                       QImage.Format.Format_RGB32).copy()
+        return share_image(image, render.cpu_test_share_lines(result, self.machine.text()))
+
+    def save_image(self) -> None:
+        image = self.share_image()
+        if image is None:
+            return
+        name = time.strftime("silux-render-%Y%m%d-%H%M.png",
+                             time.localtime(self._run.result.timestamp))
+        path, _filter = QFileDialog.getSaveFileName(
+            self, _("cputest.save.title"), str(pathlib.Path.home() / name),
+            _("cputest.save.filter"))
+        if not path:
+            return
+        if image.save(path, "PNG"):
+            self.result_panel.saved.setText(
+                _("cputest.save.done").format(path=render.home_path(path)))
+        else:
+            self.result_panel.saved.setText(_("cputest.save.failed").format(error=path))
 
     # -- the big picture -----------------------------------------------------
 
@@ -841,13 +1269,14 @@ class CpuTestSection(QWidget):
         self.big = None
 
     def captions_now(self) -> tuple[str, str]:
-        """What the big picture says over it: the test, top left; the time,
-        the rate and the temperature, or the result, at the bottom."""
+        """What the big picture says over it: the test and the machine, top
+        left; the time, the rate and the temperature, or the result, at the
+        bottom."""
         plan, live = self._run.plan, self._run.live
-        top = _("cputest.big.title")
+        top = " · ".join(part for part in (_("cputest.big.title"), self.machine.text()
+                                           if self._snapshot is not None else "") if part)
         if plan is not None:
-            threads = len(plan.cpus)
-            top = f"{top} · {render.counted('cputest.what.threads', threads, n=threads)}"
+            top = f"{top} · {render.cpu_test_threads(plan.threads, len(plan.cpus))}"
         if self._run.running and live is not None and plan is not None:
             parts = [render.cpu_test_progress(live, plan), render.rays_per_second(live.rays_per_s)]
             if self._snapshot is not None and self._snapshot.cpu.temperature_c is not None:
@@ -858,7 +1287,7 @@ class CpuTestSection(QWidget):
         if result is not None:
             bottom = render.cpu_test_outcome(result)
             if result.measured:
-                bottom = f"{bottom} · {render.rays_per_second(result.rays_per_s)}"
+                bottom = f"{bottom} · {render.cpu_test_figure(result)}"
             return top, bottom
         return top, ""
 
@@ -866,6 +1295,8 @@ class CpuTestSection(QWidget):
 
     def apply(self, snapshot) -> None:
         self._snapshot = snapshot
+        self._busy.take(snapshot)
+        self.machine.setText(render.cpu_test_machine(snapshot.cpu))
         self._types = tuple(snapshot.cpu.types)
         allowed = tuple(sorted(cpu for core_type in self._types for cpu in core_type.cpus))
         if allowed != self._allowed:
@@ -873,8 +1304,9 @@ class CpuTestSection(QWidget):
             self._describe()
         else:
             self._warn_before()
-        if self.cores_panel.isVisible():
-            self.cores_panel.apply(snapshot)
+        # Its words and cells are kept up to date even hidden; only painting
+        # waits for it to be seen, and Qt doesn't paint what isn't.
+        self.cores_panel.apply(snapshot)
         if self.big is not None:
             self.big.refresh()
 

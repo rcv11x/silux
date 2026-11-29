@@ -641,10 +641,36 @@ Esta distribución no declara versión ni variante.
 
 ## Rendimiento
 
-Prueba de procesador
+AMD Ryzen 5 5600G · 6 núcleos / 12 hilos
 La escena se renderiza a la vista, cuadro a cuadro, y cada cuadro se comprueba: la cifra dice cuánto trabajo hace el procesador y si lo hace bien.
-Prueba Render Núcleos Todos Duración Estándar · 5 min
+Prueba Render Núcleos Todos · 12 hilos Duración Estándar · 5 min
 Cinco minutos con los 12 hilos al 100 %. Es la medida que se compara con otros equipos.
+
+### Núcleos lógicos
+
+12 hilos · 3.51 GHz de media · mín. 2.37 · máx. 4.45
+- CPU 0: 4.45 GHz
+- CPU 1: 3.75 GHz
+- CPU 2: 4.14 GHz
+- CPU 3: 3.56 GHz
+- CPU 4: 3.60 GHz
+- CPU 5: 3.57 GHz
+- CPU 6: 2.37 GHz
+- CPU 7: 2.37 GHz
+- CPU 8: 3.61 GHz
+- CPU 9: 3.56 GHz
+- CPU 10: 3.65 GHz
+- CPU 11: 3.56 GHz
+
+Paquete 49 °C —
+
+### Tus pruebas anteriores
+
+Todavía no hay pruebas guardadas en este equipo.
+
+### Comparación
+
+Cuando haya medidas de referencia de otros procesadores, tu resultado saldrá aquí junto a ellas.
 Prueba de rendimiento
 Mide el procesador con cinco cargas distintas, primero en un solo hilo y después en todos. Lo interesante no es solo la cifra: es que cada carga escala de una forma, y ahí se ve qué aprovecha los hilos y qué se queda esperando a la memoria. Mientras dura, el equipo irá al máximo.
 Cada medida: 15 s · sostenida · la medida de referencia · la prueba entera, 2 min
