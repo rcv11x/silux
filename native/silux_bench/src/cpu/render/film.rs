@@ -72,6 +72,21 @@ impl Layout {
         ))
     }
 
+    /// The order a pass takes the tiles in: always the same one, and with
+    /// no pattern. A run that stops part of the way through a pass has then
+    /// rendered tiles from all over the picture, not its top rows: what it
+    /// did by then is a fair sample of the whole.
+    pub fn order(&self) -> Vec<u32> {
+        const SEED: u64 = 0x5111_0C5E_0000_0DE4;
+        let mut order: Vec<u32> = (0..self.tiles()).collect();
+        // Fisher and Yates, with the hash for dice.
+        for last in (1..order.len()).rev() {
+            let pick = mix(SEED ^ last as u64) % (last as u64 + 1);
+            order.swap(last, pick as usize);
+        }
+        order
+    }
+
     /// How many floats a tile's sums are: three per pixel.
     pub fn floats(&self, tile: u32) -> Option<usize> {
         let (_, _, width, height) = self.rect(tile)?;
@@ -317,6 +332,47 @@ pub(crate) mod tests {
         height: 54,
         tile: 16,
     };
+    /// The first tiles of a pass of the full picture.
+    const ORDER_STARTS: [u32; 6] = [228, 404, 490, 539, 145, 553];
+
+    #[test]
+    fn a_pass_takes_every_tile_once_in_an_order_that_is_always_the_same() {
+        for layout in [SMALL, Layout::FULL] {
+            let order = layout.order();
+            let mut seen = order.clone();
+            seen.sort_unstable();
+            assert_eq!(seen, (0..layout.tiles()).collect::<Vec<_>>());
+            assert_eq!(order, layout.order());
+        }
+        assert_eq!(Layout::FULL.order()[..6], ORDER_STARTS);
+    }
+
+    /// Any sixth of a pass has tiles from the four quarters of the picture,
+    /// none with more than twice its share: stopping there, the work done
+    /// is a sample of the whole picture. Taken row by row, a sixth of a pass
+    /// is three rows.
+    #[test]
+    fn any_stretch_of_a_pass_is_spread_over_the_picture() {
+        let layout = Layout::FULL;
+        let order = layout.order();
+        let stretch = order.len() / 6;
+        let (columns, rows) = (layout.columns(), layout.rows());
+        for from in 0..order.len() - stretch {
+            let mut quarters = [0usize; 4];
+            for tile in &order[from..from + stretch] {
+                let right = usize::from(tile % columns >= columns / 2);
+                let low = usize::from(tile / columns >= rows / 2);
+                quarters[2 * low + right] += 1;
+            }
+            let (least, most) = (stretch / 8, stretch / 2);
+            assert!(
+                quarters
+                    .iter()
+                    .all(|&count| (least..=most).contains(&count)),
+                "from {from}: {quarters:?}"
+            );
+        }
+    }
 
     /// Every unit of the first `passes` passes, as fingerprints and work.
     pub(crate) fn table(kernel: Kernel, scene: &Scene, passes: u32) -> Vec<(u64, Counters)> {

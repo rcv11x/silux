@@ -28,7 +28,8 @@ const ROWS_AT_START: usize = 1 << 14;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stop {
-    /// Render the first `n` units of the table, each once.
+    /// Render `n` units, each once: the passes one after another, and the
+    /// tiles of each in the layout's order.
     AfterUnits(u64),
     /// Render for this long, going round the table as often as it takes.
     /// The unit a thread is on when time is up is finished and counts.
@@ -152,6 +153,8 @@ struct Feed {
 struct Shared<'a> {
     plan: &'a Plan<'a>,
     table: u64,
+    /// The tiles in the order every pass takes them.
+    order: Vec<u32>,
     next: AtomicU64,
     gate: Gate,
     start_ns: AtomicU64,
@@ -194,6 +197,7 @@ pub fn run(plan: &Plan, control: &Control) -> Result<Outcome> {
     let shared = Shared {
         plan,
         table,
+        order: plan.layout.order(),
         next: AtomicU64::new(0),
         gate: Gate::default(),
         start_ns: AtomicU64::new(0),
@@ -310,11 +314,19 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<(Worker, Vec<
         if matches!(plan.stop, Stop::AfterUnits(units) if taken >= units) {
             break;
         }
-        let at = taken % shared.table;
+        // The table is walked a pass at a time, each in the layout's order;
+        // a unit keeps the place it has in the table whatever its turn.
+        let turn = taken % shared.table;
+        let tile = shared
+            .order
+            .get((turn % tiles) as usize)
+            .copied()
+            .ok_or(Error::BadSetting("tile"))?;
         let unit = Unit {
-            pass: (at / tiles) as u32,
-            tile: (at % tiles) as u32,
+            pass: (turn / tiles) as u32,
+            tile,
         };
+        let at = u64::from(unit.pass) * tiles + u64::from(tile);
         let floats = plan
             .layout
             .floats(unit.tile)
@@ -490,6 +502,31 @@ mod tests {
                 work.add(*counters);
             }
             assert_eq!(outcome.counters(), work);
+        }
+    }
+
+    #[test]
+    fn a_run_that_stops_early_did_the_first_tiles_of_the_layouts_order() {
+        let scene = prototype(0).unwrap();
+        let expected = table(Kernel::widest(), &scene, 1);
+        let tiles = u64::from(SMALL.tiles());
+        let some = tiles / 2;
+        let outcome = run(
+            &plan(&scene, some_cpus(2), Stop::AfterUnits(some)),
+            &Control::default(),
+        )
+        .unwrap();
+        let mut done: Vec<u32> = outcome.rows.iter().map(|row| row.unit.tile).collect();
+        let mut first = SMALL.order()[..some as usize].to_vec();
+        done.sort_unstable();
+        first.sort_unstable();
+        assert_eq!(done, first);
+        // Not the first tiles of the picture, and each with its own result.
+        assert_ne!(done, (0..some as u32).collect::<Vec<_>>());
+        for row in &outcome.rows {
+            assert_eq!(row.index, u64::from(row.unit.tile));
+            let (print, counters) = expected[row.index as usize];
+            assert_eq!((row.fingerprint, row.counters), (print, counters));
         }
     }
 
