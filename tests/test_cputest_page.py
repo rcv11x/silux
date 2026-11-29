@@ -810,6 +810,46 @@ class TestTheSection(Case):
             self.assertEqual(table.horizontalScrollBar().maximum(), 0, width)
             self.assertEqual(table.verticalScrollBar().maximum(), 0, width)
 
+    def test_the_package_s_power_is_whole_when_it_grows_a_figure(self):
+        # Before a test the package draws tens of watts; under it, hundreds.
+        # Whole at once: until the layout caught up, the frame painted then
+        # showed «111 \», the width of «84 W».
+        from PySide6.QtGui import QFontMetrics
+
+        section = self.section(width=1700)
+        base = shared_snapshot(EQUIPOS / "5800x3d")
+        label = section.cores_panel.package_power
+        for watts in (38.0, 111.4, 284.0):
+            power = dataclasses.replace(base.cpu.power, package_w=watts)
+            section.apply(dataclasses.replace(base, cpu=dataclasses.replace(base.cpu,
+                                                                             power=power)))
+            self.assertEqual(label.text(), render.watts(watts))
+            self.assertGreaterEqual(label.width(),
+                                    QFontMetrics(label.font()).horizontalAdvance(label.text()),
+                                    watts)
+            self.app.processEvents()
+
+    def test_before_the_first_rate_the_curve_has_its_test_s_time_and_no_dash(self):
+        from silux.ui.pages.cputest import RateCurve
+
+        curve = RateCurve(self.palette)
+        self.addCleanup(curve.deleteLater)
+        # Not known yet: nothing at all, not «0:00 · 0:00 · 0:01».
+        self.assertEqual(curve.axis(), ())
+        curve.set_values((), 303.0, 3.0)
+        self.assertEqual(curve.axis(), ("0:00", "2:30", "5:00"))
+        section = self.section(width=1700)
+        section.apply(shared_snapshot(EQUIPOS / "5800x3d"))
+        with mock.patch.object(cputest, "native_module", return_value=None):
+            section.start()
+            panel = section.cores_panel
+            plan = section._run.plan
+            self.assertEqual(panel.curve.axis()[-1], render.clock(plan.seconds))
+            # Until there is a rate, it says it is measuring it: a dash in
+            # the big letter was a stray line.
+            self.assertEqual(panel.rate.text(), _("cputest.rate.pending"))
+            self.assertTrue(wait(lambda: not section.running))
+
     def test_the_empty_cards_speak_in_the_letter_of_the_rest(self):
         from silux.ui import theme
         from silux.ui.theme import ui_font

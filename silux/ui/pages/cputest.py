@@ -522,6 +522,15 @@ class RateCurve(QWidget):
         self.setMaximumHeight(line * 9)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
 
+    def axis(self) -> tuple[str, ...]:
+        """The counted time under the curve, at its start, middle and end;
+        none while the test's length isn't known."""
+        total = max(self._total_s, len(self._values))
+        if total <= 0:
+            return ()
+        counted = max(0.0, total - self._warmup_s)
+        return tuple(render.clock(counted * share) for share in (0.0, 0.5, 1.0))
+
     def scale(self) -> Optional[tuple[float, float]]:
         """The rates at the bottom and the top of the curve."""
         if not self._values:
@@ -547,22 +556,28 @@ class RateCurve(QWidget):
         # The rates beside it, on the left; the time under it.
         beside = metrics.horizontalAdvance(render.rays_tick(888e6)) + metrics.averageCharWidth()
         plot = QRectF(beside, line / 2, self.width() - beside, self.height() - 1.5 * line - 6)
+        axis = self.axis()
+        # Nothing until the test's length is known: an axis of nothing read
+        # «0:00 · 0:00 · 0:01».
+        if not axis:
+            painter.end()
+            return
         painter.setPen(QPen(self._p.q("line"), 1))
         painter.drawLine(plot.bottomLeft(), plot.bottomRight())
-        total = max(self._total_s, len(self._values), 1.0)
+        total = max(self._total_s, len(self._values))
         counted = max(0.0, total - self._warmup_s)
         # The counted time under it: its start, its middle and its end.
         painter.setPen(self._p.q("muted"))
-        for fraction, align in ((0.0, Qt.AlignmentFlag.AlignLeft),
-                                (0.5, Qt.AlignmentFlag.AlignHCenter),
-                                (1.0, Qt.AlignmentFlag.AlignRight)):
-            seconds = counted * fraction
-            x = plot.left() + plot.width() * (self._warmup_s + seconds) / total
+        for fraction, align, label in zip((0.0, 0.5, 1.0),
+                                          (Qt.AlignmentFlag.AlignLeft,
+                                           Qt.AlignmentFlag.AlignHCenter,
+                                           Qt.AlignmentFlag.AlignRight), axis):
+            x = plot.left() + plot.width() * (self._warmup_s + counted * fraction) / total
             width = plot.width() / 2
             left = {0.0: x, 0.5: x - width / 2, 1.0: x - width}[fraction]
             painter.drawText(QRectF(max(plot.left(), min(left, plot.right() - width)),
                                     plot.bottom() + 3, width, line),
-                             int(align | Qt.AlignmentFlag.AlignTop), render.clock(seconds))
+                             int(align | Qt.AlignmentFlag.AlignTop), label)
         scale = self.scale()
         if len(self._values) < 2 or scale is None:
             painter.end()
@@ -619,10 +634,16 @@ class CoresPanel(Card):
 
         self.package_temp = QLabel(render.DASH)
         self.package_power = QLabel(render.DASH)
-        for label in (self.package_temp, self.package_power):
+        # Each as wide as its widest figure from the start: grown a digit
+        # under the test, the frame painted before the layout caught up
+        # showed «111 \».
+        for label, widest in ((self.package_temp, render.temperature_whole(100.0, True)),
+                              (self.package_power, render.watts(888.0))):
             # A value, so that its temperature takes the colour of its level.
             label.setObjectName("FieldValue")
             label.setFont(value_font(m.mono_pt + 1))
+            label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            label.setMinimumWidth(QFontMetrics(label.font()).horizontalAdvance(widest))
         package = QHBoxLayout()
         package.setSpacing(m.grid_hspace)
         package.addWidget(self._caption("cputest.panel.package"))
@@ -686,14 +707,27 @@ class CoresPanel(Card):
                   warmup_s: float = 0.0) -> None:
         """The rate of the moment, and its curve so far."""
         rate = live.rays_per_s if live is not None else None
-        self.rate.setText(render.DASH if rate is None else render.rays_per_second(rate))
+        self._set_rate(rate)
         self.curve.set_values(live.history if live is not None else (), total_s, warmup_s)
 
-    def set_running(self, running: bool) -> None:
-        """A test starts, or there is none: the rate and its curve go with it."""
+    def _set_rate(self, rate: Optional[float]) -> None:
+        """The figure in the big letter; until there is one, that it is
+        being measured, in the usual one: a dash in the big letter read as a
+        stray line."""
+        m = theme.METRICS
+        if rate is None:
+            self.rate.setFont(ui_font(m.base_pt))
+            self.rate.setText(_("cputest.rate.pending"))
+        else:
+            self.rate.setFont(value_font(m.tile_value_pt, bold=True))
+            self.rate.setText(render.rays_per_second(rate))
+
+    def set_running(self, running: bool, total_s: float = 0.0, warmup_s: float = 0.0) -> None:
+        """A test of `total_s`, the first `warmup_s` of them uncounted,
+        starts, or there is none: the rate and its curve go with it."""
         if running:
-            self.rate.setText(render.DASH)
-            self.curve.set_values((), 0.0)
+            self._set_rate(None)
+            self.curve.set_values((), total_s, warmup_s)
         self.rate_part.setVisible(running)
 
 
@@ -1391,7 +1425,7 @@ class CpuTestSection(QWidget):
         self.progress.begin(_("bench.state.preparing"))
         self.result_panel.hide()
         self._clear_after()
-        self.cores_panel.set_running(True)
+        self._start_rate()
         self.cores_panel.show()
         if self._snapshot is not None:
             self.cores_panel.apply(self._snapshot)
@@ -1405,7 +1439,16 @@ class CpuTestSection(QWidget):
     def _on_phase(self, _index: int) -> None:
         if self._run.picture is not None:
             self.view.set_picture(self._run.picture, self._run.tile)
-        self.cores_panel.set_running(True)
+        self._start_rate()
+
+    def _start_rate(self) -> None:
+        """The rate's place for the run starting, with its length under
+        the curve from the first moment."""
+        plan = self._run.plan
+        if plan is None:
+            self.cores_panel.set_running(True)
+        else:
+            self.cores_panel.set_running(True, plan.seconds + plan.warmup, plan.warmup)
 
     def _on_progress(self, finished) -> None:
         live, plan = self._run.live, self._run.plan
