@@ -7,6 +7,10 @@ the end, and its large view. The real window, without a screen.
     python3 tools/capture_render.py --state done --length 60 --out FILE
     python3 tools/capture_render.py --state running --big --after 20
     python3 tools/capture_render.py --state running --simulate 128     # the panel's mosaic
+    python3 tools/capture_render.py --state running --big --clean      # the large view after H
+    python3 tools/capture_render.py --state running --hover 5          # the pointer on CPU 5
+    python3 tools/capture_render.py --state done --share               # what «Guardar imagen» saves
+    python3 tools/capture_render.py --state idle --busy 4              # the warning of a busy machine
 
 Only Silux's window is captured: it is grabbed, never the screen. What it
 shows comes from snapshots made anonymous, one a second as the sampler
@@ -17,7 +21,10 @@ native module with the processor test where Python finds it (for a
 worktree, its `target/pyext` on PYTHONPATH). Any other option goes to the
 window (`--compact`, `--font-scale`…). `--simulate N` gives the snapshots N
 logical CPUs, made up from this machine's, to see the panel of a bigger
-machine: the test itself still runs on this one's.
+machine: the test itself still runs on this one's. `--hover N` puts the
+pointer on CPU N's square and pastes its tooltip, a window of its own, where
+it shows. `--busy N` keeps N processes busy, at the lowest priority, while
+it waits: a real load, which the warning measures as it would any other.
 """
 
 from __future__ import annotations
@@ -63,6 +70,14 @@ def main() -> int:
                         help="the test's length, one of those the tab offers")
     parser.add_argument("--threads", choices=("all", "one", "both"), default=None)
     parser.add_argument("--big", action="store_true", help="capture the large view")
+    parser.add_argument("--clean", action="store_true",
+                        help="the large view without frames or captions, as after H")
+    parser.add_argument("--hover", type=int, default=None,
+                        help="the CPU whose square the pointer is on")
+    parser.add_argument("--share", action="store_true",
+                        help="save what «Guardar imagen» saves instead of the window")
+    parser.add_argument("--busy", type=int, default=0,
+                        help="processes kept busy while it waits")
     parser.add_argument("--simulate", type=int, default=0,
                         help="logical CPUs the snapshots say this machine has")
     parser.add_argument("--out", type=pathlib.Path, default=None)
@@ -74,6 +89,63 @@ def main() -> int:
     # The history of what this runs, out of the user's.
     os.environ["XDG_DATA_HOME"] = tempfile.mkdtemp(prefix="silux-capture-")
     sys.path.insert(0, str(ROOT))
+    from silux import cputest
+
+    if args.state != "idle" and cputest.native_module() is None:
+        print("no native module with the processor test where Python looks", file=sys.stderr)
+        return 1
+    if args.share and args.state != "done":
+        print("--share needs --state done: the image is of a finished test", file=sys.stderr)
+        return 1
+    out = args.out or pictures() / f"render-{args.state}{'-big' if args.big else ''}.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    spinners = [subprocess.Popen([sys.executable, "-c", "while True: pass"],
+                                 preexec_fn=lambda: os.nice(19))
+                for _index in range(args.busy)]
+    try:
+        return run(args, window_options, out)
+    finally:
+        for spinner in spinners:
+            spinner.kill()
+            spinner.wait()
+
+
+def pasted_tooltip(image, pointer) -> None:
+    """The tooltip on show, a window of its own, painted where Qt puts it on
+    a screen: just under and right of the pointer (`pointer`, in the
+    image's coordinates). Without a screen, its own position is not that."""
+    from PySide6.QtCore import QPoint
+    from PySide6.QtGui import QPainter
+    from PySide6.QtWidgets import QApplication
+
+    for widget in QApplication.topLevelWidgets():
+        if widget.metaObject().className() == "QTipLabel" and widget.isVisible():
+            tip = widget.grab().toImage()
+            at = pointer + QPoint(2, 16)
+            # Kept inside the image, as Qt keeps it inside the screen.
+            at.setX(max(0, min(at.x(), image.width() - tip.width())))
+            at.setY(max(0, min(at.y(), image.height() - tip.height())))
+            painter = QPainter(image)
+            painter.drawImage(at, tip)
+            painter.end()
+
+
+def hover(mosaic, cpu: int, target):
+    """The pointer on `cpu`'s square, as a move of the mouse puts it; where
+    it is, in `target`'s coordinates."""
+    from PySide6.QtCore import QEvent, QPointF, Qt
+    from PySide6.QtGui import QMouseEvent
+    from PySide6.QtWidgets import QApplication
+
+    index = next(i for i, logical in enumerate(mosaic._cpus) if logical.index == cpu)
+    at = mosaic._cell(index).center()
+    QApplication.sendEvent(mosaic, QMouseEvent(
+        QEvent.Type.MouseMove, at, QPointF(mosaic.mapToGlobal(at.toPoint())),
+        Qt.MouseButton.NoButton, Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier))
+    return mosaic.mapTo(target, at.toPoint())
+
+
+def run(args, window_options, out: pathlib.Path) -> int:
     from PySide6.QtCore import QTimer
 
     from silux import cputest
@@ -81,11 +153,6 @@ def main() -> int:
     from silux.privacidad import anonymize
     from silux.ui import app as appmod
 
-    if args.state != "idle" and cputest.native_module() is None:
-        print("no native module with the processor test where Python looks", file=sys.stderr)
-        return 1
-    out = args.out or pictures() / f"render-{args.state}{'-big' if args.big else ''}.png"
-    out.parent.mkdir(parents=True, exist_ok=True)
     application, window, _options = appmod.build_app(
         ["--size", args.size, "--light" if args.light else "--dark", *window_options])
     window.show()
@@ -120,12 +187,23 @@ def main() -> int:
     if args.big:
         section.show_big()
         section.big.resize(*(int(n) for n in args.size.split("x")))
+        if args.clean:
+            section.big.toggle_overlays()
 
     def capture() -> None:
         # Before leaving the loop: quitting closes the windows, and the large
         # view goes when it is closed.
         target = section.big if args.big else window
-        image = target.grab().toImage()
+        if args.share:
+            image = section.share_image()
+        else:
+            pointer = None
+            if args.hover is not None:
+                pointer = hover(section.cores_panel.mosaic, args.hover, target)
+                application.processEvents()
+            image = target.grab().toImage()
+            if pointer is not None:
+                pasted_tooltip(image, pointer)
         image.setText("silux-anonimo", "anonima")
         image.save(str(out))
         application.quit()
@@ -133,7 +211,10 @@ def main() -> int:
     if args.state == "done":
         section._run.finished.connect(lambda _results: QTimer.singleShot(1500, capture))
     else:
-        QTimer.singleShot(round((args.after if args.state == "running" else 2.0) * 1000),
+        # A busy machine is said after some 3 s of snapshots, and this, at
+        # the lowest priority among busy processes, takes them late.
+        idle_s = 9.0 if args.busy else 2.0
+        QTimer.singleShot(round((args.after if args.state == "running" else idle_s) * 1000),
                           capture)
     application.exec()
     sampler.stop()
