@@ -14,7 +14,14 @@ que hace falta.
 
 ---
 
-## Sin publicar
+## 2026.11.29
+
+### Lo destacado
+
+- El ayudante de los permisos permanentes es más seguro: se ejecuta con un Python que solo puede cambiar root y sin cargar nada de fuera
+- Las Radeon anteriores a RDNA, las integradas de AMD, las NVIDIA y las Intel dicen su cálculo FP32 (TFLOPS), marcado como calculado
+- La Radeon 890M: su telemetría, el consumo de la gráfica sola y sus núcleos Zen 5 y Zen 5c por separado
+- Arreglos de tres informes: un portátil con un Ryzen AI 9 HX 370, un i7-6700K con dos gráficas y un Xeon E3-1270 V2
 
 ### Mejoras
 
@@ -54,6 +61,7 @@ que hace falta.
 ### Problemas conocidos
 
 - En algunas placas el tiempo del firmware en el arranque sale de varios minutos
+- Cerrar Silux justo al abrirlo, en un equipo cuyas bibliotecas gráficas tardan en contestar, puede hacer que se cierre de golpe
 
 ## 2026.11.28
 
