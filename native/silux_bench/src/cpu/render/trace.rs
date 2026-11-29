@@ -62,8 +62,13 @@ impl Counters {
         self.strays += other.strays;
     }
 
+    /// The work as one number, close to the time it takes: a leaf costs
+    /// about two nodes, and a ray about what two and a half do besides the
+    /// tree it walks (starting it, and shading what it finds). Measured on
+    /// one processor with two instruction tiers; no weight fits both
+    /// exactly.
     pub fn weight(&self) -> u64 {
-        self.nodes + self.leaves
+        2 * self.nodes + 4 * self.leaves + 5 * self.rays
     }
 }
 
