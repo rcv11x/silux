@@ -49,7 +49,10 @@ pub(super) fn cpu_info(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
 /// processor runs, by default).
 ///
 /// With `report_fd`, a line of JSON goes to that descriptor `report_hz`
-/// times a second: `{"done":[[pass,tile,thread],…],"active":[[thread,unit],…]}`.
+/// times a second: `{"done":[[pass,tile,thread],…],"active":[[thread,unit],…],
+/// "ns":N,"rays":R,"work":W}`, with the nanoseconds since the threads
+/// started and the rays and weight of every unit finished so far, warm-up
+/// included.
 /// With `frame_fd`, every unit is painted as it is finished in the file
 /// behind that descriptor, which has to hold the picture at four bytes a
 /// pixel (blue, green, red, 255), for whoever maps it too. Both descriptors

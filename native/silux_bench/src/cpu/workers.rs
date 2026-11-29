@@ -162,6 +162,10 @@ struct Feed {
     done: Mutex<Vec<Unit>>,
     /// The table index of the unit in hand, plus one; zero for none.
     active: AtomicU64,
+    /// The rays and the weight of every unit it finished, warm-up included:
+    /// whoever watches works out the rate of the moment from them.
+    rays: AtomicU64,
+    work: AtomicU64,
 }
 
 struct Shared<'a> {
@@ -383,6 +387,10 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<(Worker, Vec<
             frame.paint(unit.tile, sums, pass_samples(unit.pass).1);
         }
         if let Some(feed) = feed {
+            // Before the unit is listed: a line never lists a unit whose
+            // work it hasn't counted.
+            feed.rays.fetch_add(counters.rays, Ordering::Relaxed);
+            feed.work.fetch_add(counters.weight(), Ordering::Relaxed);
             locked(&feed.done).push(unit);
         }
     }
@@ -446,7 +454,22 @@ fn report(shared: &Shared, reporter: &Reporter) {
             }
             line.push_str(&format!("[{worker},{}]", active - 1));
         }
-        line.push_str("]}\n");
+        let (rays, work) = shared.feeds.iter().fold((0, 0), |(rays, work), feed| {
+            (
+                rays + feed.rays.load(Ordering::Relaxed),
+                work + feed.work.load(Ordering::Relaxed),
+            )
+        });
+        // The workers are started before the clock is: until then, no time.
+        let start = shared.start_ns.load(Ordering::Relaxed);
+        let ns = if start == 0 {
+            0
+        } else {
+            now_ns().saturating_sub(start)
+        };
+        line.push_str(&format!(
+            "],\"ns\":{ns},\"rays\":{rays},\"work\":{work}}}\n"
+        ));
         // A sink that fails is whoever was watching gone: the run goes on.
         let _ = locked(&reporter.sink).write_all(line.as_bytes());
         if last {
@@ -713,12 +736,29 @@ mod tests {
 
         let text = String::from_utf8(locked(&kept.0).clone()).unwrap();
         let mut told = Vec::new();
+        // Each line's time, rays and weight, which only go up.
+        let mut so_far = (0, 0, 0);
         for line in text.lines() {
             assert!(
-                line.starts_with("{\"done\":[") && line.ends_with("]}"),
+                line.starts_with("{\"done\":[") && line.ends_with('}'),
                 "{line}"
             );
-            let done = line
+            let (lists, tail) = line.split_once("],\"ns\":").unwrap();
+            let numbers: Vec<u64> = tail
+                .trim_end_matches('}')
+                .split(&[',', ':'][..])
+                .filter_map(|word| word.parse().ok())
+                .collect();
+            let [ns, rays, work] = numbers[..] else {
+                panic!("{line}");
+            };
+            assert!(tail.starts_with(&format!("{ns},\"rays\":{rays},\"work\":{work}")));
+            assert!(
+                ns >= so_far.0 && rays >= so_far.1 && work >= so_far.2,
+                "{line}"
+            );
+            so_far = (ns, rays, work);
+            let done = lists
                 .strip_prefix("{\"done\":[")
                 .and_then(|rest| rest.split("],\"active\":[").next())
                 .unwrap();
@@ -736,8 +776,16 @@ mod tests {
         told.sort_unstable();
         let every: Vec<u64> = (0..watched.rows.len() as u64).collect();
         assert_eq!(told, every);
-        // The last line is written after every thread has left.
-        assert!(text.lines().last().unwrap().ends_with("\"active\":[]}"));
+        // The last line is written after every thread has left, with all the
+        // work every unit took, those of the warm-up too.
+        let last = text.lines().last().unwrap();
+        assert!(last.contains("\"active\":[],\"ns\":"), "{last}");
+        let mut all = Counters::default();
+        for row in &watched.rows {
+            all.add(row.counters);
+        }
+        assert_eq!((so_far.1, so_far.2), (all.rays, all.weight()));
+        assert!(so_far.0 > 0 && so_far.0 <= watched.wall_ns + 1_000_000_000);
     }
 
     #[test]
