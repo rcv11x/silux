@@ -21,9 +21,10 @@ native module with the processor test where Python finds it (for a
 worktree, its `target/pyext` on PYTHONPATH). Any other option goes to the
 window (`--compact`, `--font-scale`…). `--simulate N` gives the snapshots N
 logical CPUs, made up from this machine's, to see the panel of a bigger
-machine: the test itself still runs on this one's. `--hover N` puts the
-pointer on CPU N's square and pastes its tooltip, a window of its own, where
-it shows. `--busy N` keeps N processes busy, at the lowest priority, while
+machine: the test itself still runs on this one's; `--slow N` has them say
+CPU N runs a fifth under its clock, to see its square in amber. `--hover N`
+puts the pointer on CPU N's square and pastes its tooltip, a window of its
+own, where it shows. `--busy N` keeps N processes busy, at the lowest priority, while
 it waits: a real load, which the warning measures as it would any other.
 """
 
@@ -36,6 +37,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from typing import Optional
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -49,15 +51,20 @@ def pictures() -> pathlib.Path:
     return pathlib.Path(base) / "silux-test"
 
 
-def simulated(snapshot, count: int):
-    """`snapshot` with `count` logical CPUs, each a copy of one of its own."""
+def simulated(snapshot, count: int, slow: Optional[int] = None):
+    """`snapshot` with `count` logical CPUs, each a copy of one of its own,
+    and CPU `slow`'s clock a fifth lower: made up, to see the mosaic."""
     import dataclasses
 
     real = snapshot.cpu.logical
-    if not count or not real:
-        return snapshot
-    logical = tuple(dataclasses.replace(real[i % len(real)], index=i, core_id=i // 2)
-                    for i in range(count))
+    if real and count:
+        logical = tuple(dataclasses.replace(real[i % len(real)], index=i, core_id=i // 2)
+                        for i in range(count))
+    else:
+        logical = tuple(real)
+    if slow is not None:
+        logical = tuple(dataclasses.replace(cpu, freq_hz=round(cpu.freq_hz * 0.8))
+                        if cpu.index == slow and cpu.freq_hz else cpu for cpu in logical)
     return dataclasses.replace(snapshot, cpu=dataclasses.replace(snapshot.cpu, logical=logical))
 
 
@@ -80,6 +87,8 @@ def main() -> int:
                         help="processes kept busy while it waits")
     parser.add_argument("--simulate", type=int, default=0,
                         help="logical CPUs the snapshots say this machine has")
+    parser.add_argument("--slow", type=int, default=None,
+                        help="a CPU the snapshots say runs a fifth under its clock")
     parser.add_argument("--out", type=pathlib.Path, default=None)
     parser.add_argument("--size", default="1100x900")
     parser.add_argument("--light", action="store_true")
@@ -110,10 +119,9 @@ def main() -> int:
             spinner.wait()
 
 
-def pasted_tooltip(image, pointer) -> None:
-    """The tooltip on show, a window of its own, painted where Qt puts it on
-    a screen: just under and right of the pointer (`pointer`, in the
-    image's coordinates). Without a screen, its own position is not that."""
+def pasted_tooltip(image, target) -> None:
+    """The tooltip on show, a window of its own, painted where it is: the
+    mosaic places it over the square."""
     from PySide6.QtCore import QPoint
     from PySide6.QtGui import QPainter
     from PySide6.QtWidgets import QApplication
@@ -121,18 +129,14 @@ def pasted_tooltip(image, pointer) -> None:
     for widget in QApplication.topLevelWidgets():
         if widget.metaObject().className() == "QTipLabel" and widget.isVisible():
             tip = widget.grab().toImage()
-            at = pointer + QPoint(2, 16)
-            # Kept inside the image, as Qt keeps it inside the screen.
-            at.setX(max(0, min(at.x(), image.width() - tip.width())))
-            at.setY(max(0, min(at.y(), image.height() - tip.height())))
+            at = widget.pos() - target.mapToGlobal(QPoint(0, 0))
             painter = QPainter(image)
             painter.drawImage(at, tip)
             painter.end()
 
 
-def hover(mosaic, cpu: int, target):
-    """The pointer on `cpu`'s square, as a move of the mouse puts it; where
-    it is, in `target`'s coordinates."""
+def hover(mosaic, cpu: int, target) -> None:
+    """The pointer on `cpu`'s square, as a move of the mouse puts it."""
     from PySide6.QtCore import QEvent, QPointF, Qt
     from PySide6.QtGui import QMouseEvent
     from PySide6.QtWidgets import QApplication
@@ -142,7 +146,6 @@ def hover(mosaic, cpu: int, target):
     QApplication.sendEvent(mosaic, QMouseEvent(
         QEvent.Type.MouseMove, at, QPointF(mosaic.mapToGlobal(at.toPoint())),
         Qt.MouseButton.NoButton, Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier))
-    return mosaic.mapTo(target, at.toPoint())
 
 
 def run(args, window_options, out: pathlib.Path) -> int:
@@ -161,7 +164,7 @@ def run(args, window_options, out: pathlib.Path) -> int:
     for step in range(3):
         if step:
             time.sleep(collector.interval_s)
-        window._on_sample(simulated(anonymize(collector.snapshot()), args.simulate))
+        window._on_sample(simulated(anonymize(collector.snapshot()), args.simulate, args.slow))
         application.processEvents()
     collector.interval_s = 1.0
     window.select_section("nav.benchmark")
@@ -176,7 +179,7 @@ def run(args, window_options, out: pathlib.Path) -> int:
     sampler = QTimer()
     sampler.setInterval(1000)
     sampler.timeout.connect(lambda: window._on_sample(
-        simulated(anonymize(collector.snapshot()), args.simulate)))
+        simulated(anonymize(collector.snapshot()), args.simulate, args.slow)))
     sampler.start()
 
     if args.state != "idle":
@@ -197,13 +200,12 @@ def run(args, window_options, out: pathlib.Path) -> int:
         if args.share:
             image = section.share_image()
         else:
-            pointer = None
             if args.hover is not None:
-                pointer = hover(section.cores_panel.mosaic, args.hover, target)
+                hover(section.cores_panel.mosaic, args.hover, target)
                 application.processEvents()
             image = target.grab().toImage()
-            if pointer is not None:
-                pasted_tooltip(image, pointer)
+            if args.hover is not None:
+                pasted_tooltip(image, target)
         image.setText("silux-anonimo", "anonima")
         image.save(str(out))
         application.quit()
