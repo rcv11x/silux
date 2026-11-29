@@ -308,6 +308,16 @@ class TestPorQueFaltaCuandoFalta(unittest.TestCase):
             proveedor = ImcTraffic(client=None)
             self.assertEqual(proveedor.unavailable_reason()[1], Need.HARDWARE)
 
+    def test_why_it_is_missing_says_which_maker(self):
+        """«Only Intel processors publish it» was said on an Intel too: a
+        Xeon E3 v2 whose controller the kernel's uncore driver doesn't cover."""
+        for dump, hint in (("5800x3d", "prov.imc.none.hint"),
+                           ("xeon-e3-1270v2", "prov.imc.none.intel.hint")):
+            with self.subTest(dump=dump), volcado.mounted(EQUIPOS / dump):
+                reason = ImcTraffic(client=None).unavailable_reason()
+                self.assertEqual(reason[1], Need.HARDWARE)
+                self.assertEqual(reason[3], _(hint))
+
     def test_el_buscador_de_pmu_lee_el_sysfs_de_verdad(self):
         """Sin exigir resultado: esta máquina puede no tener ninguno."""
         from silux.providers.imc import has_controller

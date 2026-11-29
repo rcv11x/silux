@@ -267,7 +267,7 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 > **Este equipo no lo expone**
 > Este equipo no publica cuánto tráfico mueve el controlador de memoria.
-> Solo lo publican los procesadores Intel.
+> El kernel no tiene ese contador para el controlador de memoria de este procesador.
 
 ## Gráficos
 

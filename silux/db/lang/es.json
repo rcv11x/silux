@@ -1675,6 +1675,7 @@
   "prov.imc.denied.hint": "Los contadores del uncore piden permisos. El ayudante los abre sin cambiar ningún ajuste del sistema.",
   "prov.imc.none": "Este equipo no publica cuánto tráfico mueve el controlador de memoria.",
   "prov.imc.none.hint": "Solo lo publican los procesadores Intel.",
+  "prov.imc.none.intel.hint": "El kernel no tiene ese contador para el controlador de memoria de este procesador.",
   "prov.imc.truncated": "Este equipo tiene más canales de memoria de los que se pueden leer a la vez.",
   "prov.imc.truncated.hint": "La suma saldría corta, así que no se enseña. Es un límite de Silux: conviene reportarlo con un informe.",
   "prov.imc.unopened": "El controlador de memoria publica su tráfico, pero no se ha podido abrir su contador.",
