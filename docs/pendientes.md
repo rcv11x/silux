@@ -680,6 +680,13 @@ la memoria) no va: está propuesto en las notas
 ## Empaquetado y CI
 
 
+* `tests/qt.py` · baja · con Python 3.10 y PySide6 6.9.3, un proceso de la
+  suite revienta al terminar, después del último test: `_cerrar` (en
+  `atexit`) borra las ventanas que quedan con `shiboken6.delete`, y la pila
+  acaba en `Shiboken::BindingManager::releaseWrapper`. No cambia el
+  resultado, pero se ve como «Fatal Python error» al final del registro.
+  Pasó en las dos vueltas de la suite del compat hechas aquí, con y sin
+  `qt.flush_deletes`.
 * `tools/probar_en_minimo.py` · media · pasa la suite como root dentro del
   contenedor y sin `.git`, y el CI como usuario normal y con el repositorio:
   en `master` da 147 fallos que el CI no tiene (avisos y candados de
