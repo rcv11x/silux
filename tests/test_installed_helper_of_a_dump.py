@@ -49,5 +49,16 @@ class TestTheHelperInstalledHere(unittest.TestCase):
         self.assertFalse(photo.privileged.outdated)
 
 
+class TestTheSuiteDoesNotSeeIt(unittest.TestCase):
+    """A window a test builds outside a dump asks the system for the helper
+    too, to offer «Update the helper». Read from the machine running the
+    suite, that button showed only where an old helper was installed, and a
+    width test failed there alone."""
+
+    def test_no_helper_is_installed_for_the_suite(self):
+        self.assertFalse(client.PrivilegedClient.installed())
+        self.assertFalse(client.PrivilegedClient.needs_reinstall())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -539,6 +539,13 @@ la memoria) no va: está propuesto en las notas
   en varios volcados) y el pie de Relojes en Gráficos del `a8-6410` con la
   letra «mayor» (40 de 60 px). `_cut_paragraphs` de `test_anchura.py` los
   encuentra si se le quita el filtro de las filas plegables.
+* `ui/app.py`, `ui/widgets.py` · baja · la ventana decide si enseña
+  «Actualizar el ayudante» con su propia llamada a `needs_reinstall`, y la
+  página con `snapshot.privileged.outdated`: si discrepan, Memoria enseña
+  los cinco botones a la vez, y con la letra máxima a 720 px la fila plegada
+  los deja a 23 de 36 px bajo el texto largo del SPD (`i5-12450h`). Hoy solo
+  pasaba en la suite, con un ayudante viejo en el equipo. Que decida la foto,
+  y que `FoldingRow` en columna pida el alto de todos sus botones.
 * `ui/app.py` · media · al abrir Silux en un sobremesa se ve un momento la
   sección Batería en el menú y luego desaparece: está desde el principio y
   `_ajustar_bateria` la esconde con la primera lectura. Tiene que no salir

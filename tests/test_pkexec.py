@@ -177,10 +177,14 @@ class TestNingunaRutaEscribible(ComprobadorDeOrdenes):
         # `up_to_date` también, porque ahora el instalado solo se usa si es
         # exactamente el de este programa; en la máquina donde se ejecutan los
         # tests puede haber uno de otra fecha.
-        with mock.patch.object(PrivilegedClient, "installed", return_value=True), \
+        # The system's path, not the box's the suite looks in.
+        from tests import SYSTEM_HELPER
+
+        with mock.patch.object(client, "INSTALLED_HELPER", SYSTEM_HELPER), \
+             mock.patch.object(PrivilegedClient, "installed", return_value=True), \
              mock.patch.object(PrivilegedClient, "up_to_date", return_value=True):
             orden = PrivilegedClient()._command()
-        self.assertEqual(orden, [client.pkexec_path(), str(client.INSTALLED_HELPER)])
+        self.assertEqual(orden, [client.pkexec_path(), str(SYSTEM_HELPER)])
         self.comprobar(orden, "cliente instalado")
 
     def test_no_se_escribe_nada_en_la_cache(self):
@@ -299,9 +303,10 @@ class TestElAyudanteInstaladoNecesitaSuPolitica(unittest.TestCase):
         """Una en el cliente y otra en el instalador: si se separan, el cliente
         buscaría en un sitio donde nadie pone nada."""
         from silux.privileged import instalar
+        from tests import SYSTEM_HELPER, SYSTEM_POLICY
 
-        self.assertEqual(client.INSTALLED_HELPER, instalar.TARGET)
-        self.assertEqual(client.INSTALLED_POLICY, instalar.POLICY)
+        self.assertEqual(SYSTEM_HELPER, instalar.TARGET)
+        self.assertEqual(SYSTEM_POLICY, instalar.POLICY)
 
 
 class TestLaOrdenDeInstalar(ComprobadorDeOrdenes):
