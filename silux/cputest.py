@@ -48,6 +48,12 @@ DURATIONS = (QUICK_S, STANDARD_S, *STABILITY_S)
 # enough off a figure to mention it: before a test, and afterwards for the
 # time it ran. One line for both, or the result warns of what the tab didn't.
 BUSY_PCT = 10.0
+# A thread this busy runs at the clock it can: at rest a core clocks down,
+# and that says nothing.
+WORKING_PCT = 50.0
+# Under this share of the median clock of the busy threads of its kind, a
+# busy thread is slow: the usual spread between cores is a few percent.
+SLOW_SHARE = 0.9
 # Energy preferences that hold the clock down on purpose.
 SAVING_PREFERENCES = ("power", "balance_power")
 # Drivers that run the clock themselves: under them, «powersave» is the
@@ -377,6 +383,26 @@ class Busy:
 def _own_seconds() -> float:
     times = os.times()
     return times.user + times.system
+
+
+def slow_threads(logical: Sequence) -> dict[int, int]:
+    """The busy threads clocked well under the other busy threads of their
+    kind of core right now, each with those threads' median clock. Each
+    kind against its own: an efficient core always runs below a fast one."""
+    kinds: dict[str, list] = collections.defaultdict(list)
+    for cpu in logical:
+        if cpu.freq_hz and (cpu.usage_percent or 0.0) >= WORKING_PCT:
+            kinds[cpu.type_key].append(cpu)
+    slow = {}
+    for busy in kinds.values():
+        if len(busy) < 2:
+            continue
+        clocks = sorted(cpu.freq_hz for cpu in busy)
+        middle = len(clocks) // 2
+        median = (clocks[middle] if len(clocks) % 2
+                  else round((clocks[middle - 1] + clocks[middle]) / 2))
+        slow.update({cpu.index: median for cpu in busy if cpu.freq_hz < median * SLOW_SHARE})
+    return slow
 
 
 def warnings_before(snapshot, others: Optional[float] = None) -> tuple[str, ...]:

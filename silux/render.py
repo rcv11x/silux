@@ -1364,9 +1364,11 @@ def cpu_test_cores(cpu) -> str:
     return " · ".join(parts)
 
 
-def cpu_test_cell(logical, preferred: bool, fahrenheit: bool = False) -> str:
+def cpu_test_cell(logical, preferred: bool, fahrenheit: bool = False,
+                  others_hz: Optional[int] = None) -> str:
     """What one CPU of the grid says under the pointer: its clock, usage and
-    temperature, and what being one of the preferred cores means."""
+    temperature, what being one of the preferred cores means and, when it
+    is slow (`cputest.slow_threads`), the clock of the others, `others_hz`."""
     parts = [part for part in (
         hz(logical.freq_hz, 2) if logical.freq_hz else "",
         whole_percent(logical.usage_percent) if logical.usage_percent is not None else "",
@@ -1375,6 +1377,8 @@ def cpu_test_cell(logical, preferred: bool, fahrenheit: bool = False) -> str:
     lines = [thread_name(logical.index)]
     if parts:
         lines.append(" · ".join(parts))
+    if others_hz:
+        lines.append(_("cputest.cell.slow").format(hz=hz(others_hz, 2)))
     if preferred:
         lines.append(_("cputest.cell.preferred"))
     return "\n".join(lines)
@@ -1503,7 +1507,8 @@ def cpu_test_history_row(result) -> list[str]:
     from . import cputest
 
     threads_used = result.logical if result.threads_asked == "all" else 1
-    test = " · ".join(part for part in (threads(threads_used) if threads_used else "",
+    # Saved before a test kept its threads: unknown, and said so.
+    test = " · ".join(part for part in (threads(threads_used) if threads_used else DASH,
                                         duration(result.seconds_asked)) if part)
     figure = cpu_test_figure(result) if result.measured else cpu_test_outcome(result)
     if cputest.warnings_after(result):

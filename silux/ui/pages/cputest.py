@@ -17,7 +17,7 @@ import threading
 import time
 from typing import Optional, Sequence
 
-from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -30,6 +30,7 @@ from PySide6.QtGui import (
     QShortcut,
 )
 from PySide6.QtWidgets import (
+    QApplication,
     QBoxLayout,
     QFileDialog,
     QHBoxLayout,
@@ -246,16 +247,13 @@ class CpuTestRun(QObject):
 
 class CoreMosaic(QWidget):
     """A small square for each logical CPU, with its number, as full of the
-    accent as its clock is near the processor's highest: a thread that
-    slows down shows. A hundred and twenty-eight fit where sixteen cards
-    didn't, the squares smaller when there are many. Under the pointer,
-    what it is doing."""
+    accent as it is busy, and in amber when it runs well under the clock of
+    the others (`cputest.slow_threads`). A hundred and twenty-eight fit
+    where sixteen cards didn't, the squares smaller when there are many.
+    Under the pointer, what it is doing, over its square."""
 
     # The CPU under the pointer, or None when it leaves.
     hovered = Signal(object)
-    # The clocks between this share of the highest and the highest go from
-    # nearly empty to full: an idle core and one that throttled read apart.
-    CLOCK_FLOOR = 0.5
     # The numbers shrink to this share of the small letter to fit «127» in
     # a square, still readable; below it, the squares go without them (the
     # number is in each one's tooltip too).
@@ -267,7 +265,8 @@ class CoreMosaic(QWidget):
         self._prefs = prefs
         self._cpus: list = []
         self._preferred: set[int] = set()
-        self._top_hz: Optional[float] = None
+        # The slow threads, each with the median clock of the others.
+        self.slow: dict[int, int] = {}
         self._font = ui_font(theme.METRICS.small_pt, QFont.Weight.DemiBold)
         line = QFontMetrics(self._font).height()
         # About two lines of the small letter, some 28 px at its size; with
@@ -289,10 +288,7 @@ class CoreMosaic(QWidget):
         changed = len(cpus) != len(self._cpus)
         self._cpus = cpus
         self._preferred = render.best_core_ids(cpus)
-        ceilings = [kind.clocks.highest_hz for kind in snapshot.cpu.types
-                    if kind.clocks.highest_hz]
-        clocks = [logical.freq_hz for logical in cpus if logical.freq_hz]
-        self._top_hz = max(ceilings + clocks, default=None)
+        self.slow = cputest.slow_threads(cpus)
         if changed:
             self._fit()
             self.updateGeometry()
@@ -347,14 +343,40 @@ class CoreMosaic(QWidget):
             font.setPointSizeF(font.pointSizeF() - 0.25)
         return font if QFontMetrics(font).horizontalAdvance(widest) <= room else None
 
-    def fill(self, logical) -> float:
-        """How full of the accent its square is, from 0 to 1: its clock
-        against the processor's highest, or its usage without a clock."""
-        if logical.freq_hz and self._top_hz:
-            share = (logical.freq_hz / self._top_hz - self.CLOCK_FLOOR) / (1 - self.CLOCK_FLOOR)
-        else:
-            share = (logical.usage_percent or 0.0) / 100
-        return max(0.0, min(1.0, share))
+    @staticmethod
+    def fill(logical) -> float:
+        """How full of colour its square is, from 0 to 1: how busy it is. At
+        rest a core's clock can read high all the same."""
+        return max(0.0, min(1.0, (logical.usage_percent or 0.0) / 100))
+
+    def tip(self, index: int) -> str:
+        """What a square says under the pointer."""
+        logical = self._cpus[index]
+        return render.cpu_test_cell(logical, logical.core_id in self._preferred,
+                                    self._prefs.fahrenheit, self.slow.get(logical.index))
+
+    def tip_place(self, index: int, size: QSize) -> QPoint:
+        """Where a tooltip this big goes, on the screen: over its square,
+        clear of the package's temperature and power under the mosaic. Under
+        it only if the screen ends above."""
+        cell = self._cell(index)
+        gap = self.gap * 2
+        top_left = self.mapToGlobal(cell.topLeft().toPoint())
+        place = QPoint(top_left.x(), top_left.y() - gap - size.height())
+        screen = self.screen().geometry() if self.screen() is not None else None
+        if screen is not None and place.y() < screen.top():
+            place.setY(top_left.y() + round(cell.height()) + gap)
+        return place
+
+    def _show_tip(self, index: int) -> None:
+        cell = self._cell(index)
+        QToolTip.showText(self.mapToGlobal(cell.center().toPoint()), self.tip(index), self,
+                          cell.toRect())
+        # Qt puts a tooltip under the pointer, over what is under the
+        # mosaic: moved over the square instead.
+        for widget in QApplication.topLevelWidgets():
+            if widget.metaObject().className() == "QTipLabel" and widget.isVisible():
+                widget.move(self.tip_place(index, widget.size()))
 
     def columns(self, width: Optional[int] = None) -> int:
         width = self.width() if width is None else width
@@ -395,18 +417,19 @@ class CoreMosaic(QWidget):
             self._under = cpu
             self.hovered.emit(cpu)
             self.update()
-        if index is not None:
-            logical = self._cpus[index]
-            QToolTip.showText(event.globalPosition().toPoint(), render.cpu_test_cell(
-                logical, logical.core_id in self._preferred, self._prefs.fahrenheit), self)
-        else:
-            QToolTip.hideText()
+            # Once a square: shown again on each move, it would jump back
+            # under the pointer.
+            if index is not None:
+                self._show_tip(index)
+            else:
+                QToolTip.hideText()
 
     def leaveEvent(self, event) -> None:  # noqa: N802
         if self._under is not None:
             self._under = None
             self.hovered.emit(None)
             self.update()
+            QToolTip.hideText()
 
     def paintEvent(self, event) -> None:  # noqa: N802
         if not self._cpus:
@@ -417,7 +440,7 @@ class CoreMosaic(QWidget):
         if numbers is not None:
             painter.setFont(numbers)
         radius = self.side / 6
-        accent = self._p.q("accent")
+        accent, amber = self._p.q("accent"), self._p.q("warn")
         for index, logical in enumerate(self._cpus):
             cell = self._cell(index)
             full = self.fill(logical)
@@ -426,7 +449,7 @@ class CoreMosaic(QWidget):
             painter.setBrush(self._p.q("surface_alt"))
             painter.drawRoundedRect(cell.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
             if full > 0:
-                fill = QColor(accent)
+                fill = QColor(amber if logical.index in self.slow else accent)
                 fill.setAlphaF(0.15 + 0.85 * full)
                 painter.setPen(Qt.PenStyle.NoPen)
                 painter.setBrush(fill)

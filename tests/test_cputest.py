@@ -688,6 +688,44 @@ class TestTheScore(unittest.TestCase):
                                                                 reason="cancelled")))
 
 
+class TestTheSlowThreads(unittest.TestCase):
+    """A busy thread clocked well under the others of its kind, now."""
+
+    @staticmethod
+    def cpus(*threads):
+        from silux.model import LogicalCpu
+
+        return [LogicalCpu(index=i, core_id=i // 2, package_id=0, type_key=kind,
+                           freq_hz=hz, usage_percent=usage)
+                for i, (hz, usage, kind) in enumerate(threads)]
+
+    def test_one_under_the_rest_is_slow_with_the_rest_s_median(self):
+        threads = [(4_400_000_000, 100.0, "general")] * 15 + [(3_600_000_000, 100.0, "general")]
+        self.assertEqual(cputest.slow_threads(self.cpus(*threads)), {15: 4_400_000_000})
+
+    def test_a_small_difference_isnt(self):
+        threads = [(4_400_000_000, 100.0, "general")] * 15 + [(4_100_000_000, 100.0, "general")]
+        self.assertEqual(cputest.slow_threads(self.cpus(*threads)), {})
+
+    def test_an_idle_thread_low_isnt_slow(self):
+        # Resting, a core clocks down: that is no news.
+        threads = [(4_400_000_000, 100.0, "general")] * 15 + [(1_800_000_000, 3.0, "general")]
+        self.assertEqual(cputest.slow_threads(self.cpus(*threads)), {})
+
+    def test_each_kind_of_core_against_its_own(self):
+        # An E-core always runs below a P-core: that isn't slowing down.
+        threads = ([(4_700_000_000, 100.0, "performance")] * 8
+                   + [(3_600_000_000, 100.0, "efficient")] * 7
+                   + [(2_900_000_000, 100.0, "efficient")])
+        self.assertEqual(cputest.slow_threads(self.cpus(*threads)), {15: 3_600_000_000})
+
+    def test_alone_or_without_clocks_none_is(self):
+        self.assertEqual(cputest.slow_threads(self.cpus((3_000_000_000, 100.0, "general"),
+                                                        (4_400_000_000, 2.0, "general"))), {})
+        self.assertEqual(cputest.slow_threads(self.cpus((None, 100.0, "general"),
+                                                        (None, 100.0, "general"))), {})
+
+
 class TestTheWarnings(unittest.TestCase):
     """What a test has to be read with, before it starts and after it ends,
     as codes for the window to word."""

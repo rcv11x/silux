@@ -591,9 +591,9 @@ Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el f
 ## Rendimiento
 
 Intel Celeron 560 · 1 núcleo / 1 hilo
-La escena se renderiza a la vista, cuadro a cuadro, y cada cuadro se comprueba: la cifra dice cuánto trabajo hace el procesador y si lo hace bien.
+Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
 Prueba Render Núcleos Todos · 1 hilo Duración Estándar · 5 min
-Cinco minutos con su único hilo al 100 %. Es la medida que se compara con otros equipos.
+5 minutos con su único hilo al 100 %. Es la que sirve para comparar con otros equipos.
 
 ### Núcleos lógicos
 
@@ -604,11 +604,11 @@ Paquete 63 °C —
 
 ### Tus pruebas anteriores
 
-Todavía no hay pruebas guardadas en este equipo.
+Aún no has hecho ninguna prueba.
 
 ### Comparación
 
-Cuando haya medidas de referencia de otros procesadores, tu resultado saldrá aquí junto a ellas.
+Aquí saldrá tu resultado junto al de otros procesadores.
 Prueba de rendimiento
 Mide el procesador con cinco cargas distintas, primero en un solo hilo y después en todos. Lo interesante no es solo la cifra: es que cada carga escala de una forma, y ahí se ve qué aprovecha los hilos y qué se queda esperando a la memoria. Mientras dura, el equipo irá al máximo.
 Cada medida: 15 s · sostenida · la medida de referencia · la prueba entera, 2 min

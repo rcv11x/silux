@@ -408,6 +408,10 @@ class TestTheLines(unittest.TestCase):
                          ["1 hilo · 5 min", "⚠ 50.0 M rayos/s"])
         self.assertEqual(render.cpu_test_history_tip(busy).splitlines(),
                          ["Con avisos", render.cpu_test_after("busy", busy)])
+        # Saved before tests kept their threads: what isn't known says so,
+        # not «1 min» alone.
+        old = dataclasses.replace(clean, logical=None, seconds_asked=60.0)
+        self.assertEqual(render.cpu_test_history_row(old)[1], f"{render.DASH} · 1 min")
 
     def test_in_the_list_a_date_of_this_year_goes_without_it(self):
         # Midday, so no time zone moves it to another day.
@@ -434,18 +438,28 @@ class TestTheLines(unittest.TestCase):
         self.assertEqual([render.cpu_test_length(s) for s in cputest.DURATIONS],
                          ["Rápida · 1 min", "Estándar · 5 min", "Estabilidad · 10 min",
                           "Estabilidad · 20 min", "Estabilidad · 30 min"])
+        # As the author worded them: what it does, and what it is for.
         self.assertEqual(render.cpu_test_about("all", 300.0, 16, None),
-                         "Cinco minutos con los 16 hilos al 100 %. "
-                         "Es la medida que se compara con otros equipos.")
+                         "5 minutos con los 16 hilos al 100 %. "
+                         "Es la que sirve para comparar con otros equipos.")
+        self.assertEqual(render.cpu_test_about("all", 60.0, 16, None),
+                         "1 minuto con los 16 hilos al 100 %. "
+                         "Sirve para comparar con tus otras pruebas rápidas.")
         self.assertEqual(render.cpu_test_about("one", 60.0, 16, 3),
-                         "Un minuto con un solo hilo al 100 %, en la CPU 3. "
+                         "1 minuto con un solo hilo al 100 %, en la CPU 3. "
                          + _("cputest.use.quick"))
         self.assertTrue(render.cpu_test_about("both", 1200.0, 1, None).startswith(
-            "Veinte minutos con su único hilo al 100 %, dos veces."))
+            "20 minutos con su único hilo al 100 %, dos veces."))
+        self.assertEqual(_("cputest.intro"), "Renderiza una escena y comprueba cada cuadro. "
+                                             "Mide cuánto rinde el procesador y si calcula bien.")
+        self.assertEqual(_("cputest.teaser"), "Pulsa Empezar para hacer la prueba.")
+        self.assertEqual(_("cputest.ranking.empty"),
+                         "Aquí saldrá tu resultado junto al de otros procesadores.")
+        self.assertEqual(_("cputest.history.empty"), "Aún no has hecho ninguna prueba.")
         i18n.set_language("en")
         self.assertEqual(render.cpu_test_about("all", 300.0, 16, None),
-                         "Five minutes with all 16 threads at 100 %. "
-                         "It's the figure that compares with other computers.")
+                         "5 minutes with all 16 threads at 100 %. "
+                         "This is the one to compare with other computers.")
 
     def test_what_a_finished_test_says(self):
         threads = tuple(cputest.Thread(cpu, 10, 1.0, 4350.0) for cpu in range(16))
@@ -484,13 +498,13 @@ class TestTheLines(unittest.TestCase):
 
     def test_the_warnings_before_and_after(self):
         self.assertEqual(render.cpu_test_warning("busy", 23.4),
-                         "Otros programas ocupan un 23 % del procesador: ciérralos si puedes,"
-                         " o la cifra saldrá más baja.")
+                         "Otros programas usan un 23 % del procesador. "
+                         "Ciérralos o la cifra saldrá más baja.")
         result = cputest.Result(timestamp=1.0, background_pct=7.6, throttled=True,
                                 throttled_ms=1500)
         self.assertEqual(render.cpu_test_after("busy", result),
-                         "Otros programas se llevaron un 8 % del procesador mientras se medía:"
-                         " la cifra sale más baja.")
+                         "Otros programas usaron un 8 % del procesador durante la prueba. "
+                         "La cifra es algo más baja.")
         self.assertEqual(render.cpu_test_after("throttled", result),
                          "El procesador se frenó por temperatura durante 1.5 s.")
         untimed = dataclasses.replace(result, throttled_ms=None)
@@ -682,22 +696,53 @@ class TestTheSection(Case):
         self.assertIsNotNone(font)
         self.assertLessEqual(QFontMetrics(font).horizontalAdvance("127") + 2, mosaic.side)
 
-    def test_a_square_is_as_full_as_its_clock_is_near_the_highest(self):
-        from silux.ui.pages.cputest import CoreMosaic
+    def test_a_square_is_as_full_as_it_is_busy_and_amber_when_slow(self):
         from silux.settings import Preferences
+        from silux.ui.pages.cputest import CoreMosaic
 
         mosaic = CoreMosaic(self.palette, Preferences().normalized())
         self.addCleanup(mosaic.deleteLater)
+        mosaic.resize(400, 100)
         base = shared_snapshot(EQUIPOS / "5800x3d")
-        top = max(kind.clocks.highest_hz for kind in base.cpu.types)
-        cells = tuple(dataclasses.replace(base.cpu.logical[i], freq_hz=hz, usage_percent=100.0)
-                      for i, hz in enumerate((top, top * 0.75, top * 0.4)))
+        busy = [(4_400_000_000, 100.0)] * 6 + [(3_500_000_000, 100.0)]
+        idle = [(4_300_000_000, 4.0)]
+        cells = tuple(dataclasses.replace(base.cpu.logical[0], index=i, core_id=i // 2,
+                                          freq_hz=hz, usage_percent=usage)
+                      for i, (hz, usage) in enumerate(busy + idle))
         mosaic.set_cpus(dataclasses.replace(base, cpu=dataclasses.replace(base.cpu,
                                                                            logical=cells)))
-        self.assertEqual([round(mosaic.fill(cell), 2) for cell in cells], [1.0, 0.5, 0.0])
-        # Without a clock, how busy it is.
-        unclocked = dataclasses.replace(cells[0], freq_hz=None, usage_percent=30.0)
-        self.assertAlmostEqual(mosaic.fill(unclocked), 0.3)
+        # At rest, near empty however high its clock: the load says how full.
+        self.assertEqual([round(mosaic.fill(cell), 2) for cell in cells],
+                         [1.0] * 7 + [0.04])
+        self.assertEqual(mosaic.slow, {6: 4_400_000_000})
+        image = mosaic.grab().toImage()
+
+        def colour(index):
+            corner = mosaic._cell(index).topLeft()
+            return image.pixelColor(round(corner.x()) + 3, round(corner.y()) + 3)
+
+        def near(colour, name):
+            other = self.palette.q(name)
+            return sum(abs(a - b) for a, b in ((colour.red(), other.red()),
+                                               (colour.green(), other.green()),
+                                               (colour.blue(), other.blue())))
+
+        self.assertLess(near(colour(6), "warn"), near(colour(6), "accent"))
+        self.assertLess(near(colour(0), "accent"), near(colour(0), "warn"))
+        # What the amber means, under the pointer.
+        self.assertIn(render.hz(4_400_000_000, 2), mosaic.tip(6))
+
+    def test_a_square_s_tooltip_goes_over_it_clear_of_the_package(self):
+        from PySide6.QtCore import QSize
+
+        section = self.section(width=1700)
+        section.apply(shared_snapshot(EQUIPOS / "5800x3d"))
+        self.app.processEvents()
+        mosaic = section.cores_panel.mosaic
+        for index in (0, 15):
+            place = mosaic.tip_place(index, QSize(140, 40))
+            cell_top = mosaic.mapToGlobal(mosaic._cell(index).topLeft().toPoint()).y()
+            self.assertLessEqual(place.y() + 40, cell_top)
 
     def test_narrow_the_bar_keeps_the_whole_name_and_its_buttons_go_under_it(self):
         section = self.section(width=560)
@@ -882,7 +927,7 @@ class TestWithTheModule(Case):
         self.assertGreater(section.history_card.y(), section.cores_panel.y())
         # Only where they fit beside the picture: with 128 threads they made
         # the column taller than it, and left a gap under the picture.
-        section.stage.set_room(600)
+        section.stage.set_room(500)
         base = shared_snapshot(EQUIPOS / "5800x3d")
         logical = tuple(dataclasses.replace(base.cpu.logical[0], index=i, core_id=i // 2)
                         for i in range(128))
