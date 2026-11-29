@@ -795,6 +795,14 @@ class RankingBars(QWidget):
         painter.end()
 
 
+def _height_at(widget: QWidget, width: int) -> int:
+    """How tall `widget` is at `width`, its words wrapped to it."""
+    layout = widget.layout()
+    if layout is not None and layout.hasHeightForWidth():
+        return layout.totalHeightForWidth(width)
+    return widget.sizeHint().height()
+
+
 class NameAndButtons(QWidget):
     """A name and its buttons on one line while the whole name fits beside
     them; narrower, the buttons go together to a line of their own and the
@@ -853,8 +861,8 @@ class Stage(QWidget):
     def __init__(self, view: RenderView, side: QWidget, panel_width, parent=None,
                  on_room=None):
         """`panel_width`: how wide the panel beside the picture has to be.
-        `on_room`: told the picture's height when the panel is beside it,
-        and None when it is under it."""
+        `on_room`: told the picture's height and the panel's width when the
+        panel is beside it, and None and its width when it is under it."""
         super().__init__(parent)
         self.view = view
         self.side = side
@@ -908,7 +916,10 @@ class Stage(QWidget):
         height = min(self.view.heightForWidth(across), self._room)
         picture = QSize(self.view.widthForHeight(height), height)
         if self.on_room is not None:
-            self.on_room(picture.height() if self.wide else None)
+            if self.wide:
+                self.on_room(picture.height(), width - picture.width() - gap)
+            else:
+                self.on_room(None, width)
         if self.wide:
             self.view.setGeometry(0, 0, picture.width(), picture.height())
             side_width = width - picture.width() - gap
@@ -1097,10 +1108,14 @@ class CpuTestSection(QWidget):
         # The height beside the picture that nothing needs goes under the
         # cards, not into them.
         inside.addStretch(1)
-        # Beside the picture, the mosaic at least ten cells a row.
+        self._side_spacing = inside.spacing()
+        # The picture's height and the column's width while the column is
+        # beside it (`_room_beside`).
+        self._beside: tuple[Optional[int], int] = (None, 0)
+        # Beside the picture, the column is SIDE_SQUARES of the mosaic wide.
         self.stage = Stage(self.view, side,
                            functools.partial(self.cores_panel.width_for, SIDE_SQUARES),
-                           on_room=self.cores_panel.fit_beside)
+                           on_room=self._room_beside)
         column.addWidget(self.stage)
         self.header.installEventFilter(self)
 
@@ -1350,6 +1365,7 @@ class CpuTestSection(QWidget):
         self.cores_panel.show()
         if self._snapshot is not None:
             self.cores_panel.apply(self._snapshot)
+        self._fit_extras()
 
     def _cancel(self) -> None:
         self._run.cancel()
@@ -1376,6 +1392,7 @@ class CpuTestSection(QWidget):
     def _on_finished(self, results) -> None:
         self.focus.hide()
         self.full.show()
+        self._fit_extras()
         self.run_button.setEnabled(self._blocked is None)
         self.cores_panel.set_running(False)
         self.view.show_progress((), {}, self._run.live.wrong if self._run.live else {})
@@ -1400,6 +1417,34 @@ class CpuTestSection(QWidget):
         self._fill_history()
         self.history_card.show()
         self.ranking_card.show()
+
+    def _room_beside(self, height: Optional[int], width: int) -> None:
+        """The stage's room for the column: the mosaic takes its share of
+        the picture's height, and what goes under it, what is left."""
+        self._beside = (height, width)
+        self.cores_panel.fit_beside(height)
+        self._fit_extras()
+
+    def _fit_extras(self) -> None:
+        """While a test runs, the earlier tests and the comparison go under
+        the cores only if they fit beside the picture, the comparison the
+        first to go: taller, the column left a gap under the picture.
+        Under the picture, or with no test running, both are there."""
+        cards = (self.history_card, self.ranking_card)
+        height, width = self._beside
+        if not self.full.isHidden() or height is None or width <= 0:
+            shown = cards
+        else:
+            used = _height_at(self.cores_panel, width)
+            shown = []
+            for card in cards:
+                used += self._side_spacing + _height_at(card, width)
+                if used > height:
+                    break
+                shown.append(card)
+        for card in cards:
+            if card.isHidden() == (card in shown):
+                card.setVisible(card in shown)
 
     def _clear_after(self) -> None:
         if self._after is not None:

@@ -863,9 +863,9 @@ class TestWithTheModule(Case):
     def short(self, section, seconds: float = 60.0):
         """Two CPUs, and the warm-up short: the plans the section makes otherwise."""
         plans = section.plans()
-        section.plans = lambda: tuple(dataclasses.replace(plan, cpus=plan.cpus[:2],
-                                                          seconds=seconds, warmup=0.2)
-                                      for plan in plans)
+        section.plans = lambda *_cpus: tuple(dataclasses.replace(plan, cpus=plan.cpus[:2],
+                                                                 seconds=seconds, warmup=0.2)
+                                             for plan in plans)
 
     def test_while_it_runs_the_earlier_tests_stay_under_the_cores(self):
         section = self.section(width=1700)
@@ -880,6 +880,25 @@ class TestWithTheModule(Case):
         self.assertTrue(section.history_card.isVisibleTo(section))
         self.assertTrue(section.ranking_card.isVisibleTo(section))
         self.assertGreater(section.history_card.y(), section.cores_panel.y())
+        # Only where they fit beside the picture: with 128 threads they made
+        # the column taller than it, and left a gap under the picture.
+        section.stage.set_room(600)
+        base = shared_snapshot(EQUIPOS / "5800x3d")
+        logical = tuple(dataclasses.replace(base.cpu.logical[0], index=i, core_id=i // 2)
+                        for i in range(128))
+        section.apply(dataclasses.replace(base, cpu=dataclasses.replace(base.cpu,
+                                                                         logical=logical)))
+        # The mosaic's new height goes up from layout to layout, one turn
+        # of the loop each.
+        for _turn in range(5):
+            self.app.processEvents()
+        stage = section.stage
+        self.assertTrue(stage.wide)
+        self.assertLessEqual(stage._side_height(stage.side.width()), section.view.height(),
+                             ("shown", section.history_card.isVisibleTo(section),
+                              section.ranking_card.isVisibleTo(section),
+                              "cores", section.cores_panel.height()))
+        self.assertFalse(section.ranking_card.isVisibleTo(section))
 
     def test_it_paints_as_it_goes_and_says_how_it_goes(self):
         section = self.section()
