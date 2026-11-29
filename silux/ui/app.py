@@ -76,6 +76,7 @@ from .pages.benchmarks import BenchmarksPage
 from .pages.board import BoardPage
 from .pages.caches import CachesPage
 from .pages.cpu import CpuPage
+from .pages.cputest import CpuTestRun
 from .pages.devices import DevicesPage
 from .pages.disktest import DiskTestRun
 from .pages.graphics import GraphicsPage
@@ -474,11 +475,13 @@ class MainWindow(QMainWindow):
         if not hasattr(self, "_memory_run"):
             self._memory_run = MemoryTestRun(self)
             self._disk_run = DiskTestRun(self)
+            self._cpu_run = CpuTestRun(self)
             # Once: the run outlives the pages a rebuild makes anew.
             self._disk_run.finished.connect(self._on_disk_measured)
         self.benchmarks_page = BenchmarksPage(self._palette, self.prefs,
                                               memory_run=self._memory_run,
-                                              disk_run=self._disk_run)
+                                              disk_run=self._disk_run,
+                                              cpu_run=self._cpu_run)
         self.benchmarks_page.memory_tab.measured.connect(self._on_memory_measured)
         self.benchmarks_page.memory_tab.elevation_requested.connect(self._on_elevation_requested)
         self.memory_page.benchmark_requested.connect(self._open_memory_test)
@@ -847,6 +850,7 @@ class MainWindow(QMainWindow):
         # Their children would go on measuring for nobody.
         self._memory_run.cancel()
         self._disk_run.cancel()
+        self._cpu_run.cancel()
         if self._instalacion is not None:
             self._instalacion.done.disconnect(self._instalacion_terminada)
             self._instalacion.cancel()

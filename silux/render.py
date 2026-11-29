@@ -1268,6 +1268,44 @@ def fill_rate(per_second: float, key: str) -> str:
     return _(key).format(n=f"{per_second:.1f}")
 
 
+def rays_per_second(value: Optional[float]) -> str:
+    """«41.2 M rays/s», or that the rate is still being measured."""
+    if _none(value):
+        return _("cputest.rate.pending")
+    return _("cputest.rate.rays").format(n=f"{value / 1e6:.1f}")
+
+
+def cpu_test_live(live, plan) -> str:
+    """A processor test under way, on one line: how long it has gone, the
+    pass it is on, the tiles finished and the rate of the moment
+    (`cputest.Live`)."""
+    return _("cputest.live").format(
+        elapsed=duration(live.elapsed_s), total=duration(plan.seconds + plan.warmup),
+        round=live.pass_number + 1,
+        units=counted("cputest.units", live.units, n=thousands(live.units)),
+        rate=rays_per_second(live.rays_per_s))
+
+
+CPU_TEST_REASONS = {"cancelled": "cputest.reason.cancelled",
+                    "no_module": "cputest.reason.no_module"}
+
+
+def cpu_test_outcome(result) -> str:
+    """How a processor test ended, on one line (`cputest.Result`)."""
+    if result.measured:
+        return _("cputest.done").format(
+            checked=counted("cputest.checked", result.checked, n=thousands(result.checked)),
+            rate=rays_per_second(result.rays_per_s), table=result.table)
+    if result.reason == "wrong_units":
+        return _("cputest.wrong").format(wrong=thousands(result.wrong),
+                                         checked=thousands(result.checked))
+    if result.reason in CPU_TEST_REASONS:
+        return _(CPU_TEST_REASONS[result.reason])
+    # A traceback isn't for the window: its last line says what it was.
+    lines = [line for line in (result.detail or "").splitlines() if line.strip()]
+    return _("cputest.reason.failed").format(detail=lines[-1] if lines else result.reason)
+
+
 def gpu_figure_rows(figures) -> list[tuple[str, str, str]]:
     """A card's calculated figures as (field, value, how it was worked out),
     each value saying it is calculated."""
