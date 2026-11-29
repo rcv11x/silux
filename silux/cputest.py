@@ -22,7 +22,7 @@ import time
 from dataclasses import dataclass
 from typing import Callable, Optional, Sequence
 
-from . import childrun, saved
+from . import __version__, childrun, saved
 
 # What a test may take besides what it was asked to run for: starting the
 # child, building the scene and answering.
@@ -56,6 +56,11 @@ SAVING_PREFERENCES = ("power", "balance_power")
 # normal governor and gives the whole turbo. Under any other, it sets the
 # lowest clock.
 SELF_CLOCKED = ("intel_pstate", "amd-pstate-epp")
+
+# The reference machine's rates, by table and threads, once it is measured:
+# 5800X3D = 1000. Until the file exists there is no score.
+REFERENCE = pathlib.Path(__file__).resolve().parent / "db" / "cpu_bench.json"
+REFERENCE_SCORE = 1000.0
 
 
 @dataclass(frozen=True)
@@ -125,6 +130,12 @@ class Result:
     background_peak_pct: Optional[float] = None
     # Work per second over every `Curve.STEP_S` of the counted stretch.
     curve: tuple[float, ...] = ()
+    # The machine, as its snapshot said, and the Silux that measured: what
+    # setting this test beside others' takes.
+    brand: Optional[str] = None
+    cores: Optional[int] = None
+    logical: Optional[int] = None
+    version: str = ""
 
     @property
     def measured(self) -> bool:
@@ -309,6 +320,9 @@ class Watch:
         batteries = before.batteries if before is not None else ()
         throttled, throttled_ms = _throttling(before, after)
         return {
+            "brand": types[0].brand if types else None,
+            "cores": sum(kind.cores for kind in types) if types else None,
+            "logical": sum(kind.threads for kind in types) if types else None,
             "governor": first("governor"),
             "driver": first("driver"),
             "energy_preference": first("energy_preference"),
@@ -326,9 +340,51 @@ class Watch:
         return dataclasses.replace(result, **self.conditions())
 
 
-def warnings_before(snapshot) -> tuple[str, ...]:
+class Busy:
+    """How busy the rest of the machine is before a test: the snapshots'
+    usage less what this process used meanwhile, over about `SPAN_S`, so
+    that one busy second doesn't count."""
+
+    SPAN_S = 3.0
+
+    def __init__(self, own: Optional[Callable[[], float]] = None):
+        """`own`: the seconds of processor this process has used."""
+        self._own = own or _own_seconds
+        self._last: Optional[tuple[float, float]] = None
+        # (seconds, the others' share) of each snapshot, latest last.
+        self._shares: collections.deque[tuple[float, float]] = collections.deque()
+
+    def take(self, snapshot) -> None:
+        at, own = snapshot.monotonic_ns / 1e9, self._own()
+        last, self._last = self._last, (at, own)
+        usage = snapshot.cpu.usage_percent
+        cpus = len(snapshot.cpu.logical) or os.cpu_count() or 1
+        if last is None or usage is None or at <= last[0]:
+            return
+        mine = (own - last[1]) / ((at - last[0]) * cpus) * 100
+        self._shares.append((at, max(0.0, usage - mine)))
+        while self._shares and at - self._shares[0][0] >= self.SPAN_S:
+            self._shares.popleft()
+
+    def others(self) -> Optional[float]:
+        """The others' mean share, as a percentage, or None before
+        `SPAN_S` of snapshots."""
+        if not self._shares or self._last is None:
+            return None
+        if self._last[0] - self._shares[0][0] < self.SPAN_S - 1.0 - 1e-6:
+            return None
+        return sum(share for _at, share in self._shares) / len(self._shares)
+
+
+def _own_seconds() -> float:
+    times = os.times()
+    return times.user + times.system
+
+
+def warnings_before(snapshot, others: Optional[float] = None) -> tuple[str, ...]:
     """What would take from a test started now, as codes: "battery",
-    "saving", "turbo_off" and "busy"."""
+    "saving", "turbo_off" and "busy", this one from `others`, the rest of
+    the machine's share (`Busy`)."""
     if snapshot is None:
         return ()
     found = []
@@ -339,10 +395,24 @@ def warnings_before(snapshot) -> tuple[str, ...]:
         found.append("saving")
     if any(c.turbo_supported and c.turbo_enabled is False for c in clocks):
         found.append("turbo_off")
-    usage = snapshot.cpu.usage_percent
-    if usage is not None and usage > BUSY_BEFORE_PCT:
+    if others is not None and others > BUSY_BEFORE_PCT:
         found.append("busy")
     return tuple(found)
+
+
+def score(result: Result) -> Optional[float]:
+    """The result against the reference machine's, which is 1000, for the
+    same table and threads; None until the reference is measured."""
+    if not result.measured or result.table is None:
+        return None
+    try:
+        tables = json.loads(REFERENCE.read_text(encoding="utf-8")).get("tables", {})
+    except (OSError, ValueError, AttributeError):
+        return None
+    rate = tables.get(result.table, {}).get(result.threads_asked)
+    if not isinstance(rate, (int, float)) or rate <= 0:
+        return None
+    return result.rate / rate * REFERENCE_SCORE
 
 
 def warnings_after(result: Result) -> tuple[str, ...]:
@@ -488,7 +558,7 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
     """
     started = time.time()
     asked = {"timestamp": started, "threads_asked": plan.threads,
-             "seconds_asked": plan.seconds}
+             "seconds_asked": plan.seconds, "version": __version__}
     if native_module() is None:
         return Result(reason="no_module", **asked)
     if not plan.cpus:

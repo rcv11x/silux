@@ -269,6 +269,9 @@ class TestTheConditions(unittest.TestCase):
         self.assertEqual((conditions["throttled"], conditions["throttled_ms"]), (True, 1250))
         # A desktop has no battery to be on.
         self.assertIsNone(conditions["on_battery"])
+        # And the machine, for comparing with others' later.
+        self.assertEqual((conditions["brand"], conditions["cores"], conditions["logical"]),
+                         (before.cpu.types[0].brand, 6, 12))
         # And the result takes them.
         result = watch.apply(cputest.Result(timestamp=1.0, rate=2.0))
         self.assertEqual((result.governor, result.throttled_ms, result.rate),
@@ -615,6 +618,76 @@ class TestHowItHeld(unittest.TestCase):
         self.assertIsNone(cputest.mean_mhz(cputest.Result(timestamp=1.0)))
 
 
+class TestTheRestOfTheMachine(unittest.TestCase):
+    """How busy the rest of the machine is before a test: the snapshots'
+    usage less what this process used, over about three seconds."""
+
+    def snapshot(self, seconds: float, usage: float):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        base = shared_snapshot(EQUIPOS / "5800x3d")
+        return dataclasses.replace(base, monotonic_ns=round(seconds * 1e9),
+                                   cpu=dataclasses.replace(base.cpu, usage_percent=usage))
+
+    def test_a_spike_isnt_a_busy_machine_and_a_steady_load_is(self):
+        busy = cputest.Busy(own=lambda: 0.0)
+        for seconds, usage in ((0, 2.0), (1, 25.0), (2, 2.0), (3, 2.0)):
+            busy.take(self.snapshot(seconds, usage))
+        self.assertAlmostEqual(busy.others(), (25.0 + 2.0 + 2.0) / 3, places=1)
+        self.assertNotIn("busy", cputest.warnings_before(self.snapshot(3, 2.0), busy.others()))
+        for seconds in (4, 5, 6):
+            busy.take(self.snapshot(seconds, 15.0))
+        # Only the last three seconds.
+        self.assertAlmostEqual(busy.others(), 15.0, places=1)
+        self.assertIn("busy", cputest.warnings_before(self.snapshot(6, 15.0), busy.others()))
+
+    def test_this_process_isnt_the_rest(self):
+        # 16 CPUs: a second of this process in a second is 6.25 % of them.
+        own = iter([0.0, 1.0, 2.0, 3.0])
+        busy = cputest.Busy(own=lambda: next(own))
+        for seconds in range(4):
+            busy.take(self.snapshot(seconds, 18.25))
+        self.assertAlmostEqual(busy.others(), 12.0, places=1)
+
+    def test_less_than_its_span_says_nothing(self):
+        own = iter([0.0, 0.0])
+        busy = cputest.Busy(own=lambda: next(own))
+        busy.take(self.snapshot(0, 50.0))
+        busy.take(self.snapshot(1, 50.0))
+        self.assertIsNone(busy.others())
+        # Nor do snapshots without a usage, or of the same moment.
+        busy = cputest.Busy(own=lambda: 0.0)
+        for seconds in range(4):
+            busy.take(self.snapshot(0, 50.0))
+        self.assertIsNone(busy.others())
+
+
+class TestTheScore(unittest.TestCase):
+    """Against the reference machine, 5800X3D = 1000, once it is measured;
+    until then, nothing."""
+
+    def test_without_a_reference_there_is_no_score(self):
+        result = cputest.Result(timestamp=1.0, rate=1.8e9, table="e4fde39f", threads_asked="all")
+        self.assertIsNone(cputest.score(result))
+
+    def test_with_one_it_is_the_rate_over_its_rate(self):
+        import tempfile
+
+        folder = tempfile.mkdtemp()
+        path = pathlib.Path(folder) / "cpu_bench.json"
+        path.write_text(json.dumps({"version": 1, "machine": "AMD Ryzen 7 5800X3D",
+                                    "tables": {"e4fde39f": {"all": 1.8e9, "one": 1.7e8}}}))
+        result = cputest.Result(timestamp=1.0, rate=0.9e9, table="e4fde39f", threads_asked="all")
+        with mock.patch.object(cputest, "REFERENCE", path):
+            self.assertAlmostEqual(cputest.score(result), 500.0)
+            one = dataclasses.replace(result, rate=1.7e8, threads_asked="one")
+            self.assertAlmostEqual(cputest.score(one), 1000.0)
+            # Another table, or no figure: no score.
+            self.assertIsNone(cputest.score(dataclasses.replace(result, table="00000000")))
+            self.assertIsNone(cputest.score(dataclasses.replace(result, rate=None,
+                                                                reason="cancelled")))
+
+
 class TestTheWarnings(unittest.TestCase):
     """What a test has to be read with, before it starts and after it ends,
     as codes for the window to word."""
@@ -649,9 +722,12 @@ class TestTheWarnings(unittest.TestCase):
         kind = snapshot.cpu.types[0]
         saving = dataclasses.replace(kind, clocks=dataclasses.replace(
             kind.clocks, energy_preference="power"))
-        busy = dataclasses.replace(snapshot.cpu, types=(saving,), usage_percent=35.0)
-        warned = cputest.warnings_before(dataclasses.replace(snapshot, cpu=busy))
+        cpu = dataclasses.replace(snapshot.cpu, types=(saving,))
+        warned = cputest.warnings_before(dataclasses.replace(snapshot, cpu=cpu), others=35.0)
         self.assertEqual(set(warned), {"saving", "busy"})
+        # The machine's usage alone isn't the rest of it: Silux is in it.
+        busy = dataclasses.replace(snapshot.cpu, usage_percent=35.0)
+        self.assertEqual(cputest.warnings_before(dataclasses.replace(snapshot, cpu=busy)), ())
 
     def test_powersave_is_a_saving_only_where_the_governor_sets_the_clock(self):
         from tests.test_equipos import EQUIPOS, shared_snapshot
