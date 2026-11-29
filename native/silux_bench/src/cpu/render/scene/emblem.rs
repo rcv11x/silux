@@ -1,10 +1,12 @@
-//! The benchmark's scene: Silux's S in glass, on the lid of a processor in
-//! the middle of its board.
+//! The benchmark's scene: Silux's S in glass, lying on the lid of a
+//! processor in its socket, on its board.
 //!
 //! The S is the one of the logo, a circuit track with a ring at each end,
-//! as thick glass with its edges cut. Around the socket the board is a small
-//! city: heat sinks, cans, memory, tracks, and thousands of small parts and
-//! beads. Only the beads change with `detail`.
+//! as thick glass with its edges cut. Around it is what a board has there:
+//! the socket's steel frame and its lever, the power stages (cans, coils and
+//! finned heat sinks), memory slots, chips with their legs, and thousands of
+//! small parts, vias and tracks under the mask. Round things are cut finer
+//! with `detail`; nothing else changes with it.
 
 use super::{emitters_of, Camera, Material, Mesh, Scene, MAX_DETAIL};
 use crate::common::error::{Error, Result};
@@ -13,136 +15,156 @@ use crate::cpu::render::bvh::{self, Triangle};
 use crate::cpu::render::math::{sin_cos_turns, unit_f32, vec3, Vec3};
 
 /// What can change between two pictures of the scene without changing what
-/// is in it: how the S is set down, its glass, the lights and the camera.
+/// is in it: how the S is turned, its glass, the board's colour, the lights
+/// and the camera.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Look {
-    /// How far the S leans back from upright, in turns: at a quarter it
-    /// lies flat on the lid.
-    pub lean: f32,
-    /// How far it is turned about the vertical, in turns.
+    /// How far the S is turned about the vertical, in turns.
     pub turn: f32,
-    /// What the glass leaves of the light each time it goes through its
-    /// surface.
-    pub tint: Vec3,
+    /// What the glass takes of the light for each unit of the way through
+    /// it, colour by colour.
+    pub absorb: Vec3,
+    /// The colour of the board's mask.
+    pub board: Vec3,
     pub eye: Vec3,
     pub target: Vec3,
     /// The tangent of half the vertical angle of view.
     pub half_height: f32,
-    /// The light from above and one side, the soft one from the other side
-    /// and the one from behind.
+    /// The radius of the camera's lens: what is nearer or further than the
+    /// S blurs with it.
+    pub lens: f32,
+    /// The light from the front and one side, the soft one from the other
+    /// side and the one from behind, which is at `rim_at`.
     pub key: Vec3,
     pub fill: Vec3,
     pub rim: Vec3,
-    /// Where the light from behind is: out of the picture.
     pub rim_at: Vec3,
     pub sky: f32,
 }
 
 /// Three ways of looking at it, to choose from.
 pub const LOOKS: [Look; 3] = [
-    // Flat on the lid in amber, seen from above the front edge of the board.
+    // A black board, amber glass, a warm light in front and a blue one
+    // behind, from close and to one side.
     Look {
-        lean: 0.25,
-        turn: 0.0,
-        tint: vec3(0.99, 0.79, 0.46),
-        eye: vec3(0.0, 13.5, -14.5),
-        target: vec3(0.0, 0.6, 0.4),
-        half_height: 0.3,
-        key: vec3(17.0, 15.5, 13.5),
-        fill: vec3(3.0, 3.6, 4.6),
-        rim: vec3(13.0, 13.0, 14.0),
-        rim_at: vec3(2.0, 13.0, 15.0),
-        sky: 0.1,
-    },
-    // Standing, in pale blue glass against the sky, from low down: more of
-    // the board behind it.
-    Look {
-        lean: 0.03,
-        turn: -0.03,
-        tint: vec3(0.7, 0.88, 0.98),
-        eye: vec3(4.5, 4.4, -15.5),
-        target: vec3(0.0, 3.5, 0.0),
-        half_height: 0.3,
-        key: vec3(15.0, 15.5, 17.0),
-        fill: vec3(4.0, 4.0, 4.2),
-        rim: vec3(18.0, 16.5, 14.5),
-        rim_at: vec3(2.0, 21.0, 18.0),
-        sky: 0.22,
-    },
-    // Flat and turned, in a deeper orange, from close and to one side: warm
-    // light in front and a blue one behind.
-    Look {
-        lean: 0.25,
         turn: -0.035,
-        tint: vec3(0.99, 0.66, 0.3),
+        absorb: vec3(0.04, 0.5, 2.1),
+        board: vec3(0.018, 0.019, 0.023),
         eye: vec3(-6.0, 9.5, -11.0),
         target: vec3(0.0, 0.9, 0.3),
         half_height: 0.27,
-        key: vec3(20.0, 16.0, 11.5),
-        fill: vec3(2.4, 2.8, 3.6),
-        rim: vec3(9.0, 14.0, 26.0),
-        rim_at: vec3(2.0, 13.0, 15.0),
+        lens: 0.1,
+        key: vec3(15.0, 12.6, 9.6),
+        fill: vec3(1.6, 1.9, 2.4),
+        rim: vec3(5.0, 8.0, 15.0),
+        rim_at: vec3(-2.0, 19.0, 13.0),
+        sky: 0.08,
+    },
+    // A green board under white light, from a little higher and further:
+    // more of the board.
+    Look {
+        turn: -0.035,
+        absorb: vec3(0.04, 0.5, 2.1),
+        board: vec3(0.008, 0.055, 0.03),
+        eye: vec3(-6.6, 10.6, -12.2),
+        target: vec3(0.0, 0.8, 0.4),
+        half_height: 0.29,
+        lens: 0.08,
+        key: vec3(12.8, 12.4, 11.7),
+        fill: vec3(2.0, 2.1, 2.4),
+        rim: vec3(9.0, 9.0, 9.6),
+        rim_at: vec3(-2.0, 19.0, 13.0),
+        sky: 0.1,
+    },
+    // A dark blue board, a deeper orange, from lower and closer, with more
+    // of the background out of focus.
+    Look {
+        turn: -0.035,
+        absorb: vec3(0.03, 0.75, 2.8),
+        board: vec3(0.008, 0.02, 0.055),
+        eye: vec3(-5.2, 7.6, -10.4),
+        target: vec3(0.0, 0.9, 0.2),
+        half_height: 0.27,
+        lens: 0.16,
+        key: vec3(15.0, 12.6, 9.6),
+        fill: vec3(1.6, 1.9, 2.4),
+        rim: vec3(5.0, 8.0, 15.0),
+        rim_at: vec3(-2.0, 19.0, 13.0),
         sky: 0.08,
     },
 ];
 
-const BOARD: u32 = 0;
+const MASK: u32 = 0;
 const GLASS: u32 = 1;
 const KEY: u32 = 2;
 const FILL: u32 = 3;
 const RIM: u32 = 4;
-const COPPER: u32 = 5;
+const TRACK: u32 = 5;
 const NICKEL: u32 = 6;
 const SOCKET: u32 = 7;
 const SUBSTRATE: u32 = 8;
-const ALUMINIUM: u32 = 9;
+const FINS: u32 = 9;
 const BLACK: u32 = 10;
 const GOLD: u32 = 11;
 const TIN: u32 = 12;
-const TAN: u32 = 13;
-const WHITE: u32 = 14;
-const ORANGE: u32 = 15;
-const DARK_METAL: u32 = 16;
-const SLOT: u32 = 17;
+const CERAMIC: u32 = 13;
+const SILK: u32 = 14;
+const ACCENT: u32 = 15;
+const STEEL: u32 = 16;
+const FERRITE: u32 = 17;
+const SLOT: u32 = 18;
+const HOLE: u32 = 19;
 
 fn materials(look: &Look) -> Vec<Material> {
-    let diffuse = |r, g, b| Material::Diffuse {
-        albedo: vec3(r, g, b),
+    let coated = |r, g, b, roughness| Material::Coated {
+        colour: vec3(r, g, b),
+        roughness,
     };
-    let metal = |r, g, b, fuzz| Material::Metal {
-        albedo: vec3(r, g, b),
-        fuzz,
+    let metal = |r, g, b, roughness| Material::Metallic {
+        colour: vec3(r, g, b),
+        roughness,
     };
     let light = |emission| Material::Light { emission };
     vec![
-        diffuse(0.03, 0.05, 0.07),
-        Material::Glass {
+        Material::Coated {
+            colour: look.board,
+            roughness: 0.3,
+        },
+        Material::Crystal {
             index: 1.5,
-            tint: look.tint,
+            absorb: look.absorb,
         },
         light(look.key),
         light(look.fill),
         light(look.rim),
-        diffuse(0.75, 0.42, 0.14),
-        metal(0.84, 0.84, 0.82, 0.2),
-        diffuse(0.06, 0.06, 0.07),
-        diffuse(0.1, 0.3, 0.16),
-        metal(0.8, 0.82, 0.86, 0.12),
-        diffuse(0.02, 0.02, 0.02),
-        metal(1.0, 0.78, 0.34, 0.08),
-        metal(0.85, 0.85, 0.88, 0.25),
-        diffuse(0.6, 0.45, 0.28),
-        diffuse(0.85, 0.85, 0.82),
-        diffuse(0.89, 0.45, 0.1),
-        metal(0.25, 0.26, 0.28, 0.3),
-        diffuse(0.07, 0.07, 0.08),
+        // Copper under the mask: the mask's colour, paler.
+        Material::Coated {
+            colour: look.board * 2.2 + Vec3::splat(0.012),
+            roughness: 0.3,
+        },
+        metal(0.8, 0.79, 0.76, 0.28),
+        coated(0.03, 0.03, 0.035, 0.4),
+        coated(0.02, 0.09, 0.045, 0.4),
+        metal(0.3, 0.31, 0.34, 0.38),
+        coated(0.02, 0.02, 0.022, 0.35),
+        metal(1.0, 0.77, 0.34, 0.25),
+        metal(0.86, 0.86, 0.88, 0.35),
+        coated(0.55, 0.4, 0.25, 0.5),
+        coated(0.8, 0.8, 0.78, 0.6),
+        coated(0.89, 0.42, 0.08, 0.35),
+        metal(0.75, 0.76, 0.78, 0.2),
+        coated(0.035, 0.035, 0.04, 0.6),
+        coated(0.035, 0.035, 0.04, 0.45),
+        Material::Diffuse {
+            albedo: vec3(0.004, 0.004, 0.004),
+        },
     ]
 }
 
 // The S as the logo draws it, in the logo's own units: a line of this
 // half width through these points, with its corners rounded on the outside,
 // and a ring around each end.
-const TRACK: [(f32, f32); 10] = [
+const TRACK_LINE: [(f32, f32); 10] = [
     (58.0, 28.0),
     (40.0, 28.0),
     (32.0, 36.0),
@@ -156,8 +178,6 @@ const TRACK: [(f32, f32); 10] = [
 ];
 const RINGS: [(f32, f32); 2] = [(64.0, 28.0), (32.0, 68.0)];
 const MIDDLE: f32 = 48.0;
-/// How far below the middle the S reaches: the bottom of the lower ring.
-const LOWEST: f32 = 68.0 + RING_OUTER - MIDDLE;
 const HALF_WIDTH: f32 = 4.0;
 const RING_OUTER: f32 = 9.0;
 const RING_HOLE: f32 = 3.9;
@@ -165,7 +185,7 @@ const RING_HOLE: f32 = 3.9;
 const THICKNESS: f32 = 10.0;
 const CUT: f32 = 1.1;
 /// What one unit of the logo measures in the scene.
-const SCALE: f32 = 0.09;
+const SCALE: f32 = 0.088;
 
 /// Pieces a rounded corner of the track is made of.
 const CORNER_STEPS: usize = 4;
@@ -207,7 +227,7 @@ fn halfway(a: Vec3, b: Vec3) -> Vec3 {
 /// calls give the same triangles and edges in the same order whatever the
 /// sizes, so one outline can be joined to another piece by piece.
 fn outline(half_width: f32, outer: f32, hole: f32) -> Outline {
-    let points: Vec<Vec3> = TRACK.iter().map(|&(x, y)| vec3(x, y, 0.0)).collect();
+    let points: Vec<Vec3> = TRACK_LINE.iter().map(|&(x, y)| vec3(x, y, 0.0)).collect();
     let mut shape = Outline::default();
 
     let mut track = Vec::new();
@@ -438,46 +458,6 @@ fn on_board(mesh: &mut Mesh, footprint: [f32; 4], from: f32, to: f32, material: 
     block(mesh, vec3(x0, from, z0), vec3(x1, to, z1), material);
 }
 
-const CAN_SIDES: usize = 16;
-
-/// An upright cylinder of flat sides, with a lid of another material.
-fn can(mesh: &mut Mesh, base: Vec3, radius: f32, height: f32, side: u32, lid: u32) {
-    let inside = base + vec3(0.0, height * 0.5, 0.0);
-    let top = base + vec3(0.0, height, 0.0);
-    let around = |step: usize| {
-        let (sin, cos) = sin_cos_turns((step % CAN_SIDES) as f32 / CAN_SIDES as f32);
-        vec3(radius * cos, 0.0, radius * sin)
-    };
-    for step in 0..CAN_SIDES {
-        let (a, b) = (around(step), around(step + 1));
-        quad(mesh, [base + a, base + b, top + b, top + a], inside, side);
-        mesh.push(
-            Triangle {
-                v0: top,
-                v1: top + a,
-                v2: top + b,
-            },
-            inside,
-            lid,
-        );
-    }
-}
-
-/// A track on the board between two points of it: a flat strip just above.
-fn track(mesh: &mut Mesh, from: (f32, f32), to: (f32, f32), half_width: f32) {
-    const HEIGHT: f32 = 0.012;
-    let (a, b) = (vec3(from.0, HEIGHT, from.1), vec3(to.0, HEIGHT, to.1));
-    let along = (b - a).normalized();
-    let aside = vec3(-along.z, 0.0, along.x) * half_width;
-    let below = halfway(a, b) - vec3(0.0, 1.0, 0.0);
-    quad(
-        mesh,
-        [a + aside, b + aside, b - aside, a - aside],
-        below,
-        COPPER,
-    );
-}
-
 /// A rectangle that shines on `target`.
 fn lamp(mesh: &mut Mesh, centre: Vec3, target: Vec3, half: (f32, f32), material: u32) {
     let facing = (target - centre).normalized();
@@ -493,46 +473,568 @@ fn lamp(mesh: &mut Mesh, centre: Vec3, target: Vec3, half: (f32, f32), material:
     quad(mesh, corners, centre - facing, material);
 }
 
-/// A block of metal with fins, thin from side to side.
-fn heat_sink(mesh: &mut Mesh, footprint: [f32; 4], height: f32, fins: u32) {
-    const BASE: f32 = 0.45;
+/// A box on the board with its top edges cut: walls, a slope in on every
+/// side and a lid.
+fn cut_box(mesh: &mut Mesh, footprint: [f32; 4], from: f32, to: f32, cut: f32, material: u32) {
     let [x0, z0, x1, z1] = footprint;
-    on_board(mesh, footprint, 0.0, BASE, ALUMINIUM);
-    let pitch = (x1 - x0) / fins as f32;
-    for fin in 0..fins {
-        let x = x0 + pitch * fin as f32;
-        on_board(mesh, [x, z0, x + pitch * 0.35, z1], BASE, height, ALUMINIUM);
+    let inside = vec3((x0 + x1) * 0.5, (from + to) * 0.5, (z0 + z1) * 0.5);
+    let outer = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)];
+    let inner = [
+        (x0 + cut, z0 + cut),
+        (x1 - cut, z0 + cut),
+        (x1 - cut, z1 - cut),
+        (x0 + cut, z1 - cut),
+    ];
+    let at = |(x, z): (f32, f32), y: f32| vec3(x, y, z);
+    let sides = outer.iter().zip(inner).zip(
+        outer
+            .iter()
+            .cycle()
+            .skip(1)
+            .zip(inner.iter().cycle().skip(1)),
+    );
+    for ((&a, a_in), (&b, &b_in)) in sides {
+        let wall = [at(a, from), at(b, from), at(b, to - cut), at(a, to - cut)];
+        quad(mesh, wall, inside, material);
+        let slope = [at(a, to - cut), at(b, to - cut), at(b_in, to), at(a_in, to)];
+        quad(mesh, slope, inside, material);
     }
+    quad(mesh, inner.map(|corner| at(corner, to)), inside, material);
+}
+
+/// A square frame lying flat, with its outer top edge cut: the wall around
+/// it, the slope, its top and the wall of its opening.
+fn frame(mesh: &mut Mesh, outer: f32, inner: f32, from: f32, to: f32, cut: f32, material: u32) {
+    let ring = |half: f32| [(-half, -half), (half, -half), (half, half), (-half, half)];
+    let (out, top, hole) = (ring(outer), ring(outer - cut), ring(inner));
+    let at = |(x, z): (f32, f32), y: f32| vec3(x, y, z);
+    for side in 0..4usize {
+        let pick = |corners: [(f32, f32); 4]| {
+            let a = corners.get(side).copied().unwrap_or((0.0, 0.0));
+            let b = corners.get((side + 1) % 4).copied().unwrap_or((0.0, 0.0));
+            (a, b)
+        };
+        let ((a, b), (a_top, b_top), (a_hole, b_hole)) = (pick(out), pick(top), pick(hole));
+        // A point inside the frame's metal on this side.
+        let within = vec3(
+            (a.0 + b.0 + a_hole.0 + b_hole.0) * 0.25,
+            (from + to) * 0.5,
+            (a.1 + b.1 + a_hole.1 + b_hole.1) * 0.25,
+        );
+        let wall = [at(a, from), at(b, from), at(b, to - cut), at(a, to - cut)];
+        quad(mesh, wall, within, material);
+        let slope = [
+            at(a, to - cut),
+            at(b, to - cut),
+            at(b_top, to),
+            at(a_top, to),
+        ];
+        quad(mesh, slope, within, material);
+        let flat = [at(a_top, to), at(b_top, to), at(b_hole, to), at(a_hole, to)];
+        quad(mesh, flat, within, material);
+        let opening = [
+            at(a_hole, to),
+            at(b_hole, to),
+            at(b_hole, from),
+            at(a_hole, from),
+        ];
+        quad(mesh, opening, within, material);
+    }
+}
+
+/// An upright cylinder of `sides` flat sides: its wall, a cut edge and a
+/// lid. The part of the lid that a straight line cuts off, `marked` of the
+/// way round its rim, is of the material `mark`: what a capacitor has
+/// printed on top.
+#[allow(clippy::too_many_arguments)]
+fn can(
+    mesh: &mut Mesh,
+    base: Vec3,
+    radius: f32,
+    height: f32,
+    sides: u32,
+    wall: u32,
+    lid: u32,
+    mark: u32,
+    marked: f32,
+) {
+    let cut = radius * 0.12;
+    let inside = base + vec3(0.0, height * 0.5, 0.0);
+    let around = |step: u32, radius: f32, up: f32| {
+        let (sin, cos) = sin_cos_turns((step % sides) as f32 / sides as f32);
+        base + vec3(radius * cos, up, radius * sin)
+    };
+    for step in 0..sides {
+        let next = step + 1;
+        let side = [
+            around(step, radius, 0.0),
+            around(next, radius, 0.0),
+            around(next, radius, height - cut),
+            around(step, radius, height - cut),
+        ];
+        quad(mesh, side, inside, wall);
+        let slope = [
+            around(step, radius, height - cut),
+            around(next, radius, height - cut),
+            around(next, radius - cut, height),
+            around(step, radius - cut, height),
+        ];
+        quad(mesh, slope, inside, wall);
+    }
+    // The lid as a fan from one corner of its rim: the triangles up to the
+    // corner the line reaches are the mark's.
+    let reaches = marked * sides as f32;
+    for step in 1..sides.saturating_sub(1) {
+        let material = if (step as f32) < reaches { mark } else { lid };
+        mesh.push(
+            Triangle {
+                v0: around(0, radius - cut, height),
+                v1: around(step, radius - cut, height),
+                v2: around(step + 1, radius - cut, height),
+            },
+            inside,
+            material,
+        );
+    }
+}
+
+/// How far above the board the flat things on it are: tracks, pads and
+/// vias, and what is printed over them.
+const TRACK_HEIGHT: f32 = 0.004;
+const PAD_HEIGHT: f32 = 0.007;
+const PRINT_HEIGHT: f32 = 0.01;
+
+/// A flat patch at a height, seen from above.
+fn patch(mesh: &mut Mesh, footprint: [f32; 4], height: f32, material: u32) {
+    let [x0, z0, x1, z1] = footprint;
+    let corners = [
+        vec3(x0, height, z0),
+        vec3(x1, height, z0),
+        vec3(x1, height, z1),
+        vec3(x0, height, z1),
+    ];
+    let below = vec3((x0 + x1) * 0.5, height - 1.0, (z0 + z1) * 0.5);
+    quad(mesh, corners, below, material);
+}
+
+/// A track under the mask between two points of the board.
+fn track(mesh: &mut Mesh, from: (f32, f32), to: (f32, f32), half_width: f32) {
+    let (a, b) = (
+        vec3(from.0, TRACK_HEIGHT, from.1),
+        vec3(to.0, TRACK_HEIGHT, to.1),
+    );
+    let along = (b - a).normalized();
+    let aside = vec3(-along.z, 0.0, along.x) * half_width;
+    let below = (a + b) * 0.5 - vec3(0.0, 1.0, 0.0);
+    quad(
+        mesh,
+        [a + aside, b + aside, b - aside, a - aside],
+        below,
+        TRACK,
+    );
+}
+
+/// A via: a ring of gold flat on the board, with its hole.
+fn via(mesh: &mut Mesh, x: f32, z: f32, radius: f32, sides: u32) {
+    let centre = vec3(x, PAD_HEIGHT, z);
+    let below = centre - vec3(0.0, 1.0, 0.0);
+    let around = |step: u32, radius: f32| {
+        let (sin, cos) = sin_cos_turns((step % sides) as f32 / sides as f32);
+        centre + vec3(radius * cos, 0.0, radius * sin)
+    };
+    let hole = radius * 0.45;
+    for step in 0..sides {
+        let next = step + 1;
+        let ring = [
+            around(step, radius),
+            around(next, radius),
+            around(next, hole),
+            around(step, hole),
+        ];
+        quad(mesh, ring, below, GOLD);
+        mesh.push(
+            Triangle {
+                v0: centre,
+                v1: around(step, hole),
+                v2: around(next, hole),
+            },
+            below,
+            HOLE,
+        );
+    }
+}
+
+/// A heat sink: a base and thin fins close together, across its long side.
+fn heat_sink(mesh: &mut Mesh, footprint: [f32; 4], height: f32) {
+    const BASE: f32 = 0.4;
+    const PITCH: f32 = 0.2;
+    const THICK: f32 = 0.07;
+    let [x0, z0, x1, z1] = footprint;
+    on_board(mesh, footprint, 0.0, BASE, FINS);
+    let along_x = x1 - x0 > z1 - z0;
+    let length = if along_x { x1 - x0 } else { z1 - z0 };
+    let fins = (length / PITCH) as u32;
+    for fin in 0..fins {
+        let at = fin as f32 * PITCH + (length - fins as f32 * PITCH + PITCH - THICK) * 0.5;
+        let fin = if along_x {
+            [x0 + at, z0, x0 + at + THICK, z1]
+        } else {
+            [x0, z0 + at, x1, z0 + at + THICK]
+        };
+        on_board(mesh, fin, BASE, height, FINS);
+    }
+}
+
+/// A coil of the power stages: a block of ferrite with its edges cut and a
+/// pale bar printed on top.
+fn coil(mesh: &mut Mesh, x: f32, z: f32) {
+    const HALF: f32 = 0.6;
+    const HEIGHT: f32 = 1.05;
+    cut_box(
+        mesh,
+        [x - HALF, z - HALF, x + HALF, z + HALF],
+        0.0,
+        HEIGHT,
+        0.1,
+        FERRITE,
+    );
+    patch(
+        mesh,
+        [x - 0.28, z - 0.07, x + 0.28, z + 0.07],
+        HEIGHT + 0.002,
+        SILK,
+    );
+}
+
+/// A part with a terminal at each end, lying along x or along z, on its two
+/// gold pads: `long`, `wide` and `tall` are its halves and its height.
+fn two_ends(mesh: &mut Mesh, centre: (f32, f32), size: (f32, f32, f32), along_x: bool, body: u32) {
+    let (x, z) = centre;
+    let (long, wide, tall) = size;
+    let turned = |along: (f32, f32), across: f32| {
+        if along_x {
+            [x + along.0, z - across, x + along.1, z + across]
+        } else {
+            [x - across, z + along.0, x + across, z + along.1]
+        }
+    };
+    let end = long * 0.45;
+    on_board(
+        mesh,
+        turned((end - long, long - end), wide),
+        0.0,
+        tall,
+        body,
+    );
+    for side in [-1.0f32, 1.0] {
+        let (near, far) = (side * (long - end), side * long);
+        let span = (near.min(far), near.max(far));
+        on_board(mesh, turned(span, wide + 0.006), 0.0, tall + 0.004, TIN);
+        let pad = (span.0 - 0.03, span.1 + 0.03);
+        patch(mesh, turned(pad, wide + 0.035), PAD_HEIGHT, GOLD);
+    }
+}
+
+/// A small chip with three legs on each long side.
+fn small_chip(mesh: &mut Mesh, x: f32, z: f32, along_x: bool) {
+    let turned = |along: (f32, f32), across: (f32, f32)| {
+        if along_x {
+            [x + along.0, z + across.0, x + along.1, z + across.1]
+        } else {
+            [x + across.0, z + along.0, x + across.1, z + along.1]
+        }
+    };
+    cut_box(
+        mesh,
+        turned((-0.17, 0.17), (-0.09, 0.09)),
+        0.02,
+        0.13,
+        0.015,
+        BLACK,
+    );
+    for leg in [-0.11f32, 0.0, 0.11] {
+        for side in [-1.0f32, 1.0] {
+            let across = (side * 0.09, side * 0.17);
+            let across = (across.0.min(across.1), across.0.max(across.1));
+            on_board(
+                mesh,
+                turned((leg - 0.025, leg + 0.025), across),
+                0.0,
+                0.05,
+                TIN,
+            );
+        }
+    }
+}
+
+/// A chip with legs on its four sides and a dot at its first corner.
+fn large_chip(mesh: &mut Mesh, footprint: [f32; 4]) {
+    const PITCH: f32 = 0.16;
+    let [x0, z0, x1, z1] = footprint;
+    cut_box(mesh, footprint, 0.03, 0.3, 0.04, BLACK);
+    let legs = ((x1 - x0 - 0.3) / PITCH) as u32;
+    for leg in 0..legs {
+        let x = x0 + 0.18 + PITCH * leg as f32;
+        on_board(mesh, [x, z0 - 0.2, x + 0.07, z0], 0.0, 0.09, TIN);
+        on_board(mesh, [x, z1, x + 0.07, z1 + 0.2], 0.0, 0.09, TIN);
+    }
+    let legs = ((z1 - z0 - 0.3) / PITCH) as u32;
+    for leg in 0..legs {
+        let z = z0 + 0.18 + PITCH * leg as f32;
+        on_board(mesh, [x0 - 0.2, z, x0, z + 0.07], 0.0, 0.09, TIN);
+        on_board(mesh, [x1, z, x1 + 0.2, z + 0.07], 0.0, 0.09, TIN);
+    }
+    patch(
+        mesh,
+        [x0 + 0.14, z0 + 0.14, x0 + 0.3, z0 + 0.3],
+        0.302,
+        SILK,
+    );
 }
 
 const LID_TOP: f32 = 1.0;
-/// The board is this far each way; the small parts stop well before.
+const LID_HALF: f32 = 3.15;
+/// The board is this far each way; its parts stop well before.
 const REACH: f32 = 60.0;
-const PARTS_REACH: i32 = 46;
-const CELL: f32 = 0.7;
 const SEED: u64 = 0x5111_0C5E_000A_5CE7;
 
-/// The footprints of everything big: no small part goes on them.
-fn taken() -> Vec<[f32; 4]> {
-    let mut taken = vec![
-        [-5.0, -5.0, 5.0, 5.0],
-        [-7.2, 4.8, 7.2, 10.3],
-        [-9.0, -4.7, -4.9, 4.7],
-        [6.8, -8.4, 11.5, 8.4],
-        [-3.3, -9.8, -0.2, -6.7],
-        [1.7, -10.3, 5.3, -7.7],
-        [8.8, -16.2, 14.2, -10.8],
-        [-14.2, 13.8, 6.4, 19.2],
-    ];
-    for row in 0..3 {
-        let z = -14.0 - 3.0 * row as f32;
-        taken.push([-30.2, z - 0.5, -11.8, z + 0.5]);
+/// The socket with its steel frame, screws and lever, and the processor in
+/// it: its own board and its lid, with its cut edge and the mark at its
+/// first corner.
+fn socket(mesh: &mut Mesh, sides: u32) {
+    on_board(mesh, [-4.6, -4.6, 4.6, 4.6], 0.0, 0.45, SOCKET);
+    on_board(mesh, [-3.55, -3.55, 3.55, 3.55], 0.45, 0.58, SUBSTRATE);
+    frame(mesh, 4.5, 3.28, 0.45, 0.64, 0.03, STEEL);
+    for (x, z) in [
+        (-3.95f32, -3.95f32),
+        (3.95, -3.95),
+        (3.95, 3.95),
+        (-3.95, 3.95),
+    ] {
+        can(
+            mesh,
+            vec3(x, 0.64, z),
+            0.3,
+            0.1,
+            sides,
+            STEEL,
+            STEEL,
+            STEEL,
+            0.0,
+        );
+        patch(mesh, [x - 0.2, z - 0.035, x + 0.2, z + 0.035], 0.7402, HOLE);
+        patch(mesh, [x - 0.035, z - 0.2, x + 0.035, z + 0.2], 0.7402, HOLE);
     }
-    taken
+    on_board(mesh, [4.62, -4.3, 4.78, 3.2], 0.45, 0.78, STEEL);
+    on_board(mesh, [4.5, -5.0, 4.95, -4.3], 0.45, 0.86, STEEL);
+    cut_box(
+        mesh,
+        [-LID_HALF, -LID_HALF, LID_HALF, LID_HALF],
+        0.58,
+        LID_TOP,
+        0.09,
+        NICKEL,
+    );
+    let mark = LID_TOP + 0.001;
+    let corner = 0.25 - LID_HALF;
+    mesh.push(
+        Triangle {
+            v0: vec3(corner, mark, corner),
+            v1: vec3(corner + 0.5, mark, corner),
+            v2: vec3(corner, mark, corner + 0.5),
+        },
+        vec3(corner, mark - 1.0, corner),
+        FERRITE,
+    );
+}
+
+/// The power stages behind the socket and to its left: a row of cans, a row
+/// of coils and a finned heat sink each.
+fn power(mesh: &mut Mesh, sides: u32) {
+    let capacitor = |mesh: &mut Mesh, x: f32, z: f32| {
+        can(
+            mesh,
+            vec3(x, 0.0, z),
+            0.42,
+            1.25,
+            sides,
+            STEEL,
+            STEEL,
+            ACCENT,
+            0.36,
+        );
+    };
+    for place in 0..9 {
+        capacitor(mesh, -4.4 + 1.1 * place as f32, 5.55);
+    }
+    for place in 0..8 {
+        coil(mesh, -5.6 + 1.6 * place as f32, 7.1);
+    }
+    heat_sink(mesh, [-6.6, 8.3, 6.6, 10.9], 2.3);
+    for place in 0..7 {
+        capacitor(mesh, -5.55, -3.3 + 1.1 * place as f32);
+    }
+    for place in 0..5 {
+        coil(mesh, -7.1, -3.2 + 1.6 * place as f32);
+    }
+    heat_sink(mesh, [-10.9, -5.6, -8.3, 5.6], 2.3);
+}
+
+/// Four memory slots to the right, with their latches, two of them with a
+/// module in.
+fn memory(mesh: &mut Mesh) {
+    for slot in 0..4 {
+        let x = 7.3 + 1.5 * slot as f32;
+        on_board(mesh, [x - 0.42, -11.0, x + 0.42, 11.0], 0.0, 0.55, SLOT);
+        patch(mesh, [x - 0.1, -10.6, x + 0.1, 10.6], 0.552, HOLE);
+        for z in [-11.6f32, 11.0] {
+            on_board(mesh, [x - 0.5, z, x + 0.5, z + 0.6], 0.0, 1.0, SILK);
+        }
+        if slot & 1 == 1 {
+            on_board(mesh, [x - 0.06, -10.5, x + 0.06, 10.5], 0.55, 0.9, MASK);
+            cut_box(
+                mesh,
+                [x - 0.16, -10.4, x + 0.16, 10.4],
+                0.9,
+                3.1,
+                0.06,
+                FINS,
+            );
+            on_board(mesh, [x - 0.17, -10.4, x + 0.17, 10.4], 2.4, 2.5, ACCENT);
+        }
+    }
+}
+
+/// In front of the socket: a chip with legs all round, a fan's header, a
+/// long slot further out, and behind and to the left a power socket.
+fn front(mesh: &mut Mesh) {
+    large_chip(mesh, [-2.9, -9.3, -0.7, -7.1]);
+    on_board(mesh, [2.6, -6.95, 3.9, -6.4], 0.0, 0.75, SILK);
+    for pin in 0..4 {
+        let x = 2.8 + 0.3 * pin as f32;
+        on_board(mesh, [x, -6.72, x + 0.08, -6.64], 0.75, 1.0, GOLD);
+    }
+    on_board(mesh, [-9.0, -15.5, 9.0, -14.6], 0.0, 0.9, SLOT);
+    patch(mesh, [-8.7, -15.15, 8.7, -14.95], 0.902, HOLE);
+    cut_box(mesh, [-7.2, 12.4, -3.8, 14.3], 0.0, 1.6, 0.05, BLACK);
+    for hole in 0..8 {
+        let (x, z) = (
+            -6.95 + 0.82 * (hole % 4) as f32,
+            12.65 + 0.85 * (hole / 4) as f32,
+        );
+        patch(mesh, [x, z, x + 0.55, z + 0.55], 1.602, HOLE);
+    }
+}
+
+/// The footprints of everything above: no small part, via or print goes on
+/// them.
+const TAKEN: [[f32; 4]; 12] = [
+    [-5.0, -5.1, 5.1, 5.0],
+    [-5.0, 5.0, 5.0, 6.1],
+    [-6.4, 6.3, 6.4, 7.9],
+    [-6.7, 8.1, 6.7, 11.1],
+    [-6.1, -3.9, -5.0, 3.9],
+    [-7.9, -4.0, -6.3, 4.0],
+    [-11.1, -5.8, -8.1, 5.8],
+    [6.75, -11.8, 12.5, 11.8],
+    [-3.3, -9.7, -0.3, -6.7],
+    [2.4, -7.2, 4.1, -6.2],
+    [-9.2, -15.7, 9.2, -14.4],
+    [-7.4, 12.2, -3.6, 14.5],
+];
+
+/// The tracks under the mask: bundles that leave each side of the socket,
+/// turn half a right angle together and run on, and the memory's, straight
+/// to its slots.
+fn tracks(mesh: &mut Mesh) {
+    const HALF_WIDTH: f32 = 0.022;
+    const APART: f32 = 0.1;
+    // What a corner of a bundle moves along it for each unit across, so
+    // that its lines stay as far apart after the turn: the tangent of a
+    // quarter of a right angle.
+    const TURN: f32 = 0.414_213_57;
+    for side in 0..4u64 {
+        for bundle in 0..3u64 {
+            let chance = mix((side << 16 | bundle << 8 | 2) ^ SEED);
+            let middle = (bundle as f32 - 1.0) * 2.7 + (unit_f32(chance) - 0.5) * 0.9;
+            let lines = 8 + (chance >> 40 & 7) as u32;
+            let turns_at = 5.6 + 2.6 * unit_f32(mix(chance));
+            let shift = 1.0 + 3.0 * unit_f32(mix(chance ^ 1));
+            let way = if chance & 1 == 0 { 1.0 } else { -1.0 };
+            let place = |aside: f32, out: f32| match side {
+                0 => (aside, -out),
+                1 => (out, aside),
+                2 => (aside, out),
+                _ => (-out, aside),
+            };
+            for line in 0..lines {
+                let off = (line as f32 - (lines - 1) as f32 * 0.5) * APART;
+                let aside = middle + off;
+                let first = turns_at - way * off * TURN;
+                let then = aside + way * shift;
+                track(mesh, place(aside, 4.6), place(aside, first), HALF_WIDTH);
+                track(
+                    mesh,
+                    place(aside, first),
+                    place(then, first + shift),
+                    HALF_WIDTH,
+                );
+                track(
+                    mesh,
+                    place(then, first + shift),
+                    place(then, 34.0),
+                    HALF_WIDTH,
+                );
+            }
+        }
+    }
+    for line in 0..44 {
+        let z = (line as f32 - 21.5) * 0.14;
+        track(mesh, (4.6, z), (6.8, z * 1.5), HALF_WIDTH);
+    }
+}
+
+/// The small parts and the vias: a grid of places, each with a part, a via
+/// or nothing as its number says, more of them where the board is busy.
+fn small_parts(mesh: &mut Mesh, via_sides: u32) {
+    const CELL: f32 = 0.42;
+    const CELLS: i32 = 62;
+    for row in -CELLS..CELLS {
+        for column in -CELLS..CELLS {
+            let chance = mix((u64::from(row as u32) << 32 | u64::from(column as u32)) ^ SEED);
+            let nudge = |bits: u64| (unit_f32(mix(chance ^ bits)) - 0.5) * 0.1;
+            let x = (column as f32 + 0.5) * CELL + nudge(1);
+            let z = (row as f32 + 0.5) * CELL + nudge(2);
+            if TAKEN.iter().any(|&[x0, z0, x1, z1]| {
+                x > x0 - 0.3 && x < x1 + 0.3 && z > z0 - 0.3 && z < z1 + 0.3
+            }) {
+                continue;
+            }
+            // How busy this part of the board is: the same for a block of
+            // places.
+            let block = u64::from((row >> 3) as u32) << 32 | u64::from((column >> 3) as u32);
+            let busy = unit_f32(mix(block ^ SEED ^ 0x77));
+            let parts = 14 + (busy * busy * 170.0) as u64;
+            let (kind, pick) = (chance & 0xFF, (chance >> 8) & 0xFF);
+            let along_x = (chance >> 16) & 1 == 0;
+            if kind >= parts {
+                if kind < parts + 64 {
+                    via(mesh, x, z, 0.05, via_sides);
+                }
+                continue;
+            }
+            match pick {
+                0..=95 => two_ends(mesh, (x, z), (0.135, 0.07, 0.13), along_x, CERAMIC),
+                96..=159 => two_ends(mesh, (x, z), (0.085, 0.045, 0.08), along_x, CERAMIC),
+                160..=223 => two_ends(mesh, (x, z), (0.085, 0.045, 0.055), along_x, BLACK),
+                _ => small_chip(mesh, x, z, along_x),
+            }
+        }
+    }
 }
 
 /// Everything on the board but the S.
-fn board(mesh: &mut Mesh, detail: u32) -> Result<()> {
+fn board(mesh: &mut Mesh, detail: u32) {
     let below = vec3(0.0, -1.0, 0.0);
     let corner = |x: f32, z: f32| vec3(x * REACH, 0.0, z * REACH);
     quad(
@@ -544,212 +1046,57 @@ fn board(mesh: &mut Mesh, detail: u32) -> Result<()> {
             corner(-1.0, 1.0),
         ],
         below,
-        BOARD,
+        MASK,
     );
-
-    // The socket's frame, the processor's own board and its lid, with a lip.
-    for footprint in [
-        [-4.7, -4.7, -4.0, 4.7],
-        [4.0, -4.7, 4.7, 4.7],
-        [-4.0, -4.7, 4.0, -4.0],
-        [-4.0, 4.0, 4.0, 4.7],
+    let sides = 12 << detail;
+    socket(mesh, sides);
+    power(mesh, sides);
+    memory(mesh);
+    front(mesh);
+    tracks(mesh);
+    small_parts(mesh, 8 << detail);
+    // What is printed on the board: a line round the socket.
+    for [x0, z0, x1, z1] in [
+        [-4.95, -4.95, 4.95, -4.9],
+        [-4.95, 4.9, 4.95, 4.95],
+        [-4.95, -4.95, -4.9, 4.95],
+        [4.9, -4.95, 4.95, 4.95],
     ] {
-        on_board(mesh, footprint, 0.0, 0.5, SOCKET);
+        patch(mesh, [x0, z0, x1, z1], PRINT_HEIGHT, SILK);
     }
-    on_board(mesh, [-3.9, -3.9, 3.9, 3.9], 0.0, 0.42, SUBSTRATE);
-    on_board(mesh, [-3.6, -3.6, 3.6, 3.6], 0.42, 0.56, NICKEL);
-    on_board(mesh, [-3.2, -3.2, 3.2, 3.2], 0.56, LID_TOP, NICKEL);
-
-    // Behind the socket and to its left, the power stages: coils, heat
-    // sinks and a row of cans.
-    heat_sink(mesh, [-7.0, 6.2, 7.0, 8.6], 2.6, 28);
-    heat_sink(mesh, [-8.8, -4.5, -6.4, 4.5], 2.2, 6);
-    for coil in 0..8 {
-        let x = -6.3 + 1.8 * coil as f32;
-        on_board(mesh, [x - 0.5, 4.95, x + 0.5, 5.95], 0.0, 0.85, DARK_METAL);
-    }
-    for coil in 0..5 {
-        let z = -3.6 + 1.8 * coil as f32;
-        on_board(mesh, [-6.1, z - 0.5, -5.1, z + 0.5], 0.0, 0.85, DARK_METAL);
-    }
-    for standing in 0..12 {
-        let x = -6.6 + 1.2 * standing as f32;
-        can(mesh, vec3(x, 0.0, 9.6), 0.42, 1.2, BLACK, ALUMINIUM);
-    }
-
-    // To the right, four memory slots, two of them with a module in.
-    for slot in 0..4 {
-        let x = 7.4 + 1.15 * slot as f32;
-        on_board(mesh, [x - 0.25, -8.0, x + 0.25, 8.0], 0.0, 0.5, SLOT);
-        if slot & 1 == 1 {
-            on_board(mesh, [x - 0.09, -7.6, x + 0.09, 7.6], 0.5, 3.3, DARK_METAL);
-            on_board(mesh, [x - 0.13, -7.6, x + 0.13, 7.6], 3.3, 3.42, ORANGE);
-        }
-    }
-
-    // In front, two chips with their legs, and a low heat sink further out.
-    for [x0, z0, x1, z1] in [[-3.0, -9.5, -0.5, -7.0], [2.0, -10.0, 5.0, -8.0]] {
-        on_board(mesh, [x0, z0, x1, z1], 0.0, 0.24, BLACK);
-        let legs = ((x1 - x0) / 0.25) as u32;
-        for leg in 0..legs {
-            let x = x0 + 0.08 + 0.25 * leg as f32;
-            on_board(mesh, [x, z0 - 0.16, x + 0.1, z0], 0.0, 0.08, GOLD);
-            on_board(mesh, [x, z1, x + 0.1, z1 + 0.16], 0.0, 0.08, GOLD);
-        }
-    }
-    heat_sink(mesh, [9.0, -16.0, 14.0, -11.0], 0.9, 12);
-
-    // Far behind, the connectors, and to the left the long slots.
-    for (place, height) in [3.2f32, 2.4, 3.8, 2.8, 3.4].into_iter().enumerate() {
-        let x = -14.0 + 4.1 * place as f32;
-        let material = if place & 1 == 0 { TIN } else { DARK_METAL };
-        on_board(mesh, [x, 14.0, x + 3.6, 19.0], 0.0, height, material);
-    }
-    for row in 0..3 {
-        let z = -14.0 - 3.0 * row as f32;
-        on_board(mesh, [-30.0, z - 0.3, -12.0, z + 0.3], 0.0, 0.6, SLOT);
-    }
-
-    // Tracks leave each side of the socket, turn once and run to the edge.
-    for side in 0..4u64 {
-        for line in 0..24u64 {
-            let chance = mix((side << 40 | line << 8 | 1) ^ SEED);
-            let aside = (line as f32 - 11.5) * 0.33;
-            let straight = 6.0 + 7.0 * unit_f32(chance);
-            let shift =
-                (1.0 + 4.0 * unit_f32(mix(chance))) * if chance & 1 == 0 { 1.0 } else { -1.0 };
-            let place = |aside: f32, out: f32| match side {
-                0 => (aside, -out),
-                1 => (out, aside),
-                2 => (aside, out),
-                _ => (-out, aside),
-            };
-            let turned = straight + shift.abs();
-            track(mesh, place(aside, 4.7), place(aside, straight), 0.07);
-            track(
-                mesh,
-                place(aside, straight),
-                place(aside + shift, turned),
-                0.07,
-            );
-            track(
-                mesh,
-                place(aside + shift, turned),
-                place(aside + shift, PARTS_REACH as f32 * CELL),
-                0.07,
-            );
-        }
-    }
-
-    // The small parts: a grid of places, each with a bead, a resistor, a
-    // capacitor or nothing, as its number says.
-    let taken = taken();
-    for row in -PARTS_REACH..PARTS_REACH {
-        for column in -PARTS_REACH..PARTS_REACH {
-            let chance = mix((u64::from(row as u32) << 32 | u64::from(column as u32)) ^ SEED);
-            let nudge = |bits: u64| (unit_f32(mix(chance ^ bits)) - 0.5) * 0.16;
-            let x = (column as f32 + 0.5) * CELL + nudge(1);
-            let z = (row as f32 + 0.5) * CELL + nudge(2);
-            if taken.iter().any(|&[x0, z0, x1, z1]| {
-                x > x0 - 0.4 && x < x1 + 0.4 && z > z0 - 0.4 && z < z1 + 0.4
-            }) {
-                continue;
-            }
-            let (kind, pick) = (chance & 0xFF, (chance >> 8) & 0xFF);
-            if kind < 80 {
-                let radius = 0.14 + 0.1 * unit_f32(mix(chance ^ 3));
-                let material = match pick {
-                    0..=127 => GOLD,
-                    128..=179 => TIN,
-                    180..=217 => WHITE,
-                    _ => ORANGE,
-                };
-                mesh.ball(vec3(x, radius * 0.8, z), radius, detail, material)?;
-            } else if kind < 140 {
-                // A body with a metal cap at each end, lying one way or the
-                // other.
-                let (body, long, wide, tall) = if kind < 112 {
-                    (BLACK, 0.17, 0.09, 0.1)
-                } else {
-                    (TAN, 0.15, 0.09, 0.16)
-                };
-                let (along_x, along_z) = if pick & 1 == 0 {
-                    (long, wide)
-                } else {
-                    (wide, long)
-                };
-                let (cap_x, cap_z) = if pick & 1 == 0 {
-                    (0.07, 0.0)
-                } else {
-                    (0.0, 0.07)
-                };
-                on_board(
-                    mesh,
-                    [x - along_x, z - along_z, x + along_x, z + along_z],
-                    0.0,
-                    tall,
-                    body,
-                );
-                for end in [-1.0f32, 1.0] {
-                    let (cx, cz) = (x + end * (along_x + cap_x), z + end * (along_z + cap_z));
-                    let (half_x, half_z) = if pick & 1 == 0 {
-                        (cap_x, wide)
-                    } else {
-                        (wide, cap_z)
-                    };
-                    on_board(
-                        mesh,
-                        [cx - half_x, cz - half_z, cx + half_x, cz + half_z],
-                        0.0,
-                        tall,
-                        TIN,
-                    );
-                }
-            }
-        }
-    }
-    Ok(())
 }
 
-/// The scene, seen one of the ways of `LOOKS` or another, with the beads
-/// cut `detail` times.
+/// Where the S lies: flat on the lid, turned as the look says, its middle
+/// over the lid's.
+fn placing(look: &Look) -> Placing {
+    const GAP: f32 = 0.02;
+    let (sin, cos) = sin_cos_turns(look.turn);
+    Placing {
+        origin: vec3(0.0, LID_TOP + GAP, 0.0),
+        across: vec3(cos, 0.0, sin),
+        up: vec3(-sin, 0.0, cos),
+        deep: vec3(0.0, 1.0, 0.0),
+    }
+}
+
+/// The scene, seen one of the ways of `LOOKS` or another, with its round
+/// parts cut `detail` times finer.
 pub fn emblem(look: &Look, detail: u32) -> Result<Scene> {
     if detail > MAX_DETAIL {
         return Err(Error::BadSetting("detail"));
     }
     let materials = materials(look);
     let mut mesh = Mesh::default();
-    board(&mut mesh, detail)?;
+    board(&mut mesh, detail);
 
     let origin = vec3(0.0, 0.0, 0.0);
-    lamp(&mut mesh, vec3(-9.0, 15.0, -9.0), origin, (5.0, 5.0), KEY);
-    lamp(&mut mesh, vec3(14.0, 8.0, -10.0), origin, (5.0, 4.0), FILL);
+    lamp(&mut mesh, vec3(-10.0, 14.0, -10.0), origin, (5.0, 5.0), KEY);
+    lamp(&mut mesh, vec3(13.0, 7.0, -9.0), origin, (5.0, 4.0), FILL);
     lamp(&mut mesh, look.rim_at, origin, (9.0, 2.0), RIM);
-
-    // Upright, the S faces the front of the board and stands on its lower
-    // ring; leaning back a quarter of a turn, it lies on the lid.
-    let vertical = vec3(0.0, 1.0, 0.0);
-    let (turn_sin, turn_cos) = sin_cos_turns(look.turn);
-    let (lean_sin, lean_cos) = sin_cos_turns(look.lean);
-    let across = vec3(turn_cos, 0.0, turn_sin);
-    let back = vec3(-turn_sin, 0.0, turn_cos);
-    let up = vertical * lean_cos + back * lean_sin;
-    let deep = vertical * lean_sin - back * lean_cos;
-    // Its lowest point is the bottom of the lower ring, on the face the
-    // depth is counted from: that is what rests just above the lid. Seen
-    // from above, the middle of the glass is the middle of the lid.
-    const GAP: f32 = 0.02;
-    let half_thick = THICKNESS * SCALE * 0.5;
-    let placing = Placing {
-        origin: vec3(0.0, LID_TOP + GAP + LOWEST * SCALE * up.y, 0.0)
-            + back * (half_thick * lean_cos),
-        across,
-        up,
-        deep,
-    };
-    glass_s(&mut mesh, &placing);
+    glass_s(&mut mesh, &placing(look));
 
     let emitters = emitters_of(&mesh, &materials);
+    let focus = (look.target - look.eye).length();
     Ok(Scene {
         spheres: Vec::new(),
         bvh: bvh::build(&mesh.triangles)?,
@@ -758,7 +1105,8 @@ pub fn emblem(look: &Look, detail: u32) -> Result<Scene> {
         emitters,
         sky: look.sky,
         direct: true,
-        camera: Camera::looking(look.eye, look.target, look.half_height, 16.0 / 9.0),
+        camera: Camera::looking(look.eye, look.target, look.half_height, 16.0 / 9.0)
+            .focused(look.lens, focus),
     })
 }
 
@@ -781,7 +1129,7 @@ mod tests {
         // where it leaves one ring to where it enters the other. Rounded
         // corners and the rings' flat sides are a few units of area.
         let ring = std::f32::consts::PI * (RING_OUTER * RING_OUTER - RING_HOLE * RING_HOLE);
-        let length: f32 = TRACK
+        let length: f32 = TRACK_LINE
             .windows(2)
             .map(|pair| {
                 let (a, b) = (pair[0], pair[1]);
@@ -814,13 +1162,7 @@ mod tests {
     #[test]
     fn the_glass_is_closed() {
         let mut mesh = Mesh::default();
-        let placing = Placing {
-            origin: vec3(0.0, 1.0, 0.0),
-            across: vec3(1.0, 0.0, 0.0),
-            up: vec3(0.0, 0.0, 1.0),
-            deep: vec3(0.0, 1.0, 0.0),
-        };
-        glass_s(&mut mesh, &placing);
+        glass_s(&mut mesh, &placing(&LOOKS[0]));
         let bits = |v: Vec3| (v.x.to_bits(), v.y.to_bits(), v.z.to_bits());
         let mut edges = std::collections::HashMap::new();
         for triangle in &mesh.triangles {
@@ -834,6 +1176,43 @@ mod tests {
         assert_eq!(open, 0, "of {}", edges.len());
     }
 
+    /// From every camera the S is the logo's and not its mirror image, and
+    /// the right way up: its upper ring is above the lower one in the
+    /// picture and to its right, and three of its points turn the way they
+    /// do in the logo. The whole of it is in the picture, on the lid.
+    #[test]
+    fn the_s_reads_as_in_the_logo_from_every_camera() {
+        for look in &LOOKS {
+            let placing = placing(look);
+            let camera = Camera::looking(look.eye, look.target, look.half_height, 16.0 / 9.0);
+            let seen = |(x, y): (f32, f32)| {
+                camera
+                    .project(placing.at(vec3(x, y, 0.0), THICKNESS))
+                    .unwrap()
+            };
+            let (upper, lower, middle) = (seen(RINGS[0]), seen(RINGS[1]), seen((56.0, 48.0)));
+            assert!(
+                upper.1 < lower.1 && upper.0 > lower.0,
+                "{upper:?} {lower:?}"
+            );
+            // In the logo, whose second coordinate also grows downwards.
+            let turn = |a: (f32, f32), b: (f32, f32), c: (f32, f32)| {
+                (b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0)
+            };
+            let drawn = turn(RINGS[0], RINGS[1], (56.0, 48.0));
+            assert!(turn(upper, lower, middle) * drawn > 0.0);
+            for corner in [(23.0, 19.0), (73.0, 19.0), (73.0, 77.0), (23.0, 77.0)] {
+                let (across, down) = seen(corner);
+                assert!((0.05..0.95).contains(&across) && (0.05..0.95).contains(&down));
+                let on_lid = placing.at(vec3(corner.0, corner.1, 0.0), 0.0);
+                assert!(
+                    on_lid.x.abs() < LID_HALF && on_lid.z.abs() < LID_HALF,
+                    "{on_lid:?}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn every_look_is_a_scene_with_lights_and_the_same_parts() {
         let mut triangles = Vec::new();
@@ -844,16 +1223,29 @@ mod tests {
             triangles.push(scene.triangles());
         }
         assert!(triangles.iter().all(|&count| count == triangles[0]));
-        assert!(triangles[0] > 60_000, "{triangles:?}");
+        assert!(triangles[0] > 100_000, "{triangles:?}");
         assert!(emblem(&LOOKS[0], MAX_DETAIL + 1).is_err());
     }
 
     #[test]
-    fn detail_cuts_each_bead_triangle_in_four() {
+    fn detail_cuts_what_is_round_twice_as_fine() {
         let coarse = emblem(&LOOKS[0], 0).unwrap().triangles();
         let fine = emblem(&LOOKS[0], 1).unwrap().triangles();
-        // Twenty triangles a bead become eighty.
-        assert_eq!((fine - coarse) % 60, 0);
-        assert!((fine - coarse) / 60 > 1500, "{}", (fine - coarse) / 60);
+        let finer = emblem(&LOOKS[0], 2).unwrap().triangles();
+        // What isn't round stays, and the rest doubles with each step.
+        assert!(fine > coarse);
+        assert_eq!(finer - fine, 2 * (fine - coarse));
+    }
+
+    /// No part stands where another is: a small part or a via in the
+    /// socket's footprint would be a mistake in the places kept free.
+    #[test]
+    fn the_big_parts_footprints_dont_overlap() {
+        for (first, a) in TAKEN.iter().enumerate() {
+            for b in TAKEN.iter().skip(first + 1) {
+                let apart = a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1];
+                assert!(apart, "{a:?} {b:?}");
+            }
+        }
     }
 }

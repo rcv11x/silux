@@ -105,6 +105,19 @@ impl Camera {
         }
     }
 
+    /// Where a point is in the picture: across and down from its top left
+    /// corner, each from 0 to 1 inside it. `None` behind the camera.
+    pub fn project(&self, point: Vec3) -> Option<(f32, f32)> {
+        let to = point - self.eye;
+        let ahead = to.dot(self.forward);
+        if ahead <= 0.0 {
+            return None;
+        }
+        let across = to.dot(self.right) / (self.right.dot(self.right) * ahead);
+        let up = to.dot(self.up) / (self.up.dot(self.up) * ahead);
+        Some((0.5 * (across + 1.0), 0.5 * (1.0 - up)))
+    }
+
     /// The same camera with a lens of this radius, focused on what is
     /// `focus` ahead of it: nearer and further things blur.
     pub fn focused(self, radius: f32, focus: f32) -> Camera {
@@ -576,6 +589,17 @@ mod tests {
             assert!((origin + direction * reach - sharp).length() < 1e-4);
         }
         assert!(furthest > 0.2, "{furthest}");
+    }
+
+    #[test]
+    fn a_point_is_in_the_picture_where_its_ray_goes_through() {
+        let camera = Camera::looking(vec3(1.0, 2.0, -9.0), vec3(0.0, 1.0, 0.0), 0.4, 16.0 / 9.0);
+        for (across, down) in [(0.5, 0.5), (0.1, 0.8), (0.93, 0.07)] {
+            let (origin, direction) = camera.ray(across, down);
+            let (found_across, found_down) = camera.project(origin + direction * 7.0).unwrap();
+            assert!((found_across - across).abs() < 1e-5 && (found_down - down).abs() < 1e-5);
+            assert_eq!(camera.project(origin - direction * 7.0), None);
+        }
     }
 
     #[test]
