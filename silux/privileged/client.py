@@ -205,6 +205,18 @@ CONNECT_TIMEOUT = 120.0
 class HelperError(RuntimeError):
     """Couldn't talk to the helper."""
 
+    # What the helper, or pkexec, wrote to its error output, for the report.
+    said: str = ""
+
+
+def _what_it_said(words: str) -> str:
+    """The line of a failed start's error output that says what went wrong:
+    a traceback ends with its exception, Python's own refusals start with it."""
+    lines = [line.strip() for line in words.splitlines() if line.strip()]
+    if not lines:
+        return ""
+    return lines[-1] if lines[0].startswith("Traceback") else lines[0]
+
 
 class HelperUnavailable(HelperError):
     """pkexec or the helper itself is missing: there's nothing to try."""
@@ -245,6 +257,10 @@ def _of_this_machine(*paths: pathlib.Path) -> tuple[pathlib.Path, ...]:
 
 
 class PrivilegedClient:
+    # The installed helper that ran and died without answering, by its file's
+    # identity: reinstalling replaces the file, and with it this.
+    _broken: Optional[tuple] = None
+
     def __init__(self) -> None:
         self._process: Optional[subprocess.Popen] = None
         self._last_error: Optional[str] = None
@@ -320,7 +336,7 @@ class PrivilegedClient:
         self._process = process
         try:
             reply = self.request({"action": ACTION_PING}, timeout=CONNECT_TIMEOUT)
-        except HelperError:
+        except HelperError as exc:
             self.close()
             # Waited for, not polled: pkexec may still be exiting when the
             # pipe breaks, and a cancel would then pass for a failure.
@@ -340,7 +356,17 @@ class PrivilegedClient:
                 raise HelperUnavailable(
                     "pkexec no pudo lanzar el ayudante desde el AppImage."
                 ) from None
-            raise
+            # Authorized, and the helper died without answering. Installed,
+            # it stays broken until something replaces the file.
+            if code not in (None, 0) and command[1:] == [str(INSTALLED_HELPER)]:
+                PrivilegedClient._broken = self._identity()
+            line = _what_it_said(words)
+            if not line:
+                raise
+            exit_code = f" (salida {code})" if code is not None else ""
+            error = HelperError(f"{exc}{exit_code}: {line}")
+            error.said = words.strip()
+            raise error from None
 
         said.close()
         if not reply.get("ok") or reply.get("uid") != 0:
@@ -421,7 +447,23 @@ class PrivilegedClient:
         escalation fixes, there's no guarantee what's there is what was meant
         to be installed.
         """
-        return cls.installed() and not cls.up_to_date()
+        return cls.installed() and (not cls.up_to_date() or cls.installed_broken())
+
+    @staticmethod
+    def _identity() -> Optional[tuple]:
+        """Which file the installed helper is, to know when it is replaced."""
+        helper, = _of_this_machine(INSTALLED_HELPER)
+        try:
+            info = helper.stat()
+        except OSError:
+            return None
+        return (info.st_ino, info.st_mtime_ns, info.st_size)
+
+    @classmethod
+    def installed_broken(cls) -> bool:
+        """The installed helper was run, authorized, and died without
+        answering. Up to date or not, it has to be reinstalled."""
+        return cls._broken is not None and cls._broken == cls._identity()
 
     def _command(self) -> list[str]:
         """What's passed to pkexec, in the order of preference that applies.
@@ -437,7 +479,7 @@ class PrivilegedClient:
         """
         # The installed one is only used if it's exactly this program's.
         if (self.installed() and self.up_to_date()
-                and not self._skip_installed):
+                and not self._skip_installed and not self.installed_broken()):
             return [pkexec_path(), str(INSTALLED_HELPER)]
         return pkexec_inline("silux-helper.py", self._helper_source())
 

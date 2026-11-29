@@ -113,5 +113,90 @@ class TestTheOneUseCommands(unittest.TestCase):
         self.assertIn(done.stdout.strip(), ("instalado", "no instalado"), done.stderr)
 
 
+class TestAnInstalledHelperThatDies(unittest.TestCase):
+    """The 2026.11.29's helper, run as pkexec runs it once authorized.
+
+    `env` stands in for pkexec: it executes the file by its shebang, with no
+    password. The helper is made to look up to date, as any helper that
+    breaks later would.
+    """
+
+    def setUp(self):
+        if not os.path.exists("/usr/bin/env"):
+            self.skipTest("no /usr/bin/env")
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        folder = pathlib.Path(self._tmp.name)
+        self.helper = folder / "silux-helper"
+        self._write(f"#!{_system_python()} -I -S\n")
+        policy = folder / "org.silux.helper.policy"
+        policy.write_text(instalar.policy(), encoding="utf-8")
+        C = client.PrivilegedClient
+        for patch in (mock.patch.object(client, "INSTALLED_HELPER", self.helper),
+                      mock.patch.object(client, "INSTALLED_POLICY", policy),
+                      mock.patch.object(client, "pkexec_path", lambda: "/usr/bin/env"),
+                      mock.patch.object(client, "clean_old_copies", lambda: None),
+                      mock.patch.object(C, "supported", staticmethod(lambda: True)),
+                      mock.patch.object(C, "up_to_date", classmethod(lambda cls: True)),
+                      mock.patch.object(C, "_broken", None)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def _write(self, first_line: str) -> None:
+        """A new file at the helper's path, as the installer leaves it."""
+        new = self.helper.with_name(".new")
+        new.write_text(first_line + client.PrivilegedClient._body(
+            client.HELPER.read_text(encoding="utf-8")), encoding="utf-8")
+        new.chmod(0o755)
+        os.replace(new, self.helper)
+
+    def _connect(self) -> client.HelperError:
+        try:
+            with self.assertRaises(client.HelperError) as caught:
+                client.PrivilegedClient().connect()
+        except PermissionError:
+            self.skipTest("the temporary folder is mounted noexec")
+        return caught.exception
+
+    def test_the_error_says_what_python_said(self):
+        error = self._connect()
+        self.assertIn("Unknown option", str(error))
+        self.assertIn("(salida 2)", str(error))
+        self.assertIn("usage:", error.said)
+
+    def test_it_is_offered_for_reinstalling(self):
+        self.assertFalse(client.PrivilegedClient.needs_reinstall())
+        self._connect()
+        self.assertTrue(client.PrivilegedClient.needs_reinstall())
+
+    def test_and_the_next_try_does_not_run_it(self):
+        self._connect()
+        command = client.PrivilegedClient()._command()
+        self.assertNotIn(str(self.helper), command)
+
+    def test_reinstalled_it_is_used_again(self):
+        self._connect()
+        self._write(f"#!{_system_python()} {instalar.SHEBANG_FLAGS}\n")
+        self.assertFalse(client.PrivilegedClient.needs_reinstall())
+        self.assertEqual(client.PrivilegedClient()._command()[1:], [str(self.helper)])
+
+    def test_the_memory_page_hears_both(self):
+        """The note carries the error and the snapshot the offer to reinstall,
+        in the same reading."""
+        from silux.providers.base import Draft
+        from silux.providers.privileged_memory import PrivilegedMemory
+
+        provider = PrivilegedMemory(client.PrivilegedClient())
+        provider.requested = True
+        draft = Draft()
+        with mock.patch("silux.providers.privileged_memory.already_root",
+                        return_value=False):
+            provider.collect(draft)
+        note = next(n for n in draft.notes if n.path == "modules")
+        self.assertIn("Unknown option", note.message)
+        self.assertIn("usage:", note.detail)
+        self.assertTrue(draft.privileged.outdated)
+
+
 if __name__ == "__main__":
     unittest.main()

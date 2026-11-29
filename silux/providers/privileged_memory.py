@@ -113,14 +113,16 @@ class PrivilegedMemory(Provider):
             self._error = str(exc)
             draft.note("modules", Need.ROOT,
                        _("prov.mem.helperfail").format(error=exc), "",
-                       _("what.memory.modules"))
+                       _("what.memory.modules"), detail=exc.said)
 
+        # Asked again: an installed helper that just died without answering
+        # has to be offered for reinstalling now, not on the next start.
         draft.privileged = PrivilegedState(
             supported=self.client.supported(),
             connected=self.client.connected(),
             already_root=already_root(),
             message=self._error,
-            outdated=outdated,
+            outdated=PrivilegedClient.needs_reinstall(),
         )
 
     # -- SPD ----------------------------------------------------------------

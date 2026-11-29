@@ -16,6 +16,10 @@ que hace falta.
 
 ## Sin publicar
 
+### Mejoras
+
+- Si el ayudante de los permisos se cierra al arrancar, Silux dice lo que contestó en vez de «se cerró sin responder», y si es el instalado, pide reinstalarlo
+
 ### Arreglos
 
 - Los permisos permanentes vuelven a funcionar: el ayudante instalado o actualizado con la 2026.11.29 se cerraba nada más arrancar. Silux lo detecta y pide reinstalarlo una vez, con la contraseña
