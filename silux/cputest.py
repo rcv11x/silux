@@ -260,10 +260,12 @@ class Curve:
 
 def sustained(curve: Sequence[float]) -> Optional[float]:
     """How much of its first rate a test kept at the end, as a percentage:
-    a laptop that starts at 1 180 and settles at 870 kept 74 %."""
+    a laptop that starts at 1 180 and settles at 870 kept 74 %. Ending
+    faster than it began (something else let go of the machine) is keeping
+    all of it, not more."""
     if len(curve) < 2 or curve[0] <= 0:
         return None
-    return curve[-1] / curve[0] * 100
+    return min(100.0, curve[-1] / curve[0] * 100)
 
 
 def mean_mhz(result: "Result") -> Optional[float]:

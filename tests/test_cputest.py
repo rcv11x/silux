@@ -585,6 +585,9 @@ class TestHowItHeld(unittest.TestCase):
         self.assertIsNone(cputest.sustained((1000.0,)))
         self.assertIsNone(cputest.sustained((0.0, 900.0)))
 
+    def test_ending_faster_than_it_began_is_keeping_all_of_it(self):
+        self.assertEqual(cputest.sustained((980.0, 1000.0, 990.0)), 100.0)
+
     def test_the_child_run_keeps_its_curve(self):
         reports = [self.report(seconds, round(seconds * 1000)) for seconds in range(1, 25)]
         answer = {"rate": 1000.0, "units": 10, "table": "5f0c21ab"}

@@ -243,7 +243,11 @@ class RenderView(QWidget):
         # reading it would bring the window down.
         if self._image is not None and not self._picture.memory.closed:
             painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-            painter.drawImage(self._target(), self._image)
+            target = self._target()
+            painter.drawImage(target, self._image)
+            # The frames of the tiles at its edges stay on the picture.
+            painter.save()
+            painter.setClipRect(target, Qt.ClipOperation.IntersectClip)
             now = self._clock()
             for (cpu, tile), left_at in self.fading.items():
                 opacity = self._opacity(left_at, now)
@@ -255,6 +259,7 @@ class RenderView(QWidget):
                     self._paint_frame(painter, cpu, tile, self._p.q("accent"), 1.0)
             for tile, cpu in self.wrong.items():
                 self._paint_frame(painter, cpu, tile, self._p.q("crit"), 1.0)
+            painter.restore()
         elif self._teaser is not None:
             self._paint_teaser(painter)
         self._paint_captions(painter)

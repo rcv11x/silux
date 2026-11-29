@@ -178,6 +178,16 @@ class TestTheView(Case):
         self.assertEqual(view.wrong, {100: 5})
         self.assertEqual(self.colour(view, 80, 62).rgb(), crit.rgb())
 
+    def test_a_frame_at_the_edge_stays_on_the_picture(self):
+        view, _picture = self.view()
+        # Taller than the picture: 20 pixels of nothing above and below it.
+        view.resize(640, 400)
+        view.show_progress((), {7: 0})
+        # The corner's arm down the left edge: on the picture, not over it.
+        outside = self.colour(view, 0, 19)
+        self.assertEqual(outside.rgb(), self.palette.q("surface_alt").rgb())
+        self.assertEqual(self.colour(view, 0, 24).rgb(), self.palette.q("accent").rgb())
+
     def test_a_picture_whose_memory_went_is_no_longer_read(self):
         view, picture = self.view()
         paint_tile(picture, 0, (0, 0, 255))
