@@ -11,6 +11,7 @@ the end, and its large view. The real window, without a screen.
     python3 tools/capture_render.py --state running --hover 5          # the pointer on CPU 5
     python3 tools/capture_render.py --state done --share               # what «Guardar imagen» saves
     python3 tools/capture_render.py --state idle --busy 4              # the warning of a busy machine
+    python3 tools/capture_render.py --length 300 --at 0,2,5,10,30,60  # one test, six moments
 
 Only Silux's window is captured: it is grabbed, never the screen. What it
 shows comes from snapshots made anonymous, one a second as the sampler
@@ -31,6 +32,7 @@ it waits: a real load, which the warning measures as it would any other.
 from __future__ import annotations
 
 import argparse
+import functools
 import os
 import pathlib
 import subprocess
@@ -85,6 +87,9 @@ def main() -> int:
                         help="save what «Guardar imagen» saves instead of the window")
     parser.add_argument("--busy", type=int, default=0,
                         help="processes kept busy while it waits")
+    parser.add_argument("--at", default="",
+                        help="seconds from the start, «0,2,5»: a capture of the same test "
+                             "at each, named after it")
     parser.add_argument("--simulate", type=int, default=0,
                         help="logical CPUs the snapshots say this machine has")
     parser.add_argument("--slow", type=int, default=None,
@@ -210,7 +215,19 @@ def run(args, window_options, out: pathlib.Path) -> int:
         image.save(str(out))
         application.quit()
 
-    if args.state == "done":
+    def capture_at(seconds: float, last: bool) -> None:
+        image = (section.big if args.big else window).grab().toImage()
+        image.setText("silux-anonimo", "anonima")
+        image.save(str(out.with_name(f"{out.stem}-{seconds:g}s{out.suffix}")))
+        if last:
+            application.quit()
+
+    if args.at:
+        moments = sorted(float(second) for second in args.at.split(","))
+        for second in moments:
+            QTimer.singleShot(round(second * 1000),
+                              functools.partial(capture_at, second, second == moments[-1]))
+    elif args.state == "done":
         section._run.finished.connect(lambda _results: QTimer.singleShot(1500, capture))
     else:
         # A busy machine is said after some 3 s of snapshots, and this, at
