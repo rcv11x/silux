@@ -1,10 +1,10 @@
 """The processor test: the native module renders a picture in a child
 process, on the CPUs it is told, for a time, and says how much it got done.
 
-The scene isn't the final one yet, and the table every unit is checked
-against is that scene's: every result says so (`table == "provisional"`),
-and no score comes of it. What is here is what doesn't depend on the scene: the plan, the
-child, stopping it, the result and this machine's earlier tests.
+Every unit of the picture is checked against a table built into the module,
+and every result says which table that was (`table`). No score comes of it
+yet: what is here is the plan, the child, stopping it, the result and this
+machine's earlier tests.
 """
 
 from __future__ import annotations
@@ -69,9 +69,9 @@ class Result:
     units: int = 0
     measured_seconds: Optional[float] = None
     threads: tuple[Thread, ...] = ()
-    # What the units were checked against: "provisional" is a table of a
-    # scene that isn't the final one. How many units were checked, and how
-    # many didn't give what the table says.
+    # The key of the table the units were checked against, which is of its
+    # contents. How many units were checked, and how many didn't give what
+    # the table says.
     table: Optional[str] = None
     checked: int = 0
     wrong: int = 0
@@ -85,11 +85,12 @@ class Result:
     def measured(self) -> bool:
         return self.reason is None and self.rate is not None
 
-    @property
-    def comparable(self) -> bool:
-        """Whether its figure can be set beside another machine's: not
-        while the scene and its table are provisional."""
-        return self.measured and self.table != "provisional"
+    def comparable_with(self, other: "Result") -> bool:
+        """Whether the two figures can be set side by side: both measured,
+        and against the same table. Another table is another picture, or
+        another way of counting its work."""
+        return (self.measured and other.measured
+                and self.table is not None and self.table == other.table)
 
 
 class Picture:

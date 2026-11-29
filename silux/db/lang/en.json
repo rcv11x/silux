@@ -363,7 +363,7 @@
   "cli.metavar.file": "FILE",
   "cli.metavar.seconds": "SECONDS",
   "cli.metavar.sections": "SECTIONS",
-  "cli.opt.cputest": "runs the processor test and prints its result as JSON; only \"render\" for now, on a provisional scene",
+  "cli.opt.cputest": "runs the processor test and prints its result as JSON; only \"render\" for now",
   "cli.opt.cputest.seconds": "with --cpu-test, how long it runs (a minute by default)",
   "cli.opt.cputest.threads": "with --cpu-test, on every thread (\"all\") or on one (\"one\")",
   "cli.opt.dbinfo": "where the processor database comes from",

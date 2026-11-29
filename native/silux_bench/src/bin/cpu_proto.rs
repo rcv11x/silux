@@ -14,11 +14,12 @@
 //! cpu_proto counts [--cpu C] [--detail D] [--passes P] [--wave N]
 //! cpu_proto drift  [--cpu C] [--kernel K] [--detail D] [--pass P] [--repeat R] [--wave N]
 //!                  [--raw 0x35,0x224,…]
-//! cpu_proto table  --out FILE [--passes P] [--threads N|all]
+//! cpu_proto table  [--out FILE] [--passes P] [--threads N|all]
+//!                  (without --out, compares with the built-in table)
 //! ```
 //!
-//! With `--detail` goes `--scene proto|a1|a2|a3`: the prototype's scene or
-//! one of the looks of the S on the chip.
+//! With `--detail` goes `--scene proto|a1`: the prototype's scene or the
+//! benchmark's, the S on the chip.
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -873,17 +874,24 @@ fn counts(options: &Options) -> Result<ExitCode, Fail> {
     Ok(ExitCode::SUCCESS)
 }
 
-/// The table of fingerprints the module is built with: every unit of the
-/// prototype's scene, rendered with each tier this processor runs, which
-/// have to agree, and written to a file.
+/// The table the module is built with: the fingerprint and the weight of
+/// every unit of the benchmark's scene, rendered with each tier this
+/// processor runs, which have to agree. With `--out` it is written to a
+/// file; without, it is compared with the one built in, unit by unit.
 fn table(options: &Options) -> Result<ExitCode, Fail> {
     options.only(&["out", "passes", "threads"])?;
-    let out = options.need("out")?;
-    let passes: u32 = options.number("passes", 24)?;
+    let out = options.text("out");
+    let built_in = render_table::built_in();
+    let passes = match (out, &built_in) {
+        (None, Some(table)) => table.passes(),
+        (None, None) => return Err("the built-in table isn't one".into()),
+        (Some(_), _) => TABLE_PASSES,
+    };
+    let passes: u32 = options.number("passes", passes)?;
     let cpus = options.cpus()?;
-    let scene = prototype(render_table::DETAIL)?;
+    let scene = render_table::scene()?;
     let layout = render_table::LAYOUT;
-    let mut prints: Option<Vec<u64>> = None;
+    let mut units: Option<Vec<(u64, u32)>> = None;
     for kernel in Kernel::EXACT
         .into_iter()
         .filter(|kernel| kernel.is_available())
@@ -891,31 +899,64 @@ fn table(options: &Options) -> Result<ExitCode, Fail> {
         let mut plan = plan(&scene, kernel, cpus.clone(), passes);
         plan.layout = layout;
         let outcome = run(&plan, &Control::default())?;
-        let own: Vec<u64> = outcome.rows.iter().map(|row| row.fingerprint).collect();
+        let own = outcome
+            .rows
+            .iter()
+            .map(|row| Ok((row.fingerprint, u32::try_from(row.counters.weight())?)))
+            .collect::<Result<Vec<_>, std::num::TryFromIntError>>()
+            .map_err(|_| "a unit weighs more than the table has room for")?;
         println!(
-            "{:>10}: table {:016x}, {} units, {:.2} s",
+            "{:>10}: table {:016x}, {} units, weight {}, {:.2} s",
             kernel.key(),
             outcome.table_id(),
             own.len(),
+            outcome.counters().weight(),
             seconds(outcome.wall_ns)
         );
-        match &prints {
+        match &units {
             Some(first) if *first != own => {
                 return Err(format!("{} gives other fingerprints", kernel.key()).into())
             }
             Some(_) => {}
-            None => prints = Some(own),
+            None => units = Some(own),
         }
     }
-    let prints = prints.ok_or("no kernel runs here")?;
-    if prints.len() as u64 != u64::from(passes) * u64::from(layout.tiles()) {
+    let units = units.ok_or("no kernel runs here")?;
+    if units.len() as u64 != u64::from(passes) * u64::from(layout.tiles()) {
         return Err("the run left units out".into());
     }
-    let bytes = render_table::write(passes, layout.tiles(), prints);
+    let Some(out) = out else {
+        let table = built_in.ok_or("the built-in table isn't one")?;
+        let differ = units
+            .iter()
+            .zip(0u64..)
+            .filter(|((print, weight), index)| {
+                table.fingerprint(*index) != Some(*print)
+                    || table.weight(*index) != Some(u64::from(*weight))
+            })
+            .count();
+        println!(
+            "the built-in table, {}: {differ} of {} units differ",
+            render_table::key(),
+            units.len()
+        );
+        return Ok(if differ == 0 {
+            println!("SAME TABLE");
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::FAILURE
+        });
+    };
+    let bytes = render_table::write(passes, layout.tiles(), units);
     std::fs::write(out, &bytes)?;
     println!("{out}: {} bytes", bytes.len());
     Ok(ExitCode::SUCCESS)
 }
+
+/// The passes of the table that is built in: what a processor more than
+/// twice as fast as the one the test was tuned on renders in a minute. A
+/// faster one goes round it again.
+const TABLE_PASSES: u32 = 64;
 
 const PERF_TYPE_RAW: u32 = 4;
 

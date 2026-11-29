@@ -551,10 +551,12 @@ mod tests {
     #[test]
     fn a_unit_that_isnt_what_the_table_says_is_told_apart() {
         let scene = prototype(0).unwrap();
-        let prints = table(Kernel::Portable, &scene, PASSES)
-            .into_iter()
-            .map(|(print, _)| print);
-        let bytes = crate::cpu::render::table::write(PASSES, SMALL.tiles(), prints);
+        let units = |passes| {
+            table(Kernel::Portable, &scene, passes)
+                .into_iter()
+                .map(|(print, counters)| (print, counters.weight() as u32))
+        };
+        let bytes = crate::cpu::render::table::write(PASSES, SMALL.tiles(), units(PASSES));
         let expected = Table::read(&bytes).unwrap();
         let mut outcome = run(
             &plan(&scene, some_cpus(2), whole_table()),
@@ -566,13 +568,7 @@ mod tests {
         outcome.rows[21].fingerprint ^= 1 << 40;
         assert_eq!(outcome.wrong(&expected), vec![outcome.rows[21]]);
         // A table of fewer passes doesn't vouch for the units past its end.
-        let short = crate::cpu::render::table::write(
-            1,
-            SMALL.tiles(),
-            table(Kernel::Portable, &scene, 1)
-                .into_iter()
-                .map(|(print, _)| print),
-        );
+        let short = crate::cpu::render::table::write(1, SMALL.tiles(), units(1));
         let short = Table::read(&short).unwrap();
         let beyond = outcome.wrong(&short);
         assert_eq!(

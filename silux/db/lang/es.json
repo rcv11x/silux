@@ -363,7 +363,7 @@
   "cli.metavar.file": "ARCHIVO",
   "cli.metavar.seconds": "SEGUNDOS",
   "cli.metavar.sections": "SECCIONES",
-  "cli.opt.cputest": "hace la prueba de procesador y saca su resultado en JSON; por ahora solo «render», con una escena provisional",
+  "cli.opt.cputest": "hace la prueba de procesador y saca su resultado en JSON; por ahora solo «render»",
   "cli.opt.cputest.seconds": "con --cpu-test, cuánto dura (de serie, un minuto)",
   "cli.opt.cputest.threads": "con --cpu-test, en todos los hilos («all») o en uno («one»)",
   "cli.opt.dbinfo": "de dónde sale la base de datos de procesadores",

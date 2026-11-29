@@ -1,8 +1,8 @@
 //! The processor test, as Python calls it.
 //!
-//! Until the scene is chosen it renders the prototype's, and checks every
-//! unit against a table of that scene: what comes back says the table is
-//! provisional (`table`).
+//! It renders the benchmark's scene and checks every unit against the
+//! built-in table of that scene: what comes back says which table that was
+//! (`table`), and two results of different tables aren't to be compared.
 
 use std::fs::File;
 use std::os::fd::FromRawFd;
@@ -14,7 +14,6 @@ use pyo3::types::{PyDict, PyList};
 use super::{control_of, guarded, to_python, Control};
 use crate::common::error::{errno, Error};
 use crate::cpu::frame::Frame;
-use crate::cpu::render::scene::prototype;
 use crate::cpu::render::table;
 use crate::cpu::render::trace::WAVE;
 use crate::cpu::render::Kernel;
@@ -32,8 +31,7 @@ fn tiers() -> Vec<&'static str> {
 
 /// What the test is and what this processor can run it with: `tiers`
 /// (narrowest first) and `widest`, the picture's `width`, `height` and
-/// `tile`, and `table`, which is "provisional" while the scene it is of
-/// isn't the benchmark's.
+/// `tile`, and `table`, the key of the table its units are checked against.
 #[pyfunction]
 pub(super) fn cpu_info(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
     let out = PyDict::new(py);
@@ -42,7 +40,7 @@ pub(super) fn cpu_info(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
     out.set_item("width", table::LAYOUT.width)?;
     out.set_item("height", table::LAYOUT.height)?;
     out.set_item("tile", table::LAYOUT.tile)?;
-    out.set_item("table", table::KEY)?;
+    out.set_item("table", table::key())?;
     Ok(out)
 }
 
@@ -118,7 +116,7 @@ pub(super) fn render_run<'py>(
         .ok_or_else(|| to_python(&Error::Internal("the built-in table isn't one".to_owned())))?;
     let control = control_of(control);
     let (outcome, triangles, bytes) = guarded(py, move || {
-        let scene = prototype(table::DETAIL)?;
+        let scene = table::scene()?;
         let plan = Plan {
             scene: &scene,
             layout: table::LAYOUT,
@@ -170,7 +168,7 @@ pub(super) fn render_run<'py>(
     out.set_item("measured_seconds", counted_ns as f64 / 1e9)?;
     out.set_item("threads", threads)?;
     out.set_item("strays", work.strays)?;
-    out.set_item("table", table::KEY)?;
+    out.set_item("table", table::key())?;
     out.set_item("checked", outcome.rows.len())?;
     let wrong = PyList::empty(py);
     for row in outcome.wrong(&expected) {

@@ -59,7 +59,7 @@ class TestWithoutTheModule(unittest.TestCase):
 class TestTheResult(unittest.TestCase):
 
     ANSWER = {"isa": "avx2", "rate": 1.5e9, "rays_per_s": 6.0e7, "units": 900,
-              "measured_seconds": 10.02, "table": "provisional", "strays": 0,
+              "measured_seconds": 10.02, "table": "5f0c21ab", "strays": 0,
               "threads": [{"cpu": 2, "units": 450, "rate": 7.4e8, "mhz": 4301.5, "later": 1},
                           {"cpu": 3, "units": 450, "rate": 7.6e8, "mhz": None}]}
 
@@ -76,11 +76,19 @@ class TestTheResult(unittest.TestCase):
         self.assertEqual(result.threads, (cputest.Thread(2, 450, 7.4e8, 4301.5),
                                           cputest.Thread(3, 450, 7.6e8, None)))
 
-    def test_a_provisional_table_gives_a_figure_that_isnt_to_be_compared(self):
+    def test_figures_of_two_tables_arent_to_be_compared(self):
         result = self._run(cputest.childrun.Outcome(answer=self.ANSWER))
-        self.assertFalse(result.comparable)
-        final = dict(self.ANSWER, table="v1")
-        self.assertTrue(self._run(cputest.childrun.Outcome(answer=final)).comparable)
+        again = self._run(cputest.childrun.Outcome(answer=dict(self.ANSWER, rate=1.6e9)))
+        self.assertTrue(result.comparable_with(again))
+        other = self._run(cputest.childrun.Outcome(answer=dict(self.ANSWER, table="0d9e77c3")))
+        self.assertFalse(result.comparable_with(other))
+        self.assertFalse(other.comparable_with(result))
+        # Nor one that has no figure, or that doesn't say its table.
+        stopped = self._run(cputest.childrun.Outcome(answer=self.ANSWER, cancelled=True))
+        self.assertFalse(result.comparable_with(stopped))
+        unnamed = {key: value for key, value in self.ANSWER.items() if key != "table"}
+        unnamed = self._run(cputest.childrun.Outcome(answer=unnamed))
+        self.assertFalse(unnamed.comparable_with(unnamed))
 
     def test_a_unit_that_came_out_wrong_leaves_no_figure_and_says_where(self):
         wrong = [{"cpu": 3, "pass": 7, "tile": 12}, {"cpu": 3, "pass": 9, "tile": 400}]
@@ -114,7 +122,7 @@ class TestTheHistory(unittest.TestCase):
     def test_saved_tests_come_back_as_they_were_newest_first(self):
         first = cputest.Result(timestamp=100.0, threads_asked="one", seconds_asked=60.0,
                                isa="sse2", rate=2.0e8, rays_per_s=5.0e6, units=3400,
-                               measured_seconds=60.01, table="provisional",
+                               measured_seconds=60.01, table="5f0c21ab",
                                threads=(cputest.Thread(1, 3400, 2.0e8, 4512.0),))
         second = dataclasses.replace(first, timestamp=200.0, reason="cancelled", rate=None,
                                      threads=())
@@ -183,8 +191,9 @@ class TestWithTheModule(unittest.TestCase):
         # Every unit it rendered was checked, and none was wrong.
         self.assertGreaterEqual(result.checked, result.units)
         self.assertEqual(result.wrong, 0)
-        # Until the scene is chosen.
-        self.assertEqual((result.table, result.comparable), ("provisional", False))
+        # Against the table the module is built with, named by its contents.
+        self.assertRegex(result.table, r"^[0-9a-f]{8}$")
+        self.assertEqual(result.table, NATIVE.cpu_info()["table"])
 
     def test_the_tier_asked_for_is_the_one_it_runs(self):
         narrowest = NATIVE.cpu_info()["tiers"][0]
@@ -280,14 +289,14 @@ class TestFromTheTerminal(unittest.TestCase):
     def test_it_prints_the_result_as_json_and_saves_it(self):
         module = mock.Mock(allowed_cpus=lambda: [0, 1, 2, 3])
         result = cputest.Result(timestamp=300.0, seconds_asked=5.0, isa="avx2", rate=1.5e9,
-                                units=10, table="provisional",
+                                units=10, table="5f0c21ab",
                                 threads=(cputest.Thread(0, 10, 1.5e9, 4000.0),))
         code, out, _err, run = self._main(["--cpu-test-seconds", "5"], module, result)
         self.assertEqual(code, 0)
         plan = run.call_args.args[0]
         self.assertEqual((plan.seconds, plan.cpus, plan.threads), (5.0, (0, 1, 2, 3), "all"))
         printed = json.loads(out)
-        self.assertEqual((printed["rate"], printed["table"]), (1.5e9, "provisional"))
+        self.assertEqual((printed["rate"], printed["table"]), (1.5e9, "5f0c21ab"))
         self.assertEqual(printed["threads"], [{"cpu": 0, "units": 10, "rate": 1.5e9, "mhz": 4000.0}])
         self.assertEqual(cputest.load_history(), [result])
 
