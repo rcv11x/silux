@@ -9,6 +9,7 @@ machine's earlier tests.
 
 from __future__ import annotations
 
+import collections
 import dataclasses
 import json
 import mmap
@@ -109,9 +110,63 @@ class Picture:
             os.close(self.fd)
             raise
 
+    def clear(self) -> None:
+        """Black, for a test that starts again."""
+        self.memory[:] = bytes(len(self.memory))
+
     def close(self) -> None:
         self.memory.close()
         os.close(self.fd)
+
+
+class Live:
+    """What a test under way has done so far, from what the child reports
+    (`Plan.report`): the units finished, the tile each CPU has in hand, the
+    pass it is on and the rate of the moment."""
+
+    # The rate of the moment is the rays of about this long.
+    WINDOW_NS = 2_000_000_000
+    # Less than this is a handful of units: no rate yet.
+    SHORTEST_NS = 500_000_000
+
+    def __init__(self, cpus: Sequence[int], tiles: int):
+        """`cpus`: one thread for each, in the plan's order; `tiles`: how
+        many the picture has."""
+        self.cpus = tuple(cpus)
+        self.tiles = tiles
+        self.units = 0
+        # The pass of the last unit told, from 0.
+        self.pass_number = 0
+        # The tile each CPU has in hand.
+        self.active: dict[int, int] = {}
+        self.elapsed_s = 0.0
+        self.rays_per_s: Optional[float] = None
+        self._marks: collections.deque[tuple[int, int]] = collections.deque()
+
+    def take(self, message: dict) -> tuple[int, ...]:
+        """Read one of the child's reports. Returns the tiles it finished."""
+        finished = []
+        for entry in message.get("done", ()):
+            if len(entry) == 3:
+                self.pass_number, tile, _worker = entry
+                finished.append(tile)
+        self.units += len(finished)
+        self.active = {self._cpu(worker): unit % self.tiles
+                       for worker, unit in message.get("active", ()) if self.tiles}
+        ns, rays = message.get("ns"), message.get("rays")
+        if isinstance(ns, int) and isinstance(rays, int) and ns > 0:
+            self.elapsed_s = ns / 1e9
+            self._marks.append((ns, rays))
+            # Keep one mark older than the window: the rate spans all of it.
+            while len(self._marks) > 2 and ns - self._marks[1][0] >= self.WINDOW_NS:
+                self._marks.popleft()
+            first_ns, first_rays = self._marks[0]
+            if ns - first_ns >= self.SHORTEST_NS:
+                self.rays_per_s = (rays - first_rays) / ((ns - first_ns) / 1e9)
+        return tuple(finished)
+
+    def _cpu(self, worker: int) -> int:
+        return self.cpus[worker] if 0 <= worker < len(self.cpus) else worker
 
 
 def make_plan(allowed: Sequence[int], threads: str = ALL, seconds: float = 60.0,

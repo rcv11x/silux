@@ -266,6 +266,88 @@ class TestWithTheModule(unittest.TestCase):
         cputest.run(self._plan(0.5), messages.append)
         self.assertEqual(messages, [])
 
+    def test_what_it_says_as_it_goes_gives_the_rate_of_the_moment(self):
+        plan = self._plan(1.5, report=True)
+        messages = []
+        result = cputest.run(plan, messages.append)
+        self.assertTrue(result.measured, (result.reason, result.detail))
+        info = NATIVE.cpu_info()
+        tiles = -(-info["width"] // info["tile"]) * -(-info["height"] // info["tile"])
+        live = cputest.Live(plan.cpus, tiles)
+        finished = [tile for message in messages for tile in live.take(message)]
+        self.assertEqual(live.units, len(finished))
+        self.assertGreaterEqual(live.units, result.units)
+        # The last report is after every thread left: nobody has a tile.
+        self.assertEqual(live.active, {})
+        self.assertGreater(live.elapsed_s, 1.0)
+        # The same rays a second as the result, give or take what the
+        # moment's are against the whole run's.
+        self.assertGreater(live.rays_per_s, result.rays_per_s / 3)
+        self.assertLess(live.rays_per_s, result.rays_per_s * 3)
+
+    def test_a_picture_is_black_again_when_cleared(self):
+        info = NATIVE.cpu_info()
+        picture = cputest.Picture(info["width"], info["height"])
+        self.addCleanup(picture.close)
+        cputest.run(self._plan(0.5), picture=picture)
+        self.assertNotEqual(picture.memory[:], bytes(len(picture.memory)))
+        picture.clear()
+        self.assertEqual(picture.memory[:], bytes(len(picture.memory)))
+
+
+class TestWhatTheWindowFollows(unittest.TestCase):
+    """What a window makes of the child's reports, in the shape the native
+    module writes them (`render_run`, `report_fd`)."""
+
+    TILES = 576
+
+    @staticmethod
+    def report(ns, rays, done=(), active=()):
+        return {"done": [list(unit) for unit in done], "active": [list(a) for a in active],
+                "ns": ns, "rays": rays, "work": rays * 9}
+
+    def test_it_counts_the_tiles_told_and_says_which_they_were(self):
+        live = cputest.Live((4, 9), self.TILES)
+        self.assertEqual(live.take(self.report(10_000_000, 0, done=[(0, 17, 0), (0, 300, 1)])),
+                         (17, 300))
+        self.assertEqual(live.take(self.report(20_000_000, 0, done=[(1, 5, 1)])), (5,))
+        self.assertEqual((live.units, live.pass_number), (3, 1))
+        self.assertEqual(live.take(self.report(30_000_000, 0)), ())
+        self.assertEqual(live.units, 3)
+
+    def test_each_frame_is_the_cpu_of_its_thread_on_the_tile_of_its_unit(self):
+        live = cputest.Live((4, 9), self.TILES)
+        # A unit is the table's: pass 2, tile 40 is 2 * 576 + 40.
+        live.take(self.report(10_000_000, 0, active=[(0, 2 * self.TILES + 40), (1, 7)]))
+        self.assertEqual(live.active, {4: 40, 9: 7})
+        live.take(self.report(20_000_000, 0, active=[(1, 8)]))
+        self.assertEqual(live.active, {9: 8})
+
+    def test_the_rate_is_of_the_last_two_seconds_and_waits_for_half_of_one(self):
+        live = cputest.Live((0,), self.TILES)
+        # Ten million rays a second, reported every tenth of a second.
+        for step in range(1, 5):
+            live.take(self.report(step * 100_000_000, step * 1_000_000))
+        self.assertIsNone(live.rays_per_s)
+        for step in range(5, 31):
+            live.take(self.report(step * 100_000_000, step * 1_000_000))
+        self.assertAlmostEqual(live.rays_per_s, 1e7)
+        self.assertAlmostEqual(live.elapsed_s, 3.0)
+        # Then twice as fast: two seconds later only that is left.
+        rays = 30_000_000
+        for step in range(31, 52):
+            rays += 2_000_000
+            live.take(self.report(step * 100_000_000, rays))
+        self.assertAlmostEqual(live.rays_per_s, 2e7)
+
+    def test_a_report_without_its_time_counts_tiles_and_no_rate(self):
+        live = cputest.Live((0,), self.TILES)
+        self.assertEqual(live.take({"done": [[0, 3, 0]], "active": []}), (3,))
+        self.assertEqual((live.units, live.rays_per_s, live.elapsed_s), (1, None, 0.0))
+        # Nor one from before the clock started.
+        live.take(self.report(0, 0))
+        self.assertEqual(live.elapsed_s, 0.0)
+
 
 class TestFromTheTerminal(unittest.TestCase):
 
