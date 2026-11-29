@@ -131,6 +131,14 @@ class TestTheDiskBenchmark(Case):
         geometry.settle(self.app)
         plan = tab.plan()
         self.assertIsNotNone(plan)
+        if disktest.where(folder).refusal:
+            # A folder it can't measure (in memory): no start, and the page
+            # says why.
+            self.assertFalse(tab.run_button.isEnabled())
+            notices = [tab._notices.itemAt(i).widget() for i in range(tab._notices.count())]
+            self.assertTrue([n for n in notices if n is not None and n.isVisibleTo(tab)],
+                            f"refused and nothing said, on {disktest.where(folder)}")
+            return
         short = dataclasses.replace(
             plan, tests=(disktest.Test("sequential", MIB, 1),), bytes_=16 * MIB,
             laps=1, lap_seconds=0.2, pause_seconds=0.0, write=False)

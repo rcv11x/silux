@@ -31,7 +31,9 @@ def _base() -> pathlib.Path:
     chosen = os.environ.get("SILUX_BENCH_DISK_DIR")
     if chosen:
         return pathlib.Path(chosen)
-    if BUILD.is_dir():
+    # Whether or not the crate is built: /tmp is in memory on many systems,
+    # and there the page refuses to measure.
+    if BUILD.parent.is_dir():
         return BUILD / "disk-tests"
     return pathlib.Path(tempfile.gettempdir())
 
