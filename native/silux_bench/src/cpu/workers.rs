@@ -673,11 +673,12 @@ mod tests {
                 *total += sum;
             }
         }
-        let mut expected = expected.chunks_exact(3);
+        let mut expected = expected.as_chunks::<3>().0.iter();
         for y in top..top + height {
             for x in left..left + width {
                 let at = ((y * SMALL.width + x) * 3) as usize;
-                assert_eq!(Some(&film[at..at + 3]), expected.next());
+                let pixel = expected.next().map(<[f32; 3]>::as_slice);
+                assert_eq!(Some(&film[at..at + 3]), pixel);
             }
         }
         assert!(film.iter().any(|sum| *sum > 0.0));

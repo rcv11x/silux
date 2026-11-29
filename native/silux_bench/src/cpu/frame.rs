@@ -118,13 +118,12 @@ impl Frame {
             for (sum, more) in kept.iter_mut().zip(unit_row) {
                 *sum += more;
             }
-            for (pixel, sum) in shown.chunks_exact_mut(4).zip(kept.chunks_exact(3)) {
-                if let ([blue, green, red, opaque], [r, g, b]) = (pixel, sum) {
-                    *red = to_screen(*r, *taken);
-                    *green = to_screen(*g, *taken);
-                    *blue = to_screen(*b, *taken);
-                    *opaque = 255;
-                }
+            let (shown, kept) = (shown.as_chunks_mut::<4>().0, kept.as_chunks::<3>().0);
+            for ([blue, green, red, opaque], [r, g, b]) in shown.iter_mut().zip(kept) {
+                *red = to_screen(*r, *taken);
+                *green = to_screen(*g, *taken);
+                *blue = to_screen(*b, *taken);
+                *opaque = 255;
             }
         }
     }
@@ -185,12 +184,12 @@ mod tests {
         let sums: Vec<f32> = (0..width * height).flat_map(|_| [3.0, 1.0, 0.0]).collect();
         frame.paint(1, &sums, 1);
         let bytes = contents(&mut file);
-        for (pixel, colour) in bytes.chunks_exact(4).enumerate() {
+        for (pixel, colour) in bytes.as_chunks::<4>().0.iter().enumerate() {
             let (x, y) = (pixel as u32 % 20, pixel as u32 / 20);
             if (left..left + width).contains(&x) && (top..top + height).contains(&y) {
-                assert_eq!(colour, [0, 180, 221, 255], "{x},{y}");
+                assert_eq!(*colour, [0, 180, 221, 255], "{x},{y}");
             } else {
-                assert_eq!(colour, [0, 0, 0, 0], "{x},{y}");
+                assert_eq!(*colour, [0, 0, 0, 0], "{x},{y}");
             }
         }
     }

@@ -387,7 +387,7 @@ pub(crate) mod tests {
                 let unit = Unit { pass, tile };
                 let kernel = Kernel::widest();
                 work.add(render_unit(kernel, scene, SMALL, unit, &mut scratch, &mut sums).unwrap());
-                for pixel in sums.chunks_exact(3) {
+                for pixel in sums.as_chunks::<3>().0 {
                     for (total, sum) in total.iter_mut().zip(pixel) {
                         *total += f64::from(*sum);
                     }
