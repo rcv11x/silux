@@ -77,6 +77,26 @@ class Case(unittest.TestCase):
 
 class TestTheView(Case):
 
+    def test_starting_again_fades_from_what_was_shown_to_the_new_picture(self):
+        from silux.ui.renderview import CROSSFADE_S
+
+        now = [100.0]
+        view, picture = self.view(clock=lambda: now[0])
+        picture.memory[:WIDTH * HEIGHT * 4] = bytes([200, 200, 200, 255]) * (WIDTH * HEIGHT)
+        before = self.colour(view, 320, 180)
+        view.crossfade()
+        # The child starts the tiles again: dark, noisy, whatever it has.
+        picture.memory[:WIDTH * HEIGHT * 4] = bytes([0, 0, 0, 255]) * (WIDTH * HEIGHT)
+        self.assertEqual(self.colour(view, 320, 180).rgb(), before.rgb())
+        now[0] += CROSSFADE_S / 2
+        halfway = self.colour(view, 320, 180)
+        self.assertLess(halfway.red(), before.red())
+        self.assertGreater(halfway.red(), 0)
+        now[0] += CROSSFADE_S
+        view._fade()
+        self.assertEqual(self.colour(view, 320, 180).red(), 0)
+        self.assertIsNone(view._before)
+
     def view(self, clock=None):
         from silux.ui.renderview import RenderView
 
@@ -1109,6 +1129,35 @@ class TestWithTheModule(Case):
 
 
 class TestTheRun(Case):
+
+    def test_what_is_shown_starts_again_every_while_but_not_near_the_end(self):
+        from silux.ui.pages.cputest import CLEAN_AT_END_S, SHOW_AGAIN_S, CpuTestRun
+
+        run = CpuTestRun()
+        picture = cputest.Picture(WIDTH, HEIGHT)
+        self.addCleanup(picture.close)
+        run.picture, run._tiles = picture, 4
+        run.plans = (cputest.make_plan([0, 1], seconds=300.0),)
+        run._begin(0, announce=False)
+        told = []
+        run.shown_again.connect(lambda: told.append(True))
+        total = run.plan.warmup + run.plan.seconds
+
+        def at(seconds: float) -> int:
+            run._on_message({"done": [], "active": [], "ns": round(seconds * 1e9), "rays": 1})
+            return picture.restarts()
+
+        self.assertEqual(at(10.0), 0)
+        self.assertEqual(at(SHOW_AGAIN_S + 1), 1)
+        self.assertEqual(at(SHOW_AGAIN_S + 5), 1)
+        self.assertEqual(at(2 * SHOW_AGAIN_S + 1), 2)
+        self.assertEqual(len(told), 2)
+        # The picture it leaves, and the one saved to share, are clean.
+        self.assertEqual(at(total - CLEAN_AT_END_S + 1), 2)
+        # A new run of the test starts counting from its own start.
+        run._begin(0, announce=False)
+        self.assertEqual(at(SHOW_AGAIN_S - 1), 2)
+        self.assertEqual(at(SHOW_AGAIN_S + 1), 3)
 
     def test_it_runs_until_its_end_is_handled_not_until_its_thread_is_gone(self):
         from silux.ui.pages.cputest import CpuTestRun

@@ -343,6 +343,24 @@ class TestTheChild(unittest.TestCase):
 
 
 @unittest.skipUnless(NATIVE is not None, "this branch's silux_bench isn't installed")
+class TestThePicture(unittest.TestCase):
+    """The memory the child paints, with a word after the pixels that the
+    window counts up to have it start again."""
+
+    def test_starting_again_counts_up_the_word_after_the_pixels(self):
+        picture = cputest.Picture(4, 2)
+        self.addCleanup(picture.close)
+        self.assertEqual(len(picture.memory), 4 * 2 * 4 + cputest.Picture.CONTROL_BYTES)
+        self.assertEqual(picture.restarts(), 0)
+        picture.restart()
+        picture.restart()
+        self.assertEqual(picture.restarts(), 2)
+        # The pixels are the child's to change, not this.
+        self.assertEqual(picture.memory[:4 * 2 * 4], bytes(4 * 2 * 4))
+        picture.clear()
+        self.assertEqual(picture.restarts(), 0)
+
+
 class TestWithTheModule(unittest.TestCase):
 
     def _plan(self, seconds: float, **more) -> cputest.Plan:
@@ -435,6 +453,22 @@ class TestWithTheModule(unittest.TestCase):
         self.assertGreater(painted, 20 * tile * tile)
         self.assertEqual(painted % (tile * tile), 0)
         self.assertGreater(len(set(picture.memory[0::4])), 50)
+
+    def test_the_picture_shown_starting_again_takes_nothing_from_the_test(self):
+        # Asked at every report: each unit painted may be the first again.
+        # The units are checked as ever, none wrong, against the same table.
+        info = NATIVE.cpu_info()
+        picture = cputest.Picture(info["width"], info["height"])
+        self.addCleanup(picture.close)
+        result = cputest.run(self._plan(1.0), lambda _message: picture.restart(),
+                             picture=picture)
+        self.assertTrue(result.measured, (result.reason, result.detail))
+        self.assertGreater(picture.restarts(), 3)
+        self.assertGreaterEqual(result.checked, result.units)
+        self.assertEqual(result.wrong, 0)
+        self.assertEqual(result.table, info["table"])
+        # And it is still painted.
+        self.assertGreater(picture.memory[3::4].count(b"\xff"), 20 * info["tile"] ** 2)
 
     def test_a_picture_of_another_size_is_refused(self):
         picture = cputest.Picture(64, 64)

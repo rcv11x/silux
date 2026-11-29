@@ -16,6 +16,7 @@ import json
 import mmap
 import os
 import pathlib
+import struct
 import sys
 import threading
 import time
@@ -156,11 +157,16 @@ class Result:
 class Picture:
     """The picture as it is rendered: a file in memory, with no name, that
     the child paints and whoever holds this reads. Four bytes a pixel, blue,
-    green, red and 255, row after row (Qt's RGB32)."""
+    green, red and 255, row after row (Qt's RGB32), and after them a word
+    this side counts up to have the picture start again (`restart`)."""
+
+    # The native module's `frame::CONTROL_BYTES`.
+    CONTROL_BYTES = 4
 
     def __init__(self, width: int, height: int):
         self.width, self.height = width, height
-        size = width * height * 4
+        self._pixels = width * height * 4
+        size = self._pixels + self.CONTROL_BYTES
         self.fd = os.memfd_create("silux-cpu-test")
         try:
             os.ftruncate(self.fd, size)
@@ -172,6 +178,16 @@ class Picture:
     def clear(self) -> None:
         """Black, for a test that starts again."""
         self.memory[:] = bytes(len(self.memory))
+
+    def restarts(self) -> int:
+        """How many times it was asked to start again."""
+        return struct.unpack_from("=I", self.memory, self._pixels)[0]
+
+    def restart(self) -> None:
+        """Have what is shown start again from the next unit of each tile:
+        only the picture, never the units, their checks or their work. Each
+        tile keeps what it showed until its next unit comes."""
+        struct.pack_into("=I", self.memory, self._pixels, (self.restarts() + 1) & 0xFFFFFFFF)
 
     def close(self) -> None:
         self.memory.close()

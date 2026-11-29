@@ -590,6 +590,54 @@ mod tests {
     }
 
     #[test]
+    fn starting_the_picture_shown_again_changes_no_unit_nor_its_work() {
+        use crate::cpu::frame::CONTROL_BYTES;
+        use std::os::fd::{AsRawFd, FromRawFd};
+        use std::os::unix::fs::FileExt;
+
+        let scene = prototype(0).unwrap();
+        let unwatched = run(
+            &plan(&scene, some_cpus(3), whole_table()),
+            &Control::default(),
+        )
+        .unwrap();
+        let pixels = SMALL.width as u64 * SMALL.height as u64 * 4;
+        // SAFETY: the name is a C string that outlives the call, and the
+        // descriptor it returns is ours alone.
+        let file = unsafe {
+            let fd = libc::memfd_create(c"silux-frame-test".as_ptr(), 0);
+            assert!(fd >= 0);
+            std::fs::File::from_raw_fd(fd)
+        };
+        file.set_len(pixels + CONTROL_BYTES as u64).unwrap();
+        let frame = Frame::map(file.as_raw_fd(), SMALL).unwrap();
+        // Whoever watches asks for the picture to start again all the time
+        // the run lasts.
+        let done = AtomicBool::new(false);
+        let watched = std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let mut times = 0u32;
+                while !done.load(Ordering::Relaxed) {
+                    times = times.wrapping_add(1);
+                    file.write_at(&times.to_ne_bytes(), pixels).unwrap();
+                    std::thread::yield_now();
+                }
+            });
+            let mut watched = plan(&scene, some_cpus(3), whole_table());
+            watched.frame = Some(&frame);
+            let outcome = run(&watched, &Control::default()).unwrap();
+            done.store(true, Ordering::Relaxed);
+            outcome
+        });
+        // The same units with the same results and the same work: what is
+        // shown never reaches what is measured.
+        assert_eq!(watched.table_id(), unwatched.table_id());
+        assert_eq!(watched.counters(), unwatched.counters());
+        let units = |outcome: &Outcome| -> u64 { outcome.workers.iter().map(|w| w.units).sum() };
+        assert_eq!(units(&watched), units(&unwatched));
+    }
+
+    #[test]
     fn a_run_that_stops_early_did_the_first_tiles_of_the_layouts_order() {
         let scene = prototype(0).unwrap();
         let expected = table(Kernel::widest(), &scene, 1);
