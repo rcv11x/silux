@@ -44,12 +44,10 @@ STANDARD_S = 300.0
 STABILITY_S = (600.0, 1200.0, 1800.0)
 DURATIONS = (QUICK_S, STANDARD_S, *STABILITY_S)
 
-# Above this share of the machine busy before a test, its figure would come
-# out low: say so before it starts.
-BUSY_BEFORE_PCT = 10.0
-# Other programs taking this much of the machine on average while it ran take
-# about as much off its figure.
-BUSY_DURING_PCT = 5.0
+# Other programs using more than this share of the machine on average take
+# enough off a figure to mention it: before a test, and afterwards for the
+# time it ran. One line for both, or the result warns of what the tab didn't.
+BUSY_PCT = 10.0
 # Energy preferences that hold the clock down on purpose.
 SAVING_PREFERENCES = ("power", "balance_power")
 # Drivers that run the clock themselves: under them, «powersave» is the
@@ -395,7 +393,7 @@ def warnings_before(snapshot, others: Optional[float] = None) -> tuple[str, ...]
         found.append("saving")
     if any(c.turbo_supported and c.turbo_enabled is False for c in clocks):
         found.append("turbo_off")
-    if others is not None and others > BUSY_BEFORE_PCT:
+    if others is not None and others > BUSY_PCT:
         found.append("busy")
     return tuple(found)
 
@@ -425,7 +423,7 @@ def warnings_after(result: Result) -> tuple[str, ...]:
         found.append("saving")
     if result.turbo is False:
         found.append("turbo_off")
-    if result.background_pct is not None and result.background_pct > BUSY_DURING_PCT:
+    if result.background_pct is not None and result.background_pct > BUSY_PCT:
         found.append("busy")
     if result.throttled:
         found.append("throttled")

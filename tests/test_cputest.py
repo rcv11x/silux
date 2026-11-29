@@ -749,9 +749,13 @@ class TestTheWarnings(unittest.TestCase):
         self.assertEqual(cputest.warnings_after(clean), ())
         spoilt = dataclasses.replace(clean, on_battery=True, turbo=False,
                                      energy_preference="balance_power", throttled=True,
-                                     background_pct=7.5)
+                                     background_pct=12.5)
         self.assertEqual(set(cputest.warnings_after(spoilt)),
                          {"battery", "turbo_off", "saving", "throttled", "busy"})
+        # The same line as before a test: 7 % isn't a busy machine after
+        # either.
+        self.assertEqual(cputest.warnings_after(dataclasses.replace(clean, background_pct=7.0)),
+                         ())
         # What nobody knows warns of nothing.
         self.assertEqual(cputest.warnings_after(cputest.Result(timestamp=1.0)), ())
 
