@@ -520,11 +520,12 @@ class TestInstaladorDelAyudante(unittest.TestCase):
         primera = self.destino.read_text(encoding="utf-8").splitlines()[0]
         self.assertTrue(primera.startswith("#!/"), primera)
         self.assertNotIn("env", primera)
-        interprete, *banderas = primera[2:].split()
+        interprete, _space, banderas = primera[2:].partition(" ")
         self.assertTrue(os.path.exists(interprete), primera)
         # Isolated (no PYTHONPATH, PYTHONSTARTUP or user site-packages) and
         # without `site`: a .pth in the system's site-packages runs at start.
-        self.assertEqual(banderas, ["-I", "-S"])
+        # One word: the kernel passes the rest of the line as one argument.
+        self.assertEqual(banderas, "-IS")
 
     def test_not_into_a_folder_someone_else_can_change(self):
         self.destino.parent.mkdir(parents=True)
@@ -687,8 +688,12 @@ class TestAnInstalledHelperWithTheOldShebang(unittest.TestCase):
     def test_without_s_it_is_replaced(self):
         self.assertFalse(self.installed("#!/usr/bin/python3 -I"))
 
+    def test_the_2026_11_29_one_is_replaced(self):
+        """Two words that the kernel passes as one: Python refused it."""
+        self.assertFalse(self.installed("#!/usr/bin/python3 -I -S"))
+
     def test_with_the_current_flags_it_is_up_to_date(self):
-        self.assertTrue(self.installed("#!/usr/bin/python3 -I -S"))
+        self.assertTrue(self.installed("#!/usr/bin/python3 -IS"))
 
 class TestElInstaladorViajaConElPaquete(unittest.TestCase):
     """Vive dentro de `silux/` y no en `tools/`, y eso no es cosmético.

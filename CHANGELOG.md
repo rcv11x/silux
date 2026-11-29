@@ -14,6 +14,12 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### Arreglos
+
+- Los permisos permanentes vuelven a funcionar: el ayudante instalado o actualizado con la 2026.11.29 se cerraba nada más arrancar. Silux lo detecta y pide reinstalarlo una vez, con la contraseña
+
 ## 2026.11.29
 
 ### Lo destacado

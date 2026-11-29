@@ -124,8 +124,9 @@ gravedad.
 - **Qué ejecuta root.** Tres órdenes, siempre por `/usr/bin/pkexec` con la
   ruta absoluta (antes `pkexec` a secas, que se busca en el `PATH` del
   usuario): el ayudante instalado, de root y con su shebang
-  `#!/usr/bin/python3 -I -S` (sin `site`, cuyos `.pth` del sistema corren
-  código al arrancar), con un Python que solo root puede cambiar (el
+  `#!/usr/bin/python3 -IS` (sin `site`, cuyos `.pth` del sistema corren
+  código al arrancar; las dos opciones juntas porque el kernel pasa el resto
+  de la línea como un solo argumento), con un Python que solo root puede cambiar (el
   archivo, los enlaces hasta él y sus carpetas, como la carpeta del
   ayudante); o un guion entero por `argv` a un Python del
   sistema con `-I -S` (sin `PYTHONPATH`, `PYTHONSTARTUP`, `site-packages` del

@@ -112,9 +112,11 @@ def installed() -> bool:
 INTERPRETERS = ("/usr/bin/python3", "/bin/python3", "/usr/local/bin/python3")
 # How root runs it: `-I` (no PYTHONPATH, PYTHONSTARTUP or user
 # site-packages) and `-S` (no `site`, whose .pth files in the system's
-# site-packages run code at start). The client replaces a helper installed
-# with other flags.
-SHEBANG_FLAGS = "-I -S"
+# site-packages run code at start). Joined in one word: the kernel hands
+# everything after the interpreter to it as a single argument, and Python
+# refuses "-I -S" before the helper runs. The client replaces a helper
+# installed with other flags.
+SHEBANG_FLAGS = "-IS"
 
 
 def _interpreter() -> str:
