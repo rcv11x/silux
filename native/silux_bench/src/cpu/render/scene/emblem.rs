@@ -33,55 +33,46 @@ pub struct Look {
     /// The radius of the camera's lens: what is nearer or further than the
     /// S blurs with it.
     pub lens: f32,
-    /// The light from the front and one side, the soft one from the other
-    /// side, the one behind and above at `rim_at`, which is where the lid
-    /// mirrors towards the camera, and the one low behind the S, which
-    /// goes through the glass and lands on the lid in front of it.
+    /// The light from the front and one side, the soft one at `fill_at`,
+    /// the one behind and above at `rim_at`, and the one low behind the S,
+    /// which goes through the glass and lands on the lid in front of it.
+    ///
+    /// The soft one is above and behind the camera, where the cuts of the
+    /// glass that face the camera look: each is a prism, and sends back
+    /// what is there.
+    ///
+    /// The one at `rim_at` is what lights the glass from inside: under its
+    /// flat top one sees the lid, and the lid shows this light. It is a
+    /// fifth of a right angle off where a mirror would show it to the
+    /// camera: the lid is rough and shows it all the same, and the top of
+    /// the glass, which is a mirror, doesn't, and stays clear.
     pub key: Vec3,
     pub fill: Vec3,
+    pub fill_at: Vec3,
     pub rim: Vec3,
     pub rim_at: Vec3,
     pub back: Vec3,
     pub sky: f32,
 }
 
-/// Two ways of looking at it, to choose from: a green board under white
-/// light and amber glass in both.
-pub const LOOKS: [Look; 2] = [
-    // From well above, so that the gaps of the S are plain to see.
-    Look {
-        turn: -0.035,
-        absorb: vec3(0.05, 1.0, 3.6),
-        board: vec3(0.008, 0.055, 0.03),
-        eye: vec3(-5.6, 13.2, -10.25),
-        target: vec3(0.0, 0.8, 0.4),
-        half_height: 0.29,
-        lens: 0.16,
-        key: vec3(12.8, 12.4, 11.7),
-        fill: vec3(2.0, 2.1, 2.4),
-        rim: vec3(4.2, 4.2, 4.4),
-        rim_at: vec3(6.5, 16.5, 13.0),
-        back: vec3(26.0, 22.0, 17.0),
-        sky: 0.1,
-    },
-    // From a little above where it was seen before: more of the board's
-    // parts in profile.
-    Look {
-        turn: -0.035,
-        absorb: vec3(0.05, 1.0, 3.6),
-        board: vec3(0.008, 0.055, 0.03),
-        eye: vec3(-6.1, 11.9, -11.3),
-        target: vec3(0.0, 0.8, 0.4),
-        half_height: 0.29,
-        lens: 0.16,
-        key: vec3(12.8, 12.4, 11.7),
-        fill: vec3(2.0, 2.1, 2.4),
-        rim: vec3(4.2, 4.2, 4.4),
-        rim_at: vec3(7.5, 15.0, 14.5),
-        back: vec3(26.0, 22.0, 17.0),
-        sky: 0.1,
-    },
-];
+/// The scene as it is seen: a green board under white light, amber glass,
+/// from well above, so that the gaps of the S are plain to see.
+pub const LOOKS: [Look; 1] = [Look {
+    turn: -0.035,
+    absorb: vec3(0.04, 0.72, 2.7),
+    board: vec3(0.008, 0.055, 0.03),
+    eye: vec3(-5.6, 13.2, -10.25),
+    target: vec3(0.0, 0.8, 0.4),
+    half_height: 0.29,
+    lens: 0.16,
+    key: vec3(12.8, 12.4, 11.7),
+    fill: vec3(5.0, 4.9, 4.7),
+    fill_at: vec3(0.6, 13.9, -13.0),
+    rim: vec3(7.5, 7.5, 7.8),
+    rim_at: vec3(3.0, 19.5, 8.2),
+    back: vec3(26.0, 22.0, 17.0),
+    sky: 0.3,
+}];
 
 const MASK: u32 = 0;
 const GLASS: u32 = 1;
@@ -106,6 +97,7 @@ const HOLE: u32 = 19;
 const BACK: u32 = 20;
 const BRUSHED: u32 = 21;
 const ETCHED: u32 = 22;
+const BACKING: u32 = 23;
 
 fn materials(look: &Look) -> Vec<Material> {
     let coated = |r, g, b, roughness| Material::Coated {
@@ -151,10 +143,15 @@ fn materials(look: &Look) -> Vec<Material> {
             albedo: vec3(0.004, 0.004, 0.004),
         },
         light(look.back),
-        // The lid's metal where the brush left it rougher, and where a
-        // laser marked it.
-        metal(0.7, 0.69, 0.66, 0.4),
+        // The lid's metal where the brush left it a little rougher, a shade
+        // from the rest and no more, and where a laser marked it.
+        metal(0.775, 0.765, 0.735, 0.33),
         coated(0.2, 0.2, 0.2, 0.7),
+        // Under the glass: matte, so that it gives back the light that
+        // comes down through it whatever way it came.
+        Material::Diffuse {
+            albedo: vec3(0.88, 0.87, 0.84),
+        },
     ]
 }
 
@@ -178,12 +175,15 @@ const MIDDLE: f32 = 48.0;
 const HALF_WIDTH: f32 = 4.0;
 const RING_OUTER: f32 = 9.0;
 const RING_HOLE: f32 = 3.9;
-/// How thick the glass is, and how much of each edge is cut away. Thinner
-/// than the gaps that make it an S and not an 8 (seven units between each
-/// ring and the middle bar): seen from one side, its far walls don't cover
-/// them.
-const THICKNESS: f32 = 5.5;
-const CUT: f32 = 0.8;
+/// How thick the glass is, and how much of its edges is cut away: a little
+/// below, where it rests, and a wide slope above. The slope is what lets
+/// thick glass stay an S: seen from one side, what covers the gaps between
+/// each ring and the middle bar is the top edge of the wall in front, and
+/// the cut takes that edge down and back. Uncut and this thick, it reads
+/// as an 8.
+const THICKNESS: f32 = 7.5;
+const CUT_BELOW: f32 = 0.3;
+const CUT_ABOVE: f32 = 2.2;
 /// What one unit of the logo measures in the scene.
 const SCALE: f32 = 0.088;
 
@@ -365,12 +365,13 @@ impl Placing {
 }
 
 /// The S as a solid: its two flat faces, the wall between them and a cut
-/// along every edge.
+/// along every edge, wider above than below.
 fn glass_s(mesh: &mut Mesh, placing: &Placing) {
+    let narrowed = |cut: f32| outline(HALF_WIDTH - cut, RING_OUTER - cut, RING_HOLE + cut);
     let wall = outline(HALF_WIDTH, RING_OUTER, RING_HOLE);
-    let face = outline(HALF_WIDTH - CUT, RING_OUTER - CUT, RING_HOLE + CUT);
+    let (below, above) = (narrowed(CUT_BELOW), narrowed(CUT_ABOVE));
     let within = THICKNESS * 0.5;
-    for depth in [0.0, THICKNESS] {
+    for (face, depth) in [(&below, 0.0), (&above, THICKNESS)] {
         for [a, b, c] in &face.fill {
             let triangle = Triangle {
                 v0: placing.at(*a, depth),
@@ -381,9 +382,9 @@ fn glass_s(mesh: &mut Mesh, placing: &Placing) {
         }
     }
     let bands = [
-        (&face, 0.0, &wall, CUT),
-        (&wall, CUT, &wall, THICKNESS - CUT),
-        (&wall, THICKNESS - CUT, &face, THICKNESS),
+        (&below, 0.0, &wall, CUT_BELOW),
+        (&wall, CUT_BELOW, &wall, THICKNESS - CUT_ABOVE),
+        (&wall, THICKNESS - CUT_ABOVE, &above, THICKNESS),
     ];
     for (near, near_depth, far, far_depth) in bands {
         for (([a, b, _], [c, d, _]), [_, _, inside]) in
@@ -397,6 +398,36 @@ fn glass_s(mesh: &mut Mesh, placing: &Placing) {
             ];
             quad(mesh, corners, placing.at(*inside, within), GLASS);
         }
+    }
+}
+
+/// How far under the glass its backing is, in the logo's units: between the
+/// lid and the glass, touching neither.
+const BACKING_UNDER: f32 = 0.11;
+
+/// How far inside the glass's outline its backing stops, so that it doesn't
+/// show round it.
+const BACKING_INSIDE: f32 = 0.08;
+
+/// The white backing a glass emblem has, just under it. A bar of glass as
+/// thick as it is wide is no window: a ray that comes in through its top
+/// crosses it slantwise and leaves by the far edge of its base, or by its
+/// wall. So the backing is nearly the whole of the S's outline, not only
+/// its lower face: what one sees through the top is then the glass's own
+/// colour, lit, and not the lid beside it.
+fn backing(mesh: &mut Mesh, placing: &Placing) {
+    let shape = outline(
+        HALF_WIDTH - BACKING_INSIDE,
+        RING_OUTER - BACKING_INSIDE,
+        RING_HOLE + BACKING_INSIDE,
+    );
+    for [a, b, c] in &shape.fill {
+        let triangle = Triangle {
+            v0: placing.at(*a, -BACKING_UNDER),
+            v1: placing.at(*b, -BACKING_UNDER),
+            v2: placing.at(*c, -BACKING_UNDER),
+        };
+        mesh.push(triangle, placing.at(*a, -1.0), BACKING);
     }
 }
 
@@ -846,18 +877,16 @@ fn lid_finish(mesh: &mut Mesh) {
     const FLAT: f32 = LID_HALF - 0.09;
     let brushed = LID_TOP + 0.0006;
     let marked = LID_TOP + 0.0012;
-    // Strips of uneven width, rougher and a shade darker, from side to
-    // side.
+    // Hair-thin strips of uneven width from side to side, close together:
+    // a satin, not scratches.
     let mut z = -FLAT;
     let mut strip = 0u64;
     while z < FLAT {
         let chance = mix((strip << 8 | 3) ^ SEED);
-        let wide = 0.02 + 0.07 * unit_f32(chance);
+        let wide = 0.008 + 0.022 * unit_f32(chance);
         let until = (z + wide).min(FLAT);
-        if chance & 0x300 != 0 {
-            patch(mesh, [-FLAT, z, FLAT, until], brushed, BRUSHED);
-        }
-        z = until + 0.015 + 0.05 * unit_f32(mix(chance));
+        patch(mesh, [-FLAT, z, FLAT, until], brushed, BRUSHED);
+        z = until + 0.008 + 0.024 * unit_f32(mix(chance));
         strip += 1;
     }
     let corner = 0.28 - LID_HALF;
@@ -1221,15 +1250,17 @@ pub fn emblem(look: &Look, detail: u32) -> Result<Scene> {
 
     let origin = vec3(0.0, 0.0, 0.0);
     lamp(&mut mesh, vec3(-10.0, 14.0, -10.0), origin, (5.0, 5.0), KEY);
-    lamp(&mut mesh, vec3(13.0, 7.0, -9.0), origin, (5.0, 4.0), FILL);
-    // Where the lid mirrors towards the camera: what it shows there, and
-    // under the glass, is this light.
+    // Wide: each cut of the glass looks at its own part of it.
+    lamp(&mut mesh, look.fill_at, origin, (9.5, 5.5), FILL);
+    // What the lid shows the camera, and under the glass too.
     lamp(&mut mesh, look.rim_at, origin, (7.0, 4.0), RIM);
     // Low and far behind, out of the picture and over the heat sink: its
     // light goes through the glass from the back.
     let glass = vec3(0.0, LID_TOP + 0.2, 0.0);
     lamp(&mut mesh, vec3(0.5, 8.0, 26.0), glass, (9.0, 3.0), BACK);
-    glass_s(&mut mesh, &placing(look));
+    let placing = placing(look);
+    glass_s(&mut mesh, &placing);
+    backing(&mut mesh, &placing);
 
     let emitters = emitters_of(&mesh, &materials);
     let focus = (look.target - look.eye).length();
@@ -1283,14 +1314,224 @@ mod tests {
     #[test]
     fn two_sizes_of_outline_have_the_same_pieces() {
         let wall = outline(HALF_WIDTH, RING_OUTER, RING_HOLE);
-        let face = outline(HALF_WIDTH - CUT, RING_OUTER - CUT, RING_HOLE + CUT);
-        assert_eq!(wall.fill.len(), face.fill.len());
-        assert_eq!(wall.border.len(), face.border.len());
-        // Each piece of the smaller one is close to the same piece of the
-        // other.
-        for (a, b) in wall.border.iter().zip(&face.border) {
-            assert!((a[0] - b[0]).length() < 3.0 * CUT, "{a:?} {b:?}");
+        for cut in [CUT_BELOW, CUT_ABOVE] {
+            let face = outline(HALF_WIDTH - cut, RING_OUTER - cut, RING_HOLE + cut);
+            assert_eq!(wall.fill.len(), face.fill.len());
+            assert_eq!(wall.border.len(), face.border.len());
+            // Each piece of the smaller one is close to the same piece of
+            // the other.
+            for (a, b) in wall.border.iter().zip(&face.border) {
+                assert!((a[0] - b[0]).length() < 3.0 * cut, "{a:?} {b:?}");
+            }
         }
+    }
+
+    /// Whether anything of `triangles` is in the way between two points.
+    fn in_the_way(triangles: &[Triangle], from: Vec3, to: Vec3) -> bool {
+        let along = to - from;
+        triangles.iter().any(|triangle| {
+            let (e1, e2) = (triangle.v1 - triangle.v0, triangle.v2 - triangle.v0);
+            let p = along.cross(e2);
+            let scale = 1.0 / e1.dot(p);
+            let s = from - triangle.v0;
+            let u = s.dot(p) * scale;
+            let q = s.cross(e1);
+            let v = along.dot(q) * scale;
+            let t = e2.dot(q) * scale;
+            u >= 0.0 && v >= 0.0 && u + v <= 1.0 && t > 1e-4 && t < 1.0 - 1e-4
+        })
+    }
+
+    /// How much of the lid between a ring and the bend of the track nearest
+    /// to it the camera sees, from the ring's edge to the track's: what
+    /// makes the letter an S and not an 8.
+    fn gap_seen(look: &Look, thickness: f32, cut: f32, ring: (f32, f32), bend: (f32, f32)) -> f32 {
+        // The glass as `glass_s` makes it, with this thickness and cut.
+        let placing = placing(look);
+        let wall = outline(HALF_WIDTH, RING_OUTER, RING_HOLE);
+        let above = outline(HALF_WIDTH - cut, RING_OUTER - cut, RING_HOLE + cut);
+        let mut glass = Vec::new();
+        let mut face = |corners: [Vec3; 3], depths: [f32; 3]| {
+            let [a, b, c] = [0, 1, 2].map(|at| placing.at(corners[at], depths[at]));
+            glass.push(Triangle {
+                v0: a,
+                v1: b,
+                v2: c,
+            });
+        };
+        for [a, b, c] in &above.fill {
+            face([*a, *b, *c], [thickness; 3]);
+        }
+        let (low, high) = (thickness - cut, thickness);
+        for ([a, b, _], [c, d, _]) in wall.border.iter().zip(&above.border) {
+            face([*a, *b, *b], [0.0, 0.0, low]);
+            face([*a, *b, *a], [0.0, low, low]);
+            face([*a, *b, *d], [low, low, high]);
+            face([*a, *d, *c], [low, high, high]);
+        }
+        let (ring, bend) = (vec3(ring.0, ring.1, 0.0), vec3(bend.0, bend.1, 0.0));
+        let apart = (bend - ring).length();
+        let towards = (bend - ring) * (1.0 / apart);
+        let (from, to) = (RING_OUTER, apart - HALF_WIDTH);
+        let steps = 200;
+        let seen = (0..steps)
+            .filter(|step| {
+                let reach = from + (to - from) * (*step as f32 + 0.5) / steps as f32;
+                let on_lid = placing.at(ring + towards * reach, 0.0);
+                !in_the_way(&glass, look.eye, on_lid)
+            })
+            .count();
+        seen as f32 / steps as f32
+    }
+
+    /// The gaps of the S are there to see from the camera: between each
+    /// ring and the bend of the track beside it, a good part of the lid
+    /// shows. Glass this thick with its edges hardly cut, or the thick
+    /// glass the scene had at first, covers them from there: an 8.
+    #[test]
+    fn the_s_is_not_an_8_from_the_camera() {
+        // Each ring, and the corner of the logo's line next to it.
+        let gaps = [(RINGS[0], (56.0, 48.0)), (RINGS[1], (40.0, 48.0))];
+        for look in &LOOKS {
+            for (ring, bend) in gaps {
+                let seen = gap_seen(look, THICKNESS, CUT_ABOVE, ring, bend);
+                // The same glass with a narrow cut, and the first one.
+                let uncut = gap_seen(look, THICKNESS, 0.6, ring, bend);
+                let first = gap_seen(look, 10.0, 1.1, ring, bend);
+                // And the thin one that was found to read well.
+                let thin = gap_seen(look, 5.5, 0.8, ring, bend);
+                let what = format!(
+                    "{seen} seen, {uncut} uncut, {first} at first, {thin} thin, by {ring:?}"
+                );
+                assert!(seen > 0.3 && seen > 0.8 * thin, "{what}");
+                assert!(uncut < seen - 0.1 && first < 0.12, "{what}");
+            }
+        }
+    }
+
+    /// Where a ray ends that goes through the glass as light does, bending
+    /// at each face or mirrored inside: on the backing, or out of the glass
+    /// without having met it.
+    #[derive(Debug, PartialEq)]
+    enum Ends {
+        OnTheBacking,
+        Leaves(Vec3),
+        Lost,
+    }
+
+    fn through_the_glass(mesh: &Mesh, mut origin: Vec3, mut direction: Vec3) -> Ends {
+        for _ in 0..24 {
+            let mut nearest: Option<(f32, usize)> = None;
+            for (index, triangle) in mesh.triangles.iter().enumerate() {
+                let (e1, e2) = (triangle.v1 - triangle.v0, triangle.v2 - triangle.v0);
+                let p = direction.cross(e2);
+                let scale = 1.0 / e1.dot(p);
+                let s = origin - triangle.v0;
+                let u = s.dot(p) * scale;
+                let q = s.cross(e1);
+                let v = direction.dot(q) * scale;
+                let t = e2.dot(q) * scale;
+                let hit = u >= 0.0 && v >= 0.0 && u + v <= 1.0 && t > 1e-4;
+                if hit && nearest.is_none_or(|(best, _)| t < best) {
+                    nearest = Some((t, index));
+                }
+            }
+            let Some((t, index)) = nearest else {
+                return Ends::Leaves(direction);
+            };
+            let facet = mesh.facets[index];
+            if facet.material == BACKING {
+                return Ends::OnTheBacking;
+            }
+            let outside = facet.normal.dot(direction) < 0.0;
+            let normal = if outside { facet.normal } else { -facet.normal };
+            let ratio = if outside { 1.0 / 1.5 } else { 1.5 };
+            let cos_in = -direction.dot(normal);
+            let sin2 = ratio * ratio * (1.0 - cos_in * cos_in);
+            origin = origin + direction * t;
+            direction = if sin2 < 1.0 {
+                (direction * ratio + normal * (ratio * cos_in - (1.0 - sin2).sqrt())).normalized()
+            } else {
+                direction - normal * (2.0 * direction.dot(normal))
+            };
+        }
+        Ends::Lost
+    }
+
+    /// Through the flat top of the glass the camera sees its backing, lit,
+    /// and not the lid beside it or the dark of the room: along the middle
+    /// of the track, nearly every ray that goes in ends there.
+    #[test]
+    fn through_the_top_of_the_glass_one_sees_its_backing() {
+        let look = &LOOKS[0];
+        let placing = placing(look);
+        let mut mesh = Mesh::default();
+        glass_s(&mut mesh, &placing);
+        backing(&mut mesh, &placing);
+        let mut ends = [0usize; 3];
+        // Across the top of each straight stretch of the logo's line.
+        for pair in TRACK_LINE.windows(2) {
+            let (a, b) = (
+                vec3(pair[0].0, pair[0].1, 0.0),
+                vec3(pair[1].0, pair[1].1, 0.0),
+            );
+            let along = (b - a).normalized();
+            let aside = left_of(along);
+            for step in 1..8 {
+                let at = a + (b - a) * (step as f32 / 8.0);
+                for across in [-0.8f32, -0.4, 0.0, 0.4, 0.8] {
+                    let on_top = at + aside * (across * (HALF_WIDTH - CUT_ABOVE));
+                    let aim = placing.at(on_top, THICKNESS);
+                    let direction = (aim - look.eye).normalized();
+                    match through_the_glass(&mesh, look.eye, direction) {
+                        Ends::OnTheBacking => ends[0] += 1,
+                        Ends::Leaves(_) => ends[1] += 1,
+                        Ends::Lost => ends[2] += 1,
+                    }
+                }
+            }
+        }
+        let all: usize = ends.iter().sum();
+        assert!(ends[0] * 10 >= all * 9, "{ends:?} of {all}");
+    }
+
+    /// The cut of the glass that faces the camera is a prism: a ray that
+    /// goes in through it is mirrored inside and comes back out, up and
+    /// towards the camera. So what that cut shows, which is the widest band
+    /// of the S from there, is whatever is above and behind the camera: the
+    /// soft light is put there, and the cut shows it, through the glass.
+    #[test]
+    fn the_cut_that_faces_the_camera_shows_the_light_in_front() {
+        let look = &LOOKS[0];
+        let placing = placing(look);
+        let mut mesh = Mesh::default();
+        glass_s(&mut mesh, &placing);
+        backing(&mut mesh, &placing);
+        let glass = placing.at(vec3(MIDDLE, MIDDLE, 0.0), THICKNESS);
+        let to_light = (look.fill_at - glass).normalized();
+        let (mut back_out, mut at_the_light) = (0, 0);
+        // Across the near cut of the two bars that lie across the view.
+        for at in [(48.0, 48.0), (49.0, 28.0)] {
+            for step in 1..10 {
+                let down = CUT_ABOVE * step as f32 / 10.0;
+                let lateral = HALF_WIDTH - CUT_ABOVE + down;
+                let aim = placing.at(vec3(at.0, at.1 + lateral, 0.0), THICKNESS - down);
+                let direction = (aim - look.eye).normalized();
+                if let Ends::Leaves(out) = through_the_glass(&mesh, look.eye, direction) {
+                    if out.y > 0.0 {
+                        back_out += 1;
+                        // Within a sixth of a right angle of the light's
+                        // middle: inside the lamp.
+                        at_the_light += usize::from(out.dot(to_light) > 0.966);
+                    }
+                }
+            }
+        }
+        assert!(back_out >= 10, "{back_out} of 18 came back out");
+        assert!(
+            at_the_light * 10 >= back_out * 8,
+            "{at_the_light} of {back_out}"
+        );
     }
 
     /// Every edge of the solid is shared by exactly two triangles, with the
