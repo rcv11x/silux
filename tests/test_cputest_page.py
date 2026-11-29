@@ -739,10 +739,15 @@ class TestTheSection(Case):
         section.apply(shared_snapshot(EQUIPOS / "5800x3d"))
         self.app.processEvents()
         mosaic = section.cores_panel.mosaic
-        for index in (0, 15):
-            place = mosaic.tip_place(index, QSize(140, 40))
+        window = mosaic.window()
+        right = window.mapToGlobal(window.rect().topRight()).x()
+        last = mosaic.columns() - 1
+        for index in (0, 15, last):
+            place = mosaic.tip_place(index, QSize(300, 40))
             cell_top = mosaic.mapToGlobal(mosaic._cell(index).topLeft().toPoint()).y()
             self.assertLessEqual(place.y() + 40, cell_top)
+            # Inside the window: from the last column it ran off its edge.
+            self.assertLessEqual(place.x() + 300, right + 1, index)
 
     def test_narrow_the_bar_keeps_the_whole_name_and_its_buttons_go_under_it(self):
         section = self.section(width=560)

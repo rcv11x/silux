@@ -357,12 +357,16 @@ class CoreMosaic(QWidget):
 
     def tip_place(self, index: int, size: QSize) -> QPoint:
         """Where a tooltip this big goes, on the screen: over its square,
-        clear of the package's temperature and power under the mosaic. Under
-        it only if the screen ends above."""
+        clear of the package's temperature and power under the mosaic, and
+        inside the window. Under it only if the screen ends above."""
         cell = self._cell(index)
         gap = self.gap * 2
         top_left = self.mapToGlobal(cell.topLeft().toPoint())
-        place = QPoint(top_left.x(), top_left.y() - gap - size.height())
+        window = self.window()
+        left = window.mapToGlobal(window.rect().topLeft()).x()
+        right = window.mapToGlobal(window.rect().topRight()).x()
+        place = QPoint(max(left, min(top_left.x(), right - size.width())),
+                       top_left.y() - gap - size.height())
         screen = self.screen().geometry() if self.screen() is not None else None
         if screen is not None and place.y() < screen.top():
             place.setY(top_left.y() + round(cell.height()) + gap)
