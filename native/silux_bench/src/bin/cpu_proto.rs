@@ -237,6 +237,7 @@ fn plan<'a>(scene: &'a Scene, kernel: Kernel, cpus: Vec<Option<usize>>, passes: 
         wave: WAVE,
         keep_film: false,
         frame: None,
+        check: None,
         reporter: None,
     }
 }

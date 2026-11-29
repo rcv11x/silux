@@ -38,8 +38,9 @@ pub enum Stop {
     AfterNs(u64),
 }
 
-/// Who watches a run: told `hz` times a second which units were finished and
-/// what each thread is on, a line of JSON each time.
+/// Who watches a run: told `hz` times a second which units were finished,
+/// what each thread is on and, with `Plan::check`, which units came out
+/// wrong, a line of JSON each time.
 pub struct Reporter {
     pub hz: f64,
     pub sink: Mutex<Box<dyn Write + Send>>,
@@ -65,6 +66,10 @@ pub struct Plan<'a> {
     pub keep_film: bool,
     /// Paint every unit, as it is finished, where someone is looking.
     pub frame: Option<&'a Frame>,
+    /// The table each unit is checked against as soon as it is finished, for
+    /// the reporter to tell one that doesn't match at once. The outcome is
+    /// checked afterwards all the same (`Outcome::wrong`).
+    pub check: Option<&'a Table<'a>>,
     pub reporter: Option<Reporter>,
 }
 
@@ -163,6 +168,8 @@ impl Outcome {
 #[derive(Default)]
 struct Feed {
     done: Mutex<Vec<Unit>>,
+    /// Of those, the ones that didn't give the fingerprint `Plan::check` has.
+    wrong: Mutex<Vec<Unit>>,
     /// The table index of the unit in hand, plus one; zero for none.
     active: AtomicU64,
     /// The rays and the weight of every unit it finished, warm-up included:
@@ -405,6 +412,12 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<Done> {
             // work it hasn't counted.
             feed.rays.fetch_add(counters.rays, Ordering::Relaxed);
             feed.work.fetch_add(counters.weight(), Ordering::Relaxed);
+            if plan
+                .check
+                .is_some_and(|table| table.fingerprint(at) != Some(print))
+            {
+                locked(&feed.wrong).push(unit);
+            }
             locked(&feed.done).push(unit);
         }
     }
@@ -472,6 +485,17 @@ fn report(shared: &Shared, reporter: &Reporter) {
             }
             line.push_str(&format!("[{worker},{}]", active - 1));
         }
+        line.push_str("],\"wrong\":[");
+        any = false;
+        for (worker, feed) in shared.feeds.iter().enumerate() {
+            std::mem::swap(&mut *locked(&feed.wrong), &mut taken);
+            for unit in taken.drain(..) {
+                if std::mem::replace(&mut any, true) {
+                    line.push(',');
+                }
+                line.push_str(&format!("[{},{},{worker}]", unit.pass, unit.tile));
+            }
+        }
         let (rays, work) = shared.feeds.iter().fold((0, 0), |(rays, work), feed| {
             (
                 rays + feed.rays.load(Ordering::Relaxed),
@@ -519,6 +543,7 @@ mod tests {
             wave: crate::cpu::render::trace::WAVE,
             keep_film: false,
             frame: None,
+            check: None,
             reporter: None,
         }
     }
@@ -797,13 +822,56 @@ mod tests {
         // The last line is written after every thread has left, with all the
         // work every unit took, those of the warm-up too.
         let last = text.lines().last().unwrap();
-        assert!(last.contains("\"active\":[],\"ns\":"), "{last}");
+        let end = "\"active\":[],\"wrong\":[],\"ns\":";
+        assert!(last.contains(end), "{last}");
         let mut all = Counters::default();
         for row in &watched.rows {
             all.add(row.counters);
         }
         assert_eq!((so_far.1, so_far.2), (all.rays, all.weight()));
         assert!(so_far.0 > 0 && so_far.0 <= watched.wall_ns + 1_000_000_000);
+    }
+
+    #[test]
+    fn the_reporter_tells_a_unit_that_isnt_the_tables_as_soon_as_it_is_done() {
+        let scene = prototype(0).unwrap();
+        let mut units: Vec<(u64, u32)> = table(Kernel::Portable, &scene, PASSES)
+            .into_iter()
+            .map(|(print, counters)| (print, counters.weight() as u32))
+            .collect();
+        // One bit of one unit of the table.
+        units[30].0 ^= 1 << 7;
+        let bytes = crate::cpu::render::table::write(PASSES, SMALL.tiles(), units);
+        let expected = Table::read(&bytes).unwrap();
+        let kept = Kept::default();
+        let mut plan = plan(&scene, some_cpus(2), whole_table());
+        plan.check = Some(&expected);
+        plan.reporter = Some(Reporter {
+            hz: 200.0,
+            sink: Mutex::new(Box::new(kept.clone())),
+        });
+        let outcome = run(&plan, &Control::default()).unwrap();
+        let text = String::from_utf8(locked(&kept.0).clone()).unwrap();
+        let mut told = Vec::new();
+        for line in text.lines() {
+            let wrong = line
+                .split_once("\"wrong\":[")
+                .and_then(|(_, rest)| rest.split_once("],\"ns\":"))
+                .map(|(wrong, _)| wrong)
+                .unwrap_or_else(|| panic!("{line}"));
+            for entry in wrong.split("],[").filter(|entry| !entry.is_empty()) {
+                let numbers: Vec<u64> = entry
+                    .trim_matches(|c| c == '[' || c == ']')
+                    .split(',')
+                    .map(|n| n.parse().unwrap())
+                    .collect();
+                told.push(numbers[0] * u64::from(SMALL.tiles()) + numbers[1]);
+            }
+        }
+        assert_eq!(told, vec![30]);
+        // The same one the outcome finds afterwards.
+        let after = outcome.wrong(&expected);
+        assert_eq!(after.iter().map(|row| row.index).collect::<Vec<_>>(), [30]);
     }
 
     #[test]
