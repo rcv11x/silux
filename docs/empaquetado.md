@@ -49,6 +49,11 @@ de ellos, y eso pide el mismo código de máquina.
   en `dist/native/`, y cada AppImage instala ese archivo en vez de compilar.
 - Si los fuentes del módulo no han cambiado, la segunda construcción
   reutiliza el que hay.
+- El compilador de Rust es una versión exacta, la que nombra
+  `native/silux_bench/rust-toolchain.toml`. De ahí la toman el contenedor,
+  el CI y quien mide en su equipo: con otro compilador el código de máquina
+  es otro, y las cifras también. Subirla es cambiar esa línea y volver a
+  medir.
 - El CI compara la suma del módulo dentro de los dos AppImage con la del que
   se construyó, y pasa la prueba de procesador con cada juego de
   instrucciones dentro de cada paquete.

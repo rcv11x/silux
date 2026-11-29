@@ -475,6 +475,34 @@ class TestOneNativeModuleForBothPackages(unittest.TestCase):
         self.assertIn("dist/native", step)
 
 
+class TestOneRustCompilerEverywhere(unittest.TestCase):
+    """The native module's machine code is its compiler's, and so are its
+    lints: `rust-toolchain.toml` names one exact version, and the build, the
+    CI and whoever measures take it from there."""
+
+    ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+    def test_the_toolchain_file_names_an_exact_version(self):
+        text = (self.ROOT / "native" / "silux_bench" / "rust-toolchain.toml").read_text()
+        channel = re.search(r'^channel\s*=\s*"([^"]*)"', text, re.MULTILINE)
+        self.assertIsNotNone(channel, "no channel in rust-toolchain.toml")
+        self.assertRegex(channel.group(1), r"^\d+\.\d+\.\d+$")
+
+    def test_nothing_picks_another_compiler(self):
+        import tools.build_appimage as build
+
+        # The container starts without one: the first cargo there installs
+        # the file's.
+        self.assertIn("--default-toolchain none", build.NATIVE_RECIPE)
+        workflows = self.ROOT / ".github" / "workflows"
+        for path in sorted(workflows.glob("*.yml")):
+            text = path.read_text()
+            for word in ("rustup default", "rustup update", "rustup toolchain install",
+                         "rustup override", "cargo +", "RUSTUP_TOOLCHAIN",
+                         "rust-toolchain@"):
+                self.assertNotIn(word, text, f"{path.name} picks its own compiler")
+
+
 class TestLasAccionesDelCiCorrenEnNode24(unittest.TestCase):
     """GitHub retira Node 20 de los runners y avisa en cada ejecución.
 

@@ -1,3 +1,6 @@
+# One exact version, the same for the packages, the CI and whoever measures:
+# the machine code is the compiler's, and so are clippy's lints. To move to
+# another, change it here and measure again.
 [toolchain]
-channel = "stable"
+channel = "1.100.1"
 components = ["clippy", "rustfmt"]
