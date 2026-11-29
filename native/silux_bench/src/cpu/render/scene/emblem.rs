@@ -55,7 +55,7 @@ pub struct Look {
     pub sky: f32,
 }
 
-/// The scene as it is seen: a green board under white light, amber glass,
+/// The scene as it is seen: a green board under warm light, amber glass,
 /// from well above, so that the gaps of the S are plain to see.
 pub const LOOKS: [Look; 1] = [Look {
     turn: -0.035,
@@ -65,13 +65,13 @@ pub const LOOKS: [Look; 1] = [Look {
     target: vec3(0.0, 0.8, 0.4),
     half_height: 0.29,
     lens: 0.16,
-    key: vec3(12.8, 12.4, 11.7),
+    key: vec3(13.5, 12.5, 10.9),
     fill: vec3(5.0, 4.9, 4.7),
     fill_at: vec3(0.6, 13.9, -13.0),
     rim: vec3(7.5, 7.5, 7.8),
     rim_at: vec3(3.0, 19.5, 8.2),
     back: vec3(26.0, 22.0, 17.0),
-    sky: 0.3,
+    sky: 0.14,
 }];
 
 const MASK: u32 = 0;
