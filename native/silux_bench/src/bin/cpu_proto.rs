@@ -232,6 +232,7 @@ fn plan<'a>(scene: &'a Scene, kernel: Kernel, cpus: Vec<Option<usize>>, passes: 
         kernel,
         cpus,
         passes,
+        depth: 1,
         stop: whole_table(passes),
         warmup_ns: 0,
         wave: WAVE,

@@ -55,6 +55,11 @@ pub struct Plan<'a> {
     pub cpus: Vec<Option<usize>>,
     /// The table is this many passes over every tile.
     pub passes: u32,
+    /// How many passes of one tile a thread takes at once: 1 walks the table
+    /// a pass at a time over every tile; `passes` has each thread finish a
+    /// tile before it takes another. It changes which units are done when,
+    /// never what any of them gives. It has to divide `passes`.
+    pub depth: u32,
     pub stop: Stop,
     /// What is rendered before this has passed isn't counted: the cores are
     /// still coming up to speed.
@@ -192,6 +197,18 @@ struct Shared<'a> {
     feeds: Vec<Feed>,
 }
 
+/// The unit of a turn of the table. The turns go in bands of `depth`
+/// passes; inside a band, tile after tile in `order`, each tile with its
+/// `depth` passes in a row. With a depth of 1 that is a pass at a time over
+/// every tile.
+fn unit_at(turn: u64, tiles: u64, depth: u64, order: &[u32]) -> Option<Unit> {
+    let band = turn / (depth * tiles);
+    let within = turn % (depth * tiles);
+    let tile = *order.get((within / depth) as usize)?;
+    let pass = u32::try_from(band * depth + within % depth).ok()?;
+    Some(Unit { pass, tile })
+}
+
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -208,6 +225,9 @@ pub fn run(plan: &Plan, control: &Control) -> Result<Outcome> {
     let table = u64::from(plan.passes) * tiles;
     if table == 0 || plan.passes > MAX_PASSES {
         return Err(Error::BadSetting("passes"));
+    }
+    if plan.depth == 0 || !plan.passes.is_multiple_of(plan.depth) {
+        return Err(Error::BadSetting("depth"));
     }
     if plan.cpus.is_empty() {
         return Err(Error::BadSetting("cpus"));
@@ -337,6 +357,9 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<Done> {
         ns: 0,
         hz: None,
     };
+    let depth = u64::from(plan.depth);
+    // The turns of the claim in hand: the next one, and where it ends.
+    let (mut next, mut end) = (0u64, 0u64);
     let mut first = None;
     let mut last = 0;
     let mut cancelled = false;
@@ -349,22 +372,19 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<Done> {
         if matches!(plan.stop, Stop::AfterNs(ns) if begin >= counted_from.saturating_add(ns)) {
             break;
         }
-        let taken = shared.next.fetch_add(1, Ordering::Relaxed);
+        if next >= end {
+            next = shared.next.fetch_add(1, Ordering::Relaxed).saturating_mul(depth);
+            end = next.saturating_add(depth);
+        }
+        let taken = next;
+        next += 1;
         if matches!(plan.stop, Stop::AfterUnits(units) if taken >= units) {
             break;
         }
-        // The table is walked a pass at a time, each in the layout's order;
-        // a unit keeps the place it has in the table whatever its turn.
+        // A unit keeps the place it has in the table whatever its turn.
         let turn = taken % shared.table;
-        let tile = shared
-            .order
-            .get((turn % tiles) as usize)
-            .copied()
-            .ok_or(Error::BadSetting("tile"))?;
-        let unit = Unit {
-            pass: (turn / tiles) as u32,
-            tile,
-        };
+        let unit = unit_at(turn, tiles, depth, &shared.order).ok_or(Error::BadSetting("tile"))?;
+        let tile = unit.tile;
         let at = u64::from(unit.pass) * tiles + u64::from(tile);
         let floats = plan
             .layout
@@ -538,6 +558,7 @@ mod tests {
             kernel: Kernel::widest(),
             cpus,
             passes: PASSES,
+            depth: 1,
             stop,
             warmup_ns: 0,
             wave: crate::cpu::render::trace::WAVE,
@@ -635,6 +656,62 @@ mod tests {
         assert_eq!(watched.counters(), unwatched.counters());
         let units = |outcome: &Outcome| -> u64 { outcome.workers.iter().map(|w| w.units).sum() };
         assert_eq!(units(&watched), units(&unwatched));
+    }
+
+    #[test]
+    fn a_depth_of_one_is_a_pass_at_a_time_over_every_tile() {
+        let order = SMALL.order();
+        let tiles = u64::from(SMALL.tiles());
+        for turn in 0..u64::from(PASSES) * tiles {
+            let unit = unit_at(turn, tiles, 1, &order).unwrap();
+            assert_eq!(
+                (unit.pass, unit.tile),
+                ((turn / tiles) as u32, order[(turn % tiles) as usize])
+            );
+        }
+    }
+
+    #[test]
+    fn a_whole_tile_per_thread_gives_the_units_a_pass_at_a_time_gives() {
+        let scene = prototype(0).unwrap();
+        let by_passes = run(
+            &plan(&scene, some_cpus(3), whole_table()),
+            &Control::default(),
+        )
+        .unwrap();
+        let mut whole = plan(&scene, some_cpus(3), whole_table());
+        whole.depth = PASSES;
+        let by_tiles = run(&whole, &Control::default()).unwrap();
+        // The same units, with the same results and work: the table and its
+        // checks don't change with the order.
+        assert_eq!(by_tiles.table_id(), by_passes.table_id());
+        assert_eq!(by_tiles.counters(), by_passes.counters());
+        // Each tile by one thread, its passes one after another.
+        for tile in 0..SMALL.tiles() {
+            let mut rows: Vec<_> = by_tiles
+                .rows
+                .iter()
+                .filter(|row| row.unit.tile == tile)
+                .collect();
+            rows.sort_by_key(|row| row.begin_ns);
+            assert_eq!(rows.len(), PASSES as usize);
+            assert!(rows.iter().all(|row| row.worker == rows[0].worker), "{tile}");
+            let passes: Vec<u32> = rows.iter().map(|row| row.unit.pass).collect();
+            assert_eq!(passes, (0..PASSES).collect::<Vec<_>>(), "{tile}");
+        }
+    }
+
+    #[test]
+    fn a_depth_that_doesnt_divide_the_passes_is_refused() {
+        let scene = prototype(0).unwrap();
+        for depth in [0, 2] {
+            let mut odd = plan(&scene, some_cpus(1), whole_table());
+            odd.depth = depth;
+            assert_eq!(
+                run(&odd, &Control::default()).err(),
+                Some(Error::BadSetting("depth"))
+            );
+        }
     }
 
     #[test]

@@ -445,14 +445,14 @@ class TestTheLines(unittest.TestCase):
         live = cputest.Live(plan.cpus, 576)
         live.take({"done": [[3, 17, 0]], "active": [], "ns": 2_000_000_000, "rays": 0})
         self.assertEqual(render.cpu_test_progress(live, plan),
-                         "Calentando · vuelta 4 · 1 cuadro comprobado")
+                         "Calentando · 1 cuadro comprobado")
         live.take({"done": [[8, 18, 1], [8, 2, 0]], "active": [],
                    "ns": 130_000_000_000, "rays": 20_000_000})
         self.assertEqual(render.cpu_test_progress(live, plan),
-                         "2:07 de 5:00 · vuelta 9 · 3 cuadros comprobados")
+                         "2:07 de 5:00 · 3 cuadros comprobados")
         i18n.set_language("en")
         self.assertEqual(render.cpu_test_progress(live, plan, "one"),
-                         "One thread · 2:07 of 5:00 · pass 9 · 3 tiles checked")
+                         "One thread · 2:07 of 5:00 · 3 tiles checked")
 
     def test_the_choices_and_what_they_do(self):
         self.assertEqual([render.cpu_test_length(s) for s in cputest.DURATIONS],

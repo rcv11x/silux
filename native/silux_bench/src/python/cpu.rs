@@ -129,6 +129,9 @@ pub(super) fn render_run<'py>(
             kernel,
             cpus: cpus.into_iter().map(Some).collect(),
             passes: expected.passes(),
+            // Each thread finishes a tile, every pass of it, before it takes
+            // another: the picture fills tile by tile.
+            depth: expected.passes(),
             stop: Stop::AfterNs((seconds * 1e9) as u64),
             warmup_ns: (warmup * 1e9) as u64,
             wave: WAVE,

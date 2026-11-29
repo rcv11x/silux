@@ -447,10 +447,11 @@ class TestWithTheModule(unittest.TestCase):
         result = cputest.run(self._plan(1.0), picture=picture)
         self.assertTrue(result.measured, (result.reason, result.detail))
         # Whole tiles, each pixel with its fourth byte set, and a picture
-        # in them: many colours, not one.
+        # in them: many colours, not one. Each thread finishes a tile
+        # before it takes another: in a second, at least the two in hand.
         painted = picture.memory[3::4].count(b"\xff")
         tile = info["tile"]
-        self.assertGreater(painted, 20 * tile * tile)
+        self.assertGreaterEqual(painted, 2 * tile * tile)
         self.assertEqual(painted % (tile * tile), 0)
         self.assertGreater(len(set(picture.memory[0::4])), 50)
 
@@ -468,7 +469,7 @@ class TestWithTheModule(unittest.TestCase):
         self.assertEqual(result.wrong, 0)
         self.assertEqual(result.table, info["table"])
         # And it is still painted.
-        self.assertGreater(picture.memory[3::4].count(b"\xff"), 20 * info["tile"] ** 2)
+        self.assertGreaterEqual(picture.memory[3::4].count(b"\xff"), 2 * info["tile"] ** 2)
 
     def test_a_picture_of_another_size_is_refused(self):
         picture = cputest.Picture(64, 64)
