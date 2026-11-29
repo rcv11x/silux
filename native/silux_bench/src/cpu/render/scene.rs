@@ -12,6 +12,7 @@ use super::bvh::{self, Bvh, Triangle};
 use super::math::{floor_i32, sin_cos_turns, unit_f32, vec3, Vec3};
 use crate::common::error::{Error, Result};
 use crate::common::hash::mix;
+use crate::common::rng::Rng;
 
 /// Each step cuts every triangle of a ball in four. Five would be a tree of
 /// gigabytes.
@@ -34,6 +35,24 @@ pub enum Material {
     Glass {
         index: f32,
         tint: Vec3,
+    },
+    /// A metal with a rough surface: it mirrors with its own colour, the
+    /// more blurred the rougher (from 0, a mirror, to 1).
+    Metallic {
+        colour: Vec3,
+        roughness: f32,
+    },
+    /// A matte colour under a clear coat that shines: plastic, lacquer, the
+    /// mask of a circuit board.
+    Coated {
+        colour: Vec3,
+        roughness: f32,
+    },
+    /// Glass that takes light away along the way through it: for each unit
+    /// of length, `absorb` of what there was, colour by colour.
+    Crystal {
+        index: f32,
+        absorb: Vec3,
     },
     Light {
         emission: Vec3,
@@ -62,6 +81,11 @@ pub struct Camera {
     /// Scaled so the edges of the picture are at -1 and 1.
     right: Vec3,
     up: Vec3,
+    /// The lens: two radii of it square to the view, and how far ahead it
+    /// is focused. Both radii zero is a pinhole, with everything sharp.
+    lens_right: Vec3,
+    lens_up: Vec3,
+    focus: f32,
 }
 
 impl Camera {
@@ -75,7 +99,40 @@ impl Camera {
             forward,
             right: right * (half_height * aspect),
             up: up * half_height,
+            lens_right: Vec3::ZERO,
+            lens_up: Vec3::ZERO,
+            focus: 1.0,
         }
+    }
+
+    /// The same camera with a lens of this radius, focused on what is
+    /// `focus` ahead of it: nearer and further things blur.
+    pub fn focused(self, radius: f32, focus: f32) -> Camera {
+        Camera {
+            lens_right: self.right.normalized() * radius,
+            lens_up: self.up.normalized() * radius,
+            focus,
+            ..self
+        }
+    }
+
+    /// As `ray`, from a point of the lens picked with `rng`. A pinhole
+    /// draws nothing from it.
+    #[inline(always)]
+    pub fn ray_through_lens(&self, across: f32, down: f32, rng: &mut Rng) -> (Vec3, Vec3) {
+        if self.lens_right == Vec3::ZERO {
+            return self.ray(across, down);
+        }
+        let (out, around) = (unit_f32(rng.next_u64()), unit_f32(rng.next_u64()));
+        let (sin, cos) = sin_cos_turns(around);
+        let spread = out.sqrt();
+        let origin = self.eye + self.lens_right * (spread * cos) + self.lens_up * (spread * sin);
+        // Every ray of a pixel crosses where the pinhole's would, at the
+        // distance in focus.
+        let through =
+            self.forward + self.right * (2.0 * across - 1.0) + self.up * (1.0 - 2.0 * down);
+        let sharp = self.eye + through * self.focus;
+        (origin, (sharp - origin).normalized())
     }
 
     /// The ray through a point of the picture: `across` and `down` go from
@@ -92,6 +149,8 @@ impl Camera {
 /// edges, the side it shines on and how much.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Emitter {
+    /// Which triangle of the tree it is.
+    pub triangle: u32,
     pub corner: Vec3,
     pub edge1: Vec3,
     pub edge2: Vec3,
@@ -136,6 +195,16 @@ impl Scene {
 
     pub fn triangles(&self) -> usize {
         self.facets.len()
+    }
+
+    /// The area of the light a ray hit, if what it hit is one.
+    #[inline(always)]
+    pub fn light_area(&self, prim: u32) -> Option<f32> {
+        let triangle = prim.checked_sub(self.spheres.len() as u32)?;
+        self.emitters
+            .iter()
+            .find(|emitter| emitter.triangle == triangle)
+            .map(|emitter| emitter.area)
     }
 
     /// The memory the rays read: the tree and what shading looks up.
@@ -253,10 +322,11 @@ impl Mesh {
 /// The triangles of a mesh that give light, as paths ask them for it.
 fn emitters_of(mesh: &Mesh, materials: &[Material]) -> Vec<Emitter> {
     let mut emitters = Vec::new();
-    for (triangle, facet) in mesh.triangles.iter().zip(&mesh.facets) {
+    for ((triangle, facet), index) in mesh.triangles.iter().zip(&mesh.facets).zip(0u32..) {
         if let Some(Material::Light { emission }) = materials.get(facet.material as usize) {
             let (edge1, edge2) = (triangle.v1 - triangle.v0, triangle.v2 - triangle.v0);
             emitters.push(Emitter {
+                triangle: index,
                 corner: triangle.v0,
                 edge1,
                 edge2,
@@ -474,6 +544,38 @@ mod tests {
         }
         assert_eq!(corners.len(), 162);
         assert!(corners.values().all(|faces| *faces == 5 || *faces == 6));
+    }
+
+    #[test]
+    fn a_pinhole_draws_nothing_and_a_lens_keeps_what_is_in_focus_sharp() {
+        let (eye, target) = (vec3(1.0, 2.0, -9.0), vec3(0.0, 1.0, 0.0));
+        let pinhole = Camera::looking(eye, target, 0.4, 16.0 / 9.0);
+        let (mut used, mut fresh) = (Rng::new(4), Rng::new(4));
+        assert_eq!(
+            pinhole.ray_through_lens(0.3, 0.7, &mut used),
+            pinhole.ray(0.3, 0.7)
+        );
+        assert_eq!(used.next_u64(), fresh.next_u64());
+
+        let lens = pinhole.focused(0.25, 6.0);
+        let mut rng = Rng::new(5);
+        let (_, straight) = pinhole.ray(0.3, 0.7);
+        // The pinhole's ray, where it is six ahead of the camera.
+        let forward = (target - eye).normalized();
+        let sharp = eye + straight * (6.0 / straight.dot(forward));
+        let mut furthest = 0.0f32;
+        for _ in 0..500 {
+            let (origin, direction) = lens.ray_through_lens(0.3, 0.7, &mut rng);
+            assert!((direction.length() - 1.0).abs() < 1e-5);
+            // From somewhere on the lens, which is square to the view.
+            let off = origin - eye;
+            assert!(off.length() <= 0.25 + 1e-5 && off.dot(forward).abs() < 1e-5);
+            furthest = furthest.max(off.length());
+            // And through the same point in focus, whatever part of it.
+            let reach = (sharp - origin).dot(direction);
+            assert!((origin + direction * reach - sharp).length() < 1e-4);
+        }
+        assert!(furthest > 0.2, "{furthest}");
     }
 
     #[test]

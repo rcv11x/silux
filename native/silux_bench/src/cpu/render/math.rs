@@ -188,9 +188,60 @@ pub fn sin_cos_turns(turns: f32) -> (f32, f32) {
     }
 }
 
+/// What is left of light after a stretch of tinted glass: e to the power of
+/// minus `x`, for `x` from zero up. The power of two nearest below is made
+/// exactly and a short polynomial does the rest, with products and sums
+/// only.
+#[inline(always)]
+pub fn fade(x: f32) -> f32 {
+    const LN_2: f32 = std::f32::consts::LN_2;
+    // Past this nothing is left that a float holds as a plain number; what
+    // isn't a number fades to nothing too.
+    if x.is_nan() || x >= 80.0 {
+        return 0.0;
+    }
+    if x <= 0.0 {
+        return 1.0;
+    }
+    let halvings = floor_i32(x * (1.0 / LN_2) + 0.5);
+    // Between minus and plus half the logarithm of two.
+    let m = halvings as f32 * LN_2 - x;
+    let rest = 1.0
+        + m * (1.0
+            + m * (1.0 / 2.0
+                + m * (1.0 / 6.0 + m * (1.0 / 24.0 + m * (1.0 / 120.0 + m * (1.0 / 720.0))))));
+    rest * f32::from_bits(((127 - halvings) as u32) << 23)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fading_matches_the_librarys_exponential() {
+        let mut worst = 0.0f64;
+        let mut near = 0.0f64;
+        for step in 0..80_000 {
+            let x = step as f32 * 1e-3;
+            let (ours, theirs) = (f64::from(fade(x)), (-f64::from(x)).exp());
+            let off = ((ours - theirs) / theirs).abs();
+            worst = worst.max(off);
+            if x < 10.0 {
+                near = near.max(off);
+            }
+        }
+        // Tighter where it matters: glass thick enough to leave a
+        // twenty-thousandth of the light is as good as black.
+        assert!(near < 2e-6, "{near}");
+        assert!(worst < 2e-5, "{worst}");
+        assert_eq!(fade(0.0), 1.0);
+        assert_eq!(fade(-3.0), 1.0);
+        assert_eq!(fade(80.0), 0.0);
+        assert_eq!(fade(f32::INFINITY), 0.0);
+        assert_eq!(fade(f32::NAN), 0.0);
+        // Halving with each logarithm of two, to the last bit or two.
+        assert!((fade(3.0 * std::f32::consts::LN_2) - 0.125).abs() < 1e-7);
+    }
 
     #[test]
     fn sine_and_cosine_match_the_library_closely() {

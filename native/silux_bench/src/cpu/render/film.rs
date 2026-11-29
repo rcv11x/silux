@@ -152,10 +152,11 @@ unsafe fn render<L: Lanes>(job: &Job, scratch: &mut Scratch, sums: &mut [f32]) -
         let pixel = u64::from(y) * u64::from(job.layout.width) + u64::from(x);
         let mut rng = Rng::new(mix((pixel << 32 | u64::from(slot.sample)) ^ SEED));
         let (dx, dy) = (unit_f32(rng.next_u64()), unit_f32(rng.next_u64()));
-        let (origin, direction) = job
-            .scene
-            .camera
-            .ray((x as f32 + dx) * across, (y as f32 + dy) * down);
+        let (origin, direction) = job.scene.camera.ray_through_lens(
+            (x as f32 + dx) * across,
+            (y as f32 + dy) * down,
+            &mut rng,
+        );
         slot.begin(job.scene, origin, direction, rng, counters);
     };
     let slots = scratch.slots();
@@ -374,6 +375,140 @@ pub(crate) mod tests {
         }
     }
 
+    /// The light of a whole small picture after eight passes, colour by
+    /// colour, and the work it took.
+    fn whole_picture(scene: &Scene) -> ([f64; 3], Counters) {
+        let mut scratch = Scratch::default();
+        let mut total = [0.0f64; 3];
+        let mut work = Counters::default();
+        for pass in 0..8 {
+            for tile in 0..SMALL.tiles() {
+                let mut sums = vec![0.0; SMALL.floats(tile).unwrap()];
+                let unit = Unit { pass, tile };
+                let kernel = Kernel::widest();
+                work.add(render_unit(kernel, scene, SMALL, unit, &mut scratch, &mut sums).unwrap());
+                for pixel in sums.chunks_exact(3) {
+                    for (total, sum) in total.iter_mut().zip(pixel) {
+                        *total += f64::from(*sum);
+                    }
+                }
+            }
+        }
+        (total, work)
+    }
+
+    /// The prototype's scene with every surface rough metal or coated, but
+    /// its glass.
+    fn rough_prototype() -> Scene {
+        use crate::cpu::render::scene::Material;
+        let mut scene = prototype(0).unwrap();
+        for (index, material) in scene.materials.iter_mut().enumerate() {
+            // From nearly a mirror, where running into a light finds all
+            // of it, to rough, where asking does: the floor is the first.
+            let roughness = 0.03 + 0.12 * (index % 4) as f32;
+            *material = match *material {
+                Material::Checker { pale, .. } => Material::Coated {
+                    colour: pale,
+                    roughness,
+                },
+                Material::Diffuse { albedo } => Material::Coated {
+                    colour: albedo,
+                    roughness,
+                },
+                Material::Metal { albedo, .. } => Material::Metallic {
+                    colour: albedo,
+                    roughness,
+                },
+                other => other,
+            };
+        }
+        for sphere in &mut scene.spheres {
+            if let Material::Metal { albedo, .. } = sphere.material {
+                sphere.material = Material::Metallic {
+                    colour: albedo,
+                    roughness: 0.2,
+                };
+            }
+        }
+        scene
+    }
+
+    /// A rough surface does both: it asks a light and it may run into one,
+    /// and shares the light between the two ways. Only running into them
+    /// gives the same picture: a share that doesn't add up to one, or a
+    /// likelihood that isn't the direction's, shows here.
+    #[test]
+    fn a_rough_surface_that_asks_and_runs_into_lights_counts_them_once() {
+        let mut scene = rough_prototype();
+        // With no sky, every bit of light is the lamp's, found one way or
+        // the other.
+        scene.sky = 0.0;
+        let (shared, sharing) = whole_picture(&scene);
+        scene.direct = false;
+        let (met, meeting) = whole_picture(&scene);
+        for (shared, met) in shared.iter().zip(met) {
+            assert!(
+                (shared / met - 1.0).abs() < 0.03,
+                "{shared} shared, {met} met"
+            );
+        }
+        assert_eq!(sharing.paths, meeting.paths);
+        assert!(sharing.rays > meeting.rays * 5 / 4);
+        // And it isn't the matte picture under another name.
+        let mut matte = prototype(0).unwrap();
+        matte.sky = 0.0;
+        let (matte, _) = whole_picture(&matte);
+        assert!(
+            (shared[0] / matte[0] - 1.0).abs() > 0.05,
+            "{shared:?} {matte:?}"
+        );
+    }
+
+    /// Glass that takes nothing away along the way is plain clear glass,
+    /// to the bit; the more it takes, and the thicker it is, the darker.
+    #[test]
+    fn crystal_darkens_with_what_it_absorbs_and_only_with_that() {
+        use crate::cpu::render::scene::Material;
+        let with = |glass: Material| {
+            let mut scene = prototype(0).unwrap();
+            for sphere in &mut scene.spheres {
+                if matches!(sphere.material, Material::Glass { .. }) {
+                    sphere.material = glass;
+                }
+            }
+            for material in &mut scene.materials {
+                if matches!(material, Material::Glass { .. }) {
+                    *material = glass;
+                }
+            }
+            scene
+        };
+        let crystal = |absorb: f32| Material::Crystal {
+            index: 1.5,
+            absorb: Vec3::splat(absorb),
+        };
+        let clear = with(Material::Glass {
+            index: 1.5,
+            tint: Vec3::splat(1.0),
+        });
+        assert_eq!(
+            table(Kernel::widest(), &with(crystal(0.0)), 3),
+            table(Kernel::widest(), &clear, 3)
+        );
+        let (bright, _) = whole_picture(&clear);
+        let (dim, _) = whole_picture(&with(crystal(0.3)));
+        let (dark, _) = whole_picture(&with(crystal(3.0)));
+        assert!(dim[0] < 0.99 * bright[0], "{dim:?} {bright:?}");
+        assert!(dark[0] < 0.99 * dim[0], "{dark:?} {dim:?}");
+        // One colour taken away more than the others tints it.
+        let red = with(Material::Crystal {
+            index: 1.5,
+            absorb: crate::cpu::render::math::vec3(0.0, 2.0, 2.0),
+        });
+        let (tinted, _) = whole_picture(&red);
+        assert!(tinted[0] / tinted[2] > 1.02 * bright[0] / bright[2]);
+    }
+
     /// Every unit of the first `passes` passes, as fingerprints and work.
     pub(crate) fn table(kernel: Kernel, scene: &Scene, passes: u32) -> Vec<(u64, Counters)> {
         let mut scratch = Scratch::default();
@@ -538,27 +673,7 @@ pub(crate) mod tests {
     /// gets, a light counted twice or a lamp in its own way shows here.
     #[test]
     fn asking_the_lights_gives_what_running_into_them_gives() {
-        let total = |scene: &Scene| {
-            let mut scratch = Scratch::default();
-            let mut total = [0.0f64; 3];
-            let mut work = Counters::default();
-            for pass in 0..8 {
-                for tile in 0..SMALL.tiles() {
-                    let mut sums = vec![0.0; SMALL.floats(tile).unwrap()];
-                    let unit = Unit { pass, tile };
-                    let kernel = Kernel::widest();
-                    work.add(
-                        render_unit(kernel, scene, SMALL, unit, &mut scratch, &mut sums).unwrap(),
-                    );
-                    for pixel in sums.chunks_exact(3) {
-                        for (total, sum) in total.iter_mut().zip(pixel) {
-                            *total += f64::from(*sum);
-                        }
-                    }
-                }
-            }
-            (total, work)
-        };
+        let total = whole_picture;
         let mut scene = prototype(0).unwrap();
         assert_eq!(scene.emitters.len(), 2);
         let (asked, asking) = total(&scene);

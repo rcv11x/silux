@@ -368,6 +368,10 @@ pub(super) struct Path {
     /// The path comes straight from the camera, a mirror or glass: a light
     /// it runs into wasn't already asked for at the last point.
     pub sharp: bool,
+    /// How likely its direction was, per unit of solid angle, where the
+    /// last surface both asked a light and may run into one: the two ways
+    /// then share the light between them. Zero where that isn't so.
+    pub likelihood: f32,
     pub rng: Rng,
 }
 
@@ -446,6 +450,7 @@ impl Slot {
         self.path.light = Vec3::ZERO;
         self.path.bounce = 0;
         self.path.sharp = true;
+        self.path.likelihood = 0.0;
         self.path.rng = rng;
         self.path.errand = Errand::Next;
         launch(
@@ -596,6 +601,7 @@ impl Scratch {
                     light: Vec3::ZERO,
                     bounce: 0,
                     sharp: true,
+                    likelihood: 0.0,
                     rng: Rng::new(0),
                 },
                 pixel: 0,
