@@ -19,7 +19,7 @@ que hace falta.
 ### Lo destacado
 
 - El ayudante de los permisos permanentes es más seguro: se ejecuta con un Python que solo puede cambiar root y sin cargar nada de fuera
-- Las Radeon anteriores a RDNA, las integradas de AMD, las NVIDIA y las Intel dicen su cálculo FP32 (TFLOPS), marcado como calculado
+- Las Radeon anteriores a RDNA, las integradas de AMD y las Intel dicen su cálculo FP32 (TFLOPS), marcado como calculado; las NVIDIA, solo si su driver da el turbo oficial (o su reloj de aplicación), y las Radeon RDNA dedicadas dejan de darlo hasta que Silux tenga su turbo oficial
 - La Radeon 890M: su telemetría, el consumo de la gráfica sola y sus núcleos Zen 5 y Zen 5c por separado
 - Arreglos de tres informes: un portátil con un Ryzen AI 9 HX 370, un i7-6700K con dos gráficas y un Xeon E3-1270 V2
 
@@ -46,7 +46,7 @@ que hace falta.
 - La temperatura de una integrada de AMD salía cortada, «compartida con la C…»: ahora dice «la de la CPU»
 - Una RX 7600 decía que su driver no publica sus reguladores justo debajo de la temperatura de uno: ahora nombra solo los que faltan
 - Una gráfica con una sola ficha, como una GeForce con nouveau, ya no la estira por toda la página
-- Los nombres de Motorcomm y de los monitores Vestel, sin el punto final ni la razón social
+- Los nombres de las tarjetas de red Motorcomm y de los monitores Vestel, sin el punto final ni la razón social
 - El nombre de una ranura de la placa, sin los puntos y coma del firmware
 - Una batería que el firmware no nombra ya no sale como «standard» de «OEM»
 - En Fedora y openSUSE, Sistema cuenta los paquetes (RPM) y dice la versión del escritorio, también la de KDE, XFCE y los demás
@@ -62,6 +62,13 @@ que hace falta.
 
 - En algunas placas el tiempo del firmware en el arranque sale de varios minutos
 - Cerrar Silux justo al abrirlo, en un equipo cuyas bibliotecas gráficas tardan en contestar, puede hacer que se cierre de golpe
+- Los núcleos Zen 5 y Zen 5c por separado aún no se han visto en un equipo real: el volcado no traía esa hoja de CPUID
+- En btrfs, la escritura aleatoria 4K con 32 peticiones sale un 12-15 % por debajo de fio
+- En btrfs, la lectura secuencial con 8 peticiones por io_uring sale un 5 % por debajo de fio
+- En procesadores con dos tipos de núcleo o dos CCD, la prueba de memoria mide solo uno
+- El camino AVX-512 de la prueba de memoria funciona, pero aún no se ha comparado con otras herramientas
+- Que una NVIDIA de portátil se quede dormida solo se ha probado en un modelo
+- En KDE, Dolphin puede no enseñar el icono del AppImage
 
 ## 2026.11.28
 
