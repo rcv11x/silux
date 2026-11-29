@@ -195,7 +195,9 @@ código nuevo:
   tapa como palabra entera, nunca dentro de rutas, drivers, modelos ni
   marcas. Un nombre que es de todos (la marca, la familia, la distribución,
   un driver, uno corto) no se busca. Lo que pone el anonimizado nunca es un
-  dato.
+  dato. Se busca en el texto ya leído, nunca en su JSON escrito: ahí un
+  salto de línea es «\n» y lo que empieza la línea siguiente ya no es una
+  palabra.
 - **El tipo de un disco no sale solo de `rotational`**: el kernel lo pone a 1
   en un disco virtual y en casi todo lo que va por USB.
 - **La identidad de una pieza necesita su modelo**, no solo la familia; lo que
@@ -367,9 +369,9 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   `db/scores.json` van siempre en el mismo commit. [docs/benchmark.md](docs/benchmark.md)
 - Qué se ha validado contra qué pieza y qué se escribió a ciegas (NVIDIA sí,
   ARM no): [docs/equipos-probados.md](docs/equipos-probados.md). Hay treinta
-  equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
+  y un equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
   el Ryzen 7 5800X3D, una máquina QEMU/KVM como la de un probador
-  (`qemu-kvm`, hecha aquí con QEMU), y veintiséis importados del anexo de un
+  (`qemu-kvm`, hecha aquí con QEMU), y veintisiete importados del anexo de un
   informe: un ThinkPad T14 (`i5-1135g7`), un sobremesa con Gentoo,
   OpenRC y una RTX 4060 (`i7-10700f`), un Lenovo LOQ híbrido con una RTX
   4050 (`i5-12450h`), un portátil con un Celeron N4000 (`celeron-n4000`),
@@ -394,9 +396,10 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   integrada y un solo SPD de dos (`ryzen9-7900`), un i7-12700 con su UHD
   770 (`i7-12700`) y un Ryzen 7 5800X con la base cambiada en la BIOS y el
   turbo apagado y una RTX 3070, con el driver de NVIDIA (`ryzen7-5800x`) y
-  con nouveau desde Mint en vivo (`ryzen7-5800x-nouveau`), y un portátil
+  con nouveau desde Mint en vivo (`ryzen7-5800x-nouveau`), un portátil
   TUXEDO con un Ryzen AI 9 HX 370, la telemetría 3.0 de su Radeon 890M y
-  batería (`ryzen-ai9-hx370`).
+  batería (`ryzen-ai9-hx370`), y un Xeon E3-1270 V2 con una RX 580, Arch,
+  Hyprland y los errores del kernel desde el arranque (`xeon-e3-1270v2`).
 - Lo que enseña cada volcado, página a página, está en
   `tests/fixtures/screens/`: un cambio que lo altera falla en
   `test_screen_references` hasta que se rehace con
@@ -432,7 +435,7 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
 `dispositivo`, `equipo`); el código nuevo, en inglés (ver «Código»). Las claves
 de idioma son símbolos (`cpu.card.clocks`) y `_()` cae al español y luego a la
 clave. La interfaz está entera en los dos idiomas:
-2420 claves, ninguna sin traducir. Tres reglas que no se ven hasta que fallan:
+2421 claves, ninguna sin traducir. Tres reglas que no se ven hasta que fallan:
 
 - **Nada de `_()` en una constante de módulo**: se resuelve al importar, antes
   de saber el idioma.
