@@ -107,6 +107,8 @@ class CpuTestRun(QObject):
         self.tile = 0
         self._tiles = 0
         self.results: list[cputest.Result] = []
+        # The rate of each second of each run, for the result's curve.
+        self.histories: list[list[float]] = []
         # The latest of the window's snapshots, and the conditions of the
         # run under way, which follow them.
         self._snapshot = None
@@ -144,6 +146,7 @@ class CpuTestRun(QObject):
         self._stop.clear()
         self.plans = plans
         self.results = []
+        self.histories = []
         module = cputest.native_module()
         picture = None
         if module is not None:
@@ -212,6 +215,7 @@ class CpuTestRun(QObject):
             result = self._watch.apply(result)
             self._watch = None
         self.results.append(result)
+        self.histories.append(list(self.live.history) if self.live is not None else [])
         if result.measured:
             cputest.append_history(result)
 
@@ -584,9 +588,19 @@ class ResultPanel(Card):
         row.addWidget(self.save_button)
         row.addWidget(self.saved, 1)
         self.body.addLayout(row)
+        # How the test went, second by second, in the height beside the
+        # picture that nothing else needs.
+        self.curve = RateCurve(palette)
+        self.body.addWidget(self.curve, 1)
+        self.layout().setStretchFactor(self.body, 1)
 
-    def show_results(self, results: Sequence[cputest.Result]) -> None:
+    def show_results(self, results: Sequence[cputest.Result],
+                     history: Sequence[float] = (), plan: Optional[cputest.Plan] = None) -> None:
+        """`history`: the first run's rate of each second, out of `plan`."""
         first = results[0]
+        if plan is not None:
+            self.curve.set_values(history, plan.seconds + plan.warmup, plan.warmup)
+        self.curve.setVisible(first.measured and len(history) >= 2)
         self.checked.setText(render.cpu_test_outcome(first))
         tone = "yes" if first.measured else ("no" if first.wrong else "")
         if self.checked.property("tone") != tone:
@@ -875,10 +889,10 @@ class CpuTestSection(QWidget):
         self._after_box = QVBoxLayout()
         self._after_box.setSpacing(6)
         self.history_card = Card(_("cputest.history.title"))
-        self.history = Table([_("cputest.history.col.when"), _("cputest.history.col.mode"),
-                              _("cputest.history.col.length"), _("cputest.history.col.figure"),
-                              _("cputest.history.col.conditions")],
-                             numeric=(False, False, False, True, False))
+        # Three columns: beside the picture there is room for no more.
+        self.history = Table([_("cputest.history.col.when"), _("cputest.option.test"),
+                              _("cputest.history.col.figure")],
+                             numeric=(False, False, True))
         self.history_empty = QLabel(_("cputest.history.empty"))
         self.history_empty.setObjectName("Muted")
         self.history_empty.setWordWrap(True)
@@ -897,7 +911,9 @@ class CpuTestSection(QWidget):
         inside.addLayout(self._after_box)
         inside.addWidget(self.history_card)
         inside.addWidget(self.ranking_card)
-        inside.addStretch(0)
+        # The height beside the picture that nothing needs goes under the
+        # cards, not into them; while a test runs, to the curve.
+        inside.addStretch(1)
         # Beside the picture, the mosaic at least ten cells a row.
         self.stage = Stage(self.view, side, functools.partial(self.cores_panel.width_for, 10))
         column.addWidget(self.stage)
@@ -1017,6 +1033,8 @@ class CpuTestSection(QWidget):
         row = QHBoxLayout()
         row.setSpacing(m.grid_hspace)
         self.focus_what = ElidingLabel("")
+        # In a narrow window, on two lines before it is cut.
+        self.focus_what.permitir_lineas(2)
         self.focus_what.setFont(ui_font(m.base_pt, QFont.Weight.DemiBold))
         self.focus_big = Button(_("cputest.button.big"))
         self.focus_big.setObjectName("GhostButton")
@@ -1154,6 +1172,8 @@ class CpuTestSection(QWidget):
         self.cores_panel.show()
         # The curve fills the picture's height while it runs.
         self._side.setStretchFactor(self.cores_panel, 1)
+        self._side.setStretchFactor(self.result_panel, 0)
+        self._side.setStretch(self._side.count() - 1, 0)
         if self._snapshot is not None:
             self.cores_panel.apply(self._snapshot)
 
@@ -1185,6 +1205,7 @@ class CpuTestSection(QWidget):
         self.run_button.setEnabled(self._blocked is None)
         self.cores_panel.set_running(False)
         self._side.setStretchFactor(self.cores_panel, 0)
+        self._side.setStretch(self._side.count() - 1, 1)
         self.view.show_progress((), {}, self._run.live.wrong if self._run.live else {})
         if results:
             self._show_results(tuple(results))
@@ -1192,9 +1213,17 @@ class CpuTestSection(QWidget):
         self.running_changed.emit(False)
 
     def _show_results(self, results: tuple) -> None:
-        self.result_panel.show_results(results)
+        histories = self._run.histories
+        history = histories[0] if histories else ()
+        self.result_panel.show_results(results, history,
+                                       self._run.plans[0] if self._run.plans else None)
         self.cores_panel.hide()
         self.result_panel.show()
+        # Its curve takes the height that is spare beside the picture; with
+        # no curve, that height goes under the cards.
+        curve = results[0].measured and len(history) >= 2
+        self._side.setStretchFactor(self.result_panel, 1 if curve else 0)
+        self._side.setStretch(self._side.count() - 1, 0 if curve else 1)
         self._clear_after()
         codes = cputest.warnings_after(results[0])
         if codes:
@@ -1212,8 +1241,11 @@ class CpuTestSection(QWidget):
 
     def _fill_history(self) -> None:
         results = [result for result in cputest.load_history() if result.measured]
-        rows = [render.cpu_test_history_row(result) for result in results[:HISTORY_ROWS]]
+        results = results[:HISTORY_ROWS]
+        rows = [render.cpu_test_history_row(result) for result in results]
         self.history.set_rows(rows)
+        for row, result in enumerate(results):
+            self.history.set_cell_tooltip(row, 2, render.cpu_test_history_tip(result))
         self.history.setVisible(bool(rows))
         self.history_empty.setVisible(not rows)
 
@@ -1273,8 +1305,10 @@ class CpuTestSection(QWidget):
         left; the time, the rate and the temperature, or the result, at the
         bottom."""
         plan, live = self._run.plan, self._run.live
-        top = " · ".join(part for part in (_("cputest.big.title"), self.machine.text()
-                                           if self._snapshot is not None else "") if part)
+        # The model alone: its threads are said once, by the test's.
+        model = (render.cpu_short_name(self._snapshot.cpu.types[0].brand)
+                 if self._snapshot is not None and self._snapshot.cpu.types else "")
+        top = " · ".join(part for part in (_("cputest.big.title"), model) if part)
         if plan is not None:
             top = f"{top} · {render.cpu_test_threads(plan.threads, len(plan.cpus))}"
         if self._run.running and live is not None and plan is not None:

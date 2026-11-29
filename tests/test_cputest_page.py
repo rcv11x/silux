@@ -369,10 +369,13 @@ class TestTheLines(unittest.TestCase):
         clean = cputest.Result(timestamp=1.0, threads_asked="all", seconds_asked=300.0,
                                rate=1.0, rays_per_s=5.0e7, logical=16, turbo=True)
         self.assertEqual(render.cpu_test_history_row(clean)[1:],
-                         ["Todos · 16 hilos", "5 min", "50.0 M rayos/s", "Limpia"])
+                         ["16 hilos · 5 min", "50.0 M rayos/s"])
+        self.assertEqual(render.cpu_test_history_tip(clean), "Limpia")
         busy = dataclasses.replace(clean, background_pct=20.0, threads_asked="one")
         self.assertEqual(render.cpu_test_history_row(busy)[1:],
-                         ["Uno · 1 hilo", "5 min", "50.0 M rayos/s", "Con avisos"])
+                         ["1 hilo · 5 min", "⚠ 50.0 M rayos/s"])
+        self.assertEqual(render.cpu_test_history_tip(busy).splitlines(),
+                         ["Con avisos", render.cpu_test_after("busy", busy)])
 
     def test_the_line_of_a_test_under_way(self):
         plan = cputest.make_plan([0, 1], seconds=300)
@@ -771,6 +774,9 @@ class TestWithTheModule(Case):
         self.assertEqual(panel.figure.text(), render.rays_per_second(result.rays_per_s))
         self.assertEqual(panel.what.text(), render.cpu_test_what(result))
         self.assertEqual(result.table, NATIVE.cpu_info()["table"])
+        # How it went, second by second, in the height beside the picture.
+        self.assertEqual(panel.curve._values, section._run.histories[0])
+        self.assertEqual(panel.curve.isVisibleTo(section), len(panel.curve._values) >= 2)
         # With the conditions of the snapshots it was given.
         self.assertEqual((result.governor, result.temperature_start_c),
                          (snapshot.cpu.types[0].clocks.governor, snapshot.cpu.temperature_c))
@@ -841,7 +847,9 @@ class TestWithTheModule(Case):
         top, bottom = big.view._captions
         self.assertIn(_("cputest.big.hint"), top)
         self.assertTrue(bottom.startswith(render.cpu_test_progress(run.live, run.plan)[:4]))
-        self.assertIn(section.machine.text(), top)
+        # The model, and its threads said once.
+        self.assertIn("AMD Ryzen 7 5800X3D", top)
+        self.assertEqual(top.count("hilos"), 1)
         # On black, whatever the theme.
         self.assertEqual(big.view._backdrop.rgb(), 0xFF000000)
         # The keys' words go a moment after, and come back when the pointer

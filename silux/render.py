@@ -1484,16 +1484,29 @@ def cpu_test_secondary(result) -> str:
 
 
 def cpu_test_history_row(result) -> list[str]:
-    """A saved test as its row: when, the threads, the length, its figure
-    and whether it was measured clean."""
+    """A saved test as its row: when, the test (its threads and length) and
+    its figure, marked «⚠» if something took from it (`cpu_test_history_tip`
+    says what)."""
     from . import cputest
 
     threads_used = result.logical if result.threads_asked == "all" else 1
+    test = " · ".join(part for part in (threads(threads_used) if threads_used else "",
+                                        duration(result.seconds_asked)) if part)
     figure = cpu_test_figure(result) if result.measured else cpu_test_outcome(result)
-    warned = cputest.warnings_after(result)
-    return [moment(result.timestamp), cpu_test_threads(result.threads_asked, threads_used),
-            duration(result.seconds_asked), figure,
-            _("cputest.history.warned" if warned else "cputest.history.clean")]
+    if cputest.warnings_after(result):
+        figure = f"⚠ {figure}"
+    return [moment(result.timestamp), test, figure]
+
+
+def cpu_test_history_tip(result) -> str:
+    """Whether a saved test was measured clean, or with what."""
+    from . import cputest
+
+    codes = cputest.warnings_after(result)
+    if not codes:
+        return _("cputest.history.clean")
+    return "\n".join([_("cputest.history.warned")]
+                     + [cpu_test_after(code, result) for code in codes])
 
 
 def cpu_test_share_lines(result, machine: str) -> list[str]:
