@@ -817,12 +817,12 @@ class TestTheSection(Case):
     def test_the_image_to_share_says_what_it_was_under_the_picture(self):
         from PySide6.QtGui import QColor, QImage
 
-        from silux.ui.pages.cputest import share_image
+        from silux.ui.tarjeta import draw_cpu_test
 
         picture = QImage(1280, 720, QImage.Format.Format_RGB32)
         picture.fill(QColor(200, 120, 40))
-        image = share_image(picture, ["AMD Ryzen 7 5800X3D · 8 núcleos / 16 hilos",
-                                      "51.2 M rayos/s", "Render · 16 hilos · 5 min · AVX2"])
+        image = draw_cpu_test(picture, ["AMD Ryzen 7 5800X3D · 8 núcleos / 16 hilos",
+                                        "51.2 M rayos/s", "Render · 16 hilos · 5 min · AVX2"])
         self.assertEqual((image.width(), image.height()), (1280, 720 + 144))
         self.assertEqual(QColor(image.pixel(640, 300)).rgb(), QColor(200, 120, 40).rgb())
         band = {image.pixel(x, y) for x in range(0, 1280, 7) for y in range(725, 860, 5)}

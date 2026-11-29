@@ -1039,6 +1039,15 @@ ACCENT_CLASHES: dict[str, dict[str, dict[str, str]]] = {
 }
 # The dark veil behind a dialog in a capture.
 VEIL = QColor(0, 0, 0, 90)
+# Over the processor test's picture, whatever the theme: the scene is dark,
+# and a light veil washed it out. The words over it are light on a dark
+# plate for the same reason.
+PICTURE_SCRIM = QColor(0, 0, 0, 150)
+PICTURE_PLATE = QColor(0, 0, 0, 165)
+PICTURE_WORDS = QColor(242, 242, 242)
+# Around the picture in its large view, in either theme: what frames a
+# picture to be watched is black.
+PICTURE_BACKDROP = QColor(0, 0, 0)
 
 
 def tinted(base: Palette, accent: str) -> Palette:

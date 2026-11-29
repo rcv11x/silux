@@ -35,12 +35,6 @@ TRAIL_OPACITY = 0.7
 TRAIL = 3
 # How often a fading frame is repainted.
 FRAME_MS = 33
-# Over the picture, whatever the theme: the scene is dark, and a light veil
-# washed it out. The words over it are light on a dark plate for the same
-# reason.
-SCRIM = QColor(0, 0, 0, 150)
-PLATE = QColor(0, 0, 0, 165)
-WORDS = QColor(242, 242, 242)
 # How much of the picture's width the line before a test may take.
 TEASER_WIDTH = 0.5
 
@@ -371,7 +365,7 @@ class RenderView(QWidget):
         target = self._target()
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         painter.drawImage(target, self._teaser)
-        painter.fillRect(target, SCRIM)
+        painter.fillRect(target, theme.PICTURE_SCRIM)
         if not self._teaser_text:
             return
         # On a plate, in the middle: over the scene itself the words crossed
@@ -386,9 +380,9 @@ class RenderView(QWidget):
         plate = QRectF(0, 0, words.width() + 1.5 * pad, words.height() + pad)
         plate.moveCenter(target.center())
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(PLATE)
+        painter.setBrush(theme.PICTURE_PLATE)
         painter.drawRoundedRect(plate, pad / 2, pad / 2)
-        painter.setPen(WORDS)
+        painter.setPen(theme.PICTURE_WORDS)
         painter.drawText(plate, flags, self._teaser_text)
 
     def _paint_captions(self, painter: QPainter) -> None:
@@ -402,9 +396,9 @@ class RenderView(QWidget):
                 continue
             height = plate.height()
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(PLATE)
+            painter.setBrush(theme.PICTURE_PLATE)
             painter.drawRoundedRect(plate, height / 2, height / 2)
-            painter.setPen(WORDS)
+            painter.setPen(theme.PICTURE_WORDS)
             painter.drawText(plate, int(Qt.AlignmentFlag.AlignCenter),
                              metrics.elidedText(text, Qt.TextElideMode.ElideRight,
                                                 round(plate.width() - pad)))

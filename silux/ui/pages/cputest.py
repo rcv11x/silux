@@ -44,7 +44,8 @@ from ... import cputest, render
 from ...i18n import _
 from ...settings import Preferences
 from .. import theme
-from ..renderview import WORDS, RenderView
+from ..renderview import RenderView
+from ..tarjeta import draw_cpu_test
 from ..theme import Palette, ui_font, value_font
 from ..widgets import (
     Button,
@@ -642,33 +643,6 @@ class CoresPanel(Card):
         self.rate_part.setVisible(running)
 
 
-def share_image(picture: QImage, lines: Sequence[str]) -> QImage:
-    """The picture with a band under it that says what it was: the machine,
-    the figure and the test, for sharing. Sizes go with the picture's."""
-    band = round(picture.height() * 0.2)
-    image = QImage(picture.width(), picture.height() + band, QImage.Format.Format_RGB32)
-    image.fill(QColor(16, 18, 22))
-    painter = QPainter(image)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-    painter.drawImage(0, 0, picture)
-    pad = band // 6
-    sizes = (band // 6, band // 4, band // 8)
-    weights = (QFont.Weight.DemiBold, QFont.Weight.Bold, QFont.Weight.Normal)
-    y = picture.height() + pad // 2
-    for text, size, weight in zip(lines, sizes, weights):
-        font = ui_font(1, weight)
-        font.setPixelSize(max(8, size))
-        painter.setFont(font)
-        painter.setPen(WORDS)
-        height = QFontMetrics(font).height()
-        painter.drawText(QRectF(pad, y, picture.width() - 2 * pad, height),
-                         int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), text)
-        y += height
-    painter.end()
-    return image
-
-
 class ResultPanel(Card):
     """A finished test, big and plain: what was checked, its figure (the
     score once there is a reference, its rays per second until then), what
@@ -951,7 +925,7 @@ class RenderWindow(QWidget):
         self._run = run
         self._captions = captions
         self.view = RenderView(palette)
-        self.view.set_backdrop(QColor(0, 0, 0))
+        self.view.set_backdrop(theme.PICTURE_BACKDROP)
         self.view.setMouseTracking(True)
         self.view.installEventFilter(self)
         layout = QVBoxLayout(self)
@@ -1477,7 +1451,7 @@ class CpuTestSection(QWidget):
             return None
         image = QImage(picture.memory, picture.width, picture.height, picture.width * 4,
                        QImage.Format.Format_RGB32).copy()
-        return share_image(image, render.cpu_test_share_lines(result, self.machine.text()))
+        return draw_cpu_test(image, render.cpu_test_share_lines(result, self.machine.text()))
 
     def save_image(self) -> None:
         image = self.share_image()
