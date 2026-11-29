@@ -33,6 +33,8 @@ pub struct Look {
     pub key: Vec3,
     pub fill: Vec3,
     pub rim: Vec3,
+    /// Where the light from behind is: out of the picture.
+    pub rim_at: Vec3,
     pub sky: f32,
 }
 
@@ -49,21 +51,23 @@ pub const LOOKS: [Look; 3] = [
         key: vec3(17.0, 15.5, 13.5),
         fill: vec3(3.0, 3.6, 4.6),
         rim: vec3(13.0, 13.0, 14.0),
+        rim_at: vec3(2.0, 13.0, 15.0),
         sky: 0.1,
     },
-    // Standing, in clear glass with a cold cast, from low down: more of the
-    // board behind it.
+    // Standing, in pale blue glass against the sky, from low down: more of
+    // the board behind it.
     Look {
         lean: 0.03,
         turn: -0.03,
-        tint: vec3(0.9, 0.96, 0.99),
-        eye: vec3(4.5, 8.0, -15.0),
-        target: vec3(0.0, 3.1, 0.0),
-        half_height: 0.33,
+        tint: vec3(0.7, 0.88, 0.98),
+        eye: vec3(4.5, 4.4, -15.5),
+        target: vec3(0.0, 3.5, 0.0),
+        half_height: 0.3,
         key: vec3(15.0, 15.5, 17.0),
         fill: vec3(4.0, 4.0, 4.2),
-        rim: vec3(24.0, 22.0, 19.0),
-        sky: 0.05,
+        rim: vec3(18.0, 16.5, 14.5),
+        rim_at: vec3(2.0, 21.0, 18.0),
+        sky: 0.22,
     },
     // Flat and turned, in a deeper orange, from close and to one side: warm
     // light in front and a blue one behind.
@@ -77,6 +81,7 @@ pub const LOOKS: [Look; 3] = [
         key: vec3(20.0, 16.0, 11.5),
         fill: vec3(2.4, 2.8, 3.6),
         rim: vec3(9.0, 14.0, 26.0),
+        rim_at: vec3(2.0, 13.0, 15.0),
         sky: 0.08,
     },
 ];
@@ -719,7 +724,7 @@ pub fn emblem(look: &Look, detail: u32) -> Result<Scene> {
     let origin = vec3(0.0, 0.0, 0.0);
     lamp(&mut mesh, vec3(-9.0, 15.0, -9.0), origin, (5.0, 5.0), KEY);
     lamp(&mut mesh, vec3(14.0, 8.0, -10.0), origin, (5.0, 4.0), FILL);
-    lamp(&mut mesh, vec3(2.0, 13.0, 15.0), origin, (9.0, 2.0), RIM);
+    lamp(&mut mesh, look.rim_at, origin, (9.0, 2.0), RIM);
 
     // Upright, the S faces the front of the board and stands on its lower
     // ring; leaning back a quarter of a turn, it lies on the lid.
