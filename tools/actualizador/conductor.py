@@ -37,7 +37,9 @@ def esperar(segundos=60):
     while time.monotonic() < fin:
         app.processEvents()
         tarea = getattr(ventana, "_tarea_de_red", None)
-        if tarea is None or tarea.isFinished():
+        # isRunning, not isFinished: since the 2026.11.28 the network task is
+        # a Python thread with QThread's isRunning and wait only.
+        if tarea is None or not tarea.isRunning():
             for _vez in range(5):
                 app.processEvents()
             return
@@ -51,7 +53,10 @@ print("Ajustes dice:", ventana.settings_page.update_status.text(), flush=True)
 print("botón:", "visible" if not ventana.update_button.isHidden() else "escondido",
       ventana.update_button.text(), flush=True)
 print("sustituible:", updates.replaceable_path(), flush=True)
-ventana.update_button.click()
+# Since the 2026.11.28 the sidebar's button only opens Settings, and
+# Settings' own downloads; before, the sidebar's did.
+instalar = getattr(ventana.settings_page, "update_install", None) or ventana.update_button
+instalar.click()
 esperar(120)
 print("estado de la entrada después:", desktop.status().state, desktop.status().target, flush=True)
 print("FIN SIN REINICIAR", flush=True)
