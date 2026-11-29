@@ -29,7 +29,7 @@ newer) and an x86-64-v2 processor. The compat one needs glibc 2.30 or later
 | Processors | Tested on | | Notes |
 |---|---|---|---|
 | Intel Core, 10th to 12th generation | i5-10400, i7-10700F, i5-1135G7, i3-1115G4, i5-12450H, i7-12700, i7-12700KF | ✅ | Hybrids, with their P and E cores apart. |
-| Intel Core, 3rd to 8th generation | i5-3330, i7-4710HQ, i5-5200U, i5-8350U, Celeron G3900 | ✅ | |
+| Intel Core, 3rd to 8th generation, and their Xeon E3 | i5-3330, i7-4710HQ, i5-5200U, i5-8350U, Celeron G3900, Xeon E3-1270 V2 | ✅ | |
 | Low-power Intel Celeron and Pentium | Celeron N4000 | ✅ | |
 | Intel Core 2 and Celerons of that time | Core 2 Duo P8400, Celeron 560 | ✅ | With the compat AppImage. No power or voltage: they don't publish them. |
 | AMD Ryzen, Zen to Zen 3 | Ryzen 7 5800X3D, Ryzen 7 5700X3D, Ryzen 5 5600G, Ryzen 3 4100, Athlon 3000G | ✅ | |
@@ -42,7 +42,7 @@ newer) and an x86-64-v2 processor. The compat one needs glibc 2.30 or later
 
 | Graphics | Tested on | | Notes |
 |---|---|---|---|
-| AMD with `amdgpu` | RX 9070 XT, RX 9060 XT, RX 5500 XT, RX 550, Radeon 890M, Radeon 740M, Vega 3 | ✅ | Firmware telemetry in versions 1.3, 2.1 and 3.0. The others are recognised and not read. |
+| AMD with `amdgpu` | RX 9070 XT, RX 9060 XT, RX 5500 XT, RX 580, RX 550, Radeon 890M, Radeon 740M, Vega 3 | ✅ | Firmware telemetry in versions 1.3, 2.1 and 3.0. The others are recognised and not read. |
 | AMD with `radeon` | Radeon R4/R5 | ⚠️ | Less data than with `amdgpu`. |
 | Intel with `i915` | UHD 630, 770, 620, 600 and G4, Iris Xe, HD 2500, 4600, 5500 and 510, GM965 | ⚠️ | All but the temperature, which no path publishes. |
 | Intel Arc, and Intel with `xe` | — | ❔ | |

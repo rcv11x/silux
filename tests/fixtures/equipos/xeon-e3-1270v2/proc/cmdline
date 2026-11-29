@@ -1,0 +1,1 @@
+BOOT_IMAGE=/boot/vmlinuz-linux-lts root=… rw loglevel=3 quiet splash

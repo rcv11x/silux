@@ -106,14 +106,19 @@ TECNICO = re.compile(r"/sys/|/proc/|\bhwmon\b|\bsysfs\b|\bdebugfs\b", re.IGNOREC
 class TestNoPathsOnScreen(unittest.TestCase):
     """Every page of every dump, open: a path or a kernel interface on screen
     is the report's, not the user's. The Intel notice said «el nodo DRM no
-    trae hwmon y su contador de rendimiento no tiene evento térmico»."""
+    trae hwmon y su contador de rendimiento no tiene evento térmico».
+
+    The kernel's own error messages are data, shown as it wrote them."""
 
     def _every_page(self, carpeta):
         qt.app()
         foto = photo(carpeta.name)
+        kernels = {message for message, _times in foto.system.kernel_errors or ()}
         with pantalla.Ventana(foto) as ventana:
             for clave, pagina in pantalla.recorrer(ventana):
                 for texto in pantalla.textos_de(pagina):
+                    if texto in kernels:
+                        continue
                     with self.subTest(equipo=carpeta.name, pagina=clave):
                         self.assertIsNone(TECNICO.search(texto), texto)
 
