@@ -193,8 +193,7 @@ class CpuTestCard(Card):
     def plan(self) -> cputest.Plan:
         module = cputest.native_module()
         allowed = tuple(module.allowed_cpus()) if module is not None else self._allowed
-        return cputest.make_plan(allowed, cputest.ALL, PREVIEW_SECONDS, types=self._types,
-                                 report=True)
+        return cputest.make_plan(allowed, cputest.ALL, PREVIEW_SECONDS, types=self._types)
 
     def start(self) -> None:
         if self.running or not self.run_button.isEnabled():

@@ -206,7 +206,7 @@ class TestWithoutTheModule(CardCase):
         card.apply(shared_snapshot(EQUIPOS / "5800x3d"))
         with mock.patch.object(cputest, "native_module", return_value=None):
             plan = card.plan()
-        self.assertEqual((plan.cpus, plan.threads, plan.report), (tuple(range(16)), "all", True))
+        self.assertEqual((plan.cpus, plan.threads), (tuple(range(16)), "all"))
 
 
 @unittest.skipUnless(NATIVE is not None, "this branch's silux_bench isn't installed")

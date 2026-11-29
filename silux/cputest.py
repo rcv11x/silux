@@ -33,6 +33,29 @@ HISTORY_VERSION = 1
 MAX_ENTRIES = 60
 
 ALL, ONE = "all", "one"
+# Every thread and then one, each its whole length.
+BOTH = "both"
+
+# How long a test runs. The quick one keeps a laptop's whole turbo; the
+# standard one is the one compared with other machines; the long ones are
+# for stability.
+QUICK_S = 60.0
+STANDARD_S = 300.0
+STABILITY_S = (600.0, 1200.0, 1800.0)
+DURATIONS = (QUICK_S, STANDARD_S, *STABILITY_S)
+
+# Above this share of the machine busy before a test, its figure would come
+# out low: say so before it starts.
+BUSY_BEFORE_PCT = 10.0
+# Other programs taking this much of the machine on average while it ran take
+# about as much off its figure.
+BUSY_DURING_PCT = 5.0
+# Energy preferences that hold the clock down on purpose.
+SAVING_PREFERENCES = ("power", "balance_power")
+# Drivers that run the clock themselves: under them, «powersave» is the
+# normal governor and gives the whole turbo. Under any other, it sets the
+# lowest clock.
+SELF_CLOCKED = ("intel_pstate", "amd-pstate-epp")
 
 
 @dataclass(frozen=True)
@@ -54,9 +77,6 @@ class Plan:
     # The instruction tier, or None for the widest the processor runs.
     isa: Optional[str] = None
     warmup: float = 3.0
-    # Whether the child says, as it goes, which tiles are done and which
-    # each thread is on: for a window that shows them.
-    report: bool = False
 
 
 @dataclass(frozen=True)
@@ -90,6 +110,7 @@ class Result:
     # processor's temperature and whether it throttled for it, which only
     # Intel counts (None elsewhere).
     governor: Optional[str] = None
+    driver: Optional[str] = None
     energy_preference: Optional[str] = None
     turbo: Optional[bool] = None
     on_battery: Optional[bool] = None
@@ -102,6 +123,8 @@ class Result:
     # child saw it (`Load`): over the whole run, and the most in a second.
     background_pct: Optional[float] = None
     background_peak_pct: Optional[float] = None
+    # Work per second over every `Curve.STEP_S` of the counted stretch.
+    curve: tuple[float, ...] = ()
 
     @property
     def measured(self) -> bool:
@@ -141,9 +164,10 @@ class Picture:
 
 
 class Live:
-    """What a test under way has done so far, from what the child reports
-    (`Plan.report`): the units finished, the tile each CPU has in hand, the
-    pass it is on and the rate of the moment."""
+    """What a test under way has done so far, from what the child reports as
+    it goes (`run`'s `on_message`): the units finished, the tile each CPU
+    has in hand, the pass it is on, the rate of the moment and of each
+    second before, and the tiles of the units that came out wrong."""
 
     # The rate of the moment is the rays of about this long.
     WINDOW_NS = 2_000_000_000
@@ -162,6 +186,11 @@ class Live:
         self.active: dict[int, int] = {}
         self.elapsed_s = 0.0
         self.rays_per_s: Optional[float] = None
+        # The rate of the moment at each whole second, for its curve.
+        self.history: list[float] = []
+        # The tile of each unit that came out wrong, with the CPU that did it.
+        self.wrong: dict[int, int] = {}
+        self._second = 0
         self._marks: collections.deque[tuple[int, int]] = collections.deque()
 
     def take(self, message: dict) -> tuple[int, ...]:
@@ -174,6 +203,10 @@ class Live:
         self.units += len(finished)
         self.active = {self._cpu(worker): unit % self.tiles
                        for worker, unit in message.get("active", ()) if self.tiles}
+        for entry in message.get("wrong", ()):
+            if len(entry) == 3:
+                _pass, tile, worker = entry
+                self.wrong[tile] = self._cpu(worker)
         ns, rays = message.get("ns"), message.get("rays")
         if isinstance(ns, int) and isinstance(rays, int) and ns > 0:
             self.elapsed_s = ns / 1e9
@@ -184,10 +217,60 @@ class Live:
             first_ns, first_rays = self._marks[0]
             if ns - first_ns >= self.SHORTEST_NS:
                 self.rays_per_s = (rays - first_rays) / ((ns - first_ns) / 1e9)
+            second = ns // 1_000_000_000
+            if second > self._second and self.rays_per_s is not None:
+                self.history.append(self.rays_per_s)
+                self._second = second
         return tuple(finished)
 
     def _cpu(self, worker: int) -> int:
         return self.cpus[worker] if 0 <= worker < len(self.cpus) else worker
+
+
+class Curve:
+    """The work per second of every `STEP_S` of a test's counted stretch,
+    from the child's reports: whether it held its rate or dropped."""
+
+    STEP_S = 10.0
+
+    def __init__(self, warmup_s: float):
+        self._from_ns = round(warmup_s * 1e9)
+        # (ns, work) where each step began, and the latest report.
+        self._marks: list[tuple[int, int]] = []
+        self._last: Optional[tuple[int, int]] = None
+
+    def take(self, message: dict) -> None:
+        ns, work = message.get("ns"), message.get("work")
+        if not (isinstance(ns, int) and isinstance(work, int)) or ns < self._from_ns:
+            return
+        step = round(self.STEP_S * 1e9)
+        if not self._marks or ns - self._marks[-1][0] >= step:
+            self._marks.append((ns, work))
+        self._last = (ns, work)
+
+    def points(self) -> tuple[float, ...]:
+        """One for each whole step, and for the last stretch if it is at
+        least half of one."""
+        marks = list(self._marks)
+        if self._last is not None and marks and self._last[0] - marks[-1][0] >= self.STEP_S * 5e8:
+            marks.append(self._last)
+        return tuple((work - earlier) / ((ns - before) / 1e9)
+                     for (before, earlier), (ns, work) in zip(marks, marks[1:]) if ns > before)
+
+
+def sustained(curve: Sequence[float]) -> Optional[float]:
+    """How much of its first rate a test kept at the end, as a percentage:
+    a laptop that starts at 1 180 and settles at 870 kept 74 %."""
+    if len(curve) < 2 or curve[0] <= 0:
+        return None
+    return curve[-1] / curve[0] * 100
+
+
+def mean_mhz(result: "Result") -> Optional[float]:
+    """The mean of the frequencies its threads ran at, where they could be
+    read."""
+    known = [thread.mhz for thread in result.threads if thread.mhz is not None]
+    return sum(known) / len(known) if known else None
 
 
 # -- what it ran in --------------------------------------------------------------
@@ -225,6 +308,7 @@ class Watch:
         throttled, throttled_ms = _throttling(before, after)
         return {
             "governor": first("governor"),
+            "driver": first("driver"),
             "energy_preference": first("energy_preference"),
             "turbo": first("turbo_enabled"),
             "on_battery": (any(battery.status == "bat.status.discharging"
@@ -238,6 +322,49 @@ class Watch:
 
     def apply(self, result: Result) -> Result:
         return dataclasses.replace(result, **self.conditions())
+
+
+def warnings_before(snapshot) -> tuple[str, ...]:
+    """What would take from a test started now, as codes: "battery",
+    "saving", "turbo_off" and "busy"."""
+    if snapshot is None:
+        return ()
+    found = []
+    if any(battery.status == "bat.status.discharging" for battery in snapshot.batteries):
+        found.append("battery")
+    clocks = [kind.clocks for kind in snapshot.cpu.types]
+    if any(_saving(c.energy_preference, c.governor, c.driver) for c in clocks):
+        found.append("saving")
+    if any(c.turbo_supported and c.turbo_enabled is False for c in clocks):
+        found.append("turbo_off")
+    usage = snapshot.cpu.usage_percent
+    if usage is not None and usage > BUSY_BEFORE_PCT:
+        found.append("busy")
+    return tuple(found)
+
+
+def warnings_after(result: Result) -> tuple[str, ...]:
+    """What a finished test has to be read with, as codes: those of
+    `warnings_before` as it ran, and "throttled"."""
+    found = []
+    if result.on_battery:
+        found.append("battery")
+    if _saving(result.energy_preference, result.governor, result.driver):
+        found.append("saving")
+    if result.turbo is False:
+        found.append("turbo_off")
+    if result.background_pct is not None and result.background_pct > BUSY_DURING_PCT:
+        found.append("busy")
+    if result.throttled:
+        found.append("throttled")
+    return tuple(found)
+
+
+def _saving(preference: Optional[str], governor: Optional[str], driver: Optional[str]) -> bool:
+    if preference in SAVING_PREFERENCES:
+        return True
+    # Without its driver it isn't known which «powersave» it is.
+    return governor == "powersave" and driver is not None and driver not in SELF_CLOCKED
 
 
 def _temperature(snapshot) -> Optional[float]:
@@ -315,7 +442,7 @@ def _others(before, after, interval_s: float) -> Optional[float]:
 
 
 def make_plan(allowed: Sequence[int], threads: str = ALL, seconds: float = 60.0,
-              types=None, isa: Optional[str] = None, report: bool = False) -> Plan:
+              types=None, isa: Optional[str] = None) -> Plan:
     """The plan for every CPU in `allowed`, or for one: a CPU of the fast
     core type where the model's `types` say which that is."""
     from . import memtest
@@ -324,7 +451,14 @@ def make_plan(allowed: Sequence[int], threads: str = ALL, seconds: float = 60.0,
     if threads == ONE:
         one, _caches = memtest.pick_cpu(types, cpus)
         cpus = () if one is None else (one,)
-    return Plan(seconds=float(seconds), cpus=cpus, threads=threads, isa=isa, report=report)
+    return Plan(seconds=float(seconds), cpus=cpus, threads=threads, isa=isa)
+
+
+def make_plans(allowed: Sequence[int], threads: str = ALL, seconds: float = STANDARD_S,
+               types=None, isa: Optional[str] = None) -> tuple[Plan, ...]:
+    """The tests to run one after another: BOTH is every CPU and then one."""
+    kinds = (ALL, ONE) if threads == BOTH else (threads,)
+    return tuple(make_plan(allowed, kind, seconds, types, isa) for kind in kinds)
 
 
 # -- running it --------------------------------------------------------------
@@ -343,11 +477,12 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
         picture: Optional[Picture] = None) -> Result:
     """Run the test in a child process and wait for it. Call from a thread.
 
-    `on_message` gets what the child says as it goes (`Plan.report`).
-    Setting `stop` asks the child to stop, and kills it if it doesn't: a
-    test that was stopped has no figure, but keeps what it checked until
-    then if the child answered. The child paints every tile it finishes in
-    `picture`.
+    `on_message` gets what the child says as it goes, some fifteen times a
+    second (`Live` reads it); the result keeps its rate every ten seconds
+    (`Curve`). Setting `stop` asks the child to stop, and kills it if it
+    doesn't: a test that was stopped has no figure, but keeps what it
+    checked until then if the child answered. The child paints every tile
+    it finishes in `picture`.
     """
     started = time.time()
     asked = {"timestamp": started, "threads_asked": plan.threads,
@@ -359,8 +494,15 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
     for_child = dataclasses.asdict(plan)
     if picture is not None:
         for_child["frame_fd"] = picture.fd
+    curve = Curve(plan.warmup)
+
+    def heard(message: dict) -> None:
+        curve.take(message)
+        if on_message is not None:
+            on_message(message)
+
     outcome = childrun.run("silux.cputest", json.dumps(for_child),
-                           on_message, stop, plan.seconds + plan.warmup + MARGIN_S,
+                           heard, stop, plan.seconds + plan.warmup + MARGIN_S,
                            pass_fds=() if picture is None else (picture.fd,),
                            grace_s=GRACE_S)
     if outcome.not_started is not None:
@@ -369,10 +511,11 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
         return Result(reason="cancelled", interrupted=True, **asked)
     if outcome.answer is None:
         return Result(reason="failed", detail=outcome.detail, **asked)
-    return _result(outcome.answer, asked, stopped=outcome.cancelled)
+    return _result(outcome.answer, asked, stopped=outcome.cancelled, curve=curve.points())
 
 
-def _result(answer: dict, asked: dict, stopped: bool = False) -> Result:
+def _result(answer: dict, asked: dict, stopped: bool = False,
+            curve: tuple[float, ...] = ()) -> Result:
     threads = tuple(Thread(**saved.known(Thread, t)) for t in answer.get("threads", ()))
     wrong = answer.get("wrong", ())
     reason = answer.get("reason")
@@ -395,16 +538,15 @@ def _result(answer: dict, asked: dict, stopped: bool = False) -> Result:
         table=answer.get("table"), checked=int(answer.get("checked", 0)),
         wrong=len(wrong), reason=reason, detail=detail, interrupted=interrupted,
         background_pct=answer.get("background_pct"),
-        background_peak_pct=answer.get("background_peak_pct"), **asked)
+        background_peak_pct=answer.get("background_peak_pct"), curve=curve, **asked)
 
 
 # -- the child ---------------------------------------------------------------
 
 def _measure(plan: dict, module, control) -> dict:
-    report = sys.stdout.fileno() if plan.get("report") else None
     return module.render_run(
         seconds=plan["seconds"], cpus=list(plan["cpus"]), isa=plan.get("isa"),
-        warmup=plan.get("warmup", 3.0), report_fd=report,
+        warmup=plan.get("warmup", 3.0), report_fd=sys.stdout.fileno(),
         frame_fd=plan.get("frame_fd"), control=control)
 
 
@@ -459,6 +601,8 @@ PARTS = (("threads", Thread, ("cpu",), ()),)
 
 
 def _from_dict(row: dict) -> Result:
+    # JSON gives the curve back as a list.
+    row = dict(row, curve=tuple(row.get("curve") or ()))
     return saved.from_dict(Result, row, PARTS)
 
 

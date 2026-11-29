@@ -37,6 +37,19 @@ class TestThePlan(unittest.TestCase):
         plan = cputest.make_plan([4, 5], cputest.ONE, types=[core((0, 1)), core((4, 5))])
         self.assertEqual(plan.cpus, (5,))
 
+    def test_all_and_one_is_the_two_one_after_the_other(self):
+        core = lambda cpus: mock.Mock(cpus=cpus, caches=())  # noqa: E731
+        plans = cputest.make_plans(range(8), cputest.BOTH, 300.0,
+                                   types=[core((0, 1, 2, 3)), core((4, 5, 6, 7))])
+        self.assertEqual([(plan.threads, plan.cpus, plan.seconds) for plan in plans],
+                         [("all", tuple(range(8)), 300.0), ("one", (1,), 300.0)])
+        self.assertEqual([plan.threads for plan in cputest.make_plans(range(8), cputest.ONE)],
+                         ["one"])
+
+    def test_the_lengths_are_the_quick_the_standard_and_three_of_stability(self):
+        self.assertEqual(cputest.DURATIONS, (60.0, 300.0, 600.0, 1200.0, 1800.0))
+        self.assertEqual(cputest.STANDARD_S, 300.0)
+
     def test_with_no_cpu_there_is_nothing_to_run(self):
         plan = cputest.make_plan([], cputest.ONE)
         self.assertEqual(plan.cpus, ())
@@ -148,6 +161,11 @@ class TestTheHistory(unittest.TestCase):
         cputest.append_history(first)
         self.assertEqual(cputest.append_history(second), [second, first])
         self.assertEqual(cputest.load_history(), [second, first])
+
+    def test_its_curve_is_saved_with_it(self):
+        result = cputest.Result(timestamp=100.0, rate=1.0, curve=(1000.5, 990.0, 985.25))
+        cputest.append_history(result)
+        self.assertEqual(cputest.load_history(), [result])
 
     def test_the_conditions_are_saved_with_the_test(self):
         result = cputest.Result(timestamp=100.0, rate=1.0, governor="powersave",
@@ -371,7 +389,7 @@ class TestWithTheModule(unittest.TestCase):
             stop.set()
 
         threading.Thread(target=stopper, daemon=True).start()
-        result = cputest.run(self._plan(120.0, report=True), lambda _message: said.set(), stop)
+        result = cputest.run(self._plan(120.0), lambda _message: said.set(), stop)
         took = time.monotonic() - stopped_at[0]
         self.assertEqual((result.reason, result.rate), ("cancelled", None))
         # It was running, and it stopped because it was asked: sooner than
@@ -387,7 +405,7 @@ class TestWithTheModule(unittest.TestCase):
 
     def test_it_says_as_it_goes_which_tiles_are_done_and_who_is_on_what(self):
         messages = []
-        result = cputest.run(self._plan(1.0, report=True), messages.append)
+        result = cputest.run(self._plan(1.0), messages.append)
         self.assertTrue(result.measured, (result.reason, result.detail))
         self.assertGreater(len(messages), 5)
         done = [unit for message in messages for unit in message["done"]]
@@ -421,13 +439,14 @@ class TestWithTheModule(unittest.TestCase):
         result = cputest.run(self._plan(0.5), picture=picture)
         self.assertEqual((result.reason, result.measured), ("bad_setting", False))
 
-    def test_without_being_asked_it_says_nothing_as_it_goes(self):
+    def test_it_always_says_as_it_goes_what_its_curve_is_made_of(self):
         messages = []
         cputest.run(self._plan(0.5), messages.append)
-        self.assertEqual(messages, [])
+        self.assertGreater(len(messages), 2)
+        self.assertTrue(all(isinstance(message.get("work"), int) for message in messages))
 
     def test_what_it_says_as_it_goes_gives_the_rate_of_the_moment(self):
-        plan = self._plan(1.5, report=True)
+        plan = self._plan(1.5)
         messages = []
         result = cputest.run(plan, messages.append)
         self.assertTrue(result.measured, (result.reason, result.detail))
@@ -507,6 +526,155 @@ class TestWhatTheWindowFollows(unittest.TestCase):
         # Nor one from before the clock started.
         live.take(self.report(0, 0))
         self.assertEqual(live.elapsed_s, 0.0)
+
+    def test_a_unit_that_came_out_wrong_marks_its_tile_with_its_cpu(self):
+        live = cputest.Live((4, 9), self.TILES)
+        message = dict(self.report(10_000_000, 0, done=[(3, 17, 1)]), wrong=[[3, 17, 1]])
+        live.take(message)
+        self.assertEqual(live.wrong, {17: 9})
+        # It stays when the next reports say nothing of it.
+        live.take(self.report(20_000_000, 0))
+        self.assertEqual(live.wrong, {17: 9})
+
+    def test_the_rate_of_each_second_is_kept_for_its_curve(self):
+        live = cputest.Live((0,), self.TILES)
+        rays = 0
+        for step in range(1, 46):
+            rays += 1_000_000
+            live.take(self.report(step * 100_000_000, rays))
+        # Ten million rays a second, from the first second with a rate.
+        self.assertEqual(len(live.history), 4)
+        for value in live.history:
+            self.assertAlmostEqual(value, 1e7)
+
+
+class TestHowItHeld(unittest.TestCase):
+    """The rate every ten seconds of the counted stretch, from the child's
+    reports, and how much of the first it kept at the end."""
+
+    @staticmethod
+    def report(seconds: float, work: int) -> dict:
+        return {"done": [], "active": [], "ns": round(seconds * 1e9), "rays": work // 9,
+                "work": work}
+
+    def test_every_ten_seconds_after_the_warm_up(self):
+        curve = cputest.Curve(warmup_s=3.0)
+        # 100 a second during the warm-up, then 1 000, then 800 from 23 s.
+        work = 0
+        for tenth in range(1, 431):
+            seconds = tenth / 10
+            work += 10 if seconds <= 3 else (100 if seconds <= 23 else 80)
+            curve.take(self.report(seconds, work))
+        points = curve.points()
+        self.assertEqual(len(points), 4)
+        for got, expected in zip(points, (1000.0, 1000.0, 800.0, 800.0)):
+            self.assertAlmostEqual(got, expected, delta=12)
+        self.assertAlmostEqual(cputest.sustained(points), 80.0, delta=1.5)
+
+    def test_a_last_stretch_shorter_than_half_a_step_isnt_a_point(self):
+        curve = cputest.Curve(warmup_s=0.0)
+        for tenth in range(1, 144):
+            curve.take(self.report(tenth / 10, tenth * 100))
+        # 14.3 s: one whole step, and 4.3 s that aren't half of one.
+        self.assertEqual(len(curve.points()), 1)
+        curve.take(self.report(15.2, 15_200))
+        self.assertEqual(len(curve.points()), 2)
+
+    def test_without_two_points_nothing_is_said_of_how_it_held(self):
+        self.assertIsNone(cputest.sustained(()))
+        self.assertIsNone(cputest.sustained((1000.0,)))
+        self.assertIsNone(cputest.sustained((0.0, 900.0)))
+
+    def test_the_child_run_keeps_its_curve(self):
+        reports = [self.report(seconds, round(seconds * 1000)) for seconds in range(1, 25)]
+        answer = {"rate": 1000.0, "units": 10, "table": "5f0c21ab"}
+
+        def child(*_args, **_kwargs):
+            on_message = _args[2]
+            for report in reports:
+                on_message(report)
+            return cputest.childrun.Outcome(answer=answer)
+
+        seen = []
+        plan = dataclasses.replace(cputest.make_plan([0], seconds=20), warmup=3.0)
+        with mock.patch.object(cputest, "native_module", return_value=object()), \
+                mock.patch.object(cputest.childrun, "run", side_effect=child):
+            result = cputest.run(plan, seen.append)
+        self.assertEqual(len(seen), len(reports))
+        self.assertEqual(len(result.curve), 2)
+        for value in result.curve:
+            self.assertAlmostEqual(value, 1000.0)
+
+    def test_the_mean_frequency_is_of_the_threads_that_said_one(self):
+        threads = (cputest.Thread(0, 1, 1.0, 4400.0), cputest.Thread(1, 1, 1.0, None),
+                   cputest.Thread(2, 1, 1.0, 4200.0))
+        self.assertEqual(cputest.mean_mhz(cputest.Result(timestamp=1.0, threads=threads)), 4300.0)
+        self.assertIsNone(cputest.mean_mhz(cputest.Result(timestamp=1.0)))
+
+
+class TestTheWarnings(unittest.TestCase):
+    """What a test has to be read with, before it starts and after it ends,
+    as codes for the window to word."""
+
+    def test_before_a_test_on_an_idle_desktop_there_is_nothing_to_say(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        self.assertEqual(cputest.warnings_before(shared_snapshot(EQUIPOS / "5800x3d")), ())
+        self.assertEqual(cputest.warnings_before(None), ())
+
+    def test_a_laptop_on_its_battery(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        laptop = shared_snapshot(EQUIPOS / "i5-8350u")
+        batteries = tuple(dataclasses.replace(battery, status="bat.status.discharging")
+                          for battery in laptop.batteries)
+        on_battery = dataclasses.replace(laptop, batteries=batteries)
+        self.assertIn("battery", cputest.warnings_before(on_battery))
+
+    def test_the_turbo_off(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        snapshot = shared_snapshot(EQUIPOS / "ryzen7-5800x")
+        clocks = snapshot.cpu.types[0].clocks
+        self.assertEqual((clocks.turbo_supported, clocks.turbo_enabled), (True, False))
+        self.assertIn("turbo_off", cputest.warnings_before(snapshot))
+
+    def test_saving_energy_and_a_busy_machine(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        kind = snapshot.cpu.types[0]
+        saving = dataclasses.replace(kind, clocks=dataclasses.replace(
+            kind.clocks, energy_preference="power"))
+        busy = dataclasses.replace(snapshot.cpu, types=(saving,), usage_percent=35.0)
+        warned = cputest.warnings_before(dataclasses.replace(snapshot, cpu=busy))
+        self.assertEqual(set(warned), {"saving", "busy"})
+
+    def test_powersave_is_a_saving_only_where_the_governor_sets_the_clock(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        kind = snapshot.cpu.types[0]
+        for driver, saving in (("amd-pstate-epp", False), ("intel_pstate", False),
+                               ("acpi-cpufreq", True), ("amd-pstate", True)):
+            clocks = dataclasses.replace(kind.clocks, driver=driver, governor="powersave",
+                                         energy_preference=None)
+            cpu = dataclasses.replace(snapshot.cpu, types=(dataclasses.replace(kind, clocks=clocks),))
+            warned = cputest.warnings_before(dataclasses.replace(snapshot, cpu=cpu))
+            self.assertEqual("saving" in warned, saving, driver)
+
+    def test_after_a_test_from_what_it_ran_in(self):
+        clean = cputest.Result(timestamp=1.0, rate=1.0, on_battery=False, turbo=True,
+                               energy_preference="performance", throttled=False,
+                               background_pct=1.2, background_peak_pct=4.0)
+        self.assertEqual(cputest.warnings_after(clean), ())
+        spoilt = dataclasses.replace(clean, on_battery=True, turbo=False,
+                                     energy_preference="balance_power", throttled=True,
+                                     background_pct=7.5)
+        self.assertEqual(set(cputest.warnings_after(spoilt)),
+                         {"battery", "turbo_off", "saving", "throttled", "busy"})
+        # What nobody knows warns of nothing.
+        self.assertEqual(cputest.warnings_after(cputest.Result(timestamp=1.0)), ())
 
 
 class TestFromTheTerminal(unittest.TestCase):
