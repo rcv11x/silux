@@ -18,7 +18,8 @@ use crate::common::gate::{Gate, Opener};
 use crate::common::hash::Fingerprint;
 use crate::common::timer::{now_ns, Clock};
 use crate::common::topology::pin_current_thread;
-use crate::cpu::render::film::{fingerprint, render_unit, Layout, Unit, MAX_PASSES};
+use crate::cpu::frame::Frame;
+use crate::cpu::render::film::{fingerprint, pass_samples, render_unit, Layout, Unit, MAX_PASSES};
 use crate::cpu::render::scene::Scene;
 use crate::cpu::render::trace::{Counters, Scratch};
 use crate::cpu::render::Kernel;
@@ -61,6 +62,8 @@ pub struct Plan<'a> {
     pub wave: usize,
     /// Add every unit into a whole picture, to look at afterwards.
     pub keep_film: bool,
+    /// Paint every unit, as it is finished, where someone is looking.
+    pub frame: Option<&'a Frame>,
     pub reporter: Option<Reporter>,
 }
 
@@ -365,6 +368,9 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<(Worker, Vec<
         if let Some(film) = &shared.film {
             add_to_film(&mut locked(film), plan.layout, unit.tile, sums);
         }
+        if let Some(frame) = plan.frame {
+            frame.paint(unit.tile, sums, pass_samples(unit.pass).1);
+        }
         if let Some(feed) = feed {
             locked(&feed.done).push(unit);
         }
@@ -460,6 +466,7 @@ mod tests {
             warmup_ns: 0,
             wave: crate::cpu::render::trace::WAVE,
             keep_film: false,
+            frame: None,
             reporter: None,
         }
     }

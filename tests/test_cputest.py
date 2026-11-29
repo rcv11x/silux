@@ -148,7 +148,8 @@ class TestTheChild(unittest.TestCase):
         last = [line for line in done.stdout.splitlines() if line.strip()][-1]
         answer = json.loads(last)["result"]
         self.assertEqual(answer["on_parent_death"], signal.SIGKILL, done.stderr)
-        self.assertEqual(answer["asked"], ["control", "cpus", "isa", "report_fd", "seconds", "warmup"])
+        self.assertEqual(answer["asked"], ["control", "cpus", "frame_fd", "isa", "report_fd",
+                                           "seconds", "warmup"])
 
 
 @unittest.skipUnless(NATIVE is not None, "this branch's silux_bench isn't installed")
@@ -216,6 +217,27 @@ class TestWithTheModule(unittest.TestCase):
         # Counted or not, every unit it rendered was told.
         self.assertGreaterEqual(len(done), result.units)
         self.assertTrue(any(message["active"] for message in messages))
+
+    def test_it_paints_the_tiles_it_finishes_in_the_picture_it_is_handed(self):
+        info = NATIVE.cpu_info()
+        picture = cputest.Picture(info["width"], info["height"])
+        self.addCleanup(picture.close)
+        self.assertEqual(picture.memory[:], bytes(len(picture.memory)))
+        result = cputest.run(self._plan(1.0), picture=picture)
+        self.assertTrue(result.measured, (result.reason, result.detail))
+        # Whole tiles, each pixel with its fourth byte set, and a picture
+        # in them: many colours, not one.
+        painted = picture.memory[3::4].count(b"\xff")
+        tile = info["tile"]
+        self.assertGreater(painted, 20 * tile * tile)
+        self.assertEqual(painted % (tile * tile), 0)
+        self.assertGreater(len(set(picture.memory[0::4])), 50)
+
+    def test_a_picture_of_another_size_is_refused(self):
+        picture = cputest.Picture(64, 64)
+        self.addCleanup(picture.close)
+        result = cputest.run(self._plan(0.5), picture=picture)
+        self.assertEqual((result.reason, result.measured), ("bad_setting", False))
 
     def test_without_being_asked_it_says_nothing_as_it_goes(self):
         messages = []

@@ -12,6 +12,7 @@ use pyo3::types::{PyDict, PyList};
 
 use super::{control_of, guarded, to_python, Control};
 use crate::common::error::{errno, Error};
+use crate::cpu::frame::Frame;
 use crate::cpu::render::film::Layout;
 use crate::cpu::render::scene::prototype;
 use crate::cpu::render::trace::WAVE;
@@ -57,13 +58,16 @@ pub(super) fn cpu_info(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
 ///
 /// With `report_fd`, a line of JSON goes to that descriptor `report_hz`
 /// times a second: `{"done":[[pass,tile,thread],…],"active":[[thread,unit],…]}`.
-/// The descriptor stays the caller's.
+/// With `frame_fd`, every unit is painted as it is finished in the file
+/// behind that descriptor, which has to hold the picture at four bytes a
+/// pixel (blue, green, red, 255), for whoever maps it too. Both descriptors
+/// stay the caller's.
 ///
 /// Returns the work per second (`rate`) and its rays and paths, the tier,
 /// the units rendered and the seconds they took, and for each thread its
 /// CPU, its units, its rate and the frequency it ran at.
 #[pyfunction]
-#[pyo3(signature = (*, seconds, cpus, isa = None, warmup = 3.0, report_fd = None, report_hz = 15.0, control = None))]
+#[pyo3(signature = (*, seconds, cpus, isa = None, warmup = 3.0, report_fd = None, report_hz = 15.0, frame_fd = None, control = None))]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn render_run<'py>(
     py: Python<'py>,
@@ -73,6 +77,7 @@ pub(super) fn render_run<'py>(
     warmup: f64,
     report_fd: Option<i32>,
     report_hz: f64,
+    frame_fd: Option<i32>,
     control: Option<&Bound<'py, Control>>,
 ) -> PyResult<Bound<'py, PyDict>> {
     let kernel = match isa {
@@ -109,6 +114,10 @@ pub(super) fn render_run<'py>(
         }
         None => None,
     };
+    let frame = match frame_fd {
+        Some(fd) => Some(Frame::map(fd, Layout::FULL).map_err(|error| to_python(&error))?),
+        None => None,
+    };
     let control = control_of(control);
     let (outcome, triangles, bytes) = guarded(py, move || {
         let scene = prototype(DETAIL)?;
@@ -122,6 +131,7 @@ pub(super) fn render_run<'py>(
             warmup_ns: (warmup * 1e9) as u64,
             wave: WAVE,
             keep_film: false,
+            frame: frame.as_ref(),
             reporter,
         };
         let outcome = workers::run(&plan, &control)?;

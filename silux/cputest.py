@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import mmap
+import os
 import pathlib
 import sys
 import threading
@@ -85,6 +87,27 @@ class Result:
         return self.measured and self.table != "provisional"
 
 
+class Picture:
+    """The picture as it is rendered: a file in memory, with no name, that
+    the child paints and whoever holds this reads. Four bytes a pixel, blue,
+    green, red and 255, row after row (Qt's RGB32)."""
+
+    def __init__(self, width: int, height: int):
+        self.width, self.height = width, height
+        size = width * height * 4
+        self.fd = os.memfd_create("silux-cpu-test")
+        try:
+            os.ftruncate(self.fd, size)
+            self.memory = mmap.mmap(self.fd, size)
+        except (OSError, ValueError):
+            os.close(self.fd)
+            raise
+
+    def close(self) -> None:
+        self.memory.close()
+        os.close(self.fd)
+
+
 def make_plan(allowed: Sequence[int], threads: str = ALL, seconds: float = 60.0,
               types=None, isa: Optional[str] = None, report: bool = False) -> Plan:
     """The plan for every CPU in `allowed`, or for one: a CPU of the fast
@@ -110,12 +133,14 @@ def native_module():
 
 
 def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
-        stop: Optional[threading.Event] = None) -> Result:
+        stop: Optional[threading.Event] = None,
+        picture: Optional[Picture] = None) -> Result:
     """Run the test in a child process and wait for it. Call from a thread.
 
     `on_message` gets what the child says as it goes (`Plan.report`).
     Setting `stop` asks the child to stop, and kills it if it doesn't: a
-    test that was stopped has no figure.
+    test that was stopped has no figure. The child paints every tile it
+    finishes in `picture`.
     """
     started = time.time()
     asked = {"timestamp": started, "threads_asked": plan.threads,
@@ -124,8 +149,12 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
         return Result(reason="no_module", **asked)
     if not plan.cpus:
         return Result(reason="failed", detail="no CPU to run on", **asked)
-    outcome = childrun.run("silux.cputest", json.dumps(dataclasses.asdict(plan)),
+    for_child = dataclasses.asdict(plan)
+    if picture is not None:
+        for_child["frame_fd"] = picture.fd
+    outcome = childrun.run("silux.cputest", json.dumps(for_child),
                            on_message, stop, plan.seconds + plan.warmup + MARGIN_S,
+                           pass_fds=() if picture is None else (picture.fd,),
                            grace_s=GRACE_S)
     if outcome.not_started is not None:
         return Result(reason="not_started", detail=outcome.not_started, **asked)
@@ -152,7 +181,8 @@ def _measure(plan: dict, module, control) -> dict:
     report = sys.stdout.fileno() if plan.get("report") else None
     return module.render_run(
         seconds=plan["seconds"], cpus=list(plan["cpus"]), isa=plan.get("isa"),
-        warmup=plan.get("warmup", 3.0), report_fd=report, control=control)
+        warmup=plan.get("warmup", 3.0), report_fd=report,
+        frame_fd=plan.get("frame_fd"), control=control)
 
 
 def main() -> int:
