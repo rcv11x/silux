@@ -21,6 +21,7 @@ use crate::common::topology::pin_current_thread;
 use crate::cpu::frame::Frame;
 use crate::cpu::render::film::{fingerprint, pass_samples, render_unit, Layout, Unit, MAX_PASSES};
 use crate::cpu::render::scene::Scene;
+use crate::cpu::render::table::Table;
 use crate::cpu::render::trace::{Counters, Scratch};
 use crate::cpu::render::Kernel;
 
@@ -128,6 +129,16 @@ impl Outcome {
             all.add(worker.counters);
         }
         all
+    }
+
+    /// The units whose fingerprint isn't the table's: what a processor that
+    /// miscalculates gives. A unit the table doesn't have is one of them.
+    pub fn wrong(&self, table: &Table<'_>) -> Vec<Row> {
+        self.rows
+            .iter()
+            .filter(|row| table.fingerprint(row.index) != Some(row.fingerprint))
+            .copied()
+            .collect()
     }
 
     /// One number for every row's result and work, in table order.
@@ -535,6 +546,39 @@ mod tests {
             let (print, counters) = expected[row.index as usize];
             assert_eq!((row.fingerprint, row.counters), (print, counters));
         }
+    }
+
+    #[test]
+    fn a_unit_that_isnt_what_the_table_says_is_told_apart() {
+        let scene = prototype(0).unwrap();
+        let prints = table(Kernel::Portable, &scene, PASSES)
+            .into_iter()
+            .map(|(print, _)| print);
+        let bytes = crate::cpu::render::table::write(PASSES, SMALL.tiles(), prints);
+        let expected = Table::read(&bytes).unwrap();
+        let mut outcome = run(
+            &plan(&scene, some_cpus(2), whole_table()),
+            &Control::default(),
+        )
+        .unwrap();
+        assert_eq!(outcome.wrong(&expected), vec![]);
+        // One bit of one unit.
+        outcome.rows[21].fingerprint ^= 1 << 40;
+        assert_eq!(outcome.wrong(&expected), vec![outcome.rows[21]]);
+        // A table of fewer passes doesn't vouch for the units past its end.
+        let short = crate::cpu::render::table::write(
+            1,
+            SMALL.tiles(),
+            table(Kernel::Portable, &scene, 1)
+                .into_iter()
+                .map(|(print, _)| print),
+        );
+        let short = Table::read(&short).unwrap();
+        let beyond = outcome.wrong(&short);
+        assert_eq!(
+            beyond.len(),
+            1 + (PASSES as usize - 1) * SMALL.tiles() as usize
+        );
     }
 
     #[test]

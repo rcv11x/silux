@@ -11,6 +11,7 @@ pub mod math;
 pub mod scene;
 mod shade;
 mod simd;
+pub mod table;
 pub mod trace;
 
 use crate::memory::kernels::Isa;

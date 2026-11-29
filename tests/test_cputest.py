@@ -82,6 +82,16 @@ class TestTheResult(unittest.TestCase):
         final = dict(self.ANSWER, table="v1")
         self.assertTrue(self._run(cputest.childrun.Outcome(answer=final)).comparable)
 
+    def test_a_unit_that_came_out_wrong_leaves_no_figure_and_says_where(self):
+        wrong = [{"cpu": 3, "pass": 7, "tile": 12}, {"cpu": 3, "pass": 9, "tile": 400}]
+        answer = dict(self.ANSWER, checked=900, wrong=wrong)
+        result = self._run(cputest.childrun.Outcome(answer=answer))
+        self.assertEqual((result.reason, result.measured, result.wrong, result.checked),
+                         ("wrong_units", False, 2, 900))
+        self.assertEqual(json.loads(result.detail), wrong)
+        clean = self._run(cputest.childrun.Outcome(answer=dict(self.ANSWER, checked=900, wrong=[])))
+        self.assertEqual((clean.reason, clean.measured, clean.wrong), (None, True, 0))
+
     def test_a_stopped_test_has_no_figure_even_if_the_child_answered(self):
         result = self._run(cputest.childrun.Outcome(answer=self.ANSWER, cancelled=True))
         self.assertEqual((result.reason, result.rate, result.measured), ("cancelled", None, False))
@@ -170,6 +180,9 @@ class TestWithTheModule(unittest.TestCase):
         self.assertGreater(result.units, 0)
         self.assertGreaterEqual(result.measured_seconds, 0.9)
         self.assertEqual(result.isa, NATIVE.cpu_info()["widest"])
+        # Every unit it rendered was checked, and none was wrong.
+        self.assertGreaterEqual(result.checked, result.units)
+        self.assertEqual(result.wrong, 0)
         # Until the scene is chosen.
         self.assertEqual((result.table, result.comparable), ("provisional", False))
 

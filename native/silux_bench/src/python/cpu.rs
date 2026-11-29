@@ -1,7 +1,8 @@
 //! The processor test, as Python calls it.
 //!
-//! Until the scene is chosen it renders the prototype's, and nothing is
-//! checked against a table: what comes back says so (`table`).
+//! Until the scene is chosen it renders the prototype's, and checks every
+//! unit against a table of that scene: what comes back says the table is
+//! provisional (`table`).
 
 use std::fs::File;
 use std::os::fd::FromRawFd;
@@ -13,18 +14,11 @@ use pyo3::types::{PyDict, PyList};
 use super::{control_of, guarded, to_python, Control};
 use crate::common::error::{errno, Error};
 use crate::cpu::frame::Frame;
-use crate::cpu::render::film::Layout;
 use crate::cpu::render::scene::prototype;
+use crate::cpu::render::table;
 use crate::cpu::render::trace::WAVE;
 use crate::cpu::render::Kernel;
 use crate::cpu::workers::{self, Plan, Reporter, Stop};
-
-/// The detail the prototype's scene is rendered at.
-const DETAIL: u32 = 2;
-/// A table long enough that a run of minutes doesn't come round it often.
-const PASSES: u32 = 256;
-/// What the fingerprints are checked against: nothing yet.
-const TABLE: &str = "provisional";
 
 /// The tiers that give the checked bits and that this processor runs,
 /// narrowest first.
@@ -38,17 +32,17 @@ fn tiers() -> Vec<&'static str> {
 
 /// What the test is and what this processor can run it with: `tiers`
 /// (narrowest first) and `widest`, the picture's `width`, `height` and
-/// `tile`, and `table`, which is "provisional" while there is none to check
-/// the result against.
+/// `tile`, and `table`, which is "provisional" while the scene it is of
+/// isn't the benchmark's.
 #[pyfunction]
 pub(super) fn cpu_info(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
     let out = PyDict::new(py);
     out.set_item("tiers", tiers())?;
     out.set_item("widest", Kernel::widest().key())?;
-    out.set_item("width", Layout::FULL.width)?;
-    out.set_item("height", Layout::FULL.height)?;
-    out.set_item("tile", Layout::FULL.tile)?;
-    out.set_item("table", TABLE)?;
+    out.set_item("width", table::LAYOUT.width)?;
+    out.set_item("height", table::LAYOUT.height)?;
+    out.set_item("tile", table::LAYOUT.tile)?;
+    out.set_item("table", table::KEY)?;
     Ok(out)
 }
 
@@ -65,7 +59,9 @@ pub(super) fn cpu_info(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
 ///
 /// Returns the work per second (`rate`) and its rays and paths, the tier,
 /// the units rendered and the seconds they took, and for each thread its
-/// CPU, its units, its rate and the frequency it ran at.
+/// CPU, its units, its rate and the frequency it ran at. Every unit is
+/// checked against the table: `checked` says how many were, and `wrong`
+/// lists the ones that didn't give its fingerprint, each with its `cpu`.
 #[pyfunction]
 #[pyo3(signature = (*, seconds, cpus, isa = None, warmup = 3.0, report_fd = None, report_hz = 15.0, frame_fd = None, control = None))]
 #[allow(clippy::too_many_arguments)]
@@ -115,18 +111,20 @@ pub(super) fn render_run<'py>(
         None => None,
     };
     let frame = match frame_fd {
-        Some(fd) => Some(Frame::map(fd, Layout::FULL).map_err(|error| to_python(&error))?),
+        Some(fd) => Some(Frame::map(fd, table::LAYOUT).map_err(|error| to_python(&error))?),
         None => None,
     };
+    let expected = table::built_in()
+        .ok_or_else(|| to_python(&Error::Internal("the built-in table isn't one".to_owned())))?;
     let control = control_of(control);
     let (outcome, triangles, bytes) = guarded(py, move || {
-        let scene = prototype(DETAIL)?;
+        let scene = prototype(table::DETAIL)?;
         let plan = Plan {
             scene: &scene,
-            layout: Layout::FULL,
+            layout: table::LAYOUT,
             kernel,
             cpus: cpus.into_iter().map(Some).collect(),
-            passes: PASSES,
+            passes: expected.passes(),
             stop: Stop::AfterNs((seconds * 1e9) as u64),
             warmup_ns: (warmup * 1e9) as u64,
             wave: WAVE,
@@ -172,7 +170,21 @@ pub(super) fn render_run<'py>(
     out.set_item("measured_seconds", counted_ns as f64 / 1e9)?;
     out.set_item("threads", threads)?;
     out.set_item("strays", work.strays)?;
-    out.set_item("table", TABLE)?;
+    out.set_item("table", table::KEY)?;
+    out.set_item("checked", outcome.rows.len())?;
+    let wrong = PyList::empty(py);
+    for row in outcome.wrong(&expected) {
+        let unit = PyDict::new(py);
+        let cpu = outcome
+            .workers
+            .get(row.worker as usize)
+            .and_then(|worker| worker.cpu);
+        unit.set_item("cpu", cpu)?;
+        unit.set_item("pass", row.unit.pass)?;
+        unit.set_item("tile", row.unit.tile)?;
+        wrong.append(unit)?;
+    }
+    out.set_item("wrong", wrong)?;
     out.set_item("scene_triangles", triangles)?;
     out.set_item("scene_bytes", bytes)?;
     Ok(out)

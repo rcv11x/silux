@@ -14,6 +14,7 @@
 //! cpu_proto counts [--cpu C] [--detail D] [--passes P] [--wave N]
 //! cpu_proto drift  [--cpu C] [--kernel K] [--detail D] [--pass P] [--repeat R] [--wave N]
 //!                  [--raw 0x35,0x224,…]
+//! cpu_proto table  --out FILE [--passes P] [--threads N|all]
 //! ```
 //!
 //! With `--detail` goes `--scene proto|a1|a2|a3`: the prototype's scene or
@@ -36,6 +37,7 @@ use silux_bench::common::topology::{allowed_cpus, on_cpu};
 use silux_bench::cpu::render::film::{pass_samples, render_unit, to_screen, Layout, Unit};
 use silux_bench::cpu::render::scene::emblem::{emblem, LOOKS};
 use silux_bench::cpu::render::scene::{prototype, Scene};
+use silux_bench::cpu::render::table as render_table;
 use silux_bench::cpu::render::trace::{Counters, Scratch, WAVE};
 use silux_bench::cpu::render::Kernel;
 use silux_bench::cpu::workers::{run, Outcome, Plan, Reporter, Row, Stop};
@@ -66,6 +68,7 @@ fn start() -> Result<ExitCode, Fail> {
         "tiles" => tiles(&options),
         "counts" => counts(&options),
         "drift" => drift(&options),
+        "table" => table(&options),
         other => Err(format!("no command called {other}").into()),
     }
 }
@@ -867,6 +870,50 @@ fn counts(options: &Options) -> Result<ExitCode, Fail> {
             println!("{line} per ray");
         }
     }
+    Ok(ExitCode::SUCCESS)
+}
+
+/// The table of fingerprints the module is built with: every unit of the
+/// prototype's scene, rendered with each tier this processor runs, which
+/// have to agree, and written to a file.
+fn table(options: &Options) -> Result<ExitCode, Fail> {
+    options.only(&["out", "passes", "threads"])?;
+    let out = options.need("out")?;
+    let passes: u32 = options.number("passes", 24)?;
+    let cpus = options.cpus()?;
+    let scene = prototype(render_table::DETAIL)?;
+    let layout = render_table::LAYOUT;
+    let mut prints: Option<Vec<u64>> = None;
+    for kernel in Kernel::EXACT
+        .into_iter()
+        .filter(|kernel| kernel.is_available())
+    {
+        let mut plan = plan(&scene, kernel, cpus.clone(), passes);
+        plan.layout = layout;
+        let outcome = run(&plan, &Control::default())?;
+        let own: Vec<u64> = outcome.rows.iter().map(|row| row.fingerprint).collect();
+        println!(
+            "{:>10}: table {:016x}, {} units, {:.2} s",
+            kernel.key(),
+            outcome.table_id(),
+            own.len(),
+            seconds(outcome.wall_ns)
+        );
+        match &prints {
+            Some(first) if *first != own => {
+                return Err(format!("{} gives other fingerprints", kernel.key()).into())
+            }
+            Some(_) => {}
+            None => prints = Some(own),
+        }
+    }
+    let prints = prints.ok_or("no kernel runs here")?;
+    if prints.len() as u64 != u64::from(passes) * u64::from(layout.tiles()) {
+        return Err("the run left units out".into());
+    }
+    let bytes = render_table::write(passes, layout.tiles(), prints);
+    std::fs::write(out, &bytes)?;
+    println!("{out}: {} bytes", bytes.len());
     Ok(ExitCode::SUCCESS)
 }
 

@@ -1,9 +1,9 @@
 """The processor test: the native module renders a picture in a child
 process, on the CPUs it is told, for a time, and says how much it got done.
 
-The scene isn't the final one yet and nothing checks the result against a
-table: every result says so (`table == "provisional"`), and no score comes
-of it. What is here is what doesn't depend on the scene: the plan, the
+The scene isn't the final one yet, and the table every unit is checked
+against is that scene's: every result says so (`table == "provisional"`),
+and no score comes of it. What is here is what doesn't depend on the scene: the plan, the
 child, stopping it, the result and this machine's earlier tests.
 """
 
@@ -69,10 +69,15 @@ class Result:
     units: int = 0
     measured_seconds: Optional[float] = None
     threads: tuple[Thread, ...] = ()
-    # What the units were checked against: "provisional" is nothing yet.
+    # What the units were checked against: "provisional" is a table of a
+    # scene that isn't the final one. How many units were checked, and how
+    # many didn't give what the table says.
     table: Optional[str] = None
+    checked: int = 0
+    wrong: int = 0
     # Why there is no figure: "no_module", "not_started", "cancelled",
-    # "failed" or the native module's own key.
+    # "failed", "wrong_units" (the processor miscalculated) or the native
+    # module's own key.
     reason: Optional[str] = None
     detail: str = ""
 
@@ -167,12 +172,20 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
 
 def _result(answer: dict, asked: dict) -> Result:
     threads = tuple(Thread(**saved.known(Thread, t)) for t in answer.get("threads", ()))
+    wrong = answer.get("wrong", ())
+    reason = answer.get("reason")
+    detail = answer.get("detail", "")
+    if wrong and reason is None:
+        # A unit that doesn't give its fingerprint is a wrong calculation:
+        # there is no figure, and the result says which CPUs.
+        reason = "wrong_units"
+        detail = json.dumps(list(wrong)[:50])
     return Result(
         isa=answer.get("isa"), rate=answer.get("rate"),
         rays_per_s=answer.get("rays_per_s"), units=int(answer.get("units", 0)),
         measured_seconds=answer.get("measured_seconds"), threads=threads,
-        table=answer.get("table"), reason=answer.get("reason"),
-        detail=answer.get("detail", ""), **asked)
+        table=answer.get("table"), checked=int(answer.get("checked", 0)),
+        wrong=len(wrong), reason=reason, detail=detail, **asked)
 
 
 # -- the child ---------------------------------------------------------------
