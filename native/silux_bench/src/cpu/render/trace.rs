@@ -635,7 +635,7 @@ pub(crate) mod tests {
     use crate::cpu::render::math::unit_f32;
     use crate::cpu::render::simd::Portable;
     #[cfg(target_arch = "x86_64")]
-    use crate::cpu::render::simd::{Avx2, Sse2};
+    use crate::cpu::render::simd::{Avx2, Avx512, Sse2};
 
     fn rays(count: usize, seed: u64) -> Vec<(Vec3, Vec3)> {
         let mut rng = Rng::new(seed);
@@ -756,6 +756,7 @@ pub(crate) mod tests {
         let triangles = scattered_triangles(3000, 22);
         let bvh = build(&triangles).unwrap();
         let avx2 = std::arch::is_x86_feature_detected!("avx2");
+        let masked = crate::cpu::render::Kernel::Avx512.is_available();
         for (origin, direction) in rays(2000, 5) {
             // SAFETY: plain floats run anywhere.
             let portable = unsafe { walked::<Portable>(&bvh, origin, direction) };
@@ -764,6 +765,11 @@ pub(crate) mod tests {
             if avx2 {
                 // SAFETY: the processor just said it has AVX2.
                 assert_eq!(unsafe { walked::<Avx2>(&bvh, origin, direction) }, portable);
+            }
+            if masked {
+                // SAFETY: the processor just said it has AVX-512F and VL.
+                let found = unsafe { walked::<Avx512>(&bvh, origin, direction) };
+                assert_eq!(found, portable);
             }
         }
     }

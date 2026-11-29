@@ -413,9 +413,121 @@ impl Lanes for Avx2Fused {
     }
 }
 
+/// One register of eight lanes with AVX-512's masks: a comparison leaves a
+/// bit per lane, and a register packs the lanes it is told at its front.
+/// The same results as `Sse2`.
+#[cfg(target_arch = "x86_64")]
+pub(super) struct Avx512;
+
+#[cfg(target_arch = "x86_64")]
+macro_rules! avx512_pairs {
+    ($($name:ident = $op:ident;)*) => {$(
+        #[inline]
+        #[target_feature(enable = "avx512f,avx512vl")]
+        unsafe fn $name(a: Self::F, b: Self::F) -> Self::F {
+            $op(a, b)
+        }
+    )*};
+}
+
+#[cfg(target_arch = "x86_64")]
+impl Lanes for Avx512 {
+    type F = __m256;
+    type M = __mmask8;
+
+    #[inline]
+    #[target_feature(enable = "avx512f,avx512vl")]
+    unsafe fn splat(value: f32) -> Self::F {
+        _mm256_set1_ps(value)
+    }
+    #[inline]
+    #[target_feature(enable = "avx512f,avx512vl")]
+    unsafe fn load(from: &[f32; 8]) -> Self::F {
+        // SAFETY: `from` is eight floats, and the load asks for no
+        // alignment.
+        unsafe { _mm256_loadu_ps(from.as_ptr()) }
+    }
+    #[inline]
+    #[target_feature(enable = "avx512f,avx512vl")]
+    unsafe fn store(value: Self::F, to: &mut [f32; 8]) {
+        // SAFETY: `to` is eight writable floats.
+        unsafe { _mm256_storeu_ps(to.as_mut_ptr(), value) }
+    }
+    avx512_pairs! {
+        add = _mm256_add_ps;
+        sub = _mm256_sub_ps;
+        mul = _mm256_mul_ps;
+        div = _mm256_div_ps;
+        min = _mm256_min_ps;
+        max = _mm256_max_ps;
+    }
+    #[inline]
+    #[target_feature(enable = "avx512f,avx512vl")]
+    unsafe fn le(a: Self::F, b: Self::F) -> Self::M {
+        _mm256_cmp_ps_mask::<_CMP_LE_OQ>(a, b)
+    }
+    #[inline]
+    #[target_feature(enable = "avx512f,avx512vl")]
+    unsafe fn lt(a: Self::F, b: Self::F) -> Self::M {
+        _mm256_cmp_ps_mask::<_CMP_LT_OQ>(a, b)
+    }
+    #[inline]
+    #[target_feature(enable = "avx512f,avx512vl")]
+    unsafe fn both(a: Self::M, b: Self::M) -> Self::M {
+        a & b
+    }
+    #[inline]
+    #[target_feature(enable = "avx512f,avx512vl")]
+    unsafe fn bits(mask: Self::M) -> u32 {
+        u32::from(mask)
+    }
+    /// The node's order with one reordering, and the hit ones to the front
+    /// with the instruction that does just that.
+    #[inline]
+    #[target_feature(enable = "avx512f,avx512vl")]
+    unsafe fn push(
+        starts: Self::F,
+        hit: Self::M,
+        children: &[u32; 8],
+        order: u32,
+        near: &mut [f32; 8],
+        child: &mut [u32; 8],
+    ) -> usize {
+        let places = _mm256_setr_epi32(0, 3, 6, 9, 12, 15, 18, 21);
+        let ordered = _mm256_and_si256(
+            _mm256_srlv_epi32(_mm256_set1_epi32(order as i32), places),
+            _mm256_set1_epi32(7),
+        );
+        // SAFETY: `children` is eight words, and the load asks for no
+        // alignment.
+        let children = unsafe { _mm256_loadu_si256(children.as_ptr().cast()) };
+        // Each place's bit is the bit of the lane that goes there.
+        let hits = _mm256_test_epi32_mask(
+            _mm256_srlv_epi32(_mm256_set1_epi32(i32::from(hit)), ordered),
+            _mm256_set1_epi32(1),
+        );
+        let starts = _mm256_maskz_compress_ps(hits, _mm256_permutevar8x32_ps(starts, ordered));
+        let children =
+            _mm256_maskz_compress_epi32(hits, _mm256_permutevar8x32_epi32(children, ordered));
+        // SAFETY: each is eight writable words; no alignment is asked.
+        unsafe {
+            _mm256_storeu_ps(near.as_mut_ptr(), starts);
+            _mm256_storeu_si256(child.as_mut_ptr().cast(), children);
+        }
+        hits.count_ones() as usize
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Whether the processor runs the masked 256-bit tier.
+    #[cfg(target_arch = "x86_64")]
+    fn has_avx512() -> bool {
+        std::arch::is_x86_feature_detected!("avx512f")
+            && std::arch::is_x86_feature_detected!("avx512vl")
+    }
 
     /// One bit above one: its square needs more bits than a float has.
     const NEXT_AFTER_ONE: f32 = 1.0 + f32::EPSILON;
@@ -530,6 +642,13 @@ mod tests {
             let portable = unsafe { (everything::<Portable>(), products_and_sums::<Portable>()) };
             assert_eq!(avx2, portable);
         }
+        if has_avx512() {
+            // SAFETY: the processor just said it has AVX-512F and VL.
+            let masked = unsafe { (everything::<Avx512>(), products_and_sums::<Avx512>()) };
+            // SAFETY: plain floats run anywhere.
+            let portable = unsafe { (everything::<Portable>(), products_and_sums::<Portable>()) };
+            assert_eq!(masked, portable);
+        }
     }
 
     /// What `push` leaves at the front of the stack, and how many.
@@ -601,6 +720,11 @@ mod tests {
                 // SAFETY: the processor just said it has AVX2.
                 let wide = unsafe { pushed::<Avx2>(hits, order) };
                 assert_eq!(wide, portable, "{hits:08b}");
+            }
+            if has_avx512() {
+                // SAFETY: the processor just said it has AVX-512F and VL.
+                let masked = unsafe { pushed::<Avx512>(hits, order) };
+                assert_eq!(masked, portable, "{hits:08b}");
             }
         }
     }

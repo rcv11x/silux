@@ -12,7 +12,7 @@
 use super::math::{unit_f32, Vec3};
 use super::scene::Scene;
 #[cfg(target_arch = "x86_64")]
-use super::simd::{Avx2, Avx2Fused, Sse2};
+use super::simd::{Avx2, Avx2Fused, Avx512, Sse2};
 use super::simd::{Lanes, Portable};
 use super::trace::{Counters, Round, Scratch, Slot};
 use super::Kernel;
@@ -214,6 +214,14 @@ fn render_unit_avx2(job: &Job, scratch: &mut Scratch, sums: &mut [f32]) -> Count
 }
 
 #[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx512f,avx512vl")]
+fn render_unit_avx512(job: &Job, scratch: &mut Scratch, sums: &mut [f32]) -> Counters {
+    // SAFETY: this function is compiled for AVX-512F and VL and only called
+    // where the processor has both.
+    unsafe { render::<Avx512>(job, scratch, sums) }
+}
+
+#[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2,fma")]
 fn render_unit_avx2_fused(job: &Job, scratch: &mut Scratch, sums: &mut [f32]) -> Counters {
     // SAFETY: this function is compiled for AVX2 and FMA and only called
@@ -253,6 +261,9 @@ pub fn render_unit(
         #[cfg(target_arch = "x86_64")]
         // SAFETY: `is_available` just said the processor has AVX2.
         Kernel::Avx2 => unsafe { render_unit_avx2(&job, scratch, sums) },
+        #[cfg(target_arch = "x86_64")]
+        // SAFETY: `is_available` just said the processor has AVX-512F and VL.
+        Kernel::Avx512 => unsafe { render_unit_avx512(&job, scratch, sums) },
         #[cfg(target_arch = "x86_64")]
         // SAFETY: `is_available` just said the processor has AVX2 and FMA.
         Kernel::Avx2Fused => unsafe { render_unit_avx2_fused(&job, scratch, sums) },

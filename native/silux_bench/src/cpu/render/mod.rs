@@ -15,7 +15,7 @@ pub mod trace;
 
 use crate::memory::kernels::Isa;
 
-/// The instructions a unit is rendered with. The first three give the same
+/// The instructions a unit is rendered with. All but the last give the same
 /// bits; fusing gives others, and is here only to be measured.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kernel {
@@ -23,25 +23,29 @@ pub enum Kernel {
     Portable,
     Sse2,
     Avx2,
+    /// AVX-512's masks on registers of eight lanes (AVX-512F and VL).
+    Avx512,
     /// AVX2 rounding a product and a sum once. Other results.
     Avx2Fused,
 }
 
 impl Kernel {
-    pub const ALL: [Kernel; 4] = [
+    pub const ALL: [Kernel; 5] = [
         Kernel::Portable,
         Kernel::Sse2,
         Kernel::Avx2,
+        Kernel::Avx512,
         Kernel::Avx2Fused,
     ];
     /// The ones that have to agree.
-    pub const EXACT: [Kernel; 3] = [Kernel::Portable, Kernel::Sse2, Kernel::Avx2];
+    pub const EXACT: [Kernel; 4] = [Kernel::Portable, Kernel::Sse2, Kernel::Avx2, Kernel::Avx512];
 
     pub fn key(self) -> &'static str {
         match self {
             Kernel::Portable => "portable",
             Kernel::Sse2 => "sse2",
             Kernel::Avx2 => "avx2",
+            Kernel::Avx512 => "avx512",
             Kernel::Avx2Fused => "avx2-fused",
         }
     }
@@ -56,22 +60,31 @@ impl Kernel {
             Kernel::Portable => true,
             Kernel::Sse2 => Isa::Sse2.is_available(),
             Kernel::Avx2 => Isa::Avx2.is_available(),
+            // The first AVX-512 processors had no VL: registers of 512 bits
+            // or nothing.
+            #[cfg(target_arch = "x86_64")]
+            Kernel::Avx512 => {
+                std::arch::is_x86_feature_detected!("avx512f")
+                    && std::arch::is_x86_feature_detected!("avx512vl")
+            }
             #[cfg(target_arch = "x86_64")]
             Kernel::Avx2Fused => {
                 Isa::Avx2.is_available() && std::arch::is_x86_feature_detected!("fma")
             }
             #[cfg(not(target_arch = "x86_64"))]
-            Kernel::Avx2Fused => false,
+            Kernel::Avx512 | Kernel::Avx2Fused => false,
         }
     }
 
-    /// The kernel for an instruction set. Nothing here is wider than AVX2
-    /// yet, so AVX-512 gets that one.
+    /// The kernel for an instruction set. An AVX-512 without VL gets the
+    /// AVX2 one.
     pub fn for_isa(isa: Isa) -> Kernel {
         match isa {
             Isa::Portable => Kernel::Portable,
             Isa::Sse2 => Kernel::Sse2,
-            Isa::Avx2 | Isa::Avx512 => Kernel::Avx2,
+            Isa::Avx2 => Kernel::Avx2,
+            Isa::Avx512 if Kernel::Avx512.is_available() => Kernel::Avx512,
+            Isa::Avx512 => Kernel::Avx2,
         }
     }
 
@@ -91,7 +104,7 @@ mod tests {
         for kernel in Kernel::ALL {
             assert_eq!(Kernel::from_key(kernel.key()), Some(kernel));
         }
-        assert_eq!(Kernel::from_key("avx512"), None);
+        assert_eq!(Kernel::from_key("mmx"), None);
     }
 
     #[test]
@@ -99,7 +112,9 @@ mod tests {
         let widest = Kernel::widest();
         assert!(widest.is_available());
         assert!(Kernel::EXACT.contains(&widest));
-        assert_eq!(Kernel::for_isa(Isa::Avx512), Kernel::Avx2);
+        let masked = Kernel::for_isa(Isa::Avx512);
+        assert_eq!(masked == Kernel::Avx512, Kernel::Avx512.is_available());
+        assert!(masked == Kernel::Avx512 || masked == Kernel::Avx2);
         assert!(Kernel::Portable.is_available());
     }
 }
