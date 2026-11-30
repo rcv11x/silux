@@ -865,6 +865,11 @@ class MemoryPage(ScrollPage):
         if perfil is not None:
             pies.append(_("memory.na.voltage.profile").format(
                 tipo=render.memory_type(perfil.type), jedec=JEDEC_TOP_MTS[perfil.type]))
+        elif any(m.populated and m.voltage_from_firmware and render.above_cpu_maximum(m, self._limite)
+                 for m in modules):
+            # At a JEDEC speed, but above what the processor guarantees.
+            pies.append(_("memory.na.voltage.overmax").format(
+                model=render.memory_limit_label(self._limite), mts=self._limite.mts))
         self._spd_reason_told = spd_reason_told
         # One paragraph per matter: why the SPD isn't read is not the profile.
         self.spd_missing.setText("\n\n".join(pies))

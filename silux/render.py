@@ -2260,6 +2260,14 @@ def memory_module_verdict(module, limit=None) -> Optional[str]:
     return "slow"
 
 
+def above_cpu_maximum(module, limit=None) -> bool:
+    """Running faster than the processor's official maximum (`limit`, from
+    `db.memory_limit`): a fast profile or a hand setting, whose voltage the
+    firmware's table often doesn't show."""
+    current = memory_speed(module.running_mts)
+    return bool(limit and current and current > limit.mts * (1 + ROUNDING_MARGIN))
+
+
 def memory_limit_label(limit) -> str:
     """«i5-10400», or «Ryzen 7 5800X3D with 2 single-rank modules».
 
