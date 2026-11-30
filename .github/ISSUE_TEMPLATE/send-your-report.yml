@@ -1,0 +1,55 @@
+name: Send your report / Enviar tu informe
+description: Your computer's report, so Silux recognizes it better. / El informe de tu equipo, para que Silux lo reconozca mejor.
+title: "Report / Informe: "
+labels: [report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Generate the report. If you grant permissions in Silux first (the padlock), it comes out more complete.
+        Genera el informe. Si antes das permisos en Silux (el candado), sale más completo.
+
+        ```
+        ./silux-x86_64.AppImage --report report.md
+        ```
+
+        Or in Silux, Settings › "View and save the report…".
+        O en Silux, Ajustes › «Ver y guardar el informe…».
+
+        It leaves out the computer's name, addresses and serial numbers. Read it before attaching it.
+        No lleva el nombre del equipo, ni direcciones, ni números de serie. Revísalo antes de adjuntarlo.
+  - type: input
+    id: cpu
+    attributes:
+      label: Processor / Procesador
+      placeholder: AMD Ryzen 7 9800X3D
+    validations:
+      required: true
+  - type: input
+    id: board
+    attributes:
+      label: Motherboard or laptop model / Placa base o modelo de portátil
+      placeholder: MSI MAG B650 TOMAHAWK WIFI
+  - type: textarea
+    id: report
+    attributes:
+      label: The report / El informe
+      description: |
+        Drop the file here or paste its contents.
+        Arrastra aquí el archivo o pega su contenido.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything wrong or missing / Algo que sale mal o que falta
+      description: |
+        A value that is wrong, or one you expected to see.
+        Un dato que sale mal, o uno que esperabas ver.
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before sending / Antes de enviarlo
+      options:
+        - label: I read the report and it has nothing I don't want to publish. / He revisado el informe y no lleva nada que no quiera publicar.
+          required: true

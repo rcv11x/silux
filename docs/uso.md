@@ -63,5 +63,5 @@ las pruebas de Silux. El informe no lleva el nombre del equipo, ni direcciones,
 ni números de serie: revísalo y adjúntalo en un
 [issue](https://github.com/rcv11x/silux/issues) (para que Silux reconozca mejor
 tu equipo, con la plantilla
-[«Mi CPU y placa»](https://github.com/rcv11x/silux/issues/new?template=mi-cpu-y-placa.yml))
+[«Enviar tu informe»](https://github.com/rcv11x/silux/issues/new?template=send-your-report.yml))
 o en el canal #silux-app-chat del Discord de UniversoLinux.

@@ -229,13 +229,34 @@ class TestReportPreview(unittest.TestCase):
         self.assertTrue(job.isFinished())
 
 
-class TestIssueTemplate(unittest.TestCase):
+class TestIssueTemplates(unittest.TestCase):
+    """One template per kind, in English and Spanish, naming Settings'
+    button exactly as the app does in each language."""
 
-    def test_my_cpu_and_board(self):
-        text = (ROOT / ".github" / "ISSUE_TEMPLATE" / "mi-cpu-y-placa.yml").read_text()
-        self.assertIn("name: Mi CPU y placa", text)
-        self.assertIn("--report informe.md", text)
-        self.assertIn(_("settings.report.button"), text)
+    FOLDER = ROOT / ".github" / "ISSUE_TEMPLATE"
+
+    def _button(self, language):
+        import json
+
+        texts = json.loads((ROOT / "silux" / "db" / "lang" / f"{language}.json")
+                           .read_text(encoding="utf-8"))
+        return texts["settings.report.button"]
+
+    def test_one_template_per_kind(self):
+        names = sorted(p.name for p in self.FOLDER.glob("*.yml"))
+        self.assertEqual(names, ["config.yml", "report-a-bug.yml", "send-your-report.yml"])
+
+    def test_each_names_the_button_in_both_languages(self):
+        for name in ("send-your-report.yml", "report-a-bug.yml"):
+            text = (self.FOLDER / name).read_text(encoding="utf-8")
+            with self.subTest(template=name):
+                self.assertIn("--report", text)
+                self.assertIn(self._button("en"), text)
+                self.assertIn(self._button("es"), text)
+
+    def test_no_blank_issues(self):
+        text = (self.FOLDER / "config.yml").read_text(encoding="utf-8")
+        self.assertIn("blank_issues_enabled: false", text)
 
 
 if __name__ == "__main__":
