@@ -228,6 +228,20 @@ class TestTheLoadOfOthers(unittest.TestCase):
         load.take()
         self.assertEqual(load.peak, 0.0)
 
+    def test_a_program_opened_half_way_is_in_the_whole_and_the_peak(self):
+        # 1 600 jiffies a second. Two quiet seconds; then a game takes 640
+        # a second, and the test the rest.
+        readings = [(0.0, 0, 0, 0), (1.0, 1_600, 0, 1_600), (2.0, 3_200, 0, 3_200),
+                    (3.0, 4_800, 0, 4_160), (4.0, 6_400, 0, 5_120)]
+        load = self._load(*readings, readings[-1])
+        for _second in range(4):
+            load.take()
+        whole = load.whole()
+        self.assertEqual((load.peak, whole), (40.0, 20.0))
+        result = cputest.Result(timestamp=1.0, rate=1.0, background_pct=whole,
+                                background_peak_pct=load.peak)
+        self.assertIn("busy", cputest.warnings_after(result))
+
     def test_without_proc_stat_there_is_no_load(self):
         load = self._load(None, None, None)
         load.take()
@@ -830,6 +844,151 @@ class TestTheWarnings(unittest.TestCase):
                          ())
         # What nobody knows warns of nothing.
         self.assertEqual(cputest.warnings_after(cputest.Result(timestamp=1.0)), ())
+
+    def test_a_firmware_profile_that_saves_energy_is_a_saving(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        for profile, saving in (("low-power", True), ("quiet", True), ("cool", True),
+                                ("balanced", False), ("performance", False), (None, False)):
+            cpu = dataclasses.replace(snapshot.cpu, platform_profile=profile)
+            warned = cputest.warnings_before(dataclasses.replace(snapshot, cpu=cpu))
+            self.assertEqual("saving" in warned, saving, profile)
+            result = cputest.Result(timestamp=1.0, rate=1.0, platform_profile=profile)
+            self.assertEqual("saving" in cputest.warnings_after(result), saving, profile)
+
+    def test_hot_a_virtual_machine_and_fewer_threads_than_the_machine(self):
+        clean = cputest.Result(timestamp=1.0, rate=1.0, temperature_peak_c=80.0,
+                               temperature_high_c=90.0, logical=16, cpus_allowed=16)
+        self.assertEqual(cputest.warnings_after(clean), ())
+        self.assertEqual(cputest.warnings_after(dataclasses.replace(
+            clean, temperature_peak_c=90.0)), ("hot",))
+        self.assertEqual(cputest.warnings_after(dataclasses.replace(clean, virtual="KVM")),
+                         ("virtual",))
+        self.assertEqual(cputest.warnings_after(dataclasses.replace(clean, container=True)),
+                         ("virtual",))
+        self.assertEqual(cputest.warnings_after(dataclasses.replace(clean, cpus_allowed=4)),
+                         ("limited",))
+        self.assertEqual(cputest.warnings_after(dataclasses.replace(clean, cpu_quota=2.0)),
+                         ("limited",))
+        # One thread asked for is one thread: nothing was kept from it.
+        self.assertEqual(cputest.warnings_after(dataclasses.replace(
+            clean, threads_asked="one", cpus_allowed=None)), ())
+
+
+class TestTheRanking(unittest.TestCase):
+    """What isn't set beside other machines, and why; the history keeps it."""
+
+    def test_a_clean_measure_is_ranked_and_the_rest_say_why_not(self):
+        clean = cputest.Result(timestamp=1.0, rate=1.0, logical=16, cpus_allowed=16)
+        self.assertEqual(cputest.unranked(clean), ())
+        for changed, why in (({"on_battery": True}, ("battery",)),
+                             ({"virtual": "KVM"}, ("virtual",)),
+                             ({"container": True}, ("virtual",)),
+                             ({"cpus_allowed": 4}, ("limited",)),
+                             ({"rate": None, "reason": "cancelled"}, ("unmeasured",)),
+                             ({"rate": None, "reason": "wrong_units", "wrong": 3},
+                              ("unmeasured", "wrong"))):
+            self.assertEqual(cputest.unranked(dataclasses.replace(clean, **changed)), why,
+                             changed)
+
+    def test_a_result_with_units_wrong_is_never_ranked_and_says_how_many(self):
+        answer = {"rate": 5.0e8, "units": 900, "checked": 900, "table": "e4fde39f",
+                  "wrong": [{"pass": 3, "tile": 17, "cpu": 2}, {"pass": 9, "tile": 4, "cpu": 2}]}
+        result = cputest._result(answer, {"timestamp": 1.0, "threads_asked": "all",
+                                          "seconds_asked": 1800.0})
+        # It ran its whole length: what it checked is all of it.
+        self.assertEqual((result.checked, result.wrong, result.reason), (900, 2, "wrong_units"))
+        self.assertIn("wrong", cputest.unranked(result))
+        self.assertIsNone(result.rate)
+
+
+class TestWhereItRuns(unittest.TestCase):
+    """A container and a CPU quota: what this machine gives isn't the
+    processor."""
+
+    def test_a_container_says_so(self):
+        from tests.arbol import arbol
+
+        with arbol({"/run/.containerenv": ""}):
+            self.assertTrue(cputest.in_container())
+        with arbol({"/proc/self/cgroup": "0::/\n"}):
+            self.assertFalse(cputest.in_container())
+
+    def test_the_tightest_quota_of_its_group_and_those_above(self):
+        from tests.arbol import arbol
+
+        group = "/user.slice/user-1000.slice/app.slice/silux.scope"
+        files = {"/proc/self/cgroup": f"0::{group}\n",
+                 f"/sys/fs/cgroup{group}/cpu.max": "max 100000\n",
+                 "/sys/fs/cgroup/user.slice/user-1000.slice/cpu.max": "250000 100000\n",
+                 "/sys/fs/cgroup/user.slice/cpu.max": "400000 100000\n"}
+        with arbol(files):
+            self.assertEqual(cputest.cpu_quota(), 2.5)
+        with arbol({"/proc/self/cgroup": f"0::{group}\n",
+                    f"/sys/fs/cgroup{group}/cpu.max": "max 100000\n"}):
+            self.assertIsNone(cputest.cpu_quota())
+        # cgroup v1 only: nothing it can read.
+        with arbol({"/proc/self/cgroup": "4:cpu,cpuacct:/user.slice\n"}):
+            self.assertIsNone(cputest.cpu_quota())
+
+    def test_the_result_says_where_it_ran(self):
+        from tests.arbol import arbol
+
+        with arbol({"/run/.containerenv": "",
+                    "/proc/self/cgroup": "0::/\n",
+                    "/sys/fs/cgroup/cpu.max": "max 100000\n"}), \
+                mock.patch.object(cputest, "native_module", return_value=None):
+            result = cputest.run(cputest.Plan(seconds=1.0, cpus=(0, 1, 2, 3)))
+        self.assertEqual((result.container, result.cpu_quota, result.cpus_allowed),
+                         (True, None, 4))
+
+    def test_a_virtual_machine_names_its_hypervisor(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        guest = shared_snapshot(EQUIPOS / "qemu-kvm")
+        self.assertTrue(guest.cpu.in_virtual_machine)
+        hypervisor = next(kind.hypervisor for kind in guest.cpu.types if kind.hypervisor)
+        self.assertEqual(cputest.Watch(guest).conditions()["virtual"], hypervisor)
+        self.assertIsNone(cputest.Watch(shared_snapshot(EQUIPOS / "5800x3d"))
+                          .conditions()["virtual"])
+
+
+class TestTheTemperature(unittest.TestCase):
+    """Hot is said and the test goes on; at the critical temperature the
+    sensor declares, it stops."""
+
+    def test_the_limits_go_with_the_result(self):
+        from silux import thermal
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        intel = shared_snapshot(EQUIPOS / "i5-10400-turbo")
+        conditions = cputest.Watch(intel).conditions()
+        self.assertEqual((conditions["temperature_high_c"], conditions["temperature_critical_c"]),
+                         thermal.limits(intel.cpu.temp_high_c, intel.cpu.temp_critical_c))
+        self.assertIsNotNone(conditions["temperature_critical_c"])
+
+    def test_only_the_declared_critical_one_stops_it(self):
+        from silux import thermal
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        intel = shared_snapshot(EQUIPOS / "i5-10400-turbo")
+        high, critical = cputest.temperature_limits(intel.cpu)
+        self.assertFalse(cputest.critical(intel))
+        if high is not None:
+            hot = dataclasses.replace(intel, cpu=dataclasses.replace(intel.cpu,
+                                                                     package_temp_c=high + 1))
+            self.assertEqual(hot.cpu.temp_level, thermal.HIGH)
+            self.assertFalse(cputest.critical(hot))
+        burning = dataclasses.replace(intel, cpu=dataclasses.replace(intel.cpu,
+                                                                     package_temp_c=critical))
+        self.assertTrue(cputest.critical(burning))
+        # The maker's sheet only warns: it never stops a test.
+        amd = shared_snapshot(EQUIPOS / "5800x3d")
+        sheet = dataclasses.replace(amd.cpu, temp_high_c=None, temp_critical_c=None,
+                                    temp_sheet_high_c=90.0, package_temp_c=95.0)
+        self.assertFalse(cputest.critical(dataclasses.replace(amd, cpu=sheet)))
+        self.assertFalse(cputest.critical(None))
 
 
 class TestFromTheTerminal(unittest.TestCase):

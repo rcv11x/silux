@@ -716,8 +716,85 @@ class TestTheSection(Case):
                                                   section._run.live.wrong)
             self.assertEqual(set_state.call_count, 1)
 
+    def test_past_its_high_limit_it_says_so_in_amber_and_goes_on(self):
+        from silux import thermal
 
+        section, _report = self.running()
+        intel = shared_snapshot(EQUIPOS / "i5-10400-turbo")
+        high, _critical = cputest.temperature_limits(intel.cpu)
+        self.assertIsNotNone(high)
+        hot = _hotter(intel, high + 2 - intel.cpu.temperature_c)
+        self.assertEqual(hot.cpu.temp_level, thermal.HIGH)
+        section._run.take(hot)
+        section.apply(hot)
+        self.assertEqual(section.hot.objectName(), "WarnText")
+        self.assertEqual(section.hot.full_text(), "⚠ " + render.cpu_test_hot_now(hot.cpu))
+        self.assertIn(render.temperature_whole(high), section.hot.full_text())
+        self.assertFalse(section._run.cancelling)
+        section.apply(intel)
+        self.assertEqual(section.hot.full_text(), "")
 
+    def test_at_its_critical_temperature_it_stops_and_says_why(self):
+        section, _report = self.running()
+        run = section._run
+        intel = shared_snapshot(EQUIPOS / "i5-10400-turbo")
+        _high, critical = cputest.temperature_limits(intel.cpu)
+        burning = _hotter(intel, critical - intel.cpu.temperature_c)
+        run.take(intel)
+        run._watch = cputest.Watch(intel)
+        run.take(burning)
+        self.assertTrue(run.cancelling)
+        # The child answers a stop with what it did.
+        run._on_part(cputest.Result(timestamp=1.0, reason="cancelled", interrupted=True,
+                                    checked=400))
+        result = run.result
+        self.assertEqual((result.reason, result.temperature_peak_c, result.measured),
+                         ("critical_temperature", critical, False))
+        run._thread = None
+        run._on_done()
+        text = section.result_panel.checked.text()
+        self.assertEqual(text, render.cpu_test_outcome(result))
+        self.assertIn(render.temperature_whole(critical), text)
+        self.assertEqual(section.result_panel.checked.property("tone"), "no")
+
+    def test_a_result_that_isnt_compared_says_so_under_how_it_was_measured(self):
+        section = self.section()
+        result = cputest.Result(timestamp=1.0, rate=1.0e9, rays_per_s=3.0e7, on_battery=True,
+                                checked=900)
+        section._show_results((result,))
+        from PySide6.QtWidgets import QLabel
+
+        said = " ".join(label.text() for label in section._after.findChildren(QLabel))
+        self.assertIn(render.cpu_test_after("battery", result), said)
+        self.assertIn(_("cputest.unranked"), said)
+        # Measured clean, nothing of the kind.
+        section._show_results((dataclasses.replace(result, on_battery=False),))
+        self.assertIsNone(section._after)
+
+    def test_a_hybrid_s_slow_thread_is_against_its_own_kind_of_core(self):
+        base = shared_snapshot(EQUIPOS / "i7-12700kf")
+        self.assertTrue(base.cpu.hybrid)
+        self.assertEqual({cpu.type_key for cpu in base.cpu.logical},
+                         {"performance", "efficiency"})
+        fast = "performance"
+
+        def clocked(slow=None):
+            logical = tuple(dataclasses.replace(
+                cpu, usage_percent=100.0,
+                freq_hz=(3_000_000_000 if cpu.index == slow else
+                         4_700_000_000 if cpu.type_key == fast else 3_600_000_000))
+                for cpu in base.cpu.logical)
+            return dataclasses.replace(base, cpu=dataclasses.replace(base.cpu, logical=logical))
+
+        section = self.section()
+        section.apply(clocked())
+        mosaic = section.cores_panel.mosaic
+        # Every E-core below every P-core, and none of them slow.
+        self.assertEqual(mosaic.slow, {})
+        self.assertEqual(len(mosaic._cpus), len(base.cpu.logical))
+        p_core = next(cpu.index for cpu in base.cpu.logical if cpu.type_key == fast)
+        section.apply(clocked(slow=p_core))
+        self.assertEqual(mosaic.slow, {p_core: 4_700_000_000})
 
     def test_out_of_sight_the_cores_wait_for_it_to_be_seen(self):
         section = self.section()

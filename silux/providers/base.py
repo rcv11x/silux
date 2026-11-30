@@ -153,6 +153,7 @@ class Draft:
             load_average=tuple(self.cpu_extra.get("load_average") or ()),
             idle_states=tuple(self.cpu_extra.get("idle_states") or ()),
             thermal_throttle=self.cpu_extra.get("thermal_throttle"),
+            platform_profile=self.cpu_extra.get("platform_profile"),
         )
 
         return Snapshot(

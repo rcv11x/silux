@@ -10,6 +10,7 @@ is in the shared memory.
 
 from __future__ import annotations
 
+import dataclasses
 import functools
 import math
 import pathlib
@@ -133,6 +134,8 @@ class CpuTestRun(QObject):
         # run under way, which follow them.
         self._snapshot = None
         self._watch: Optional[cputest.Watch] = None
+        # Stopped because the processor reached its critical temperature.
+        self._too_hot = False
         self._inhibition = inhibit.Inhibition()
         self._message.connect(self._on_message)
         self._phase.connect(self._begin)
@@ -165,6 +168,7 @@ class CpuTestRun(QObject):
         if self.running or not plans:
             return False
         self._stop.clear()
+        self._too_hot = False
         self.plans = plans
         self.results = []
         self.histories = []
@@ -230,6 +234,11 @@ class CpuTestRun(QObject):
         self._snapshot = snapshot
         if self._watch is not None:
             self._watch.take(snapshot)
+        # Hot is said and the test goes on; at the critical temperature its
+        # sensor declares, it stops.
+        if self.running and not self._stop.is_set() and cputest.critical(snapshot):
+            self._too_hot = True
+            self.cancel()
 
     def _on_message(self, message: dict) -> None:
         if self.live is not None:
@@ -255,6 +264,9 @@ class CpuTestRun(QObject):
         if self._watch is not None:
             result = self._watch.apply(result)
             self._watch = None
+        if self._too_hot:
+            result = dataclasses.replace(result, reason="critical_temperature", rate=None,
+                                         rays_per_s=None)
         self.results.append(result)
         self.histories.append(list(self.live.history) if self.live is not None else [])
         if result.measured:
@@ -793,8 +805,9 @@ class ResultPanel(Card):
         if plan is not None:
             self.curve.set_values(history, plan.seconds + plan.warmup, plan.warmup)
         self.curve.setVisible(first.measured and len(history) >= 2)
-        self.checked.setText(render.cpu_test_outcome(first))
-        tone = "yes" if first.measured else ("no" if first.wrong else "")
+        self.checked.setText(render.cpu_test_outcome(first, self._prefs.fahrenheit))
+        stopped_hot = first.reason == "critical_temperature"
+        tone = "yes" if first.measured else ("no" if first.wrong or stopped_hot else "")
         if self.checked.property("tone") != tone:
             self.checked.setProperty("tone", tone)
             self.checked.style().unpolish(self.checked)
@@ -813,7 +826,7 @@ class ResultPanel(Card):
         if one is not None:
             self.second.setText(f"{_(render.CPU_TEST_RESULTS['one'])}: "
                                 + (render.cpu_test_figure(one) if one.measured
-                                   else render.cpu_test_outcome(one)))
+                                   else render.cpu_test_outcome(one, self._prefs.fahrenheit)))
         self.second.setVisible(one is not None)
         scaling = render.cpu_test_scaling(first, one) if one is not None else ""
         self.scaling.setText(scaling)
@@ -1326,6 +1339,12 @@ class CpuTestSection(QWidget):
         self.progress = ProgressLine()
         self.progress.label.setFont(ui_font(m.base_pt))
         bar.addWidget(self.progress)
+        # Past the high limit its sensor declares: said, in amber, and the
+        # test goes on. Always there, empty when it isn't, so nothing moves.
+        self.hot = ElidingLabel("")
+        self.hot.setObjectName("WarnText")
+        self.hot.setFont(ui_font(m.base_pt))
+        bar.addWidget(self.hot)
         self.focus.hide()
         same_height(self.test_box, self.threads_box, self.length_box, self.big_button,
                     self.run_button, self.focus_big, self.cancel_button)
@@ -1518,9 +1537,11 @@ class CpuTestSection(QWidget):
         snapshot."""
         self._behind = False
         if self._snapshot is not None:
+            self._show_hot(self._snapshot)
             self.cores_panel.apply(self._snapshot)
 
     def _on_finished(self, results) -> None:
+        self.hot.set_full_text("")
         self.focus.hide()
         self.full.show()
         self._fit_extras()
@@ -1540,10 +1561,13 @@ class CpuTestSection(QWidget):
         self.cores_panel.hide()
         self.result_panel.show()
         self._clear_after()
-        codes = cputest.warnings_after(results[0])
-        if codes:
-            body = "\n".join(render.cpu_test_after(code, results[0]) for code in codes)
-            self._after = Notice(_("cputest.after.title"), body)
+        first = results[0]
+        lines = [render.cpu_test_after(code, first, self._prefs.fahrenheit)
+                 for code in cputest.warnings_after(first)]
+        if unranked := render.cpu_test_unranked(first):
+            lines.append(unranked)
+        if lines:
+            self._after = Notice(_("cputest.after.title"), "\n".join(lines))
             self._after_box.addWidget(self._after)
         self._fill_history()
         self.history_card.show()
@@ -1588,7 +1612,8 @@ class CpuTestSection(QWidget):
         rows = [render.cpu_test_history_row(result) for result in results]
         self.history.set_rows(rows)
         for row, result in enumerate(results):
-            self.history.set_cell_tooltip(row, 2, render.cpu_test_history_tip(result))
+            self.history.set_cell_tooltip(row, 2, render.cpu_test_history_tip(
+                result, self._prefs.fahrenheit))
         self.history.setVisible(bool(rows))
         self.history_empty.setVisible(not rows)
 
@@ -1662,7 +1687,7 @@ class CpuTestSection(QWidget):
             return top, " · ".join(parts)
         result = self._run.result
         if result is not None:
-            bottom = render.cpu_test_outcome(result)
+            bottom = render.cpu_test_outcome(result, self._prefs.fahrenheit)
             if result.measured:
                 bottom = f"{bottom} · {render.cpu_test_figure(result)}"
             return top, bottom
@@ -1685,9 +1710,14 @@ class CpuTestSection(QWidget):
             self.big.refresh()
         # Out of sight, the cores wait for it to be seen again.
         if on_screen(self):
+            self._show_hot(snapshot)
             self.cores_panel.apply(snapshot)
         else:
             self._behind = True
+
+    def _show_hot(self, snapshot) -> None:
+        hot = render.cpu_test_hot_now(snapshot.cpu, self._prefs.fahrenheit) if self.running else ""
+        self.hot.set_full_text(f"⚠ {hot}" if hot else "")
 
     def stop(self) -> None:
         self._run.cancel()

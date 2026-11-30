@@ -17,6 +17,7 @@ from ..model import Cache, Clocks, Need
 from .base import Draft, Provider, mean, parse_cpu_list, parse_size, read_int, read_text
 
 SYS_CPU = "/sys/devices/system/cpu"
+PLATFORM_PROFILE = "/sys/firmware/acpi/platform_profile"
 
 # Intel's hybrid CPUs get one PMU per core type from the kernel: the cleanest
 # way to tell which logical CPU is a P core and which an E core.
@@ -314,6 +315,11 @@ class SysfsClocks(Provider):
                 governor=governor or clocks.governor,
                 energy_preference=preference or clocks.energy_preference,
             )
+
+        # The firmware's power profile: a laptop's «low-power» holds the
+        # processor down whatever its governor and EPP say.
+        if profile := read_text(PLATFORM_PROFILE):
+            draft.cpu_extra["platform_profile"] = profile
 
         # No frequency driver isn't «a kernel module is missing»: the firmware
         # may not hand the system its frequency states (Cool'n'Quiet off in

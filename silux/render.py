@@ -1301,7 +1301,8 @@ CPU_TEST_BEFORE = {"battery": "cputest.warn.battery", "saving": "cputest.warn.sa
                    "turbo_off": "cputest.warn.turbo_off", "busy": "cputest.warn.busy"}
 CPU_TEST_AFTER = {"battery": "cputest.after.battery", "saving": "cputest.after.saving",
                   "turbo_off": "cputest.after.turbo_off", "busy": "cputest.after.busy",
-                  "throttled": "cputest.after.throttled"}
+                  "throttled": "cputest.after.throttled", "hot": "cputest.after.hot",
+                  "virtual": "cputest.after.virtual", "limited": "cputest.after.limited"}
 CPU_TEST_REASONS = {"cancelled": "cputest.reason.cancelled",
                     "no_module": "cputest.reason.no_module"}
 
@@ -1465,13 +1466,47 @@ def cpu_test_held(result, fahrenheit: bool = False) -> str:
     return " · ".join(parts)
 
 
-def cpu_test_after(code: str, result) -> str:
+def cpu_test_after(code: str, result, fahrenheit: bool = False) -> str:
     """What a finished test has to be read with (`cputest.warnings_after`)."""
     if code == "throttled" and result.throttled_ms is None:
         return _("cputest.after.throttled.untimed")
+    if code == "hot":
+        return _("cputest.after.hot").format(
+            temp=temperature_whole(result.temperature_peak_c, fahrenheit),
+            limit=temperature_whole(result.temperature_high_c, fahrenheit))
+    if code == "limited":
+        if result.cpu_quota is not None and (result.cpus_allowed is None
+                                             or result.cpu_quota < result.cpus_allowed):
+            quota = f"{result.cpu_quota:.1f}".rstrip("0").rstrip(".")
+            return counted("cputest.after.quota", result.cpu_quota, n=quota)
+        return _("cputest.after.limited").format(used=result.cpus_allowed, total=result.logical)
     throttled_s = (result.throttled_ms or 0) / 1000
     return _(CPU_TEST_AFTER[code]).format(pct=whole_percent(result.background_pct),
                                           time=seconds(throttled_s))
+
+
+def cpu_test_unranked(result) -> str:
+    """The line that says a measured result isn't set beside other
+    machines' (`cputest.unranked`); nothing if it is, or has no figure."""
+    from . import cputest
+
+    if not result.measured or not cputest.unranked(result):
+        return ""
+    return _("cputest.unranked")
+
+
+def cpu_test_hot_now(cpu, fahrenheit: bool = False) -> str:
+    """While a test runs, that the processor is past the high limit its
+    sensor declares: the test goes on, and it can be cancelled."""
+    from . import cputest, thermal
+
+    if cpu.temp_level != thermal.HIGH:
+        return ""
+    high, _critical = cputest.temperature_limits(cpu)
+    if high is None:
+        return ""
+    return _("cputest.hot.now").format(temp=temperature_whole(cpu.temperature_c, fahrenheit),
+                                       limit=temperature_whole(high, fahrenheit))
 
 
 def cpu_test_scaling(every, one) -> str:
@@ -1516,7 +1551,7 @@ def cpu_test_history_row(result) -> list[str]:
     return [moment_short(result.timestamp), test, figure]
 
 
-def cpu_test_history_tip(result) -> str:
+def cpu_test_history_tip(result, fahrenheit: bool = False) -> str:
     """Whether a saved test was measured clean, or with what."""
     from . import cputest
 
@@ -1524,7 +1559,7 @@ def cpu_test_history_tip(result) -> str:
     if not codes:
         return _("cputest.history.clean")
     return "\n".join([_("cputest.history.warned")]
-                     + [cpu_test_after(code, result) for code in codes])
+                     + [cpu_test_after(code, result, fahrenheit) for code in codes])
 
 
 def cpu_test_share_lines(result, machine: str) -> list[str]:
@@ -1534,10 +1569,14 @@ def cpu_test_share_lines(result, machine: str) -> list[str]:
                         f"Silux {result.version}" if result.version else "Silux"))]
 
 
-def cpu_test_outcome(result) -> str:
+def cpu_test_outcome(result, fahrenheit: bool = False) -> str:
     """How a processor test ended, on one line (`cputest.Result`)."""
     if result.measured or result.reason == "wrong_units":
         return cpu_test_checked(result)
+    if result.reason == "critical_temperature":
+        return _("cputest.reason.critical").format(
+            temp=temperature_whole(result.temperature_peak_c, fahrenheit),
+            limit=temperature_whole(result.temperature_critical_c, fahrenheit))
     if result.reason in CPU_TEST_REASONS:
         return _(CPU_TEST_REASONS[result.reason])
     # A traceback isn't for the window: its last line says what it was.
