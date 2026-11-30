@@ -53,6 +53,13 @@ SENSOR_DECIMALS = {
 }
 
 
+def helper_failure(failure) -> str:
+    """What the helper said when it exited without answering."""
+    if failure.said:
+        return _("perm.died.said").format(code=failure.exit_code, said=failure.said)
+    return _("perm.died").format(code=failure.exit_code)
+
+
 def sensor_value(value: Optional[float], kind: SensorKind) -> str:
     """A sensor's value with the decimals it takes.
 

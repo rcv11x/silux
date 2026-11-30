@@ -258,11 +258,11 @@ class HomePage(ScrollPage):
     # -- actualización ------------------------------------------------------
 
     def set_permission_notice(self, nombres, recaida: bool = False,
-                              outdated: bool = False) -> None:
+                              outdated: bool = False, failure=None) -> None:
         """Qué falta por permisos, o nada. Lo decide la ventana, que es quien
         sabe si el aviso se apartó: esta página se rehace al cambiar de tema."""
         if nombres:
-            self.permission_notice.set_missing(nombres, recaida, outdated)
+            self.permission_notice.set_missing(nombres, recaida, outdated, failure)
         self.permission_notice.setVisible(bool(nombres))
 
     def apply(self, snapshot: Snapshot) -> None:

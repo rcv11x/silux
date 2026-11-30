@@ -1990,7 +1990,8 @@ class MainWindow(QMainWindow):
         apartado = self._aviso_pospuesto or (self.prefs.permission_notice_dismissed
                                              and not outdated)
         visible = recaida or not apartado
-        self.home_page.set_permission_notice(faltan if visible else (), recaida, outdated)
+        self.home_page.set_permission_notice(faltan if visible else (), recaida, outdated,
+                                             snapshot.privileged.failure)
         for pagina in self._paginas_con_aviso():
             pagina.hide_permission_notices(not visible)
 
@@ -2003,10 +2004,12 @@ class MainWindow(QMainWindow):
         from ..privileged.client import PrivilegedClient
         from .dialogs import PermissionsDialog
 
+        foto = self._last_snapshot
         dialogo = PermissionsDialog(
             permanente=(not PrivilegedClient.installed()
                         or PrivilegedClient.needs_reinstall()),
             concedidos=self._permisos_concedidos(),
+            failure=foto.privileged.failure if foto is not None else None,
             parent=self)
         dialogo.grant_requested.connect(self._elevar)
         dialogo.permanent_requested.connect(self._on_permanent_requested)

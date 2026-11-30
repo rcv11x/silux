@@ -2401,6 +2401,7 @@ class PermissionNotice(QFrame):
         self._nombres: tuple[str, ...] = ()
         self._recaida = False
         self._outdated = False
+        self._failure = None
         m = theme.METRICS
 
         layout = QVBoxLayout(self)
@@ -2412,6 +2413,15 @@ class PermissionNotice(QFrame):
         self.title.setObjectName("NoticeTitle")
         self.title.setWordWrap(True)
         layout.addWidget(self.title)
+
+        # What the helper said the last time it closed without answering.
+        self.failure = QLabel("")
+        self.failure.setObjectName("WarnText")
+        self.failure.setWordWrap(True)
+        self.failure.setTextFormat(Qt.TextFormat.PlainText)
+        self.failure.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.failure.hide()
+        layout.addWidget(self.failure)
 
         self._lista = QVBoxLayout()
         self._lista.setContentsMargins(0, 2, 0, 2)
@@ -2441,19 +2451,26 @@ class PermissionNotice(QFrame):
         layout.addWidget(self.buttons)
 
     def set_missing(self, nombres: Sequence[str], recaida: bool = False,
-                    outdated: bool = False) -> None:
+                    outdated: bool = False, failure=None) -> None:
         """Pone lo que falta. `recaida`: se tenía y ha dejado de leerse.
         `outdated`: the installed helper is from another version, and what
-        brings it back is updating it, not giving permissions."""
+        brings it back is updating it, not giving permissions. `failure`: the
+        helper's last start, if it closed without answering."""
         nombres = tuple(nombres)
-        if (nombres, recaida, outdated) == (self._nombres, self._recaida, self._outdated):
+        state = (nombres, recaida, outdated, failure)
+        if state == (self._nombres, self._recaida, self._outdated, self._failure):
             return
-        self._nombres, self._recaida, self._outdated = nombres, recaida, outdated
+        self._nombres, self._recaida, self._outdated, self._failure = state
+        self.failure.setVisible(failure is not None)
+        if failure is not None:
+            self.failure.setText(render.helper_failure(failure))
         self.grant_button.setText(_("perm.replace.button") if outdated else _("perm.notice.grant"))
         self.explain_button.setVisible(not outdated)
         self.dismiss_button.setVisible(not outdated)
         n = len(nombres)
-        if outdated:
+        if outdated and failure is not None and failure.installed:
+            clave = "perm.broken.home"
+        elif outdated:
             clave = "perm.outdated.home"
         elif recaida:
             clave = "perm.notice.lost.one" if n == 1 else "perm.notice.lost.many"

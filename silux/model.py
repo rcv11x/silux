@@ -971,6 +971,17 @@ class MemoryTraffic:
 
 
 @dataclass(frozen=True, slots=True)
+class HelperFailure:
+    """The helper ran, authorized, and exited without answering."""
+
+    exit_code: int
+    # The line of its error output that says why, as it wrote it.
+    said: str = ""
+    # The one installed in the system: it has to be reinstalled.
+    installed: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class PrivilegedState:
     """What's known about the privileged helper, to be able to explain it."""
 
@@ -981,6 +992,7 @@ class PrivilegedState:
     # The helper installed in the system is not this version's: it is not
     # used, and it stays owned by root until it is replaced.
     outdated: bool = False
+    failure: Optional[HelperFailure] = None
 
 
 # --------------------------------------------------------------------------
