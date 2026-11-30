@@ -530,6 +530,7 @@
   "cputest.history.empty": "You haven't run a test yet.",
   "cputest.history.title": "Your earlier tests",
   "cputest.history.warned": "With warnings",
+  "cputest.inhibit.why": "A processor test is running",
   "cputest.intro": "Renders a scene and checks every tile. Measures how fast the processor is and whether it computes right.",
   "cputest.isa.portable": "no vector instructions",
   "cputest.length.quick": "Quick · {length}",

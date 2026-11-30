@@ -1340,6 +1340,19 @@ class TestTheRun(Case):
         self.assertFalse(run.running)
         self.assertEqual(ended[0][0].reason, "no_module")
 
+    def test_while_it_runs_the_machine_neither_sleeps_nor_locks_its_screen(self):
+        from silux.ui.pages.cputest import CpuTestRun
+
+        run = CpuTestRun()
+        self.addCleanup(run.deleteLater)
+        run._inhibition = mock.Mock()
+        with mock.patch.object(cputest, "native_module", return_value=None):
+            self.assertTrue(run.start([cputest.make_plan([0], seconds=1.0)]))
+            run._inhibition.hold.assert_called_once_with(_("cputest.inhibit.why"))
+            run._inhibition.release.assert_not_called()
+            self.assertTrue(wait(lambda: not run.running))
+        run._inhibition.release.assert_called_once_with()
+
     def test_a_failure_in_its_thread_still_ends_it(self):
         from silux.ui.pages.cputest import CpuTestRun
 

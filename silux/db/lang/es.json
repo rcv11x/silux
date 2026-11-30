@@ -530,6 +530,7 @@
   "cputest.history.empty": "Aún no has hecho ninguna prueba.",
   "cputest.history.title": "Tus pruebas anteriores",
   "cputest.history.warned": "Con avisos",
+  "cputest.inhibit.why": "Hay una prueba de procesador en marcha",
   "cputest.intro": "Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.",
   "cputest.isa.portable": "sin instrucciones vectoriales",
   "cputest.length.quick": "Rápida · {length}",

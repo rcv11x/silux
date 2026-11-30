@@ -41,7 +41,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ... import cputest, render
+from ... import cputest, inhibit, render
 from ...i18n import _
 from ...settings import Preferences
 from .. import theme
@@ -133,6 +133,7 @@ class CpuTestRun(QObject):
         # run under way, which follow them.
         self._snapshot = None
         self._watch: Optional[cputest.Watch] = None
+        self._inhibition = inhibit.Inhibition()
         self._message.connect(self._on_message)
         self._phase.connect(self._begin)
         self._part.connect(self._on_part)
@@ -167,6 +168,9 @@ class CpuTestRun(QObject):
         self.plans = plans
         self.results = []
         self.histories = []
+        # Neither sleep nor a locked screen while it runs: a long test for
+        # stability would end with the machine asleep.
+        self._inhibition.hold(_("cputest.inhibit.why"))
         module = cputest.native_module()
         picture = None
         if module is not None:
@@ -258,6 +262,7 @@ class CpuTestRun(QObject):
 
     def _on_done(self) -> None:
         self._thread = None
+        self._inhibition.release()
         self.finished.emit(tuple(self.results))
 
     # -- how far it has got --------------------------------------------------
