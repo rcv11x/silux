@@ -7,6 +7,7 @@ window hidden.
     python3 tools/measure_render_cost.py                  # 60 s each way, twice
     python3 tools/measure_render_cost.py --seconds 30 --states view,hidden
     python3 tools/measure_render_cost.py --json cost.json
+    python3 tools/measure_render_cost.py --states view --profile view.prof  # where it goes
 
 Measure it with the machine idle. The window opens without a screen
 (`QT_QPA_PLATFORM=offscreen`) with preferences and a history of its own in
@@ -34,6 +35,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from typing import Optional
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # What watching may cost, in % of one core, over the same window without a
@@ -46,9 +48,13 @@ STATES = tuple(OBJECTIVES)
 SETTLE_S = 6.0
 
 
-def child(state: str, seconds: float, test: bool = True) -> dict:
+def child(state: str, seconds: float, test: bool = True,
+          profile: Optional[str] = None) -> dict:
     """In a process of its own: one window, one state, with a test or
-    without."""
+    without. With `profile`, the window's thread is profiled while it is
+    measured, into that file (pstats)."""
+    import cProfile
+
     sys.path.insert(0, ROOT)
     from PySide6.QtCore import QTimer
 
@@ -67,6 +73,7 @@ def child(state: str, seconds: float, test: bool = True) -> dict:
     section.plans = lambda: tuple(
         dataclasses.replace(plan, seconds=seconds + SETTLE_S + 10) for plan in plans)
     marks: dict[str, float] = {}
+    profiler = cProfile.Profile() if profile else None
 
     def own() -> float:
         times = os.times()
@@ -78,9 +85,14 @@ def child(state: str, seconds: float, test: bool = True) -> dict:
         elif state == "hidden":
             window.hide()
         marks["cpu"], marks["wall"] = own(), time.monotonic()
+        if profiler is not None:
+            profiler.enable()
         QTimer.singleShot(round(seconds * 1000), end)
 
     def end() -> None:
+        if profiler is not None:
+            profiler.disable()
+            profiler.dump_stats(profile)
         marks["cpu"] = own() - marks["cpu"]
         marks["wall"] = time.monotonic() - marks["wall"]
         section.stop()
@@ -100,7 +112,8 @@ def child(state: str, seconds: float, test: bool = True) -> dict:
             "cpus": os.cpu_count()}
 
 
-def measure(state: str, seconds: float, test: bool = True) -> dict:
+def measure(state: str, seconds: float, test: bool = True,
+            profile: Optional[str] = None) -> dict:
     with tempfile.TemporaryDirectory(prefix="silux-render-cost-") as home:
         config = os.path.join(home, "config")
         os.makedirs(os.path.join(config, "silux"))
@@ -112,7 +125,8 @@ def measure(state: str, seconds: float, test: bool = True) -> dict:
         env = dict(os.environ, QT_QPA_PLATFORM="offscreen", XDG_CONFIG_HOME=config,
                    XDG_DATA_HOME=os.path.join(home, "data"))
         done = subprocess.run([sys.executable, __file__, "--child", state,
-                               "--seconds", str(seconds), *(() if test else ("--without",))],
+                               "--seconds", str(seconds), *(() if test else ("--without",)),
+                               *(("--profile", profile) if profile else ())],
                               env=env, capture_output=True, text=True, timeout=seconds + 120)
     lines = [line for line in done.stdout.splitlines() if line.startswith("{")]
     if not lines:
@@ -125,11 +139,24 @@ def main() -> int:
     parser.add_argument("--seconds", type=float, default=60.0)
     parser.add_argument("--states", default=",".join(STATES))
     parser.add_argument("--json", default=None, help="write the figures here too")
+    parser.add_argument("--profile", default=None, metavar="FILE",
+                        help="instead of measuring, profile the window with a test in the "
+                             "first of --states into FILE (pstats) and print where it goes")
     parser.add_argument("--child", default=None, help=argparse.SUPPRESS)
     parser.add_argument("--without", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.child:
-        print(json.dumps(child(args.child, args.seconds, test=not args.without)))
+        print(json.dumps(child(args.child, args.seconds, test=not args.without,
+                               profile=args.profile)))
+        return 0
+    if args.profile:
+        # The profiler slows what it watches: its run isn't a measure.
+        import pstats
+
+        measure(args.states.split(",")[0], args.seconds, profile=args.profile)
+        stats = pstats.Stats(args.profile)
+        stats.sort_stats("tottime").print_stats(30)
+        stats.sort_stats("cumulative").print_stats(30)
         return 0
     rows = []
     for state in args.states.split(","):
