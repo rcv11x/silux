@@ -14,6 +14,39 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### Lo destacado
+
+- Un Kingston A400 con controladora Phison ya no sale «Vigilar: le queda un 6 %» cuando le queda un 94 %
+- El voltaje de los Ryzen con Zen 4 y Zen 5 sale bien: un 7800X3D daba 0,294 V en vez de 1,25 V
+
+### Mejoras
+
+- Los discos SATA enseñan su modelo y su firmware enteros, no cortados a 16 y 4 caracteres
+- Cuando un disco da dos cifras de desgaste que no casan y no se sabe cuál vale, Almacenamiento lo dice en vez de elegir una
+- Gráficos dice por qué no salen OpenGL, OpenCL o VA-API cuando no contestan
+- Gráficos explica por qué una Radeon dedicada RDNA no tiene TFLOPS
+- Gráficos enseña los valores de OverDrive que tiene puestos la tarjeta, en «Para expertos»
+- La temperatura del chipset de las placas AMD de las series 600 y 800 sale en la placa base, como «Chipset»
+- Sistema dice que el kernel queda marcado como fuera de especificación por el OverDrive de amdgpu
+- Una salida conectada que no recibe imagen (una tele apagada) se dice así
+- Memoria dice que el máximo de memoria que admite la placa es la cifra de la BIOS
+- Memoria avisa de que el voltaje que da la BIOS puede no ser el real cuando la memoria va por encima del máximo oficial del procesador
+
+### Arreglos
+
+- Por qué se frena una Radeon: la tabla de motivos no era la del kernel, y un frenado por temperatura salía como «el driver no dice por qué»
+- El consumo y el voltaje de la gráfica salen iguales en Gráficos y en Sensores: se leían dos veces y en reposo daban 15 W y 32 W
+- El reloj medio de la memoria de una Radeon se llamaba «Memoria (efectiva)»: ahora es «Memoria (media)», que es lo que es
+- El SPD de la memoria ya no culpa al firmware de la placa cuando no hay bus: dice lo que se sabe
+- En un AMD, el tráfico del controlador de memoria ya no dice que solo lo publican los Intel
+- Una tarjeta de sonido virtual (Loopback) ya no sale «en la placa» ni cuenta entre las tarjetas
+- Una interfaz de red virtual (una VPN) ya no enseña una velocidad de enlace de 10 Gb/s
+- Los discos Asgard enseñan su fabricante
+
+---
+
 ## 2026.11.30
 
 ### Lo destacado
