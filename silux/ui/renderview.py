@@ -5,8 +5,8 @@ One widget paints it all from the shared memory the child writes into
 (`cputest.Picture`), and no widget per tile. It keeps a copy already scaled
 to its size and scales into it only the tiles finished since, so a repaint
 is a plain copy. What changed is gathered and repainted at most every
-`PAINT_MS`, and only where it changed; a fading frame, every `FRAME_MS`
-and only where it is. Out of sight it paints and scales nothing, and takes
+`PAINT_MS`, and only where it changed; the frames that fade, with the rest.
+Out of sight it paints and scales nothing, and takes
 the whole picture again when it is seen. A frame stays a moment on the tile
 its CPU left and fades out; a unit that came out wrong keeps a red frame.
 Before any test it shows the finished scene, dimmed, with a line that
@@ -41,8 +41,6 @@ HOLD_S = 0.15
 FADE_S = 0.45
 TRAIL_OPACITY = 0.7
 TRAIL = 3
-# How often a fading frame is repainted, only where it is.
-FRAME_MS = 100
 # How many frames' boxes are kept before starting again.
 FRAMES_KEPT = 4096
 # How much of the picture's width the line before a test may take.
@@ -111,8 +109,11 @@ class RenderView(QWidget):
         self._flusher = QTimer(self)
         self._flusher.setSingleShot(True)
         self._flusher.timeout.connect(self.flush)
+        # The fades move on with the rest of what is repainted, not on a
+        # beat of their own: each repaint costs the same however little it
+        # covers.
         self._timer = QTimer(self)
-        self._timer.setInterval(FRAME_MS)
+        self._timer.setInterval(PAINT_MS)
         self._timer.timeout.connect(self._fade)
         policy = QSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         policy.setHeightForWidth(True)
@@ -330,8 +331,7 @@ class RenderView(QWidget):
                 self._before = None
         if (not self.fading and self._before is None) or not on_screen(self):
             self._timer.stop()
-        if not region.isEmpty():
-            self.update(region)
+        self._queue(region)
 
     def hideEvent(self, event) -> None:  # noqa: N802
         self._timer.stop()

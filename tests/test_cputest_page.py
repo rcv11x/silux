@@ -399,6 +399,27 @@ class TestTheView(Case):
         self.colour(view, 0, 0)
         self.assertEqual((view._scaled.width(), view._scaled.height()), (1280, 720))
 
+    def test_fading_frames_are_repainted_with_the_rest_at_most_every_paint_ms(self):
+        from silux.ui import renderview
+
+        now = [100.0]
+        view, _picture = self.view(clock=lambda: now[0])
+        self.app.processEvents()
+        view.show_progress((), {3: 10})
+        view.show_progress((), {3: 11})
+        self.assertEqual(set(view.fading), {(3, 10)})
+        view.flush()
+        self.assertEqual(view._timer.interval(), renderview.PAINT_MS)
+        with mock.patch.object(view, "update") as update:
+            # A step of the fade right after a repaint waits for the next.
+            now[0] += 0.05
+            view._fade()
+            update.assert_not_called()
+            self.assertTrue(view._flusher.isActive())
+            now[0] += renderview.PAINT_MS / 1000
+            view.flush()
+            update.assert_called_once()
+
     def test_a_frame_s_boxes_are_worked_out_once_for_each_size_and_captions(self):
         view, _picture = self.view()
         view.show_progress((), {3: 10, 4: 1})
