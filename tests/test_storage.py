@@ -735,6 +735,18 @@ class TestTheWholeModel(BancoDeDiscos):
         self.assertIsNone(storage._ata_model(self.disco("sda")))
 
 
+class TestTheWholeIdentityOnScreen(unittest.TestCase):
+    """The model and firmware a SATA disk shows are its IDENTIFY's, which
+    sysfs publishes to anyone, not the cut SCSI ones."""
+
+    def test_the_a400_of_the_7800x3d(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        sda = next(d for d in shared_snapshot(EQUIPOS / "7800x3d").disks if d.name == "sda")
+        self.assertEqual(sda.model, "KINGSTON SA400S37480G")
+        self.assertEqual(sda.firmware, "SBFKB1E1")
+
+
 class TestNotLessThanWhatItHolds(unittest.TestCase):
     """A tester's A400 had 316 GB on it and said 33 MB written in its life."""
 

@@ -221,15 +221,16 @@ class TestEnumerar(unittest.TestCase):
 
 
 class TestTheDiskBehindASensor(unittest.TestCase):
-    """drivetemp names its disk with the SCSI vendor and model, and a SATA
-    disk's vendor is libata's «ATA»: «ATA KIOXIA-EXCERIA S» in Sensors."""
+    """drivetemp's disk has the SCSI vendor and model: libata's «ATA» and
+    16 characters, «ATA KIOXIA-EXCERIA S». Sensors names it as Storage
+    does, with the whole model of its IDENTIFY."""
 
-    def test_no_ata_in_front(self):
+    def test_no_ata_in_front_and_the_whole_model(self):
         from tests.test_equipos import EQUIPOS, shared_snapshot
 
         names = {s.device for s in shared_snapshot(EQUIPOS / "i5-10400").sensors
                  if s.chip == "drivetemp"}
-        self.assertEqual(names, {"KIOXIA-EXCERIA S"})
+        self.assertEqual(names, {"KIOXIA-EXCERIA SATA SSD"})
 
 
 if __name__ == "__main__":

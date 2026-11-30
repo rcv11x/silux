@@ -28,7 +28,7 @@ from .. import sysroot, thermal
 from ..i18n import _
 from ..model import DISK_VENDOR_FILLERS, Disk, DiskHealth, DiskIo, Need, Partition, PcieLink
 from ..privileged.client import HelperError, PrivilegedClient
-from .base import Draft, Provider, ata_identify, ata_port, read_int, read_text
+from .base import Draft, Provider, ata_identify, ata_identity, ata_port, read_int, read_text
 from .counters import rate
 
 # How often a disk's diagnosis is asked again, in seconds. Hours and writes
@@ -195,6 +195,9 @@ class Disks(Provider):
         firmware = _clean(read_text(str(base / "device" / "firmware_rev"))
                           or read_text(str(base / "device" / "rev")))
         bridge = rotation_rpm = None
+        if transport == "sata":
+            whole_model, whole_firmware = ata_identity(base / "device")
+            model, firmware = whole_model or model, whole_firmware or firmware
         if transport == "usb" and (ata := _udev_ata(base)) is not None:
             # sysfs has the bridge's INQUIRY; the disk's own answer is udev's.
             bridge, model = vendor, ata.get("model") or model
@@ -266,18 +269,8 @@ class Disks(Provider):
 # -- single readings --------------------------------------------------------
 
 def _ata_model(base: pathlib.Path) -> Optional[str]:
-    """The whole model, from the ATA IDENTIFY.
-
-    sysfs's `model` is the SCSI one, cut to 16 characters («KINGSTON
-    SA400S3»), and smartmontools' patterns need the whole one to know the
-    unit of the counters. The model is words 27 to 46, two characters each.
-    """
-    port = ata_port(base / "device")
-    words = ata_identify(port) if port is not None else None
-    if words is None:
-        return None
-    raw = b"".join(p.to_bytes(2, "big") for p in words[27:47])
-    return raw.decode("ascii", "replace").strip() or None
+    """The whole model, from the ATA IDENTIFY (`ata_identity`)."""
+    return ata_identity(base / "device")[0]
 
 
 # A SATA generation's speed, in Gb/s, by its bit in IDENTIFY's word 76 and

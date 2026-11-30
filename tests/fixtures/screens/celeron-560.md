@@ -409,7 +409,7 @@ El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel. 
 
 #### Firmware y sectores
 
-- Firmware: B
+- Firmware: 3.ADB
 - Sector lógico: 512 B
 - Sector físico: 512 B
 - Planificador: mq-deadline

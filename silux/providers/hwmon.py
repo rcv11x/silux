@@ -33,7 +33,16 @@ from ..model import (
     short_brand,
 )
 from ..system_env import system_environment
-from .base import Draft, Provider, frozen_gpu, is_virtual_machine, mean, read_int, read_text
+from .base import (
+    Draft,
+    Provider,
+    ata_identity,
+    frozen_gpu,
+    is_virtual_machine,
+    mean,
+    read_int,
+    read_text,
+)
 from .battery import readable_voltage
 from .dmi import PORTABLE_CHASSIS
 
@@ -305,7 +314,10 @@ def _net_iface(entry: pathlib.Path) -> Optional[str]:
 
 
 def _disk_name(entry: pathlib.Path) -> Optional[str]:
-    """The model of the disk a temperature chip belongs to."""
+    """The model of the disk a temperature chip belongs to: a SATA disk's
+    whole one, as Storage names it, and not the 16 characters of SCSI's."""
+    if whole := ata_identity(entry / "device")[0]:
+        return whole
     for candidate in (entry / "device" / "model", entry / "device" / "device" / "model"):
         if (model := read_text(str(candidate))):
             vendor = (read_text(str(candidate.parent / "vendor")) or "").strip()

@@ -306,6 +306,26 @@ def ata_identify(port: pathlib.Path) -> Optional[list[int]]:
     return None
 
 
+def ata_identity(device: pathlib.Path) -> tuple[Optional[str], Optional[str]]:
+    """A SATA disk's whole model and firmware, from its IDENTIFY.
+
+    sysfs has the SCSI ones, cut to 16 and 4 characters («KINGSTON
+    SA400S3», «B1E1» of «SBFKB1E1»). smartmontools' patterns need the whole
+    model, and the firmware tells a model's controllers apart. The firmware
+    is words 23 to 26 and the model 27 to 46, two characters each.
+    """
+    port = ata_port(device)
+    words = ata_identify(port) if port is not None else None
+    if words is None:
+        return None, None
+
+    def text(first: int, last: int) -> Optional[str]:
+        raw = b"".join(w.to_bytes(2, "big") for w in words[first:last])
+        return " ".join(raw.decode("ascii", "replace").replace("\x00", " ").split()) or None
+
+    return text(27, 47), text(23, 27)
+
+
 def parse_cpu_list(raw: Optional[str]) -> tuple[int, ...]:
     """"0-3,8,10-11" → (0, 1, 2, 3, 8, 10, 11)."""
     if not raw:
