@@ -1839,6 +1839,8 @@
   "report.preview.send.tip": "Se guarda en tu carpeta de datos, se copia y se abre Discord: allí lo pegas tú. Nada se envía solo.",
   "report.preview.title": "El informe del equipo",
   "report.test.engine": "motor: {engine}",
+  "sensor.chipset": "Chipset",
+  "sensor.chipset.n": "Chipset {n}",
   "sensor.core": "Núcleo {n}",
   "sensor.core.e": "Núcleo E {n}",
   "sensor.core.p": "Núcleo P {n}",

@@ -1091,13 +1091,17 @@ def sensor_source(sensor) -> str:
 # What a chip is called on screen when two readings of a device need it:
 # the maker or the table, not the kernel's driver name.
 _CHIP_NAMES = {"acpitz": "ACPI", "asus": "ASUS", "dell_smm": "Dell", "thinkpad": "ThinkPad",
-               "hp": "HP", "gigabyte_wmi": "Gigabyte", "asus_wmi_sensors": "ASUS"}
+               "hp": "HP", "gigabyte_wmi": "Gigabyte", "asus_wmi_sensors": "ASUS",
+               "prom21_xhci": "AMD"}
 
 
 def chip_name(chip: str) -> str:
     """A sensor chip's name without the address the kernel appends, and in
-    plain words where it is a maker's firmware or the ACPI table."""
+    plain words where it is a maker's firmware, the ACPI table or a chipset
+    (an Intel PCH's driver is `pch_` and its generation)."""
     bare = _CHIP_ADDRESS.sub("", chip)
+    if bare.startswith("pch_"):
+        return "Intel"
     return _CHIP_NAMES.get(bare, bare)
 
 

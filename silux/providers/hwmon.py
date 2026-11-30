@@ -71,11 +71,15 @@ ALTERNATIVES = ("_average",)
 CPU_CHIP = re.compile(r"^(coretemp|k10temp|k8temp|zenpower|cpu_thermal|fam15h_power)$")
 # The `*_wmi` ones are the sensors the board maker exposes through its own
 # interface, next to the same board named by its Super I/O; a laptop maker's
-# firmware (dell_smm, thinkpad, hp) and the chipset's sensor (pch_*) are the
+# firmware (dell_smm, thinkpad, hp) and the chipset's sensors are the
 # machine's too.
 BOARD_CHIP = re.compile(
     r"^(nct\d+|it\d+|w836\d+|f71\d+|smsc|lm\d+|nzxt|asus|acpitz|thermal"
-    r"|\w+_wmi|dell_smm|thinkpad|hp$|pch_\w+)")
+    r"|\w+_wmi|dell_smm|thinkpad|hp$|pch_\w+|prom21_xhci)")
+# The chipset's own temperature, one chip each: an Intel PCH, and each AMD
+# Promontory 21 of a 600 or 800 series chipset, read through its USB
+# controller (drivers/hwmon/prom21-xhci.c). An X670 chains two.
+CHIPSET_CHIPS = re.compile(r"^(pch_\w+|prom21_xhci)$")
 # Drivers that read not their own chip but another driver's, another way:
 # `gigabyte_wmi` asks the board's firmware for its Super I/O's temperatures,
 # which `it87` reads directly. Only what is known goes here, and even so the
@@ -360,6 +364,8 @@ def _friendly(chip: str, prefix: str, index: str, label: Optional[str]) -> str:
         if DISK_CHIP.match(chip) and label == "Composite":
             return _("sensor.nvme.composite")
         return label
+    if CHIPSET_CHIPS.match(chip) and prefix == "temp":
+        return _("sensor.chipset")
     fallback = {
         "temp": "sensor.temp", "in": "sensor.voltage", "fan": "sensor.fan",
         "power": "sensor.power", "curr": "sensor.current",
@@ -699,6 +705,11 @@ class HwmonSensors(Provider):
                     # device each hangs from, which a reboot keeps.
                     sensor = dataclasses.replace(
                         sensor, key=f"{chip}-{_device_name(entry)}/{sensor.key.split('/', 1)[1]}")
+                    if CHIPSET_CHIPS.match(chip) and not sensor.chip_label:
+                        # Two chained chipset chips: «Chipset 1» and «Chipset 2».
+                        same = [e for e, c in zip(entries, names) if c == chip]
+                        sensor = dataclasses.replace(sensor, label=_("sensor.chipset.n").format(
+                            n=same.index(entry) + 1))
                 if sensor is not None:
                     yield sensor
 
@@ -732,7 +743,8 @@ class HwmonSensors(Provider):
             device_key=device_key,
             label=_friendly(chip, prefix, index, label_text),
             chip_label=label_text,
-            unnamed=not label_text,
+            # A chipset's one temperature is named for what it is.
+            unnamed=not label_text and not CHIPSET_CHIPS.match(chip),
             kind=kind,
             value=round(raw / divisor, 3),
             **_thresholds(kind, threshold("min"), threshold("max"),

@@ -1839,6 +1839,8 @@
   "report.preview.send.tip": "It's saved in your data folder, copied, and Discord opens: you paste it there. Nothing is sent by itself.",
   "report.preview.title": "The machine report",
   "report.test.engine": "engine: {engine}",
+  "sensor.chipset": "Chipset",
+  "sensor.chipset.n": "Chipset {n}",
   "sensor.core": "Core {n}",
   "sensor.core.e": "E-core {n}",
   "sensor.core.p": "P-core {n}",
