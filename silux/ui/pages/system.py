@@ -269,7 +269,7 @@ class SystemPage(ScrollPage):
         access = render.access_control(system.access_control)
         k(_("sys.kernel.access"), access or d, tooltip=_("sys.access.tip"))
         self.kernel.set_visible(_("sys.kernel.access"), access is not None)
-        k(_("sys.kernel.tainted"), render.tainted(system.tainted, system.tainting_modules),
+        k(_("sys.kernel.tainted"), render.tainted(system.tainted, render.taint_culprits(snapshot)),
           tooltip=_("sys.taint.tip").format(mask=system.tainted or 0))
         self.kernel.set_visible(_("sys.kernel.tainted"), system.tainted is not None)
 

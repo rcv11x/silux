@@ -2036,6 +2036,20 @@ def taint_reasons(mask: int, modules: tuple = ()) -> list[str]:
     return reasons
 
 
+# amdgpu marks the kernel out of spec (S) when it loads with OverDrive in its
+# feature mask: amdgpu_device.c, next to «Overdrive is enabled».
+OVERDRIVE_TAINT = "S"
+
+
+def taint_culprits(snapshot) -> tuple:
+    """Who tainted the kernel, as `taint_reasons` takes them: the modules
+    that say so, and amdgpu's OverDrive, which says so in the kernel's log."""
+    culprits = tuple(snapshot.system.tainting_modules) if snapshot.system else ()
+    if any(g.driver == "amdgpu" and g.clocks.overdrive for g in snapshot.gpus):
+        culprits += ((_("sys.taint.overdrive"), OVERDRIVE_TAINT),)
+    return culprits
+
+
 def tainted(mask: int | None, modules: tuple = ()) -> str:
     """«no», or the reasons: «out-of-tree module · unsigned module»."""
     if mask is None:

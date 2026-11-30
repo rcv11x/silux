@@ -158,6 +158,16 @@ class TestOnTheSystemPage(unittest.TestCase):
             tainted = self.page(window).kernel._values[_("sys.kernel.tainted")]
             self.assertIn("(nvidia, vboxdrv)", tainted.full_text())
 
+    def test_amdgpus_overdrive_is_named(self):
+        """An RX 7900 XTX with OverDrive on: amdgpu marks the kernel out of
+        spec (bit 2, S) when it loads with it, and says so in the log."""
+        photo = foto(EQUIPOS / "7800x3d")[0]
+        self.assertTrue(photo.system.tainted >> 2 & 1)
+        with pantalla.Ventana(photo) as window:
+            tainted = self.page(window).kernel._values[_("sys.kernel.tainted")]
+            self.assertIn(f"{_('sys.taint.2')} ({_('sys.taint.overdrive')})",
+                          tainted.full_text())
+
     def test_hidden_when_the_dump_has_no_reading(self):
         with pantalla.Ventana(foto(EQUIPOS / "i5-10400")[0]) as window:
             page = self.page(window)

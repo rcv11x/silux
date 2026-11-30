@@ -2339,6 +2339,7 @@
   "sys.taint.18": "se ejecutó una prueba del kernel",
   "sys.taint.19": "una operación de depuración de fwctl",
   "sys.taint.2": "un sistema fuera de especificación",
+  "sys.taint.overdrive": "el OverDrive de amdgpu",
   "sys.taint.3": "un módulo descargado a la fuerza",
   "sys.taint.4": "una excepción de chequeo de la máquina (MCE)",
   "sys.taint.5": "una página de memoria mala",
