@@ -81,7 +81,8 @@ class TestLectura(unittest.TestCase):
 
 class TestFrenos(unittest.TestCase):
     def test_nombra_el_motivo(self):
-        m = gpumetrics.parse(tabla(throttle_independent=1 << 10))
+        # SMU_THROTTLER_TEMP_HOTSPOT_BIT (amdgpu_smu.h).
+        m = gpumetrics.parse(tabla(throttle_independent=1 << 36))
         self.assertTrue(m.throttled)
         self.assertEqual(m.throttle_reasons, ("gpu.throttle.amd.thotspot",))
 
@@ -90,8 +91,8 @@ class TestFrenos(unittest.TestCase):
         self.assertEqual(len(m.throttle_reasons), 2)
 
     def test_no_repite_un_motivo_que_tiene_dos_bits(self):
-        # Los bits 14 y 15 son los dos reguladores de memoria y se llaman igual.
-        m = gpumetrics.parse(tabla(throttle_independent=(1 << 14) | (1 << 15)))
+        # The bits 40 and 41 are the two memory regulators, named alike.
+        m = gpumetrics.parse(tabla(throttle_independent=(1 << 40) | (1 << 41)))
         self.assertEqual(m.throttle_reasons, ("gpu.throttle.amd.tvrmem",))
 
     def test_sin_el_campo_independiente_se_sabe_que_hay_freno_pero_no_cual(self):

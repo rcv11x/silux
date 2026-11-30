@@ -27,29 +27,45 @@ from typing import Optional
 HEADER = "<HBB"          # size, format revision, content revision
 
 # Why the card throttles. The bits of `indep_throttle_status`, which AMD
-# defined precisely so they don't depend on the chip model.
+# defined so they don't depend on the chip model: `SMU_THROTTLER_*_BIT` in
+# drivers/gpu/drm/amd/pm/swsmu/inc/amdgpu_smu.h, the same from Linux 5.14 to
+# 7.3. Power from bit 0, current from 16, temperature from 32, the rest from
+# 56; the gaps are bits the kernel doesn't define.
 THROTTLE_REASONS = {
-    0: "gpu.throttle.amd.ppt0",
-    1: "gpu.throttle.amd.ppt1",
-    2: "gpu.throttle.amd.ppt2",
-    3: "gpu.throttle.amd.ppt3",
-    4: "gpu.throttle.amd.tdcgfx",
-    5: "gpu.throttle.amd.tdcsoc",
-    6: "gpu.throttle.amd.tdcmem",
-    7: "gpu.throttle.amd.tgpu",
-    8: "gpu.throttle.amd.tmem",
-    9: "gpu.throttle.amd.tedge",
-    10: "gpu.throttle.amd.thotspot",
-    11: "gpu.throttle.amd.tsoc",
-    12: "gpu.throttle.amd.tvrgfx",
-    13: "gpu.throttle.amd.tvrsoc",
-    14: "gpu.throttle.amd.tvrmem",
-    15: "gpu.throttle.amd.tvrmem",
-    16: "gpu.throttle.amd.apcc",
-    17: "gpu.throttle.amd.ppm",
-    18: "gpu.throttle.amd.fit",
-    19: "gpu.throttle.amd.vrhot",
-    20: "gpu.throttle.amd.vrhot",
+    0: "gpu.throttle.amd.ppt0",          # PPT0
+    1: "gpu.throttle.amd.ppt1",          # PPT1
+    2: "gpu.throttle.amd.ppt2",          # PPT2
+    3: "gpu.throttle.amd.ppt3",          # PPT3
+    4: "gpu.throttle.amd.spl",           # SPL
+    5: "gpu.throttle.amd.fppt",          # FPPT
+    6: "gpu.throttle.amd.sppt",          # SPPT
+    7: "gpu.throttle.amd.sppt",          # SPPT_APU
+    16: "gpu.throttle.amd.tdcgfx",       # TDC_GFX
+    17: "gpu.throttle.amd.tdcsoc",       # TDC_SOC
+    18: "gpu.throttle.amd.tdcmem",       # TDC_MEM
+    19: "gpu.throttle.amd.tdcvdd",       # TDC_VDD
+    20: "gpu.throttle.amd.tdccvip",      # TDC_CVIP
+    21: "gpu.throttle.amd.edccpu",       # EDC_CPU
+    22: "gpu.throttle.amd.edcgfx",       # EDC_GFX
+    23: "gpu.throttle.amd.apcc",         # APCC
+    32: "gpu.throttle.amd.tgpu",         # TEMP_GPU
+    33: "gpu.throttle.amd.tcore",        # TEMP_CORE
+    34: "gpu.throttle.amd.tmem",         # TEMP_MEM
+    35: "gpu.throttle.amd.tedge",        # TEMP_EDGE
+    36: "gpu.throttle.amd.thotspot",     # TEMP_HOTSPOT
+    37: "gpu.throttle.amd.tsoc",         # TEMP_SOC
+    38: "gpu.throttle.amd.tvrgfx",       # TEMP_VR_GFX
+    39: "gpu.throttle.amd.tvrsoc",       # TEMP_VR_SOC
+    40: "gpu.throttle.amd.tvrmem",       # TEMP_VR_MEM0
+    41: "gpu.throttle.amd.tvrmem",       # TEMP_VR_MEM1
+    42: "gpu.throttle.amd.tliquid",      # TEMP_LIQUID0
+    43: "gpu.throttle.amd.tliquid",      # TEMP_LIQUID1
+    44: "gpu.throttle.amd.vrhot",        # VRHOT0
+    45: "gpu.throttle.amd.vrhot",        # VRHOT1
+    46: "gpu.throttle.amd.prochotcpu",   # PROCHOT_CPU
+    47: "gpu.throttle.amd.prochotgfx",   # PROCHOT_GFX
+    56: "gpu.throttle.amd.ppm",          # PPM
+    57: "gpu.throttle.amd.fit",          # FIT
 }
 
 # The offsets in each version of the table. v1.0 to v1.3 share the whole
