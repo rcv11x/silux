@@ -14,7 +14,11 @@ que hace falta.
 
 ---
 
-## Sin publicar
+## 2026.11.30
+
+### Lo destacado
+
+- Los permisos permanentes vuelven a funcionar para quien instaló o actualizó el ayudante con la 2026.11.29
 
 ### Mejoras
 
@@ -23,6 +27,19 @@ que hace falta.
 ### Arreglos
 
 - Los permisos permanentes vuelven a funcionar: el ayudante instalado o actualizado con la 2026.11.29 se cerraba nada más arrancar. Silux lo detecta y pide reinstalarlo una vez, con la contraseña
+
+### Problemas conocidos
+
+- La ventana de la contraseña para actualizar el ayudante enseña una orden de python3 en vez de decir qué hace: esa orden es el instalador de Silux
+- En algunas placas el tiempo del firmware en el arranque sale de varios minutos
+- Cerrar Silux justo al abrirlo, en un equipo cuyas bibliotecas gráficas tardan en contestar, puede hacer que se cierre de golpe
+- Los núcleos Zen 5 y Zen 5c por separado aún no se han visto en un equipo real: el volcado no traía esa hoja de CPUID
+- En btrfs, la escritura aleatoria 4K con 32 peticiones sale un 12-15 % por debajo de fio
+- En btrfs, la lectura secuencial con 8 peticiones por io_uring sale un 5 % por debajo de fio
+- En procesadores con dos tipos de núcleo o dos CCD, la prueba de memoria mide solo uno
+- El camino AVX-512 de la prueba de memoria funciona, pero aún no se ha comparado con otras herramientas
+- Que una NVIDIA de portátil se quede dormida solo se ha probado en un modelo
+- En KDE, Dolphin puede no enseñar el icono del AppImage
 
 ## 2026.11.29
 
