@@ -38,9 +38,11 @@ FUNCTION_WORDS = {
            "una", "uno", "entre", "desde", "hasta", "cada", "sobre", "según", "como",
            "pero", "más", "menos", "este", "esta", "sus", "son", "está", "se", "lo",
            "al", "ni", "ya", "su", "es", "y"},
+    # Not «has»: it is Spanish too («Aún no has hecho ninguna prueba»). An
+    # English sentence that slips in brings the others with it.
     "es": {"the", "and", "with", "without", "for", "from", "this", "that", "not", "are",
            "is", "of", "to", "in", "on", "by", "at", "an", "or", "it", "its", "be", "was",
-           "has", "have", "will", "can", "than", "when", "which", "only"},
+           "have", "will", "can", "than", "when", "which", "only"},
 }
 LANGUAGE_NAMES = {"español", "english"}
 
