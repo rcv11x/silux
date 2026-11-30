@@ -2720,17 +2720,27 @@ def display_resolution(display: Display) -> Optional[str]:
     return None
 
 
-def displays_resolution_note(displays) -> Optional[str]:
+# The drivers whose outputs are set by the kernel: on them, a connected
+# output the kernel has disabled shows nothing. NVIDIA's own can drive a
+# monitor the kernel lists as disabled.
+KERNEL_MODESETTING = frozenset({"amdgpu", "radeon", "i915", "xe", "nouveau"})
+
+
+def displays_resolution_note(displays, driver: Optional[str] = None) -> Optional[str]:
     """Under the monitors table: a monitor whose preferred mode isn't the one
-    it runs at, and those whose running mode couldn't be asked, whose
-    resolution is the preferred one. None when neither."""
+    it runs at, an output connected and dark, and those whose running mode
+    couldn't be asked, whose resolution is the preferred one. None when none."""
     connected = [d for d in displays if d.connected]
     parts = [_("gpu.displays.prefers").format(salida=d.connector, res=d.preferred_resolution)
              for d in connected if d.resolution and d.preferred_resolution
              and d.preferred_resolution != d.resolution]
-    unknown = [d.connector for d in connected if not d.resolution and d.preferred_resolution]
-    if unknown:
-        parts.append(_("gpu.displays.preferred.only").format(salidas=enumeration(unknown)))
+    unknown = [d for d in connected if not d.resolution and d.preferred_resolution]
+    dark = [d.connector for d in unknown if not d.enabled and driver in KERNEL_MODESETTING]
+    unasked = [d.connector for d in unknown if d.connector not in dark]
+    if dark:
+        parts.append(_("gpu.displays.dark").format(outputs=enumeration(dark)))
+    if unasked:
+        parts.append(_("gpu.displays.preferred.only").format(salidas=enumeration(unasked)))
     return " ".join(parts) or None
 
 

@@ -891,7 +891,7 @@ class GpuSection(QWidget):
                                                salidas=", ".join(libres))
             if libres else "")
         self.displays_free.setVisible(bool(libres))
-        nota = render.displays_resolution_note(gpu.displays) or ""
+        nota = render.displays_resolution_note(gpu.displays, gpu.driver) or ""
         self.displays_note.setText(nota)
         self.displays_note.setVisible(bool(nota))
 

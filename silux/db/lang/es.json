@@ -844,6 +844,7 @@
   "gpu.displays.none": "Esta tarjeta no tiene salidas de video.",
   "gpu.displays.nothing": "Ningún monitor conectado.",
   "gpu.displays.preferred.only": "La resolución de {salidas} es la preferida del monitor: no se ha podido preguntar cuál tiene puesta.",
+  "gpu.displays.dark": "{outputs}: conectada, pero el sistema no le manda imagen. Su resolución es la preferida del monitor.",
   "gpu.displays.prefers": "{salida} prefiere {res}.",
   "gpu.displays.unpublished": "El driver no publica sus salidas.",
   "gpu.engine.can": "Sabe hacer",
