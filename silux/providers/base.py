@@ -82,6 +82,8 @@ class Draft:
     driver_hints: list[DriverHint] = field(default_factory=list)
     capabilities: set[str] = field(default_factory=set)
     notes: list[Note] = field(default_factory=list)
+    # The hwmon files already read in this sample (`read_hwmon_once`).
+    hwmon_reads: dict[str, Optional[int]] = field(default_factory=dict)
     # The static data was read while something was asleep and has since woken:
     # a suspended card isn't read in full so as not to wake it, and the rest is
     # fetched once it wakes. The collector checks this after the pass.
@@ -282,6 +284,22 @@ def read_int(path: str) -> Optional[int]:
         return int(raw, 0)
     except ValueError:
         return None
+
+
+def read_hwmon_once(reads: Optional[dict[str, Optional[int]]], path: str) -> Optional[int]:
+    """A hwmon file, read once per sample when given the sample's `reads`.
+
+    The graphics page and the sensor tree show the same GPU power from the
+    same file, and a card's reading moves from one millisecond to the next:
+    read twice, one report said 15 W and 32 W. Keyed by `hwmonN/file`, the
+    same whether reached through /sys/class/hwmon or the device.
+    """
+    if reads is None:
+        return read_int(path)
+    key = "/".join(pathlib.PurePath(path).parts[-2:])
+    if key not in reads:
+        reads[key] = read_int(path)
+    return reads[key]
 
 
 def ata_port(device: pathlib.Path) -> Optional[pathlib.Path]:

@@ -40,6 +40,7 @@ from .base import (
     frozen_gpu,
     is_virtual_machine,
     mean,
+    read_hwmon_once,
     read_int,
     read_text,
 )
@@ -485,7 +486,8 @@ class HwmonSensors(Provider):
         gpu_names = {gpu["pci_slot"]: gpu_name(frozen_gpu(gpu))
                      for gpu in draft.gpus if gpu.get("pci_slot")}
 
-        sensors = self._without_fillers(self._read_hwmon(cpu_name, board_name, gpu_names))
+        sensors = self._without_fillers(self._read_hwmon(cpu_name, board_name, gpu_names,
+                                                         draft.hwmon_reads))
         sensors = self._without_repeats(sensors)
         sensors = self._with_core_types(draft, sensors)
         sensors = self._with_their_modules(draft, sensors)
@@ -653,7 +655,8 @@ class HwmonSensors(Provider):
                 if s.key in repeated else s for s in found_sensors]
 
     def _read_hwmon(self, cpu_name: str, board_name: str,
-                    gpu_names: Optional[dict[str, str]] = None) -> Iterator[Sensor]:
+                    gpu_names: Optional[dict[str, str]] = None,
+                    reads: Optional[dict] = None) -> Iterator[Sensor]:
         if not sysroot.path(HWMON).is_dir():
             return
         entries = sorted(sysroot.path(HWMON).iterdir())
@@ -684,7 +687,7 @@ class HwmonSensors(Provider):
                             if path.name.replace(suffix, "") not in seen]
             address = _i2c_device(entry) if device_kind == DeviceKind.MEMORY else None
             for order, path in enumerate(channels):
-                sensor = self._parse(chip, device, path, order, device_kind, key)
+                sensor = self._parse(chip, device, path, order, device_kind, key, reads)
                 if sensor is not None and address:
                     # Each module's chip on its own: two had the same key.
                     sensor = dataclasses.replace(
@@ -701,7 +704,8 @@ class HwmonSensors(Provider):
 
     @staticmethod
     def _parse(chip: str, device: str, path: pathlib.Path, order: int = 0,
-               device_kind: str = DeviceKind.BOARD, device_key: str = "") -> Optional[Sensor]:
+               device_kind: str = DeviceKind.BOARD, device_key: str = "",
+               reads: Optional[dict] = None) -> Optional[Sensor]:
         match = re.match(r"^([a-z]+)(\d+)_(?:input|average)$", path.name)
         if match is None:
             return None
@@ -710,7 +714,7 @@ class HwmonSensors(Provider):
         if prefix not in MEASUREMENTS:
             return None
 
-        raw = read_int(str(path))
+        raw = read_hwmon_once(reads, str(path))
         if raw is None:
             return None
         kind, divisor = MEASUREMENTS[prefix]

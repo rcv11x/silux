@@ -30,7 +30,7 @@ from .. import amdgpu, drmmode, edid, gpumetrics, i915, pciids, sysroot, thermal
 from ..i18n import _
 from ..model import Display, GpuClockLevel, GpuClocks, GpuEngine, GpuMemory, Need, PcieLink
 from ..privileged.client import HelperError, PmuUnsupported, PrivilegedClient
-from .base import Draft, Provider, is_suspended, read_int, read_text
+from .base import Draft, Provider, is_suspended, read_hwmon_once, read_int, read_text
 from .counters import increase, window_s
 from .rapl import Discarded, package_ceiling_w
 
@@ -634,11 +634,11 @@ class GpuState(Provider):
                 with_instants.append(device)
             gpu["memory"] = _used_memory(device, gpu.get("memory") or GpuMemory())
             gpu["link"] = _link(device, gpu.get("link") or PcieLink())
-            gpu["clocks"] = _clocks(device, root)
+            gpu["clocks"] = _clocks(device, root, draft.hwmon_reads)
             if gpu.get("driver") == "amdgpu" and (sclk := _sclk_file(device)) is not None:
                 gpu["clocks"] = self._amd_clock(device, gpu["clocks"])
                 with_amd_clock.append((device, sclk))
-            _sensors(gpu, device)
+            _sensors(gpu, device, draft.hwmon_reads)
             _telemetry(gpu, device, draft, index)
             if gpu.get("vendor") == "AMD" and gpu.get("integrated"):
                 # On an APU, hwmon's `power1` is the package's PPT: processor
@@ -1169,11 +1169,11 @@ def _first(*candidate_list: Optional[int]) -> Optional[int]:
 
 
 def _clocks(device: pathlib.Path,
-             node: Optional[pathlib.Path] = None) -> GpuClocks:
+             node: Optional[pathlib.Path] = None, reads: Optional[dict] = None) -> GpuClocks:
     core = _levels(device / "pp_dpm_sclk")
     memory = _levels(device / "pp_dpm_mclk")
     hwmon = _hwmon(device)
-    frequencies = _labelled(hwmon, "freq")
+    frequencies = _labelled(hwmon, "freq", reads)
 
     # hwmon gives the instant clock; the asterisked line is coarser but is
     # there without hwmon, as on Intel.
@@ -1328,7 +1328,8 @@ def _sclk_file(device: pathlib.Path) -> Optional[pathlib.Path]:
     return None
 
 
-def _labelled(hwmon: Optional[pathlib.Path], prefix: str) -> dict[str, int]:
+def _labelled(hwmon: Optional[pathlib.Path], prefix: str,
+              reads: Optional[dict] = None) -> dict[str, int]:
     """The hwmon channels that carry a label, indexed by it.
 
     Cards do not order their temperatures the same, so looking them up by
@@ -1340,7 +1341,7 @@ def _labelled(hwmon: Optional[pathlib.Path], prefix: str) -> dict[str, int]:
     amounts = {}
     for label_text in sorted(hwmon.glob(f"{prefix}*_label")):
         item_name = read_text(str(label_text))
-        item = read_int(str(label_text).replace("_label", "_input"))
+        item = read_hwmon_once(reads, str(label_text).replace("_label", "_input"))
         if item_name and item is not None:
             amounts[item_name.lower()] = item
     return amounts
@@ -1359,12 +1360,15 @@ def _temperature_limits(hwmon: pathlib.Path) -> tuple[Optional[float], Optional[
     return thermal.limits(celsius("max"), celsius("crit"))
 
 
-def _sensors(gpu: dict, device: pathlib.Path) -> None:
+def _sensors(gpu: dict, device: pathlib.Path, reads: Optional[dict] = None) -> None:
+    """What the card's hwmon measures. `reads`: the sample's, so the sensor
+    tree shows these same readings (`read_hwmon_once`)."""
     hwmon = _hwmon(device)
     if hwmon is None:
         return
+    once = lambda name: read_hwmon_once(reads, f"{hwmon}/{name}")
 
-    temperatures = _labelled(hwmon, "temp")
+    temperatures = _labelled(hwmon, "temp", reads)
     # A GPU never reads 0 °C: amdgpu gives 0 for a sensor the card lacks
     # (the memory's on some Navi 14).
     milli = lambda v: round(v / 1000, 1) if v is not None and v > 0 else None
@@ -1378,11 +1382,10 @@ def _sensors(gpu: dict, device: pathlib.Path) -> None:
 
     if gpu["temp_c"] is None:
         # Intel and virtual GPUs do not label: there the first channel is right.
-        gpu["temp_c"] = milli(read_int(f"{hwmon}/temp1_input"))
+        gpu["temp_c"] = milli(once("temp1_input"))
     gpu["temp_high_c"], gpu["temp_critical_c"] = _temperature_limits(hwmon)
 
-    micro = _first(read_int(f"{hwmon}/power1_average"),
-                     read_int(f"{hwmon}/power1_input"))
+    micro = _first(once("power1_average"), once("power1_input"))
     gpu["power_w"] = round(micro / 1_000_000, 1) if micro is not None else None
     cap = read_int(f"{hwmon}/power1_cap")
     gpu["power_cap_w"] = round(cap / 1_000_000, 1) if cap is not None else None
@@ -1391,12 +1394,12 @@ def _sensors(gpu: dict, device: pathlib.Path) -> None:
         micro = read_int(f"{hwmon}/{name}")
         gpu[key] = round(micro / 1_000_000, 1) if micro is not None else None
 
-    gpu["fan_rpm"] = read_int(f"{hwmon}/fan1_input")
+    gpu["fan_rpm"] = once("fan1_input")
     pwm = read_int(f"{hwmon}/pwm1")
     maximum = read_int(f"{hwmon}/pwm1_max") or 255
     gpu["fan_percent"] = round(pwm / maximum * 100, 1) if pwm is not None else None
 
-    voltages = _labelled(hwmon, "in")
+    voltages = _labelled(hwmon, "in", reads)
     millivolts = _first(voltages.get("vddgfx"), voltages.get("vddnb"))
     gpu["voltage_v"] = round(millivolts / 1000, 3) if millivolts is not None else None
 
