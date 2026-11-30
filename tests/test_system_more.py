@@ -56,6 +56,8 @@ class TestTheSources(unittest.TestCase):
         self.root = pathlib.Path(tmp.name)
 
     def paths(self, **changes):
+        # The running machine's RPM database stays out unless a test sets one.
+        changes.setdefault("RPM_DATABASES", (str(self.root / "none"),))
         patcher = mock.patch.multiple(system, **changes)
         patcher.start()
         self.addCleanup(patcher.stop)
