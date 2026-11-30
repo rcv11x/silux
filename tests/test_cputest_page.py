@@ -1087,6 +1087,57 @@ class TestTheSection(Case):
                                     watts)
             self.app.processEvents()
 
+    def test_a_new_rate_doesnt_lay_the_page_out_again_and_is_whole(self):
+        # Five times a second: a label that changes width has the whole page
+        # laid out again each time.
+        from PySide6.QtCore import QEvent, QObject
+        from PySide6.QtGui import QFontMetrics
+
+        class Layouts(QObject):
+            count = 0
+
+            def eventFilter(self, watched, event):  # noqa: N802
+                if event.type() == QEvent.Type.LayoutRequest:
+                    self.count += 1
+                return False
+
+        section = self.section(width=1700)
+        panel = section.cores_panel
+        panel.set_running(True, 300.0, 3.0)
+        label = panel.rate
+
+        def settle():
+            # A new size lays the page out a level a round of events.
+            for _round in range(10):
+                self.app.processEvents()
+
+        def whole(rate):
+            self.assertGreaterEqual(label.width(),
+                                    QFontMetrics(label.font()).horizontalAdvance(label.text()),
+                                    rate)
+
+        # The first figure, in the big letter, may.
+        panel._set_rate(41.2e6)
+        whole(41.2e6)
+        settle()
+        layouts = Layouts()
+        self.app.installEventFilter(layouts)
+        self.addCleanup(self.app.removeEventFilter, layouts)
+        for rate in (49.8e6, 11.1e6, 50.0e6):
+            panel._set_rate(rate)
+            self.app.processEvents()
+            whole(rate)
+        settle()
+        self.assertEqual(layouts.count, 0)
+        # Another digit, another size: whole at once.
+        for rate in (111.1e6, 9.9e6, 8888.8e6):
+            panel._set_rate(rate)
+            whole(rate)
+        # Before the first figure, as wide as the line that says it is coming.
+        panel._set_rate(None)
+        self.assertEqual(label.width(),
+                         QFontMetrics(label.font()).horizontalAdvance(label.text()))
+
     def test_before_the_first_rate_the_curve_has_its_test_s_time_and_no_dash(self):
         from silux.ui.pages.cputest import RateCurve
 

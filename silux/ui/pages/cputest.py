@@ -14,6 +14,7 @@ import dataclasses
 import functools
 import math
 import pathlib
+import re
 import threading
 import time
 from typing import Optional, Sequence
@@ -678,6 +679,7 @@ class CoresPanel(Card):
         part.setSpacing(self.body.spacing())
         self.rate = QLabel(render.DASH)
         self.rate.setFont(value_font(m.tile_value_pt, bold=True))
+        self.rate.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         rate = QHBoxLayout()
         rate.addWidget(self._caption("cputest.panel.rate"), 0, Qt.AlignmentFlag.AlignBottom)
         rate.addStretch(1)
@@ -732,14 +734,23 @@ class CoresPanel(Card):
     def _set_rate(self, rate: Optional[float]) -> None:
         """The figure in the big letter; until there is one, that it is
         being measured, in the usual one: a dash in the big letter read as a
-        stray line."""
+        stray line. It changes five times a second, in a box that keeps its
+        size while the figure keeps its number of digits: a label that
+        changes width has the whole page laid out again."""
         m = theme.METRICS
+        figure = value_font(m.tile_value_pt, bold=True)
         if rate is None:
-            self.rate.setFont(ui_font(m.base_pt))
-            self.rate.setText(_("cputest.rate.pending"))
+            font, text = ui_font(m.base_pt), _("cputest.rate.pending")
+            widest = text
         else:
-            self.rate.setFont(value_font(m.tile_value_pt, bold=True))
-            self.rate.setText(render.rays_per_second(rate))
+            font, text = figure, render.rays_per_second(rate)
+            widest = re.sub(r"\d", "8", text)
+        if font != self.rate.font():
+            self.rate.setFont(font)
+        size = QSize(QFontMetrics(font).horizontalAdvance(widest), QFontMetrics(figure).height())
+        if self.rate.minimumSize() != size or self.rate.maximumSize() != size:
+            self.rate.setFixedSize(size)
+        self.rate.setText(text)
 
     def set_running(self, running: bool, total_s: float = 0.0, warmup_s: float = 0.0) -> None:
         """A test of `total_s`, the first `warmup_s` of them uncounted,
