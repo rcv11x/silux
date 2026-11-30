@@ -554,7 +554,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Tipo: Virtual
 - Dirección IPv6: 2001:db8::11
 - Dirección física: 00:00:5e:00:53:b2
-- Velocidad del enlace: 10 Gb/s · dúplex completo
 - MTU: 1500
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.

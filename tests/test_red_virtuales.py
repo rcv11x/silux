@@ -113,5 +113,17 @@ class TestLasVirtualesVanAparte(unittest.TestCase):
         self.assertNotIn("24", insignias)
 
 
+class TestAVirtualInterfaceHasNoLinkSpeed(unittest.TestCase):
+    """tun gives 10 Gb/s whatever it carries: a number its driver sets."""
+
+    def test_a_vpns_tun(self):
+        net = {i.name: i for i in shared_snapshot(EQUIPOS / "7800x3d").network}
+        self.assertEqual(net["tun0"].kind, "virtual")
+        self.assertIsNone(net["tun0"].speed_mbps)
+        self.assertIsNone(net["tun0"].duplex)
+        # A card's stays.
+        self.assertEqual(net["enp14s0"].speed_mbps, 1000)
+
+
 if __name__ == "__main__":
     unittest.main()

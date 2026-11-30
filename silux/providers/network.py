@@ -101,7 +101,11 @@ class NetworkInterfaces(Provider):
                   _driver(base), _device_identity(base))
         self._fixed[key] = known
         kind, driver, identity = known
-        speed = read_int(str(base / "speed"))
+        # A virtual interface's speed is a number its driver sets, not a link:
+        # tun gives 10 Gb/s (tun_default_link_ksettings) and lets anyone
+        # change it.
+        virtual = kind == "virtual"
+        speed = None if virtual else read_int(str(base / "speed"))
 
         return NetworkInterface(
             name=name,
@@ -116,7 +120,7 @@ class NetworkInterfaces(Provider):
             default_route=name in routes,
             # A down interface reports -1 as its `speed`.
             speed_mbps=speed if speed and speed > 0 else None,
-            duplex=read_text(str(base / "duplex")) or None,
+            duplex=None if virtual else read_text(str(base / "duplex")) or None,
             mtu=read_int(str(base / "mtu")),
             driver=driver,
             traffic=self._traffic(name, base, counters),
