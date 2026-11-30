@@ -694,7 +694,8 @@ class TestDiagnosticoDelBus(unittest.TestCase):
         return (mock.patch.object(spd, "_has_smbus_controller", lambda: controlador),
                 mock.patch.multiple(spd, memory_buses=lambda: ["8"] if bus else [],
                                     spd_chips=lambda buses=None: chips,
-                                    has_driver=lambda chip: False))
+                                    has_driver=lambda chip: False,
+                                    unbound_smbus_module=lambda: None))
 
     def test_sin_controlador_no_hay_nada_que_hacer(self):
         with self._con(False, False)[0], self._con(False, False)[1]:
@@ -702,10 +703,13 @@ class TestDiagnosticoDelBus(unittest.TestCase):
         self.assertIn("no expone", motivo)
         self.assertIn("No hay forma", solucion)
 
-    def test_con_controlador_pero_sin_bus_lo_reserva_el_firmware(self):
+    def test_with_a_controller_and_no_bus_it_blames_nobody(self):
+        # The firmware keeping the bus is one cause; only the kernel's log
+        # says it is this one.
         with self._con(True, False)[0], self._con(True, False)[1]:
             motivo, solucion = spd.diagnosis()
-        self.assertIn("firmware", motivo)
+        self.assertNotIn("firmware", motivo)
+        self.assertIn("dmesg", solucion)
         self.assertIn("acpi_enforce_resources=lax", solucion)
 
     def test_con_bus_solo_falta_el_modulo(self):
