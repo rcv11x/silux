@@ -218,6 +218,17 @@ def _what_it_said(words: str) -> str:
     return lines[-1] if lines[0].startswith("Traceback") else lines[0]
 
 
+class HelperDied(HelperError):
+    """Authorized, the helper exited without answering."""
+
+    def __init__(self, message: str, exit_code: int, line: str, said: str):
+        super().__init__(message)
+        self.exit_code = exit_code
+        # The line of its error output that says why, as it wrote it.
+        self.line = line
+        self.said = said
+
+
 class HelperUnavailable(HelperError):
     """pkexec or the helper itself is missing: there's nothing to try."""
 
@@ -356,17 +367,17 @@ class PrivilegedClient:
                 raise HelperUnavailable(
                     "pkexec no pudo lanzar el ayudante desde el AppImage."
                 ) from None
-            # Authorized, and the helper died without answering. Installed,
+            # A pkexec killed by a signal is the password window left open
+            # past the wait: it says nothing about the helper.
+            if code is None or code <= 0:
+                raise
+            # Authorized, and the helper exited without answering. Installed,
             # it stays broken until something replaces the file.
-            if code not in (None, 0) and command[1:] == [str(INSTALLED_HELPER)]:
+            if command[1:] == [str(INSTALLED_HELPER)]:
                 PrivilegedClient._broken = self._identity()
             line = _what_it_said(words)
-            if not line:
-                raise
-            exit_code = f" (salida {code})" if code is not None else ""
-            error = HelperError(f"{exc}{exit_code}: {line}")
-            error.said = words.strip()
-            raise error from None
+            message = f"{exc} (salida {code})" + (f": {line}" if line else "")
+            raise HelperDied(message, code, line, words.strip()) from None
 
         said.close()
         if not reply.get("ok") or reply.get("uid") != 0:

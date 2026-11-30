@@ -197,6 +197,18 @@ class TestAnInstalledHelperThatDies(unittest.TestCase):
         self.assertIn("usage:", note.detail)
         self.assertTrue(draft.privileged.outdated)
 
+    def test_a_password_window_left_open_is_not_a_broken_helper(self):
+        """Nobody answered in time: the client kills pkexec, and that exit
+        code says nothing about the helper."""
+        new = self.helper.with_name(".new")
+        new.write_text("#!/bin/sh\nexec sleep 30\n", encoding="utf-8")
+        new.chmod(0o755)
+        os.replace(new, self.helper)
+        with mock.patch.object(client, "CONNECT_TIMEOUT", 0.2):
+            error = self._connect()
+        self.assertNotIsInstance(error, client.HelperDied)
+        self.assertFalse(client.PrivilegedClient.needs_reinstall())
+
 
 if __name__ == "__main__":
     unittest.main()
