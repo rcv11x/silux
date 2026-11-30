@@ -671,6 +671,13 @@ la memoria) no va: está propuesto en las notas
   tope de petición; con 3.14 no pasa nada, con el Python del sistema de una
   distribución vieja podría lanzar `RecursionError` y cerrar el ayudante (solo
   a sí mismo). Por comprobar con 3.10; va con el próximo cambio del ayudante.
+* `ui/app.py` · media-baja · «Actualizar el ayudante» lanza el instalador
+  sin aviso previo, y la ventana de la contraseña enseña la orden de
+  `python3` con código dentro: el instalador no tiene regla de polkit propia.
+  «Qué pasa al dar permisos» avisa de esa ventana; este botón no.
+* `ui/app.py`, `ui/pages/storage.py` · baja · con el ayudante instalado que
+  no arranca, Inicio ya lo dice, pero la barra de estado y Almacenamiento
+  siguen hablando de «versión anterior». Va con la propuesta de textos.
 * `data/org.silux.helper.policy.in` · baja · diverge de la regla que escribe
   `instalar.py` y no lo usa nadie.
 * `privacidad.py`, `tools/volcar_equipo.py` · media-baja · `--anonymous` da
