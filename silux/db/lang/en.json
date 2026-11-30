@@ -501,6 +501,7 @@
   "cputest.about.all.one": "{span} with its only thread at 100 %.",
   "cputest.about.both": "{span} with all {n} threads at 100 %, then the same with just one.",
   "cputest.about.both.one": "{span} with its only thread at 100 %, twice.",
+  "cputest.about.heat": "First it warms up for {span}, which doesn't count.",
   "cputest.about.one": "{span} with a single thread at 100 %, on CPU {cpu}.",
   "cputest.after.battery": "Measured on battery. Plugged in, the figure is higher.",
   "cputest.after.busy": "Other programs used {pct} of the processor during the test. The figure is a little lower.",

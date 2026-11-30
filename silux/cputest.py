@@ -44,6 +44,17 @@ QUICK_S = 60.0
 STANDARD_S = 300.0
 STABILITY_S = (600.0, 1200.0, 1800.0)
 DURATIONS = (QUICK_S, STANDARD_S, *STABILITY_S)
+# What runs before the time counts. The quick test warms up a moment and
+# keeps the turbo; the others warm up past the window of a higher power
+# limit (Intel's lasts 28 s at most) and a heat-soaked cooler, so what they
+# count is what the machine holds.
+WARMUP_S = 3.0
+HEAT_S = 60.0
+
+
+def warmup_for(seconds: float) -> float:
+    """How long a test of `seconds` warms up before it counts."""
+    return HEAT_S if seconds >= STANDARD_S else WARMUP_S
 
 # Other programs using more than this share of the machine on average take
 # enough off a figure to mention it: before a test, and afterwards for the
@@ -95,7 +106,7 @@ class Plan:
     threads: str = ALL
     # The instruction tier, or None for the widest the processor runs.
     isa: Optional[str] = None
-    warmup: float = 3.0
+    warmup: float = WARMUP_S
     # Passes of a tile a thread takes in a row.
     depth: int = DEPTH
 
@@ -684,7 +695,8 @@ def make_plan(allowed: Sequence[int], threads: str = ALL, seconds: float = 60.0,
     if threads == ONE:
         one, _caches = memtest.pick_cpu(types, cpus)
         cpus = () if one is None else (one,)
-    return Plan(seconds=float(seconds), cpus=cpus, threads=threads, isa=isa)
+    return Plan(seconds=float(seconds), cpus=cpus, threads=threads, isa=isa,
+                warmup=warmup_for(seconds))
 
 
 def make_plans(allowed: Sequence[int], threads: str = ALL, seconds: float = STANDARD_S,

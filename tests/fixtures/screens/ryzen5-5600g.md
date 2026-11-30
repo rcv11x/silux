@@ -644,7 +644,7 @@ Esta distribución no declara versión ni variante.
 AMD Ryzen 5 5600G · 6 núcleos / 12 hilos
 Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
 Prueba Render Núcleos Todos · 12 hilos Duración Estándar · 5 min
-5 minutos con los 12 hilos al 100 %. Es la que sirve para comparar con otros equipos.
+5 minutos con los 12 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que sirve para comparar con otros equipos.
 
 ### Núcleos lógicos
 

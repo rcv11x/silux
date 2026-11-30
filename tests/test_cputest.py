@@ -46,6 +46,15 @@ class TestThePlan(unittest.TestCase):
         self.assertEqual([plan.threads for plan in cputest.make_plans(range(8), cputest.ONE)],
                          ["one"])
 
+    def test_the_standard_and_longer_warm_up_a_minute_and_the_quick_three_seconds(self):
+        # Past the window of a higher power limit, as long as Intel's 28 s
+        # at most: what is counted is what the machine holds. The quick one
+        # keeps a laptop's turbo.
+        self.assertEqual([cputest.make_plan([0, 1], seconds=seconds).warmup
+                          for seconds in cputest.DURATIONS], [3.0, 60.0, 60.0, 60.0, 60.0])
+        self.assertEqual([plan.warmup for plan in cputest.make_plans(range(4), cputest.BOTH)],
+                         [60.0, 60.0])
+
     def test_each_thread_takes_eight_passes_of_a_tile(self):
         self.assertEqual(cputest.make_plan([0, 1]).depth, 8)
         self.assertEqual([plan.depth for plan in cputest.make_plans(range(4), cputest.BOTH)],

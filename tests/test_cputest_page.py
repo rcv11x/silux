@@ -550,14 +550,16 @@ class TestTheLines(unittest.TestCase):
         plan = cputest.make_plan([0, 1], seconds=300)
         live = cputest.Live(plan.cpus, 576)
         # While the picture fills, how much of it there is.
+        # The minute it warms up, how much of it has gone.
         live.take({"done": [[3, 17, 0]], "active": [], "ns": 2_000_000_000, "rays": 0})
-        self.assertEqual(render.cpu_test_progress(live, plan), "Calentando · 1 de 576 cuadros")
-        live.take({"done": [[4, 17, 0], [0, 18, 1]], "active": [], "ns": 4_000_000_000,
+        self.assertEqual(render.cpu_test_progress(live, plan),
+                         "Calentando · 0:02 de 1:00 · 1 de 576 cuadros")
+        live.take({"done": [[4, 17, 0], [0, 18, 1]], "active": [], "ns": 61_000_000_000,
                    "rays": 0})
         self.assertEqual(render.cpu_test_progress(live, plan), "0:01 de 5:00 · 2 de 576 cuadros")
         # Whole, what has been checked; and so it stays.
         live.take({"done": [[8, tile, 1] for tile in range(576)], "active": [],
-                   "ns": 130_000_000_000, "rays": 20_000_000})
+                   "ns": 187_000_000_000, "rays": 20_000_000})
         self.assertEqual(render.cpu_test_progress(live, plan),
                          "2:07 de 5:00 · 579 cuadros comprobados")
         live.started_again()
@@ -574,6 +576,7 @@ class TestTheLines(unittest.TestCase):
         # As the author worded them: what it does, and what it is for.
         self.assertEqual(render.cpu_test_about("all", 300.0, 16, None),
                          "5 minutos con los 16 hilos al 100 %. "
+                         "Antes calienta 1 minuto, que no cuenta. "
                          "Es la que sirve para comparar con otros equipos.")
         self.assertEqual(render.cpu_test_about("all", 60.0, 16, None),
                          "1 minuto con los 16 hilos al 100 %. "
@@ -592,6 +595,7 @@ class TestTheLines(unittest.TestCase):
         i18n.set_language("en")
         self.assertEqual(render.cpu_test_about("all", 300.0, 16, None),
                          "5 minutes with all 16 threads at 100 %. "
+                         "First it warms up for 1 minute, which doesn't count. "
                          "This is the one to compare with other computers.")
 
     def test_what_a_finished_test_says(self):

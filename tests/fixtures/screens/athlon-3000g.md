@@ -587,7 +587,7 @@ Esta distribución no declara versión ni variante.
 AMD Athlon 3000G with Radeon Vega Graphics · 2 núcleos / 4 hilos
 Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
 Prueba Render Núcleos Todos · 4 hilos Duración Estándar · 5 min
-5 minutos con los 4 hilos al 100 %. Es la que sirve para comparar con otros equipos.
+5 minutos con los 4 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que sirve para comparar con otros equipos.
 
 ### Núcleos lógicos
 

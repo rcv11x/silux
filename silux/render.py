@@ -1392,14 +1392,26 @@ def cpu_test_package(cpu, fahrenheit: bool = False) -> tuple[str, str]:
 
 def cpu_test_about(threads: str, seconds: float, count: int, one_cpu: Optional[int]) -> str:
     """What a test of those choices does, in plain words: «5 minutos con los
-    16 hilos al 100 %. Es la que sirve para comparar con otros equipos.»"""
-    span = _(CPU_TEST_SPANS[seconds]) if seconds in CPU_TEST_SPANS else duration(seconds)
+    16 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que
+    sirve para comparar con otros equipos.»"""
+    from . import cputest
+
+    def span_of(length: float) -> str:
+        return _(CPU_TEST_SPANS[length]) if length in CPU_TEST_SPANS else duration(length)
+
+    span = span_of(seconds)
     if threads == "one":
         what = _("cputest.about.one").format(span=span, cpu=one_cpu)
     elif threads == "both":
         what = counted("cputest.about.both", count, span=span, n=count)
     else:
         what = counted("cputest.about.all", count, span=span, n=count)
+    warmup = cputest.warmup_for(seconds)
+    if warmup > cputest.WARMUP_S:
+        # «1 minuto» on one line: split, the figure ended one and its unit
+        # began the next.
+        heat = span_of(warmup).replace(" ", " ")
+        what = f"{what} {_('cputest.about.heat').format(span=heat)}"
     if seconds < 300.0:
         use = _("cputest.use.quick")
     elif seconds > 300.0:
@@ -1422,7 +1434,8 @@ def cpu_test_progress(live, plan, phase: Optional[str] = None) -> str:
     the pass a unit is on says nothing of how far the test is."""
     counted_s = live.elapsed_s - plan.warmup
     if counted_s < 0:
-        when = _("cputest.warming")
+        warmed = _("cputest.clock").format(done=clock(live.elapsed_s), total=clock(plan.warmup))
+        when = f"{_('cputest.warming')} · {warmed}"
     else:
         when = _("cputest.clock").format(done=clock(min(counted_s, plan.seconds)),
                                          total=clock(plan.seconds))

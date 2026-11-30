@@ -501,6 +501,7 @@
   "cputest.about.all.one": "{span} con su único hilo al 100 %.",
   "cputest.about.both": "{span} con los {n} hilos al 100 % y después lo mismo con uno solo.",
   "cputest.about.both.one": "{span} con su único hilo al 100 %, dos veces.",
+  "cputest.about.heat": "Antes calienta {span}, que no cuenta.",
   "cputest.about.one": "{span} con un solo hilo al 100 %, en la CPU {cpu}.",
   "cputest.after.battery": "Se midió con batería. Enchufado, la cifra es más alta.",
   "cputest.after.busy": "Otros programas usaron un {pct} del procesador durante la prueba. La cifra es algo más baja.",
