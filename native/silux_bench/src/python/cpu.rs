@@ -46,7 +46,9 @@ pub(super) fn cpu_info(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
 
 /// Render for `seconds`, one thread pinned to each CPU in `cpus`, after
 /// `warmup` seconds that don't count, with the tier `isa` (the widest this
-/// processor runs, by default).
+/// processor runs, by default). Each thread takes `depth` passes of a tile
+/// in a row (1: a pass at a time over every tile); it has to divide the
+/// table's passes, and changes when each unit is done, never what it gives.
 ///
 /// With `report_fd`, a line of JSON goes to that descriptor `report_hz`
 /// times a second: `{"done":[[pass,tile,thread],…],"active":[[thread,unit],…],
@@ -67,7 +69,7 @@ pub(super) fn cpu_info(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
 /// Cancelled through `control`, it stops within a unit and returns all the
 /// same, with `interrupted` true: what it gives is what was done until then.
 #[pyfunction]
-#[pyo3(signature = (*, seconds, cpus, isa = None, warmup = 3.0, report_fd = None, report_hz = 15.0, frame_fd = None, control = None))]
+#[pyo3(signature = (*, seconds, cpus, isa = None, warmup = 3.0, depth = 1, report_fd = None, report_hz = 15.0, frame_fd = None, control = None))]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn render_run<'py>(
     py: Python<'py>,
@@ -75,6 +77,7 @@ pub(super) fn render_run<'py>(
     cpus: Vec<usize>,
     isa: Option<&str>,
     warmup: f64,
+    depth: u32,
     report_fd: Option<i32>,
     report_hz: f64,
     frame_fd: Option<i32>,
@@ -129,9 +132,7 @@ pub(super) fn render_run<'py>(
             kernel,
             cpus: cpus.into_iter().map(Some).collect(),
             passes: expected.passes(),
-            // Each thread finishes a tile, every pass of it, before it takes
-            // another: the picture fills tile by tile.
-            depth: expected.passes(),
+            depth,
             stop: Stop::AfterNs((seconds * 1e9) as u64),
             warmup_ns: (warmup * 1e9) as u64,
             wave: WAVE,

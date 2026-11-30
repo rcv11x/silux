@@ -10,6 +10,7 @@
 //!                  [--threads N|all | --cpus 0,1,… | --loose N]
 //!                  [--report-hz HZ --report-to FILE] [--rows FILE] [--label TEXT] [--wave N]
 //!                  [--units N]   (the first N units instead of a time: the same work)
+//!                  [--depth N]   (passes of a tile a thread takes in a row; it divides --passes)
 //! cpu_proto tiles  --csv FILE [--cpu C] [--kernel K] [--detail D] [--passes P] [--repeat R]
 //! cpu_proto counts [--cpu C] [--detail D] [--passes P] [--wave N]
 //! cpu_proto drift  [--cpu C] [--kernel K] [--detail D] [--pass P] [--repeat R] [--wave N]
@@ -532,6 +533,7 @@ fn timed(options: &Options) -> Result<ExitCode, Fail> {
         "label",
         "wave",
         "units",
+        "depth",
     ])?;
     let run_seconds: f64 = options.number("seconds", 10.0)?;
     let warmup: f64 = options.number("warmup", 2.0)?;
@@ -550,6 +552,7 @@ fn timed(options: &Options) -> Result<ExitCode, Fail> {
     let reported = reporter.as_ref().map_or(0.0, |reporter| reporter.hz);
     let mut plan = plan(&scene, kernel, cpus, passes);
     plan.wave = options.number("wave", WAVE)?;
+    plan.depth = options.number("depth", 1)?;
     plan.stop = Stop::AfterNs((run_seconds * 1e9) as u64);
     plan.warmup_ns = (warmup * 1e9) as u64;
     // How far a run for a time gets depends on its speed, and the work
@@ -629,13 +632,14 @@ fn timed(options: &Options) -> Result<ExitCode, Fail> {
     write!(
         line,
         "{{\"label\":\"{}\",\"scene\":\"{}\",\"kernel\":\"{}\",\"detail\":{detail},\"passes\":{passes},\
-         \"wave\":{},\"threads\":{},\"cpus\":[{}],\"seconds\":{run_seconds},\"warmup\":{warmup},\
+         \"depth\":{},\"wave\":{},\"threads\":{},\"cpus\":[{}],\"seconds\":{run_seconds},\"warmup\":{warmup},\
          \"fixed_units\":{units},\"counted_s\":{:.4},\
          \"report_hz\":{reported},\"rate\":{rate:.0},\"rays_per_s\":{:.0},\"paths_per_s\":{:.0},\
          \"units\":{},\"strays\":{},\"scene_mb\":{:.1},\"wall_s\":{:.3},",
         options.text("label").unwrap_or(""),
         options.text("scene").unwrap_or("proto"),
         kernel.key(),
+        plan.depth,
         plan.wave,
         outcome.workers.len(),
         cpus.join(","),

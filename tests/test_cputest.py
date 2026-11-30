@@ -46,6 +46,18 @@ class TestThePlan(unittest.TestCase):
         self.assertEqual([plan.threads for plan in cputest.make_plans(range(8), cputest.ONE)],
                          ["one"])
 
+    def test_each_thread_takes_eight_passes_of_a_tile_unless_told_another(self):
+        with mock.patch.dict("os.environ", {}, clear=False) as environment:
+            environment.pop(cputest.DEPTH_VARIABLE, None)
+            self.assertEqual(cputest.make_plan([0, 1]).depth, 8)
+            for asked, depth in (("16", 16), ("4", 4), ("1", 1), ("0", 1), ("tres", 8)):
+                environment[cputest.DEPTH_VARIABLE] = asked
+                self.assertEqual(cputest.make_plan([0, 1]).depth, depth, asked)
+        # And the result says which it was.
+        plan = cputest.make_plan([0])
+        with mock.patch.object(cputest, "native_module", return_value=None):
+            self.assertEqual(cputest.run(plan).depth, plan.depth)
+
     def test_the_lengths_are_the_quick_the_standard_and_three_of_stability(self):
         self.assertEqual(cputest.DURATIONS, (60.0, 300.0, 600.0, 1200.0, 1800.0))
         self.assertEqual(cputest.STANDARD_S, 300.0)
@@ -334,8 +346,8 @@ class TestTheChild(unittest.TestCase):
         last = [line for line in done.stdout.splitlines() if line.strip()][-1]
         answer = json.loads(last)["result"]
         self.assertEqual(answer["on_parent_death"], signal.SIGKILL, done.stderr)
-        self.assertEqual(answer["asked"], ["control", "cpus", "frame_fd", "isa", "report_fd",
-                                           "seconds", "warmup"])
+        self.assertEqual(answer["asked"], ["control", "cpus", "depth", "frame_fd", "isa",
+                                           "report_fd", "seconds", "warmup"])
         # And what other programs took meanwhile, which it watches itself.
         for key in ("background_pct", "background_peak_pct"):
             self.assertIn(key, answer)
@@ -397,6 +409,14 @@ class TestWithTheModule(unittest.TestCase):
         for isa in ("avx2-fused", "mmx"):
             result = cputest.run(self._plan(0.5, isa=isa))
             self.assertEqual((result.reason, result.measured), ("bad_setting", False), isa)
+
+    def test_any_depth_that_divides_the_passes_runs_and_another_is_refused(self):
+        for depth in (1, 4, 16):
+            result = cputest.run(dataclasses.replace(self._plan(0.5), depth=depth))
+            self.assertTrue(result.measured, (depth, result.reason, result.detail))
+            self.assertEqual(result.depth, depth)
+        result = cputest.run(dataclasses.replace(self._plan(0.5), depth=7))
+        self.assertEqual((result.reason, result.measured), ("bad_setting", False))
 
     def test_stopping_it_ends_it_at_once_with_no_figure(self):
         stop = threading.Event()

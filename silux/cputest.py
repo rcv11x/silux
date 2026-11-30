@@ -62,6 +62,13 @@ SAVING_PREFERENCES = ("power", "balance_power")
 # lowest clock.
 SELF_CLOCKED = ("intel_pstate", "amd-pstate-epp")
 
+# How many passes of a tile a thread renders in a row before it takes
+# another: the picture fills tile by tile on black, grainy, in a few seconds,
+# and keeps coming clean. 1 is a pass at a time over the whole picture; it
+# has to divide the table's passes. `DEPTH_VARIABLE` sets another, to try.
+DEPTH = 8
+DEPTH_VARIABLE = "SILUX_CPU_TEST_DEPTH"
+
 # The reference machine's rates, by table and threads, once it is measured:
 # 5800X3D = 1000. Until the file exists there is no score.
 REFERENCE = pathlib.Path(__file__).resolve().parent / "db" / "cpu_bench.json"
@@ -87,6 +94,17 @@ class Plan:
     # The instruction tier, or None for the widest the processor runs.
     isa: Optional[str] = None
     warmup: float = 3.0
+    # Passes of a tile a thread takes in a row (`DEPTH`).
+    depth: int = 1
+
+
+def depth() -> int:
+    """The depth a test is run with: `DEPTH`, or the one `DEPTH_VARIABLE`
+    names, to try another."""
+    try:
+        return max(1, int(os.environ.get(DEPTH_VARIABLE, "")))
+    except ValueError:
+        return DEPTH
 
 
 @dataclass(frozen=True)
@@ -94,6 +112,8 @@ class Result:
     timestamp: float
     threads_asked: str = ALL
     seconds_asked: float = 0.0
+    # The plan's depth; None in a test saved before it had one, which was 1.
+    depth: Optional[int] = None
     isa: Optional[str] = None
     # Work per second, of every thread together.
     rate: Optional[float] = None
@@ -563,7 +583,7 @@ def make_plan(allowed: Sequence[int], threads: str = ALL, seconds: float = 60.0,
     if threads == ONE:
         one, _caches = memtest.pick_cpu(types, cpus)
         cpus = () if one is None else (one,)
-    return Plan(seconds=float(seconds), cpus=cpus, threads=threads, isa=isa)
+    return Plan(seconds=float(seconds), cpus=cpus, threads=threads, isa=isa, depth=depth())
 
 
 def make_plans(allowed: Sequence[int], threads: str = ALL, seconds: float = STANDARD_S,
@@ -598,7 +618,7 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
     """
     started = time.time()
     asked = {"timestamp": started, "threads_asked": plan.threads,
-             "seconds_asked": plan.seconds, "version": __version__}
+             "seconds_asked": plan.seconds, "depth": plan.depth, "version": __version__}
     if native_module() is None:
         return Result(reason="no_module", **asked)
     if not plan.cpus:
@@ -658,7 +678,8 @@ def _result(answer: dict, asked: dict, stopped: bool = False,
 def _measure(plan: dict, module, control) -> dict:
     return module.render_run(
         seconds=plan["seconds"], cpus=list(plan["cpus"]), isa=plan.get("isa"),
-        warmup=plan.get("warmup", 3.0), report_fd=sys.stdout.fileno(),
+        warmup=plan.get("warmup", 3.0), depth=plan.get("depth", 1),
+        report_fd=sys.stdout.fileno(),
         frame_fd=plan.get("frame_fd"), control=control)
 
 
