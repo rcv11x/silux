@@ -302,6 +302,10 @@ la memoria) no va: está propuesto en las notas
 * `tests/fixtures/equipos` · media · ningún volcado tiene aún los paquetes,
   el control de acceso, los servicios ni los errores del kernel: salen al
   volcar de nuevo un equipo.
+* `providers/msr_voltage.py` · baja · sin voltaje en Rembrandt (19h 44h),
+  donde ni coreboot ni SMUDebugTool dicen si es SVI2 o SVI3, y en Mendocino
+  (17h A0h), donde no coinciden. Se arregla con los registros de uno de cada,
+  comparados con el voltaje que da la BIOS.
 
 * `gpu_figures.py` · media · las cifras que dependen del reloj (TFLOPS y
   rellenos) solo salen con el reloj que declara el fabricante: en una NVIDIA
