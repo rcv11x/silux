@@ -18,7 +18,7 @@ que hace falta.
 
 ### Mejoras
 
-- Si el ayudante de los permisos se cierra al arrancar, Silux dice lo que contestó en el aviso de Inicio, en «Qué pasa al dar permisos» y en Memoria, en vez de «se cerró sin responder», y si es el instalado, pide reinstalarlo
+- Si el ayudante de los permisos falla al arrancar, Silux enseña el motivo en Inicio, en «Qué pasa al dar permisos» y en Memoria, en vez de «se cerró sin responder»
 
 ### Arreglos
 
