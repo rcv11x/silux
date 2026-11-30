@@ -63,12 +63,13 @@ impl Counters {
     }
 
     /// The work as one number, close to the time it takes: a leaf costs
-    /// about two nodes, and a ray about what two and a half do besides the
-    /// tree it walks (starting it, and shading what it finds). Measured on
-    /// one processor with two instruction tiers; no weight fits both
-    /// exactly.
+    /// about one and a half nodes, and a ray about seven and a half besides
+    /// the tree it walks (starting it, and shading what it finds). The
+    /// share of each depends on the instruction tier more than on the
+    /// processor: with the widest, a ray weighs nearer twelve nodes, with
+    /// SSE2 nearer seven. No weight fits every tier exactly.
     pub fn weight(&self) -> u64 {
-        2 * self.nodes + 4 * self.leaves + 5 * self.rays
+        2 * self.nodes + 3 * self.leaves + 15 * self.rays
     }
 }
 
