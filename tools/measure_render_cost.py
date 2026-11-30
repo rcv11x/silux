@@ -27,6 +27,7 @@ goes over its objective.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import os
 import subprocess
@@ -61,9 +62,10 @@ def child(state: str, seconds: float, test: bool = True) -> dict:
     window.benchmarks_page.select_tab("cpu")
     section = window.benchmarks_page.render_test
     plans = section.plans()
+    # Longer, and otherwise the test's own plan: its depth changes what is
+    # painted.
     section.plans = lambda: tuple(
-        cputest.Plan(seconds=seconds + SETTLE_S + 10, cpus=plan.cpus, threads=plan.threads)
-        for plan in plans)
+        dataclasses.replace(plan, seconds=seconds + SETTLE_S + 10) for plan in plans)
     marks: dict[str, float] = {}
 
     def own() -> float:

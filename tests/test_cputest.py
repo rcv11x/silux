@@ -46,13 +46,13 @@ class TestThePlan(unittest.TestCase):
         self.assertEqual([plan.threads for plan in cputest.make_plans(range(8), cputest.ONE)],
                          ["one"])
 
-    def test_each_thread_takes_eight_passes_of_a_tile_unless_told_another(self):
-        with mock.patch.dict("os.environ", {}, clear=False) as environment:
-            environment.pop(cputest.DEPTH_VARIABLE, None)
-            self.assertEqual(cputest.make_plan([0, 1]).depth, 8)
-            for asked, depth in (("16", 16), ("4", 4), ("1", 1), ("0", 1), ("tres", 8)):
-                environment[cputest.DEPTH_VARIABLE] = asked
-                self.assertEqual(cputest.make_plan([0, 1]).depth, depth, asked)
+    def test_each_thread_takes_eight_passes_of_a_tile(self):
+        self.assertEqual(cputest.make_plan([0, 1]).depth, 8)
+        self.assertEqual([plan.depth for plan in cputest.make_plans(range(4), cputest.BOTH)],
+                         [8, 8])
+        # A plan made by hand too, as the tools that measure the test make
+        # theirs: with 1 they measured another test.
+        self.assertEqual(cputest.Plan(seconds=60.0, cpus=(0,)).depth, 8)
         # And the result says which it was.
         plan = cputest.make_plan([0])
         with mock.patch.object(cputest, "native_module", return_value=None):

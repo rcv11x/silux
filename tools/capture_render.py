@@ -12,7 +12,6 @@ the end, and its large view. The real window, without a screen.
     python3 tools/capture_render.py --state done --share               # what «Guardar imagen» saves
     python3 tools/capture_render.py --state idle --busy 4              # the warning of a busy machine
     python3 tools/capture_render.py --length 300 --at 0,2,5,10,30,60  # one test, six moments
-    python3 tools/capture_render.py --depth 16 --at 1,5,10          # another depth
     taskset -c 0-3 python3 tools/capture_render.py --at 1,5,10      # as on four threads
 
 Only Silux's window is captured: it is grabbed, never the screen. What it
@@ -92,9 +91,6 @@ def main() -> int:
     parser.add_argument("--at", default="",
                         help="seconds from the start, «0,2,5»: a capture of the same test "
                              "at each, named after it")
-    parser.add_argument("--depth", type=int, default=None,
-                        help="passes of a tile each thread takes in a row (the test's, "
-                             "by default)")
     parser.add_argument("--simulate", type=int, default=0,
                         help="logical CPUs the snapshots say this machine has")
     parser.add_argument("--slow", type=int, default=None,
@@ -109,9 +105,6 @@ def main() -> int:
     os.environ["XDG_DATA_HOME"] = tempfile.mkdtemp(prefix="silux-capture-")
     sys.path.insert(0, str(ROOT))
     from silux import cputest
-
-    if args.depth is not None:
-        os.environ[cputest.DEPTH_VARIABLE] = str(args.depth)
 
     if args.state != "idle" and cputest.native_module() is None:
         print("no native module with the processor test where Python looks", file=sys.stderr)

@@ -66,10 +66,10 @@ SELF_CLOCKED = ("intel_pstate", "amd-pstate-epp")
 
 # How many passes of a tile a thread renders in a row before it takes
 # another: the picture fills tile by tile on black, grainy, in a few seconds,
-# and keeps coming clean. 1 is a pass at a time over the whole picture; it
-# has to divide the table's passes. `DEPTH_VARIABLE` sets another, to try.
+# and keeps coming clean. It has to divide the table's passes. With 8 the
+# figure is the one a pass at a time over the whole picture gives; with 64,
+# a tile stays in the thread's cache and one thread gains a few percent.
 DEPTH = 8
-DEPTH_VARIABLE = "SILUX_CPU_TEST_DEPTH"
 
 # The reference machine's rates, by table and threads, once it is measured:
 # 5800X3D = 1000. Until the file exists there is no score.
@@ -96,17 +96,8 @@ class Plan:
     # The instruction tier, or None for the widest the processor runs.
     isa: Optional[str] = None
     warmup: float = 3.0
-    # Passes of a tile a thread takes in a row (`DEPTH`).
-    depth: int = 1
-
-
-def depth() -> int:
-    """The depth a test is run with: `DEPTH`, or the one `DEPTH_VARIABLE`
-    names, to try another."""
-    try:
-        return max(1, int(os.environ.get(DEPTH_VARIABLE, "")))
-    except ValueError:
-        return DEPTH
+    # Passes of a tile a thread takes in a row.
+    depth: int = DEPTH
 
 
 @dataclass(frozen=True)
@@ -693,7 +684,7 @@ def make_plan(allowed: Sequence[int], threads: str = ALL, seconds: float = 60.0,
     if threads == ONE:
         one, _caches = memtest.pick_cpu(types, cpus)
         cpus = () if one is None else (one,)
-    return Plan(seconds=float(seconds), cpus=cpus, threads=threads, isa=isa, depth=depth())
+    return Plan(seconds=float(seconds), cpus=cpus, threads=threads, isa=isa)
 
 
 def make_plans(allowed: Sequence[int], threads: str = ALL, seconds: float = STANDARD_S,
