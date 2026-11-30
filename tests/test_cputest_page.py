@@ -399,6 +399,37 @@ class TestTheView(Case):
         self.colour(view, 0, 0)
         self.assertEqual((view._scaled.width(), view._scaled.height()), (1280, 720))
 
+    def test_a_frame_s_boxes_are_worked_out_once_for_each_size_and_captions(self):
+        view, _picture = self.view()
+        view.show_progress((), {3: 10, 4: 1})
+        view.show_progress((), {3: 12, 4: 1})
+        self.colour(view, 0, 0)
+        label = view._label_box(4, 1)
+        with mock.patch.object(view, "_caption_boxes", wraps=view._caption_boxes) as captions:
+            # The child reports some fifteen times a second, and each report
+            # and each repaint asks where every frame is.
+            for _report in range(15):
+                view.show_progress((), {3: 12, 4: 1})
+                view.flush()
+                self.colour(view, 0, 0)
+            self.assertEqual(captions.call_count, 0)
+        # Words over its tile move the number or leave it out; another size
+        # moves it all.
+        view.set_captions("Silux · Render · AMD Ryzen 7 5800X3D", "")
+        self.assertNotEqual(view._label_box(4, 1), label)
+        view.set_captions("", "")
+        self.assertEqual(view._label_box(4, 1), label)
+        view.resize(1280, 720)
+        self.assertEqual(view._label_box(4, 1).center(), label.center() * 2)
+        # A long test passes every CPU over every tile: the boxes kept don't
+        # grow with it.
+        from silux.ui import renderview
+
+        with mock.patch.object(renderview, "FRAMES_KEPT", 8):
+            for tile in range(40):
+                view.show_progress((), {3: tile, 4: 100 + tile})
+            self.assertLessEqual(len(view._frames), 8)
+
     def test_seen_again_it_reads_what_the_child_painted_meanwhile(self):
         view, picture = self.view()
         self.colour(view, 0, 0)

@@ -43,6 +43,8 @@ TRAIL_OPACITY = 0.7
 TRAIL = 3
 # How often a fading frame is repainted, only where it is.
 FRAME_MS = 100
+# How many frames' boxes are kept before starting again.
+FRAMES_KEPT = 4096
 # How much of the picture's width the line before a test may take.
 TEASER_WIDTH = 0.5
 # When what is shown starts again, the picture it had fades out over the new
@@ -90,6 +92,12 @@ class RenderView(QWidget):
         # The caption boxes, worked out once for each size and words.
         self._boxes_for: Optional[tuple] = None
         self._boxes: list[QRectF] = []
+        # Each tile's box, and each CPU's number and frame on a tile, worked
+        # out once for each size and captions: every report and repaint asks
+        # for them, hundreds of times a second.
+        self._geometry_for: Optional[tuple] = None
+        self._tile_boxes: dict[int, QRectF] = {}
+        self._frames: dict[tuple[int, int], tuple[QRectF, QRect]] = {}
         # The picture scaled to where it goes, and what of it is out of date:
         # some tiles, or all of it.
         self._scaled: Optional[QImage] = None
@@ -178,7 +186,7 @@ class RenderView(QWidget):
             region += box.toAlignedRect().adjusted(-1, -1, 1, 1)
         # The frames' numbers get out of their way: those may move too.
         for cpu, tile in self.active.items():
-            region += self._frame_box(cpu, tile).toAlignedRect()
+            region += self._frame_box(cpu, tile)
         self._queue(region)
 
     def highlight(self, cpu: Optional[int]) -> None:
@@ -188,7 +196,7 @@ class RenderView(QWidget):
         region = QRegion()
         for which in (self.highlighted, cpu):
             if which is not None and which in self.active:
-                region += self._frame_box(which, self.active[which]).toAlignedRect()
+                region += self._frame_box(which, self.active[which])
         self.highlighted = cpu
         if not region.isEmpty():
             self.update(region)
@@ -229,9 +237,9 @@ class RenderView(QWidget):
             for tile in finished:
                 region += self._tile_box(tile).toAlignedRect()
         for cpu, tile in (*before.items(), *self.active.items()):
-            region += self._frame_box(cpu, tile).toAlignedRect()
+            region += self._frame_box(cpu, tile)
         for tile, cpu in new_wrong.items():
-            region += self._frame_box(cpu, tile).toAlignedRect()
+            region += self._frame_box(cpu, tile)
         self._queue(region)
 
     # -- repainting --------------------------------------------------------------
@@ -297,7 +305,7 @@ class RenderView(QWidget):
         region = QRegion()
         for _at, tile in left[:-TRAIL]:
             del self.fading[(cpu, tile)]
-            region += self._frame_box(cpu, tile).toAlignedRect()
+            region += self._frame_box(cpu, tile)
         return region
 
     def _opacity(self, left_at: float, now: float) -> float:
@@ -313,7 +321,7 @@ class RenderView(QWidget):
         now = self._clock()
         region = QRegion()
         for (cpu, tile), left_at in list(self.fading.items()):
-            region += self._frame_box(cpu, tile).toAlignedRect()
+            region += self._frame_box(cpu, tile)
             if self._opacity(left_at, now) <= 0.0:
                 del self.fading[(cpu, tile)]
         if self._before is not None:
@@ -377,7 +385,22 @@ class RenderView(QWidget):
         return QRect(left, top, min(self._tile, self._width - left),
                      min(self._tile, self._height - top))
 
+    def _geometry(self) -> None:
+        """Forget the boxes worked out for another size or other captions."""
+        key = (self.width(), self.height(), self._width, self._height, self._tile,
+               self._captions, self.overlays)
+        if key != self._geometry_for:
+            self._geometry_for = key
+            self._tile_boxes, self._frames = {}, {}
+
     def _tile_box(self, tile: int) -> QRectF:
+        self._geometry()
+        box = self._tile_boxes.get(tile)
+        if box is None:
+            box = self._tile_boxes[tile] = self._work_out_tile_box(tile)
+        return box
+
+    def _work_out_tile_box(self, tile: int) -> QRectF:
         target = self._target()
         scale = target.width() / self._width
         own = self._tile_pixels(tile)
@@ -387,7 +410,28 @@ class RenderView(QWidget):
     def _line_width(self) -> int:
         return max(2, self._metrics.lineWidth() * 2)
 
+    def _label_and_frame(self, cpu: int, tile: int) -> tuple[QRectF, QRect]:
+        self._geometry()
+        boxes = self._frames.get((cpu, tile))
+        if boxes is None:
+            # In a long test every CPU passes over every tile: what is shown
+            # at once is a few frames a CPU.
+            if len(self._frames) >= FRAMES_KEPT:
+                self._frames.clear()
+            label = self._work_out_label_box(cpu, tile)
+            line = self._line_width()
+            frame = self._tile_box(tile).adjusted(-line, -line, line, line).united(label)
+            boxes = self._frames[(cpu, tile)] = (label, frame.toAlignedRect())
+        return boxes
+
     def _label_box(self, cpu: int, tile: int) -> QRectF:
+        return self._label_and_frame(cpu, tile)[0]
+
+    def _frame_box(self, cpu: int, tile: int) -> QRect:
+        """All a frame covers, its number too, on whole pixels."""
+        return self._label_and_frame(cpu, tile)[1]
+
+    def _work_out_label_box(self, cpu: int, tile: int) -> QRectF:
         """The CPU's number, in the middle of its tile. Under a caption, at
         the other end of the tile; and if that is under it too, nowhere (an
         empty box): never a number under the words."""
@@ -409,11 +453,6 @@ class RenderView(QWidget):
         if any(box.intersects(caption) for caption in captions):
             return QRectF()
         return box
-
-    def _frame_box(self, cpu: int, tile: int) -> QRectF:
-        line = self._line_width()
-        box = self._tile_box(tile).adjusted(-line, -line, line, line)
-        return box.united(self._label_box(cpu, tile))
 
     def _caption_boxes(self) -> list[QRectF]:
         """Where each caption's plate goes: the top one at the picture's top
@@ -473,7 +512,7 @@ class RenderView(QWidget):
         accent = self._p.q("accent")
 
         def seen(cpu: int, tile: int) -> bool:
-            return exposed.intersects(self._frame_box(cpu, tile).toAlignedRect())
+            return exposed.intersects(self._frame_box(cpu, tile))
 
         for (cpu, tile), left_at in self.fading.items():
             opacity = self._opacity(left_at, now)
