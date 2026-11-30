@@ -45,7 +45,7 @@ from ... import cputest, render
 from ...i18n import _
 from ...settings import Preferences
 from .. import theme
-from ..renderview import RenderView
+from ..renderview import PAINT_MS, RenderView, on_screen
 from ..tarjeta import draw_cpu_test
 from ..theme import Palette, ui_font, value_font
 from ..widgets import (
@@ -1086,6 +1086,10 @@ class RenderWindow(QWidget):
         self._on_started()
 
     def _on_progress(self, finished) -> None:
+        # Hidden or minimised, it follows nothing; seen again, its view reads
+        # the whole picture and the next report says the rest.
+        if not on_screen(self):
+            return
         live = self._run.live
         if live is not None:
             self.view.show_progress(finished, live.active, live.wrong)
@@ -1121,6 +1125,16 @@ class CpuTestSection(QWidget):
         self._after: Optional[Notice] = None
         self._scroll = None
         self.big: Optional[RenderWindow] = None
+        # The line, the rate and its curve follow the reports at most every
+        # `PAINT_MS`, like the picture: the first at once, the rest at the
+        # end of that wait.
+        self._lines = QTimer(self)
+        self._lines.setSingleShot(True)
+        self._lines.setInterval(PAINT_MS)
+        self._lines.timeout.connect(self._lines_due)
+        self._lines_pending = False
+        # Snapshots or reports came while it couldn't be seen.
+        self._behind = False
 
         m = theme.METRICS
         column = QVBoxLayout(self)
@@ -1454,13 +1468,52 @@ class CpuTestSection(QWidget):
         live, plan = self._run.live, self._run.plan
         if live is None or plan is None:
             return
+        # Out of sight nothing follows it: it is all put right when it is
+        # seen again.
+        if not on_screen(self):
+            self._behind = True
+            return
+        if self._behind:
+            self._catch_up()
         self.view.show_progress(finished, live.active, live.wrong)
+        if self._lines.isActive():
+            self._lines_pending = True
+        else:
+            self._show_lines()
+            self._lines.start()
+
+    def _lines_due(self) -> None:
+        if self._lines_pending:
+            self._lines_pending = False
+            self._show_lines()
+            self._lines.start()
+
+    def _show_lines(self) -> None:
+        """The line of how far it has got, and the rate with its curve."""
+        live, plan = self._run.live, self._run.plan
+        if live is None or plan is None or not self._run.running:
+            return
         if not self._run.cancelling:
             phase = plan.threads if len(self._run.plans) > 1 else None
             self.progress.set_state(render.cpu_test_progress(live, plan, phase),
                                     self._run.fraction(), percent=False)
         if self.cores_panel.isVisible():
             self.cores_panel.show_rate(live, plan.seconds + plan.warmup, plan.warmup)
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        self._catch_up()
+        live = self._run.live
+        if self._run.running and live is not None:
+            self.view.show_progress((), live.active, live.wrong)
+            self._show_lines()
+
+    def _catch_up(self) -> None:
+        """What it didn't follow out of sight: the cores of the latest
+        snapshot."""
+        self._behind = False
+        if self._snapshot is not None:
+            self.cores_panel.apply(self._snapshot)
 
     def _on_finished(self, results) -> None:
         self.focus.hide()
@@ -1623,11 +1676,13 @@ class CpuTestSection(QWidget):
             self._describe()
         else:
             self._warn_before()
-        # Its words and cells are kept up to date even hidden; only painting
-        # waits for it to be seen, and Qt doesn't paint what isn't.
-        self.cores_panel.apply(snapshot)
         if self.big is not None:
             self.big.refresh()
+        # Out of sight, the cores wait for it to be seen again.
+        if on_screen(self):
+            self.cores_panel.apply(snapshot)
+        else:
+            self._behind = True
 
     def stop(self) -> None:
         self._run.cancel()

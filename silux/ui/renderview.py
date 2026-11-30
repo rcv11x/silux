@@ -1,12 +1,16 @@
 """The processor test's picture as it is rendered, with a frame on the tile
 each CPU has in hand and that CPU's number.
 
-One widget paints it all over the shared memory the child writes into
-(`cputest.Picture`): no copy of the picture, and no widget per tile. It
-repaints only what changed: the tiles finished, and the frames that moved
-or are fading. A frame stays a moment on the tile its CPU left and fades
-out; a unit that came out wrong keeps a red frame. Before any test it shows
-the finished scene, dimmed, with a line that invites to start.
+One widget paints it all from the shared memory the child writes into
+(`cputest.Picture`), and no widget per tile. It keeps a copy already scaled
+to its size and scales into it only the tiles finished since, so a repaint
+is a plain copy. What changed is gathered and repainted at most every
+`PAINT_MS`, and only where it changed; a fading frame, every `FRAME_MS`
+and only where it is. Out of sight it paints and scales nothing, and takes
+the whole picture again when it is seen. A frame stays a moment on the tile
+its CPU left and fades out; a unit that came out wrong keeps a red frame.
+Before any test it shows the finished scene, dimmed, with a line that
+invites to start.
 """
 
 from __future__ import annotations
@@ -14,7 +18,7 @@ from __future__ import annotations
 import time
 from typing import Callable, Iterable, Mapping, Optional
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
+from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen, QRegion
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
@@ -23,9 +27,13 @@ from .theme import Palette, ui_font
 
 # What the picture is until a test says otherwise: the test's layout.
 DEFAULT_SIZE = (1280, 720, 40)
-# More finished tiles than this in one report and the whole picture is
-# repainted: the first passes finish hundreds at once.
+# More tiles than this to scale again and the whole picture is scaled in one
+# go: the first passes finish hundreds at once.
 MANY_TILES = 64
+# The picture is repainted at most this often: the tiles finished since,
+# the frames that moved and the captions, together. The child reports some
+# fifteen times a second; repainting each one cost tens of percent of a core.
+PAINT_MS = 200
 # A frame stays this long on the tile its CPU left, and then fades out in
 # this long, from a little less than whole and without the CPU's number:
 # the number is where the CPU is now. A CPU leaves at most this many behind.
@@ -33,13 +41,19 @@ HOLD_S = 0.15
 FADE_S = 0.45
 TRAIL_OPACITY = 0.7
 TRAIL = 3
-# How often a fading frame is repainted.
-FRAME_MS = 33
+# How often a fading frame is repainted, only where it is.
+FRAME_MS = 100
 # How much of the picture's width the line before a test may take.
 TEASER_WIDTH = 0.5
 # When what is shown starts again, the picture it had fades out over the new
 # one for this long.
 CROSSFADE_S = 1.5
+
+
+def on_screen(widget: QWidget) -> bool:
+    """Whether `widget` can be seen: shown, and its window not minimised,
+    which Qt still counts as visible."""
+    return widget.isVisible() and not widget.window().isMinimized()
 
 
 class RenderView(QWidget):
@@ -72,6 +86,23 @@ class RenderView(QWidget):
         self._captions: tuple[str, str] = ("", "")
         self._backdrop: Optional[QColor] = None
         self._font = ui_font(theme.METRICS.small_pt, QFont.Weight.DemiBold)
+        self._metrics = QFontMetrics(self._font)
+        # The caption boxes, worked out once for each size and words.
+        self._boxes_for: Optional[tuple] = None
+        self._boxes: list[QRectF] = []
+        # The picture scaled to where it goes, and what of it is out of date:
+        # some tiles, or all of it.
+        self._scaled: Optional[QImage] = None
+        self._stale_tiles: set[int] = set()
+        self._stale_all = True
+        # Reports came while it couldn't be seen.
+        self._missed = False
+        # What to repaint at the next flush, and when the last one was.
+        self._dirty = QRegion()
+        self._flushed_at: Optional[float] = None
+        self._flusher = QTimer(self)
+        self._flusher.setSingleShot(True)
+        self._flusher.timeout.connect(self.flush)
         self._timer = QTimer(self)
         self._timer.setInterval(FRAME_MS)
         self._timer.timeout.connect(self._fade)
@@ -89,6 +120,9 @@ class RenderView(QWidget):
         self._picture = picture
         self.active, self.fading, self.wrong = {}, {}, {}
         self._before = None
+        self._scaled = None
+        self._stale_all = True
+        self._stale_tiles.clear()
         if picture is None:
             self._image = None
         else:
@@ -102,9 +136,12 @@ class RenderView(QWidget):
         """The picture is starting again: what it shows now fades out over
         the new one for `CROSSFADE_S`. Out of sight, there is nothing to
         fade."""
-        if self._image is None or self._picture.memory.closed or not self.isVisible():
+        if self._image is None or self._picture.memory.closed or not on_screen(self):
             return
-        self._before = self._image.copy()
+        self._before = self._scaled_picture().copy()
+        # The child starts every tile again: all of it is read at the next
+        # repaint.
+        self._stale_all = True
         self._before_at = self._clock()
         if not self._timer.isActive():
             self._timer.start()
@@ -130,8 +167,8 @@ class RenderView(QWidget):
 
     def set_captions(self, top: str, bottom: str) -> None:
         """Words over the picture, small, at its top left and along its
-        bottom; empty for none. Only where they were and are is repainted:
-        they change with every report."""
+        bottom; empty for none. Only where they were and are is repainted,
+        at the next flush: they change with every report."""
         if (top, bottom) == self._captions:
             return
         before = self._caption_boxes()
@@ -142,8 +179,7 @@ class RenderView(QWidget):
         # The frames' numbers get out of their way: those may move too.
         for cpu, tile in self.active.items():
             region += self._frame_box(cpu, tile).toAlignedRect()
-        if not region.isEmpty():
-            self.update(region)
+        self._queue(region)
 
     def highlight(self, cpu: Optional[int]) -> None:
         """Make `cpu`'s frame stand out, or none."""
@@ -160,8 +196,8 @@ class RenderView(QWidget):
     def show_progress(self, finished: Iterable[int], active: Mapping[int, int],
                       wrong: Optional[Mapping[int, int]] = None) -> None:
         """Tiles finished since the last call, the tile each CPU is on now
-        and the tiles that came out wrong so far. Repaints those, and the
-        frames that moved."""
+        and the tiles that came out wrong so far. Those and the frames that
+        moved are repainted at the next flush."""
         wrong = wrong or {}
         finished = tuple(finished)
         before, self.active = self.active, dict(active)
@@ -176,21 +212,82 @@ class RenderView(QWidget):
             self.fading.pop((cpu, tile), None)
         new_wrong = {tile: cpu for tile, cpu in wrong.items() if self.wrong.get(tile) != cpu}
         self.wrong.update(wrong)
-        if self.fading and not self._timer.isActive() and self.isVisible():
+        # Out of sight nothing is scaled nor painted: all of it is read again
+        # when it is seen.
+        if not on_screen(self):
+            self._missed = True
+            return
+        if self.fading and not self._timer.isActive():
             self._timer.start()
-        if not self.isVisible():
-            return
-        if len(finished) > MANY_TILES:
-            self.update()
-            return
-        for tile in finished:
-            region += self._tile_box(tile).toAlignedRect()
+        self._stale_tiles.update(finished)
+        if self._missed:
+            self._missed = False
+            self._stale_all = True
+        if self._stale_all or len(self._stale_tiles) > MANY_TILES:
+            region += self._target().toAlignedRect()
+        else:
+            for tile in finished:
+                region += self._tile_box(tile).toAlignedRect()
         for cpu, tile in (*before.items(), *self.active.items()):
             region += self._frame_box(cpu, tile).toAlignedRect()
         for tile, cpu in new_wrong.items():
             region += self._frame_box(cpu, tile).toAlignedRect()
-        if not region.isEmpty():
+        self._queue(region)
+
+    # -- repainting --------------------------------------------------------------
+
+    def _queue(self, region: QRegion) -> None:
+        """Repaint `region` at the next flush: right away if the last was
+        `PAINT_MS` ago, or when that time is up."""
+        if region.isEmpty() or not on_screen(self):
+            return
+        self._dirty += region
+        if self._flusher.isActive():
+            return
+        wait = 0.0
+        if self._flushed_at is not None:
+            wait = PAINT_MS - (self._clock() - self._flushed_at) * 1000
+        self._flusher.start(max(0, round(wait)))
+
+    def flush(self) -> None:
+        """Repaint what was gathered since the last flush."""
+        self._flusher.stop()
+        self._flushed_at = self._clock()
+        region, self._dirty = self._dirty, QRegion()
+        if not region.isEmpty() and on_screen(self):
             self.update(region)
+
+    def _scaled_picture(self) -> QImage:
+        """The picture at the size it is shown, up to date: the tiles
+        finished since the last time, scaled into it, or all of it."""
+        target = self._target()
+        ratio = self.devicePixelRatioF()
+        size = QSize(max(1, round(target.width() * ratio)), max(1, round(target.height() * ratio)))
+        if (self._scaled is None or self._scaled.size() != size or self._stale_all
+                or len(self._stale_tiles) > MANY_TILES):
+            self._scaled = self._image.scaled(size, Qt.AspectRatioMode.IgnoreAspectRatio,
+                                              Qt.TransformationMode.SmoothTransformation)
+            self._stale_all = False
+            self._stale_tiles.clear()
+            return self._scaled
+        if not self._stale_tiles:
+            return self._scaled
+        sx, sy = size.width() / self._width, size.height() / self._height
+        whole = QRect(0, 0, self._width, self._height)
+        painter = QPainter(self._scaled)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        for tile in self._stale_tiles:
+            own = self._tile_pixels(tile)
+            # A pixel of the neighbours around it, so the smoothing at its
+            # edge matches the rest; only its own square is written.
+            source = own.adjusted(-1, -1, 1, 1).intersected(whole)
+            painter.setClipRect(QRectF(own.x() * sx, own.y() * sy, own.width() * sx,
+                                       own.height() * sy).toAlignedRect())
+            painter.drawImage(QRectF(source.x() * sx, source.y() * sy, source.width() * sx,
+                                     source.height() * sy), self._image, QRectF(source))
+        painter.end()
+        self._stale_tiles.clear()
+        return self._scaled
 
     # -- fading ----------------------------------------------------------------
 
@@ -223,19 +320,24 @@ class RenderView(QWidget):
             region += self._target().toAlignedRect()
             if self._before_opacity(now) <= 0.0:
                 self._before = None
-        if (not self.fading and self._before is None) or not self.isVisible():
+        if (not self.fading and self._before is None) or not on_screen(self):
             self._timer.stop()
         if not region.isEmpty():
             self.update(region)
 
     def hideEvent(self, event) -> None:  # noqa: N802
         self._timer.stop()
+        self._flusher.stop()
+        self._dirty = QRegion()
         # Hidden, the fade has no one to show it to.
         self._before = None
         super().hideEvent(event)
 
     def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
+        # What the child painted meanwhile wasn't followed.
+        self._stale_all = True
+        self.update()
         if self.fading:
             self._timer.start()
 
@@ -262,37 +364,43 @@ class RenderView(QWidget):
     # -- where things are ----------------------------------------------------
 
     def _target(self) -> QRectF:
-        """Where the picture goes: as big as fits, in the middle."""
+        """Where the picture goes: as big as fits, in the middle, on whole
+        pixels, so that its scaled copy is copied and not scaled again."""
         scale = min(self.width() / self._width, self.height() / self._height)
-        width, height = self._width * scale, self._height * scale
-        return QRectF((self.width() - width) / 2, (self.height() - height) / 2, width, height)
+        width, height = round(self._width * scale), round(self._height * scale)
+        return QRectF((self.width() - width) // 2, (self.height() - height) // 2, width, height)
+
+    def _tile_pixels(self, tile: int) -> QRect:
+        """The tile in the picture's own pixels."""
+        columns = -(-self._width // self._tile)
+        left, top = (tile % columns) * self._tile, (tile // columns) * self._tile
+        return QRect(left, top, min(self._tile, self._width - left),
+                     min(self._tile, self._height - top))
 
     def _tile_box(self, tile: int) -> QRectF:
         target = self._target()
         scale = target.width() / self._width
-        columns = -(-self._width // self._tile)
-        left, top = (tile % columns) * self._tile, (tile // columns) * self._tile
-        width = min(self._tile, self._width - left)
-        height = min(self._tile, self._height - top)
-        return QRectF(target.left() + left * scale, target.top() + top * scale,
-                      width * scale, height * scale)
+        own = self._tile_pixels(tile)
+        return QRectF(target.left() + own.x() * scale, target.top() + own.y() * scale,
+                      own.width() * scale, own.height() * scale)
 
     def _line_width(self) -> int:
-        return max(2, QFontMetrics(self._font).lineWidth() * 2)
+        return max(2, self._metrics.lineWidth() * 2)
 
     def _label_box(self, cpu: int, tile: int) -> QRectF:
         """The CPU's number, in the middle of its tile. Under a caption, at
         the other end of the tile; and if that is under it too, nowhere (an
         empty box): never a number under the words."""
-        metrics = QFontMetrics(self._font)
+        metrics = self._metrics
         pad = metrics.averageCharWidth() // 2
         width = metrics.horizontalAdvance(str(cpu)) + 2 * pad
         height = metrics.height()
         tile_box = self._tile_box(tile)
         middle = tile_box.center()
         box = QRectF(middle.x() - width / 2, middle.y() - height / 2, width, height)
-        captions = [caption for caption in self._caption_boxes() if not caption.isEmpty()]
-        for caption, at_top in zip(self._caption_boxes(), (True, False)):
+        boxes = self._caption_boxes()
+        captions = [caption for caption in boxes if not caption.isEmpty()]
+        for caption, at_top in zip(boxes, (True, False)):
             if not caption.isEmpty() and box.intersects(caption):
                 if at_top:
                     box.moveBottom(tile_box.bottom() - 2)
@@ -310,7 +418,14 @@ class RenderView(QWidget):
     def _caption_boxes(self) -> list[QRectF]:
         """Where each caption's plate goes: the top one at the picture's top
         left, the bottom one in the middle of its bottom."""
-        metrics = QFontMetrics(self._font)
+        key = (self.width(), self.height(), self._width, self._height, self._captions,
+               self.overlays)
+        if key != self._boxes_for:
+            self._boxes_for, self._boxes = key, self._work_out_caption_boxes()
+        return list(self._boxes)
+
+    def _work_out_caption_boxes(self) -> list[QRectF]:
+        metrics = self._metrics
         pad = metrics.averageCharWidth()
         target = self._target()
         boxes = []
@@ -333,10 +448,10 @@ class RenderView(QWidget):
         # The image is over the picture's memory: once that is unmapped,
         # reading it would bring the window down.
         if self._image is not None and not self._picture.memory.closed:
-            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
             target = self._target()
-            painter.drawImage(target, self._image)
-            if self._before is not None:
+            scaled = self._scaled_picture()
+            painter.drawImage(target, scaled)
+            if self._before is not None and self._before.size() == scaled.size():
                 painter.setOpacity(self._before_opacity(self._clock()))
                 painter.drawImage(target, self._before)
                 painter.setOpacity(1.0)
@@ -344,7 +459,7 @@ class RenderView(QWidget):
                 # The frames of the tiles at its edges stay on the picture.
                 painter.save()
                 painter.setClipRect(target, Qt.ClipOperation.IntersectClip)
-                self._paint_frames(painter)
+                self._paint_frames(painter, event.region())
                 painter.restore()
         elif self._teaser is not None:
             self._paint_teaser(painter)
@@ -352,21 +467,27 @@ class RenderView(QWidget):
             self._paint_captions(painter)
         painter.end()
 
-    def _paint_frames(self, painter: QPainter) -> None:
+    def _paint_frames(self, painter: QPainter, exposed: QRegion) -> None:
+        """The frames that fall in `exposed`, the part being repainted."""
         now = self._clock()
         accent = self._p.q("accent")
+
+        def seen(cpu: int, tile: int) -> bool:
+            return exposed.intersects(self._frame_box(cpu, tile).toAlignedRect())
+
         for (cpu, tile), left_at in self.fading.items():
             opacity = self._opacity(left_at, now)
-            if opacity > 0 and tile not in self.wrong:
+            if opacity > 0 and tile not in self.wrong and seen(cpu, tile):
                 self._paint_frame(painter, cpu, tile, accent, opacity, number=False)
         for cpu, tile in self.active.items():
-            if tile in self.wrong:
+            if tile in self.wrong or not seen(cpu, tile):
                 continue
             if cpu == self.highlighted:
                 painter.fillRect(self._tile_box(tile), self._p.q("accent", 0.35))
             self._paint_frame(painter, cpu, tile, accent, 1.0)
         for tile, cpu in self.wrong.items():
-            self._paint_frame(painter, cpu, tile, self._p.q("crit"), 1.0)
+            if seen(cpu, tile):
+                self._paint_frame(painter, cpu, tile, self._p.q("crit"), 1.0)
 
     def _paint_frame(self, painter: QPainter, cpu: int, tile: int, colour: QColor,
                      opacity: float, number: bool = True) -> None:
@@ -422,7 +543,7 @@ class RenderView(QWidget):
         if not any(self._captions):
             return
         painter.setFont(self._font)
-        metrics = QFontMetrics(self._font)
+        metrics = self._metrics
         pad = metrics.averageCharWidth()
         for text, plate in zip(self._captions, self._caption_boxes()):
             if not text or plate.isEmpty():
