@@ -117,10 +117,14 @@ class ImcTraffic(Provider):
             return ("memory.traffic", Need.ERROR,
                     _("prov.imc.unopened"), _("prov.imc.unopened.hint"), "", self._reason)
         # On an Intel the kernel's uncore driver doesn't cover every memory
-        # controller: that it is Intel's isn't why it is missing there.
-        intel = first_cpuinfo().get("vendor_id") == "GenuineIntel"
+        # controller: that it is Intel's isn't why it is missing there. An
+        # AMD from Zen 4 on may well publish it (amd_umc), and Silux doesn't
+        # read it.
+        vendor = first_cpuinfo().get("vendor_id")
+        if vendor == "AuthenticAMD":
+            return ("memory.traffic", Need.DATABASE, _("prov.imc.amd"))
         return ("memory.traffic", Need.HARDWARE, _("prov.imc.none"),
-                _("prov.imc.none.intel.hint") if intel else _("prov.imc.none.hint"))
+                _("prov.imc.none.intel.hint") if vendor == "GenuineIntel" else "")
 
     def collect(self, draft: Draft) -> None:
         if not self.available():
