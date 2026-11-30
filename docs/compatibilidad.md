@@ -33,7 +33,7 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 | Intel Celeron y Pentium de bajo consumo | Celeron N4000 | ✅ | |
 | Intel Core 2 y Celeron de la misma época | Core 2 Duo P8400, Celeron 560 | ✅ | Con el AppImage compatible. Sin consumo ni voltaje: no los publican. |
 | AMD Ryzen, de Zen a Zen 3 | Ryzen 7 5800X3D, Ryzen 7 5700X3D, Ryzen 5 5600G, Ryzen 3 4100, Athlon 3000G | ✅ | |
-| AMD Ryzen con Zen 4 | Ryzen 9 7900 | ✅ | |
+| AMD Ryzen con Zen 4 | Ryzen 9 7900, Ryzen 7 7800X3D | ✅ | |
 | AMD Ryzen con Zen 5 | — | ❔ | El nombre y el Tjmax salen de la ficha de AMD. |
 | AMD anteriores a Zen | FX-8150, A8-6410 | ⚠️ | No publican su reloj base. En un A8-6410, el TDP cuenta como límite crítico del consumo. |
 | ARM | — | ❔ | Reconoce el núcleo, probado con `/proc/cpuinfo` de máquinas reales; nunca se ha ejecutado en una. |
@@ -42,7 +42,7 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 
 | Gráficas | Probado en | | Notas |
 |---|---|---|---|
-| AMD con `amdgpu` | RX 9070 XT, RX 9060 XT, RX 5500 XT, RX 580, RX 550, Radeon 890M, Radeon 740M, Vega 3 | ✅ | La telemetría del firmware, en las versiones 1.3, 2.1 y 3.0. Las demás se reconocen y no se leen. |
+| AMD con `amdgpu` | RX 9070 XT, RX 9060 XT, RX 7900 XTX, RX 5500 XT, RX 580, RX 550, Radeon 890M, Radeon 740M, Vega 3 | ✅ | La telemetría del firmware, en las versiones 1.3, 2.1 y 3.0. Las demás se reconocen y no se leen. |
 | AMD con `radeon` | Radeon R4/R5 | ⚠️ | Menos datos que con `amdgpu`. |
 | Intel con `i915` | UHD 630, 770, 620, 600 y G4, Iris Xe, HD 2500, 4600, 5500 y 510, GM965 | ⚠️ | Todo menos la temperatura, que no publica ningún camino. |
 | Intel Arc, e Intel con `xe` | — | ❔ | |
