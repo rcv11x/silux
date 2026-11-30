@@ -28,7 +28,7 @@ from .. import sysroot, thermal
 from ..i18n import _
 from ..model import DISK_VENDOR_FILLERS, Disk, DiskHealth, DiskIo, Need, Partition, PcieLink
 from ..privileged.client import HelperError, PrivilegedClient
-from .base import Draft, Provider, read_int, read_text
+from .base import Draft, Provider, ata_identify, ata_port, read_int, read_text
 from .counters import rate
 
 # How often a disk's diagnosis is asked again, in seconds. Hours and writes
@@ -265,28 +265,6 @@ class Disks(Provider):
 
 # -- single readings --------------------------------------------------------
 
-def _ata_port(base: pathlib.Path) -> Optional[pathlib.Path]:
-    """The `ataN` folder of the port a disk hangs from, or None."""
-    try:
-        real = (base / "device").resolve()
-    except OSError:
-        return None
-    return next((p for p in (real, *real.parents) if re.fullmatch(r"ata\d+", p.name)), None)
-
-
-def _identify(port: pathlib.Path) -> Optional[list[int]]:
-    """The disk's ATA IDENTIFY, as the kernel publishes it in hex words,
-    readable by anyone."""
-    for path in sorted(port.glob("link*/dev*/ata_device/dev*/id")):
-        try:
-            words = [int(p, 16) for p in (read_text(str(path)) or "").split()]
-        except ValueError:
-            continue
-        if len(words) >= 78:
-            return words
-    return None
-
-
 def _ata_model(base: pathlib.Path) -> Optional[str]:
     """The whole model, from the ATA IDENTIFY.
 
@@ -294,8 +272,8 @@ def _ata_model(base: pathlib.Path) -> Optional[str]:
     SA400S3»), and smartmontools' patterns need the whole one to know the
     unit of the counters. The model is words 27 to 46, two characters each.
     """
-    port = _ata_port(base)
-    words = _identify(port) if port is not None else None
+    port = ata_port(base / "device")
+    words = ata_identify(port) if port is not None else None
     if words is None:
         return None
     raw = b"".join(p.to_bytes(2, "big") for p in words[27:47])
@@ -311,7 +289,7 @@ def _sata_link(base: pathlib.Path) -> tuple[Optional[float], Optional[float]]:
     """The speed a SATA disk's link negotiated and the fastest the disk
     supports, in Gb/s. Each port has its own link: `sata_spd` says what it
     runs at, and the disk's IDENTIFY what it could."""
-    port = _ata_port(base)
+    port = ata_port(base / "device")
     if port is None:
         return None, None
     current = None
@@ -320,7 +298,7 @@ def _sata_link(base: pathlib.Path) -> tuple[Optional[float], Optional[float]]:
         if found:
             current = float(found.group(1))
             break
-    words = _identify(port)
+    words = ata_identify(port)
     maximum = None
     # 0 and 0xFFFF: a word nobody filled, not a disk that supports nothing.
     if words is not None and words[76] not in (0, 0xFFFF):

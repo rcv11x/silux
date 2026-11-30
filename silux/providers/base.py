@@ -11,6 +11,8 @@ of an unexplained gap.
 
 from __future__ import annotations
 
+import pathlib
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Optional
@@ -280,6 +282,28 @@ def read_int(path: str) -> Optional[int]:
         return int(raw, 0)
     except ValueError:
         return None
+
+
+def ata_port(device: pathlib.Path) -> Optional[pathlib.Path]:
+    """The `ataN` folder of the port a disk's device hangs from, or None."""
+    try:
+        real = device.resolve()
+    except OSError:
+        return None
+    return next((p for p in (real, *real.parents) if re.fullmatch(r"ata\d+", p.name)), None)
+
+
+def ata_identify(port: pathlib.Path) -> Optional[list[int]]:
+    """The disk's ATA IDENTIFY, as the kernel publishes it in hex words,
+    readable by anyone."""
+    for path in sorted(port.glob("link*/dev*/ata_device/dev*/id")):
+        try:
+            words = [int(p, 16) for p in (read_text(str(path)) or "").split()]
+        except ValueError:
+            continue
+        if len(words) >= 78:
+            return words
+    return None
 
 
 def parse_cpu_list(raw: Optional[str]) -> tuple[int, ...]:
