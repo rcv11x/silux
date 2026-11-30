@@ -373,7 +373,10 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<Done> {
             break;
         }
         if next >= end {
-            next = shared.next.fetch_add(1, Ordering::Relaxed).saturating_mul(depth);
+            next = shared
+                .next
+                .fetch_add(1, Ordering::Relaxed)
+                .saturating_mul(depth);
             end = next.saturating_add(depth);
         }
         let taken = next;
@@ -695,7 +698,10 @@ mod tests {
                 .collect();
             rows.sort_by_key(|row| row.begin_ns);
             assert_eq!(rows.len(), PASSES as usize);
-            assert!(rows.iter().all(|row| row.worker == rows[0].worker), "{tile}");
+            assert!(
+                rows.iter().all(|row| row.worker == rows[0].worker),
+                "{tile}"
+            );
             let passes: Vec<u32> = rows.iter().map(|row| row.unit.pass).collect();
             assert_eq!(passes, (0..PASSES).collect::<Vec<_>>(), "{tile}");
         }
