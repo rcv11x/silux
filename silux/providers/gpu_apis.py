@@ -43,6 +43,21 @@ _ISA = re.compile(r"\b(gfx\d{3,4}[a-z]?)\b", re.I)
 _NVIDIA_VERSION = re.compile(r"NVIDIA\s+(\d+\.\d+(?:\.\d+)?)")
 
 
+# The libraries that can stay silent, by `gpuapi`'s name, and the steps it
+# records for them (`gpuapi._failed`).
+API_NAMES = {"opengl": "OpenGL", "opencl": "OpenCL", "vaapi": "VA-API"}
+API_STEPS = {
+    "library": "prov.apis.step.library",
+    "display": "prov.apis.step.start",
+    "initialize": "prov.apis.step.start",
+    "context": "prov.apis.step.context",
+    "platforms": "prov.apis.step.platforms",
+    "devices": "prov.apis.step.devices",
+    "node": "prov.apis.step.node",
+    "codecs": "prov.apis.step.codecs",
+}
+
+
 class GpuApis(Provider):
     """OpenGL, Vulkan and OpenCL, asked once."""
 
@@ -54,6 +69,20 @@ class GpuApis(Provider):
 
     def available(self) -> bool:
         return True
+
+    @staticmethod
+    def _note_the_silent(draft: Draft, failed: dict) -> None:
+        """The libraries that gave no answer, each with the step it stopped
+        at. An answer recorded before this was kept has no steps: nothing is
+        said of it, as nothing is known."""
+        said = [_("prov.apis.failed.one").format(
+                    api=API_NAMES[api], step=_(API_STEPS[step]))
+                for api, step in failed.items()
+                if api in API_NAMES and step in API_STEPS]
+        if said:
+            draft.note("gpus.apis.failed", Need.DRIVER, " ".join(said),
+                       key="prov.apis.failed", title=_("prov.apis.failed.title"),
+                       detail=", ".join(f"{api}={step}" for api, step in failed.items()))
 
     def collect(self, draft: Draft) -> None:
         if not draft.gpus:
@@ -85,6 +114,7 @@ class GpuApis(Provider):
             return
 
         draft.capabilities.add("gpu-apis")
+        self._note_the_silent(draft, data.get("failed") or {})
         primary = _primary_index(draft.gpus)
         processors = frozenset(" ".join((entry.get("brand") or "").split())
                                for entry in draft.types.values())

@@ -51,6 +51,17 @@ class ApiError(RuntimeError):
     """Couldn't ask. Never leaves the module: here it becomes None."""
 
 
+# Where each question stopped, as a code the parent translates: an API with
+# no answer is said with its step, not left out in silence.
+_FAILED: dict[str, str] = {}
+
+
+def _failed(api: str, step: str, empty: Any = None) -> Any:
+    """Note that `api` stopped at `step`; `empty` is what it returns then."""
+    _FAILED.setdefault(api, step)
+    return empty
+
+
 def _load(names: tuple[str, ...]) -> Optional[ctypes.CDLL]:
     for name in names:
         try:
@@ -330,12 +341,12 @@ def opencl() -> list[dict]:
     """The compute devices, with their units and OpenCL version."""
     lib = _load(LIB_OPENCL)
     if lib is None:
-        return []
+        return _failed("opencl", "library", [])
 
     with _silenced():
         count = ctypes.c_uint32()
         if lib.clGetPlatformIDs(0, None, ctypes.byref(count)) != 0 or not count.value:
-            return []
+            return _failed("opencl", "platforms", [])
         platforms = (ctypes.c_void_p * count.value)()
         lib.clGetPlatformIDs(count.value, platforms, None)
 
@@ -370,7 +381,7 @@ def opencl() -> list[dict]:
                     "global_memory_bytes": _cl_number(info, d, CL_DEVICE_GLOBAL_MEM_SIZE,
                                                       ctypes.c_uint64),
                 })
-        return found
+        return found or _failed("opencl", "devices", [])
 
 
 # -- OpenGL ------------------------------------------------------------------
@@ -396,7 +407,7 @@ def opengl() -> Optional[dict]:
     egl = _load(LIB_EGL)
     gl = _load(LIB_GL)
     if egl is None or gl is None:
-        return None
+        return _failed("opengl", "library")
 
     egl.eglGetPlatformDisplay.restype = ctypes.c_void_p
     egl.eglGetPlatformDisplay.argtypes = [ctypes.c_uint32, ctypes.c_void_p, ctypes.c_void_p]
@@ -411,30 +422,30 @@ def opengl() -> Optional[dict]:
     with _silenced():
         egl_display = egl.eglGetPlatformDisplay(EGL_PLATFORM_SURFACELESS_MESA, None, None)
         if not egl_display:
-            return None
+            return _failed("opengl", "display")
         egl_display = ctypes.c_void_p(egl_display)
         major, minor = ctypes.c_int(), ctypes.c_int()
         if not egl.eglInitialize(egl_display, ctypes.byref(major), ctypes.byref(minor)):
-            return None
+            return _failed("opengl", "initialize")
 
         context = None
         try:
             if not egl.eglBindAPI(EGL_OPENGL_API):
-                return None
+                return _failed("opengl", "context")
             configs = (ctypes.c_void_p * 1)()
             count = ctypes.c_int()
             attributes = (ctypes.c_int * 5)(EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
                                            EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT, EGL_NONE)
             if not egl.eglChooseConfig(egl_display, attributes, configs, 1,
                                        ctypes.byref(count)) or not count.value:
-                return None
+                return _failed("opengl", "context")
 
             context = egl.eglCreateContext(egl_display, configs[0], None, None)
             if not context:
-                return None
+                return _failed("opengl", "context")
             context = ctypes.c_void_p(context)
             if not egl.eglMakeCurrent(egl_display, None, None, context):
-                return None
+                return _failed("opengl", "context")
 
             text = lambda code: (
                 (gl.glGetString(code) or b"").decode("utf-8", "replace").strip() or None
@@ -537,7 +548,7 @@ def vaapi() -> list[dict]:
     lib = _load(LIB_VA)
     drm = _load(LIB_VA_DRM)
     if lib is None or drm is None:
-        return []
+        return _failed("vaapi", "library", [])
 
     drm.vaGetDisplayDRM.restype = ctypes.c_void_p
     drm.vaGetDisplayDRM.argtypes = [ctypes.c_int]
@@ -571,23 +582,23 @@ def _vaapi_of(lib, drm, path: str) -> Optional[dict]:
     try:
         fd = os.open(path, os.O_RDWR)
     except OSError:
-        return None                      # no permission on the node, or it's gone
+        return _failed("vaapi", "node")  # no permission on the node, or it's gone
 
     display = None
     try:
         with _silenced():
             display = drm.vaGetDisplayDRM(fd)
             if not display:
-                return None
+                return _failed("vaapi", "initialize")
             major, minor = ctypes.c_int(), ctypes.c_int()
             if lib.vaInitialize(display, ctypes.byref(major),
                                 ctypes.byref(minor)) != 0:
-                return None
+                return _failed("vaapi", "initialize")
 
             vendor = lib.vaQueryVendorString(display)
             codecs = _va_codecs(lib, display)
         if not codecs:
-            return None
+            return _failed("vaapi", "codecs")
         return {
             "node": os.path.basename(path),
             "version": f"{major.value}.{minor.value}",
@@ -655,6 +666,9 @@ def in_this_process() -> dict[str, Any]:
              "vaapi": vaapi()}
     found["vulkan_rejected"] = vulkan_rejections("".join(_VULKAN_SAID))
     found["vulkan_icds"] = vulkan_icds()
+    # Only the ones with no answer at all: a VA-API that answers on one card
+    # and not on another isn't missing.
+    found["failed"] = {api: step for api, step in _FAILED.items() if not found.get(api)}
     return found
 
 
