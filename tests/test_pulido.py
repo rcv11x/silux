@@ -23,6 +23,7 @@ class TestFabricanteDelDisco(unittest.TestCase):
             ("Samsung SSD 870", "Samsung"),
             ("Intenso NVME", "Intenso"),
             ("CT500MX500SSD1", "Crucial"),
+            ("Asgard AN3 1TNVMe-M.2/80", "Asgard"),
         ]:
             self.assertEqual(_maker_from_model(modelo), esperado, modelo)
 
