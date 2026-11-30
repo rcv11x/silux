@@ -36,7 +36,7 @@ SOUND_HEADERS = ("dev.col.card", "dev.col.where")
 CAMERA_HEADERS = ("dev.col.camera", "dev.col.type")
 NODRIVER_HEADERS = ("dev.col.device", "dev.col.kind", "dev.col.id")
 DONDE_SUENA = {"hdmi": "dev.sound.where.gpu", "board": "dev.sound.where.board",
-               "usb": "dev.sound.where.usb"}
+               "usb": "dev.sound.where.usb", "virtual": "dev.sound.where.virtual"}
 
 
 class DevicesPage(ScrollPage):
@@ -163,7 +163,8 @@ class DevicesPage(ScrollPage):
         self.title.setText(_("dev.title.none") if not n else
                            _("dev.title.one" if n == 1 else "dev.title.many").format(n=n))
         camaras = len(snapshot.cameras)
-        tarjetas = len(snapshot.sound_cards)
+        # A card made in software isn't a piece of the machine.
+        tarjetas = sum(1 for s in snapshot.sound_cards if s.kind != "virtual")
         self.subtitle.setText(_("dev.subtitle").format(
             sonido=_("dev.sound.one" if tarjetas == 1 else "dev.sound.many").format(n=tarjetas),
             camaras=_("dev.cameras.one" if camaras == 1 else "dev.cameras.many").format(n=camaras),

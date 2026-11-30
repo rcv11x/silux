@@ -25,6 +25,10 @@ from .base import Draft, Provider, read_text
 
 USB = "/sys/bus/usb/devices"
 
+# Sound cards made in software, by the driver name /proc/asound/cards gives
+# them (sound/drivers/aloop.c, dummy.c and virmidi.c): no hardware behind.
+VIRTUAL_SOUND_DRIVERS = frozenset({"Loopback", "Dummy", "VirMIDI"})
+
 # A device's kind by its interfaces' class, most specific first: a keyboard
 # with a card reader is a reader, a camera with a microphone is a camera.
 BY_INTERFACE = (
@@ -187,7 +191,9 @@ class ConnectedDevices(Provider):
                 line = (read_text(sysroot.unrooted(path)) or "").split("\n", 1)[0]
                 if (codec := line.partition(":")[2].strip()):
                     codecs.append(codec)
-            if "usb" in driver.lower() or "usb-" in second:
+            if driver in VIRTUAL_SOUND_DRIVERS:
+                out.append(SoundCard(name=name or driver, kind="virtual"))
+            elif "usb" in driver.lower() or "usb-" in second:
                 out.append(SoundCard(name=name or None, kind="usb",
                                         camera=_is_camera_mic(second)))
             elif codecs and all("HDMI" in c for c in codecs):

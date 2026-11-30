@@ -561,6 +561,7 @@
   "dev.sound.where.board": "on the board",
   "dev.sound.where.gpu": "on the graphics card",
   "dev.sound.where.usb": "over USB",
+  "dev.sound.where.virtual": "virtual, no hardware",
   "dev.subtitle": "{sonido} · {camaras} · {bluetooth}",
   "dev.title.many": "{n} USB devices",
   "dev.title.none": "Nothing plugged in over USB",

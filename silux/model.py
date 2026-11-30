@@ -545,7 +545,7 @@ class UsbDevice:
 @dataclass(frozen=True, slots=True)
 class SoundCard:
     name: Optional[str] = None               # the device's, if it's USB
-    kind: str = "other"                      # "hdmi" | "board" | "usb" | "other"
+    kind: str = "other"                      # "hdmi" | "board" | "usb" | "virtual" | "other"
     codec: Optional[str] = None              # "Realtek ALCS1200A"
     # The USB card is a camera's microphone: its device also has a video
     # interface. In the USB tree it shows as the camera, not as an audio
