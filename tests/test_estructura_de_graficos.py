@@ -26,7 +26,8 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = qt.app()
-        cls.fotos = {n: shared_snapshot(EQUIPOS / n) for n in ("5800x3d", "i5-10400")}
+        cls.fotos = {n: shared_snapshot(EQUIPOS / n)
+                     for n in ("5800x3d", "i5-10400", "7800x3d", "ryzen-ai9-hx370")}
         # An Intel with no temperature at all: coretemp not loaded.
         from tests.test_igpu_temperature import photo
         cls.fotos["i5-10400 sin coretemp"] = photo("i5-10400", without_coretemp=True)
@@ -187,7 +188,19 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
                 valor = rejilla._values[_(clave)]
                 self.assertTrue(valor.isVisible())
                 self.assertNotEqual(valor.full_text(), render.DASH)
-        self.assertFalse(ficha.card_pie.isVisible())
+        # Its foot says only why a dedicated RDNA card has no TFLOPS.
+        self.assertEqual(ficha.card_pie.text(), _("gpu.na.amd.noboost"))
+
+    def test_a_dedicated_rdna_card_says_why_it_has_no_tflops(self):
+        ficha = self._ficha("7800x3d")
+        self.assertFalse(ficha.card._values[_("gpu.field.fp32")].isVisible())
+        self.assertTrue(ficha.card_pie.isVisible())
+        self.assertIn(_("gpu.na.amd.noboost"), ficha.card_pie.text())
+
+    def test_an_integrated_one_with_its_tflops_does_not(self):
+        ficha = self._ficha("ryzen-ai9-hx370")
+        self.assertTrue(ficha.card._values[_("gpu.field.fp32")].isVisible())
+        self.assertNotIn(_("gpu.na.amd.noboost"), ficha.card_pie.text())
 
     def test_el_uso_del_motor_de_video_lleva_candado_si_falta_por_permisos(self):
         from silux.settings import Preferences

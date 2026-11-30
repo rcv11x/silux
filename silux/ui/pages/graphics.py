@@ -956,6 +956,11 @@ class GpuSection(QWidget):
                          and grid_of(grids, c).is_blank(_(c))]
                 escondidos[nombre].update(mudos)
                 propias = []
+                # The units without a clock: what `gpu_figures` decides for a
+                # dedicated RDNA card, whose top step isn't AMD's boost.
+                if (nombre == "card" and (figures := gpu_figures.of(gpu)) is not None
+                        and figures.clock_hz is None):
+                    propias.append(_("gpu.na.amd.noboost"))
                 if nombre == "card" and gpu.driver == "amdgpu" and gpu.apis:
                     if "gpu.field.l2" in mudos:
                         propias.append(_("gpu.na.amd.caches"))
