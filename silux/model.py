@@ -1962,6 +1962,9 @@ class DiskHealth:
     # How much life the SSD has left per its own wear counter, from 0 to 100.
     # Spinning disks don't have it.
     percentage_used: Optional[int] = None
+    # Attribute 231's normalized and raw values when they disagree and the
+    # drive's family doesn't say which is the life left: no figure then.
+    life_left_disputed: Optional[tuple[int, int]] = None
     spare_percent: Optional[int] = None
     unsafe_shutdowns: Optional[int] = None
     # NVMe's «Media and Data Integrity Errors»: data it couldn't give back

@@ -917,7 +917,9 @@ class StoragePage(ScrollPage):
             texto = " ".join(t for t in (
                 _("storage.na.vendor") if not disco.vendor and not virtual else "",
                 _("storage.na.hdd.life") if de_platos else "",
-                _("storage.na.life") if sin_vida else "",
+                (_("storage.na.life.disputed").format(
+                    normalized=salud.life_left_disputed[0], raw=salud.life_left_disputed[1])
+                 if salud.life_left_disputed else _("storage.na.life")) if sin_vida else "",
                 _("storage.na.virtual") if virtual else "",
                 _("storage.na.flash") if flash_sin_smart else "",
                 _("storage.na.kind.usb") if disco.kind is None and disco.transport == "usb" else "",
