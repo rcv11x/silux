@@ -1399,6 +1399,12 @@ class GpuClocks:
     power_profile: Optional[str] = None
     # Whether amdgpu lets clocks and voltages be changed (OverDrive).
     overdrive: Optional[bool] = None
+    # OverDrive's table in force (`pp_od_clk_voltage`): the core's and the
+    # memory's lowest and highest clock, and the core voltage's offset. The
+    # driver doesn't say whether they are the factory's or someone's.
+    od_core_hz: Optional[tuple[int, int]] = None
+    od_memory_hz: Optional[tuple[int, int]] = None
+    od_voltage_offset_mv: Optional[int] = None
 
 
 # The OpenCL platforms that are Mesa's. Another (ROCm's «AMD Accelerated

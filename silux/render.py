@@ -1967,6 +1967,24 @@ def power_profile(name: str) -> str:
     return name if text == key else f"{text} ({name})"
 
 
+def overdrive_settings(clocks) -> Optional[str]:
+    """«core 500–2990 MHz · memory 97–1300 MHz · core voltage −20 mV»: the
+    OverDrive table in force, in the driver's own clocks (the memory's as
+    its DPM steps). A zero offset is no offset, and isn't said."""
+    mhz = lambda hz: f"{hz / 1e6:.0f}"
+    parts = []
+    if clocks.od_core_hz:
+        parts.append(_("gpu.od.core").format(low=mhz(clocks.od_core_hz[0]),
+                                            high=mhz(clocks.od_core_hz[1])))
+    if clocks.od_memory_hz:
+        parts.append(_("gpu.od.memory").format(low=mhz(clocks.od_memory_hz[0]),
+                                              high=mhz(clocks.od_memory_hz[1])))
+    if clocks.od_voltage_offset_mv:
+        parts.append(_("gpu.od.offset").format(
+            mv=f"{clocks.od_voltage_offset_mv:+d}".replace("-", "−")))
+    return " · ".join(parts) or None
+
+
 def gpu_driver_version(gpu) -> Optional[str]:
     """«Mesa 26.2.6» when the version is Mesa's, the userspace driver;
     NVIDIA's own as it is."""

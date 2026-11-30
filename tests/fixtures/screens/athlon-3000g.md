@@ -328,6 +328,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Escalones de la memoria: 400 · ▸933 · 1067 · 1200 MHz
 - Perfil de energía: por defecto (BOOTUP_DEFAULT)
 - OverDrive: activado: el driver deja cambiar relojes y voltajes
+- Valores de OverDrive: núcleo 200–1100 MHz
 
 ▸ marca el escalón en uso.
 

@@ -386,6 +386,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Video (VCLK): ▸800 · ▸800 · 1605 · 1766 · 1962 · 2208 · 2523 · 2944 MHz
 - Video (DCLK): 800 · 800 · 1104 · 1177 · 1358 · 1472 · 1766 · 2208 MHz · en reposo
 - OverDrive: activado: el driver deja cambiar relojes y voltajes
+- Valores de OverDrive: núcleo 600–2900 MHz
 
 ▸ marca el escalón en uso.
 

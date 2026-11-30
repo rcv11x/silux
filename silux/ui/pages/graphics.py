@@ -74,7 +74,7 @@ INVENTORY_FIELDS = (
 # OverDrive, folded under its clocks.
 EXPERT_FIELDS = ("gpu.expert.sclk", "gpu.expert.mclk", "gpu.expert.fclk", "gpu.expert.socclk",
                  "gpu.expert.dcefclk", "gpu.expert.vclk", "gpu.expert.dclk",
-                 "gpu.expert.profile", "gpu.expert.overdrive")
+                 "gpu.expert.profile", "gpu.expert.overdrive", "gpu.expert.odset")
 
 # Rows only some drivers have a source for: hidden where there's none, and
 # named only where the driver could give them.
@@ -1045,9 +1045,12 @@ class GpuSection(QWidget):
         if clocks.overdrive is not None:
             values["gpu.expert.overdrive"] = _("gpu.expert.on" if clocks.overdrive
                                                else "gpu.expert.off")
+        if clocks.overdrive and (settings := render.overdrive_settings(clocks)):
+            values["gpu.expert.odset"] = settings
+        tips = {"gpu.expert.odset": _("gpu.tip.odset")}
         for key in EXPERT_FIELDS:
             if key in values:
-                self.expert.set(_(key), values[key])
+                self.expert.set(_(key), values[key], tooltip=tips.get(key))
             self.expert.set_visible(_(key), key in values)
         self.expert_fold.setVisible(bool(values))
         off = clocks.overdrive is False

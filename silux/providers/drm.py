@@ -1196,6 +1196,7 @@ def _clocks(device: pathlib.Path,
                            if (levels := _levels(device / f"pp_dpm_{name}"))),
         power_profile=_power_profile(device),
         overdrive=_overdrive(device) if core else None,
+        **_overdrive_table(device),
     )
 
 
@@ -1212,6 +1213,30 @@ def _power_profile(device: pathlib.Path) -> Optional[str]:
         if match:
             return match.group(1)
     return None
+
+
+_OD_SECTION = re.compile(r"^(OD_[A-Z_]+):$")
+# «1: 2990Mhz», or with its voltage on older cards: «7: 1340Mhz 1150mV».
+_OD_MHZ = re.compile(r"^\d+:\s*(\d+)\s*MHz", re.I)
+_OD_MV = re.compile(r"^(-?\d+)\s*mV$", re.I)
+
+
+def _overdrive_table(device: pathlib.Path) -> dict:
+    """The clocks and core voltage offset OverDrive has in force, from
+    `pp_od_clk_voltage`: each section's lowest and highest clock. Its
+    OD_RANGE (what may be set) isn't what is set, and isn't read."""
+    section, clocks, offset = None, {}, None
+    for line in (read_text(f"{device}/pp_od_clk_voltage") or "").splitlines():
+        line = line.strip()
+        if match := _OD_SECTION.match(line):
+            section = match.group(1)
+        elif section in ("OD_SCLK", "OD_MCLK") and (match := _OD_MHZ.match(line)):
+            clocks.setdefault(section, []).append(int(match.group(1)) * 1_000_000)
+        elif section == "OD_VDDGFX_OFFSET" and (match := _OD_MV.match(line)):
+            offset = int(match.group(1))
+    span = lambda values: (min(values), max(values)) if values else None
+    return {"od_core_hz": span(clocks.get("OD_SCLK")), "od_memory_hz": span(clocks.get("OD_MCLK")),
+            "od_voltage_offset_mv": offset}
 
 
 def _overdrive(device: pathlib.Path) -> Optional[bool]:
