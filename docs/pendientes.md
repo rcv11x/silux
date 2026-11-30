@@ -225,13 +225,11 @@ la memoria) no va: está propuesto en las notas
   - Sensores · baja · el chip `thinkpad` da 0 °C en varias sondas (volcados
     `i5-1135g7` e `i5-8350u`) y no se marcan como relleno:
     `hwmon._is_filler` solo mira los Super I/O y las gráficas.
-  - Gráficos · media · en una RX 9060 XT la ficha de la frecuencia dice
-    «memoria 1 MHz» y Relojes «Memoria: 96 MHz». La primera es
-    `memory_clock_average` de `gpu_metrics` (la media de `average_uclk`, con
-    la memoria en autorrefresco casi todo el tiempo), guardada en
-    `GpuClocks.memory_effective_hz` como si fuera la efectiva; la segunda, el
-    escalón de `pp_dpm_mclk`. Tienen que decir lo mismo, y la media llevar su
-    nombre (va con «Memoria (efectiva)» en Sensores).
+  - Gráficos · baja · en una RX 9060 XT la ficha de la frecuencia dijo
+    «memoria 1 MHz» y Relojes «Memoria: 96 MHz»: la ficha cae a la media
+    del firmware (`GpuClocks.memory_average_hz`, con la memoria en
+    autorrefresco casi todo el tiempo) cuando no hay reloj instantáneo.
+    Con el volcado de hoy las dos dicen 912 MHz; falta ver de nuevo el caso.
   - Gráficos · baja · en un i7-12700 salen seguidos dos avisos con el mismo
     título, «Este equipo no lo expone» (la temperatura y el consumo de la
     integrada): juntarlos o darles títulos distintos. Y la ficha del consumo

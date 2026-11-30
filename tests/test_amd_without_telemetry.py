@@ -39,7 +39,7 @@ class TestAPolaris(unittest.TestCase):
         for tarjeta, claves in ((self.section.sensors, ("gpu.sensor.state", "gpu.sensor.hotspot",
                                                           "gpu.sensor.vrgfx", "gpu.sensor.vsoc",
                                                           "gpu.sensor.videouse")),
-                                (self.section.clocks, ("SoC", "gpu.clock.memeff")),
+                                (self.section.clocks, ("SoC", "gpu.clock.memavg")),
                                 (self.section.memory, ("gpu.vram.chips",))):
             for clave in claves:
                 with self.subTest(campo=clave):

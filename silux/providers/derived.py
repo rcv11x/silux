@@ -209,8 +209,8 @@ class DerivedSensors(Provider):
             if clocks is not None:
                 fields += [
                     ("clk_soc", "SoC", SensorKind.CLOCK, _mhz(clocks.soc_hz), 32),
-                    ("clk_mem_eff", _("sensor.mem.effective"), SensorKind.CLOCK,
-                     _mhz(clocks.memory_effective_hz), 31),
+                    ("clk_mem_avg", _("sensor.mem.average"), SensorKind.CLOCK,
+                     _mhz(clocks.memory_average_hz), 31),
                 ]
             if memory is not None:
                 fields += [

@@ -1436,7 +1436,7 @@ def _telemetry(gpu: dict, device: pathlib.Path,
     clocks: GpuClocks = gpu.get("clocks") or GpuClocks()
     gpu["clocks"] = dataclasses.replace(
         clocks,
-        memory_effective_hz=measures.memory_clock_effective_hz,
+        memory_average_hz=measures.memory_clock_average_hz,
         soc_hz=measures.soc_clock_hz,
         core_hz=_first(clocks.core_hz, measures.gfx_clock_hz),
         memory_hz=_first(clocks.memory_hz, measures.memory_clock_hz),

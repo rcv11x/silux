@@ -1373,9 +1373,11 @@ class GpuClocks:
     # Its default application clock, where the driver still gives it.
     core_default_app_hz: Optional[int] = None
     memory_max_hz: Optional[int] = None
-    # The clock memory really travels at, the spec sheets' one: a GDDR6 with
-    # its command clock at 1258 runs at 2505 effective.
-    memory_effective_hz: Optional[int] = None
+    # The firmware's average of its memory clock over its last window
+    # (`average_uclk_frequency`, filled from `AverageMemclkFrequency`), the
+    # time asleep included. Not the data rate; on some cards twice the UCLK
+    # `memory_hz` reads.
+    memory_average_hz: Optional[int] = None
     soc_hz: Optional[int] = None
     # What the silicon allows, on an Intel: RPn, the minimum; RP1, the most
     # efficient; RP0, the maximum without going over. `core_max_hz` and

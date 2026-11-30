@@ -7,8 +7,10 @@ microcontroller reports. It has things found nowhere else:
   game runs slower than it should, otherwise answered only by eyeing the
   temperature.
 - **The voltage regulators' temperatures**, which hwmon doesn't expose.
-- **The memory's effective clock**, the one on spec sheets: a GDDR6 at a
-  1258 MHz command clock runs at 2505 effective.
+- **Averaged clocks**, over the firmware's own window. The memory's is
+  `average_uclk_frequency`, which SMU 13 and 14 fill from their
+  `AverageMemclkFrequency`: an average, the time asleep included, and not
+  the data rate. On a GDDR6 card under load it reads twice the UCLK.
 
 The format carries its version in the header and has changed several times,
 not always by appending. So each version has its own explicit offset table
@@ -192,8 +194,8 @@ class Metrics:
     gfx_clock_average_hz: Optional[int] = None
     soc_clock_hz: Optional[int] = None
     memory_clock_hz: Optional[int] = None
-    # The memory's effective clock: the one on spec sheets.
-    memory_clock_effective_hz: Optional[int] = None
+    # The memory clock's average over the firmware's window.
+    memory_clock_average_hz: Optional[int] = None
     fan_rpm: Optional[int] = None
     link_width: Optional[int] = None
     link_speed_gts: Optional[float] = None
@@ -277,7 +279,7 @@ def parse(raw: bytes) -> Optional[Metrics]:
         gfx_clock_average_hz=mhz("gfx_clock_average"),
         soc_clock_hz=mhz("soc_clock"),
         memory_clock_hz=mhz("memory_clock"),
-        memory_clock_effective_hz=mhz("memory_clock_average"),
+        memory_clock_average_hz=mhz("memory_clock_average"),
         fan_rpm=field("fan_rpm"),
         link_width=width or None,
         # In tenths of a gigatransfer: 160 is 16.0 GT/s.

@@ -112,7 +112,7 @@ MEMORY_FIELDS = ("gpu.vram.total", "gpu.vram.type", "gpu.vram.bus", "gpu.vram.ba
                  "gpu.vram.shared")
 
 CLOCK_FIELDS = ("gpu.clock.core", "gpu.clock.coremax", "gpu.clock.silmax", "gpu.clock.efficient",
-                "gpu.clock.silmin", "gpu.clock.limits", "gpu.clock.memory", "gpu.clock.memeff",
+                "gpu.clock.silmin", "gpu.clock.limits", "gpu.clock.memory", "gpu.clock.memavg",
                 "gpu.clock.memmax", "SoC", "gpu.clock.profile", "gpu.clock.pstate",
                 "gpu.clock.link", "gpu.clock.linkmax", "gpu.clock.linkerrors")
 
@@ -150,7 +150,7 @@ NA_SIN_VRAM = {
     "memory": (("gpu.vram.total", "gpu.vram.type", "gpu.vram.bus",
                 "gpu.vram.bandwidth", "gpu.vram.datarate", "gpu.vram.visible",
                 "gpu.vram.rebar", "gpu.vram.chips"), "gpu.na.novram"),
-    "clocks": (("gpu.clock.memory", "gpu.clock.memeff", "gpu.clock.memmax"),
+    "clocks": (("gpu.clock.memory", "gpu.clock.memavg", "gpu.clock.memmax"),
                "gpu.na.novram.clocks"),
     "sensors": (("gpu.sensor.memtemp", "gpu.sensor.vmem"), "gpu.na.novram.sensors"),
 }
@@ -175,7 +175,7 @@ NA_NVIDIA = {
     "memory": (("gpu.vram.type", "gpu.vram.bandwidth", "gpu.vram.datarate",
                 "gpu.vram.visible", "gpu.vram.rebar", "gpu.vram.chips",
                 "gpu.vram.shared"), "gpu.na.nvidia.memory"),
-    "clocks": (("gpu.clock.memeff", "SoC", "gpu.clock.profile"), "gpu.na.nvidia.clocks"),
+    "clocks": (("gpu.clock.memavg", "SoC", "gpu.clock.profile"), "gpu.na.nvidia.clocks"),
     "sensors": (("gpu.sensor.hotspot", "gpu.sensor.memtemp", "gpu.sensor.vrgfx",
                  "gpu.sensor.vrsoc", "gpu.sensor.vrmem", "gpu.sensor.voltage",
                  "gpu.sensor.vsoc", "gpu.sensor.vmem", "gpu.sensor.videouse"),
@@ -798,8 +798,8 @@ class GpuSection(QWidget):
         k(_("gpu.clock.limits"), render.gpu_clock_limits(gpu.clocks) or d,
           tooltip=_("gpu.tip.limits"))
         k(_("gpu.clock.memory"), render.gpu_memory_clock(gpu, gpu.clocks.memory_hz, rate=True))
-        k(_("gpu.clock.memeff"), render.hz(gpu.clocks.memory_effective_hz),
-          tooltip=_("gpu.tip.memeff"))
+        k(_("gpu.clock.memavg"), render.hz(gpu.clocks.memory_average_hz),
+          tooltip=_("gpu.tip.memavg"))
         k(_("gpu.clock.memmax"), render.gpu_memory_clock(gpu, gpu.clocks.memory_max_hz, rate=True))
         k("SoC", render.hz(gpu.clocks.soc_hz))
         k(_("gpu.clock.profile"), gpu.clocks.performance_level or d)
@@ -1076,10 +1076,10 @@ class GpuSection(QWidget):
             sobran.add("gpu.clock.efficient")
         if render.gpu_clock_limits(gpu.clocks) is None:
             sobran.add("gpu.clock.limits")
-        # The firmware's average memory clock next to the current one read as
-        # a third figure, «effective», beside the data rate: one is enough.
+        # The firmware's average memory clock next to the current one is a
+        # third figure beside the data rate: one is enough.
         if gpu.clocks.memory_hz is not None:
-            sobran.add("gpu.clock.memeff")
+            sobran.add("gpu.clock.memavg")
         return sobran
 
     def _apply_engines(self, gpu: Gpu) -> None:
@@ -1196,10 +1196,11 @@ class GpuSection(QWidget):
         if relojes.memory_hz:
             self.tile_clock.set_detail(_("gpu.tile.memclock").format(
                 valor=render.gpu_memory_clock(gpu, relojes.memory_hz)))
-        elif relojes.memory_effective_hz:
+        elif relojes.memory_average_hz:
+            # Where the instant isn't, the firmware's average of the same clock.
             self.tile_clock.set_detail(
                 _("gpu.tile.memclock").format(
-                    valor=render.hz(relojes.memory_effective_hz)))
+                    valor=render.hz(relojes.memory_average_hz)))
         elif gpu.sleep_percent is not None and not dormida:
             # Awake, its clock is the mean of when it ran; how long it slept
             # is told here, not averaged into it as 0 MHz.

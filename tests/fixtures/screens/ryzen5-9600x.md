@@ -753,7 +753,7 @@ SENSORES · 61 en 6 dispositivos
   - Relojes
     - Núcleo · 52.0 MHz · 52.0 · 52.0 · 52.0
     - Memoria · 456.0 MHz · 456.0 · 456.0 · 456.0
-    - Memoria (efectiva) · 908.0 MHz · 908.0 · 908.0 · 908.0
+    - Memoria (media) · 908.0 MHz · 908.0 · 908.0 · 908.0
     - SoC · 505.0 MHz · 505.0 · 505.0 · 505.0
   - Ocupación
     - Memoria de video · 1976.0 MiB · 1976.0 · 1976.0 · 1976.0

@@ -56,9 +56,9 @@ class TestLectura(unittest.TestCase):
         self.assertEqual((self.m.temp_vr_gfx_c, self.m.temp_vr_soc_c, self.m.temp_vr_mem_c),
                          (58.0, 58.0, 60.0))
 
-    def test_reloj_de_memoria_base_y_efectivo(self):
+    def test_the_memory_clock_and_its_average(self):
         self.assertEqual(self.m.memory_clock_hz, 1_258_000_000)
-        self.assertEqual(self.m.memory_clock_effective_hz, 2_505_000_000)
+        self.assertEqual(self.m.memory_clock_average_hz, 2_505_000_000)
 
     def test_enlace_en_decimas_de_gigatransferencia(self):
         # 160 son 16,0 GT/s, o sea PCIe 4.0.
@@ -332,7 +332,7 @@ class TestStrixPointV3(unittest.TestCase):
         `average_uclk_frequency` the memory controller's clock (2341 MHz with
         DDR5-5600): neither is the graphics'."""
         self.assertIsNone(self.measures.socket_power_w)
-        self.assertIsNone(self.measures.memory_clock_effective_hz)
+        self.assertIsNone(self.measures.memory_clock_average_hz)
         self.assertIsNone(self.measures.memory_clock_hz)
 
     def test_the_graphics_page_no_longer_says_it_cannot_read_it(self):

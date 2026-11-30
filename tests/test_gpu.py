@@ -1332,7 +1332,7 @@ class TestCuadrosDeLaGrafica(unittest.TestCase):
             memory=GpuMemory(kind="GDDR6"),
             clocks=GpuClocks(core_hz=2_609_000_000,
                              memory_hz=1_258_000_000,
-                             memory_effective_hz=2_517_000_000),
+                             memory_average_hz=2_517_000_000),
         ))
         self.assertIn("2516 MHz", seccion.tile_clock.detail.full_text())
 
