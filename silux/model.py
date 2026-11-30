@@ -335,6 +335,9 @@ class CpuInfo:
     load_average: tuple[float, ...] = ()       # 1, 5 and 15 minutes
     idle_states: tuple[IdleState, ...] = ()
     thermal_throttle: Optional[ThermalThrottle] = None     # Intel only
+    # The firmware's power profile as the kernel's platform_profile says it
+    # ("low-power", "balanced", "performance"…), where the machine has one.
+    platform_profile: Optional[str] = None
 
     @property
     def in_virtual_machine(self) -> bool:

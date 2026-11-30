@@ -149,6 +149,7 @@ class TestTheView(Case):
         # and where it is, nothing else.
         with mock.patch.object(view, "update") as update:
             view.show_progress((), {7: 101})
+            view.flush()
         region = update.call_args.args[0]
         self.assertTrue(region.contains(QPoint(80, 62)) and region.contains(QPoint(100, 62)))
         self.assertFalse(region.contains(QPoint(300, 300)))
@@ -349,11 +350,64 @@ class TestTheView(Case):
         from PySide6.QtCore import QPoint
 
         view.set_captions("Silux · Render", "0:10 de 5:00")
+        view.flush()
         with mock.patch.object(view, "update") as update:
             view.set_captions("Silux · Render", "0:11 de 5:00")
+            view.flush()
         region = update.call_args.args[0]
         self.assertTrue(region.contains(QPoint(320, 350)))
         self.assertFalse(region.contains(QPoint(320, 180)))
+
+    def test_reports_coming_fast_are_repainted_at_most_every_paint_ms(self):
+        from silux.ui import renderview
+
+        now = [100.0]
+        view, picture = self.view(clock=lambda: now[0])
+        self.app.processEvents()
+        with mock.patch.object(view, "update") as update:
+            # The child reports some fifteen times a second.
+            for tile in range(10):
+                paint_tile(picture, tile, (0, 0, 255))
+                view.show_progress((tile,), {3: tile})
+            self.app.processEvents()
+            self.assertEqual(update.call_count, 1)
+            # Until PAINT_MS have gone, what comes waits.
+            view.show_progress((20,), {3: 20})
+            self.app.processEvents()
+            self.assertEqual(update.call_count, 1)
+            self.assertTrue(view._flusher.isActive())
+            self.assertGreater(view._flusher.remainingTime(), renderview.PAINT_MS / 2)
+        # And nothing was lost: every tile is there at the next repaint.
+        red = self.colour(view, 20 * 9 + 10, 10)
+        self.assertEqual((red.red(), red.green(), red.blue()), (255, 0, 0))
+
+    def test_a_repaint_copies_its_scaled_picture_and_scales_only_the_new_tiles(self):
+        view, picture = self.view()
+        self.colour(view, 0, 0)
+        scaled = view._scaled
+        self.assertIsNotNone(scaled)
+        self.assertEqual((scaled.width(), scaled.height()), (640, 360))
+        paint_tile(picture, 5, (0, 255, 0))
+        view.show_progress((5,), {})
+        green = self.colour(view, 20 * 5 + 10, 10)
+        self.assertEqual((green.red(), green.green(), green.blue()), (0, 255, 0))
+        # The same copy, with that tile scaled into it; not the whole again.
+        self.assertIs(view._scaled, scaled)
+        self.assertEqual(view._stale_tiles, set())
+        # Another size is another copy.
+        view.resize(1280, 720)
+        self.colour(view, 0, 0)
+        self.assertEqual((view._scaled.width(), view._scaled.height()), (1280, 720))
+
+    def test_seen_again_it_reads_what_the_child_painted_meanwhile(self):
+        view, picture = self.view()
+        self.colour(view, 0, 0)
+        view.hide()
+        paint_tile(picture, 2, (255, 0, 0))
+        view.show_progress((2,), {})
+        view.show()
+        blue = self.colour(view, 20 * 2 + 10, 10)
+        self.assertEqual((blue.red(), blue.green(), blue.blue()), (0, 0, 255))
 
 
 class TestTheLines(unittest.TestCase):
@@ -615,6 +669,151 @@ class TestTheSection(Case):
         section._run.results = [cputest.Result(timestamp=1.0, rate=1.0, on_battery=True)]
         section.apply(on_battery)
         self.assertNotIn(_("cputest.warn.battery"), section.warning.full_text())
+
+    def running(self):
+        """A section whose run is under way, told by hand what the child
+        would report: `report(i)` is its i-th report."""
+        from silux.ui.pages.cputest import CpuTestRun
+
+        run = CpuTestRun()
+        self.addCleanup(run.deleteLater)
+        section = self.section(run)
+        picture = cputest.Picture(WIDTH, HEIGHT)
+        self.addCleanup(picture.close)
+        run.picture, run.tile, run._tiles = picture, TILE, 4
+        run.plans = (cputest.make_plan([0, 1], seconds=300.0),)
+        run._begin(0, announce=False)
+        # Under way as far as the section can tell; nothing runs.
+        run._thread = mock.Mock()
+        self.addCleanup(setattr, run, "_thread", None)
+        section.view.set_picture(picture, TILE)
+
+        def report(i: int) -> None:
+            run._on_message({"done": [[0, i % 4, 0]], "active": [[0, i + 1]],
+                             "ns": (i + 1) * 66_000_000, "rays": 1000 * (i + 1)})
+
+        return section, report
+
+    def test_the_line_and_the_rate_follow_the_reports_at_most_every_paint_ms(self):
+        section, report = self.running()
+        with mock.patch.object(section.progress, "set_state") as set_state, \
+                mock.patch.object(section.cores_panel, "show_rate") as show_rate:
+            # The child reports some fifteen times a second.
+            for i in range(10):
+                report(i)
+            self.assertEqual((set_state.call_count, show_rate.call_count), (1, 1))
+            # PAINT_MS later, the latest once.
+            section._lines.timeout.emit()
+            self.assertEqual((set_state.call_count, show_rate.call_count), (2, 2))
+            section._lines.timeout.emit()
+            self.assertEqual(set_state.call_count, 2)
+
+    def test_out_of_sight_the_reports_touch_nothing_and_it_catches_up_when_seen(self):
+        section, report = self.running()
+        section.hide()
+        with mock.patch.object(section.view, "show_progress") as show_progress, \
+                mock.patch.object(section.progress, "set_state") as set_state:
+            for i in range(5):
+                report(i)
+            show_progress.assert_not_called()
+            set_state.assert_not_called()
+            section.show()
+            # Once, with where each CPU is now.
+            show_progress.assert_called_once_with((), section._run.live.active,
+                                                  section._run.live.wrong)
+            self.assertEqual(set_state.call_count, 1)
+
+    def test_past_its_high_limit_it_says_so_in_amber_and_goes_on(self):
+        from silux import thermal
+
+        section, _report = self.running()
+        intel = shared_snapshot(EQUIPOS / "i5-10400-turbo")
+        high, _critical = cputest.temperature_limits(intel.cpu)
+        self.assertIsNotNone(high)
+        hot = _hotter(intel, high + 2 - intel.cpu.temperature_c)
+        self.assertEqual(hot.cpu.temp_level, thermal.HIGH)
+        section._run.take(hot)
+        section.apply(hot)
+        self.assertEqual(section.hot.objectName(), "WarnText")
+        self.assertEqual(section.hot.full_text(), "⚠ " + render.cpu_test_hot_now(hot.cpu))
+        self.assertIn(render.temperature_whole(high), section.hot.full_text())
+        self.assertFalse(section._run.cancelling)
+        section.apply(intel)
+        self.assertEqual(section.hot.full_text(), "")
+
+    def test_at_its_critical_temperature_it_stops_and_says_why(self):
+        section, _report = self.running()
+        run = section._run
+        intel = shared_snapshot(EQUIPOS / "i5-10400-turbo")
+        _high, critical = cputest.temperature_limits(intel.cpu)
+        burning = _hotter(intel, critical - intel.cpu.temperature_c)
+        run.take(intel)
+        run._watch = cputest.Watch(intel)
+        run.take(burning)
+        self.assertTrue(run.cancelling)
+        # The child answers a stop with what it did.
+        run._on_part(cputest.Result(timestamp=1.0, reason="cancelled", interrupted=True,
+                                    checked=400))
+        result = run.result
+        self.assertEqual((result.reason, result.temperature_peak_c, result.measured),
+                         ("critical_temperature", critical, False))
+        run._thread = None
+        run._on_done()
+        text = section.result_panel.checked.text()
+        self.assertEqual(text, render.cpu_test_outcome(result))
+        self.assertIn(render.temperature_whole(critical), text)
+        self.assertEqual(section.result_panel.checked.property("tone"), "no")
+
+    def test_a_result_that_isnt_compared_says_so_under_how_it_was_measured(self):
+        section = self.section()
+        result = cputest.Result(timestamp=1.0, rate=1.0e9, rays_per_s=3.0e7, on_battery=True,
+                                checked=900)
+        section._show_results((result,))
+        from PySide6.QtWidgets import QLabel
+
+        said = " ".join(label.text() for label in section._after.findChildren(QLabel))
+        self.assertIn(render.cpu_test_after("battery", result), said)
+        self.assertIn(_("cputest.unranked"), said)
+        # Measured clean, nothing of the kind.
+        section._show_results((dataclasses.replace(result, on_battery=False),))
+        self.assertIsNone(section._after)
+
+    def test_a_hybrid_s_slow_thread_is_against_its_own_kind_of_core(self):
+        base = shared_snapshot(EQUIPOS / "i7-12700kf")
+        self.assertTrue(base.cpu.hybrid)
+        self.assertEqual({cpu.type_key for cpu in base.cpu.logical},
+                         {"performance", "efficiency"})
+        fast = "performance"
+
+        def clocked(slow=None):
+            logical = tuple(dataclasses.replace(
+                cpu, usage_percent=100.0,
+                freq_hz=(3_000_000_000 if cpu.index == slow else
+                         4_700_000_000 if cpu.type_key == fast else 3_600_000_000))
+                for cpu in base.cpu.logical)
+            return dataclasses.replace(base, cpu=dataclasses.replace(base.cpu, logical=logical))
+
+        section = self.section()
+        section.apply(clocked())
+        mosaic = section.cores_panel.mosaic
+        # Every E-core below every P-core, and none of them slow.
+        self.assertEqual(mosaic.slow, {})
+        self.assertEqual(len(mosaic._cpus), len(base.cpu.logical))
+        p_core = next(cpu.index for cpu in base.cpu.logical if cpu.type_key == fast)
+        section.apply(clocked(slow=p_core))
+        self.assertEqual(mosaic.slow, {p_core: 4_700_000_000})
+
+    def test_out_of_sight_the_cores_wait_for_it_to_be_seen(self):
+        section = self.section()
+        first = shared_snapshot(EQUIPOS / "5800x3d")
+        section.apply(first)
+        section.hide()
+        later = _hotter(first, 10.0)
+        with mock.patch.object(section.cores_panel, "apply") as apply:
+            section.apply(later)
+            apply.assert_not_called()
+            section.show()
+            apply.assert_called_once_with(later)
 
     def test_the_picture_fits_the_height_it_is_given_and_the_panel_goes_beside_or_under(self):
         section = self.section(width=1700)
@@ -1027,17 +1226,18 @@ class TestWithTheModule(Case):
                              and run.live.rays_per_s is not None and run.live.history))
         self.assertLessEqual(set(section.view.active), set(run.plan.cpus))
         self.assertEqual(section.view.active, run.live.active)
-        self.assertEqual(section.progress.label.text(),
-                         render.cpu_test_progress(run.live, run.plan))
+        # The line follows the reports at most every PAINT_MS: it catches up.
+        self.assertTrue(wait(lambda: section.progress.label.text()
+                             == render.cpu_test_progress(run.live, run.plan)))
         self.assertNotEqual(run.picture.memory[:], bytes(len(run.picture.memory)))
         self.assertTrue(section.cancel_button.isVisibleTo(section))
         self.assertFalse(section.run_button.isVisibleTo(section))
         self.assertFalse(section.threads_box.isVisibleTo(section))
         # The cores and the rate of the moment, with its curve.
         self.assertTrue(section.cores_panel.rate_part.isVisibleTo(section))
-        self.assertEqual(section.cores_panel.rate.text(),
-                         render.rays_per_second(run.live.rays_per_s))
-        self.assertEqual(section.cores_panel.curve._values, run.live.history)
+        self.assertTrue(wait(lambda: section.cores_panel.rate.text()
+                             == render.rays_per_second(run.live.rays_per_s)))
+        self.assertTrue(wait(lambda: section.cores_panel.curve._values == run.live.history))
         # A line of some 150 px at most, not a wall.
         curve = section.cores_panel.curve
         self.assertLessEqual(curve.height(), curve.maximumHeight())
@@ -1119,8 +1319,8 @@ class TestWithTheModule(Case):
         self.assertFalse(second.run_button.isVisibleTo(second))
         units = run.live.units
         self.assertTrue(wait(lambda: run.live.units > units))
-        self.assertEqual(second.progress.label.text(),
-                         render.cpu_test_progress(run.live, run.plan))
+        self.assertTrue(wait(lambda: second.progress.label.text()
+                             == render.cpu_test_progress(run.live, run.plan)))
         second.cancel_button.click()
         self.assertTrue(wait(lambda: not second.running))
         self.assertEqual(second.result_panel.checked.text(), _("cputest.reason.cancelled"))
@@ -1249,6 +1449,19 @@ class TestTheRun(Case):
             self.assertTrue(wait(lambda: ended))
         self.assertFalse(run.running)
         self.assertEqual(ended[0][0].reason, "no_module")
+
+    def test_while_it_runs_the_machine_neither_sleeps_nor_locks_its_screen(self):
+        from silux.ui.pages.cputest import CpuTestRun
+
+        run = CpuTestRun()
+        self.addCleanup(run.deleteLater)
+        run._inhibition = mock.Mock()
+        with mock.patch.object(cputest, "native_module", return_value=None):
+            self.assertTrue(run.start([cputest.make_plan([0], seconds=1.0)]))
+            run._inhibition.hold.assert_called_once_with(_("cputest.inhibit.why"))
+            run._inhibition.release.assert_not_called()
+            self.assertTrue(wait(lambda: not run.running))
+        run._inhibition.release.assert_called_once_with()
 
     def test_a_failure_in_its_thread_still_ends_it(self):
         from silux.ui.pages.cputest import CpuTestRun

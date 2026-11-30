@@ -1,22 +1,27 @@
 #!/usr/bin/env python3
 """What the window costs while the processor test runs: the window's own
-processor time, with the test's tab in view, with another page open and
-with the window hidden.
+processor time with a test on every thread, less the same window without
+one, with the test's tab in view, with another page open and with the
+window hidden.
 
-    python3 tools/measure_render_cost.py                  # 60 s each way
+    python3 tools/measure_render_cost.py                  # 60 s each way, twice
     python3 tools/measure_render_cost.py --seconds 30 --states view,hidden
     python3 tools/measure_render_cost.py --json cost.json
 
 Measure it with the machine idle. The window opens without a screen
 (`QT_QPA_PLATFORM=offscreen`) with preferences and a history of its own in
-a temporary folder, reads this machine with the sampler at one second, as
-it would on screen, and runs a test on every thread. What is counted is the
-window's process, every thread of it: not the child that renders. Without a
-screen Qt paints all the same, in memory; what the compositor pays isn't
-in it.
+a temporary folder, and reads this machine with the sampler at one second,
+as it would on screen. Each state is measured twice, in their own
+processes: with a test on every thread and without one. What Silux spends
+anyway (the sampler, the page open) is in both, and the difference is what
+the test costs to watch. What is counted is the window's process, every
+thread of it: not the child that renders. Without a screen Qt paints all
+the same, in memory; what the compositor pays isn't in it.
 
-The objective is the proposal's: less than 1 % of a two-core processor,
-which is 2 % of one core. Exit code 1 if a state goes over it.
+The objectives: with the tab in view, less than 1 % of a two-core
+processor, which is 2 % of one core; with another page or the window
+hidden, nothing beyond reading the child's reports. Exit code 1 if a state
+goes over its objective.
 """
 
 from __future__ import annotations
@@ -30,15 +35,19 @@ import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# 1 % of a two-core processor, in % of one core.
-OBJECTIVE_CORE_PCT = 2.0
-STATES = ("view", "page", "hidden")
+# What watching may cost, in % of one core, over the same window without a
+# test. In view, 1 % of a two-core processor. Out of sight nothing is
+# painted, but the child's reports are still read: some fifteen lines of
+# JSON a second.
+OBJECTIVES = {"view": 2.0, "page": 0.5, "hidden": 0.5}
+STATES = tuple(OBJECTIVES)
 # After starting: the child starts, builds the scene and warms up.
 SETTLE_S = 6.0
 
 
-def child(state: str, seconds: float) -> dict:
-    """In a process of its own: one window, one test, one state."""
+def child(state: str, seconds: float, test: bool = True) -> dict:
+    """In a process of its own: one window, one state, with a test or
+    without."""
     sys.path.insert(0, ROOT)
     from PySide6.QtCore import QTimer
 
@@ -75,7 +84,8 @@ def child(state: str, seconds: float) -> dict:
         section.stop()
         application.quit()
 
-    QTimer.singleShot(1000, section.start)
+    if test:
+        QTimer.singleShot(1000, section.start)
     QTimer.singleShot(round((1 + SETTLE_S) * 1000), begin)
     application.exec()
     deadline = time.monotonic() + cputest.GRACE_S + 3
@@ -83,12 +93,12 @@ def child(state: str, seconds: float) -> dict:
         application.processEvents()
         time.sleep(0.05)
     core_pct = marks["cpu"] / marks["wall"] * 100 if marks.get("wall") else None
-    return {"state": state, "seconds": round(marks.get("wall", 0.0), 1),
+    return {"state": state, "test": test, "seconds": round(marks.get("wall", 0.0), 1),
             "core_pct": None if core_pct is None else round(core_pct, 2),
             "cpus": os.cpu_count()}
 
 
-def measure(state: str, seconds: float) -> dict:
+def measure(state: str, seconds: float, test: bool = True) -> dict:
     with tempfile.TemporaryDirectory(prefix="silux-render-cost-") as home:
         config = os.path.join(home, "config")
         os.makedirs(os.path.join(config, "silux"))
@@ -100,7 +110,7 @@ def measure(state: str, seconds: float) -> dict:
         env = dict(os.environ, QT_QPA_PLATFORM="offscreen", XDG_CONFIG_HOME=config,
                    XDG_DATA_HOME=os.path.join(home, "data"))
         done = subprocess.run([sys.executable, __file__, "--child", state,
-                               "--seconds", str(seconds)],
+                               "--seconds", str(seconds), *(() if test else ("--without",))],
                               env=env, capture_output=True, text=True, timeout=seconds + 120)
     lines = [line for line in done.stdout.splitlines() if line.startswith("{")]
     if not lines:
@@ -114,24 +124,31 @@ def main() -> int:
     parser.add_argument("--states", default=",".join(STATES))
     parser.add_argument("--json", default=None, help="write the figures here too")
     parser.add_argument("--child", default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--without", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.child:
-        print(json.dumps(child(args.child, args.seconds)))
+        print(json.dumps(child(args.child, args.seconds, test=not args.without)))
         return 0
-    rows = [measure(state, args.seconds) for state in args.states.split(",")]
-    print(f"{'state':<8} {'s':>6} {'% of a core':>12} {'% of the machine':>17}")
-    worst = 0.0
-    for row in rows:
-        core = row["core_pct"] or 0.0
-        worst = max(worst, core)
-        print(f"{row['state']:<8} {row['seconds']:>6} {core:>12.2f} "
-              f"{core / row['cpus']:>17.3f}")
-    print(f"objective: under {OBJECTIVE_CORE_PCT} % of a core (1 % of a two-core processor)")
+    rows = []
+    for state in args.states.split(","):
+        rows.append(measure(state, args.seconds, test=False))
+        rows.append(measure(state, args.seconds, test=True))
+    print(f"{'state':<8} {'without':>8} {'with':>8} {'watching':>9} {'objective':>10}"
+          "   (% of one core)")
+    over = False
+    for without, with_test in zip(rows[::2], rows[1::2]):
+        state = with_test["state"]
+        cost = (with_test["core_pct"] or 0.0) - (without["core_pct"] or 0.0)
+        objective = OBJECTIVES[state]
+        over = over or cost >= objective
+        print(f"{state:<8} {without['core_pct'] or 0.0:>8.2f} "
+              f"{with_test['core_pct'] or 0.0:>8.2f} {cost:>9.2f} {objective:>10.1f}")
+    print(f"on {rows[0]['cpus']} logical CPUs; «watching» is with a test less without")
     if args.json:
         with open(args.json, "w", encoding="utf-8") as handle:
-            json.dump({"rows": rows, "date": time.strftime("%Y-%m-%dT%H:%M:%S")}, handle,
-                      indent=2)
-    return 0 if worst < OBJECTIVE_CORE_PCT else 1
+            json.dump({"rows": rows, "objectives": OBJECTIVES,
+                       "date": time.strftime("%Y-%m-%dT%H:%M:%S")}, handle, indent=2)
+    return 1 if over else 0
 
 
 if __name__ == "__main__":

@@ -57,6 +57,8 @@ WORKING_PCT = 50.0
 SLOW_SHARE = 0.9
 # Energy preferences that hold the clock down on purpose.
 SAVING_PREFERENCES = ("power", "balance_power")
+# The firmware's power profiles that do (the kernel's platform_profile).
+SAVING_PROFILES = ("low-power", "quiet", "cool")
 # Drivers that run the clock themselves: under them, «powersave» is the
 # normal governor and gives the whole turbo. Under any other, it sets the
 # lowest clock.
@@ -147,8 +149,21 @@ class Result:
     temperature_start_c: Optional[float] = None
     temperature_peak_c: Optional[float] = None
     temperature_end_c: Optional[float] = None
+    # The limits the processor's sensor declares, as checked by `thermal`;
+    # the high one may be the maker's sheet's where the sensor has none.
+    temperature_high_c: Optional[float] = None
+    temperature_critical_c: Optional[float] = None
     throttled: Optional[bool] = None
     throttled_ms: Optional[int] = None
+    platform_profile: Optional[str] = None
+    # Inside a virtual machine (its hypervisor, or "unknown") or a container,
+    # and how many CPUs the test could use when the machine has more: what
+    # this machine gives isn't what the processor gives.
+    virtual: Optional[str] = None
+    container: bool = False
+    cpus_allowed: Optional[int] = None
+    # A CPU quota of the process's control group, in CPUs, where it has one.
+    cpu_quota: Optional[float] = None
     # The share of the machine other programs took while it ran, as the
     # child saw it (`Load`): over the whole run, and the most in a second.
     background_pct: Optional[float] = None
@@ -378,6 +393,11 @@ class Watch:
 
         batteries = before.batteries if before is not None else ()
         throttled, throttled_ms = _throttling(before, after)
+        high, critical = (temperature_limits(before.cpu) if before is not None
+                          else (None, None))
+        virtual = None
+        if before is not None and before.cpu.in_virtual_machine:
+            virtual = next((kind.hypervisor for kind in types if kind.hypervisor), "unknown")
         return {
             "brand": types[0].brand if types else None,
             "cores": sum(kind.cores for kind in types) if types else None,
@@ -391,8 +411,12 @@ class Watch:
             "temperature_start_c": _temperature(before),
             "temperature_peak_c": self._peak,
             "temperature_end_c": _temperature(after),
+            "temperature_high_c": high,
+            "temperature_critical_c": critical,
             "throttled": throttled,
             "throttled_ms": throttled_ms,
+            "platform_profile": before.cpu.platform_profile if before is not None else None,
+            "virtual": virtual,
         }
 
     def apply(self, result: Result) -> Result:
@@ -470,7 +494,8 @@ def warnings_before(snapshot, others: Optional[float] = None) -> tuple[str, ...]
     if any(battery.status == "bat.status.discharging" for battery in snapshot.batteries):
         found.append("battery")
     clocks = [kind.clocks for kind in snapshot.cpu.types]
-    if any(_saving(c.energy_preference, c.governor, c.driver) for c in clocks):
+    if (snapshot.cpu.platform_profile in SAVING_PROFILES
+            or any(_saving(c.energy_preference, c.governor, c.driver) for c in clocks)):
         found.append("saving")
     if any(c.turbo_supported and c.turbo_enabled is False for c in clocks):
         found.append("turbo_off")
@@ -496,11 +521,14 @@ def score(result: Result) -> Optional[float]:
 
 def warnings_after(result: Result) -> tuple[str, ...]:
     """What a finished test has to be read with, as codes: those of
-    `warnings_before` as it ran, and "throttled"."""
+    `warnings_before` as it ran, "throttled", "hot" (it reached the high
+    limit its sensor declares), "virtual" and "limited" (fewer CPUs than
+    the machine has, or a quota)."""
     found = []
     if result.on_battery:
         found.append("battery")
-    if _saving(result.energy_preference, result.governor, result.driver):
+    if (result.platform_profile in SAVING_PROFILES
+            or _saving(result.energy_preference, result.governor, result.driver)):
         found.append("saving")
     if result.turbo is False:
         found.append("turbo_off")
@@ -508,7 +536,70 @@ def warnings_after(result: Result) -> tuple[str, ...]:
         found.append("busy")
     if result.throttled:
         found.append("throttled")
+    if reached_high(result):
+        found.append("hot")
+    if result.virtual or result.container:
+        found.append("virtual")
+    if limited(result):
+        found.append("limited")
     return tuple(found)
+
+
+def reached_high(result: Result) -> bool:
+    """Whether the processor got to the high limit its sensor declares."""
+    return (result.temperature_peak_c is not None and result.temperature_high_c is not None
+            and result.temperature_peak_c >= result.temperature_high_c)
+
+
+def limited(result: Result) -> bool:
+    """Whether the test had less of the processor than the machine has:
+    fewer CPUs to run on, or a quota of them."""
+    if result.threads_asked != ALL:
+        return False
+    fewer = (result.cpus_allowed is not None and result.logical is not None
+             and result.cpus_allowed < result.logical)
+    quota = (result.cpu_quota is not None and result.cpus_allowed is not None
+             and result.cpu_quota < result.cpus_allowed)
+    return fewer or quota
+
+
+def unranked(result: Result) -> tuple[str, ...]:
+    """Why the result isn't set beside other machines', as codes; none if it
+    is. It stays in this machine's history all the same. "unmeasured" (no
+    figure), "wrong" (units that didn't give their fingerprint: never
+    ranked), "battery", "virtual" and "limited"."""
+    found = []
+    if not result.measured:
+        found.append("unmeasured")
+    if result.wrong:
+        found.append("wrong")
+    if result.on_battery:
+        found.append("battery")
+    if result.virtual or result.container:
+        found.append("virtual")
+    if limited(result):
+        found.append("limited")
+    return tuple(found)
+
+
+def temperature_limits(cpu) -> tuple[Optional[float], Optional[float]]:
+    """The high and critical limits of the processor's temperature, as
+    `thermal` takes them: the high one from the maker's sheet only where the
+    sensor declares neither."""
+    from . import thermal
+
+    high, critical = thermal.limits(cpu.temp_high_c, cpu.temp_critical_c)
+    if high is None and critical is None:
+        high = thermal.limit(cpu.temp_sheet_high_c)
+    return high, critical
+
+
+def critical(snapshot) -> bool:
+    """Whether the processor is at the critical temperature its sensor
+    declares: the one case a test stops by itself."""
+    from . import thermal
+
+    return snapshot is not None and snapshot.cpu.temp_level == thermal.CRITICAL
 
 
 def _saving(preference: Optional[str], governor: Optional[str], driver: Optional[str]) -> bool:
@@ -637,7 +728,9 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
     """
     started = time.time()
     asked = {"timestamp": started, "threads_asked": plan.threads,
-             "seconds_asked": plan.seconds, "depth": plan.depth, "version": __version__}
+             "seconds_asked": plan.seconds, "depth": plan.depth, "version": __version__,
+             "container": in_container(), "cpu_quota": cpu_quota(),
+             "cpus_allowed": len(plan.cpus) if plan.threads == ALL else None}
     if native_module() is None:
         return Result(reason="no_module", **asked)
     if not plan.cpus:
@@ -663,6 +756,43 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
     if outcome.answer is None:
         return Result(reason="failed", detail=outcome.detail, **asked)
     return _result(outcome.answer, asked, stopped=outcome.cancelled, curve=curve.points())
+
+
+def in_container() -> bool:
+    """Whether this process runs in a container that says so: the marks
+    Docker and Podman leave, as the package power's notice reads them."""
+    from .providers.rapl import _in_a_container
+
+    return _in_a_container()
+
+
+def cpu_quota() -> Optional[float]:
+    """The tightest CPU quota of this process's control group and those
+    above it, in CPUs (cgroup v2's `cpu.max`); None without one."""
+    from . import sysroot
+
+    try:
+        with open(sysroot.path("/proc/self/cgroup"), encoding="utf-8") as handle:
+            line = next((line for line in handle if line.startswith("0::")), "")
+    except OSError:
+        return None
+    group = pathlib.PurePosixPath(line[3:].strip() or "/")
+    tightest = None
+    for folder in (group, *group.parents):
+        try:
+            with open(sysroot.path(f"/sys/fs/cgroup{folder}/cpu.max".replace("//", "/")),
+                      encoding="utf-8") as handle:
+                quota, period = handle.read().split()[:2]
+        except (OSError, ValueError):
+            continue
+        if quota == "max" or not period.isdigit() or int(period) <= 0:
+            continue
+        try:
+            cpus = int(quota) / int(period)
+        except ValueError:
+            continue
+        tightest = cpus if tightest is None else min(tightest, cpus)
+    return tightest
 
 
 def _result(answer: dict, asked: dict, stopped: bool = False,

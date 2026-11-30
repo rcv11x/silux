@@ -1003,6 +1003,9 @@ mod tests {
         // The same one the outcome finds afterwards.
         let after = outcome.wrong(&expected);
         assert_eq!(after.iter().map(|row| row.index).collect::<Vec<_>>(), [30]);
+        // And the run went on to its end: an unstable overclock is tested
+        // for the whole time asked, and counted at the end.
+        assert_eq!(outcome.rows.len(), PASSES as usize * SMALL.tiles() as usize);
     }
 
     #[test]
