@@ -286,6 +286,17 @@ código nuevo:
   entiende el decodificador**: se validan contra bytes reales o contra la
   especificación, byte a byte. Un constructor con los mismos offsets
   equivocados que el decodificador da una suite en verde y las cifras mal.
+- **Un dato que cada fabricante guarda a su manera se lee por familia**:
+  el desgaste del atributo 231 va en el normalizado en unos discos y en el
+  bruto en otros, los dos de 0 a 100. Sin familia conocida y con las dos
+  mitades distintas, no hay cifra, y se dice por qué.
+- **Un registro se decodifica según la generación de la pieza**, con la
+  fuente en el commit: el VID de un Zen 4 (SVI3) no es el de un Zen 3, y una
+  tabla de bits del kernel se copia tal cual, citando su versión. Donde las
+  fuentes no coinciden, no hay cifra.
+- **Lo que enseñan dos páginas se lee una vez por foto**: un archivo que
+  cambia de un milisegundo a otro, leído por dos proveedores, dio 15 W en
+  Gráficos y 32 W en Sensores (`base.read_hwmon_once`).
 
 ## Cómo está repartido
 
@@ -369,9 +380,9 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   `db/scores.json` van siempre en el mismo commit. [docs/benchmark.md](docs/benchmark.md)
 - Qué se ha validado contra qué pieza y qué se escribió a ciegas (NVIDIA sí,
   ARM no): [docs/equipos-probados.md](docs/equipos-probados.md). Hay treinta
-  y un equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
+  y dos equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
   el Ryzen 7 5800X3D, una máquina QEMU/KVM como la de un probador
-  (`qemu-kvm`, hecha aquí con QEMU), y veintisiete importados del anexo de un
+  (`qemu-kvm`, hecha aquí con QEMU), y veintiocho importados del anexo de un
   informe: un ThinkPad T14 (`i5-1135g7`), un sobremesa con Gentoo,
   OpenRC y una RTX 4060 (`i7-10700f`), un Lenovo LOQ híbrido con una RTX
   4050 (`i5-12450h`), un portátil con un Celeron N4000 (`celeron-n4000`),
@@ -398,8 +409,10 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   turbo apagado y una RTX 3070, con el driver de NVIDIA (`ryzen7-5800x`) y
   con nouveau desde Mint en vivo (`ryzen7-5800x-nouveau`), un portátil
   TUXEDO con un Ryzen AI 9 HX 370, la telemetría 3.0 de su Radeon 890M y
-  batería (`ryzen-ai9-hx370`), y un Xeon E3-1270 V2 con una RX 580, Arch,
-  Hyprland y los errores del kernel desde el arranque (`xeon-e3-1270v2`).
+  batería (`ryzen-ai9-hx370`), un Xeon E3-1270 V2 con una RX 580, Arch,
+  Hyprland y los errores del kernel desde el arranque (`xeon-e3-1270v2`), y
+  un Ryzen 7 7800X3D con una RX 7900 XTX con OverDrive, una placa AM5 de
+  Gigabyte sin SMBus y la temperatura del chipset (`7800x3d`).
 - Lo que enseña cada volcado, página a página, está en
   `tests/fixtures/screens/`: un cambio que lo altera falla en
   `test_screen_references` hasta que se rehace con
@@ -435,7 +448,7 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
 `dispositivo`, `equipo`); el código nuevo, en inglés (ver «Código»). Las claves
 de idioma son símbolos (`cpu.card.clocks`) y `_()` cae al español y luego a la
 clave. La interfaz está entera en los dos idiomas:
-2424 claves, ninguna sin traducir. Tres reglas que no se ven hasta que fallan:
+2458 claves, ninguna sin traducir. Tres reglas que no se ven hasta que fallan:
 
 - **Nada de `_()` en una constante de módulo**: se resuelve al importar, antes
   de saber el idioma.
