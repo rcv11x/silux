@@ -443,16 +443,23 @@ class TestTheLines(unittest.TestCase):
     def test_the_line_of_a_test_under_way(self):
         plan = cputest.make_plan([0, 1], seconds=300)
         live = cputest.Live(plan.cpus, 576)
+        # While the picture fills, how much of it there is.
         live.take({"done": [[3, 17, 0]], "active": [], "ns": 2_000_000_000, "rays": 0})
-        self.assertEqual(render.cpu_test_progress(live, plan),
-                         "Calentando · 1 cuadro comprobado")
-        live.take({"done": [[8, 18, 1], [8, 2, 0]], "active": [],
+        self.assertEqual(render.cpu_test_progress(live, plan), "Calentando · 1 de 576 cuadros")
+        live.take({"done": [[4, 17, 0], [0, 18, 1]], "active": [], "ns": 4_000_000_000,
+                   "rays": 0})
+        self.assertEqual(render.cpu_test_progress(live, plan), "0:01 de 5:00 · 2 de 576 cuadros")
+        # Whole, what has been checked; and so it stays.
+        live.take({"done": [[8, tile, 1] for tile in range(576)], "active": [],
                    "ns": 130_000_000_000, "rays": 20_000_000})
         self.assertEqual(render.cpu_test_progress(live, plan),
-                         "2:07 de 5:00 · 3 cuadros comprobados")
+                         "2:07 de 5:00 · 579 cuadros comprobados")
+        live.started_again()
+        self.assertEqual(render.cpu_test_progress(live, plan),
+                         "2:07 de 5:00 · 579 cuadros comprobados")
         i18n.set_language("en")
         self.assertEqual(render.cpu_test_progress(live, plan, "one"),
-                         "One thread · 2:07 of 5:00 · 3 tiles checked")
+                         "One thread · 2:07 of 5:00 · 579 tiles checked")
 
     def test_the_choices_and_what_they_do(self):
         self.assertEqual([render.cpu_test_length(s) for s in cputest.DURATIONS],
@@ -1184,7 +1191,9 @@ class TestTheRun(Case):
         total = run.plan.warmup + run.plan.seconds
 
         def at(seconds: float) -> int:
-            run._on_message({"done": [], "active": [], "ns": round(seconds * 1e9), "rays": 1})
+            # Every tile, each time: the picture is whole.
+            run._on_message({"done": [[0, tile, 0] for tile in range(4)], "active": [],
+                             "ns": round(seconds * 1e9), "rays": 1})
             return picture.restarts()
 
         self.assertEqual(at(10.0), 0)
@@ -1198,6 +1207,30 @@ class TestTheRun(Case):
         run._begin(0, announce=False)
         self.assertEqual(at(SHOW_AGAIN_S - 1), 2)
         self.assertEqual(at(SHOW_AGAIN_S + 1), 3)
+
+    def test_only_a_whole_picture_starts_again(self):
+        from silux.ui.pages.cputest import SHOW_AGAIN_S, CpuTestRun
+
+        run = CpuTestRun()
+        picture = cputest.Picture(WIDTH, HEIGHT)
+        self.addCleanup(picture.close)
+        run.picture, run._tiles = picture, 4
+        run.plans = (cputest.make_plan([0, 1], seconds=300.0),)
+        run._begin(0, announce=False)
+
+        def at(seconds: float, *tiles: int) -> int:
+            run._on_message({"done": [[0, tile, 0] for tile in tiles], "active": [],
+                             "ns": round(seconds * 1e9), "rays": 1})
+            return picture.restarts()
+
+        # Tile by tile: three of four at its first chance, so not yet.
+        self.assertEqual(at(10.0, 0, 1, 2), 0)
+        self.assertEqual(at(SHOW_AGAIN_S + 1), 0)
+        # The fourth: whole, and it starts again.
+        self.assertEqual(at(SHOW_AGAIN_S + 2, 3), 1)
+        # And it has to fill again before the next time.
+        self.assertEqual(at(2 * SHOW_AGAIN_S + 1, 0, 1), 1)
+        self.assertEqual(at(2 * SHOW_AGAIN_S + 2, 2, 3), 2)
 
     def test_it_runs_until_its_end_is_handled_not_until_its_thread_is_gone(self):
         from silux.ui.pages.cputest import CpuTestRun

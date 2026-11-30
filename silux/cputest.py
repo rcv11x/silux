@@ -241,6 +241,11 @@ class Live:
         self.history: list[float] = []
         # The tile of each unit that came out wrong, with the CPU that did it.
         self.wrong: dict[int, int] = {}
+        # The tiles finished since the picture started, or started again:
+        # with several passes of a tile in a row, it fills tile by tile.
+        self.shown: set[int] = set()
+        # Every tile had a unit at least once.
+        self.filled = False
         self._second = 0
         self._marks: collections.deque[tuple[int, int]] = collections.deque()
 
@@ -252,6 +257,9 @@ class Live:
                 self.pass_number, tile, _worker = entry
                 finished.append(tile)
         self.units += len(finished)
+        self.shown.update(finished)
+        if self.tiles and len(self.shown) >= self.tiles:
+            self.filled = True
         self.active = {self._cpu(worker): unit % self.tiles
                        for worker, unit in message.get("active", ()) if self.tiles}
         for entry in message.get("wrong", ()):
@@ -273,6 +281,17 @@ class Live:
                 self.history.append(self.rays_per_s)
                 self._second = second
         return tuple(finished)
+
+    @property
+    def whole(self) -> bool:
+        """Whether every tile has had a unit since the picture started, or
+        last started again."""
+        return bool(self.tiles) and len(self.shown) >= self.tiles
+
+    def started_again(self) -> None:
+        """The picture shown starts again: it has to fill again before it
+        is whole."""
+        self.shown.clear()
 
     def _cpu(self, worker: int) -> int:
         return self.cpus[worker] if 0 <= worker < len(self.cpus) else worker

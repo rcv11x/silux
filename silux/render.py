@@ -1414,17 +1414,23 @@ def cpu_test_warning(code: str, usage: Optional[float] = None) -> str:
 
 
 def cpu_test_progress(live, plan, phase: Optional[str] = None) -> str:
-    """A test under way, on one line: «2:07 de 5:00 · 1 843 cuadros
-    comprobados», with the stretch it is on when there are two
-    (`cputest.Live`). Each thread finishes a tile before another: the pass
-    a unit is on says nothing of how far the test is."""
+    """A test under way, on one line: «0:03 de 5:00 · 312 de 576 cuadros»
+    while the picture fills, and «2:07 de 5:00 · 1 843 cuadros comprobados»
+    once it is whole, with the stretch it is on when there are two
+    (`cputest.Live`). Each thread takes several passes of a tile in a row:
+    the pass a unit is on says nothing of how far the test is."""
     counted_s = live.elapsed_s - plan.warmup
     if counted_s < 0:
         when = _("cputest.warming")
     else:
         when = _("cputest.clock").format(done=clock(min(counted_s, plan.seconds)),
                                          total=clock(plan.seconds))
-    parts = [when, counted("cputest.checked", live.units, n=thousands(live.units))]
+    if live.tiles and not live.filled:
+        done = _("cputest.filling").format(done=thousands(len(live.shown)),
+                                           total=thousands(live.tiles))
+    else:
+        done = counted("cputest.checked", live.units, n=thousands(live.units))
+    parts = [when, done]
     if phase in CPU_TEST_PHASES:
         parts.insert(0, _(CPU_TEST_PHASES[phase]))
     return " · ".join(parts)

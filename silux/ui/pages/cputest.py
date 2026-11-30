@@ -242,9 +242,11 @@ class CpuTestRun(QObject):
             return
         due = int(live.elapsed_s // SHOW_AGAIN_S)
         left = plan.warmup + plan.seconds - live.elapsed_s
-        if due > self._shown and left > CLEAN_AT_END_S:
+        # Not while it fills tile by tile: only a whole picture starts again.
+        if due > self._shown and left > CLEAN_AT_END_S and live.whole:
             self._shown = due
             picture.restart()
+            live.started_again()
             self.shown_again.emit()
 
     def _on_part(self, result: cputest.Result) -> None:
