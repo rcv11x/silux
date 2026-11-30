@@ -761,6 +761,18 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
     return _result(outcome.answer, asked, stopped=outcome.cancelled, curve=curve.points())
 
 
+def run_watched(collector, allowed: Sequence[int], threads: str, seconds: float) -> Result:
+    """The test on the CPUs `allowed`, with what it ran in from a snapshot
+    of `collector` before it and one after. Nothing is saved."""
+    snapshot = collector.snapshot()
+    plan = make_plan(allowed, threads, seconds,
+                     types=snapshot.cpu.types if snapshot.cpu else None)
+    watch = Watch(snapshot)
+    result = run(plan)
+    watch.take(collector.snapshot())
+    return watch.apply(result)
+
+
 def in_container() -> bool:
     """Whether this process runs in a container that says so: the marks
     Docker and Podman leave, as the package power's notice reads them."""

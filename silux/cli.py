@@ -412,13 +412,7 @@ def cpu_test(collector: Collector, threads: str, seconds: float) -> int:
     if module is None:
         print(_("cli.cputest.nomodule"), file=sys.stderr)
         return 1
-    snapshot = collector.snapshot()
-    plan = cputest.make_plan(module.allowed_cpus(), threads, seconds,
-                             types=snapshot.cpu.types if snapshot.cpu else None)
-    watch = cputest.Watch(snapshot)
-    result = cputest.run(plan)
-    watch.take(collector.snapshot())
-    result = watch.apply(result)
+    result = cputest.run_watched(collector, module.allowed_cpus(), threads, seconds)
     if result.measured:
         cputest.append_history(result)
     json.dump(dataclasses.asdict(result), sys.stdout, indent=2, ensure_ascii=False)
