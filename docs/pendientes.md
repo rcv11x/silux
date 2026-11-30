@@ -739,6 +739,20 @@ la memoria) no va: está propuesto en las notas
 
 * `render.py` · baja · `maker` no quita la razón social seguida de un
   paréntesis: «KYE Systems Corp. (Mouse Systems)», de usb.ids.
+* `providers/devices.py` · baja · un mando 8BitDo Ultimate 2 sale como
+  «teclado»: tiene una interfaz HID de arranque de teclado junto a la XInput
+  (clase ff, subclase 5d). `_kind` mira el protocolo sin comprobar que la
+  subclase sea la de arranque (la 01, la única en la que el protocolo
+  significa algo según HID 1.11), y los volcados no guardan
+  `bInterfaceSubClass`: con ella se reconocería el mando.
+* `volcado.py` · baja · el anonimizado cubre como `/media/unidadN` montajes
+  del sistema que no están en `_SYSTEM_MOUNTS` (un subvolumen en
+  `/var/tmp`), y el anexo numera las unidades en otro orden que el texto del
+  informe. No filtra nada, pero confunde al revisar.
+* `tools/montar_equipo.py` · baja · la ventana con un volcado montado enseña
+  el historial de pruebas de quien la abre («Última prueba de memoria»): las
+  capturas de revisión lo mezclan con el equipo volcado. Los tests ya lo
+  aíslan.
 
 De la quinta auditoría, sin comprobar uno a uno si siguen igual:
 
