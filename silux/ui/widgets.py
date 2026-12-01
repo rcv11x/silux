@@ -1144,25 +1144,53 @@ def curva_suave(points, cerrar_en=None) -> QPainterPath:
         camino.lineTo(points[0])
 
     for i in range(len(points) - 1):
-        p0 = points[i - 1] if i else points[0]
-        p1, p2 = points[i], points[i + 1]
-        p3 = points[i + 2] if i + 2 < len(points) else p2
-
-        c1 = QPointF(p1.x() + (p2.x() - p0.x()) / 6.0,
-                     p1.y() + (p2.y() - p0.y()) / 6.0)
-        c2 = QPointF(p2.x() - (p3.x() - p1.x()) / 6.0,
-                     p2.y() - (p3.y() - p1.y()) / 6.0)
-        # Los tiradores no pueden salirse del tramo: es lo que evita el pico
-        # inventado entre dos muestras iguales.
-        techo, suelo = min(p1.y(), p2.y()), max(p1.y(), p2.y())
-        c1.setY(max(techo, min(suelo, c1.y())))
-        c2.setY(max(techo, min(suelo, c2.y())))
-        camino.cubicTo(c1, c2, p2)
+        c1, c2 = _handles(points, i)
+        camino.cubicTo(c1, c2, points[i + 1])
 
     if cerrar_en is not None:
         camino.lineTo(points[-1].x(), cerrar_en)
         camino.closeSubpath()
     return camino
+
+
+def _handles(points, i: int) -> tuple[QPointF, QPointF]:
+    """The two handles of `curva_suave`'s piece from point `i` to the next."""
+    p0 = points[i - 1] if i else points[0]
+    p1, p2 = points[i], points[i + 1]
+    p3 = points[i + 2] if i + 2 < len(points) else p2
+
+    c1 = QPointF(p1.x() + (p2.x() - p0.x()) / 6.0,
+                 p1.y() + (p2.y() - p0.y()) / 6.0)
+    c2 = QPointF(p2.x() - (p3.x() - p1.x()) / 6.0,
+                 p2.y() - (p3.y() - p1.y()) / 6.0)
+    # The handles can't leave the piece's heights: that is what keeps a peak
+    # from being made up between two equal readings.
+    top, bottom = min(p1.y(), p2.y()), max(p1.y(), p2.y())
+    c1.setY(max(top, min(bottom, c1.y())))
+    c2.setY(max(top, min(bottom, c2.y())))
+    return c1, c2
+
+
+def curve_height_at(points, x: float) -> float:
+    """The height of `curva_suave(points)` where it crosses `x`: where the
+    curve meets a chart's right edge while it glides in."""
+    i = next((n for n in range(len(points) - 1) if points[n + 1].x() >= x), len(points) - 2)
+    p1, p2 = points[i], points[i + 1]
+    c1, c2 = _handles(points, i)
+
+    def at(t: float, a: float, b: float, c: float, d: float) -> float:
+        u = 1.0 - t
+        return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d
+
+    # Its x grows with t within a piece: halving finds the crossing.
+    low, high = 0.0, 1.0
+    for _halving in range(24):
+        middle = (low + high) / 2
+        if at(middle, p1.x(), c1.x(), c2.x(), p2.x()) < x:
+            low = middle
+        else:
+            high = middle
+    return at((low + high) / 2, p1.y(), c1.y(), c2.y(), p2.y())
 
 
 class Series(NamedTuple):
@@ -1205,14 +1233,24 @@ def glide_positions(step: float) -> int:
     return max(1, min(4, math.ceil(GLIDE_POSITIONS_A_SECOND / max(step, 1.0))))
 
 
-def glide_shift(phase: float, step: float) -> tuple[int, float]:
-    """How far a curve `step` pixels a sample has slid at `phase`, at the
-    nearest of its positions: whole pixels and the fraction left. Both come
-    from the count of positions, so a fraction is always the same number
-    (1/3 and 4/3 - 1 are not) and its image is found again."""
+def glide_offset(phase: float, step: float) -> tuple[int, float]:
+    """How far right of its place a curve `step` pixels a sample still is at
+    `phase`: whole pixels and the fraction left. A whole step when a sample
+    has just come, nothing at rest, and in between the nearest of its
+    positions to what it has slid. The fraction comes from that count's
+    remainder, so the same position is always the same number (1/3 and
+    4/3 - 1 are not) and its image is found again.
+
+    A new point comes in from beyond the right edge over the interval, and
+    the oldest goes out by the left: there is never a gap at either edge, at
+    the price of the curve's end being one sample behind its figure.
+    """
+    if phase >= 1.0:
+        return 0, 0.0
     positions = glide_positions(step)
-    count = round(phase * step * positions)
-    return count // positions, (count % positions) / positions
+    slid = round(phase * step * positions)
+    fraction = (step - (slid % positions) / positions) % 1.0
+    return round(step - slid / positions - fraction), fraction
 
 
 def once_per_snapshot(record):
@@ -1289,7 +1327,10 @@ class Sparkline(QWidget):
     def __init__(self, palette: Palette, capacity: int = 90, parent: Optional[QWidget] = None):
         super().__init__(parent)
         self._p = palette
-        self._values: deque[float] = deque(maxlen=capacity)
+        self._capacity = capacity
+        # One point more than it shows: the one going out by the left while
+        # the newest comes in by the right (`glide_offset`).
+        self._values: deque[float] = deque(maxlen=capacity + 1)
         self._floor: Optional[float] = None
         self._ceiling: Optional[float] = None
         self._hover: Optional[int] = None
@@ -1352,19 +1393,23 @@ class Sparkline(QWidget):
         # Filling from the right over an axis that goes edge to edge
         # (`_dibujar_eje`).
         return from_the_right(0.5, max(1.0, self.width() - 1.0),
-                              self._values.maxlen or max(1, len(self._values)),
-                              len(self._values))
+                              max(1, self._capacity), len(self._values))
+
+    def _first_shown(self) -> int:
+        """The index of the oldest point in sight at rest: the one before it
+        is only there to go out by the left while the chart glides."""
+        return max(0, len(self._values) - self._capacity)
 
     def _index_at(self, x: float) -> Optional[int]:
         if len(self._values) < 2 or self.width() <= 1:
             return None
-        origen, paso = self._geometria()
-        indice = round((x - origen) / paso)
-        # Mientras la gráfica se llena, a la izquierda solo está el eje: ahí
-        # no hay ninguna muestra que leer.
-        if not 0 <= indice < len(self._values):
+        origin, step = self._geometria()
+        index = round((x - origin) / step)
+        # While the chart fills, on the left there is only the axis: no
+        # sample to read there.
+        if not self._first_shown() <= index < len(self._values):
             return None
-        return indice
+        return index
 
     def _hover_text(self, valor: float, indice: int) -> str:
         cifra = self._formatter(valor) if self._formatter else f"{valor:g}"
@@ -1389,7 +1434,7 @@ class Sparkline(QWidget):
     @property
     def capacity(self) -> int:
         """How many points it shows."""
-        return self._values.maxlen or 0
+        return self._capacity
 
     @property
     def points(self) -> int:
@@ -1415,7 +1460,9 @@ class Sparkline(QWidget):
         if value is not None:
             self._values.append(float(value))
             self._version += 1
-            self._phase = 0.0
+            # Gliding, the new point starts beyond the right edge; without
+            # smooth motion it is in its place at once.
+            self._phase = 0.0 if Glide.on else 1.0
             self.update()
 
     def add(self, series: Series, value: Optional[float],
@@ -1440,7 +1487,7 @@ class Sparkline(QWidget):
         target = max(0.0, min(1.0, phase))
         step = self._geometria()[1]
         if target != self._phase and (
-                target >= 1.0 or glide_shift(target, step) != glide_shift(self._phase, step)):
+                target >= 1.0 or glide_offset(target, step) != glide_offset(self._phase, step)):
             self._phase = target
             self.update()
         return self._phase < 1.0
@@ -1455,7 +1502,7 @@ class Sparkline(QWidget):
         """Mínimo, máximo y media de lo que se está viendo."""
         if not self._values:
             return None
-        values = list(self._values)
+        values = list(self._values)[self._first_shown():]
         return min(values), max(values), sum(values) / len(values)
 
     def _escala_visible(self, values: list[float]) -> tuple[float, float]:
@@ -1539,25 +1586,13 @@ class Sparkline(QWidget):
         return base
 
     def _desplazamiento(self) -> float:
-        """Cuánto se ha corrido la curva hacia la muestra siguiente.
+        """How far right of its place the curve is drawn now: a step when a
+        sample has just come, nothing at rest (`glide_offset`)."""
+        whole, fraction = self._offset()
+        return whole + fraction
 
-        Las muestras viejas se van hacia la izquierda y salen por ahí; la
-        nueva ya está dibujada en el borde derecho. Al revés —empujando todo
-        a la derecha— el relleno dejaba un hueco parpadeante en el borde
-        izquierdo, que es el rebote que se veía.
-        """
-        whole, fraction = self._shift()
-        return -(whole + fraction)
-
-    def _shift(self) -> tuple[int, float]:
-        """How far the curve has slid toward the next sample, in whole pixels
-        and the fraction left: at one of its positions while it glides
-        (`glide_shift`), what is painted; exactly at rest."""
-        step = self._geometria()[1]
-        if 0.0 < self._phase < 1.0:
-            return glide_shift(self._phase, step)
-        offset = self._phase * step
-        return math.floor(offset), offset - math.floor(offset)
+    def _offset(self) -> tuple[int, float]:
+        return glide_offset(self._phase, self._geometria()[1])
 
     def _trazado(self) -> Optional[tuple[QRectF, list, list]]:
         """El recuadro, los puntos de la curva tal como se ven y sus valores,
@@ -1594,31 +1629,47 @@ class Sparkline(QWidget):
             painter.end()
             return
         rect, points, values = base["rect"], base["points"], base["values"]
-        whole, fraction = self._shift()
+        whole, fraction = self._offset()
+        margin = self._layer_margin()
         # Whole pixels only: an image placed between two pixels is resampled,
         # and the line would blur and shimmer as it slides.
-        painter.drawPixmap(QPointF(-whole, 0), self._layer(base, fraction))
+        painter.drawPixmap(QPointF(whole - margin, 0), self._layer(base, fraction))
+        self._draw_end(painter, points, whole + fraction)
 
         if self._hover is not None and 0 <= self._hover < len(points):
-            painter.translate(-(whole + fraction), 0)
+            painter.translate(whole + fraction, 0)
             self._draw_hover(painter, rect, points[self._hover], values[self._hover])
         painter.end()
 
+    def _draw_end(self, painter: QPainter, points: list, offset: float) -> None:
+        """The dot where the line ends, on the right edge: on the newest point
+        at rest, and while that one comes in, where the curve crosses the
+        edge."""
+        edge = points[-1].x()
+        height = curve_height_at(points, edge - offset) if offset else points[-1].y()
+        painter.setBrush(QBrush(self._p.q("accent")))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.drawEllipse(QPointF(edge, height), 2.6, 2.6)
+
+    def _layer_margin(self) -> int:
+        """Room on each side of the chart in its image: a step, what slides
+        in from the left while the chart glides."""
+        return math.ceil(self._geometria()[1]) + 4
+
     def _layer(self, base: dict, fraction: float) -> QPixmap:
-        """The curve, its area, its last point and its peak, already drawn
-        `fraction` of a pixel to the left: once per sample, size and
-        position, not in every frame."""
+        """The curve, its area and its peak, already drawn `fraction` of a
+        pixel to the right: once per sample, size and position, not in every
+        frame."""
         scale = self.devicePixelRatioF()
         key = (self._version, self.width(), self.height(), scale)
         if key != self._layers_key:
             self._layers.renew()
             self._layers_key = key
-        # A step wider than the chart: the last point's dot sits on the
-        # right edge, and sliding left brings in what is past it.
-        size = (self.width() + math.ceil(self._geometria()[1]) + 4, self.height(), scale)
+        margin = self._layer_margin()
+        size = (self.width() + 2 * margin, self.height(), scale)
 
         def draw(painter: QPainter) -> None:
-            painter.translate(-fraction, 0)
+            painter.translate(margin + fraction, 0)
             self._draw_curve(painter, base)
 
         return self._layers.image((fraction,), size, draw)
@@ -1632,10 +1683,6 @@ class Sparkline(QWidget):
 
         painter.setPen(QPen(self._p.q("accent"), 1.6))
         painter.drawPath(base["linea"])
-
-        painter.setBrush(QBrush(self._p.q("accent")))
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.drawEllipse(points[-1], 2.6, 2.6)
 
         self._dibujar_pico(painter, points, base["pico"])
 
@@ -1773,23 +1820,25 @@ class Sparkline(QWidget):
         return next((caja for caja in candidatos if libre(caja)), None)
 
     def _indice_del_pico(self) -> Optional[int]:
-        """Dónde está el máximo del tramo visible, o nada si no hay uno claro.
+        """Where the highest point in sight is, or nothing if there isn't a
+        clear one.
 
-        Nada cuando aún hay pocas muestras —al arrancar, cualquier subida es
-        «el máximo hasta ahora»—, cuando el máximo es el último punto, que ya
-        lleva su propia marca, y cuando la curva es prácticamente plana.
+        Nothing while there are few samples (at start any rise is "the top so
+        far"), when the top is the last point, which has its own dot, and
+        when the curve is all but flat.
         """
-        valores = list(self._values)
-        if len(valores) < 5:
+        values = list(self._values)
+        shown = range(self._first_shown(), len(values))
+        if len(shown) < 5:
             return None
-        indice = max(range(len(valores)), key=valores.__getitem__)
-        if indice >= len(valores) - 1:
+        index = max(shown, key=values.__getitem__)
+        if index >= len(values) - 1:
             return None
-        alto, bajo = valores[indice], min(valores)
-        escala = abs(alto) or 1.0
-        if (alto - bajo) / escala < self.RELIEVE_MINIMO:
+        top, bottom = values[index], min(values[n] for n in shown)
+        scale = abs(top) or 1.0
+        if (top - bottom) / scale < self.RELIEVE_MINIMO:
             return None
-        return indice
+        return index
 
     def _draw_hover(self, painter: QPainter, rect: QRectF,
                     punto: QPointF, valor: float) -> None:

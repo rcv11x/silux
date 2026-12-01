@@ -572,6 +572,7 @@ class MainWindow(QMainWindow):
             self.stack.addWidget(page)
         self._atrasadas: set = set()
         self.stack.currentChanged.connect(self._poner_al_dia)
+        self.stack.currentChanged.connect(self._glide_the_page_in_sight)
         layout.addWidget(self.stack, 1)
 
         self.setCentralWidget(central)
@@ -2028,6 +2029,15 @@ class MainWindow(QMainWindow):
         if pagina in self._atrasadas and self._last_snapshot is not None:
             self._atrasadas.discard(pagina)
             pagina.apply(self._last_snapshot)
+
+    def _glide_the_page_in_sight(self, *_args) -> None:
+        """A page just opened takes up the glide where it is now: its charts
+        were left a step to the right by their last point, out of sight."""
+        if not self.prefs.fluid_charts or self._congelado:
+            return
+        self._animables = self._graficas(solo_visibles=True)
+        self._avanzar_graficas()
+        self._latir_si_hace_falta()
 
     # -- el aviso de permisos de Inicio ---------------------------------------
 

@@ -32,9 +32,9 @@ class TestWhileItFills(unittest.TestCase):
     """The first minute: a curve grows from the right at its final step, as
     the charts of Home do, instead of stretching over the cell."""
 
-    def drawn_columns(self, points: int) -> tuple[int, int, int]:
-        """The first and last column painted for a flat series of `points`,
-        and the cell's width."""
+    def drawn_columns(self, series: tuple, phase: float = 1.0) -> tuple[int, int, int]:
+        """The first and last column painted for `series` at `phase` of its
+        glide, and the cell's width."""
         from PySide6.QtCore import QRect
         from PySide6.QtGui import QImage, QPainter
 
@@ -44,9 +44,10 @@ class TestWhileItFills(unittest.TestCase):
         image = QImage(600, 20, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(0)
         painter = QPainter(image)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         curves = SparklineDelegate(theme.DARK)
-        curves.paint_row(painter, 0, tuple([40.0] * points),
-                         curves.placing(QRect(0, 0, 600, 20), 1.0))
+        curves.advance(phase, 600)
+        curves.paint_row(painter, 0, series, curves.placing(QRect(0, 0, 600, 20), 1.0))
         painter.end()
         painted = [x for x in range(600) if any(image.pixelColor(x, y).alpha() for y in range(20))]
         return painted[0], painted[-1], 600
@@ -54,17 +55,26 @@ class TestWhileItFills(unittest.TestCase):
     def test_it_enters_from_the_right_at_its_final_step(self):
         from silux.tracking import HISTORY_LENGTH
         from silux.ui.sensortree import SparklineDelegate
-        first, last, width = self.drawn_columns(10)
-        box = width - SparklineDelegate.MARGEN - 6
+        first, _last, width = self.drawn_columns(tuple([40.0] * 10))
+        box = width - SparklineDelegate.MARGEN - 1
         step = box / (HISTORY_LENGTH - 1)
         self.assertAlmostEqual(first, SparklineDelegate.MARGEN + box - 9 * step, delta=2)
-        self.assertAlmostEqual(last, SparklineDelegate.MARGEN + box, delta=3)
 
     def test_full_it_takes_the_whole_box_as_before(self):
         from silux.tracking import HISTORY_LENGTH
         from silux.ui.sensortree import SparklineDelegate
-        first, _last, _width = self.drawn_columns(HISTORY_LENGTH)
+        first, _last, _width = self.drawn_columns(tuple([40.0] * (HISTORY_LENGTH + 1)))
         self.assertAlmostEqual(first, SparklineDelegate.MARGEN, delta=2)
+
+    def test_it_reaches_the_right_edge_at_every_moment(self):
+        """The new point comes in from beyond the edge: no gap opens there
+        while the curve glides."""
+        from silux.tracking import HISTORY_LENGTH
+        series = tuple(40.0 + (n % 5) for n in range(HISTORY_LENGTH + 1))
+        for phase in (0.0, 0.3, 0.7, 1.0):
+            with self.subTest(phase=phase):
+                _first, last, width = self.drawn_columns(series, phase)
+                self.assertGreaterEqual(last, width - 3)
 
 
 class TestTheWindow(unittest.TestCase):
@@ -159,7 +169,8 @@ class TestTheWindow(unittest.TestCase):
                 self.at_phase(window, frame / 30)
                 self.trend_column(window)
         self.assertGreater(rows, 10)
-        self.assertLessEqual(len(traced), rows * positions)
+        # And the resting one, exact, if a frame lands at the very end.
+        self.assertLessEqual(len(traced), rows * (positions + 1))
         if most is not None:
             self.assertLessEqual(positions, most)
 

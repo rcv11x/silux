@@ -243,42 +243,44 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class TestHistorialDelSeguidor(unittest.TestCase):
-    """La serie reciente que alimenta las curvas del árbol de sensores."""
+class TestTrackerHistory(unittest.TestCase):
+    """The recent series that feeds the curves of the sensor tree."""
 
-    def test_la_serie_esta_acotada(self):
-        """Un monitor se deja abierto horas. Sin tope, cien sensores a una
-        muestra por segundo son treinta y seis mil valores cada uno en una
-        tarde, y el programa crece hasta que alguien lo cierra."""
-        seguidor = Tracker()
-        for muestra in range(HISTORY_LENGTH * 3):
-            seguidor.update("cpu", float(muestra))
-        historial = seguidor.get("cpu").history
-        self.assertEqual(len(historial), HISTORY_LENGTH)
-        # Y lo que queda es lo último, no lo primero.
-        self.assertEqual(historial[-1], float(HISTORY_LENGTH * 3 - 1))
+    def test_the_series_is_bounded(self):
+        """A monitor is left open for hours. Unbounded, a hundred sensors at
+        a sample a second are thirty-six thousand values each in an
+        afternoon, and the program grows until someone closes it. It keeps
+        the minute it shows and the point going out by the left."""
+        tracker = Tracker()
+        for sample in range(HISTORY_LENGTH * 3):
+            tracker.update("cpu", float(sample))
+        history = tracker.get("cpu").history
+        self.assertEqual(len(history), HISTORY_LENGTH + 1)
+        # And what is left is the latest, not the first.
+        self.assertEqual(history[-1], float(HISTORY_LENGTH * 3 - 1))
 
-    def test_la_primera_muestra_ya_cuenta(self):
-        seguidor = Tracker()
-        seguidor.update("cpu", 42.0)
-        self.assertEqual(list(seguidor.get("cpu").history), [42.0])
+    def test_the_first_sample_already_counts(self):
+        tracker = Tracker()
+        tracker.update("cpu", 42.0)
+        self.assertEqual(list(tracker.get("cpu").history), [42.0])
 
-    def test_reiniciar_tambien_borra_la_curva(self):
-        """El botón dice «reiniciar mín/máx» y lo que hace es empezar a contar
-        de nuevo: dejar la curva vieja colgando de unos extremos nuevos
-        enseñaría dos tramos de tiempo distintos en el mismo renglón."""
-        seguidor = Tracker()
-        for muestra in range(10):
-            seguidor.update("cpu", float(muestra))
-        seguidor.reset("cpu")
-        self.assertIsNone(seguidor.get("cpu"))
+    def test_resetting_clears_the_curve_too(self):
+        """The button says "reset min/max" and starts counting again: the old
+        curve hanging from new extremes would show two stretches of time in
+        the same row."""
+        tracker = Tracker()
+        for sample in range(10):
+            tracker.update("cpu", float(sample))
+        tracker.reset("cpu")
+        self.assertIsNone(tracker.get("cpu"))
 
-    def test_un_valor_ausente_no_entra_en_la_curva(self):
-        """Un sensor que deja de responder no dibuja un cero: no hay dato."""
-        seguidor = Tracker()
-        seguidor.update("cpu", 50.0)
-        seguidor.update("cpu", None)
-        self.assertEqual(list(seguidor.get("cpu").history), [50.0])
+    def test_a_missing_value_doesnt_enter_the_curve(self):
+        """A sensor that stops answering doesn't draw a zero: there is no
+        datum."""
+        tracker = Tracker()
+        tracker.update("cpu", 50.0)
+        tracker.update("cpu", None)
+        self.assertEqual(list(tracker.get("cpu").history), [50.0])
 
 
 class TestAQuienPerteneceUnSensor(unittest.TestCase):

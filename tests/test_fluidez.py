@@ -36,16 +36,30 @@ class TestGlidePositions(unittest.TestCase):
 
     def test_the_same_fraction_is_the_same_number(self):
         """Its image is found by it: in thirds, 4/3 - 1 is not 1/3."""
-        from silux.ui.widgets import glide_shift
+        from silux.ui.widgets import glide_offset
         step = 7.5      # three positions a pixel
         self.assertEqual(glide_positions(step), 3)
-        first = glide_shift(1 / (3 * step), step)
-        second = glide_shift(4 / (3 * step), step)
-        self.assertEqual((first[0] + 1, first[1]), second)
+        first = glide_offset(1 / (3 * step), step)
+        second = glide_offset(4 / (3 * step), step)
+        self.assertEqual((first[0] - 1, first[1]), second)
+
+    def test_a_whole_step_when_it_comes_and_nothing_at_rest(self):
+        from silux.ui.widgets import glide_offset
+        whole, fraction = glide_offset(0.0, 3.36)
+        self.assertAlmostEqual(whole + fraction, 3.36, places=9)
+        self.assertEqual(glide_offset(1.0, 3.36), (0, 0.0))
+
+
+def gliding(test):
+    """Smooth motion on, as the window sets it, for the length of a test."""
+    from silux.ui.widgets import Glide
+    test.addCleanup(setattr, Glide, "on", Glide.on)
+    Glide.on = True
 
 
 class TestDeslizamiento(unittest.TestCase):
     def setUp(self):
+        gliding(self)
         self.grafica = Sparkline(theme.palette_for(_app(), "dark"))
         self.grafica.set_series(Series("prueba", "MHz"))
         for valor in (10.0, 20.0, 30.0):
@@ -365,74 +379,108 @@ class TestEscalaVertical(unittest.TestCase):
         self.assertIsNone(g._escala)
 
 
-class TestSinRebote(unittest.TestCase):
-    """La línea avanza hacia la izquierda y no vuelve atrás.
+class TestNoGapsWhileItGlides(unittest.TestCase):
+    """The line moves left and never back, with no gap at either edge.
 
-    El primer intento deslizaba los puntos hacia la derecha y los iba
-    devolviendo a su sitio. Con la cola llena las muestras caían donde debían,
-    pero el relleno empezaba un paso más adentro y dejaba en el borde
-    izquierdo un hueco que se abría y cerraba cada segundo: eso es lo que se
-    veía rebotar. Y mientras la cola se llenaba era peor, porque el ancho se
-    repartía entre las muestras que hubiera y cada una nueva estrechaba el
-    paso y recolocaba la curva entera.
+    A new point comes in from beyond the right edge over the interval and
+    the oldest goes out by the left. While a chart fills, the step is set by
+    its capacity: a new point never moves the others over.
     """
 
-    ANCHO = 300
+    WIDTH = 300
+    PHASES = (0.0, 0.3, 0.7, 1.0)
 
-    def _grafica(self, cuantas):
-        from silux.ui.widgets import Sparkline
-        g = Sparkline(theme.palette_for(_app(), "dark"))
-        g.set_series(Series("prueba", "MHz"))
-        g.resize(self.ANCHO, 40)
-        for i in range(cuantas):
-            g.push(40.0 + (i % 7))
-        return g
+    def setUp(self):
+        gliding(self)
 
-    def _equis(self, g, phase):
-        """Dónde cae cada muestra, con la misma cuenta que el paintEvent."""
-        valores = list(g._values)
-        ancho = self.ANCHO - 1.0
-        capacidad = g._values.maxlen or len(valores)
-        step = ancho / max(1, capacidad - 1)
-        origen = (0.5 + ancho) - (len(valores) - 1) * step
-        return [origen + i * step - phase * step for i in range(len(valores))], step
+    def _chart(self, count):
+        chart = Sparkline(theme.palette_for(_app(), "dark"))
+        chart.set_series(Series("test", "MHz"))
+        chart.resize(self.WIDTH, 40)
+        for n in range(count):
+            chart.push(40.0 + (n % 7))
+        return chart
 
-    def _seguir_una(self, cuantas):
-        """Cuánto se mueve una muestra concreta al entrar la siguiente."""
-        g = self._grafica(cuantas)
-        antes, _ = self._equis(g, 1.0)
-        marcada, x_antes = list(g._values)[5], antes[5]
-        g.push(999.0)
-        valores = list(g._values)
-        despues, _ = self._equis(g, 0.0)
-        return despues[valores.index(marcada)] - x_antes
+    def _xs(self, chart, phase):
+        """Where each sample is painted at `phase`, as the chart paints it."""
+        chart._phase = phase
+        _rect, points, _values = chart._trazado()
+        return [p.x() for p in points], chart._geometria()[1]
 
-    def test_con_la_cola_llena_no_rebota(self):
-        self.assertAlmostEqual(self._seguir_una(90), 0.0, places=6)
+    def _how_far_one_moves(self, count):
+        """How far a given sample moves when the next one comes in."""
+        chart = self._chart(count)
+        before, _step = self._xs(chart, 1.0)
+        full = chart.points == chart.capacity + 1
+        chart.push(999.0)
+        after, _step = self._xs(chart, 0.0)
+        # Full, the oldest goes out and every sample moves down one place.
+        return after[5 - 1 if full else 5] - before[5]
 
-    def test_ni_mientras_se_llena(self):
-        """Aquí saltaba seis píxeles: el paso cambiaba con cada muestra."""
-        self.assertAlmostEqual(self._seguir_una(50), 0.0, places=6)
-        self.assertAlmostEqual(self._seguir_una(12), 0.0, places=6)
+    def test_full_it_doesnt_jump(self):
+        self.assertAlmostEqual(self._how_far_one_moves(91), 0.0, places=6)
 
-    def test_el_paso_no_depende_de_cuantas_haya(self):
-        _, con_pocas = self._equis(self._grafica(12), 1.0)
-        _, con_muchas = self._equis(self._grafica(90), 1.0)
-        self.assertAlmostEqual(con_pocas, con_muchas, places=6)
+    def test_nor_while_it_fills(self):
+        self.assertAlmostEqual(self._how_far_one_moves(50), 0.0, places=6)
+        self.assertAlmostEqual(self._how_far_one_moves(12), 0.0, places=6)
 
-    def test_la_mas_nueva_se_dibuja_en_el_borde_derecho(self):
-        equis, _ = self._equis(self._grafica(90), 0.0)
-        self.assertAlmostEqual(equis[-1], self.ANCHO - 0.5, places=6)
+    def test_the_step_doesnt_depend_on_how_many_there_are(self):
+        _xs, with_few = self._xs(self._chart(12), 1.0)
+        _xs, with_many = self._xs(self._chart(91), 1.0)
+        self.assertAlmostEqual(with_few, with_many, places=6)
 
-    def test_el_relleno_cubre_el_borde_izquierdo_al_terminar(self):
-        """El hueco parpadeante de ahí era el rebote que se veía."""
-        equis, _ = self._equis(self._grafica(90), 1.0)
-        self.assertLess(equis[0], 0.5, "deja un hueco sin rellenar")
+    def test_at_rest_the_newest_is_on_the_right_edge(self):
+        xs, _step = self._xs(self._chart(91), 1.0)
+        self.assertAlmostEqual(xs[-1], self.WIDTH - 0.5, places=6)
 
-    def test_y_la_gráfica_se_llena_desde_la_derecha(self):
-        equis, _ = self._equis(self._grafica(10), 1.0)
-        self.assertGreater(equis[0], self.ANCHO / 2,
-                           "con pocas muestras deben quedar a la derecha")
+    def test_no_gap_at_the_right(self):
+        """The curve reaches the right edge at every moment: the new point
+        comes in from beyond it, instead of the curve sliding away first."""
+        for count in (12, 91):
+            chart = self._chart(count)
+            for phase in self.PHASES:
+                with self.subTest(points=count, phase=phase):
+                    xs, _step = self._xs(chart, phase)
+                    self.assertGreaterEqual(xs[-1], self.WIDTH - 0.5 - 1e-6)
+
+    def test_no_gap_at_the_left(self):
+        """The oldest point goes out by there as it glides."""
+        chart = self._chart(91)
+        for phase in self.PHASES:
+            with self.subTest(phase=phase):
+                xs, _step = self._xs(chart, phase)
+                self.assertLessEqual(xs[0], 0.5 + 1e-6)
+
+    def test_it_fills_from_the_right(self):
+        xs, _step = self._xs(self._chart(10), 1.0)
+        self.assertGreater(xs[0], self.WIDTH / 2)
+
+    def test_without_smooth_motion_a_new_point_is_in_its_place(self):
+        from silux.ui.widgets import Glide
+        Glide.on = False
+        chart = self._chart(12)
+        self.assertEqual(chart._phase, 1.0)
+        xs, _step = self._xs(chart, chart._phase)
+        self.assertAlmostEqual(xs[-1], self.WIDTH - 0.5, places=6)
+
+
+class TestTheDotAtTheEnd(unittest.TestCase):
+    """Where the line ends: on the newest point at rest, and on the curve
+    where it crosses the right edge while the newest comes in."""
+
+    def test_on_a_straight_piece_it_is_on_the_line(self):
+        from PySide6.QtCore import QPointF
+
+        from silux.ui.widgets import curve_height_at
+        points = [QPointF(0, 10), QPointF(10, 20), QPointF(20, 30), QPointF(30, 40)]
+        self.assertAlmostEqual(curve_height_at(points, 15.0), 25.0, places=3)
+
+    def test_between_two_equal_readings_it_stays_level(self):
+        from PySide6.QtCore import QPointF
+
+        from silux.ui.widgets import curve_height_at
+        points = [QPointF(0, 5), QPointF(10, 20), QPointF(20, 20), QPointF(30, 2)]
+        self.assertAlmostEqual(curve_height_at(points, 14.0), 20.0, places=3)
 
 
 class TestPicoDeLaGrafica(unittest.TestCase):

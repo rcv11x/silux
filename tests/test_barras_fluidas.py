@@ -443,6 +443,18 @@ class TestLaVentana(unittest.TestCase):
         window._on_sample(self.con_consumo(cap * 0.40))
         self.assertTrue(window._latido.isActive(), "it starts again with the next sample")
 
+    def test_a_page_opened_takes_up_the_glide_where_it_is(self):
+        """Out of sight its charts kept their points, a step to the right
+        each; opened halfway through the interval, they are halfway in."""
+        window = self.ventana("Inicio")
+        window._on_sample(self.foto)
+        self.reloj.pasar(1.0)
+        window._on_sample(dataclasses.replace(self.foto))
+        halfway = round(window._intervalo_real * 0.6)
+        with mock.patch.object(window._desde_la_muestra, "elapsed", return_value=halfway):
+            window.select_section("CPU")
+        self.assertGreater(window.cpu_page.live.tile_usage.chart._phase, 0.5)
+
     def test_while_a_chart_glides_it_keeps_the_charts_pace(self):
         """A gliding chart is not a moving bar: it doesn't need the
         screen's pace."""
