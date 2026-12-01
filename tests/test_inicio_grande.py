@@ -141,9 +141,9 @@ class TestInicioConLaVentanaGrande(unittest.TestCase):
         for nombre in (INTEL, AMD):
             with self.subTest(equipo=nombre):
                 ventana, inicio = self._inicio(nombre)
-                nombre_en_inicio = inicio.red.nombre.text()
-                ventana.select_section("Red")           # se pinta al abrirla
-                self.assertEqual(nombre_en_inicio, ventana.network_page.title.text())
+                name_on_home = inicio.red.nombre.text()
+                ventana.select_section("Red")           # painted when opened
+                self.assertEqual(name_on_home, ventana.network_page.title.text())
                 self.assertNotIn("full", inicio.red.detalle.text())
 
     def test_la_red_dice_el_enlace_y_las_dos_direcciones(self):

@@ -42,7 +42,7 @@ MAC = ":".join(("1c", "2b", "3a", "49", "58", "67"))
 PRIVADA = "192.168." + "7.1"
 PEM = "-----BEGIN OPENSSH " + "PRIVATE KEY-----"
 CORREO = "alguien" + "@" + "correo-de-verdad.es"
-NOMBRE = "Al" + "ex"
+FIRST_NAME = "Al" + "ex"
 
 
 def _que(texto: str) -> list[str]:
@@ -129,13 +129,14 @@ class TestTheNamesOfOtherProjects(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "NOTICES.md"
             path.write_text(text, encoding="utf-8")
-            return _comprobador().revisar([path], {own: "el nombre de quien usa este equipo"})
+            return _comprobador().revisar([path], {own: "the name of whoever uses this machine"})
 
     def test_a_public_author_is_not_a_finding(self):
-        self.assertEqual(self._findings("Copyright (c) 2014 Alex Crichton\n", NOMBRE), [])
+        self.assertEqual(self._findings("Copyright (c) 2014 Alex Crichton\n", FIRST_NAME), [])
 
     def test_the_same_name_elsewhere_still_is(self):
-        self.assertEqual(len(self._findings(f"Alex Crichton\nfirmado: {NOMBRE}\n", NOMBRE)), 1)
+        findings = self._findings(f"Alex Crichton\nsigned: {FIRST_NAME}\n", FIRST_NAME)
+        self.assertEqual(len(findings), 1)
 
 
 class TestLosSustitutosYLoPrivado(unittest.TestCase):

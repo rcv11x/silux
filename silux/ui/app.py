@@ -1936,15 +1936,14 @@ class MainWindow(QMainWindow):
             self.prefs = replace(self.prefs, sensor_columns=tuple(widths))
 
     def _distribute(self, snapshot: Snapshot) -> None:
-        """Da la foto a cada página: entera a la que se ve, y a las demás solo
-        lo que guarda historia.
+        """Give the snapshot to each page: whole to the one in sight, and to
+        the rest only what keeps history.
 
-        Aplicarla entera a las catorce en cada muestreo reescribía tablas y
-        árboles que nadie miraba: con la ventana escondida era la tercera
-        parte de lo que gastaba silux. The ones that keep history get only
-        their `record`, so no point is lost. The rest are left behind and
-        catch up when opened or when the window shows again
-        (`_poner_al_dia`): rule 9.
+        Applying it whole to all fourteen rewrote tables and trees nobody was
+        looking at, a third of what Silux spent with the window hidden. The
+        pages that keep history get their `record`, so no point is lost; the
+        rest catch up when opened or when the window shows again
+        (`_poner_al_dia`), as rule 9 asks.
         """
         # Antes de pintar: decide también si las páginas enseñan sus avisos
         # de permisos, y eso lo aplican al pintarse.

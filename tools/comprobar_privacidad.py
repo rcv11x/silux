@@ -230,13 +230,14 @@ def _direcciones_sospechosas(texto: str) -> list[str]:
 
 # Authors of other projects, named in their notices (THIRD_PARTY_NOTICES.md):
 # public, even when whoever uses this machine shares a name with one.
-_NOMBRES_PUBLICOS = ("Alex Crichton",)
+_PUBLIC_NAMES = ("Alex Crichton",)
 
 
-def _sin_nombres_publicos(texto: str) -> str:
-    for nombre in _NOMBRES_PUBLICOS:
-        texto = texto.replace(nombre, " " * len(nombre))
-    return texto
+def _without_public_names(text: str) -> str:
+    # Blanked, not removed: a finding's line number counts what is before it.
+    for name in _PUBLIC_NAMES:
+        text = text.replace(name, " " * len(name))
+    return text
 
 
 def revisar(rutas: list[pathlib.Path], propios: dict[str, str],
@@ -264,9 +265,9 @@ def revisar(rutas: list[pathlib.Path], propios: dict[str, str],
                     hallazgos.append(f"{relativa}: {que_es}")
             continue
         texto = crudo.decode("utf-8", errors="ignore")
-        sin_publicos = _sin_nombres_publicos(texto)
+        without_public = _without_public_names(texto)
         for dato, que_es in propios.items():
-            if (posicion := sin_publicos.find(dato)) >= 0:
+            if (posicion := without_public.find(dato)) >= 0:
                 hallazgos.append(f"{relativa}:{texto.count(chr(10), 0, posicion) + 1}: {que_es}")
         hallazgos += [f"{relativa}:{n}: {q}" for n, q in
                       _en_el_texto(texto, _CORREOS_DE_AVISOS.get(str(relativa), ()))]

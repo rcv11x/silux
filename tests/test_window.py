@@ -296,7 +296,7 @@ class TestVentanaQueSoloSeMira(unittest.TestCase):
 
     def test_una_muestra_real_llena_la_pagina(self):
         window = self.window
-        window.select_section("CPU")            # se pinta al abrirla
+        window.select_section("CPU")            # painted when opened
         self.app.processEvents()
         self.assertNotEqual(window.cpu_page.title.text(), "Leyendo el procesador…")
         self.assertIn("núcleos", window.cpu_page.subtitle.text())
