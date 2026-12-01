@@ -41,11 +41,14 @@ class TestDeslizamiento(unittest.TestCase):
         self.assertEqual(self.grafica._phase, 0.0)
 
     def test_los_movimientos_imperceptibles_no_repintan(self):
-        """A treinta por segundo, repintar por medio píxel es gasto tonto."""
+        """Repainting without leaving the same quarter of a pixel would be
+        the same frame again."""
+        self.grafica.resize(300, 40)
         self.grafica.advance(0.50)
-        antes = self.grafica._phase
-        self.grafica.advance(0.505)
-        self.assertEqual(self.grafica._phase, antes)
+        before = self.grafica._phase
+        step = self.grafica._geometria()[1]
+        self.grafica.advance(0.50 + 0.1 / (step * Sparkline.SUBPIXELS))
+        self.assertEqual(self.grafica._phase, before)
 
     def test_deslizarse_no_rehace_la_curva(self):
         """La curva se calcula con cada muestra y se mueve en cada fotograma.
@@ -69,6 +72,50 @@ class TestDeslizamiento(unittest.TestCase):
             self.grafica.push(3.0)
             self.grafica.render(lienzo)
             self.assertEqual(curva.call_count, 2, "con el dato nuevo, línea y área")
+
+    def _glide(self, canvas):
+        """A second of smooth motion at thirty frames."""
+        for frame in range(1, 31):
+            self.grafica.advance(frame / 30)
+            self.grafica.render(canvas)
+
+    def test_a_frame_does_not_trace_the_curve_again(self):
+        """A frame costs the same however full the chart is: the curve is
+        drawn once per sample and each frame only places it."""
+        from unittest import mock
+
+        from PySide6.QtGui import QPainter, QPixmap
+        self.grafica.resize(300, 40)
+        for value in range(90):
+            self.grafica.push(float(value % 7))
+        canvas = QPixmap(300, 40)
+        self.grafica.render(canvas)
+        traced = []
+        draw_path = QPainter.drawPath
+
+        def counted(painter, *args):
+            traced.append(args)
+            return draw_path(painter, *args)
+
+        with mock.patch.object(QPainter, "drawPath", counted):
+            self._glide(canvas)
+        # One drawing per quarter of a pixel it can sit at, and the resting one.
+        self.assertLessEqual(len(traced), Sparkline.SUBPIXELS + 1)
+
+    def test_a_new_sample_draws_on_the_same_images(self):
+        """A sample a second shouldn't allocate the chart's images again."""
+        from unittest import mock
+
+        from PySide6.QtGui import QPixmap
+
+        from silux.ui import widgets
+        self.grafica.resize(300, 40)
+        canvas = QPixmap(300, 40)
+        self._glide(canvas)
+        self.grafica.push(5.0)
+        with mock.patch.object(widgets, "QPixmap", wraps=QPixmap) as created:
+            self._glide(canvas)
+        self.assertEqual(created.call_count, 0)
 
     def test_dibujar_no_revienta_a_medio_recorrido(self):
         from PySide6.QtGui import QPixmap

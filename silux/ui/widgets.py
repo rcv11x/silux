@@ -43,6 +43,7 @@ from PySide6.QtGui import (
     QPainter,
     QPainterPath,
     QPen,
+    QPixmap,
 )
 from PySide6.QtWidgets import (
     QApplication,
@@ -1210,6 +1211,11 @@ class Sparkline(QWidget):
         # gastaba la ventana. `_version` cambia con cada dato.
         self._version = 0
         self._cache: Optional[tuple] = None
+        # The curve already drawn, one image per sub-pixel position it can
+        # sit at (`_layer`), and the key they were drawn for.
+        self._layers: dict[float, QPixmap] = {}
+        self._layers_key: Optional[tuple] = None
+        self._spare_layers: list[QPixmap] = []
         self.setMinimumHeight(theme.METRICS.chart_height)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMouseTracking(True)
@@ -1320,26 +1326,28 @@ class Sparkline(QWidget):
             self._phase = 0.0
             self.update()
 
-    # Lo que tiene que moverse la curva para que valga la pena repintarla.
-    # Un cuarto de píxel no se ve; repintar por él, en una gráfica estrecha
-    # que avanza tres píxeles por segundo, eran treinta fotogramas para nada.
-    PASO_VISIBLE_PX = 0.25
+    # While it glides, the curve sits at whole quarters of a pixel: less
+    # than that can't be seen, and each quarter is an image drawn once per
+    # sample (`_layer`) instead of the curve traced again in every frame.
+    SUBPIXELS = 4
+
+    def _quarters(self, phase: float) -> int:
+        """How far the curve has slid at `phase`, in quarters of a pixel."""
+        return round(phase * self._geometria()[1] * self.SUBPIXELS)
 
     def advance(self, phase: float) -> None:
-        """Coloca la gráfica entre la muestra anterior y la siguiente.
+        """Place the chart between the last sample and the next one.
 
-        La llama un temporizador único de la ventana, no uno por gráfica: con
-        cuarenta y tantas en pantalla, cuarenta temporizadores despertando por
-        su cuenta cuestan más que lo que se dibuja.
+        The window calls it from one timer for every chart: forty-odd
+        timers waking on their own cost more than what is drawn. It repaints
+        only when the curve reaches another quarter of a pixel; anything less
+        would be the same frame again.
         """
-        nueva = max(0.0, min(1.0, phase))
-        _origen, paso = self._geometria()
-        if abs(nueva - self._phase) * paso < self.PASO_VISIBLE_PX and nueva < 1.0:
-            return
-        if nueva == self._phase:
-            return
-        self._phase = nueva
-        self.update()
+        target = max(0.0, min(1.0, phase))
+        if target != self._phase and (
+                target >= 1.0 or self._quarters(target) != self._quarters(self._phase)):
+            self._phase = target
+            self.update()
 
     def clear(self) -> None:
         self._values.clear()
@@ -1441,7 +1449,12 @@ class Sparkline(QWidget):
         nueva ya está dibujada en el borde derecho. Al revés —empujando todo
         a la derecha— el relleno dejaba un hueco parpadeante en el borde
         izquierdo, que es el rebote que se veía.
+
+        While it glides, in whole quarters of a pixel (`SUBPIXELS`): what is
+        painted, so whoever reads it sees where things are.
         """
+        if 0.0 < self._phase < 1.0:
+            return -self._quarters(self._phase) / self.SUBPIXELS
         return -self._phase * self._geometria()[1]
 
     def _trazado(self) -> Optional[tuple[QRectF, list, list]]:
@@ -1479,11 +1492,59 @@ class Sparkline(QWidget):
             painter.end()
             return
         rect, points, values = base["rect"], base["points"], base["values"]
-        if self._phase < 1.0:
-            painter.setClipRect(self.rect())
         dx = self._desplazamiento()
-        painter.translate(dx, 0)
+        whole = math.floor(-dx)
+        # Whole pixels only: an image placed between two pixels is resampled,
+        # and the line would blur and shimmer as it slides.
+        painter.drawPixmap(QPointF(-whole, 0), self._layer(base, -dx - whole))
 
+        if self._hover is not None and 0 <= self._hover < len(points):
+            painter.translate(dx, 0)
+            self._draw_hover(painter, rect, points[self._hover], values[self._hover])
+        painter.end()
+
+    def _layer(self, base: dict, fraction: float) -> QPixmap:
+        """The curve, its area, its last point and its peak, already drawn
+        `fraction` of a pixel to the left: once per sample, size and
+        position, not in every frame."""
+        key = (self._version, self.width(), self.height(), self.devicePixelRatioF())
+        if key != self._layers_key:
+            self._start_layers(key)
+        layer = self._layers.get(fraction)
+        if layer is None:
+            layer = self._layers[fraction] = self._draw_layer(base, fraction)
+        return layer
+
+    def _start_layers(self, key: tuple) -> None:
+        """Forget the drawn images; keep them to draw on if the size is the
+        same, instead of allocating them again with every sample."""
+        same_size = self._layers_key is not None and self._layers_key[1:] == key[1:]
+        self._spare_layers = list(self._layers.values()) if same_size else []
+        self._layers, self._layers_key = {}, key
+
+    def _draw_layer(self, base: dict, fraction: float) -> QPixmap:
+        layer = self._spare_layers.pop() if self._spare_layers else self._new_layer()
+        layer.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(layer)
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.translate(-fraction, 0)
+            self._draw_curve(painter, base)
+        finally:
+            painter.end()
+        return layer
+
+    def _new_layer(self) -> QPixmap:
+        # A step wider than the chart: the last point's dot sits on the
+        # right edge, and sliding left brings in what is past it.
+        scale = self.devicePixelRatioF()
+        width = self.width() + math.ceil(self._geometria()[1]) + 4
+        layer = QPixmap(max(1, round(width * scale)), max(1, round(self.height() * scale)))
+        layer.setDevicePixelRatio(scale)
+        return layer
+
+    def _draw_curve(self, painter: QPainter, base: dict) -> None:
+        rect, points = base["rect"], base["points"]
         gradient = QLinearGradient(0, rect.top(), 0, rect.bottom())
         gradient.setColorAt(0.0, self._p.q("accent", 0.28))
         gradient.setColorAt(1.0, self._p.q("accent", 0.02))
@@ -1498,9 +1559,10 @@ class Sparkline(QWidget):
 
         self._dibujar_pico(painter, points, base["pico"])
 
-        if self._hover is not None and 0 <= self._hover < len(points):
-            self._draw_hover(painter, rect, points[self._hover], values[self._hover])
-        painter.end()
+    def hideEvent(self, event) -> None:  # noqa: N802
+        # Out of sight its images are only memory; the next paint draws them.
+        self._layers, self._layers_key, self._spare_layers = {}, None, []
+        super().hideEvent(event)
 
     # Cuánto tiene que despegarse el máximo de la media para que marcarlo
     # signifique algo. Sin este margen, una línea plana con una arruga de
