@@ -14,7 +14,7 @@ que hace falta.
 
 ---
 
-## Sin publicar
+## 2026.12.1
 
 ### Lo destacado
 
@@ -46,7 +46,20 @@ que hace falta.
 - Los discos Asgard enseñan su fabricante
 - Con una Mesa más nueva que las bibliotecas del AppImage (la de git, por ejemplo), OpenGL y VA-API podían no salir en Gráficos: el driver cargaba las copias de dentro, y ahora carga las del sistema
 
----
+### Problemas conocidos
+
+- El arreglo de OpenGL y VA-API con una Mesa más nueva que la del AppImage aún no se ha confirmado en el equipo que lo reportó
+- La ventana de la contraseña para actualizar el ayudante enseña una orden de python3 en vez de decir qué hace: esa orden es el instalador de Silux
+- En algunas placas el tiempo del firmware en el arranque sale de varios minutos
+- Cerrar Silux justo al abrirlo, en un equipo cuyas bibliotecas gráficas tardan en contestar, puede hacer que se cierre de golpe
+- Los núcleos Zen 5 y Zen 5c por separado aún no se han visto en un equipo real: el volcado no traía esa hoja de CPUID
+- En btrfs, la escritura aleatoria 4K con 32 peticiones sale un 12-15 % por debajo de fio
+- En btrfs, la lectura secuencial con 8 peticiones por io_uring sale un 5 % por debajo de fio
+- En procesadores con dos tipos de núcleo o dos CCD, la prueba de memoria mide solo uno
+- El camino AVX-512 de la prueba de memoria funciona, pero aún no se ha comparado con otras herramientas
+- Que una NVIDIA de portátil se quede dormida solo se ha probado en un modelo
+- Un mando 8BitDo Ultimate 2 sale como teclado en Dispositivos
+- En KDE, Dolphin puede no enseñar el icono del AppImage
 
 ## 2026.11.30
 
