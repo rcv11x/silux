@@ -93,7 +93,7 @@ from .pages.storage import StoragePage
 from .pages.system import SystemPage
 from .sampler import Sampler
 from .theme import ui_font
-from .widgets import Button, ElidingComboBox, ElidingLabel, Glide
+from .widgets import Button, ElidingComboBox, ElidingLabel, Glide, Sparkline
 
 # (etiqueta, ¿implementada?)
 # El orden va de arriba abajo por el equipo (procesador, cachés, placa, memoria,
@@ -1557,11 +1557,20 @@ class MainWindow(QMainWindow):
         # La lista se hace una vez por muestreo (`_on_sample`), no a cada
         # latido: buscar entre todos los widgets de la ventana treinta veces
         # por segundo costaba más que pintar.
-        barras_en_marcha = False
-        for grafica in self._animables:
-            if grafica.advance(fase):
-                barras_en_marcha = True
-        self._ritmo(barras_en_marcha)
+        bars_moving = charts_moving = False
+        for animated in self._animables:
+            if not animated.advance(fase):
+                continue
+            if isinstance(animated, Sparkline):
+                charts_moving = True
+            else:
+                bars_moving = True
+        if not (bars_moving or charts_moving):
+            # Everything is where it goes: until the next sample, which
+            # starts it again, every frame would repeat the last one.
+            self._latido.stop()
+            return
+        self._ritmo(bars_moving)
 
     def _ritmo(self, barras_en_marcha: bool) -> None:
         """El de la pantalla mientras una barra se mueve; si no, el de las

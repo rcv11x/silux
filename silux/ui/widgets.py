@@ -1335,8 +1335,9 @@ class Sparkline(QWidget):
         """How far the curve has slid at `phase`, in quarters of a pixel."""
         return round(phase * self._geometria()[1] * self.SUBPIXELS)
 
-    def advance(self, phase: float) -> None:
-        """Place the chart between the last sample and the next one.
+    def advance(self, phase: float) -> bool:
+        """Place the chart between the last sample and the next one, and say
+        whether it still has to glide.
 
         The window calls it from one timer for every chart: forty-odd
         timers waking on their own cost more than what is drawn. It repaints
@@ -1348,6 +1349,7 @@ class Sparkline(QWidget):
                 target >= 1.0 or self._quarters(target) != self._quarters(self._phase)):
             self._phase = target
             self.update()
+        return self._phase < 1.0
 
     def clear(self) -> None:
         self._values.clear()

@@ -389,6 +389,38 @@ class TestLaVentana(unittest.TestCase):
         self.assertEqual(ventana._latido.interval(), LATIDO_GRAFICAS_MS,
                          "quietas las barras, vuelve al ritmo de las gráficas")
 
+    def test_once_nothing_moves_it_stops(self):
+        """Charts where the next point goes and bars arrived: until the next
+        sample every frame would be the same as the last one."""
+        from silux.ui.widgets import Deslizador
+        window = self.ventana("Gráficos")
+        cap = self.foto.gpus[0].power_cap_w
+        window._on_sample(self.con_consumo(cap * 0.30))
+        self.reloj.pasar(1.0)
+        window._on_sample(self.con_consumo(cap * 0.60))
+        self.assertTrue(window._latido.isActive())
+        self.reloj.pasar(Deslizador.DURACION)
+        with mock.patch.object(window._desde_la_muestra, "elapsed", return_value=60_000):
+            window._avanzar_graficas()
+        self.assertFalse(window._latido.isActive())
+        window._on_sample(self.con_consumo(cap * 0.40))
+        self.assertTrue(window._latido.isActive(), "it starts again with the next sample")
+
+    def test_while_a_chart_glides_it_keeps_the_charts_pace(self):
+        """A gliding chart is not a moving bar: it doesn't need the
+        screen's pace."""
+        from silux.ui.app import LATIDO_GRAFICAS_MS
+        from silux.ui.widgets import Deslizador
+        window = self.ventana("Gráficos")
+        window._on_sample(self.foto)
+        self.reloj.pasar(1.0)
+        window._on_sample(self.foto)
+        self.reloj.pasar(Deslizador.DURACION)
+        with mock.patch.object(window._desde_la_muestra, "elapsed", return_value=300):
+            window._avanzar_graficas()
+        self.assertTrue(window._latido.isActive())
+        self.assertEqual(window._latido.interval(), LATIDO_GRAFICAS_MS)
+
     def test_en_una_pagina_sin_nada_que_mover_no_late(self):
         """Placa base no tiene gráficas ni barras: latir treinta veces por
         segundo ahí era 1,8 puntos de un núcleo para nada."""
