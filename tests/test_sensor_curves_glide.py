@@ -28,6 +28,51 @@ def rows_with_a_curve_in_sight(tree) -> int:
     return rows
 
 
+class TestWhileItFills(unittest.TestCase):
+    """The first minute: a curve grows from the right at its final step, as
+    the charts of Home do, instead of stretching over the cell."""
+
+    def drawn_columns(self, points: int) -> tuple[int, int, int]:
+        """The first and last column painted for a flat series of `points`,
+        and the cell's width."""
+        from PySide6.QtCore import QRect
+        from PySide6.QtGui import QImage, QPainter
+        from PySide6.QtWidgets import QStyleOptionViewItem, QTreeWidget, QTreeWidgetItem
+
+        from silux.ui import theme
+        from silux.ui.sensortree import ROL_SERIE, SparklineDelegate
+        qt.app()
+        tree = QTreeWidget()
+        self.addCleanup(tree.deleteLater)
+        item = QTreeWidgetItem(tree, [""])
+        item.setData(0, ROL_SERIE, tuple([40.0] * points))
+        delegate = SparklineDelegate(theme.DARK, tree)
+        option = QStyleOptionViewItem()
+        option.rect = QRect(0, 0, 600, 20)
+        image = QImage(600, 20, QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(0)
+        painter = QPainter(image)
+        delegate.paint(painter, option, tree.model().index(0, 0))
+        painter.end()
+        painted = [x for x in range(600) if any(image.pixelColor(x, y).alpha() for y in range(20))]
+        return painted[0], painted[-1], 600
+
+    def test_it_enters_from_the_right_at_its_final_step(self):
+        from silux.tracking import HISTORY_LENGTH
+        from silux.ui.sensortree import SparklineDelegate
+        first, last, width = self.drawn_columns(10)
+        box = width - SparklineDelegate.MARGEN - 6
+        step = box / (HISTORY_LENGTH - 1)
+        self.assertAlmostEqual(first, SparklineDelegate.MARGEN + box - 9 * step, delta=2)
+        self.assertAlmostEqual(last, SparklineDelegate.MARGEN + box, delta=3)
+
+    def test_full_it_takes_the_whole_box_as_before(self):
+        from silux.tracking import HISTORY_LENGTH
+        from silux.ui.sensortree import SparklineDelegate
+        first, _last, _width = self.drawn_columns(HISTORY_LENGTH)
+        self.assertAlmostEqual(first, SparklineDelegate.MARGEN, delta=2)
+
+
 class TestTheWindow(unittest.TestCase):
     """The whole window, with the 5800X3D's dump and its hundred sensors."""
 

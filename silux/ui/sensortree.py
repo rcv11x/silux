@@ -44,7 +44,7 @@ from ..model import Snapshot
 from ..tracking import HISTORY_LENGTH
 from . import theme
 from .theme import Palette, ui_font, value_font
-from .widgets import CurveImages
+from .widgets import CurveImages, from_the_right
 
 
 def _cifra(texto: str) -> float:
@@ -113,7 +113,7 @@ class SparklineDelegate(QStyledItemDelegate):
 
     def advance(self, phase: float, column_width: float) -> bool:
         """Slide the curves to `phase`; whether that changes what is seen."""
-        step = self._box_width(column_width) / (HISTORY_LENGTH - 1)
+        step = self._step(self._box_width(column_width))
         before = self._halves(self._phase, step)
         self._phase = max(0.0, min(1.0, phase))
         return self._halves(self._phase, step) != before
@@ -126,6 +126,12 @@ class SparklineDelegate(QStyledItemDelegate):
 
     def _box_width(self, cell_width: float) -> float:
         return max(1.0, cell_width - self.MARGEN - 6)
+
+    @staticmethod
+    def _step(box_width: float) -> float:
+        """How far apart two points are: by the history's length, also while
+        it fills (`widgets.from_the_right`)."""
+        return from_the_right(0.0, box_width, HISTORY_LENGTH, HISTORY_LENGTH)[1]
 
     def paint(self, painter: QPainter, option, index) -> None:
         serie = index.data(ROL_SERIE)
@@ -140,7 +146,7 @@ class SparklineDelegate(QStyledItemDelegate):
         caja = QRectF(rect.left() + self.MARGEN, rect.center().y() - alto / 2,
                       self._box_width(rect.width()), alto)
 
-        shift = self._halves(self._phase, caja.width() / (len(serie) - 1)) / self.SUBPIXELS
+        shift = self._halves(self._phase, self._step(caja.width())) / self.SUBPIXELS
         whole = math.floor(shift)
         layer, origin = self._layer(serie, option, caja, shift - whole)
         painter.save()
@@ -169,15 +175,15 @@ class SparklineDelegate(QStyledItemDelegate):
     def _draw_curve(self, painter: QPainter, serie: tuple, caja: QRectF) -> None:
         suelo, techo = min(serie), max(serie)
         span = techo - suelo
-        paso = caja.width() / (len(serie) - 1)
+        start, paso = from_the_right(caja.left(), caja.width(), HISTORY_LENGTH, len(serie))
         if span < self.PLANO:
             # Un sensor quieto es una recta por el medio, no una serie vacía:
             # «lleva un minuto sin moverse» también es información.
-            puntos = [QPointF(caja.left() + i * paso, caja.center().y())
+            puntos = [QPointF(start + i * paso, caja.center().y())
                       for i in range(len(serie))]
         else:
             puntos = [
-                QPointF(caja.left() + i * paso,
+                QPointF(start + i * paso,
                         caja.bottom() - (valor - suelo) / span * caja.height())
                 for i, valor in enumerate(serie)
             ]

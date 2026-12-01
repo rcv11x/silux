@@ -1180,6 +1180,18 @@ class Series(NamedTuple):
     ceiling: Optional[float] = None
 
 
+def from_the_right(left: float, width: float, capacity: int,
+                   points: int) -> tuple[float, float]:
+    """Where a chart's first point goes and the step between points.
+
+    The step is set by how many points fit, not by how many there are: a
+    chart that is filling grows from the right at its final step, instead
+    of every point moving over with each new one until it is full.
+    """
+    step = width / max(1, capacity - 1)
+    return left + width - (points - 1) * step, step
+
+
 def once_per_snapshot(record):
     """For a page's `record`: the window and the page's own `apply` both call
     it, and a snapshot's points go into the charts once."""
@@ -1314,16 +1326,11 @@ class Sparkline(QWidget):
         que hacer la misma cuenta, y cuando cada uno la hacía por su lado, el
         cursor señalaba una muestra y la guía se dibujaba sobre otra.
         """
-        ancho = max(1.0, self.width() - 1.0)
-        # El paso lo marca la capacidad, no cuántas muestras hay todavía. Si
-        # se reparte el ancho entre las que hay, cada muestra nueva estrecha
-        # el paso y toda la curva se recoloca, a saltos, hasta que se llena.
-        # Así se llena desde la derecha con el paso definitivo desde la
-        # primera, sobre un eje que sí va de lado a lado (`_dibujar_eje`).
-        capacidad = self._values.maxlen or max(1, len(self._values))
-        paso = ancho / max(1, capacidad - 1)
-        origen = (0.5 + ancho) - (len(self._values) - 1) * paso
-        return origen, paso
+        # Filling from the right over an axis that goes edge to edge
+        # (`_dibujar_eje`).
+        return from_the_right(0.5, max(1.0, self.width() - 1.0),
+                              self._values.maxlen or max(1, len(self._values)),
+                              len(self._values))
 
     def _index_at(self, x: float) -> Optional[int]:
         if len(self._values) < 2 or self.width() <= 1:
