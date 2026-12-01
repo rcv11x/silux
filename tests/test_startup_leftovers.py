@@ -57,5 +57,29 @@ class TestBenchmarkBuildsNothingOnImport(unittest.TestCase):
         self.assertLess(int(kib), 256)
 
 
+class TestTheWindowLoadsNoNetwork(unittest.TestCase):
+    """Looking for a new version loaded `urllib`, `http.client`, `email` and
+    `ssl` into the window, 3-6 MB for the whole session. It runs in a child,
+    and here, offline, it says there is no connection."""
+
+    NETWORK = ("ssl", "urllib.request", "http.client", "email")
+
+    def test_after_a_version_check(self):
+        answer = _in_a_new_process(f"""
+            import sys
+            from silux.i18n import _
+            from silux.ui import app
+            qapp, window, args = app.build_app([])
+            window.buscar_actualizacion()
+            window._tarea_de_red.wait(60000)
+            qapp.processEvents()
+            print(_("updates.err.network") in window.settings_page.update_status.text())
+            print("loaded:" + ",".join(m for m in {self.NETWORK!r} if m in sys.modules))
+        """)
+        said_offline, loaded = answer.splitlines()
+        self.assertEqual(said_offline, "True")
+        self.assertEqual(loaded, "loaded:")
+
+
 if __name__ == "__main__":
     unittest.main()

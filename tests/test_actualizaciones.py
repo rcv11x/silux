@@ -202,7 +202,7 @@ class TestLaRed(unittest.TestCase):
 
     def test_una_redireccion_a_http_se_corta(self):
         with self.assertRaises(updates.UpdateError) as caso:
-            updates._HttpsOnly().redirect_request(None, None, 302, "", {}, "http://ejemplo.org/x")
+            updates._https_only()().redirect_request(None, None, 302, "", {}, "http://ejemplo.org/x")
         self.assertEqual(caso.exception.code, "insecure")
 
     def test_y_se_dice_por_que_y_no_que_falta_red(self):
@@ -214,7 +214,7 @@ class TestLaRed(unittest.TestCase):
         def abrir(url, espera):
             if url.endswith("/s"):
                 return io.BytesIO(f"{'0' * 64}  {updates.NORMAL}\n".encode())
-            return updates._HttpsOnly().redirect_request(None, None, 302, "", {}, "http://x/a")
+            return updates._https_only()().redirect_request(None, None, 302, "", {}, "http://x/a")
 
         with tempfile.TemporaryDirectory() as carpeta:
             destino = pathlib.Path(carpeta, updates.NORMAL)
@@ -323,6 +323,64 @@ class TestSustituir(unittest.TestCase):
         texto = f"{'a' * 64}  {updates.NORMAL}\n{'B' * 64} *{updates.COMPAT}\nbasura\n"
         self.assertEqual(updates.parse_sums(texto),
                          {updates.NORMAL: "a" * 64, updates.COMPAT: "b" * 64})
+
+
+class TestInAChild(unittest.TestCase):
+    """The window asks a child, and gets the same release, path or reason."""
+
+    NUEVO = TestSustituir.NUEVO
+
+    def _through_json(self, red):
+        """The child's answer, given in this process but through the same
+        JSON as the real one, and with `red` as its network."""
+        from silux import childrun
+
+        def run(module, argument, timeout_s):
+            self.assertEqual(module, "silux.updates")
+            opener = mock.Mock(open=lambda request, timeout: red(request.full_url, timeout))
+            with mock.patch.object(updates, "_opener", return_value=opener):
+                answer = updates._answer(json.loads(argument))
+            return childrun.Outcome(answer=json.loads(json.dumps(answer)))
+
+        return mock.patch.object(childrun, "run", side_effect=run)
+
+    def test_the_release_it_finds(self):
+        red = Red({updates.API_URL: json.dumps([_release("v0.5.0")]).encode()})
+        with self._through_json(red):
+            self.assertEqual(updates.check_in_child(), updates.latest([_release("v0.5.0")]))
+
+    def test_none_when_there_is_none(self):
+        with self._through_json(Red({updates.API_URL: b"[]"})):
+            self.assertIsNone(updates.check_in_child())
+
+    def test_it_installs_and_says_where(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            destino = pathlib.Path(carpeta) / "Silux.AppImage"
+            destino.write_bytes(b"el viejo")
+            suma = hashlib.sha256(self.NUEVO).hexdigest()
+            red = Red({V + updates.SUMS: f"{suma}  {updates.NORMAL}\n".encode(),
+                       V + updates.NORMAL: self.NUEVO})
+            with self._through_json(red):
+                hecho = updates.install_in_child(updates.latest([_release("v0.5.0")]),
+                                                 destino, updates.NORMAL)
+            self.assertEqual(hecho, destino)
+            self.assertEqual(destino.read_bytes(), self.NUEVO)
+
+    def test_the_reason_comes_back(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            red = Red({V + updates.SUMS: f"{'0' * 64}  {updates.NORMAL}\n".encode(),
+                       V + updates.NORMAL: self.NUEVO})
+            with self._through_json(red), self.assertRaises(updates.UpdateError) as caso:
+                updates.install_in_child(updates.latest([_release("v0.5.0")]),
+                                         pathlib.Path(carpeta) / "Silux.AppImage",
+                                         updates.NORMAL)
+        self.assertEqual(caso.exception.code, "badhash")
+
+    def test_a_real_child_offline_says_network(self):
+        # The suite's children go through a proxy where nothing listens.
+        with self.assertRaises(updates.UpdateError) as caso:
+            updates.check_in_child()
+        self.assertEqual(caso.exception.code, "network")
 
 
 class TestElCiPublicaLasSumas(unittest.TestCase):

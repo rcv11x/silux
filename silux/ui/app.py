@@ -399,8 +399,8 @@ class MainWindow(QMainWindow):
 
         # Lo de buscar versiones: las funciones se pueden cambiar (los tests
         # no salen a la red) y la versión nueva encontrada, si la hay.
-        self._buscar_version = updates.check
-        self._instalar_version = updates.install
+        self._buscar_version = updates.check_in_child
+        self._instalar_version = updates.install_in_child
         self._version_nueva: Optional[updates.Release] = None
         self._tarea_de_red: Optional[_TareaDeRed] = None
 

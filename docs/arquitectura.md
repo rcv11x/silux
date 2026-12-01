@@ -457,7 +457,10 @@ pensado para pegarlo en un issue público) y lo dice al terminar. Con
 ## El actualizador
 
 `silux/updates.py` es lo único del programa que sale a la red: pregunta por
-la última versión al abrirse y cuando se pulsa «Buscar ahora».
+la última versión al abrirse y cuando se pulsa «Buscar ahora». Busca y
+descarga en un proceso hijo (`check_in_child`, `install_in_child`), como
+OpenGL: `ssl`, `urllib`, `http.client` y `email` no entran nunca en la
+ventana, y se ahorran unos MB para toda la sesión.
 
 **Cuándo se conecta:** «Buscar actualizaciones al iniciar» viene encendido,
 para que nadie se quede en una versión vieja sin saberlo. Pregunta

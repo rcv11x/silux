@@ -5,8 +5,10 @@ latest version on opening (a setting turns that off) and with «Check now»,
 and downloads only when «Update» is pressed. Who it connects to and why:
 `docs/arquitectura.md#el-actualizador`.
 
-No Qt: the interface calls this from a thread. The network goes through
-`open_url`, which the tests replace with a fake; none reaches GitHub.
+No Qt. The window asks through `check_in_child` and `install_in_child`,
+from a thread: the network runs in a Python of its own, so `urllib`,
+`http.client`, `email` and `ssl` never load into the window. The network goes
+through `open_url`, which the tests replace with a fake; none reaches GitHub.
 """
 
 from __future__ import annotations
@@ -16,10 +18,9 @@ import json
 import os
 import pathlib
 import re
+import sys
 import tempfile
-import urllib.error
-import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import BinaryIO, Callable, Mapping, Optional
 
 from . import __version__, build_id
@@ -191,15 +192,23 @@ def replaceable_path(environ: Optional[Mapping[str, str]] = None) -> Optional[pa
 # -- the network --------------------------------------------------------------
 
 
-class _HttpsOnly(urllib.request.HTTPRedirectHandler):
-    """GitHub redirects assets to another domain; never to `http://`."""
+def _https_only() -> type:
+    """The redirect handler, built where the network is used: importing
+    `urllib.request` here would load it into the window."""
+    import urllib.request
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        # An `UpdateError`, not a `URLError`: the latter is an `OSError`, and
-        # the caller took it for a network outage and said «no connection».
-        if not newurl.lower().startswith("https://"):
-            raise UpdateError("insecure", newurl)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+    class HttpsOnly(urllib.request.HTTPRedirectHandler):
+        """GitHub redirects assets to another domain; never to `http://`."""
+
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            # An `UpdateError`, not a `URLError`: the latter is an `OSError`,
+            # and the caller took it for a network outage and said «no
+            # connection».
+            if not newurl.lower().startswith("https://"):
+                raise UpdateError("insecure", newurl)
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+    return HttpsOnly
 
 
 # Where each family of distributions keeps the certificates it trusts:
@@ -225,6 +234,7 @@ def _opener():
     connection» that sends people to check their router."""
     global _opener_built
     if _opener_built is None:
+        import urllib.request
         try:
             import ssl
         except ImportError as error:
@@ -237,7 +247,7 @@ def _opener():
                 context.load_verify_locations(cafile=path)
                 break
         _opener_built = urllib.request.build_opener(
-            _HttpsOnly, urllib.request.HTTPSHandler(context=context))
+            _https_only(), urllib.request.HTTPSHandler(context=context))
     return _opener_built
 
 
@@ -248,6 +258,8 @@ def user_agent() -> str:
 
 def open_url(url: str, timeout: float) -> BinaryIO:
     """Open an HTTPS URL and return the reply, read in chunks."""
+    import urllib.request
+
     if not url.lower().startswith("https://"):
         raise UpdateError("insecure", url)
     request = urllib.request.Request(url, headers={
@@ -389,3 +401,70 @@ def install(release: Release, target: pathlib.Path, name: Optional[str] = None,
     except OSError:
         pass
     return target
+
+
+# -- in a child -----------------------------------------------------------------
+
+# How long the child may take. A download times out per read, not in total.
+CHECK_CHILD_S = 120
+INSTALL_CHILD_S = 3600
+
+
+def check_in_child() -> Optional[Release]:
+    """`check`, in a Python of its own."""
+    answer = _ask_child({"do": "check"}, CHECK_CHILD_S)
+    release = answer.get("release")
+    return _release_from(release) if release else None
+
+
+def install_in_child(release: Release, target: pathlib.Path,
+                     name: Optional[str] = None) -> pathlib.Path:
+    """`install`, in a Python of its own."""
+    answer = _ask_child({"do": "install", "release": asdict(release),
+                         "target": str(target), "name": name}, INSTALL_CHILD_S)
+    return pathlib.Path(answer["path"])
+
+
+def _release_from(raw: dict) -> Release:
+    return Release(version=tuple(raw["version"]), tag=raw["tag"], url=raw["url"],
+                   assets=dict(raw.get("assets") or {}), prerelease=raw.get("prerelease"))
+
+
+def _ask_child(question: dict, timeout_s: float) -> dict:
+    from . import childrun
+
+    outcome = childrun.run(__name__, json.dumps(question), timeout_s=timeout_s)
+    answer = outcome.answer
+    if answer is None:
+        # Not a reason the interface knows: it says «no connection», as for
+        # any failure that isn't an `UpdateError`, and the detail says what.
+        raise RuntimeError(outcome.not_started or outcome.detail or "no answer")
+    if "error" in answer:
+        raise UpdateError(answer["error"], answer.get("detail", ""))
+    return answer
+
+
+def _answer(question: dict) -> dict:
+    try:
+        if question.get("do") == "check":
+            release = check()
+            return {"release": asdict(release) if release else None}
+        if question.get("do") == "install":
+            path = install(_release_from(question["release"]),
+                           pathlib.Path(question["target"]), question.get("name"))
+            return {"path": str(path)}
+    except UpdateError as error:
+        return {"error": error.code, "detail": str(error)}
+    raise ValueError(f"unknown question: {question!r}")
+
+
+def main() -> None:
+    from . import childrun
+
+    childrun.die_with_parent()
+    answer = _answer(json.loads(sys.argv[1]))
+    print(json.dumps({"result": answer}), flush=True)
+
+
+if __name__ == "__main__":
+    main()
