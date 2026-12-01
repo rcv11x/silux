@@ -103,13 +103,29 @@ class CoreMatrix(QWidget):
 
     def advance(self, phase: float) -> bool:
         """Un fotograma; dice si alguna barra sigue moviéndose (`LevelBar.advance`)."""
-        if phase >= 1.0 and any(d.moviendose() for d in self._usos):
-            for uso in self._usos:
-                uso.terminar()
-            self.update()
-        elif any([d.avanzar() for d in self._usos]):
-            self.update()
+        if phase >= 1.0:
+            moved = [i for i, d in enumerate(self._usos) if d.moviendose()]
+            for i in moved:
+                self._usos[i].terminar()
+        else:
+            moved = [i for i, d in enumerate(self._usos) if d.avanzar()]
+        self._update_bars(moved)
         return any(d.moviendose() for d in self._usos)
+
+    def _update_bars(self, threads: list[int]) -> None:
+        """Repaint the bars of `threads` and nothing else: the rest of their
+        cells only changes with a sample, which repaints it all."""
+        if not threads:
+            return
+        key = (self._version, self.width(), self.height(), self.devicePixelRatioF())
+        if self._fondo is None or self._fondo[0] != key:
+            self.update()
+            return
+        moved = set(threads)
+        for i, track in self._fondo[2]:
+            if i in moved:
+                # A pixel around it: its rounded ends are antialiased.
+                self.update(track.toAlignedRect().adjusted(-1, -1, 1, 1))
 
     def _columns(self) -> int:
         """Cuántas celdas por fila, repartidas para no dejar un renglón cojo.

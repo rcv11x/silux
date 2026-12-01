@@ -237,6 +237,43 @@ class TestLasBarrasDeVerdad(unittest.TestCase):
             matriz.render(lienzo)
             self.assertEqual(fondo.call_count, 1, "con la muestra nueva, una vez")
 
+    def test_each_thread_repaints_only_its_bar_while_it_moves(self):
+        """What reaches the screen in a frame is the strip of each moving bar,
+        not the sixteen cells with their names and curves."""
+        from PySide6.QtCore import QEvent, QObject
+
+        from silux.ui.corematrix import CoreMatrix
+        matrix = self.a_la_vista(CoreMatrix(self.paleta))
+
+        def threads(usage):
+            return [{"name": f"CPU {n}", "detail": "4.45 GHz", "detail_short": "4.45 GHz",
+                     "usage": usage, "history": (1.0, 5.0, 3.0), "starred": False}
+                    for n in range(8)]
+
+        matrix.set_cores(threads(10.0))
+        self.app.processEvents()
+        matrix.set_cores(threads(90.0))
+        self.app.processEvents()
+
+        class PaintedAreas(QObject):
+            areas: list = []
+
+            def eventFilter(self, watched, event):  # noqa: N802
+                if event.type() == QEvent.Type.Paint and watched is matrix:
+                    PaintedAreas.areas.append(sum(r.width() * r.height() for r in event.region()))
+                return False
+
+        painted = PaintedAreas()
+        matrix.installEventFilter(painted)
+        self.addCleanup(matrix.removeEventFilter, painted)
+        for _frame in range(3):
+            self.reloj.pasar(0.03)
+            matrix.advance(0.1)
+            self.app.processEvents()
+        self.assertTrue(PaintedAreas.areas, "the bars moved and nothing was painted")
+        whole = matrix.width() * matrix.height()
+        self.assertLess(max(PaintedAreas.areas), whole * 0.3)
+
     def test_si_pintar_el_fondo_falla_el_pintor_se_cierra(self):
         """Un pintor que se queda abierto sobre la imagen del fondo tumbaba
         el proceso dos tests después, con PySide6 6.11 y Python 3.10 (el CI):
