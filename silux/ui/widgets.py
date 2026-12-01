@@ -1192,6 +1192,29 @@ def from_the_right(left: float, width: float, capacity: int,
     return left + width - (points - 1) * step, step
 
 
+# The fewest positions a second a gliding curve is drawn at: from about
+# twenty the eye sees it move, not step. The window draws thirty frames a
+# second (`app.LATIDO_GRAFICAS_MS`); more positions than needed would only
+# be more drawings per sample.
+GLIDE_POSITIONS_A_SECOND = 20
+
+
+def glide_positions(step: float) -> int:
+    """How many positions per pixel a curve that slides `step` pixels a
+    second is drawn at, never finer than a quarter of a pixel."""
+    return max(1, min(4, math.ceil(GLIDE_POSITIONS_A_SECOND / max(step, 1.0))))
+
+
+def glide_shift(phase: float, step: float) -> tuple[int, float]:
+    """How far a curve `step` pixels a sample has slid at `phase`, at the
+    nearest of its positions: whole pixels and the fraction left. Both come
+    from the count of positions, so a fraction is always the same number
+    (1/3 and 4/3 - 1 are not) and its image is found again."""
+    positions = glide_positions(step)
+    count = round(phase * step * positions)
+    return count // positions, (count % positions) / positions
+
+
 def once_per_snapshot(record):
     """For a page's `record`: the window and the page's own `apply` both call
     it, and a snapshot's points go into the charts once."""
@@ -1404,27 +1427,20 @@ class Sparkline(QWidget):
         if limits is not None:
             self.set_range(*limits)
 
-    # While it glides, the curve sits at whole quarters of a pixel: less
-    # than that can't be seen, and each quarter is an image drawn once per
-    # sample (`_layer`) instead of the curve traced again in every frame.
-    SUBPIXELS = 4
-
-    def _quarters(self, phase: float) -> int:
-        """How far the curve has slid at `phase`, in quarters of a pixel."""
-        return round(phase * self._geometria()[1] * self.SUBPIXELS)
-
     def advance(self, phase: float) -> bool:
         """Place the chart between the last sample and the next one, and say
         whether it still has to glide.
 
         The window calls it from one timer for every chart: forty-odd
         timers waking on their own cost more than what is drawn. It repaints
-        only when the curve reaches another quarter of a pixel; anything less
-        would be the same frame again.
+        only when the curve reaches another of its positions, each an image
+        drawn once per sample (`_layer`); anything less would be the same
+        frame again.
         """
         target = max(0.0, min(1.0, phase))
+        step = self._geometria()[1]
         if target != self._phase and (
-                target >= 1.0 or self._quarters(target) != self._quarters(self._phase)):
+                target >= 1.0 or glide_shift(target, step) != glide_shift(self._phase, step)):
             self._phase = target
             self.update()
         return self._phase < 1.0
@@ -1529,13 +1545,19 @@ class Sparkline(QWidget):
         nueva ya está dibujada en el borde derecho. Al revés —empujando todo
         a la derecha— el relleno dejaba un hueco parpadeante en el borde
         izquierdo, que es el rebote que se veía.
-
-        While it glides, in whole quarters of a pixel (`SUBPIXELS`): what is
-        painted, so whoever reads it sees where things are.
         """
+        whole, fraction = self._shift()
+        return -(whole + fraction)
+
+    def _shift(self) -> tuple[int, float]:
+        """How far the curve has slid toward the next sample, in whole pixels
+        and the fraction left: at one of its positions while it glides
+        (`glide_shift`), what is painted; exactly at rest."""
+        step = self._geometria()[1]
         if 0.0 < self._phase < 1.0:
-            return -self._quarters(self._phase) / self.SUBPIXELS
-        return -self._phase * self._geometria()[1]
+            return glide_shift(self._phase, step)
+        offset = self._phase * step
+        return math.floor(offset), offset - math.floor(offset)
 
     def _trazado(self) -> Optional[tuple[QRectF, list, list]]:
         """El recuadro, los puntos de la curva tal como se ven y sus valores,
@@ -1572,14 +1594,13 @@ class Sparkline(QWidget):
             painter.end()
             return
         rect, points, values = base["rect"], base["points"], base["values"]
-        dx = self._desplazamiento()
-        whole = math.floor(-dx)
+        whole, fraction = self._shift()
         # Whole pixels only: an image placed between two pixels is resampled,
         # and the line would blur and shimmer as it slides.
-        painter.drawPixmap(QPointF(-whole, 0), self._layer(base, -dx - whole))
+        painter.drawPixmap(QPointF(-whole, 0), self._layer(base, fraction))
 
         if self._hover is not None and 0 <= self._hover < len(points):
-            painter.translate(dx, 0)
+            painter.translate(-(whole + fraction), 0)
             self._draw_hover(painter, rect, points[self._hover], values[self._hover])
         painter.end()
 

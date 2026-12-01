@@ -10,12 +10,38 @@ from PySide6.QtWidgets import QApplication
 
 from silux.settings import Preferences
 from silux.ui import theme
-from silux.ui.widgets import Series, Sparkline
+from silux.ui.widgets import Series, Sparkline, glide_positions
 from tests import muestras, qt
 
 
 def _app():
     return qt.app()
+
+
+class TestGlidePositions(unittest.TestCase):
+    """A gliding curve is drawn at twenty positions a second or more, and
+    at no more than that needs: each position is a drawing per sample."""
+
+    def test_a_slow_curve_at_quarters_of_a_pixel(self):
+        self.assertEqual(glide_positions(3.4), 4)
+
+    def test_a_faster_one_at_fewer(self):
+        self.assertEqual(glide_positions(10.8), 2)
+        self.assertEqual(glide_positions(12.6), 2)
+
+    def test_one_moving_twenty_pixels_a_second_at_whole_pixels(self):
+        self.assertEqual(glide_positions(20.0), 1)
+        self.assertEqual(glide_positions(29.8), 1)
+        self.assertEqual(glide_positions(120.0), 1)
+
+    def test_the_same_fraction_is_the_same_number(self):
+        """Its image is found by it: in thirds, 4/3 - 1 is not 1/3."""
+        from silux.ui.widgets import glide_shift
+        step = 7.5      # three positions a pixel
+        self.assertEqual(glide_positions(step), 3)
+        first = glide_shift(1 / (3 * step), step)
+        second = glide_shift(4 / (3 * step), step)
+        self.assertEqual((first[0] + 1, first[1]), second)
 
 
 class TestDeslizamiento(unittest.TestCase):
@@ -41,13 +67,13 @@ class TestDeslizamiento(unittest.TestCase):
         self.assertEqual(self.grafica._phase, 0.0)
 
     def test_los_movimientos_imperceptibles_no_repintan(self):
-        """Repainting without leaving the same quarter of a pixel would be
-        the same frame again."""
+        """Repainting without leaving the same position would be the same
+        frame again."""
         self.grafica.resize(300, 40)
         self.grafica.advance(0.50)
         before = self.grafica._phase
         step = self.grafica._geometria()[1]
-        self.grafica.advance(0.50 + 0.1 / (step * Sparkline.SUBPIXELS))
+        self.grafica.advance(0.50 + 0.1 / (step * glide_positions(step)))
         self.assertEqual(self.grafica._phase, before)
 
     def test_deslizarse_no_rehace_la_curva(self):
@@ -99,8 +125,9 @@ class TestDeslizamiento(unittest.TestCase):
 
         with mock.patch.object(QPainter, "drawPath", counted):
             self._glide(canvas)
-        # One drawing per quarter of a pixel it can sit at, and the resting one.
-        self.assertLessEqual(len(traced), Sparkline.SUBPIXELS + 1)
+        # One drawing per position it can sit at, and the resting one.
+        step = self.grafica._geometria()[1]
+        self.assertLessEqual(len(traced), glide_positions(step) + 1)
 
     def test_a_new_sample_draws_on_the_same_images(self):
         """A sample a second shouldn't allocate the chart's images again."""
