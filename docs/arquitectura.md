@@ -192,6 +192,8 @@ silux/
 ├─ kernel.py       qué dato es de qué versión del kernel (kernel.md)
 ├─ settings.py     preferencias en ~/.config/silux
 ├─ tracking.py     mínimos, máximos y medias por sensor
+├─ charts.py       la historia de las gráficas, fuera de los widgets: la
+│                  guarda la ventana y no se pierde al rehacer las páginas
 ├─ throttling.py   desde cuándo lleva frenándose algo, y por qué
 ├─ registro.py     graba la sesión a un CSV
 ├─ i18n.py         el idioma de la interfaz; el original es el español
