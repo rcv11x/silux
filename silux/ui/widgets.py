@@ -1192,6 +1192,56 @@ def once_per_snapshot(record):
     return record_once
 
 
+class CurveImages:
+    """A curve already drawn at each sub-pixel position it can sit at.
+
+    Tracing a smooth antialiased curve is what costs; placing an image is a
+    hundredth of it. Each position is drawn once per sample and placed in
+    every frame, and with a new sample (`renew`) the last one's images are
+    drawn on again instead of allocated.
+    """
+
+    def __init__(self) -> None:
+        # key -> (size, image); size is (width, height, scale), logical.
+        self._drawn: dict[tuple, tuple[tuple, QPixmap]] = {}
+        self._spare: dict[tuple, list[QPixmap]] = {}
+
+    def image(self, key: tuple, size: tuple, draw) -> QPixmap:
+        """The image for `key`; `draw(painter)` paints it the first time."""
+        drawn = self._drawn.get(key)
+        if drawn is None:
+            drawn = self._drawn[key] = (size, self._draw(size, draw))
+        return drawn[1]
+
+    def renew(self) -> None:
+        """A new sample: what was drawn is only room to draw on. Room of
+        another size (the widget resized) is let go."""
+        self._spare = {}
+        for size, image in self._drawn.values():
+            self._spare.setdefault(size, []).append(image)
+        self._drawn = {}
+
+    def forget(self) -> None:
+        self._drawn, self._spare = {}, {}
+
+    def _draw(self, size: tuple, draw) -> QPixmap:
+        spare = self._spare.get(size)
+        if spare:
+            image = spare.pop()
+        else:
+            width, height, scale = size
+            image = QPixmap(max(1, round(width * scale)), max(1, round(height * scale)))
+            image.setDevicePixelRatio(scale)
+        image.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(image)
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            draw(painter)
+        finally:
+            painter.end()
+        return image
+
+
 class Sparkline(QWidget):
     """Serie temporal compacta: relleno de área, línea y punto en el extremo.
 
@@ -1224,11 +1274,10 @@ class Sparkline(QWidget):
         # gastaba la ventana. `_version` cambia con cada dato.
         self._version = 0
         self._cache: Optional[tuple] = None
-        # The curve already drawn, one image per sub-pixel position it can
-        # sit at (`_layer`), and the key they were drawn for.
-        self._layers: dict[float, QPixmap] = {}
+        # The curve already drawn at each sub-pixel position (`_layer`), for
+        # this sample and size.
+        self._layers = CurveImages()
         self._layers_key: Optional[tuple] = None
-        self._spare_layers: list[QPixmap] = []
         self.setMinimumHeight(theme.METRICS.chart_height)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMouseTracking(True)
@@ -1531,41 +1580,20 @@ class Sparkline(QWidget):
         """The curve, its area, its last point and its peak, already drawn
         `fraction` of a pixel to the left: once per sample, size and
         position, not in every frame."""
-        key = (self._version, self.width(), self.height(), self.devicePixelRatioF())
+        scale = self.devicePixelRatioF()
+        key = (self._version, self.width(), self.height(), scale)
         if key != self._layers_key:
-            self._start_layers(key)
-        layer = self._layers.get(fraction)
-        if layer is None:
-            layer = self._layers[fraction] = self._draw_layer(base, fraction)
-        return layer
-
-    def _start_layers(self, key: tuple) -> None:
-        """Forget the drawn images; keep them to draw on if the size is the
-        same, instead of allocating them again with every sample."""
-        same_size = self._layers_key is not None and self._layers_key[1:] == key[1:]
-        self._spare_layers = list(self._layers.values()) if same_size else []
-        self._layers, self._layers_key = {}, key
-
-    def _draw_layer(self, base: dict, fraction: float) -> QPixmap:
-        layer = self._spare_layers.pop() if self._spare_layers else self._new_layer()
-        layer.fill(Qt.GlobalColor.transparent)
-        painter = QPainter(layer)
-        try:
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.translate(-fraction, 0)
-            self._draw_curve(painter, base)
-        finally:
-            painter.end()
-        return layer
-
-    def _new_layer(self) -> QPixmap:
+            self._layers.renew()
+            self._layers_key = key
         # A step wider than the chart: the last point's dot sits on the
         # right edge, and sliding left brings in what is past it.
-        scale = self.devicePixelRatioF()
-        width = self.width() + math.ceil(self._geometria()[1]) + 4
-        layer = QPixmap(max(1, round(width * scale)), max(1, round(self.height() * scale)))
-        layer.setDevicePixelRatio(scale)
-        return layer
+        size = (self.width() + math.ceil(self._geometria()[1]) + 4, self.height(), scale)
+
+        def draw(painter: QPainter) -> None:
+            painter.translate(-fraction, 0)
+            self._draw_curve(painter, base)
+
+        return self._layers.image((fraction,), size, draw)
 
     def _draw_curve(self, painter: QPainter, base: dict) -> None:
         rect, points = base["rect"], base["points"]
@@ -1585,7 +1613,8 @@ class Sparkline(QWidget):
 
     def hideEvent(self, event) -> None:  # noqa: N802
         # Out of sight its images are only memory; the next paint draws them.
-        self._layers, self._layers_key, self._spare_layers = {}, None, []
+        self._layers.forget()
+        self._layers_key = None
         super().hideEvent(event)
 
     # Cuánto tiene que despegarse el máximo de la media para que marcarlo
