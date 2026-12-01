@@ -35,6 +35,7 @@ from ..widgets import (
     StatTile,
     Table,
     clear_layout,
+    once_per_snapshot,
     paint_level,
     tone_for,
 )
@@ -1169,32 +1170,27 @@ class GpuSection(QWidget):
         locked = gpu.busy_percent is None and candado is not None
         waiting = gpu.busy_percent is None and getattr(self, "first_reading", False)
         if not locked and not waiting:
-            self._push(self.tile_usage, Series(f"{card}/usage", "%"), gpu.busy_percent)
+            self.tile_usage.chart.add(Series(f"{card}/usage", "%"), gpu.busy_percent)
         clocks = gpu.clocks
-        self._push(self.tile_clock, Series(f"{card}/clock", "MHz"),
-                   clocks.core_hz / 1e6 if clocks.core_hz is not None else None)
         # La escala llega hasta el techo de la tabla DPM, que es lo que hace
         # que la curva diga «va al máximo» en vez de solo «va subiendo».
-        if clocks.core_max_hz:
-            self.tile_clock.chart.set_range(0, clocks.core_max_hz / 1e6)
+        self.tile_clock.chart.add(
+            Series(f"{card}/clock", "MHz"),
+            clocks.core_hz / 1e6 if clocks.core_hz is not None else None,
+            (0, clocks.core_max_hz / 1e6) if clocks.core_max_hz else None)
         package, temperature = self._temperature(gpu)
         # The package's and its own are two series, not one.
-        self._push(self.tile_temp,
-                   Series(f"{card}/temp/{'package' if package else 'own'}",
-                          render.temperature_unit(self._prefs.fahrenheit)),
-                   render.in_temperature_unit(temperature, self._prefs.fahrenheit))
+        self.tile_temp.chart.add(
+            Series(f"{card}/temp/{'package' if package else 'own'}",
+                   render.temperature_unit(self._prefs.fahrenheit)),
+            render.in_temperature_unit(temperature, self._prefs.fahrenheit))
         if gpu.graphics_power_w is not None:
             # An APU's graphics alone: never the package's `power_w`, and a
             # series of its own.
-            self._push(self.tile_power, Series(f"{card}/power/graphics", "W"),
-                       gpu.graphics_power_w)
+            self.tile_power.chart.add(Series(f"{card}/power/graphics", "W"),
+                                      gpu.graphics_power_w)
         elif not (gpu.power_w is None and candado is not None):
-            self._push(self.tile_power, Series(f"{card}/power", "W"), gpu.power_w)
-
-    @staticmethod
-    def _push(tile, series: Series, value) -> None:
-        tile.chart.set_series(series)
-        tile.chart.push(value)
+            self.tile_power.chart.add(Series(f"{card}/power", "W"), gpu.power_w)
 
     @staticmethod
     def _temperature(gpu: Gpu) -> tuple[bool, float | None]:
@@ -1437,8 +1433,6 @@ class GraphicsPage(ScrollPage):
         # Lleva la cuenta de cuánto tiempo lleva frenándose cada tarjeta. Es
         # estado entre muestreos, así que vive en la página y no en el modelo.
         self._recortes = ThrottleTracker()
-        # The last snapshot whose points the charts took: once each.
-        self._recorded = None
         self._prefs = prefs
         self._sin_avisos_de_permisos = False
         m = theme.METRICS
@@ -1474,12 +1468,10 @@ class GraphicsPage(ScrollPage):
         self._sections: list[GpuSection] = []
         self._notice_signature: tuple = ()
 
+    @once_per_snapshot
     def record(self, snapshot: Snapshot) -> None:
         """Each card's charts and its throttling episodes, also with the page
-        out of sight. Once per snapshot."""
-        if snapshot is self._recorded:
-            return
-        self._recorded = snapshot
+        out of sight."""
         self._make_sections(len(snapshot.gpus))
         ahora = snapshot.monotonic_ns
         for indice, (seccion, gpu) in enumerate(zip(self._sections, snapshot.gpus)):

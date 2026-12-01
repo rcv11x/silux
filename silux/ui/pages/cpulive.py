@@ -23,7 +23,7 @@ from ...settings import Preferences
 from .. import theme
 from ..corematrix import CoreMatrix
 from ..theme import Palette, ui_font
-from ..widgets import Card, ResponsiveRow, Series, StatTile, paint_level
+from ..widgets import Card, ResponsiveRow, Series, StatTile, once_per_snapshot, paint_level
 
 # Cuántas muestras guarda la curva de cada núcleo. Cuarenta a un segundo son
 # cuarenta segundos, que es lo que cabe en un cuadro de ese tamaño sin que la
@@ -44,8 +44,6 @@ class CpuLiveSection(QWidget):
         self._prefs = prefs
         self._core_history: dict[int, deque] = defaultdict(
             lambda: deque(maxlen=HISTORIAL))
-        # The last snapshot whose points the charts took: once each.
-        self._recorded = None
 
         m = theme.METRICS
         column = QVBoxLayout(self)
@@ -95,12 +93,10 @@ class CpuLiveSection(QWidget):
 
     # -- actualización ------------------------------------------------------
 
+    @once_per_snapshot
     def record(self, snapshot: Snapshot) -> None:
         """The tiles' charts and each thread's history, also with the page
-        out of sight. Once per snapshot."""
-        if snapshot is self._recorded:
-            return
-        self._recorded = snapshot
+        out of sight."""
         cpu = snapshot.cpu
         for logical in cpu.logical:
             if logical.usage_percent is not None:
@@ -109,9 +105,6 @@ class CpuLiveSection(QWidget):
             return
         clocks = cpu.types[0].clocks
         if clocks.current_hz:
-            chart = self.tile_freq.chart
-            chart.set_series(Series("cpu/clock", "GHz"))
-            chart.push(clocks.current_hz / 1e9)
             # Hasta el techo del silicio, no hasta el que aplica el kernel: con
             # el gobernador `performance` la frecuencia vive en ese techo, y la
             # curva pegada arriba rellenaba todo el alto —una barra vertical
@@ -119,19 +112,16 @@ class CpuLiveSection(QWidget):
             # se apaga y se enciende el turbo, las muestras de 4,0 GHz quedaban
             # dibujadas a la altura de las de 2,9.
             floor, ceiling = self._clock_range(clocks)
-            chart.set_range((floor or 0) / 1e9, ceiling / 1e9 if ceiling else None)
+            self.tile_freq.chart.add(Series("cpu/clock", "GHz"), clocks.current_hz / 1e9,
+                                     ((floor or 0) / 1e9, ceiling / 1e9 if ceiling else None))
         if cpu.usage_percent is not None:
-            self.tile_usage.chart.set_series(Series("cpu/usage", "%"))
-            self.tile_usage.chart.push(cpu.usage_percent)
-            self.tile_usage.chart.set_range(0.0, 100.0)
+            self.tile_usage.chart.add(Series("cpu/usage", "%"), cpu.usage_percent, (0.0, 100.0))
         if cpu.temperature_c is not None:
             unit = render.temperature_unit(self._prefs.fahrenheit)
-            self.tile_temp.chart.set_series(Series("cpu/temp", unit))
-            self.tile_temp.chart.push(self._temp(cpu.temperature_c))
+            self.tile_temp.chart.add(Series("cpu/temp", unit), self._temp(cpu.temperature_c))
         if cpu.power.package_w is not None:
-            self.tile_power.chart.set_series(Series("cpu/power", "W"))
-            self.tile_power.chart.push(cpu.power.package_w)
-            self.tile_power.chart.set_range(0.0, cpu.power.limit_long_w)
+            self.tile_power.chart.add(Series("cpu/power", "W"), cpu.power.package_w,
+                                      (0.0, cpu.power.limit_long_w))
 
     @staticmethod
     def _clock_range(clocks) -> tuple:

@@ -36,6 +36,7 @@ from ..widgets import (
     Sparkline,
     StackedBar,
     memory_segments,
+    once_per_snapshot,
     paint_level,
     ui_font,
 )
@@ -214,8 +215,6 @@ class HomePage(ScrollPage):
         layout.addStretch(1)
         self._chips: tuple = ()
         self._titular_de_temperaturas: Optional[str] = None
-        # The last snapshot whose points the charts took: once each.
-        self._recorded = None
 
     def _tarjeta(self, host: ResponsiveRow, titulo: str, seccion: str,
                  cuerpo: Optional[str] = "grafica") -> _TarjetaResumen:
@@ -267,21 +266,17 @@ class HomePage(ScrollPage):
             self.permission_notice.set_missing(nombres, recaida, outdated, failure)
         self.permission_notice.setVisible(bool(nombres))
 
+    @once_per_snapshot
     def record(self, snapshot: Snapshot) -> None:
         """The charts' points, also with the page out of sight: the window
-        calls only this then, and the rest is painted when it is opened.
-        Once per snapshot."""
-        if snapshot is self._recorded:
-            return
-        self._recorded = snapshot
+        calls only this then, and the rest is painted when it is opened."""
         cpu = snapshot.cpu
         if cpu.types and cpu.usage_percent is not None:
-            self._push(self.cpu.grafica, Series("cpu/usage", "%"), cpu.usage_percent,
-                       (0.0, 100.0))
+            self.cpu.grafica.add(Series("cpu/usage", "%"), cpu.usage_percent, (0.0, 100.0))
         if snapshot.gpus:
             chart = self._gpu_figures(snapshot)[-1]
             if chart is not None:
-                self._push(self.gpu.grafica, *chart)
+                self.gpu.grafica.add(*chart)
         lecturas = self._temperature_readings(snapshot)
         if lecturas:
             fahrenheit = self._prefs.fahrenheit
@@ -289,26 +284,19 @@ class HomePage(ScrollPage):
             grados = next(g for key, _name, g, _level in lecturas if key == actual)
             # The headline's: when another one takes it, the chart starts
             # over. In the unit shown: in °F it held Celsius figures.
-            self._push(self.temperaturas.grafica,
-                       Series(f"temp/{actual}", render.temperature_unit(fahrenheit)),
-                       render.in_temperature_unit(grados, fahrenheit),
-                       (render.in_temperature_unit(20.0, fahrenheit),
-                        render.in_temperature_unit(100.0, fahrenheit)))
+            self.temperaturas.grafica.add(
+                Series(f"temp/{actual}", render.temperature_unit(fahrenheit)),
+                render.in_temperature_unit(grados, fahrenheit),
+                (render.in_temperature_unit(20.0, fahrenheit),
+                 render.in_temperature_unit(100.0, fahrenheit)))
         from .network import link_ceiling, main_interface
 
         principal, _todas = main_interface(snapshot.network)
         if principal is not None and principal.traffic.total_rate_bps is not None:
             enlace = link_ceiling(principal)
-            self._push(self.red.grafica, Series(f"net:{principal.name}/total", "B/s",
-                                                2 * enlace if enlace else None),
-                       principal.traffic.total_rate_bps)
-
-    @staticmethod
-    def _push(chart, series: Series, value: float, limits=None) -> None:
-        chart.set_series(series)
-        chart.push(value)
-        if limits is not None:
-            chart.set_range(*limits)
+            self.red.grafica.add(Series(f"net:{principal.name}/total", "B/s",
+                                        2 * enlace if enlace else None),
+                                 principal.traffic.total_rate_bps)
 
     def apply(self, snapshot: Snapshot) -> None:
         self.record(snapshot)

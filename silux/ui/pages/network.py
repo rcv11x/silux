@@ -37,6 +37,7 @@ from ..widgets import (
     StatTile,
     Table,
     clear_layout,
+    once_per_snapshot,
     tone_for,
 )
 from .board import NEED_TITLES
@@ -125,8 +126,6 @@ class NetworkPage(ScrollPage):
         self._notices_host.setSpacing(6)
         layout.addLayout(self._notices_host)
         self._notice_signature: tuple = ()
-        # The last snapshot whose points the charts took: once each.
-        self._recorded = None
         layout.addWidget(self._build_tiles())
 
         traffic_card = Card(_("net.card.traffic"))
@@ -260,12 +259,10 @@ class NetworkPage(ScrollPage):
 
     # -- actualización ------------------------------------------------------
 
+    @once_per_snapshot
     def record(self, snapshot: Snapshot) -> None:
         """The main connection's two charts, also with the page out of
-        sight. Once per snapshot."""
-        if snapshot is self._recorded:
-            return
-        self._recorded = snapshot
+        sight."""
         principal, _interfaces = main_interface(snapshot.network)
         trafico = principal.traffic if principal else None
         # The main interface's: when another one becomes it, they start over.
@@ -274,8 +271,7 @@ class NetworkPage(ScrollPage):
         enlace = link_ceiling(principal)
         for tile, kind, rate in ((self.tile_down, "down", trafico.rx_rate_bps if trafico else None),
                                  (self.tile_up, "up", trafico.tx_rate_bps if trafico else None)):
-            tile.chart.set_series(Series(f"net:{interfaz}/{kind}", "B/s", enlace))
-            tile.chart.push(rate)
+            tile.chart.add(Series(f"net:{interfaz}/{kind}", "B/s", enlace), rate)
 
     def apply(self, snapshot: Snapshot) -> None:
         self.record(snapshot)

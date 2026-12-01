@@ -14,6 +14,7 @@ Ninguna de estas clases sabe leer hardware.
 
 from __future__ import annotations
 
+import functools
 import math
 import time
 from collections import deque
@@ -1179,6 +1180,18 @@ class Series(NamedTuple):
     ceiling: Optional[float] = None
 
 
+def once_per_snapshot(record):
+    """For a page's `record`: the window and the page's own `apply` both call
+    it, and a snapshot's points go into the charts once."""
+    @functools.wraps(record)
+    def record_once(page, snapshot) -> None:
+        if getattr(page, "_recorded", None) is snapshot:
+            return
+        page._recorded = snapshot
+        record(page, snapshot)
+    return record_once
+
+
 class Sparkline(QWidget):
     """Serie temporal compacta: relleno de área, línea y punto en el extremo.
 
@@ -1325,6 +1338,15 @@ class Sparkline(QWidget):
             self._version += 1
             self._phase = 0.0
             self.update()
+
+    def add(self, series: Series, value: Optional[float],
+            limits: Optional[tuple] = None) -> None:
+        """A point of `series`, which starts the chart over if it is another
+        one, drawn between `limits` when they are given."""
+        self.set_series(series)
+        self.push(value)
+        if limits is not None:
+            self.set_range(*limits)
 
     # While it glides, the curve sits at whole quarters of a pixel: less
     # than that can't be seen, and each quarter is an image drawn once per

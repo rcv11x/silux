@@ -197,6 +197,17 @@ class TestTheDoor(unittest.TestCase):
         with self.assertRaises(TypeError):
             Sparkline(theme.DARK).push(9.0)
 
+    def test_add_takes_the_series_its_point_and_its_range(self):
+        from silux.ui import theme
+        from silux.ui.widgets import Series, Sparkline
+        qt.app()
+        chart = Sparkline(theme.DARK)
+        chart.add(Series("cpu/usage", "%"), 40.0, (0.0, 100.0))
+        chart.add(Series("cpu/usage", "%"), 50.0)
+        self.assertEqual((chart.points, chart._floor, chart._ceiling), (2, 0.0, 100.0))
+        chart.add(Series("gpu/usage", "%"), 7.0)
+        self.assertEqual(chart.points, 1, "another series starts it over")
+
 
 if __name__ == "__main__":
     unittest.main()
