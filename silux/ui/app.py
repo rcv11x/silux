@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import datetime
+import gc
 import linecache
 import math
 import os
@@ -65,7 +66,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import __version__, build_id, desktop, failures, i18n, render, system_env, updates
+from .. import __version__, build_id, desktop, failures, heap, i18n, render, system_env, updates
 from .. import settings as prefs_module
 from ..i18n import _
 from ..model import Snapshot
@@ -421,6 +422,15 @@ class MainWindow(QMainWindow):
         self._congelado = False
         # A theme, density or font waiting for the next turn (`_on_preferences`).
         self._appearance_pending = False
+        # After letting go of something big (the pages, the report) or
+        # hiding: malloc gives back what it freed, once that is gone.
+        self._give_back_soon = QTimer(self)
+        self._give_back_soon.setSingleShot(True)
+        self._give_back_soon.setInterval(1000)
+        self._give_back_soon.timeout.connect(self._give_back)
+        # Whether the next sample freezes what the collector tracks
+        # (`freeze_after_the_first_sample`).
+        self._freeze_pending = False
         self._desde_la_muestra = QElapsedTimer()
         # Lo que tarda de verdad entre muestra y muestra, que no es lo que se
         # pidió: el hilo recorre sysfs, hwmon y los discos, y eso lleva su
@@ -455,6 +465,8 @@ class MainWindow(QMainWindow):
     def _build_ui(self, current_row: Optional[int] = None) -> None:
         """Every page, anew. `current_row` comes from a caller that has
         already taken the old pages away (`_apply_appearance`)."""
+        if hasattr(self, "nav"):
+            self._letting_go_of_the_pages()
         m = theme.METRICS
         # El suelo depende de la densidad, así que se reajusta al reconstruir.
         self.setMinimumSize(m.min_window_w, m.min_window_h)
@@ -888,6 +900,7 @@ class MainWindow(QMainWindow):
             dialog.deleteLater()
 
     def closeEvent(self, event) -> None:  # noqa: N802
+        gc.unfreeze()
         self.sampler.stop()
         # Their children would go on measuring for nobody.
         self._memory_run.cancel()
@@ -1097,6 +1110,7 @@ class MainWindow(QMainWindow):
         if dialog is not None:
             dialog.cancel_annex()
             dialog.deleteLater()
+        self._give_back_soon.start()
 
     def for_the_report(self, snapshot: Snapshot) -> Snapshot:
         """The snapshot with what broke in the window too: the collector's
@@ -1401,6 +1415,27 @@ class MainWindow(QMainWindow):
             self._atrasadas.add(self.cpu_page)
             self._poner_al_dia()
 
+    def _letting_go_of_the_pages(self) -> None:
+        """Before the pages are thrown away: what was frozen can be collected
+        again (frozen, a cycle is never freed), and malloc gives back what
+        they held once they are gone."""
+        if gc.get_freeze_count():
+            gc.unfreeze()
+            self._freeze_pending = True
+        self._give_back_soon.start()
+
+    def _give_back(self) -> None:
+        # Not while a test runs: the CPU test's threads allocate in this
+        # process, and trimming takes every arena's lock.
+        if self.benchmarks_page.running() is None:
+            heap.give_back()
+
+    def freeze_after_the_first_sample(self) -> None:
+        """What the window holds once it has its first sample is there for
+        the whole session: frozen, the collector stops looking through it at
+        every full pass. Asked by `main`, not by the tests' windows."""
+        self._freeze_pending = True
+
     def _sent_from_a_page(self) -> bool:
         sender = self.sender()
         central = self.centralWidget()
@@ -1413,6 +1448,7 @@ class MainWindow(QMainWindow):
         polishing them just before throwing them away took four fifths of
         the change."""
         self._appearance_pending = False
+        self._letting_go_of_the_pages()
         row = self.nav.currentRow()
         self.settings_page.wait_for_tasks()
         self.setUpdatesEnabled(False)
@@ -1463,6 +1499,8 @@ class MainWindow(QMainWindow):
             self._se_ha_visto = True
             self._poner_al_dia()
             self._latir_si_hace_falta()
+        else:
+            self._give_back_soon.start()
 
     def _latir_si_hace_falta(self) -> None:
         """El temporizador late solo si hay algo que mover y se ve.
@@ -1583,6 +1621,10 @@ class MainWindow(QMainWindow):
                 boton.setText(_("perm.button.read"))
         self.home_page.permission_notice.set_waiting(False)
         self._distribute(snapshot)
+        if self._freeze_pending:
+            self._freeze_pending = False
+            gc.collect()
+            gc.freeze()
         self._refresh_report_preview(snapshot)
         self._animables = (self._graficas(solo_visibles=True)
                            if self.prefs.fluid_charts else [])
@@ -2396,6 +2438,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     close_on_signals(app, window)
     window.show()
+    window.freeze_after_the_first_sample()
     window.start()
     return app.exec()
 

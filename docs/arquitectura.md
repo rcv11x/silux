@@ -217,6 +217,7 @@ silux/
 ├─ disktest.py     la prueba de disco: qué hay debajo de una carpeta, y
 │                  las pruebas, sus vueltas y sus pausas, en otro proceso
 ├─ childrun.py     lanzar una prueba en un proceso hijo y leer lo que dice
+├─ heap.py         malloc de glibc: lo libre, devuelto al sistema
 ├─ saved.py        el historial de una prueba, que no pierde lo que guardó
 │                  una versión más nueva ni pisa un archivo que no entiende
 ├─ history.py      historial de pruebas de este equipo
