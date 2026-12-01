@@ -300,6 +300,12 @@ la memoria) no va: está propuesto en las notas
 * `tests/fixtures/equipos` · media · ningún volcado tiene aún los paquetes,
   el control de acceso, los servicios ni los errores del kernel: salen al
   volcar de nuevo un equipo.
+* `gpuapi.py` · media · en un equipo con Mesa de git, desde el AppImage, no
+  contestaron ni OpenGL ni VA-API, y Vulkan sí; fuera de Silux, `eglinfo` y
+  `vainfo` funcionan. El hijo que pregunta a los drivers ya carga las
+  bibliotecas del sistema (`gpuapi.child_environment`), que era la causa
+  probable; falta verlo en ese equipo. Si sigue sin salir, el informe lleva
+  lo que dijo el cargador de Mesa.
 * `providers/msr_voltage.py` · baja · sin voltaje en Rembrandt (19h 44h),
   donde ni coreboot ni SMUDebugTool dicen si es SVI2 o SVI3, y en Mendocino
   (17h A0h), donde no coinciden. Se arregla con los registros de uno de cada,

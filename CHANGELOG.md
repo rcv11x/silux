@@ -44,10 +44,7 @@ que hace falta.
 - Una tarjeta de sonido virtual (Loopback) ya no sale «en la placa» ni cuenta entre las tarjetas
 - Una interfaz de red virtual (una VPN) ya no enseña una velocidad de enlace de 10 Gb/s
 - Los discos Asgard enseñan su fabricante
-
-### Problemas conocidos
-
-- Con Mesa de git, desde el AppImage, OpenGL y VA-API pueden no salir en Gráficos aunque funcionen en el sistema: el informe ya dice qué contestó el driver
+- Con una Mesa más nueva que las bibliotecas del AppImage (la de git, por ejemplo), OpenGL y VA-API podían no salir en Gráficos: el driver cargaba las copias de dentro, y ahora carga las del sistema
 
 ---
 

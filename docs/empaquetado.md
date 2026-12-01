@@ -101,7 +101,7 @@ Qué cuesta: el intérprete pesa 29 MB, frente a los 5,7 del 3.10 de Ubuntu,
 porque lleva todo enlazado y conserva el código original junto al optimizado
 con BOLT. El paquete pasa de 43 a 54 MB, contando los `.pyc`.
 
-Dos comprobaciones en cada construcción, que paran si fallan:
+Tres comprobaciones en cada construcción, que paran si fallan:
 
 - **TLS** (`comprobar_tls`): se arranca el Python del AppDir con su
   biblioteca y se le pide un contexto TLS. Sin `_ssl` no se abre ninguna URL
@@ -110,6 +110,11 @@ Dos comprobaciones en cada construcción, que paran si fallan:
   funcionó en CachyOS, Ubuntu 22.04 y 24.04, Debian 12, Arch, openSUSE
   Tumbleweed y Fedora, con el contexto por defecto y con el almacén del
   sistema.
+- **El hijo de los drivers gráficos** (`check_gpuapi_child`): el proceso que
+  pregunta a OpenGL, Vulkan, OpenCL y VA-API corre el Python del AppDir con
+  el `LD_LIBRARY_PATH` del sistema, para que los drivers carguen sus propias
+  bibliotecas y no las copias de dentro. Se arranca así y tiene que importar
+  lo que ejecuta.
 - **Bytecode** (`compilar_bytecode`): los `.pyc` van dentro, compilados con el
   Python de dentro en modo `unchecked-hash`. El montaje es de solo lectura, y
   sin ellos cada arranque compilaba silux entero.

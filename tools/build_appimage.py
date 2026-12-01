@@ -367,7 +367,7 @@ def main() -> int:
     print("· strip")
     quitar_simbolos()
     print("· comprobación")
-    if not comprobar_tls():
+    if not comprobar_tls() or not check_gpuapi_child():
         print(f"No se empaqueta: el AppDir queda en {APPDIR} para mirarlo.",
               file=sys.stderr)
         return 1
@@ -1029,6 +1029,34 @@ def comprobar_tls() -> bool:
               file=sys.stderr)
         return False
     print(f"  TLS: {hecho.stdout.strip()}")
+    return True
+
+
+def check_gpuapi_child() -> bool:
+    """That the AppDir's Python starts without the AppImage's libraries.
+
+    The child that asks the graphics drivers runs this Python with the
+    system's `LD_LIBRARY_PATH` (`gpuapi.child_environment`), so the drivers
+    load their own libraries and not the AppImage's. Started here as it will
+    be, with nothing in that variable, it has to import what it runs.
+    """
+    python = APPDIR / "usr" / "bin" / "python3"
+    env = {"PYTHONHOME": str(APPDIR / "usr"), "PYTHONNOUSERSITE": "1",
+           "PYTHONPATH": str(APPDIR / "usr" / "lib" / "python"),
+           "PATH": os.environ.get("PATH", "")}
+    command = [str(python), "-s", "-c", "import ctypes, json, silux.gpuapi; print('ok')"]
+    try:
+        done = subprocess.run(command, capture_output=True, text=True,
+                              env=env, check=False, timeout=60)
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"  error: the Python inside doesn't start: {error}", file=sys.stderr)
+        return False
+    if done.returncode != 0 or done.stdout.strip() != "ok":
+        last = (done.stderr.strip().splitlines() or ["no output"])[-1]
+        print("  error: the Python inside doesn't start without the AppImage's "
+              f"libraries, as the graphics drivers' child runs it: {last}", file=sys.stderr)
+        return False
+    print("  graphics drivers' child: starts with the system's libraries")
     return True
 
 

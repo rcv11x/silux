@@ -186,6 +186,37 @@ class TestElPaqueteTraeTls(unittest.TestCase):
         self.assertIn(str(self.appdir / "usr"), texto)
 
 
+class TestTheGraphicsChildsPython(unittest.TestCase):
+    """The child that asks the graphics drivers runs the AppDir's Python
+    without the AppImage's `LD_LIBRARY_PATH`: the build checks it starts so."""
+
+    # The same fake AppDir as the TLS check's, without running its tests.
+    setUp = TestElPaqueteTraeTls.setUp
+    _python = TestElPaqueteTraeTls._python
+
+    def _check(self):
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()) as out, \
+             contextlib.redirect_stderr(io.StringIO()) as err:
+            done = self.build.check_gpuapi_child()
+        return done, out.getvalue() + err.getvalue()
+
+    def test_started_without_the_appimages_libraries(self):
+        # It answers only when nothing is in LD_LIBRARY_PATH and its home is set.
+        self._python('[ -z "$LD_LIBRARY_PATH" ] && [ -n "$PYTHONHOME" ] && echo ok\n')
+        done, _text = self._check()
+        self.assertTrue(done)
+
+    def test_a_python_that_needs_them_stops_the_build(self):
+        # What a Python linked to a libpython it only finds there says.
+        self._python('echo "python3: error while loading shared libraries: '
+                     'libpython3.14.so.1.0: cannot open shared object file" >&2\nexit 127\n')
+        done, text = self._check()
+        self.assertFalse(done)
+        self.assertIn("libpython3.14", text)
+
+
 class TestQuienInstalaDesdeElCodigo(unittest.TestCase):
     """El extra `gui` del `pyproject` no deja entrar la 6.11 ni la 6.12 donde
     se caen.
@@ -528,6 +559,7 @@ class TestUnPaqueteIncompletoNoSeEmpaqueta(unittest.TestCase):
             "escribir_metadatos", "sellar_build", "avisar_de_compatibilidad")}
         pasos["comprobar_juego_de_instrucciones"] = mock.Mock(return_value=[])
         pasos["comprobar_tls"] = mock.Mock(return_value=True)
+        pasos["check_gpuapi_child"] = mock.Mock(return_value=True)
         pasos["compilar_bytecode"] = mock.Mock(return_value=True)
         pasos["draw_file_icon"] = mock.Mock(return_value=True)
         self.empaquetar = mock.Mock(return_value=None)

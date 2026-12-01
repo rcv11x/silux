@@ -34,6 +34,8 @@ import sys
 import tempfile
 from typing import Any, Iterator, Optional
 
+from . import system_env
+
 # Generous: loading the three's drivers is the slow part, and when something
 # truly hangs the driver is stuck and will never answer.
 TIMEOUT_S = 20
@@ -689,6 +691,26 @@ def in_this_process() -> dict[str, Any]:
     return found
 
 
+def child_environment(base: Optional[dict] = None) -> dict[str, str]:
+    """The environment of the child that asks the drivers.
+
+    It runs Silux's own Python, which keeps its PYTHONHOME and PYTHONPATH.
+    The drivers it loads are the system's, though, and resolve their own
+    libraries through `LD_LIBRARY_PATH`: with the AppImage's in front they
+    can load its older copies, the likely reason a Mesa built from git
+    answered neither OpenGL nor VA-API from the AppImage. So the library
+    path is the system's (`system_env`); the AppImage's build checks that
+    its Python starts without the AppImage's.
+    """
+    env = dict(os.environ if base is None else base)
+    system = system_env.system_environment(env)
+    if "LD_LIBRARY_PATH" in system:
+        env["LD_LIBRARY_PATH"] = system["LD_LIBRARY_PATH"]
+    else:
+        env.pop("LD_LIBRARY_PATH", None)
+    return env
+
+
 def query() -> dict[str, Any]:
     """The three APIs, asked elsewhere so their drivers don't load here.
 
@@ -701,7 +723,7 @@ def query() -> dict[str, Any]:
     # The folder holding the package, so the child finds it whether silux is
     # installed or running from source.
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    env = dict(os.environ)
+    env = child_environment()
     env["PYTHONPATH"] = os.pathsep.join(
         [root] + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else [])
     )
