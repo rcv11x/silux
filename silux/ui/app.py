@@ -92,6 +92,7 @@ from .pages.settings import SettingsPage
 from .pages.storage import StoragePage
 from .pages.system import SystemPage
 from .sampler import Sampler
+from .sensortree import SensorTree
 from .theme import ui_font
 from .widgets import Button, ElidingComboBox, ElidingLabel, Glide, Sparkline
 
@@ -132,6 +133,9 @@ LATIDO_GRAFICAS_MS = 33
 # golpe: se vería el salto. Por encima de esto el ojo no lo nota y el
 # procesador sí.
 FOTOGRAMA_MINIMO_MS = 7
+# What glides through the whole interval, at the charts' pace; the bars move
+# for a moment after each sample, at the screen's.
+GLIDING = (Sparkline, SensorTree)
 
 # El del icono del tema, si faltara el del paquete. El de la ventana depende
 # de cómo se ejecute: ver `desktop.current_launcher`.
@@ -1537,13 +1541,13 @@ class MainWindow(QMainWindow):
         eran 3 ms por muestreo, dos tercios de lo que tarda en repartirse.
         """
         from .corematrix import CoreMatrix
-        from .widgets import LevelBar, Sparkline, StackedBar
+        from .widgets import LevelBar, StackedBar
         donde = self
         if solo_visibles:
             if self._escondida() or self.stack.currentWidget() is None:
                 return []
             donde = self.stack.currentWidget()
-        graficas = [w for clase in (Sparkline, LevelBar, StackedBar, CoreMatrix)
+        graficas = [w for clase in (*GLIDING, LevelBar, StackedBar, CoreMatrix)
                     for w in donde.findChildren(clase)]
         return [g for g in graficas if g.isVisible()] if solo_visibles else graficas
 
@@ -1561,7 +1565,7 @@ class MainWindow(QMainWindow):
         for animated in self._animables:
             if not animated.advance(fase):
                 continue
-            if isinstance(animated, Sparkline):
+            if isinstance(animated, GLIDING):
                 charts_moving = True
             else:
                 bars_moving = True

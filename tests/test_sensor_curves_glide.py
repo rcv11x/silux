@@ -1,0 +1,116 @@
+"""Sensores' curves glide like the charts of CPU and Graphics.
+
+With smooth motion each row's curve slides left between one sample and the
+next. It is drawn once per sample and position (`SparklineDelegate`), and
+each frame only places it, so gliding costs little more than standing still.
+"""
+
+import dataclasses
+import unittest
+from unittest import mock
+
+from tests import qt
+
+
+def rows_with_a_curve_in_sight(tree) -> int:
+    from PySide6.QtWidgets import QTreeWidgetItemIterator
+
+    from silux.ui.sensortree import ROL_SERIE
+    rows = 0
+    items = QTreeWidgetItemIterator(tree)
+    while items.value():
+        item = items.value()
+        series = item.data(tree.TREND_COLUMN, ROL_SERIE)
+        if series and len(series) >= 2 and \
+                tree.visualItemRect(item).intersects(tree.viewport().rect()):
+            rows += 1
+        items += 1
+    return rows
+
+
+class TestTheWindow(unittest.TestCase):
+    """The whole window, with the 5800X3D's dump and its hundred sensors."""
+
+    @classmethod
+    def setUpClass(cls):
+        from tests.test_equipos import EQUIPOS, foto
+        cls.app = qt.app()
+        cls.snapshot = foto(EQUIPOS / "5800x3d")[0]
+
+    def window(self, own_frames: bool = True):
+        """On Sensores after two samples (a curve needs two points). With
+        `own_frames` the test moves the frames: the window's timer, on the
+        real clock, would slide the curves while the tree settles."""
+        from silux.settings import Preferences
+        from silux.ui.app import MainWindow
+        window = MainWindow(dataclasses.replace(Preferences(), fluid_charts=True).normalized())
+        self.addCleanup(window.deleteLater)
+        window.resize(1440, 900)
+        window.show()
+        window.select_section("Sensores")
+        self.app.processEvents()
+        window._on_sample(self.snapshot)
+        window._on_sample(dataclasses.replace(self.snapshot))
+        if own_frames:
+            window._latido.stop()
+            self.settle(window)
+        return window
+
+    def settle(self, window):
+        """Until the tree stops changing on its own (its columns fit their
+        figures a moment after a sample)."""
+        last = None
+        for _turn in range(20):
+            self.app.processEvents()
+            now = self.trend_column(window)
+            if now == last:
+                return
+            last = now
+        self.fail("the tree kept changing")
+
+    def at_phase(self, window, phase):
+        elapsed = round(phase * window._intervalo_real)
+        with mock.patch.object(window._desde_la_muestra, "elapsed", return_value=elapsed):
+            window._avanzar_graficas()
+        self.app.processEvents()
+
+    def trend_column(self, window):
+        tree = window.monitor_page.tree
+        image = tree.viewport().grab().toImage()
+        left = tree.columnViewportPosition(tree.TREND_COLUMN)
+        return image.copy(left, 0, tree.columnWidth(tree.TREND_COLUMN), image.height())
+
+    def test_on_sensores_the_timer_runs(self):
+        window = self.window(own_frames=False)
+        self.assertTrue(window._latido.isActive())
+
+    def test_the_curves_move_while_it_glides(self):
+        window = self.window()
+        at_rest = self.trend_column(window)
+        self.at_phase(window, 0.5)
+        self.assertNotEqual(self.trend_column(window), at_rest)
+
+    def test_a_frame_does_not_trace_the_curves_again(self):
+        from PySide6.QtGui import QPainter
+        window = self.window()
+        tree = window.monitor_page.tree
+        self.trend_column(window)
+        traced = []
+        draw_path = QPainter.drawPath
+
+        def counted(painter, *args):
+            traced.append(args)
+            return draw_path(painter, *args)
+
+        rows = rows_with_a_curve_in_sight(tree)
+        with mock.patch.object(QPainter, "drawPath", counted):
+            for frame in range(1, 31):
+                self.at_phase(window, frame / 30)
+                self.trend_column(window)
+        self.assertGreater(rows, 10)
+        # One drawing per row and position it can sit at, never per frame.
+        self.assertLessEqual(len(traced), rows * type(tree._sparkline).SUBPIXELS)
+
+
+if __name__ == "__main__":
+    unittest.main()

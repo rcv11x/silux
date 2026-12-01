@@ -368,6 +368,7 @@ class MonitorPage(ScrollPage):
             )
             self._actualizar_cuenta()
 
+        self.tree.start_glide()
         avisos: dict[str, list[str]] = {}
         for sensor in snapshot.sensors:
             seguimiento = self._tracker.get(sensor.key)
