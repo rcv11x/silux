@@ -495,6 +495,11 @@ class CpuPage(ScrollPage):
         for section in self._sections.values():
             section._prefs = prefs
 
+    def record(self, snapshot: Snapshot) -> None:
+        """With the page out of sight, only its charts and the core matrix's
+        history."""
+        self.live.record(snapshot)
+
     def apply(self, snapshot: Snapshot) -> None:
         self.live.apply(snapshot)
         cpu = snapshot.cpu

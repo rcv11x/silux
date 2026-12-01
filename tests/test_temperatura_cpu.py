@@ -53,6 +53,7 @@ class TestLaTemperaturaDeLaCpu(unittest.TestCase):
                 ventana._on_sample(f)
                 ventana._on_sample(f)
                 inicio = re.search(r"([\d.]+)\s*°C", ventana.home_page.cpu.cifras.text())
+                ventana.select_section("CPU")           # se pinta al abrirla
                 ficha = ventana.cpu_page.live.tile_temp.value.text()
                 if f.cpu.temperature_c is None:
                     # A virtual machine has no sensor: neither says a figure.
@@ -85,6 +86,7 @@ class TestLaTemperaturaDeLaCpu(unittest.TestCase):
                 self.addCleanup(ventana.close)
                 ventana._on_sample(f)
                 ventana._on_sample(f)
+                ventana.select_section("CPU")           # se pinta al abrirla
                 detalle = ventana.cpu_page.live.tile_temp.detail.full_text()
                 self.assertEqual("núcleos" in detalle, con_nucleos, detalle)
 
@@ -159,6 +161,7 @@ class TestElConsumoQueFaltaSeExplica(unittest.TestCase):
             ventana = MainWindow(Preferences().normalized())
             self.addCleanup(ventana.close)
             ventana._on_sample(f)
+            ventana.select_section("CPU")           # se pinta al abrirla
             app.processEvents()
             textos = [l.text() for l in ventana.cpu_page.findChildren(QLabel)]
             self.assertIn(_("prov.rapl.frozen"), textos)

@@ -1890,11 +1890,10 @@ class MainWindow(QMainWindow):
 
         Aplicarla entera a las catorce en cada muestreo reescribía tablas y
         árboles que nadie miraba: con la ventana escondida era la tercera
-        parte de lo que gastaba silux. Las que guardan historia (gráficas, los
-        mínimos y máximos de Sensores, su grabación) la reciben siempre, para
-        que no se les pierda ningún punto; las que tienen un `record` reciben
-        solo eso. Las que se saltan quedan atrasadas y se ponen al día al
-        abrirlas o al volver a verse la ventana (`_poner_al_dia`): la regla 9.
+        parte de lo que gastaba silux. The ones that keep history get only
+        their `record`, so no point is lost. The rest are left behind and
+        catch up when opened or when the window shows again
+        (`_poner_al_dia`): rule 9.
         """
         # Antes de pintar: decide también si las páginas enseñan sus avisos
         # de permisos, y eso lo aplican al pintarse.
@@ -1906,7 +1905,7 @@ class MainWindow(QMainWindow):
                      self.graphics_page, self.network_page, self.storage_page,
                      self.devices_page, self.battery_page, self.benchmarks_page,
                      self.settings_page):
-            if page is a_la_vista or (page in con_historia and not hasattr(page, "record")):
+            if page is a_la_vista:
                 page.apply(snapshot)
                 self._atrasadas.discard(page)
             else:
@@ -1945,16 +1944,14 @@ class MainWindow(QMainWindow):
             self.nav.setCurrentRow(row)
 
     def _paginas_con_historia(self) -> tuple:
-        """Las que necesitan cada muestra aunque no se vean.
-
-        Las de las gráficas, Sensores (sus mínimos y máximos, y lo que graba
-        a CSV) y Rendimiento: necesita saber contra qué procesador se mide, y
-        por quedarse fuera guardaba todas las pruebas con «?» en vez del
-        nombre. Su `apply` solo mira una cadena.
+        """The pages that need every sample even out of sight, given to
+        their `record`: those with charts, Sensors (its minimums, maximums
+        and what it writes to CSV) and Performance, which must know which
+        processor it measures against (left out, it saved every test with
+        «?» for a name). Battery keeps no history: it catches up when opened.
         """
         return (self.home_page, self.cpu_page, self.monitor_page, self.graphics_page,
-                self.network_page, self.storage_page, self.battery_page,
-                self.benchmarks_page)
+                self.network_page, self.storage_page, self.benchmarks_page)
 
     def _pagina_a_la_vista(self):
         """La página abierta, o ninguna si la ventana se llegó a ver y ya no

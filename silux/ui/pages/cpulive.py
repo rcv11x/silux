@@ -44,6 +44,8 @@ class CpuLiveSection(QWidget):
         self._prefs = prefs
         self._core_history: dict[int, deque] = defaultdict(
             lambda: deque(maxlen=HISTORIAL))
+        # The last snapshot whose points the charts took: once each.
+        self._recorded = None
 
         m = theme.METRICS
         column = QVBoxLayout(self)
@@ -93,7 +95,50 @@ class CpuLiveSection(QWidget):
 
     # -- actualización ------------------------------------------------------
 
+    def record(self, snapshot: Snapshot) -> None:
+        """The tiles' charts and each thread's history, also with the page
+        out of sight. Once per snapshot."""
+        if snapshot is self._recorded:
+            return
+        self._recorded = snapshot
+        cpu = snapshot.cpu
+        for logical in cpu.logical:
+            if logical.usage_percent is not None:
+                self._core_history[logical.index].append(logical.usage_percent)
+        if not cpu.types:
+            return
+        clocks = cpu.types[0].clocks
+        if clocks.current_hz:
+            chart = self.tile_freq.chart
+            chart.set_series(Series("cpu/clock", "GHz"))
+            chart.push(clocks.current_hz / 1e9)
+            # Hasta el techo del silicio, no hasta el que aplica el kernel: con
+            # el gobernador `performance` la frecuencia vive en ese techo, y la
+            # curva pegada arriba rellenaba todo el alto —una barra vertical
+            # mientras la gráfica se llenaba—. Y como el kernel lo mueve cuando
+            # se apaga y se enciende el turbo, las muestras de 4,0 GHz quedaban
+            # dibujadas a la altura de las de 2,9.
+            floor, ceiling = self._clock_range(clocks)
+            chart.set_range((floor or 0) / 1e9, ceiling / 1e9 if ceiling else None)
+        if cpu.usage_percent is not None:
+            self.tile_usage.chart.set_series(Series("cpu/usage", "%"))
+            self.tile_usage.chart.push(cpu.usage_percent)
+            self.tile_usage.chart.set_range(0.0, 100.0)
+        if cpu.temperature_c is not None:
+            unit = render.temperature_unit(self._prefs.fahrenheit)
+            self.tile_temp.chart.set_series(Series("cpu/temp", unit))
+            self.tile_temp.chart.push(self._temp(cpu.temperature_c))
+        if cpu.power.package_w is not None:
+            self.tile_power.chart.set_series(Series("cpu/power", "W"))
+            self.tile_power.chart.push(cpu.power.package_w)
+            self.tile_power.chart.set_range(0.0, cpu.power.limit_long_w)
+
+    @staticmethod
+    def _clock_range(clocks) -> tuple:
+        return clocks.min_hz or clocks.base_hz, clocks.highest_hz
+
     def apply(self, snapshot: Snapshot) -> None:
+        self.record(snapshot)
         self._apply_tiles(snapshot)
         self._apply_cores(snapshot)
 
@@ -108,19 +153,8 @@ class CpuLiveSection(QWidget):
         clocks = primary.clocks
 
         if clocks.current_hz:
-            self.tile_freq.update_value(render.figure(clocks.current_hz / 1e9, 2),
-                                        clocks.current_hz / 1e9,
-                                        series=Series("cpu/clock", "GHz"))
-            # Hasta el techo del silicio, no hasta el que aplica el kernel: con
-            # el gobernador `performance` la frecuencia vive en ese techo, y la
-            # curva pegada arriba rellenaba todo el alto —una barra vertical
-            # mientras la gráfica se llenaba—. Y como el kernel lo mueve cuando
-            # se apaga y se enciende el turbo, las muestras de 4,0 GHz quedaban
-            # dibujadas a la altura de las de 2,9.
-            suelo = clocks.min_hz or clocks.base_hz
-            techo = clocks.highest_hz
-            self.tile_freq.chart.set_range((suelo or 0) / 1e9,
-                                           techo / 1e9 if techo else None)
+            self.tile_freq.update_value(render.figure(clocks.current_hz / 1e9, 2))
+            suelo, techo = self._clock_range(clocks)
             # El mismo rango que dibuja la gráfica de debajo, para que la cifra
             # y el trazo digan lo mismo. Con base y máximo se leía «2.60 – 2.60
             # GHz» en un Xeon con el turbo apagado: cierto y sin información.
@@ -134,9 +168,7 @@ class CpuLiveSection(QWidget):
                     self.tile_freq.set_detail(f"{render.hz(suelo)} – {render.hz(techo)}")
 
         if cpu.usage_percent is not None:
-            self.tile_usage.update_value(render.figure(cpu.usage_percent), cpu.usage_percent,
-                                         series=Series("cpu/usage", "%"))
-            self.tile_usage.chart.set_range(0.0, 100.0)
+            self.tile_usage.update_value(render.figure(cpu.usage_percent))
             if cpu.load_average:
                 self.tile_usage.set_detail(_("cpu.tile.load").format(v=f"{cpu.load_average[0]:.2f}"))
         elif snapshot.first_reading:
@@ -160,9 +192,7 @@ class CpuLiveSection(QWidget):
         else:
             self.tile_temp.set_tooltip("")
         if temperature is not None:
-            shown = self._temp(temperature)
-            self.tile_temp.update_value(render.figure(shown), shown,
-                                        series=Series("cpu/temp", unit))
+            self.tile_temp.update_value(render.figure(self._temp(temperature)))
             # La media de los núcleos, debajo de la del encapsulado, solo si
             # hay sensores por núcleo. En AMD no los hay: `temp_c` del tipo es
             # entonces la misma Tctl de arriba, y «núcleos 59 °C» la repetía
@@ -182,9 +212,7 @@ class CpuLiveSection(QWidget):
             n.path == "cpu.power" and n.need is not Need.ROOT for n in snapshot.notes)
         self.tile_power.setVisible(not absent)
         if power.package_w is not None:
-            self.tile_power.update_value(render.power_figure(power.package_w), power.package_w,
-                                         series=Series("cpu/power", "W"))
-            self.tile_power.chart.set_range(0.0, power.limit_long_w)
+            self.tile_power.update_value(render.power_figure(power.package_w))
             self.tile_power.set_detail(
                 render.power_headline(power) or render.power_breakdown(power),
                 render.power_tooltip(power),
@@ -217,8 +245,6 @@ class CpuLiveSection(QWidget):
 
         cells = []
         for logical in snapshot.cpu.logical:
-            if logical.usage_percent is not None:
-                self._core_history[logical.index].append(logical.usage_percent)
             freq = render.hz(logical.freq_hz)
             detail = freq
             if logical.temp_c is not None:

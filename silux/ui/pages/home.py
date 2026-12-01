@@ -214,6 +214,8 @@ class HomePage(ScrollPage):
         layout.addStretch(1)
         self._chips: tuple = ()
         self._titular_de_temperaturas: Optional[str] = None
+        # The last snapshot whose points the charts took: once each.
+        self._recorded = None
 
     def _tarjeta(self, host: ResponsiveRow, titulo: str, seccion: str,
                  cuerpo: Optional[str] = "grafica") -> _TarjetaResumen:
@@ -265,7 +267,51 @@ class HomePage(ScrollPage):
             self.permission_notice.set_missing(nombres, recaida, outdated, failure)
         self.permission_notice.setVisible(bool(nombres))
 
+    def record(self, snapshot: Snapshot) -> None:
+        """The charts' points, also with the page out of sight: the window
+        calls only this then, and the rest is painted when it is opened.
+        Once per snapshot."""
+        if snapshot is self._recorded:
+            return
+        self._recorded = snapshot
+        cpu = snapshot.cpu
+        if cpu.types and cpu.usage_percent is not None:
+            self._push(self.cpu.grafica, Series("cpu/usage", "%"), cpu.usage_percent,
+                       (0.0, 100.0))
+        if snapshot.gpus:
+            chart = self._gpu_figures(snapshot)[-1]
+            if chart is not None:
+                self._push(self.gpu.grafica, *chart)
+        lecturas = self._temperature_readings(snapshot)
+        if lecturas:
+            fahrenheit = self._prefs.fahrenheit
+            actual = self._choose_headline(lecturas)
+            grados = next(g for key, _name, g, _level in lecturas if key == actual)
+            # The headline's: when another one takes it, the chart starts
+            # over. In the unit shown: in °F it held Celsius figures.
+            self._push(self.temperaturas.grafica,
+                       Series(f"temp/{actual}", render.temperature_unit(fahrenheit)),
+                       render.in_temperature_unit(grados, fahrenheit),
+                       (render.in_temperature_unit(20.0, fahrenheit),
+                        render.in_temperature_unit(100.0, fahrenheit)))
+        from .network import link_ceiling, main_interface
+
+        principal, _todas = main_interface(snapshot.network)
+        if principal is not None and principal.traffic.total_rate_bps is not None:
+            enlace = link_ceiling(principal)
+            self._push(self.red.grafica, Series(f"net:{principal.name}/total", "B/s",
+                                                2 * enlace if enlace else None),
+                       principal.traffic.total_rate_bps)
+
+    @staticmethod
+    def _push(chart, series: Series, value: float, limits=None) -> None:
+        chart.set_series(series)
+        chart.push(value)
+        if limits is not None:
+            chart.set_range(*limits)
+
     def apply(self, snapshot: Snapshot) -> None:
+        self.record(snapshot)
         self._cabecera_con(snapshot)
         self._procesador(snapshot)
         self._grafica(snapshot)
@@ -334,9 +380,6 @@ class HomePage(ScrollPage):
         if cpu.usage_percent is not None:
             piezas.append(render.percent(cpu.usage_percent))
             moldes.append(_porcentajes())
-            self.cpu.grafica.set_series(Series("cpu/usage", "%"))
-            self.cpu.grafica.push(cpu.usage_percent)
-            self.cpu.grafica.set_range(0.0, 100.0)
         elif snapshot.first_reading:
             piezas.append(render.calculating())
             # Room for the percentage that comes next, not for a word shown
@@ -356,29 +399,14 @@ class HomePage(ScrollPage):
         self.cpu.poner(render.cpu_short_name(principal.brand), detalle,
                        self._coloured(list(zip(piezas, levels)), "   "))
 
-    def _grafica(self, snapshot: Snapshot) -> None:
-        if not snapshot.gpus:
-            self.gpu.poner(_("home.gpu.none"), "", "")
-            return
+    def _gpu_figures(self, snapshot: Snapshot):
+        """The working GPU's figures, their moulds, where its temperature is
+        among them, and its chart's point as (series, value, range) or None:
+        the card and `record` decide alike."""
         indice = snapshot.working_gpu
         gpu = snapshot.gpus[indice]
-        # Un guion aquí no es un dato: es el hueco de uno que falta, y en una
-        # línea de tres piezas unidas por puntos se lee como si sobrara algo.
-        # Una GTX con la memoria sin identificar salía «— · PCIe 1.0 × 16».
-        #
-        # De la memoria solo el tipo, que es de la tarjeta. Cuánta RAM del
-        # equipo usa una integrada lo dice la página de Gráficos con su
-        # explicación al lado; aquí, suelto, «usa 11 GB de la RAM» era un
-        # susto y además no era lo que tiene cogido sino el tope.
-        detalle = " · ".join(p for p in (
-            _("gpu.chip.integrated") if gpu.integrated else None,
-            render.vram_kind(gpu.memory) if gpu.memory.total_bytes else None,
-            # «integrada» already says it isn't on a slot.
-            None if gpu.integrated else render.gpu_link(gpu),
-            render.compute_units(gpu) if gpu.compute_units else None,
-        ) if p and p != render.DASH)
-
         piezas, moldes = [], []
+        chart = None
         fahrenheit = self._prefs.fahrenheit
         if gpu.resting:
             # Only when all rest: the one that works is the one awake.
@@ -387,9 +415,7 @@ class HomePage(ScrollPage):
         elif gpu.busy_percent is not None:
             piezas.append(render.percent(gpu.busy_percent))
             moldes.append(_porcentajes())
-            self.gpu.grafica.set_series(Series(f"{gpu.pci_slot}/usage", "%"))
-            self.gpu.grafica.push(gpu.busy_percent)
-            self.gpu.grafica.set_range(0.0, 100.0)
+            chart = (Series(f"{gpu.pci_slot}/usage", "%"), gpu.busy_percent, (0.0, 100.0))
         elif snapshot.first_reading and not snapshot.permission_note(f"gpus.{indice}.usage"):
             piezas.append(render.calculating())
             # Room for the percentage that comes next, not for a word shown
@@ -411,17 +437,41 @@ class HomePage(ScrollPage):
             # lee sin pedir nada, así que al menos se ve que la cosa se mueve.
             piezas.append(render.hz(gpu.clocks.core_hz))
             moldes.append(_relojes())
-            self.gpu.grafica.set_series(Series(f"{gpu.pci_slot}/clock", "MHz"))
-            self.gpu.grafica.push(gpu.clocks.core_hz / 1e6)
+            chart = (Series(f"{gpu.pci_slot}/clock", "MHz"), gpu.clocks.core_hz / 1e6, None)
             if gpu.clocks.core_max_hz:
                 # Con su techo al lado: 350 MHz solos no dicen si es mucho.
                 piezas.append(_("home.gpu.ofmax").format(
                     max=render.hz(gpu.clocks.core_max_hz)))
                 moldes.append((piezas[-1],))
-                self.gpu.grafica.set_range(0.0, gpu.clocks.core_max_hz / 1e6)
+                chart = (*chart[:2], (0.0, gpu.clocks.core_max_hz / 1e6))
         elif not piezas and gpu.clocks.core_hz == 0:
             piezas.append(_("gpu.clock.idle"))
             moldes.append((piezas[-1], *_relojes()))
+        return piezas, moldes, temp_at, chart
+
+    def _grafica(self, snapshot: Snapshot) -> None:
+        if not snapshot.gpus:
+            self.gpu.poner(_("home.gpu.none"), "", "")
+            return
+        indice = snapshot.working_gpu
+        gpu = snapshot.gpus[indice]
+        piezas, moldes, temp_at, _chart = self._gpu_figures(snapshot)
+        # Un guion aquí no es un dato: es el hueco de uno que falta, y en una
+        # línea de tres piezas unidas por puntos se lee como si sobrara algo.
+        # Una GTX con la memoria sin identificar salía «— · PCIe 1.0 × 16».
+        #
+        # De la memoria solo el tipo, que es de la tarjeta. Cuánta RAM del
+        # equipo usa una integrada lo dice la página de Gráficos con su
+        # explicación al lado; aquí, suelto, «usa 11 GB de la RAM» era un
+        # susto y además no era lo que tiene cogido sino el tope.
+        detalle = " · ".join(p for p in (
+            _("gpu.chip.integrated") if gpu.integrated else None,
+            render.vram_kind(gpu.memory) if gpu.memory.total_bytes else None,
+            # «integrada» already says it isn't on a slot.
+            None if gpu.integrated else render.gpu_link(gpu),
+            render.compute_units(gpu) if gpu.compute_units else None,
+        ) if p and p != render.DASH)
+
         self.gpu.reservar(moldes)
         # What permissions would add is said, and only that: without it an
         # integrated GPU's card seemed to have nothing but a clock, and with
@@ -515,8 +565,39 @@ class HomePage(ScrollPage):
         es cuál, y en un equipo sin sensor en la gráfica el segundo es otra
         cosa. La más caliente va arriba, que es la que se viene a mirar.
         """
-        # (what it is, raw; its name; °C; its `thermal` level): the headline
-        # and its chart go by the first, which no language changes.
+        lecturas = self._temperature_readings(snapshot)
+        grafica = (snapshot.gpus[snapshot.working_gpu] if snapshot.gpus else None)
+
+        # La gráfica que no publica su temperatura no deja un hueco entre las
+        # cifras: se dice aquí abajo, que no es lo mismo que no haberla leído.
+        pie = ""
+        if grafica is not None and grafica.temp_c is None:
+            if grafica.no_temperature_sensor:
+                pie = _("gpu.na.notemp")
+            elif grafica.temperature_unpublished:
+                pie = _("gpu.na.unpublished.temp").format(driver=grafica.driver)
+        if not lecturas:
+            self.temperaturas.poner(_("home.temp.none"), "", "", pie)
+            return
+        fahrenheit = self._prefs.fahrenheit
+        por_clave = {clave: (nombre, grados) for clave, nombre, grados, _level in lecturas}
+        levels = {key: level for key, _name, _degrees, level in lecturas}
+        # Chosen by `record`, with this same snapshot.
+        actual = self._titular_de_temperaturas
+        nombre, grados = por_clave[actual]
+        rest = [(name, degrees, level) for key, name, degrees, level in lecturas
+                if key != actual]
+        self.temperaturas.poner(
+            f"{nombre}  {render.temperature(grados, fahrenheit)}",
+            _("home.temp.hottest"),
+            self._coloured([(f"{name} {render.temperature(degrees, fahrenheit)}", level)
+                            for name, degrees, level in rest]),
+            pie)
+        paint_level(self.temperaturas.nombre, levels[actual])
+
+    def _temperature_readings(self, snapshot: Snapshot) -> list:
+        """(what it is, raw; its name; °C; its `thermal` level): the headline
+        and its chart go by the first, which no language changes."""
         lecturas = []
         if (grados := snapshot.cpu.temperature_c) is not None:
             lecturas.append(("cpu", _("home.temp.cpu"), grados, snapshot.cpu.temp_level))
@@ -531,25 +612,14 @@ class HomePage(ScrollPage):
             severity = {thermal.OK: 0, thermal.HIGH: 1, thermal.CRITICAL: 2}
             disk = max(disks, key=lambda d: (severity[d.temp_level], d.temp_c))
             lecturas.append(("disk", _("home.temp.disk"), disk.temp_c, disk.temp_level))
+        return lecturas
 
-        # La gráfica que no publica su temperatura no deja un hueco entre las
-        # cifras: se dice aquí abajo, que no es lo mismo que no haberla leído.
-        pie = ""
-        if grafica is not None and grafica.temp_c is None:
-            if grafica.no_temperature_sensor:
-                pie = _("gpu.na.notemp")
-            elif grafica.temperature_unpublished:
-                pie = _("gpu.na.unpublished.temp").format(driver=grafica.driver)
-        if not lecturas:
-            self.temperaturas.poner(_("home.temp.none"), "", "", pie)
-            return
-        fahrenheit = self._prefs.fahrenheit
-        # El titular no cambia por décimas. Con el procesador a 52,6 y la
-        # gráfica a 53,0 saltaba de uno a otro cada segundo, y la tarjeta
-        # entera bailaba. Quien está arriba se queda hasta que otro le saque
-        # MARGEN_DEL_TITULAR grados; las demás van siempre en el mismo orden.
-        por_clave = {clave: (nombre, grados) for clave, nombre, grados, _level in lecturas}
-        levels = {key: level for key, _name, _degrees, level in lecturas}
+    def _choose_headline(self, lecturas: list) -> str:
+        """Which reading heads the card. It doesn't change over tenths of a
+        degree, or two readings close together swap every second and the
+        card jumps: the one on top stays until another beats it by
+        MARGEN_DEL_TITULAR degrees."""
+        por_clave = {clave: grados for clave, _nombre, grados, _level in lecturas}
         candidato = max(lecturas, key=lambda lectura: lectura[2])
         actual = self._titular_de_temperaturas
         # A reading that appears or goes (a disk's, once permissions are
@@ -558,26 +628,9 @@ class HomePage(ScrollPage):
         if leidas != getattr(self, "_temperaturas_leidas", leidas):
             actual = None
         self._temperaturas_leidas = leidas
-        if actual not in por_clave or \
-                candidato[2] - por_clave[actual][1] >= MARGEN_DEL_TITULAR:
+        if actual not in por_clave or candidato[2] - por_clave[actual] >= MARGEN_DEL_TITULAR:
             actual = self._titular_de_temperaturas = candidato[0]
-        nombre, grados = por_clave[actual]
-        rest = [(name, degrees, level) for key, name, degrees, level in lecturas
-                if key != actual]
-        self.temperaturas.poner(
-            f"{nombre}  {render.temperature(grados, fahrenheit)}",
-            _("home.temp.hottest"),
-            self._coloured([(f"{name} {render.temperature(degrees, fahrenheit)}", level)
-                            for name, degrees, level in rest]),
-            pie)
-        paint_level(self.temperaturas.nombre, levels[actual])
-        # The headline's: when another one takes it, the chart starts over.
-        # In the unit shown: in °F it held Celsius figures.
-        unit = render.temperature_unit(fahrenheit)
-        self.temperaturas.grafica.set_series(Series(f"temp/{actual}", unit))
-        self.temperaturas.grafica.push(render.in_temperature_unit(grados, fahrenheit))
-        self.temperaturas.grafica.set_range(render.in_temperature_unit(20.0, fahrenheit),
-                                            render.in_temperature_unit(100.0, fahrenheit))
+        return actual
 
     def _coloured(self, pieces: list[tuple[str, str]], separator: str = " · ") -> str:
         """«GPU 51.0 °C · Disco 39.0 °C», each temperature in its level's
@@ -593,7 +646,7 @@ class HomePage(ScrollPage):
         return html.escape(separator).replace(" ", "&nbsp;").join(parts)
 
     def _red(self, snapshot: Snapshot) -> None:
-        from .network import link_ceiling, main_interface
+        from .network import main_interface
 
         principal, todas = main_interface(snapshot.network)
         if principal is None:
@@ -618,11 +671,6 @@ class HomePage(ScrollPage):
                 render.network_name(principal) if principal.model else None,
                 render.link_summary(principal)) if p),
             cifras)
-        if trafico.total_rate_bps is not None:
-            enlace = link_ceiling(principal)
-            self.red.grafica.set_series(Series(f"net:{principal.name}/total", "B/s",
-                                               2 * enlace if enlace else None))
-            self.red.grafica.push(trafico.total_rate_bps)
 
     def _placa(self, snapshot: Snapshot) -> None:
         placa = snapshot.board

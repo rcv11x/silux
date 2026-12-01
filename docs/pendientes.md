@@ -615,9 +615,6 @@ la memoria) no va: está propuesto en las notas
   (aplicarla, 5,4, como las demás): la matriz de núcleos repinta su fondo
   entero y la curva suave de los dieciséis hilos (`curva_suave`, unos 4 ms
   por muestra). Pintar solo lo que cambia lo bajaría. [rendimiento.md](rendimiento.md)
-* `ui/app.py` · baja · Inicio y Gráficos reciben la foto entera en cada
-  muestra aunque no se vean: tienen gráficas y no tienen `record`, así que
-  `_distribute` les hace `apply`. Son unos 3 ms por muestra tirados.
 * `ui/app.py` · baja · cambiar el tema reconstruye las páginas y las gráficas
   vuelven a empezar.
 * `ui/app.py` · baja · no se puede cambiar de sección con el teclado.

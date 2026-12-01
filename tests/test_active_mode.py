@@ -107,6 +107,8 @@ class TestOnTheGraphicsPage(unittest.TestCase):
         self.assertEqual((tv.active_width, tv.active_height), (1920, 1080))
         with pantalla.Ventana(snapshot) as window:
             window.select_section("Gráficos")
+            # What a page adds as it catches up shows on the next turn.
+            qt.app().processEvents()
             texts = visible_texts(window.stack.currentWidget())
         self.assertIn("1920 × 1080", texts)
         # No preferred to set apart, and nothing unknown to say.

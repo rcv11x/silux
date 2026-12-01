@@ -209,6 +209,7 @@ class TestVentana(unittest.TestCase):
         from dataclasses import replace
 
         window = self._window(temperature_unit="c")
+        window.select_section("CPU")
         window._on_sample(muestras.foto_real())
         self.assertEqual(window.cpu_page.live.tile_temp.unit.text(), "°C")
 
@@ -295,6 +296,7 @@ class TestVentanaQueSoloSeMira(unittest.TestCase):
 
     def test_una_muestra_real_llena_la_pagina(self):
         window = self.window
+        window.select_section("CPU")            # se pinta al abrirla
         self.app.processEvents()
         self.assertNotEqual(window.cpu_page.title.text(), "Leyendo el procesador…")
         self.assertIn("núcleos", window.cpu_page.subtitle.text())

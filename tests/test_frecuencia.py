@@ -158,6 +158,7 @@ class TestLasPaginasDicenLoMismo(unittest.TestCase):
             with self.subTest(foto=ultima):
                 inicio = ventana.home_page.cpu.cifras.text()
                 self.assertAlmostEqual(_hz(inicio), actual, delta=5e6, msg=inicio)
+                ventana.select_section("CPU")           # se pinta al abrirla
                 seccion = ventana.cpu_page._sections[tipo.key]
                 tarjeta = seccion.clocks._values[_("cpu.clock.current")].full_text()
                 self.assertAlmostEqual(_hz(tarjeta), actual, delta=5e6, msg=tarjeta)

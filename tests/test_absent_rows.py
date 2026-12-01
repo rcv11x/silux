@@ -35,6 +35,8 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
 
     def _page(self, window, section):
         window.select_section(section)
+        # What a page adds as it catches up shows on the next turn.
+        qt.app().processEvents()
         return window.stack.currentWidget()
 
     def test_clocks(self):

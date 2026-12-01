@@ -125,6 +125,8 @@ class NetworkPage(ScrollPage):
         self._notices_host.setSpacing(6)
         layout.addLayout(self._notices_host)
         self._notice_signature: tuple = ()
+        # The last snapshot whose points the charts took: once each.
+        self._recorded = None
         layout.addWidget(self._build_tiles())
 
         traffic_card = Card(_("net.card.traffic"))
@@ -258,7 +260,25 @@ class NetworkPage(ScrollPage):
 
     # -- actualización ------------------------------------------------------
 
+    def record(self, snapshot: Snapshot) -> None:
+        """The main connection's two charts, also with the page out of
+        sight. Once per snapshot."""
+        if snapshot is self._recorded:
+            return
+        self._recorded = snapshot
+        principal, _interfaces = main_interface(snapshot.network)
+        trafico = principal.traffic if principal else None
+        # The main interface's: when another one becomes it, they start over.
+        interfaz = principal.name if principal else ""
+        # Faster than its link, a rate is a raw byte counter.
+        enlace = link_ceiling(principal)
+        for tile, kind, rate in ((self.tile_down, "down", trafico.rx_rate_bps if trafico else None),
+                                 (self.tile_up, "up", trafico.tx_rate_bps if trafico else None)):
+            tile.chart.set_series(Series(f"net:{interfaz}/{kind}", "B/s", enlace))
+            tile.chart.push(rate)
+
     def apply(self, snapshot: Snapshot) -> None:
+        self.record(snapshot)
         self._bits = self._prefs.network_unit == "bits"
         self._first_reading = snapshot.first_reading
         for valor, boton in getattr(self, "_unit_buttons", {}).items():
@@ -330,17 +350,11 @@ class NetworkPage(ScrollPage):
 
         # La cifra y la unidad van juntas porque la unidad cambia sola: pasar de
         # KB/s a MB/s en mitad de una descarga es lo normal.
-        # The main interface's: when another one becomes it, they start over.
-        interfaz = principal.name if principal else ""
-        # Faster than its link, a rate is a raw byte counter.
-        enlace = link_ceiling(principal)
         primera = self._first_reading
         self.tile_down.update_value(render.first_or(bajada, render.rate(bajada, self._bits), primera),
-                                    bajada, word=bajada is None and primera,
-                                    series=Series(f"net:{interfaz}/down", "B/s", enlace))
+                                    word=bajada is None and primera)
         self.tile_up.update_value(render.first_or(subida, render.rate(subida, self._bits), primera),
-                                  subida, word=subida is None and primera,
-                                  series=Series(f"net:{interfaz}/up", "B/s", enlace))
+                                  word=subida is None and primera)
         self.tile_rx.update_value(render.decimal_size(trafico.rx_bytes) if trafico else render.DASH)
         self.tile_tx.update_value(render.decimal_size(trafico.tx_bytes) if trafico else render.DASH)
 
