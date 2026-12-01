@@ -68,6 +68,7 @@ from PySide6.QtWidgets import (
 
 from .. import __version__, build_id, desktop, failures, heap, i18n, render, system_env, updates
 from .. import settings as prefs_module
+from ..charts import ChartHistory
 from ..i18n import _
 from ..model import Snapshot
 from ..settings import Preferences
@@ -355,6 +356,9 @@ class MainWindow(QMainWindow):
         # página: cambiar de tema reconstruye las páginas, y perder por eso el
         # histórico de una sesión de pruebas sería inaceptable.
         self._tracker = Tracker()
+        # The charts' points too, for the same reason: rebuilt, a page's
+        # charts find their curves there.
+        self._charts = ChartHistory()
 
         self.setStatusBar(QStatusBar())
         self.statusBar().setSizeGripEnabled(True)
@@ -491,14 +495,14 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.nav_panel, 0)
 
         self.stack = QStackedWidget()
-        self.home_page = HomePage(self._palette, self.prefs)
+        self.home_page = HomePage(self._palette, self.prefs, self._charts)
         self.home_page.seccion_pedida.connect(self.select_section)
         aviso = self.home_page.permission_notice
         aviso.grant_requested.connect(self._on_elevation_requested)
         aviso.explain_requested.connect(self._explicar_permisos)
         aviso.snoozed.connect(self._posponer_aviso)
         aviso.dismissed.connect(self._quitar_aviso)
-        self.cpu_page = CpuPage(self._palette, self.prefs)
+        self.cpu_page = CpuPage(self._palette, self.prefs, self._charts)
         self.cpu_page.elevation_requested.connect(self._on_elevation_requested)
         self.monitor_page = MonitorPage(self._palette, self.prefs, self._tracker)
         self.monitor_page.columns_resized.connect(self._on_columns_resized)
@@ -508,9 +512,9 @@ class MainWindow(QMainWindow):
         self.board_page = BoardPage(self._palette, self.prefs)
         self.memory_page = MemoryPage(self._palette, self.prefs)
         self.memory_page.elevation_requested.connect(self._on_elevation_requested)
-        self.graphics_page = GraphicsPage(self._palette, self.prefs)
+        self.graphics_page = GraphicsPage(self._palette, self.prefs, self._charts)
         self.graphics_page.elevation_requested.connect(self._on_elevation_requested)
-        self.storage_page = StoragePage(self._palette, self.prefs)
+        self.storage_page = StoragePage(self._palette, self.prefs, self._charts)
         self.storage_page.elevation_requested.connect(self._on_elevation_requested)
         for page in self._module_pages():
             page.module_notices.load_requested.connect(self._on_module_load)
@@ -525,7 +529,7 @@ class MainWindow(QMainWindow):
             pagina.permission_snoozed.connect(self._posponer_aviso)
             pagina.permission_dismissed.connect(self._quitar_aviso)
         self._refrescar_botones_permanentes()
-        self.network_page = NetworkPage(self._palette, self.prefs)
+        self.network_page = NetworkPage(self._palette, self.prefs, self._charts)
         self.devices_page = DevicesPage(self._palette, self.prefs)
         self.battery_page = BatteryPage(self._palette, self.prefs)
         self.network_page.unit_changed.connect(self._on_network_unit)

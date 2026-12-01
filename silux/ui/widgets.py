@@ -17,7 +17,6 @@ from __future__ import annotations
 import functools
 import math
 import time
-from collections import deque
 from typing import Iterable, Optional, Sequence
 
 from PySide6.QtCore import (
@@ -69,9 +68,9 @@ from PySide6.QtWidgets import (
 )
 
 from .. import render
-from ..charts import Series
+from ..charts import ChartHistory, Series, Shown
 from ..i18n import _
-from ..model import Need, plausible
+from ..model import Need
 from . import theme
 from .theme import Palette, mono_font, ui_font, value_font
 
@@ -1301,6 +1300,14 @@ class CurveImages:
         return image
 
 
+def follow_charts(history: Optional[ChartHistory], charts: dict) -> None:
+    """Each chart of `charts` ({name: chart}) draws what `history` keeps
+    under its name; without one (a page built alone), its own."""
+    if history is not None:
+        for name, chart in charts.items():
+            chart.follow(history, name)
+
+
 class Sparkline(QWidget):
     """Serie temporal compacta: relleno de área, línea y punto en el extremo.
 
@@ -1314,26 +1321,31 @@ class Sparkline(QWidget):
         super().__init__(parent)
         self._p = palette
         self._capacity = capacity
-        # One point more than it shows: the one going out by the left while
-        # the newest comes in by the right (`glide_offset`).
-        self._values: deque[float] = deque(maxlen=capacity + 1)
+        # Its points live in a history (`charts.ChartHistory`), its own until
+        # a page has it follow the window's (`follow`), which outlives the
+        # pages. What it shows of it, copied at each change: one point more
+        # than it shows, the one going out by the left while the newest comes
+        # in by the right (`glide_offset`).
+        self._history = ChartHistory()
+        self._chart = "chart"
+        self._history.watch(self._chart, self._told)
+        self._values: list[float] = []
+        self._shown: Optional[Shown] = None
+        # The range the page fixed when it built the chart, until its
+        # history says another.
         self._floor: Optional[float] = None
         self._ceiling: Optional[float] = None
         self._hover: Optional[int] = None
         self._formatter = None
         self._interval_s = 1.0
-        self._series: Optional[Series] = None
-        # Cuánto se ha avanzado hacia la muestra siguiente, de 0 a 1. Sirve
-        # para que la línea se deslice en vez de dar un salto por segundo:
-        # con el movimiento fluido apagado se queda en 1 y no se nota.
+        # How far it has gone toward the next sample, from 0 to 1: the line
+        # glides instead of jumping once a second.
         self._phase = 1.0
-        # La escala vertical que se está usando ahora mismo, que no siempre es
-        # la que piden los datos: ver _escala_visible.
+        # The vertical scale in use now, not always the one the data asks
+        # for: see _escala_visible.
         self._escala: Optional[tuple[float, float]] = None
-        # Lo que se dibuja, calculado una vez por muestra y por tamaño
-        # (`_base`): con «Movimiento fluido», rehacer la curva en cada
-        # fotograma para moverla una décima de píxel era la mitad de lo que
-        # gastaba la ventana. `_version` cambia con cada dato.
+        # What is drawn, worked out once per sample and size (`_base`).
+        # `_version` changes with every datum.
         self._version = 0
         self._cache: Optional[tuple] = None
         # The curve already drawn at each sub-pixel position (`_layer`), for
@@ -1345,8 +1357,34 @@ class Sparkline(QWidget):
         self.setMouseTracking(True)
         self.setCursor(Qt.CursorShape.CrossCursor)
 
+    def follow(self, history: ChartHistory, chart: str) -> None:
+        """Draw what `history` keeps for `chart` from now on: a chart built
+        again finds there the curve the one before it drew."""
+        self._history, self._chart = history, chart
+        history.watch(chart, self._told)
+        self._phase = 1.0
+        self._told(new_point=False)
+
+    def _told(self, new_point: bool) -> None:
+        """What it shows changed: a new point, or another series or range."""
+        shown = self._history.shown(self._chart)
+        if shown is None or self._shown is None or \
+                (shown.series, shown.since) != (self._shown.series, self._shown.since):
+            self._escala = None
+        self._shown = shown
+        self._values = self._history.values(self._chart, self._capacity + 1)
+        if shown is not None and shown.limits is not None:
+            self._floor, self._ceiling = shown.limits
+        if new_point:
+            # Gliding, the new point starts beyond the right edge; without
+            # smooth motion it is in its place at once.
+            self._phase = 0.0 if Glide.on else 1.0
+        self._version += 1
+        self.update()
+
     def set_range(self, floor: Optional[float], ceiling: Optional[float]) -> None:
         self._floor, self._ceiling = floor, ceiling
+        self._history.set_limits(self._chart, (floor, ceiling))
         self._version += 1
 
     def set_formatter(self, formatter, interval_s: float = 1.0) -> None:
@@ -1408,14 +1446,12 @@ class Sparkline(QWidget):
 
     def set_series(self, series: Series) -> None:
         """What it draws from now on. Another series starts it over."""
-        if series != self._series:
-            if self._series is not None:
-                self.clear()
-            self._series = series
+        if series != self.series:
+            self._history.start_over(self._chart, series)
 
     @property
     def series(self) -> Optional[Series]:
-        return self._series
+        return self._shown.series if self._shown is not None else None
 
     @property
     def capacity(self) -> int:
@@ -1426,38 +1462,21 @@ class Sparkline(QWidget):
     def points(self) -> int:
         return len(self._values)
 
-    def replay(self, series: Series, values) -> None:
-        """Draw `series` from `values`, its history: what was kept of it
-        while another series was shown."""
-        self._series = series
-        self.clear()
-        for value in values:
-            self.push(value)
-
     def push(self, value: Optional[float]) -> None:
-        """A point of its series. None (no datum) adds nothing, and a value
-        that cannot be in its unit is not of it: it does not get in."""
+        """A point of its series (`charts.ChartHistory.add`); no datum adds
+        nothing, with or without a series."""
         if value is None:
             return
-        if self._series is None:
+        if self.series is None:
             raise TypeError("a chart takes the points of a declared series (set_series)")
-        if not plausible(value, self._series.unit, self._series.ceiling):
-            return
-        self._values.append(float(value))
-        self._version += 1
-        # Gliding, the new point starts beyond the right edge; without smooth
-        # motion it is in its place at once.
-        self._phase = 0.0 if Glide.on else 1.0
-        self.update()
+        self._history.add(self._chart, self.series, value)
 
     def add(self, series: Series, value: Optional[float],
-            limits: Optional[tuple] = None) -> None:
-        """A point of `series`, which starts the chart over if it is another
-        one, drawn between `limits` when they are given."""
-        self.set_series(series)
-        self.push(value)
-        if limits is not None:
-            self.set_range(*limits)
+            limits: Optional[tuple] = None, at: Optional[int] = None) -> None:
+        """A point of `series` from the sample taken `at`, which starts the
+        chart over if it is another one, drawn between `limits` when they
+        are given (`charts.ChartHistory.add`)."""
+        self._history.add(self._chart, series, value, limits, at)
 
     def advance(self, phase: float) -> bool:
         """Place the chart between the last sample and the next one, and say
@@ -1478,10 +1497,8 @@ class Sparkline(QWidget):
         return self._phase < 1.0
 
     def clear(self) -> None:
-        self._values.clear()
-        self._escala = None
-        self._version += 1
-        self.update()
+        """From now on, only new points."""
+        self._history.start_over(self._chart)
 
     def stats(self) -> Optional[tuple[float, float, float]]:
         """Mínimo, máximo y media de lo que se está viendo."""
@@ -2119,33 +2136,29 @@ class StatTile(Card):
         cifra = self.value.text()
         return f"{cifra} {self.unit.text()}" if cifra and self.value._con_unidad() else cifra
 
-    def update_value(self, text: str, series_value: Optional[float] = None,
-                     word: bool = False, series: Optional[Series] = None) -> None:
-        """`word` is a state instead of a figure («en reposo»): grey and
-        without its unit. `series` is what `series_value` is a point of: a
-        chart takes no point without it."""
-        if series is not None:
-            self.chart.set_series(series)
+    def update_value(self, text: str, word: bool = False) -> None:
+        """The figure; its chart's points come from the charts' history.
+        `word` is a state instead of a figure («en reposo»): grey and without
+        its unit."""
         if not self.lock.isHidden():
             self.lock.hide()
             self.value.show()
         if self.value.text() != text or self.value.palabra != word:
             self.value.palabra = word
             self.value.setText(text)
-            # El guion de «sin dato» a treinta y seis píxeles es una raya
-            # gruesa que no se lee como un guion: en una Intel, con cuatro de
-            # los seis cuadros vacíos, la fila parecía tachada. Se pinta al
-            # cuerpo del texto pequeño y en el gris de lo apagado, que es lo
-            # que ya dice «aquí no hay nada» en el resto del programa.
-            vacio = text == render.DASH
+            # The "no datum" dash at thirty-six pixels is a thick bar that
+            # doesn't read as a dash: on an Intel, with four of six tiles
+            # empty, the row looked crossed out. It is painted at the small
+            # text's size and in the grey of what is off, which is what says
+            # "nothing here" everywhere else.
+            empty = text == render.DASH
             self.value.setFont(
-                ui_font(theme.METRICS.small_pt) if vacio
+                ui_font(theme.METRICS.small_pt) if empty
                 else value_font(theme.METRICS.tile_value_pt, bold=True))
             # A state keeps the figure's size, in the grey of what is off.
-            self.value.setObjectName("Muted" if vacio or word else "TileValue")
+            self.value.setObjectName("Muted" if empty or word else "TileValue")
             self.value.style().unpolish(self.value)
             self.value.style().polish(self.value)
-        self.chart.push(series_value)
 
 
 # --------------------------------------------------------------------------

@@ -20,6 +20,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from ... import render
+from ...charts import ChartHistory
 from ...features import for_architecture
 from ...i18n import _
 from ...model import CpuType, Need, Snapshot
@@ -394,7 +395,8 @@ class CpuPage(ScrollPage):
     permission_snoozed = Signal()
     permission_dismissed = Signal()
 
-    def __init__(self, palette: Palette, prefs: Preferences, parent=None):
+    def __init__(self, palette: Palette, prefs: Preferences,
+                 charts: Optional[ChartHistory] = None, parent=None):
         super().__init__(parent)
         self._p = palette
         self._prefs = prefs
@@ -417,7 +419,7 @@ class CpuPage(ScrollPage):
         # Lo que el procesador está haciendo ahora, antes que sus fichas: aquí
         # es donde se busca a cuánto va, y en Sensores dejaba el árbol —que es
         # lo propio de esa página— reducido a una rendija.
-        self.live = CpuLiveSection(palette, prefs)
+        self.live = CpuLiveSection(palette, prefs, charts)
         self.live.locked_clicked.connect(self.elevation_requested)
         self._layout.addWidget(self.live)
 

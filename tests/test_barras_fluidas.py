@@ -20,6 +20,7 @@ from silux import render
 from unittest import mock
 
 from tests import qt
+from tests.interval import later
 
 
 class Reloj:
@@ -449,7 +450,7 @@ class TestLaVentana(unittest.TestCase):
         window = self.ventana("Inicio")
         window._on_sample(self.foto)
         self.reloj.pasar(1.0)
-        window._on_sample(dataclasses.replace(self.foto))
+        window._on_sample(later(self.foto))
         halfway = round(window._intervalo_real * 0.6)
         with mock.patch.object(window._desde_la_muestra, "elapsed", return_value=halfway):
             window.select_section("CPU")

@@ -12,19 +12,27 @@ historial de cada núcleo) tiene que sobrevivir entre muestreos.
 from __future__ import annotations
 
 from collections import defaultdict, deque
+from typing import Optional
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from ... import render
-from ...charts import Series
+from ...charts import ChartHistory, Series
 from ...i18n import _
 from ...model import Need, Snapshot, thread_name
 from ...settings import Preferences
 from .. import theme
 from ..corematrix import CoreMatrix
 from ..theme import Palette, ui_font
-from ..widgets import Card, ResponsiveRow, StatTile, once_per_snapshot, paint_level
+from ..widgets import (
+    Card,
+    ResponsiveRow,
+    StatTile,
+    follow_charts,
+    once_per_snapshot,
+    paint_level,
+)
 
 # Cuántas muestras guarda la curva de cada núcleo. Cuarenta a un segundo son
 # cuarenta segundos, que es lo que cabe en un cuadro de ese tamaño sin que la
@@ -39,7 +47,8 @@ class CpuLiveSection(QWidget):
     # said «Pulsa el candado» and did nothing wherever RAPL is root's.
     locked_clicked = Signal()
 
-    def __init__(self, palette: Palette, prefs: Preferences, parent=None):
+    def __init__(self, palette: Palette, prefs: Preferences,
+                 charts: Optional[ChartHistory] = None, parent=None):
         super().__init__(parent)
         self._p = palette
         self._prefs = prefs
@@ -52,6 +61,10 @@ class CpuLiveSection(QWidget):
         column.setSpacing(m.section_gap)
 
         column.addWidget(self._build_tiles())
+        follow_charts(charts, {"cpu/clock": self.tile_freq.chart,
+                               "cpu/usage": self.tile_usage.chart,
+                               "cpu/temperature": self.tile_temp.chart,
+                               "cpu/power": self.tile_power.chart})
 
         cores_card = Card(_("cpu.card.cores"))
         self.cores = CoreMatrix(palette)
@@ -105,24 +118,26 @@ class CpuLiveSection(QWidget):
         if not cpu.types:
             return
         clocks = cpu.types[0].clocks
+        at = snapshot.monotonic_ns
         if clocks.current_hz:
-            # Hasta el techo del silicio, no hasta el que aplica el kernel: con
-            # el gobernador `performance` la frecuencia vive en ese techo, y la
-            # curva pegada arriba rellenaba todo el alto —una barra vertical
-            # mientras la gráfica se llenaba—. Y como el kernel lo mueve cuando
-            # se apaga y se enciende el turbo, las muestras de 4,0 GHz quedaban
-            # dibujadas a la altura de las de 2,9.
+            # Up to the silicon's ceiling, not the one the kernel applies: with
+            # the `performance` governor the clock lives at that ceiling, and
+            # the curve stuck to the top filled the whole height, a vertical
+            # bar while the chart filled. And as the kernel moves it when turbo
+            # goes off and on, samples at 4.0 GHz were drawn at 2.9's height.
             floor, ceiling = self._clock_range(clocks)
             self.tile_freq.chart.add(Series("cpu/clock", "GHz"), clocks.current_hz / 1e9,
-                                     ((floor or 0) / 1e9, ceiling / 1e9 if ceiling else None))
+                                     ((floor or 0) / 1e9, ceiling / 1e9 if ceiling else None), at)
         if cpu.usage_percent is not None:
-            self.tile_usage.chart.add(Series("cpu/usage", "%"), cpu.usage_percent, (0.0, 100.0))
+            self.tile_usage.chart.add(Series("cpu/usage", "%"), cpu.usage_percent,
+                                      (0.0, 100.0), at)
         if cpu.temperature_c is not None:
             unit = render.temperature_unit(self._prefs.fahrenheit)
-            self.tile_temp.chart.add(Series("cpu/temp", unit), self._temp(cpu.temperature_c))
+            self.tile_temp.chart.add(Series("cpu/temp", unit), self._temp(cpu.temperature_c),
+                                     at=at)
         if cpu.power.package_w is not None:
             self.tile_power.chart.add(Series("cpu/power", "W"), cpu.power.package_w,
-                                      (0.0, cpu.power.limit_long_w))
+                                      (0.0, cpu.power.limit_long_w), at)
 
     @staticmethod
     def _clock_range(clocks) -> tuple:
@@ -224,9 +239,9 @@ class CpuLiveSection(QWidget):
                 # No note, no reason to give: on the first reading power is
                 # still coming (it subtracts two); otherwise, a dump.
                 if snapshot.first_reading:
-                    self.tile_power.update_value(render.calculating(), None, word=True)
+                    self.tile_power.update_value(render.calculating(), word=True)
                 else:
-                    self.tile_power.update_value(render.DASH, None)
+                    self.tile_power.update_value(render.DASH)
                 self.tile_power.set_detail("")
 
     def _apply_cores(self, snapshot: Snapshot) -> None:

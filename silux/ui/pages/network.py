@@ -19,7 +19,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from ... import render
-from ...charts import Series
+from ...charts import ChartHistory, Series
 from ...i18n import _
 from ...model import NetworkInterface, Snapshot
 from ...settings import Preferences
@@ -37,6 +37,7 @@ from ..widgets import (
     StatTile,
     Table,
     clear_layout,
+    follow_charts,
     once_per_snapshot,
     tone_for,
 )
@@ -102,7 +103,8 @@ class NetworkPage(ScrollPage):
     # otra pestaña para volver rompe la comparación.
     unit_changed = Signal(str)
 
-    def __init__(self, palette: Palette, prefs: Preferences, parent=None):
+    def __init__(self, palette: Palette, prefs: Preferences,
+                 charts: Optional[ChartHistory] = None, parent=None):
         super().__init__(parent)
         self._p = palette
         self._prefs = prefs
@@ -127,6 +129,8 @@ class NetworkPage(ScrollPage):
         layout.addLayout(self._notices_host)
         self._notice_signature: tuple = ()
         layout.addWidget(self._build_tiles())
+        follow_charts(charts, {"network/down": self.tile_down.chart,
+                               "network/up": self.tile_up.chart})
 
         traffic_card = Card(_("net.card.traffic"))
         traffic_card.body.addLayout(self._build_unit_switch())
@@ -263,15 +267,16 @@ class NetworkPage(ScrollPage):
     def record(self, snapshot: Snapshot) -> None:
         """The main connection's two charts, also with the page out of
         sight."""
-        principal, _interfaces = main_interface(snapshot.network)
-        trafico = principal.traffic if principal else None
+        main, _interfaces = main_interface(snapshot.network)
+        traffic = main.traffic if main else None
         # The main interface's: when another one becomes it, they start over.
-        interfaz = principal.name if principal else ""
+        name = main.name if main else ""
         # Faster than its link, a rate is a raw byte counter.
-        enlace = link_ceiling(principal)
-        for tile, kind, rate in ((self.tile_down, "down", trafico.rx_rate_bps if trafico else None),
-                                 (self.tile_up, "up", trafico.tx_rate_bps if trafico else None)):
-            tile.chart.add(Series(f"net:{interfaz}/{kind}", "B/s", enlace), rate)
+        link = link_ceiling(main)
+        for tile, kind, rate in ((self.tile_down, "down", traffic.rx_rate_bps if traffic else None),
+                                 (self.tile_up, "up", traffic.tx_rate_bps if traffic else None)):
+            tile.chart.add(Series(f"net:{name}/{kind}", "B/s", link), rate,
+                           at=snapshot.monotonic_ns)
 
     def apply(self, snapshot: Snapshot) -> None:
         self.record(snapshot)

@@ -19,7 +19,7 @@ from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from ... import render, thermal
-from ...charts import Series
+from ...charts import ChartHistory, Series
 from ...i18n import _
 from ...model import Need, Snapshot
 from ...settings import Preferences
@@ -35,6 +35,7 @@ from ..widgets import (
     ScrollPage,
     Sparkline,
     StackedBar,
+    follow_charts,
     memory_segments,
     once_per_snapshot,
     paint_level,
@@ -163,7 +164,8 @@ class HomePage(ScrollPage):
 
     seccion_pedida = Signal(str)
 
-    def __init__(self, palette: Palette, prefs: Preferences, parent=None):
+    def __init__(self, palette: Palette, prefs: Preferences,
+                 charts: Optional[ChartHistory] = None, parent=None):
         super().__init__(parent)
         self._p = palette
         self._prefs = prefs
@@ -213,6 +215,9 @@ class HomePage(ScrollPage):
         layout.addWidget(self.permission_notice)
 
         layout.addStretch(1)
+        follow_charts(charts, {"home/cpu": self.cpu.grafica, "home/gpu": self.gpu.grafica,
+                               "home/temperature": self.temperaturas.grafica,
+                               "home/network": self.red.grafica})
         self._chips: tuple = ()
         self._titular_de_temperaturas: Optional[str] = None
 
@@ -271,32 +276,33 @@ class HomePage(ScrollPage):
         """The charts' points, also with the page out of sight: the window
         calls only this then, and the rest is painted when it is opened."""
         cpu = snapshot.cpu
+        at = snapshot.monotonic_ns
         if cpu.types and cpu.usage_percent is not None:
-            self.cpu.grafica.add(Series("cpu/usage", "%"), cpu.usage_percent, (0.0, 100.0))
+            self.cpu.grafica.add(Series("cpu/usage", "%"), cpu.usage_percent, (0.0, 100.0), at)
         if snapshot.gpus:
             chart = self._gpu_figures(snapshot)[-1]
             if chart is not None:
-                self.gpu.grafica.add(*chart)
-        lecturas = self._temperature_readings(snapshot)
-        if lecturas:
+                self.gpu.grafica.add(*chart, at=at)
+        readings = self._temperature_readings(snapshot)
+        if readings:
             fahrenheit = self._prefs.fahrenheit
-            actual = self._choose_headline(lecturas)
-            grados = next(g for key, _name, g, _level in lecturas if key == actual)
+            headline = self._choose_headline(readings)
+            degrees = next(d for key, _name, d, _level in readings if key == headline)
             # The headline's: when another one takes it, the chart starts
             # over. In the unit shown: in °F it held Celsius figures.
             self.temperaturas.grafica.add(
-                Series(f"temp/{actual}", render.temperature_unit(fahrenheit)),
-                render.in_temperature_unit(grados, fahrenheit),
+                Series(f"temp/{headline}", render.temperature_unit(fahrenheit)),
+                render.in_temperature_unit(degrees, fahrenheit),
                 (render.in_temperature_unit(20.0, fahrenheit),
-                 render.in_temperature_unit(100.0, fahrenheit)))
+                 render.in_temperature_unit(100.0, fahrenheit)), at)
         from .network import link_ceiling, main_interface
 
-        principal, _todas = main_interface(snapshot.network)
-        if principal is not None and principal.traffic.total_rate_bps is not None:
-            enlace = link_ceiling(principal)
-            self.red.grafica.add(Series(f"net:{principal.name}/total", "B/s",
-                                        2 * enlace if enlace else None),
-                                 principal.traffic.total_rate_bps)
+        main, _every = main_interface(snapshot.network)
+        if main is not None and main.traffic.total_rate_bps is not None:
+            link = link_ceiling(main)
+            self.red.grafica.add(Series(f"net:{main.name}/total", "B/s",
+                                        2 * link if link else None),
+                                 main.traffic.total_rate_bps, at=at)
 
     def apply(self, snapshot: Snapshot) -> None:
         self.record(snapshot)

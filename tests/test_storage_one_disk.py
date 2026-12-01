@@ -10,6 +10,7 @@ import unittest
 
 from silux.i18n import _
 from tests import geometry, pantalla, qt
+from tests.interval import later
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 DUMP = "ryzen5-9600x"
@@ -118,7 +119,8 @@ class TestItsHistory(Case):
     def test_chosen_later_it_draws_what_it_did_since_silux_opened(self):
         window = self.window()
         for second in range(6):
-            window._on_sample(with_rates(self.snapshot, {"nvme0n1": (second * 1e6, 0)}))
+            window._on_sample(with_rates(later(self.snapshot, second),
+                                         {"nvme0n1": (second * 1e6, 0)}))
         page = self.page(window)
         page.choose(self.key(page, "nvme0n1"))
         geometry.settle(self.app)
@@ -135,7 +137,8 @@ class TestItsHistory(Case):
         page = self.page(window)
         page.choose(self.key(page, "sda"))
         for second in range(4):
-            window._on_sample(with_rates(self.snapshot, {"sda": (1e6, 0), "nvme0n1": (2e6, 0)}))
+            window._on_sample(with_rates(later(self.snapshot, second),
+                                         {"sda": (1e6, 0), "nvme0n1": (2e6, 0)}))
         page.choose(ALL_DISKS)
         geometry.settle(self.app)
         self.assertEqual(page.tile_read.chart.series.key, "disks/read")

@@ -6,11 +6,11 @@ second, with the window hidden too. They catch up when opened
 (`test_al_momento.py`).
 """
 
-import dataclasses
 import unittest
 from unittest import mock
 
 from tests import pantalla, qt
+from tests.interval import later
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 try:
@@ -52,8 +52,8 @@ class TestOutOfSight(unittest.TestCase):
             spies[name] = patcher.start()
             self.addCleanup(patcher.stop)
         before = _charts(window)
-        # Another snapshot, as the next sample is; the same readings.
-        window._on_sample(dataclasses.replace(self.first))
+        # The next sample: the same readings, an interval later.
+        window._on_sample(later(self.first))
         after = _charts(window)
         for chart, points in before.items():
             with self.subTest(chart=chart):
