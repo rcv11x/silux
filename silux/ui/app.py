@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import datetime
+import linecache
 import math
 import os
 import pathlib
@@ -2219,8 +2220,12 @@ def build_app(argv: Optional[list[str]] = None) -> tuple[QApplication, MainWindo
     # volver a abrir el programa devolvía la interfaz al español.
     i18n.set_language(prefs.language)
     theme.apply(app, prefs.theme, prefs.density, prefs.font_scale, prefs.accent)
-
-    return app, MainWindow(prefs, forzadas=forzadas), args
+    window = MainWindow(prefs, forzadas=forzadas)
+    # PySide6 reads the source of every module imported after it, to see
+    # whether it uses `__feature__`, and linecache would keep all of it (8 MB)
+    # for good. Only a traceback needs it, and that reads the file again.
+    linecache.clearcache()
+    return app, window, args
 
 
 # Cuántas muestras se toman antes de una captura si no se dice otra cosa.
