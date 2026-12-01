@@ -18,6 +18,7 @@ from tests import qt
 from tests.test_equipos import EQUIPOS, foto
 
 try:
+    import shiboken6
     from PySide6.QtWidgets import QApplication
 except ImportError:                                    # pragma: no cover
     QApplication = None
@@ -51,7 +52,8 @@ class TestReportPreview(unittest.TestCase):
         self.window.settings_page.report_requested.emit()
         self.app.processEvents()
         dialog = self.window._report_preview
-        self.addCleanup(dialog.close)
+        # Closed, it is deleted with what it holds.
+        self.addCleanup(lambda: shiboken6.isValid(dialog) and dialog.close())
         # Before the window goes: a QThread destroyed while it runs aborts.
         self.addCleanup(dialog.cancel_annex)
         return dialog
@@ -63,6 +65,17 @@ class TestReportPreview(unittest.TestCase):
             self.app.processEvents()
             time.sleep(0.02)
         self.assertFalse(dialog.annex_pending())
+
+    def test_closed_it_lets_go_of_the_report(self):
+        from silux.ui.report_preview import ReportPreviewDialog
+        dialog = self.open_preview()
+        dialog.close()
+        qt.flush_deletes()
+        self.assertIsNone(self.window._report_preview)
+        self.assertEqual(self.window.findChildren(ReportPreviewDialog), [])
+        again = self.open_preview()
+        self.assertTrue(again.isVisible())
+        self.assertIn("## CPU", again.report())
 
     def test_it_is_the_full_report(self):
         dialog = self.open_preview()

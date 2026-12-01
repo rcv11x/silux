@@ -1079,6 +1079,7 @@ class MainWindow(QMainWindow):
             self._report_preview.save_requested.connect(self._save_report)
             self._report_preview.send_requested.connect(self._send_report)
             self._report_preview.permissions_requested.connect(self._on_elevation_requested)
+            self._report_preview.finished.connect(self._report_preview_closed)
         elif self._report_preview.parentWidget() is not owner:
             self._report_preview.setParent(owner, self._report_preview.windowFlags())
         self._report_preview.set_sending(send)
@@ -1087,6 +1088,15 @@ class MainWindow(QMainWindow):
         self._report_preview.start_annex()
         self._report_preview.show()
         self._report_preview.raise_()
+
+    def _report_preview_closed(self, _result: int) -> None:
+        """Let go of the preview and the whole report it holds: opened
+        again, it is built as the first time."""
+        dialog, self._report_preview = self._report_preview, None
+        self._report_missing = None
+        if dialog is not None:
+            dialog.cancel_annex()
+            dialog.deleteLater()
 
     def for_the_report(self, snapshot: Snapshot) -> Snapshot:
         """The snapshot with what broke in the window too: the collector's
