@@ -470,6 +470,9 @@ class HwmonSensors(Provider):
         self._live_zones: set[str] = set()
         # The (mirror driver, chip) pairs confirmed as the same reading.
         self._mirrors: set[tuple[str, str]] = set()
+        # Whether each kernel module exists, asked to modinfo once: hwmon runs
+        # every second, and modinfo is a new process each time.
+        self._modules_found: dict[str, bool] = {}
 
     def available(self) -> bool:
         return sysroot.path(HWMON).is_dir()
@@ -912,6 +915,11 @@ class HwmonSensors(Provider):
             return result.returncode == 0 and bool(result.stdout.strip())
         return bool(sysroot.recorded("modinfo", module, ask))
 
+    def _module_found(self, module: str) -> bool:
+        if module not in self._modules_found:
+            self._modules_found[module] = self._module_exists(module)
+        return self._modules_found[module]
+
     def _missing_drivers(self, sensors: list[Sensor],
                          laptop: bool = False) -> Iterator[DriverHint]:
         chips = {sensor.chip for sensor in sensors}
@@ -924,7 +932,8 @@ class HwmonSensors(Provider):
                 caution=_("prov.hint.superio.caution"),
             )
 
-        if "drivetemp" not in chips and self._has_ata_disks() and self._module_exists("drivetemp"):
+        if ("drivetemp" not in chips and self._has_ata_disks()
+                and self._module_found("drivetemp")):
             yield DriverHint(
                 module="drivetemp",
                 provides=_("prov.hint.drivetemp"),

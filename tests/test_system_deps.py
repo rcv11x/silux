@@ -212,5 +212,31 @@ class TestModinfoOutsideTheUsersPath(unittest.TestCase):
                 self.assertTrue(HwmonSensors._module_exists("drivetemp"))
 
 
+class TestModinfoOncePerSession(unittest.TestCase):
+    """hwmon reads every second, and on a machine with SATA disks and no
+    drivetemp loaded it started modinfo in every sample."""
+
+    def test_it_asks_once(self):
+        import os
+        from silux.model import Sensor, SensorKind
+        from silux.providers.hwmon import HwmonSensors
+        with tempfile.TemporaryDirectory() as sbin, tempfile.TemporaryDirectory() as vacio:
+            asked = pathlib.Path(sbin) / "asked"
+            modinfo = pathlib.Path(sbin) / "modinfo"
+            modinfo.write_text(f"#!/bin/sh\necho x >> '{asked}'\n"
+                               "echo /lib/modules/7.3/drivetemp.ko\n")
+            modinfo.chmod(0o755)
+            sensors = [Sensor(key="k10temp/temp1", chip="k10temp", device="CPU",
+                              label="Tctl", kind=SensorKind.TEMPERATURE, value=40.0)]
+            provider = HwmonSensors()
+            with mock.patch.dict(os.environ, {"PATH": vacio}), \
+                    mock.patch.object(system_deps, "PROGRAM_DIRS", (sbin,)), \
+                    mock.patch.object(HwmonSensors, "_has_ata_disks", return_value=True):
+                for _sample in range(3):
+                    hints = list(provider._missing_drivers(sensors, laptop=True))
+                    self.assertEqual([h.module for h in hints], ["drivetemp"])
+            self.assertEqual(asked.read_text().splitlines(), ["x"])
+
+
 if __name__ == "__main__":
     unittest.main()
