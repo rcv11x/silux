@@ -1444,11 +1444,6 @@ class Sparkline(QWidget):
             return _("chart.ago.s").format(cifra=cifra, n=f"{atras:.0f}")
         return _("chart.ago.min").format(cifra=cifra, n=f"{atras / 60:.0f}")
 
-    def set_series(self, series: Series) -> None:
-        """What it draws from now on. Another series starts it over."""
-        if series != self.series:
-            self._history.start_over(self._chart, series)
-
     @property
     def series(self) -> Optional[Series]:
         return self._shown.series if self._shown is not None else None
@@ -1461,15 +1456,6 @@ class Sparkline(QWidget):
     @property
     def points(self) -> int:
         return len(self._values)
-
-    def push(self, value: Optional[float]) -> None:
-        """A point of its series (`charts.ChartHistory.add`); no datum adds
-        nothing, with or without a series."""
-        if value is None:
-            return
-        if self.series is None:
-            raise TypeError("a chart takes the points of a declared series (set_series)")
-        self._history.add(self._chart, self.series, value)
 
     def add(self, series: Series, value: Optional[float],
             limits: Optional[tuple] = None, at: Optional[int] = None) -> None:
@@ -1495,17 +1481,6 @@ class Sparkline(QWidget):
             self._phase = target
             self.update()
         return self._phase < 1.0
-
-    def clear(self) -> None:
-        """From now on, only new points."""
-        self._history.start_over(self._chart)
-
-    def stats(self) -> Optional[tuple[float, float, float]]:
-        """Mínimo, máximo y media de lo que se está viendo."""
-        if not self._values:
-            return None
-        values = list(self._values)[self._first_shown():]
-        return min(values), max(values), sum(values) / len(values)
 
     def _escala_visible(self, values: list[float]) -> tuple[float, float]:
         """Hasta dónde llega el eje vertical, sin que baile.

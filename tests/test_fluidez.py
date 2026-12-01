@@ -14,6 +14,8 @@ from silux.ui import theme
 from silux.ui.widgets import Sparkline, glide_positions
 from tests import muestras, qt
 
+SERIES = Series("test", "MHz")
+
 
 def _app():
     return qt.app()
@@ -62,9 +64,8 @@ class TestDeslizamiento(unittest.TestCase):
     def setUp(self):
         gliding(self)
         self.grafica = Sparkline(theme.palette_for(_app(), "dark"))
-        self.grafica.set_series(Series("prueba", "MHz"))
-        for valor in (10.0, 20.0, 30.0):
-            self.grafica.push(valor)
+        for value in (10.0, 20.0, 30.0):
+            self.grafica.add(SERIES, value)
 
     def test_una_muestra_nueva_empieza_el_recorrido(self):
         """Al llegar el dato la línea está a un paso de su sitio."""
@@ -77,7 +78,7 @@ class TestDeslizamiento(unittest.TestCase):
     def test_no_se_pasa_ni_se_queda_corto(self):
         self.grafica.advance(4.0)
         self.assertEqual(self.grafica._phase, 1.0)
-        self.grafica.push(40.0)
+        self.grafica.add(SERIES,40.0)
         self.grafica.advance(-2.0)
         self.assertEqual(self.grafica._phase, 0.0)
 
@@ -102,7 +103,7 @@ class TestDeslizamiento(unittest.TestCase):
         from silux.ui import widgets
         self.grafica.resize(300, 40)
         for valor in range(20):
-            self.grafica.push(float(valor % 7))
+            self.grafica.add(SERIES,float(valor % 7))
         lienzo = QPixmap(300, 40)
         self.grafica.render(lienzo)
         with mock.patch.object(widgets, "curva_suave", wraps=widgets.curva_suave) as curva:
@@ -110,7 +111,7 @@ class TestDeslizamiento(unittest.TestCase):
                 self.grafica.advance(fase)
                 self.grafica.render(lienzo)
             self.assertEqual(curva.call_count, 0)
-            self.grafica.push(3.0)
+            self.grafica.add(SERIES,3.0)
             self.grafica.render(lienzo)
             self.assertEqual(curva.call_count, 2, "con el dato nuevo, línea y área")
 
@@ -128,7 +129,7 @@ class TestDeslizamiento(unittest.TestCase):
         from PySide6.QtGui import QPainter, QPixmap
         self.grafica.resize(300, 40)
         for value in range(90):
-            self.grafica.push(float(value % 7))
+            self.grafica.add(SERIES,float(value % 7))
         canvas = QPixmap(300, 40)
         self.grafica.render(canvas)
         traced = []
@@ -154,7 +155,7 @@ class TestDeslizamiento(unittest.TestCase):
         self.grafica.resize(300, 40)
         canvas = QPixmap(300, 40)
         self._glide(canvas)
-        self.grafica.push(5.0)
+        self.grafica.add(SERIES,5.0)
         with mock.patch.object(widgets, "QPixmap", wraps=QPixmap) as created:
             self._glide(canvas)
         self.assertEqual(created.call_count, 0)
@@ -283,101 +284,97 @@ class TestElAtajoSeVe(unittest.TestCase):
         self.assertIn("espacio", ventana._status.full_text().lower())
 
 
-class TestEscalaVertical(unittest.TestCase):
-    """De aquí salía el tirón, y no del deslizamiento.
+class TestVerticalScale(unittest.TestCase):
+    """The jerk came from here, not from the glide.
 
-    Con 90 muestras en 300 píxeles la línea avanza 3,4 px por segundo: eso no
-    se ve. Lo que se veía era la escala reajustándose de golpe cada vez que
-    entraba un valor fuera de lo que había, aplastando la curva entera.
+    With 90 samples in 300 pixels the line moves 3.4 px a second: that can't
+    be seen. What was seen was the scale readjusting at once each time a
+    value outside it came in, squashing the whole curve.
     """
 
-    def _grafica(self, valores):
-        from silux.ui.widgets import Sparkline
-        g = Sparkline(theme.palette_for(_app(), "dark"))
-        g.set_series(Series("prueba", "MHz"))
-        g.resize(300, 40)
-        for v in valores:
-            g.push(v)
-        return g
+    def _chart(self, values):
+        chart = Sparkline(theme.palette_for(_app(), "dark"))
+        chart.resize(300, 40)
+        for value in values:
+            chart.add(SERIES, value)
+        return chart
 
-    def _pintar(self, g):
+    def _paint(self, chart):
         from PySide6.QtGui import QPixmap
-        g.render(QPixmap(300, 40))
-        return g._escala
+        chart.render(QPixmap(300, 40))
+        return chart._escala
 
-    def test_crecer_es_inmediato(self):
-        """Encoger un dato para que quepa sería dibujarlo donde no está."""
-        g = self._grafica([800.0] * 10)
-        self._pintar(g)
-        g.push(3400.0)
-        _, techo = self._pintar(g)
-        self.assertGreaterEqual(techo, 3400.0)
+    def test_growing_is_at_once(self):
+        """Shrinking a datum to fit would draw it where it isn't."""
+        chart = self._chart([800.0] * 10)
+        self._paint(chart)
+        chart.add(SERIES, 3400.0)
+        _floor, ceiling = self._paint(chart)
+        self.assertGreaterEqual(ceiling, 3400.0)
 
-    def test_si_cabe_en_el_eje_que_hay_no_se_toca(self):
-        """Lo que quita el tirón: el eje no se mueve por medio grado."""
-        # Arranca con un eje holgado y se mueve dentro de él: lo que no puede
-        # pasar es que el eje se reajuste por unas décimas.
-        g = self._grafica([40.0, 56.0])
-        primero = self._pintar(g)
-        for v in (47.5, 48.2, 48.9, 47.1, 50.0):
-            g.push(v)
-            self.assertEqual(self._pintar(g), primero,
-                             f"el eje se ha movido por {v}")
+    def test_if_it_fits_in_the_axis_it_has_the_axis_stays(self):
+        """What takes the jerk away: the axis doesn't move by half a degree."""
+        # It starts with a roomy axis and moves inside it: what can't happen
+        # is the axis readjusting by a few tenths.
+        chart = self._chart([40.0, 56.0])
+        first = self._paint(chart)
+        for value in (47.5, 48.2, 48.9, 47.1, 50.0):
+            chart.add(SERIES, value)
+            self.assertEqual(self._paint(chart), first, f"the axis moved for {value}")
 
-    def test_encoger_es_progresivo(self):
-        g = self._grafica([800.0] * 5 + [3400.0])
-        self._pintar(g)
-        alto_con_pico = g._escala[1]
-        # El pico tiene que salirse de la ventana de verdad: la gráfica guarda
-        # noventa muestras, así que con veinte seguía dentro y la escala hacía
-        # bien en no bajar.
-        for _ in range(100):
-            g.push(800.0)
-        _, tras_una_pintada = self._pintar(g)
-        self.assertLess(tras_una_pintada, alto_con_pico, "no ha empezado a bajar")
-        self.assertGreater(tras_una_pintada, 1500.0, "ha bajado de golpe")
+    def test_shrinking_is_gradual(self):
+        chart = self._chart([800.0] * 5 + [3400.0])
+        self._paint(chart)
+        top_with_peak = chart._escala[1]
+        # The peak has to really leave the window: the chart keeps ninety
+        # samples, so with twenty it was still in and the scale was right
+        # not to come down.
+        for _sample in range(100):
+            chart.add(SERIES, 800.0)
+        _floor, after_one_paint = self._paint(chart)
+        self.assertLess(after_one_paint, top_with_peak, "it hasn't started to come down")
+        self.assertGreater(after_one_paint, 1500.0, "it came down at once")
 
-    def test_y_acaba_llegando(self):
-        """Muestra a muestra, que es lo que pasa el tiempo. Repintar sin datos
-        nuevos no lo mueve: con el movimiento fluido se repinta treinta veces
-        por segundo, y la escala bajaba treinta veces más deprisa que sin él."""
-        g = self._grafica([800.0] * 5 + [3400.0])
-        self._pintar(g)
-        for _ in range(100):
-            g.push(800.0)
-        for _ in range(80):
-            g.push(800.0)
-            self._pintar(g)
-        self.assertLess(g._escala[1], 1000.0, "se ha quedado a medias")
+    def test_and_it_gets_there(self):
+        """Sample by sample, which is what time passing is. Repainting with no
+        new data doesn't move it: with smooth motion it repaints thirty times
+        a second, and the scale came down thirty times faster than without."""
+        chart = self._chart([800.0] * 5 + [3400.0])
+        self._paint(chart)
+        for _sample in range(100):
+            chart.add(SERIES, 800.0)
+        for _sample in range(80):
+            chart.add(SERIES, 800.0)
+            self._paint(chart)
+        self.assertLess(chart._escala[1], 1000.0, "it stopped halfway")
 
-    def test_repintar_sin_datos_no_mueve_la_escala(self):
-        g = self._grafica([800.0] * 5 + [3400.0])
-        self._pintar(g)
-        for _ in range(100):
-            g.push(800.0)
-        tras_la_muestra = self._pintar(g)
-        for _ in range(30):
-            g.advance(0.5)
-            self._pintar(g)
-        self.assertEqual(self._pintar(g), tras_la_muestra)
+    def test_repainting_without_data_doesnt_move_the_scale(self):
+        chart = self._chart([800.0] * 5 + [3400.0])
+        self._paint(chart)
+        for _sample in range(100):
+            chart.add(SERIES, 800.0)
+        after_the_sample = self._paint(chart)
+        for _frame in range(30):
+            chart.advance(0.5)
+            self._paint(chart)
+        self.assertEqual(self._paint(chart), after_the_sample)
 
-    def test_ningun_valor_se_sale_de_la_escala(self):
-        """Lo que se dibuja tiene que caber, siempre."""
+    def test_no_value_leaves_the_scale(self):
+        """What is drawn has to fit, always."""
         import random
         random.seed(11)
-        g = self._grafica([800.0])
-        for _ in range(60):
-            g.push(random.choice([800.0, 800.0, 2600.0, 4400.0]))
-            suelo, techo = self._pintar(g)
-            actuales = list(g._values)
-            self.assertLessEqual(max(actuales), techo)
-            self.assertGreaterEqual(min(actuales), suelo)
+        chart = self._chart([800.0])
+        for _sample in range(60):
+            chart.add(SERIES, random.choice([800.0, 800.0, 2600.0, 4400.0]))
+            floor, ceiling = self._paint(chart)
+            self.assertLessEqual(max(chart._values), ceiling)
+            self.assertGreaterEqual(min(chart._values), floor)
 
-    def test_al_limpiar_se_olvida_la_escala(self):
-        g = self._grafica([800.0, 3400.0])
-        self._pintar(g)
-        g.clear()
-        self.assertIsNone(g._escala)
+    def test_another_series_forgets_the_scale(self):
+        chart = self._chart([800.0, 3400.0])
+        self._paint(chart)
+        chart.add(Series("other", "MHz"), 5.0)
+        self.assertIsNone(chart._escala)
 
 
 class TestNoGapsWhileItGlides(unittest.TestCase):
@@ -396,10 +393,9 @@ class TestNoGapsWhileItGlides(unittest.TestCase):
 
     def _chart(self, count):
         chart = Sparkline(theme.palette_for(_app(), "dark"))
-        chart.set_series(Series("test", "MHz"))
         chart.resize(self.WIDTH, 40)
         for n in range(count):
-            chart.push(40.0 + (n % 7))
+            chart.add(SERIES, 40.0 + (n % 7))
         return chart
 
     def _xs(self, chart, phase):
@@ -413,7 +409,7 @@ class TestNoGapsWhileItGlides(unittest.TestCase):
         chart = self._chart(count)
         before, _step = self._xs(chart, 1.0)
         full = chart.points == chart.capacity + 1
-        chart.push(999.0)
+        chart.add(SERIES, 999.0)
         after, _step = self._xs(chart, 0.0)
         # Full, the oldest goes out and every sample moves down one place.
         return after[5 - 1 if full else 5] - before[5]
@@ -500,12 +496,11 @@ class TestPicoDeLaGrafica(unittest.TestCase):
         from silux.ui import theme
         from silux.ui.widgets import Sparkline
 
-        g = Sparkline(theme.DARK)
-        g.set_series(Series("prueba", "MHz"))
-        g.resize(300, 40)
-        for v in valores:
-            g.push(v)
-        return g
+        chart = Sparkline(theme.DARK)
+        chart.resize(300, 40)
+        for value in valores:
+            chart.add(SERIES, value)
+        return chart
 
     def _pintar(self, grafica) -> None:
         from PySide6.QtGui import QPixmap

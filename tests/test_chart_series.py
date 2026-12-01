@@ -189,13 +189,7 @@ class TestSensores(unittest.TestCase):
 
 
 class TestTheDoor(unittest.TestCase):
-
-    def test_no_point_without_its_series(self):
-        from silux.ui import theme
-        from silux.ui.widgets import Sparkline
-        qt.app()
-        with self.assertRaises(TypeError):
-            Sparkline(theme.DARK).push(9.0)
+    """A chart takes points only with their series: `add` is its one door."""
 
     def test_add_takes_the_series_its_point_and_its_range(self):
         from silux.charts import Series

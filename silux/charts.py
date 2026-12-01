@@ -115,15 +115,6 @@ class ChartHistory:
             self._shown[chart] = shown._replace(limits=limits)
             self._tell(chart, new_point=False)
 
-    def start_over(self, chart: str, series: Optional[Series] = None) -> None:
-        """From now on `chart` shows only new points, of `series` if given."""
-        shown = self._shown.get(chart)
-        series = series or (shown.series if shown else None)
-        if series is not None:
-            self._shown[chart] = Shown(series, shown.limits if shown else None,
-                                       since=time.monotonic_ns())
-            self._tell(chart, new_point=False)
-
     def drop(self, key: str) -> None:
         """Let go of the points of the thing `key` is (a disk that left)."""
         for series in [s for s in self._points if s.key == key]:
