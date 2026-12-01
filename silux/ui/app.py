@@ -1558,13 +1558,13 @@ class MainWindow(QMainWindow):
         if not self._expuesta():
             self._latido.stop()
             return
-        fase = self._desde_la_muestra.elapsed() / max(1.0, self._intervalo_real)
-        # La lista se hace una vez por muestreo (`_on_sample`), no a cada
-        # latido: buscar entre todos los widgets de la ventana treinta veces
-        # por segundo costaba más que pintar.
+        phase = self._desde_la_muestra.elapsed() / max(1.0, self._intervalo_real)
+        # The list is made once per sample (`_on_sample`), not at every beat:
+        # searching all the window's widgets thirty times a second cost more
+        # than painting.
         bars_moving = charts_moving = False
         for animated in self._animables:
-            if not animated.advance(fase):
+            if not animated.advance(phase):
                 continue
             if isinstance(animated, GLIDING):
                 charts_moving = True
