@@ -14,9 +14,9 @@ cabeceras.
 from __future__ import annotations
 
 import math
-from typing import Optional
+from typing import NamedTuple, Optional
 
-from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
     QBrush,
     QColor,
@@ -26,7 +26,6 @@ from PySide6.QtGui import (
     QPainter,
     QPainterPath,
     QPen,
-    QPixmap,
 )
 from PySide6.QtWidgets import (
     QHeaderView,
@@ -44,7 +43,7 @@ from ..model import Snapshot
 from ..tracking import HISTORY_LENGTH
 from . import theme
 from .theme import Palette, ui_font, value_font
-from .widgets import CurveImages, from_the_right
+from .widgets import CurveImages, from_the_right, glide_shift
 
 
 def _cifra(texto: str) -> float:
@@ -71,27 +70,35 @@ ROL_SERIE = int(Qt.ItemDataRole.UserRole) + 1
 ROLE_PLACEHOLDER = int(Qt.ItemDataRole.UserRole) + 2
 
 
+class CurvePlacing(NamedTuple):
+    """Where a frame's curves go, relative to their row: the curve's box,
+    its image's size and sub-pixel `fraction`, the x it is drawn from
+    (`origin`), the x it is placed at and the part of it shown (`source`)."""
+
+    box: QRectF
+    size: tuple
+    fraction: float
+    origin: int
+    x: float
+    source: QRectF
+
+
 class SparklineDelegate(QStyledItemDelegate):
-    """Pinta la serie reciente de un sensor dentro de su propia celda.
+    """Each sensor's recent series, in the trend column.
 
-    Es un delegate y no un widget por fila: cien sensores serían cien widgets
-    a repintar cada segundo, que es justo lo que la regla de reutilizar
-    widgets existe para evitar. Un delegate no crea nada; Qt le pasa el
-    pincel y el rectángulo de la celda que toca dibujar.
+    Qt's call per cell paints nothing: `TrendCurves` paints every row's
+    curve in one go over the tree, so a frame of smooth motion is one paint
+    and not one call per row. The cell keeps this delegate and not Qt's,
+    which would give it the hover background the others take.
 
-    La curva se escala contra su propio mínimo y máximo, no contra los del
-    sensor desde que arrancó el programa: lo que interesa aquí es la forma
-    del último minuto, y contra un máximo histórico lejano toda serie se
-    aplasta en una raya.
+    A curve is scaled against its own minimum and maximum, not the sensor's
+    since the program started: what matters here is the shape of the last
+    minute, and against a far historic peak every series flattens to a line.
     """
 
     ALTO = 0.62          # fracción de la celda que ocupa la curva
     MARGEN = 12          # aire entre la última cifra y el arranque de la curva
     PLANO = 1e-9
-    # While they glide, the curves sit at whole halves of a pixel. They move
-    # some eighteen pixels a second, more positions than thirty frames show,
-    # and each position is an image per row the width of the column.
-    SUBPIXELS = 2
     # Room around the curve in its image: the line's width and the last dot.
     PAD = 3
 
@@ -114,15 +121,12 @@ class SparklineDelegate(QStyledItemDelegate):
     def advance(self, phase: float, column_width: float) -> bool:
         """Slide the curves to `phase`; whether that changes what is seen."""
         step = self._step(self._box_width(column_width))
-        before = self._halves(self._phase, step)
+        before = glide_shift(self._phase, step)
         self._phase = max(0.0, min(1.0, phase))
-        return self._halves(self._phase, step) != before
+        return glide_shift(self._phase, step) != before
 
     def gliding(self) -> bool:
         return self._phase < 1.0
-
-    def _halves(self, phase: float, step: float) -> int:
-        return round(phase * step * self.SUBPIXELS)
 
     def _box_width(self, cell_width: float) -> float:
         return max(1.0, cell_width - self.MARGEN - 6)
@@ -134,43 +138,40 @@ class SparklineDelegate(QStyledItemDelegate):
         return from_the_right(0.0, box_width, HISTORY_LENGTH, HISTORY_LENGTH)[1]
 
     def paint(self, painter: QPainter, option, index) -> None:
-        serie = index.data(ROL_SERIE)
-        if not serie or len(serie) < 2:
-            return
+        return
 
+    def placing(self, cell: QRect, scale: float) -> CurvePlacing:
+        """Where this frame's curves go in a trend cell like `cell`: the
+        same for every row, so it is worked out once per paint."""
         # El hueco de la izquierda separa la curva de la cifra de la columna
         # anterior, que termina pegada a su borde derecho. Sin él la línea
         # arranca del último dígito y parece salir de él.
-        rect = QRectF(option.rect)
-        alto = rect.height() * self.ALTO
-        caja = QRectF(rect.left() + self.MARGEN, rect.center().y() - alto / 2,
-                      self._box_width(rect.width()), alto)
+        height = cell.height()
+        alto = height * self.ALTO
+        caja = QRectF(cell.left() + self.MARGEN, height / 2 - alto / 2,
+                      self._box_width(cell.width()), alto)
+        whole, fraction = glide_shift(self._phase, self._step(caja.width()))
+        origin = math.floor(caja.left()) - self.PAD
+        size = (math.ceil(caja.width()) + 2 * self.PAD + 1, height, scale)
+        # Only the part inside the box: what slides past its left edge doesn't
+        # reach the figures. Whole pixels only: an image placed between two
+        # would be resampled.
+        left = max(0.0, caja.left() - 1 - (origin - whole))
+        source = QRectF(left * scale, 0, round(size[0] * scale) - left * scale,
+                        round(height * scale))
+        return CurvePlacing(caja, size, fraction, origin, origin - whole + left, source)
 
-        shift = self._halves(self._phase, self._step(caja.width())) / self.SUBPIXELS
-        whole = math.floor(shift)
-        layer, origin = self._layer(serie, option, caja, shift - whole)
-        painter.save()
-        # What slides past the left edge of the box doesn't reach the figures.
-        painter.setClipRect(QRectF(caja.left() - 1, rect.top(),
-                                   rect.right() - caja.left() + 1, rect.height()))
-        # Whole pixels only: an image placed between two would be resampled.
-        painter.drawPixmap(QPointF(origin.x() - whole, origin.y()), layer)
-        painter.restore()
+    def paint_row(self, painter: QPainter, top: int, serie: tuple,
+                  placing: CurvePlacing) -> None:
+        """The curve of the row that starts at `top`."""
+        def draw(image_painter: QPainter) -> None:
+            image_painter.translate(-placing.origin - placing.fraction, 0)
+            self._draw_curve(image_painter, serie, placing.box)
 
-    def _layer(self, serie: tuple, option, caja: QRectF,
-               fraction: float) -> tuple[QPixmap, QPointF]:
-        """The row's curve drawn `fraction` of a pixel to the left, once per
-        sample, and where its image goes."""
-        scale = option.widget.devicePixelRatioF() if option.widget else 1.0
-        origin = QPointF(math.floor(caja.left()) - self.PAD, option.rect.top())
-        size = (math.ceil(caja.width()) + 2 * self.PAD + 1, option.rect.height(), scale)
-
-        def draw(painter: QPainter) -> None:
-            painter.translate(-origin.x() - fraction, -origin.y())
-            self._draw_curve(painter, serie, caja)
-
-        # By the series itself: two rows with the same one share the image.
-        return self._layers.image((serie, size, fraction), size, draw), origin
+        # Drawn relative to its row, so an image is the same wherever the row
+        # is, and two rows with the same series share it.
+        image = self._layers.image((serie, placing.size, placing.fraction), placing.size, draw)
+        painter.drawPixmap(QPointF(placing.x, top), image, placing.source)
 
     def _draw_curve(self, painter: QPainter, serie: tuple, caja: QRectF) -> None:
         suelo, techo = min(serie), max(serie)
@@ -203,6 +204,54 @@ class SparklineDelegate(QStyledItemDelegate):
         painter.setBrush(QBrush(self._p.q("accent")))
         painter.drawEllipse(puntos[-1], 1.8, 1.8)
         painter.restore()
+
+
+class TrendCurves(QWidget):
+    """Every row's curve, painted in one go on top of the tree's rows.
+
+    It lies over the viewport, a sibling above it and not its child, so
+    scrolling doesn't carry it along; the mouse goes through it. Whatever
+    repaints the rows repaints it there too, and a frame of smooth motion
+    updates only the trend column.
+    """
+
+    def __init__(self, tree: "SensorTree", curves: SparklineDelegate):
+        super().__init__(tree)
+        self._tree = tree
+        self._curves = curves
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        tree.viewport().installEventFilter(self)
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802
+        if event.type() in (event.Type.Resize, event.Type.Move):
+            self.setGeometry(watched.geometry())
+        return False
+
+    def update_column(self) -> None:
+        column = self._tree.TREND_COLUMN
+        self.update(QRect(self._tree.columnViewportPosition(column), 0,
+                          self._tree.columnWidth(column), self.height()))
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        tree, column = self._tree, self._tree.TREND_COLUMN
+        area = event.rect()
+        index = tree.indexAt(QPoint(tree.columnViewportPosition(column), area.top()))
+        if not index.isValid():
+            return
+        cell = tree.visualRect(index.siblingAtColumn(column))
+        placing = self._curves.placing(cell, self.devicePixelRatioF())
+        # Every row is as tall as the first (`setUniformRowHeights`).
+        top, height = cell.top(), cell.height()
+        painter = QPainter(self)
+        try:
+            while index.isValid() and top <= area.bottom():
+                serie = index.siblingAtColumn(column).data(ROL_SERIE)
+                if serie and len(serie) >= 2:
+                    self._curves.paint_row(painter, top, serie, placing)
+                index = tree.indexBelow(index)
+                top += height
+        finally:
+            painter.end()
 
 
 class ResizableHeader(QHeaderView):
@@ -356,6 +405,7 @@ class SensorTree(QTreeWidget):
 
         self._sparkline = SparklineDelegate(palette, self)
         self.setItemDelegateForColumn(self.TREND_COLUMN, self._sparkline)
+        self._trend_curves = TrendCurves(self, self._sparkline)
 
         self.setHeader(ResizableHeader(palette, self))
         header = self.header()
@@ -1026,10 +1076,8 @@ class SensorTree(QTreeWidget):
     def advance(self, phase: float) -> bool:
         """A frame of smooth motion, from the window's timer, like a chart's
         (`Sparkline.advance`); whether the curves still have to glide."""
-        width = self.columnWidth(self.TREND_COLUMN)
-        if self._sparkline.advance(phase, width):
-            self.viewport().update(QRect(self.columnViewportPosition(self.TREND_COLUMN), 0,
-                                         width, self.viewport().height()))
+        if self._sparkline.advance(phase, self.columnWidth(self.TREND_COLUMN)):
+            self._trend_curves.update_column()
         return self._sparkline.gliding()
 
     def hideEvent(self, event) -> None:  # noqa: N802

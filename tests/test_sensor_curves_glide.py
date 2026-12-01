@@ -37,22 +37,16 @@ class TestWhileItFills(unittest.TestCase):
         and the cell's width."""
         from PySide6.QtCore import QRect
         from PySide6.QtGui import QImage, QPainter
-        from PySide6.QtWidgets import QStyleOptionViewItem, QTreeWidget, QTreeWidgetItem
 
         from silux.ui import theme
-        from silux.ui.sensortree import ROL_SERIE, SparklineDelegate
+        from silux.ui.sensortree import SparklineDelegate
         qt.app()
-        tree = QTreeWidget()
-        self.addCleanup(tree.deleteLater)
-        item = QTreeWidgetItem(tree, [""])
-        item.setData(0, ROL_SERIE, tuple([40.0] * points))
-        delegate = SparklineDelegate(theme.DARK, tree)
-        option = QStyleOptionViewItem()
-        option.rect = QRect(0, 0, 600, 20)
         image = QImage(600, 20, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(0)
         painter = QPainter(image)
-        delegate.paint(painter, option, tree.model().index(0, 0))
+        curves = SparklineDelegate(theme.DARK)
+        curves.paint_row(painter, 0, tuple([40.0] * points),
+                         curves.placing(QRect(0, 0, 600, 20), 1.0))
         painter.end()
         painted = [x for x in range(600) if any(image.pixelColor(x, y).alpha() for y in range(20))]
         return painted[0], painted[-1], 600
@@ -82,7 +76,7 @@ class TestTheWindow(unittest.TestCase):
         cls.app = qt.app()
         cls.snapshot = foto(EQUIPOS / "5800x3d")[0]
 
-    def window(self, own_frames: bool = True):
+    def window(self, own_frames: bool = True, size=(1440, 900)):
         """On Sensores after two samples (a curve needs two points). With
         `own_frames` the test moves the frames: the window's timer, on the
         real clock, would slide the curves while the tree settles."""
@@ -90,7 +84,7 @@ class TestTheWindow(unittest.TestCase):
         from silux.ui.app import MainWindow
         window = MainWindow(dataclasses.replace(Preferences(), fluid_charts=True).normalized())
         self.addCleanup(window.deleteLater)
-        window.resize(1440, 900)
+        window.resize(*size)
         window.show()
         window.select_section("Sensores")
         self.app.processEvents()
@@ -121,7 +115,8 @@ class TestTheWindow(unittest.TestCase):
 
     def trend_column(self, window):
         tree = window.monitor_page.tree
-        image = tree.viewport().grab().toImage()
+        # The tree over its rows' area: the rows and the curves on top of them.
+        image = tree.grab(tree.viewport().geometry()).toImage()
         left = tree.columnViewportPosition(tree.TREND_COLUMN)
         return image.copy(left, 0, tree.columnWidth(tree.TREND_COLUMN), image.height())
 
@@ -136,8 +131,17 @@ class TestTheWindow(unittest.TestCase):
         self.assertNotEqual(self.trend_column(window), at_rest)
 
     def test_a_frame_does_not_trace_the_curves_again(self):
+        for size, most in (((1440, 900), None), ((2560, 1412), 1)):
+            with self.subTest(size=size):
+                self.check_drawings_per_row(size, most)
+
+    def check_drawings_per_row(self, size, most):
+        """One drawing per row and position it can sit at, never per frame;
+        a column wide enough to move a pixel a frame, one per sample."""
         from PySide6.QtGui import QPainter
-        window = self.window()
+
+        from silux.ui.widgets import glide_positions
+        window = self.window(size=size)
         tree = window.monitor_page.tree
         self.trend_column(window)
         traced = []
@@ -148,13 +152,16 @@ class TestTheWindow(unittest.TestCase):
             return draw_path(painter, *args)
 
         rows = rows_with_a_curve_in_sight(tree)
+        step = tree._sparkline._step(tree._sparkline._box_width(tree.columnWidth(tree.TREND_COLUMN)))
+        positions = glide_positions(step)
         with mock.patch.object(QPainter, "drawPath", counted):
             for frame in range(1, 31):
                 self.at_phase(window, frame / 30)
                 self.trend_column(window)
         self.assertGreater(rows, 10)
-        # One drawing per row and position it can sit at, never per frame.
-        self.assertLessEqual(len(traced), rows * type(tree._sparkline).SUBPIXELS)
+        self.assertLessEqual(len(traced), rows * positions)
+        if most is not None:
+            self.assertLessEqual(positions, most)
 
 
 if __name__ == "__main__":
