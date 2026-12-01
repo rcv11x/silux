@@ -62,6 +62,21 @@ def _failed(api: str, step: str, empty: Any = None) -> Any:
     return empty
 
 
+# What OpenGL's and VA-API's drivers wrote on stderr while asked. Mesa's
+# loader says there which library it couldn't open and why («version
+# `ZSTD_1.5.7' not found»): the cause a step alone doesn't give.
+_SAID: dict[str, list[str]] = {"opengl": [], "vaapi": []}
+# How much of it goes to the report: its last lines, the ones that fail.
+SAID_LINES = 3
+SAID_CHARACTERS = 400
+
+
+def _last_said(api: str) -> Optional[str]:
+    """The last lines `api`'s driver wrote, or None if it said nothing."""
+    lines = [line.strip() for line in "".join(_SAID[api]).splitlines() if line.strip()]
+    return " | ".join(lines[-SAID_LINES:])[-SAID_CHARACTERS:] or None
+
+
 def _load(names: tuple[str, ...]) -> Optional[ctypes.CDLL]:
     for name in names:
         try:
@@ -419,7 +434,7 @@ def opengl() -> Optional[dict]:
     gl.glGetString.restype = ctypes.c_char_p
     gl.glGetString.argtypes = [ctypes.c_uint32]
 
-    with _silenced():
+    with _capturing(_SAID["opengl"]):
         egl_display = egl.eglGetPlatformDisplay(EGL_PLATFORM_SURFACELESS_MESA, None, None)
         if not egl_display:
             return _failed("opengl", "display")
@@ -586,7 +601,7 @@ def _vaapi_of(lib, drm, path: str) -> Optional[dict]:
 
     display = None
     try:
-        with _silenced():
+        with _capturing(_SAID["vaapi"]):
             display = drm.vaGetDisplayDRM(fd)
             if not display:
                 return _failed("vaapi", "initialize")
@@ -669,6 +684,8 @@ def in_this_process() -> dict[str, Any]:
     # Only the ones with no answer at all: a VA-API that answers on one card
     # and not on another isn't missing.
     found["failed"] = {api: step for api, step in _FAILED.items() if not found.get(api)}
+    found["failed_said"] = {api: said for api in found["failed"] if api in _SAID
+                            if (said := _last_said(api))}
     return found
 
 

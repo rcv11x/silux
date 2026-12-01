@@ -56,6 +56,9 @@ API_STEPS = {
     "node": "prov.apis.step.node",
     "codecs": "prov.apis.step.codecs",
 }
+# OpenCL with no loader or no platform at all isn't a library that failed:
+# the machine has no OpenCL, and it is said so.
+NO_OPENCL_STEPS = frozenset({"library", "platforms"})
 
 
 class GpuApis(Provider):
@@ -71,18 +74,26 @@ class GpuApis(Provider):
         return True
 
     @staticmethod
-    def _note_the_silent(draft: Draft, failed: dict) -> None:
+    def _note_the_silent(draft: Draft, failed: dict, drivers_said: Optional[dict] = None) -> None:
         """The libraries that gave no answer, each with the step it stopped
-        at. An answer recorded before this was kept has no steps: nothing is
-        said of it, as nothing is known."""
-        said = [_("prov.apis.failed.one").format(
-                    api=API_NAMES[api], step=_(API_STEPS[step]))
-                for api, step in failed.items()
-                if api in API_NAMES and step in API_STEPS]
+        at, and what their drivers wrote, for the report. An answer recorded
+        before this was kept has no steps: nothing is said of it, as nothing
+        is known."""
+        said = []
+        for api, step in failed.items():
+            if api not in API_NAMES or step not in API_STEPS:
+                continue
+            if api == "opencl" and step in NO_OPENCL_STEPS:
+                said.append(_("prov.apis.noopencl"))
+            else:
+                said.append(_("prov.apis.failed.one").format(
+                    api=API_NAMES[api], step=_(API_STEPS[step])))
         if said:
+            detail = ", ".join(f"{api}={step}" for api, step in failed.items())
+            detail += "".join(f"; {api}: {text}" for api, text in (drivers_said or {}).items())
             draft.note("gpus.apis.failed", Need.DRIVER, " ".join(said),
                        key="prov.apis.failed", title=_("prov.apis.failed.title"),
-                       detail=", ".join(f"{api}={step}" for api, step in failed.items()))
+                       detail=detail)
 
     def collect(self, draft: Draft) -> None:
         if not draft.gpus:
@@ -114,7 +125,7 @@ class GpuApis(Provider):
             return
 
         draft.capabilities.add("gpu-apis")
-        self._note_the_silent(draft, data.get("failed") or {})
+        self._note_the_silent(draft, data.get("failed") or {}, data.get("failed_said"))
         primary = _primary_index(draft.gpus)
         processors = frozenset(" ".join((entry.get("brand") or "").split())
                                for entry in draft.types.values())

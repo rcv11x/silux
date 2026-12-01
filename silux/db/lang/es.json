@@ -1601,6 +1601,7 @@
   "prov.apis.asleep.title": "Bibliotecas gráficas sin preguntar",
   "prov.apis.failed.one": "{api}: {step}.",
   "prov.apis.failed.title": "Bibliotecas gráficas que no contestaron",
+  "prov.apis.noopencl": "Sin OpenCL: no hay ningún driver instalado.",
   "prov.apis.step.codecs": "su driver no da ningún códec",
   "prov.apis.step.context": "su driver no dio un contexto",
   "prov.apis.step.devices": "sus drivers no ven ninguna tarjeta",

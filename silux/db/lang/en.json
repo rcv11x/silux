@@ -1600,6 +1600,7 @@
   "prov.apis.asleep.hint": "To list the cards they open all of them, and opening the sleeping one wakes it up.",
   "prov.apis.failed.one": "{api}: {step}.",
   "prov.apis.failed.title": "Graphics libraries that didn't answer",
+  "prov.apis.noopencl": "No OpenCL: no driver for it is installed.",
   "prov.apis.step.codecs": "its driver gives no codec",
   "prov.apis.step.context": "its driver gave no context",
   "prov.apis.step.devices": "its drivers see no card",

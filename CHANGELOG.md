@@ -25,7 +25,7 @@ que hace falta.
 
 - Los discos SATA enseñan su modelo y su firmware enteros, no cortados a 16 y 4 caracteres
 - Cuando un disco da dos cifras de desgaste que no casan y no se sabe cuál vale, Almacenamiento lo dice en vez de elegir una
-- Gráficos dice por qué no salen OpenGL, OpenCL o VA-API cuando no contestan
+- Gráficos dice por qué no salen OpenGL, OpenCL o VA-API cuando no contestan, y «sin OpenCL» cuando no hay ninguno instalado
 - Gráficos explica por qué una Radeon dedicada RDNA no tiene TFLOPS
 - Gráficos enseña los valores de OverDrive que tiene puestos la tarjeta, en «Para expertos»
 - La temperatura del chipset de las placas AMD de las series 600 y 800 sale en la placa base, como «Chipset»
@@ -44,6 +44,10 @@ que hace falta.
 - Una tarjeta de sonido virtual (Loopback) ya no sale «en la placa» ni cuenta entre las tarjetas
 - Una interfaz de red virtual (una VPN) ya no enseña una velocidad de enlace de 10 Gb/s
 - Los discos Asgard enseñan su fabricante
+
+### Problemas conocidos
+
+- Con Mesa de git, desde el AppImage, OpenGL y VA-API pueden no salir en Gráficos aunque funcionen en el sistema: el informe ya dice qué contestó el driver
 
 ---
 
