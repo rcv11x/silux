@@ -1457,13 +1457,12 @@ class Sparkline(QWidget):
             raise TypeError("a chart takes the points of a declared series (set_series)")
         if not plausible(value, self._series.unit, self._series.ceiling):
             return
-        if value is not None:
-            self._values.append(float(value))
-            self._version += 1
-            # Gliding, the new point starts beyond the right edge; without
-            # smooth motion it is in its place at once.
-            self._phase = 0.0 if Glide.on else 1.0
-            self.update()
+        self._values.append(float(value))
+        self._version += 1
+        # Gliding, the new point starts beyond the right edge; without smooth
+        # motion it is in its place at once.
+        self._phase = 0.0 if Glide.on else 1.0
+        self.update()
 
     def add(self, series: Series, value: Optional[float],
             limits: Optional[tuple] = None) -> None:
