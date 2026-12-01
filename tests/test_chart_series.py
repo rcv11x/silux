@@ -198,8 +198,9 @@ class TestTheDoor(unittest.TestCase):
             Sparkline(theme.DARK).push(9.0)
 
     def test_add_takes_the_series_its_point_and_its_range(self):
+        from silux.charts import Series
         from silux.ui import theme
-        from silux.ui.widgets import Series, Sparkline
+        from silux.ui.widgets import Sparkline
         qt.app()
         chart = Sparkline(theme.DARK)
         chart.add(Series("cpu/usage", "%"), 40.0, (0.0, 100.0))

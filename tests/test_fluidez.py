@@ -8,9 +8,10 @@ import unittest
 
 from PySide6.QtWidgets import QApplication
 
+from silux.charts import Series
 from silux.settings import Preferences
 from silux.ui import theme
-from silux.ui.widgets import Series, Sparkline, glide_positions
+from silux.ui.widgets import Sparkline, glide_positions
 from tests import muestras, qt
 
 

@@ -12,9 +12,10 @@ from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication
 
 from silux import render
+from silux.charts import Series
 from silux.settings import Preferences
 from silux.ui import theme
-from silux.ui.widgets import Series, Sparkline
+from silux.ui.widgets import Sparkline
 from tests import qt
 
 

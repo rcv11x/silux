@@ -19,6 +19,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from ... import render
+from ...charts import Series
 from ...i18n import _
 from ...model import NetworkInterface, Snapshot
 from ...settings import Preferences
@@ -33,7 +34,6 @@ from ..widgets import (
     Notice,
     ResponsiveRow,
     ScrollPage,
-    Series,
     StatTile,
     Table,
     clear_layout,

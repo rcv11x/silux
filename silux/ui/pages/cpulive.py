@@ -17,13 +17,14 @@ from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from ... import render
+from ...charts import Series
 from ...i18n import _
 from ...model import Need, Snapshot, thread_name
 from ...settings import Preferences
 from .. import theme
 from ..corematrix import CoreMatrix
 from ..theme import Palette, ui_font
-from ..widgets import Card, ResponsiveRow, Series, StatTile, once_per_snapshot, paint_level
+from ..widgets import Card, ResponsiveRow, StatTile, once_per_snapshot, paint_level
 
 # Cuántas muestras guarda la curva de cada núcleo. Cuarenta a un segundo son
 # cuarenta segundos, que es lo que cabe en un cuadro de ese tamaño sin que la

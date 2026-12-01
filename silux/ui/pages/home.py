@@ -19,6 +19,7 @@ from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from ... import render, thermal
+from ...charts import Series
 from ...i18n import _
 from ...model import Need, Snapshot
 from ...settings import Preferences
@@ -32,7 +33,6 @@ from ..widgets import (
     ReservedLabel,
     ResponsiveRow,
     ScrollPage,
-    Series,
     Sparkline,
     StackedBar,
     memory_segments,

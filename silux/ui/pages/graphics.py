@@ -15,6 +15,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from ... import gpu_figures, render, thermal
+from ...charts import Series
 from ...i18n import _
 from ...model import Gpu, Need, Snapshot
 from ...settings import Preferences
@@ -31,7 +32,6 @@ from ..widgets import (
     Plegable,
     ResponsiveRow,
     ScrollPage,
-    Series,
     StatTile,
     Table,
     clear_layout,

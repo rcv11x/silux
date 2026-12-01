@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from ... import disk_health, render, thermal
+from ...charts import Series
 from ...i18n import _
 from ...model import DISK_KINDS, Disk, Snapshot
 from ...settings import Preferences
@@ -42,7 +43,6 @@ from ..widgets import (
     Plegable,
     ResponsiveRow,
     ScrollPage,
-    Series,
     StackedBar,
     StatTile,
     Table,
