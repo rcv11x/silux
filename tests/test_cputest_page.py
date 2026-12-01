@@ -1374,7 +1374,11 @@ class TestWithTheModule(Case):
         self.assertFalse(section.cores_panel.isVisibleTo(section))
         self.assertEqual(panel.checked.text(), render.cpu_test_checked(result))
         self.assertEqual(panel.checked.property("tone"), "yes")
-        self.assertEqual(panel.figure.text(), render.rays_per_second(result.rays_per_s))
+        # Its score, set against the reference of its own table, with its
+        # rays under it.
+        self.assertEqual(panel.figure.text(), render.cpu_test_figure(result))
+        self.assertIsNotNone(cputest.score(result))
+        self.assertEqual(panel.secondary.text(), render.rays_per_second(result.rays_per_s))
         self.assertEqual(panel.what.text(), render.cpu_test_what(result))
         self.assertEqual(result.table, NATIVE.cpu_info()["table"])
         # How it went, second by second, in the height beside the picture.
