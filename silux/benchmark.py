@@ -29,6 +29,7 @@ docs/decisiones/cargas-del-benchmark.md.
 from __future__ import annotations
 
 import bz2
+import functools
 import hashlib
 import os
 import pathlib
@@ -40,12 +41,21 @@ from typing import Callable, Optional, Sequence
 
 SYS_CPU = "/sys/devices/system/cpu"
 
-# 4 MB of medium entropy: neither so repetitive that compressing is trivial
-# nor so random that there's nothing to compress.
-PATTERN = bytes(range(256)) * 16384
-# A piece of the above: heavy compression is so slow that with the whole
-# 4 MB a single operation would outlast the measurement.
-MEDIUM = PATTERN[:65536]
+
+@functools.cache
+def pattern() -> bytes:
+    """4 MB of medium entropy: neither so repetitive that compressing is
+    trivial nor so random that there's nothing to compress. Built on first
+    use: the window imports this module and the test runs in a child."""
+    return bytes(range(256)) * 16384
+
+
+@functools.cache
+def medium() -> bytes:
+    """A piece of the pattern: heavy compression is so slow that with the
+    whole 4 MB a single operation would outlast the measurement."""
+    return pattern()[:65536]
+
 
 # How long each measurement lasts. Under three seconds the result depends on
 # whether the turbo had time to rise; over ten, the whole run gets long
@@ -117,7 +127,7 @@ def _big_block() -> bytes:
     global _big
     if _big is None:
         megabytes = _block_size_mb()
-        _big = PATTERN * (megabytes * 1024 * 1024 // len(PATTERN))
+        _big = pattern() * (megabytes * 1024 * 1024 // len(pattern()))
     return _big
 
 
@@ -136,17 +146,17 @@ WORKLOADS: tuple[Workload, ...] = (
     Workload("compresion", "Compresión",
              "Comprimir es enteros y acceso a memoria, que es lo que hace el "
              "equipo al instalar un juego o abrir un proyecto grande.",
-             lambda: zlib.compress(PATTERN, 9)),
+             lambda: zlib.compress(pattern(), 9)),
     Workload("hash", "Resumen criptográfico",
              "Enteros puros y sin instrucciones especializadas: mide el núcleo, "
              "no una aceleración concreta.",
-             lambda: hashlib.sha512(PATTERN).digest()),
+             lambda: hashlib.sha512(pattern()).digest()),
     # bzip2 rather than LZMA, which matters: docs/decisiones/cargas-del-benchmark.md.
     Workload("compresion_dura", "Compresión pesada",
              "Lo mismo pero apretando de verdad: bzip2 ordena el bloque entero "
              "antes de comprimirlo, así que hace mucho más trabajo por byte y "
              "separa a un núcleo rápido de uno que solo tiene muchos hermanos.",
-             lambda: bz2.compress(MEDIUM, 9)),
+             lambda: bz2.compress(medium(), 9)),
     Workload("derivacion", "Derivación de clave",
              "Miles de rondas encadenadas sin poder adelantar trabajo: es lo que "
              "hace un gestor de contraseñas al abrirse, y no lo acelera ninguna "

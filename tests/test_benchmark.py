@@ -245,8 +245,8 @@ class TestCargaDeVerificacion(unittest.TestCase):
         página que ya costó una escala entera con LZMA.
         """
         carga = next(c for c in benchmark.WORKLOADS if c.key == "verificacion")
-        benchmark._big = benchmark.PATTERN * (
-            megas * 1024 * 1024 // len(benchmark.PATTERN))
+        benchmark._big = benchmark.pattern() * (
+            megas * 1024 * 1024 // len(benchmark.pattern()))
         try:
             for _ in range(3):
                 carga.work()
