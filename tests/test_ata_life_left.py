@@ -11,11 +11,19 @@ import unittest
 from silux import disk_health, smart
 from tests.test_smart import tabla_ata
 
-# A Kingston A400 480 GB with a Phison S11 (firmware SBFKB1E1), 13.2 TB
-# written and an average of 52 erases per block.
-PHISON_A400 = [(1, 100, 0), (9, 100, 10_801), (12, 100, 4_011), (169, 100, 29),
+# A Kingston A400 480 GB with a Phison S11 (firmware SBFKB1E1), as its
+# `smartctl -x` lists it: 13.2 TB written, 52 erases per block on average.
+# Left out, the three smartctl shows reformatted (170, 173 and 194): their
+# raw bytes aren't in its output.
+PHISON_A400 = [(1, 0, 0), (9, 100, 10_804), (12, 100, 4_012), (148, 100, 0),
+               (149, 100, 0), (167, 100, 0), (168, 100, 0), (169, 100, 29),
+               (172, 100, 0), (181, 100, 0), (182, 100, 0), (187, 100, 0),
+               (192, 100, 385), (196, 100, 0), (199, 100, 0), (218, 100, 0),
                (231, 6, 94), (233, 100, 17_712), (241, 100, 12_282),
-               (242, 100, 14_558), (244, 100, 52), (245, 100, 64)]
+               (242, 100, 14_558), (244, 100, 52), (245, 100, 64), (246, 100, 796_416)]
+# The same drive's Device Statistics, page 7: «Percentage Used Endurance
+# Indicator», the standard's own wear figure.
+PHISON_A400_PERCENTAGE_USED = 5
 # Another A400, firmware J4.3, where both halves say the same.
 AGREEING_A400 = [(9, 100, 9_927), (231, 58, 58), (233, 100, 106_370),
                  (241, 100, 68_446), (242, 100, 134_816)]
@@ -34,6 +42,12 @@ class TestLifeLeft(unittest.TestCase):
         a400 = health(PHISON_A400, "KINGSTON SA400S37480G", "SBFKB1E1", "Kingston")
         self.assertEqual(a400.life_left_percent, 94)
         self.assertIsNone(a400.life_left_disputed)
+
+    def test_and_it_agrees_with_the_standards_indicator(self):
+        """Its Device Statistics say 5 % used: the raw value's 94 % left,
+        give or take the point each rounds; the normalized 6 would be 94 % used."""
+        a400 = health(PHISON_A400, "KINGSTON SA400S37480G", "SBFKB1E1", "Kingston")
+        self.assertLessEqual(abs(a400.percentage_used - PHISON_A400_PERCENTAGE_USED), 1)
 
     def test_so_it_is_not_a_drive_to_watch(self):
         a400 = health(PHISON_A400, "KINGSTON SA400S37480G", "SBFKB1E1", "Kingston")
