@@ -50,6 +50,7 @@
   "annex.what.usb": "el nombre de algo enchufado por USB",
   "app.build.tip": "De qué copia exacta es este programa: la fecha y el commit con el que se construyó. Sirve para saber si una captura es de una versión ya corregida.",
   "app.copied": "copiado",
+  "app.copy": "Copiar",
   "app.db.count": "{n} procesadores en la base",
   "app.db.none": "sin base de datos",
   "app.frozen": "Congelado · pulsa espacio para seguir",

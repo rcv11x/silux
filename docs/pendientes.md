@@ -598,8 +598,6 @@ la memoria) no va: está propuesto en las notas
   carga del benchmark están escritos en español en `WORKLOADS` y se pintan
   tal cual con la interfaz en inglés. Deberían ser claves que se traducen al
   pintar, como ya lo son el tipo de firmware y los motivos de freno.
-* **F-M9 · `ui/widgets.py`** · media · las etiquetas seleccionables con el
-  ratón cuestan 22 MB: cada una crea su `QTextDocument`.
 * `ui/pages/memory.py` · baja · «Banco: P0 CHANNEL A» sale en bruto del
   firmware (el «Bank Locator» de SMBIOS). Al lado de «Zócalo», que ya dice
   «Canal A · DIMM 1», no aporta nada: o se lee mejor, o no sale.
@@ -608,8 +606,6 @@ la memoria) no va: está propuesto en las notas
 * `ui/widgets.py`, `ui/pages/storage.py` · media-baja · la temperatura de un
   disco SATA sigue con «—» en la tabla de unidades aunque su ficha lleve
   candado: `Table.set_cell_locked` existe y falta usarlo ahí.
-* `ui/widgets.py` · baja · arrastrar para seleccionar parte de un valor copia
-  el valor entero.
 * `ui/widgets.py` · baja · `Table.set_rows` indexa fuera de rango si una fila
   trae más columnas que la anterior.
 * `ui/widgets.py` · baja · una gráfica transparente repinta su tarjeta y la

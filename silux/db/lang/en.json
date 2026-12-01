@@ -50,6 +50,7 @@
   "annex.what.usb": "the name of something plugged in by USB",
   "app.build.tip": "Which exact copy of the program this is: the date and the commit it was built from. It tells you whether a screenshot comes from an already-fixed version.",
   "app.copied": "copied",
+  "app.copy": "Copy",
   "app.db.count": "{n} processors in the database",
   "app.db.none": "no database",
   "app.frozen": "Frozen · press space to carry on",

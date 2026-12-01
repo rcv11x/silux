@@ -53,6 +53,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLayout,
+    QMenu,
     QProgressBar,
     QPushButton,
     QScrollArea,
@@ -151,6 +152,9 @@ class ElidingLabel(QLabel):
     QLabel no sabe hacer esto por sí solo: o desborda la tarjeta o fuerza a
     la ventana a ser más ancha. Aquí el texto se recorta al ancho disponible
     y sigue siendo accesible al pasar el ratón y al copiar.
+
+    Not selectable with the mouse: that keeps a text document in each label,
+    and there are near a thousand. The right button copies the whole text.
     """
 
     def __init__(self, text: str = "", parent: Optional[QWidget] = None):
@@ -161,7 +165,6 @@ class ElidingLabel(QLabel):
         self._explicacion = ""
         self._copiable = False
         self._lineas = 1
-        self.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.set_full_text(text)
 
     def permitir_lineas(self, cuantas: int) -> None:
@@ -188,16 +191,35 @@ class ElidingLabel(QLabel):
         self._copiable = True
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
-    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+    def _has_something_to_copy(self) -> bool:
         # Un guion no es un valor: es la marca de uno que falta, y copiarlo
         # deja en el portapapeles algo que no significa nada.
-        if (self._copiable and event.button() == Qt.MouseButton.LeftButton
-                and self._full and self._full != "—"):
-            from PySide6.QtWidgets import QApplication
+        return bool(self._full) and self._full != "—"
 
-            QApplication.clipboard().setText(self._full)
-            avisar_copiado(self)
+    def copy(self) -> None:
+        QApplication.clipboard().setText(self._full)
+        avisar_copiado(self)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        if (self._copiable and event.button() == Qt.MouseButton.LeftButton
+                and self._has_something_to_copy()):
+            self.copy()
         super().mouseReleaseEvent(event)
+
+    def copy_menu(self) -> Optional[QMenu]:
+        if not self._has_something_to_copy():
+            return None
+        menu = QMenu(self)
+        menu.addAction(_("app.copy")).triggered.connect(self.copy)
+        return menu
+
+    def contextMenuEvent(self, event) -> None:  # noqa: N802
+        menu = self.copy_menu()
+        if menu is None:
+            event.ignore()
+            return
+        menu.exec(event.globalPos())
+        menu.deleteLater()
 
     def set_full_text(self, text: str) -> None:
         if text == self._full:
