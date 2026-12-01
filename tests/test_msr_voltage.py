@@ -81,18 +81,33 @@ class TestSvi3(unittest.TestCase):
     """Zen 4 and Zen 5 speak SVI3 to the regulator: 0.245 V plus 5 mV per
     step, with a ninth VID bit. Read as SVI2, a 7800X3D's P0 gave 0.294 V."""
 
-    def _voltage(self, family, model, definition):
+    # A Ryzen 7 7800X3D's registers, read with `rdmsr` on its machine: the
+    # running P-state, then P0, P1 and P2 (unused).
+    RYZEN_7800X3D = {msr_voltage.AMD_PSTATE_STATUS: 1,
+                     msr_voltage.AMD_PSTATE_DEF: 0x8000_0000_4AB2_48A8,
+                     msr_voltage.AMD_PSTATE_DEF + 1: 0x8000_0000_479E_4878,
+                     msr_voltage.AMD_PSTATE_DEF + 2: 0}
+
+    def _from(self, family, model, registers):
         cliente = mock.Mock()
         cliente.connected.return_value = True
-        cliente.read_msr.return_value = {msr_voltage.AMD_PSTATE_STATUS: 0,
-                                         msr_voltage.AMD_PSTATE_DEF: definition}
+        cliente.read_msr.return_value = registers
         draft = _draft(family=family, model=model)
         msr_voltage.MsrVoltage(cliente).collect(draft)
         return draft.types["general"].get("voltage_v")
 
-    def test_a_7800x3d(self):
-        # The 0.294 V of its report is SVI2's VID 201.
-        self.assertEqual(self._voltage(0x19, 0x61, svi3_pstate(201)), 1.25)
+    def _voltage(self, family, model, definition):
+        return self._from(family, model, {msr_voltage.AMD_PSTATE_STATUS: 0,
+                                          msr_voltage.AMD_PSTATE_DEF: definition})
+
+    def test_a_7800x3d_in_p1(self):
+        # P1's VID is 121: 0.85 V by SVI3, 0.794 V by SVI2.
+        self.assertEqual(self._from(0x19, 0x61, self.RYZEN_7800X3D), 0.85)
+
+    def test_a_7800x3d_in_p0(self):
+        # P0's VID is 201: 1.25 V by SVI3; by SVI2, the 0.294 V of its report.
+        p0 = {**self.RYZEN_7800X3D, msr_voltage.AMD_PSTATE_STATUS: 0}
+        self.assertEqual(self._from(0x19, 0x61, p0), 1.25)
 
     def test_the_ninth_bit_counts(self):
         self.assertEqual(self._voltage(0x19, 0x61, svi3_pstate(0x100)), 1.525)
