@@ -713,6 +713,27 @@ class TestTheSection(Case):
             section.apply(at(seconds, 31.25))
         self.assertEqual(section.warning.full_text(), "")
 
+    def test_the_test_just_finished_isnt_other_programs(self):
+        section = self.section()
+        section._busy = cputest.Busy(own=lambda: 0.0)
+        base = shared_snapshot(EQUIPOS / "5800x3d")
+
+        def at(seconds: float, usage: float):
+            return dataclasses.replace(base, monotonic_ns=round(seconds * 1e9),
+                                       cpu=dataclasses.replace(base.cpu, usage_percent=usage))
+
+        # The test runs in a child: all of the machine, and none of it in
+        # this process's own time.
+        with mock.patch.object(type(section), "running", new_callable=mock.PropertyMock,
+                               return_value=True):
+            for seconds in range(6):
+                section.apply(at(seconds, 100.0))
+        # The first snapshot after it still covers its last moments.
+        section.apply(at(6, 100.0))
+        for seconds in (7, 8, 9):
+            section.apply(at(seconds, 1.0))
+            self.assertEqual(section.warning.full_text(), "")
+
     def test_what_the_result_says_of_how_it_measured_isnt_repeated_above(self):
         section = self.section()
         laptop = shared_snapshot(EQUIPOS / "i5-8350u")

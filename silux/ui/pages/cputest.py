@@ -1710,7 +1710,10 @@ class CpuTestSection(QWidget):
 
     def apply(self, snapshot) -> None:
         self._snapshot = snapshot
-        self._busy.take(snapshot)
+        if self.running:
+            self._busy.forget()
+        else:
+            self._busy.take(snapshot)
         self.machine.setText(render.cpu_test_machine(snapshot.cpu))
         self._types = tuple(snapshot.cpu.types)
         allowed = tuple(sorted(cpu for core_type in self._types for cpu in core_type.cpus))

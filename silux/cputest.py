@@ -451,6 +451,12 @@ class Busy:
         while self._shares and at - self._shares[0][0] >= self.SPAN_S:
             self._shares.popleft()
 
+    def forget(self) -> None:
+        """Start over: while a test runs, its child isn't this process's
+        own time until it has been waited for."""
+        self._last = None
+        self._shares.clear()
+
     def others(self) -> Optional[float]:
         """The others' mean share, as a percentage, or None before
         `SPAN_S` of snapshots."""
@@ -462,8 +468,10 @@ class Busy:
 
 
 def _own_seconds() -> float:
+    """This process's processor time and that of the children it has waited
+    for, such as a finished test."""
     times = os.times()
-    return times.user + times.system
+    return times.user + times.system + times.children_user + times.children_system
 
 
 def slow_threads(logical: Sequence) -> dict[int, int]:

@@ -4,6 +4,7 @@ this branch's isn't installed."""
 
 import dataclasses
 import json
+import os
 import pathlib
 import signal
 import subprocess
@@ -726,6 +727,12 @@ class TestTheRestOfTheMachine(unittest.TestCase):
         for seconds in range(4):
             busy.take(self.snapshot(seconds, 18.25))
         self.assertAlmostEqual(busy.others(), 12.0, places=1)
+
+    def test_this_process_counts_the_children_it_waited_for(self):
+        # The test itself runs in a child.
+        times = os.times_result((1.0, 2.0, 30.0, 40.0, 0.0))
+        with mock.patch.object(os, "times", return_value=times):
+            self.assertEqual(cputest._own_seconds(), 73.0)
 
     def test_less_than_its_span_says_nothing(self):
         own = iter([0.0, 0.0])
