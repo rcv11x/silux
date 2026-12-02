@@ -29,6 +29,7 @@ python3 tools/gen_jep106.py            # los fabricantes de memoria (JEP106), de
 python3 tools/gen_intel_gpus.py        # el nombre comercial de cada gráfica de Intel, de Mesa
 python3 tools/gen_lang.py --write      # poner al día los archivos de idioma
 python3 tools/medir_referencia.py      # rehacer la escala de puntuación
+python3 tools/measure_cpu_reference.py --write  # el equipo de referencia de la prueba de procesador (= 1000), con el PC quieto
 python3 tools/anadir_puntuacion.py INFORMES  # sumar medidas ajenas a la tabla
 python3 tools/install_desktop.py       # entrada de menú: «Silux (desarrollo)»
 python3 tools/volcar_gpu.py            # lo que publica el kernel de cada gráfica
