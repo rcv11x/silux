@@ -344,6 +344,32 @@ class TestTheConditions(unittest.TestCase):
         conditions = cputest.Watch(None).conditions()
         self.assertEqual(set(conditions.values()), {None})
 
+    def test_from_the_terminal_the_peak_is_of_the_whole_run(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        before = shared_snapshot(EQUIPOS / "5800x3d")
+        start = before.cpu.temperature_c
+        # Hottest halfway, cooler again by its end.
+        rises = iter([0.0, 20.0, 35.0, 25.0, 15.0])
+        taken = threading.Semaphore(0)
+
+        class Collector:
+            def snapshot(self):
+                taken.release()
+                return later(before, next(rises, 10.0))
+
+        def run(plan):
+            for _times in range(5):
+                self.assertTrue(taken.acquire(timeout=5))
+            return cputest.Result(timestamp=1.0, rate=2.0)
+
+        with mock.patch.object(cputest, "run", side_effect=run), \
+                mock.patch.object(cputest, "WATCH_EVERY_S", 0.01):
+            result = cputest.run_watched(Collector(), [0, 1], cputest.ALL, 60.0)
+        self.assertEqual((result.temperature_start_c, result.temperature_peak_c),
+                         (start, start + 35.0))
+        self.assertLess(result.temperature_end_c, start + 35.0)
+
 
 CHILD = """
 import ctypes, sys, types

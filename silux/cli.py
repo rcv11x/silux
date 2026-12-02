@@ -403,7 +403,7 @@ def build_parser() -> argparse.ArgumentParser:
 def cpu_test(collector: Collector, threads: str, seconds: float) -> int:
     """Run the processor test and print its result as JSON: what a tester
     sends back. A test that measured is saved with this machine's others.
-    What it ran in comes from a snapshot before it and one after."""
+    What it ran in comes from the snapshots taken before, during and after it."""
     import dataclasses
 
     from . import cputest

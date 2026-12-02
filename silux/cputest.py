@@ -30,6 +30,9 @@ from . import __version__, childrun, saved
 MARGIN_S = 60
 # How long a child asked to stop has to answer before it is killed.
 GRACE_S = 2.0
+# From the terminal, a snapshot this often while a test runs, as the window
+# takes: what it ran in, its hottest moment included.
+WATCH_EVERY_S = 1.0
 HISTORY_VERSION = 1
 MAX_ENTRIES = 60
 
@@ -770,13 +773,26 @@ def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
 
 
 def run_watched(collector, allowed: Sequence[int], threads: str, seconds: float) -> Result:
-    """The test on the CPUs `allowed`, with what it ran in from a snapshot
-    of `collector` before it and one after. Nothing is saved."""
+    """The test on the CPUs `allowed`, with what it ran in from snapshots of
+    `collector`: one before it, one every `WATCH_EVERY_S` while it runs and
+    one after. Nothing is saved."""
     snapshot = collector.snapshot()
     plan = make_plan(allowed, threads, seconds,
                      types=snapshot.cpu.types if snapshot.cpu else None)
     watch = Watch(snapshot)
-    result = run(plan)
+    done = threading.Event()
+
+    def watching() -> None:
+        while not done.wait(WATCH_EVERY_S):
+            watch.take(collector.snapshot())
+
+    watcher = threading.Thread(target=watching, daemon=True)
+    watcher.start()
+    try:
+        result = run(plan)
+    finally:
+        done.set()
+        watcher.join()
     watch.take(collector.snapshot())
     return watch.apply(result)
 
