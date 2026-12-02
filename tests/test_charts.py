@@ -9,6 +9,8 @@ import dataclasses
 import gc
 import unittest
 
+import shiboken6
+
 from silux.charts import POINTS_KEPT, ChartHistory, Series
 from tests import qt
 
@@ -51,6 +53,25 @@ class TestTheHistory(unittest.TestCase):
         self.add("home/cpu", USAGE, None, 2)
         self.add("home/cpu", USAGE, 1336648637.3, 3)
         self.assertEqual(self.history.values("home/cpu", 10), [10.0])
+
+    def test_a_chart_gone_stops_its_own_watch_not_the_new_ones(self):
+        class Chart:
+            def __init__(self):
+                self.told = 0
+
+            def tell(self, _new_point):
+                self.told += 1
+
+        old, new = Chart(), Chart()
+        stop_old = self.history.watch("home/cpu", old.tell)
+        stop_new = self.history.watch("home/cpu", new.tell)
+        # The old one is destroyed after the new one took its name.
+        stop_old()
+        self.add("home/cpu", USAGE, 10.0, 1)
+        self.assertEqual((old.told, new.told), (0, 1))
+        stop_new()
+        self.add("home/cpu", USAGE, 20.0, 2)
+        self.assertEqual(new.told, 1)
 
     def test_a_series_kept_while_not_shown_is_shown_whole(self):
         """Each disk's, recorded whether or not it is the one chosen."""
@@ -128,6 +149,42 @@ class TestTheWindow(unittest.TestCase):
         self.assertEqual(len(before), 2)
         window._on_preferences(dataclasses.replace(window.prefs, theme="light"))
         self.assertEqual(list(window.home_page.cpu.grafica._values), before)
+
+    def test_a_change_of_theme_tells_no_chart_that_went_with_it(self):
+        from tests import geometry, pantalla
+        from tests.interval import later
+        with pantalla.Ventana(self.snapshot) as window:
+            window.select_section("Gráficos")
+            geometry.settle(self.app)
+            # Alive in Python, as it is until the collector gets to it.
+            old = window.graphics_page
+            window._on_preferences(dataclasses.replace(window.prefs, theme="light"))
+            window._on_sample(later(self.snapshot))
+            self.assertFalse(shiboken6.isValid(old))
+
+    def test_a_page_let_go_leaves_no_chart_to_tell(self):
+        from PySide6.QtCore import QEvent
+
+        from silux.settings import Preferences
+        from silux.ui import theme
+        from silux.ui.pages.graphics import GraphicsPage
+        from silux.ui.pages.home import HomePage
+        from tests.interval import later
+        history = ChartHistory()
+        palette, prefs = theme.palette_for(self.app, "dark"), Preferences().normalized()
+        home = HomePage(palette, prefs, history)
+        self.addCleanup(home.deleteLater)
+        graphics = GraphicsPage(palette, prefs, history)
+        home.apply(self.snapshot)
+        graphics.apply(self.snapshot)
+        # Home's chart of the graphics card's usage shows a series that one
+        # of the graphics page's charts shows too.
+        self.assertTrue(any(chart.startswith("graphics/") for chart in history._watchers))
+        graphics.deleteLater()
+        self.app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.assertFalse(shiboken6.isValid(graphics))
+        home.apply(later(self.snapshot))
+        self.assertFalse(any(chart.startswith("graphics/") for chart in history._watchers))
 
 
 if __name__ == "__main__":

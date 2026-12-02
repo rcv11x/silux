@@ -1361,7 +1361,7 @@ class Sparkline(QWidget):
         """Draw what `history` keeps for `chart` from now on: a chart built
         again finds there the curve the one before it drew."""
         self._history, self._chart = history, chart
-        history.watch(chart, self._told)
+        self.destroyed.connect(history.watch(chart, self._told))
         self._phase = 1.0
         self._told(new_point=False)
 

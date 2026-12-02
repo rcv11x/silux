@@ -8,6 +8,7 @@ could take them to a file in batches.
 
 from __future__ import annotations
 
+import functools
 import time
 import weakref
 from collections import deque
@@ -132,10 +133,17 @@ class ChartHistory:
         values = [value for at, value in points if shown.since is None or at >= shown.since]
         return values[-count:]
 
-    def watch(self, chart: str, told: Callable[[bool], None]) -> None:
+    def watch(self, chart: str, told: Callable[[bool], None]) -> Callable[[], None]:
         """`told(new_point)` whenever what `chart` shows changes. A bound
-        method, held weakly."""
-        self._watchers[chart] = weakref.WeakMethod(told)
+        method, held weakly. Returns what stops it, for when its widget is
+        destroyed: the Python object can outlive the C++ one."""
+        watcher = self._watchers[chart] = weakref.WeakMethod(told)
+        return functools.partial(self._unwatch, chart, watcher)
+
+    def _unwatch(self, chart: str, watcher: weakref.WeakMethod) -> None:
+        # A chart built again under the same name may have taken over.
+        if self._watchers.get(chart) is watcher:
+            del self._watchers[chart]
 
     def _tell(self, chart: str, new_point: bool) -> None:
         watcher = self._watchers.get(chart)
