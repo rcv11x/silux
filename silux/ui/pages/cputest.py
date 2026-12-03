@@ -910,7 +910,8 @@ class ChoiceRow(FoldingRow):
 
 class ChoicesAndButtons(QWidget):
     """The choices and the buttons on one line while all of it fits at its
-    natural width; narrower, the buttons go to a line of their own, and the
+    natural width; narrower, the buttons go to a line of their own, on the
+    right as on one line, so that «Empezar» stays where it was, and the
     choices fold into a column only if they don't fit either. A list never
     cuts its choice, nor a button breaks its words."""
 
@@ -933,8 +934,6 @@ class ChoicesAndButtons(QWidget):
                      else QBoxLayout.Direction.TopToBottom)
         if self._box.direction() != direction:
             self._box.setDirection(direction)
-            self._box.setAlignment(self._buttons, Qt.AlignmentFlag.AlignRight if row
-                                   else Qt.AlignmentFlag.AlignLeft)
             self.updateGeometry()
 
     def resizeEvent(self, event) -> None:  # noqa: N802

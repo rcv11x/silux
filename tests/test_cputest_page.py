@@ -9,7 +9,7 @@ import time
 import unittest
 from unittest import mock
 
-from PySide6.QtCore import QRectF
+from PySide6.QtCore import QPoint, QRectF
 
 from silux import cputest, i18n, render
 from silux.i18n import _
@@ -958,6 +958,10 @@ class TestTheSection(Case):
                 self.assertEqual(box.shown_text(), box.currentText(), width)
             for button in (section.big_button, section.run_button):
                 self.assertGreaterEqual(button.width(), button.sizeHint().width(), width)
+            # On one line or two, «Empezar» ends at the right edge.
+            line = section.choice_line
+            end = section.run_button.mapTo(line, QPoint(section.run_button.width(), 0)).x()
+            self.assertEqual(end, line.width(), width)
         self.assertEqual(lines, {True, False})
 
     def test_up_to_a_hundred_and_twenty_eight_threads_fit_beside_the_picture(self):
