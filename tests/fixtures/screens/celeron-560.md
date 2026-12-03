@@ -267,7 +267,7 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 > **Este equipo no lo expone**
 > Este equipo no publica cuánto tráfico mueve el controlador de memoria.
-> Solo lo publican los procesadores Intel.
+> El kernel no tiene ese contador para el controlador de memoria de este procesador.
 
 ## Gráficos
 
@@ -409,7 +409,7 @@ El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel. 
 
 #### Firmware y sectores
 
-- Firmware: B
+- Firmware: 3.ADB
 - Sector lógico: 512 B
 - Sector físico: 512 B
 - Planificador: mq-deadline

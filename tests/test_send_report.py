@@ -86,12 +86,18 @@ class TestSendReport(unittest.TestCase):
         saved = list(history.reports_dir().glob("informe-silux-*.md"))
         self.assertEqual(len(saved), 1)
         self.assertEqual(saved[0].read_text(encoding="utf-8"), dialog.report())
+        self.assertEqual(saved[0].name, window._report_file_name())
+        self.assertRegex(saved[0].name, r"^informe-silux-\d{4}-\d\d-\d\d-[a-z0-9-]+\.md$")
         self.assertEqual(QApplication.clipboard().text(), dialog.report())
         self.open_path.assert_called_once_with(COMMUNITY_URL)
         self.assertIn("#silux-app-chat", told.call_args.args[2])
         # Sent, the sidebar stops asking.
         self.assertEqual(window.prefs.report_pending, "")
         self.assertFalse(window.report_notice.isVisibleTo(window.nav_panel))
+        # Sent again the same day, the first one stays.
+        with mock.patch("PySide6.QtWidgets.QMessageBox.information"):
+            dialog.send_button.click()
+        self.assertEqual(len(list(history.reports_dir().glob("informe-silux-*.md"))), 2)
 
     def test_seeing_it_isnt_sending_it(self):
         window = self.window()

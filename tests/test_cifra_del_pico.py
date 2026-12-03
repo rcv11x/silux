@@ -29,15 +29,15 @@ class TestLaCifraDelPico(unittest.TestCase):
         cls.app = qt.app()
 
     def _grafica(self, valores, ancho=300, alto=40, capacidad=None):
-        from silux.ui.widgets import Series, Sparkline
+        from silux.charts import Series
+        from silux.ui.widgets import Sparkline
 
-        g = Sparkline(theme.DARK, capacity=capacidad or len(valores))
-        g.set_series(Series("prueba", "MHz"))
-        g.resize(ancho, alto)
-        g.set_formatter(render.temperature, 1.0)
-        for v in valores:
-            g.push(v)
-        return g
+        chart = Sparkline(theme.DARK, capacity=capacidad or len(valores))
+        chart.resize(ancho, alto)
+        chart.set_formatter(render.temperature, 1.0)
+        for value in valores:
+            chart.add(Series("test", "MHz"), value)
+        return chart
 
     def _sitio(self, g):
         rect, puntos, _valores = g._trazado()

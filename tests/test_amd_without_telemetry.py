@@ -39,7 +39,7 @@ class TestAPolaris(unittest.TestCase):
         for tarjeta, claves in ((self.section.sensors, ("gpu.sensor.state", "gpu.sensor.hotspot",
                                                           "gpu.sensor.vrgfx", "gpu.sensor.vsoc",
                                                           "gpu.sensor.videouse")),
-                                (self.section.clocks, ("SoC", "gpu.clock.memeff")),
+                                (self.section.clocks, ("SoC", "gpu.clock.memavg")),
                                 (self.section.memory, ("gpu.vram.chips",))):
             for clave in claves:
                 with self.subTest(campo=clave):
@@ -70,6 +70,38 @@ class TestAnAmdThatPublishesAll(unittest.TestCase):
         finally:
             gestor.__exit__(None, None, None)
 
+
+
+class TestARegulatorItDoesPublish(unittest.TestCase):
+    """An RX 7600 gives its graphics regulator's temperature and not the
+    other two: the foot said «its driver doesn't publish its voltage
+    regulators» under «Regulador gráfico: 35 °C»."""
+
+    def test_the_foot_names_only_what_is_missing(self):
+        f = shared_snapshot(EQUIPOS / "i7-6700k")
+        index = next(i for i, g in enumerate(f.gpus) if g.vendor == "AMD")
+        gpu = f.gpus[index]
+        self.assertIsNotNone(gpu.vr_gfx_c)
+        self.assertEqual((gpu.vr_soc_c, gpu.vr_memory_c), (None, None))
+        from silux.ui.pages.graphics import GpuSection
+        qt.app()
+        with pantalla.Ventana(f) as window:
+            window.select_section("Gráficos")
+            section = window.stack.currentWidget().findChildren(GpuSection)[index]
+            self.assertTrue(section.sensors._values[_("gpu.sensor.vrgfx")].isVisibleTo(section))
+            foot = section.sensors_pie.text()
+        self.assertNotIn(_("gpu.na.piece.vrs"), foot)
+        self.assertIn(_("gpu.na.piece.vrs.rest"), foot)
+
+    def test_one_missing_is_named(self):
+        import dataclasses
+
+        from silux.ui.pages.graphics import no_aplica
+        f = shared_snapshot(EQUIPOS / "i7-6700k")
+        gpu = next(g for g in f.gpus if g.vendor == "AMD")
+        _hidden, feet = no_aplica(dataclasses.replace(gpu, vr_soc_c=40.0))
+        self.assertIn(_("gpu.na.piece.vrmem"), feet["sensors"])
+        self.assertNotIn(_("gpu.na.piece.vrs.rest"), feet["sensors"])
 
 if __name__ == "__main__":
     unittest.main()

@@ -18,6 +18,7 @@ from tests import qt
 from tests.test_equipos import EQUIPOS, foto
 
 try:
+    import shiboken6
     from PySide6.QtWidgets import QApplication
 except ImportError:                                    # pragma: no cover
     QApplication = None
@@ -51,7 +52,8 @@ class TestReportPreview(unittest.TestCase):
         self.window.settings_page.report_requested.emit()
         self.app.processEvents()
         dialog = self.window._report_preview
-        self.addCleanup(dialog.close)
+        # Closed, it is deleted with what it holds.
+        self.addCleanup(lambda: shiboken6.isValid(dialog) and dialog.close())
         # Before the window goes: a QThread destroyed while it runs aborts.
         self.addCleanup(dialog.cancel_annex)
         return dialog
@@ -63,6 +65,17 @@ class TestReportPreview(unittest.TestCase):
             self.app.processEvents()
             time.sleep(0.02)
         self.assertFalse(dialog.annex_pending())
+
+    def test_closed_it_lets_go_of_the_report(self):
+        from silux.ui.report_preview import ReportPreviewDialog
+        dialog = self.open_preview()
+        dialog.close()
+        qt.flush_deletes()
+        self.assertIsNone(self.window._report_preview)
+        self.assertEqual(self.window.findChildren(ReportPreviewDialog), [])
+        again = self.open_preview()
+        self.assertTrue(again.isVisible())
+        self.assertIn("## CPU", again.report())
 
     def test_it_is_the_full_report(self):
         dialog = self.open_preview()
@@ -229,13 +242,34 @@ class TestReportPreview(unittest.TestCase):
         self.assertTrue(job.isFinished())
 
 
-class TestIssueTemplate(unittest.TestCase):
+class TestIssueTemplates(unittest.TestCase):
+    """One template per kind, in English and Spanish, naming Settings'
+    button exactly as the app does in each language."""
 
-    def test_my_cpu_and_board(self):
-        text = (ROOT / ".github" / "ISSUE_TEMPLATE" / "mi-cpu-y-placa.yml").read_text()
-        self.assertIn("name: Mi CPU y placa", text)
-        self.assertIn("--report informe.md", text)
-        self.assertIn(_("settings.report.button"), text)
+    FOLDER = ROOT / ".github" / "ISSUE_TEMPLATE"
+
+    def _button(self, language):
+        import json
+
+        texts = json.loads((ROOT / "silux" / "db" / "lang" / f"{language}.json")
+                           .read_text(encoding="utf-8"))
+        return texts["settings.report.button"]
+
+    def test_one_template_per_kind(self):
+        names = sorted(p.name for p in self.FOLDER.glob("*.yml"))
+        self.assertEqual(names, ["config.yml", "report-a-bug.yml", "send-your-report.yml"])
+
+    def test_each_names_the_button_in_both_languages(self):
+        for name in ("send-your-report.yml", "report-a-bug.yml"):
+            text = (self.FOLDER / name).read_text(encoding="utf-8")
+            with self.subTest(template=name):
+                self.assertIn("--report", text)
+                self.assertIn(self._button("en"), text)
+                self.assertIn(self._button("es"), text)
+
+    def test_no_blank_issues(self):
+        text = (self.FOLDER / "config.yml").read_text(encoding="utf-8")
+        self.assertIn("blank_issues_enabled: false", text)
 
 
 if __name__ == "__main__":

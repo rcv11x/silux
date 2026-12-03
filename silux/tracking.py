@@ -25,8 +25,9 @@ class Extremes:
     samples: int = 0
     last: float = 0.0
     # The recent series: the extremes say where the sensor has been, this
-    # says where it is heading.
-    history: deque = field(default_factory=lambda: deque(maxlen=HISTORY_LENGTH))
+    # says where it is heading. One point more than the minute it shows: the
+    # one going out by the left while a curve glides.
+    history: deque = field(default_factory=lambda: deque(maxlen=HISTORY_LENGTH + 1))
 
     @property
     def average(self) -> float:

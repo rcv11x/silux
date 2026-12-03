@@ -56,7 +56,7 @@ class TestLasVirtualesVanAparte(unittest.TestCase):
             with self.subTest(equipo=nombre):
                 pagina = self._pagina(self.fotos[nombre])
                 self.assertEqual(self._nombres(pagina.traffic), fisicas)
-                self.assertEqual(list(pagina._montadas["fisicas"]), fisicas)
+                self.assertEqual(list(pagina._groups["fisicas"]), fisicas)
 
     def test_las_virtuales_salen_plegadas_en_un_renglon(self):
         for nombre, fisicas in FISICAS.items():
@@ -68,8 +68,8 @@ class TestLasVirtualesVanAparte(unittest.TestCase):
                 self.assertIn(str(virtuales), pagina.virtual_toggle.text())
                 self.assertFalse(pagina.virtual_box.isVisible())
                 # Plegadas no se montan: ninguna tarjeta de un puente.
-                self.assertNotIn("docker0", pagina._grids)
-                self.assertNotIn("virtuales", pagina._montadas)
+                self.assertIsNone(pagina.card("docker0"))
+                self.assertNotIn("virtuales", pagina._groups)
 
     def test_al_pulsar_se_abren_y_al_volver_a_pulsar_se_pliegan(self):
         f = self.fotos["5800x3d"]
@@ -81,7 +81,7 @@ class TestLasVirtualesVanAparte(unittest.TestCase):
         self.assertEqual(en_la_tabla, {i.name for i in f.network} - set(FISICAS["5800x3d"]))
         for una in ("docker0", "tailscale0", "virbr0", "lo"):
             self.assertIn(una, en_la_tabla)
-            self.assertIn(una, pagina._grids)
+            self.assertIsNotNone(pagina.card(una))
         # Abiertas, siguen abiertas con la muestra siguiente.
         pagina.apply(f)
         self.assertTrue(pagina.virtual_box.isVisible())
@@ -93,7 +93,7 @@ class TestLasVirtualesVanAparte(unittest.TestCase):
 
         pagina = self._pagina(self.fotos["5800x3d"])
         raiz = pagina.widget()
-        tarjeta = pagina._cards["enp6s0"]
+        tarjeta = pagina.card("enp6s0")
         self.assertGreater(pagina.virtual_toggle.mapTo(raiz, QPoint(0, 0)).y(),
                            tarjeta.mapTo(raiz, QPoint(0, 0)).y() + tarjeta.height() - 1)
 
@@ -111,6 +111,18 @@ class TestLasVirtualesVanAparte(unittest.TestCase):
         insignias = " ".join(pagina._chip_signature)
         self.assertIn("1 de 1", insignias)
         self.assertNotIn("24", insignias)
+
+
+class TestAVirtualInterfaceHasNoLinkSpeed(unittest.TestCase):
+    """tun gives 10 Gb/s whatever it carries: a number its driver sets."""
+
+    def test_a_vpns_tun(self):
+        net = {i.name: i for i in shared_snapshot(EQUIPOS / "7800x3d").network}
+        self.assertEqual(net["tun0"].kind, "virtual")
+        self.assertIsNone(net["tun0"].speed_mbps)
+        self.assertIsNone(net["tun0"].duplex)
+        # A card's stays.
+        self.assertEqual(net["enp14s0"].speed_mbps, 1000)
 
 
 if __name__ == "__main__":

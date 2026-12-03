@@ -274,6 +274,6 @@ class TestHomesGpuChart(unittest.TestCase):
         pagina.apply(con_uso)
         pagina.apply(con_uso)
         pagina.apply(sin_uso)
-        self.assertEqual(list(pagina.gpu.grafica._values), [350.0])
+        self.assertEqual(list(pagina.gpu.grafica._values), [350e6])
         pagina.apply(con_uso)
         self.assertEqual(list(pagina.gpu.grafica._values), [40.0])

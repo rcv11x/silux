@@ -83,3 +83,50 @@ class TestLosNombres(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestTheLatestStableTag(unittest.TestCase):
+    """The monthly job takes the kernel's tag from kernel.org instead of a
+    constant raised by hand, and keeps the last good one if that fails."""
+
+    FIXTURE = (__import__("pathlib").Path(__file__).parent / "fixtures"
+               / "kernel_releases.json")
+
+    def setUp(self):
+        import importlib.util
+        import pathlib
+        import sys
+        root = pathlib.Path(__file__).resolve().parent.parent
+        sys.path.insert(0, str(root))
+        self.addCleanup(sys.path.remove, str(root))
+        spec = importlib.util.spec_from_file_location("gen_cpu_db", root / "tools" / "gen_cpu_db.py")
+        self.gen = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.gen)
+
+    def test_the_mainline_tag_of_the_latest_stable(self):
+        """kernel.org's answer of 28 November 2026: 7.3.6 is tag v7.3."""
+        import json
+        releases = json.loads(self.FIXTURE.read_text())
+        self.assertEqual(self.gen.latest_kernel_tag(lambda: releases), "v7.3")
+
+    def test_a_failure_keeps_the_last_good_tag_and_says_so(self):
+        failures = []
+
+        def unreachable():
+            raise OSError("no route to host")
+        tag = self.gen.kernel_tag("latest", "v7.2", failures, fetch=unreachable)
+        self.assertEqual(tag, "v7.2")
+        self.assertEqual(len(failures), 1)
+        self.assertIn("kernel.org", failures[0])
+
+    def test_an_answer_of_another_shape_is_a_failure_too(self):
+        failures = []
+        tag = self.gen.kernel_tag("latest", "v7.2", failures,
+                                  fetch=lambda: {"latest_stable": {"version": "next"}})
+        self.assertEqual((tag, len(failures)), ("v7.2", 1))
+
+    def test_a_tag_given_by_hand_is_used_as_is(self):
+        failures = []
+        self.assertEqual(self.gen.kernel_tag("v7.1", "v7.2", failures), "v7.1")
+        self.assertEqual(failures, [])
+

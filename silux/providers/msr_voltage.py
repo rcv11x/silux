@@ -8,8 +8,8 @@ What works the same everywhere is asking the processor, as root through the
 helper:
 
 - **AMD**: `0xC0010063` holds the active P-state and `0xC0010064 + n` its
-  definition, with the VID in bits 21:14. The voltage is
-  `1.55 − 0.00625 × VID`, unchanged since family 15h.
+  definition, with the VID in bits 21:14. How the VID turns into volts
+  depends on the regulator interface (`vid_encoding`).
 - **Intel**: `MSR_PERF_STATUS` holds the measured voltage in bits 47:32, as
   16-bit fixed point divided by 8192.
 
@@ -33,14 +33,14 @@ from .. import rawcpuid
 from ..i18n import _
 from ..model import DriverHint, Need
 from ..privileged.client import HelperError, HelperMissingModule, PrivilegedClient
-from .base import Draft, Provider, is_virtual_machine, read_text
+from .base import Draft, Provider, first_cpuinfo, is_virtual_machine
 
-# The AMD families whose P-state registers this reads (Zen 1 to Zen 4, from
-# AMD's PPRs for families 17h and 19h). Bulldozer and the others before Zen
-# keep the voltage in other bits and steps; Zen 5 (1Ah) changed the layout
-# again. Both are left out on purpose, and say so (`prov.msr.amdformat`).
-# The sheet's Tjmax (`hwmon._sheet_maximum`) is the model's, not a
-# register's, and does cover Zen 5.
+# The AMD families whose P-state frequency (FID and DID) `msr_pstate` reads
+# with this layout (Zen 1 to Zen 4, from AMD's PPRs for families 17h and
+# 19h). Zen 5 (1Ah) has a 12-bit FID and no DID, and Bulldozer and the
+# others before Zen keep everything elsewhere. The voltage goes by
+# `vid_encoding`. The sheet's Tjmax (`hwmon._sheet_maximum`) is the model's,
+# not a register's, and does cover Zen 5.
 ZEN_FAMILIES = (0x17, 0x19)
 
 
@@ -59,6 +59,41 @@ AMD_VID_SHIFT = 14
 AMD_VID_MASK = 0xFF
 AMD_VID_BASE = 1.55
 AMD_VID_STEP = 0.00625
+
+# The regulator interface a Zen speaks, which decides what its VID means.
+# SVI2: 1.55 V minus 6.25 mV per step. SVI3: 0.245 V plus 5 mV per step,
+# with a ninth VID bit in bit 32. Read as SVI2, a Zen 4's P0 gave 0.294 V
+# instead of 1.25.
+#
+# Two sources, by model: coreboot (`src/soc/amd/common/block/cpu/svi3.c`,
+# from AMD's SVI3 specification, and each SoC's `union pstate_msr`, at
+# commit 4985079b) and SMUDebugTool's `VidEncoding` (irusanov, at commit
+# 63ffcf07), with ZenStates-Core's code names. Coreboot has Phoenix, Genoa
+# and Glinda (Zen 5, 1Ah 20h/24h) on SVI3 and Picasso and Cezanne on SVI2;
+# SMUDebugTool every Zen 4 and all of 1Ah on SVI3 and Zen 3 on SVI2.
+# Where they disagree (Mendocino, 17h A0h: SVI3 for coreboot) or neither
+# says (Rembrandt, 19h 44h), there is no figure.
+SVI2, SVI3 = "svi2", "svi3"
+SVI3_VID_HIGH_BIT = 32
+SVI3_BASE = 0.245
+SVI3_STEP = 0.005
+ZEN_3_MODELS = frozenset({0x01, 0x08, 0x21, 0x50})
+ZEN_4_MODELS = frozenset({0x11, 0x18, 0x61, 0x74, 0x75, 0x78, 0x7C, 0xA0})
+MENDOCINO = 0xA0
+
+
+def vid_encoding(entry: dict) -> Optional[str]:
+    """SVI2, SVI3, or None for a processor whose encoding isn't known."""
+    if entry.get("vendor") != "AMD":
+        return None
+    family, model = entry.get("disp_family"), entry.get("disp_model")
+    if family == 0x17:
+        return None if model == MENDOCINO else SVI2
+    if family == 0x19:
+        return SVI3 if model in ZEN_4_MODELS else SVI2 if model in ZEN_3_MODELS else None
+    if family == 0x1A:
+        return SVI3
+    return None
 
 # Intel: IA32_PERF_STATUS. Bits 47:32 are 16-bit fixed point with three
 # integer bits, so the divisor is 2^13, not 2^16.
@@ -113,14 +148,7 @@ def intel_without_voltage() -> bool:
     a Pentium 4 leaves them at zero or holds something else there, so no
     permission brings the figure.
     """
-    fields: dict[str, str] = {}
-    for line in (read_text("/proc/cpuinfo") or "").splitlines():
-        key, sep, value = line.partition(":")
-        if not sep:
-            if fields:
-                break
-            continue
-        fields.setdefault(key.strip(), value.strip())
+    fields = first_cpuinfo()
     if fields.get("vendor_id") != "GenuineIntel":
         return False
     try:
@@ -130,8 +158,8 @@ def intel_without_voltage() -> bool:
     return family == 0xF or (family == 6 and (model < 0x2A or model in _OLDER_SERVERS))
 
 
-def _amd_voltage(values: dict) -> Optional[float]:
-    """The VID of the active P-state."""
+def _amd_voltage(values: dict, encoding: str = SVI2) -> Optional[float]:
+    """The VID of the active P-state, in volts."""
     state = values.get(AMD_PSTATE_STATUS)
     if state is None:
         return None
@@ -139,6 +167,9 @@ def _amd_voltage(values: dict) -> Optional[float]:
     if not definition:
         return None
     vid = (definition >> AMD_VID_SHIFT) & AMD_VID_MASK
+    if encoding == SVI3:
+        vid |= ((definition >> SVI3_VID_HIGH_BIT) & 1) << 8
+        return SVI3_BASE + SVI3_STEP * vid
     return AMD_VID_BASE - AMD_VID_STEP * vid
 
 
@@ -197,7 +228,9 @@ class MsrVoltage(Provider):
         vendors = {(entry.get("vendor") or "").lower()
                   for entry in draft.types.values()}
         is_amd = any("amd" in m for m in vendors)
-        if is_amd and not any(is_zen(entry) for entry in draft.types.values()):
+        encoding = next((e for entry in draft.types.values() if (e := vid_encoding(entry))),
+                        None)
+        if is_amd and encoding is None:
             # Read with Zen's layout, an FX-8150 gave 1.550 V: the VID's bits
             # were others, and zero is the top of the scale.
             draft.note("cpu.voltage_v", Need.DATABASE, _("prov.msr.amdformat"),
@@ -216,7 +249,7 @@ class MsrVoltage(Provider):
                        detail=str(exc), key="prov.msr.helperfail")
             return
 
-        voltage = _amd_voltage(values) if is_amd else _intel_voltage(values)
+        voltage = _amd_voltage(values, encoding) if is_amd else _intel_voltage(values)
         if voltage is None or not MIN_V <= voltage <= MAX_V:
             # Read, but not a voltage: said, with what came, for the report.
             draft.note("cpu.voltage_v", Need.HARDWARE, _("prov.msr.novalue"),

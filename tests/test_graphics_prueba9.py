@@ -49,7 +49,7 @@ class TestTheRadeon(unittest.TestCase):
             fan = section.sensors._values[_("gpu.sensor.fan")]
             self.assertEqual(fan.full_text(), _("fan.stopped.rpm"))
             self.assertIn(_("gpu.tip.fan.zerorpm"), fan.toolTip())
-            self.assertTrue(section.clocks._values[_("gpu.clock.memeff")].isHidden())
+            self.assertTrue(section.clocks._values[_("gpu.clock.memavg")].isHidden())
             limit = section.sensors._values[_("gpu.sensor.powercap")].full_text()
             self.assertTrue(limit.startswith("340 W · "), limit)
             # For experts: every DPM table with its step in use, the power

@@ -19,6 +19,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from ... import render
+from ...charts import ChartHistory, Series
 from ...i18n import _
 from ...model import NetworkInterface, Snapshot
 from ...settings import Preferences
@@ -33,10 +34,11 @@ from ..widgets import (
     Notice,
     ResponsiveRow,
     ScrollPage,
-    Series,
     StatTile,
     Table,
     clear_layout,
+    follow_charts,
+    once_per_snapshot,
     tone_for,
 )
 from .board import NEED_TITLES
@@ -95,13 +97,32 @@ def main_interface(interfaces) -> tuple:
     return principal, ordenadas
 
 
+class _InterfaceCard(Card):
+    """An interface's card, with what the page fills on it: they go with the
+    card when the interfaces change and the cards are rebuilt."""
+
+    def __init__(self, name: str) -> None:
+        super().__init__(name)
+        self.grid = InfoGrid()
+        for campo in INTERFACE_FIELDS:
+            self.grid.add(_(campo))
+        self.body.addWidget(self.grid)
+        self.foot = QLabel("")
+        self.foot.setObjectName("Muted")
+        self.foot.setWordWrap(True)
+        self.foot.setFont(ui_font(theme.METRICS.small_pt))
+        self.foot.hide()
+        self.body.addWidget(self.foot)
+
+
 class NetworkPage(ScrollPage):
     # La unidad se cambia desde aquí y no desde Ajustes: se decide mirando la
     # cifra, comparándola con lo que dice otro programa, y hacer ese viaje a
     # otra pestaña para volver rompe la comparación.
     unit_changed = Signal(str)
 
-    def __init__(self, palette: Palette, prefs: Preferences, parent=None):
+    def __init__(self, palette: Palette, prefs: Preferences,
+                 charts: Optional[ChartHistory] = None, parent=None):
         super().__init__(parent)
         self._p = palette
         self._prefs = prefs
@@ -126,6 +147,8 @@ class NetworkPage(ScrollPage):
         layout.addLayout(self._notices_host)
         self._notice_signature: tuple = ()
         layout.addWidget(self._build_tiles())
+        follow_charts(charts, {"network/down": self.tile_down.chart,
+                               "network/up": self.tile_up.chart})
 
         traffic_card = Card(_("net.card.traffic"))
         traffic_card.body.addLayout(self._build_unit_switch())
@@ -172,11 +195,9 @@ class NetworkPage(ScrollPage):
         layout.addStretch(1)
 
         self._bits = prefs.network_unit == "bits"
-        self._grids: dict[str, InfoGrid] = {}
-        self._cards: dict[str, Card] = {}
-        self._feet: dict[str, QLabel] = {}
-        # Qué interfaces tiene montadas cada grupo de tarjetas.
-        self._montadas: dict[str, tuple] = {}
+        # Each group's cards (the physical interfaces' and the virtual ones'),
+        # by name, replaced whole when its interfaces change.
+        self._groups: dict[str, dict[str, _InterfaceCard]] = {}
         self._chip_signature: tuple = ()
 
     # -- construcción -------------------------------------------------------
@@ -258,7 +279,23 @@ class NetworkPage(ScrollPage):
 
     # -- actualización ------------------------------------------------------
 
+    @once_per_snapshot
+    def record(self, snapshot: Snapshot) -> None:
+        """The main connection's two charts, also with the page out of
+        sight."""
+        main, _interfaces = main_interface(snapshot.network)
+        traffic = main.traffic if main else None
+        # The main interface's: when another one becomes it, they start over.
+        name = main.name if main else ""
+        # Faster than its link, a rate is a raw byte counter.
+        link = link_ceiling(main)
+        for tile, kind, rate in ((self.tile_down, "down", traffic.rx_rate_bps if traffic else None),
+                                 (self.tile_up, "up", traffic.tx_rate_bps if traffic else None)):
+            tile.chart.add(Series(f"net:{name}/{kind}", "B/s", link), rate,
+                           at=snapshot.monotonic_ns)
+
     def apply(self, snapshot: Snapshot) -> None:
+        self.record(snapshot)
         self._bits = self._prefs.network_unit == "bits"
         self._first_reading = snapshot.first_reading
         for valor, boton in getattr(self, "_unit_buttons", {}).items():
@@ -330,17 +367,11 @@ class NetworkPage(ScrollPage):
 
         # La cifra y la unidad van juntas porque la unidad cambia sola: pasar de
         # KB/s a MB/s en mitad de una descarga es lo normal.
-        # The main interface's: when another one becomes it, they start over.
-        interfaz = principal.name if principal else ""
-        # Faster than its link, a rate is a raw byte counter.
-        enlace = link_ceiling(principal)
         primera = self._first_reading
         self.tile_down.update_value(render.first_or(bajada, render.rate(bajada, self._bits), primera),
-                                    bajada, word=bajada is None and primera,
-                                    series=Series(f"net:{interfaz}/down", "B/s", enlace))
+                                    word=bajada is None and primera)
         self.tile_up.update_value(render.first_or(subida, render.rate(subida, self._bits), primera),
-                                  subida, word=subida is None and primera,
-                                  series=Series(f"net:{interfaz}/up", "B/s", enlace))
+                                  word=subida is None and primera)
         self.tile_rx.update_value(render.decimal_size(trafico.rx_bytes) if trafico else render.DASH)
         self.tile_tx.update_value(render.decimal_size(trafico.tx_bytes) if trafico else render.DASH)
 
@@ -405,37 +436,26 @@ class NetworkPage(ScrollPage):
         ]
         return filas or [(_("net.none"), d, d, d, d, d, d)]
 
+    def card(self, name: str) -> Optional[_InterfaceCard]:
+        """The card of interface `name`, in whichever group it is."""
+        return next((cards[name] for cards in self._groups.values() if name in cards), None)
+
     def _apply_cards(self, interfaces, host, grupo: str) -> None:
         # Una tarjeta por interfaz, creadas una vez y reescritas después: esta
         # página se repinta cada segundo como todas las demás.
         nombres = tuple(i.name for i in interfaces)
-        if nombres != self._montadas.get(grupo):
-            self._montadas[grupo] = nombres
+        if nombres != tuple(self._groups.get(grupo, ())):
             clear_layout(host)
+            self._groups[grupo] = {name: _InterfaceCard(name) for name in nombres}
             fila = ResponsiveRow(min_item_width=300)
-            for interfaz in interfaces:
-                card = Card(interfaz.name)
-                grid = InfoGrid()
-                for campo in INTERFACE_FIELDS:
-                    grid.add(_(campo))
-                card.body.addWidget(grid)
-                foot = QLabel("")
-                foot.setObjectName("Muted")
-                foot.setWordWrap(True)
-                foot.setFont(ui_font(theme.METRICS.small_pt))
-                foot.hide()
-                card.body.addWidget(foot)
-                self._feet[interfaz.name] = foot
+            for card in self._groups[grupo].values():
                 fila.add(card)
-                self._grids[interfaz.name] = grid
-                self._cards[interfaz.name] = card
             host.addWidget(fila)
 
         d = render.DASH
         for interfaz in interfaces:
-            grid = self._grids.get(interfaz.name)
-            if grid is None:
-                continue
+            card = self._groups[grupo][interfaz.name]
+            grid = card.grid
             f = grid.set
             f(_("gpu.sensor.state"), render.interface_state(interfaz))
             f(_("memory.field.type"), render.network_kind(interfaz.kind))
@@ -470,9 +490,7 @@ class NetworkPage(ScrollPage):
                              bool(interfaz.pci_slot) or not interfaz.usb_port
                              and "net.field.slot" not in missing)
             grid.set_visible(_("net.field.usbport"), bool(interfaz.usb_port))
-            foot = self._feet.get(interfaz.name)
-            if foot is not None:
-                text = " ".join(t for t in (render.interface_footnote(interfaz),
-                                            render.packets_misfit(interfaz)) if t)
-                foot.setText(text)
-                foot.setVisible(bool(text))
+            text = " ".join(t for t in (render.interface_footnote(interfaz),
+                                        render.packets_misfit(interfaz)) if t)
+            card.foot.setText(text)
+            card.foot.setVisible(bool(text))

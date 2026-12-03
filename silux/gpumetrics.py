@@ -7,8 +7,10 @@ microcontroller reports. It has things found nowhere else:
   game runs slower than it should, otherwise answered only by eyeing the
   temperature.
 - **The voltage regulators' temperatures**, which hwmon doesn't expose.
-- **The memory's effective clock**, the one on spec sheets: a GDDR6 at a
-  1258 MHz command clock runs at 2505 effective.
+- **Averaged clocks**, over the firmware's own window. The memory's is
+  `average_uclk_frequency`, which SMU 13 and 14 fill from their
+  `AverageMemclkFrequency`: an average, the time asleep included, and not
+  the data rate. On a GDDR6 card under load it reads twice the UCLK.
 
 The format carries its version in the header and has changed several times,
 not always by appending. So each version has its own explicit offset table
@@ -27,29 +29,45 @@ from typing import Optional
 HEADER = "<HBB"          # size, format revision, content revision
 
 # Why the card throttles. The bits of `indep_throttle_status`, which AMD
-# defined precisely so they don't depend on the chip model.
+# defined so they don't depend on the chip model: `SMU_THROTTLER_*_BIT` in
+# drivers/gpu/drm/amd/pm/swsmu/inc/amdgpu_smu.h, the same from Linux 5.14 to
+# 7.3. Power from bit 0, current from 16, temperature from 32, the rest from
+# 56; the gaps are bits the kernel doesn't define.
 THROTTLE_REASONS = {
-    0: "gpu.throttle.amd.ppt0",
-    1: "gpu.throttle.amd.ppt1",
-    2: "gpu.throttle.amd.ppt2",
-    3: "gpu.throttle.amd.ppt3",
-    4: "gpu.throttle.amd.tdcgfx",
-    5: "gpu.throttle.amd.tdcsoc",
-    6: "gpu.throttle.amd.tdcmem",
-    7: "gpu.throttle.amd.tgpu",
-    8: "gpu.throttle.amd.tmem",
-    9: "gpu.throttle.amd.tedge",
-    10: "gpu.throttle.amd.thotspot",
-    11: "gpu.throttle.amd.tsoc",
-    12: "gpu.throttle.amd.tvrgfx",
-    13: "gpu.throttle.amd.tvrsoc",
-    14: "gpu.throttle.amd.tvrmem",
-    15: "gpu.throttle.amd.tvrmem",
-    16: "gpu.throttle.amd.apcc",
-    17: "gpu.throttle.amd.ppm",
-    18: "gpu.throttle.amd.fit",
-    19: "gpu.throttle.amd.vrhot",
-    20: "gpu.throttle.amd.vrhot",
+    0: "gpu.throttle.amd.ppt0",          # PPT0
+    1: "gpu.throttle.amd.ppt1",          # PPT1
+    2: "gpu.throttle.amd.ppt2",          # PPT2
+    3: "gpu.throttle.amd.ppt3",          # PPT3
+    4: "gpu.throttle.amd.spl",           # SPL
+    5: "gpu.throttle.amd.fppt",          # FPPT
+    6: "gpu.throttle.amd.sppt",          # SPPT
+    7: "gpu.throttle.amd.sppt",          # SPPT_APU
+    16: "gpu.throttle.amd.tdcgfx",       # TDC_GFX
+    17: "gpu.throttle.amd.tdcsoc",       # TDC_SOC
+    18: "gpu.throttle.amd.tdcmem",       # TDC_MEM
+    19: "gpu.throttle.amd.tdcvdd",       # TDC_VDD
+    20: "gpu.throttle.amd.tdccvip",      # TDC_CVIP
+    21: "gpu.throttle.amd.edccpu",       # EDC_CPU
+    22: "gpu.throttle.amd.edcgfx",       # EDC_GFX
+    23: "gpu.throttle.amd.apcc",         # APCC
+    32: "gpu.throttle.amd.tgpu",         # TEMP_GPU
+    33: "gpu.throttle.amd.tcore",        # TEMP_CORE
+    34: "gpu.throttle.amd.tmem",         # TEMP_MEM
+    35: "gpu.throttle.amd.tedge",        # TEMP_EDGE
+    36: "gpu.throttle.amd.thotspot",     # TEMP_HOTSPOT
+    37: "gpu.throttle.amd.tsoc",         # TEMP_SOC
+    38: "gpu.throttle.amd.tvrgfx",       # TEMP_VR_GFX
+    39: "gpu.throttle.amd.tvrsoc",       # TEMP_VR_SOC
+    40: "gpu.throttle.amd.tvrmem",       # TEMP_VR_MEM0
+    41: "gpu.throttle.amd.tvrmem",       # TEMP_VR_MEM1
+    42: "gpu.throttle.amd.tliquid",      # TEMP_LIQUID0
+    43: "gpu.throttle.amd.tliquid",      # TEMP_LIQUID1
+    44: "gpu.throttle.amd.vrhot",        # VRHOT0
+    45: "gpu.throttle.amd.vrhot",        # VRHOT1
+    46: "gpu.throttle.amd.prochotcpu",   # PROCHOT_CPU
+    47: "gpu.throttle.amd.prochotgfx",   # PROCHOT_GFX
+    56: "gpu.throttle.amd.ppm",          # PPM
+    57: "gpu.throttle.amd.fit",          # FIT
 }
 
 # The offsets in each version of the table. v1.0 to v1.3 share the whole
@@ -109,6 +127,26 @@ _V2_1 = {
     "throttle_status": ("I", 108),
 }
 
+# 3.0 is the APUs' table from SMU 14.0 on (Strix Point), `gpu_metrics_v3_0`
+# in kgd_pp_interface.h of Linux 7.0, filled by
+# smu_v14_0_0_get_gpu_metrics. Its 264 bytes were checked field by field
+# against a real Radeon 890M: the boot-time counter at 104 matched the uptime
+# and `current_gfx_maxfreq` at 224 the 2900 MHz of `pp_dpm_sclk`.
+#
+# It has no throttle reasons (only residency counters, «ASIC dependent»), no
+# voltages and no current clocks: just one-second averages, and the rules
+# allow the average where the instant isn't. The same traps as 2.1 stand:
+# `average_socket_power` is the whole package, and `average_uclk_frequency`
+# is the memory controller's clock, not the memory's effective one. What it
+# adds is `average_gfx_power`, the graphics engine's own power in mW, apart
+# from the package's: read as that, never as the card's `power_w`.
+_V3_0 = {
+    "temp_edge": ("H", 4),           # temperature_gfx, in centidegrees
+    "gfx_clock_average": ("H", 174),
+    "soc_clock": ("H", 176),         # average_socclk_frequency
+    "graphics_power": ("I", 124),    # average_gfx_power, in milliwatts
+}
+
 # 1.0 is left out on purpose. In `gpu_metrics_v1_0` (kgd_pp_interface.h)
 # the first thing after the header is the `uint64_t system_clock_counter`,
 # and the kernel warns that this structure «is not naturally aligned»: its
@@ -121,13 +159,14 @@ VERSIONS = {
     (1, 2): _V1_0,
     (1, 3): _V1_3,
     (2, 1): _V2_1,
+    (3, 0): _V3_0,
 }
 
 # The versions whose temperatures come in centidegrees rather than degrees.
 # The driver copies what the firmware gives without converting it, while the
 # usual sensor functions divide by a hundred, so on 2.x a 44.1 arrives as
 # 4410.
-CENTIDEGREES = {(2, 1)}
+CENTIDEGREES = {(2, 1), (3, 0)}
 
 # A field of all ones is «this chip doesn't measure it». It must be dropped
 # before showing 65 535 degrees or a four-billion clock.
@@ -149,12 +188,14 @@ class Metrics:
     memory_activity_percent: Optional[float] = None
     video_activity_percent: Optional[float] = None
     socket_power_w: Optional[float] = None
+    # An APU's graphics engine alone, without the CPU cores or the SoC.
+    graphics_power_w: Optional[float] = None
     gfx_clock_hz: Optional[int] = None
     gfx_clock_average_hz: Optional[int] = None
     soc_clock_hz: Optional[int] = None
     memory_clock_hz: Optional[int] = None
-    # The memory's effective clock: the one on spec sheets.
-    memory_clock_effective_hz: Optional[int] = None
+    # The memory clock's average over the firmware's window.
+    memory_clock_average_hz: Optional[int] = None
     fan_rpm: Optional[int] = None
     link_width: Optional[int] = None
     link_speed_gts: Optional[float] = None
@@ -232,11 +273,13 @@ def parse(raw: bytes) -> Optional[Metrics]:
         memory_activity_percent=percent("memory_activity"),
         video_activity_percent=percent("video_activity"),
         socket_power_w=(lambda v: float(v) if v is not None else None)(field("socket_power")),
+        graphics_power_w=(lambda v: round(v / 1000, 2) if v is not None else None)(
+            field("graphics_power")),
         gfx_clock_hz=mhz("gfx_clock"),
         gfx_clock_average_hz=mhz("gfx_clock_average"),
         soc_clock_hz=mhz("soc_clock"),
         memory_clock_hz=mhz("memory_clock"),
-        memory_clock_effective_hz=mhz("memory_clock_average"),
+        memory_clock_average_hz=mhz("memory_clock_average"),
         fan_rpm=field("fan_rpm"),
         link_width=width or None,
         # In tenths of a gigatransfer: 160 is 16.0 GT/s.

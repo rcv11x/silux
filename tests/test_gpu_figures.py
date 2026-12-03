@@ -34,61 +34,87 @@ class TestTheFormulas(unittest.TestCase):
         self.assertIsNone(gpu_figures.amd(64, 128, "gfx1301", 2_520_000_000))
         self.assertIsNone(gpu_figures.amd(64, 128, None, 2_520_000_000))
         self.assertIsNone(gpu_figures.amd(None, 128, "gfx1201", 2_520_000_000))
+        self.assertIsNone(gpu_figures.amd(64, 128, None, 2_520_000_000, family=999))
+
+    def test_the_family_where_no_library_names_the_isa(self):
+        """Mesa names a Polaris «polaris10», not «gfx803»; amdgpu's own
+        family (130, VI) says the same generation."""
+        figures = gpu_figures.amd(32, 32, None, 1_284_000_000, family=130)
+        self.assertEqual(figures.shading_units, 2048)
+        self.assertAlmostEqual(figures.tflops, 2048 * 2 * 1.284 / 1000)
+        # The ISA, when a library gives it, still decides.
+        self.assertEqual(gpu_figures.amd(64, 64, "gfx1201", 2_970_000_000, family=130).operations, 4)
 
 
 class TestOnThePage(unittest.TestCase):
-    def test_each_says_it_is_calculated(self):
-        from silux import render
-        from silux.i18n import _
+    """A dedicated RDNA card's top driver step is not AMD's boost (2520
+    against 2970 MHz on an RX 9070 XT): its TFLOPS and fill rates came out
+    15 % under AMD's, so they don't show. Its units don't depend on a clock
+    and stay. Before RDNA, and integrated, the top step is the boost."""
+
+    def section_for(self, gpu_change=None, dump="5800x3d"):
+        import dataclasses
+
+        from silux.ui.pages.graphics import GpuSection
         from tests import geometry, pantalla, qt
         from tests.test_equipos import EQUIPOS, shared_snapshot
 
         app = qt.app()
-        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        snapshot = shared_snapshot(EQUIPOS / dump)
+        if gpu_change:
+            gpus = list(snapshot.gpus)
+            gpus[snapshot.working_gpu] = dataclasses.replace(
+                gpus[snapshot.working_gpu], **gpu_change)
+            snapshot = dataclasses.replace(snapshot, gpus=tuple(gpus))
+        window = pantalla.Ventana(snapshot)
+        opened = window.__enter__()
+        self.addCleanup(window.__exit__, None, None, None)
+        opened.select_section("Gráficos")
+        geometry.settle(app)
         gpu = snapshot.gpus[snapshot.working_gpu]
-        from silux.ui.pages.graphics import GpuSection
+        return gpu, opened.graphics_page.findChildren(GpuSection)[0]
 
-        with pantalla.Ventana(snapshot) as window:
-            window.select_section("Gráficos")
-            geometry.settle(app)
-            section = window.graphics_page.findChildren(GpuSection)[0]
-            figures = gpu_figures.of(gpu)
-            at_clock = _("gpu.calculated.at").format(clock=render.hz(figures.clock_hz))
-            for field, text, said in (
-                    ("gpu.field.units", render.thousands(figures.shading_units),
-                     _("gpu.calculated")),
-                    ("gpu.field.fp32", render.tflops(figures.tflops), at_clock)):
-                label = section.card.value_label(_(field))
-                with self.subTest(field=field):
-                    self.assertFalse(label.isHidden())
-                    self.assertIn(text, label.full_text())
-                    self.assertIn(said, label.full_text())
-                    self.assertTrue(label.toolTip())
-
-    def test_a_figure_of_the_clock_says_which_clock(self):
-        """«41.3 TFLOPS (calculado a 2.52 GHz)»: in the text, not only on
-        hover, since the maker's sheet uses its own, higher clock."""
+    def test_a_dedicated_rdna_keeps_its_units_and_no_clock_figure(self):
         from silux import render
         from silux.i18n import _
-        from silux.ui.pages.graphics import GpuSection
-        from tests import geometry, pantalla, qt
-        from tests.test_equipos import EQUIPOS, shared_snapshot
 
-        app = qt.app()
-        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
-        figures = gpu_figures.of(snapshot.gpus[snapshot.working_gpu])
+        gpu, section = self.section_for()
+        figures = gpu_figures.of(gpu)
+        self.assertIsNone(figures.clock_hz)
+        self.assertIsNone(figures.tflops)
+        for field, value in (("gpu.field.units", figures.shading_units),
+                             ("gpu.field.tmus", figures.texture_units)):
+            label = section.card.value_label(_(field))
+            with self.subTest(field=field):
+                self.assertTrue(label.isVisibleTo(section))
+                self.assertIn(render.thousands(value), label.full_text())
+                self.assertIn(_("gpu.calculated"), label.full_text())
+        for field in ("gpu.field.fp32", "gpu.field.pixels", "gpu.field.texels"):
+            with self.subTest(field=field):
+                self.assertFalse(section.card.value_label(_(field)).isVisibleTo(section))
+
+    def test_before_rdna_every_figure_says_its_clock(self):
+        """A Polaris tops at AMD's boost: all its figures show. An RX 580
+        2048SP, with no library naming its ISA."""
+        from silux import render
+        from silux.i18n import _
+
+        gpu, section = self.section_for(dump="xeon-e3-1270v2")
+        self.assertIsNone(gpu.isa)
+        figures = gpu_figures.of(gpu)
+        self.assertEqual(figures.shading_units, 2048)
         at_clock = _("gpu.calculated.at").format(clock=render.hz(figures.clock_hz))
-        with pantalla.Ventana(snapshot) as window:
-            window.select_section("Gráficos")
-            geometry.settle(app)
-            card = window.graphics_page.findChildren(GpuSection)[0].card
-            self.assertEqual(card.value_label(_("gpu.field.fp32")).full_text(),
-                             f"{render.tflops(figures.tflops)} {at_clock}")
-            for field in ("gpu.field.texels", "gpu.field.pixels"):
-                with self.subTest(field=field):
-                    self.assertTrue(card.value_label(_(field)).full_text().endswith(at_clock))
-            self.assertNotIn(at_clock, card.value_label(_("gpu.field.units")).full_text())
+        self.assertEqual(section.card.value_label(_("gpu.field.fp32")).full_text(),
+                         f"{render.tflops(figures.tflops)} {at_clock}")
+        for field in ("gpu.field.texels", "gpu.field.pixels"):
+            with self.subTest(field=field):
+                self.assertTrue(section.card.value_label(_(field)).full_text()
+                                .endswith(at_clock))
+        self.assertNotIn(at_clock, section.card.value_label(_("gpu.field.units")).full_text())
 
+    def test_an_integrated_rdna_keeps_them(self):
+        gpu, _section = self.section_for({"integrated": True})
+        self.assertIsNotNone(gpu_figures.of(gpu).tflops)
 
 if __name__ == "__main__":
     unittest.main()

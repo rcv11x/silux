@@ -142,6 +142,31 @@ ATA_UNCORRECTABLE = 198
 # Makers publish an SSD's wear under three different numbers; all three hold
 # the same thing: how much life is left, from 100 to 0.
 ATA_LIFE_LEFT = (231, 233, 177, 202)
+# 231 holds it in the normalized value on most drives, and in the raw one on
+# others, each 0 to 100: the figures alone can't say which. Kingston's
+# Phison drives keep it in the raw value's bytes 1-0 («SMART Attribute
+# Details», Kingston, SATA Design-In SSD) and the wear used in the
+# normalized one. Kingston's Phison firmware starts with «SBFK»: the A400s
+# smartmontools' drivedb tested with a Phison S11.
+ATA_LIFE_LEFT_231 = 231
+LIFE_IN_THE_RAW_VALUE = ((re.compile(r"KINGSTON\s.*"), re.compile(r"SBFK\w{4}")),)
+
+
+def _life_left(table: dict[int, tuple[int, int]], model: Optional[str],
+               firmware: Optional[str]) -> tuple[Optional[int], Optional[tuple[int, int]]]:
+    """The life left, and (normalized, raw) of a 231 whose two halves
+    disagree on a drive whose family isn't known: then there is no figure."""
+    entry = table.get(ATA_LIFE_LEFT_231)
+    if entry is not None:
+        normalized, raw = entry
+        if model and firmware and any(
+                m.fullmatch(model) and f.fullmatch(firmware) for m, f in LIFE_IN_THE_RAW_VALUE):
+            life = raw & 0xFFFF
+            return (life if life <= 100 else None), None
+        if normalized == raw:
+            return normalized, None
+        return None, (normalized, raw)
+    return next((table[i][0] for i in ATA_LIFE_LEFT if i in table), None), None
 
 
 def parse(data: bytes, kind: str, vendor: Optional[str] = None,
@@ -260,7 +285,7 @@ def _parse_ata(data: bytes, vendor: Optional[str] = None,
                 return entry[1] * unit if entry[1] and unit else None
         return None
 
-    life_left = next((table[i][0] for i in ATA_LIFE_LEFT if i in table), None)
+    life_left, life_left_disputed = _life_left(table, model, firmware)
     hours = raw(ATA_POWER_ON_HOURS)
     if hours is not None and hours > PLAUSIBLE_HOURS:
         hours = None
@@ -276,6 +301,7 @@ def _parse_ata(data: bytes, vendor: Optional[str] = None,
             table.get(attr_id, (0, 0))[1] for attr_id in ATA_WRITTEN),
         # The attribute keeps the life left; the model keeps it used.
         percentage_used=100 - life_left if life_left is not None else None,
+        life_left_disputed=life_left_disputed,
         # Each by its own name: a reallocated sector already failed and was
         # replaced by a spare; a pending one can't be read now; an
         # uncorrectable one couldn't be read in the disk's offline scan.

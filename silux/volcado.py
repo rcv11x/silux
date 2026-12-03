@@ -231,6 +231,8 @@ def _noting():
     patches = {
         (builtins, "open"): note(read_paths, builtins.open),
         (io, "open"): note(read_paths, io.open),
+        # `providers.base.read_text` reads through os.open.
+        (os, "open"): note(read_paths, os.open),
         (os, "listdir"): note(listed, os.listdir),
         (os, "scandir"): note(listed, os.scandir),
         (os, "stat"): note(checked, os.stat),
@@ -1074,6 +1076,18 @@ class _Anonymizer:
             if path.name in self.interfaces:
                 path.rename(path.with_name(self.interfaces[path.name]))
 
+    def _replace_in(self, value):
+        """`_replace_text` on every string, keys too, as it is and not as JSON
+        writes it: there a recorded file's line break is «\\n», and the name
+        that starts the next line no longer stands as a word."""
+        if isinstance(value, str):
+            return self._replace_text(value)
+        if isinstance(value, dict):
+            return {self._replace_in(k): self._replace_in(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [self._replace_in(v) for v in value]
+        return value
+
     def clean_recording(self) -> dict:
         # NVML's UUID («GPU-» and a UUID) names the card. The rule for UUIDs
         # zeroed the UUID and left «GPU-», which anonymize still covered. It
@@ -1092,7 +1106,7 @@ class _Anonymizer:
         if isinstance(units, list):
             self.recording["systemd"]["fallidos"] = [
                 privacidad.unit_without_instance(u) for u in units]
-        clean = json.loads(self._replace_text(json.dumps(self.recording, ensure_ascii=False)))
+        clean = self._replace_in(self.recording)
         for card in (clean.get("nvml") or {}).get("tarjetas") or ():
             if isinstance(card, dict) and card.get("uuid"):
                 card["uuid"] = privacidad._mask(card["uuid"])
@@ -1138,6 +1152,26 @@ def _own_class(description: str) -> str:
     return "machine"
 
 
+def _json_or_none(content: bytes):
+    try:
+        return json.loads(content)
+    except ValueError:
+        return None
+
+
+def _strings_of(value):
+    """Every string in a JSON value, its keys too."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield key
+            yield from _strings_of(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _strings_of(item)
+
+
 def found_in(target: pathlib.Path, secrets, raw_secrets=(),
                 own: dict[str, str] | None = None) -> list[tuple[str, str]]:
     """Where something of this machine is in the dump: (path, kind), the
@@ -1168,8 +1202,13 @@ def found_in(target: pathlib.Path, secrets, raw_secrets=(),
         else:
             content = b""
         relative = str(path.relative_to(target))
+        places = [content, relative.encode()]
+        if path.suffix == ".json" and path.is_file() and not path.is_symlink():
+            # Its strings as they read: in the JSON a line break is «\n», and
+            # a name after it is no word to look for.
+            places.append("\n".join(_strings_of(_json_or_none(content))).encode())
         for pattern, raw, kind in patterns:
-            for where in (content, relative.encode()):
+            for where in places:
                 if (pattern.search(where) if pattern is not None else raw in where):
                     findings.append((relative, kind, pattern or raw))
                     break

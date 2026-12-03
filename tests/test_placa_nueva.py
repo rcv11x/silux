@@ -201,6 +201,16 @@ class TestEnLaPagina(unittest.TestCase):
             self.assertFalse(pagina.pci_pie.isVisible())
             self.assertTrue(pagina.pci.isVisible())
 
+    def test_a_slot_name_with_the_firmwares_separators(self):
+        """A laptop's table names its Wi-Fi slot «J98;M.2 WLAN slot;»: the
+        board's reference and the slot, joined as the firmware keeps them."""
+        con = dataclasses.replace(self.foto, pci_devices=tuple(
+            dataclasses.replace(d, slot_name="J98;M.2 WLAN slot;") if d.kind == "gpu" else d
+            for d in DISPOSITIVOS))
+        with pantalla.Ventana(con) as ventana:
+            pagina = self._pagina(ventana)
+            self.assertEqual(self._filas(pagina)[0][-1], "J98 · M.2 WLAN slot")
+
     def test_la_plataforma(self):
         with pantalla.Ventana(self.foto) as ventana:
             pagina = self._pagina(ventana)
@@ -261,26 +271,17 @@ class TestElEnlaceSinReleerLoQueNoCambia(unittest.TestCase):
     tarjeta y no una por cifra."""
 
     def test_la_segunda_vuelta_no_relee_el_maximo(self):
-        import builtins
-        from unittest import mock
-
         from silux.providers.base import Draft
         from silux.providers.pci import PciDevices
+        from tests.opened import opened_paths
         from tests.test_equipos import EQUIPOS, _herramienta
 
         with _herramienta().mounted(EQUIPOS / "5800x3d"):
             proveedor = PciDevices()
             primera = Draft()
             proveedor.collect(primera)
-            abiertos = []
-            original = builtins.open
-
-            def abrir(ruta, *args, **kwargs):
-                abiertos.append(str(ruta))
-                return original(ruta, *args, **kwargs)
-
             segunda = Draft()
-            with mock.patch.object(builtins, "open", abrir):
+            with opened_paths() as abiertos:
                 proveedor.collect(segunda)
         self.assertEqual([d.link for d in primera.pci_devices],
                          [d.link for d in segunda.pci_devices])

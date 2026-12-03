@@ -176,6 +176,39 @@ class TestALimitLeftOpen(unittest.TestCase):
         self.assertNotIn("4095", text)
 
 
+class TestALimitNoPackageReaches(unittest.TestCase):
+    """Some boards leave the limits open with values that don't fill the
+    register: PL1 at 3408.25 W and PL2 at 4090 W on a Gigabyte Z170. No
+    package draws a kilowatt, so neither is a figure, and the power tile
+    must not give a percentage of it."""
+
+    DUMP = EQUIPOS / "i7-6700k"
+
+    def test_the_dump_has_both_open(self):
+        power = shared_snapshot(self.DUMP).cpu.power
+        self.assertEqual((power.limit_long_w, power.limit_long_unlimited), (None, True))
+        self.assertEqual((power.limit_short_w, power.limit_short_unlimited), (None, True))
+
+    def test_a_real_limit_just_under_a_kilowatt_stays(self):
+        files = dict(LIMITS, **{RAPL + "constraint_1_power_limit_uw": "999000000\n"})
+        power = _collect(PowerLimits(), files).cpu_extra["power"]
+        self.assertEqual((power.limit_short_w, power.limit_short_unlimited), (999.0, False))
+
+    def test_no_percentage_of_it(self):
+        power = dataclasses.replace(shared_snapshot(self.DUMP).cpu.power, package_w=16.0)
+        self.assertEqual(render.power_headline(power), "")
+
+    @unittest.skipIf(QApplication is None, "sin PySide6")
+    def test_said_on_the_cpu_page(self):
+        qt.app()
+        with pantalla.Ventana(shared_snapshot(self.DUMP)) as window:
+            window.select_section("CPU")
+            text = "\n".join(pantalla.textos_de(window.stack.currentWidget()))
+        self.assertEqual(text.count(_("cpu.limit.unlimited")), 2)
+        for figure in ("3408", "4090"):
+            self.assertNotIn(figure, text)
+
+
 @unittest.skipIf(QApplication is None, "sin PySide6")
 class TestFavouredCores(unittest.TestCase):
     """With Turbo Boost Max 3.0 each core has its own ceiling: the type's is

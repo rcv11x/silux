@@ -35,14 +35,14 @@ class TestTheLastTestUnderItsDisk(TabCase):
         with pantalla.Ventana(self.snapshot) as window:
             open_storage(window)
             page = window.storage_page
-            line, summary = page._tests["nvme0n1"]
+            line, summary = page._cards["nvme0n1"].test_line, page._cards["nvme0n1"].test_summary
             self.assertTrue(line.isVisibleTo(page))
             text = plain(summary.text())
             self.assertIn("6 592 MB/s", text)
             self.assertIn("3 946 MB/s", text)
-            self.assertIn("3 579 MB/s", plain(page._tests["nvme1n1"][1].text()))
+            self.assertIn("3 579 MB/s", plain(page._cards["nvme1n1"].test_summary.text()))
             # A disk never measured says nothing of another's.
-            self.assertFalse(page._tests["sda"][0].isVisibleTo(page))
+            self.assertFalse(page._cards["sda"].test_line.isVisibleTo(page))
 
             line.findChild(type(window.benchmarks_page.disk_tab.run_button)).click()
             self.assertIs(window.stack.currentWidget(), window.benchmarks_page)
@@ -56,9 +56,9 @@ class TestTheLastTestUnderItsDisk(TabCase):
         with pantalla.Ventana(self.snapshot) as window:
             open_storage(window)
             page = window.storage_page
-            self.assertFalse(page._tests["nvme0n1"][0].isVisibleTo(page))
+            self.assertFalse(page._cards["nvme0n1"].test_line.isVisibleTo(page))
             run = window._disk_run
             run.model = "WD_BLACK SN850X HS 1000GB"
             run._on_done(dataclasses.replace(recorded("sn850x-btrfs"), timestamp=1_900_000_000.0))
-            self.assertTrue(page._tests["nvme0n1"][0].isVisibleTo(page))
-            self.assertIn(_("storage.lasttest").split("{")[0], page._tests["nvme0n1"][1].text())
+            self.assertTrue(page._cards["nvme0n1"].test_line.isVisibleTo(page))
+            self.assertIn(_("storage.lasttest").split("{")[0], page._cards["nvme0n1"].test_summary.text())

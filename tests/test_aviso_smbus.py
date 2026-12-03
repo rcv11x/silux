@@ -27,10 +27,12 @@ class TestElAvisoDelSmbus(unittest.TestCase):
         return notas[0]
 
     def test_el_volcado_tiene_el_caso(self):
-        # Es la placa, no un permiso ni un driver que cargar: sin candado.
+        # Not a permission, so no lock. Its bus's driver is loaded and didn't
+        # take the controller: said so, without blaming the firmware.
         nota = self._nota("es")
         self.assertIs(nota.need, Need.HARDWARE)
-        self.assertIn("firmware", nota.message)
+        self.assertIn("i2c_piix4", nota.message)
+        self.assertNotIn("firmware", nota.message)
 
     def test_si_nombra_el_parametro_dice_el_riesgo(self):
         for idioma, palabra in RIESGO.items():

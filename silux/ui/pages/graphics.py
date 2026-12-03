@@ -11,10 +11,13 @@ núcleos P y los E.
 
 from __future__ import annotations
 
+from typing import Optional
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from ... import gpu_figures, render, thermal
+from ...charts import ChartHistory, Series
 from ...i18n import _
 from ...model import Gpu, Need, Snapshot
 from ...settings import Preferences
@@ -31,10 +34,11 @@ from ..widgets import (
     Plegable,
     ResponsiveRow,
     ScrollPage,
-    Series,
     StatTile,
     Table,
     clear_layout,
+    follow_charts,
+    once_per_snapshot,
     paint_level,
     tone_for,
 )
@@ -74,7 +78,7 @@ INVENTORY_FIELDS = (
 # OverDrive, folded under its clocks.
 EXPERT_FIELDS = ("gpu.expert.sclk", "gpu.expert.mclk", "gpu.expert.fclk", "gpu.expert.socclk",
                  "gpu.expert.dcefclk", "gpu.expert.vclk", "gpu.expert.dclk",
-                 "gpu.expert.profile", "gpu.expert.overdrive")
+                 "gpu.expert.profile", "gpu.expert.overdrive", "gpu.expert.odset")
 
 # Rows only some drivers have a source for: hidden where there's none, and
 # named only where the driver could give them.
@@ -112,7 +116,7 @@ MEMORY_FIELDS = ("gpu.vram.total", "gpu.vram.type", "gpu.vram.bus", "gpu.vram.ba
                  "gpu.vram.shared")
 
 CLOCK_FIELDS = ("gpu.clock.core", "gpu.clock.coremax", "gpu.clock.silmax", "gpu.clock.efficient",
-                "gpu.clock.silmin", "gpu.clock.limits", "gpu.clock.memory", "gpu.clock.memeff",
+                "gpu.clock.silmin", "gpu.clock.limits", "gpu.clock.memory", "gpu.clock.memavg",
                 "gpu.clock.memmax", "SoC", "gpu.clock.profile", "gpu.clock.pstate",
                 "gpu.clock.link", "gpu.clock.linkmax", "gpu.clock.linkerrors")
 
@@ -150,7 +154,7 @@ NA_SIN_VRAM = {
     "memory": (("gpu.vram.total", "gpu.vram.type", "gpu.vram.bus",
                 "gpu.vram.bandwidth", "gpu.vram.datarate", "gpu.vram.visible",
                 "gpu.vram.rebar", "gpu.vram.chips"), "gpu.na.novram"),
-    "clocks": (("gpu.clock.memory", "gpu.clock.memeff", "gpu.clock.memmax"),
+    "clocks": (("gpu.clock.memory", "gpu.clock.memavg", "gpu.clock.memmax"),
                "gpu.na.novram.clocks"),
     "sensors": (("gpu.sensor.memtemp", "gpu.sensor.vmem"), "gpu.na.novram.sensors"),
 }
@@ -175,7 +179,7 @@ NA_NVIDIA = {
     "memory": (("gpu.vram.type", "gpu.vram.bandwidth", "gpu.vram.datarate",
                 "gpu.vram.visible", "gpu.vram.rebar", "gpu.vram.chips",
                 "gpu.vram.shared"), "gpu.na.nvidia.memory"),
-    "clocks": (("gpu.clock.memeff", "SoC", "gpu.clock.profile"), "gpu.na.nvidia.clocks"),
+    "clocks": (("gpu.clock.memavg", "SoC", "gpu.clock.profile"), "gpu.na.nvidia.clocks"),
     "sensors": (("gpu.sensor.hotspot", "gpu.sensor.memtemp", "gpu.sensor.vrgfx",
                  "gpu.sensor.vrsoc", "gpu.sensor.vrmem", "gpu.sensor.voltage",
                  "gpu.sensor.vsoc", "gpu.sensor.vmem", "gpu.sensor.videouse"),
@@ -261,6 +265,12 @@ NA_APU_AMD = {
     "memory": (("gpu.vram.rebar",), "gpu.na.apu.rebar"),
 }
 
+# The same APU when the firmware gives the graphics engine's own power
+# (gpu_metrics 3.0): the power tile shows that one, said to be the graphics'
+# alone, and only the SoC's temperature stays hidden.
+NA_APU_AMD_OWN_POWER = dict(
+    NA_APU_AMD, sensors=(("gpu.sensor.hotspot",), "gpu.na.apu.ownpower"))
+
 # Una Arc: su enlace no se lee con seguridad (`_arc_tras_su_conmutador` en
 # el proveedor), así que no hay enlace que enseñar.
 NA_ARC_ENLACE = {
@@ -289,13 +299,36 @@ AMD_SILENT = {
     "sensors": (("gpu.sensor.state", lambda g: g.throttled, "gpu.na.piece.state"),
                 ("gpu.sensor.hotspot", lambda g: g.hotspot_c, "gpu.na.piece.hotspot"),
                 ("gpu.sensor.memtemp", lambda g: g.memory_temp_c, "gpu.na.piece.memtemp"),
-                ("gpu.sensor.vrgfx", lambda g: g.vr_gfx_c, "gpu.na.piece.vrs"),
-                ("gpu.sensor.vrsoc", lambda g: g.vr_soc_c, "gpu.na.piece.vrs"),
-                ("gpu.sensor.vrmem", lambda g: g.vr_memory_c, "gpu.na.piece.vrs"),
-                ("gpu.sensor.vsoc", lambda g: g.voltage_soc_v, "gpu.na.piece.voltages"),
-                ("gpu.sensor.vmem", lambda g: g.voltage_memory_v, "gpu.na.piece.voltages"),
+                ("gpu.sensor.vrgfx", lambda g: g.vr_gfx_c, "gpu.na.piece.vrgfx"),
+                ("gpu.sensor.vrsoc", lambda g: g.vr_soc_c, "gpu.na.piece.vrsoc"),
+                ("gpu.sensor.vrmem", lambda g: g.vr_memory_c, "gpu.na.piece.vrmem"),
+                ("gpu.sensor.vsoc", lambda g: g.voltage_soc_v, "gpu.na.piece.vsoc"),
+                ("gpu.sensor.vmem", lambda g: g.voltage_memory_v, "gpu.na.piece.vmem"),
                 ("gpu.sensor.videouse", lambda g: g.video_busy_percent, None)),
 }
+
+# Pieces named together when the card gives none of them, and the name for
+# «the rest» when it gives some: an RX 7600 gives one regulator of three.
+AMD_SILENT_GROUPS = (
+    (("gpu.na.piece.vrgfx", "gpu.na.piece.vrsoc", "gpu.na.piece.vrmem"),
+     "gpu.na.piece.vrs", "gpu.na.piece.vrs.rest"),
+    (("gpu.na.piece.vsoc", "gpu.na.piece.vmem"), "gpu.na.piece.voltages", None),
+)
+
+
+def _grouped(names: list[str]) -> list[str]:
+    """The missing pieces' names, a whole group in one name."""
+    for members, whole, rest in AMD_SILENT_GROUPS:
+        missing = [n for n in names if n in members]
+        if len(missing) < 2:
+            continue
+        together = whole if len(missing) == len(members) else rest
+        if together is None:
+            continue
+        at = names.index(missing[0])
+        names = [n for n in names if n not in members]
+        names.insert(at, together)
+    return names
 
 
 def _silent_on_this_amd(gpu: Gpu) -> dict:
@@ -304,8 +337,8 @@ def _silent_on_this_amd(gpu: Gpu) -> dict:
     regla = {}
     for tarjeta, filas in AMD_SILENT.items():
         claves = tuple(clave for clave, valor, _nombre in filas if valor(gpu) is None)
-        nombres = list(dict.fromkeys(nombre for clave, valor, nombre in filas
-                                     if valor(gpu) is None and nombre))
+        nombres = _grouped(list(dict.fromkeys(nombre for clave, valor, nombre in filas
+                                              if valor(gpu) is None and nombre)))
         if claves:
             regla[tarjeta] = (claves, ("gpu.na.amd.silent", nombres) if nombres else None)
     return regla
@@ -346,7 +379,7 @@ def no_aplica(gpu: Gpu) -> tuple[dict[str, set[str]], dict[str, str]]:
     if gpu.no_temperature_sensor and gpu.temp_c is None:
         reglas.append(NA_SIN_TEMPERATURA)
     if gpu.integrated and gpu.vendor == "AMD":
-        reglas.append(NA_APU_AMD)
+        reglas.append(NA_APU_AMD if gpu.graphics_power_w is None else NA_APU_AMD_OWN_POWER)
     if gpu.fan_of_the_machine:
         reglas.append(NA_VENTILADOR_DEL_EQUIPO)
     if (gpu.integrated is False and gpu.driver in ("i915", "xe")
@@ -515,6 +548,9 @@ class GpuSection(QWidget):
         self.api_card = api_card = Card(_("gpu.card.apis"))
         self.apis = Table([_(h) for h in API_HEADERS], numeric=(False, True, False, False))
         api_card.body.addWidget(self.apis)
+        # Nothing to list is a sentence, not a row of dashes.
+        self.apis_none = self._empty_note()
+        api_card.body.addWidget(self.apis_none)
         layout.addWidget(api_card)
 
         self.display_card = display_card = Card(_("gpu.card.displays"))
@@ -522,6 +558,8 @@ class GpuSection(QWidget):
         self.displays = Table([_(h) for h in DISPLAY_HEADERS],
                               numeric=(False, False, True, True, True, False), cede=(1,))
         display_card.body.addWidget(self.displays)
+        self.displays_none = self._empty_note()
+        display_card.body.addWidget(self.displays_none)
         # Las salidas sin nada enchufado, en una línea. Un MacBook Air de 11"
         # enseñaba cuatro filas seguidas —DP-1, DP-2, HDMI-A-1, HDMI-A-2— con
         # los seis campos a guiones y solo la quinta con datos: cuatro quintas
@@ -578,7 +616,7 @@ class GpuSection(QWidget):
         return card
 
     def _build_tiles(self) -> QWidget:
-        fila = ResponsiveRow(min_item_width=150)
+        fila = ResponsiveRow(min_item_width=150, lone_keeps_its_column=True)
         self.tile_usage = StatTile(_("gpu.tile.usage"), "%", self._p)
         self.tile_temp = StatTile(_("gpu.tile.temp"), render.temperature_unit(), self._p)
         self.tile_power = StatTile(_("gpu.tile.power"), "W", self._p)
@@ -606,11 +644,21 @@ class GpuSection(QWidget):
         intervalo = self._prefs.interval_s
         self.tile_usage.chart.set_formatter(render.percent, intervalo)
         self.tile_power.chart.set_formatter(render.watts, intervalo)
-        self.tile_clock.chart.set_formatter(
-            lambda v: render.gpu_clock(v * 1e6), intervalo)
+        self.tile_clock.chart.set_formatter(render.gpu_clock, intervalo)
         self.tile_temp.chart.set_formatter(
-            lambda v: render.temperature(v, False), intervalo)
+            lambda v: render.temperature(v, self._prefs.fahrenheit), intervalo)
         return fila
+
+    @staticmethod
+    def _empty_note() -> QLabel:
+        """What a table says when it has nothing to list, as Devices says it
+        of the cameras."""
+        label = QLabel("")
+        label.setObjectName("Muted")
+        label.setWordWrap(True)
+        label.setFont(ui_font(theme.METRICS.small_pt))
+        label.setVisible(False)
+        return label
 
     @staticmethod
     def _pie(card: Card) -> QLabel:
@@ -753,9 +801,9 @@ class GpuSection(QWidget):
         k(_("gpu.clock.limits"), render.gpu_clock_limits(gpu.clocks) or d,
           tooltip=_("gpu.tip.limits"))
         k(_("gpu.clock.memory"), render.gpu_memory_clock(gpu, gpu.clocks.memory_hz, rate=True))
-        k(_("gpu.clock.memeff"), render.hz(gpu.clocks.memory_effective_hz),
-          tooltip=_("gpu.tip.memeff"))
-        k(_("gpu.clock.memmax"), render.gpu_memory_clock(gpu, gpu.clocks.memory_max_hz))
+        k(_("gpu.clock.memavg"), render.hz(gpu.clocks.memory_average_hz),
+          tooltip=_("gpu.tip.memavg"))
+        k(_("gpu.clock.memmax"), render.gpu_memory_clock(gpu, gpu.clocks.memory_max_hz, rate=True))
         k("SoC", render.hz(gpu.clocks.soc_hz))
         k(_("gpu.clock.profile"), gpu.clocks.performance_level or d)
         k(_("gpu.clock.pstate"), render.performance_state(gpu.clocks.performance_state),
@@ -804,12 +852,18 @@ class GpuSection(QWidget):
         # reason when it gave one.
         rejected = [(name, d, d, _("gpu.apis.rejected") + (f": {reason}" if reason else ""))
                     for name, reason in gpu.api_rejections]
-        self.apis.set_rows([
+        api_rows = [
             (api.name, api.version or d, render.api_driver(api, gpu) or d, api.extra or d)
             for api in gpu.apis
-        ] or rejected or [(_("gpu.apis.notasked") if self._apis_not_asked
-                           else _("gpu.apis.notseen") if self._apis_en_el_equipo
-                           else _("gpu.apis.none"), d, d, d)])
+        ] or rejected
+        if api_rows:
+            self.apis.set_rows(api_rows)
+        self.apis.setVisible(bool(api_rows))
+        self.apis_none.setText("" if api_rows else
+                               _("gpu.apis.notasked") if self._apis_not_asked
+                               else _("gpu.apis.notseen") if self._apis_en_el_equipo
+                               else _("gpu.apis.none"))
+        self.apis_none.setVisible(not api_rows)
 
         conectadas = [s for s in gpu.displays if s.connected]
         libres = [s.connector for s in gpu.displays if not s.connected]
@@ -828,15 +882,19 @@ class GpuSection(QWidget):
         self.displays.set_header(DISPLAY_HEADERS.index("gpu.display.res"),
                                  _("gpu.display.res.preferred" if preferred else "gpu.display.res"),
                                  two_lines=preferred)
-        self.displays.set_rows([_fila_de_salida(s, gpu.virtual, preferred) for s in conectadas]
-                               or [(vacia, d, d, d, d, d)])
+        if conectadas:
+            self.displays.set_rows([_fila_de_salida(s, gpu.virtual, preferred)
+                                    for s in conectadas])
+        self.displays.setVisible(bool(conectadas))
+        self.displays_none.setText("" if conectadas else vacia)
+        self.displays_none.setVisible(not conectadas)
         self.displays_free.setText(
             _("gpu.displays.free.one" if len(libres) == 1
               else "gpu.displays.free").format(n=len(libres),
                                                salidas=", ".join(libres))
             if libres else "")
         self.displays_free.setVisible(bool(libres))
-        nota = render.displays_resolution_note(gpu.displays) or ""
+        nota = render.displays_resolution_note(gpu.displays, gpu.driver) or ""
         self.displays_note.setText(nota)
         self.displays_note.setVisible(bool(nota))
 
@@ -901,6 +959,11 @@ class GpuSection(QWidget):
                          and grid_of(grids, c).is_blank(_(c))]
                 escondidos[nombre].update(mudos)
                 propias = []
+                # The units without a clock: what `gpu_figures` decides for a
+                # dedicated RDNA card, whose top step isn't AMD's boost.
+                if (nombre == "card" and (figures := gpu_figures.of(gpu)) is not None
+                        and figures.clock_hz is None):
+                    propias.append(_("gpu.na.amd.noboost"))
                 if nombre == "card" and gpu.driver == "amdgpu" and gpu.apis:
                     if "gpu.field.l2" in mudos:
                         propias.append(_("gpu.na.amd.caches"))
@@ -985,9 +1048,12 @@ class GpuSection(QWidget):
         if clocks.overdrive is not None:
             values["gpu.expert.overdrive"] = _("gpu.expert.on" if clocks.overdrive
                                                else "gpu.expert.off")
+        if clocks.overdrive and (settings := render.overdrive_settings(clocks)):
+            values["gpu.expert.odset"] = settings
+        tips = {"gpu.expert.odset": _("gpu.tip.odset")}
         for key in EXPERT_FIELDS:
             if key in values:
-                self.expert.set(_(key), values[key])
+                self.expert.set(_(key), values[key], tooltip=tips.get(key))
             self.expert.set_visible(_(key), key in values)
         self.expert_fold.setVisible(bool(values))
         off = clocks.overdrive is False
@@ -1016,10 +1082,10 @@ class GpuSection(QWidget):
             sobran.add("gpu.clock.efficient")
         if render.gpu_clock_limits(gpu.clocks) is None:
             sobran.add("gpu.clock.limits")
-        # The firmware's average memory clock next to the current one read as
-        # a third figure, «effective», beside the data rate: one is enough.
+        # The firmware's average memory clock next to the current one is a
+        # third figure beside the data rate: one is enough.
         if gpu.clocks.memory_hz is not None:
-            sobran.add("gpu.clock.memeff")
+            sobran.add("gpu.clock.memavg")
         return sobran
 
     def _apply_engines(self, gpu: Gpu) -> None:
@@ -1097,6 +1163,42 @@ class GpuSection(QWidget):
         """
         self._candado = nota
 
+    def record(self, gpu: Gpu, at: int) -> None:
+        """The tiles' points from the sample taken `at`: the page calls it
+        once per snapshot, also out of sight. Each chart is this card's: a
+        section can get another card when the list changes, and its history
+        is not that one's."""
+        lock = getattr(self, "_candado", None)
+        card = gpu.pci_slot or f"gpu{gpu.index}"
+        locked = gpu.busy_percent is None and lock is not None
+        waiting = gpu.busy_percent is None and getattr(self, "first_reading", False)
+        if not locked and not waiting:
+            self.tile_usage.chart.add(Series(f"{card}/usage", "%"), gpu.busy_percent, at=at)
+        clocks = gpu.clocks
+        # The scale goes up to the top of the DPM table, which is what makes
+        # the curve say "it's at its maximum" and not only "it's going up".
+        self.tile_clock.chart.add(
+            Series(f"{card}/clock", "Hz"), clocks.core_hz,
+            (0, clocks.core_max_hz) if clocks.core_max_hz else None, at)
+        package, temperature = self._temperature(gpu)
+        # The package's and its own are two series, not one.
+        self.tile_temp.chart.add(
+            Series(f"{card}/temp/{'package' if package else 'own'}", "°C"), temperature, at=at)
+        if gpu.graphics_power_w is not None:
+            # An APU's graphics alone: never the package's `power_w`, and a
+            # series of its own.
+            self.tile_power.chart.add(Series(f"{card}/power/graphics", "W"),
+                                      gpu.graphics_power_w, at=at)
+        elif not (gpu.power_w is None and lock is not None):
+            self.tile_power.chart.add(Series(f"{card}/power", "W"), gpu.power_w, at=at)
+
+    @staticmethod
+    def _temperature(gpu: Gpu) -> tuple[bool, float | None]:
+        """Whether it is the package's, and the figure in °C: without a
+        sensor of its own, the package's, said to be that."""
+        package = gpu.temp_c is None and gpu.package_temp_c is not None
+        return package, gpu.package_temp_c if package else gpu.temp_c
+
     def _apply_tiles(self, gpu: Gpu) -> None:
         candado = getattr(self, "_candado", None)
         if gpu.busy_percent is None and candado is not None:
@@ -1107,14 +1209,10 @@ class GpuSection(QWidget):
         self._apply_tiles_rest(gpu, candado)
 
     def _apply_usage(self, gpu: Gpu) -> None:
-        # Its charts are this card's: a section can get another card when the
-        # list changes, and its history is not that one's.
-        tarjeta = gpu.pci_slot or f"gpu{gpu.index}"
         if gpu.busy_percent is None and getattr(self, "first_reading", False):
             self.tile_usage.update_value(render.calculating(), word=True)
         else:
-            self.tile_usage.update_value(render.figure(gpu.busy_percent), gpu.busy_percent,
-                                         series=Series(f"{tarjeta}/usage", "%"))
+            self.tile_usage.update_value(render.figure(gpu.busy_percent))
         # El detalle del uso deja de repetir la memoria: ahora tiene su cuadro.
         self.tile_usage.set_detail(
             _("gpu.tile.video").format(
@@ -1126,20 +1224,16 @@ class GpuSection(QWidget):
         nucleo_mhz = relojes.core_hz / 1e6 if relojes.core_hz is not None else None
         dormida = relojes.core_hz == 0
         self.tile_clock.update_value(
-            render.gpu_clock(0) if dormida else render.figure(nucleo_mhz), nucleo_mhz,
-            word=dormida, series=Series(f"{gpu.pci_slot or f'gpu{gpu.index}'}/clock", "MHz"))
-        # La escala llega hasta el techo de la tabla DPM, que es lo que hace
-        # que la curva diga «va al máximo» en vez de solo «va subiendo».
-        if relojes.core_max_hz:
-            self.tile_clock.chart.set_range(0, relojes.core_max_hz / 1e6)
+            render.gpu_clock(0) if dormida else render.figure(nucleo_mhz), word=dormida)
         # The same figure as Clocks' memory row, as GPU-Z writes it.
         if relojes.memory_hz:
             self.tile_clock.set_detail(_("gpu.tile.memclock").format(
                 valor=render.gpu_memory_clock(gpu, relojes.memory_hz)))
-        elif relojes.memory_effective_hz:
+        elif relojes.memory_average_hz:
+            # Where the instant isn't, the firmware's average of the same clock.
             self.tile_clock.set_detail(
                 _("gpu.tile.memclock").format(
-                    valor=render.hz(relojes.memory_effective_hz)))
+                    valor=render.hz(relojes.memory_average_hz)))
         elif gpu.sleep_percent is not None and not dormida:
             # Awake, its clock is the mean of when it ran; how long it slept
             # is told here, not averaged into it as 0 MHz.
@@ -1148,17 +1242,10 @@ class GpuSection(QWidget):
         else:
             self.tile_clock.set_detail("")
 
-        # Without a sensor of its own, the package's, said to be that.
-        del_paquete = gpu.temp_c is None and gpu.package_temp_c is not None
-        temperatura = gpu.package_temp_c if del_paquete else gpu.temp_c
+        del_paquete, temperatura = self._temperature(gpu)
         temperatura = render.in_temperature_unit(temperatura, self._prefs.fahrenheit)
-        unidad = render.temperature_unit(self._prefs.fahrenheit)
-        self.tile_temp.set_unit(unidad)
-        # The package's and its own are two series, not one.
-        origen = "package" if del_paquete else "own"
-        self.tile_temp.update_value(
-            render.figure(temperatura), temperatura,
-            series=Series(f"{gpu.pci_slot or f'gpu{gpu.index}'}/temp/{origen}", unidad))
+        self.tile_temp.set_unit(render.temperature_unit(self._prefs.fahrenheit))
+        self.tile_temp.update_value(render.figure(temperatura))
         # Its own sensor's limits; the package's figure is the processor's.
         paint_level(self.tile_temp.value, thermal.OK if del_paquete else gpu.temp_level)
         # Named as the package's, so neither the figure nor the report can be
@@ -1174,17 +1261,17 @@ class GpuSection(QWidget):
                     gpu.hotspot_c, self._prefs.fahrenheit))
                 if gpu.hotspot_c is not None else "")
 
-        if gpu.power_w is None and candado is not None:
+        if gpu.graphics_power_w is not None:
+            self.tile_power.update_value(render.power_figure(gpu.graphics_power_w))
+            self.tile_power.set_detail(_("gpu.tile.power.graphics"))
+        elif gpu.power_w is None and candado is not None:
             self.tile_power.set_locked(_("lock.detail"), render.lock_tooltip(candado))
         else:
-            series = Series(f"{gpu.pci_slot or f'gpu{gpu.index}'}/power", "W")
             if gpu.power_w is None and gpu.power_sensor is False:
                 # No figure at all, nor a dash that reads as one missing.
-                self.tile_power.update_value(_("gpu.tile.nosensor"), None, word=True,
-                                             series=series)
+                self.tile_power.update_value(_("gpu.tile.nosensor"), word=True)
             else:
-                self.tile_power.update_value(render.power_figure(gpu.power_w),
-                                             gpu.power_w, series=series)
+                self.tile_power.update_value(render.power_figure(gpu.power_w))
             # Without a measurement the limit goes by its name: «— of 115 W»
             # read as a figure out of 115 W.
             if not gpu.power_cap_w:
@@ -1340,12 +1427,14 @@ class GraphicsPage(ScrollPage):
     permission_snoozed = Signal()
     permission_dismissed = Signal()
 
-    def __init__(self, palette: Palette, prefs: Preferences, parent=None):
+    def __init__(self, palette: Palette, prefs: Preferences,
+                 charts: Optional[ChartHistory] = None, parent=None):
         super().__init__(parent)
         self._p = palette
         # Lleva la cuenta de cuánto tiempo lleva frenándose cada tarjeta. Es
         # estado entre muestreos, así que vive en la página y no en el modelo.
         self._recortes = ThrottleTracker()
+        self._charts = charts
         self._prefs = prefs
         self._sin_avisos_de_permisos = False
         m = theme.METRICS
@@ -1381,31 +1470,48 @@ class GraphicsPage(ScrollPage):
         self._sections: list[GpuSection] = []
         self._notice_signature: tuple = ()
 
-    def apply(self, snapshot: Snapshot) -> None:
-        self._empty.setVisible(not snapshot.gpus)
+    @once_per_snapshot
+    def record(self, snapshot: Snapshot) -> None:
+        """Each card's charts and its throttling episodes, also with the page
+        out of sight."""
+        self._make_sections(len(snapshot.gpus))
+        now = snapshot.monotonic_ns
+        for index, (section, gpu) in enumerate(zip(self._sections, snapshot.gpus)):
+            # If this card's usage and power are missing for want of
+            # permissions, its tiles get a lock instead of a dash.
+            section.set_lock(snapshot.permission_note(f"gpus.{index}.usage"))
+            section.first_reading = snapshot.first_reading
+            # The PCI slot is the one thing that doesn't change between
+            # samples: the index moves if a card appears or goes.
+            card = gpu.pci_slot or f"gpu{gpu.index}"
+            self._recortes.update(card, gpu.throttled, gpu.throttle_reasons, now)
+            section.record(gpu, now)
 
-        # Las secciones se crean una vez y luego se reescriben: en una página
-        # que se repinta cada segundo, rehacerlas dejaría widgets vivos a miles.
-        while len(self._sections) < len(snapshot.gpus):
-            seccion = GpuSection(self._p, self._prefs)
-            seccion.elevation_requested.connect(self.elevation_requested)
-            seccion.permission_snoozed.connect(self.permission_snoozed)
-            seccion.permission_dismissed.connect(self.permission_dismissed)
-            self._sections.append(seccion)
-            self._sections_host.addWidget(seccion)
+    def _make_sections(self, count: int) -> None:
+        # Sections are made once and then rewritten: on a page repainted every
+        # second, remaking them would leave widgets alive by the thousand.
+        while len(self._sections) < count:
+            section = GpuSection(self._p, self._prefs)
+            section.elevation_requested.connect(self.elevation_requested)
+            section.permission_snoozed.connect(self.permission_snoozed)
+            section.permission_dismissed.connect(self.permission_dismissed)
+            # By its place, which is what the section keeps across samples.
+            place = f"graphics/{len(self._sections)}"
+            follow_charts(self._charts, {f"{place}/usage": section.tile_usage.chart,
+                                         f"{place}/clock": section.tile_clock.chart,
+                                         f"{place}/temperature": section.tile_temp.chart,
+                                         f"{place}/power": section.tile_power.chart})
+            self._sections.append(section)
+            self._sections_host.addWidget(section)
+
+    def apply(self, snapshot: Snapshot) -> None:
+        self.record(snapshot)
+        self._empty.setVisible(not snapshot.gpus)
         for sobrante in self._sections[len(snapshot.gpus):]:
             sobrante.hide()
-
         ahora = snapshot.monotonic_ns
-        for indice, (seccion, gpu) in enumerate(zip(self._sections, snapshot.gpus)):
-            # Si el uso y el consumo de esta tarjeta faltan por permisos, sus
-            # fichas llevan candado en vez de guion.
-            seccion.set_lock(snapshot.permission_note(f"gpus.{indice}.usage"))
-            seccion.first_reading = snapshot.first_reading
-            # La ranura PCI es lo único que no cambia entre muestreos: el
-            # índice se mueve si aparece o desaparece una tarjeta.
+        for seccion, gpu in zip(self._sections, snapshot.gpus):
             clave = gpu.pci_slot or f"gpu{gpu.index}"
-            self._recortes.update(clave, gpu.throttled, gpu.throttle_reasons, ahora)
             seccion.show()
             seccion.apply(gpu, render.throttle_episode(
                 self._recortes.relevant(clave, ahora), ahora) or "",

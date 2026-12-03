@@ -16,12 +16,20 @@ import os
 import subprocess
 from typing import Iterator, Optional
 
-from .. import spd, sysroot, system_deps
+from .. import render, spd, sysroot, system_deps
 from ..i18n import _
-from ..model import DriverHint, MemoryArray, MemoryModule, Need, PrivilegedState
+from ..model import (
+    DriverHint,
+    HelperFailure,
+    MemoryArray,
+    MemoryModule,
+    Need,
+    PrivilegedState,
+)
 from ..privileged import smbios
 from ..privileged.client import (
     HelperDenied,
+    HelperDied,
     HelperError,
     HelperNoAgent,
     HelperUnavailable,
@@ -64,6 +72,7 @@ class PrivilegedMemory(Provider):
         self.client = client or PrivilegedClient()
         self.requested = False
         self._error: Optional[str] = None
+        self._failure: Optional[HelperFailure] = None
 
     def collect(self, draft: Draft) -> None:
         draft.driver_hints.extend(self._spd_hint())
@@ -74,6 +83,7 @@ class PrivilegedMemory(Provider):
             already_root=already_root(),
             message=self._error,
             outdated=outdated,
+            failure=self._failure,
         )
 
         # QEMU's SMBIOS declares a made-up «DIMM 0»: a virtual machine has no
@@ -91,6 +101,7 @@ class PrivilegedMemory(Provider):
             self._socket_needs_permissions(draft)
             return
 
+        self._failure = None
         try:
             self.client.connect()
             self._parse(draft, self.client.smbios_table())
@@ -108,19 +119,30 @@ class PrivilegedMemory(Provider):
             draft.note("modules", Need.ROOT,
                        _("prov.mem.denied"), _("prov.mem.denied.hint"),
                        _("what.memory.modules"))
+        except HelperDied as exc:
+            self.requested = False
+            self._error = str(exc)
+            self._failure = HelperFailure(
+                exit_code=exc.exit_code, said=exc.line,
+                installed=PrivilegedClient.installed_broken())
+            draft.note("modules", Need.ROOT, render.helper_failure(self._failure), "",
+                       _("what.memory.modules"), detail=exc.said)
         except (HelperUnavailable, HelperError) as exc:
             self.requested = False
             self._error = str(exc)
             draft.note("modules", Need.ROOT,
                        _("prov.mem.helperfail").format(error=exc), "",
-                       _("what.memory.modules"))
+                       _("what.memory.modules"), detail=exc.said)
 
+        # Asked again: an installed helper that just died without answering
+        # has to be offered for reinstalling now, not on the next start.
         draft.privileged = PrivilegedState(
             supported=self.client.supported(),
             connected=self.client.connected(),
             already_root=already_root(),
             message=self._error,
-            outdated=outdated,
+            outdated=PrivilegedClient.needs_reinstall(),
+            failure=self._failure,
         )
 
     # -- SPD ----------------------------------------------------------------

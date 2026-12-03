@@ -249,7 +249,7 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 > **Este equipo no lo expone**
 > Este equipo no publica cuánto tráfico mueve el controlador de memoria.
-> Solo lo publican los procesadores Intel.
+> El kernel no tiene ese contador para el controlador de memoria de este procesador.
 
 ## Gráficos
 
@@ -259,7 +259,7 @@ Lenovo · GeminiLake · en el procesador
 i915 · Mesa 25.2.6 · 12 EU · integrada · principal
 - Uso: (necesita permisos)
 - Frecuencia: 100 MHz (en reposo el 0.0 % del tiempo)
-- Temperatura del paquete: 41 °C (compartida con la CPU)
+- Temperatura del paquete: 41 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
 > **Requiere permisos**
@@ -284,6 +284,7 @@ i915 · Mesa 25.2.6 · 12 EU · integrada · principal
 - Driver: i915
 - Versión del driver: Mesa 25.2.6
 - Unidades de proceso: 12 unidades de ejecución
+- Cálculo FP32: 125 GFLOPS (calculado a 650 MHz)
 
 i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de video propia: va dentro del firmware del equipo.
 

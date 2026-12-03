@@ -129,3 +129,19 @@ def reset_theme() -> None:
     standard = _app.style().standardPalette()
     if _app.palette() != standard:
         _app.setPalette(standard)
+
+
+def flush_deletes() -> None:
+    """Delete what tests let go with `deleteLater`, if Qt is running.
+
+    Qt only deletes them from a running event loop, and the tests never
+    start one: `processEvents` leaves them. Windows piled up shown in each
+    process, every new style sheet polished them all again, and a worker of
+    the compat pair died in `setStyleSheet`. `conftest.py` calls it after
+    every test.
+    """
+    if _app is None:
+        return
+    from PySide6.QtCore import QCoreApplication, QEvent
+
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)

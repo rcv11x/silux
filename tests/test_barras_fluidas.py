@@ -20,6 +20,7 @@ from silux import render
 from unittest import mock
 
 from tests import qt
+from tests.interval import later
 
 
 class Reloj:
@@ -237,6 +238,43 @@ class TestLasBarrasDeVerdad(unittest.TestCase):
             matriz.render(lienzo)
             self.assertEqual(fondo.call_count, 1, "con la muestra nueva, una vez")
 
+    def test_each_thread_repaints_only_its_bar_while_it_moves(self):
+        """What reaches the screen in a frame is the strip of each moving bar,
+        not the sixteen cells with their names and curves."""
+        from PySide6.QtCore import QEvent, QObject
+
+        from silux.ui.corematrix import CoreMatrix
+        matrix = self.a_la_vista(CoreMatrix(self.paleta))
+
+        def threads(usage):
+            return [{"name": f"CPU {n}", "detail": "4.45 GHz", "detail_short": "4.45 GHz",
+                     "usage": usage, "history": (1.0, 5.0, 3.0), "starred": False}
+                    for n in range(8)]
+
+        matrix.set_cores(threads(10.0))
+        self.app.processEvents()
+        matrix.set_cores(threads(90.0))
+        self.app.processEvents()
+
+        class PaintedAreas(QObject):
+            areas: list = []
+
+            def eventFilter(self, watched, event):  # noqa: N802
+                if event.type() == QEvent.Type.Paint and watched is matrix:
+                    PaintedAreas.areas.append(sum(r.width() * r.height() for r in event.region()))
+                return False
+
+        painted = PaintedAreas()
+        matrix.installEventFilter(painted)
+        self.addCleanup(matrix.removeEventFilter, painted)
+        for _frame in range(3):
+            self.reloj.pasar(0.03)
+            matrix.advance(0.1)
+            self.app.processEvents()
+        self.assertTrue(PaintedAreas.areas, "the bars moved and nothing was painted")
+        whole = matrix.width() * matrix.height()
+        self.assertLess(max(PaintedAreas.areas), whole * 0.3)
+
     def test_si_pintar_el_fondo_falla_el_pintor_se_cierra(self):
         """Un pintor que se queda abierto sobre la imagen del fondo tumbaba
         el proceso dos tests después, con PySide6 6.11 y Python 3.10 (el CI):
@@ -388,6 +426,50 @@ class TestLaVentana(unittest.TestCase):
         ventana._avanzar_graficas()
         self.assertEqual(ventana._latido.interval(), LATIDO_GRAFICAS_MS,
                          "quietas las barras, vuelve al ritmo de las gráficas")
+
+    def test_once_nothing_moves_it_stops(self):
+        """Charts where the next point goes and bars arrived: until the next
+        sample every frame would be the same as the last one."""
+        from silux.ui.widgets import Deslizador
+        window = self.ventana("Gráficos")
+        cap = self.foto.gpus[0].power_cap_w
+        window._on_sample(self.con_consumo(cap * 0.30))
+        self.reloj.pasar(1.0)
+        window._on_sample(self.con_consumo(cap * 0.60))
+        self.assertTrue(window._latido.isActive())
+        self.reloj.pasar(Deslizador.DURACION)
+        with mock.patch.object(window._desde_la_muestra, "elapsed", return_value=60_000):
+            window._avanzar_graficas()
+        self.assertFalse(window._latido.isActive())
+        window._on_sample(self.con_consumo(cap * 0.40))
+        self.assertTrue(window._latido.isActive(), "it starts again with the next sample")
+
+    def test_a_page_opened_takes_up_the_glide_where_it_is(self):
+        """Out of sight its charts kept their points, a step to the right
+        each; opened halfway through the interval, they are halfway in."""
+        window = self.ventana("Inicio")
+        window._on_sample(self.foto)
+        self.reloj.pasar(1.0)
+        window._on_sample(later(self.foto))
+        halfway = round(window._intervalo_real * 0.6)
+        with mock.patch.object(window._desde_la_muestra, "elapsed", return_value=halfway):
+            window.select_section("CPU")
+        self.assertGreater(window.cpu_page.live.tile_usage.chart._phase, 0.5)
+
+    def test_while_a_chart_glides_it_keeps_the_charts_pace(self):
+        """A gliding chart is not a moving bar: it doesn't need the
+        screen's pace."""
+        from silux.ui.app import LATIDO_GRAFICAS_MS
+        from silux.ui.widgets import Deslizador
+        window = self.ventana("Gráficos")
+        window._on_sample(self.foto)
+        self.reloj.pasar(1.0)
+        window._on_sample(self.foto)
+        self.reloj.pasar(Deslizador.DURACION)
+        with mock.patch.object(window._desde_la_muestra, "elapsed", return_value=300):
+            window._avanzar_graficas()
+        self.assertTrue(window._latido.isActive())
+        self.assertEqual(window._latido.interval(), LATIDO_GRAFICAS_MS)
 
     def test_en_una_pagina_sin_nada_que_mover_no_late(self):
         """Placa base no tiene gráficas ni barras: latir treinta veces por

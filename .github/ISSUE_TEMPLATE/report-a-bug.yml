@@ -1,0 +1,53 @@
+name: Report a bug / Avisar de un fallo
+description: A wrong value, one missing with no reason given, or a crash. / Un dato que sale mal, uno que falta sin motivo, o un cierre.
+title: "Bug / Fallo: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The full report helps most. If you grant permissions in Silux first (the padlock), it comes out more complete.
+        Lo que más ayuda es el informe completo. Si antes das permisos en Silux (el candado), sale más completo.
+
+        ```
+        ./silux-x86_64.AppImage --report report.md
+        ```
+
+        Or in Silux, Settings › "View and save the report…".
+        O en Silux, Ajustes › «Ver y guardar el informe…».
+
+        It leaves out the computer's name, addresses and serial numbers. Read it before attaching it.
+        No lleva el nombre del equipo, ni direcciones, ni números de serie. Revísalo antes de adjuntarlo.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens / Qué pasa
+      description: |
+        Which page, what it shows and what you expected.
+        En qué página, qué sale y qué esperabas.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / Versión
+      description: |
+        What `silux --version` or the sidebar says.
+        Lo que dice `silux --version` o la barra lateral.
+      placeholder: 2026.11.30 (20261130.858e1ff)
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: The report / El informe
+      description: |
+        Drop the file here or paste its contents.
+        Arrastra aquí el archivo o pega su contenido.
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before sending / Antes de enviarlo
+      options:
+        - label: I read the report and it has nothing I don't want to publish. / He revisado el informe y no lleva nada que no quiera publicar.
+          required: true

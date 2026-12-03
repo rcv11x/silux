@@ -192,6 +192,8 @@ silux/
 ├─ kernel.py       qué dato es de qué versión del kernel (kernel.md)
 ├─ settings.py     preferencias en ~/.config/silux
 ├─ tracking.py     mínimos, máximos y medias por sensor
+├─ charts.py       la historia de las gráficas, fuera de los widgets: la
+│                  guarda la ventana y no se pierde al rehacer las páginas
 ├─ throttling.py   desde cuándo lleva frenándose algo, y por qué
 ├─ registro.py     graba la sesión a un CSV
 ├─ i18n.py         el idioma de la interfaz; el original es el español
@@ -217,6 +219,7 @@ silux/
 ├─ disktest.py     la prueba de disco: qué hay debajo de una carpeta, y
 │                  las pruebas, sus vueltas y sus pausas, en otro proceso
 ├─ childrun.py     lanzar una prueba en un proceso hijo y leer lo que dice
+├─ heap.py         malloc de glibc: lo libre, devuelto al sistema
 ├─ saved.py        el historial de una prueba, que no pierde lo que guardó
 │                  una versión más nueva ni pisa un archivo que no entiende
 ├─ history.py      historial de pruebas de este equipo
@@ -457,7 +460,10 @@ pensado para pegarlo en un issue público) y lo dice al terminar. Con
 ## El actualizador
 
 `silux/updates.py` es lo único del programa que sale a la red: pregunta por
-la última versión al abrirse y cuando se pulsa «Buscar ahora».
+la última versión al abrirse y cuando se pulsa «Buscar ahora». Busca y
+descarga en un proceso hijo (`check_in_child`, `install_in_child`), como
+OpenGL: `ssl`, `urllib`, `http.client` y `email` no entran nunca en la
+ventana, y se ahorran unos MB para toda la sesión.
 
 **Cuándo se conecta:** «Buscar actualizaciones al iniciar» viene encendido,
 para que nadie se quede en una versión vieja sin saberlo. Pregunta

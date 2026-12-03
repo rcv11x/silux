@@ -31,13 +31,6 @@ sin los pasos para reproducirlo: este archivo es público.
   ventanas de cinco minutos: en la app puede pasar, pero raro. Sigue
   abierto en el resto: es el primer reproductor, y apunta a vaciar y rehacer
   el contenido de un área de desplazamiento.
-* **`privileged/instalar.py`** · alta, condicionada · escribe el ayudante y
-  su regla de polkit sin comprobar que el destino no sea sustituible. No es
-  explotable con `/usr/local` en su estado normal.
-* **`providers/hwmon.py`** · media-alta · la clave de un sensor no incluye de
-  qué nodo `hwmon` viene: dos aparatos con el mismo chip (dos NVMe iguales,
-  dos gráficas) se pisan. Una fila se queda vacía, el mínimo y el máximo son
-  la unión de los dos y el CSV escribe el dato de uno bajo el nombre del otro.
 * **`ui/pages/cpulive.py`** · media-alta · compone los relojes a mano en vez
   de con `render.hz`: 576 MHz sale «0.58 GHz» y un bus de 100 MHz «0.10 GHz».
 
@@ -232,13 +225,11 @@ la memoria) no va: está propuesto en las notas
   - Sensores · baja · el chip `thinkpad` da 0 °C en varias sondas (volcados
     `i5-1135g7` e `i5-8350u`) y no se marcan como relleno:
     `hwmon._is_filler` solo mira los Super I/O y las gráficas.
-  - Gráficos · media · en una RX 9060 XT la ficha de la frecuencia dice
-    «memoria 1 MHz» y Relojes «Memoria: 96 MHz». La primera es
-    `memory_clock_average` de `gpu_metrics` (la media de `average_uclk`, con
-    la memoria en autorrefresco casi todo el tiempo), guardada en
-    `GpuClocks.memory_effective_hz` como si fuera la efectiva; la segunda, el
-    escalón de `pp_dpm_mclk`. Tienen que decir lo mismo, y la media llevar su
-    nombre (va con «Memoria (efectiva)» en Sensores).
+  - Gráficos · baja · en una RX 9060 XT la ficha de la frecuencia dijo
+    «memoria 1 MHz» y Relojes «Memoria: 96 MHz»: la ficha cae a la media
+    del firmware (`GpuClocks.memory_average_hz`, con la memoria en
+    autorrefresco casi todo el tiempo) cuando no hay reloj instantáneo.
+    Con el volcado de hoy las dos dicen 912 MHz; falta ver de nuevo el caso.
   - Gráficos · baja · en un i7-12700 salen seguidos dos avisos con el mismo
     título, «Este equipo no lo expone» (la temperatura y el consumo de la
     integrada): juntarlos o darles títulos distintos. Y la ficha del consumo
@@ -249,22 +240,32 @@ la memoria) no va: está propuesto en las notas
     «en la placa»: cuelga de otro puente interno del procesador (`00:08.x`).
     Decidirlo pide mirar de qué puente cuelga cada dispositivo. Con la
     integrada desactivada (volcado `ryzen5-9600x`) salen todos «en la placa».
+* **De los informes de la 2026.11.28** (volcados `ryzen-ai9-hx370` e
+  `i7-6700k`):
+  - Gráficos · baja · con la letra máxima a 900 px, «punto caliente 104.0 °C»
+    no cabe en su ficha (pide 226 px de 201) y sale recortado: el detalle de
+    una ficha es de una línea.
+  - Sensores · baja · la 890M da 0 V en `vddnb` y Sensores enseña
+    «Northbridge 0.000 V» al lado del núcleo «en reposo»: un raíl del SoC no
+    está a 0 V con el equipo encendido.
+  - CPU · media · los núcleos Zen 5 y Zen 5c del HX 370 se separan con la
+    hoja 0x80000026 de CPUID, pero su volcado se hizo antes de que Silux la
+    preguntara: falta un informe suyo con la versión nueva para probarlo con
+    sus respuestas de verdad (hoy, con las de la especificación).
 * **De los informes de la prueba13** (volcados `ryzen5-9600x`, `i7-6700k`,
   `ryzen9-7900` e `i7-12700`), lo que queda:
-  - CPU · media · límites de potencia abiertos que no llenan el registro:
-    una placa deja PL1 en 3408,2 W y PL2 en 4090 W, y CPU dice «0 % de
-    3408.2 W». `rapl.fills_the_register` solo los reconoce desde 4095 W
-    (volcado `i7-6700k`). Ningún procesador de escritorio pasa de 1000 W.
   - CPU · media · «Activo 30 %» con el procesador parado: `cpuidle/stateN/time`
     solo avanza cuando el hilo sale del estado, y `cpuidle.residency` cuenta
     como activo el hilo que duerme todo el intervalo. Hay que contrastar cada
     hilo con su tiempo ocioso de `/proc/stat`. Se ve en un Ryzen 7 5700X3D con
     la preferencia de energía en `power`.
-  - Sistema · media · «Firmware: 7122.0 s» en el arranque: el FPDT de esa
-    placa no se pone a cero al reiniciar, y `system._boot` no lee
-    `reset_end_ns`, donde el firmware apunta su propio arranque. Antes,
-    comparar con `systemd-analyze` en el equipo (volcado `i7-6700k`, sin ese
-    archivo: hay que leerlo para que un volcado lo traiga).
+  - Sistema · media · «Firmware: 7122.0 s» en el arranque, y «423.8 s» con
+    la 2026.11.28: el FPDT de esa placa no se pone a cero al reiniciar, y
+    `system._boot` no lee `firmware_start_ns`, donde el firmware apunta su
+    propio arranque. Antes, comparar con `systemd-analyze` en el equipo
+    (volcado `i7-6700k`, que solo trae `bootloader_launch_ns` y
+    `exitbootservice_end_ns`: hay que leer el resto para que un volcado lo
+    traiga).
   - Red · baja · el puerto de un puente (`enp14s0` en `br0`) sale «sin
     dirección» y la cabecera «0 de 1 activa»: `NetworkInterface.active` pide
     una IP, y el puerto de un puente no la tiene nunca (volcado `i7-6700k`).
@@ -274,13 +275,8 @@ la memoria) no va: está propuesto en las notas
     por las RPM.
   - Sensores · baja · la fila del voltaje del núcleo en reposo dice «en
     reposo» con cifras en mínimo, máximo y media.
-  - Gráficos · baja · un monitor Vestel sale con la razón social entera
-    («Vestel Elektronik Sanayi ve Ticaret A. S.»): `render.maker` no conoce
-    la forma «A. S.».
   - Gráficos · baja · una GTX 1060 6GB con NVK sale con «6.2 GiB»: falta ver
     sus montones de Vulkan (`vulkaninfo`).
-  - Placa base · baja · la integrada en `vfio-pci` sale «en la placa», y es
-    del procesador (volcado `i7-6700k`).
   - Memoria · baja · la latencia de un perfil del SPD sale con tres
     decimales («16.666 ns») donde otras salen con dos o ninguno. Y sin
     permisos, Inicio no dice el tipo de memoria aunque el SPD lo sepa
@@ -300,19 +296,31 @@ la memoria) no va: está propuesto en las notas
 
 * `providers/system.py` · media · los errores del kernel y los servicios que
   fallan no dicen nada cuando no se pueden leer (sin systemd, o un usuario
-  fuera de los grupos que leen el journal del sistema): falta su nota. En
-  Fedora y openSUSE no salen los paquetes ni la versión del escritorio (salvo
-  GNOME, de `gnome-version.xml`): la base de RPM es SQLite y el AppImage no
-  lleva `sqlite3`; `rpm -qa` pediría su fila en `system_deps.py`.
+  fuera de los grupos que leen el journal del sistema): falta su nota.
 * `tests/fixtures/equipos` · media · ningún volcado tiene aún los paquetes,
   el control de acceso, los servicios ni los errores del kernel: salen al
   volcar de nuevo un equipo.
+* `gpuapi.py` · media · en un equipo con Mesa de git, desde el AppImage, no
+  contestaron ni OpenGL ni VA-API, y Vulkan sí («undefined symbol:
+  XML_GetCurrentByteIndex64»). El hijo que pregunta a los drivers ya carga
+  las bibliotecas del sistema: el intérprete va sin RPATH y libexpat ya no
+  va dentro. Falta verlo en ese equipo.
+* `providers/msr_voltage.py` · baja · sin voltaje en Rembrandt (19h 44h),
+  donde ni coreboot ni SMUDebugTool dicen si es SVI2 o SVI3, y en Mendocino
+  (17h A0h), donde no coinciden. Se arregla con los registros de uno de cada,
+  comparados con el voltaje que da la BIOS.
 
-* `gpu_figures.py` · baja · las cifras calculadas de la gráfica (unidades,
-  TFLOPS, rellenos) solo salen en AMD: las de NVIDIA piden sus núcleos por
-  arquitectura (NVML no los da en todos los drivers) y las de Intel, sus EU
-  por generación. Y la ficha del chip (proceso, transistores, fecha), una
-  tabla con la fuente primaria de cada fila.
+* `gpu_figures.py` · media · las cifras que dependen del reloj (TFLOPS y
+  rellenos) solo salen con el reloj que declara el fabricante: en una NVIDIA
+  sin turbo ni reloj de aplicación en NVML, y en las Radeon RDNA dedicadas
+  (su escalón más alto queda por debajo del turbo de AMD: 2520 frente a 2970
+  MHz en una RX 9070 XT), no hay. La frontera de RDNA sale de los volcados,
+  no de un documento de AMD. La solución: una tabla de gráficas con el turbo
+  de cada modelo de fuentes oficiales (las fichas de AMD, NVIDIA e Intel),
+  para tener TFLOPS reales en todas. En NVIDIA e Intel no hay rellenos: NVML
+  e i915 no dan ROPs ni unidades de textura. Una Intel con `xe` (Xe2, el
+  doble de ancha) aún no tiene cifra. Y la ficha del chip (proceso,
+  transistores, fecha), con la fuente primaria de cada fila.
 
 * `providers/devices.py` · media · el lector de huellas y la cámara de
   infrarrojos no se reconocen todavía. Los volcados ya guardan el nombre y el
@@ -538,6 +546,21 @@ la memoria) no va: está propuesto en las notas
   en varios volcados) y el pie de Relojes en Gráficos del `a8-6410` con la
   letra «mayor» (40 de 60 px). `_cut_paragraphs` de `test_anchura.py` los
   encuentra si se le quita el filtro de las filas plegables.
+* `ui/app.py`, `ui/widgets.py` · baja · la ventana decide si enseña
+  «Actualizar el ayudante» con su propia llamada a `needs_reinstall`, y la
+  página con `snapshot.privileged.outdated`: si discrepan, Memoria enseña
+  los cinco botones a la vez, y con la letra máxima a 720 px la fila plegada
+  los deja a 23 de 36 px bajo el texto largo del SPD (`i5-12450h`). Hoy solo
+  pasaba en la suite, con un ayudante viejo en el equipo. Que decida la foto,
+  y que `FoldingRow` en columna pida el alto de todos sus botones.
+* `ui/sampler.py`, `gpuapi.py` · media · cerrar Silux o pulsar Ctrl+C en la
+  primera lectura aborta (código 134) si el hijo que pregunta a OpenGL,
+  Vulkan y OpenCL tarda más de 13 s: la ventana espera al hilo 3 + 10 s, el
+  hijo tiene hasta 20 s (`TIMEOUT_S`) y `Collector.abort` solo corta al
+  ayudante. Visto en `test_ctrl_c_as_the_appimage_starts_it` con la suite
+  cargando el equipo; solo pasa 6 de 6. Cortarlo pide `Popen` en
+  `gpuapi.query`, y rehacer las simulaciones de `subprocess.run` de
+  `tests/test_gpu_apis.py`.
 * `ui/app.py` · media · al abrir Silux en un sobremesa se ve un momento la
   sección Batería en el menú y luego desaparece: está desde el principio y
   `_ajustar_bateria` la esconde con la primera lectura. Tiene que no salir
@@ -568,21 +591,12 @@ la memoria) no va: está propuesto en las notas
   cifra y solo cambia la letra cuando cambia el texto: una ficha que nunca
   recibe un valor se queda con la raya gruesa. Y al perder el dato,
   `unpolish()` deshace el `setFont` de justo antes.
-* **F-M3 · `ui/sampler.py`** · media · cerrar la ventana durante un muestreo
-  largo (con el diálogo de polkit abierto) aborta el proceso con código 134.
-* **F-M5 · `ui/pages/performance.py`** · media · cambiar tema, densidad,
-  letra, idioma o unidades durante la prueba del procesador la mata sin
-  decirlo: la ventana reconstruye las páginas. La de memoria ya sigue
-  (`MemoryTestRun`, que vive en la ventana); la del procesador necesita lo
-  mismo.
 * **F-M7 · `ui/pages/performance.py`** · media · la carga de fondo máxima no
   se ve: `CONDITION_FIELDS` no incluye su fila.
 * **F-M8 · `benchmark.py`** · media · el nombre y la descripción de cada
   carga del benchmark están escritos en español en `WORKLOADS` y se pintan
   tal cual con la interfaz en inglés. Deberían ser claves que se traducen al
   pintar, como ya lo son el tipo de firmware y los motivos de freno.
-* **F-M9 · `ui/widgets.py`** · media · las etiquetas seleccionables con el
-  ratón cuestan 22 MB: cada una crea su `QTextDocument`.
 * `ui/pages/memory.py` · baja · «Banco: P0 CHANNEL A» sale en bruto del
   firmware (el «Bank Locator» de SMBIOS). Al lado de «Zócalo», que ya dice
   «Canal A · DIMM 1», no aporta nada: o se lee mejor, o no sale.
@@ -591,8 +605,6 @@ la memoria) no va: está propuesto en las notas
 * `ui/widgets.py`, `ui/pages/storage.py` · media-baja · la temperatura de un
   disco SATA sigue con «—» en la tabla de unidades aunque su ficha lleve
   candado: `Table.set_cell_locked` existe y falta usarlo ahí.
-* `ui/widgets.py` · baja · arrastrar para seleccionar parte de un valor copia
-  el valor entero.
 * `ui/widgets.py` · baja · `Table.set_rows` indexa fuera de rango si una fila
   trae más columnas que la anterior.
 * `ui/widgets.py` · baja · una gráfica transparente repinta su tarjeta y la
@@ -602,9 +614,6 @@ la memoria) no va: está propuesto en las notas
   (aplicarla, 5,4, como las demás): la matriz de núcleos repinta su fondo
   entero y la curva suave de los dieciséis hilos (`curva_suave`, unos 4 ms
   por muestra). Pintar solo lo que cambia lo bajaría. [rendimiento.md](rendimiento.md)
-* `ui/app.py` · baja · Inicio y Gráficos reciben la foto entera en cada
-  muestra aunque no se vean: tienen gráficas y no tienen `record`, así que
-  `_distribute` les hace `apply`. Son unos 3 ms por muestra tirados.
 * `ui/app.py` · baja · cambiar el tema reconstruye las páginas y las gráficas
   vuelven a empezar.
 * `ui/app.py` · baja · no se puede cambiar de sección con el teclado.
@@ -662,6 +671,13 @@ la memoria) no va: está propuesto en las notas
   tope de petición; con 3.14 no pasa nada, con el Python del sistema de una
   distribución vieja podría lanzar `RecursionError` y cerrar el ayudante (solo
   a sí mismo). Por comprobar con 3.10; va con el próximo cambio del ayudante.
+* `ui/app.py` · media-baja · «Actualizar el ayudante» lanza el instalador
+  sin aviso previo, y la ventana de la contraseña enseña la orden de
+  `python3` con código dentro: el instalador no tiene regla de polkit propia.
+  «Qué pasa al dar permisos» avisa de esa ventana; este botón no.
+* `ui/app.py`, `ui/pages/storage.py` · baja · con el ayudante instalado que
+  no arranca, Inicio ya lo dice, pero la barra de estado y Almacenamiento
+  siguen hablando de «versión anterior». Va con la propuesta de textos.
 * `data/org.silux.helper.policy.in` · baja · diverge de la regla que escribe
   `instalar.py` y no lo usa nadie.
 * `privacidad.py`, `tools/volcar_equipo.py` · media-baja · `--anonymous` da
@@ -670,17 +686,26 @@ la memoria) no va: está propuesto en las notas
 
 ## Empaquetado y CI
 
-* `.github/workflows/appimage.yml` · media · una vuelta de CI tarda 1 h 40
-  min a 1 h 55 min. Propuesta: los tests de anchura (cada volcado con cada
-  letra) solo en el trabajo normal de 3.14, el trabajo normal partido en dos,
-  `--dist worksteal` para que no quede un proceso solo al final, y la caché
-  de pip y de PySide6.
 
+* `tests/qt.py` · baja · con Python 3.10 y PySide6 6.9.3, un proceso de la
+  suite revienta al terminar, después del último test: `_cerrar` (en
+  `atexit`) borra las ventanas que quedan con `shiboken6.delete`, y la pila
+  acaba en `Shiboken::BindingManager::releaseWrapper`. No cambia el
+  resultado, pero se ve como «Fatal Python error» al final del registro.
+  Pasó en las dos vueltas de la suite del compat hechas aquí, con y sin
+  `qt.flush_deletes`.
 * `tools/probar_en_minimo.py` · media · pasa la suite como root dentro del
   contenedor y sin `.git`, y el CI como usuario normal y con el repositorio:
   en `master` da 147 fallos que el CI no tiene (avisos y candados de
   permisos, `git ls-files`). No puede salir en verde; hasta arreglarlo, sirve
   comparando con lo que da sobre `master`.
+* `tools/build_appimage.py` · media · entran bibliotecas que nada de dentro
+  pide: `libbrotlidec`, `libpng16`, `libsystemd`, `libuuid`, `libXau`,
+  `libXdmcp` y `libffi`. Llegan porque `ldd` lista también lo que piden las
+  del sistema (fontconfig, freetype, libxcb, dbus), y con el
+  `LD_LIBRARY_PATH` del AppImage sustituyen a las del sistema para ellas.
+  La regla: no copiar lo que solo piden las que se dejan al sistema.
+  libexpat ya está fuera por eso.
 * `tools/build_appimage.py` · baja · `--container` se traga `--keep` y
   `--appdir-only`; `appimagetool` se descarga en cada construcción sin fijar
   su hash.
@@ -719,15 +744,28 @@ la memoria) no va: está propuesto en las notas
 
 * `render.py` · baja · `maker` no quita la razón social seguida de un
   paréntesis: «KYE Systems Corp. (Mouse Systems)», de usb.ids.
+* `providers/devices.py` · baja · un mando 8BitDo Ultimate 2 sale como
+  «teclado»: tiene una interfaz HID de arranque de teclado junto a la XInput
+  (clase ff, subclase 5d). `_kind` mira el protocolo sin comprobar que la
+  subclase sea la de arranque (la 01, la única en la que el protocolo
+  significa algo según HID 1.11), y los volcados no guardan
+  `bInterfaceSubClass`: con ella se reconocería el mando.
+* `volcado.py` · baja · el anonimizado cubre como `/media/unidadN` montajes
+  del sistema que no están en `_SYSTEM_MOUNTS` (un subvolumen en
+  `/var/tmp`), y el anexo numera las unidades en otro orden que el texto del
+  informe. No filtra nada, pero confunde al revisar.
+* `tools/montar_equipo.py` · baja · la ventana con un volcado montado enseña
+  el historial de pruebas de quien la abre («Última prueba de memoria»): las
+  capturas de revisión lo mezclan con el equipo volcado. Los tests ya lo
+  aíslan.
 
 De la quinta auditoría, sin comprobar uno a uno si siguen igual:
 
 * `privileged/helper.py`: `cpu: true` cuenta como CPU 1.
-* `providers/hwmon.py` lanza `modinfo` en cada muestreo; `pci.ids` se lee sin
-  caché; el estado anterior de red y discos crece sin límite con cada `veth`;
-  el nombre de equipo `(none)` llega crudo; las salidas de video no se
-  actualizan al enchufar un monitor; `power_supply` no filtra por `scope`;
-  `alarm_level` dice «alto» también por debajo del mínimo.
+* `pci.ids` se lee sin caché; el estado anterior de red y discos crece sin
+  límite con cada `veth`; el nombre de equipo `(none)` llega crudo; las
+  salidas de video no se actualizan al enchufar un monitor; `power_supply` no
+  filtra por `scope`; `alarm_level` dice «alto» también por debajo del mínimo.
 * Al ordenar el árbol ascendente las celdas vacías salen primero; el CSV pierde
   precisión con `{v:g}`; un fallo al cargar un driver se titula «Se ha parado
   la grabación».
@@ -939,9 +977,10 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   septiembre de 2026, y desde 2022 casi todos los commits a las tablas de
   Intel y AMD de libcpuid son de la misma persona. El plan:
   - Una tabla propia en `silux/db/`, con la fuente y la fecha en cada regla.
-  - Intel: `arch/x86/include/asm/intel-family.h` del kernel, fijado a una
-    etiqueta (modelo → nombre en clave y segmento). Se toman los números y
-    los nombres, que son datos, no código.
+  - Intel: `arch/x86/include/asm/intel-family.h` del kernel (modelo →
+    nombre en clave y segmento). Hecho: el trabajo mensual toma la etiqueta
+    de la última estable de kernel.org y, si falla, se queda con la anterior
+    y lo dice en el PR.
   - AMD: no hay cabecera equivalente. Rangos de familia y modelo de las guías
     de AMD (PPR y guías de revisión), con el enlace en cada regla, como ya
     hace `families.json`; el `amd.c` del kernel confirma la generación Zen de
@@ -958,8 +997,8 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   - Los informes de la comunidad: `tools/anadir_cpu.py INFORME` saca la firma
     CPUID y la marca, dice qué regla falta y escribe un caso en
     `tests/fixtures/cpus/` con lo esperado; un test parametrizado los pasa
-    todos. Una generación nueva es subir la etiqueta del kernel, añadir la
-    regla de AMD con su enlace y pasar un informe real.
+    todos. Una generación nueva es añadir la regla de AMD con su enlace y
+    pasar un informe real.
   - Transición: la tabla de libcpuid se queda congelada, con su aviso, como
     último recurso, hasta que la propia cubra lo mismo (un script lo mide
     fila a fila). Luego se quita.

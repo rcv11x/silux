@@ -13,8 +13,9 @@ tiempo de procesador a lo que se está midiendo.
 from __future__ import annotations
 
 import threading
+from typing import Optional
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -99,18 +100,86 @@ class RunMenu(QToolButton):
         self.delete.emit(self.entry)
 
 
+class ClassicCpuTestRun(QObject):
+    """A processor test under way, apart from the page that shows it.
+
+    The window rebuilds every page when the theme, the font, the language or
+    the units change. The page goes; the test, in its thread, carries on, and
+    the new page picks it up here: its progress and its result, saved in
+    the history once whichever page is showing.
+    """
+
+    progressed = Signal(str, float)
+    # The result, and the entry saved with the history after it when it
+    # measured something (else None, None).
+    finished = Signal(object, object, object)
+    # From the test's thread to this object's, which is the window's.
+    _step = Signal(str, float)
+    _done = Signal(object)
+
+    def __init__(self, parent: Optional[QObject] = None):
+        super().__init__(parent)
+        self._thread: Optional[threading.Thread] = None
+        self._stop = threading.Event()
+        # The last step reported, for a page that arrives half way.
+        self.last: tuple[str, float] = ("", 0.0)
+        self._step.connect(self._on_step)
+        self._done.connect(self._on_done)
+
+    @property
+    def running(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+    @property
+    def cancelling(self) -> bool:
+        return self.running and self._stop.is_set()
+
+    def start(self, quick: bool, seconds: Optional[float], cpu: str) -> bool:
+        """`cpu`: the processor it measures, saved with the entry."""
+        if self.running:
+            return False
+        self._stop.clear()
+        self.last = ("", 0.0)
+        self._cpu = cpu
+
+        def work() -> None:
+            self._done.emit(benchmark.run(
+                quick=quick, seconds=seconds,
+                on_progress=lambda what, done: self._step.emit(what, done),
+                stop=self._stop))
+
+        self._thread = threading.Thread(target=work, daemon=True)
+        self._thread.start()
+        return True
+
+    def cancel(self) -> None:
+        self._stop.set()
+
+    def _on_step(self, what: str, done: float) -> None:
+        self.last = (what, done)
+        self.progressed.emit(what, done)
+
+    def _on_done(self, result: benchmark.Result) -> None:
+        self._thread = None
+        entry = entries = None
+        if result.measures:
+            seconds = max(m.seconds for m in result.measures)
+            entry = history.from_result(result, self._cpu, seconds)
+            entries = history.append(entry)
+        self.finished.emit(result, entry, entries)
+
+
 class PerformancePage(ScrollPage):
-    _finished = Signal(object)
-    _progressed = Signal(str, float)
     # Whether a run is under way: the other tests wait for it.
     running_changed = Signal(bool)
 
-    def __init__(self, palette: Palette, prefs: Preferences, parent=None):
+    def __init__(self, palette: Palette, prefs: Preferences, parent=None,
+                 run: Optional[ClassicCpuTestRun] = None):
+        """`run`: the window's, which outlives this page; without one, its own."""
         super().__init__(parent)
         self._p = palette
         self._prefs = prefs
-        self._hilo: threading.Thread | None = None
-        self._parar = threading.Event()
+        self._run = run if run is not None else ClassicCpuTestRun(self)
         self._resultado: benchmark.Result | None = None
 
         self.setWidgetResizable(True)
@@ -222,8 +291,14 @@ class PerformancePage(ScrollPage):
         self._cpu_actual = "?"
         self._pintar_historial(history.load())
 
-        self._finished.connect(self._on_finished)
-        self._progressed.connect(self._on_progress)
+        self._run.finished.connect(self._on_finished)
+        self._run.progressed.connect(self._on_progress)
+        if self._run.running:
+            self._show_running()
+            if self._run.cancelling:
+                self._cancelar()
+            elif self._run.last[0]:
+                self._on_progress(*self._run.last)
 
     # -- construcción -------------------------------------------------------
 
@@ -328,7 +403,7 @@ class PerformancePage(ScrollPage):
 
     @property
     def running(self) -> bool:
-        return self._hilo is not None and self._hilo.is_alive()
+        return self._run.running
 
     def set_blocked(self, by: str | None) -> None:
         """Another test is under way, called `by`, or none is."""
@@ -341,29 +416,20 @@ class PerformancePage(ScrollPage):
     def _start(self, quick: bool) -> None:
         if self.running or not self.run_button.isEnabled():
             return
-        self._parar.clear()
+        if not self._run.start(quick, None if quick else self._segundos_elegidos(),
+                               self._cpu_actual):
+            return
+        self._show_running()
+        clear_layout(self._warnings_host)
+        self.running_changed.emit(True)
+
+    def _show_running(self) -> None:
         self.cancel_button.setEnabled(True)
         self.run_button.setEnabled(False)
         self.quick_button.setEnabled(False)
         self.cancel_button.show()
         self.progress.begin(_("bench.state.preparing"))
         self.progress.show()
-        clear_layout(self._warnings_host)
-
-        segundos = None if quick else self._segundos_elegidos()
-
-        def trabajo() -> None:
-            resultado = benchmark.run(
-                quick=quick,
-                seconds=segundos,
-                on_progress=lambda que, cuanto: self._progressed.emit(que, cuanto),
-                stop=self._parar,
-            )
-            self._finished.emit(resultado)
-
-        self._hilo = threading.Thread(target=trabajo, daemon=True)
-        self._hilo.start()
-        self.running_changed.emit(True)
 
     def _on_progress(self, que: str, cuanto: float) -> None:
         self.progress.set_state(que, cuanto)
@@ -526,7 +592,7 @@ class PerformancePage(ScrollPage):
 
     def _cancelar(self) -> None:
         """Para la prueba en cuanto termine la medida que esté en curso."""
-        self._parar.set()
+        self._run.cancel()
         self.cancel_button.setEnabled(False)
         self.progress.set_state(_("bench.state.cancelling"))
 
@@ -575,9 +641,8 @@ class PerformancePage(ScrollPage):
         if respuesta == QMessageBox.StandardButton.Yes:
             self._pintar_historial(history.remove_other_scales(score.VERSION))
 
-    def _on_finished(self, resultado: benchmark.Result) -> None:
+    def _on_finished(self, resultado: benchmark.Result, entrada=None, entradas=None) -> None:
         self._resultado = resultado
-        self._hilo = None
         self.run_button.setEnabled(True)
         self.quick_button.setEnabled(True)
         self.cancel_button.hide()
@@ -589,17 +654,10 @@ class PerformancePage(ScrollPage):
             # ensuciaría con cifras que no se pueden comparar con nada.
             return
         self._show(resultado)
-        self._guardar(resultado)
-
-    def _guardar(self, resultado: benchmark.Result) -> None:
-        """Apunta la prueba en el historial y enseña con qué se compara."""
-        if not resultado.measures:
-            return
-        segundos = max(m.seconds for m in resultado.measures)
-        entrada = history.from_result(resultado, self._cpu_actual, segundos)
-        anteriores = history.append(entrada)
-        self._pintar_historial(anteriores, entrada)
-        self._pintar_puntuacion(entrada)
+        if entrada is not None:
+            # Saved by the run, once: here only shown, with what it compares to.
+            self._pintar_historial(entradas, entrada)
+            self._pintar_puntuacion(entrada)
 
     def _pintar_puntuacion(self, entrada) -> None:
         """La cifra comparable, y dónde cae entre las de su misma pieza.
@@ -743,6 +801,10 @@ class PerformancePage(ScrollPage):
             self._warnings_host.addWidget(
                 Notice(_("bench.notice.compare"), aviso))
 
+    def record(self, snapshot) -> None:
+        """All it needs from a sample, also out of sight: `apply`."""
+        self.apply(snapshot)
+
     def apply(self, snapshot) -> None:
         """La página no depende del muestreo, salvo para saber qué CPU es.
 
@@ -759,4 +821,4 @@ class PerformancePage(ScrollPage):
         self._layout.insertWidget(0, widget)
 
     def stop(self) -> None:
-        self._parar.set()
+        self._run.cancel()

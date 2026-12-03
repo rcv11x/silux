@@ -39,5 +39,12 @@ class TestUsbNamesFromIds(unittest.TestCase):
         self.assertTrue(all(d.ids_product is None for d in devices))
 
 
+    def test_the_brand_the_device_writes_without_its_legal_form(self):
+        """A MediaTek Wi-Fi writes «MediaTek Inc.» as its manufacturer, and
+        Devices showed it as it came."""
+        devices = shared_snapshot(EQUIPOS / "ryzen-ai9-hx370").usb_devices
+        wifi = next(d for d in devices if d.vendor == "MediaTek Inc.")
+        self.assertEqual(render.usb_maker(wifi), "MediaTek")
+
 if __name__ == "__main__":
     unittest.main()

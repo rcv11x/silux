@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import functools
 import pathlib
+import re
 from typing import Iterable, Optional
 
 from . import sysroot
@@ -180,6 +181,22 @@ def _walk(
     for lookup_key, entry_name in raw_subs.items():
         found[lookup_key] = (vendor_names.get(lookup_key[2], ""), entry_name)
     return found
+
+
+# «Navi 48 [Radeon RX 9070/9070 XT/9070 GRE]»
+_NAME_IN_BRACKETS = re.compile(r"^(.*?)\s*\[(.+)\]\s*$")
+
+
+def split_name(text: str) -> tuple[Optional[str], Optional[str]]:
+    """pci.ids writes «codename [marketing name]»; this splits them. NVIDIA's
+    «Lite Hash Rate» revisions keep the short name it sells them by: LHR."""
+    if match := _NAME_IN_BRACKETS.match(text):
+        codename, name = match.group(1) or None, match.group(2)
+    else:
+        codename, name = None, text or None
+    if name:
+        name = name.replace("Lite Hash Rate", "LHR")
+    return codename, name
 
 
 def vendor_name(vendor: int) -> Optional[str]:

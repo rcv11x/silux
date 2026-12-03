@@ -477,6 +477,15 @@ class PciDevice:
     device_id: Optional[int] = None
     pci_class: Optional[str] = None          # class and subclass: "0403"
 
+    @property
+    def built_in(self) -> Optional[str]:
+        """Where an Intel integrated GPU lives when no driver of this system
+        describes it (bound to vfio-pci for a virtual machine): it is always
+        at 00:02.0, as `Gpu.built_in` decides."""
+        if self.kind != "gpu" or self.vendor_id != 0x8086 or not self.slot.endswith(":00:02.0"):
+            return None
+        return "chipset" if self.device_id in INTEL_CHIPSET_GRAPHICS else "cpu"
+
 
 @dataclass(frozen=True, slots=True)
 class Platform:
@@ -539,7 +548,7 @@ class UsbDevice:
 @dataclass(frozen=True, slots=True)
 class SoundCard:
     name: Optional[str] = None               # the device's, if it's USB
-    kind: str = "other"                      # "hdmi" | "board" | "usb" | "other"
+    kind: str = "other"                      # "hdmi" | "board" | "usb" | "virtual" | "other"
     codec: Optional[str] = None              # "Realtek ALCS1200A"
     # The USB card is a camera's microphone: its device also has a video
     # interface. In the USB tree it shows as the camera, not as an audio
@@ -965,6 +974,17 @@ class MemoryTraffic:
 
 
 @dataclass(frozen=True, slots=True)
+class HelperFailure:
+    """The helper ran, authorized, and exited without answering."""
+
+    exit_code: int
+    # The line of its error output that says why, as it wrote it.
+    said: str = ""
+    # The one installed in the system: it has to be reinstalled.
+    installed: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class PrivilegedState:
     """What's known about the privileged helper, to be able to explain it."""
 
@@ -975,6 +995,7 @@ class PrivilegedState:
     # The helper installed in the system is not this version's: it is not
     # used, and it stays owned by root until it is replaced.
     outdated: bool = False
+    failure: Optional[HelperFailure] = None
 
 
 # --------------------------------------------------------------------------
@@ -991,6 +1012,7 @@ VENDOR_ALIASES: dict[str, str] = {
     # As written in its monitors' EDID, hyphenated and in capitals.
     "giga-byte technology": "Gigabyte",
     "lg electronics": "LG",
+    "vestel elektronik": "Vestel",
     "american megatrends": "AMI",
     "hewlett-packard": "HP",
     # As pnp.ids names it, in its monitors' EDID.
@@ -1023,6 +1045,7 @@ VENDOR_ALIASES: dict[str, str] = {
     # Network and sound makers, as `pci.ids` writes them: the brand on the
     # box is the first word.
     "realtek semiconductor": "Realtek",
+    "motorcomm": "Motorcomm",
     "mediatek": "MediaTek",
     "qualcomm atheros": "Qualcomm Atheros",
     "broadcom inc": "Broadcom",
@@ -1348,10 +1371,16 @@ class GpuClocks:
     core_hz: Optional[int] = None
     memory_hz: Optional[int] = None
     core_max_hz: Optional[int] = None
+    # An NVIDIA's boost clock as its maker declares it (NVML's customer boost).
+    core_boost_hz: Optional[int] = None
+    # Its default application clock, where the driver still gives it.
+    core_default_app_hz: Optional[int] = None
     memory_max_hz: Optional[int] = None
-    # The clock memory really travels at, the spec sheets' one: a GDDR6 with
-    # its command clock at 1258 runs at 2505 effective.
-    memory_effective_hz: Optional[int] = None
+    # The firmware's average of its memory clock over its last window
+    # (`average_uclk_frequency`, filled from `AverageMemclkFrequency`), the
+    # time asleep included. Not the data rate; on some cards twice the UCLK
+    # `memory_hz` reads.
+    memory_average_hz: Optional[int] = None
     soc_hz: Optional[int] = None
     # What the silicon allows, on an Intel: RPn, the minimum; RP1, the most
     # efficient; RP0, the maximum without going over. `core_max_hz` and
@@ -1373,6 +1402,12 @@ class GpuClocks:
     power_profile: Optional[str] = None
     # Whether amdgpu lets clocks and voltages be changed (OverDrive).
     overdrive: Optional[bool] = None
+    # OverDrive's table in force (`pp_od_clk_voltage`): the core's and the
+    # memory's lowest and highest clock, and the core voltage's offset. The
+    # driver doesn't say whether they are the factory's or someone's.
+    od_core_hz: Optional[tuple[int, int]] = None
+    od_memory_hz: Optional[tuple[int, int]] = None
+    od_voltage_offset_mv: Optional[int] = None
 
 
 # The OpenCL platforms that are Mesa's. Another (ROCm's «AMD Accelerated
@@ -1497,6 +1532,9 @@ class Gpu:
     userspace_driver: Optional[str] = None
     # The shader ISA Mesa and ROCm build for: «gfx1201».
     isa: Optional[str] = None
+    # The family amdgpu's DEV_INFO ioctl answers (`AMDGPU_FAMILY_*`): the
+    # generation where no library names the ISA.
+    amd_family: Optional[int] = None
     # The `gpu_metrics` version when the firmware publishes one this program
     # can't read yet. Kept to be able to say so and to put it in the report,
     # which is where its offset table can come from without the part at hand.
@@ -1573,6 +1611,9 @@ class Gpu:
     hotspot_c: Optional[float] = None
     memory_temp_c: Optional[float] = None
     power_w: Optional[float] = None
+    # An APU's graphics engine alone, from the firmware's telemetry, where
+    # `power_w` would be the whole package's (gpu_metrics 3.0).
+    graphics_power_w: Optional[float] = None
     power_cap_w: Optional[float] = None
     # The limit the card ships with, and the range the driver accepts.
     power_cap_default_w: Optional[float] = None
@@ -1932,6 +1973,9 @@ class DiskHealth:
     # How much life the SSD has left per its own wear counter, from 0 to 100.
     # Spinning disks don't have it.
     percentage_used: Optional[int] = None
+    # Attribute 231's normalized and raw values when they disagree and the
+    # drive's family doesn't say which is the life left: no figure then.
+    life_left_disputed: Optional[tuple[int, int]] = None
     spare_percent: Optional[int] = None
     unsafe_shutdowns: Optional[int] = None
     # NVMe's «Media and Data Integrity Errors»: data it couldn't give back
@@ -2036,10 +2080,11 @@ class Disk:
 
 # What a value can be in each unit. Outside it, it is not of its series: a raw
 # counter, another quantity. A net behind the providers' own checks, for the
-# charts (`Sparkline`) and the sensors' history.
+# charts (`Sparkline`, in base units) and the sensors' history (a clock in MHz,
+# as `Sensor` holds it).
 PLAUSIBLE = {
-    "%": (0.0, 100.0), "W": (0.0, 5000.0), "GHz": (0.0, 20.0), "MHz": (0.0, 20_000.0),
-    "°C": (-60.0, 250.0), "°F": (-76.0, 482.0), "B/s": (0.0, 1e12),
+    "%": (0.0, 100.0), "W": (0.0, 5000.0), "Hz": (0.0, 20e9), "MHz": (0.0, 20_000.0),
+    "°C": (-60.0, 250.0), "B/s": (0.0, 1e12),
     # The processor test's rate: a few hundred million on the biggest machines.
     "rays/s": (0.0, 1e11),
 }

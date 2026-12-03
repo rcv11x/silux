@@ -79,8 +79,11 @@ llevó once tests en el CI, y hasta 3.12 un traceback perdía el texto de la
 línea. `vermin -t=3.10` no cazaba ninguno de los dos.
 
 Por eso el CI pasa la suite con las dos parejas que se reparten: 3.14 con la
-PySide6 del normal y 3.10 con la del compat. `tests/test_empaquetado.py`
-compara la matriz del CI con la tabla `PYTHON` del empaquetador. Antes de
+PySide6 del normal y 3.10 con la del compat. Las de anchura (cada página de
+cada volcado con cada letra) van solo con la normal, y ese trabajo va partido
+en dos mitades que entre las dos pasan cada test una vez
+(`tests/reparto.py`). `tests/test_empaquetado.py` compara la matriz del CI
+con la tabla `PYTHON` del empaquetador. Antes de
 empujar, lo mismo en local: `python3 tools/probar_en_minimo.py --container`.
 
 El ayudante con permisos no corre con el Python del AppImage sino con el del
@@ -112,7 +115,7 @@ Qué cuesta: el intérprete pesa 29 MB, frente a los 5,7 del 3.10 de Ubuntu,
 porque lleva todo enlazado y conserva el código original junto al optimizado
 con BOLT. El paquete pasa de 43 a 54 MB, contando los `.pyc`.
 
-Dos comprobaciones en cada construcción, que paran si fallan:
+Tres comprobaciones en cada construcción, que paran si fallan:
 
 - **TLS** (`comprobar_tls`): se arranca el Python del AppDir con su
   biblioteca y se le pide un contexto TLS. Sin `_ssl` no se abre ninguna URL
@@ -121,6 +124,14 @@ Dos comprobaciones en cada construcción, que paran si fallan:
   funcionó en CachyOS, Ubuntu 22.04 y 24.04, Debian 12, Arch, openSUSE
   Tumbleweed y Fedora, con el contexto por defecto y con el almacén del
   sistema.
+- **El hijo de los drivers gráficos** (`check_gpuapi_child`): el proceso que
+  pregunta a OpenGL, Vulkan, OpenCL y VA-API corre el Python del AppDir con
+  el `LD_LIBRARY_PATH` del sistema, para que los drivers carguen sus propias
+  bibliotecas y no las copias de dentro. Se arranca así, tiene que importar
+  lo que ejecuta, y la zlib que carga tiene que ser la del sistema. Para eso
+  el intérprete va sin RPATH (`patchelf --remove-rpath`): el de
+  python-build-standalone apunta a `../lib`, y un RPATH en el ejecutable
+  gana a `LD_LIBRARY_PATH` en todo el proceso.
 - **Bytecode** (`compilar_bytecode`): los `.pyc` van dentro, compilados con el
   Python de dentro en modo `unchecked-hash`. El montaje es de solo lectura, y
   sin ellos cada arranque compilaba silux entero.

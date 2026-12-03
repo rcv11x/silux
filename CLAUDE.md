@@ -46,9 +46,9 @@ python3 tools/build_appimage.py --container   # el AppImage que se reparte
 python3 tools/probar_en_minimo.py --container # la suite en el Python del suelo
 python3 tools/agitar_ventana.py --ventanas 6  # cierres de Qt con la ventana cambiando de forma
 python3 tools/probar_actualizador.py VIEJO NUEVO  # el actualizador contra un GitHub falso
-uv pip install ./native/silux_bench    # el módulo nativo de las pruebas de memoria y de disco (pide Rust)
-(cd native/silux_bench && cargo test --release && cargo clippy --all-targets --features python -- -D warnings)
 uv sync --extra gui                    # el entorno de desarrollo: pytest y PySide6
+uv pip install ./native/silux_bench    # el módulo nativo de las pruebas de memoria y de disco (pide Rust); después de cada uv sync, que lo quita: sin él la suite se salta sus tests
+(cd native/silux_bench && cargo test --release && cargo clippy --all-targets --features python -- -D warnings)
 QT_QPA_PLATFORM=offscreen uv run pytest -n 4 -m "not a_solas"  # la suite, en paralelo (-n 4 o -n auto: abajo)
 QT_QPA_PLATFORM=offscreen uv run pytest -m a_solas  # los tres que miden, solos
 QT_QPA_PLATFORM=offscreen python3 -m unittest discover -s tests -t .  # sin instalar nada
@@ -70,7 +70,8 @@ ejecuta.
 que pase en el mínimo, y lo que rompe el suelo no se ve leyendo el código. El
 AppImage normal lleva 3.14 y PySide6 6.12; el compat, 3.10 y PySide6 6.9,
 los dos Python de python-build-standalone. El CI pasa la suite con esas dos
-parejas. **El AppImage se construye siempre con `--container`**:
+parejas; las de anchura, solo con la normal, partida en dos
+(`tests/reparto.py`). **El AppImage se construye siempre con `--container`**:
 sin él se lleva la glibc y el juego de instrucciones de quien lo compila. Por
 qué, los dos techos de PySide6 y las dos guardas del procesador:
 [docs/empaquetado.md](docs/empaquetado.md).
@@ -195,7 +196,9 @@ código nuevo:
   tapa como palabra entera, nunca dentro de rutas, drivers, modelos ni
   marcas. Un nombre que es de todos (la marca, la familia, la distribución,
   un driver, uno corto) no se busca. Lo que pone el anonimizado nunca es un
-  dato.
+  dato. Se busca en el texto ya leído, nunca en su JSON escrito: ahí un
+  salto de línea es «\n» y lo que empieza la línea siguiente ya no es una
+  palabra.
 - **El tipo de un disco no sale solo de `rotational`**: el kernel lo pone a 1
   en un disco virtual y en casi todo lo que va por USB.
 - **La identidad de una pieza necesita su modelo**, no solo la familia; lo que
@@ -284,6 +287,17 @@ código nuevo:
   entiende el decodificador**: se validan contra bytes reales o contra la
   especificación, byte a byte. Un constructor con los mismos offsets
   equivocados que el decodificador da una suite en verde y las cifras mal.
+- **Un dato que cada fabricante guarda a su manera se lee por familia**:
+  el desgaste del atributo 231 va en el normalizado en unos discos y en el
+  bruto en otros, los dos de 0 a 100. Sin familia conocida y con las dos
+  mitades distintas, no hay cifra, y se dice por qué.
+- **Un registro se decodifica según la generación de la pieza**, con la
+  fuente en el commit: el VID de un Zen 4 (SVI3) no es el de un Zen 3, y una
+  tabla de bits del kernel se copia tal cual, citando su versión. Donde las
+  fuentes no coinciden, no hay cifra.
+- **Lo que enseñan dos páginas se lee una vez por foto**: un archivo que
+  cambia de un milisegundo a otro, leído por dos proveedores, dio 15 W en
+  Gráficos y 32 W en Sensores (`base.read_hwmon_once`).
 
 ## Cómo está repartido
 
@@ -300,6 +314,7 @@ silux/
 ├─ kernel.py       qué dato es de qué versión del kernel (docs/kernel.md)
 ├─ settings.py     preferencias en ~/.config/silux
 ├─ tracking.py     mínimos, máximos y medias por sensor
+├─ charts.py       la historia de las gráficas, fuera de los widgets
 ├─ throttling.py   desde cuándo lleva frenándose algo, y por qué
 ├─ registro.py     graba la sesión a un CSV
 ├─ i18n.py         el idioma de la interfaz; el original es el español
@@ -326,6 +341,7 @@ silux/
 ├─ disktest.py     la prueba de disco: qué hay debajo de una carpeta, y
 │                  las pruebas, sus vueltas y sus pausas, en otro proceso
 ├─ childrun.py     lanzar una prueba en un proceso hijo y leer lo que dice
+├─ heap.py         malloc de glibc: lo libre, devuelto al sistema
 ├─ saved.py        el historial de una prueba, que no pierde lo que guardó
 │                  una versión más nueva ni pisa un archivo que no entiende
 ├─ history.py      historial de pruebas de este equipo
@@ -366,10 +382,10 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   que no dependen de la zlib de cada distribución. `score.VERSION` y
   `db/scores.json` van siempre en el mismo commit. [docs/benchmark.md](docs/benchmark.md)
 - Qué se ha validado contra qué pieza y qué se escribió a ciegas (NVIDIA sí,
-  ARM no): [docs/equipos-probados.md](docs/equipos-probados.md). Hay veintinueve
-  equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
+  ARM no): [docs/equipos-probados.md](docs/equipos-probados.md). Hay treinta
+  y dos equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
   el Ryzen 7 5800X3D, una máquina QEMU/KVM como la de un probador
-  (`qemu-kvm`, hecha aquí con QEMU), y veinticinco importados del anexo de un
+  (`qemu-kvm`, hecha aquí con QEMU), y veintiocho importados del anexo de un
   informe: un ThinkPad T14 (`i5-1135g7`), un sobremesa con Gentoo,
   OpenRC y una RTX 4060 (`i7-10700f`), un Lenovo LOQ híbrido con una RTX
   4050 (`i5-12450h`), un portátil con un Celeron N4000 (`celeron-n4000`),
@@ -394,7 +410,12 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   integrada y un solo SPD de dos (`ryzen9-7900`), un i7-12700 con su UHD
   770 (`i7-12700`) y un Ryzen 7 5800X con la base cambiada en la BIOS y el
   turbo apagado y una RTX 3070, con el driver de NVIDIA (`ryzen7-5800x`) y
-  con nouveau desde Mint en vivo (`ryzen7-5800x-nouveau`).
+  con nouveau desde Mint en vivo (`ryzen7-5800x-nouveau`), un portátil
+  TUXEDO con un Ryzen AI 9 HX 370, la telemetría 3.0 de su Radeon 890M y
+  batería (`ryzen-ai9-hx370`), un Xeon E3-1270 V2 con una RX 580, Arch,
+  Hyprland y los errores del kernel desde el arranque (`xeon-e3-1270v2`), y
+  un Ryzen 7 7800X3D con una RX 7900 XTX con OverDrive, una placa AM5 de
+  Gigabyte sin SMBus y la temperatura del chipset (`7800x3d`).
 - Lo que enseña cada volcado, página a página, está en
   `tests/fixtures/screens/`: un cambio que lo altera falla en
   `test_screen_references` hasta que se rehace con
@@ -412,11 +433,12 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   declara la tabla. Un procesador que no está en ella dice «no está en la
   tabla de esta versión»: no se inventa ni se pinta con guion.
 - Lo que libcpuid no tiene sale de fuentes vivas: de Intel, `intel-family.h`
-  del kernel en una etiqueta fija (`KERNEL_TAG`); de AMD, su tabla oficial
+  del kernel en la etiqueta de la última estable, que el trabajo mensual
+  toma de kernel.org (con la anterior de respaldo); de AMD, su tabla oficial
   de amd.com (nombre en clave, encapsulado y nodo por modelo); y el nodo que
   falte, del `cpuid` de Todd Allen en una versión fija (`CPUID_VERSION`).
-  libcpuid sigue mandando cuando reconoce el chip. Una generación nueva es
-  subir la etiqueta o la versión y regenerar.
+  libcpuid sigue mandando cuando reconoce el chip. Una generación nueva de
+  AMD o de `cpuid` es subir su versión y regenerar.
 - La tabla se comprueba con 411 procesadores de verdad
   (`tests/test_referencias_cpu.py`); lo que hoy no sale como en libcpuid
   está en `tests/fixtures/referencias_cpu_pendientes.json`, que solo puede
@@ -429,7 +451,7 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
 `dispositivo`, `equipo`); el código nuevo, en inglés (ver «Código»). Las claves
 de idioma son símbolos (`cpu.card.clocks`) y `_()` cae al español y luego a la
 clave. La interfaz está entera en los dos idiomas:
-2535 claves, ninguna sin traducir. Tres reglas que no se ven hasta que fallan:
+2594 claves, ninguna sin traducir. Tres reglas que no se ven hasta que fallan:
 
 - **Nada de `_()` en una constante de módulo**: se resuelve al importar, antes
   de saber el idioma.

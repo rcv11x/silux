@@ -27,7 +27,7 @@ from ..widgets import Button, Glide
 from .cputest import CpuTestRun, CpuTestSection
 from .disktest import DiskTestRun, DiskTestTab
 from .memtest import MemoryTestRun, MemoryTestTab
-from .performance import PerformancePage
+from .performance import ClassicCpuTestRun, PerformancePage
 
 # Each tab's key, which `--tab` takes, and its name.
 TABS = (("cpu", "bench.tab.cpu"), ("memory", "bench.tab.memory"), ("disk", "bench.tab.disk"))
@@ -73,11 +73,12 @@ class BenchmarksPage(QWidget):
     def __init__(self, palette: Palette, prefs: Preferences, parent=None,
                  memory_run: Optional[MemoryTestRun] = None,
                  disk_run: Optional[DiskTestRun] = None,
-                 cpu_run: Optional[CpuTestRun] = None):
-        """`memory_run`, `disk_run` and `cpu_run`: the window's tests, which
-        outlive this page when the window rebuilds it."""
+                 cpu_run: Optional[CpuTestRun] = None,
+                 classic_run: Optional[ClassicCpuTestRun] = None):
+        """`memory_run`, `disk_run`, `cpu_run` and `classic_run`: the window's
+        tests, which outlive this page when the window rebuilds it."""
         super().__init__(parent)
-        self.cpu_tab = PerformancePage(palette, prefs)
+        self.cpu_tab = PerformancePage(palette, prefs, run=classic_run)
         self.render_test = CpuTestSection(palette, prefs, run=cpu_run)
         self.cpu_tab.add_first(self.render_test)
         self.render_test.follow(self.cpu_tab)
@@ -155,6 +156,14 @@ class BenchmarksPage(QWidget):
     def running(self) -> Optional[str]:
         """The key of the test under way, if any: a tab's, or "render"."""
         return next((key for key, test in self._tests.items() if test.running), None)
+
+    def record(self, snapshot) -> None:
+        """Out of sight, only what a test running meanwhile needs: which
+        processor it is measured against. The memory and disk tabs catch up
+        when the page is opened."""
+        for tab in self._tabs.values():
+            if hasattr(tab, "record"):
+                tab.record(snapshot)
 
     def apply(self, snapshot) -> None:
         for test in self._tests.values():

@@ -369,6 +369,7 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
         from silux import settings
 
         ventana = self._ventana()
+        ventana.select_section("CPU")           # painted when opened
         aviso = self._avisos_con_boton(ventana.cpu_page._notices_host)[0]
         aviso.dismiss_button.click()
         self.assertTrue(settings.load().permission_notice_dismissed)

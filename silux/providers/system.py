@@ -15,7 +15,7 @@ import subprocess
 import time
 from typing import Optional
 
-from .. import kernel, privacidad, sysroot
+from .. import kernel, privacidad, sysroot, system_deps
 from ..i18n import _
 from ..model import Boot, DeviceKind, Memory, Need, Sensor, SensorKind, Swap, System, Vulnerability
 from ..system_env import system_environment
@@ -26,15 +26,22 @@ OS_RELEASE = "/etc/os-release"
 # The package that carries each desktop's version, as XDG_CURRENT_DESKTOP
 # names the desktop (`desktop`).
 DESKTOP_PACKAGES = {
-    "KDE": ("plasma-workspace",), "GNOME": ("gnome-shell",), "XFCE": ("xfce4-session",),
+    # openSUSE names Plasma's with its generation.
+    "KDE": ("plasma-workspace", "plasma6-workspace", "plasma5-workspace"),
+    "GNOME": ("gnome-shell",), "XFCE": ("xfce4-session",),
     "Cinnamon": ("cinnamon",), "MATE": ("mate-session-manager",),
     "LXQt": ("lxqt-session",), "Budgie": ("budgie-desktop",),
+    # Compositors that are the whole desktop, under the same package name in
+    # every family.
+    "Hyprland": ("hyprland",), "sway": ("sway",), "niri": ("niri",),
 }
 GNOME_VERSION = "/usr/share/gnome/gnome-version.xml"
 PACMAN_LOCAL = "/var/lib/pacman/local"
 DPKG_STATUS = "/var/lib/dpkg/status"
 FLATPAK_APPS = ("/var/lib/flatpak/app",)
 SNAPS = "/var/lib/snapd/snaps"
+# Where RPM keeps its database: Fedora, and openSUSE since it moved it.
+RPM_DATABASES = ("/var/lib/rpm", "/usr/lib/sysimage/rpm")
 LSM = "/sys/kernel/security/lsm"
 SELINUX_ENFORCE = "/sys/fs/selinux/enforce"
 
@@ -240,14 +247,39 @@ def _dpkg() -> tuple[int, dict[str, str]]:
     return count, versions
 
 
+def _rpm() -> tuple[int, dict[str, str]]:
+    """Installed packages and versions, asked of rpm itself: its database is
+    SQLite (Berkeley DB before), and the AppImage carries no sqlite3. dnf and
+    zypper keep theirs in it. Only where the database has something: Debian
+    can carry the rpm tool with none."""
+    if not any(os.path.isdir(folder) and os.listdir(folder) for folder in RPM_DATABASES):
+        return 0, {}
+    program = system_deps.program_path("rpm")
+    if program is None:
+        return 0, {}
+    done = subprocess.run(
+        [program, "-qa", "--queryformat", "%{NAME}\t%{VERSION}\n"],
+        capture_output=True, text=True, timeout=20,
+        env=dict(system_environment(), LC_ALL="C"))
+    if done.returncode != 0:
+        return 0, {}
+    count, versions = 0, {}
+    for line in done.stdout.splitlines():
+        name, _tab, version = line.partition("\t")
+        if name and version:
+            count += 1
+            versions[name] = version
+    return count, versions
+
+
 def installed_software(desktop_name: Optional[str]) -> dict:
     """Packages per manager and the desktop's version, from each manager's
-    own database: no command is run."""
+    own database; rpm's, through rpm. Asked once, at start."""
     counts, versions = [], {}
-    for manager, read in (("pacman", _pacman), ("dpkg", _dpkg)):
+    for manager, read in (("pacman", _pacman), ("dpkg", _dpkg), ("rpm", _rpm)):
         try:
             count, found = read()
-        except (OSError, ValueError):
+        except (OSError, ValueError, subprocess.SubprocessError):
             continue
         if count:
             counts.append((manager, count))

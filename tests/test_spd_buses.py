@@ -25,7 +25,8 @@ class _Tree:
 
     def __init__(self, root: pathlib.Path):
         self.i2c, self.pci, self.devices = root / "i2c", root / "pci", root / "devices"
-        for folder in (self.i2c, self.pci):
+        self.modules = root / "module"
+        for folder in (self.i2c, self.pci, self.modules):
             folder.mkdir()
         for address, pci_class in ((SMBUS, "0x0c0500"), (DESIGNWARE, "0x0c8000"), (GPU, "0x030000")):
             (self.pci / address).mkdir()
@@ -45,8 +46,12 @@ class _Tree:
             (folder / "hwmon").mkdir()
         os.symlink(os.path.relpath(folder, self.i2c), self.i2c / folder.name)
 
+    def load(self, module: str) -> None:
+        (self.modules / module).mkdir()
+
     def patches(self):
-        return mock.patch.multiple(spd, SYS_I2C=self.i2c, SYS_PCI=self.pci)
+        return mock.patch.multiple(spd, SYS_I2C=self.i2c, SYS_PCI=self.pci,
+                                   SYS_MODULE=self.modules)
 
 
 class TestWhichBusLeadsToMemory(unittest.TestCase):
@@ -64,6 +69,25 @@ class TestWhichBusLeadsToMemory(unittest.TestCase):
         self.tree.chip(1, 0x50, f"{DESIGNWARE}/i2c_designware.0", name="ee1004")
         with self.tree.patches():
             self.assertEqual(spd.memory_buses(), [])
+            self.assertEqual(spd.unreadable_cause(), spd.CAUSE_NO_BUS)
+
+    def test_no_bus_blames_nobody(self):
+        with self.tree.patches():
+            motivo, consejo = spd.diagnosis()
+        self.assertEqual(motivo, _("spd.nobus"))
+        self.assertIn("dmesg", consejo)
+
+    def test_its_driver_loaded_and_the_controller_untaken_is_said(self):
+        self.tree.load("i2c_i801")
+        with self.tree.patches():
+            self.assertEqual(spd.unreadable_cause(), spd.CAUSE_UNBOUND)
+            motivo, _consejo = spd.diagnosis()
+        self.assertEqual(motivo, _("spd.unbound").format(module="i2c_i801"))
+
+    def test_with_the_controller_taken_it_is_not_that(self):
+        self.tree.load("i2c_i801")
+        (self.tree.pci / SMBUS / "driver").mkdir()
+        with self.tree.patches():
             self.assertEqual(spd.unreadable_cause(), spd.CAUSE_NO_BUS)
 
     def test_a_memory_bus_with_no_chip_proposes_no_driver(self):
@@ -159,6 +183,16 @@ class TestAChipWaitingForItsDriver(unittest.TestCase):
         memoria = full_report.build(f).split("\n## Memoria\n", 1)[1].split("\n## ", 1)[0]
         self.assertNotIn(f"({_('report.locked')})", memoria)
         self.assertIn("sudo modprobe ee1004", memoria)
+
+
+class TestTheGigabyteAm5(unittest.TestCase):
+    """The RX 7900 XTX's machine: i2c_piix4 loaded, 00:14.0 with no driver."""
+
+    def test_what_is_known_and_no_more(self):
+        with volcado.mounted(EQUIPOS / "7800x3d"):
+            self.assertEqual(spd.unreadable_cause(), spd.CAUSE_UNBOUND)
+            motivo, _consejo = spd.diagnosis()
+        self.assertEqual(motivo, _("spd.unbound").format(module="i2c_piix4"))
 
 
 if __name__ == "__main__":

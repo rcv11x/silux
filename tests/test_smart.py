@@ -99,13 +99,14 @@ class TestAta(unittest.TestCase):
 
     def test_el_desgaste_de_un_ssd_va_al_reves_que_en_nvme(self):
         # El atributo guarda la vida que queda; el modelo, la gastada.
-        salud = smart.parse(tabla_ata([(231, 88, 0)]), "ata")
+        salud = smart.parse(tabla_ata([(231, 88, 88)]), "ata")
         self.assertEqual(salud.percentage_used, 12)
         self.assertEqual(salud.life_left_percent, 88)
 
     def test_cada_fabricante_usa_un_atributo_distinto_para_lo_mismo(self):
-        for identificador in (231, 233, 177, 202):
-            salud = smart.parse(tabla_ata([(identificador, 70, 0)]), "ata")
+        # 231's raw half must agree: tests/test_ata_life_left.py says why.
+        for identificador, crudo in ((231, 70), (233, 0), (177, 0), (202, 0)):
+            salud = smart.parse(tabla_ata([(identificador, 70, crudo)]), "ata")
             self.assertEqual(salud.life_left_percent, 70, f"atributo {identificador}")
 
     def test_each_kind_of_sector_by_its_own_attribute(self):

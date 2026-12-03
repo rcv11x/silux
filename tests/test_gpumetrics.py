@@ -56,9 +56,9 @@ class TestLectura(unittest.TestCase):
         self.assertEqual((self.m.temp_vr_gfx_c, self.m.temp_vr_soc_c, self.m.temp_vr_mem_c),
                          (58.0, 58.0, 60.0))
 
-    def test_reloj_de_memoria_base_y_efectivo(self):
+    def test_the_memory_clock_and_its_average(self):
         self.assertEqual(self.m.memory_clock_hz, 1_258_000_000)
-        self.assertEqual(self.m.memory_clock_effective_hz, 2_505_000_000)
+        self.assertEqual(self.m.memory_clock_average_hz, 2_505_000_000)
 
     def test_enlace_en_decimas_de_gigatransferencia(self):
         # 160 son 16,0 GT/s, o sea PCIe 4.0.
@@ -81,7 +81,8 @@ class TestLectura(unittest.TestCase):
 
 class TestFrenos(unittest.TestCase):
     def test_nombra_el_motivo(self):
-        m = gpumetrics.parse(tabla(throttle_independent=1 << 10))
+        # SMU_THROTTLER_TEMP_HOTSPOT_BIT (amdgpu_smu.h).
+        m = gpumetrics.parse(tabla(throttle_independent=1 << 36))
         self.assertTrue(m.throttled)
         self.assertEqual(m.throttle_reasons, ("gpu.throttle.amd.thotspot",))
 
@@ -90,8 +91,8 @@ class TestFrenos(unittest.TestCase):
         self.assertEqual(len(m.throttle_reasons), 2)
 
     def test_no_repite_un_motivo_que_tiene_dos_bits(self):
-        # Los bits 14 y 15 son los dos reguladores de memoria y se llaman igual.
-        m = gpumetrics.parse(tabla(throttle_independent=(1 << 14) | (1 << 15)))
+        # The bits 40 and 41 are the two memory regulators, named alike.
+        m = gpumetrics.parse(tabla(throttle_independent=(1 << 40) | (1 << 41)))
         self.assertEqual(m.throttle_reasons, ("gpu.throttle.amd.tvrmem",))
 
     def test_sin_el_campo_independiente_se_sabe_que_hay_freno_pero_no_cual(self):
@@ -136,9 +137,6 @@ class TestVersiones(unittest.TestCase):
         self.assertIsNone(gpumetrics.parse(b""))
         self.assertIsNone(gpumetrics.parse(b"\x00\x00"))
 
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TestUnaVersionQueNoSeSabeLeer(unittest.TestCase):
@@ -280,3 +278,78 @@ class TestLaV2DeLasApu(unittest.TestCase):
             raiz = pathlib.Path(tmp)
             (raiz / "gpu_metrics").write_bytes(self._tabla(gfxclk=800))
             self.assertIsNone(gpumetrics.uninterpreted(raiz))
+
+
+class TestStrixPointV3(unittest.TestCase):
+    """The 3.0 table of the APUs with SMU 14.0, read from a real Radeon 890M.
+
+    The bytes are the card's own (the `ryzen-ai9-hx370` dump), never built
+    with the decoder's offsets: a builder sharing a wrong offset with the
+    decoder passes and lies.
+    """
+
+    RAW = (pathlib.Path(__file__).parent / "fixtures" / "equipos" / "ryzen-ai9-hx370"
+           / "sys/devices/pci0000:00/0000:00:08.1/0000:65:00.0/gpu_metrics")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.raw = cls.RAW.read_bytes()
+        cls.measures = gpumetrics.parse(cls.raw)
+
+    def test_the_table_is_the_size_the_kernel_struct_has(self):
+        self.assertEqual(struct.unpack_from("<HBB", self.raw), (264, 3, 0))
+        self.assertEqual(len(self.raw), 264)
+
+    def test_it_is_read(self):
+        self.assertIsNotNone(self.measures)
+        self.assertEqual(self.measures.version, "3.0")
+        self.assertIsNone(gpumetrics.uninterpreted(self.RAW.parent))
+
+    def test_the_temperature_in_centidegrees(self):
+        # 0x0DDE at offset 4: 3550 hundredths, with hwmon's edge at 34.
+        self.assertAlmostEqual(self.measures.temp_edge_c, 35.5)
+
+    def test_the_averaged_clocks(self):
+        # 827 and 684 MHz at offsets 174 and 176, between the card's 600
+        # and 2900 MHz steps.
+        self.assertEqual(self.measures.gfx_clock_average_hz, 827_000_000)
+        self.assertEqual(self.measures.soc_clock_hz, 684_000_000)
+
+    def test_what_the_table_does_not_have_stays_empty(self):
+        m = self.measures
+        self.assertIsNone(m.throttled)
+        self.assertEqual(m.throttle_reasons, ())
+        for value in (m.voltage_gfx_v, m.voltage_soc_v, m.temp_vr_gfx_c,
+                      m.temp_hotspot_c, m.fan_rpm, m.link_width):
+            self.assertIsNone(value)
+
+    def test_the_graphics_own_power(self):
+        # 0x084F at offset 124: 2127 mW, the graphics engine alone.
+        self.assertEqual(self.measures.graphics_power_w, 2.13)
+
+    def test_the_package_power_and_the_controller_clock_are_not_read(self):
+        """`average_socket_power` is the whole package (15.6 W here) and
+        `average_uclk_frequency` the memory controller's clock (2341 MHz with
+        DDR5-5600): neither is the graphics'."""
+        self.assertIsNone(self.measures.socket_power_w)
+        self.assertIsNone(self.measures.memory_clock_average_hz)
+        self.assertIsNone(self.measures.memory_clock_hz)
+
+    def test_the_graphics_page_no_longer_says_it_cannot_read_it(self):
+        from silux.i18n import _
+        from tests import pantalla, qt
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        qt.app()
+        snapshot = shared_snapshot(EQUIPOS / "ryzen-ai9-hx370")
+        self.assertFalse([n for n in snapshot.notes if n.path.endswith(".metrics")])
+        with pantalla.Ventana(snapshot) as window:
+            window.select_section("Gráficos")
+            texts = pantalla.textos_de(window.graphics_page)
+        head = _("prov.drm.metricsnew").split("{")[0]
+        self.assertFalse([t for t in texts if head in t])
+        self.assertIn(_("gpu.expert.socclk"), texts)
+
+
+if __name__ == "__main__":
+    unittest.main()

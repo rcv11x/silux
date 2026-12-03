@@ -6,7 +6,8 @@ and Qt inside the AppImage. Whatever Silux launches inherits that: in Debian
 «version `OPENSSL_3.4.0' not found», so the boot times were missing; a file
 manager opened from a page would load the AppImage's Qt. A program of the
 system gets its environment back; Silux's own children (`gpuapi`, `membench`, `memtest`)
-run the AppImage's Python and keep it.
+run the AppImage's Python and keep it, except `gpuapi`'s library path: the
+drivers it loads are the system's (`gpuapi.child_environment`).
 """
 
 from __future__ import annotations

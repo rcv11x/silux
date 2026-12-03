@@ -233,10 +233,48 @@ def provenance(path: pathlib.Path, url: str) -> dict:
 # intel-family.h del kernel: familia y modelo -> microarquitectura
 # --------------------------------------------------------------------------
 
-# Una etiqueta fija y no `master`: lo que se genera tiene que poder repetirse.
-# Una generación nueva de Intel es subir esto y volver a generar.
+# A fixed tag and not `master`: what is generated must be repeatable. By
+# hand, this one; the monthly job asks kernel.org for the latest stable's
+# (`--kernel-tag latest`) and keeps the table's own if that fails.
 KERNEL_TAG = "v7.3"
 KERNEL_REPO = "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git"
+KERNEL_RELEASES = "https://www.kernel.org/releases.json"
+_STABLE_VERSION = re.compile(r"(\d+)\.(\d+)(?:\.\d+)?")
+
+
+def _kernel_releases() -> dict:
+    import json
+    import urllib.request
+    # kernel.org answers 403 to urllib's default User-Agent.
+    pedido = urllib.request.Request(KERNEL_RELEASES, headers={"User-Agent": "silux-gen-cpu-db"})
+    with urllib.request.urlopen(pedido, timeout=60) as respuesta:
+        return json.loads(respuesta.read().decode("utf-8"))
+
+
+def latest_kernel_tag(fetch=_kernel_releases) -> str:
+    """The mainline tag of the latest stable series: «7.3.6» is «v7.3».
+    ValueError if kernel.org answers something of another shape."""
+    version = str((fetch().get("latest_stable") or {}).get("version") or "")
+    match = _STABLE_VERSION.fullmatch(version)
+    if not match:
+        raise ValueError(f"latest_stable sin versión reconocible: {version!r}")
+    return f"v{match.group(1)}.{match.group(2)}"
+
+
+def kernel_tag(choice: str | None, previous: str | None, failures: list,
+               fetch=_kernel_releases) -> str:
+    """The tag to read `intel-family.h` from. «latest» asks kernel.org; if
+    that fails, the table's previous tag (or KERNEL_TAG), and the failure is
+    noted for the pull request instead of leaving the table half made."""
+    if choice != "latest":
+        return choice or KERNEL_TAG
+    try:
+        return latest_kernel_tag(fetch)
+    except (OSError, ValueError, KeyError, AttributeError) as error:
+        fallback = previous or KERNEL_TAG
+        failures.append(f"kernel.org ({KERNEL_RELEASES}): {error}. "
+                        f"Se usa la etiqueta anterior, {fallback}.")
+        return fallback
 INTEL_FAMILY = "arch/x86/include/asm/intel-family.h"
 
 _IFM = re.compile(r"^#define\s+INTEL_(\w+)\s+IFM\(\s*(\d+)\s*,\s*(0x[0-9A-Fa-f]+|\d+)\s*\)"
@@ -308,16 +346,16 @@ def parse_intel_family(source: str) -> list[dict]:
     return filas
 
 
-def kernel_file(path: str, cache: pathlib.Path, offline: bool) -> str:
-    """Un archivo del kernel en `KERNEL_TAG`, guardado en la caché."""
+def kernel_file(path: str, cache: pathlib.Path, offline: bool, tag: str = KERNEL_TAG) -> str:
+    """Un archivo del kernel en una etiqueta, guardado en la caché."""
     import urllib.request
-    destino = cache / "linux" / KERNEL_TAG / path
+    destino = cache / "linux" / tag / path
     if destino.is_file():
         return destino.read_text(encoding="utf-8")
     if offline:
-        raise SystemExit(f"no hay copia de {path} ({KERNEL_TAG}) en {destino} y se pidió --offline")
-    url = f"{KERNEL_REPO}/plain/{path}?h={KERNEL_TAG}"
-    print(f"  bajando {path} de {KERNEL_TAG}…", file=sys.stderr)
+        raise SystemExit(f"no hay copia de {path} ({tag}) en {destino} y se pidió --offline")
+    url = f"{KERNEL_REPO}/plain/{path}?h={tag}"
+    print(f"  bajando {path} de {tag}…", file=sys.stderr)
     # kernel.org contesta 403 al User-Agent de serie de urllib.
     pedido = urllib.request.Request(url, headers={"User-Agent": "silux-gen-cpu-db"})
     with urllib.request.urlopen(pedido, timeout=60) as respuesta:
@@ -525,7 +563,19 @@ def main() -> int:
     parser.add_argument("--cpux", type=pathlib.Path, help="ruta a un clon de CPU-X ya existente")
     parser.add_argument("--offline", action="store_true", help="no tocar la red")
     parser.add_argument("--out", type=pathlib.Path, default=ROOT / "silux" / "db" / "cpu_ids.json")
+    parser.add_argument("--kernel-tag", default=None, metavar="ETIQUETA",
+                        help=f"de qué etiqueta del kernel leer intel-family.h: «v7.4», o «latest» "
+                             f"para la última estable de kernel.org (por defecto {KERNEL_TAG})")
+    parser.add_argument("--failures", type=pathlib.Path, metavar="ARCHIVO",
+                        help="dónde apuntar las fuentes que fallaron, una por línea, para el PR")
     args = parser.parse_args()
+    failures: list[str] = []
+    try:
+        import json
+        previous = json.loads(args.out.read_text(encoding="utf-8"))["sources"]["linux"]["tag"]
+    except (OSError, ValueError, KeyError):
+        previous = None
+    tag = kernel_tag(args.kernel_tag, previous, failures)
 
     print("Obteniendo fuentes:", file=sys.stderr)
     libcpuid = args.libcpuid or ensure_source("libcpuid", args.cache, args.offline)
@@ -536,7 +586,14 @@ def main() -> int:
     amd_src = (libcpuid / "libcpuid" / "recog_amd.c").read_text(encoding="utf-8")
     arm_src = (libcpuid / "libcpuid" / "recog_arm.c").read_text(encoding="utf-8")
     databases_src = (cpux / "src" / "core" / "databases.h").read_text(encoding="utf-8")
-    intel_family = parse_intel_family(kernel_file(INTEL_FAMILY, args.cache, args.offline))
+    try:
+        intel_family = parse_intel_family(kernel_file(INTEL_FAMILY, args.cache, args.offline, tag))
+    except (OSError, LookupError) as error:
+        if previous is None or tag == previous:
+            raise
+        failures.append(f"intel-family.h de {tag}: {error}. Se usa el de {previous}.")
+        tag = previous
+        intel_family = parse_intel_family(kernel_file(INTEL_FAMILY, args.cache, args.offline, tag))
     amd_models = parse_amd_specs(fetch_amd_specs(args.cache, args.offline))
     cpuid_nodes = parse_cpuid_nodes(fetch_cpuid_source(args.cache, args.offline))
 
@@ -555,7 +612,7 @@ def main() -> int:
         "sources": {
             "libcpuid": provenance(libcpuid, REPOS["libcpuid"]),
             "cpu-x": provenance(cpux, REPOS["cpu-x"]),
-            "linux": {"repo": KERNEL_REPO, "tag": KERNEL_TAG, "file": INTEL_FAMILY},
+            "linux": {"repo": KERNEL_REPO, "tag": tag, "file": INTEL_FAMILY},
             "amd.com": {"repo": AMD_SPECS_URL},
             "cpuid": {"repo": CPUID_URL, "version": CPUID_VERSION},
         },
@@ -593,6 +650,10 @@ def main() -> int:
     print(f"\nEscrito {args.out} ({size_kb:.0f} KB)", file=sys.stderr)
     for key, value in payload["counts"].items():
         print(f"  {key:<18} {value:>5}", file=sys.stderr)
+    if args.failures:
+        args.failures.write_text("".join(f"- {line}\n" for line in failures), encoding="utf-8")
+    for line in failures:
+        print(f"  falló: {line}", file=sys.stderr)
     return 0
 
 

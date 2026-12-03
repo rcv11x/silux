@@ -20,6 +20,7 @@ from .. import render, sysroot
 from ..i18n import _
 from ..model import Need, Power
 from ..privileged.client import HelperError, PrivilegedClient
+from ..uevents import DeviceChanges, Discovery
 from .base import Draft, Provider, read_int, read_text
 from .counters import increase, window_s
 
@@ -73,17 +74,30 @@ def _packages() -> list[pathlib.Path]:
     return found
 
 
+def _zones() -> list[tuple[pathlib.Path, tuple[tuple[pathlib.Path, str], ...]]]:
+    """Each package, with its subdomains and the field each one fills."""
+    zones = []
+    for package in _packages():
+        children = []
+        for child in sorted(package.glob(f"{package.name}:*")):
+            if field := SUBDOMAINS.get(read_text(str(child / "name")) or ""):
+                children.append((child, field))
+        zones.append((package, tuple(children)))
+    return zones
+
+
 # With no limit declared at all, no single package draws this for a second.
 FALLBACK_CEILING_W = 1000.0
 # A power limit is 15 bits in eighths of a watt (Intel's SDM, MSR_PKG_POWER_
-# LIMIT), 4095.875 W at most. Firmware that sets no limit fills the field,
-# and the kernel reads 4095 or 4095.875 W.
-REGISTER_FULL_W = 4095.0
+# LIMIT), 4095.875 W at most. Firmware that sets no limit usually fills the
+# field, but some boards write other values no package reaches (3408.25 and
+# 4090 W). From the same kilowatt no package draws, a limit is left open.
+OPEN_LIMIT_W = FALLBACK_CEILING_W
 
 
-def fills_the_register(watts: float) -> bool:
-    """Whether a limit is the register's filler for «no limit»."""
-    return watts >= REGISTER_FULL_W
+def leaves_it_open(watts: float) -> bool:
+    """Whether a limit is the firmware's way of setting none."""
+    return watts >= OPEN_LIMIT_W
 # Where dropped readings are reported: the report's diagnosis, on no page.
 DISCARDED_PATH = "report.power.discarded"
 
@@ -103,9 +117,9 @@ def package_ceiling_w() -> float:
         if micro:
             limits[(read_text(str(constraint)) or "").lower()] = micro / 1e6
     peak = limits.pop("peak_power", None)
-    if peak is not None and not fills_the_register(peak):
+    if peak is not None and not leaves_it_open(peak):
         return peak
-    if not limits or any(fills_the_register(watts) for watts in limits.values()):
+    if not limits or any(leaves_it_open(watts) for watts in limits.values()):
         return FALLBACK_CEILING_W
     return 2 * max(limits.values())
 
@@ -192,7 +206,7 @@ def _read_limits(constraints: list[tuple[str, str, str]]) -> dict:
         micro = read_int(power_file)
         if micro is None:
             continue
-        if fills_the_register(micro / 1e6):
+        if leaves_it_open(micro / 1e6):
             limits[f"limit_{kind}_unlimited"] = True
             continue
         window = read_int(window_file)
@@ -214,17 +228,19 @@ class PowerLimits(Provider):
     name = "power-limits"
     provides = "cpu.power.limits"
 
-    def __init__(self) -> None:
+    def __init__(self, changes: Optional[DeviceChanges] = None) -> None:
+        self._packages = Discovery(changes, ("powercap",), _packages)
         # Which file is which doesn't change: found once, read every sample.
         self._zones: Optional[tuple[list, list]] = None
 
     def available(self) -> bool:
-        return bool(_packages())
+        return bool(self._packages.get())
 
     def collect(self, draft: Draft) -> None:
         if self._zones is None:
             mmio = _mmio_package()
-            self._zones = (_constraints(_packages()[0]), _constraints(mmio) if mmio else [])
+            self._zones = (_constraints(self._packages.get()[0]),
+                           _constraints(mmio) if mmio else [])
         msr, mmio = self._zones
         limits = effective_limits(_read_limits(msr), _read_limits(mmio))
         if any(limits.get(field) for field in ("limit_long_w", "limit_short_w",
@@ -236,7 +252,11 @@ class RaplPower(Provider):
     name = "rapl"
     provides = "cpu.power"
 
-    def __init__(self, client: Optional[PrivilegedClient] = None) -> None:
+    def __init__(self, client: Optional[PrivilegedClient] = None,
+                 changes: Optional[DeviceChanges] = None) -> None:
+        # The packages and their subdomains, looked for again only when the
+        # powercap zones change (a driver loaded).
+        self._zones = Discovery(changes, ("powercap",), _zones)
         self._previous: dict[str, tuple[int, float]] = {}
         # The same helper the disks and memory use. Since kernel 5.10
         # `energy_uj` is root-only, and where that applies (above all AMD) the
@@ -251,10 +271,10 @@ class RaplPower(Provider):
         self._discarded = Discarded("RAPL")
 
     def available(self) -> bool:
-        packages = _packages()
-        if not packages:
+        zones = self._zones.get()
+        if not zones:
             return False
-        if read_int(str(packages[0] / "energy_uj")) is not None:
+        if read_int(str(zones[0][0] / "energy_uj")) is not None:
             return True
         # Readable with the helper connected, even though the kernel refuses
         # this process.
@@ -274,8 +294,8 @@ class RaplPower(Provider):
                 _("prov.rapl.none"), _("prov.rapl.none.hint"))
 
     def collect(self, draft: Draft) -> None:
-        packages = _packages()
-        if not packages:
+        zones = self._zones.get()
+        if not zones:
             return
 
         # One helper request per sample, not one per zone.
@@ -284,13 +304,12 @@ class RaplPower(Provider):
 
         one_core = _core_is_one_cores(draft)
         no_cores = False
-        for package in packages:
+        for package, children in zones:
             self._accumulate(package, "package_w", totals, draft.interval_s)
-            for child in sorted(package.glob(f"{package.name}:*")):
-                field = SUBDOMAINS.get(read_text(str(child / "name")) or "")
+            for child, field in children:
                 if field == "core_w" and one_core:
                     no_cores = True
-                elif field:
+                else:
                     self._accumulate(child, field, totals, draft.interval_s)
         self._discarded.note(draft)
 

@@ -18,6 +18,7 @@ cualquier hardware: no depende de que haya algo concreto que encontrar.
 import dataclasses
 import os
 import unittest
+from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -323,7 +324,7 @@ class _EveryPageAt:
         cls.app = _app()
 
     def _check(self, folder, density: str = "normal", scale: str = "máximo",
-               width: int | None = None):
+               width: int | None = None, snapshot=None):
         from silux.ui.app import MainWindow
         from tests.test_equipos import shared_snapshot
 
@@ -348,7 +349,7 @@ class _EveryPageAt:
         self.addCleanup(window.close)
         window.resize(width, ALTO)
         window.show()
-        snapshot = shared_snapshot(folder)
+        snapshot = snapshot or shared_snapshot(folder)
         for _vuelta in range(2):
             window._on_sample(snapshot)
             _asentar(self.app)
@@ -382,8 +383,21 @@ class TestTheLargestFontInANarrowWindow(_EveryPageAt, unittest.TestCase):
         for density in ("compact", "spacious"):
             self._check(EQUIPOS / "5800x3d", density)
 
+    def _with_the_helper_out_of_date(self, folder):
+        """Whoever installed the helper before an update sees «Update the
+        helper» beside «Read with administrator permissions» in Memory and
+        Storage: five buttons in the band."""
+        from silux.privileged.client import PrivilegedClient
+        from tests.test_equipos import foto
+
+        with mock.patch.object(PrivilegedClient, "installed", return_value=True), \
+             mock.patch.object(PrivilegedClient, "needs_reinstall", return_value=True):
+            self._check(folder, snapshot=foto(folder)[0])
+
 
 per_dump(TestTheLargestFontInANarrowWindow, "every_page", TestTheLargestFontInANarrowWindow._every_page)
+per_dump(TestTheLargestFontInANarrowWindow, "with_the_helper_out_of_date",
+         TestTheLargestFontInANarrowWindow._with_the_helper_out_of_date)
 
 
 # The width every font size of Settings is checked at: the narrowest window

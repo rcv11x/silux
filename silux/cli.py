@@ -177,8 +177,9 @@ def dump(snapshot: Snapshot, style: Style) -> str:
             lines.append(_row(style, "", style.dim(detail_text)))
         lines.append(_row(style, "Núcleo", f"{render.gpu_clock(gpu.clocks.core_hz)}"
                           f"  de {render.hz(gpu.clocks.core_max_hz)}"))
-        lines.append(_row(style, "Reloj de memoria", f"{render.hz(gpu.clocks.memory_hz)}"
-                          f"  de {render.hz(gpu.clocks.memory_max_hz)}"))
+        lines.append(_row(style, "Reloj de memoria",
+                          f"{render.gpu_memory_clock(gpu, gpu.clocks.memory_hz)}"
+                          f"  de {render.gpu_memory_clock(gpu, gpu.clocks.memory_max_hz)}"))
         lines.append(_row(style, "Uso", render.percent(gpu.busy_percent)))
         if gpu.sleep_percent is not None:
             lines.append(_row(style, "En reposo", render.percent(gpu.sleep_percent)))

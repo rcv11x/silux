@@ -1,0 +1,1 @@
+BOOT_IMAGE=/boot/vmlinuz-7.0.0-114044-tuxedo root=… ro quiet splash loglevel=3 udev.log_level=3 amdgpu.dcdebugmask=0x610 kvm.enable_virt_at_load=0 vt.handoff=7

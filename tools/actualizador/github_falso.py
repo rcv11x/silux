@@ -3,7 +3,7 @@
 Lo lanza tools/probar_actualizador.py; a mano:
 mitmdump -s github_falso.py --set modo=bien|sha-mal|http --set nuevo=RUTA
 
-Contesta a la lista de releases de rcv11x/silux con una v0.4.0 cuyos
+Contesta a la lista de releases de rcv11x/silux con una 2099.1.1 cuyos
 adjuntos son el AppImage de `nuevo` y su SHA256SUMS, y
 pasa la descarga por una redirección a objects.githubusercontent.com, como
 GitHub. Todo lo demás se corta con un 403: nada sale a la red de verdad.
@@ -22,15 +22,16 @@ from mitmproxy import ctx, http
 # Los dos tipos con el mismo archivo: así se prueba también el `-compat`,
 # que busca el suyo y no el normal.
 NOMBRES = ("silux-x86_64.AppImage", "silux-x86_64-compat.AppImage")
-# The first version numbered by its date: the jump from a prueba to be tried.
-ETIQUETA = "2026.11.28"
+# Newer than any version under test: with a real date, the next release made
+# the fake one look old and the updater offered nothing.
+ETIQUETA = "2099.1.1"
 DESCARGA = f"https://github.com/rcv11x/silux/releases/download/{ETIQUETA}"
 OBJETOS = "https://objects.githubusercontent.com/github-production-release-asset/silux"
 
 
 def load(loader):
     loader.add_option("modo", str, "bien", "bien, sha-mal o http")
-    loader.add_option("nuevo", str, "", "el AppImage que se publica como 2026.11.28")
+    loader.add_option("nuevo", str, "", f"el AppImage que se publica como {ETIQUETA}")
 
 
 def request(flow: http.HTTPFlow) -> None:

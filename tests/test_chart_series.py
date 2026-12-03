@@ -9,8 +9,8 @@ count faster than the link) does not get in.
 
 One chart of each page, on a dump, after a normal sample gets three more:
 without its datum (it does not move), with a raw value (it does not move),
-and of another series (another card, disk, interface, unit or headline: it
-starts over with only the new point). Sensores keeps its history per sensor,
+and of another series (another card, disk, interface or headline: it starts
+over with only the new point; °F is not another series, `test_chart_units`). Sensores keeps its history per sensor,
 so it has no other series; a raw reading gets neither in its line nor in its
 minimum, maximum or mean.
 """
@@ -19,6 +19,7 @@ import dataclasses
 import unittest
 
 from tests import pantalla, qt
+from tests.interval import later
 from tests.test_equipos import EQUIPOS, foto, shared_snapshot
 
 RAW_WATTS = 1336648637.3        # what the T14's chart got
@@ -82,7 +83,7 @@ class _Page(unittest.TestCase):
                     self.assertEqual(list(grafica._values), antes)
             otra, esperado = self.other(self.f, ventana)
             ventana._on_sample(otra)
-            self.assertEqual(list(self.chart(ventana)._values), [esperado])
+            self.assertEqual(list(self.chart(ventana)._values), esperado)
 
 
 class TestCpu(_Page):
@@ -94,8 +95,9 @@ class TestCpu(_Page):
     def chart(self, v): return v.cpu_page.live.tile_temp.chart
 
     def other(self, f, ventana):
+        # Its only series: in °F it goes on, kept in °C.
         ventana._on_preferences(dataclasses.replace(ventana.prefs, temperature_unit="f"))
-        return _cpu_temp(f, 50.0), 122.0                 # the same 50 °C, in °F
+        return later(_cpu_temp(f, 51.0)), [50.0, 51.0]
 
     def test_one_series(self): self._run()
 
@@ -110,7 +112,7 @@ class TestGraphics(_Page):
 
     def other(self, f, ventana):
         # The first section gets another card.
-        return _gpu(f, power_w=7.0, pci_slot="0000:01:00.0"), 7.0
+        return _gpu(f, power_w=7.0, pci_slot="0000:01:00.0"), [7.0]
 
     def test_one_series(self): self._run()
 
@@ -125,7 +127,7 @@ class TestHome(_Page):
 
     def other(self, f, ventana):
         # The disk takes the headline: the chart is the disk's now.
-        return _disks(_cpu_temp(f, 30.0), {"sda": 60.0}), 60.0
+        return _disks(_cpu_temp(f, 30.0), {"sda": 60.0}), [60.0]
 
     def test_one_series(self): self._run()
 
@@ -141,7 +143,7 @@ class TestNetwork(_Page):
 
     def other(self, f, ventana):
         # Another interface is the main one.
-        return _rename(_main_iface(f, "enp1s0", rx_rate_bps=500.0), "enp1s0", "enp2s0"), 500.0
+        return _rename(_main_iface(f, "enp1s0", rx_rate_bps=500.0), "enp1s0", "enp2s0"), [500.0]
 
     def test_one_series(self): self._run()
 
@@ -157,7 +159,7 @@ class TestStorage(_Page):
 
     def other(self, f, ventana):
         # The other disk is the hottest.
-        return _disks(f, {"nvme0n1": 40.0, "nvme1n1": 55.0}), 55.0
+        return _disks(f, {"nvme0n1": 40.0, "nvme1n1": 55.0}), [55.0]
 
     def test_one_series(self): self._run()
 
@@ -189,13 +191,19 @@ class TestSensores(unittest.TestCase):
 
 
 class TestTheDoor(unittest.TestCase):
+    """A chart takes points only with their series: `add` is its one door."""
 
-    def test_no_point_without_its_series(self):
+    def test_add_takes_the_series_its_point_and_its_range(self):
+        from silux.charts import Series
         from silux.ui import theme
         from silux.ui.widgets import Sparkline
         qt.app()
-        with self.assertRaises(TypeError):
-            Sparkline(theme.DARK).push(9.0)
+        chart = Sparkline(theme.DARK)
+        chart.add(Series("cpu/usage", "%"), 40.0, (0.0, 100.0))
+        chart.add(Series("cpu/usage", "%"), 50.0)
+        self.assertEqual((chart.points, chart._floor, chart._ceiling), (2, 0.0, 100.0))
+        chart.add(Series("gpu/usage", "%"), 7.0)
+        self.assertEqual(chart.points, 1, "another series starts it over")
 
 
 if __name__ == "__main__":

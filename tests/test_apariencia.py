@@ -12,11 +12,13 @@ from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication
 
 from silux import render
+from silux.charts import Series
 from silux.settings import Preferences
 from silux.ui import theme
-from silux.ui.widgets import Series, Sparkline
+from silux.ui.widgets import Sparkline
 from tests import qt
 
+SERIES = Series("test", "MHz")
 
 class TestTheDefaultAccent(unittest.TestCase):
     """The accent once came out blue in some places and amber in others: a
@@ -66,11 +68,10 @@ class TestLecturaDeGraficas(unittest.TestCase):
         lado.
         """
         chart = Sparkline(theme.DARK, capacity=capacidad or max(2, len(valores)))
-        chart.set_series(Series("prueba", "MHz"))
         chart.resize(ancho, 30)
         chart.set_formatter(render.percent, interval_s=1.0)
-        for valor in valores:
-            chart.push(valor)
+        for value in valores:
+            chart.add(SERIES, value)
         return chart
 
     def test_el_cursor_encuentra_el_punto_que_toca(self):
@@ -101,7 +102,7 @@ class TestLecturaDeGraficas(unittest.TestCase):
         chart = self._grafica([10, 60, 30], capacidad=90)
         origen, paso = chart._geometria()
         donde = [origen + i * paso for i in range(3)]
-        chart.push(40)
+        chart.add(SERIES, 40)
         origen, despues = chart._geometria()
         self.assertEqual(despues, paso)
         # Cada una, justo un paso más a la izquierda.
@@ -111,7 +112,7 @@ class TestLecturaDeGraficas(unittest.TestCase):
     def test_llena_cada_muestra_tiene_su_paso_fijo(self):
         chart = self._grafica(list(range(10)), capacidad=10)
         _origen, lleno = chart._geometria()
-        chart.push(99)
+        chart.add(SERIES, 99)
         self.assertEqual(chart._geometria()[1], lleno)
 
     def _columnas_pintadas(self, chart, filas):
@@ -149,15 +150,16 @@ class TestLecturaDeGraficas(unittest.TestCase):
                 self.assertLess(min(eje), 3)
                 self.assertGreater(max(eje), 196)
 
-    def test_a_medio_llenar_tambien_se_desliza(self):
-        # Entre muestra y muestra la curva avanza hacia la izquierda, llena o
-        # no: al entrar la siguiente, cada punto ya está donde le toca.
+    def test_while_it_fills_it_glides_too(self):
+        """Between one sample and the next the curve moves left, full or
+        not: when the next comes in, each point is already in its place."""
         chart = self._grafica([10, 60, 30], capacidad=90)
         chart.resize(200, 30)
-        quieta = self._columnas_pintadas(chart, range(0, 24))
+        chart.advance(0.1)
+        early = self._columnas_pintadas(chart, range(0, 24))
         chart.advance(0.9)
-        movida = self._columnas_pintadas(chart, range(0, 24))
-        self.assertLess(min(movida), min(quieta))
+        late = self._columnas_pintadas(chart, range(0, 24))
+        self.assertLess(min(late), min(early))
 
     def test_una_grafica_vacia_no_tiene_nada_que_señalar(self):
         self.assertIsNone(self._grafica([]) ._index_at(50))
@@ -180,10 +182,9 @@ class TestLecturaDeGraficas(unittest.TestCase):
 
     def test_sin_formateador_se_enseña_el_numero_pelado(self):
         chart = Sparkline(theme.DARK)
-        chart.set_series(Series("prueba", "MHz"))
         chart.resize(100, 30)
-        for valor in (1, 2, 3):
-            chart.push(valor)
+        for value in (1, 2, 3):
+            chart.add(SERIES, value)
         self.assertIn("2", chart._hover_text(2, 1))
 
     def test_mover_el_raton_y_salir(self):

@@ -95,8 +95,10 @@ def inline_command(interpreter: str, name: str, source: str,
     a file can be.
     """
     # `-I`: as root, no PYTHONPATH, PYTHONSTARTUP, user site-packages or
-    # current folder, whatever pkexec left in the environment.
-    return [interpreter, "-I", "-c", BOOTSTRAP, name, source, *arguments]
+    # current folder, whatever pkexec left in the environment. `-S`: no
+    # `site` either, whose .pth files in the system's site-packages run code
+    # at start. What runs this way uses only the standard library.
+    return [interpreter, "-I", "-S", "-c", BOOTSTRAP, name, source, *arguments]
 
 
 # What the versions that copied the scripts into the cache to launch them
@@ -131,13 +133,18 @@ def interpreter() -> str:
     * The mount is FUSE and belongs to the user, so **root can't even read
       inside it**.
 
-    So the system's is used, for which the standard library is enough.
-    Outside an AppImage ours will do, but only if the user can't rewrite it:
-    a virtual environment of theirs can be, and then the path pkexec gets
-    becomes replaceable again, which is exactly what's being removed.
+    So the system's is used, for which the standard library is enough, and
+    only one nobody but root can change: the file, the links to it and their
+    folders, as the installed helper's (`/usr/local/bin` of the `staff`
+    group, on an older Debian, doesn't pass). Outside an AppImage ours will
+    do, but only if the user can't rewrite it: a virtual environment of
+    theirs can be, and then the path pkexec gets becomes replaceable again,
+    which is exactly what's being removed.
     """
+    from .instalar import _only_root_changes
+
     for path in SYSTEM_PYTHON:
-        if os.path.exists(path):
+        if os.path.exists(path) and _only_root_changes(path):
             return path
     if (not PrivilegedClient.empaquetado()
             and not writable_by_user(sys.executable)):
@@ -198,6 +205,29 @@ CONNECT_TIMEOUT = 120.0
 class HelperError(RuntimeError):
     """Couldn't talk to the helper."""
 
+    # What the helper, or pkexec, wrote to its error output, for the report.
+    said: str = ""
+
+
+def _what_it_said(words: str) -> str:
+    """The line of a failed start's error output that says what went wrong:
+    a traceback ends with its exception, Python's own refusals start with it."""
+    lines = [line.strip() for line in words.splitlines() if line.strip()]
+    if not lines:
+        return ""
+    return lines[-1] if lines[0].startswith("Traceback") else lines[0]
+
+
+class HelperDied(HelperError):
+    """Authorized, the helper exited without answering."""
+
+    def __init__(self, message: str, exit_code: int, line: str, said: str):
+        super().__init__(message)
+        self.exit_code = exit_code
+        # The line of its error output that says why, as it wrote it.
+        self.line = line
+        self.said = said
+
 
 class HelperUnavailable(HelperError):
     """pkexec or the helper itself is missing: there's nothing to try."""
@@ -238,6 +268,10 @@ def _of_this_machine(*paths: pathlib.Path) -> tuple[pathlib.Path, ...]:
 
 
 class PrivilegedClient:
+    # The installed helper that ran and died without answering, by its file's
+    # identity: reinstalling replaces the file, and with it this.
+    _broken: Optional[tuple] = None
+
     def __init__(self) -> None:
         self._process: Optional[subprocess.Popen] = None
         self._last_error: Optional[str] = None
@@ -313,7 +347,7 @@ class PrivilegedClient:
         self._process = process
         try:
             reply = self.request({"action": ACTION_PING}, timeout=CONNECT_TIMEOUT)
-        except HelperError:
+        except HelperError as exc:
             self.close()
             # Waited for, not polled: pkexec may still be exiting when the
             # pipe breaks, and a cancel would then pass for a failure.
@@ -333,7 +367,17 @@ class PrivilegedClient:
                 raise HelperUnavailable(
                     "pkexec no pudo lanzar el ayudante desde el AppImage."
                 ) from None
-            raise
+            # A pkexec killed by a signal is the password window left open
+            # past the wait: it says nothing about the helper.
+            if code is None or code <= 0:
+                raise
+            # Authorized, and the helper exited without answering. Installed,
+            # it stays broken until something replaces the file.
+            if command[1:] == [str(INSTALLED_HELPER)]:
+                PrivilegedClient._broken = self._identity()
+            line = _what_it_said(words)
+            message = f"{exc} (salida {code})" + (f": {line}" if line else "")
+            raise HelperDied(message, code, line, words.strip()) from None
 
         said.close()
         if not reply.get("ok") or reply.get("uid") != 0:
@@ -396,7 +440,11 @@ class PrivilegedClient:
             rule = policy.read_text(encoding="utf-8")
         except OSError:
             return False
+        # Its own first line too: a helper installed before `-S` has the
+        # same body and has to be replaced all the same.
+        shebang = installed.split("\n", 1)[0]
         return (cls._body(installed) == cls._body(current)
+                and shebang.endswith(f" {instalar.SHEBANG_FLAGS}")
                 and rule == instalar.policy())
 
     @classmethod
@@ -410,7 +458,23 @@ class PrivilegedClient:
         escalation fixes, there's no guarantee what's there is what was meant
         to be installed.
         """
-        return cls.installed() and not cls.up_to_date()
+        return cls.installed() and (not cls.up_to_date() or cls.installed_broken())
+
+    @staticmethod
+    def _identity() -> Optional[tuple]:
+        """Which file the installed helper is, to know when it is replaced."""
+        helper, = _of_this_machine(INSTALLED_HELPER)
+        try:
+            info = helper.stat()
+        except OSError:
+            return None
+        return (info.st_ino, info.st_mtime_ns, info.st_size)
+
+    @classmethod
+    def installed_broken(cls) -> bool:
+        """The installed helper was run, authorized, and died without
+        answering. Up to date or not, it has to be reinstalled."""
+        return cls._broken is not None and cls._broken == cls._identity()
 
     def _command(self) -> list[str]:
         """What's passed to pkexec, in the order of preference that applies.
@@ -426,7 +490,7 @@ class PrivilegedClient:
         """
         # The installed one is only used if it's exactly this program's.
         if (self.installed() and self.up_to_date()
-                and not self._skip_installed):
+                and not self._skip_installed and not self.installed_broken()):
             return [pkexec_path(), str(INSTALLED_HELPER)]
         return pkexec_inline("silux-helper.py", self._helper_source())
 
@@ -438,6 +502,18 @@ class PrivilegedClient:
             raise HelperUnavailable(
                 f"no se pudo leer el ayudante: {exc}") from exc
 
+
+    def abort(self) -> None:
+        """End a request that is waiting on the helper or on the password
+        window, from another thread: pkexec is ended, the read returns at once
+        and the request fails. pkexec keeps the user's real uid, so the user
+        may signal it. For closing the window while the password is asked."""
+        process = self._process
+        if process is not None and process.poll() is None:
+            try:
+                process.terminate()
+            except OSError:
+                pass
 
     def close(self) -> None:
         process, self._process = self._process, None

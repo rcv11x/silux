@@ -255,9 +255,8 @@ Sin medir todavía.
 El módulo de arriba sale de su propio chip SPD, que se lee sin permisos. En qué zócalo va, cuántos quedan libres y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 
-> **Este equipo no lo expone**
-> Este equipo no publica cuánto tráfico mueve el controlador de memoria.
-> Solo lo publican los procesadores Intel.
+> **Esta versión no lo conoce todavía**
+> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ## Gráficos
 
@@ -267,7 +266,7 @@ MSI · Picasso/Raven 2 · en el procesador
 amdgpu · Mesa 26.3.1 · 512 MiB · 3 CU · integrada · principal
 - Uso: 0 %
 - Frecuencia: 400 MHz (memoria 933 MHz)
-- Temperatura: 27 °C (compartida con la CPU)
+- Temperatura: 27 °C (la de la CPU)
 
 #### Ahora mismo
 
@@ -286,6 +285,11 @@ Esta gráfica no publica cuánto se usa su motor de video.
 - Unidades de proceso: 3 unidades de cómputo
 - ROPs (unidades de salida de render): 4
 - Motores de sombreado: 1
+- Unidades de sombreado: 192 (calculado)
+- Unidades de texturas: 12 (calculado)
+- Cálculo FP32: 422 GFLOPS (calculado a 1.10 GHz)
+- Relleno de píxeles: 4.4 Gpíxeles/s (calculado a 1.10 GHz)
+- Relleno de texturas: 13.2 Gtexels/s (calculado a 1.10 GHz)
 
 ##### Identificadores
 
@@ -313,7 +317,7 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 - Núcleo: 400 MHz
 - Núcleo (máximo): 1.10 GHz
 - Memoria: 933 MHz · 1.9 Gbps efectivos
-- Memoria (máximo): 1200 MHz
+- Memoria (máximo): 1200 MHz · 2.4 Gbps efectivos
 - Perfil de rendimiento: auto
 
 Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
@@ -324,6 +328,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Escalones de la memoria: 400 · ▸933 · 1067 · 1200 MHz
 - Perfil de energía: por defecto (BOOTUP_DEFAULT)
 - OverDrive: activado: el driver deja cambiar relojes y voltajes
+- Valores de OverDrive: núcleo 200–1100 MHz
 
 ▸ marca el escalón en uso.
 
@@ -672,5 +677,5 @@ SENSORES · 21 en 4 dispositivos
 - `cpu.clocks.driver` (este equipo no lo expone): Este procesador no tiene driver de frecuencia (cpufreq).
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
-- `memory.traffic` (este equipo no lo expone): Este equipo no publica cuánto tráfico mueve el controlador de memoria.
+- `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 - `cpu.voltage_v` (requiere permisos de administrador): El voltaje del núcleo se lee con permisos de administrador.

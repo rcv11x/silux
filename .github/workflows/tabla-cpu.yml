@@ -44,7 +44,7 @@ jobs:
         env:
           GIT_LFS_SKIP_SMUDGE: "1"
         run: |
-          python tools/gen_cpu_db.py
+          python tools/gen_cpu_db.py --kernel-tag latest --failures "$RUNNER_TEMP/fallos.md"
           python tools/gen_referencias_cpu.py --libcpuid ~/.cache/silux/sources/libcpuid
 
       - name: Ver si ha cambiado algo
@@ -53,6 +53,10 @@ jobs:
           if git diff --quiet; then
             echo "hay=no" >> "$GITHUB_OUTPUT"
             echo "Nada nuevo este mes."
+            # Without a PR, a failed source is said in the run itself.
+            if [ -s "$RUNNER_TEMP/fallos.md" ]; then
+              echo "::warning::Fuentes que fallaron: $(tr '\n' ' ' < "$RUNNER_TEMP/fallos.md")"
+            fi
           else
             echo "hay=si" >> "$GITHUB_OUTPUT"
             git diff --stat
@@ -102,6 +106,14 @@ jobs:
             echo '```'
             echo
             echo "Revisa el diff de \`silux/db/cpu_ids.json\` antes de fusionar."
+            if [ -s "$RUNNER_TEMP/fallos.md" ]; then
+              echo
+              echo "## Fuentes que fallaron"
+              echo
+              echo "La tabla sale entera con su copia anterior de cada una:"
+              echo
+              cat "$RUNNER_TEMP/fallos.md"
+            fi
           } > /tmp/cuerpo.md
           gh pr create --base master --head "$rama" \
             --title "La tabla de procesadores, regenerada ($(date -u +%Y-%m))" \

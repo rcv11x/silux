@@ -100,6 +100,7 @@ en la sesión. No falta ningún dato, así que no se avisa.
 
 | Qué | Para qué | Debian | Ubuntu | Fedora | Arch | Gentoo |
 |---|---|---|---|---|---|---|
+| `rpm` | Contar los paquetes y saber la versión del escritorio en Fedora y openSUSE | `rpm` | `rpm` | `rpm` | `rpm-tools` | `app-arch/rpm` |
 | `gio` | Marcar el acceso del escritorio como de confianza (GNOME) | `libglib2.0-bin` | `libglib2.0-bin` | `glib2` | `glib2` | `dev-libs/glib` |
 | `update-desktop-database` | Que el menú vea la entrada al momento | `desktop-file-utils` | `desktop-file-utils` | `desktop-file-utils` | `desktop-file-utils` | `dev-util/desktop-file-utils` |
 | `gtk-update-icon-cache` | Que el icono salga al momento | `gtk-update-icon-cache` | `gtk-update-icon-cache` | `gtk-update-icon-cache` | `gtk-update-icon-cache` | `dev-util/gtk-update-icon-cache` |

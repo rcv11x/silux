@@ -289,9 +289,8 @@ Sin medir todavía.
 Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
 El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 
-> **Este equipo no lo expone**
-> Este equipo no publica cuánto tráfico mueve el controlador de memoria.
-> Solo lo publican los procesadores Intel.
+> **Esta versión no lo conoce todavía**
+> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ## Gráficos
 
@@ -326,9 +325,8 @@ amdgpu · Mesa 25.0.7 · 15.9 GiB · 32 CU · principal
 - Infinity Cache: 32 MiB
 - Unidades de sombreado: 2 048 (calculado)
 - Unidades de texturas: 128 (calculado)
-- Cálculo FP32: 22.9 TFLOPS (calculado a 2.79 GHz)
-- Relleno de píxeles: 178.6 Gpíxeles/s (calculado a 2.79 GHz)
-- Relleno de texturas: 357.1 Gtexels/s (calculado a 2.79 GHz)
+
+Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto se queda por debajo.
 
 ##### Identificadores
 
@@ -357,7 +355,7 @@ amdgpu · Mesa 25.0.7 · 15.9 GiB · 32 CU · principal
 - Núcleo: 52 MHz
 - Núcleo (máximo): 2.79 GHz
 - Memoria: 912 MHz · 7.3 Gbps efectivos
-- Memoria (máximo): 2516 MHz
+- Memoria (máximo): 2516 MHz · 20.1 Gbps efectivos
 - SoC: 505 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 16
@@ -411,7 +409,7 @@ amdgpu · Mesa 25.0.7 · 15.9 GiB · 32 CU · principal
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
-| HDMI-A-1 | Vestel Elektronik Sanayi ve Ticaret A. S. 70UHD_LCD_TV | 1920 × 1080 | 48–62 Hz | ≈ 70" | HDR gamma · HDR10 (PQ) · HLG · BT.2020 RGB | semana 7 de 2023 |
+| HDMI-A-1 | Vestel 70UHD_LCD_TV | 1920 × 1080 | 48–62 Hz | ≈ 70" | HDR gamma · HDR10 (PQ) · HLG · BT.2020 RGB | semana 7 de 2023 |
 
 2 salidas libres: DP-1, DP-2
 HDMI-A-1 prefiere 3840 × 2160.
@@ -780,7 +778,7 @@ SENSORES · 61 en 6 dispositivos
   - Relojes
     - Núcleo · 52.0 MHz · 52.0 · 52.0 · 52.0
     - Memoria · 456.0 MHz · 456.0 · 456.0 · 456.0
-    - Memoria (efectiva) · 908.0 MHz · 908.0 · 908.0 · 908.0
+    - Memoria (media) · 908.0 MHz · 908.0 · 908.0 · 908.0
     - SoC · 505.0 MHz · 505.0 · 505.0 · 505.0
   - Ocupación
     - Memoria de video · 1976.0 MiB · 1976.0 · 1976.0 · 1976.0
@@ -821,5 +819,5 @@ spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. De
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
-- `memory.traffic` (este equipo no lo expone): Este equipo no publica cuánto tráfico mueve el controlador de memoria.
+- `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 - `cpu.voltage_v` (requiere permisos de administrador): El voltaje del núcleo se lee con permisos de administrador.

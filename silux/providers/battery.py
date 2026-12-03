@@ -22,7 +22,7 @@ from typing import Optional
 
 from .. import sysroot
 from ..i18n import _
-from ..model import Battery, Need
+from ..model import DMI_PLACEHOLDERS, Battery, Need
 from . import counters
 from .base import Draft, Provider, read_int, read_text
 
@@ -52,12 +52,20 @@ def _technology(raw: Optional[str]) -> Optional[str]:
     return None if not raw or raw.strip().lower() == "unknown" else raw.strip()
 
 
+# What a laptop's controller writes where it has no name for its battery,
+# besides the SMBIOS fillers: «standard» as the model.
+BATTERY_PLACEHOLDERS = frozenset({"standard"})
+
+
 def _firmware_text(raw: Optional[str]) -> Optional[str]:
     """The text as the firmware wrote it, or None if it's only control
-    characters: an empty field some firmwares fill with a byte."""
+    characters (an empty field some firmwares fill with a byte) or a
+    filler («OEM», «standard»)."""
     if not raw:
         return None
     text = "".join(c for c in raw if c.isprintable()).strip()
+    if text.lower() in DMI_PLACEHOLDERS | BATTERY_PLACEHOLDERS:
+        return None
     return text or None
 
 

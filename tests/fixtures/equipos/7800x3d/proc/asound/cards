@@ -1,0 +1,10 @@
+ 0 [Loopback       ]: Loopback - Loopback
+                      Loopback 1
+ 1 [HDMI           ]: HDA-Intel - HDA ATI HDMI
+                      HDA ATI HDMI at 0xdfb20000 irq 143
+ 2 [Generic        ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xdf500000 irq 144
+ 3 [Device         ]: USB-Audio - USB Composite Device
+                      Jieli Technology USB Composite Device at usb-0000:14:00.0-1.1, high speed
+ 4 [Headset        ]: USB-Audio - G435 Wireless Gaming Headset
+                      Jieli Technology G435 Wireless Gaming Headset at usb-0000:10:00.0-9, full speed

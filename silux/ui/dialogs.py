@@ -7,6 +7,7 @@ from typing import Optional
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
+from .. import render
 from ..i18n import _
 from . import theme
 from .widgets import Button
@@ -60,7 +61,7 @@ class PermissionsDialog(QDialog):
     permanent_requested = Signal()
 
     def __init__(self, permanente: bool = True, concedidos: bool = False,
-                 parent: Optional[QWidget] = None):
+                 failure=None, parent: Optional[QWidget] = None):
         super().__init__(parent)
         self.setWindowTitle(_("perm.explain.title"))
         self.setModal(True)
@@ -75,6 +76,16 @@ class PermissionsDialog(QDialog):
         titulo.setObjectName("Headline")
         titulo.setWordWrap(True)
         layout.addWidget(titulo)
+
+        # Asked again after the helper closed without answering: what it said
+        # comes first, before explaining what giving them does.
+        self.failure = QLabel(render.helper_failure(failure) if failure is not None else "")
+        self.failure.setObjectName("WarnText")
+        self.failure.setWordWrap(True)
+        self.failure.setTextFormat(Qt.TextFormat.PlainText)
+        self.failure.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.failure.setVisible(failure is not None)
+        layout.addWidget(self.failure)
 
         self.paragraphs: list[QLabel] = []
         for clave in PARRAFOS:

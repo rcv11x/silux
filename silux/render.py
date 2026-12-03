@@ -54,6 +54,13 @@ SENSOR_DECIMALS = {
 }
 
 
+def helper_failure(failure) -> str:
+    """What the helper said when it exited without answering."""
+    if failure.said:
+        return _("perm.died.said").format(code=failure.exit_code, said=failure.said)
+    return _("perm.died").format(code=failure.exit_code)
+
+
 def sensor_value(value: Optional[float], kind: SensorKind) -> str:
     """A sensor's value with the decimals it takes.
 
@@ -556,6 +563,10 @@ def core_type_label(cpu_type: CpuType, hybrid: bool, translate_key=None) -> str:
     # doesn't recognize «E core» anywhere.
     if (cpu_type.architecture or "").lower().startswith(("aarch64", "arm")):
         keys = {"performance": "core.type.big", "efficiency": "core.type.little"}
+    elif cpu_type.vendor == "AMD":
+        # AMD names neither P nor E: its CPUID says performance and efficiency.
+        keys = {"performance": "core.type.amd.performance",
+                "efficiency": "core.type.amd.efficiency"}
     else:
         keys = {"performance": "core.type.p", "efficiency": "core.type.e"}
     if cpu_type.key in keys:
@@ -911,7 +922,7 @@ def fan(rpm_value: Optional[int], percent_value: Optional[float]) -> str:
 # What a legal name carries after the name, and nobody says.
 _LEGAL_FORM = re.compile(
     r"[,\s]+(?:Co\.?,?\s*Ltd\.?|Inc\.?|Corp(?:oration)?\.?|Ltd\.?|Limited|LLC|GmbH"
-    r"|S\.?A\.?|AG|B\.?V\.?)$", re.IGNORECASE)
+    r"|S\.?A\.?|AG|B\.?V\.?|A\.\s?[SŞ]\.?)$", re.IGNORECASE)
 _BRAND_IN_BRACKETS = re.compile(r"\[([^\]]+)\]\s*$")
 
 
@@ -937,7 +948,8 @@ def maker(name: Optional[str]) -> Optional[str]:
     clean = name.strip()
     while (short := _LEGAL_FORM.sub("", clean)) != clean and short:
         clean = short
-    return clean
+    # What's left of a full stop, never part of a brand.
+    return clean.rstrip(" .") or clean
 
 
 # A graphics card's memory maker, as amdgpu writes it: lowercase words of its
@@ -1080,13 +1092,17 @@ def sensor_source(sensor) -> str:
 # What a chip is called on screen when two readings of a device need it:
 # the maker or the table, not the kernel's driver name.
 _CHIP_NAMES = {"acpitz": "ACPI", "asus": "ASUS", "dell_smm": "Dell", "thinkpad": "ThinkPad",
-               "hp": "HP", "gigabyte_wmi": "Gigabyte", "asus_wmi_sensors": "ASUS"}
+               "hp": "HP", "gigabyte_wmi": "Gigabyte", "asus_wmi_sensors": "ASUS",
+               "prom21_xhci": "AMD"}
 
 
 def chip_name(chip: str) -> str:
     """A sensor chip's name without the address the kernel appends, and in
-    plain words where it is a maker's firmware or the ACPI table."""
+    plain words where it is a maker's firmware, the ACPI table or a chipset
+    (an Intel PCH's driver is `pch_` and its generation)."""
     bare = _CHIP_ADDRESS.sub("", chip)
+    if bare.startswith("pch_"):
+        return "Intel"
     return _CHIP_NAMES.get(bare, bare)
 
 
@@ -1261,6 +1277,9 @@ PROCESSING_UNITS = {
 
 
 def tflops(value: float) -> str:
+    """«15.1 TFLOPS»; an integrated GPU's, under one, in GFLOPS: «405 GFLOPS»."""
+    if value < 1:
+        return f"{value * 1000:.0f} GFLOPS"
     return f"{value:.1f} TFLOPS"
 
 
@@ -1610,6 +1629,11 @@ def cpu_test_outcome(result, fahrenheit: bool = False) -> str:
     return _("cputest.reason.failed").format(detail=lines[-1] if lines else result.reason)
 
 
+# How the FP32 figure's tip names the clock it used.
+FP32_TIPS = {"top": "gpu.tip.fp32", "boost": "gpu.tip.fp32.boost",
+             "application": "gpu.tip.fp32.application"}
+
+
 def gpu_figure_rows(figures) -> list[tuple[str, str, str]]:
     """A card's calculated figures as (field, value, how it was worked out),
     each value saying it is calculated."""
@@ -1617,21 +1641,26 @@ def gpu_figure_rows(figures) -> list[tuple[str, str, str]]:
     clock = hz(figures.clock_hz)
     # A figure that depends on the clock says which one, in its own text.
     at_clock = _("gpu.calculated.at").format(clock=clock)
-    rows = [
-        ("gpu.field.units", f"{thousands(figures.shading_units)} {calculated}",
-         _("gpu.tip.units").format(cus=thousands(figures.shading_units // 64))),
-        ("gpu.field.tmus", f"{thousands(figures.texture_units)} {calculated}",
-         _("gpu.tip.tmus")),
-        ("gpu.field.fp32", f"{tflops(figures.tflops)} {at_clock}",
-         _("gpu.tip.fp32").format(units=thousands(figures.shading_units),
-                                  ops=figures.operations, clock=clock)),
-        ("gpu.field.texels", f"{fill_rate(figures.gigatexels, 'gpu.texels')} {at_clock}",
-         _("gpu.tip.texels").format(clock=clock)),
-    ]
+    rows = []
+    # Units the driver gives are already on the page, and aren't calculated.
+    if not figures.units_read:
+        rows.append(("gpu.field.units", f"{thousands(figures.shading_units)} {calculated}",
+                     _("gpu.tip.units").format(cus=thousands(figures.shading_units // 64))))
+    if figures.texture_units:
+        rows.append(("gpu.field.tmus", f"{thousands(figures.texture_units)} {calculated}",
+                     _("gpu.tip.tmus")))
+    if figures.tflops is not None:
+        rows.append(("gpu.field.fp32", f"{tflops(figures.tflops)} {at_clock}",
+                     _(FP32_TIPS[figures.clock_source]).format(
+                         units=thousands(figures.shading_units), ops=figures.operations,
+                         clock=clock)))
     if figures.gigapixels is not None:
-        rows.insert(3, ("gpu.field.pixels",
-                        f"{fill_rate(figures.gigapixels, 'gpu.pixels')} {at_clock}",
-                        _("gpu.tip.pixels").format(clock=clock)))
+        rows.append(("gpu.field.pixels",
+                     f"{fill_rate(figures.gigapixels, 'gpu.pixels')} {at_clock}",
+                     _("gpu.tip.pixels").format(clock=clock)))
+    if figures.gigatexels is not None:
+        rows.append(("gpu.field.texels", f"{fill_rate(figures.gigatexels, 'gpu.texels')} {at_clock}",
+                     _("gpu.tip.texels").format(clock=clock)))
     return rows
 
 
@@ -1938,9 +1967,10 @@ def usb_name(device) -> str:
 
 
 def usb_maker(device) -> str:
-    """Who makes it: as the device writes it, else usb.ids' as a brand (its
-    legal name, «Genesys Logic, Inc.», is not what's on the box)."""
-    return device.vendor or maker(device.ids_vendor) or ""
+    """Who makes it: what the device writes, else usb.ids', both as a brand
+    (the legal name, «MediaTek Inc.» or «Genesys Logic, Inc.», is not what's
+    on the box)."""
+    return maker(device.vendor) or maker(device.ids_vendor) or ""
 
 
 def sound_card(card) -> str:
@@ -2279,6 +2309,24 @@ def power_profile(name: str) -> str:
     return name if text == key else f"{text} ({name})"
 
 
+def overdrive_settings(clocks) -> Optional[str]:
+    """«core 500–2990 MHz · memory 97–1300 MHz · core voltage −20 mV»: the
+    OverDrive table in force, in the driver's own clocks (the memory's as
+    its DPM steps). A zero offset is no offset, and isn't said."""
+    mhz = lambda hz: f"{hz / 1e6:.0f}"
+    parts = []
+    if clocks.od_core_hz:
+        parts.append(_("gpu.od.core").format(low=mhz(clocks.od_core_hz[0]),
+                                            high=mhz(clocks.od_core_hz[1])))
+    if clocks.od_memory_hz:
+        parts.append(_("gpu.od.memory").format(low=mhz(clocks.od_memory_hz[0]),
+                                              high=mhz(clocks.od_memory_hz[1])))
+    if clocks.od_voltage_offset_mv:
+        parts.append(_("gpu.od.offset").format(
+            mv=f"{clocks.od_voltage_offset_mv:+d}".replace("-", "−")))
+    return " · ".join(parts) or None
+
+
 def gpu_driver_version(gpu) -> Optional[str]:
     """«Mesa 26.2.6» when the version is Mesa's, the userspace driver;
     NVIDIA's own as it is."""
@@ -2346,6 +2394,20 @@ def taint_reasons(mask: int, modules: tuple = ()) -> list[str]:
             reason = _(f"sys.taint.{bit}")
             reasons.append(f"{reason} ({', '.join(names)})" if names else reason)
     return reasons
+
+
+# amdgpu marks the kernel out of spec (S) when it loads with OverDrive in its
+# feature mask: amdgpu_device.c, next to «Overdrive is enabled».
+OVERDRIVE_TAINT = "S"
+
+
+def taint_culprits(snapshot) -> tuple:
+    """Who tainted the kernel, as `taint_reasons` takes them: the modules
+    that say so, and amdgpu's OverDrive, which says so in the kernel's log."""
+    culprits = tuple(snapshot.system.tainting_modules) if snapshot.system else ()
+    if any(g.driver == "amdgpu" and g.clocks.overdrive for g in snapshot.gpus):
+        culprits += ((_("sys.taint.overdrive"), OVERDRIVE_TAINT),)
+    return culprits
 
 
 def tainted(mask: int | None, modules: tuple = ()) -> str:
@@ -2556,6 +2618,14 @@ def memory_module_verdict(module, limit=None) -> Optional[str]:
     if limit and current and current >= limit.mts * (1 - ROUNDING_MARGIN):
         return "cpu_max"
     return "slow"
+
+
+def above_cpu_maximum(module, limit=None) -> bool:
+    """Running faster than the processor's official maximum (`limit`, from
+    `db.memory_limit`): a fast profile or a hand setting, whose voltage the
+    firmware's table often doesn't show."""
+    current = memory_speed(module.running_mts)
+    return bool(limit and current and current > limit.mts * (1 + ROUNDING_MARGIN))
 
 
 def memory_limit_label(limit) -> str:
@@ -3032,17 +3102,27 @@ def display_resolution(display: Display) -> Optional[str]:
     return None
 
 
-def displays_resolution_note(displays) -> Optional[str]:
+# The drivers whose outputs are set by the kernel: on them, a connected
+# output the kernel has disabled shows nothing. NVIDIA's own can drive a
+# monitor the kernel lists as disabled.
+KERNEL_MODESETTING = frozenset({"amdgpu", "radeon", "i915", "xe", "nouveau"})
+
+
+def displays_resolution_note(displays, driver: Optional[str] = None) -> Optional[str]:
     """Under the monitors table: a monitor whose preferred mode isn't the one
-    it runs at, and those whose running mode couldn't be asked, whose
-    resolution is the preferred one. None when neither."""
+    it runs at, an output connected and dark, and those whose running mode
+    couldn't be asked, whose resolution is the preferred one. None when none."""
     connected = [d for d in displays if d.connected]
     parts = [_("gpu.displays.prefers").format(salida=d.connector, res=d.preferred_resolution)
              for d in connected if d.resolution and d.preferred_resolution
              and d.preferred_resolution != d.resolution]
-    unknown = [d.connector for d in connected if not d.resolution and d.preferred_resolution]
-    if unknown:
-        parts.append(_("gpu.displays.preferred.only").format(salidas=enumeration(unknown)))
+    unknown = [d for d in connected if not d.resolution and d.preferred_resolution]
+    dark = [d.connector for d in unknown if not d.enabled and driver in KERNEL_MODESETTING]
+    unasked = [d.connector for d in unknown if d.connector not in dark]
+    if dark:
+        parts.append(_("gpu.displays.dark").format(outputs=enumeration(dark)))
+    if unasked:
+        parts.append(_("gpu.displays.preferred.only").format(salidas=enumeration(unasked)))
     return " ".join(parts) or None
 
 
@@ -3491,6 +3571,28 @@ def cpu_short_name(brand: Optional[str]) -> str:
     return clean or brand
 
 
+def pci_slot_name(raw: Optional[str]) -> str:
+    """A slot's name from the firmware's table, «J98 · M.2 WLAN slot» for
+    «J98;M.2 WLAN slot;»: some firmware separates its parts with semicolons."""
+    return " · ".join(part.strip() for part in (raw or "").split(";") if part.strip())
+
+
+# What a file name drops from the processor's short name: the maker, the
+# generation in front of Intel's and the integrated graphics after AMD's.
+_NOT_IN_A_FILE_NAME = re.compile(r"\b(?:AMD|Intel|\d+th\s+Gen)\b|\s+w/\s.*$", re.IGNORECASE)
+
+
+def report_file_name(brand: Optional[str], day) -> str:
+    """«informe-silux-2026-11-28-ryzen-ai-9-hx-370.md»: the day and the
+    model, in lower case letters, digits and hyphens only."""
+    import unicodedata
+
+    model = _NOT_IN_A_FILE_NAME.sub(" ", cpu_short_name(brand)) if brand else ""
+    model = unicodedata.normalize("NFKD", model).encode("ascii", "ignore").decode().lower()
+    model = re.sub(r"[^a-z0-9]+", "-", model).strip("-")
+    return "-".join(p for p in (_("app.report.file"), day.isoformat(), model) if p) + ".md"
+
+
 def monitor_color(edid) -> str:
     """What the monitor declares in its extensions: HDR and colour spaces.
 
@@ -3510,7 +3612,8 @@ def monitor_color(edid) -> str:
 
 
 # How each package manager is called beside its count.
-PACKAGE_MANAGERS = {"pacman": "pacman", "dpkg": "dpkg", "flatpak": "Flatpak", "snap": "Snap"}
+PACKAGE_MANAGERS = {"pacman": "pacman", "dpkg": "dpkg", "rpm": "RPM", "flatpak": "Flatpak",
+                    "snap": "Snap"}
 
 
 def packages(counts) -> Optional[str]:

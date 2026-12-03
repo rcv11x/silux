@@ -42,11 +42,11 @@ class TestLoQueSeLee(unittest.TestCase):
 
     def test_que_particiones_van_montadas_con_discard(self):
         with arbol({"/proc/mounts": MONTAJES}):
-            self.assertEqual(storage._mounted_with_discard(), {"nvme0n1p2"})
+            self.assertEqual(storage._mounted_with_discard(storage.read_text(storage.PROC_MOUNTS)), {"nvme0n1p2"})
 
     def test_una_opcion_que_solo_contiene_la_palabra_no_cuenta(self):
         with arbol({"/proc/mounts": "/dev/sda1 /x ext4 rw,nodiscard 0 0\n"}):
-            self.assertEqual(storage._mounted_with_discard(), set())
+            self.assertEqual(storage._mounted_with_discard(storage.read_text(storage.PROC_MOUNTS)), set())
 
     def test_el_temporizador(self):
         with arbol({storage.FSTRIM_ENABLED: ""}):
@@ -122,21 +122,21 @@ class TestEnLaPagina(unittest.TestCase):
         with pantalla.Ventana(self.foto) as ventana:
             pagina = self._pagina(ventana)
             fila = _("storage.field.trim")
-            self.assertEqual(pagina._details["nvme0n1"]._values[fila].full_text(),
+            self.assertEqual(pagina._cards["nvme0n1"].detail._values[fila].full_text(),
                              "lo admite · montado con discard · fstrim.timer activado")
-            self.assertEqual(pagina._details["sda"]._values[fila].full_text(),
+            self.assertEqual(pagina._cards["sda"].detail._values[fila].full_text(),
                              "admite descartes (disco SMR) · fstrim.timer activado")
             # El que no admite descartes no enseña la fila, ni con guion.
-            pagina._folds["sdb"].boton.click()
+            pagina._cards["sdb"].fold.boton.click()
             for _vez in range(3):
                 self.app.processEvents()
-            self.assertFalse(pagina._details["sdb"]._values[fila].isVisible())
-            self.assertFalse(pagina._details["sdb"]._names[fila].isVisible())
+            self.assertFalse(pagina._cards["sdb"].detail._values[fila].isVisible())
+            self.assertFalse(pagina._cards["sdb"].detail._names[fila].isVisible())
 
     def test_el_diagnostico_completo_solo_con_permisos_y_sin_salir(self):
         with pantalla.Ventana(self.foto) as ventana:
             pagina = self._pagina(ventana)
-            self.assertFalse(pagina._smart["nvme0n1"].isVisible())
+            self.assertFalse(pagina._cards["nvme0n1"].smart.isVisible())
             con = con_permisos(self.foto)
             con = dataclasses.replace(con, disks=tuple(
                 dataclasses.replace(d, health=dataclasses.replace(
@@ -145,7 +145,7 @@ class TestEnLaPagina(unittest.TestCase):
             ventana._on_sample(con)
             for _vez in range(4):
                 self.app.processEvents()
-            pliegue = pagina._smart["nvme0n1"]
+            pliegue = pagina._cards["nvme0n1"].smart
             self.assertTrue(pliegue.isVisible())
             rejilla = pliegue.body.itemAt(0).widget()
             self.assertEqual(rejilla._values[_("smart.cycles")].full_text(), "310")
@@ -154,7 +154,7 @@ class TestEnLaPagina(unittest.TestCase):
             ventana._on_sample(self.foto)
             for _vez in range(4):
                 self.app.processEvents()
-            self.assertFalse(pagina._smart["nvme0n1"].isVisible())
+            self.assertFalse(pagina._cards["nvme0n1"].smart.isVisible())
 
 
 if __name__ == "__main__":

@@ -52,6 +52,9 @@ class TestTheTable(unittest.TestCase):
         self.assertEqual(_ivy_bridge("Intel(R) Core(TM) i5-3317U CPU @ 1.70GHz", 2),
                          "BGA (soldado)")
 
+    def test_a_xeon_e3_v2_as_intel_names_it(self):
+        self.assertEqual(_ivy_bridge("Intel(R) Xeon(R) CPU E3-1270 V2 @ 3.50GHz", 4), "LGA 1155")
+
     def test_no_laptop_gets_a_desktop_socket(self):
         cpus = [c for c in _referencias() if c["vendor"] == "GenuineIntel"]
         laptops = [c for c in cpus if LAPTOP.search(c["brand"] + " ")]

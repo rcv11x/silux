@@ -273,8 +273,9 @@ class TestLaDerivada(unittest.TestCase):
         self._recoge(proveedor, veces=1)
         self.assertTrue(proveedor._silent)
         self.assertFalse(proveedor.available())
-        self.assertEqual(proveedor.unavailable_reason()[1], Need.HARDWARE,
-                         "que no exista no se arregla con permisos")
+        # HARDWARE on an Intel, DATABASE on an AMD: this machine's cpuinfo.
+        self.assertNotEqual(proveedor.unavailable_reason()[1], Need.ROOT,
+                            "que no exista no se arregla con permisos")
 
     def test_un_fallo_suelto_no_da_nada_por_perdido(self):
         """La tubería puede cortarse y el usuario volver a autorizar."""
@@ -306,7 +307,28 @@ class TestPorQueFaltaCuandoFalta(unittest.TestCase):
         # A Ryzen's dump and not this machine's sysfs, which may have one.
         with volcado.mounted(EQUIPOS / "5800x3d"):
             proveedor = ImcTraffic(client=None)
-            self.assertEqual(proveedor.unavailable_reason()[1], Need.HARDWARE)
+            self.assertEqual(proveedor.unavailable_reason()[1], Need.DATABASE)
+
+    def test_why_it_is_missing_says_which_maker(self):
+        """«Only Intel processors publish it» was said on an Intel too: a
+        Xeon E3 v2 whose controller the kernel's uncore driver doesn't cover."""
+        for dump, need, message, hint in (
+                ("5800x3d", Need.DATABASE, "prov.imc.amd", None),
+                ("7800x3d", Need.DATABASE, "prov.imc.amd", None),
+                ("xeon-e3-1270v2", Need.HARDWARE, "prov.imc.none", "prov.imc.none.intel.hint")):
+            with self.subTest(dump=dump), volcado.mounted(EQUIPOS / dump):
+                reason = ImcTraffic(client=None).unavailable_reason()
+                self.assertEqual(reason[1], need)
+                self.assertEqual(reason[2], _(message))
+                if hint:
+                    self.assertEqual(reason[3], _(hint))
+
+    def test_an_amd_is_not_told_only_intel_publishes_it(self):
+        """A Zen 4 has the kernel's counter (amd_umc): what is missing is
+        Silux reading it."""
+        with volcado.mounted(EQUIPOS / "7800x3d"):
+            reason = ImcTraffic(client=None).unavailable_reason()
+        self.assertNotIn("Intel", " ".join(reason[2:]))
 
     def test_el_buscador_de_pmu_lee_el_sysfs_de_verdad(self):
         """Sin exigir resultado: esta máquina puede no tener ninguno."""

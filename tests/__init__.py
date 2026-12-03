@@ -15,6 +15,7 @@ Los tests que necesitan un directorio propio lo siguen poniendo con
 
 import atexit
 import os
+import pathlib
 import shutil
 import tempfile
 import urllib.error
@@ -52,3 +53,21 @@ class _Offline:
 
 OFFLINE = _Offline()
 _updates._opener_built = OFFLINE
+# And in the child that asks for the window: through a proxy on a port where
+# nothing listens.
+for _variable in ("https_proxy", "HTTPS_PROXY"):
+    os.environ[_variable] = "http://127.0.0.1:9"
+for _variable in ("no_proxy", "NO_PROXY"):
+    os.environ.pop(_variable, None)
+
+# The helper installed in this machine's system says whether the window
+# offers «Update the helper», and with it which buttons each page shows. The
+# suite looks for it inside the box, where there's none: a test that needs one
+# installed patches these paths, as before. The real ones stay here for the
+# test that checks the client and the installer agree on them.
+from silux.privileged import client as _client  # noqa: E402
+
+SYSTEM_HELPER = _client.INSTALLED_HELPER
+SYSTEM_POLICY = _client.INSTALLED_POLICY
+_client.INSTALLED_HELPER = pathlib.Path(CAJA, "system", SYSTEM_HELPER.relative_to("/"))
+_client.INSTALLED_POLICY = pathlib.Path(CAJA, "system", SYSTEM_POLICY.relative_to("/"))

@@ -64,6 +64,19 @@ class TestTheText(unittest.TestCase):
                          _("gpu.displays.preferred.only").format(salidas="DP-2"))
         self.assertIsNone(render.displays_resolution_note([self.SAME]))
 
+    def test_a_dark_output_is_said_as_such(self):
+        """An RX 7900 XTX's TV: connected and disabled, so with no mode to
+        ask. On a kernel-modesetting driver that is an output with no picture."""
+        gpu = next(g for g in foto(EQUIPOS / "7800x3d")[0].gpus if g.driver == "amdgpu")
+        note = render.displays_resolution_note(gpu.displays, gpu.driver)
+        self.assertEqual(note, _("gpu.displays.dark").format(outputs="HDMI-A-1"))
+
+    def test_not_on_nvidias_own_driver(self):
+        """Which can drive a monitor the kernel lists as disabled."""
+        dark = Display(connector="DP-1", connected=True, width=2560, height=1440, enabled=False)
+        self.assertEqual(render.displays_resolution_note([dark], "nvidia"),
+                         _("gpu.displays.preferred.only").format(salidas="DP-1"))
+
     def test_one_line_says_both(self):
         self.assertIn(_("gpu.display.preferred").format(res="1360 × 768"),
                       render.display_mode(self.TV))
@@ -94,6 +107,8 @@ class TestOnTheGraphicsPage(unittest.TestCase):
         self.assertEqual((tv.active_width, tv.active_height), (1920, 1080))
         with pantalla.Ventana(snapshot) as window:
             window.select_section("Gráficos")
+            # What a page adds as it catches up shows on the next turn.
+            qt.app().processEvents()
             texts = visible_texts(window.stack.currentWidget())
         self.assertIn("1920 × 1080", texts)
         # No preferred to set apart, and nothing unknown to say.

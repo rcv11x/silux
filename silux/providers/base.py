@@ -11,6 +11,9 @@ of an unexplained gap.
 
 from __future__ import annotations
 
+import os
+import pathlib
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Optional
@@ -80,6 +83,8 @@ class Draft:
     driver_hints: list[DriverHint] = field(default_factory=list)
     capabilities: set[str] = field(default_factory=set)
     notes: list[Note] = field(default_factory=list)
+    # The hwmon files already read in this sample (`read_hwmon_once`).
+    hwmon_reads: dict[str, Optional[int]] = field(default_factory=dict)
     # The static data was read while something was asleep and has since woken:
     # a suspended card isn't read in full so as not to wake it, and the rest is
     # fetched once it wakes. The collector checks this after the pass.
@@ -222,13 +227,40 @@ class Provider:
 # reading sysfs and procfs, tolerating missing files
 # --------------------------------------------------------------------------
 
+# A sysfs value is at most a page; /proc/cpuinfo runs to hundreds of KB.
+READ_CHUNK = 64 * 1024
+
 
 def read_text(path: str) -> Optional[str]:
+    """A file's text, stripped, or None if it can't be read. With `os.read`
+    and not `open()`: hundreds of small files a sample, and a text file is
+    three objects to build and drop for each."""
     try:
-        with open(sysroot.path(path), encoding="utf-8", errors="replace") as fh:
-            return fh.read().strip()
+        fd = os.open(sysroot.path(path), os.O_RDONLY | os.O_CLOEXEC)
     except (OSError, ValueError):
         return None
+    try:
+        chunks = []
+        while chunk := os.read(fd, READ_CHUNK):
+            chunks.append(chunk)
+    except OSError:
+        return None
+    finally:
+        os.close(fd)
+    return b"".join(chunks).decode("utf-8", errors="replace").strip()
+
+
+def first_cpuinfo() -> dict[str, str]:
+    """The first processor's block of /proc/cpuinfo, by field name."""
+    fields: dict[str, str] = {}
+    for line in (read_text("/proc/cpuinfo") or "").splitlines():
+        key, sep, value = line.partition(":")
+        if not sep:
+            if fields:
+                break
+            continue
+        fields.setdefault(key.strip(), value.strip())
+    return fields
 
 
 def is_suspended(device) -> bool:
@@ -268,6 +300,64 @@ def read_int(path: str) -> Optional[int]:
         return int(raw, 0)
     except ValueError:
         return None
+
+
+def read_hwmon_once(reads: Optional[dict[str, Optional[int]]], path: str) -> Optional[int]:
+    """A hwmon file, read once per sample when given the sample's `reads`.
+
+    The graphics page and the sensor tree show the same GPU power from the
+    same file, and a card's reading moves from one millisecond to the next:
+    read twice, one report said 15 W and 32 W. Keyed by `hwmonN/file`, the
+    same whether reached through /sys/class/hwmon or the device.
+    """
+    if reads is None:
+        return read_int(path)
+    key = "/".join(pathlib.PurePath(path).parts[-2:])
+    if key not in reads:
+        reads[key] = read_int(path)
+    return reads[key]
+
+
+def ata_port(device: pathlib.Path) -> Optional[pathlib.Path]:
+    """The `ataN` folder of the port a disk's device hangs from, or None."""
+    try:
+        real = device.resolve()
+    except OSError:
+        return None
+    return next((p for p in (real, *real.parents) if re.fullmatch(r"ata\d+", p.name)), None)
+
+
+def ata_identify(port: pathlib.Path) -> Optional[list[int]]:
+    """The disk's ATA IDENTIFY, as the kernel publishes it in hex words,
+    readable by anyone."""
+    for path in sorted(port.glob("link*/dev*/ata_device/dev*/id")):
+        try:
+            words = [int(p, 16) for p in (read_text(str(path)) or "").split()]
+        except ValueError:
+            continue
+        if len(words) >= 78:
+            return words
+    return None
+
+
+def ata_identity(device: pathlib.Path) -> tuple[Optional[str], Optional[str]]:
+    """A SATA disk's whole model and firmware, from its IDENTIFY.
+
+    sysfs has the SCSI ones, cut to 16 and 4 characters («KINGSTON
+    SA400S3», «B1E1» of «SBFKB1E1»). smartmontools' patterns need the whole
+    model, and the firmware tells a model's controllers apart. The firmware
+    is words 23 to 26 and the model 27 to 46, two characters each.
+    """
+    port = ata_port(device)
+    words = ata_identify(port) if port is not None else None
+    if words is None:
+        return None, None
+
+    def text(first: int, last: int) -> Optional[str]:
+        raw = b"".join(w.to_bytes(2, "big") for w in words[first:last])
+        return " ".join(raw.decode("ascii", "replace").replace("\x00", " ").split()) or None
+
+    return text(27, 47), text(23, 27)
 
 
 def parse_cpu_list(raw: Optional[str]) -> tuple[int, ...]:

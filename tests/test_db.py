@@ -19,6 +19,12 @@ class TestPatrones(unittest.TestCase):
         self.assertTrue(regex.search("Xeon("))
         self.assertFalse(regex.search("Xeon-"))
 
+    def test_letters_match_whatever_their_case(self):
+        # As libcpuid, which compares both sides in lower case: Intel writes
+        # «E3-1270 V2» and the pattern says «v2».
+        self.assertTrue(db._compile_pattern("Xeon(R) E3-#### v2").search("Intel(R) Xeon(R) E3-1270 V2"))
+        self.assertTrue(db._compile_pattern("[vV]2").search("v2"))
+
     def test_normalizacion_quita_relleno(self):
         self.assertEqual(
             db.normalize_brand("Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz"),

@@ -14,6 +14,149 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### Mejoras
+
+- Rendimiento tiene una prueba de procesador nueva: renderiza una escena con todos los hilos y con uno, comprueba cada cuadro y avisa si el reloj baja durante la prueba
+- El informe lleva la última prueba de procesador estándar, con las condiciones en que midió
+
+### Arreglos
+
+- Enchufar y quitar un pendrive con Almacenamiento abierto ya no deja la página con un error en cada muestra
+- Red suelta del todo la tarjeta de una interfaz que se quita, como un adaptador USB
+- Con una Mesa más nueva que las bibliotecas del AppImage, OpenGL y VA-API vuelven a salir en Gráficos: el driver ya no carga la libexpat de dentro
+
+## 2026.12.1
+
+### Lo destacado
+
+- Un Kingston A400 con controladora Phison ya no sale «Vigilar: le queda un 6 %» cuando le queda un 94 %
+- El voltaje de los Ryzen con Zen 4 y Zen 5 sale bien: un 7800X3D daba 0,294 V en vez de 1,25 V
+
+### Mejoras
+
+- Los discos SATA enseñan su modelo y su firmware enteros, no cortados a 16 y 4 caracteres
+- Cuando un disco da dos cifras de desgaste que no casan y no se sabe cuál vale, Almacenamiento lo dice en vez de elegir una
+- Gráficos dice por qué no salen OpenGL, OpenCL o VA-API cuando no contestan, y «sin OpenCL» cuando no hay ninguno instalado
+- Gráficos explica por qué una Radeon dedicada RDNA no tiene TFLOPS
+- Gráficos enseña los valores de OverDrive que tiene puestos la tarjeta, en «Para expertos»
+- La temperatura del chipset de las placas AMD de las series 600 y 800 sale en la placa base, como «Chipset»
+- Sistema dice que el kernel queda marcado como fuera de especificación por el OverDrive de amdgpu
+- Una salida conectada que no recibe imagen (una tele apagada) se dice así
+- Memoria dice que el máximo de memoria que admite la placa es la cifra de la BIOS
+- Memoria avisa de que el voltaje que da la BIOS puede no ser el real cuando la memoria va por encima del máximo oficial del procesador
+
+### Arreglos
+
+- Por qué se frena una Radeon: la tabla de motivos no era la del kernel, y un frenado por temperatura salía como «el driver no dice por qué»
+- El consumo y el voltaje de la gráfica salen iguales en Gráficos y en Sensores: se leían dos veces y en reposo daban 15 W y 32 W
+- El reloj medio de la memoria de una Radeon se llamaba «Memoria (efectiva)»: ahora es «Memoria (media)», que es lo que es
+- El SPD de la memoria ya no culpa al firmware de la placa cuando no hay bus: dice lo que se sabe
+- En un AMD, el tráfico del controlador de memoria ya no dice que solo lo publican los Intel
+- Una tarjeta de sonido virtual (Loopback) ya no sale «en la placa» ni cuenta entre las tarjetas
+- Una interfaz de red virtual (una VPN) ya no enseña una velocidad de enlace de 10 Gb/s
+- Los discos Asgard enseñan su fabricante
+- Con una Mesa más nueva que las bibliotecas del AppImage (la de git, por ejemplo), OpenGL y VA-API podían no salir en Gráficos: el driver cargaba las copias de dentro, y ahora carga las del sistema
+
+### Problemas conocidos
+
+- El arreglo de OpenGL y VA-API con una Mesa más nueva que la del AppImage aún no se ha confirmado en el equipo que lo reportó
+- La ventana de la contraseña para actualizar el ayudante enseña una orden de python3 en vez de decir qué hace: esa orden es el instalador de Silux
+- En algunas placas el tiempo del firmware en el arranque sale de varios minutos
+- Cerrar Silux justo al abrirlo, en un equipo cuyas bibliotecas gráficas tardan en contestar, puede hacer que se cierre de golpe
+- Los núcleos Zen 5 y Zen 5c por separado aún no se han visto en un equipo real: el volcado no traía esa hoja de CPUID
+- En btrfs, la escritura aleatoria 4K con 32 peticiones sale un 12-15 % por debajo de fio
+- En btrfs, la lectura secuencial con 8 peticiones por io_uring sale un 5 % por debajo de fio
+- En procesadores con dos tipos de núcleo o dos CCD, la prueba de memoria mide solo uno
+- El camino AVX-512 de la prueba de memoria funciona, pero aún no se ha comparado con otras herramientas
+- Que una NVIDIA de portátil se quede dormida solo se ha probado en un modelo
+- Un mando 8BitDo Ultimate 2 sale como teclado en Dispositivos
+- En KDE, Dolphin puede no enseñar el icono del AppImage
+
+## 2026.11.30
+
+### Lo destacado
+
+- Los permisos permanentes vuelven a funcionar para quien instaló o actualizó el ayudante con la 2026.11.29
+
+### Mejoras
+
+- Si el ayudante de los permisos falla al arrancar, Silux enseña el motivo en Inicio, en «Qué pasa al dar permisos» y en Memoria, en vez de «se cerró sin responder»
+
+### Arreglos
+
+- Los permisos permanentes vuelven a funcionar: el ayudante instalado o actualizado con la 2026.11.29 se cerraba nada más arrancar. Silux lo detecta y pide reinstalarlo una vez, con la contraseña
+
+### Problemas conocidos
+
+- La ventana de la contraseña para actualizar el ayudante enseña una orden de python3 en vez de decir qué hace: esa orden es el instalador de Silux
+- En algunas placas el tiempo del firmware en el arranque sale de varios minutos
+- Cerrar Silux justo al abrirlo, en un equipo cuyas bibliotecas gráficas tardan en contestar, puede hacer que se cierre de golpe
+- Los núcleos Zen 5 y Zen 5c por separado aún no se han visto en un equipo real: el volcado no traía esa hoja de CPUID
+- En btrfs, la escritura aleatoria 4K con 32 peticiones sale un 12-15 % por debajo de fio
+- En btrfs, la lectura secuencial con 8 peticiones por io_uring sale un 5 % por debajo de fio
+- En procesadores con dos tipos de núcleo o dos CCD, la prueba de memoria mide solo uno
+- El camino AVX-512 de la prueba de memoria funciona, pero aún no se ha comparado con otras herramientas
+- Que una NVIDIA de portátil se quede dormida solo se ha probado en un modelo
+- En KDE, Dolphin puede no enseñar el icono del AppImage
+
+## 2026.11.29
+
+### Lo destacado
+
+- El ayudante de los permisos permanentes es más seguro: se ejecuta con un Python que solo puede cambiar root y sin cargar nada de fuera
+- Las Radeon anteriores a RDNA, las integradas de AMD y las Intel dicen su cálculo FP32 (TFLOPS), marcado como calculado; las NVIDIA, solo si su driver da el turbo oficial (o su reloj de aplicación), y las Radeon RDNA dedicadas dejan de darlo hasta que Silux tenga su turbo oficial
+- La Radeon 890M: su telemetría, el consumo de la gráfica sola y sus núcleos Zen 5 y Zen 5c por separado
+- Arreglos de tres informes: un portátil con un Ryzen AI 9 HX 370, un i7-6700K con dos gráficas y un Xeon E3-1270 V2
+
+### Mejoras
+
+- En una ventana baja, las filas de la barra lateral se juntan un poco en vez de que la lista de secciones se desplace
+- La pregunta del informe en la barra lateral va en una línea, «¿Mandas tu informe?», con su × dentro
+- La telemetría de la Radeon 890M y las demás integradas de Strix Point (versión 3.0) se lee, con el reloj del SoC
+- La Radeon 890M dice su consumo, el de la gráfica sola, aparte del del procesador entero
+- Los procesadores de AMD con dos tipos de núcleo (Zen 5 y Zen 5c) separan sus núcleos de rendimiento y de eficiencia, por lo que dice cada núcleo
+- Al guardar o mandar el informe, el archivo se llama por el día y el procesador: `informe-silux-2026-11-28-ryzen-ai-9-hx-370.md`
+- La memoria de una Radeon dice sus Gbps también en su máximo, y la terminal la escribe igual que la ventana
+- Sin monitor conectado o sin bibliotecas gráficas, Gráficos lo dice en una frase en vez de en una fila con guiones
+- La integrada de Intel pasada a una máquina virtual sale en Placa base con su nombre y «en el procesador»
+- Las gráficas NVIDIA e Intel dicen su cálculo FP32 (TFLOPS), marcado como calculado, con su reloj y la fórmula al pasar el ratón; en NVIDIA, solo con el turbo que declara el fabricante o el reloj de aplicación del driver, como su ficha
+- Las Radeon anteriores a RDNA (RX 400 y 500, Vega) y las integradas de AMD dicen sus TFLOPS y sus rellenos calculados, como las demás
+- En Hyprland, sway y niri, Sistema dice la versión del escritorio
+- El ayudante instalado para los permisos permanentes se ejecuta con un Python que solo puede cambiar root y sin cargar nada de fuera; el que ya estaba instalado pide reinstalarse una vez, con la contraseña
+
+### Arreglos
+
+- Mientras la barra lateral preguntaba por el informe, la lista de secciones se desplazaba en ventanas de menos de unos 830 px de alto
+- Los límites de 3408 W y 4090 W que algunas placas ponen al quitarlos salen «sin límite (quitado en la BIOS)», y el consumo ya no da un porcentaje de ellos
+- La temperatura de una integrada de AMD salía cortada, «compartida con la C…»: ahora dice «la de la CPU»
+- Una RX 7600 decía que su driver no publica sus reguladores justo debajo de la temperatura de uno: ahora nombra solo los que faltan
+- Una gráfica con una sola ficha, como una GeForce con nouveau, ya no la estira por toda la página
+- Los nombres de las tarjetas de red Motorcomm y de los monitores Vestel, sin el punto final ni la razón social
+- El nombre de una ranura de la placa, sin los puntos y coma del firmware
+- Una batería que el firmware no nombra ya no sale como «standard» de «OEM»
+- En Fedora y openSUSE, Sistema cuenta los paquetes (RPM) y dice la versión del escritorio, también la de KDE, XFCE y los demás
+- El fabricante de un dispositivo USB, sin la razón social que escribe él mismo («MediaTek Inc.»)
+- Las Radeon RDNA dedicadas ya no dan TFLOPS ni rellenos calculados con un reloj por debajo del turbo de AMD: salían hasta un 15 % por debajo de su ficha. Sus unidades siguen
+- Los Xeon E3 v2 salen con su nombre en clave y su encapsulado (LGA 1155), en vez de pedir permisos para saberlo
+- El anexo del informe podía llevar el nombre real de una interfaz de red con nombre propio (una VPN), que el resto del informe tapaba
+- Un Intel sin el contador de tráfico de la memoria ya no lee «Solo lo publican los procesadores Intel»
+- Cambiar el tema, la letra o el idioma con la prueba de procesador en marcha ya no la pierde: sigue, y su resultado se guarda
+- Cerrar Silux con la ventana de la contraseña abierta ya no lo hace cerrarse de golpe
+
+### Problemas conocidos
+
+- En algunas placas el tiempo del firmware en el arranque sale de varios minutos
+- Cerrar Silux justo al abrirlo, en un equipo cuyas bibliotecas gráficas tardan en contestar, puede hacer que se cierre de golpe
+- Los núcleos Zen 5 y Zen 5c por separado aún no se han visto en un equipo real: el volcado no traía esa hoja de CPUID
+- En btrfs, la escritura aleatoria 4K con 32 peticiones sale un 12-15 % por debajo de fio
+- En btrfs, la lectura secuencial con 8 peticiones por io_uring sale un 5 % por debajo de fio
+- En procesadores con dos tipos de núcleo o dos CCD, la prueba de memoria mide solo uno
+- El camino AVX-512 de la prueba de memoria funciona, pero aún no se ha comparado con otras herramientas
+- Que una NVIDIA de portátil se quede dormida solo se ha probado en un modelo
+- En KDE, Dolphin puede no enseñar el icono del AppImage
+
 ## 2026.11.28
 
 ### Lo destacado
@@ -21,7 +164,7 @@ que hace falta.
 - Silux pasa a rolling release: cada versión se llama por el día en que sale, y la última es la que hay que usar
 - Silux avisa cuando hay una versión nueva: al abrirse pregunta a GitHub, sin mandar nada del equipo, y se puede apagar en Ajustes
 - Color de acento en Ajustes: ámbar, azul, verde, frambuesa o morado, legibles en claro y en oscuro, y todo cambia a la vez
-- «Enviar mi informe»: se guarda, se copia y se abre el Discord para pegarlo; nada se envía solo
+- «Enviar mi informe»: se guarda, se copia y se abre el Discord de UniversoLinux para pegarlo en #silux-app-chat; nada se envía solo
 - Sistema dice cuántos paquetes hay, la versión del escritorio, los servicios que fallan y los errores del kernel desde el arranque
 - La salud de cada disco de un vistazo en Almacenamiento, y un desplegable para elegir qué unidad enseñan sus fichas
 - Dispositivos dice qué no tiene driver y, de lo que se conoce, qué instalar
@@ -35,7 +178,7 @@ que hace falta.
 - La barra lateral se encoge a solo los iconos con el botón de su panel, junto al logo; al pasar el ratón dice el nombre de cada sección, y se queda como la dejaste
 - Con «Movimiento fluido», la marca de la sección abierta en la barra lateral y la raya de la pestaña abierta en Rendimiento se deslizan hasta la nueva en vez de saltar
 - Cambiar de tema, de densidad o de letra tarda la mitad: menos de un segundo en un sobremesa
-- Color de acento en Ajustes → Apariencia: ámbar, azul, verde, frambuesa o morado, cada uno legible en claro y en oscuro; cambia todo a la vez, sin reiniciar, y con el azul lo que tiene arreglo y los candados pasan a morado
+- Color de acento en Ajustes → Apariencia: ámbar, azul, verde, frambuesa o morado, cada uno legible en claro y en oscuro; cambia todo a la vez, sin reiniciar, y con el acento azul, los avisos de lo que tiene arreglo y los candados pasan a morado para no confundirse
 - El ámbar del tema claro, un poco más oscuro: el texto de los botones principales y de las etiquetas se lee mejor
 - Ajustes solo explica las filas donde la explicación cambia lo que eliges, en una o dos líneas
 - En Ajustes, los desplegables van todos del ancho del más largo y quedan alineados
@@ -43,7 +186,7 @@ que hace falta.
 - En Almacenamiento, las fichas de lectura, escritura y temperatura pueden enseñar una sola unidad: se elige en el desplegable «Unidad», encima de ellas, o pulsando su fila en «Unidades», con su gráfica desde que se abrió Silux, y se recuerda
 - En Sensores, clic derecho en un sensor para fijarlo arriba, en su propia rama con el nombre de su aparato; se recuerda
 - La salud de cada disco de un vistazo, en su tarjeta de Almacenamiento (que lo nombra por su dispositivo y su modelo): «Bien», «Vigilar» o «Haz copia ya», con el porqué una sola vez y arriba un resumen de los que piden atención, solo con lo que declara el propio disco o la especificación de NVMe; en SATA llega como mucho a «Vigilar»
-- Dispositivos lista lo que no tiene driver del kernel (una wifi, un controlador USB, el sonido, algo enchufado por USB) con su ID y qué se puede hacer, y de los que se conocen, el driver y el paquete que les faltan (la wifi Broadcom BCM43142); un driver que se carga se ve al momento
+- Dispositivos lista lo que no tiene driver del kernel (una Wi-Fi, un controlador USB, el sonido, algo enchufado por USB) con su ID y qué se puede hacer, y de los que se conocen, el driver y el paquete que les faltan (la Wi-Fi Broadcom BCM43142); un driver que se carga se ve al momento
 - En una Radeon, Gráficos calcula las unidades de sombreado y de texturas, los TFLOPS en FP32 y los rellenos de píxeles y texturas, cada cifra marcada como calculada, con el reloj al que se calculó («41.3 TFLOPS (calculado a 2.52 GHz)») y su fórmula al pasar el ratón
 - La prueba de disco tiene un perfil «Personalizado»: patrón, bloque y cola a elegir, con un hilo; su comparación con la vez anterior y su historial van solo con pruebas iguales
 - Los botones, desplegables y casillas llevan la letra del resto del programa en todas las páginas y crecen con el tamaño de letra de Ajustes; un botón que no cabe parte su texto en dos líneas
@@ -61,7 +204,7 @@ que hace falta.
 - Con la base cambiada a mano, la fila «Base» de CPU dice que está fijada en la BIOS y cuál es la de fábrica
 - Lo que falta por permisos en una página sale en un solo aviso con un solo botón, y no en uno por dato
 - En una ventana estrecha, los desplegables de la prueba de disco quedan alineados en columna
-- «Enviar mi informe», en Ajustes → Compartir e informes: enseña el informe, lo guarda en tu carpeta de datos, lo copia y abre #silux-app-chat en Discord para que lo pegues o arrastres; nada se envía solo
+- «Enviar mi informe», en Ajustes → Compartir e informes: enseña el informe, lo guarda en tu carpeta de datos, lo copia y abre el Discord de UniversoLinux para que lo pegues o arrastres en #silux-app-chat; nada se envía solo
 - Tras actualizar, la barra lateral pregunta una vez «¿Nos mandas el informe de esta versión?»; se descarta con la × hasta la versión siguiente, y un aviso de versión nueva va antes
 - «Comunidad» en la barra lateral, encima de la versión: abre el Discord; con la barra plegada, su icono
 - La bienvenida tiene el color de acento junto al tema, un paso que cuenta qué lleva el informe (sin el nombre del equipo ni números de serie) con su botón, y al final «Buscar actualizaciones al iniciar»
@@ -91,7 +234,7 @@ que hace falta.
 - Con nouveau, una GeForce que no publica ningún sensor (una RTX 3070) salía con «Temperatura: —» y un aviso que prometía la temperatura: ahora dice que nouveau no la publica en esa tarjeta
 - Inicio dice por qué una gráfica sale sin ninguna cifra cuando es cosa de su driver (nouveau), en vez de enseñar solo su nombre
 - En la terminal, las categorías de Sensores salían como claves («cat.temperature») y quién montó la gráfica con su razón social («Micro-Star International Co., Ltd. [MSI]»)
-- Una wifi Atheros AR242x salía como «Ethernet» en los dispositivos PCIe de Placa base: declara esa clase, pero es inalámbrica
+- Una Wi-Fi Atheros AR242x salía como «Ethernet» en los dispositivos PCIe de Placa base: declara esa clase, pero es inalámbrica
 - En Sensores, los sensores del firmware de un portátil salían como un aparato con el nombre del kernel («dell_smm», «thinkpad», «hp»), con dos «CPU (dell_smm)» iguales: ahora van con el equipo, numerados si se llaman igual, y el chip se nombra en palabras («ACPI», «Dell») solo cuando hace falta
 - El ventilador de un portátil salía como «cpu_fan»: ahora «Ventilador del procesador»
 - Placa base decía «Chip de sensores: ASUS» en placas sin driver de Super I/O: era el firmware de la placa
@@ -115,7 +258,6 @@ que hace falta.
 - El camino AVX-512 de la prueba de memoria funciona, pero aún no se ha comparado con otras herramientas
 - Que una NVIDIA de portátil se quede dormida solo se ha probado en un modelo
 - En KDE, Dolphin puede no enseñar el icono del AppImage
-- En Fedora y openSUSE, Sistema aún no cuenta los paquetes ni dice la versión del escritorio (salvo la de GNOME)
 - En una ventana de menos de unos 830 px de alto, la lista de secciones se desplaza mientras la barra lateral pregunta por el informe
 
 ## 0.4-prueba14 (27 de noviembre de 2026)

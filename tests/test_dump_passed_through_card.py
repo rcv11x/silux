@@ -34,3 +34,33 @@ class TestAPassedThroughCard(unittest.TestCase):
             cards = volcado._SleepingCards()
         self.assertTrue(cards.asleep)
         self.assertEqual(cards.passed_through, [])
+
+
+
+class TestOnTheBoardPage(unittest.TestCase):
+    """With no driver of its own, the PCI table named it by its codename
+    («Skylake-S GT2 [HD Graphics 530]») and put it «en la placa»: an Intel
+    integrated GPU at 00:02.0 is the processor's."""
+
+    def test_named_and_in_the_processor(self):
+        from silux.i18n import _
+        from tests import pantalla, qt
+        from tests.test_equipos import shared_snapshot
+
+        qt.app()
+        snapshot = shared_snapshot(EQUIPOS / "i7-6700k")
+        device = next(d for d in snapshot.pci_devices if d.slot == SLOT)
+        self.assertEqual((device.name, device.built_in), ("HD Graphics 530", "cpu"))
+        with pantalla.Ventana(snapshot) as window:
+            window.select_section("Placa base")
+            page = window.stack.currentWidget()
+            rows = [[c.full_text() for c in row] for row in page.pci._cells]
+        row = next(r for r in rows if r[1] == "HD Graphics 530")
+        self.assertEqual(row[2], _("board.pci.oncpu"))
+
+    def test_a_dedicated_card_stays_on_the_board(self):
+        from tests.test_equipos import shared_snapshot
+
+        snapshot = shared_snapshot(EQUIPOS / "i7-6700k")
+        self.assertEqual([d.built_in for d in snapshot.pci_devices
+                          if d.kind == "gpu" and d.slot != SLOT], [None, None])

@@ -18,8 +18,9 @@ from silux.providers.base import Draft
 from tests import qt
 
 
-def _draft(vendor="AMD", voltaje=None, family=0x19):
-    """`family`: CPUID's, which a real draft always has (Zen 3 by default)."""
+def _draft(vendor="AMD", voltaje=None, family=0x19, model=0x21):
+    """`family` and `model`: CPUID's, which a real draft always has (a Zen 3
+    Vermeer by default)."""
     draft = Draft()
     entrada = draft.type_entry("general") if hasattr(draft, "type_entry") else None
     if entrada is None:                       # la API real, según la versión
@@ -27,6 +28,7 @@ def _draft(vendor="AMD", voltaje=None, family=0x19):
         entrada = draft.types["general"]
     entrada["vendor"] = vendor
     entrada["disp_family"] = family
+    entrada["disp_model"] = model
     if voltaje is not None:
         entrada["voltage_v"] = voltaje
     return draft
@@ -68,6 +70,60 @@ class TestInterpretarLosBits(unittest.TestCase):
         self.assertIsNone(msr_voltage._intel_voltage({msr_voltage.INTEL_PERF_STATUS: 0}))
 
 
+def svi3_pstate(vid: int) -> int:
+    """A P-state definition with an SVI3 VID, laid out as coreboot's
+    `union pstate_msr` for Phoenix, Genoa and Glinda: CpuVid[7:0] in bits
+    21:14, CpuVid[8] in bit 32, enabled in bit 63."""
+    return (1 << 63) | ((vid >> 8) & 1) << 32 | (vid & 0xFF) << 14 | 0x30
+
+
+class TestSvi3(unittest.TestCase):
+    """Zen 4 and Zen 5 speak SVI3 to the regulator: 0.245 V plus 5 mV per
+    step, with a ninth VID bit. Read as SVI2, a 7800X3D's P0 gave 0.294 V."""
+
+    # A Ryzen 7 7800X3D's registers, read with `rdmsr` on its machine: the
+    # running P-state, then P0, P1 and P2 (unused).
+    RYZEN_7800X3D = {msr_voltage.AMD_PSTATE_STATUS: 1,
+                     msr_voltage.AMD_PSTATE_DEF: 0x8000_0000_4AB2_48A8,
+                     msr_voltage.AMD_PSTATE_DEF + 1: 0x8000_0000_479E_4878,
+                     msr_voltage.AMD_PSTATE_DEF + 2: 0}
+
+    def _from(self, family, model, registers):
+        cliente = mock.Mock()
+        cliente.connected.return_value = True
+        cliente.read_msr.return_value = registers
+        draft = _draft(family=family, model=model)
+        msr_voltage.MsrVoltage(cliente).collect(draft)
+        return draft.types["general"].get("voltage_v")
+
+    def _voltage(self, family, model, definition):
+        return self._from(family, model, {msr_voltage.AMD_PSTATE_STATUS: 0,
+                                          msr_voltage.AMD_PSTATE_DEF: definition})
+
+    def test_a_7800x3d_in_p1(self):
+        # P1's VID is 121: 0.85 V by SVI3, 0.794 V by SVI2.
+        self.assertEqual(self._from(0x19, 0x61, self.RYZEN_7800X3D), 0.85)
+
+    def test_a_7800x3d_in_p0(self):
+        # P0's VID is 201: 1.25 V by SVI3; by SVI2, the 0.294 V of its report.
+        p0 = {**self.RYZEN_7800X3D, msr_voltage.AMD_PSTATE_STATUS: 0}
+        self.assertEqual(self._from(0x19, 0x61, p0), 1.25)
+
+    def test_the_ninth_bit_counts(self):
+        self.assertEqual(self._voltage(0x19, 0x61, svi3_pstate(0x100)), 1.525)
+
+    def test_zen_5_too(self):
+        # The Ryzen AI 9 HX 370 is 1Ah 24h, coreboot's Glinda.
+        self.assertEqual(self._voltage(0x1A, 0x24, svi3_pstate(201)), 1.25)
+
+    def test_zen_3_stays_svi2(self):
+        self.assertEqual(self._voltage(0x19, 0x21, (1 << 63) | (56 << 14) | 0x30), 1.2)
+
+    def test_where_the_sources_disagree_there_is_no_figure(self):
+        # Mendocino (17h A0h): SVI3 for coreboot, SVI2 for SMUDebugTool.
+        self.assertIsNone(self._voltage(0x17, 0xA0, svi3_pstate(201)))
+
+
 class TestElProveedor(unittest.TestCase):
     def _con(self, valores, vendor="AMD", voltaje=None):
         cliente = mock.Mock()
@@ -107,12 +163,11 @@ class TestElProveedor(unittest.TestCase):
         self.assertEqual([(n.need, n.key) for n in draft.notes if n.path == "cpu.voltage_v"],
                          [(Need.DATABASE, "prov.msr.amdformat")])
 
-    def test_nor_a_zen_5(self):
-        """Family 1Ah changed the P-state registers again: left out on
-        purpose, and said."""
+    def test_nor_a_zen_whose_encoding_is_not_known(self):
+        """Rembrandt (19h 44h): neither source says SVI2 or SVI3."""
         cliente = mock.Mock()
         cliente.connected.return_value = True
-        draft = _draft(family=0x1A)
+        draft = _draft(family=0x19, model=0x44)
         msr_voltage.MsrVoltage(cliente).collect(draft)
         cliente.read_msr.assert_not_called()
         self.assertEqual([(n.need, n.key) for n in draft.notes if n.path == "cpu.voltage_v"],
@@ -347,6 +402,8 @@ class TestBeforeSandyBridge(unittest.TestCase):
         for machine, shown in (("core2-p8400", False), ("i7-4710hq", True)):
             with self.subTest(machine), pantalla.Ventana(foto(EQUIPOS / machine)[0]) as window:
                 window.select_section("CPU")
+                # What a page adds as it catches up shows on the next turn.
+                qt.app().processEvents()
                 text = visible_texts(window.stack.currentWidget())
                 self.assertEqual(_("cpu.field.voltage") in text, shown)
                 self.assertEqual(_("prov.msr.oldintel") in " ".join(text), not shown)

@@ -130,18 +130,11 @@ class TestCadaMuestreoSoloMiraLoQueCambia(unittest.TestCase):
     abrirlo) era el 10 % de lo que gastaba silux con la ventana escondida."""
 
     def abiertos(self, proveedor, raiz):
-        import builtins
-        rutas = []
-        original = builtins.open
-
-        def abrir(ruta, *args, **kwargs):
-            rutas.append(str(ruta)[len(str(raiz)):])
-            return original(ruta, *args, **kwargs)
-
-        with mock.patch.object(builtins, "open", abrir):
+        from tests.opened import opened_paths
+        with opened_paths() as rutas:
             draft = Draft()
             proveedor.collect(draft)
-        return draft, rutas
+        return draft, [ruta[len(str(raiz)):] for ruta in rutas]
 
     def test_sin_cambios_no_se_vuelve_a_leer_nada_de_cada_aparato(self):
         with arbol(EQUIPO) as raiz:

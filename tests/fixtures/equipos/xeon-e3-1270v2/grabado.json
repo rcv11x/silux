@@ -1,0 +1,620 @@
+{
+ "amdgpu": {
+  "/dev/dri/renderD128": {
+   "arrays_per_engine": 1,
+   "compute_units": 32,
+   "device_id": 28639,
+   "enabled_rb_mask": 255,
+   "external_rev": 81,
+   "family": 130,
+   "infinity_cache_bytes": null,
+   "is_apu": false,
+   "l2_cache_bytes": null,
+   "max_engine_hz": 1284000000,
+   "max_memory_hz": 1750000000,
+   "render_backends": 8,
+   "shader_engines": 4,
+   "vram_bits": 256,
+   "vram_type": "GDDR5"
+  }
+ },
+ "amdgpu_vbios": {
+  "/dev/dri/renderD128": {
+   "date": "2019-06-27",
+   "version": "015.050.002.001.000000"
+  }
+ },
+ "cpuid": {
+  "*:0:0": [
+   13,
+   1970169159,
+   1818588270,
+   1231384169
+  ],
+  "*:2147483648:0": [
+   2147483656,
+   0,
+   0,
+   0
+  ],
+  "0:1:0": [
+   198313,
+   1050624,
+   2142954495,
+   3219913727
+  ],
+  "0:2147483649:0": [
+   0,
+   0,
+   1,
+   672139264
+  ],
+  "0:2147483650:0": [
+   538976288,
+   1850286112,
+   678192500,
+   1478502738
+  ],
+  "0:2147483651:0": [
+   678326117,
+   1126181202,
+   1159746896,
+   842083635
+  ],
+  "0:2147483652:0": [
+   1444950071,
+   541073458,
+   808791603,
+   8013895
+  ],
+  "0:7:0": [
+   0,
+   641,
+   0,
+   2617246720
+  ],
+  "0:7:1": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "drm_modes": {
+  "card1": {
+   "DVI-D-1": {
+    "height": 900,
+    "refresh_hz": 75.68,
+    "width": 1600
+   }
+  }
+ },
+ "gpuapi": {
+  "consultar": {
+   "opencl": [],
+   "opengl": {
+    "egl_vendor": "Mesa Project",
+    "egl_version": "1.5",
+    "glsl": "4.60",
+    "renderer": "AMD Radeon RX 580 2048SP (radeonsi, polaris10, ACO, DRM 3.64, 6.18.64-1-lts)",
+    "vendor": "AMD",
+    "version": "4.6 (Compatibility Profile) Mesa 26.3.1-arch1.1"
+   },
+   "vaapi": [
+    {
+     "codecs": [
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": true,
+       "name": "HEVC",
+       "profiles": [
+        "Main",
+        "Main 10"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": true,
+       "name": "H.264",
+       "profiles": [
+        "Constrained Baseline",
+        "Main",
+        "High"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "MPEG-2",
+       "profiles": [
+        "Simple",
+        "Main"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "VC-1",
+       "profiles": [
+        "Simple",
+        "Main",
+        "Advanced"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "JPEG",
+       "profiles": [
+        "Baseline"
+       ]
+      }
+     ],
+     "driver": "Mesa Gallium driver 26.3.1-arch1.1 for AMD Radeon RX 580 2048SP (radeonsi, polaris10, ACO, DRM 3.64, 6.18.64-1-lts)",
+     "node": "renderD128",
+     "version": "1.24"
+    }
+   ],
+   "vulkan": [
+    {
+     "api_version": "1.4.363",
+     "device_id": 28639,
+     "device_memory_bytes": 8589934592,
+     "driver_version": 109064193,
+     "instance_version": "1.4.363",
+     "kind": "dedicada",
+     "name": "AMD Radeon RX 580 2048SP (RADV POLARIS10)",
+     "vendor_id": 4098
+    },
+    {
+     "api_version": "1.4.363",
+     "device_id": 0,
+     "device_memory_bytes": 16724033536,
+     "driver_version": 109064193,
+     "instance_version": "1.4.363",
+     "kind": "CPU",
+     "name": "llvmpipe (LLVM 23.1.5, 256 bits)",
+     "vendor_id": 65541
+    }
+   ],
+   "vulkan_icds": [
+    "libvulkan_lvp.so",
+    "libvulkan_radeon.so"
+   ],
+   "vulkan_rejected": []
+  }
+ },
+ "ioctl_red": {
+  "enp3s0:0x8915": "192.168.1.120",
+  "enp3s0:0x891b": "255.255.255.0",
+  "interfaz1:0x8915": null,
+  "interfaz1:0x891b": null,
+  "interfaz2:0x8915": "192.168.1.120",
+  "interfaz2:0x891b": "255.255.255.255",
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0"
+ },
+ "kernel": {
+  "errores": [
+   "ldm_parse_tocblock(): Cannot find TOCBLOCK, database may be corrupt.",
+   "ldm_parse_tocblock(): Cannot find TOCBLOCK, database may be corrupt.",
+   "snd_hda_intel 0000:00:1b.0: no codecs initialized",
+   "Could not set 'ro.vndk.lite' to 'true' while loading .prop filesRead-only property was already set",
+   "/vendor/etc/init/usuario@example.org_gbm_mesa.rc: 18: Interface 'android.hardware.graphics.allocator@4.0::IAllocator/default' redefined in vendor.graphics.allocator-4-0-gbm_mesa but is already defined by vendor.graphics.allocator-4-0",
+   "chown(/sys/devices/system/cpu/cpu1/cpufreq/scaling_max_freq, 1000, 1000) failed: Read-only file system",
+   "chmod(/sys/devices/system/cpu/cpu1/cpufreq/scaling_max_freq, 436) failed: Read-only file system",
+   "chown(/sys/devices/system/cpu/cpu1/cpufreq/scaling_min_freq, 1000, 1000) failed: Read-only file system",
+   "chmod(/sys/devices/system/cpu/cpu1/cpufreq/scaling_min_freq, 436) failed: Read-only file system",
+   "chown(/sys/devices/system/cpu/cpu3/cpufreq/scaling_max_freq, 1000, 1000) failed: Read-only file system",
+   "chmod(/sys/devices/system/cpu/cpu3/cpufreq/scaling_max_freq, 436) failed: Read-only file system",
+   "chown(/sys/devices/system/cpu/cpu3/cpufreq/scaling_min_freq, 1000, 1000) failed: Read-only file system",
+   "chmod(/sys/devices/system/cpu/cpu3/cpufreq/scaling_min_freq, 436) failed: Read-only file system",
+   "chown(/sys/devices/system/cpu/cpu6/cpufreq/scaling_max_freq, 1000, 1000) failed: Read-only file system",
+   "chmod(/sys/devices/system/cpu/cpu6/cpufreq/scaling_max_freq, 436) failed: Read-only file system",
+   "chown(/sys/devices/system/cpu/cpu6/cpufreq/scaling_min_freq, 1000, 1000) failed: Read-only file system",
+   "chmod(/sys/devices/system/cpu/cpu6/cpufreq/scaling_min_freq, 436) failed: Read-only file system",
+   "chown(/sys/devices/system/cpu/cpu4/cpufreq/scaling_max_freq, 1000, 1000) failed: Read-only file system",
+   "chmod(/sys/devices/system/cpu/cpu4/cpufreq/scaling_max_freq, 436) failed: Read-only file system",
+   "chown(/sys/devices/system/cpu/cpu4/cpufreq/scaling_min_freq, 1000, 1000) failed: Read-only file system",
+   "chmod(/sys/devices/system/cpu/cpu4/cpufreq/scaling_min_freq, 436) failed: Read-only file system",
+   "chown(/sys/devices/system/cpu/cpu5/cpufreq/scaling_max_freq, 1000, 1000) failed: Read-only file system",
+   "chmod(/sys/devices/system/cpu/cpu5/cpufreq/scaling_max_freq, 436) failed: Read-only file system",
+   "chown(/sys/devices/system/cpu/cpu5/cpufreq/scaling_min_freq, 1000, 1000) failed: Read-only file system",
+   "chmod(/sys/devices/system/cpu/cpu5/cpufreq/scaling_min_freq, 436) failed: Read-only file system",
+   "chown(/sys/devices/system/cpu/cpu7/cpufreq/scaling_max_freq, 1000, 1000) failed: Read-only file system",
+   "chmod(/sys/devices/system/cpu/cpu7/cpufreq/scaling_max_freq, 436) failed: Read-only file system",
+   "chown(/sys/devices/system/cpu/cpu7/cpufreq/scaling_min_freq, 1000, 1000) failed: Read-only file system",
+   "chmod(/sys/devices/system/cpu/cpu7/cpufreq/scaling_min_freq, 436) failed: Read-only file system",
+   "chown(/sys/devices/system/cpu/cpu2/cpufreq/scaling_max_freq, 1000, 1000) failed: Read-only file system",
+   "chmod(/sys/devices/system/cpu/cpu2/cpufreq/scaling_max_freq, 436) failed: Read-only file system",
+   "chown(/sys/devices/system/cpu/cpu2/cpufreq/scaling_min_freq, 1000, 1000) failed: Read-only file system",
+   "chmod(/sys/devices/system/cpu/cpu2/cpufreq/scaling_min_freq, 436) failed: Read-only file system",
+   "chown(/sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq, 1000, 1000) failed: Read-only file system",
+   "chmod(/sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq, 436) failed: Read-only file system",
+   "chown(/sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq, 1000, 1000) failed: Read-only file system",
+   "chmod(/sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq, 436) failed: Read-only file system",
+   "Failed to open device-mapper: No such file or directory",
+   "DM_DEV_CREATE failed for [com.android.hardware.security.authgraph]: Bad file descriptor",
+   "Failed to create empty device com.android.hardware.security.authgraph",
+   "DM_DEV_CREATE failed for [com.android.wifi]: Bad file descriptor",
+   "Failed to create empty device com.android.wifi",
+   "DM_DEV_CREATE failed for [com.android.virt]: Bad file descriptor",
+   "Failed to create empty device com.android.virt",
+   "DM_DEV_CREATE failed for [com.android.tethering]: Bad file descriptor",
+   "Failed to create empty device com.android.tethering",
+   "DM_DEV_CREATE failed for [com.android.sdkext]: Bad file descriptor",
+   "Failed to create empty device com.android.sdkext",
+   "DM_DEV_CREATE failed for [com.android.scheduling]: Bad file descriptor",
+   "Failed to create empty device com.android.scheduling",
+   "DM_DEV_CREATE failed for [com.android.runtime]: Bad file descriptor",
+   "Failed to create empty device com.android.runtime",
+   "DM_DEV_CREATE failed for [com.android.resolv]: Bad file descriptor",
+   "Failed to create empty device com.android.resolv",
+   "DM_DEV_CREATE failed for [com.android.ondevicepersonalization]: Bad file descriptor",
+   "Failed to create empty device com.android.ondevicepersonalization",
+   "DM_DEV_CREATE failed for [com.android.hardware.security.secretkeeper]: Bad file descriptor",
+   "Failed to create empty device com.android.hardware.security.secretkeeper",
+   "DM_DEV_CREATE failed for [com.android.rkpd]: Bad file descriptor",
+   "Failed to create empty device com.android.rkpd",
+   "DM_DEV_CREATE failed for [com.android.media]: Bad file descriptor",
+   "Failed to create empty device com.android.media",
+   "DM_DEV_CREATE failed for [com.android.os.statsd]: Bad file descriptor",
+   "Failed to create empty device com.android.os.statsd",
+   "DM_DEV_CREATE failed for [com.android.nfcservices]: Bad file descriptor",
+   "Failed to create empty device com.android.nfcservices",
+   "DM_DEV_CREATE failed for [com.android.neuralnetworks]: Bad file descriptor",
+   "Failed to create empty device com.android.neuralnetworks",
+   "DM_DEV_CREATE failed for [com.android.uprobestats]: Bad file descriptor",
+   "Failed to create empty device com.android.uprobestats",
+   "DM_DEV_CREATE failed for [com.android.adbd]: Bad file descriptor",
+   "Failed to create empty device com.android.adbd",
+   "DM_DEV_CREATE failed for [com.android.media.swcodec]: Bad file descriptor",
+   "Failed to create empty device com.android.media.swcodec",
+   "DM_DEV_CREATE failed for [com.android.mediaprovider]: Bad file descriptor",
+   "Failed to create empty device com.android.mediaprovider",
+   "DM_DEV_CREATE failed for [com.android.ipsec]: Bad file descriptor",
+   "Failed to create empty device com.android.ipsec",
+   "DM_DEV_CREATE failed for [com.android.i18n]: Bad file descriptor",
+   "Failed to create empty device com.android.i18n",
+   "DM_DEV_CREATE failed for [com.android.adservices]: Bad file descriptor",
+   "Failed to create empty device com.android.adservices",
+   "DM_DEV_CREATE failed for [com.android.devicelock]: Bad file descriptor",
+   "Failed to create empty device com.android.devicelock",
+   "DM_DEV_CREATE failed for [com.android.tzdata]: Bad file descriptor",
+   "Failed to create empty device com.android.tzdata",
+   "DM_DEV_CREATE failed for [com.android.conscrypt]: Bad file descriptor",
+   "Failed to create empty device com.android.conscrypt",
+   "DM_DEV_CREATE failed for [com.android.configinfrastructure]: Bad file descriptor",
+   "Failed to create empty device com.android.configinfrastructure",
+   "DM_DEV_CREATE failed for [com.android.permission]: Bad file descriptor",
+   "Failed to create empty device com.android.permission",
+   "DM_DEV_CREATE failed for [com.android.uwb]: Bad file descriptor",
+   "Failed to create empty device com.android.uwb",
+   "DM_DEV_CREATE failed for [com.android.telephonycore]: Bad file descriptor",
+   "Failed to create empty device com.android.telephonycore",
+   "DM_DEV_CREATE failed for [com.android.extservices]: Bad file descriptor",
+   "Failed to create empty device com.android.extservices",
+   "DM_DEV_CREATE failed for [com.android.art]: Bad file descriptor",
+   "Failed to create empty device com.android.art",
+   "DM_DEV_CREATE failed for [com.android.profiling]: Bad file descriptor",
+   "Failed to create empty device com.android.profiling",
+   "DM_DEV_CREATE failed for [com.android.apex.cts.shim]: Bad file descriptor",
+   "Failed to create empty device com.android.apex.cts.shim",
+   "DM_DEV_CREATE failed for [com.android.healthfitness]: Bad file descriptor",
+   "Failed to create empty device com.android.healthfitness",
+   "DM_DEV_CREATE failed for [com.android.crashrecovery]: Bad file descriptor",
+   "Failed to create empty device com.android.crashrecovery",
+   "DM_DEV_CREATE failed for [com.android.bt]: Bad file descriptor",
+   "Failed to create empty device com.android.bt",
+   "DM_DEV_CREATE failed for [com.android.appsearch]: Bad file descriptor",
+   "Failed to create empty device com.android.appsearch",
+   "SocketListener: Failed to start unbound listener",
+   "Error opening trace file: Permission denied (13)",
+   "IncFs_Features: failed to open features dir, assuming v1/none.: No such file or directory",
+   "Control message: Could not find 'aidl/android.security.maintenance' for ctl.interface_start from pid: 66 (/system/bin/servicemanager)",
+   "FrameworkListener: read() failed (Connection reset by peer)",
+   "Failed to write 1 to /sys/fs/cgroup/system/uid_0/pid_195/cgroup.kill: No such file or directory",
+   "Failed to open /sys/fs/cgroup/system/uid_0/pid_195/cgroup.procs: No such file or directory",
+   "Unsupported kernel version (6120040).",
+   "open('/proc/sys/kernel/unprivileged_bpf_disabled', O_WRONLY | O_CLOEXEC) -> Read-only file system",
+   "write 1 to /proc/sys/kernel/unprivileged_bpf_disabled FAILED",
+   "open('/proc/sys/net/core/bpf_jit_enable', O_WRONLY | O_CLOEXEC) -> No such file or directory",
+   "write 1 to /proc/sys/net/core/bpf_jit_enable FAILED",
+   "open('/proc/sys/net/core/bpf_jit_kallsyms', O_WRONLY | O_CLOEXEC) -> No such file or directory",
+   "write 1 to /proc/sys/net/core/bpf_jit_kallsyms FAILED",
+   "bpfGetNextProgId(zero) returned 24 (errno 0)",
+   "bpfGetNextMapId(zero) returned 10 (errno 0)",
+   "non-optional program failed to load.",
+   "Failed to load programs, loadCodeSections ret=-1",
+   "Failed to load object: /apex/com.android.uprobestats/etc/bpf/uprobestats/ProcessManagement.o, ret: Operation not permitted",
+   "non-optional program failed to load.",
+   "Failed to load programs, loadCodeSections ret=-1",
+   "Failed to load object: /apex/com.android.uprobestats/etc/bpf/uprobestats/DisruptiveApp.o, ret: Operation not permitted",
+   "Error when loading /system/etc/bpf/fuseMedia.bpf: Failed to read fuse prog type: No such file or directory (os error 2)",
+   "Could not start service 'vendor.audio-hal-2-0' as part of class 'hal': Cannot find '/vendor/bin/hw/android.hardware.audio@2.0-service': No such file or directory",
+   "Could not start service 'vendor.camera-provider-2-4' as part of class 'hal': Cannot find '/vendor/bin/hw/android.hardware.camera.provider@2.4-service': No such file or directory",
+   "wakealarm_init: timerfd_create failed",
+   "Control message: Could not find 'aidl/activity' for ctl.interface_start from pid: 66 (/system/bin/servicemanager)",
+   "Control message: Could not find 'aidl/activity' for ctl.interface_start from pid: 66 (/system/bin/servicemanager)",
+   "Control message: Could not find 'aidl/activity' for ctl.interface_start from pid: 66 (/system/bin/servicemanager)",
+   "Control message: Could not find 'aidl/sensor_privacy' for ctl.interface_start from pid: 66 (/system/bin/servicemanager)",
+   "Failed to open device-mapper: No such file or directory",
+   "DM_LIST_DEVICES failed: Bad file descriptor",
+   "Failed to write 1 to /sys/fs/cgroup/system/uid_1000/pid_293/cgroup.kill: No such file or directory",
+   "Failed to open /sys/fs/cgroup/system/uid_1000/pid_293/cgroup.procs: No such file or directory",
+   "Failed to write 1 to /sys/fs/cgroup/system/uid_1000/pid_3247/cgroup.kill: No such file or directory",
+   "Failed to open /sys/fs/cgroup/system/uid_1000/pid_3247/cgroup.procs: No such file or directory",
+   "Failed to write 1 to /sys/fs/cgroup/system/uid_1000/pid_4050/cgroup.kill: No such file or directory",
+   "Failed to open /sys/fs/cgroup/system/uid_1000/pid_4050/cgroup.procs: No such file or directory",
+   "Failed to write 1 to /sys/fs/cgroup/system/uid_1000/pid_6833/cgroup.kill: No such file or directory",
+   "Failed to open /sys/fs/cgroup/system/uid_1000/pid_6833/cgroup.procs: No such file or directory",
+   "usb 2-1.5: device descriptor read/64, error -32",
+   "ACPI BIOS Error (bug): Could not resolve symbol [\\_SB.PCI0.SAT0.CHN0.DRV0._GTF.DSSP], AE_NOT_FOUND (20250807/psargs-365)",
+   "ACPI Error: Aborting method \\_SB.PCI0.SAT0.CHN0.DRV0._GTF due to previous error (AE_NOT_FOUND) (20250807/psparse-543)",
+   "ACPI BIOS Error (bug): Could not resolve symbol [\\_SB.PCI0.SAT0.CHN1.DRV0._GTF.DSSP], AE_NOT_FOUND (20250807/psargs-365)",
+   "ACPI Error: Aborting method \\_SB.PCI0.SAT0.CHN1.DRV0._GTF due to previous error (AE_NOT_FOUND) (20250807/psparse-543)",
+   "ACPI BIOS Error (bug): Could not resolve symbol [\\_SB.PCI0.SAT1.CHN0.DRV0._GTF.DSSP], AE_NOT_FOUND (20250807/psargs-365)",
+   "ACPI Error: Aborting method \\_SB.PCI0.SAT1.CHN0.DRV0._GTF due to previous error (AE_NOT_FOUND) (20250807/psparse-543)",
+   "ACPI BIOS Error (bug): Could not resolve symbol [\\_SB.PCI0.SAT0.CHN0.DRV0._GTF.DSSP], AE_NOT_FOUND (20250807/psargs-365)",
+   "ACPI Error: Aborting method \\_SB.PCI0.SAT0.CHN0.DRV0._GTF due to previous error (AE_NOT_FOUND) (20250807/psparse-543)",
+   "ACPI BIOS Error (bug): Could not resolve symbol [\\_SB.PCI0.SAT1.CHN0.DRV0._GTF.DSSP], AE_NOT_FOUND (20250807/psargs-365)",
+   "ACPI Error: Aborting method \\_SB.PCI0.SAT1.CHN0.DRV0._GTF due to previous error (AE_NOT_FOUND) (20250807/psparse-543)",
+   "ACPI BIOS Error (bug): Could not resolve symbol [\\_SB.PCI0.SAT0.CHN1.DRV0._GTF.DSSP], AE_NOT_FOUND (20250807/psargs-365)",
+   "ACPI Error: Aborting method \\_SB.PCI0.SAT0.CHN1.DRV0._GTF due to previous error (AE_NOT_FOUND) (20250807/psparse-543)"
+  ]
+ },
+ "modinfo": {
+  "drivetemp": true
+ },
+ "nvml": {
+  "abierta": false
+ },
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": true,
+  "python3": true,
+  "systemctl": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "1002:6fdf|1002:6fdf:1462:341f": {
+   "1002:6fdf": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Polaris 20 XL/XTR [Radeon RX 580 2048SP / RX 590 GME]"
+   ]
+  },
+  "1002:6fdf|1002:aaf0|10ec:8168|8086:1c20|8086:1c26|8086:1c2d": {
+   "1002:6fdf": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Polaris 20 XL/XTR [Radeon RX 580 2048SP / RX 590 GME]"
+   ],
+   "1002:aaf0": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Ellesmere HDMI Audio [Radeon RX 470/480 / 570/580/590]"
+   ],
+   "10ec:8168": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller"
+   ],
+   "8086:1c20": [
+    "Intel Corporation",
+    "6 Series/C200 Series Chipset Family High Definition Audio Controller"
+   ],
+   "8086:1c26": [
+    "Intel Corporation",
+    "6 Series/C200 Series Chipset Family USB Enhanced Host Controller #1"
+   ],
+   "8086:1c2d": [
+    "Intel Corporation",
+    "6 Series/C200 Series Chipset Family USB Enhanced Host Controller #2"
+   ]
+  },
+  "10ec:8168": {
+   "10ec:8168": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller"
+   ]
+  },
+  "8086:0158|8086:1c5c": {
+   "8086:0158": [
+    "Intel Corporation",
+    "Xeon E3-1200 v2/Ivy Bridge DRAM Controller"
+   ],
+   "8086:1c5c": [
+    "Intel Corporation",
+    "H61 Express Chipset LPC Controller"
+   ]
+  }
+ },
+ "pciids_fabricante": {
+  "1462": "Micro-Star International Co., Ltd. [MSI]"
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "hyprland",
+   "DISPLAY": ":1",
+   "GDMSESSION": null,
+   "LANG": "es_AR.UTF-8",
+   "SHELL": "/usr/bin/fish",
+   "WAYLAND_DISPLAY": "wayland-1",
+   "XDG_CURRENT_DESKTOP": "Hyprland",
+   "XDG_SESSION_TYPE": "wayland"
+  },
+  "kvm": true,
+  "machine": "x86_64",
+  "procesos": 374,
+  "software": {
+   "desktop_version": null,
+   "packages": [
+    [
+     "pacman",
+     1387
+    ],
+    [
+     "flatpak",
+     5
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "x86_64",
+   "node": "silux-pc",
+   "release": "6.18.64-1-lts",
+   "system": "Linux",
+   "version": "#1 SMP PREEMPT_DYNAMIC Wed, 18 Nov 2026 16:09:06 +0000"
+  }
+ },
+ "realpath": {
+  "/dev/sda1": "/dev/sda1",
+  "/dev/sda3": "/dev/sda3",
+  "/dev/sda4": "/dev/sda4",
+  "/dev/sdb2": "/dev/sdb2",
+  "/dev/sdc3": "/dev/sdc3",
+  "/dev/sdd1": "/dev/sdd1",
+  "/dev/sde1": "/dev/sde1"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo: 1450452   24136    0    0    0     0          0         0  1450452   24136    0    0    0     0       0          0\nenp3s0: 3203116518 2778628    0 120424    0     0          0      4395 213314345  867542    0    3    0     0       0          0\ninterfaz2: 3081319044 2615938    0    0    0     0          0         0 175118788  842213    0  180    0     0       0          0\ninterfaz1:       0       0    0    0    0     0          0         0    19952     232    0    0    0     0       0          0\n",
+  "/proc/stat": "cpu  1767198 5296 303166 9723604 77869 43041 30241 0 0 0\ncpu0 226611 761 39393 1204984 11681 5850 4128 0 0 0\ncpu1 226507 710 38603 1204179 11510 9597 2665 0 0 0\ncpu2 209715 593 37829 1228782 10433 3605 2411 0 0 0\ncpu3 231148 637 36798 1210419 9396 3538 2166 0 0 0\ncpu4 228388 679 35495 1214505 9150 3545 2112 0 0 0\ncpu5 225324 695 37528 1211523 9398 4263 5545 0 0 0\ncpu6 203155 654 39084 1235817 8442 3755 2377 0 0 0\ncpu7 216346 564 38432 1213391 7857 8884 8836 0 0 0\nintr 76675481 11 9 0 0 0 0 0 0 1 1 0 0 12 0 0 0 41805 0 2053 1569782 0 0 0 6973031 2 5343255 1652419 1891 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 239121964\nbtime 1795890743\nprocesses 75350\nprocs_running 3\nprocs_blocked 0\nsoftirq 49162861 6946638 2385312 7379 3357072 1578826 7 69054 19016061 0 15802512\n",
+  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/gpu_busy_percent": "0\n",
+  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/hwmon/hwmon1/fan1_input": "885\n",
+  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/hwmon/hwmon1/freq1_input": "373140000\n",
+  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/hwmon/hwmon1/freq2_input": "300000000\n",
+  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/hwmon/hwmon1/in0_input": "750\n",
+  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/hwmon/hwmon1/power1_input": "6193000\n",
+  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/hwmon/hwmon1/temp1_input": "55000\n",
+  "/sys/devices/pci0000:00/0000:00:1a.0/usb1/1-1/1-1.2/1-1.2:1.0/host4/target4:0:0/4:0:0:0/block/sde/stat": "    7615        3    65480     9467      578        1   131096     3718        0    11267    13185        0        0        0        0        0        0\n",
+  "/sys/devices/pci0000:00/0000:00:1f.2/ata1/host0/target0:0:0/0:0:0:0/block/sda/stat": "  529437    57195 44418129   302350   959520   480537 53759978   532532        0   502744   854739        0        0        0        0    70160    19856\n",
+  "/sys/devices/pci0000:00/0000:00:1f.2/ata2/host1/target1:0:0/1:0:0:0/block/sdb/stat": "    9345       13   340304    10578      269        1   131904      452        0     9327    11030        0        0        0        0        0        0\n",
+  "/sys/devices/pci0000:00/0000:00:1f.5/ata3/host2/target2:0:0/2:0:0:0/block/sdc/stat": "    9810       19   797863    27446      341       28   132000     2154        0    25637    29600        0        0        0        0        0        0\n",
+  "/sys/devices/pci0000:00/0000:00:1f.5/ata4/host3/target3:0:0/3:0:0:0/block/sdd/stat": "    4580        6   122232     4227      274        1   133520      455        0     3704     4682        0        0        0        0        0        0\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon2/temp1_input": "61000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon2/temp2_input": "53000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon2/temp3_input": "61000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon2/temp4_input": "58000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon2/temp5_input": "54000\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state0/time": "150159\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state1/time": "192250179\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state2/time": "472316723\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state3/time": "570451896\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state4/time": "10875138374\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state0/time": "158858\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state1/time": "204113919\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state2/time": "551858485\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state3/time": "792251116\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state4/time": "10552087405\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state0/time": "138416\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state1/time": "192074771\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state2/time": "465828265\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state3/time": "615640219\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state4/time": "11066422612\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state0/time": "136921\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state1/time": "181019532\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state2/time": "445384572\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state3/time": "574242349\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state4/time": "10948654703\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state0/time": "137461\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state1/time": "179865968\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state2/time": "448168278\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state3/time": "561092396\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state4/time": "10996039706\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state0/time": "271951\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state1/time": "289713788\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state2/time": "472770722\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state3/time": "577840459\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state4/time": "10814481035\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state0/time": "141004\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state1/time": "179770768\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state2/time": "459650795\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state3/time": "614834242\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state4/time": "11136884428\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state0/time": "169823\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state1/time": "160766311\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state2/time": "554387267\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state3/time": "1063328568\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state4/time": "10366968537\n",
+  "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "2219465\n",
+  "/sys/devices/system/cpu/cpufreq/policy1/scaling_cur_freq": "2931274\n",
+  "/sys/devices/system/cpu/cpufreq/policy2/scaling_cur_freq": "2011369\n",
+  "/sys/devices/system/cpu/cpufreq/policy3/scaling_cur_freq": "1597550\n",
+  "/sys/devices/system/cpu/cpufreq/policy4/scaling_cur_freq": "3460042\n",
+  "/sys/devices/system/cpu/cpufreq/policy5/scaling_cur_freq": "3765512\n",
+  "/sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq": "1596496\n",
+  "/sys/devices/system/cpu/cpufreq/policy7/scaling_cur_freq": "1596298\n"
+ },
+ "statfs": {
+  "/": [
+   34814578,
+   3845105,
+   2058430,
+   4096
+  ],
+  "/boot/efi": [
+   98304,
+   20472,
+   20472,
+   1024
+  ],
+  "/media/unidad1": [
+   244187991,
+   231144981,
+   231144981,
+   4096
+  ],
+  "/media/unidad2": [
+   244157439,
+   55690862,
+   55690862,
+   4096
+  ],
+  "/media/unidad3": [
+   122066687,
+   11204377,
+   11204377,
+   4096
+  ],
+  "/media/unidad4": [
+   122095871,
+   49000351,
+   49000351,
+   4096
+  ],
+  "/media/unidad5": [
+   80482559,
+   15023925,
+   15023925,
+   4096
+  ]
+ },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 9740455,
+   "InitRDTimestampMonotonic": 488483,
+   "UserspaceTimestampMonotonic": 4692761
+  },
+  "fallidos": []
+ },
+ "usbids": {
+  "30fa:0300": [],
+  "8087:0024": [
+   "Intel Corp.",
+   "Integrated Rate Matching Hub"
+  ]
+ }
+}

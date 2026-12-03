@@ -43,6 +43,8 @@ class Sampler(QThread):
         self._elevate = False
         self._refresh_static = False
         self._module_to_load = ""
+        # The thread's collector, for `stop` to cut a blocked sample.
+        self._collector = None
 
     def set_interval(self, milliseconds: int) -> None:
         self._mutex.lock()
@@ -88,7 +90,15 @@ class Sampler(QThread):
         self._stopping = True
         self._mutex.unlock()
         self._wake.wakeAll()
-        self.wait(3000)
+        if self.wait(3000):
+            return
+        # Still in a sample: with the password window open it waits up to two
+        # minutes for pkexec, and destroying a running QThread aborts the
+        # process. The wait is cut and the thread finishes.
+        collector = self._collector
+        if collector is not None:
+            collector.abort()
+        self.wait(10000)
 
     def run(self) -> None:
         # El colector se crea DENTRO del hilo: así la afinidad que fija CPUID
@@ -98,6 +108,7 @@ class Sampler(QThread):
         except Exception as exc:                        # noqa: BLE001
             self.failed.emit(str(exc))
             return
+        self._collector = collector
 
         try:
             self._loop(collector)

@@ -1,0 +1,4 @@
+ 0 [Audio          ]: USB-Audio - KT USB Audio
+                      KTMicro KT USB Audio at usb-0000:00:1d.0-1.5, full speed
+ 2 [HDMI           ]: HDA-Intel - HDA ATI HDMI
+                      HDA ATI HDMI at 0xf7e60000 irq 27

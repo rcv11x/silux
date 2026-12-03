@@ -110,14 +110,15 @@ class TestSinSpd(unittest.TestCase):
                 self.assertNotIn(render.DASH, visibles)
             # A notice of its own under the modules, not a paragraph of their
             # foot. One sentence, not a list of field names, with the reason
-            # the provider found: here the firmware keeps the bus.
+            # the provider found: here the bus's driver didn't take its controller.
             self.assertTrue(pagina.spd_reason.isVisible())
             self.assertFalse(pagina.spd_missing.isVisible())
             textos = [w.text() for w in pagina.spd_reason.findChildren(QLabel)]
             self.assertIn(
                 "Los chips, los perfiles rápidos y la fecha de fabricación salen del "
-                "chip SPD de cada módulo, y no se puede leer: el firmware de la placa se "
-                "reserva el bus por el que se leen estos chips.", textos)
+                "chip SPD de cada módulo, y no se puede leer: el driver del bus de la placa "
+                "por el que se leen estos chips (i2c_piix4) está cargado, pero no se ha "
+                "quedado con su controlador.", textos)
             self.assertIn(_("spd.nobus.hint"), textos)
 
     def test_si_la_tabla_tampoco_dice_el_fabricante_tambien_se_esconde(self):

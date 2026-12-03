@@ -27,7 +27,7 @@ from ..i18n import _
 from ..model import DeviceKind, MemoryTraffic, Need, Sensor, SensorKind
 from ..privileged.client import HelperError, PmuUnsupported, PrivilegedClient
 from ..privileged.protocol import PMU_IMC, PMU_IMC_EVENT, PMU_ROOT
-from .base import Draft, Provider
+from .base import Draft, Provider, first_cpuinfo
 from .counters import increase, window_s
 
 _PMU_IMC = re.compile(PMU_IMC)
@@ -116,8 +116,15 @@ class ImcTraffic(Provider):
             # that isn't «not on this machine».
             return ("memory.traffic", Need.ERROR,
                     _("prov.imc.unopened"), _("prov.imc.unopened.hint"), "", self._reason)
-        return ("memory.traffic", Need.HARDWARE,
-                _("prov.imc.none"), _("prov.imc.none.hint"))
+        # On an Intel the kernel's uncore driver doesn't cover every memory
+        # controller: that it is Intel's isn't why it is missing there. An
+        # AMD from Zen 4 on may well publish it (amd_umc), and Silux doesn't
+        # read it.
+        vendor = first_cpuinfo().get("vendor_id")
+        if vendor == "AuthenticAMD":
+            return ("memory.traffic", Need.DATABASE, _("prov.imc.amd"))
+        return ("memory.traffic", Need.HARDWARE, _("prov.imc.none"),
+                _("prov.imc.none.intel.hint") if vendor == "GenuineIntel" else "")
 
     def collect(self, draft: Draft) -> None:
         if not self.available():

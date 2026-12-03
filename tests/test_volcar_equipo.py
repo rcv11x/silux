@@ -1,11 +1,12 @@
 """Lo que tapa el volcador (`silux/volcado.py`) y cómo se da cuenta de lo que no."""
 
 import contextlib
+import json
 import pathlib
 import tempfile
 import unittest
 
-from silux import privacidad
+from silux import privacidad, sysroot
 from silux.model import CpuInfo, Disk, NetworkInterface, Partition, Snapshot
 from tests.arbol import arbol
 
@@ -398,6 +399,28 @@ class TestUnaInterfazConNombrePropio(unittest.TestCase):
         hallazgos = volcar.check(self.raiz, self.limpio.secrets)
         self.assertEqual(len(hallazgos), 1, hallazgos)
         self.assertIn("proc/self/net/dev", hallazgos[0])
+
+    def test_the_second_reading_too(self):
+        # Recorded as text after a line break: in the JSON the name follows
+        # «\n», and covering it there as a whole word missed it.
+        recording = {
+            "segunda_lectura": {"/proc/self/net/dev": "Inter-| Receive\n"
+                                "enp1s0: 1 2\nAnaPC_wg0: 3 4\n"},
+            "ioctl_red": {"AnaPC_wg0:0x8933": "7"},
+        }
+        # The same cleaner, as the dumper runs it: after the folders' renaming.
+        self.limpio.recording = recording
+        clean = self.limpio.clean_recording()
+        self.assertNotIn("AnaPC_wg0", json.dumps(clean))
+        self.assertIn("\ninterfaz1: 3 4\n", clean["segunda_lectura"]["/proc/self/net/dev"])
+        self.assertEqual(clean["ioctl_red"], {"interfaz1:0x8933": "7"})
+
+    def test_and_the_check_looks_inside_a_json(self):
+        (self.raiz / sysroot.RECORDING_FILE).write_text(
+            json.dumps({"segunda_lectura": {"/proc/self/net/dev": "x\nAnaPC_wg0: 0 0\n"}}))
+        hallazgos = volcar.check(self.raiz, self.limpio.secrets)
+        self.assertEqual(len(hallazgos), 1, hallazgos)
+        self.assertIn(sysroot.RECORDING_FILE, hallazgos[0])
 
 
 class TestEachCardItsOwnAddress(unittest.TestCase):

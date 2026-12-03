@@ -124,6 +124,10 @@ DEL_SISTEMA = (
     # distribución al día. La lista de exclusión de AppImage las deja fuera
     # por lo mismo, y cualquier escritorio las trae.
     "libfontconfig.so", "libfreetype.so",
+    # Nothing inside asks for expat: it came in as fontconfig's. A copy inside
+    # takes the place of the system's for fontconfig and for the graphics
+    # drivers, and a newer Mesa needs symbols an older expat doesn't have.
+    "libexpat.so",
 )
 
 # De la biblioteca estándar de Python: lo que no se usa y ocupa.
@@ -369,7 +373,7 @@ def main() -> int:
     print("· strip")
     quitar_simbolos()
     print("· comprobación")
-    if not comprobar_tls():
+    if not comprobar_tls() or not check_gpuapi_child():
         print(f"No se empaqueta: el AppDir queda en {APPDIR} para mirarlo.",
               file=sys.stderr)
         return 1
@@ -423,7 +427,7 @@ apt-get update -qq
 # `ldd` solo informa de lo que puede resolver, así que una biblioteca que no
 # esté en la imagen no aparece como dependencia y se queda fuera sin ruido.
 apt-get install -y -qq --no-install-recommends \
-    python3 python3-pip python3-venv file binutils desktop-file-utils \
+    python3 python3-pip python3-venv file binutils desktop-file-utils patchelf \
     ca-certificates curl gcc libc6-dev \
     libgl1 libegl1 libdbus-1-3 libfontconfig1 \
     libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
@@ -659,6 +663,12 @@ def copiar_python() -> set[str]:
     destino_bin = APPDIR / "usr" / "bin" / "python3"
     shutil.copy2(sys.executable, destino_bin)
     destino_bin.chmod(0o755)
+    # python-build-standalone's interpreter carries an RPATH to ../lib, which
+    # it doesn't need (it asks only for glibc). An RPATH in the executable is
+    # searched before LD_LIBRARY_PATH for every library the process loads, so
+    # the graphics drivers' child (`check_gpuapi_child`) got the AppImage's
+    # older copies even with the system's library path.
+    subprocess.run(["patchelf", "--remove-rpath", str(destino_bin)], check=True)
 
     origen = pathlib.Path(sysconfig.get_paths()["stdlib"])
     destino = APPDIR / "usr" / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}"
@@ -1092,6 +1102,57 @@ def comprobar_tls() -> bool:
               file=sys.stderr)
         return False
     print(f"  TLS: {hecho.stdout.strip()}")
+    return True
+
+
+# Run by the AppDir's Python as the graphics drivers' child: what it imports,
+# then where a library that is both inside and on any system comes from.
+# zlib stands for every copy inside the drivers might ask for.
+_GPUAPI_CHILD_PROBE = """\
+import ctypes, json, silux.gpuapi
+try:
+    ctypes.CDLL("libz.so.1")
+except OSError:
+    pass
+print("ok")
+with open("/proc/self/maps") as maps:
+    print(next((line.split()[-1] for line in maps if "/libz.so" in line), ""))
+"""
+
+
+def check_gpuapi_child() -> bool:
+    """That the graphics drivers' child runs without the AppImage's libraries.
+
+    It runs this Python with the system's `LD_LIBRARY_PATH`
+    (`gpuapi.child_environment`), so the drivers load their own libraries and
+    not the older copies inside. Started here as it will be, it has to import
+    what it runs, and a library the drivers load has to come from outside the
+    AppDir: an RPATH in the interpreter wins over `LD_LIBRARY_PATH` for the
+    whole process.
+    """
+    python = APPDIR / "usr" / "bin" / "python3"
+    env = {"PYTHONHOME": str(APPDIR / "usr"), "PYTHONNOUSERSITE": "1",
+           "PYTHONPATH": str(APPDIR / "usr" / "lib" / "python"),
+           "PATH": os.environ.get("PATH", "")}
+    command = [str(python), "-s", "-c", _GPUAPI_CHILD_PROBE]
+    try:
+        done = subprocess.run(command, capture_output=True, text=True,
+                              env=env, check=False, timeout=60)
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"  error: the Python inside doesn't start: {error}", file=sys.stderr)
+        return False
+    lines = done.stdout.splitlines()
+    if done.returncode != 0 or not lines or lines[0] != "ok":
+        last = (done.stderr.strip().splitlines() or ["no output"])[-1]
+        print("  error: the Python inside doesn't start without the AppImage's "
+              f"libraries, as the graphics drivers' child runs it: {last}", file=sys.stderr)
+        return False
+    loaded = lines[1] if len(lines) > 1 else ""
+    if loaded and pathlib.Path(loaded).resolve().is_relative_to(APPDIR.resolve()):
+        print(f"  error: the graphics drivers' child loads the AppImage's {loaded}: "
+              "the system's drivers would get its older copies", file=sys.stderr)
+        return False
+    print("  graphics drivers' child: starts with the system's libraries")
     return True
 
 

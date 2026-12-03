@@ -801,14 +801,17 @@ def available() -> bool:
 SMBUS_CLASS = 0x0C0500
 SYS_PCI = pathlib.Path("/sys/bus/pci/devices")
 SYS_I2C = pathlib.Path("/sys/bus/i2c/devices")
+SYS_MODULE = pathlib.Path("/sys/module")
 
 
 # Why the SPD cannot be read, by its code, and how it is said.
 CAUSE_NO_SMBUS, CAUSE_NO_BUS, CAUSE_NO_DRIVER = "nosmbus", "nobus", "nodriver"
 CAUSE_NO_CHIP, CAUSE_NO_CONTENT = "nochip", "nocontent"
+CAUSE_UNBOUND = "unbound"
 CAUSES = {
     CAUSE_NO_SMBUS: ("spd.nosmbus", "spd.nosmbus.hint"),
     CAUSE_NO_BUS: ("spd.nobus", "spd.nobus.hint"),
+    CAUSE_UNBOUND: ("spd.unbound", "spd.nobus.hint"),
     CAUSE_NO_DRIVER: ("spd.nodriver", "spd.nodriver.hint"),
     CAUSE_NO_CHIP: ("spd.nochip", "spd.nochip.hint"),
     CAUSE_NO_CONTENT: ("spd.nocontent", "spd.nocontent.hint"),
@@ -881,10 +884,9 @@ def unreadable_cause() -> str:
         return CAUSE_NO_SMBUS
     buses = memory_buses()
     if not buses:
-        # The most common case on AMD boards: the firmware claims the SMBus
-        # I/O region as its own and the kernel leaves it alone in case both
-        # write at once.
-        return CAUSE_NO_BUS
+        # The firmware claiming the SMBus region is common on AMD boards, but
+        # what is seen here doesn't say it: only the kernel's log does.
+        return CAUSE_UNBOUND if unbound_smbus_module() else CAUSE_NO_BUS
     chips = spd_chips(buses)
     if any(not has_driver(chip) for chip in chips):
         return CAUSE_NO_DRIVER
@@ -897,6 +899,8 @@ def diagnosis(cause: Optional[str] = None) -> tuple[str, str]:
     """Why the SPD can't be read, and what to do, said for the person."""
     cause = cause or unreadable_cause()
     message, hint = CAUSES[cause]
+    if cause == CAUSE_UNBOUND and (module := unbound_smbus_module()):
+        return _(message).format(module=module), _(hint)
     if cause == CAUSE_NO_DRIVER:
         # The chip's own driver when the kernel named it; the three
         # generations' otherwise.
@@ -937,16 +941,39 @@ def register_by_hand(readings) -> Optional[str]:
             f"sudo tee /sys/bus/i2c/devices/i2c-{bus}/new_device")
 
 
-def _has_smbus_controller() -> bool:
-    """Whether the board has the bus the SPD chips live on."""
+def _smbus_controllers() -> list[pathlib.Path]:
+    """The board's SMBus controllers, the bus the SPD chips live on."""
+    found = []
     try:
         for device in sysroot.path(SYS_PCI).iterdir():
             raw = (device / "class").read_text().strip()
             if int(raw, 16) == SMBUS_CLASS:
-                return True
+                found.append(device)
     except (OSError, ValueError):
         pass
-    return False
+    return found
+
+
+def _has_smbus_controller() -> bool:
+    """Whether the board has the bus the SPD chips live on."""
+    return bool(_smbus_controllers())
+
+
+# The kernel's SMBus drivers for the boards' controllers: AMD's and Intel's.
+SMBUS_MODULES = ("i2c_piix4", "i2c_i801")
+
+
+def unbound_smbus_module() -> Optional[str]:
+    """The SMBus driver loaded with no controller taken, or None.
+
+    Loaded and unbound is a probe that failed, which the kernel's log
+    explains; a dump made before the driver link was kept says nothing.
+    """
+    loaded = [m for m in SMBUS_MODULES if sysroot.path(SYS_MODULE / m).is_dir()]
+    controllers = _smbus_controllers()
+    if not loaded or not controllers or any((c / "driver").exists() for c in controllers):
+        return None
+    return loaded[0]
 
 
 def _eeproms() -> Iterator[tuple[pathlib.Path, int]]:

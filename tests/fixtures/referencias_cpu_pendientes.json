@@ -1,36 +1,6 @@
 {
  "_": "Las CPU de referencia que la tabla de hoy no identifica como libcpuid, con lo que da Silux. Solo puede encoger: ver tests/test_referencias_cpu.py.",
  "cpus": {
-  "amd/bulldozer/amd-opteron-processor-6238-dual.test": {
-   "libcpuid": [
-    "Opteron (Interlagos)",
-    "GF 32SHP"
-   ],
-   "silux": [
-    "",
-    ""
-   ]
-  },
-  "amd/bulldozer/amd-opteron-processor-6238.test": {
-   "libcpuid": [
-    "Opteron (Interlagos)",
-    "GF 32SHP"
-   ],
-   "silux": [
-    "",
-    ""
-   ]
-  },
-  "amd/bulldozer/amd-opteron-processor-6274-dual.test": {
-   "libcpuid": [
-    "Opteron (Interlagos)",
-    "GF 32SHP"
-   ],
-   "silux": [
-    "",
-    ""
-   ]
-  },
   "amd/bulldozer/amd-pro-a12-8870-r7-12-compute-cores-4c+8g.test": {
    "libcpuid": [
     "A-Series (Carrizo)",

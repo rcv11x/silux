@@ -229,6 +229,11 @@ class CpuTestRun(QObject):
     def cancel(self) -> None:
         self._stop.set()
 
+    @property
+    def snapshot(self):
+        """The latest of the window's snapshots."""
+        return self._snapshot
+
     def take(self, snapshot) -> None:
         """One of the window's snapshots, whatever page is open: what the
         test ran in comes from them."""
@@ -1150,7 +1155,6 @@ class CpuTestSection(QWidget):
         self._run = run if run is not None else CpuTestRun(self)
         self._allowed: tuple[int, ...] = ()
         self._types: tuple = ()
-        self._snapshot = None
         self._busy = cputest.Busy()
         self._blocked: Optional[str] = None
         self._after: Optional[Notice] = None
@@ -1434,7 +1438,7 @@ class CpuTestSection(QWidget):
     def _warn_before(self) -> None:
         """One amber line with what would spoil a test now; what the result
         on screen already says of how it was measured isn't repeated."""
-        codes = () if self.running else cputest.warnings_before(self._snapshot,
+        codes = () if self.running else cputest.warnings_before(self._run.snapshot,
                                                                 self._busy.others())
         result = self._run.result
         if result is not None and not self.running:
@@ -1471,7 +1475,8 @@ class CpuTestSection(QWidget):
         the earlier tests and the comparison: the rate now, beside yours."""
         plan = self._run.plan
         if plan is not None:
-            cpu = self._snapshot.cpu if self._snapshot is not None else None
+            snapshot = self._run.snapshot
+            cpu = snapshot.cpu if snapshot is not None else None
             self.focus_row.set_name(render.cpu_test_focus(cpu, plan))
         self.full.hide()
         self.focus.show()
@@ -1481,8 +1486,8 @@ class CpuTestSection(QWidget):
         self._clear_after()
         self._start_rate()
         self.cores_panel.show()
-        if self._snapshot is not None:
-            self.cores_panel.apply(self._snapshot)
+        if self._run.snapshot is not None:
+            self.cores_panel.apply(self._run.snapshot)
         self._fit_extras()
 
     def _cancel(self) -> None:
@@ -1552,9 +1557,9 @@ class CpuTestSection(QWidget):
         """What it didn't follow out of sight: the cores of the latest
         snapshot."""
         self._behind = False
-        if self._snapshot is not None:
-            self._show_hot(self._snapshot)
-            self.cores_panel.apply(self._snapshot)
+        if self._run.snapshot is not None:
+            self._show_hot(self._run.snapshot)
+            self.cores_panel.apply(self._run.snapshot)
 
     def _on_finished(self, results) -> None:
         self.hot.set_full_text("")
@@ -1695,14 +1700,15 @@ class CpuTestSection(QWidget):
         plan, live = self._run.plan, self._run.live
         # The machine with its cores and threads, and the test's choice
         # without them: each said once.
-        machine = self.machine.text() if self._snapshot is not None else ""
+        snapshot = self._run.snapshot
+        machine = self.machine.text() if snapshot is not None else ""
         top = " · ".join(part for part in (_("cputest.big.title"), machine) if part)
         if plan is not None:
             top = f"{top} · {render.cpu_test_threads(plan.threads)}"
         if self._run.running and live is not None and plan is not None:
             parts = [render.cpu_test_progress(live, plan), render.rays_per_second(live.rays_per_s)]
-            if self._snapshot is not None and self._snapshot.cpu.temperature_c is not None:
-                parts.append(render.temperature_whole(self._snapshot.cpu.temperature_c,
+            if snapshot is not None and snapshot.cpu.temperature_c is not None:
+                parts.append(render.temperature_whole(snapshot.cpu.temperature_c,
                                                       self._prefs.fahrenheit))
             return top, " · ".join(parts)
         result = self._run.result
@@ -1716,7 +1722,11 @@ class CpuTestSection(QWidget):
     # -- the window's snapshots ----------------------------------------------
 
     def apply(self, snapshot) -> None:
-        self._snapshot = snapshot
+        # The run keeps the latest snapshot, not the section: out of sight it
+        # isn't applied, and an older one kept here stayed alive. The window
+        # hands each to the run first; without a window, it is handed here.
+        if self._run.snapshot is not snapshot:
+            self._run.take(snapshot)
         if self.running:
             self._busy.forget()
         else:

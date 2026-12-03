@@ -35,6 +35,8 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
 
     def _page(self, window, section):
         window.select_section(section)
+        # What a page adds as it catches up shows on the next turn.
+        qt.app().processEvents()
         return window.stack.currentWidget()
 
     def test_clocks(self):
@@ -67,11 +69,12 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
             with self.subTest(name), pantalla.Ventana(snapshot) as window:
                 page = self._page(window, "Red")
                 for interface in snapshot.network:
-                    grid = page._grids.get(interface.name)
-                    if grid is None:
+                    card = page.card(interface.name)
+                    if card is None:
                         continue
+                    grid = card.grid
                     self.assertEqual(_dashed(grid, INTERFACE_ROWS), [], interface.name)
-                    foot = page._feet[interface.name]
+                    foot = card.foot
                     self.assertEqual(foot.isVisibleTo(page),
                                      bool(render.interface_missing(interface)), interface.name)
 
@@ -80,9 +83,10 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
             with self.subTest(name), pantalla.Ventana(snapshot) as window:
                 page = self._page(window, "Almacenamiento")
                 for disk in snapshot.disks:
-                    grid = page._grids.get(disk.name)
-                    if grid is None:
+                    card = page._cards.get(disk.name)
+                    if card is None:
                         continue
+                    grid = card.grid
                     self.assertEqual(
                         _dashed(grid, ("gpu.field.vendor", "storage.field.life")), [], disk.name)
 

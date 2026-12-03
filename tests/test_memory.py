@@ -993,8 +993,9 @@ class TestSinSpdNoSeCulpaALaPlaca(unittest.TestCase):
         from PySide6.QtWidgets import QLabel
         pagina = self._pagina(foto(EQUIPOS / "5800x3d")[0])
         texto = " ".join(w.text() for w in pagina.spd_reason.findChildren(QLabel))
-        # Aquí sí es de la placa, y se dice por qué.
-        self.assertIn(_("spd.nobus")[1:40], texto)
+        # The bus's driver loaded and its controller untaken: said as such,
+        # without blaming the firmware.
+        self.assertIn(_("spd.unbound").format(module="i2c_piix4")[1:40], texto)
         self.assertNotIn("esta placa no deja", texto)
 
     def test_el_proveedor_distingue_driver_de_placa(self):

@@ -93,7 +93,8 @@ def _compile_pattern(pattern: str) -> re.Pattern[str]:
     """Translate libcpuid's mini-language into a regular expression.
 
     `.` = any character, `#` = any digit, `[abc]` = one of those. No ranges:
-    inside the brackets everything is literal.
+    inside the brackets everything is literal. Letters match in either case,
+    as libcpuid's `match_pattern` compares them.
     """
     out: list[str] = []
     i = 0
@@ -117,7 +118,7 @@ def _compile_pattern(pattern: str) -> re.Pattern[str]:
         else:
             out.append(re.escape(character))
         i += 1
-    return re.compile("".join(out))
+    return re.compile("".join(out), re.IGNORECASE)
 
 
 _NOISE = re.compile(r"\b(?:CPU|Processor)\b")

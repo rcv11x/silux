@@ -108,17 +108,65 @@ def installed() -> bool:
     return TARGET.is_file() and os.access(TARGET, os.X_OK) and POLICY.is_file()
 
 
+# The system Pythons the shebang may name, in order.
+INTERPRETERS = ("/usr/bin/python3", "/bin/python3", "/usr/local/bin/python3")
+# How root runs it: `-I` (no PYTHONPATH, PYTHONSTARTUP or user
+# site-packages) and `-S` (no `site`, whose .pth files in the system's
+# site-packages run code at start). Joined in one word: the kernel hands
+# everything after the interpreter to it as a single argument, and Python
+# refuses "-I -S" before the helper runs. The client replaces a helper
+# installed with other flags.
+SHEBANG_FLAGS = "-IS"
+
+
 def _interpreter() -> str:
-    """A system Python for the shebang.
+    """A system Python for the shebang, that only root can change.
 
     An AppImage's won't do: its mount point is `nosuid` and belongs to the
     user, so pkexec refuses to run anything from there and root can't even
-    read it.
+    read it. And whoever can change the interpreter changes what root runs:
+    the file, every link on the way to it and their folders must be root's,
+    as the helper's own folder (`/usr/local/bin` of the `staff` group, on an
+    older Debian, doesn't pass).
     """
-    for path in ("/usr/bin/python3", "/bin/python3", "/usr/local/bin/python3"):
-        if os.path.exists(path):
+    for path in INTERPRETERS:
+        if os.path.exists(path) and _only_root_changes(path):
             return path
-    raise SystemExit("No hay ningún Python del sistema con el que ejecutar el ayudante.")
+    raise SystemExit("Ningún Python del sistema es solo de root: no instalo el ayudante.")
+
+
+def _only_root_changes(program: str) -> bool:
+    """Whether nobody but root can change this program, following its links."""
+    path = program
+    for _hop in range(16):
+        folder = os.path.realpath(os.path.dirname(path))
+        if not _root_only(folder, directory=True) or _unsafe_parent(folder) is not None:
+            return False
+        info = os.lstat(path)
+        if not stat.S_ISLNK(info.st_mode):
+            return _root_only(path, directory=False)
+        path = os.path.join(os.path.dirname(path), os.readlink(path))
+    return False
+
+
+def _root_only(path: str, directory: bool) -> bool:
+    """Root's, not writable by its group or others, and of the right kind."""
+    info = os.lstat(path)
+    kind = stat.S_ISDIR(info.st_mode) if directory else (
+        stat.S_ISREG(info.st_mode) and info.st_mode & 0o111)
+    return bool(kind) and info.st_uid in (OWNER, 0) and not info.st_mode & 0o022
+
+
+def _unsafe_parent(folder: str) -> pathlib.Path | None:
+    """The first folder above this one that someone other than root can
+    change, or None. Writable by everyone only with the sticky bit, like
+    /tmp: then nobody can rename or delete what belongs to someone else."""
+    for part in pathlib.Path(os.path.realpath(folder)).parents:
+        info = os.stat(part)
+        abierta = info.st_mode & 0o002 and not info.st_mode & stat.S_ISVTX
+        if info.st_uid not in (OWNER, 0) or abierta:
+            return part
+    return None
 
 
 # Who has to own what the installer writes into. A constant so the tests,
@@ -142,13 +190,8 @@ def _check_folders(folder: pathlib.Path) -> None:
         raise SystemExit(f"{folder} no es una carpeta: no instalo nada ahí.")
     if info.st_uid != OWNER or info.st_mode & 0o022:
         raise SystemExit(f"{folder} la puede cambiar alguien que no es root: no instalo nada ahí.")
-    for part in pathlib.Path(os.path.realpath(folder.parent)).joinpath("x").parents:
-        info = os.stat(part)
-        # Writable by everyone only with the sticky bit, like /tmp: then nobody
-        # can rename or delete what belongs to someone else.
-        abierta = info.st_mode & 0o002 and not info.st_mode & stat.S_ISVTX
-        if info.st_uid not in (OWNER, 0) or abierta:
-            raise SystemExit(f"{part} la puede cambiar alguien que no es root: no instalo nada ahí.")
+    if (part := _unsafe_parent(str(folder))) is not None:
+        raise SystemExit(f"{part} la puede cambiar alguien que no es root: no instalo nada ahí.")
 
 
 def _write(target: pathlib.Path, text: str, mode: int) -> None:
@@ -199,9 +242,12 @@ def install(body: str) -> None:
     # the PATH of whoever runs it. Here root runs it through pkexec, so the
     # interpreter is pinned and the environment stops mattering.
     # `-I`: as root, no PYTHONPATH, PYTHONSTARTUP or user site-packages.
+    # `-S`: no `site` either, whose .pth files in the system's site-packages
+    # run code at start (Debian's /usr/local/lib/python3/dist-packages can
+    # be the `staff` group's). The helper uses only the standard library.
     if body.startswith("#!"):
         body = body.split("\n", 1)[1]
-    body = f"#!{_interpreter()} -I\n" + body
+    body = f"#!{_interpreter()} {SHEBANG_FLAGS}\n" + body
 
     TARGET.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
     _check_folders(TARGET.parent)

@@ -19,6 +19,7 @@ from typing import Optional
 
 from .. import pciids, sysroot
 from ..model import PciDevice, PcieLink, Platform
+from ..uevents import DeviceChanges, Discovery
 from .base import Draft, Provider, is_suspended, read_text
 from .drm import VENDORS, _link, _pcie_chain
 
@@ -71,9 +72,12 @@ class PciDevices(Provider):
     name = "pci"
     provides = "pci_devices"
 
-    def __init__(self) -> None:
+    def __init__(self, changes: Optional[DeviceChanges] = None) -> None:
         # The devices don't change while Silux runs; their links do.
         self._fixed: Optional[list[dict]] = None
+        # The driver each one has: a driver installed or loaded binds with an
+        # event of the device's, seen at the next sample.
+        self._drivers = Discovery(changes, ("pci",), self._find_drivers)
         # Each slot's last link. Its maximum doesn't change and isn't reread.
         self._links: dict[str, PcieLink] = {}
 
@@ -84,6 +88,7 @@ class PciDevices(Provider):
         if self._fixed is None:
             self._fixed = self._enumerate()
         own = self._own_names(draft)
+        drivers = self._drivers.get()
         out = []
         for fixed in self._fixed:
             node = pathlib.Path(sysroot.path(f"{DEVICES}/{fixed['slot']}"))
@@ -104,14 +109,17 @@ class PciDevices(Provider):
                 link = None
             out.append(PciDevice(
                 slot=fixed["slot"], kind=fixed["kind"],
-                name=own.get(fixed["slot"]) or fixed["name"],
-                # Read each time: a driver installed or loaded shows at once.
-                vendor=fixed["vendor"], driver=_driver(node),
+                name=own.get(fixed["slot"]) or _bare_name(fixed),
+                vendor=fixed["vendor"], driver=drivers.get(fixed["slot"]),
                 link=link,
                 slot_name=self._slot_name(node, draft.pci_slot_names),
                 vendor_id=fixed["ids"][0], device_id=fixed["ids"][1], pci_class=fixed["class_code"]))
         out.sort(key=lambda d: (ORDER.index(d.kind), d.slot))
         draft.pci_devices = out
+
+    def _find_drivers(self) -> dict[str, Optional[str]]:
+        return {fixed["slot"]: _driver(pathlib.Path(sysroot.path(f"{DEVICES}/{fixed['slot']}")))
+                for fixed in self._fixed or ()}
 
     @staticmethod
     def _enumerate() -> list[dict]:
@@ -167,6 +175,23 @@ class PciDevices(Provider):
             if (name := names.get(hop.name)):
                 return name
         return None
+
+
+def _bare_name(raw: dict) -> Optional[str]:
+    """A device's name when no page names it. A GPU no driver here describes
+    goes by what it's sold as, as on Graphics: Mesa's name for an Intel
+    («HD Graphics 530»), the bracketed one of pci.ids for the rest, not
+    «Skylake-S GT2 [HD Graphics 530]»."""
+    name = raw["name"]
+    if raw["kind"] != "gpu":
+        return name
+    from .. import db
+
+    vendor_id, device_id = raw["ids"]
+    if vendor_id == 0x8086 and device_id is not None:
+        if commercial := db.intel_gpus().get(f"{device_id:04x}"):
+            return commercial
+    return pciids.split_name(name)[1] if name else None
 
 
 class PlatformInfo(Provider):
