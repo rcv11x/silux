@@ -1948,11 +1948,10 @@ class MainWindow(QMainWindow):
         """Give the snapshot to each page: whole to the one in sight, and to
         the rest only what keeps history.
 
-        Applying it whole to all fourteen rewrote tables and trees nobody was
-        looking at, a third of what Silux spent with the window hidden. The
-        pages that keep history get their `record`, so no point is lost; the
-        rest catch up when opened or when the window shows again
-        (`_poner_al_dia`), as rule 9 asks.
+        Tables and trees nobody is looking at aren't rewritten. The pages that
+        keep history get their `record`, so no point is lost; the rest catch
+        up when opened or when the window shows again (`_poner_al_dia`), as
+        rule 9 asks.
         """
         # Antes de pintar: decide también si las páginas enseñan sus avisos
         # de permisos, y eso lo aplican al pintarse.

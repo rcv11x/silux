@@ -656,8 +656,7 @@ class StoragePage(ScrollPage):
         if temperatures:
             # By the figure, not the whole pair: with two disks at the same
             # temperature Python goes on to compare the Disks, which can't be
-            # ordered. It broke only when the figures matched, which is when
-            # the machine has been on a while and everything settles.
+            # ordered.
             celsius, disk = max(temperatures, key=lambda pair: pair[0])
             shown = render.in_temperature_unit(celsius, self._prefs.fahrenheit)
             series = self._series(disk.name)[2]

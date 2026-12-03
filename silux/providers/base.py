@@ -232,8 +232,8 @@ READ_CHUNK = 64 * 1024
 
 def read_text(path: str) -> Optional[str]:
     """A file's text, stripped, or None if it can't be read. With `os.read`
-    and not `open()`: hundreds of small files a sample, and a text file
-    object is three to build and drop for each."""
+    and not `open()`: hundreds of small files a sample, and a text file is
+    three objects to build and drop for each."""
     try:
         fd = os.open(sysroot.path(path), os.O_RDONLY | os.O_CLOEXEC)
     except (OSError, ValueError):

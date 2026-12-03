@@ -27,9 +27,8 @@ class Series(NamedTuple):
     `key` says what and of what, raw ("gpu:0000:00:02.0/power"); `unit` is
     one of `model.PLAUSIBLE`, always the base one (°C, not the °F shown:
     converting is for the text), and `ceiling` lowers its top where the thing
-    itself says it (a link's speed). Inicio's GPU chart drew megahertz over
-    percentages when a sample came without usage: a chart never draws one
-    series over another.
+    itself says it (a link's speed). A chart never draws one series over
+    another: megahertz after percentages would be one line meaning nothing.
     """
 
     key: str
@@ -62,10 +61,9 @@ class ChartHistory:
 
     def add(self, chart: str, series: Series, value: Optional[float],
             limits: Optional[tuple] = None, at: Optional[int] = None) -> None:
-        """A point of `series` for `chart`. Another series than the one it
-        showed starts it over: it never draws one series after another. No
-        datum adds nothing, and a value that cannot be in its unit is not of
-        it: it does not get in."""
+        """A point of `series` for `chart`. A series other than the one it
+        showed starts the chart over. A missing value adds nothing, and one
+        its unit can't hold (`model.plausible`) is left out."""
         at = time.monotonic_ns() if at is None else at
         before = self._shown.get(chart)
         shown = before

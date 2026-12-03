@@ -2129,11 +2129,10 @@ class StatTile(Card):
         if self.value.text() != text or self.value.palabra != word:
             self.value.palabra = word
             self.value.setText(text)
-            # The "no datum" dash at thirty-six pixels is a thick bar that
-            # doesn't read as a dash: on an Intel, with four of six tiles
-            # empty, the row looked crossed out. It is painted at the small
-            # text's size and in the grey of what is off, which is what says
-            # "nothing here" everywhere else.
+            # The "no datum" dash at the figure's size is a thick bar that
+            # doesn't read as a dash, and a row of empty tiles looks crossed
+            # out. It is painted at the small text's size and in the grey of
+            # what is off, which is what says "nothing here" everywhere else.
             empty = text == render.DASH
             self.value.setFont(
                 ui_font(theme.METRICS.small_pt) if empty
