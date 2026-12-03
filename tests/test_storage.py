@@ -689,8 +689,8 @@ class TestElNombreDelBus(unittest.TestCase):
         self.addCleanup(pagina.deleteLater)
         pagina.apply(f)
         conexion = _("storage.field.bus")
-        self.assertEqual(pagina._grids["nvme0n1"]._values[conexion].full_text(), "NVMe")
-        self.assertEqual(pagina._grids["sda"]._values[conexion].full_text(), "SATA")
+        self.assertEqual(pagina._cards["nvme0n1"].grid._values[conexion].full_text(), "NVMe")
+        self.assertEqual(pagina._cards["sda"].grid._values[conexion].full_text(), "SATA")
 
     def test_y_el_informe_no_lo_repite_ni_lo_deja_en_crudo(self):
         from silux import report
@@ -796,9 +796,9 @@ class TestNotLessThanWhatItHolds(unittest.TestCase):
         self.addCleanup(pagina.deleteLater)
         pagina.apply(Snapshot(monotonic_ns=0, cpu=CpuInfo(), disks=(disco,)))
         app.processEvents()
-        grid = pagina._grids["sda"]
+        grid = pagina._cards["sda"].grid
         self.assertFalse(grid._values[_("storage.field.written")].isVisibleTo(grid))
-        pie = pagina._pies["sda"]
+        pie = pagina._cards["sda"].pie
         self.assertTrue(pie.isVisibleTo(pagina))
         self.assertEqual(pie.text(), _("storage.na.written.unit"))
 
@@ -817,6 +817,6 @@ class TestNotLessThanWhatItHolds(unittest.TestCase):
         self.addCleanup(pagina.deleteLater)
         pagina.apply(Snapshot(monotonic_ns=0, cpu=CpuInfo(), disks=(disco,)))
         app.processEvents()
-        grid = pagina._grids["sdb"]
+        grid = pagina._cards["sdb"].grid
         self.assertFalse(grid._values[_("storage.field.written")].isVisibleTo(grid))
-        self.assertIn(_("storage.na.written"), pagina._pies["sdb"].text())
+        self.assertIn(_("storage.na.written"), pagina._cards["sdb"].pie.text())

@@ -301,11 +301,10 @@ la memoria) no va: está propuesto en las notas
   el control de acceso, los servicios ni los errores del kernel: salen al
   volcar de nuevo un equipo.
 * `gpuapi.py` · media · en un equipo con Mesa de git, desde el AppImage, no
-  contestaron ni OpenGL ni VA-API, y Vulkan sí; fuera de Silux, `eglinfo` y
-  `vainfo` funcionan. El hijo que pregunta a los drivers ya carga las
-  bibliotecas del sistema (`gpuapi.child_environment`), que era la causa
-  probable; falta verlo en ese equipo. Si sigue sin salir, el informe lleva
-  lo que dijo el cargador de Mesa.
+  contestaron ni OpenGL ni VA-API, y Vulkan sí («undefined symbol:
+  XML_GetCurrentByteIndex64»). El hijo que pregunta a los drivers ya carga
+  las bibliotecas del sistema: el intérprete va sin RPATH y libexpat ya no
+  va dentro. Falta verlo en ese equipo.
 * `providers/msr_voltage.py` · baja · sin voltaje en Rembrandt (19h 44h),
   donde ni coreboot ni SMUDebugTool dicen si es SVI2 o SVI3, y en Mendocino
   (17h A0h), donde no coinciden. Se arregla con los registros de uno de cada,
@@ -707,6 +706,13 @@ la memoria) no va: está propuesto en las notas
   en `master` da 147 fallos que el CI no tiene (avisos y candados de
   permisos, `git ls-files`). No puede salir en verde; hasta arreglarlo, sirve
   comparando con lo que da sobre `master`.
+* `tools/build_appimage.py` · media · entran bibliotecas que nada de dentro
+  pide: `libbrotlidec`, `libpng16`, `libsystemd`, `libuuid`, `libXau`,
+  `libXdmcp` y `libffi`. Llegan porque `ldd` lista también lo que piden las
+  del sistema (fontconfig, freetype, libxcb, dbus), y con el
+  `LD_LIBRARY_PATH` del AppImage sustituyen a las del sistema para ellas.
+  La regla: no copiar lo que solo piden las que se dejan al sistema.
+  libexpat ya está fuera por eso.
 * `tools/build_appimage.py` · baja · `--container` se traga `--keep` y
   `--appdir-only`; `appimagetool` se descarga en cada construcción sin fijar
   su hash.

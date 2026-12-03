@@ -154,6 +154,6 @@ class TestInStorage(TabCase):
         disktest.save_history([as_real_use(recorded("sn850x-btrfs"))])
         with pantalla.Ventana(self.snapshot) as window:
             open_storage(window)
-            text = plain(window.storage_page._tests["nvme0n1"][1].text())
+            text = plain(window.storage_page._cards["nvme0n1"].test_summary.text())
         self.assertIn(_("disktest.profile.real").lower(), text)
         self.assertIn("3 172 MB/s", text)

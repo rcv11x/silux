@@ -77,29 +77,29 @@ class TestAPenDrive(unittest.TestCase):
         self.assertEqual((stick.kind, stick.transport, stick.removable), ("Flash", "usb", True))
         ventana, pagina = _page(f)
         try:
-            ficha = pagina._grids["sdb"]
+            ficha = pagina._cards["sdb"].grid
             self.assertEqual(ficha._values[_("gpu.vram.type")].full_text(), _("storage.kind.flash"))
             for clave in ("gpu.sensor.temp", "storage.field.hours", "storage.field.written",
                           "storage.field.life"):
                 with self.subTest(campo=clave):
                     self.assertFalse(ficha._values[_(clave)].isVisibleTo(pagina))
-            self.assertIn(_("storage.na.flash"), pagina._pies["sdb"].text())
+            self.assertIn(_("storage.na.flash"), pagina._cards["sdb"].pie.text())
         finally:
             ventana.__exit__(None, None, None)
 
     def test_without_permissions_the_padlocks_stay(self):
         ventana, pagina = _page(_snapshot(removable=True, permissions=False))
         try:
-            self.assertTrue(pagina._grids["sdb"].is_locked(_("storage.field.hours")))
+            self.assertTrue(pagina._cards["sdb"].grid.is_locked(_("storage.field.hours")))
         finally:
             ventana.__exit__(None, None, None)
 
     def test_a_fixed_usb_disk_has_no_kind_and_says_why(self):
         ventana, pagina = _page(_snapshot(removable=False, permissions=True))
         try:
-            ficha = pagina._grids["sdb"]
+            ficha = pagina._cards["sdb"].grid
             self.assertFalse(ficha._values[_("gpu.vram.type")].isVisibleTo(pagina))
-            self.assertIn(_("storage.na.kind.usb"), pagina._pies["sdb"].text())
+            self.assertIn(_("storage.na.kind.usb"), pagina._cards["sdb"].pie.text())
         finally:
             ventana.__exit__(None, None, None)
 

@@ -14,6 +14,14 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### Arreglos
+
+- Enchufar y quitar un pendrive con Almacenamiento abierto ya no deja la página con un error en cada muestra
+- Red suelta del todo la tarjeta de una interfaz que se quita, como un adaptador USB
+- Con una Mesa más nueva que las bibliotecas del AppImage, OpenGL y VA-API vuelven a salir en Gráficos: el driver ya no carga la libexpat de dentro
+
 ## 2026.12.1
 
 ### Lo destacado
