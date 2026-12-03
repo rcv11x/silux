@@ -20,6 +20,7 @@ from .. import render, sysroot
 from ..i18n import _
 from ..model import Need, Power
 from ..privileged.client import HelperError, PrivilegedClient
+from ..uevents import DeviceChanges, Discovery
 from .base import Draft, Provider, read_int, read_text
 from .counters import increase, window_s
 
@@ -71,6 +72,18 @@ def _packages() -> list[pathlib.Path]:
                 seen.add(entry.name)
                 found.append(entry)
     return found
+
+
+def _zones() -> list[tuple[pathlib.Path, tuple[tuple[pathlib.Path, str], ...]]]:
+    """Each package, with its subdomains and the field each one fills."""
+    zones = []
+    for package in _packages():
+        children = []
+        for child in sorted(package.glob(f"{package.name}:*")):
+            if field := SUBDOMAINS.get(read_text(str(child / "name")) or ""):
+                children.append((child, field))
+        zones.append((package, tuple(children)))
+    return zones
 
 
 # With no limit declared at all, no single package draws this for a second.
@@ -215,17 +228,19 @@ class PowerLimits(Provider):
     name = "power-limits"
     provides = "cpu.power.limits"
 
-    def __init__(self) -> None:
+    def __init__(self, changes: Optional[DeviceChanges] = None) -> None:
+        self._packages = Discovery(changes, ("powercap",), _packages)
         # Which file is which doesn't change: found once, read every sample.
         self._zones: Optional[tuple[list, list]] = None
 
     def available(self) -> bool:
-        return bool(_packages())
+        return bool(self._packages.get())
 
     def collect(self, draft: Draft) -> None:
         if self._zones is None:
             mmio = _mmio_package()
-            self._zones = (_constraints(_packages()[0]), _constraints(mmio) if mmio else [])
+            self._zones = (_constraints(self._packages.get()[0]),
+                           _constraints(mmio) if mmio else [])
         msr, mmio = self._zones
         limits = effective_limits(_read_limits(msr), _read_limits(mmio))
         if any(limits.get(field) for field in ("limit_long_w", "limit_short_w",
@@ -237,7 +252,11 @@ class RaplPower(Provider):
     name = "rapl"
     provides = "cpu.power"
 
-    def __init__(self, client: Optional[PrivilegedClient] = None) -> None:
+    def __init__(self, client: Optional[PrivilegedClient] = None,
+                 changes: Optional[DeviceChanges] = None) -> None:
+        # The packages and their subdomains, looked for again only when the
+        # powercap zones change (a driver loaded).
+        self._zones = Discovery(changes, ("powercap",), _zones)
         self._previous: dict[str, tuple[int, float]] = {}
         # The same helper the disks and memory use. Since kernel 5.10
         # `energy_uj` is root-only, and where that applies (above all AMD) the
@@ -252,10 +271,10 @@ class RaplPower(Provider):
         self._discarded = Discarded("RAPL")
 
     def available(self) -> bool:
-        packages = _packages()
-        if not packages:
+        zones = self._zones.get()
+        if not zones:
             return False
-        if read_int(str(packages[0] / "energy_uj")) is not None:
+        if read_int(str(zones[0][0] / "energy_uj")) is not None:
             return True
         # Readable with the helper connected, even though the kernel refuses
         # this process.
@@ -275,8 +294,8 @@ class RaplPower(Provider):
                 _("prov.rapl.none"), _("prov.rapl.none.hint"))
 
     def collect(self, draft: Draft) -> None:
-        packages = _packages()
-        if not packages:
+        zones = self._zones.get()
+        if not zones:
             return
 
         # One helper request per sample, not one per zone.
@@ -285,13 +304,12 @@ class RaplPower(Provider):
 
         one_core = _core_is_one_cores(draft)
         no_cores = False
-        for package in packages:
+        for package, children in zones:
             self._accumulate(package, "package_w", totals, draft.interval_s)
-            for child in sorted(package.glob(f"{package.name}:*")):
-                field = SUBDOMAINS.get(read_text(str(child / "name")) or "")
+            for child, field in children:
                 if field == "core_w" and one_core:
                     no_cores = True
-                elif field:
+                else:
                     self._accumulate(child, field, totals, draft.interval_s)
         self._discarded.note(draft)
 

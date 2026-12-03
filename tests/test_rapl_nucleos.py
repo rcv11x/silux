@@ -110,6 +110,7 @@ class TestEnLaFicha(unittest.TestCase):
         self.addCleanup(ventana.close)
         ventana._on_sample(self.fotos[nombre])
         ventana._on_sample(self.fotos[nombre])
+        ventana.select_section("CPU")           # painted when opened
         return ventana
 
     def test_la_ficha_de_consumo_solo_desglosa_en_intel(self):
@@ -157,6 +158,7 @@ class TestUnDatoUnMotivo(unittest.TestCase):
             ventana = MainWindow(Preferences().normalized())
             self.addCleanup(ventana.close)
             ventana._on_sample(muestra)
+            ventana.select_section("CPU")       # painted when opened
             return ventana.cpu_page.live.tile_power
 
     def test_con_el_contador_parado_no_dice_permisos(self):

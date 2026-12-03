@@ -11,6 +11,7 @@ of an unexplained gap.
 
 from __future__ import annotations
 
+import os
 import pathlib
 import re
 import time
@@ -225,13 +226,27 @@ class Provider:
 # reading sysfs and procfs, tolerating missing files
 # --------------------------------------------------------------------------
 
+# A sysfs value is at most a page; /proc/cpuinfo runs to hundreds of KB.
+READ_CHUNK = 64 * 1024
+
 
 def read_text(path: str) -> Optional[str]:
+    """A file's text, stripped, or None if it can't be read. With `os.read`
+    and not `open()`: hundreds of small files a sample, and a text file is
+    three objects to build and drop for each."""
     try:
-        with open(sysroot.path(path), encoding="utf-8", errors="replace") as fh:
-            return fh.read().strip()
+        fd = os.open(sysroot.path(path), os.O_RDONLY | os.O_CLOEXEC)
     except (OSError, ValueError):
         return None
+    try:
+        chunks = []
+        while chunk := os.read(fd, READ_CHUNK):
+            chunks.append(chunk)
+    except OSError:
+        return None
+    finally:
+        os.close(fd)
+    return b"".join(chunks).decode("utf-8", errors="replace").strip()
 
 
 def first_cpuinfo() -> dict[str, str]:

@@ -83,6 +83,8 @@ class TestWithoutADriver(unittest.TestCase):
             self.assertIn("GeForce GTX 850M",
                           " ".join(visible_texts(window.stack.currentWidget())))
             window.select_section("Gráficos")
+            # What a page adds as it catches up shows on the next turn.
+            qt.app().processEvents()
             self.assertIn(message, " ".join(visible_texts(window.stack.currentWidget())))
 
 

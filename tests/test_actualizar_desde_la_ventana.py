@@ -55,7 +55,7 @@ class TestLaVentana(unittest.TestCase):
     def test_without_network_it_says_so_and_offers_nothing(self):
         # The real check, with the suite offline (tests/__init__.py).
         v = self.ventana()
-        self.assertIs(v._buscar_version, updates.check)
+        self.assertIs(v._buscar_version, updates.check_in_child)
         v.buscar_actualizacion()
         self.esperar(v)
         self.assertIn(_("updates.err.network"), v.settings_page.update_status.text())

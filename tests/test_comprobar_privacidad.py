@@ -42,6 +42,7 @@ MAC = ":".join(("1c", "2b", "3a", "49", "58", "67"))
 PRIVADA = "192.168." + "7.1"
 PEM = "-----BEGIN OPENSSH " + "PRIVATE KEY-----"
 CORREO = "alguien" + "@" + "correo-de-verdad.es"
+FIRST_NAME = "Al" + "ex"
 
 
 def _que(texto: str) -> list[str]:
@@ -118,6 +119,24 @@ class TestLoDeEstaMaquina(unittest.TestCase):
         for texto in ("To Be Filled By O.E.M.", "Default string", "Not Specified"):
             self.assertTrue(relleno.search(texto), texto)
         self.assertFalse(relleno.search("MON7Q2X91"))
+
+
+class TestTheNamesOfOtherProjects(unittest.TestCase):
+    """A third party's author named in its notice is public, even when the
+    person using this machine shares a name with them."""
+
+    def _findings(self, text: str, own: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "NOTICES.md"
+            path.write_text(text, encoding="utf-8")
+            return _comprobador().revisar([path], {own: "the name of whoever uses this machine"})
+
+    def test_a_public_author_is_not_a_finding(self):
+        self.assertEqual(self._findings("Copyright (c) 2014 Alex Crichton\n", FIRST_NAME), [])
+
+    def test_the_same_name_elsewhere_still_is(self):
+        findings = self._findings(f"Alex Crichton\nsigned: {FIRST_NAME}\n", FIRST_NAME)
+        self.assertEqual(len(findings), 1)
 
 
 class TestLosSustitutosYLoPrivado(unittest.TestCase):

@@ -231,6 +231,8 @@ def _noting():
     patches = {
         (builtins, "open"): note(read_paths, builtins.open),
         (io, "open"): note(read_paths, io.open),
+        # `providers.base.read_text` reads through os.open.
+        (os, "open"): note(read_paths, os.open),
         (os, "listdir"): note(listed, os.listdir),
         (os, "scandir"): note(listed, os.scandir),
         (os, "stat"): note(checked, os.stat),

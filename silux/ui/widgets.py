@@ -14,10 +14,10 @@ Ninguna de estas clases sabe leer hardware.
 
 from __future__ import annotations
 
+import functools
 import math
 import time
-from collections import deque
-from typing import Iterable, NamedTuple, Optional, Sequence
+from typing import Iterable, Optional, Sequence
 
 from PySide6.QtCore import (
     QEasingCurve,
@@ -43,6 +43,7 @@ from PySide6.QtGui import (
     QPainter,
     QPainterPath,
     QPen,
+    QPixmap,
 )
 from PySide6.QtWidgets import (
     QApplication,
@@ -53,6 +54,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLayout,
+    QMenu,
     QProgressBar,
     QPushButton,
     QScrollArea,
@@ -66,8 +68,9 @@ from PySide6.QtWidgets import (
 )
 
 from .. import render
+from ..charts import ChartHistory, Series, Shown
 from ..i18n import _
-from ..model import Need, plausible
+from ..model import Need
 from . import theme
 from .theme import Palette, mono_font, ui_font, value_font
 
@@ -151,6 +154,9 @@ class ElidingLabel(QLabel):
     QLabel no sabe hacer esto por sí solo: o desborda la tarjeta o fuerza a
     la ventana a ser más ancha. Aquí el texto se recorta al ancho disponible
     y sigue siendo accesible al pasar el ratón y al copiar.
+
+    Not selectable with the mouse: that keeps a text document in each label,
+    and there are near a thousand. The right button copies the whole text.
     """
 
     def __init__(self, text: str = "", parent: Optional[QWidget] = None):
@@ -161,7 +167,6 @@ class ElidingLabel(QLabel):
         self._explicacion = ""
         self._copiable = False
         self._lineas = 1
-        self.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.set_full_text(text)
 
     def permitir_lineas(self, cuantas: int) -> None:
@@ -188,16 +193,35 @@ class ElidingLabel(QLabel):
         self._copiable = True
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
-    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+    def _has_something_to_copy(self) -> bool:
         # Un guion no es un valor: es la marca de uno que falta, y copiarlo
         # deja en el portapapeles algo que no significa nada.
-        if (self._copiable and event.button() == Qt.MouseButton.LeftButton
-                and self._full and self._full != "—"):
-            from PySide6.QtWidgets import QApplication
+        return bool(self._full) and self._full != "—"
 
-            QApplication.clipboard().setText(self._full)
-            avisar_copiado(self)
+    def copy(self) -> None:
+        QApplication.clipboard().setText(self._full)
+        avisar_copiado(self)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        if (self._copiable and event.button() == Qt.MouseButton.LeftButton
+                and self._has_something_to_copy()):
+            self.copy()
         super().mouseReleaseEvent(event)
+
+    def copy_menu(self) -> Optional[QMenu]:
+        if not self._has_something_to_copy():
+            return None
+        menu = QMenu(self)
+        menu.addAction(_("app.copy")).triggered.connect(self.copy)
+        return menu
+
+    def contextMenuEvent(self, event) -> None:  # noqa: N802
+        menu = self.copy_menu()
+        if menu is None:
+            event.ignore()
+            return
+        menu.exec(event.globalPos())
+        menu.deleteLater()
 
     def set_full_text(self, text: str) -> None:
         if text == self._full:
@@ -1120,20 +1144,8 @@ def curva_suave(points, cerrar_en=None) -> QPainterPath:
         camino.lineTo(points[0])
 
     for i in range(len(points) - 1):
-        p0 = points[i - 1] if i else points[0]
-        p1, p2 = points[i], points[i + 1]
-        p3 = points[i + 2] if i + 2 < len(points) else p2
-
-        c1 = QPointF(p1.x() + (p2.x() - p0.x()) / 6.0,
-                     p1.y() + (p2.y() - p0.y()) / 6.0)
-        c2 = QPointF(p2.x() - (p3.x() - p1.x()) / 6.0,
-                     p2.y() - (p3.y() - p1.y()) / 6.0)
-        # Los tiradores no pueden salirse del tramo: es lo que evita el pico
-        # inventado entre dos muestras iguales.
-        techo, suelo = min(p1.y(), p2.y()), max(p1.y(), p2.y())
-        c1.setY(max(techo, min(suelo, c1.y())))
-        c2.setY(max(techo, min(suelo, c2.y())))
-        camino.cubicTo(c1, c2, p2)
+        c1, c2 = _handles(points, i)
+        camino.cubicTo(c1, c2, points[i + 1])
 
     if cerrar_en is not None:
         camino.lineTo(points[-1].x(), cerrar_en)
@@ -1141,19 +1153,163 @@ def curva_suave(points, cerrar_en=None) -> QPainterPath:
     return camino
 
 
-class Series(NamedTuple):
-    """What a chart draws: one quantity, of one thing, in one unit.
+def _handles(points, i: int) -> tuple[QPointF, QPointF]:
+    """The two handles of `curva_suave`'s piece from point `i` to the next."""
+    p0 = points[i - 1] if i else points[0]
+    p1, p2 = points[i], points[i + 1]
+    p3 = points[i + 2] if i + 2 < len(points) else p2
 
-    `key` says what and of what, raw ("gpu:0000:00:02.0/power"); `unit` is
-    one of `model.PLAUSIBLE`, and `ceiling` lowers its top where the thing
-    itself says it (a link's speed). Inicio's GPU chart drew megahertz over
-    percentages when a sample came without usage: a chart never draws one
-    series over another.
+    c1 = QPointF(p1.x() + (p2.x() - p0.x()) / 6.0,
+                 p1.y() + (p2.y() - p0.y()) / 6.0)
+    c2 = QPointF(p2.x() - (p3.x() - p1.x()) / 6.0,
+                 p2.y() - (p3.y() - p1.y()) / 6.0)
+    # The handles can't leave the piece's heights: that is what keeps a peak
+    # from being made up between two equal readings.
+    top, bottom = min(p1.y(), p2.y()), max(p1.y(), p2.y())
+    c1.setY(max(top, min(bottom, c1.y())))
+    c2.setY(max(top, min(bottom, c2.y())))
+    return c1, c2
+
+
+def curve_height_at(points, x: float) -> float:
+    """The height of `curva_suave(points)` where it crosses `x`: where the
+    curve meets a chart's right edge while it glides in.
+
+    Searched from the end: it runs at every frame, and the edge is in the
+    last piece."""
+    i = next((n for n in range(len(points) - 2, 0, -1) if points[n].x() < x), 0)
+    p1, p2 = points[i], points[i + 1]
+    c1, c2 = _handles(points, i)
+
+    def at(t: float, a: float, b: float, c: float, d: float) -> float:
+        u = 1.0 - t
+        return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d
+
+    # Its x grows with t within a piece: halving finds the crossing.
+    xs = (p1.x(), c1.x(), c2.x(), p2.x())
+    low, high = 0.0, 1.0
+    for _halving in range(24):
+        middle = (low + high) / 2
+        if at(middle, *xs) < x:
+            low = middle
+        else:
+            high = middle
+    return at((low + high) / 2, p1.y(), c1.y(), c2.y(), p2.y())
+
+
+def from_the_right(left: float, width: float, capacity: int,
+                   points: int) -> tuple[float, float]:
+    """Where a chart's first point goes and the step between points.
+
+    The step is set by how many points fit, not by how many there are: a
+    chart that is filling grows from the right at its final step, instead
+    of every point moving over with each new one until it is full.
+    """
+    step = width / max(1, capacity - 1)
+    return left + width - (points - 1) * step, step
+
+
+# The fewest positions a second a gliding curve is drawn at: from about
+# twenty the eye sees it move, not step. The window draws thirty frames a
+# second (`app.LATIDO_GRAFICAS_MS`); more positions than needed would only
+# be more drawings per sample.
+GLIDE_POSITIONS_A_SECOND = 20
+
+
+def glide_positions(step: float) -> int:
+    """How many positions per pixel a curve that slides `step` pixels a
+    second is drawn at, never finer than a quarter of a pixel."""
+    return max(1, min(4, math.ceil(GLIDE_POSITIONS_A_SECOND / max(step, 1.0))))
+
+
+def glide_offset(phase: float, step: float) -> tuple[int, float]:
+    """How far right of its place a curve `step` pixels a sample still is at
+    `phase`: whole pixels and the fraction left. A whole step when a sample
+    has just come, nothing at rest, and in between the nearest of its
+    positions to what it has slid. The fraction comes from that count's
+    remainder, so the same position is always the same number (1/3 and
+    4/3 - 1 are not) and its image is found again.
+
+    A new point comes in from beyond the right edge over the interval, and
+    the oldest goes out by the left: there is never a gap at either edge, at
+    the price of the curve's end being one sample behind its figure.
+    """
+    if phase >= 1.0:
+        return 0, 0.0
+    positions = glide_positions(step)
+    slid = round(phase * step * positions)
+    fraction = (step - (slid % positions) / positions) % 1.0
+    return round(step - slid / positions - fraction), fraction
+
+
+def once_per_snapshot(record):
+    """For a page's `record`: the window and the page's own `apply` both call
+    it, and a snapshot's points go into the charts once."""
+    @functools.wraps(record)
+    def record_once(page, snapshot) -> None:
+        if getattr(page, "_recorded", None) is snapshot:
+            return
+        page._recorded = snapshot
+        record(page, snapshot)
+    return record_once
+
+
+class CurveImages:
+    """A curve already drawn at each sub-pixel position it can sit at.
+
+    Tracing a smooth antialiased curve is what costs; placing an image is a
+    hundredth of it. Each position is drawn once per sample and placed in
+    every frame, and with a new sample (`renew`) the last one's images are
+    drawn on again instead of allocated.
     """
 
-    key: str
-    unit: str
-    ceiling: Optional[float] = None
+    def __init__(self) -> None:
+        # key -> (size, image); size is (width, height, scale), logical.
+        self._drawn: dict[tuple, tuple[tuple, QPixmap]] = {}
+        self._spare: dict[tuple, list[QPixmap]] = {}
+
+    def image(self, key: tuple, size: tuple, draw) -> QPixmap:
+        """The image for `key`; `draw(painter)` paints it the first time."""
+        drawn = self._drawn.get(key)
+        if drawn is None:
+            drawn = self._drawn[key] = (size, self._draw(size, draw))
+        return drawn[1]
+
+    def renew(self) -> None:
+        """A new sample: what was drawn is only room to draw on. Room of
+        another size (the widget resized) is let go."""
+        self._spare = {}
+        for size, image in self._drawn.values():
+            self._spare.setdefault(size, []).append(image)
+        self._drawn = {}
+
+    def forget(self) -> None:
+        self._drawn, self._spare = {}, {}
+
+    def _draw(self, size: tuple, draw) -> QPixmap:
+        spare = self._spare.get(size)
+        if spare:
+            image = spare.pop()
+        else:
+            width, height, scale = size
+            image = QPixmap(max(1, round(width * scale)), max(1, round(height * scale)))
+            image.setDevicePixelRatio(scale)
+        image.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(image)
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            draw(painter)
+        finally:
+            painter.end()
+        return image
+
+
+def follow_charts(history: Optional[ChartHistory], charts: dict) -> None:
+    """Each chart of `charts` ({name: chart}) draws what `history` keeps
+    under its name; without one (a page built alone), its own."""
+    if history is not None:
+        for name, chart in charts.items():
+            chart.follow(history, name)
 
 
 class Sparkline(QWidget):
@@ -1168,39 +1324,81 @@ class Sparkline(QWidget):
     def __init__(self, palette: Palette, capacity: int = 90, parent: Optional[QWidget] = None):
         super().__init__(parent)
         self._p = palette
-        self._values: deque[float] = deque(maxlen=capacity)
+        self._capacity = capacity
+        # Its points live in a history (`charts.ChartHistory`), its own until
+        # a page has it follow the window's (`follow`), which outlives the
+        # pages. What it shows of it, copied at each change: one point more
+        # than it shows, the one going out by the left while the newest comes
+        # in by the right (`glide_offset`).
+        self._history = ChartHistory()
+        self._chart = "chart"
+        self._history.watch(self._chart, self._told)
+        self._values: list[float] = []
+        self._shown: Optional[Shown] = None
+        # The range the page fixed when it built the chart, until its
+        # history says another.
         self._floor: Optional[float] = None
         self._ceiling: Optional[float] = None
         self._hover: Optional[int] = None
         self._formatter = None
+        self._peak_figure = True
         self._interval_s = 1.0
-        self._series: Optional[Series] = None
-        # Cuánto se ha avanzado hacia la muestra siguiente, de 0 a 1. Sirve
-        # para que la línea se deslice en vez de dar un salto por segundo:
-        # con el movimiento fluido apagado se queda en 1 y no se nota.
+        # How far it has gone toward the next sample, from 0 to 1: the line
+        # glides instead of jumping once a second.
         self._phase = 1.0
-        # La escala vertical que se está usando ahora mismo, que no siempre es
-        # la que piden los datos: ver _escala_visible.
+        # The vertical scale in use now, not always the one the data asks
+        # for: see _escala_visible.
         self._escala: Optional[tuple[float, float]] = None
-        # Lo que se dibuja, calculado una vez por muestra y por tamaño
-        # (`_base`): con «Movimiento fluido», rehacer la curva en cada
-        # fotograma para moverla una décima de píxel era la mitad de lo que
-        # gastaba la ventana. `_version` cambia con cada dato.
+        # What is drawn, worked out once per sample and size (`_base`).
+        # `_version` changes with every datum.
         self._version = 0
         self._cache: Optional[tuple] = None
+        # The curve already drawn at each sub-pixel position (`_layer`), for
+        # this sample and size.
+        self._layers = CurveImages()
+        self._layers_key: Optional[tuple] = None
         self.setMinimumHeight(theme.METRICS.chart_height)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMouseTracking(True)
         self.setCursor(Qt.CursorShape.CrossCursor)
 
+    def follow(self, history: ChartHistory, chart: str) -> None:
+        """Draw what `history` keeps for `chart` from now on: a chart built
+        again finds there the curve the one before it drew."""
+        self._history, self._chart = history, chart
+        self.destroyed.connect(history.watch(chart, self._told))
+        self._phase = 1.0
+        self._told(new_point=False)
+
+    def _told(self, new_point: bool) -> None:
+        """What it shows changed: a new point, or another series or range."""
+        shown = self._history.shown(self._chart)
+        if shown is None or self._shown is None or \
+                (shown.series, shown.since) != (self._shown.series, self._shown.since):
+            self._escala = None
+        self._shown = shown
+        self._values = self._history.values(self._chart, self._capacity + 1)
+        if shown is not None and shown.limits is not None:
+            self._floor, self._ceiling = shown.limits
+        if new_point:
+            # Gliding, the new point starts beyond the right edge; without
+            # smooth motion it is in its place at once.
+            self._phase = 0.0 if Glide.on else 1.0
+        self._version += 1
+        self.update()
+
     def set_range(self, floor: Optional[float], ceiling: Optional[float]) -> None:
         self._floor, self._ceiling = floor, ceiling
+        self._history.set_limits(self._chart, (floor, ceiling))
         self._version += 1
 
-    def set_formatter(self, formatter, interval_s: float = 1.0) -> None:
-        """Cómo escribir el valor que se lee bajo el cursor, y cada cuánto se
-        toma una muestra, para poder decir hace cuánto ocurrió."""
+    def set_formatter(self, formatter, interval_s: float = 1.0,
+                      peak_figure: bool = True) -> None:
+        """How to write the value under the cursor, and how often a sample
+        is taken, to say how long ago it was. Without `peak_figure`, the
+        peak keeps its mark and no figure beside it."""
         self._formatter = formatter
+        self._peak_figure = peak_figure
         self._interval_s = max(0.05, interval_s)
         self._version += 1
 
@@ -1224,27 +1422,26 @@ class Sparkline(QWidget):
         que hacer la misma cuenta, y cuando cada uno la hacía por su lado, el
         cursor señalaba una muestra y la guía se dibujaba sobre otra.
         """
-        ancho = max(1.0, self.width() - 1.0)
-        # El paso lo marca la capacidad, no cuántas muestras hay todavía. Si
-        # se reparte el ancho entre las que hay, cada muestra nueva estrecha
-        # el paso y toda la curva se recoloca, a saltos, hasta que se llena.
-        # Así se llena desde la derecha con el paso definitivo desde la
-        # primera, sobre un eje que sí va de lado a lado (`_dibujar_eje`).
-        capacidad = self._values.maxlen or max(1, len(self._values))
-        paso = ancho / max(1, capacidad - 1)
-        origen = (0.5 + ancho) - (len(self._values) - 1) * paso
-        return origen, paso
+        # Filling from the right over an axis that goes edge to edge
+        # (`_dibujar_eje`).
+        return from_the_right(0.5, max(1.0, self.width() - 1.0),
+                              max(1, self._capacity), len(self._values))
+
+    def _first_shown(self) -> int:
+        """The index of the oldest point in sight at rest: the one before it
+        is only there to go out by the left while the chart glides."""
+        return max(0, len(self._values) - self._capacity)
 
     def _index_at(self, x: float) -> Optional[int]:
         if len(self._values) < 2 or self.width() <= 1:
             return None
-        origen, paso = self._geometria()
-        indice = round((x - origen) / paso)
-        # Mientras la gráfica se llena, a la izquierda solo está el eje: ahí
-        # no hay ninguna muestra que leer.
-        if not 0 <= indice < len(self._values):
+        origin, step = self._geometria()
+        index = round((x - origin) / step)
+        # While the chart fills, on the left there is only the axis: no
+        # sample to read there.
+        if not self._first_shown() <= index < len(self._values):
             return None
-        return indice
+        return index
 
     def _hover_text(self, valor: float, indice: int) -> str:
         cifra = self._formatter(valor) if self._formatter else f"{valor:g}"
@@ -1255,82 +1452,43 @@ class Sparkline(QWidget):
             return _("chart.ago.s").format(cifra=cifra, n=f"{atras:.0f}")
         return _("chart.ago.min").format(cifra=cifra, n=f"{atras / 60:.0f}")
 
-    def set_series(self, series: Series) -> None:
-        """What it draws from now on. Another series starts it over."""
-        if series != self._series:
-            if self._series is not None:
-                self.clear()
-            self._series = series
-
     @property
     def series(self) -> Optional[Series]:
-        return self._series
+        return self._shown.series if self._shown is not None else None
 
     @property
     def capacity(self) -> int:
         """How many points it shows."""
-        return self._values.maxlen or 0
+        return self._capacity
 
     @property
     def points(self) -> int:
         return len(self._values)
 
-    def replay(self, series: Series, values) -> None:
-        """Draw `series` from `values`, its history: what was kept of it
-        while another series was shown."""
-        self._series = series
-        self.clear()
-        for value in values:
-            self.push(value)
+    def add(self, series: Series, value: Optional[float],
+            limits: Optional[tuple] = None, at: Optional[int] = None) -> None:
+        """A point of `series` from the sample taken `at`, which starts the
+        chart over if it is another one, drawn between `limits` when they
+        are given (`charts.ChartHistory.add`)."""
+        self._history.add(self._chart, series, value, limits, at)
 
-    def push(self, value: Optional[float]) -> None:
-        """A point of its series. None (no datum) adds nothing, and a value
-        that cannot be in its unit is not of it: it does not get in."""
-        if value is None:
-            return
-        if self._series is None:
-            raise TypeError("a chart takes the points of a declared series (set_series)")
-        if not plausible(value, self._series.unit, self._series.ceiling):
-            return
-        if value is not None:
-            self._values.append(float(value))
-            self._version += 1
-            self._phase = 0.0
-            self.update()
+    def advance(self, phase: float) -> bool:
+        """Place the chart between the last sample and the next one, and say
+        whether it still has to glide.
 
-    # Lo que tiene que moverse la curva para que valga la pena repintarla.
-    # Un cuarto de píxel no se ve; repintar por él, en una gráfica estrecha
-    # que avanza tres píxeles por segundo, eran treinta fotogramas para nada.
-    PASO_VISIBLE_PX = 0.25
-
-    def advance(self, phase: float) -> None:
-        """Coloca la gráfica entre la muestra anterior y la siguiente.
-
-        La llama un temporizador único de la ventana, no uno por gráfica: con
-        cuarenta y tantas en pantalla, cuarenta temporizadores despertando por
-        su cuenta cuestan más que lo que se dibuja.
+        The window calls it from one timer for every chart: forty-odd
+        timers waking on their own cost more than what is drawn. It repaints
+        only when the curve reaches another of its positions, each an image
+        drawn once per sample (`_layer`); anything less would be the same
+        frame again.
         """
-        nueva = max(0.0, min(1.0, phase))
-        _origen, paso = self._geometria()
-        if abs(nueva - self._phase) * paso < self.PASO_VISIBLE_PX and nueva < 1.0:
-            return
-        if nueva == self._phase:
-            return
-        self._phase = nueva
-        self.update()
-
-    def clear(self) -> None:
-        self._values.clear()
-        self._escala = None
-        self._version += 1
-        self.update()
-
-    def stats(self) -> Optional[tuple[float, float, float]]:
-        """Mínimo, máximo y media de lo que se está viendo."""
-        if not self._values:
-            return None
-        values = list(self._values)
-        return min(values), max(values), sum(values) / len(values)
+        target = max(0.0, min(1.0, phase))
+        step = self._geometria()[1]
+        if target != self._phase and (
+                target >= 1.0 or glide_offset(target, step) != glide_offset(self._phase, step)):
+            self._phase = target
+            self.update()
+        return self._phase < 1.0
 
     def _escala_visible(self, values: list[float]) -> tuple[float, float]:
         """Hasta dónde llega el eje vertical, sin que baile.
@@ -1413,14 +1571,13 @@ class Sparkline(QWidget):
         return base
 
     def _desplazamiento(self) -> float:
-        """Cuánto se ha corrido la curva hacia la muestra siguiente.
+        """How far right of its place the curve is drawn now: a step when a
+        sample has just come, nothing at rest (`glide_offset`)."""
+        whole, fraction = self._offset()
+        return whole + fraction
 
-        Las muestras viejas se van hacia la izquierda y salen por ahí; la
-        nueva ya está dibujada en el borde derecho. Al revés —empujando todo
-        a la derecha— el relleno dejaba un hueco parpadeante en el borde
-        izquierdo, que es el rebote que se veía.
-        """
-        return -self._phase * self._geometria()[1]
+    def _offset(self) -> tuple[int, float]:
+        return glide_offset(self._phase, self._geometria()[1])
 
     def _trazado(self) -> Optional[tuple[QRectF, list, list]]:
         """El recuadro, los puntos de la curva tal como se ven y sus valores,
@@ -1457,11 +1614,53 @@ class Sparkline(QWidget):
             painter.end()
             return
         rect, points, values = base["rect"], base["points"], base["values"]
-        if self._phase < 1.0:
-            painter.setClipRect(self.rect())
-        dx = self._desplazamiento()
-        painter.translate(dx, 0)
+        whole, fraction = self._offset()
+        margin = self._layer_margin()
+        # Whole pixels only: an image placed between two pixels is resampled,
+        # and the line would blur and shimmer as it slides.
+        painter.drawPixmap(QPointF(whole - margin, 0), self._layer(base, fraction))
+        self._draw_end(painter, points, whole + fraction)
 
+        if self._hover is not None and 0 <= self._hover < len(points):
+            painter.translate(whole + fraction, 0)
+            self._draw_hover(painter, rect, points[self._hover], values[self._hover])
+        painter.end()
+
+    def _draw_end(self, painter: QPainter, points: list, offset: float) -> None:
+        """The dot where the line ends, on the right edge: on the newest point
+        at rest, and while that one comes in, where the curve crosses the
+        edge."""
+        edge = points[-1].x()
+        height = curve_height_at(points, edge - offset) if offset else points[-1].y()
+        painter.setBrush(QBrush(self._p.q("accent")))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.drawEllipse(QPointF(edge, height), 2.6, 2.6)
+
+    def _layer_margin(self) -> int:
+        """Room on each side of the chart in its image: a step, what slides
+        in from the left while the chart glides."""
+        return math.ceil(self._geometria()[1]) + 4
+
+    def _layer(self, base: dict, fraction: float) -> QPixmap:
+        """The curve, its area and its peak, already drawn `fraction` of a
+        pixel to the right: once per sample, size and position, not in every
+        frame."""
+        scale = self.devicePixelRatioF()
+        key = (self._version, self.width(), self.height(), scale)
+        if key != self._layers_key:
+            self._layers.renew()
+            self._layers_key = key
+        margin = self._layer_margin()
+        size = (self.width() + 2 * margin, self.height(), scale)
+
+        def draw(painter: QPainter) -> None:
+            painter.translate(margin + fraction, 0)
+            self._draw_curve(painter, base)
+
+        return self._layers.image((fraction,), size, draw)
+
+    def _draw_curve(self, painter: QPainter, base: dict) -> None:
+        rect, points = base["rect"], base["points"]
         gradient = QLinearGradient(0, rect.top(), 0, rect.bottom())
         gradient.setColorAt(0.0, self._p.q("accent", 0.28))
         gradient.setColorAt(1.0, self._p.q("accent", 0.02))
@@ -1470,15 +1669,13 @@ class Sparkline(QWidget):
         painter.setPen(QPen(self._p.q("accent"), 1.6))
         painter.drawPath(base["linea"])
 
-        painter.setBrush(QBrush(self._p.q("accent")))
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.drawEllipse(points[-1], 2.6, 2.6)
-
         self._dibujar_pico(painter, points, base["pico"])
 
-        if self._hover is not None and 0 <= self._hover < len(points):
-            self._draw_hover(painter, rect, points[self._hover], values[self._hover])
-        painter.end()
+    def hideEvent(self, event) -> None:  # noqa: N802
+        # Out of sight its images are only memory; the next paint draws them.
+        self._layers.forget()
+        self._layers_key = None
+        super().hideEvent(event)
 
     # Cuánto tiene que despegarse el máximo de la media para que marcarlo
     # signifique algo. Sin este margen, una línea plana con una arruga de
@@ -1502,7 +1699,7 @@ class Sparkline(QWidget):
         if indice is None:
             return None
         pico = {"indice": indice, "texto": None, "caja": None}
-        if self._formatter is None:
+        if self._formatter is None or not self._peak_figure:
             return pico
         texto = self._formatter(values[indice])
         letra = ui_font(max(7, theme.METRICS.small_pt - 2))
@@ -1608,23 +1805,25 @@ class Sparkline(QWidget):
         return next((caja for caja in candidatos if libre(caja)), None)
 
     def _indice_del_pico(self) -> Optional[int]:
-        """Dónde está el máximo del tramo visible, o nada si no hay uno claro.
+        """Where the highest point in sight is, or nothing if there isn't a
+        clear one.
 
-        Nada cuando aún hay pocas muestras —al arrancar, cualquier subida es
-        «el máximo hasta ahora»—, cuando el máximo es el último punto, que ya
-        lleva su propia marca, y cuando la curva es prácticamente plana.
+        Nothing while there are few samples (at start any rise is "the top so
+        far"), when the top is the last point, which has its own dot, and
+        when the curve is all but flat.
         """
-        valores = list(self._values)
-        if len(valores) < 5:
+        values = list(self._values)
+        shown = range(self._first_shown(), len(values))
+        if len(shown) < 5:
             return None
-        indice = max(range(len(valores)), key=valores.__getitem__)
-        if indice >= len(valores) - 1:
+        index = max(shown, key=values.__getitem__)
+        if index >= len(values) - 1:
             return None
-        alto, bajo = valores[indice], min(valores)
-        escala = abs(alto) or 1.0
-        if (alto - bajo) / escala < self.RELIEVE_MINIMO:
+        top, bottom = values[index], min(values[n] for n in shown)
+        scale = abs(top) or 1.0
+        if (top - bottom) / scale < self.RELIEVE_MINIMO:
             return None
-        return indice
+        return index
 
     def _draw_hover(self, painter: QPainter, rect: QRectF,
                     punto: QPointF, valor: float) -> None:
@@ -1920,33 +2119,28 @@ class StatTile(Card):
         cifra = self.value.text()
         return f"{cifra} {self.unit.text()}" if cifra and self.value._con_unidad() else cifra
 
-    def update_value(self, text: str, series_value: Optional[float] = None,
-                     word: bool = False, series: Optional[Series] = None) -> None:
-        """`word` is a state instead of a figure («en reposo»): grey and
-        without its unit. `series` is what `series_value` is a point of: a
-        chart takes no point without it."""
-        if series is not None:
-            self.chart.set_series(series)
+    def update_value(self, text: str, word: bool = False) -> None:
+        """The figure; its chart's points come from the charts' history.
+        `word` is a state instead of a figure («en reposo»): grey and without
+        its unit."""
         if not self.lock.isHidden():
             self.lock.hide()
             self.value.show()
         if self.value.text() != text or self.value.palabra != word:
             self.value.palabra = word
             self.value.setText(text)
-            # El guion de «sin dato» a treinta y seis píxeles es una raya
-            # gruesa que no se lee como un guion: en una Intel, con cuatro de
-            # los seis cuadros vacíos, la fila parecía tachada. Se pinta al
-            # cuerpo del texto pequeño y en el gris de lo apagado, que es lo
-            # que ya dice «aquí no hay nada» en el resto del programa.
-            vacio = text == render.DASH
+            # The "no datum" dash at the figure's size is a thick bar that
+            # doesn't read as a dash, and a row of empty tiles looks crossed
+            # out. It is painted at the small text's size and in the grey of
+            # what is off, which is what says "nothing here" everywhere else.
+            empty = text == render.DASH
             self.value.setFont(
-                ui_font(theme.METRICS.small_pt) if vacio
+                ui_font(theme.METRICS.small_pt) if empty
                 else value_font(theme.METRICS.tile_value_pt, bold=True))
             # A state keeps the figure's size, in the grey of what is off.
-            self.value.setObjectName("Muted" if vacio or word else "TileValue")
+            self.value.setObjectName("Muted" if empty or word else "TileValue")
             self.value.style().unpolish(self.value)
             self.value.style().polish(self.value)
-        self.chart.push(series_value)
 
 
 # --------------------------------------------------------------------------

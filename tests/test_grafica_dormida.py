@@ -12,7 +12,7 @@ Aquí no se monta ningún equipo: solo los archivos que el kernel garantiza en
 un dispositivo PCI con runtime PM, y se mira qué se abre.
 """
 
-import builtins
+import contextlib
 import pathlib
 import unittest
 from unittest import mock
@@ -23,6 +23,7 @@ from silux.model import Gpu
 from silux.providers import drm, nvidia
 from silux.providers.base import Draft
 from tests.arbol import arbol
+from tests.opened import opened_paths
 from tests.test_gpu import BancoDrm, _write
 
 # Lo que el núcleo PCI guarda al enumerar y publica sin tocar el dispositivo
@@ -38,13 +39,15 @@ class Espia:
     def __init__(self, dispositivo: pathlib.Path):
         self.dispositivo = str(dispositivo.resolve())
         self.abiertos: list[str] = []
-        self._open = builtins.open
 
-    def __call__(self, ruta, *args, **kwargs):
-        texto = str(pathlib.Path(str(ruta)).resolve()) if isinstance(ruta, (str, pathlib.Path)) else ""
-        if texto.startswith(self.dispositivo + "/"):
-            self.abiertos.append(texto[len(self.dispositivo) + 1:])
-        return self._open(ruta, *args, **kwargs)
+    @contextlib.contextmanager
+    def vigilando(self):
+        with opened_paths() as rutas:
+            yield
+        for ruta in rutas:
+            texto = str(pathlib.Path(ruta).resolve()) if ruta else ""
+            if texto.startswith(self.dispositivo + "/"):
+                self.abiertos.append(texto[len(self.dispositivo) + 1:])
 
     def prohibidos(self) -> list[str]:
         return [r for r in self.abiertos if r.rsplit("/", 1)[-1] not in SIN_DESPERTAR]
@@ -69,7 +72,7 @@ class TestUnaDedicadaDormida(BancoDrm):
 
     def _recolectar_espiando(self):
         espia = Espia(self.dispositivo)
-        with mock.patch.object(builtins, "open", espia):
+        with espia.vigilando():
             draft = self.recolectar()
         return draft, espia
 
@@ -109,7 +112,7 @@ class TestUnaDedicadaDormida(BancoDrm):
         dormida = Draft()
         drm.DrmGpus().collect(dormida)
         espia = Espia(self.dispositivo)
-        with mock.patch.object(builtins, "open", espia):
+        with espia.vigilando():
             estado.collect(dormida)
         self.assertEqual(espia.prohibidos(), [])
         gpu = dormida.gpus[0]
@@ -162,7 +165,31 @@ class TestNvmlNoLaDespierta(unittest.TestCase):
 
     def test_encuentra_la_nvidia_dormida(self):
         with arbol(self.ARBOL):
-            self.assertEqual(nvidia.runtime_states(), {"0000:01:00.0": "suspended"})
+            self.assertEqual(nvidia.runtime_states(nvidia.nvidia_slots()),
+                             {"0000:01:00.0": "suspended"})
+
+    def test_solo_se_busca_en_el_bus_cuando_cambia_algo_pci(self):
+        """With no NVIDIA at all, the search read every device's `vendor`
+        every sample."""
+        from silux.uevents import DeviceChanges
+        from tests.test_uevents import FakeEvents
+        events = FakeEvents()
+        changes = DeviceChanges(events)
+        proveedor = nvidia.NvidiaGpus(changes=changes)
+        proveedor.client = mock.Mock()
+
+        def vendors_read():
+            changes.update()
+            with opened_paths() as rutas:
+                proveedor.available()
+            return len([r for r in rutas if r.endswith("/vendor")])
+
+        with arbol(self.ARBOL), mock.patch.object(nvidia.sysroot, "active", return_value=False):
+            primera = vendors_read()
+            sin_cambios = vendors_read()
+            events.next = frozenset({"pci"})
+            con_un_cambio = vendors_read()
+        self.assertEqual((primera, sin_cambios, con_un_cambio), (3, 0, 3))
 
     def test_no_se_abre_nvml_y_se_suelta_si_estaba_abierta(self):
         proveedor = nvidia.NvidiaGpus()

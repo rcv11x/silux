@@ -18,10 +18,11 @@ import re
 import socket
 import struct
 import time
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from .. import pciids, sysroot, usbids
 from ..model import NetworkInterface, NetworkTraffic
+from ..uevents import DeviceChanges, Discovery
 from .base import Draft, Provider, read_int, read_text
 from .counters import rate
 
@@ -47,13 +48,24 @@ VIRTUAL_PREFIXES = ("virbr", "docker", "veth", "br-", "tun", "tap", "vmnet",
                       "wg", "tailscale", "zt", "bond", "dummy")
 
 
+class _Seen(NamedTuple):
+    """What changes seldom, and without an event, of an interface: read when
+    the interfaces are listed (`NetworkInterfaces._find_interfaces`)."""
+    ifindex: Optional[int]
+    mac: Optional[str]
+    mtu: Optional[int]
+
+
 class NetworkInterfaces(Provider):
     """Lists the interfaces and works out each one's traffic rate."""
 
     name = "network"
     provides = "network"
 
-    def __init__(self) -> None:
+    def __init__(self, changes: Optional[DeviceChanges] = None) -> None:
+        # The interfaces, listed again when one comes or goes, and at least
+        # every few seconds for an address or an MTU changed in place.
+        self._interfaces = Discovery(changes, ("net",), self._find_interfaces)
         # The previous pass's counters, to subtract from.
         self._previous: dict[str, tuple[float, int, int]] = {}
         self._interval_s = 1.0
@@ -69,8 +81,8 @@ class NetworkInterfaces(Provider):
 
     def collect(self, draft: Draft) -> None:
         self._interval_s = draft.interval_s
-        names = sorted(p.name for p in pathlib.Path(sysroot.path(SYS_NET)).iterdir())
-        if not names:
+        interfaces = self._interfaces.get()
+        if not interfaces:
             return
 
         draft.capabilities.add("network")
@@ -82,20 +94,30 @@ class NetworkInterfaces(Provider):
         self._fixed = {}
         try:
             draft.network = [
-                self._read(name, routes, addresses, ipv6.get(name, ()),
+                self._read(name, seen, routes, addresses, ipv6.get(name, ()),
                            counters.get(name), fixed)
-                for name in names
+                for name, seen in interfaces.items()
             ]
         finally:
             addresses.close()
 
     # -- internals ----------------------------------------------------------
 
-    def _read(self, name: str, routes: dict[str, str], addresses: "_Addresses",
+    @staticmethod
+    def _find_interfaces() -> dict[str, _Seen]:
+        found = {}
+        for name in sorted(p.name for p in pathlib.Path(sysroot.path(SYS_NET)).iterdir()):
+            base = pathlib.Path(sysroot.path(SYS_NET), name)
+            found[name] = _Seen(read_int(str(base / "ifindex")),
+                                read_text(str(base / "address")) or None,
+                                read_int(str(base / "mtu")))
+        return found
+
+    def _read(self, name: str, seen: _Seen, routes: dict[str, str], addresses: "_Addresses",
               ipv6: tuple[str, ...], counters: Optional[dict[str, int]],
               fixed: dict) -> NetworkInterface:
         base = pathlib.Path(sysroot.path(SYS_NET), name)
-        key = (name, read_int(str(base / "ifindex")))
+        key = (name, seen.ifindex)
         if (known := fixed.get(key)) is None:
             known = (_kind(name, base, read_int(str(base / "type"))),
                   _driver(base), _device_identity(base))
@@ -112,7 +134,7 @@ class NetworkInterfaces(Provider):
             kind=kind,
             up=_is_up(read_text(str(base / "operstate")), base),
             carrier=_flag(base / "carrier"),
-            mac=read_text(str(base / "address")) or None,
+            mac=seen.mac,
             ipv4=addresses.ip(name),
             netmask=addresses.netmask(name),
             ipv6=ipv6,
@@ -121,7 +143,7 @@ class NetworkInterfaces(Provider):
             # A down interface reports -1 as its `speed`.
             speed_mbps=speed if speed and speed > 0 else None,
             duplex=None if virtual else read_text(str(base / "duplex")) or None,
-            mtu=read_int(str(base / "mtu")),
+            mtu=seen.mtu,
             driver=driver,
             traffic=self._traffic(name, base, counters),
             **identity,

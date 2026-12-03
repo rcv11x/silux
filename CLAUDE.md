@@ -45,9 +45,9 @@ python3 tools/build_appimage.py --container   # el AppImage que se reparte
 python3 tools/probar_en_minimo.py --container # la suite en el Python del suelo
 python3 tools/agitar_ventana.py --ventanas 6  # cierres de Qt con la ventana cambiando de forma
 python3 tools/probar_actualizador.py VIEJO NUEVO  # el actualizador contra un GitHub falso
-uv pip install ./native/silux_bench    # el módulo nativo de las pruebas de memoria y de disco (pide Rust)
-(cd native/silux_bench && cargo test --release && cargo clippy --all-targets --features python -- -D warnings)
 uv sync --extra gui                    # el entorno de desarrollo: pytest y PySide6
+uv pip install ./native/silux_bench    # el módulo nativo de las pruebas de memoria y de disco (pide Rust); después de cada uv sync, que lo quita: sin él la suite se salta sus tests
+(cd native/silux_bench && cargo test --release && cargo clippy --all-targets --features python -- -D warnings)
 QT_QPA_PLATFORM=offscreen uv run pytest -n 4 -m "not a_solas"  # la suite, en paralelo (-n 4 o -n auto: abajo)
 QT_QPA_PLATFORM=offscreen uv run pytest -m a_solas  # los tres que miden, solos
 QT_QPA_PLATFORM=offscreen python3 -m unittest discover -s tests -t .  # sin instalar nada
@@ -313,6 +313,7 @@ silux/
 ├─ kernel.py       qué dato es de qué versión del kernel (docs/kernel.md)
 ├─ settings.py     preferencias en ~/.config/silux
 ├─ tracking.py     mínimos, máximos y medias por sensor
+├─ charts.py       la historia de las gráficas, fuera de los widgets
 ├─ throttling.py   desde cuándo lleva frenándose algo, y por qué
 ├─ registro.py     graba la sesión a un CSV
 ├─ i18n.py         el idioma de la interfaz; el original es el español
@@ -339,6 +340,7 @@ silux/
 ├─ disktest.py     la prueba de disco: qué hay debajo de una carpeta, y
 │                  las pruebas, sus vueltas y sus pausas, en otro proceso
 ├─ childrun.py     lanzar una prueba en un proceso hijo y leer lo que dice
+├─ heap.py         malloc de glibc: lo libre, devuelto al sistema
 ├─ saved.py        el historial de una prueba, que no pierde lo que guardó
 │                  una versión más nueva ni pisa un archivo que no entiende
 ├─ history.py      historial de pruebas de este equipo
@@ -448,7 +450,7 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
 `dispositivo`, `equipo`); el código nuevo, en inglés (ver «Código»). Las claves
 de idioma son símbolos (`cpu.card.clocks`) y `_()` cae al español y luego a la
 clave. La interfaz está entera en los dos idiomas:
-2459 claves, ninguna sin traducir. Tres reglas que no se ven hasta que fallan:
+2460 claves, ninguna sin traducir. Tres reglas que no se ven hasta que fallan:
 
 - **Nada de `_()` en una constante de módulo**: se resuelve al importar, antes
   de saber el idioma.

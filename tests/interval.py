@@ -41,3 +41,10 @@ def second_snapshot(collector):
     with fake_clock() as clock:
         collector.snapshot()
         return next_snapshot(collector, clock)
+
+
+def later(snapshot, seconds: float = 1.0):
+    """The same readings `seconds` later, as the next sample of a dump: the
+    charts keep one point per sample, by its time."""
+    import dataclasses
+    return dataclasses.replace(snapshot, monotonic_ns=snapshot.monotonic_ns + round(seconds * 1e9))

@@ -63,7 +63,7 @@ class TestLaGraficaDeFrecuencia(unittest.TestCase):
         # del eje, el relleno ocupa todo el alto.
         ficha, escalas = self._ficha([APAGADO] * 4)
         suelo, techo = escalas[-1]
-        actual = self.fotos[APAGADO].cpu.types[0].clocks.current_hz / 1e9
+        actual = self.fotos[APAGADO].cpu.types[0].clocks.current_hz
         self.assertLess((actual - suelo) / (techo - suelo), 0.9)
 
     def test_el_eje_no_cambia_cuando_el_turbo_va_y_viene(self):
@@ -85,7 +85,7 @@ class TestLaGraficaDeFrecuencia(unittest.TestCase):
                 ficha, escalas = self._ficha([nombre] * 3)
                 suelo, techo = escalas[-1]
                 self.assertEqual(ficha.detail.full_text(),
-                                 f"{render.hz(suelo * 1e9)} – {render.hz(techo * 1e9)}")
+                                 f"{render.hz(suelo)} – {render.hz(techo)}")
 
     def test_en_amd_el_eje_va_de_la_minima_al_techo_de_cppc(self):
         # Sin hoja 0x16, el techo es el que amd-pstate calcula de CPPC: los
@@ -94,8 +94,8 @@ class TestLaGraficaDeFrecuencia(unittest.TestCase):
         self.assertEqual(relojes.max_turbo_hz, 4_552_952_000)
         ficha, escalas = self._ficha([AMD] * 3)
         suelo, techo = escalas[-1]
-        self.assertAlmostEqual(suelo, relojes.min_hz / 1e9, places=3)
-        self.assertAlmostEqual(techo, 4.552952, places=3)
+        self.assertAlmostEqual(suelo, relojes.min_hz, delta=5e5)
+        self.assertAlmostEqual(techo, 4_552_952_000, delta=5e5)
         self.assertGreaterEqual(techo, max(ficha.chart._values))
 
 
@@ -158,6 +158,7 @@ class TestLasPaginasDicenLoMismo(unittest.TestCase):
             with self.subTest(foto=ultima):
                 inicio = ventana.home_page.cpu.cifras.text()
                 self.assertAlmostEqual(_hz(inicio), actual, delta=5e6, msg=inicio)
+                ventana.select_section("CPU")           # painted when opened
                 seccion = ventana.cpu_page._sections[tipo.key]
                 tarjeta = seccion.clocks._values[_("cpu.clock.current")].full_text()
                 self.assertAlmostEqual(_hz(tarjeta), actual, delta=5e6, msg=tarjeta)

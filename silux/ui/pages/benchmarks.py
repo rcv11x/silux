@@ -147,6 +147,14 @@ class BenchmarksPage(QWidget):
         """The key of the tab whose test is under way, if any."""
         return next((key for key, tab in self._tabs.items() if tab.running), None)
 
+    def record(self, snapshot) -> None:
+        """Out of sight, only what a test running meanwhile needs: which
+        processor it is measured against. The memory and disk tabs catch up
+        when the page is opened."""
+        for tab in self._tabs.values():
+            if hasattr(tab, "record"):
+                tab.record(snapshot)
+
     def apply(self, snapshot) -> None:
         for tab in self._tabs.values():
             tab.apply(snapshot)

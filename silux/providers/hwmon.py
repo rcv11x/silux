@@ -33,6 +33,7 @@ from ..model import (
     short_brand,
 )
 from ..system_env import system_environment
+from ..uevents import DeviceChanges, Discovery
 from .base import (
     Draft,
     Provider,
@@ -458,18 +459,58 @@ def _thresholds(kind, low, high, critical, chip=None) -> dict:
     return {"low": low, "high": high, "critical": critical}
 
 
+@dataclasses.dataclass(frozen=True)
+class _Channel:
+    """One reading of a chip: its file, and its label, which doesn't change."""
+    path: str
+    order: int
+    label: Optional[str]
+
+
+@dataclasses.dataclass(frozen=True)
+class _Chip:
+    """What doesn't change of a hwmon chip while it is there: what it is
+    called, what it hangs from and which readings it has."""
+    chip: str
+    device: str
+    device_kind: str
+    key: str
+    channels: tuple[_Channel, ...]
+    # A memory module's chip: its i2c address, in its key.
+    address: Optional[str] = None
+    # One of several chips of one driver (two NVMe): the device it hangs
+    # from, in its key, and among chipset chips, its number.
+    repeated_as: Optional[str] = None
+    chipset_number: Optional[int] = None
+
+
+def _label_of(path: pathlib.Path) -> Optional[str]:
+    suffix = "_average" if path.name.endswith("_average") else "_input"
+    return read_text(str(path).replace(suffix, "_label"))
+
+
 class HwmonSensors(Provider):
     """Lists every chip and hands the CPU page what is its."""
 
     name = "hwmon"
     provides = "sensors"
 
-    def __init__(self) -> None:
+    def __init__(self, changes: Optional[DeviceChanges] = None) -> None:
         super().__init__()
+        # The chips, their devices and their readings, looked for again when
+        # a hwmon chip comes or goes; the names they are given come from the
+        # sample (`_chips_named`).
+        self._chips = Discovery(changes, ("hwmon",), self._find_chips)
+        self._naming: tuple = ()
+        # Whether there is an ATA disk, for the drivetemp hint.
+        self._ata_disks = Discovery(changes, ("block",), self._has_ata_disks)
         # The ACPI zones seen reading something other than the filler.
         self._live_zones: set[str] = set()
         # The (mirror driver, chip) pairs confirmed as the same reading.
         self._mirrors: set[tuple[str, str]] = set()
+        # Whether each kernel module exists, asked to modinfo once: hwmon runs
+        # every second, and modinfo is a new process each time.
+        self._modules_found: dict[str, bool] = {}
 
     def available(self) -> bool:
         return sysroot.path(HWMON).is_dir()
@@ -663,14 +704,52 @@ class HwmonSensors(Provider):
     def _read_hwmon(self, cpu_name: str, board_name: str,
                     gpu_names: Optional[dict[str, str]] = None,
                     reads: Optional[dict] = None) -> Iterator[Sensor]:
+        for found in self._chips_named(cpu_name, board_name, gpu_names or {}):
+            for channel in found.channels:
+                sensor = self._parse(found.chip, found.device, pathlib.Path(channel.path),
+                                     channel.order, found.device_kind, found.key, reads,
+                                     channel.label)
+                if sensor is None:
+                    continue
+                if found.address:
+                    # Each module's chip on its own: two had the same key.
+                    sensor = dataclasses.replace(
+                        sensor, key=f"{found.chip}-{found.address}/{sensor.key.split('/', 1)[1]}",
+                        bus_address=found.address)
+                elif found.repeated_as is not None:
+                    # Two drives of one driver (two NVMe) shared their keys,
+                    # and with them one row, its peak and its average. By the
+                    # device each hangs from, which a reboot keeps.
+                    sensor = dataclasses.replace(
+                        sensor,
+                        key=f"{found.chip}-{found.repeated_as}/{sensor.key.split('/', 1)[1]}")
+                    if found.chipset_number and not sensor.chip_label:
+                        # Two chained chipset chips: «Chipset 1» and «Chipset 2».
+                        sensor = dataclasses.replace(sensor, label=_("sensor.chipset.n").format(
+                            n=found.chipset_number))
+                yield sensor
+
+    def _chips_named(self, cpu_name: str, board_name: str,
+                     gpu_names: dict[str, str]) -> list[_Chip]:
+        """The chips, named after this sample's processor, board and cards:
+        looked for again when those names change."""
+        naming = (cpu_name, board_name, tuple(sorted(gpu_names.items())))
+        if naming != self._naming:
+            self._naming = naming
+            self._chips.forget()
+        return self._chips.get()
+
+    def _find_chips(self) -> list[_Chip]:
         if not sysroot.path(HWMON).is_dir():
-            return
+            return []
+        cpu_name, board_name, gpu_names = self._naming
         entries = sorted(sysroot.path(HWMON).iterdir())
         names = [read_text(str(entry / "name")) for entry in entries]
         # Two disks of one model are two devices: the model alone grouped
         # them as one, with every label twice.
         models = [_disk_name(entry) for entry, chip in zip(entries, names)
                   if chip and DISK_CHIP.match(chip)]
+        chips = []
         for entry, chip in zip(entries, names):
             if not chip:
                 continue
@@ -681,42 +760,34 @@ class HwmonSensors(Provider):
             # file is.
             if _also_in_power_supply(chip):
                 continue
-            device, device_kind, key = device_for(chip, entry, cpu_name, board_name, gpu_names)
+            device, device_kind, key = device_for(chip, entry, cpu_name, board_name,
+                                                  dict(gpu_names))
             if device_kind == DeviceKind.DISK and models.count(_disk_name(entry)) > 1:
                 if block := _disk_block(entry):
                     device = f"{device} ({block})"
                 key = f"{key}#{_device_name(entry)}"
-            channels = sorted(entry.glob("*_input"), key=_by_number)
-            seen = {path.name.replace("_input", "") for path in channels}
+            files = sorted(entry.glob("*_input"), key=_by_number)
+            seen = {path.name.replace("_input", "") for path in files}
             for suffix in ALTERNATIVES:
-                channels += [path for path in sorted(entry.glob(f"*{suffix}"), key=_by_number)
-                            if path.name.replace(suffix, "") not in seen]
-            address = _i2c_device(entry) if device_kind == DeviceKind.MEMORY else None
-            for order, path in enumerate(channels):
-                sensor = self._parse(chip, device, path, order, device_kind, key, reads)
-                if sensor is not None and address:
-                    # Each module's chip on its own: two had the same key.
-                    sensor = dataclasses.replace(
-                        sensor, key=f"{chip}-{address}/{sensor.key.split('/', 1)[1]}",
-                        bus_address=address)
-                elif sensor is not None and names.count(chip) > 1:
-                    # Two drives of one driver (two NVMe) shared their keys,
-                    # and with them one row, its peak and its average. By the
-                    # device each hangs from, which a reboot keeps.
-                    sensor = dataclasses.replace(
-                        sensor, key=f"{chip}-{_device_name(entry)}/{sensor.key.split('/', 1)[1]}")
-                    if CHIPSET_CHIPS.match(chip) and not sensor.chip_label:
-                        # Two chained chipset chips: «Chipset 1» and «Chipset 2».
-                        same = [e for e, c in zip(entries, names) if c == chip]
-                        sensor = dataclasses.replace(sensor, label=_("sensor.chipset.n").format(
-                            n=same.index(entry) + 1))
-                if sensor is not None:
-                    yield sensor
+                files += [path for path in sorted(entry.glob(f"*{suffix}"), key=_by_number)
+                          if path.name.replace(suffix, "") not in seen]
+            repeated = names.count(chip) > 1
+            same = [e for e, c in zip(entries, names) if c == chip]
+            chips.append(_Chip(
+                chip=chip, device=device, device_kind=device_kind, key=key,
+                channels=tuple(_Channel(str(path), order, _label_of(path))
+                               for order, path in enumerate(files)),
+                address=_i2c_device(entry) if device_kind == DeviceKind.MEMORY else None,
+                repeated_as=_device_name(entry) if repeated else None,
+                chipset_number=(same.index(entry) + 1
+                                if repeated and CHIPSET_CHIPS.match(chip) else None)))
+        return chips
 
     @staticmethod
     def _parse(chip: str, device: str, path: pathlib.Path, order: int = 0,
                device_kind: str = DeviceKind.BOARD, device_key: str = "",
-               reads: Optional[dict] = None) -> Optional[Sensor]:
+               reads: Optional[dict] = None,
+               label_text: Optional[str] = None) -> Optional[Sensor]:
         match = re.match(r"^([a-z]+)(\d+)_(?:input|average)$", path.name)
         if match is None:
             return None
@@ -734,7 +805,6 @@ class HwmonSensors(Provider):
             value = read_int(str(path).replace(suffix, f"_{entry_name}"))
             return None if value is None else value / divisor
 
-        label_text = read_text(str(path).replace(suffix, "_label"))
         return Sensor(
             key=f"{chip}/{prefix}{index}",
             chip=chip,
@@ -912,6 +982,11 @@ class HwmonSensors(Provider):
             return result.returncode == 0 and bool(result.stdout.strip())
         return bool(sysroot.recorded("modinfo", module, ask))
 
+    def _module_found(self, module: str) -> bool:
+        if module not in self._modules_found:
+            self._modules_found[module] = self._module_exists(module)
+        return self._modules_found[module]
+
     def _missing_drivers(self, sensors: list[Sensor],
                          laptop: bool = False) -> Iterator[DriverHint]:
         chips = {sensor.chip for sensor in sensors}
@@ -924,7 +999,8 @@ class HwmonSensors(Provider):
                 caution=_("prov.hint.superio.caution"),
             )
 
-        if "drivetemp" not in chips and self._has_ata_disks() and self._module_exists("drivetemp"):
+        if ("drivetemp" not in chips and self._ata_disks.get()
+                and self._module_found("drivetemp")):
             yield DriverHint(
                 module="drivetemp",
                 provides=_("prov.hint.drivetemp"),

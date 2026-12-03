@@ -402,6 +402,8 @@ class TestBeforeSandyBridge(unittest.TestCase):
         for machine, shown in (("core2-p8400", False), ("i7-4710hq", True)):
             with self.subTest(machine), pantalla.Ventana(foto(EQUIPOS / machine)[0]) as window:
                 window.select_section("CPU")
+                # What a page adds as it catches up shows on the next turn.
+                qt.app().processEvents()
                 text = visible_texts(window.stack.currentWidget())
                 self.assertEqual(_("cpu.field.voltage") in text, shown)
                 self.assertEqual(_("prov.msr.oldintel") in " ".join(text), not shown)

@@ -801,6 +801,10 @@ class PerformancePage(ScrollPage):
             self._warnings_host.addWidget(
                 Notice(_("bench.notice.compare"), aviso))
 
+    def record(self, snapshot) -> None:
+        """All it needs from a sample, also out of sight: `apply`."""
+        self.apply(snapshot)
+
     def apply(self, snapshot) -> None:
         """La página no depende del muestreo, salvo para saber qué CPU es.
 

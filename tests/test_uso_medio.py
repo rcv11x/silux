@@ -8,7 +8,6 @@ El hilo de muestreo las lee cada 250 ms mientras espera
 (`Collector.between_samples`) y la foto lleva la media.
 """
 
-import builtins
 import threading
 import time
 import unittest
@@ -65,7 +64,7 @@ class TestLaMediaDelIntervalo(BancoDrm):
         self.recoger()
         _write(self.dispositivo / "power" / "runtime_status", "suspended")
         espia = Espia(self.dispositivo)
-        with mock.patch.object(builtins, "open", espia):
+        with espia.vigilando():
             self.estado.between_samples()
         self.assertEqual(espia.prohibidos(), [])
         self.assertIn("power/runtime_status", espia.abiertos)

@@ -12,7 +12,6 @@ disco, y la pregunta «dónde está montado /home» no se hace por disco.
 from __future__ import annotations
 
 import time
-from collections import deque
 from typing import Optional
 
 from PySide6.QtCore import Qt, Signal
@@ -25,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from ... import disk_health, render, thermal
+from ...charts import ChartHistory, Series
 from ...i18n import _
 from ...model import DISK_KINDS, Disk, Snapshot
 from ...settings import Preferences
@@ -42,14 +42,15 @@ from ..widgets import (
     Plegable,
     ResponsiveRow,
     ScrollPage,
-    Series,
     StackedBar,
     StatTile,
     Table,
     boton_de_permiso_permanente,
     clear_layout,
     dismiss_buttons,
+    follow_charts,
     let_go,
+    once_per_snapshot,
     paint_level,
     unbroken,
 )
@@ -186,12 +187,11 @@ class StoragePage(ScrollPage):
     # The drive the tiles show was chosen: its key, ALL_DISKS for all.
     disk_chosen = Signal(str)
 
-    def __init__(self, palette: Palette, prefs: Preferences, parent=None):
+    def __init__(self, palette: Palette, prefs: Preferences,
+                 charts: Optional[ChartHistory] = None, parent=None):
         super().__init__(parent)
         self._p = palette
         self._candado = None
-        # La última foto que ya pasó por las fichas (`record`).
-        self._contada: Optional[Snapshot] = None
         self._first_reading = False
         # Each drive's card, by name, rebuilt whole when the drives change.
         self._cards: dict[str, _DiskCard] = {}
@@ -199,11 +199,16 @@ class StoragePage(ScrollPage):
         self._disk_tests: tuple = ()
         self._models: dict = {}
         self._prefs = prefs
-        # The drive the tiles show (its `disk_choice_key`), and each drive's
-        # history since Silux opened, by name: what its tiles' charts are
-        # drawn again from when it is chosen.
+        # The drive the tiles show (its `disk_choice_key`), and where every
+        # drive's reading, writing and temperature are kept, chosen or not:
+        # choosing one shows its history since Silux opened. Its own history
+        # when the page is built alone.
         self._chosen = prefs.storage_disk
-        self._histories: dict[str, dict[str, deque]] = {}
+        self._charts = charts if charts is not None else ChartHistory()
+        self._recorded_disks: set[str] = set()
+        # When the last sample was taken: a chart that starts over starts
+        # from it.
+        self._sample_at = 0
         self._choices: tuple = ()
         self._discos: list = []
         m = theme.METRICS
@@ -222,6 +227,9 @@ class StoragePage(ScrollPage):
 
         layout.addWidget(self._build_header())
         layout.addWidget(self._build_tiles())
+        follow_charts(self._charts, {"storage/read": self.tile_read.chart,
+                                     "storage/write": self.tile_write.chart,
+                                     "storage/temperature": self.tile_temp.chart})
         layout.addWidget(self._build_elevation())
 
         # Los avisos de los discos van antes que las tablas: un disco que dice
@@ -420,41 +428,45 @@ class StoragePage(ScrollPage):
         self.explain_button.setVisible(not outdated)
         self.dismiss_button.setVisible(not outdated)
 
+    @once_per_snapshot
     def record(self, snapshot: Snapshot) -> None:
-        """Las fichas de arriba, que guardan la historia de la lectura y la
-        escritura: con la página cerrada, la ventana llama solo a esto, y las
-        tarjetas y tablas de cada disco se ponen al día al abrirla. Una vez
-        por foto, o la gráfica tendría el mismo punto dos veces."""
-        if snapshot is self._contada:
-            return
-        self._contada = snapshot
+        """The tiles at the top, which keep the history of reading and
+        writing: with the page closed the window calls only this, and each
+        drive's cards and tables catch up when it is opened."""
         self._first_reading = snapshot.first_reading
-        discos = sorted(snapshot.disks, key=_orden)
-        self._remember(discos)
-        self._fill_choices(discos)
-        self._apply_tiles(discos)
+        self._sample_at = snapshot.monotonic_ns
+        disks = sorted(snapshot.disks, key=_orden)
+        self._remember(disks, self._sample_at)
+        self._fill_choices(disks)
+        self._apply_tiles(disks)
 
     # -- one drive at a time ---------------------------------------------------
 
-    def _history(self, name: str) -> dict[str, deque]:
-        capacity = self.tile_read.chart.capacity
-        return self._histories.setdefault(
-            name, {kind: deque(maxlen=capacity) for kind in ("read", "write", "temp")})
+    def _series(self, name: str) -> tuple[Series, Series, Optional[Series]]:
+        """The reading, writing and temperature series of drive `name`;
+        ALL_DISKS, every drive's sum, has no temperature."""
+        if name == ALL_DISKS:
+            return Series("disks/read", "B/s"), Series("disks/write", "B/s"), None
+        return (Series(f"disk:{name}/read", "B/s"), Series(f"disk:{name}/write", "B/s"),
+                Series(f"disk:{name}/temp", "°C"))
 
-    def _remember(self, discos) -> None:
+    def _remember(self, disks, at: int) -> None:
         """Each drive's reading, writing and temperature, and every drive's
-        sum, kept for its charts whether or not it is the one shown."""
-        for disco in discos:
-            history = self._history(disco.name)
-            history["read"].append(disco.io.read_rate_bps)
-            history["write"].append(disco.io.write_rate_bps)
-            history["temp"].append(disco.temp_c)
-        every = self._history(ALL_DISKS)
-        every["read"].append(_sum_known(x.io.read_rate_bps for x in discos))
-        every["write"].append(_sum_known(x.io.write_rate_bps for x in discos))
-        present = {x.name for x in discos} | {ALL_DISKS}
-        for name in [n for n in self._histories if n not in present]:
-            del self._histories[name]
+        sum, kept whether or not the tiles show them."""
+        for disk in disks:
+            read, write, temperature = self._series(disk.name)
+            self._charts.record(read, disk.io.read_rate_bps, at)
+            self._charts.record(write, disk.io.write_rate_bps, at)
+            if disk.temp_c is not None:
+                self._charts.record(temperature, disk.temp_c, at)
+        read, write, _none = self._series(ALL_DISKS)
+        self._charts.record(read, _sum_known(disk.io.read_rate_bps for disk in disks), at)
+        self._charts.record(write, _sum_known(disk.io.write_rate_bps for disk in disks), at)
+        present = {disk.name for disk in disks}
+        for gone in self._recorded_disks - present:
+            for series in self._series(gone):
+                self._charts.drop(series.key)
+        self._recorded_disks = present
 
     def _chosen_disk(self, discos) -> Optional[Disk]:
         if self._chosen == ALL_DISKS:
@@ -483,7 +495,6 @@ class StoragePage(ScrollPage):
                 self.chosen_gone.setText(_("storage.disks.gone").format(disk=gone))
                 self.chosen_gone.show()
             self._chosen = ALL_DISKS
-            self._replay(discos)
         self._seen = choices
         box = self.choice_box
         index = box.findData(self._chosen)
@@ -509,28 +520,11 @@ class StoragePage(ScrollPage):
             return
         self._chosen = key
         self.chosen_gone.hide()
-        discos = self._discos
-        self._fill_choices(discos)
-        self._replay(discos)
-        self._apply_tiles(discos, push=False)
-        self._mark_row(discos)
+        disks = self._discos
+        self._fill_choices(disks)
+        self._apply_tiles(disks)
+        self._mark_row(disks)
         self.disk_chosen.emit(key)
-
-    def _replay(self, discos) -> None:
-        """The tiles' charts drawn again from the history of what they show
-        now: a chart draws one series, and another starts from its own."""
-        chosen = self._chosen_disk(discos)
-        name = chosen.name if chosen is not None else ALL_DISKS
-        history = self._history(name)
-        prefix = f"disk:{name}" if chosen is not None else "disks"
-        self.tile_read.chart.replay(Series(f"{prefix}/read", "B/s"), history["read"])
-        self.tile_write.chart.replay(Series(f"{prefix}/write", "B/s"), history["write"])
-        if chosen is not None:
-            unit = render.temperature_unit(self._prefs.fahrenheit)
-            self.tile_temp.chart.replay(
-                Series(f"disk:{name}/temp", unit),
-                [render.in_temperature_unit(v, self._prefs.fahrenheit) if v is not None else None
-                 for v in history["temp"]])
 
     def _mark_row(self, discos) -> None:
         chosen = self._chosen_disk(discos)
@@ -614,68 +608,67 @@ class StoragePage(ScrollPage):
                                             sin_montar, "muted"))
         return segmentos
 
-    def _apply_tiles(self, discos, push: bool = True) -> None:
-        """`push`: the figures are a new sample for the charts; not when the
-        drive shown changed and its charts were drawn from its history."""
-        self._discos = list(discos)
-        chosen = self._chosen_disk(discos)
-        primera = self._first_reading
+    def _apply_tiles(self, disks) -> None:
+        """The tiles' figures, and their charts showing the history of the
+        drive chosen (`_remember` keeps every drive's)."""
+        self._discos = list(disks)
+        chosen = self._chosen_disk(disks)
+        first = self._first_reading
         if chosen is not None:
-            lectura, escritura = chosen.io.read_rate_bps, chosen.io.write_rate_bps
-            prefix = f"disk:{chosen.name}"
+            reading, writing = chosen.io.read_rate_bps, chosen.io.write_rate_bps
             # Its box already names it.
-            cuantos = ""
+            how_many = ""
         else:
-            # La suma de todas las unidades, no la del disco del sistema: en
-            # un equipo con cinco discos, la cifra que interesa es cuánto se
-            # está moviendo en total. Cuál se mueve va en la tabla de abajo.
-            lectura = _sum_known(x.io.read_rate_bps for x in discos)
-            escritura = _sum_known(x.io.write_rate_bps for x in discos)
-            prefix = "disks"
-            cuantos = _("storage.tile.sum.one" if len(discos) == 1
-                        else "storage.tile.sum").format(n=len(discos))
-        self.tile_read.update_value(render.first_or(lectura, render.rate(lectura), primera),
-                                    lectura if push else None,
-                                    word=lectura is None and primera,
-                                    series=Series(f"{prefix}/read", "B/s"))
-        self.tile_write.update_value(render.first_or(escritura, render.rate(escritura), primera),
-                                     escritura if push else None,
-                                     word=escritura is None and primera,
-                                     series=Series(f"{prefix}/write", "B/s"))
-        self.tile_read.set_detail(cuantos)
-        self.tile_write.set_detail(cuantos)
+            # Every drive's sum, not the system drive's: on a machine with five
+            # disks the figure that matters is how much is moving in all.
+            # Which one moves is in the table below.
+            reading = _sum_known(disk.io.read_rate_bps for disk in disks)
+            writing = _sum_known(disk.io.write_rate_bps for disk in disks)
+            how_many = _("storage.tile.sum.one" if len(disks) == 1
+                         else "storage.tile.sum").format(n=len(disks))
+        read_series, write_series, _none = self._series(chosen.name if chosen else ALL_DISKS)
+        self._charts.show("storage/read", read_series)
+        self._charts.show("storage/write", write_series)
+        self.tile_read.update_value(render.first_or(reading, render.rate(reading), first),
+                                    word=reading is None and first)
+        self.tile_write.update_value(render.first_or(writing, render.rate(writing), first),
+                                     word=writing is None and first)
+        self.tile_read.set_detail(how_many)
+        self.tile_write.set_detail(how_many)
 
-        libres = [p.free_bytes for x in discos for p in x.mounted_partitions
-                  if p.free_bytes is not None]
-        self.tile_free.update_value(render.decimal_size(sum(libres)) if libres else render.DASH)
-        self.tile_free.setToolTip(render.size(sum(libres)) if libres else "")
+        free = [p.free_bytes for disk in disks for p in disk.mounted_partitions
+                if p.free_bytes is not None]
+        self.tile_free.update_value(render.decimal_size(sum(free)) if free else render.DASH)
+        self.tile_free.setToolTip(render.size(sum(free)) if free else "")
         # Also cleared: with the last mounted partition gone, its count stayed.
         self.tile_free.set_detail(
-            _("storage.tile.inparts.one" if len(libres) == 1
-              else "storage.tile.inparts").format(n=len(libres)) if libres else "")
+            _("storage.tile.inparts.one" if len(free) == 1
+              else "storage.tile.inparts").format(n=len(free)) if free else "")
 
         # The hottest drive's, or the one chosen's.
-        temperaturas = [(x.temp_c, x) for x in ([chosen] if chosen is not None else discos)
-                        if x.temp_c is not None]
+        temperatures = [(disk.temp_c, disk) for disk in ([chosen] if chosen is not None else disks)
+                        if disk.temp_c is not None]
         self.tile_temp.set_label(_("storage.tile.temperature") if chosen is not None
                                  else _("storage.tile.hottest"))
         # The unit with or without a figure: it kept «°C» in °F when no disk
         # gave its temperature.
         self.tile_temp.set_unit(render.temperature_unit(self._prefs.fahrenheit))
-        if temperaturas:
-            # Por la clave, no por la tupla entera: con dos discos a la misma
-            # temperatura Python pasa a comparar el segundo elemento, que es un
-            # Disk, y un Disk no sabe si es mayor o menor que otro. Reventaba
-            # solo cuando las cifras coincidían, que es cuando el equipo lleva
-            # un rato encendido y todo se estabiliza.
-            valor, disco = max(temperaturas, key=lambda par: par[0])
-            mostrado = render.in_temperature_unit(valor, self._prefs.fahrenheit)
-            unidad = render.temperature_unit(self._prefs.fahrenheit)
-            # The hottest disk's: when another one is, the chart starts over.
-            self.tile_temp.update_value(render.figure(mostrado), mostrado if push else None,
-                                        series=Series(f"disk:{disco.name}/temp", unidad))
-            self.tile_temp.set_detail(disco.name)
-            paint_level(self.tile_temp.value, disco.temp_level)
+        if temperatures:
+            # By the figure, not the whole pair: with two disks at the same
+            # temperature Python goes on to compare the Disks, which can't be
+            # ordered.
+            celsius, disk = max(temperatures, key=lambda pair: pair[0])
+            shown = render.in_temperature_unit(celsius, self._prefs.fahrenheit)
+            series = self._series(disk.name)[2]
+            if chosen is not None:
+                self._charts.show("storage/temperature", series)
+            else:
+                # The hottest disk's: when another one is, the chart starts
+                # over from this sample.
+                self._charts.add("storage/temperature", series, None, at=self._sample_at)
+            self.tile_temp.update_value(render.figure(shown))
+            self.tile_temp.set_detail(disk.name)
+            paint_level(self.tile_temp.value, disk.temp_level)
         else:
             self.tile_temp.update_value(render.DASH)
             self.tile_temp.set_detail(_("storage.notemp"))

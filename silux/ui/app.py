@@ -18,6 +18,8 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import datetime
+import gc
+import linecache
 import math
 import os
 import pathlib
@@ -64,8 +66,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import __version__, build_id, desktop, failures, i18n, render, system_env, updates
+from .. import __version__, build_id, desktop, failures, heap, i18n, render, system_env, updates
 from .. import settings as prefs_module
+from ..charts import ChartHistory
 from ..i18n import _
 from ..model import Snapshot
 from ..settings import Preferences
@@ -90,8 +93,9 @@ from .pages.settings import SettingsPage
 from .pages.storage import StoragePage
 from .pages.system import SystemPage
 from .sampler import Sampler
+from .sensortree import SensorTree
 from .theme import ui_font
-from .widgets import Button, ElidingComboBox, ElidingLabel, Glide
+from .widgets import Button, ElidingComboBox, ElidingLabel, Glide, Sparkline
 
 # (etiqueta, ¿implementada?)
 # El orden va de arriba abajo por el equipo (procesador, cachés, placa, memoria,
@@ -130,6 +134,9 @@ LATIDO_GRAFICAS_MS = 33
 # golpe: se vería el salto. Por encima de esto el ojo no lo nota y el
 # procesador sí.
 FOTOGRAMA_MINIMO_MS = 7
+# What glides through the whole interval, at the charts' pace; the bars move
+# for a moment after each sample, at the screen's.
+GLIDING = (Sparkline, SensorTree)
 
 # El del icono del tema, si faltara el del paquete. El de la ventana depende
 # de cómo se ejecute: ver `desktop.current_launcher`.
@@ -349,6 +356,9 @@ class MainWindow(QMainWindow):
         # página: cambiar de tema reconstruye las páginas, y perder por eso el
         # histórico de una sesión de pruebas sería inaceptable.
         self._tracker = Tracker()
+        # The charts' points too, for the same reason: rebuilt, a page's
+        # charts find their curves there.
+        self._charts = ChartHistory()
 
         self.setStatusBar(QStatusBar())
         self.statusBar().setSizeGripEnabled(True)
@@ -398,8 +408,8 @@ class MainWindow(QMainWindow):
 
         # Lo de buscar versiones: las funciones se pueden cambiar (los tests
         # no salen a la red) y la versión nueva encontrada, si la hay.
-        self._buscar_version = updates.check
-        self._instalar_version = updates.install
+        self._buscar_version = updates.check_in_child
+        self._instalar_version = updates.install_in_child
         self._version_nueva: Optional[updates.Release] = None
         self._tarea_de_red: Optional[_TareaDeRed] = None
 
@@ -420,6 +430,15 @@ class MainWindow(QMainWindow):
         self._congelado = False
         # A theme, density or font waiting for the next turn (`_on_preferences`).
         self._appearance_pending = False
+        # After letting go of something big (the pages, the report) or
+        # hiding: malloc gives back what it freed, once that is gone.
+        self._give_back_soon = QTimer(self)
+        self._give_back_soon.setSingleShot(True)
+        self._give_back_soon.setInterval(1000)
+        self._give_back_soon.timeout.connect(self._give_back)
+        # Whether the next sample freezes what the collector tracks
+        # (`freeze_after_the_first_sample`).
+        self._freeze_pending = False
         self._desde_la_muestra = QElapsedTimer()
         # Lo que tarda de verdad entre muestra y muestra, que no es lo que se
         # pidió: el hilo recorre sysfs, hwmon y los discos, y eso lleva su
@@ -454,6 +473,8 @@ class MainWindow(QMainWindow):
     def _build_ui(self, current_row: Optional[int] = None) -> None:
         """Every page, anew. `current_row` comes from a caller that has
         already taken the old pages away (`_apply_appearance`)."""
+        if hasattr(self, "nav"):
+            self._letting_go_of_the_pages()
         m = theme.METRICS
         # El suelo depende de la densidad, así que se reajusta al reconstruir.
         self.setMinimumSize(m.min_window_w, m.min_window_h)
@@ -474,14 +495,14 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.nav_panel, 0)
 
         self.stack = QStackedWidget()
-        self.home_page = HomePage(self._palette, self.prefs)
+        self.home_page = HomePage(self._palette, self.prefs, self._charts)
         self.home_page.seccion_pedida.connect(self.select_section)
         aviso = self.home_page.permission_notice
         aviso.grant_requested.connect(self._on_elevation_requested)
         aviso.explain_requested.connect(self._explicar_permisos)
         aviso.snoozed.connect(self._posponer_aviso)
         aviso.dismissed.connect(self._quitar_aviso)
-        self.cpu_page = CpuPage(self._palette, self.prefs)
+        self.cpu_page = CpuPage(self._palette, self.prefs, self._charts)
         self.cpu_page.elevation_requested.connect(self._on_elevation_requested)
         self.monitor_page = MonitorPage(self._palette, self.prefs, self._tracker)
         self.monitor_page.columns_resized.connect(self._on_columns_resized)
@@ -491,9 +512,9 @@ class MainWindow(QMainWindow):
         self.board_page = BoardPage(self._palette, self.prefs)
         self.memory_page = MemoryPage(self._palette, self.prefs)
         self.memory_page.elevation_requested.connect(self._on_elevation_requested)
-        self.graphics_page = GraphicsPage(self._palette, self.prefs)
+        self.graphics_page = GraphicsPage(self._palette, self.prefs, self._charts)
         self.graphics_page.elevation_requested.connect(self._on_elevation_requested)
-        self.storage_page = StoragePage(self._palette, self.prefs)
+        self.storage_page = StoragePage(self._palette, self.prefs, self._charts)
         self.storage_page.elevation_requested.connect(self._on_elevation_requested)
         for page in self._module_pages():
             page.module_notices.load_requested.connect(self._on_module_load)
@@ -508,7 +529,7 @@ class MainWindow(QMainWindow):
             pagina.permission_snoozed.connect(self._posponer_aviso)
             pagina.permission_dismissed.connect(self._quitar_aviso)
         self._refrescar_botones_permanentes()
-        self.network_page = NetworkPage(self._palette, self.prefs)
+        self.network_page = NetworkPage(self._palette, self.prefs, self._charts)
         self.devices_page = DevicesPage(self._palette, self.prefs)
         self.battery_page = BatteryPage(self._palette, self.prefs)
         self.network_page.unit_changed.connect(self._on_network_unit)
@@ -555,6 +576,7 @@ class MainWindow(QMainWindow):
             self.stack.addWidget(page)
         self._atrasadas: set = set()
         self.stack.currentChanged.connect(self._poner_al_dia)
+        self.stack.currentChanged.connect(self._glide_the_page_in_sight)
         layout.addWidget(self.stack, 1)
 
         self.setCentralWidget(central)
@@ -887,6 +909,7 @@ class MainWindow(QMainWindow):
             dialog.deleteLater()
 
     def closeEvent(self, event) -> None:  # noqa: N802
+        gc.unfreeze()
         self.sampler.stop()
         # Their children would go on measuring for nobody.
         self._memory_run.cancel()
@@ -1078,6 +1101,7 @@ class MainWindow(QMainWindow):
             self._report_preview.save_requested.connect(self._save_report)
             self._report_preview.send_requested.connect(self._send_report)
             self._report_preview.permissions_requested.connect(self._on_elevation_requested)
+            self._report_preview.finished.connect(self._report_preview_closed)
         elif self._report_preview.parentWidget() is not owner:
             self._report_preview.setParent(owner, self._report_preview.windowFlags())
         self._report_preview.set_sending(send)
@@ -1086,6 +1110,16 @@ class MainWindow(QMainWindow):
         self._report_preview.start_annex()
         self._report_preview.show()
         self._report_preview.raise_()
+
+    def _report_preview_closed(self, _result: int) -> None:
+        """Let go of the preview and the whole report it holds: opened
+        again, it is built as the first time."""
+        dialog, self._report_preview = self._report_preview, None
+        self._report_missing = None
+        if dialog is not None:
+            dialog.cancel_annex()
+            dialog.deleteLater()
+        self._give_back_soon.start()
 
     def for_the_report(self, snapshot: Snapshot) -> Snapshot:
         """The snapshot with what broke in the window too: the collector's
@@ -1390,6 +1424,27 @@ class MainWindow(QMainWindow):
             self._atrasadas.add(self.cpu_page)
             self._poner_al_dia()
 
+    def _letting_go_of_the_pages(self) -> None:
+        """Before the pages are thrown away: what was frozen can be collected
+        again (frozen, a cycle is never freed), and malloc gives back what
+        they held once they are gone."""
+        if gc.get_freeze_count():
+            gc.unfreeze()
+            self._freeze_pending = True
+        self._give_back_soon.start()
+
+    def _give_back(self) -> None:
+        # Not while a test runs: the CPU test's threads allocate in this
+        # process, and trimming takes every arena's lock.
+        if self.benchmarks_page.running() is None:
+            heap.give_back()
+
+    def freeze_after_the_first_sample(self) -> None:
+        """What the window holds once it has its first sample is there for
+        the whole session: frozen, the collector stops looking through it at
+        every full pass. Asked by `main`, not by the tests' windows."""
+        self._freeze_pending = True
+
     def _sent_from_a_page(self) -> bool:
         sender = self.sender()
         central = self.centralWidget()
@@ -1402,6 +1457,7 @@ class MainWindow(QMainWindow):
         polishing them just before throwing them away took four fifths of
         the change."""
         self._appearance_pending = False
+        self._letting_go_of_the_pages()
         row = self.nav.currentRow()
         self.settings_page.wait_for_tasks()
         self.setUpdatesEnabled(False)
@@ -1452,6 +1508,8 @@ class MainWindow(QMainWindow):
             self._se_ha_visto = True
             self._poner_al_dia()
             self._latir_si_hace_falta()
+        else:
+            self._give_back_soon.start()
 
     def _latir_si_hace_falta(self) -> None:
         """El temporizador late solo si hay algo que mover y se ve.
@@ -1488,13 +1546,13 @@ class MainWindow(QMainWindow):
         eran 3 ms por muestreo, dos tercios de lo que tarda en repartirse.
         """
         from .corematrix import CoreMatrix
-        from .widgets import LevelBar, Sparkline, StackedBar
+        from .widgets import LevelBar, StackedBar
         donde = self
         if solo_visibles:
             if self._escondida() or self.stack.currentWidget() is None:
                 return []
             donde = self.stack.currentWidget()
-        graficas = [w for clase in (Sparkline, LevelBar, StackedBar, CoreMatrix)
+        graficas = [w for clase in (*GLIDING, LevelBar, StackedBar, CoreMatrix)
                     for w in donde.findChildren(clase)]
         return [g for g in graficas if g.isVisible()] if solo_visibles else graficas
 
@@ -1504,15 +1562,24 @@ class MainWindow(QMainWindow):
         if not self._expuesta():
             self._latido.stop()
             return
-        fase = self._desde_la_muestra.elapsed() / max(1.0, self._intervalo_real)
-        # La lista se hace una vez por muestreo (`_on_sample`), no a cada
-        # latido: buscar entre todos los widgets de la ventana treinta veces
-        # por segundo costaba más que pintar.
-        barras_en_marcha = False
-        for grafica in self._animables:
-            if grafica.advance(fase):
-                barras_en_marcha = True
-        self._ritmo(barras_en_marcha)
+        phase = self._desde_la_muestra.elapsed() / max(1.0, self._intervalo_real)
+        # The list is made once per sample (`_on_sample`), not at every beat:
+        # searching all the window's widgets thirty times a second cost more
+        # than painting.
+        bars_moving = charts_moving = False
+        for animated in self._animables:
+            if not animated.advance(phase):
+                continue
+            if isinstance(animated, GLIDING):
+                charts_moving = True
+            else:
+                bars_moving = True
+        if not (bars_moving or charts_moving):
+            # Everything is where it goes: until the next sample, which
+            # starts it again, every frame would repeat the last one.
+            self._latido.stop()
+            return
+        self._ritmo(bars_moving)
 
     def _ritmo(self, barras_en_marcha: bool) -> None:
         """El de la pantalla mientras una barra se mueve; si no, el de las
@@ -1572,6 +1639,10 @@ class MainWindow(QMainWindow):
                 boton.setText(_("perm.button.read"))
         self.home_page.permission_notice.set_waiting(False)
         self._distribute(snapshot)
+        if self._freeze_pending:
+            self._freeze_pending = False
+            gc.collect()
+            gc.freeze()
         self._refresh_report_preview(snapshot)
         self._animables = (self._graficas(solo_visibles=True)
                            if self.prefs.fluid_charts else [])
@@ -1874,16 +1945,13 @@ class MainWindow(QMainWindow):
             self.prefs = replace(self.prefs, sensor_columns=tuple(widths))
 
     def _distribute(self, snapshot: Snapshot) -> None:
-        """Da la foto a cada página: entera a la que se ve, y a las demás solo
-        lo que guarda historia.
+        """Give the snapshot to each page: whole to the one in sight, and to
+        the rest only what keeps history.
 
-        Aplicarla entera a las catorce en cada muestreo reescribía tablas y
-        árboles que nadie miraba: con la ventana escondida era la tercera
-        parte de lo que gastaba silux. Las que guardan historia (gráficas, los
-        mínimos y máximos de Sensores, su grabación) la reciben siempre, para
-        que no se les pierda ningún punto; las que tienen un `record` reciben
-        solo eso. Las que se saltan quedan atrasadas y se ponen al día al
-        abrirlas o al volver a verse la ventana (`_poner_al_dia`): la regla 9.
+        Tables and trees nobody is looking at aren't rewritten. The pages that
+        keep history get their `record`, so no point is lost; the rest catch
+        up when opened or when the window shows again (`_poner_al_dia`), as
+        rule 9 asks.
         """
         # Antes de pintar: decide también si las páginas enseñan sus avisos
         # de permisos, y eso lo aplican al pintarse.
@@ -1895,7 +1963,7 @@ class MainWindow(QMainWindow):
                      self.graphics_page, self.network_page, self.storage_page,
                      self.devices_page, self.battery_page, self.benchmarks_page,
                      self.settings_page):
-            if page is a_la_vista or (page in con_historia and not hasattr(page, "record")):
+            if page is a_la_vista:
                 page.apply(snapshot)
                 self._atrasadas.discard(page)
             else:
@@ -1934,16 +2002,14 @@ class MainWindow(QMainWindow):
             self.nav.setCurrentRow(row)
 
     def _paginas_con_historia(self) -> tuple:
-        """Las que necesitan cada muestra aunque no se vean.
-
-        Las de las gráficas, Sensores (sus mínimos y máximos, y lo que graba
-        a CSV) y Rendimiento: necesita saber contra qué procesador se mide, y
-        por quedarse fuera guardaba todas las pruebas con «?» en vez del
-        nombre. Su `apply` solo mira una cadena.
+        """The pages that need every sample even out of sight, given to
+        their `record`: those with charts, Sensors (its minimums, maximums
+        and what it writes to CSV) and Performance, which must know which
+        processor it measures against (left out, it saved every test with
+        «?» for a name). Battery keeps no history: it catches up when opened.
         """
         return (self.home_page, self.cpu_page, self.monitor_page, self.graphics_page,
-                self.network_page, self.storage_page, self.battery_page,
-                self.benchmarks_page)
+                self.network_page, self.storage_page, self.benchmarks_page)
 
     def _pagina_a_la_vista(self):
         """La página abierta, o ninguna si la ventana se llegó a ver y ya no
@@ -1966,6 +2032,15 @@ class MainWindow(QMainWindow):
         if pagina in self._atrasadas and self._last_snapshot is not None:
             self._atrasadas.discard(pagina)
             pagina.apply(self._last_snapshot)
+
+    def _glide_the_page_in_sight(self, *_args) -> None:
+        """A page just opened takes up the glide where it is now: its charts
+        were left a step to the right by their last point, out of sight."""
+        if not self.prefs.fluid_charts or self._congelado:
+            return
+        self._animables = self._graficas(solo_visibles=True)
+        self._avanzar_graficas()
+        self._latir_si_hace_falta()
 
     # -- el aviso de permisos de Inicio ---------------------------------------
 
@@ -2219,8 +2294,12 @@ def build_app(argv: Optional[list[str]] = None) -> tuple[QApplication, MainWindo
     # volver a abrir el programa devolvía la interfaz al español.
     i18n.set_language(prefs.language)
     theme.apply(app, prefs.theme, prefs.density, prefs.font_scale, prefs.accent)
-
-    return app, MainWindow(prefs, forzadas=forzadas), args
+    window = MainWindow(prefs, forzadas=forzadas)
+    # PySide6 reads the source of every module imported after it, to see
+    # whether it uses `__feature__`, and linecache would keep all of it (8 MB)
+    # for good. Only a traceback needs it, and that reads the file again.
+    linecache.clearcache()
+    return app, window, args
 
 
 # Cuántas muestras se toman antes de una captura si no se dice otra cosa.
@@ -2384,6 +2463,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     close_on_signals(app, window)
     window.show()
+    window.freeze_after_the_first_sample()
     window.start()
     return app.exec()
 

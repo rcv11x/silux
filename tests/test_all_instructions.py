@@ -13,6 +13,7 @@ class TestAllInstructions(unittest.TestCase):
         window = _window()
         self.addCleanup(window.close)
         window._on_sample(shared_snapshot(EQUIPOS / "5800x3d"))
+        window.select_section("CPU")            # painted when opened
         window.select_section("Ajustes")
         qt.app().processEvents()
         pages = (window.settings_page, window.cpu_page, window.home_page)
