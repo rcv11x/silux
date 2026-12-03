@@ -1,0 +1,90 @@
+"""What doesn't change is found once, not every sample: a provider looks for
+its devices and reads what each one is again when the kernel says its kind
+of device changed (`uevents`), or every few seconds. What changes is read
+every sample."""
+
+import unittest
+
+from silux.providers.base import Draft
+from silux.providers.hwmon import HwmonSensors
+from silux.providers.storage import Disks
+from silux.uevents import DeviceChanges
+from tests.opened import opened_paths
+from tests.test_equipos import EQUIPOS, _herramienta
+from tests.test_uevents import Clock, FakeEvents
+
+
+class _FoundOnce(unittest.TestCase):
+    """`provider(changes)` on `dump`; `counted(paths)` gives, from what one
+    sample opened, (what is found once, what is read every sample)."""
+
+    dump = "5800x3d"
+
+    def setUp(self):
+        self.events, self.clock = FakeEvents(), Clock()
+        self.changes = DeviceChanges(self.events, self.clock)
+        self.provider = self.make(self.changes)
+
+    def draft(self) -> Draft:
+        return Draft()
+
+    def sample(self) -> tuple[int, int]:
+        self.changes.update()
+        draft = self.draft()
+        with opened_paths() as paths:
+            self.provider.collect(draft)
+        return self.counted(paths)
+
+    def check(self, subsystem: str):
+        with _herramienta().mounted(EQUIPOS / self.dump):
+            first = self.sample()
+            again = self.sample()
+            self.events.next = frozenset({subsystem})
+            after_an_event = self.sample()
+            self.clock.now += 5.0
+            later = self.sample()
+        self.assertGreater(first[0], 0)
+        self.assertGreater(first[1], 0)
+        self.assertEqual(again, (0, first[1]))
+        self.assertEqual(after_an_event, first)
+        self.assertEqual(later, first)
+
+
+class TestHwmon(_FoundOnce):
+    """The chips and their labels; the readings, every sample. Also when the
+    names it gives change (the processor's)."""
+
+    def make(self, changes):
+        return HwmonSensors(changes=changes)
+
+    def counted(self, paths):
+        return (len([p for p in paths if p.endswith("_label")]),
+                len([p for p in paths if p.endswith("_input")]))
+
+    def test_found_once(self):
+        self.check("hwmon")
+
+    def test_again_with_other_names(self):
+        with _herramienta().mounted(EQUIPOS / self.dump):
+            first = self.sample()
+            self.draft = lambda: Draft(types={"P": {"brand": "AMD Ryzen 7 5700X 8-Core Processor"}})
+            renamed = self.sample()
+        self.assertEqual(renamed, first)
+
+
+class TestStorage(_FoundOnce):
+    """Each drive's identity; its counters, every sample."""
+
+    def make(self, changes):
+        return Disks(changes=changes)
+
+    def counted(self, paths):
+        return (len([p for p in paths if p.endswith("/device/model")]),
+                len([p for p in paths if p.endswith("/stat")]))
+
+    def test_found_once(self):
+        self.check("block")
+
+
+if __name__ == "__main__":
+    unittest.main()

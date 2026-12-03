@@ -28,6 +28,7 @@ from .. import sysroot, thermal
 from ..i18n import _
 from ..model import DISK_VENDOR_FILLERS, Disk, DiskHealth, DiskIo, Need, Partition, PcieLink
 from ..privileged.client import HelperError, PrivilegedClient
+from ..uevents import DeviceChanges, Discovery
 from .base import Draft, Provider, ata_identify, ata_identity, ata_port, read_int, read_text
 from .counters import rate
 
@@ -55,13 +56,38 @@ VIRTUAL_FILESYSTEMS = {
 }
 
 
+@dataclasses.dataclass(frozen=True)
+class _Identity:
+    """What doesn't change of a drive while it is there: read when it comes
+    (`Disks._find_disks`), not every sample. Its fields are `Disk`'s."""
+    model: Optional[str]
+    vendor: Optional[str]
+    firmware: Optional[str]
+    serial: Optional[str]
+    kind: Optional[str]
+    usb_bridge: Optional[str]
+    rotation_rpm: Optional[int]
+    transport: Optional[str]
+    rotational: Optional[bool]
+    logical_sector: Optional[int]
+    physical_sector: Optional[int]
+    scheduler: Optional[str]
+    removable: bool
+    pci_slot: Optional[str]
+    discard: Optional[bool]
+
+
 class Disks(Provider):
     """Each drive's identity, partitions and read and write rates."""
 
     name = "storage"
     provides = "disks"
 
-    def __init__(self, client: Optional[PrivilegedClient] = None) -> None:
+    def __init__(self, client: Optional[PrivilegedClient] = None,
+                 changes: Optional[DeviceChanges] = None) -> None:
+        # The drives and what each is, looked for again when a block device
+        # comes, goes or changes (a card in a reader).
+        self._disks = Discovery(changes, ("block",), self._find_disks)
         # The previous pass's counters, to subtract for the rate.
         self._previous: dict[str, tuple[float, int, int]] = {}
         self._interval_s = 1.0
@@ -85,15 +111,21 @@ class Disks(Provider):
 
     def collect(self, draft: Draft) -> None:
         self._interval_s = draft.interval_s
-        names = [p.name for p in sorted(sysroot.path(SYS_BLOCK).iterdir())
-                   if not NOT_DISKS.match(p.name)]
-        if not names:
+        any_drive, identities = self._disks.get()
+        if not any_drive:
             return
 
         draft.capabilities.add("storage")
         mounts = _mounts()
-        draft.disks = [self._read(name, mounts) for name in names if not _no_medium(name)]
+        draft.disks = [self._read(name, identity, mounts) for name, identity in identities.items()]
         self._diagnosis(draft)
+
+    @staticmethod
+    def _find_disks() -> tuple[bool, dict[str, _Identity]]:
+        """Whether there is any drive, and what each one with a medium is."""
+        names = [p.name for p in sorted(sysroot.path(SYS_BLOCK).iterdir())
+                 if not NOT_DISKS.match(p.name)]
+        return bool(names), {name: _identity(name) for name in names if not _no_medium(name)}
 
     def _diagnosis(self, draft: Draft) -> None:
         """Ask each disk's SMART, if there are permissions for it.
@@ -182,52 +214,20 @@ class Disks(Provider):
 
     # -- internals ----------------------------------------------------------
 
-    def _read(self, name: str, mounts: dict[str, tuple[str, str]]) -> Disk:
+    def _read(self, name: str, identity: _Identity,
+              mounts: dict[str, tuple[str, str]]) -> Disk:
         base = sysroot.path(SYS_BLOCK) / name
         sectors = read_int(str(base / "size")) or 0
-        rotational = read_int(str(base / "queue" / "rotational"))
-        transport = _transport(base, name)
-        removable = read_int(str(base / "removable")) == 1
-
-        model = _clean(read_text(str(base / "device" / "model")))
-        virtual = is_virtual(name, model, read_text(str(base / "device" / "vendor")))
-        vendor = _vendor(base, model)
-        firmware = _clean(read_text(str(base / "device" / "firmware_rev"))
-                          or read_text(str(base / "device" / "rev")))
-        bridge = rotation_rpm = None
-        if transport == "sata":
-            whole_model, whole_firmware = ata_identity(base / "device")
-            model, firmware = whole_model or model, whole_firmware or firmware
-        if transport == "usb" and (ata := _udev_ata(base)) is not None:
-            # sysfs has the bridge's INQUIRY; the disk's own answer is udev's.
-            bridge, model = vendor, ata.get("model") or model
-            vendor = _maker_from_model(model)
-            firmware = ata.get("firmware") or firmware
-            rotation_rpm = ata.get("rpm")
         temp_c, temp_high_c, temp_critical_c = _temperature(base)
         return Disk(
             name=name,
-            model=model,
-            vendor=vendor,
-            firmware=firmware,
-            serial=_clean(read_text(str(base / "device" / "serial"))),
             size_bytes=sectors * SECTOR,
-            kind=_kind(rotational, transport, virtual, removable, model, rotation_rpm),
-            usb_bridge=bridge,
-            rotation_rpm=rotation_rpm,
-            transport=transport,
-            rotational=None if rotational is None else bool(rotational),
-            logical_sector=read_int(str(base / "queue" / "logical_block_size")),
-            physical_sector=read_int(str(base / "queue" / "physical_block_size")),
-            scheduler=_scheduler(base),
-            removable=removable,
-            pci_slot=_pci_slot(base) if transport == "nvme" else None,
-            link=_link(base) if transport == "nvme" else None,
-            **_sata_or_usb(base, transport),
+            **dataclasses.asdict(identity),
+            link=_link(identity.pci_slot) if identity.transport == "nvme" else None,
+            **_sata_or_usb(base, identity.transport),
             temp_c=temp_c,
             temp_high_c=temp_high_c,
             temp_critical_c=temp_critical_c,
-            discard=_supports_discard(base),
             discard_mounted=any(mounted_name.startswith(name)
                                 for mounted_name in _mounted_with_discard()),
             fstrim_timer=_fstrim_enabled(),
@@ -264,6 +264,46 @@ class Disks(Provider):
             read_ops=int(fields[0]), write_ops=int(fields[4]),
             read_rate_bps=read_rate, write_rate_bps=write_rate,
         )
+
+
+def _identity(name: str) -> _Identity:
+    base = sysroot.path(SYS_BLOCK) / name
+    rotational = read_int(str(base / "queue" / "rotational"))
+    transport = _transport(base, name)
+    removable = read_int(str(base / "removable")) == 1
+
+    model = _clean(read_text(str(base / "device" / "model")))
+    virtual = is_virtual(name, model, read_text(str(base / "device" / "vendor")))
+    vendor = _vendor(base, model)
+    firmware = _clean(read_text(str(base / "device" / "firmware_rev"))
+                      or read_text(str(base / "device" / "rev")))
+    bridge = rotation_rpm = None
+    if transport == "sata":
+        whole_model, whole_firmware = ata_identity(base / "device")
+        model, firmware = whole_model or model, whole_firmware or firmware
+    if transport == "usb" and (ata := _udev_ata(base)) is not None:
+        # sysfs has the bridge's INQUIRY; the disk's own answer is udev's.
+        bridge, model = vendor, ata.get("model") or model
+        vendor = _maker_from_model(model)
+        firmware = ata.get("firmware") or firmware
+        rotation_rpm = ata.get("rpm")
+    return _Identity(
+        model=model,
+        vendor=vendor,
+        firmware=firmware,
+        serial=_clean(read_text(str(base / "device" / "serial"))),
+        kind=_kind(rotational, transport, virtual, removable, model, rotation_rpm),
+        usb_bridge=bridge,
+        rotation_rpm=rotation_rpm,
+        transport=transport,
+        rotational=None if rotational is None else bool(rotational),
+        logical_sector=read_int(str(base / "queue" / "logical_block_size")),
+        physical_sector=read_int(str(base / "queue" / "physical_block_size")),
+        scheduler=_scheduler(base),
+        removable=removable,
+        pci_slot=_pci_slot(base) if transport == "nvme" else None,
+        discard=_supports_discard(base),
+    )
 
 
 # -- single readings --------------------------------------------------------
@@ -536,14 +576,14 @@ def _pci_slot(base: pathlib.Path) -> Optional[str]:
     return None
 
 
-def _link(base: pathlib.Path) -> Optional[PcieLink]:
-    """An NVMe's PCIe link, worked out as a graphics card's.
+def _link(slot: Optional[str]) -> Optional[PcieLink]:
+    """An NVMe's PCIe link, worked out as a graphics card's, from its slot
+    (`_pci_slot`).
 
     Only for NVMe. A SATA disk does not negotiate PCIe: its controller does,
     shared with the other disks. Climbing the tree to a PCI address gave the
     chipset controller's link and showed it as the disk's.
     """
-    slot = _pci_slot(base)
     if not slot:
         return None
     node = pathlib.Path(sysroot.path("/sys/bus/pci/devices")) / slot
