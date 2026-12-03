@@ -150,7 +150,9 @@ class TestTheNumberBoxText(Case):
         number = self._text_starts(page.interval)
         listed = self._text_starts(page.language_box)
         self.assertGreater(number, 0)
-        self.assertLessEqual(abs(number - listed), 2, (number, listed))
+        # Where Qt keeps the padding the field sits a few pixels further in;
+        # against the edge it was six off.
+        self.assertLessEqual(abs(number - listed), 3, (number, listed))
 
 
 if __name__ == "__main__":

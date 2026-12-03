@@ -314,10 +314,21 @@ class _Renglon(FoldingRow):
         if control is not None:
             if isinstance(control, QDoubleSpinBox):
                 control.setMinimumWidth(ANCHO_DEL_CONTROL)
-                # Its text where a list's starts: Qt leaves the style
-                # sheet's padding out of the field inside.
-                control.lineEdit().setTextMargins(theme.CONTROL_PAD_X, 0, 0, 0)
             self.add_widget(control, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+
+
+class NumberBox(QDoubleSpinBox):
+    """A number box whose text starts where a list's does. Some Qt builds
+    leave the style sheet's padding out of the field inside, and «1.0 s»
+    sat against the edge; others keep it. The field takes as a text margin
+    what its place doesn't already leave."""
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        field = self.lineEdit()
+        wanted = max(0, theme.CONTROL_PAD_X - field.geometry().x())
+        if field.textMargins().left() != wanted:
+            field.setTextMargins(wanted, 0, 0, 0)
 
 
 class SavedMark(QLabel):
@@ -580,7 +591,7 @@ class SettingsPage(ScrollPage):
         )
 
     def _build_sampling(self) -> Card:
-        self.interval = QDoubleSpinBox()
+        self.interval = NumberBox()
         self.interval.setRange(0.2, 10.0)
         self.interval.setSingleStep(0.1)
         self.interval.setDecimals(1)

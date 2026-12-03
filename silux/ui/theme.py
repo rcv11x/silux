@@ -215,10 +215,9 @@ NAV_ROW_GAP = 1
 TAB_PAD_X = 12
 
 
-# A list's and a number box's room at each side of their text. Qt doesn't
-# carry the style sheet's padding into a number box's text field, which sat
-# against its left edge: that field takes it as a text margin (Settings'
-# rows, `_Renglon`).
+# A list's and a number box's room at each side of their text. Not every Qt
+# carries the style sheet's padding into a number box's text field
+# (`settings.NumberBox` makes up what's missing).
 CONTROL_PAD_X = 8
 # Lo que el árbol de sensores deja a cada lado del texto de una celda. Vive
 # aquí y no dentro de la hoja de estilos porque hay que contarlo al medir si
