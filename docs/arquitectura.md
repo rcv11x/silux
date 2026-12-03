@@ -38,8 +38,8 @@ uv run python -m silux.cli --sensors    # el árbol de sensores
 uv run python -m silux.cli --report FICHERO   # el informe para un fallo
 ```
 
-La suite, en dos pasadas como en el CI: tres tests comparan dos medidas de
-rendimiento y van solos.
+La suite, en dos pasadas como en el CI: los tests que comparan medidas de
+rendimiento van solos.
 
 ```bash
 QT_QPA_PLATFORM=offscreen uv run pytest -n 4 -m "not a_solas"
