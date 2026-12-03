@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication
 from silux.charts import Series
 from silux.settings import Preferences
 from silux.ui import theme
-from silux.ui.widgets import Sparkline, glide_positions
+from silux.ui.widgets import Sparkline, glide_offset
 from tests import muestras, qt
 
 SERIES = Series("test", "MHz")
@@ -21,33 +21,21 @@ def _app():
     return qt.app()
 
 
-class TestGlidePositions(unittest.TestCase):
-    """A gliding curve is drawn at twenty positions a second or more, and
-    at no more than that needs: each position is a drawing per sample."""
+class TestGlideOffset(unittest.TestCase):
+    """A gliding curve moves a whole pixel at a time: one image a sample,
+    and a new frame only when it reaches another pixel."""
 
-    def test_a_slow_curve_at_quarters_of_a_pixel(self):
-        self.assertEqual(glide_positions(3.4), 4)
+    def test_the_fraction_stays_through_the_sample(self):
+        for step in (3.4, 7.5, 12.6, 29.8):
+            fractions = {glide_offset(frame / 30, step)[1] for frame in range(30)}
+            self.assertEqual(len(fractions), 1, step)
 
-    def test_a_faster_one_at_fewer(self):
-        self.assertEqual(glide_positions(10.8), 2)
-        self.assertEqual(glide_positions(12.6), 2)
-
-    def test_one_moving_twenty_pixels_a_second_at_whole_pixels(self):
-        self.assertEqual(glide_positions(20.0), 1)
-        self.assertEqual(glide_positions(29.8), 1)
-        self.assertEqual(glide_positions(120.0), 1)
-
-    def test_the_same_fraction_is_the_same_number(self):
-        """Its image is found by it: in thirds, 4/3 - 1 is not 1/3."""
-        from silux.ui.widgets import glide_offset
-        step = 7.5      # three positions a pixel
-        self.assertEqual(glide_positions(step), 3)
-        first = glide_offset(1 / (3 * step), step)
-        second = glide_offset(4 / (3 * step), step)
-        self.assertEqual((first[0] - 1, first[1]), second)
+    def test_as_many_places_as_whole_pixels(self):
+        step = 7.5
+        places = {glide_offset(frame / 240, step) for frame in range(240)}
+        self.assertLessEqual(len(places), round(step) + 1)
 
     def test_a_whole_step_when_it_comes_and_nothing_at_rest(self):
-        from silux.ui.widgets import glide_offset
         whole, fraction = glide_offset(0.0, 3.36)
         self.assertAlmostEqual(whole + fraction, 3.36, places=9)
         self.assertEqual(glide_offset(1.0, 3.36), (0, 0.0))
@@ -89,8 +77,19 @@ class TestDeslizamiento(unittest.TestCase):
         self.grafica.advance(0.50)
         before = self.grafica._phase
         step = self.grafica._geometria()[1]
-        self.grafica.advance(0.50 + 0.1 / (step * glide_positions(step)))
+        self.grafica.advance(0.50 + 0.1 / step)
         self.assertEqual(self.grafica._phase, before)
+
+    def test_a_second_repaints_once_a_pixel(self):
+        """At 2560 px a chart slid seven pixels a second and repainted
+        thirty times: each repaint was a quarter of a pixel."""
+        from unittest import mock
+        self.grafica.resize(300, 40)
+        step = self.grafica._geometria()[1]
+        with mock.patch.object(self.grafica, "update") as repaint:
+            for frame in range(1, 31):
+                self.grafica.advance(frame / 30)
+        self.assertLessEqual(repaint.call_count, round(step) + 1)
 
     def test_deslizarse_no_rehace_la_curva(self):
         """La curva se calcula con cada muestra y se mueve en cada fotograma.
@@ -141,9 +140,8 @@ class TestDeslizamiento(unittest.TestCase):
 
         with mock.patch.object(QPainter, "drawPath", counted):
             self._glide(canvas)
-        # One drawing per position it can sit at, and the resting one.
-        step = self.grafica._geometria()[1]
-        self.assertLessEqual(len(traced), glide_positions(step) + 1)
+        # One drawing while it glides, and the resting one.
+        self.assertLessEqual(len(traced), 2)
 
     def test_a_new_sample_draws_on_the_same_images(self):
         """A sample a second shouldn't allocate the chart's images again."""

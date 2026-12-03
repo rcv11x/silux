@@ -1215,26 +1215,14 @@ def from_the_right(left: float, width: float, capacity: int,
     return left + width - (points - 1) * step, step
 
 
-# The fewest positions a second a gliding curve is drawn at: from about
-# twenty the eye sees it move, not step. The window draws thirty frames a
-# second (`app.LATIDO_GRAFICAS_MS`); more positions than needed would only
-# be more drawings per sample.
-GLIDE_POSITIONS_A_SECOND = 20
-
-
-def glide_positions(step: float) -> int:
-    """How many positions per pixel a curve that slides `step` pixels a
-    second is drawn at, never finer than a quarter of a pixel."""
-    return max(1, min(4, math.ceil(GLIDE_POSITIONS_A_SECOND / max(step, 1.0))))
-
-
 def glide_offset(phase: float, step: float) -> tuple[int, float]:
     """How far right of its place a curve `step` pixels a sample still is at
     `phase`: whole pixels and the fraction left. A whole step when a sample
-    has just come, nothing at rest, and in between the nearest of its
-    positions to what it has slid. The fraction comes from that count's
-    remainder, so the same position is always the same number (1/3 and
-    4/3 - 1 are not) and its image is found again.
+    has just come, nothing at rest, and in between it moves a whole pixel at
+    a time. The fraction stays the same through the sample: the curve is
+    drawn once and placed, and repainted only when it reaches another pixel.
+    A quarter of a pixel at a time drew up to four images a sample and
+    repainted up to thirty times a second.
 
     A new point comes in from beyond the right edge over the interval, and
     the oldest goes out by the left: there is never a gap at either edge, at
@@ -1242,10 +1230,8 @@ def glide_offset(phase: float, step: float) -> tuple[int, float]:
     """
     if phase >= 1.0:
         return 0, 0.0
-    positions = glide_positions(step)
-    slid = round(phase * step * positions)
-    fraction = (step - (slid % positions) / positions) % 1.0
-    return round(step - slid / positions - fraction), fraction
+    fraction = step % 1.0
+    return round(step - round(phase * step) - fraction), fraction
 
 
 def once_per_snapshot(record):
