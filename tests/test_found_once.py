@@ -7,6 +7,7 @@ import unittest
 
 from silux.providers.base import Draft
 from silux.providers.hwmon import HwmonSensors
+from silux.providers.network import NetworkInterfaces
 from silux.providers.storage import Disks
 from silux.uevents import DeviceChanges
 from tests.opened import opened_paths
@@ -84,6 +85,20 @@ class TestStorage(_FoundOnce):
 
     def test_found_once(self):
         self.check("block")
+
+
+class TestNetwork(_FoundOnce):
+    """Each interface's index, address and MTU; its state, every sample."""
+
+    def make(self, changes):
+        return NetworkInterfaces(changes=changes)
+
+    def counted(self, paths):
+        return (len([p for p in paths if p.endswith("/address")]),
+                len([p for p in paths if p.endswith("/operstate")]))
+
+    def test_found_once(self):
+        self.check("net")
 
 
 class TestStorageReadsTheMountsOnce(unittest.TestCase):
