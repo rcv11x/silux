@@ -1208,6 +1208,9 @@ class CpuTestSection(QWidget):
         self.ranking_empty.setFont(ui_font(m.base_pt))
         self.ranking_card.body.addWidget(self.ranking)
         self.ranking_card.body.addWidget(self.ranking_empty)
+        # Whether there are other processors' figures to set beside
+        # (`_fill_ranking`).
+        self._has_ranking = False
         inside.addWidget(self.cores_panel)
         inside.addWidget(self.result_panel)
         inside.addLayout(self._after_box)
@@ -1584,7 +1587,7 @@ class CpuTestSection(QWidget):
             self._after_box.addWidget(self._after)
         self._fill_history()
         self.history_card.show()
-        self.ranking_card.show()
+        self.ranking_card.setVisible(self._has_ranking)
 
     def _room_beside(self, height: Optional[int], width: int) -> None:
         """The stage's room for the column: the mosaic takes its share of
@@ -1598,7 +1601,8 @@ class CpuTestSection(QWidget):
         the cores only if they fit beside the picture, the comparison the
         first to go: taller, the column left a gap under the picture.
         Under the picture, or with no test running, both are there."""
-        cards = (self.history_card, self.ranking_card)
+        cards = (self.history_card, self.ranking_card) if self._has_ranking \
+            else (self.history_card,)
         height, width = self._beside
         if not self.full.isHidden() or height is None or width <= 0:
             shown = cards
@@ -1631,11 +1635,14 @@ class CpuTestSection(QWidget):
         self.history_empty.setVisible(not rows)
 
     def _fill_ranking(self) -> None:
-        # Measured figures of other processors don't exist yet: nothing is
-        # set beside this one until they do.
-        self.ranking.set_rows(())
-        self.ranking.setVisible(False)
-        self.ranking_empty.setVisible(True)
+        # Measured figures of other processors don't exist yet: until they
+        # do, the comparison is hidden, as what doesn't exist is.
+        rows = ()
+        self._has_ranking = bool(rows)
+        self.ranking.set_rows(rows)
+        self.ranking.setVisible(self._has_ranking)
+        self.ranking_empty.setVisible(not self._has_ranking)
+        self.ranking_card.setVisible(self._has_ranking)
 
     # -- sharing -------------------------------------------------------------
 

@@ -1229,16 +1229,16 @@ class TestTheSection(Case):
         self.assertTrue(section.full.isVisibleTo(section))
         self.assertFalse(section.focus.isVisibleTo(section))
 
-    def test_its_earlier_tests_and_the_comparison_still_empty(self):
+    def test_its_earlier_tests_and_no_comparison_yet(self):
         cputest.append_history(cputest.Result(timestamp=1.0, threads_asked="all",
                                               seconds_asked=60.0, rate=1.0, rays_per_s=5e7,
                                               logical=16))
         section = self.section()
         self.assertTrue(section.history.isVisibleTo(section))
         self.assertFalse(section.history_empty.isVisibleTo(section))
-        # Nothing measured of other processors yet: nothing set beside.
-        self.assertTrue(section.ranking_empty.isVisibleTo(section))
-        self.assertFalse(section.ranking.isVisibleTo(section))
+        # Nothing measured of other processors yet: no comparison at all,
+        # neither empty nor waiting.
+        self.assertFalse(section.ranking_card.isVisibleTo(section))
 
     def test_the_comparison_paints_this_machine_in_the_accent(self):
         from PySide6.QtGui import QColor
@@ -1322,7 +1322,8 @@ class TestWithTheModule(Case):
         # picture isn't left mostly empty.
         self.assertTrue(section.cores_panel.isVisibleTo(section))
         self.assertTrue(section.history_card.isVisibleTo(section))
-        self.assertTrue(section.ranking_card.isVisibleTo(section))
+        # The comparison waits for other processors' figures.
+        self.assertFalse(section.ranking_card.isVisibleTo(section))
         self.assertGreater(section.history_card.y(), section.cores_panel.y())
         # Only where they fit beside the picture: with 128 threads they made
         # the column taller than it, and left a gap under the picture.
