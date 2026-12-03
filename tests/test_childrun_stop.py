@@ -1,0 +1,87 @@
+"""Stopping a test's child: asked first if its work is worth keeping, killed
+if it doesn't answer, and what it is handed besides its plan."""
+
+import json
+import os
+import sys
+import threading
+import time
+import unittest
+
+from silux import childrun
+
+CHILD = "tests.stopping_child"
+
+
+def _run(plan: dict, stop_after: float, **more) -> tuple[childrun.Outcome, list, float]:
+    """The outcome of a child stopped `stop_after` seconds after its first
+    message, the messages it sent and how long stopping it took."""
+    stop, first = threading.Event(), threading.Event()
+    messages = []
+
+    def on_message(message: dict) -> None:
+        messages.append(message)
+        first.set()
+
+    def stopper() -> None:
+        first.wait(30)
+        time.sleep(stop_after)
+        stopped_at.append(time.monotonic())
+        stop.set()
+
+    stopped_at: list[float] = []
+    threading.Thread(target=stopper, daemon=True).start()
+    outcome = childrun.run(CHILD, json.dumps(plan), on_message, stop, 60, **more)
+    return outcome, messages, time.monotonic() - stopped_at[0]
+
+
+@unittest.skipUnless(sys.platform.startswith("linux"), "the tests' children are Linux's")
+class TestStoppingAChild(unittest.TestCase):
+
+    def test_a_child_that_listens_answers_with_what_it_had(self):
+        outcome, messages, took = _run({"listens": True}, 0.2, grace_s=5.0)
+        self.assertTrue(outcome.cancelled)
+        # Its own count, which only it knew: it wasn't killed.
+        self.assertEqual(outcome.answer, {"counted": messages[-1]["count"]})
+        self.assertGreater(outcome.answer["counted"], 3)
+        self.assertLess(took, 2.0)
+
+    def test_a_child_that_doesnt_listen_is_killed_after_its_moment(self):
+        outcome, _messages, took = _run({"listens": False}, 0.1, grace_s=0.4)
+        self.assertTrue(outcome.cancelled)
+        self.assertIsNone(outcome.answer)
+        self.assertGreater(took, 0.35)
+        self.assertLess(took, 3.0)
+
+    def test_without_a_moment_it_is_killed_at_once_and_has_no_answer(self):
+        outcome, _messages, took = _run({"listens": False}, 0.1)
+        self.assertEqual(outcome, childrun.Outcome(cancelled=True))
+        self.assertLess(took, 2.0)
+
+    def test_the_child_keeps_the_descriptors_it_is_handed(self):
+        read_end, write_end = os.pipe()
+        try:
+            outcome = childrun.run(CHILD, json.dumps({"fd": write_end}),
+                                   pass_fds=[write_end])
+            os.close(write_end)
+            write_end = None
+            self.assertEqual(outcome.answer, {"wrote": True})
+            self.assertEqual(os.read(read_end, 100), b"from the child")
+        finally:
+            os.close(read_end)
+            if write_end is not None:
+                os.close(write_end)
+
+    def test_a_descriptor_it_wasnt_handed_isnt_there(self):
+        read_end, write_end = os.pipe()
+        try:
+            outcome = childrun.run(CHILD, json.dumps({"fd": write_end}))
+            self.assertIsNone(outcome.answer)
+            self.assertIn("OSError", outcome.detail)
+        finally:
+            os.close(read_end)
+            os.close(write_end)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -284,6 +284,8 @@ case "${1:-}" in
     --cli) shift; exec "$AQUI/usr/bin/python3" -c "$ARRANQUE" silux.cli "$@" ;;
     --report|--report=*|--json|--sensors|--watch|--db-info|--no-color|--with-identifiers|--version|\
     --short|--sections|--sections=*|--without-permissions|\
+    --cpu-test|--cpu-test=*|--cpu-test-threads|--cpu-test-threads=*|\
+    --cpu-test-seconds|--cpu-test-seconds=*|\
     --informe|--informe=*|--sensores|--vigilar|--base-de-datos|--sin-color|--con-identificadores|\
     --corto|--secciones|--secciones=*|--sin-permisos)
         exec "$AQUI/usr/bin/python3" -c "$ARRANQUE" silux.cli "$@" ;;
@@ -456,12 +458,9 @@ apt-get install -y -qq --no-install-recommends \
 pip3 install --quiet "uv>=0.13,<0.14"
 uv venv --quiet --managed-python --python "$SILUX_PYTHON" /opt/silux-python
 uv pip install --quiet --python /opt/silux-python/bin/python "$PYSIDE"
-# The native module, compiled here for this build's processor level, with
-# its own target folder: the source's is the host's, of another glibc.
-curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal --default-toolchain none
-. "$HOME/.cargo/env"
-CARGO_TARGET_DIR=/tmp/silux-bench-target RUSTFLAGS="-C target-cpu=$SILUX_TARGET_CPU" \
-    uv pip install --quiet --python /opt/silux-python/bin/python /fuente/native/silux_bench
+# The native module isn't compiled here: both packages install the one file
+# built once before either of them (`build_native_module`).
+uv pip install --quiet --python /opt/silux-python/bin/python /fuente/dist/native/*.whl
 cd /fuente
 /opt/silux-python/bin/python tools/build_appimage.py "$@"
 """
@@ -495,6 +494,8 @@ def construir_en_contenedor(imagen: str, compat: bool = False) -> int:
     # `flush` porque justo detrás va un proceso que escribe directo: sin él,
     # esta línea se queda en el búfer y sale la última en cuanto la salida
     # se canaliza a un archivo, que es cuando se quiere el registro.
+    if build_native_module(motor) != 0:
+        return 1
     print(f"· construyendo dentro de {imagen} con {motor}", flush=True)
     DIST.mkdir(parents=True, exist_ok=True)
     # El `pip` de dentro no ve los argumentos de aquí, así que la versión va
@@ -509,7 +510,6 @@ def construir_en_contenedor(imagen: str, compat: bool = False) -> int:
         "-e", "SILUX_PYTHON=" + PYTHON_STANDALONE.format(version=PYTHON[compat]),
         "-e", f"SILUX_BUILD={_marca_de_construccion()}",
         "-e", f"{EN_CONTENEDOR}=1",
-        "-e", f"SILUX_TARGET_CPU={TARGET_CPU[compat]}",
         # Sin esto la salida sale desordenada y no se puede leer: dentro del
         # contenedor la stdout de Python no es un terminal, así que va por
         # bloques y se vuelca entera al final, mientras appimagetool y pip
@@ -713,12 +713,75 @@ def copiar_silux() -> None:
                  doc / "THIRD_PARTY_NOTICES.md")
 
 
-# The native benchmarks' module, built in the container with the processor
-# level of the build: x86-64 for compat, x86-64-v2 for the normal one, as the
-# Qt each carries. Its AVX2 and AVX-512 paths are functions chosen after
-# asking the CPU, named for their set (`read_avx2`).
+# The native benchmarks' module is one file for both packages: the processor
+# test's score has to be the same whichever of them a machine runs, and that
+# takes the same machine code. It is built once, for plain x86-64 and on the
+# older of the two bases, so that its glibc floor is the compat's. Its AVX2
+# and AVX-512 paths are functions chosen after asking the CPU, named for
+# their set (`read_avx2`).
 NATIVE_MODULE = "silux_bench"
-TARGET_CPU = {False: "x86-64-v2", True: "x86-64"}
+NATIVE_TARGET_CPU = "x86-64"
+NATIVE_WHEELS = DIST / "native"
+
+NATIVE_RECIPE = """set -eu
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y -qq --no-install-recommends \
+    python3 python3-pip ca-certificates curl gcc libc6-dev >/dev/null
+pip3 install --quiet "uv>=0.13,<0.14"
+uv venv --quiet --managed-python --python "$SILUX_PYTHON" /opt/silux-python
+curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal --default-toolchain none
+. "$HOME/.cargo/env"
+# Its own target folder: the source's is the host's, of another glibc.
+rm -rf /fuente/dist/native
+mkdir -p /fuente/dist/native
+CARGO_TARGET_DIR=/tmp/silux-bench-target RUSTFLAGS="-C target-cpu=$SILUX_TARGET_CPU" \
+    uv build --quiet --wheel --python /opt/silux-python/bin/python \
+    --out-dir /fuente/dist/native /fuente/native/silux_bench
+echo "$SILUX_NATIVE_SOURCES" > /fuente/dist/native/SOURCES
+"""
+
+
+def native_sources() -> str:
+    """What the native module is built from, as one hash: the crate, without
+    what building it leaves, and the recipe."""
+    import hashlib
+
+    crate = ROOT / "native" / NATIVE_MODULE
+    digest = hashlib.sha256(NATIVE_RECIPE.encode())
+    for path in sorted(crate.rglob("*")):
+        inside = path.relative_to(crate)
+        if path.is_file() and inside.parts[0] != "target":
+            digest.update(str(inside).encode())
+            digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def build_native_module(motor: str) -> int:
+    """The native module's wheel in `dist/native`, built in the compat's base
+    unless the one there is of these very sources. Both packages install it."""
+    wanted = native_sources()
+    stamp = NATIVE_WHEELS / "SOURCES"
+    if stamp.is_file() and stamp.read_text().strip() == wanted \
+            and list(NATIVE_WHEELS.glob("*.whl")):
+        print("· the native module: the one already built", flush=True)
+        return 0
+    print(f"· the native module, in {COMPAT_BASE_IMAGE} with {motor}", flush=True)
+    DIST.mkdir(parents=True, exist_ok=True)
+    order = [
+        motor, "run", "--rm",
+        "-v", f"{ROOT}:/fuente:z",
+        "-w", "/fuente",
+        "-e", "SILUX_PYTHON=" + PYTHON_STANDALONE.format(version=PYTHON[True]),
+        "-e", f"SILUX_TARGET_CPU={NATIVE_TARGET_CPU}",
+        "-e", f"SILUX_NATIVE_SOURCES={wanted}",
+        COMPAT_BASE_IMAGE, "bash", "-c", NATIVE_RECIPE,
+    ]
+    built = subprocess.run(order, check=False)
+    if built.returncode != 0 or len(list(NATIVE_WHEELS.glob("*.whl"))) != 1:
+        print("The native module could not be built.", file=sys.stderr)
+        return built.returncode or 1
+    return 0
 
 
 def copy_native_module() -> set[str]:

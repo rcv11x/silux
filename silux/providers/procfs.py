@@ -19,6 +19,25 @@ from .counters import increase, window_s
 _IDLE_FIELDS = (3, 4)          # idle, iowait
 
 
+def times() -> dict[str, tuple[int, int]]:
+    """Each `cpu` line of /proc/stat as its total and idle jiffies: `cpu`
+    for the whole machine and `cpuN` for each logical CPU. Empty if the
+    file can't be read."""
+    out: dict[str, tuple[int, int]] = {}
+    try:
+        with open(sysroot.path("/proc/stat"), encoding="ascii") as fh:
+            for line in fh:
+                if not line.startswith("cpu"):
+                    break
+                parts = line.split()
+                values = [int(v) for v in parts[1:]]
+                idle = sum(values[i] for i in _IDLE_FIELDS if i < len(values))
+                out[parts[0]] = (sum(values), idle)
+    except (OSError, ValueError):
+        return {}
+    return out
+
+
 class CpuUsage(Provider):
     name = "procfs-usage"
     provides = "cpu.usage_percent"
@@ -42,7 +61,7 @@ class CpuUsage(Provider):
                 _("prov.missing.detail").format(ruta="/proc/stat"))
 
     def collect(self, draft: Draft) -> None:
-        current = self._read()
+        current = times()
         if not current:
             return
         now = time.monotonic()
@@ -80,22 +99,6 @@ class CpuUsage(Provider):
             return ()
 
     # -- internals ----------------------------------------------------------
-
-    @staticmethod
-    def _read() -> dict[str, tuple[int, int]]:
-        out: dict[str, tuple[int, int]] = {}
-        try:
-            with open(sysroot.path("/proc/stat"), encoding="ascii") as fh:
-                for line in fh:
-                    if not line.startswith("cpu"):
-                        break
-                    parts = line.split()
-                    values = [int(v) for v in parts[1:]]
-                    idle = sum(values[i] for i in _IDLE_FIELDS if i < len(values))
-                    out[parts[0]] = (sum(values), idle)
-        except (OSError, ValueError):
-            return {}
-        return out
 
     def _delta(self, key: str, current: dict[str, tuple[int, int]]) -> Optional[float]:
         before = self._previous.get(key)

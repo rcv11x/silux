@@ -151,6 +151,12 @@ DEPENDENCIES = (
                {"debian": "lm-sensors", "ubuntu": "lm-sensors", "fedora": "lm_sensors",
                 "arch": "lm_sensors",
                 "gentoo": "sys-apps/lm-sensors"}),
+    # GNOME's screen lock during the processor test: its session manager
+    # wants unsigned integers over D-Bus, which PySide6 can't send.
+    Dependency("gnome-session-inhibit", "program", ("gnome-session-inhibit",),
+               {"debian": "gnome-session-bin", "ubuntu": "gnome-session-bin",
+                "fedora": "gnome-session", "arch": "gnome-session",
+                "gentoo": "gnome-base/gnome-session"}),
 )
 
 BY_KEY = {dep.key: dep for dep in DEPENDENCIES}

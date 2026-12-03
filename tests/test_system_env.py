@@ -19,7 +19,10 @@ from silux import system_env
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 # Silux's own children run the AppImage's Python and need its environment.
-OWN_PYTHON = {"silux/gpuapi.py", "silux/membench.py", "silux/childrun.py", "silux/annex.py"}
+# The inhibitor's launcher is one of them: it hands the system's to the
+# program it becomes (`test_inhibit`).
+OWN_PYTHON = {"silux/gpuapi.py", "silux/membench.py", "silux/childrun.py", "silux/annex.py",
+              "silux/inhibit.py"}
 # The helper runs as root under pkexec, which cleans the environment, and
 # gives modprobe a fixed one of its own (`MODPROBE_ENV`).
 OWN_ENVIRONMENT = {"silux/privileged/helper.py"}

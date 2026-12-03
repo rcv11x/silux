@@ -12,6 +12,7 @@ import dataclasses
 import math
 import pathlib
 import re
+import time
 from typing import NamedTuple, Optional
 
 from .i18n import _
@@ -1285,6 +1286,367 @@ def tflops(value: float) -> str:
 def fill_rate(per_second: float, key: str) -> str:
     """«161.3 Gpíxeles/s»: a fill rate in thousands of millions."""
     return _(key).format(n=f"{per_second:.1f}")
+
+
+def rays_tick(value: float) -> str:
+    """«48 M»: a mark on the axis of a curve of rays per second."""
+    return f"{figure(value / 1e6, 0)} M"
+
+
+def rays_per_second(value: Optional[float]) -> str:
+    """«41.2 M rays/s», or that the rate is still being measured."""
+    if _none(value):
+        return _("cputest.rate.pending")
+    return _("cputest.rate.rays").format(n=f"{value / 1e6:.1f}")
+
+
+def clock(seconds: Optional[float]) -> str:
+    """«2:07»: minutes and seconds, as a stopwatch shows them."""
+    whole = max(0, int(seconds or 0))
+    return f"{whole // 60}:{whole % 60:02d}"
+
+
+# The processor test's choices and what it says of them (`cputest`).
+CPU_TEST_LENGTHS = {60.0: "cputest.length.quick", 300.0: "cputest.length.standard"}
+CPU_TEST_SPANS = {60.0: "cputest.span.1", 300.0: "cputest.span.5", 600.0: "cputest.span.10",
+                  1200.0: "cputest.span.20", 1800.0: "cputest.span.30"}
+CPU_TEST_THREADS = {"all": "cputest.threads.all", "one": "cputest.threads.one",
+                    "both": "cputest.threads.both"}
+CPU_TEST_PHASES = {"all": "cputest.phase.all", "one": "cputest.phase.one"}
+CPU_TEST_RESULTS = {"all": "cputest.result.all", "one": "cputest.result.one"}
+# Instruction sets by their own names, which aren't translated.
+CPU_TEST_ISAS = {"avx2": "AVX2", "sse2": "SSE2", "avx512": "AVX-512"}
+CPU_TEST_BEFORE = {"battery": "cputest.warn.battery", "saving": "cputest.warn.saving",
+                   "turbo_off": "cputest.warn.turbo_off", "busy": "cputest.warn.busy"}
+CPU_TEST_AFTER = {"battery": "cputest.after.battery", "saving": "cputest.after.saving",
+                  "turbo_off": "cputest.after.turbo_off", "busy": "cputest.after.busy",
+                  "throttled": "cputest.after.throttled", "hot": "cputest.after.hot",
+                  "virtual": "cputest.after.virtual", "limited": "cputest.after.limited",
+                  "clock_dropped": "cputest.after.clock_dropped"}
+CPU_TEST_REASONS = {"cancelled": "cputest.reason.cancelled",
+                    "no_module": "cputest.reason.no_module"}
+# The same choices as the full report writes them, in a sentence.
+CPU_TEST_CHOSEN_THREADS = {"all": "report.cputest.chosen.all", "one": "report.cputest.chosen.one",
+                           "both": "report.cputest.chosen.both"}
+CPU_TEST_CHOSEN_LENGTHS = {60.0: "report.cputest.chosen.quick",
+                           300.0: "report.cputest.chosen.standard"}
+
+
+def moment(timestamp: float) -> str:
+    """«29/11/2026 21:40»: when something was measured."""
+    return time.strftime("%d/%m/%Y %H:%M", time.localtime(timestamp))
+
+
+def moment_short(timestamp: float, now: Optional[float] = None) -> str:
+    """«29/11 21:40» this year, and «29/11/2025» an earlier one: when, in a
+    narrow list."""
+    then = time.localtime(timestamp)
+    this_year = time.localtime(time.time() if now is None else now).tm_year
+    return time.strftime("%d/%m %H:%M" if then.tm_year == this_year else "%d/%m/%Y", then)
+
+
+def cpu_test_length(seconds: float) -> str:
+    """«Estándar · 5 min», as the list offers it."""
+    return _(CPU_TEST_LENGTHS.get(seconds, "cputest.length.stability")).format(
+        length=duration(seconds))
+
+
+def cpu_test_threads(kind: str, count: Optional[int] = None) -> str:
+    """«Todos · 16 hilos», «Uno · 1 hilo», «Todos y uno»: the choice, and
+    how many threads it is where that is known."""
+    name = _(CPU_TEST_THREADS.get(kind, "cputest.threads.all"))
+    if kind == "both" or not count:
+        return name
+    return f"{name} · {threads(1 if kind == 'one' else count)}"
+
+
+def cpu_test_choices(kind: str, count: Optional[int], seconds: float) -> str:
+    """«Prueba: Render · Núcleos: todos (16 hilos) · Duración: Estándar
+    (5 min)»: the choices as the full report writes them."""
+    if count or kind == "one":
+        cores = _(CPU_TEST_CHOSEN_THREADS.get(kind, "report.cputest.chosen.all")).format(
+            threads=threads(1 if kind == "one" else count))
+    else:
+        cores = cpu_test_threads(kind)
+    length = _(CPU_TEST_CHOSEN_LENGTHS.get(seconds, "report.cputest.chosen.stability")).format(
+        length=duration(seconds))
+    return " · ".join((f"{_('cputest.option.test')}: {_('cputest.test.render')}",
+                       f"{_('cputest.option.threads')}: {cores}",
+                       f"{_('cputest.option.length')}: {length}"))
+
+
+def cpu_test_focus(cpu, plan) -> str:
+    """The bar of a test under way: «AMD Ryzen 7 5800X3D · Render · Todos ·
+    16 hilos · Estándar · 5 min»."""
+    name = cpu_short_name(cpu.types[0].brand) if cpu is not None and cpu.types else ""
+    parts = [name, _("cputest.test.render"), cpu_test_threads(plan.threads, len(plan.cpus)),
+             cpu_test_length(plan.seconds)]
+    return " · ".join(part for part in parts if part)
+
+
+def cpu_test_machine(cpu) -> str:
+    """«AMD Ryzen 7 5800X3D · 8 núcleos / 16 hilos», as Home names it."""
+    if not cpu.types:
+        return DASH
+    return (f"{cpu_short_name(cpu.types[0].brand)} · "
+            f"{cores(sum(t.cores for t in cpu.types))} / "
+            f"{threads(sum(t.threads for t in cpu.types))}")
+
+
+def cpu_test_cores(cpu) -> str:
+    """«16 hilos · 4.40 GHz de media · mín. 4.38 · máx. 4.45»."""
+    parts = [threads(len(cpu.logical))]
+    clocks = [logical.freq_hz for logical in cpu.logical if logical.freq_hz]
+    if clocks:
+        # The unit once, with the mean: the other two read as its kin.
+        parts += [_("cputest.cores.mean").format(v=hz(sum(clocks) / len(clocks), 2)),
+                  _("cputest.cores.min").format(v=figure(min(clocks) / 1e9, 2)),
+                  _("cputest.cores.max").format(v=figure(max(clocks) / 1e9, 2))]
+    return " · ".join(parts)
+
+
+def cpu_test_cell(logical, preferred: bool, fahrenheit: bool = False,
+                  others_hz: Optional[int] = None) -> str:
+    """What one CPU of the grid says under the pointer: its clock, usage and
+    temperature, what being one of the preferred cores means and, when it
+    is slow (`cputest.slow_threads`), the clock of the others, `others_hz`."""
+    parts = [part for part in (
+        hz(logical.freq_hz, 2) if logical.freq_hz else "",
+        whole_percent(logical.usage_percent) if logical.usage_percent is not None else "",
+        temperature_whole(logical.temp_c, fahrenheit) if logical.temp_c is not None else "")
+        if part]
+    lines = [thread_name(logical.index)]
+    if parts:
+        lines.append(" · ".join(parts))
+    if others_hz:
+        lines.append(_("cputest.cell.slow").format(hz=hz(others_hz, 2)))
+    if preferred:
+        lines.append(_("cputest.cell.preferred"))
+    return "\n".join(lines)
+
+
+def cpu_test_package(cpu, fahrenheit: bool = False) -> tuple[str, str]:
+    """The package's temperature and power, «—» for what isn't known."""
+    return temperature_whole(cpu.temperature_c, fahrenheit), watts(cpu.power.package_w)
+
+
+def cpu_test_about(threads: str, seconds: float, count: int, one_cpu: Optional[int]) -> str:
+    """What a test of those choices does, in plain words: «5 minutos con los
+    16 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que
+    sirve para comparar con otros equipos.»"""
+    from . import cputest
+
+    def span_of(length: float) -> str:
+        return _(CPU_TEST_SPANS[length]) if length in CPU_TEST_SPANS else duration(length)
+
+    span = span_of(seconds)
+    if threads == "one":
+        what = _("cputest.about.one").format(span=span, cpu=one_cpu)
+    elif threads == "both":
+        what = counted("cputest.about.both", count, span=span, n=count)
+    else:
+        what = counted("cputest.about.all", count, span=span, n=count)
+    warmup = cputest.warmup_for(seconds)
+    if warmup > cputest.WARMUP_S:
+        # «1 minuto» on one line: split, the figure ended one and its unit
+        # began the next.
+        heat = span_of(warmup).replace(" ", " ")
+        what = f"{what} {_('cputest.about.heat').format(span=heat)}"
+    if seconds < 300.0:
+        use = _("cputest.use.quick")
+    elif seconds > 300.0:
+        use = _("cputest.use.stability")
+    else:
+        use = _("cputest.use.standard")
+    return f"{what} {use}"
+
+
+def cpu_test_warning(code: str, usage: Optional[float] = None) -> str:
+    """What would take from a test started now (`cputest.warnings_before`)."""
+    return _(CPU_TEST_BEFORE[code]).format(pct=whole_percent(usage))
+
+
+def cpu_test_progress(live, plan, phase: Optional[str] = None) -> str:
+    """A test under way, on one line: «0:03 de 5:00 · 312 de 576 cuadros»
+    while the picture fills, and «2:07 de 5:00 · 1 843 comprobaciones»
+    once it is whole, with the stretch it is on when there are two
+    (`cputest.Live`). Each thread takes several passes of a tile in a row:
+    the pass a unit is on says nothing of how far the test is."""
+    counted_s = live.elapsed_s - plan.warmup
+    if counted_s < 0:
+        warmed = _("cputest.clock").format(done=clock(live.elapsed_s), total=clock(plan.warmup))
+        when = f"{_('cputest.warming')} · {warmed}"
+    else:
+        when = _("cputest.clock").format(done=clock(min(counted_s, plan.seconds)),
+                                         total=clock(plan.seconds))
+    if live.tiles and not live.filled:
+        done = _("cputest.filling").format(done=thousands(len(live.shown)),
+                                           total=thousands(live.tiles))
+    else:
+        done = counted("cputest.checked", live.units, n=thousands(live.units))
+    parts = [when, done]
+    if phase in CPU_TEST_PHASES:
+        parts.insert(0, _(CPU_TEST_PHASES[phase]))
+    return " · ".join(parts)
+
+
+def cpu_test_checked(result) -> str:
+    """«4 778 comprobaciones, sin errores», or how many weren't right."""
+    if result.wrong:
+        return _("cputest.wrong").format(wrong=thousands(result.wrong),
+                                         checked=thousands(result.checked))
+    return counted("cputest.none_wrong", result.checked, n=thousands(result.checked))
+
+
+def cpu_test_what(result) -> str:
+    """«Render · 16 hilos · 5 min · AVX2»: what was measured."""
+    threads = len(result.threads)
+    isa = CPU_TEST_ISAS.get(result.isa or "") or _("cputest.isa.portable")
+    return " · ".join((_("cputest.test.render"),
+                       counted("cputest.what.threads", threads, n=threads),
+                       duration(result.seconds_asked), isa))
+
+
+def cpu_test_held(result, fahrenheit: bool = False) -> str:
+    """«Sostuvo el 97 % · pico de 72 °C · 4.35 GHz de media», with what is
+    known of it."""
+    from . import cputest
+
+    parts = []
+    if (kept := cputest.sustained(result.curve)) is not None:
+        # What rounds to all of it is all of it: «sin bajar».
+        parts.append(_("cputest.held.full") if kept >= 99.5
+                     else _("cputest.held").format(pct=whole_percent(kept)))
+    if result.temperature_peak_c is not None:
+        parts.append(_("cputest.peak").format(
+            temp=temperature_whole(result.temperature_peak_c, fahrenheit)))
+    if (mhz := cputest.mean_mhz(result)) is not None:
+        parts.append(_("cputest.mean_clock").format(clock=hz(mhz * 1e6, 2)))
+    return " · ".join(parts)
+
+
+def cpu_test_after(code: str, result, fahrenheit: bool = False) -> str:
+    """What a finished test has to be read with (`cputest.warnings_after`)."""
+    if code == "throttled" and result.throttled_ms is None:
+        return _("cputest.after.throttled.untimed")
+    if code == "clock_dropped":
+        from . import cputest
+
+        drop = cputest.clock_dropped(result)
+        return _("cputest.after.clock_dropped").format(
+            start=figure(drop.from_mhz / 1e3, 2), end=hz(drop.to_mhz * 1e6, 2), n=drop.minute)
+    if code == "hot":
+        return _("cputest.after.hot").format(
+            temp=temperature_whole(result.temperature_peak_c, fahrenheit),
+            limit=temperature_whole(result.temperature_high_c, fahrenheit))
+    if code == "limited":
+        if result.cpu_quota is not None and (result.cpus_allowed is None
+                                             or result.cpu_quota < result.cpus_allowed):
+            quota = f"{result.cpu_quota:.1f}".rstrip("0").rstrip(".")
+            return counted("cputest.after.quota", result.cpu_quota, n=quota)
+        return _("cputest.after.limited").format(used=result.cpus_allowed, total=result.logical)
+    throttled_s = (result.throttled_ms or 0) / 1000
+    return _(CPU_TEST_AFTER[code]).format(pct=whole_percent(result.background_pct),
+                                          time=seconds(throttled_s))
+
+
+def cpu_test_unranked(result) -> str:
+    """The line that says a measured result isn't set beside other
+    machines' (`cputest.unranked`); nothing if it is, or has no figure."""
+    from . import cputest
+
+    if not result.measured or not cputest.unranked(result):
+        return ""
+    return _("cputest.unranked")
+
+
+def cpu_test_hot_now(cpu, fahrenheit: bool = False) -> str:
+    """While a test runs, that the processor is past the high limit its
+    sensor declares: the test goes on, and it can be cancelled."""
+    from . import cputest, thermal
+
+    if cpu.temp_level != thermal.HIGH:
+        return ""
+    high, _critical = cputest.temperature_limits(cpu)
+    if high is None:
+        return ""
+    return _("cputest.hot.now").format(temp=temperature_whole(cpu.temperature_c, fahrenheit),
+                                       limit=temperature_whole(high, fahrenheit))
+
+
+def cpu_test_scaling(every, one) -> str:
+    """«Con todos, 10.8 veces lo de uno», between two results of a test of
+    both."""
+    if not (every.measured and one.measured and one.rate):
+        return ""
+    return _("cputest.scaling").format(n=f"{every.rate / one.rate:.1f}")
+
+
+def cpu_test_figure(result) -> str:
+    """A measured test's main figure: its score once there is a reference,
+    and its rays per second until then."""
+    from . import cputest
+
+    points = cputest.score(result)
+    if points is not None:
+        return _("cputest.points").format(n=thousands(round(points)))
+    return rays_per_second(result.rays_per_s)
+
+
+def cpu_test_secondary(result) -> str:
+    """Under a score, its rays per second; nothing under the rays."""
+    from . import cputest
+
+    return rays_per_second(result.rays_per_s) if cputest.score(result) is not None else ""
+
+
+def cpu_test_history_row(result) -> list[str]:
+    """A saved test as its row: when, the test (its threads and length) and
+    its figure, marked «⚠» if something took from it (`cpu_test_history_tip`
+    says what)."""
+    from . import cputest
+
+    threads_used = result.logical if result.threads_asked == "all" else 1
+    # Saved before a test kept its threads: only its length.
+    test = " · ".join(part for part in (threads(threads_used) if threads_used else "",
+                                        duration(result.seconds_asked)) if part)
+    figure = cpu_test_figure(result) if result.measured else cpu_test_outcome(result)
+    if cputest.warnings_after(result):
+        figure = f"⚠ {figure}"
+    return [moment_short(result.timestamp), test, figure]
+
+
+def cpu_test_history_tip(result, fahrenheit: bool = False) -> str:
+    """Whether a saved test was measured clean, or with what."""
+    from . import cputest
+
+    codes = cputest.warnings_after(result)
+    if not codes:
+        return _("cputest.history.clean")
+    return "\n".join([_("cputest.history.warned")]
+                     + [cpu_test_after(code, result, fahrenheit) for code in codes])
+
+
+def cpu_test_share_lines(result, machine: str) -> list[str]:
+    """What the image to share says under the picture."""
+    return [machine, cpu_test_figure(result),
+            " · ".join((cpu_test_what(result), moment(result.timestamp),
+                        f"Silux {result.version}" if result.version else "Silux"))]
+
+
+def cpu_test_outcome(result, fahrenheit: bool = False) -> str:
+    """How a processor test ended, on one line (`cputest.Result`)."""
+    if result.measured or result.reason == "wrong_units":
+        return cpu_test_checked(result)
+    if result.reason == "critical_temperature":
+        return _("cputest.reason.critical").format(
+            temp=temperature_whole(result.temperature_peak_c, fahrenheit),
+            limit=temperature_whole(result.temperature_critical_c, fahrenheit))
+    if result.reason in CPU_TEST_REASONS:
+        return _(CPU_TEST_REASONS[result.reason])
+    # A traceback isn't for the window: its last line says what it was.
+    lines = [line for line in (result.detail or "").splitlines() if line.strip()]
+    return _("cputest.reason.failed").format(detail=lines[-1] if lines else result.reason)
 
 
 # How the FP32 figure's tip names the clock it used.

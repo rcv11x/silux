@@ -4,7 +4,8 @@ A test that takes memory or writes to a disk runs apart: what it takes is
 freed when the child goes, and a crash in native code takes the child and
 not the window. The child says how far it has got on its standard output,
 one JSON object per line, the last one with its `result`; killing it is how
-a test is cancelled.
+a test is cancelled. A test whose work so far is worth keeping is asked
+first: its standard input is closed, and it has a moment to answer.
 """
 
 from __future__ import annotations
@@ -16,12 +17,13 @@ import subprocess
 import sys
 import threading
 import time
-from typing import Callable, Optional
+from typing import Callable, Optional, Sequence
 
 
 @dataclasses.dataclass(frozen=True)
 class Outcome:
-    # What the child gave as its result; None if it gave none.
+    # What the child gave as its result; None if it gave none. A child that
+    # was asked to stop and answered has both this and `cancelled`.
     answer: Optional[dict] = None
     cancelled: bool = False
     # Why it gave none: it couldn't be started, or what it left on its
@@ -32,11 +34,15 @@ class Outcome:
 
 def run(module: str, argument: str,
         on_message: Optional[Callable[[dict], None]] = None,
-        stop: Optional[threading.Event] = None, timeout_s: float = 180) -> Outcome:
+        stop: Optional[threading.Event] = None, timeout_s: float = 180, *,
+        pass_fds: Sequence[int] = (), grace_s: float = 0.0) -> Outcome:
     """Run `python -m module argument` and wait for it. Call from a thread.
 
     `on_message` gets every message that isn't the result; setting `stop`,
-    or `timeout_s` going by, kills the child.
+    or `timeout_s` going by, kills the child. With `grace_s`, setting `stop`
+    closes the child's standard input first and gives it that long to end
+    by itself (`when_input_closes`, on its side) before killing it. The
+    child keeps the descriptors in `pass_fds` open, under the same numbers.
     """
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     env = dict(os.environ)
@@ -45,7 +51,9 @@ def run(module: str, argument: str,
     try:
         child = subprocess.Popen(
             [sys.executable, "-m", module, argument],
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, text=True)
+            stdin=subprocess.PIPE if grace_s > 0 else None,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, text=True,
+            pass_fds=tuple(pass_fds))
     except OSError as error:
         return Outcome(not_started=str(error))
 
@@ -54,7 +62,12 @@ def run(module: str, argument: str,
     def watch() -> None:
         deadline = time.monotonic() + timeout_s
         while not finished.wait(0.1):
-            if (stop is not None and stop.is_set()) or time.monotonic() > deadline:
+            stopped = stop is not None and stop.is_set()
+            if stopped and child.stdin is not None:
+                _close(child.stdin)
+                if finished.wait(grace_s):
+                    return
+            if stopped or time.monotonic() > deadline:
                 child.kill()
                 return
 
@@ -80,11 +93,37 @@ def run(module: str, argument: str,
         watcher.join(timeout=2)
         child.stdout.close()
         child.stderr.close()
+        if child.stdin is not None:
+            _close(child.stdin)
     if stop is not None and stop.is_set():
-        return Outcome(cancelled=True)
+        # Only a child that was asked has an answer worth anything.
+        return Outcome(answer=answer if grace_s > 0 else None, cancelled=True)
     if answer is None:
         return Outcome(detail=errors.strip()[-2000:] or f"exit {child.returncode}")
     return Outcome(answer=answer)
+
+
+def _close(pipe) -> None:
+    try:
+        pipe.close()
+    except OSError:
+        # The child went first.
+        pass
+
+
+def when_input_closes(action: Callable[[], None]) -> None:
+    """In a child run with `grace_s`: call `action` from a thread of its own
+    once the parent closes this process's standard input, which is how it
+    asks the test to stop and say what it has."""
+    def wait() -> None:
+        try:
+            while sys.stdin.buffer.read(4096):
+                pass
+        except (OSError, ValueError):
+            pass
+        action()
+
+    threading.Thread(target=wait, daemon=True).start()
 
 
 def die_with_parent() -> None:

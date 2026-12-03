@@ -40,9 +40,23 @@ y Debian 11 (glibc 2.31), y su Python y su Qt corren en un Core 2 emulado
 ## El módulo nativo
 
 Los dos AppImage llevan `silux_bench`, el módulo en Rust de las pruebas de
-memoria y de disco. Se compila en el mismo contenedor que lo demás, para el
-procesador de cada paquete: `x86-64-v2` el normal y `x86-64` a secas el
-compatible.
+memoria, de disco y de procesador, y es **el mismo archivo en los dos**: la
+puntuación de la prueba de procesador tiene que salir igual con cualquiera
+de ellos, y eso pide el mismo código de máquina.
+
+- Se compila una sola vez, antes que ningún paquete, para `x86-64` a secas
+  y en la base del compatible, así que su suelo de glibc es el de ese. Queda
+  en `dist/native/`, y cada AppImage instala ese archivo en vez de compilar.
+- Si los fuentes del módulo no han cambiado, la segunda construcción
+  reutiliza el que hay.
+- El compilador de Rust es una versión exacta, la que nombra
+  `native/silux_bench/rust-toolchain.toml`. De ahí la toman el contenedor,
+  el CI y quien mide en su equipo: con otro compilador el código de máquina
+  es otro, y las cifras también. Subirla es cambiar esa línea y volver a
+  medir.
+- El CI compara la suma del módulo dentro de los dos AppImage con la del que
+  se construyó, y pasa la prueba de procesador con cada juego de
+  instrucciones dentro de cada paquete.
 
 - Las rutas con AVX2 y AVX-512 son funciones que se eligen después de
   preguntar a la CPU, y su nombre lleva el juego (`read_avx2`). Así las

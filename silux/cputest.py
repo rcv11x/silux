@@ -1,0 +1,1036 @@
+"""The processor test: the native module renders a picture in a child
+process, on the CPUs it is told, for a time, and says how much it got done.
+
+Every unit of the picture is checked against a table built into the module,
+and every result says which table that was (`table`), and what the machine
+was doing meanwhile. No score comes of it yet: what is here is the plan, the
+child, stopping it, the result with its conditions and this machine's
+earlier tests.
+"""
+
+from __future__ import annotations
+
+import collections
+import dataclasses
+import json
+import mmap
+import os
+import pathlib
+import struct
+import sys
+import threading
+import time
+from dataclasses import dataclass
+from typing import Callable, NamedTuple, Optional, Sequence
+
+from . import __version__, childrun, saved
+
+# What a test may take besides what it was asked to run for: starting the
+# child, building the scene and answering.
+MARGIN_S = 60
+# How long a child asked to stop has to answer before it is killed.
+GRACE_S = 2.0
+# From the terminal, a snapshot this often while a test runs, as the window
+# takes: what it ran in, its hottest moment included.
+WATCH_EVERY_S = 1.0
+HISTORY_VERSION = 1
+MAX_ENTRIES = 60
+
+ALL, ONE = "all", "one"
+# Every thread and then one, each its whole length.
+BOTH = "both"
+
+# How long a test runs. The quick one keeps a laptop's whole turbo; the
+# standard one is the one compared with other machines; the long ones are
+# for stability.
+QUICK_S = 60.0
+STANDARD_S = 300.0
+STABILITY_S = (600.0, 1200.0, 1800.0)
+DURATIONS = (QUICK_S, STANDARD_S, *STABILITY_S)
+# What runs before the time counts. The quick test warms up a moment and
+# keeps the turbo; the others warm up past the window of a higher power
+# limit (Intel's lasts 28 s at most) and a heat-soaked cooler, so what they
+# count is what the machine holds.
+WARMUP_S = 3.0
+HEAT_S = 60.0
+
+
+def warmup_for(seconds: float) -> float:
+    """How long a test of `seconds` warms up before it counts."""
+    return HEAT_S if seconds >= STANDARD_S else WARMUP_S
+
+
+# A clock that ends this much under where the counted stretch began is said
+# to have dropped: twice the spread of repeating a test with every thread.
+# Only from the standard test up: the quick one warms up for seconds, and a
+# turbo running out of its power window is what it is meant to show.
+CLOCK_DROP = 0.02
+
+# Other programs using more than this share of the machine on average take
+# enough off a figure to mention it: before a test, and afterwards for the
+# time it ran. One line for both, or the result warns of what the tab didn't.
+BUSY_PCT = 10.0
+# A thread this busy runs at the clock it can: at rest a core clocks down,
+# and that says nothing.
+WORKING_PCT = 50.0
+# Under this share of the median clock of the busy threads of its kind, a
+# busy thread is slow: the usual spread between cores is a few percent.
+SLOW_SHARE = 0.9
+# Energy preferences that hold the clock down on purpose.
+SAVING_PREFERENCES = ("power", "balance_power")
+# The firmware's power profiles that do (the kernel's platform_profile).
+SAVING_PROFILES = ("low-power", "quiet", "cool")
+# Drivers that run the clock themselves: under them, «powersave» is the
+# normal governor and gives the whole turbo. Under any other, it sets the
+# lowest clock.
+SELF_CLOCKED = ("intel_pstate", "amd-pstate-epp")
+
+# How many passes of a tile a thread renders in a row before it takes
+# another: the picture fills tile by tile on black, grainy, in a few seconds,
+# and keeps coming clean. It has to divide the table's passes. With 8 the
+# figure is the one a pass at a time over the whole picture gives; with 64,
+# a tile stays in the thread's cache and one thread gains a few percent.
+DEPTH = 8
+
+# The reference machine's rates, by table and threads, once it is measured:
+# 5800X3D = 1000. Until the file exists there is no score.
+REFERENCE = pathlib.Path(__file__).resolve().parent / "db" / "cpu_bench.json"
+REFERENCE_SCORE = 1000.0
+
+
+@dataclass(frozen=True)
+class Thread:
+    cpu: int
+    units: int
+    # Work per second.
+    rate: float
+    # The frequency it ran at while it was measured, where it could be read.
+    mhz: Optional[float] = None
+
+
+@dataclass(frozen=True)
+class Plan:
+    seconds: float
+    cpus: tuple[int, ...]
+    # ALL or ONE: what was asked for, whatever `cpus` came of it.
+    threads: str = ALL
+    # The instruction tier, or None for the widest the processor runs.
+    isa: Optional[str] = None
+    warmup: float = WARMUP_S
+    # Passes of a tile a thread takes in a row.
+    depth: int = DEPTH
+
+
+@dataclass(frozen=True)
+class Result:
+    timestamp: float
+    threads_asked: str = ALL
+    seconds_asked: float = 0.0
+    # The plan's depth; None in a test saved before it had one, which was 1.
+    depth: Optional[int] = None
+    isa: Optional[str] = None
+    # Work per second, of every thread together.
+    rate: Optional[float] = None
+    rays_per_s: Optional[float] = None
+    units: int = 0
+    measured_seconds: Optional[float] = None
+    threads: tuple[Thread, ...] = ()
+    # The key of the table the units were checked against, which is of its
+    # contents. How many units were checked, and how many didn't give what
+    # the table says.
+    table: Optional[str] = None
+    checked: int = 0
+    wrong: int = 0
+    # Why there is no figure: "no_module", "not_started", "cancelled",
+    # "failed", "wrong_units" (the processor miscalculated) or the native
+    # module's own key.
+    reason: Optional[str] = None
+    detail: str = ""
+    # Stopped before its time. It has no figure, but the units it rendered,
+    # checked and got wrong until then are kept.
+    interrupted: bool = False
+    # What it ran in, from the snapshots taken around it (`Watch`): the
+    # frequency driver's settings, whether a laptop was on its battery, the
+    # processor's temperature and whether it throttled for it, which only
+    # Intel counts (None elsewhere).
+    governor: Optional[str] = None
+    driver: Optional[str] = None
+    energy_preference: Optional[str] = None
+    turbo: Optional[bool] = None
+    on_battery: Optional[bool] = None
+    temperature_start_c: Optional[float] = None
+    temperature_peak_c: Optional[float] = None
+    temperature_end_c: Optional[float] = None
+    # The limits the processor's sensor declares, as checked by `thermal`;
+    # the high one may be the maker's sheet's where the sensor has none.
+    temperature_high_c: Optional[float] = None
+    temperature_critical_c: Optional[float] = None
+    throttled: Optional[bool] = None
+    throttled_ms: Optional[int] = None
+    platform_profile: Optional[str] = None
+    # Inside a virtual machine (its hypervisor, or "unknown") or a container,
+    # and how many CPUs the test could use when the machine has more: what
+    # this machine gives isn't what the processor gives.
+    virtual: Optional[str] = None
+    container: bool = False
+    cpus_allowed: Optional[int] = None
+    # A CPU quota of the process's control group, in CPUs, where it has one.
+    cpu_quota: Optional[float] = None
+    # The share of the machine other programs took while it ran, as the
+    # child saw it (`Load`): over the whole run, and the most in a second.
+    background_pct: Optional[float] = None
+    background_peak_pct: Optional[float] = None
+    # Work per second over every `Curve.STEP_S` of the counted stretch.
+    curve: tuple[float, ...] = ()
+    # The test's threads' mean clock, in MHz, over every `Curve.STEP_S` of
+    # the counted stretch, from the snapshots taken meanwhile (`Watch`).
+    clock_curve: tuple[float, ...] = ()
+    # The machine, as its snapshot said, and the Silux that measured: what
+    # setting this test beside others' takes.
+    brand: Optional[str] = None
+    cores: Optional[int] = None
+    logical: Optional[int] = None
+    version: str = ""
+
+    @property
+    def measured(self) -> bool:
+        return self.reason is None and self.rate is not None
+
+    def comparable_with(self, other: "Result") -> bool:
+        """Whether the two figures can be set side by side: both measured,
+        and against the same table. Another table is another picture, or
+        another way of counting its work."""
+        return (self.measured and other.measured
+                and self.table is not None and self.table == other.table)
+
+
+class Picture:
+    """The picture as it is rendered: a file in memory, with no name, that
+    the child paints and whoever holds this reads. Four bytes a pixel, blue,
+    green, red and 255, row after row (Qt's RGB32), and after them a word
+    this side counts up to have the picture start again (`restart`)."""
+
+    # The native module's `frame::CONTROL_BYTES`.
+    CONTROL_BYTES = 4
+
+    def __init__(self, width: int, height: int):
+        self.width, self.height = width, height
+        self._pixels = width * height * 4
+        size = self._pixels + self.CONTROL_BYTES
+        self.fd = os.memfd_create("silux-cpu-test")
+        try:
+            os.ftruncate(self.fd, size)
+            self.memory = mmap.mmap(self.fd, size)
+        except (OSError, ValueError):
+            os.close(self.fd)
+            raise
+
+    def clear(self) -> None:
+        """Black, for a test that starts again."""
+        self.memory[:] = bytes(len(self.memory))
+
+    def restarts(self) -> int:
+        """How many times it was asked to start again."""
+        return struct.unpack_from("=I", self.memory, self._pixels)[0]
+
+    def restart(self) -> None:
+        """Have what is shown start again from the next unit of each tile:
+        only the picture, never the units, their checks or their work. Each
+        tile keeps what it showed until its next unit comes."""
+        struct.pack_into("=I", self.memory, self._pixels, (self.restarts() + 1) & 0xFFFFFFFF)
+
+    def close(self) -> None:
+        self.memory.close()
+        os.close(self.fd)
+
+
+class Live:
+    """What a test under way has done so far, from what the child reports as
+    it goes (`run`'s `on_message`): the units finished, the tile each CPU
+    has in hand, the pass it is on, the rate of the moment and of each
+    second before, and the tiles of the units that came out wrong."""
+
+    # The rate of the moment is the rays of about this long.
+    WINDOW_NS = 2_000_000_000
+    # Less than this is a handful of units: no rate yet.
+    SHORTEST_NS = 500_000_000
+
+    def __init__(self, cpus: Sequence[int], tiles: int):
+        """`cpus`: one thread for each, in the plan's order; `tiles`: how
+        many the picture has."""
+        self.cpus = tuple(cpus)
+        self.tiles = tiles
+        self.units = 0
+        # The pass of the last unit told, from 0.
+        self.pass_number = 0
+        # The tile each CPU has in hand.
+        self.active: dict[int, int] = {}
+        self.elapsed_s = 0.0
+        self.rays_per_s: Optional[float] = None
+        # The rate of the moment at each whole second, for its curve.
+        self.history: list[float] = []
+        # The tile of each unit that came out wrong, with the CPU that did it.
+        self.wrong: dict[int, int] = {}
+        # The tiles finished since the picture started, or started again:
+        # with several passes of a tile in a row, it fills tile by tile.
+        self.shown: set[int] = set()
+        # Every tile had a unit at least once.
+        self.filled = False
+        self._second = 0
+        self._marks: collections.deque[tuple[int, int]] = collections.deque()
+
+    def take(self, message: dict) -> tuple[int, ...]:
+        """Read one of the child's reports. Returns the tiles it finished."""
+        finished = []
+        for entry in message.get("done", ()):
+            if len(entry) == 3:
+                self.pass_number, tile, _worker = entry
+                finished.append(tile)
+        self.units += len(finished)
+        self.shown.update(finished)
+        if self.tiles and len(self.shown) >= self.tiles:
+            self.filled = True
+        self.active = {self._cpu(worker): unit % self.tiles
+                       for worker, unit in message.get("active", ()) if self.tiles}
+        for entry in message.get("wrong", ()):
+            if len(entry) == 3:
+                _pass, tile, worker = entry
+                self.wrong[tile] = self._cpu(worker)
+        ns, rays = message.get("ns"), message.get("rays")
+        if isinstance(ns, int) and isinstance(rays, int) and ns > 0:
+            self.elapsed_s = ns / 1e9
+            self._marks.append((ns, rays))
+            # Keep one mark older than the window: the rate spans all of it.
+            while len(self._marks) > 2 and ns - self._marks[1][0] >= self.WINDOW_NS:
+                self._marks.popleft()
+            first_ns, first_rays = self._marks[0]
+            if ns - first_ns >= self.SHORTEST_NS:
+                self.rays_per_s = (rays - first_rays) / ((ns - first_ns) / 1e9)
+            second = ns // 1_000_000_000
+            if second > self._second and self.rays_per_s is not None:
+                self.history.append(self.rays_per_s)
+                self._second = second
+        return tuple(finished)
+
+    @property
+    def whole(self) -> bool:
+        """Whether every tile has had a unit since the picture started, or
+        last started again."""
+        return bool(self.tiles) and len(self.shown) >= self.tiles
+
+    def started_again(self) -> None:
+        """The picture shown starts again: it has to fill again before it
+        is whole."""
+        self.shown.clear()
+
+    def _cpu(self, worker: int) -> int:
+        return self.cpus[worker] if 0 <= worker < len(self.cpus) else worker
+
+
+class Curve:
+    """The work per second of every `STEP_S` of a test's counted stretch,
+    from the child's reports: whether it held its rate or dropped."""
+
+    STEP_S = 10.0
+
+    def __init__(self, warmup_s: float):
+        self._from_ns = round(warmup_s * 1e9)
+        # (ns, work) where each step began, and the latest report.
+        self._marks: list[tuple[int, int]] = []
+        self._last: Optional[tuple[int, int]] = None
+
+    def take(self, message: dict) -> None:
+        ns, work = message.get("ns"), message.get("work")
+        if not (isinstance(ns, int) and isinstance(work, int)) or ns < self._from_ns:
+            return
+        step = round(self.STEP_S * 1e9)
+        if not self._marks or ns - self._marks[-1][0] >= step:
+            self._marks.append((ns, work))
+        self._last = (ns, work)
+
+    def points(self) -> tuple[float, ...]:
+        """One for each whole step, and for the last stretch if it is at
+        least half of one."""
+        marks = list(self._marks)
+        if self._last is not None and marks and self._last[0] - marks[-1][0] >= self.STEP_S * 5e8:
+            marks.append(self._last)
+        return tuple((work - earlier) / ((ns - before) / 1e9)
+                     for (before, earlier), (ns, work) in zip(marks, marks[1:]) if ns > before)
+
+
+def sustained(curve: Sequence[float]) -> Optional[float]:
+    """How much of its first rate a test kept at the end, as a percentage:
+    a laptop that starts at 1 180 and settles at 870 kept 74 %. Ending
+    faster than it began (something else let go of the machine) is keeping
+    all of it, not more."""
+    if len(curve) < 2 or curve[0] <= 0:
+        return None
+    return min(100.0, curve[-1] / curve[0] * 100)
+
+
+class ClockDrop(NamedTuple):
+    """Where the clock of a test's threads fell from, to, and in which
+    minute of the counted stretch it first went under `CLOCK_DROP`."""
+
+    from_mhz: float
+    to_mhz: float
+    minute: int
+
+
+def clock_dropped(result: "Result") -> Optional[ClockDrop]:
+    """Whether the clock ended `CLOCK_DROP` or more under where the counted
+    stretch began, in a standard or stability test. It says nothing of why:
+    only Intel's counter says it throttled for heat (`throttled`)."""
+    clocks = result.clock_curve
+    if result.seconds_asked < STANDARD_S or len(clocks) < 2 or clocks[0] <= 0:
+        return None
+    floor = clocks[0] * (1 - CLOCK_DROP)
+    if clocks[-1] > floor:
+        return None
+    first_under = next(n for n, mhz in enumerate(clocks) if mhz <= floor)
+    return ClockDrop(clocks[0], clocks[-1], int(first_under * Curve.STEP_S // 60) + 1)
+
+
+def mean_mhz(result: "Result") -> Optional[float]:
+    """The mean of the frequencies its threads ran at, where they could be
+    read."""
+    known = [thread.mhz for thread in result.threads if thread.mhz is not None]
+    return sum(known) / len(known) if known else None
+
+
+# -- what it ran in --------------------------------------------------------------
+
+class Watch:
+    """The conditions of a test, from the snapshots the window or the
+    terminal takes anyway: the one from before it starts, and those that
+    come while it runs and after it ends. Nothing here reads the machine."""
+
+    def __init__(self, before, plan: Optional[Plan] = None):
+        """`before`: the latest snapshot when the test starts, or None.
+        With its `plan`, it also keeps the clock of the test's threads once
+        the warm-up is over."""
+        self._before = before
+        self._last = before
+        self._peak = _temperature(before)
+        self._plan = plan
+        # The counted stretch: a snapshot after it, with the cores at rest,
+        # would make any test's clock drop at the end.
+        self._counting_from_ns = time.monotonic_ns() + round((plan.warmup if plan else 0) * 1e9)
+        self._counting_to_ns = self._counting_from_ns + round((plan.seconds if plan else 0) * 1e9)
+        # (ns, mean MHz of the test's threads) from each snapshot that counts.
+        self._clocks: list[tuple[int, float]] = []
+
+    def take(self, snapshot) -> None:
+        self._last = snapshot
+        degrees = _temperature(snapshot)
+        if degrees is not None and (self._peak is None or degrees > self._peak):
+            self._peak = degrees
+        if (self._plan is not None
+                and self._counting_from_ns <= snapshot.monotonic_ns <= self._counting_to_ns):
+            cpus = set(self._plan.cpus)
+            clocks = [cpu.freq_hz for cpu in snapshot.cpu.logical
+                      if cpu.index in cpus and cpu.freq_hz]
+            if clocks:
+                self._clocks.append((snapshot.monotonic_ns, sum(clocks) / len(clocks) / 1e6))
+
+    def clock_curve(self) -> tuple[float, ...]:
+        """The mean clock over each whole `Curve.STEP_S` since the warm-up,
+        and over the last stretch if it is at least half of one."""
+        if not self._clocks:
+            return ()
+        step_ns = Curve.STEP_S * 1e9
+        start = self._clocks[0][0]
+        steps: dict[int, list[float]] = {}
+        for ns, mhz in self._clocks:
+            steps.setdefault(int((ns - start) // step_ns), []).append(mhz)
+        last = max(steps)
+        if last and (self._clocks[-1][0] - start) - last * step_ns < step_ns / 2:
+            del steps[last]
+        return tuple(sum(values) / len(values) for _n, values in sorted(steps.items()))
+
+    def conditions(self) -> dict:
+        """The `Result` fields they give."""
+        before, after = self._before, self._last
+        types = before.cpu.types if before is not None else ()
+        # cpufreq sets them for each policy; in practice every CPU has the
+        # same, and a type without a driver says nothing.
+        clocks = [kind.clocks for kind in types]
+
+        def first(name: str):
+            return next((value for value in (getattr(c, name) for c in clocks)
+                         if value is not None), None)
+
+        batteries = before.batteries if before is not None else ()
+        throttled, throttled_ms = _throttling(before, after)
+        high, critical = (temperature_limits(before.cpu) if before is not None
+                          else (None, None))
+        virtual = None
+        if before is not None and before.cpu.in_virtual_machine:
+            virtual = next((kind.hypervisor for kind in types if kind.hypervisor), "unknown")
+        return {
+            "brand": types[0].brand if types else None,
+            "cores": sum(kind.cores for kind in types) if types else None,
+            "logical": sum(kind.threads for kind in types) if types else None,
+            "governor": first("governor"),
+            "driver": first("driver"),
+            "energy_preference": first("energy_preference"),
+            "turbo": first("turbo_enabled"),
+            "on_battery": (any(battery.status == "bat.status.discharging"
+                               for battery in batteries) if batteries else None),
+            "temperature_start_c": _temperature(before),
+            "temperature_peak_c": self._peak,
+            "temperature_end_c": _temperature(after),
+            "temperature_high_c": high,
+            "temperature_critical_c": critical,
+            "throttled": throttled,
+            "throttled_ms": throttled_ms,
+            "platform_profile": before.cpu.platform_profile if before is not None else None,
+            "virtual": virtual,
+            "clock_curve": self.clock_curve(),
+        }
+
+    def apply(self, result: Result) -> Result:
+        return dataclasses.replace(result, **self.conditions())
+
+
+class Busy:
+    """How busy the rest of the machine is before a test: the snapshots'
+    usage less what this process used meanwhile, over about `SPAN_S`, so
+    that one busy second doesn't count."""
+
+    SPAN_S = 3.0
+
+    def __init__(self, own: Optional[Callable[[], float]] = None):
+        """`own`: the seconds of processor this process has used."""
+        self._own = own or _own_seconds
+        self._last: Optional[tuple[float, float]] = None
+        # (seconds, the others' share) of each snapshot, latest last.
+        self._shares: collections.deque[tuple[float, float]] = collections.deque()
+
+    def take(self, snapshot) -> None:
+        at, own = snapshot.monotonic_ns / 1e9, self._own()
+        last, self._last = self._last, (at, own)
+        usage = snapshot.cpu.usage_percent
+        cpus = len(snapshot.cpu.logical) or os.cpu_count() or 1
+        if last is None or usage is None or at <= last[0]:
+            return
+        mine = (own - last[1]) / ((at - last[0]) * cpus) * 100
+        self._shares.append((at, max(0.0, usage - mine)))
+        while self._shares and at - self._shares[0][0] >= self.SPAN_S:
+            self._shares.popleft()
+
+    def forget(self) -> None:
+        """Start over: while a test runs, its child isn't this process's
+        own time until it has been waited for."""
+        self._last = None
+        self._shares.clear()
+
+    def others(self) -> Optional[float]:
+        """The others' mean share, as a percentage, or None before
+        `SPAN_S` of snapshots."""
+        if not self._shares or self._last is None:
+            return None
+        if self._last[0] - self._shares[0][0] < self.SPAN_S - 1.0 - 1e-6:
+            return None
+        return sum(share for _at, share in self._shares) / len(self._shares)
+
+
+def _own_seconds() -> float:
+    """This process's processor time and that of the children it has waited
+    for, such as a finished test."""
+    times = os.times()
+    return times.user + times.system + times.children_user + times.children_system
+
+
+def slow_threads(logical: Sequence) -> dict[int, int]:
+    """The busy threads clocked well under the other busy threads of their
+    kind of core right now, each with those threads' median clock. Each
+    kind against its own: an efficient core always runs below a fast one."""
+    kinds: dict[str, list] = collections.defaultdict(list)
+    for cpu in logical:
+        if cpu.freq_hz and (cpu.usage_percent or 0.0) >= WORKING_PCT:
+            kinds[cpu.type_key].append(cpu)
+    slow = {}
+    for busy in kinds.values():
+        if len(busy) < 2:
+            continue
+        clocks = sorted(cpu.freq_hz for cpu in busy)
+        middle = len(clocks) // 2
+        median = (clocks[middle] if len(clocks) % 2
+                  else round((clocks[middle - 1] + clocks[middle]) / 2))
+        slow.update({cpu.index: median for cpu in busy if cpu.freq_hz < median * SLOW_SHARE})
+    return slow
+
+
+def warnings_before(snapshot, others: Optional[float] = None) -> tuple[str, ...]:
+    """What would take from a test started now, as codes: "battery",
+    "saving", "turbo_off" and "busy", this one from `others`, the rest of
+    the machine's share (`Busy`)."""
+    if snapshot is None:
+        return ()
+    found = []
+    if any(battery.status == "bat.status.discharging" for battery in snapshot.batteries):
+        found.append("battery")
+    clocks = [kind.clocks for kind in snapshot.cpu.types]
+    if (snapshot.cpu.platform_profile in SAVING_PROFILES
+            or any(_saving(c.energy_preference, c.governor, c.driver) for c in clocks)):
+        found.append("saving")
+    if any(c.turbo_supported and c.turbo_enabled is False for c in clocks):
+        found.append("turbo_off")
+    if others is not None and others > BUSY_PCT:
+        found.append("busy")
+    return tuple(found)
+
+
+def score(result: Result) -> Optional[float]:
+    """The result against the reference machine's, which is 1000, for the
+    same table and threads; None until the reference is measured."""
+    if not result.measured or result.table is None:
+        return None
+    try:
+        tables = json.loads(REFERENCE.read_text(encoding="utf-8")).get("tables", {})
+    except (OSError, ValueError, AttributeError):
+        return None
+    rate = tables.get(result.table, {}).get(result.threads_asked)
+    if not isinstance(rate, (int, float)) or rate <= 0:
+        return None
+    return result.rate / rate * REFERENCE_SCORE
+
+
+def comparable(result: Result) -> bool:
+    """Whether a test is one to set beside other machines': a standard one,
+    with nothing in `unranked` and a score."""
+    return (result.seconds_asked == STANDARD_S and not unranked(result)
+            and score(result) is not None)
+
+
+def latest_comparable(results: Sequence[Result], threads: str) -> Optional[Result]:
+    """The newest comparable test of `results` with `threads` (ALL or ONE)."""
+    return max((result for result in results
+                if result.threads_asked == threads and comparable(result)),
+               key=lambda result: result.timestamp, default=None)
+
+
+def warnings_after(result: Result) -> tuple[str, ...]:
+    """What a finished test has to be read with, as codes: those of
+    `warnings_before` as it ran, "throttled", "clock_dropped"
+    (`clock_dropped`), "hot" (it reached the high
+    limit its sensor declares), "virtual" and "limited" (fewer CPUs than
+    the machine has, or a quota)."""
+    found = []
+    if result.on_battery:
+        found.append("battery")
+    if (result.platform_profile in SAVING_PROFILES
+            or _saving(result.energy_preference, result.governor, result.driver)):
+        found.append("saving")
+    if result.turbo is False:
+        found.append("turbo_off")
+    if result.background_pct is not None and result.background_pct > BUSY_PCT:
+        found.append("busy")
+    if result.throttled:
+        found.append("throttled")
+    if clock_dropped(result) is not None:
+        found.append("clock_dropped")
+    if reached_high(result):
+        found.append("hot")
+    if result.virtual or result.container:
+        found.append("virtual")
+    if limited(result):
+        found.append("limited")
+    return tuple(found)
+
+
+def reached_high(result: Result) -> bool:
+    """Whether the processor got to the high limit its sensor declares."""
+    return (result.temperature_peak_c is not None and result.temperature_high_c is not None
+            and result.temperature_peak_c >= result.temperature_high_c)
+
+
+def limited(result: Result) -> bool:
+    """Whether the test had less of the processor than the machine has:
+    fewer CPUs to run on, or a quota of them."""
+    if result.threads_asked != ALL:
+        return False
+    fewer = (result.cpus_allowed is not None and result.logical is not None
+             and result.cpus_allowed < result.logical)
+    quota = (result.cpu_quota is not None and result.cpus_allowed is not None
+             and result.cpu_quota < result.cpus_allowed)
+    return fewer or quota
+
+
+def unranked(result: Result) -> tuple[str, ...]:
+    """Why the result isn't set beside other machines', as codes; none if it
+    is. It stays in this machine's history all the same. "unmeasured" (no
+    figure), "wrong" (units that didn't give their fingerprint: never
+    ranked), "battery", "virtual" and "limited"."""
+    found = []
+    if not result.measured:
+        found.append("unmeasured")
+    if result.wrong:
+        found.append("wrong")
+    if result.on_battery:
+        found.append("battery")
+    if result.virtual or result.container:
+        found.append("virtual")
+    if limited(result):
+        found.append("limited")
+    return tuple(found)
+
+
+def temperature_limits(cpu) -> tuple[Optional[float], Optional[float]]:
+    """The high and critical limits of the processor's temperature, as
+    `thermal` takes them: the high one from the maker's sheet only where the
+    sensor declares neither."""
+    from . import thermal
+
+    high, critical = thermal.limits(cpu.temp_high_c, cpu.temp_critical_c)
+    if high is None and critical is None:
+        high = thermal.limit(cpu.temp_sheet_high_c)
+    return high, critical
+
+
+def critical(snapshot) -> bool:
+    """Whether the processor is at the critical temperature its sensor
+    declares: the one case a test stops by itself."""
+    from . import thermal
+
+    return snapshot is not None and snapshot.cpu.temp_level == thermal.CRITICAL
+
+
+def _saving(preference: Optional[str], governor: Optional[str], driver: Optional[str]) -> bool:
+    if preference in SAVING_PREFERENCES:
+        return True
+    # Without its driver it isn't known which «powersave» it is.
+    return governor == "powersave" and driver is not None and driver not in SELF_CLOCKED
+
+
+def _temperature(snapshot) -> Optional[float]:
+    return snapshot.cpu.temperature_c if snapshot is not None else None
+
+
+def _throttling(before, after) -> tuple[Optional[bool], Optional[int]]:
+    """Whether the processor throttled for temperature between the two
+    snapshots, and for how long: what Intel's counters since boot say."""
+    from .providers.counters import increase
+
+    if before is None or after is None:
+        return None, None
+    first, last = before.cpu.thermal_throttle, after.cpu.thermal_throttle
+    if first is None or last is None:
+        return None, None
+    times = (increase(first.package_count, last.package_count),
+             increase(first.core_count, last.core_count))
+    if None in times:
+        return None, None
+    return any(times), increase(first.package_ms, last.package_ms)
+
+
+class Load:
+    """What other programs take of the machine while this process works:
+    the whole machine's busy jiffies less this process's own, read at the
+    same moment. Called in the test's child, which is the process."""
+
+    # The most the others took is looked for in windows about this long.
+    WINDOW_S = 1.0
+
+    def __init__(self, read: Optional[Callable[[], Optional[tuple]]] = None):
+        self._read = read or _times
+        self._first = self._last = self._read()
+        self.peak: Optional[float] = None
+
+    def take(self) -> None:
+        now = self._read()
+        share = _others(self._last, now, self.WINDOW_S)
+        if share is not None:
+            self.peak = share if self.peak is None else max(self.peak, share)
+        # Whatever came of it, this is where the next window starts.
+        self._last = now
+
+    def whole(self) -> Optional[float]:
+        """Over everything since it was made."""
+        return _others(self._first, self._read(), 0.0)
+
+
+def _times() -> Optional[tuple[float, int, int, int]]:
+    """Now: the whole machine's total and idle jiffies, and this process's
+    own, every thread's."""
+    from .providers import procfs
+
+    machine = procfs.times().get("cpu")
+    if machine is None:
+        return None
+    own = os.times()
+    ticks = os.sysconf("SC_CLK_TCK")
+    return time.monotonic(), machine[0], machine[1], round((own.user + own.system) * ticks)
+
+
+def _others(before, after, interval_s: float) -> Optional[float]:
+    from .providers.counters import increase, window_s
+
+    if before is None or after is None:
+        return None
+    if window_s(before[0], after[0], interval_s) is None:
+        return None
+    total, idle, own = (increase(a, b) for a, b in zip(before[1:], after[1:]))
+    if not total or idle is None or own is None:
+        return None
+    # Ticks counted a little apart can leave the others a hair below zero.
+    return round(max(0.0, (total - idle - own) / total * 100), 1)
+
+
+def make_plan(allowed: Sequence[int], threads: str = ALL, seconds: float = 60.0,
+              types=None, isa: Optional[str] = None) -> Plan:
+    """The plan for every CPU in `allowed`, or for one: a CPU of the fast
+    core type where the model's `types` say which that is."""
+    from . import memtest
+
+    cpus = tuple(allowed)
+    if threads == ONE:
+        one, _caches = memtest.pick_cpu(types, cpus)
+        cpus = () if one is None else (one,)
+    return Plan(seconds=float(seconds), cpus=cpus, threads=threads, isa=isa,
+                warmup=warmup_for(seconds))
+
+
+def make_plans(allowed: Sequence[int], threads: str = ALL, seconds: float = STANDARD_S,
+               types=None, isa: Optional[str] = None) -> tuple[Plan, ...]:
+    """The tests to run one after another: BOTH is every CPU and then one."""
+    kinds = (ALL, ONE) if threads == BOTH else (threads,)
+    return tuple(make_plan(allowed, kind, seconds, types, isa) for kind in kinds)
+
+
+# -- running it --------------------------------------------------------------
+
+def native_module():
+    """`silux_bench` if it is installed and has this test, or None."""
+    try:
+        import silux_bench
+    except ImportError:
+        return None
+    return silux_bench if hasattr(silux_bench, "render_run") else None
+
+
+def run(plan: Plan, on_message: Optional[Callable[[dict], None]] = None,
+        stop: Optional[threading.Event] = None,
+        picture: Optional[Picture] = None) -> Result:
+    """Run the test in a child process and wait for it. Call from a thread.
+
+    `on_message` gets what the child says as it goes, some fifteen times a
+    second (`Live` reads it); the result keeps its rate every ten seconds
+    (`Curve`). Setting `stop` asks the child to stop, and kills it if it
+    doesn't: a test that was stopped has no figure, but keeps what it
+    checked until then if the child answered. The child paints every tile
+    it finishes in `picture`.
+    """
+    started = time.time()
+    asked = {"timestamp": started, "threads_asked": plan.threads,
+             "seconds_asked": plan.seconds, "depth": plan.depth, "version": __version__,
+             "container": in_container(), "cpu_quota": cpu_quota(),
+             "cpus_allowed": len(plan.cpus) if plan.threads == ALL else None}
+    if native_module() is None:
+        return Result(reason="no_module", **asked)
+    if not plan.cpus:
+        return Result(reason="failed", detail="no CPU to run on", **asked)
+    for_child = dataclasses.asdict(plan)
+    if picture is not None:
+        for_child["frame_fd"] = picture.fd
+    curve = Curve(plan.warmup)
+
+    def heard(message: dict) -> None:
+        curve.take(message)
+        if on_message is not None:
+            on_message(message)
+
+    outcome = childrun.run("silux.cputest", json.dumps(for_child),
+                           heard, stop, plan.seconds + plan.warmup + MARGIN_S,
+                           pass_fds=() if picture is None else (picture.fd,),
+                           grace_s=GRACE_S)
+    if outcome.not_started is not None:
+        return Result(reason="not_started", detail=outcome.not_started, **asked)
+    if outcome.cancelled and outcome.answer is None:
+        return Result(reason="cancelled", interrupted=True, **asked)
+    if outcome.answer is None:
+        return Result(reason="failed", detail=outcome.detail, **asked)
+    return _result(outcome.answer, asked, stopped=outcome.cancelled, curve=curve.points())
+
+
+def run_watched(collector, allowed: Sequence[int], threads: str, seconds: float) -> Result:
+    """The test on the CPUs `allowed`, with what it ran in from snapshots of
+    `collector`: one before it, one every `WATCH_EVERY_S` while it runs and
+    one after. Nothing is saved."""
+    snapshot = collector.snapshot()
+    plan = make_plan(allowed, threads, seconds,
+                     types=snapshot.cpu.types if snapshot.cpu else None)
+    watch = Watch(snapshot, plan)
+    done = threading.Event()
+
+    def watching() -> None:
+        while not done.wait(WATCH_EVERY_S):
+            watch.take(collector.snapshot())
+
+    watcher = threading.Thread(target=watching, daemon=True)
+    watcher.start()
+    try:
+        result = run(plan)
+    finally:
+        done.set()
+        watcher.join()
+    watch.take(collector.snapshot())
+    return watch.apply(result)
+
+
+def in_container() -> bool:
+    """Whether this process runs in a container that says so: the marks
+    Docker and Podman leave, as the package power's notice reads them."""
+    from .providers.rapl import _in_a_container
+
+    return _in_a_container()
+
+
+def cpu_quota() -> Optional[float]:
+    """The tightest CPU quota of this process's control group and those
+    above it, in CPUs (cgroup v2's `cpu.max`); None without one."""
+    from . import sysroot
+
+    try:
+        with open(sysroot.path("/proc/self/cgroup"), encoding="utf-8") as handle:
+            line = next((line for line in handle if line.startswith("0::")), "")
+    except OSError:
+        return None
+    group = pathlib.PurePosixPath(line[3:].strip() or "/")
+    tightest = None
+    for folder in (group, *group.parents):
+        try:
+            with open(sysroot.path(f"/sys/fs/cgroup{folder}/cpu.max".replace("//", "/")),
+                      encoding="utf-8") as handle:
+                quota, period = handle.read().split()[:2]
+        except (OSError, ValueError):
+            continue
+        if quota == "max" or not period.isdigit() or int(period) <= 0:
+            continue
+        try:
+            cpus = int(quota) / int(period)
+        except ValueError:
+            continue
+        tightest = cpus if tightest is None else min(tightest, cpus)
+    return tightest
+
+
+def _result(answer: dict, asked: dict, stopped: bool = False,
+            curve: tuple[float, ...] = ()) -> Result:
+    threads = tuple(Thread(**saved.known(Thread, t)) for t in answer.get("threads", ()))
+    wrong = answer.get("wrong", ())
+    reason = answer.get("reason")
+    detail = answer.get("detail", "")
+    interrupted = stopped or bool(answer.get("interrupted"))
+    if wrong and reason is None:
+        # A unit that doesn't give its fingerprint is a wrong calculation:
+        # there is no figure, and the result says which CPUs. That a test
+        # was stopped matters less.
+        reason = "wrong_units"
+        detail = json.dumps(list(wrong)[:50])
+    elif interrupted and reason is None:
+        reason = "cancelled"
+    figure = reason is None
+    return Result(
+        isa=answer.get("isa"), rate=answer.get("rate") if figure else None,
+        rays_per_s=answer.get("rays_per_s") if figure else None,
+        units=int(answer.get("units", 0)),
+        measured_seconds=answer.get("measured_seconds"), threads=threads,
+        table=answer.get("table"), checked=int(answer.get("checked", 0)),
+        wrong=len(wrong), reason=reason, detail=detail, interrupted=interrupted,
+        background_pct=answer.get("background_pct"),
+        background_peak_pct=answer.get("background_peak_pct"), curve=curve, **asked)
+
+
+# -- the child ---------------------------------------------------------------
+
+def _measure(plan: dict, module, control) -> dict:
+    return module.render_run(
+        seconds=plan["seconds"], cpus=list(plan["cpus"]), isa=plan.get("isa"),
+        warmup=plan.get("warmup", 3.0), depth=plan.get("depth", 1),
+        report_fd=sys.stdout.fileno(),
+        frame_fd=plan.get("frame_fd"), control=control)
+
+
+def main() -> int:
+    # What it holds goes with this process, whatever the window died of.
+    childrun.die_with_parent()
+    plan = json.loads(sys.argv[1])
+
+    def emit(message: dict) -> None:
+        sys.stdout.write(json.dumps(message) + "\n")
+        sys.stdout.flush()
+
+    module = native_module()
+    if module is None:
+        emit({"result": {"reason": "no_module"}})
+        return 0
+    control = module.Control()
+    # The parent closes this process's input to ask it to stop.
+    childrun.when_input_closes(control.cancel)
+    load = Load()
+    done = threading.Event()
+
+    def follow() -> None:
+        while not done.wait(Load.WINDOW_S):
+            load.take()
+
+    follower = threading.Thread(target=follow, daemon=True)
+    follower.start()
+    try:
+        answer = _measure(plan, module, control)
+    except Exception as error:  # whatever it was, the parent says it
+        key = error.args[0] if len(error.args) == 2 else "failed"
+        answer = {"reason": str(key), "detail": str(error.args[-1] if error.args else error)}
+    done.set()
+    follower.join(timeout=2 * Load.WINDOW_S)
+    answer = dict(answer, background_pct=load.whole(), background_peak_pct=load.peak)
+    emit({"result": answer})
+    return 0
+
+
+# -- this machine's earlier tests --------------------------------------------
+
+def history_path() -> pathlib.Path:
+    from . import history
+
+    return history.data_dir() / "cpu-tests.json"
+
+
+# The part of a saved test that is a list of rows of its own, and the field
+# that tells one row from another.
+PARTS = (("threads", Thread, ("cpu",), ()),)
+
+
+def _from_dict(row: dict) -> Result:
+    # JSON gives the curves back as lists.
+    row = dict(row, curve=tuple(row.get("curve") or ()),
+               clock_curve=tuple(row.get("clock_curve") or ()))
+    return saved.from_dict(Result, row, PARTS)
+
+
+def load_history() -> list[Result]:
+    """Saved tests, newest first."""
+    return saved.load(history_path(), HISTORY_VERSION, _from_dict)
+
+
+def save_history(results: Sequence[Result]) -> bool:
+    return saved.save(history_path(), HISTORY_VERSION, results[:MAX_ENTRIES], PARTS)
+
+
+def append_history(result: Result) -> list[Result]:
+    results = [result] + load_history()
+    save_history(results)
+    return results[:MAX_ENTRIES]
+
+
+def clear_history() -> None:
+    try:
+        history_path().unlink()
+    except OSError:
+        pass
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

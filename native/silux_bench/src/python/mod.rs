@@ -16,6 +16,7 @@ use pyo3::types::PyDict;
 use crate::common::error::{panic_message, Error, Result};
 use crate::common::{cancel, topology};
 
+mod cpu;
 mod disk;
 mod memory;
 
@@ -135,6 +136,8 @@ fn allowed_cpus() -> Vec<usize> {
 
 #[pymodule]
 mod silux_bench {
+    #[pymodule_export]
+    use super::cpu::{cpu_info, render_run};
     #[pymodule_export]
     use super::disk::{uring_error, DiskFile};
     #[pymodule_export]

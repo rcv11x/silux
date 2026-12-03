@@ -1,0 +1,119 @@
+{
+  "score": 1000.0,
+  "tables": {
+    "efdf8818": {
+      "all": 2197687599.133922,
+      "one": 201440592.59676388
+    }
+  },
+  "measured": {
+    "efdf8818": {
+      "machine": "AMD Ryzen 7 5800X3D 8-Core Processor",
+      "isa": "avx2",
+      "seconds": 300.0,
+      "warmup_s": 60.0,
+      "version": "2026.11.28",
+      "governor": "powersave",
+      "driver": "amd-pstate-epp",
+      "energy_preference": "balance_performance",
+      "platform_profile": null,
+      "kernel": "7.3.6-3-cachyos",
+      "runs": {
+        "all": [
+          {
+            "rate": 2193556883.628675,
+            "rays_per_s": 50590192.14816491,
+            "ghz": 4.368,
+            "temperature_start_c": 39.6,
+            "temperature_peak_c": 75.4,
+            "background_pct": 1.4,
+            "when": "2026-11-30T23:53:40"
+          },
+          {
+            "rate": 2200361941.9790163,
+            "rays_per_s": 50747634.642821394,
+            "ghz": 4.364,
+            "temperature_start_c": 43.9,
+            "temperature_peak_c": 75.8,
+            "background_pct": 1.3,
+            "when": "2026-12-01T00:05:54"
+          },
+          {
+            "rate": 2191411902.081598,
+            "rays_per_s": 50540306.05785462,
+            "ghz": 4.363,
+            "temperature_start_c": 43.9,
+            "temperature_peak_c": 75.4,
+            "background_pct": 1.3,
+            "when": "2026-12-01T00:18:07"
+          },
+          {
+            "rate": 2199187445.9150825,
+            "rays_per_s": 50720694.16367102,
+            "ghz": 4.367,
+            "temperature_start_c": 44.0,
+            "temperature_peak_c": 75.5,
+            "background_pct": 1.3,
+            "when": "2026-12-01T00:30:22"
+          },
+          {
+            "rate": 2197687599.133922,
+            "rays_per_s": 50686471.11534168,
+            "ghz": 4.367,
+            "temperature_start_c": 43.6,
+            "temperature_peak_c": 75.4,
+            "background_pct": 1.3,
+            "when": "2026-12-01T00:48:42"
+          }
+        ],
+        "one": [
+          {
+            "rate": 202127407.58150834,
+            "rays_per_s": 4660785.557318901,
+            "ghz": 4.534,
+            "temperature_start_c": 60.1,
+            "temperature_peak_c": 60.1,
+            "background_pct": 0.8,
+            "when": "2026-11-30T23:59:47"
+          },
+          {
+            "rate": 199503101.45227215,
+            "rays_per_s": 4602606.924535056,
+            "ghz": 4.536,
+            "temperature_start_c": 60.2,
+            "temperature_peak_c": 60.2,
+            "background_pct": 0.8,
+            "when": "2026-12-01T00:12:01"
+          },
+          {
+            "rate": 202523918.7940669,
+            "rays_per_s": 4670113.129965221,
+            "ghz": 4.536,
+            "temperature_start_c": 60.1,
+            "temperature_peak_c": 60.1,
+            "background_pct": 0.8,
+            "when": "2026-12-01T00:24:15"
+          },
+          {
+            "rate": 201325626.307299,
+            "rays_per_s": 4641300.075456615,
+            "ghz": 4.536,
+            "temperature_start_c": 44.0,
+            "temperature_peak_c": 51.0,
+            "background_pct": 0.8,
+            "when": "2026-12-01T00:42:36"
+          },
+          {
+            "rate": 201440592.59676388,
+            "rays_per_s": 4644148.816285367,
+            "ghz": 4.536,
+            "temperature_start_c": 60.0,
+            "temperature_peak_c": 60.0,
+            "background_pct": 0.8,
+            "when": "2026-12-01T00:54:49"
+          }
+        ]
+      }
+    }
+  }
+}

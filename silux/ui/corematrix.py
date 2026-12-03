@@ -58,9 +58,16 @@ class CoreMatrix(QWidget):
 
     GAP = 6
 
-    def __init__(self, palette: Palette, parent: Optional[QWidget] = None):
+    def __init__(self, palette: Palette, parent: Optional[QWidget] = None,
+                 history: bool = True, busy_colours: bool = True):
+        """`history`: room in each cell for its usage curve. Without it the
+        cells are lower, for a grid that has to fit beside something.
+        `busy_colours`: a busy core's bar in amber and red; without them, in
+        the accent, for where every core at 100 % is what was asked for."""
         super().__init__(parent)
         self._p = palette
+        self._history = history
+        self._busy_colours = busy_colours
         self._cores: list[dict] = []
         # El largo que se ve de la barra de uso de cada hilo (`Deslizador`).
         self._usos: list[Deslizador] = []
@@ -79,7 +86,7 @@ class CoreMatrix(QWidget):
         # está el núcleo ahora, la curva dice si viene de estar cargado. Ese
         # hueco se mide en letra, no en píxeles sueltos, o con el texto grande
         # la gráfica se queda con lo que sobre.
-        self._cell_h = theme.METRICS.cell_h + max(10, theme.METRICS.mono_pt)
+        self._cell_h = theme.METRICS.cell_h + (max(10, theme.METRICS.mono_pt) if history else 0)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMinimumWidth(120)
 
@@ -288,7 +295,7 @@ class CoreMatrix(QWidget):
                     int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter), detail,
                 )
 
-            history = core.get("history") or ()
+            history = (core.get("history") or ()) if self._history else ()
             if len(history) >= 2:
                 self._draw_history(painter, QRectF(
                     inner.left(), inner.top() + text_height + 1,
@@ -325,6 +332,8 @@ class CoreMatrix(QWidget):
         painter.drawPath(line)
 
     def _colour_for(self, usage: float) -> QColor:
+        if not self._busy_colours:
+            return self._p.q("accent")
         if usage >= 85:
             return self._p.q("crit")
         if usage >= 55:

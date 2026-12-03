@@ -68,6 +68,13 @@ class TestOutOfSight(unittest.TestCase):
             self.app.processEvents()
             self.assertEqual(self._applied_with_the_next_sample(window), ["board_page"])
 
+    def test_a_page_in_sight_counts_each_sample_once(self):
+        # Applying it adds nothing to what `record` already keeps.
+        with pantalla.Ventana(self.first) as window:
+            window.select_section("CPU")
+            self.app.processEvents()
+            self.assertIn("cpu_page", self._applied_with_the_next_sample(window))
+
     def test_none_with_the_window_hidden(self):
         with pantalla.Ventana(self.first) as window:
             for _key, _page in pantalla.recorrer(window):

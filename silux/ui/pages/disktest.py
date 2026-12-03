@@ -188,7 +188,7 @@ SEQUENTIAL, SINGLE = "SEQ1M Q8T1", "RND4K Q1T1"
 
 
 def when(timestamp: float) -> str:
-    return time.strftime("%d/%m/%Y %H:%M", time.localtime(timestamp))
+    return render.moment(timestamp)
 
 
 def megabytes(bytes_per_second: Optional[float]) -> str:

@@ -116,9 +116,12 @@ La suite queda en verde entre uno y otro.
 Silux es rolling release: cada versión se llama por el día en que se publica,
 `AAAA.M.D` sin ceros delante (`2026.11.28`), y es una entrada `## 2026.11.28`,
 de la más nueva a la más vieja. Las de antes (`## 0.4-prueba14 (…)` y
-anteriores) se quedan como están. Dentro, Lo destacado, Mejoras, Arreglos y
-Problemas conocidos, contado para quien usa el programa y no commit a commit:
-una línea por cambio, corta, sin emojis.
+anteriores) se quedan como están. Dentro, «🚀 Destacado» (solo si hay algo
+gordo), «✨ Mejoras», «🐛 Arreglos» y, si los hay, «⚠️ Problemas conocidos»,
+contado para quien usa el programa y no commit a commit: una línea por
+cambio, con lo importante en negrita al principio, sin inflar cifras ni
+prometer de más. Las entradas publicadas antes de este estilo se quedan como
+están.
 
 La entrada se escribe como «Sin publicar» y la versión se pone al publicar,
 con `__version__`, en el mismo commit; la de arriba tiene que ser la versión

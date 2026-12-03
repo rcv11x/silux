@@ -77,9 +77,26 @@ pub struct Meter {
     kind: Kind,
 }
 
-/// The cycle count as a sample began.
+/// The cycle count as a sample began, and the time the thread had run.
 #[derive(Debug, Clone, Copy)]
-pub struct Mark(Option<u64>);
+pub struct Mark(Option<u64>, Option<u64>);
+
+/// The nanoseconds the calling thread has run, on any CPU: the time its
+/// cycle counter counts in.
+fn thread_ns() -> Option<u64> {
+    let mut time = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: `time` is a valid timespec for the call to fill.
+    let done = unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut time) };
+    if done != 0 {
+        return None;
+    }
+    let seconds = u64::try_from(time.tv_sec).ok()?;
+    let nanoseconds = u64::try_from(time.tv_nsec).ok()?;
+    seconds.checked_mul(1_000_000_000)?.checked_add(nanoseconds)
+}
 
 impl Meter {
     /// For the calling thread, which should already be on the CPU it will
@@ -117,22 +134,31 @@ impl Meter {
 
     /// Call right before the sample's first clock read.
     pub fn begin(&self) -> Mark {
-        Mark(match &self.kind {
-            Kind::Cycles(counter) => read_counter(counter),
-            _ => None,
-        })
+        match &self.kind {
+            Kind::Cycles(counter) => Mark(read_counter(counter), thread_ns()),
+            _ => Mark(None, None),
+        }
     }
 
     /// Call right after the sample's last clock read. Hertz, or `None` where
     /// it couldn't be measured or the figure is no frequency.
+    ///
+    /// The counter counts while the thread runs, so its cycles go over the
+    /// time it ran: over the sample's `elapsed_ns`, a thread that waited for
+    /// its CPU part of it, on a busy machine, read that much less than its
+    /// clock. `elapsed_ns` is what's left where that time can't be read.
     pub fn end(&self, mark: Mark, elapsed_ns: f64) -> Option<f64> {
         let hz = match &self.kind {
             Kind::Cycles(counter) => {
                 let cycles = read_counter(counter)?.checked_sub(mark.0?)?;
+                let ran = match (mark.1, thread_ns()) {
+                    (Some(before), Some(after)) => after.checked_sub(before).map(|ns| ns as f64),
+                    _ => None,
+                };
                 if elapsed_ns <= 0.0 {
                     return None;
                 }
-                cycles as f64 / elapsed_ns * 1e9
+                cycles as f64 / ran.filter(|ns| *ns > 0.0).unwrap_or(elapsed_ns) * 1e9
             }
             Kind::Cpufreq(path) => read_khz(path)? * 1e3,
             Kind::Off => return None,
@@ -274,6 +300,41 @@ mod tests {
         assert_eq!(meter.end(meter.begin(), 1e7), None);
         std::fs::remove_file(&path).unwrap();
         assert_eq!(meter.end(meter.begin(), 1e7), None);
+    }
+
+    fn spin(ns: u64) {
+        let begin = now_ns();
+        let mut spin = 0u64;
+        while now_ns() - begin < ns {
+            spin = std::hint::black_box(spin.wrapping_add(1));
+        }
+    }
+
+    /// A thread that waits part of the stretch, as one does on a busy
+    /// machine, still runs at its clock while it runs: cycles over the time
+    /// it ran, not over the stretch. Over the stretch, waiting half of it
+    /// read half the clock.
+    #[test]
+    fn the_frequency_is_of_the_time_the_thread_ran_not_of_the_stretch() {
+        let meter = Meter::open();
+        if meter.source() != Some(Source::Cycles) {
+            return;
+        }
+        let mark = meter.begin();
+        let begin = now_ns();
+        spin(30_000_000);
+        let alone = meter.end(mark, (now_ns() - begin) as f64);
+        let mark = meter.begin();
+        let begin = now_ns();
+        spin(15_000_000);
+        std::thread::sleep(std::time::Duration::from_millis(60));
+        spin(15_000_000);
+        let waited = meter.end(mark, (now_ns() - begin) as f64);
+        let (Some(alone), Some(waited)) = (alone, waited) else {
+            panic!("{alone:?} {waited:?}");
+        };
+        let kept = waited / alone;
+        assert!(kept > 0.8, "{waited} Hz waiting, {alone} Hz alone");
     }
 
     #[test]

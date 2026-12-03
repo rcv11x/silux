@@ -40,6 +40,33 @@ from ..widgets import (
 HISTORIAL = 40
 
 
+def core_cells(snapshot: Snapshot, history: dict[int, deque],
+               fahrenheit: bool = False) -> list[dict]:
+    """A `CoreMatrix` cell for each logical CPU of `snapshot`: its usage,
+    clock and temperature. Each curve comes from `history`, by CPU, which
+    `CpuLiveSection.record` fills."""
+    # Los núcleos que el firmware marca como los mejores de la pieza. Se
+    # marcan los dos hilos del mismo núcleo porque el silicio es el mismo.
+    cabeza = render.best_core_ids(snapshot.cpu.logical)
+
+    cells = []
+    for logical in snapshot.cpu.logical:
+        freq = render.hz(logical.freq_hz)
+        detail = freq
+        if logical.temp_c is not None:
+            shown = render.in_temperature_unit(logical.temp_c, fahrenheit)
+            detail = f"{freq}  {shown:.0f}°"
+        cells.append({
+            "name": thread_name(logical.index),
+            "detail": detail,
+            "detail_short": freq,
+            "usage": logical.usage_percent,
+            "history": tuple(history[logical.index]),
+            "starred": logical.core_id in cabeza,
+        })
+    return cells
+
+
 class CpuLiveSection(QWidget):
     """Las cuatro cifras del procesador y la rejilla de núcleos."""
 
@@ -242,25 +269,8 @@ class CpuLiveSection(QWidget):
                 self.tile_power.set_detail("")
 
     def _apply_cores(self, snapshot: Snapshot) -> None:
-        # Los núcleos que el firmware marca como los mejores de la pieza. Se
-        # marcan los dos hilos del mismo núcleo porque el silicio es el mismo.
         cabeza = render.best_core_ids(snapshot.cpu.logical)
-
-        cells = []
-        for logical in snapshot.cpu.logical:
-            freq = render.hz(logical.freq_hz)
-            detail = freq
-            if logical.temp_c is not None:
-                detail = f"{freq}  {self._temp(logical.temp_c):.0f}°"
-            cells.append({
-                "name": thread_name(logical.index),
-                "detail": detail,
-                "detail_short": freq,
-                "usage": logical.usage_percent,
-                "history": tuple(self._core_history[logical.index]),
-                "starred": logical.core_id in cabeza,
-            })
-        self.cores.set_cores(cells)
+        self.cores.set_cores(core_cells(snapshot, self._core_history, self._prefs.fahrenheit))
 
         if cabeza:
             reparto = render.core_quality_spread(snapshot.cpu.logical)

@@ -57,6 +57,7 @@ def build(snapshot: Snapshot, anonymous: bool = True) -> str:
         _network(snapshot, anonymous),
         _sensors(snapshot),
         _benchmark(),
+        _cpu_test(),
         _memory_test(),
         _disk_test(mounts=mounts),
         _diagnosis(snapshot),
@@ -710,6 +711,99 @@ def _memory_test(translate=in_spanish) -> str:
                 f"| {render.size(point.bytes_)} | {point.nanoseconds:.2f} | {mhz} | "
                 f"{point.spread * 100:.1f} %{noisy if point.noisy else ''} |")
     return "\n".join(lines)
+
+
+def _cpu_test(translate=in_spanish) -> str:
+    """The latest comparable processor test with every thread and with one
+    (`cputest.latest_comparable`), side by side: what it scored, on what and
+    what it ran in. That is what lets a figure from a machine not at hand be
+    read, and set beside the reference's."""
+    from . import cputest
+
+    history = cputest.load_history()
+    results = [result for result in (cputest.latest_comparable(history, cputest.ALL),
+                                     cputest.latest_comparable(history, cputest.ONE))
+               if result is not None]
+    if not results:
+        return ""
+    t = translate
+
+    def degrees(value: Optional[float]) -> str:
+        return render.DASH if value is None else render.temperature_whole(value)
+
+    def known(value: Optional[bool]) -> str:
+        if value is None:
+            return t("report.cputest.unknown")
+        return t("report.cputest.yes") if value else t("report.cputest.no")
+
+    def column(result: cputest.Result) -> dict:
+        mhz = cputest.mean_mhz(result)
+        kept = cputest.sustained(result.curve)
+        drop = cputest.clock_dropped(result)
+        throttled = known(result.throttled)
+        if result.throttled and result.throttled_ms is not None:
+            throttled = t("report.cputest.throttled").format(
+                time=render.seconds(result.throttled_ms / 1000))
+        background = render.DASH
+        if result.background_pct is not None:
+            background = (f"{result.background_pct:.1f} % · "
+                          f"{result.background_peak_pct or 0.0:.1f} %")
+        dropped = t("report.cputest.no")
+        if drop is not None:
+            dropped = t("report.cputest.dropped").format(
+                start=f"{drop.from_mhz:.0f}", end=f"{drop.to_mhz:.0f}", n=drop.minute)
+        return {
+            "score": f"{cputest.score(result):.0f}",
+            "rays": f"{result.rays_per_s / 1e6:.1f} M",
+            "table": result.table or render.DASH,
+            "isa": result.isa or render.DASH,
+            "threads": str(len(result.threads)),
+            "machine": result.brand or render.DASH,
+            "silux": result.version or render.DASH,
+            "date": render.moment(result.timestamp),
+            "clock": render.DASH if mhz is None else render.hz(mhz * 1e6, 2),
+            "temperature": " → ".join(degrees(value) for value in (
+                result.temperature_start_c, result.temperature_peak_c,
+                result.temperature_end_c)),
+            "limits": t("report.cputest.limits").format(
+                high=degrees(result.temperature_high_c),
+                critical=degrees(result.temperature_critical_c)),
+            "background": background,
+            "sustained": render.DASH if kept is None else f"{kept:.0f} %",
+            "settings": " · ".join(render.DASH if value is None else str(value) for value in (
+                result.governor, result.driver, result.energy_preference)),
+            "turbo": known(result.turbo),
+            "profile": result.platform_profile or render.DASH,
+            "throttled": throttled,
+            "clock_dropped": dropped,
+            "warnings": ", ".join(cputest.warnings_after(result)) or t("report.cputest.none"),
+        }
+
+    columns = [column(result) for result in results]
+    heads = [t(CPU_TEST_THREADS[result.threads_asked]) for result in results]
+    lines = [f"\n## {t('report.cputest.title')}\n",
+             "| | " + " | ".join(heads) + " |",
+             "|---|" + "---|" * len(results)]
+    for field, key in CPU_TEST_ROWS:
+        lines.append(f"| {t(key)} | " + " | ".join(values[field] for values in columns) + " |")
+    return "\n".join(lines) + "\n"
+
+
+# The processor test's section: each row's field and its name.
+CPU_TEST_ROWS = (
+    ("score", "report.cputest.row.score"), ("rays", "report.cputest.row.rays"),
+    ("table", "report.cputest.row.table"), ("isa", "report.cputest.row.isa"),
+    ("threads", "report.cputest.row.threads"), ("machine", "report.cputest.row.machine"),
+    ("silux", "report.cputest.row.silux"), ("date", "report.cputest.row.date"),
+    ("clock", "report.cputest.row.clock"), ("temperature", "report.cputest.row.temperature"),
+    ("limits", "report.cputest.row.limits"), ("background", "report.cputest.row.background"),
+    ("sustained", "report.cputest.row.sustained"), ("settings", "report.cputest.row.settings"),
+    ("turbo", "report.cputest.row.turbo"), ("profile", "report.cputest.row.profile"),
+    ("throttled", "report.cputest.row.throttled"),
+    ("clock_dropped", "report.cputest.row.clock_dropped"),
+    ("warnings", "report.cputest.row.warnings"),
+)
+CPU_TEST_THREADS = {"all": "report.cputest.threads.all", "one": "report.cputest.threads.one"}
 
 
 def _benchmark() -> str:

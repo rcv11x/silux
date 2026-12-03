@@ -24,12 +24,16 @@ from ...settings import Preferences
 from .. import theme
 from ..theme import Palette, ui_font
 from ..widgets import Button, Glide
+from .cputest import CpuTestRun, CpuTestSection
 from .disktest import DiskTestRun, DiskTestTab
 from .memtest import MemoryTestRun, MemoryTestTab
 from .performance import ClassicCpuTestRun, PerformancePage
 
 # Each tab's key, which `--tab` takes, and its name.
 TABS = (("cpu", "bench.tab.cpu"), ("memory", "bench.tab.memory"), ("disk", "bench.tab.disk"))
+# The tests that aren't a tab of their own, with their name: the render, at
+# the top of the processor's tab, over the test it replaces.
+INNER_TESTS = (("render", "cputest.title"),)
 
 
 class TabStrip(QWidget):
@@ -69,14 +73,20 @@ class BenchmarksPage(QWidget):
     def __init__(self, palette: Palette, prefs: Preferences, parent=None,
                  memory_run: Optional[MemoryTestRun] = None,
                  disk_run: Optional[DiskTestRun] = None,
+                 cpu_run: Optional[CpuTestRun] = None,
                  classic_run: Optional[ClassicCpuTestRun] = None):
-        """`memory_run`, `disk_run` and `classic_run`: the window's tests, which
-        outlive this page when the window rebuilds it."""
+        """`memory_run`, `disk_run`, `cpu_run` and `classic_run`: the window's
+        tests, which outlive this page when the window rebuilds it."""
         super().__init__(parent)
         self.cpu_tab = PerformancePage(palette, prefs, run=classic_run)
+        self.render_test = CpuTestSection(palette, prefs, run=cpu_run)
+        self.cpu_tab.add_first(self.render_test)
+        self.render_test.follow(self.cpu_tab)
         self.memory_tab = MemoryTestTab(palette, prefs, run=memory_run)
         self.disk_tab = DiskTestTab(palette, prefs, run=disk_run)
         self._tabs = {"cpu": self.cpu_tab, "memory": self.memory_tab, "disk": self.disk_tab}
+        # Every test, a tab's or not: one at a time.
+        self._tests = {**self._tabs, "render": self.render_test}
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -112,20 +122,20 @@ class BenchmarksPage(QWidget):
         self.tab_strip.show_open(self.buttons["cpu"])
 
         # One test at a time: while one runs, the others can't start.
-        for key, tab in self._tabs.items():
-            tab.running_changed.connect(
+        for key, test in self._tests.items():
+            test.running_changed.connect(
                 lambda running, key=key: self._block_the_rest(key if running else None))
         running = self.running()
         if running is not None:
             self._block_the_rest(running)
 
     def _block_the_rest(self, running: Optional[str]) -> None:
-        """Tell every other tab that the test of `running` is under way, or
+        """Tell every other test that the one of `running` is under way, or
         that none is."""
-        names = dict(TABS)
-        for key, tab in self._tabs.items():
+        names = dict(TABS + INNER_TESTS)
+        for key, test in self._tests.items():
             if key != running:
-                tab.set_blocked(_(names[running]) if running is not None else None)
+                test.set_blocked(_(names[running]) if running is not None else None)
 
     @property
     def tab(self) -> str:
@@ -144,8 +154,8 @@ class BenchmarksPage(QWidget):
         return True
 
     def running(self) -> Optional[str]:
-        """The key of the tab whose test is under way, if any."""
-        return next((key for key, tab in self._tabs.items() if tab.running), None)
+        """The key of the test under way, if any: a tab's, or "render"."""
+        return next((key for key, test in self._tests.items() if test.running), None)
 
     def record(self, snapshot) -> None:
         """Out of sight, only what a test running meanwhile needs: which
@@ -156,8 +166,8 @@ class BenchmarksPage(QWidget):
                 tab.record(snapshot)
 
     def apply(self, snapshot) -> None:
-        for tab in self._tabs.values():
-            tab.apply(snapshot)
+        for test in self._tests.values():
+            test.apply(snapshot)
 
     # The window treats each of its pages as a scroll area. This one's is the
     # tab shown.
@@ -171,5 +181,5 @@ class BenchmarksPage(QWidget):
         self.stack.currentWidget().ensureWidgetVisible(*args)
 
     def stop(self) -> None:
-        for tab in self._tabs.values():
-            tab.stop()
+        for test in self._tests.values():
+            test.stop()

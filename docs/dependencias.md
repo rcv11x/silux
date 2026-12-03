@@ -89,6 +89,7 @@ completos traen el suyo.
 | `modinfo`, `modprobe` | Saber qué módulos del kernel hay y cargar uno de la lista blanca | `kmod` | `kmod` | `kmod` | `kmod` | `sys-apps/kmod` | No se sabe qué módulos hay, ni se puede cargar uno desde Silux | Sí |
 | `xdg-open` | Abrir los enlaces y las carpetas | `xdg-utils` | `xdg-utils` | `xdg-utils` | `xdg-utils` | `x11-misc/xdg-utils` | No se abren | Sí, en una sesión gráfica |
 | `ca-certificates` | Comprobar a GitHub al buscar una versión nueva (solo si se pide) | `ca-certificates` | `ca-certificates` | `ca-certificates` | `ca-certificates` | `app-misc/ca-certificates` | No se puede buscar ni descargar una versión nueva | Sí, al buscarla: lo dice el error |
+| `gnome-session-inhibit` | Que GNOME no bloquee la pantalla durante la prueba de procesador | `gnome-session-bin` | `gnome-session-bin` | `gnome-session` | `gnome-session` | `gnome-base/gnome-session` | En GNOME la pantalla puede bloquearse durante la prueba; el equipo no se suspende igual | No hace falta |
 | `sensors-detect` | Solo se propone: identifica el chip de sensores de la placa | `lm-sensors` | `lm-sensors` | `lm_sensors` | `lm_sensors` | `sys-apps/lm-sensors` | Nada: Silux no lo ejecuta | No hace falta |
 
 ## La entrada de menú

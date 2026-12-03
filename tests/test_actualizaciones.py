@@ -392,8 +392,11 @@ class TestElCiPublicaLasSumas(unittest.TestCase):
                       / ".github" / "workflows" / "appimage.yml").read_text()
 
     def test_las_sumas_cubren_los_dos_appimage(self):
+        # The line that writes the sums: the CI uses `sha256sum` elsewhere
+        # too, to compare the native module inside the two packages.
         orden = [linea for linea in self.flujo.splitlines()
-                 if "sha256sum" in linea and not linea.lstrip().startswith("#")]
+                 if "sha256sum" in linea and updates.SUMS in linea
+                 and not linea.lstrip().startswith("#")]
         self.assertEqual(len(orden), 1, orden)
         self.assertIn(updates.NORMAL, orden[0])
         self.assertIn(updates.COMPAT, orden[0])

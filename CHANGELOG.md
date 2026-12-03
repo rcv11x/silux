@@ -16,11 +16,26 @@ que hace falta.
 
 ## Sin publicar
 
-### Arreglos
+### 🚀 Destacado
 
-- Enchufar y quitar un pendrive con Almacenamiento abierto ya no deja la página con un error en cada muestra
-- Red suelta del todo la tarjeta de una interfaz que se quita, como un adaptador USB
-- Con una Mesa más nueva que las bibliotecas del AppImage, OpenGL y VA-API vuelven a salir en Gráficos: el driver ya no carga la libexpat de dentro
+- **Prueba de procesador nueva, experimental**: un benchmark propio que renderiza una escena por trazado de rayos, con un motor escrito en Rust, con todos los hilos y con uno. Un Ryzen 7 5800X3D saca 1000, cada cuadro se comprueba para saber si el procesador calcula bien y avisa si el reloj baja durante la prueba. Funciona bien, pero la escala aún puede ajustarse cuando la prueben más equipos
+- **Silux gasta menos memoria**: unos 30 MB menos durante toda la sesión en un i5-10400 sin permisos, y de 43 a 56 MB menos en un Ryzen 7 5800X3D con ellos
+- **Y menos procesador cuando no lo miras**: minimizado o escondido ya no repinta las páginas (la de CPU minimizada, de 20,5 % a 2,5 % de un núcleo en un i5-10400), y leer el equipo en cada muestra cuesta un 35 % menos en un Ryzen 7 5800X3D
+
+### ✨ Mejoras
+
+- **El informe** lleva la última prueba de procesador estándar, con las condiciones en que midió
+- **Las gráficas se deslizan sin hueco**: con «Movimiento fluido», el punto nuevo entra por la derecha en vez de dejar un salto vacío
+- **Las curvas de Sensores** también se deslizan con «Movimiento fluido» y llegan hasta el final de su fila
+- **Las gráficas de Inicio** dicen la unidad de su cifra al pasar el ratón
+
+### 🐛 Arreglos
+
+- **Cambiar de tema, de densidad o de letra** ya no vacía las gráficas
+- **Pasar a °F** ya no hace empezar de cero las curvas de temperatura, y al pasar el ratón Gráficos ya no escribe °F como °C
+- **Enchufar y quitar un pendrive** con Almacenamiento abierto ya no deja la página con un error en cada muestra
+- **Red suelta del todo la tarjeta** de una interfaz que se quita, como un adaptador USB
+- **Con una Mesa más nueva que las bibliotecas del AppImage**, OpenGL y VA-API vuelven a salir en Gráficos: el driver ya no carga la libexpat de dentro
 
 ## 2026.12.1
 

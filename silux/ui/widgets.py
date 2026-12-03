@@ -319,8 +319,12 @@ class FoldingRow(QWidget):
     # True when it has just turned into a column, False when back to a row.
     folded_changed = Signal(bool)
 
-    def __init__(self, parent: Optional[QWidget] = None, spacing: Optional[int] = None):
+    def __init__(self, parent: Optional[QWidget] = None, spacing: Optional[int] = None,
+                 whole: bool = False):
+        """`whole`: every piece counts at its natural width, also one that
+        holds a list or a button inside (a caption beside its list)."""
         super().__init__(parent)
+        self._whole = whole
         self._box = QBoxLayout(QBoxLayout.Direction.LeftToRight, self)
         self._box.setContentsMargins(0, 0, 0, 0)
         if spacing is not None:
@@ -356,12 +360,14 @@ class FoldingRow(QWidget):
         return [item for item in items if item.spacerItem() is None
                 and not (item.widget() is not None and item.widget().isHidden())]
 
-    def _row_width(self) -> int:
+    def row_width(self) -> int:
+        """How wide it has to be to stay a row."""
         pieces = self._pieces()
         margins = self._box.contentsMargins()
         # A button or a list counts whole: the row becomes a column before a
         # button breaks its words or a list cuts its choice.
-        return (sum(p.sizeHint().width() if isinstance(p.widget(), (Button, ElidingComboBox))
+        return (sum(p.sizeHint().width()
+                    if self._whole or isinstance(p.widget(), (Button, ElidingComboBox))
                     else p.minimumSize().width() for p in pieces)
                 + self._box.spacing() * max(len(pieces) - 1, 0)
                 + margins.left() + margins.right())
@@ -374,7 +380,7 @@ class FoldingRow(QWidget):
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
-        row = self.width() >= self._row_width()
+        row = self.width() >= self.row_width()
         direction = (QBoxLayout.Direction.LeftToRight if row
                      else QBoxLayout.Direction.TopToBottom)
         if self._box.direction() != direction:

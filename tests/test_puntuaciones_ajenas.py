@@ -133,6 +133,18 @@ class TestConUnInformeDeVerdad(unittest.TestCase):
         self.assertEqual(fallo, "")
         self.assertEqual(herramienta.revisar(datos), "")
 
+    def test_the_processor_test_section_isnt_read_as_the_benchmark(self):
+        from silux import cputest
+        from tests.test_report_cputest import reference_runs
+
+        alone = herramienta.leer(self._informe())
+        cputest.clear_history()
+        self.addCleanup(cputest.clear_history)
+        cputest.save_history(reference_runs())
+        both = self._informe()
+        self.assertIn("\n## Prueba de procesador\n", both.read_text(encoding="utf-8"))
+        self.assertEqual(herramienta.leer(both), alone)
+
     def test_una_prueba_con_un_pico_de_fondo_no_entra(self):
         """La carga de fondo de antes de empezar son tres décimas; lo que
         pase durante los dos minutos y medio lo mide el vigilante y va en otra

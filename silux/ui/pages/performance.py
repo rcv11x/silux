@@ -816,5 +816,9 @@ class PerformancePage(ScrollPage):
         if snapshot.cpu.types:
             self._cpu_actual = render.cpu_short_name(snapshot.cpu.types[0].brand)
 
+    def add_first(self, widget: QWidget) -> None:
+        """Put `widget` at the top of the page, above this test."""
+        self._layout.insertWidget(0, widget)
+
     def stop(self) -> None:
         self._run.cancel()

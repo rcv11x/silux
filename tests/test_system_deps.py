@@ -228,10 +228,12 @@ class TestModinfoOncePerSession(unittest.TestCase):
             modinfo.chmod(0o755)
             sensors = [Sensor(key="k10temp/temp1", chip="k10temp", device="CPU",
                               label="Tctl", kind=SensorKind.TEMPERATURE, value=40.0)]
-            provider = HwmonSensors()
             with mock.patch.dict(os.environ, {"PATH": vacio}), \
                     mock.patch.object(system_deps, "PROGRAM_DIRS", (sbin,)), \
                     mock.patch.object(HwmonSensors, "_has_ata_disks", return_value=True):
+                # Made inside: it keeps the lookup for ATA disks it is made with,
+                # and outside it would look at the disks of whoever runs this.
+                provider = HwmonSensors()
                 for _sample in range(3):
                     hints = list(provider._missing_drivers(sensors, laptop=True))
                     self.assertEqual([h.module for h in hints], ["drivetemp"])

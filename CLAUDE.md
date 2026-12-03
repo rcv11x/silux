@@ -29,6 +29,7 @@ python3 tools/gen_jep106.py            # los fabricantes de memoria (JEP106), de
 python3 tools/gen_intel_gpus.py        # el nombre comercial de cada gráfica de Intel, de Mesa
 python3 tools/gen_lang.py --write      # poner al día los archivos de idioma
 python3 tools/medir_referencia.py      # rehacer la escala de puntuación
+python3 tools/measure_cpu_reference.py --write  # el equipo de referencia de la prueba de procesador (= 1000), con el PC quieto
 python3 tools/anadir_puntuacion.py INFORMES  # sumar medidas ajenas a la tabla
 python3 tools/install_desktop.py       # entrada de menú: «Silux (desarrollo)»
 python3 tools/volcar_gpu.py            # lo que publica el kernel de cada gráfica
@@ -49,7 +50,7 @@ uv sync --extra gui                    # el entorno de desarrollo: pytest y PySi
 uv pip install ./native/silux_bench    # el módulo nativo de las pruebas de memoria y de disco (pide Rust); después de cada uv sync, que lo quita: sin él la suite se salta sus tests
 (cd native/silux_bench && cargo test --release && cargo clippy --all-targets --features python -- -D warnings)
 QT_QPA_PLATFORM=offscreen uv run pytest -n 4 -m "not a_solas"  # la suite, en paralelo (-n 4 o -n auto: abajo)
-QT_QPA_PLATFORM=offscreen uv run pytest -m a_solas  # los tres que miden, solos
+QT_QPA_PLATFORM=offscreen uv run pytest -m a_solas  # los que miden, solos
 QT_QPA_PLATFORM=offscreen python3 -m unittest discover -s tests -t .  # sin instalar nada
 ```
 
@@ -58,8 +59,8 @@ largo. **Una sola suite a la vez**: cada proceso carga Qt, y con dos
 suites a la vez el equipo de la oficina (16 GB) se quedó congelado. Con
 `-n 4` como mucho si otro chat puede estar pasando tests; con `-n auto`
 solo si el autor dice que ese día trabaja uno solo en el equipo. Nada de
-agentes en paralelo ni de un contenedor con la suite mientras tanto. Las dos pasadas son las del CI: tres tests comparan dos medidas de
-rendimiento y van solos (`tests/conftest.py`). Cuántos son lo dice la suite al
+agentes en paralelo ni de un contenedor con la suite mientras tanto. Las dos pasadas son las del CI: los tests que comparan medidas de
+rendimiento van solos (`tests/conftest.py`). Cuántos son lo dice la suite al
 terminar; no se apunta aquí a mano. Si sale bastante menos que en la
 última ejecución, falta algo por recoger. Corren en una carpeta temporal propia
 (`tests/__init__.py`): no tocan la configuración ni el historial de quien los
@@ -450,7 +451,7 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
 `dispositivo`, `equipo`); el código nuevo, en inglés (ver «Código»). Las claves
 de idioma son símbolos (`cpu.card.clocks`) y `_()` cae al español y luego a la
 clave. La interfaz está entera en los dos idiomas:
-2460 claves, ninguna sin traducir. Tres reglas que no se ven hasta que fallan:
+2594 claves, ninguna sin traducir. Tres reglas que no se ven hasta que fallan:
 
 - **Nada de `_()` en una constante de módulo**: se resuelve al importar, antes
   de saber el idioma.
@@ -607,10 +608,15 @@ del repositorio.
 las anteriores se quedan como están; desde la primera por fecha, el título es
 `## AAAA.M.D`), como las de Waywallen o Heroic:
 
-- El CHANGELOG está en español: su entrada lleva Lo destacado, Mejoras,
-  Arreglos y Problemas conocidos. Las notas de la versión llevan los dos
-  idiomas: Highlights, Improved, Fixed y Known issues en inglés, y debajo, en
-  `<details><summary>Español</summary>`, la entrada del CHANGELOG.
+- El CHANGELOG está en español y, desde «Sin publicar» tras la 2026.12.1,
+  siempre con este estilo: «### 🚀 Destacado» (solo si hay algo gordo),
+  «### ✨ Mejoras», «### 🐛 Arreglos» y, si los hay, «### ⚠️ Problemas
+  conocidos». Las notas de la versión llevan los dos idiomas: «🚀
+  Highlights», «✨ Improved», «🐛 Fixed» y «⚠️ Known issues» en inglés, y
+  debajo, en `<details><summary>Español</summary>`, la entrada del CHANGELOG.
+- **Lo importante, en negrita al principio de la línea**, explicado para
+  quien usa el programa y no para programadores. Sin inflar cifras ni
+  prometer de más: lo que aún no está probado lo dice («experimental»).
 - Una idea por punto, en una línea. Sin punto y coma encadenando cosas.
 - Pueden ser largas: van todos los arreglos y mejoras que se notan, no solo
   los principales. Un fallo de algo nuevo en esa versión no va en Fixed: nadie

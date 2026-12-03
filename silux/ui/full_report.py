@@ -119,10 +119,12 @@ def build(snapshot, sections: Optional[Iterable[str]] = None,
             cuerpo = page_text(pagina)
             if cuerpo.strip():
                 partes.append(f"\n## {_(clave)}\n\n{cuerpo}")
-        # The latest memory and disk tests, whole: the pages show only their
-        # summary, and the whole run is what lets a foreign figure be checked.
+        # The latest processor, memory and disk tests, whole: the pages show
+        # only their summary, and the whole run is what lets a foreign figure
+        # be checked.
         if not sections:
             partes += [section for section in (
+                report._cpu_test(translate=_),
                 report._memory_test(translate=_),
                 report._disk_test(translate=_, mounts=mounts)) if section]
         partes.append(report._diagnosis(foto, translate=_))
@@ -307,6 +309,9 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
             x for x in (c.get("detail", ""), render.percent(c.get("usage")))
             if x and x != render.DASH)
             for c in widget._cores]
+    # Painted by hand: what it shows, in the words it would say.
+    if callable(getattr(widget, "report_lines", None)):
+        return widget.report_lines()
     if isinstance(widget, StatTile):
         if widget.is_locked():
             # Its detail on screen says the same: «with permissions».
@@ -348,6 +353,11 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
         lineas += ["", f"{'#' * (level + 1)} {widget._titulo}", ""]
     if isinstance(widget, QScrollArea) and widget.widget() is not None:
         return lineas + _lineas(widget.widget(), raiz, level)
+    # Placed by hand, without a layout to walk: it says what it holds.
+    if callable(getattr(widget, "report_children", None)):
+        for child in widget.report_children():
+            lineas += _lineas(child, raiz, level)
+        return lineas
 
     disposicion = widget.layout()
     if disposicion is not None:

@@ -19,10 +19,10 @@ resuelve; lo que identifica a una pieza es su nombre, que ya está escrito.
 from __future__ import annotations
 
 import time
-from typing import Optional
+from typing import Optional, Sequence
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPixmap
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPixmap
 
 from .. import __version__, render, updates
 from ..i18n import _
@@ -529,6 +529,34 @@ def draw_memory_test(result, cpu: str, palette: Palette) -> QPixmap:
     """A memory test's card, with the processor, `cpu`, as its title."""
     return _compose(cpu or _("share.test.memory"), memory_subtitle(result),
                     memory_rows(result), palette)
+
+
+def draw_cpu_test(picture: QImage, lines: Sequence[str]) -> QImage:
+    """A processor test's image: its picture with a band under it that says
+    what it was (the machine, the figure and the test). The band and its
+    letters go with the picture's size, and are dark as the picture is."""
+    band = round(picture.height() * 0.2)
+    image = QImage(picture.width(), picture.height() + band, QImage.Format.Format_RGB32)
+    image.fill(QColor(theme.DARK.bg))
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+    painter.drawImage(0, 0, picture)
+    pad = band // 6
+    sizes = (band // 6, band // 4, band // 8)
+    weights = (QFont.Weight.DemiBold, QFont.Weight.Bold, QFont.Weight.Normal)
+    y = picture.height() + pad // 2
+    for text, size, weight in zip(lines, sizes, weights):
+        font = theme.ui_font(theme.METRICS.base_pt, weight)
+        font.setPixelSize(max(8, size))
+        painter.setFont(font)
+        painter.setPen(theme.PICTURE_WORDS)
+        height = QFontMetrics(font).height()
+        painter.drawText(QRectF(pad, y, picture.width() - 2 * pad, height),
+                         int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), text)
+        y += height
+    painter.end()
+    return image
 
 
 def marked(pixmap: QPixmap):

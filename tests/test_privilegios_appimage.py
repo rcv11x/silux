@@ -290,7 +290,10 @@ class TestElRegistroDeLaConstruccion(unittest.TestCase):
         para saber en qué paso falló una construcción."""
         import tools.build_appimage as build
 
+        # The native module is built before, in a step of its own
+        # (`test_empaquetado`): here it is taken as built.
         with mock.patch.object(build.shutil, "which", lambda _: "/usr/bin/podman"), \
+             mock.patch.object(build, "build_native_module", return_value=0), \
              mock.patch.object(build.subprocess, "run") as corrida:
             corrida.return_value = mock.Mock(returncode=0)
             build.construir_en_contenedor(build.IMAGEN_BASE)
