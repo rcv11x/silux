@@ -60,13 +60,16 @@ from .providers import (
     TurboState,
 )
 from .providers.base import is_virtual_machine
+from .uevents import DeviceChanges, KernelEvents
 
 
-def _instantiate(cls: type[Provider], client: PrivilegedClient) -> Provider:
-    """Build a provider, handing it the helper if it knows how to use it."""
-    if "client" in inspect.signature(cls).parameters:
-        return cls(client=client)                     # type: ignore[call-arg]
-    return cls()
+def _instantiate(cls: type[Provider], client: PrivilegedClient,
+                 changes: DeviceChanges) -> Provider:
+    """Build a provider, handing it the helper and the device changes if it
+    knows how to use them."""
+    parameters = inspect.signature(cls).parameters
+    shared = {"client": client, "changes": changes}
+    return cls(**{name: value for name, value in shared.items() if name in parameters})
 
 # The order matters: the topology says which core types there are, and
 # CPUID needs that to ask once per type.
@@ -158,6 +161,8 @@ class Collector:
         # (the sampler, `sample`, the CLI's --watch): the rates check their
         # window against it.
         self.interval_s = 1.0
+        # A mounted dump has no events: its providers look every sample.
+        self.changes = DeviceChanges(None if sysroot.active() else KernelEvents())
         if providers is not None:
             self.providers: list[Provider] = list(providers)
         else:
@@ -165,7 +170,7 @@ class Collector:
             # its own process and opens its own polkit dialog, so two clients
             # would be the password twice for the same thing.
             shared = PrivilegedClient()
-            self.providers = [_instantiate(cls, shared) for cls in DEFAULT_PROVIDERS]
+            self.providers = [_instantiate(cls, shared, self.changes) for cls in DEFAULT_PROVIDERS]
         self._static: Optional[Draft] = None
         self._taken = 0
         self.failures = Failures()
@@ -173,6 +178,7 @@ class Collector:
     # -- API ----------------------------------------------------------------
 
     def snapshot(self) -> Snapshot:
+        self.changes.update()
         if self._static is None:
             self._static = self._collect(p for p in self.providers if p.static)
 
@@ -275,6 +281,7 @@ class Collector:
                 client.abort()
 
     def close(self) -> None:
+        self.changes.close()
         # Providers share a client, so each is closed once even when several
         # hold it.
         closed: set[int] = set()
