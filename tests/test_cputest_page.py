@@ -534,10 +534,10 @@ class TestTheLines(unittest.TestCase):
                          ["1 hilo · 5 min", "⚠ 50.0 M rayos/s"])
         self.assertEqual(render.cpu_test_history_tip(busy).splitlines(),
                          ["Con avisos", render.cpu_test_after("busy", busy)])
-        # Saved before tests kept their threads: what isn't known says so,
-        # not «1 min» alone.
+        # Saved before tests kept their threads: only what is known, with no
+        # dash on its own.
         old = dataclasses.replace(clean, logical=None, seconds_asked=60.0)
-        self.assertEqual(render.cpu_test_history_row(old)[1], f"{render.DASH} · 1 min")
+        self.assertEqual(render.cpu_test_history_row(old)[1], "1 min")
 
     def test_in_the_list_a_date_of_this_year_goes_without_it(self):
         # Midday, so no time zone moves it to another day.
@@ -639,8 +639,8 @@ class TestTheLines(unittest.TestCase):
 
     def test_the_warnings_before_and_after(self):
         self.assertEqual(render.cpu_test_warning("busy", 23.4),
-                         "Otros programas usan un 23 % del procesador. "
-                         "Ciérralos o la cifra saldrá más baja.")
+                         "Otros programas usan el 23 % del procesador. Ciérralos o la "
+                         "puntuación saldrá peor de lo que da tu equipo.")
         result = cputest.Result(timestamp=1.0, background_pct=7.6, throttled=True,
                                 throttled_ms=1500)
         self.assertEqual(render.cpu_test_after("busy", result),
@@ -960,7 +960,7 @@ class TestTheSection(Case):
             panel = section.cores_panel
             self.assertLessEqual(panel.heightForWidth(panel.width()), section.view.height(),
                                  count)
-            self.assertEqual(len(section.cores_panel.mosaic.report_lines()), count)
+            self.assertEqual(len(section.cores_panel.mosaic._cpus), count)
 
     def test_the_curve_goes_from_under_the_lowest_to_over_the_highest_and_isnt_a_wall(self):
         from PySide6.QtGui import QFontMetrics

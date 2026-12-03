@@ -685,26 +685,8 @@ Falta cuánto tardan el firmware y el cargador: GRUB 2.12-9+deb13u4 no lo public
 
 AMD Ryzen 5 9600X · 6 núcleos / 12 hilos
 Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
-Prueba Render Núcleos Todos · 12 hilos Duración Estándar · 5 min
+Prueba: Render · Núcleos: todos (12 hilos) · Duración: Estándar (5 min)
 5 minutos con los 12 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que sirve para comparar con otros equipos.
-
-### Núcleos lógicos
-
-12 hilos · 3.43 GHz de media · mín. 0.62 · máx. 4.24
-- CPU 0: 4.24 GHz · 1.0 %
-- CPU 1: 2.49 GHz · 1.0 %
-- CPU 2: 4.24 GHz · 10.0 %
-- CPU 3: 2.12 GHz · 2.0 %
-- CPU 4: 4.16 GHz · 1.0 %
-- CPU 5: 3.85 GHz · 2.0 %
-- CPU 6: 4.10 GHz · 0.0 %
-- CPU 7: 4.23 GHz · 1.0 %
-- CPU 8: 624.00 MHz · 0.0 %
-- CPU 9: 4.24 GHz · 0.0 %
-- CPU 10: 2.69 GHz · 0.0 %
-- CPU 11: 4.23 GHz · 0.0 %
-
-Paquete 52 °C —
 
 ### Tus pruebas anteriores
 

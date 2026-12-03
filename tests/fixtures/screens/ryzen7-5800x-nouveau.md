@@ -622,31 +622,9 @@ Esta distribución no declara variante.
 
 AMD Ryzen 7 5800X · 8 núcleos / 16 hilos
 Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
-Prueba Render Núcleos Todos · 16 hilos Duración Estándar · 5 min
+Prueba: Render · Núcleos: todos (16 hilos) · Duración: Estándar (5 min)
 5 minutos con los 16 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que sirve para comparar con otros equipos.
 ⚠ El turbo está apagado. La cifra saldrá más baja que la de serie.
-
-### Núcleos lógicos
-
-16 hilos · 1.94 GHz de media · mín. 1.94 · máx. 1.94
-- CPU 0: 1.94 GHz · 0.8 %
-- CPU 1: 1.94 GHz · 0.0 %
-- CPU 2: 1.94 GHz · 3.8 %
-- CPU 3: 1.94 GHz · 0.0 %
-- CPU 4: 1.94 GHz · 17.2 %
-- CPU 5: 1.94 GHz · 0.0 %
-- CPU 6: 1.94 GHz · 0.0 %
-- CPU 7: 1.94 GHz · 0.0 %
-- CPU 8: 1.94 GHz · 0.0 %
-- CPU 9: 1.94 GHz · 0.0 %
-- CPU 10: 1.94 GHz · 0.0 %
-- CPU 11: 1.94 GHz · 0.0 %
-- CPU 12: 1.94 GHz · 0.0 %
-- CPU 13: 1.94 GHz · 0.0 %
-- CPU 14: 1.94 GHz · 0.0 %
-- CPU 15: 1.94 GHz · 0.0 %
-
-Paquete 40 °C —
 
 ### Tus pruebas anteriores
 

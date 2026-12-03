@@ -595,16 +595,8 @@ Esta distribución no declara variante.
 
 Intel Celeron G3900 · 2 núcleos / 2 hilos
 Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
-Prueba Render Núcleos Todos · 2 hilos Duración Estándar · 5 min
+Prueba: Render · Núcleos: todos (2 hilos) · Duración: Estándar (5 min)
 5 minutos con los 2 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que sirve para comparar con otros equipos.
-
-### Núcleos lógicos
-
-2 hilos · 2.80 GHz de media · mín. 2.80 · máx. 2.80
-- CPU 0: 2.80 GHz
-- CPU 1: 2.80 GHz
-
-Paquete 42 °C —
 
 ### Tus pruebas anteriores
 

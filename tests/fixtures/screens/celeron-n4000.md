@@ -617,17 +617,9 @@ Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el f
 
 Intel Celeron N4000 · 2 núcleos / 2 hilos
 Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
-Prueba Render Núcleos Todos · 2 hilos Duración Estándar · 5 min
+Prueba: Render · Núcleos: todos (2 hilos) · Duración: Estándar (5 min)
 5 minutos con los 2 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que sirve para comparar con otros equipos.
 ⚠ El equipo va con batería. Enchufado, la cifra saldrá más alta.
-
-### Núcleos lógicos
-
-2 hilos · 2.54 GHz de media · mín. 2.49 · máx. 2.59
-- CPU 0: 2.49 GHz
-- CPU 1: 2.59 GHz
-
-Paquete 41 °C —
 
 ### Tus pruebas anteriores
 

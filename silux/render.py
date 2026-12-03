@@ -1325,6 +1325,11 @@ CPU_TEST_AFTER = {"battery": "cputest.after.battery", "saving": "cputest.after.s
                   "clock_dropped": "cputest.after.clock_dropped"}
 CPU_TEST_REASONS = {"cancelled": "cputest.reason.cancelled",
                     "no_module": "cputest.reason.no_module"}
+# The same choices as the full report writes them, in a sentence.
+CPU_TEST_CHOSEN_THREADS = {"all": "report.cputest.chosen.all", "one": "report.cputest.chosen.one",
+                           "both": "report.cputest.chosen.both"}
+CPU_TEST_CHOSEN_LENGTHS = {60.0: "report.cputest.chosen.quick",
+                           300.0: "report.cputest.chosen.standard"}
 
 
 def moment(timestamp: float) -> str:
@@ -1353,6 +1358,21 @@ def cpu_test_threads(kind: str, count: Optional[int] = None) -> str:
     if kind == "both" or not count:
         return name
     return f"{name} · {threads(1 if kind == 'one' else count)}"
+
+
+def cpu_test_choices(kind: str, count: Optional[int], seconds: float) -> str:
+    """«Prueba: Render · Núcleos: todos (16 hilos) · Duración: Estándar
+    (5 min)»: the choices as the full report writes them."""
+    if count or kind == "one":
+        cores = _(CPU_TEST_CHOSEN_THREADS.get(kind, "report.cputest.chosen.all")).format(
+            threads=threads(1 if kind == "one" else count))
+    else:
+        cores = cpu_test_threads(kind)
+    length = _(CPU_TEST_CHOSEN_LENGTHS.get(seconds, "report.cputest.chosen.stability")).format(
+        length=duration(seconds))
+    return " · ".join((f"{_('cputest.option.test')}: {_('cputest.test.render')}",
+                       f"{_('cputest.option.threads')}: {cores}",
+                       f"{_('cputest.option.length')}: {length}"))
 
 
 def cpu_test_focus(cpu, plan) -> str:
@@ -1587,8 +1607,8 @@ def cpu_test_history_row(result) -> list[str]:
     from . import cputest
 
     threads_used = result.logical if result.threads_asked == "all" else 1
-    # Saved before a test kept its threads: unknown, and said so.
-    test = " · ".join(part for part in (threads(threads_used) if threads_used else DASH,
+    # Saved before a test kept its threads: only its length.
+    test = " · ".join(part for part in (threads(threads_used) if threads_used else "",
                                         duration(result.seconds_asked)) if part)
     figure = cpu_test_figure(result) if result.measured else cpu_test_outcome(result)
     if cputest.warnings_after(result):

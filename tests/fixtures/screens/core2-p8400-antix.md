@@ -576,16 +576,8 @@ Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el f
 
 Intel Core2 Duo P8400 · 2 núcleos / 2 hilos
 Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
-Prueba Render Núcleos Todos · 2 hilos Duración Estándar · 5 min
+Prueba: Render · Núcleos: todos (2 hilos) · Duración: Estándar (5 min)
 5 minutos con los 2 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que sirve para comparar con otros equipos.
-
-### Núcleos lógicos
-
-2 hilos · 606.20 MHz de media · mín. 0.61 · máx. 0.61
-- CPU 0: 607.11 MHz
-- CPU 1: 605.29 MHz
-
-Paquete 34 °C —
 
 ### Tus pruebas anteriores
 

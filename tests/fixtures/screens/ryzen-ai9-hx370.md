@@ -695,38 +695,8 @@ Esta distribución no declara variante.
 
 AMD Ryzen AI 9 HX 370 w/ Radeon 890M · 12 núcleos / 24 hilos
 Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
-Prueba Render Núcleos Todos · 24 hilos Duración Estándar · 5 min
+Prueba: Render · Núcleos: todos (24 hilos) · Duración: Estándar (5 min)
 5 minutos con los 24 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que sirve para comparar con otros equipos.
-
-### Núcleos lógicos
-
-24 hilos · 1.13 GHz de media · mín. 0.61 · máx. 5.14
-- CPU 0: 2.43 GHz · 1.0 %
-- CPU 1: 5.14 GHz · 16.0 %
-- CPU 2: 1.73 GHz · 1.0 %
-- CPU 3: 605.26 MHz · 1.1 %
-- CPU 4: 605.26 MHz · 0.0 %
-- CPU 5: 1.62 GHz · 4.0 %
-- CPU 6: 605.26 MHz · 0.0 %
-- CPU 7: 605.26 MHz · 0.0 %
-- CPU 8: 1.97 GHz · 0.0 %
-- CPU 9: 605.26 MHz · 1.0 %
-- CPU 10: 605.26 MHz · 0.0 %
-- CPU 11: 605.26 MHz · 1.0 %
-- CPU 12: 605.26 MHz · 1.0 %
-- CPU 13: 605.26 MHz · 4.0 %
-- CPU 14: 605.26 MHz · 0.0 %
-- CPU 15: 2.42 GHz · 2.0 %
-- CPU 16: 605.26 MHz · 2.0 %
-- CPU 17: 605.26 MHz · 0.0 %
-- CPU 18: 605.26 MHz · 0.0 %
-- CPU 19: 605.26 MHz · 0.0 %
-- CPU 20: 605.26 MHz · 0.0 %
-- CPU 21: 1.44 GHz · 11.2 %
-- CPU 22: 605.26 MHz · 0.0 %
-- CPU 23: 605.26 MHz · 1.0 %
-
-Paquete 45 °C —
 
 ### Tus pruebas anteriores
 

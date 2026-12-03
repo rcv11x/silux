@@ -89,6 +89,20 @@ class TestTheSection(Case):
 
 
 class TestTheFullReport(Case):
+    def test_the_tab_says_its_choices_and_not_the_readings_of_the_moment(self):
+        from tests import qt
+        from silux.ui import full_report
+
+        qt.app()
+        cputest.save_history(reference_runs())
+        text = full_report.build(shared_snapshot(EQUIPOS / "5800x3d"), sections=["Rendimiento"])
+        self.assertIn("\nPrueba: Render · Núcleos: todos (16 hilos) · "
+                      "Duración: Estándar (5 min)\n", text)
+        # The CPU page reports each thread, and the section above the test.
+        self.assertNotIn("Paquete", text)
+        self.assertIsNone(re.search(r"^- CPU \d+:", text, re.M))
+        self.assertIn("### Tus pruebas anteriores", text)
+
     def test_in_english_with_no_spanish(self):
         from tests import qt
         from silux.ui import full_report

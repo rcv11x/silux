@@ -34,6 +34,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QApplication,
     QBoxLayout,
+    QComboBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -515,13 +516,6 @@ class CoreMosaic(QWidget):
                 painter.drawText(cell, int(Qt.AlignmentFlag.AlignCenter), str(logical.index))
         painter.end()
 
-    def report_lines(self) -> list[str]:
-        """Each CPU as the report writes it: its clock and its usage."""
-        return [f"- {render.thread_name(logical.index)}: " + " · ".join(
-            x for x in (render.hz(logical.freq_hz, 2) if logical.freq_hz else "",
-                        render.percent(logical.usage_percent)) if x and x != render.DASH)
-            for logical in self._cpus]
-
 
 class RateCurve(QWidget):
     """The rate of every second of the test, from its start to its end, with
@@ -729,6 +723,11 @@ class CoresPanel(Card):
         self.package_power.setText(power)
         paint_level(self.package_temp, cpu.temp_level)
 
+    def report_lines(self) -> list[str]:
+        """Nothing: readings of the moment. The CPU page reports the cores,
+        and «Prueba de procesador» what the test measured."""
+        return []
+
     def show_rate(self, live: Optional[cputest.Live], total_s: float,
                   warmup_s: float = 0.0) -> None:
         """The rate of the moment, and its curve so far."""
@@ -891,6 +890,22 @@ class RankingBars(QWidget):
             bar = QRectF(name_width, y + 2, (self.width() - name_width) * figure / top, line - 4)
             painter.fillRect(bar, self._p.q("accent") if mine else self._p.q("line"))
         painter.end()
+
+
+class ChoiceRow(FoldingRow):
+    """The test's choices, each a caption beside its list. The report writes
+    them named, in a sentence, not each caption stuck to its list."""
+
+    def __init__(self, threads_box: QComboBox, length_box: QComboBox, parent=None):
+        super().__init__(parent)
+        self._threads_box = threads_box
+        self._length_box = length_box
+        # How many threads «all» is here, which the section keeps.
+        self.count = 0
+
+    def report_lines(self) -> list[str]:
+        return [render.cpu_test_choices(self._threads_box.currentData(), self.count,
+                                        self._length_box.currentData())]
 
 
 def _height_at(widget: QWidget, width: int) -> int:
@@ -1286,7 +1301,7 @@ class CpuTestSection(QWidget):
         for box in (self.threads_box, self.length_box):
             box.activated.connect(self._describe)
 
-        self.options = options = FoldingRow()
+        self.options = options = ChoiceRow(self.threads_box, self.length_box)
         for caption, box in (("cputest.option.test", self.test_box),
                              ("cputest.option.threads", self.threads_box),
                              ("cputest.option.length", self.length_box)):
@@ -1424,6 +1439,7 @@ class CpuTestSection(QWidget):
         the CPUs the snapshot has: the machine it describes."""
         plans = self.plans(self._allowed) if self._allowed else self.plans()
         count = len(plans[0].cpus) if plans else 0
+        self.options.count = count
         one = next((plan.cpus[0] for plan in plans if plan.threads == cputest.ONE and plan.cpus),
                    None)
         for index in range(self.threads_box.count()):
