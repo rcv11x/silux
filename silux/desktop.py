@@ -70,10 +70,12 @@ KEYWORDS = (
 
 # The identifier goes in three places that must match: the file's name (the
 # window's `app_id` on Wayland), `Icon=` and `StartupWMClass=`, which X11
-# compares with the window's class.
+# compares with the window's class. `Version` is the specification's 1.4: no
+# key here is newer, and desktop-file-validate up to 0.26 (Ubuntu 22.04, and
+# the AppImage catalog's check) rejects 1.5 as unknown.
 DESKTOP_TEMPLATE = f"""[Desktop Entry]
 Type=Application
-Version=1.5
+Version=1.4
 Name=@NAME@
 Name[en]=@NAME_EN@
 GenericName=Información y sensores del equipo
