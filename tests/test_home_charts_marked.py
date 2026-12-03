@@ -55,6 +55,15 @@ class TestMarked(unittest.TestCase):
         self.assertEqual(len(marked), 2)
         self.assertGreater(marked[-1], 2 * plain[-1])
 
+    def test_the_halos_fit_inside_the_chart(self):
+        """The point of now sat on the right edge, half its halo cut off."""
+        chart = _chart(True)
+        base = chart._base()
+        end = base["points"][-1]
+        self.assertLessEqual(end.x() + Sparkline.END_HALO, chart.width())
+        highest = min(point.y() for point in base["points"])
+        self.assertGreaterEqual(highest - Sparkline.PEAK_HALO, 0)
+
 
 class TestOnlyHome(unittest.TestCase):
     def test_home_marks_its_charts_and_cpu_doesnt(self):

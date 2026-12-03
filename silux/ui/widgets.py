@@ -1399,6 +1399,9 @@ class Sparkline(QWidget):
     # on the peak and on the point of now. Drawn once per sample like the
     # others, so it costs about the same (measured on the mock-ups).
     MARKED_HEIGHT = 1.5
+    # The halos' radii, which a marked chart keeps inside its edges.
+    END_HALO = 6.5
+    PEAK_HALO = 8.0
 
     def set_marked(self) -> None:
         self._marked = True
@@ -1459,8 +1462,10 @@ class Sparkline(QWidget):
         cursor señalaba una muestra y la guía se dibujaba sobre otra.
         """
         # Filling from the right over an axis that goes edge to edge
-        # (`_dibujar_eje`).
-        return from_the_right(0.5, max(1.0, self.width() - 1.0),
+        # (`_dibujar_eje`). A marked chart ends its halo's width before the
+        # edge, so that the point of now shows whole.
+        halo = self.END_HALO if self._marked else 0.0
+        return from_the_right(0.5, max(1.0, self.width() - 1.0 - halo),
                               max(1, self._capacity), len(self._values))
 
     def _first_shown(self) -> int:
@@ -1627,7 +1632,9 @@ class Sparkline(QWidget):
                 base["values"])
 
     def _recuadro(self) -> QRectF:
-        return QRectF(self.rect()).adjusted(0.5, 3.5, -0.5, -0.5)
+        # A marked chart leaves room above for the peak's halo.
+        top = self.PEAK_HALO + 0.5 if self._marked else 3.5
+        return QRectF(self.rect()).adjusted(0.5, top, -0.5, -0.5)
 
     def _dibujar_eje(self, painter: QPainter, rect: QRectF) -> None:
         """La línea de base, de lado a lado, haya las muestras que haya.
@@ -1671,7 +1678,7 @@ class Sparkline(QWidget):
         painter.setPen(Qt.PenStyle.NoPen)
         if self._marked:
             painter.setBrush(QBrush(self._p.q("accent", 0.22)))
-            painter.drawEllipse(QPointF(edge, height), 6.5, 6.5)
+            painter.drawEllipse(QPointF(edge, height), self.END_HALO, self.END_HALO)
         painter.setBrush(QBrush(self._p.q("accent")))
         radius = 3.0 if self._marked else 2.6
         painter.drawEllipse(QPointF(edge, height), radius, radius)
@@ -1764,7 +1771,7 @@ class Sparkline(QWidget):
         painter.setPen(Qt.PenStyle.NoPen)
         if self._marked:
             painter.setBrush(QBrush(self._p.q("accent", 0.22)))
-            painter.drawEllipse(punto, 8.0, 8.0)
+            painter.drawEllipse(punto, self.PEAK_HALO, self.PEAK_HALO)
         # Hueco y no relleno: el punto lleno es «aquí estás ahora», y el pico
         # es otra cosa. Con los dos iguales habría que adivinar cuál es cuál.
         radius = 3.4 if self._marked else 3.0
