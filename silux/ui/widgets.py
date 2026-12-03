@@ -1173,8 +1173,11 @@ def _handles(points, i: int) -> tuple[QPointF, QPointF]:
 
 def curve_height_at(points, x: float) -> float:
     """The height of `curva_suave(points)` where it crosses `x`: where the
-    curve meets a chart's right edge while it glides in."""
-    i = next((n for n in range(len(points) - 1) if points[n + 1].x() >= x), len(points) - 2)
+    curve meets a chart's right edge while it glides in.
+
+    Searched from the end: it runs at every frame, and the edge is in the
+    last piece."""
+    i = next((n for n in range(len(points) - 2, 0, -1) if points[n].x() < x), 0)
     p1, p2 = points[i], points[i + 1]
     c1, c2 = _handles(points, i)
 
@@ -1183,10 +1186,11 @@ def curve_height_at(points, x: float) -> float:
         return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d
 
     # Its x grows with t within a piece: halving finds the crossing.
+    xs = (p1.x(), c1.x(), c2.x(), p2.x())
     low, high = 0.0, 1.0
     for _halving in range(24):
         middle = (low + high) / 2
-        if at(middle, p1.x(), c1.x(), c2.x(), p2.x()) < x:
+        if at(middle, *xs) < x:
             low = middle
         else:
             high = middle

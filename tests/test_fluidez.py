@@ -479,6 +479,33 @@ class TestTheDotAtTheEnd(unittest.TestCase):
         points = [QPointF(0, 5), QPointF(10, 20), QPointF(20, 20), QPointF(30, 2)]
         self.assertAlmostEqual(curve_height_at(points, 14.0), 20.0, places=3)
 
+    def test_at_the_edge_it_looks_only_at_the_last_pieces(self):
+        """It runs at every frame of every chart, and the edge is always in
+        the last piece: a full chart's ninety points are not walked."""
+        from PySide6.QtCore import QPointF
+
+        from silux.ui.widgets import curve_height_at
+
+        class Counted(QPointF):
+            reads = 0
+
+            def x(self):
+                Counted.reads += 1
+                return super().x()
+
+        points = [Counted(i * 10.0, 20.0 + (i % 3)) for i in range(91)]
+        curve_height_at(points, points[-1].x() - 4.0)
+        self.assertLess(Counted.reads, 20)
+
+    def test_from_the_end_it_finds_the_same_piece(self):
+        from PySide6.QtCore import QPointF
+
+        from silux.ui.widgets import curve_height_at
+        points = [QPointF(0, 10), QPointF(10, 20), QPointF(20, 30), QPointF(30, 40)]
+        for x, height in ((-5.0, 10.0), (0.0, 10.0), (10.0, 20.0), (25.0, 35.0),
+                          (30.0, 40.0), (35.0, 40.0)):
+            self.assertAlmostEqual(curve_height_at(points, x), height, places=3, msg=x)
+
 
 class TestPicoDeLaGrafica(unittest.TestCase):
     """La marca del punto más alto del tramo visible.
