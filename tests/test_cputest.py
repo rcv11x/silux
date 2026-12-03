@@ -506,6 +506,7 @@ class TestThePicture(unittest.TestCase):
         self.assertEqual(picture.restarts(), 0)
 
 
+@unittest.skipUnless(NATIVE is not None, "this branch's silux_bench isn't installed")
 class TestWithTheModule(unittest.TestCase):
 
     def _plan(self, seconds: float, **more) -> cputest.Plan:
