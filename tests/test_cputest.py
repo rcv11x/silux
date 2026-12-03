@@ -9,12 +9,13 @@ import pathlib
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unittest
 from unittest import mock
 
-from silux import cputest
+from silux import cputest, render
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 NATIVE = cputest.native_module()
@@ -342,6 +343,8 @@ class TestTheConditions(unittest.TestCase):
 
     def test_without_a_snapshot_nothing_is_known(self):
         conditions = cputest.Watch(None).conditions()
+        # A curve with no points is an empty one.
+        self.assertEqual(conditions.pop("clock_curve"), ())
         self.assertEqual(set(conditions.values()), {None})
 
     def test_from_the_terminal_the_peak_is_of_the_whole_run(self):
@@ -385,6 +388,86 @@ cputest.native_module = lambda: fake
 sys.argv = ["child", '{"seconds": 1, "cpus": [0]}']
 cputest.main()
 """
+
+
+def clocked(snapshot, second: float, ghz: float):
+    """`snapshot` taken `second` seconds after the test began, every CPU at
+    `ghz`."""
+    cpu = snapshot.cpu
+    logical = tuple(dataclasses.replace(each, freq_hz=round(ghz * 1e9)) for each in cpu.logical)
+    return dataclasses.replace(snapshot, cpu=dataclasses.replace(cpu, logical=logical),
+                               monotonic_ns=round(second * 1e9))
+
+
+class TestTheClockThatDrops(unittest.TestCase):
+    """«If the clock dropped»: the threads' clock over the counted stretch,
+    from the snapshots taken meanwhile, said from the standard test up."""
+
+    def watched(self, name: str, seconds: float, clock_at, after=()):
+        """A test of `seconds` on every CPU of dump `name`, watched with a
+        snapshot a second, each at `clock_at(counted second)` GHz."""
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        before = shared_snapshot(EQUIPOS / name)
+        plan = cputest.make_plan([cpu.index for cpu in before.cpu.logical], cputest.ALL,
+                                 seconds, types=before.cpu.types)
+        with mock.patch.object(cputest.time, "monotonic_ns", return_value=0):
+            watch = cputest.Watch(before, plan)
+        for second in range(int(plan.warmup + seconds) + 1):
+            watch.take(clocked(before, second, clock_at(second - plan.warmup)))
+        for second, ghz in after:
+            watch.take(clocked(before, second, ghz))
+        result = cputest.Result(timestamp=1.0, seconds_asked=seconds, rate=1.0,
+                                threads_asked=cputest.ALL)
+        return watch.apply(result)
+
+    def test_a_clock_that_falls_says_from_and_to_and_since_when(self):
+        # An i5-10400 at its all-core 4.0 GHz, down to 3.85 after two minutes.
+        result = self.watched("i5-10400-turbo", cputest.STANDARD_S,
+                              lambda s: 4.0 if s < 130 else 3.85)
+        self.assertEqual(len(result.clock_curve), 30)
+        drop = cputest.clock_dropped(result)
+        self.assertEqual((round(drop.from_mhz), round(drop.to_mhz), drop.minute),
+                         (4000, 3850, 3))
+        self.assertIn("clock_dropped", cputest.warnings_after(result))
+        self.assertEqual(render.cpu_test_after("clock_dropped", result),
+                         "El reloj bajó de 4.00 a 3.85 GHz a partir del minuto 3.")
+
+    def test_a_steady_clock_a_small_dip_or_a_quick_test_say_nothing(self):
+        steady = self.watched("5800x3d", cputest.STANDARD_S, lambda s: 4.45)
+        self.assertIsNone(cputest.clock_dropped(steady))
+        self.assertNotIn("clock_dropped", cputest.warnings_after(steady))
+        # Under the 2 %: the spread of repeating the test.
+        dip = self.watched("5800x3d", cputest.STANDARD_S, lambda s: 4.45 if s < 100 else 4.40)
+        self.assertIsNone(cputest.clock_dropped(dip))
+        # The quick test keeps the turbo while it lasts: falling is what it shows.
+        quick = self.watched("i5-10400-turbo", cputest.QUICK_S,
+                             lambda s: 4.0 if s < 30 else 3.6)
+        self.assertTrue(quick.clock_curve)
+        self.assertIsNone(cputest.clock_dropped(quick))
+
+    def test_the_cores_at_rest_after_the_test_dont_count(self):
+        # The terminal takes a snapshot once the test is over; two of them,
+        # seconds later, would fill a last stretch long enough to count.
+        end = cputest.HEAT_S + cputest.STANDARD_S
+        result = self.watched("5800x3d", cputest.STANDARD_S, lambda s: 4.45,
+                              after=[(end + 6, 0.55), (end + 7, 0.55)])
+        self.assertIsNone(cputest.clock_dropped(result))
+
+    def test_the_warm_up_doesnt_count(self):
+        # The turbo's first minute, higher, is the warm-up's.
+        result = self.watched("i5-10400-turbo", cputest.STANDARD_S,
+                              lambda s: 4.3 if s < 0 else 4.0)
+        self.assertEqual(round(result.clock_curve[0]), 4000)
+        self.assertIsNone(cputest.clock_dropped(result))
+
+    def test_it_is_kept_in_the_history(self):
+        result = self.watched("i5-10400-turbo", cputest.STANDARD_S,
+                              lambda s: 4.0 if s < 130 else 3.85)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(
+                cputest, "history_path", return_value=pathlib.Path(folder) / "cpu.json"):
+            cputest.save_history([result])
+            self.assertEqual(cputest.load_history()[0].clock_curve, result.clock_curve)
 
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "prctl is Linux's")

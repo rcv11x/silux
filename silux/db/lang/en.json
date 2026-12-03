@@ -505,6 +505,7 @@
   "cputest.about.one": "{span} with a single thread at 100 %, on CPU {cpu}.",
   "cputest.after.battery": "Measured on battery. Plugged in, the figure is higher.",
   "cputest.after.busy": "Other programs used {pct} of the processor during the test. The figure is a little lower.",
+  "cputest.after.clock_dropped": "The clock dropped from {start} to {end} from minute {n} on.",
   "cputest.after.hot": "The processor reached {temp}, above its declared maximum ({limit}). The figure may come out lower.",
   "cputest.after.limited": "The test could only use {used} of the processor's {total} threads.",
   "cputest.after.quota": "The test was limited to {n} of the processor's threads.",

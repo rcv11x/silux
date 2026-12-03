@@ -222,7 +222,7 @@ class CpuTestRun(QObject):
         plan = self.plans[index]
         self.live = cputest.Live(plan.cpus, self._tiles) if self._tiles else None
         self._shown = 0
-        self._watch = cputest.Watch(self._snapshot)
+        self._watch = cputest.Watch(self._snapshot, plan)
         if announce:
             self.phase_started.emit(index)
 

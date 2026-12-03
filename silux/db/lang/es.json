@@ -505,6 +505,7 @@
   "cputest.about.one": "{span} con un solo hilo al 100 %, en la CPU {cpu}.",
   "cputest.after.battery": "Se midió con batería. Enchufado, la cifra es más alta.",
   "cputest.after.busy": "Otros programas usaron un {pct} del procesador durante la prueba. La cifra es algo más baja.",
+  "cputest.after.clock_dropped": "El reloj bajó de {start} a {end} a partir del minuto {n}.",
   "cputest.after.hot": "El procesador llegó a {temp}, por encima de su máximo declarado ({limit}). La cifra puede salir más baja.",
   "cputest.after.limited": "La prueba solo pudo usar {used} de los {total} hilos del procesador.",
   "cputest.after.quota": "La prueba tenía un límite de {n} hilos del procesador.",

@@ -1302,7 +1302,8 @@ CPU_TEST_BEFORE = {"battery": "cputest.warn.battery", "saving": "cputest.warn.sa
 CPU_TEST_AFTER = {"battery": "cputest.after.battery", "saving": "cputest.after.saving",
                   "turbo_off": "cputest.after.turbo_off", "busy": "cputest.after.busy",
                   "throttled": "cputest.after.throttled", "hot": "cputest.after.hot",
-                  "virtual": "cputest.after.virtual", "limited": "cputest.after.limited"}
+                  "virtual": "cputest.after.virtual", "limited": "cputest.after.limited",
+                  "clock_dropped": "cputest.after.clock_dropped"}
 CPU_TEST_REASONS = {"cancelled": "cputest.reason.cancelled",
                     "no_module": "cputest.reason.no_module"}
 
@@ -1489,6 +1490,12 @@ def cpu_test_after(code: str, result, fahrenheit: bool = False) -> str:
     """What a finished test has to be read with (`cputest.warnings_after`)."""
     if code == "throttled" and result.throttled_ms is None:
         return _("cputest.after.throttled.untimed")
+    if code == "clock_dropped":
+        from . import cputest
+
+        drop = cputest.clock_dropped(result)
+        return _("cputest.after.clock_dropped").format(
+            start=figure(drop.from_mhz / 1e3, 2), end=hz(drop.to_mhz * 1e6, 2), n=drop.minute)
     if code == "hot":
         return _("cputest.after.hot").format(
             temp=temperature_whole(result.temperature_peak_c, fahrenheit),

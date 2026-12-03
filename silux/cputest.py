@@ -21,7 +21,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass
-from typing import Callable, Optional, Sequence
+from typing import Callable, NamedTuple, Optional, Sequence
 
 from . import __version__, childrun, saved
 
@@ -58,6 +58,13 @@ HEAT_S = 60.0
 def warmup_for(seconds: float) -> float:
     """How long a test of `seconds` warms up before it counts."""
     return HEAT_S if seconds >= STANDARD_S else WARMUP_S
+
+
+# A clock that ends this much under where the counted stretch began is said
+# to have dropped: twice the spread of repeating a test with every thread.
+# Only from the standard test up: the quick one warms up for seconds, and a
+# turbo running out of its power window is what it is meant to show.
+CLOCK_DROP = 0.02
 
 # Other programs using more than this share of the machine on average take
 # enough off a figure to mention it: before a test, and afterwards for the
@@ -175,6 +182,9 @@ class Result:
     background_peak_pct: Optional[float] = None
     # Work per second over every `Curve.STEP_S` of the counted stretch.
     curve: tuple[float, ...] = ()
+    # The test's threads' mean clock, in MHz, over every `Curve.STEP_S` of
+    # the counted stretch, from the snapshots taken meanwhile (`Watch`).
+    clock_curve: tuple[float, ...] = ()
     # The machine, as its snapshot said, and the Silux that measured: what
     # setting this test beside others' takes.
     brand: Optional[str] = None
@@ -358,6 +368,29 @@ def sustained(curve: Sequence[float]) -> Optional[float]:
     return min(100.0, curve[-1] / curve[0] * 100)
 
 
+class ClockDrop(NamedTuple):
+    """Where the clock of a test's threads fell from, to, and in which
+    minute of the counted stretch it first went under `CLOCK_DROP`."""
+
+    from_mhz: float
+    to_mhz: float
+    minute: int
+
+
+def clock_dropped(result: "Result") -> Optional[ClockDrop]:
+    """Whether the clock ended `CLOCK_DROP` or more under where the counted
+    stretch began, in a standard or stability test. It says nothing of why:
+    only Intel's counter says it throttled for heat (`throttled`)."""
+    clocks = result.clock_curve
+    if result.seconds_asked < STANDARD_S or len(clocks) < 2 or clocks[0] <= 0:
+        return None
+    floor = clocks[0] * (1 - CLOCK_DROP)
+    if clocks[-1] > floor:
+        return None
+    first_under = next(n for n, mhz in enumerate(clocks) if mhz <= floor)
+    return ClockDrop(clocks[0], clocks[-1], int(first_under * Curve.STEP_S // 60) + 1)
+
+
 def mean_mhz(result: "Result") -> Optional[float]:
     """The mean of the frequencies its threads ran at, where they could be
     read."""
@@ -372,17 +405,48 @@ class Watch:
     terminal takes anyway: the one from before it starts, and those that
     come while it runs and after it ends. Nothing here reads the machine."""
 
-    def __init__(self, before):
-        """`before`: the latest snapshot when the test starts, or None."""
+    def __init__(self, before, plan: Optional[Plan] = None):
+        """`before`: the latest snapshot when the test starts, or None.
+        With its `plan`, it also keeps the clock of the test's threads once
+        the warm-up is over."""
         self._before = before
         self._last = before
         self._peak = _temperature(before)
+        self._plan = plan
+        # The counted stretch: a snapshot after it, with the cores at rest,
+        # would make any test's clock drop at the end.
+        self._counting_from_ns = time.monotonic_ns() + round((plan.warmup if plan else 0) * 1e9)
+        self._counting_to_ns = self._counting_from_ns + round((plan.seconds if plan else 0) * 1e9)
+        # (ns, mean MHz of the test's threads) from each snapshot that counts.
+        self._clocks: list[tuple[int, float]] = []
 
     def take(self, snapshot) -> None:
         self._last = snapshot
         degrees = _temperature(snapshot)
         if degrees is not None and (self._peak is None or degrees > self._peak):
             self._peak = degrees
+        if (self._plan is not None
+                and self._counting_from_ns <= snapshot.monotonic_ns <= self._counting_to_ns):
+            cpus = set(self._plan.cpus)
+            clocks = [cpu.freq_hz for cpu in snapshot.cpu.logical
+                      if cpu.index in cpus and cpu.freq_hz]
+            if clocks:
+                self._clocks.append((snapshot.monotonic_ns, sum(clocks) / len(clocks) / 1e6))
+
+    def clock_curve(self) -> tuple[float, ...]:
+        """The mean clock over each whole `Curve.STEP_S` since the warm-up,
+        and over the last stretch if it is at least half of one."""
+        if not self._clocks:
+            return ()
+        step_ns = Curve.STEP_S * 1e9
+        start = self._clocks[0][0]
+        steps: dict[int, list[float]] = {}
+        for ns, mhz in self._clocks:
+            steps.setdefault(int((ns - start) // step_ns), []).append(mhz)
+        last = max(steps)
+        if last and (self._clocks[-1][0] - start) - last * step_ns < step_ns / 2:
+            del steps[last]
+        return tuple(sum(values) / len(values) for _n, values in sorted(steps.items()))
 
     def conditions(self) -> dict:
         """The `Result` fields they give."""
@@ -422,6 +486,7 @@ class Watch:
             "throttled_ms": throttled_ms,
             "platform_profile": before.cpu.platform_profile if before is not None else None,
             "virtual": virtual,
+            "clock_curve": self.clock_curve(),
         }
 
     def apply(self, result: Result) -> Result:
@@ -534,7 +599,8 @@ def score(result: Result) -> Optional[float]:
 
 def warnings_after(result: Result) -> tuple[str, ...]:
     """What a finished test has to be read with, as codes: those of
-    `warnings_before` as it ran, "throttled", "hot" (it reached the high
+    `warnings_before` as it ran, "throttled", "clock_dropped"
+    (`clock_dropped`), "hot" (it reached the high
     limit its sensor declares), "virtual" and "limited" (fewer CPUs than
     the machine has, or a quota)."""
     found = []
@@ -549,6 +615,8 @@ def warnings_after(result: Result) -> tuple[str, ...]:
         found.append("busy")
     if result.throttled:
         found.append("throttled")
+    if clock_dropped(result) is not None:
+        found.append("clock_dropped")
     if reached_high(result):
         found.append("hot")
     if result.virtual or result.container:
@@ -779,7 +847,7 @@ def run_watched(collector, allowed: Sequence[int], threads: str, seconds: float)
     snapshot = collector.snapshot()
     plan = make_plan(allowed, threads, seconds,
                      types=snapshot.cpu.types if snapshot.cpu else None)
-    watch = Watch(snapshot)
+    watch = Watch(snapshot, plan)
     done = threading.Event()
 
     def watching() -> None:
@@ -922,8 +990,9 @@ PARTS = (("threads", Thread, ("cpu",), ()),)
 
 
 def _from_dict(row: dict) -> Result:
-    # JSON gives the curve back as a list.
-    row = dict(row, curve=tuple(row.get("curve") or ()))
+    # JSON gives the curves back as lists.
+    row = dict(row, curve=tuple(row.get("curve") or ()),
+               clock_curve=tuple(row.get("clock_curve") or ()))
     return saved.from_dict(Result, row, PARTS)
 
 
