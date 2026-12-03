@@ -14,6 +14,12 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### Arreglos
+
+- Enchufar y quitar un pendrive con Almacenamiento abierto ya no deja la página con un error en cada muestra
+
 ## 2026.12.1
 
 ### Lo destacado
