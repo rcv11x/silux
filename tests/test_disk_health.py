@@ -117,14 +117,14 @@ class TestOnScreen(unittest.TestCase):
             for name, level, colour in (("nvme0n1", disk_health.BACKUP, palette.crit),
                                         ("nvme1n1", disk_health.WATCH, palette.warn),
                                         ("sda", disk_health.FINE, palette.ok)):
-                label, why = page._health[name]
+                label, why = page._cards[name].level, page._cards[name].why
                 with self.subTest(disk=name):
                     self.assertTrue(label.isVisibleTo(page))
                     self.assertEqual(label.text(), f"● {render.disk_health_level(level)}")
                     self.assertIn(colour, label.styleSheet())
                     self.assertTrue(why.text())
-            self.assertEqual(page._health["sda"][1].text(), _("disk.health.fine.text"))
-            self.assertIn(_("disk.health.watch.hint"), page._health["nvme1n1"][1].text())
+            self.assertEqual(page._cards["sda"].why.text(), _("disk.health.fine.text"))
+            self.assertIn(_("disk.health.watch.hint"), page._cards["nvme1n1"].why.text())
 
 
 class TestSaidOnce(unittest.TestCase):

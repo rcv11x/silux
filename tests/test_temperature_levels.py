@@ -181,7 +181,7 @@ class TestEverywhereItIsShown(unittest.TestCase):
             self.assertEqual(storage.disks._cells[row][COLUMNA_TEMPERATURA].property("level"),
                              "critical")
             self.assertEqual(storage.tile_temp.value.property("level"), "critical")
-            grid = storage._grids[evo.name]
+            grid = storage._cards[evo.name].grid
             self.assertEqual(grid.value_label(_("gpu.sensor.temp")).property("level"),
                              "critical")
             # Max and crit the same: one limit, the critical one.
@@ -218,7 +218,7 @@ class TestEverywhereItIsShown(unittest.TestCase):
                     cell = storage.disks._cells[0][COLUMNA_TEMPERATURA]
                     self.assertEqual(cell.property("level") or "", "")
                     self.assertEqual(cell.toolTip(), _("storage.tip.nolimits"))
-                    grid = storage._grids["sda"]
+                    grid = storage._cards["sda"].grid
                     self.assertFalse(grid.value_label(
                         _("storage.field.templimits")).isVisibleTo(storage))
 

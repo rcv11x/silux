@@ -80,9 +80,10 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
             with self.subTest(name), pantalla.Ventana(snapshot) as window:
                 page = self._page(window, "Almacenamiento")
                 for disk in snapshot.disks:
-                    grid = page._grids.get(disk.name)
-                    if grid is None:
+                    card = page._cards.get(disk.name)
+                    if card is None:
                         continue
+                    grid = card.grid
                     self.assertEqual(
                         _dashed(grid, ("gpu.field.vendor", "storage.field.life")), [], disk.name)
 

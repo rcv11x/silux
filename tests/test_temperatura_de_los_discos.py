@@ -55,7 +55,7 @@ class TestLaFichaDeCadaDisco(unittest.TestCase):
         pagina = self._pagina(self.amd)
         temperatura = _("gpu.sensor.temp")
         for disco in self.amd.disks:
-            rejilla = pagina._grids[disco.name]
+            rejilla = pagina._cards[disco.name].grid
             with self.subTest(disco=disco.name):
                 self.assertEqual(rejilla.is_locked(temperatura), disco.temp_c is None)
                 if disco.temp_c is not None:
@@ -67,7 +67,7 @@ class TestLaFichaDeCadaDisco(unittest.TestCase):
     def test_lo_demas_del_diagnostico_tambien(self):
         pagina = self._pagina(self.amd)
         for disco in self.amd.disks:
-            rejilla = pagina._grids[disco.name]
+            rejilla = pagina._cards[disco.name].grid
             for clave in DEL_DIAGNOSTICO[1:]:
                 with self.subTest(disco=disco.name, campo=clave):
                     # La vida restante es de los SSD: en un disco de platos
@@ -94,7 +94,7 @@ class TestLaFichaDeCadaDisco(unittest.TestCase):
         pagina = self._pagina(self.amd)
         pedidos = []
         pagina.elevation_requested.connect(lambda: pedidos.append(1))
-        pagina._grids["sda"]._candados[_("gpu.sensor.temp")].clicked.emit()
+        pagina._cards["sda"].grid._candados[_("gpu.sensor.temp")].clicked.emit()
         self.assertEqual(pedidos, [1])
 
     def test_en_la_tabla_el_guion_dice_por_que(self):
@@ -116,7 +116,7 @@ class TestLaFichaDeCadaDisco(unittest.TestCase):
             notes=tuple(n for n in self.amd.notes if n.path != "disks.health"))
         pagina = self._pagina(self.amd)
         pagina.apply(leida)
-        rejilla = pagina._grids["sda"]
+        rejilla = pagina._cards["sda"].grid
         self.assertFalse(rejilla.is_locked(_("gpu.sensor.temp")))
         self.assertEqual(rejilla._values[_("gpu.sensor.temp")].text(), "31.0 °C")
         self.assertFalse(rejilla.is_locked(_("storage.field.hours")))
@@ -132,7 +132,7 @@ class TestLaFichaDeCadaDisco(unittest.TestCase):
                         for d in self.amd.disks),
             notes=tuple(n for n in self.amd.notes if n.path != "disks.health"))
         pagina = self._pagina(leida)
-        rejilla = pagina._grids["sda"]
+        rejilla = pagina._cards["sda"].grid
         self.assertFalse(rejilla.is_locked(_("gpu.sensor.temp")))
         self.assertIn("drivetemp", rejilla._values[_("gpu.sensor.temp")].toolTip())
 
@@ -140,7 +140,7 @@ class TestLaFichaDeCadaDisco(unittest.TestCase):
         pagina = self._pagina(self.intel)
         disco = self.intel.disks[0]
         self.assertIsNotNone(disco.temp_c)
-        self.assertFalse(pagina._grids[disco.name].is_locked(_("gpu.sensor.temp")))
+        self.assertFalse(pagina._cards[disco.name].grid.is_locked(_("gpu.sensor.temp")))
 
 
 if __name__ == "__main__":
