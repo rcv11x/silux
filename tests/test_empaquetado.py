@@ -216,6 +216,51 @@ class TestTheGraphicsChildsPython(unittest.TestCase):
         self.assertFalse(done)
         self.assertIn("libpython3.14", text)
 
+    def test_loading_the_copies_inside_stops_the_build(self):
+        # What 2026.12.1's Python did: its RPATH found the zlib inside.
+        self._python('echo ok\necho "$PYTHONHOME/lib/libz.so.1"\n')
+        done, text = self._check()
+        self.assertFalse(done)
+        self.assertIn("libz.so.1", text)
+
+    def test_the_systems_zlib_lets_it_go_on(self):
+        self._python('echo ok\necho /usr/lib/x86_64-linux-gnu/libz.so.1\n')
+        done, _text = self._check()
+        self.assertTrue(done)
+
+
+class TestExpatIsTheSystems(unittest.TestCase):
+    """Nothing inside asks for expat, but it came in as fontconfig's, and the
+    copy took the place of the system's: a newer Mesa failed with
+    «undefined symbol: XML_GetCurrentByteIndex64»."""
+
+    def test_fontconfigs_expat_is_not_copied(self):
+        import pathlib
+        import tempfile
+        from unittest import mock
+
+        import tools.build_appimage as build
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        system = pathlib.Path(tmp.name) / "system"
+        system.mkdir()
+        for name in ("libQt6Gui.so.6", "libfontconfig.so.1", "libexpat.so.1"):
+            (system / name).write_bytes(b"\x7fELF")
+        appdir = pathlib.Path(tmp.name) / "silux.AppDir"
+        (appdir / "usr" / "lib").mkdir(parents=True)
+
+        # `ldd` lists the whole closure, the host's fontconfig's needs included.
+        def closure(so, extra=None):
+            if so.name != "libQt6Gui.so.6":
+                return []
+            return [str(system / "libfontconfig.so.1"), str(system / "libexpat.so.1")]
+
+        with mock.patch.object(build, "APPDIR", appdir), \
+             mock.patch.object(build, "dependencias", closure):
+            build.copiar_bibliotecas({str(system / "libQt6Gui.so.6")})
+        self.assertEqual(sorted(p.name for p in (appdir / "usr" / "lib").iterdir()),
+                         ["libQt6Gui.so.6"])
+
 
 class TestQuienInstalaDesdeElCodigo(unittest.TestCase):
     """El extra `gui` del `pyproject` no deja entrar la 6.11 ni la 6.12 donde

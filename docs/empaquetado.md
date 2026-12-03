@@ -113,8 +113,11 @@ Tres comprobaciones en cada construcción, que paran si fallan:
 - **El hijo de los drivers gráficos** (`check_gpuapi_child`): el proceso que
   pregunta a OpenGL, Vulkan, OpenCL y VA-API corre el Python del AppDir con
   el `LD_LIBRARY_PATH` del sistema, para que los drivers carguen sus propias
-  bibliotecas y no las copias de dentro. Se arranca así y tiene que importar
-  lo que ejecuta.
+  bibliotecas y no las copias de dentro. Se arranca así, tiene que importar
+  lo que ejecuta, y la zlib que carga tiene que ser la del sistema. Para eso
+  el intérprete va sin RPATH (`patchelf --remove-rpath`): el de
+  python-build-standalone apunta a `../lib`, y un RPATH en el ejecutable
+  gana a `LD_LIBRARY_PATH` en todo el proceso.
 - **Bytecode** (`compilar_bytecode`): los `.pyc` van dentro, compilados con el
   Python de dentro en modo `unchecked-hash`. El montaje es de solo lectura, y
   sin ellos cada arranque compilaba silux entero.
