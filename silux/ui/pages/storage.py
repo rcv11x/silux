@@ -388,7 +388,7 @@ class StoragePage(ScrollPage):
         if name == ALL_DISKS:
             return Series("disks/read", "B/s"), Series("disks/write", "B/s"), None
         return (Series(f"disk:{name}/read", "B/s"), Series(f"disk:{name}/write", "B/s"),
-                Series(f"disk:{name}/temp", render.temperature_unit(self._prefs.fahrenheit)))
+                Series(f"disk:{name}/temp", "°C"))
 
     def _remember(self, disks, at: int) -> None:
         """Each drive's reading, writing and temperature, and every drive's
@@ -398,9 +398,7 @@ class StoragePage(ScrollPage):
             self._charts.record(read, disk.io.read_rate_bps, at)
             self._charts.record(write, disk.io.write_rate_bps, at)
             if disk.temp_c is not None:
-                self._charts.record(
-                    temperature, render.in_temperature_unit(disk.temp_c, self._prefs.fahrenheit),
-                    at)
+                self._charts.record(temperature, disk.temp_c, at)
         read, write, _none = self._series(ALL_DISKS)
         self._charts.record(read, _sum_known(disk.io.read_rate_bps for disk in disks), at)
         self._charts.record(write, _sum_known(disk.io.write_rate_bps for disk in disks), at)

@@ -81,14 +81,15 @@ class TestTheHistory(unittest.TestCase):
         self.history.show("storage/read", nvme)
         self.assertEqual(self.history.values("storage/read", 10), [0.0, 100.0, 200.0])
 
-    def test_one_unit_per_thing(self):
-        """Its °C points would come back after °F with a gap in time."""
-        celsius = Series("disk:sda/temp", "°C")
-        fahrenheit = Series("disk:sda/temp", "°F")
-        self.history.record(celsius, 40.0, at=1)
-        self.history.record(fahrenheit, 104.0, at=2)
-        self.history.show("storage/temperature", celsius)
-        self.assertEqual(self.history.values("storage/temperature", 10), [])
+    def test_one_series_per_thing(self):
+        """Its points under the link's old speed would come back with a gap
+        in time."""
+        slow = Series("net:eth0/down", "B/s", 1.375e7)
+        fast = Series("net:eth0/down", "B/s", 1.375e8)
+        self.history.record(slow, 1000.0, at=1)
+        self.history.record(fast, 2000.0, at=2)
+        self.history.show("network/down", slow)
+        self.assertEqual(self.history.values("network/down", 10), [])
 
     def test_a_drive_that_left_is_let_go(self):
         nvme = Series("disk:nvme0n1/read", "B/s")

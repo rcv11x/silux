@@ -647,7 +647,7 @@ class GpuSection(QWidget):
         self.tile_clock.chart.set_formatter(
             lambda v: render.gpu_clock(v * 1e6), intervalo)
         self.tile_temp.chart.set_formatter(
-            lambda v: render.temperature(v, False), intervalo)
+            lambda v: render.temperature(v, self._prefs.fahrenheit), intervalo)
         return fila
 
     @staticmethod
@@ -1185,9 +1185,7 @@ class GpuSection(QWidget):
         package, temperature = self._temperature(gpu)
         # The package's and its own are two series, not one.
         self.tile_temp.chart.add(
-            Series(f"{card}/temp/{'package' if package else 'own'}",
-                   render.temperature_unit(self._prefs.fahrenheit)),
-            render.in_temperature_unit(temperature, self._prefs.fahrenheit), at=at)
+            Series(f"{card}/temp/{'package' if package else 'own'}", "°C"), temperature, at=at)
         if gpu.graphics_power_w is not None:
             # An APU's graphics alone: never the package's `power_w`, and a
             # series of its own.

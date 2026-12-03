@@ -25,7 +25,8 @@ class Series(NamedTuple):
     """What a chart draws: one quantity, of one thing, in one unit.
 
     `key` says what and of what, raw ("gpu:0000:00:02.0/power"); `unit` is
-    one of `model.PLAUSIBLE`, and `ceiling` lowers its top where the thing
+    one of `model.PLAUSIBLE`, always the base one (°C, not the °F shown:
+    converting is for the text), and `ceiling` lowers its top where the thing
     itself says it (a link's speed). Inicio's GPU chart drew megahertz over
     percentages when a sample came without usage: a chart never draws one
     series over another.
@@ -55,8 +56,6 @@ class ChartHistory:
     """
 
     def __init__(self) -> None:
-        # By the whole series, unit included: in °F a temperature is another
-        # series, and its °C points are not its.
         self._points: dict[Series, deque[tuple[int, float]]] = {}
         self._shown: dict[str, Shown] = {}
         self._watchers: dict[str, weakref.WeakMethod] = {}
@@ -90,8 +89,8 @@ class ChartHistory:
             return False
         points = self._points.get(series)
         if points is None:
-            # One unit per thing: its points in the unit it had before (°C,
-            # now that it is °F) would come back with a gap in time.
+            # One series per thing: the points it had under another ceiling
+            # (a link that changed speed) would come back with a gap in time.
             for old in [s for s in self._points if s.key == series.key]:
                 del self._points[old]
             points = self._points[series] = deque(maxlen=POINTS_KEPT)

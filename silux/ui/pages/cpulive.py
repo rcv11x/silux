@@ -96,9 +96,8 @@ class CpuLiveSection(QWidget):
         intervalo = self._prefs.interval_s
         self.tile_freq.chart.set_formatter(lambda v: render.hz(v * 1e9), intervalo)
         self.tile_usage.chart.set_formatter(render.percent, intervalo)
-        # The chart holds the figures as shown: they're already converted.
         self.tile_temp.chart.set_formatter(
-            lambda v: f"{v:.1f} {render.temperature_unit(self._prefs.fahrenheit)}", intervalo)
+            lambda v: render.temperature(v, self._prefs.fahrenheit), intervalo)
         self.tile_power.chart.set_formatter(render.watts, intervalo)
         for tile in (self.tile_freq, self.tile_usage, self.tile_temp, self.tile_power):
             row.add(tile)
@@ -132,9 +131,7 @@ class CpuLiveSection(QWidget):
             self.tile_usage.chart.add(Series("cpu/usage", "%"), cpu.usage_percent,
                                       (0.0, 100.0), at)
         if cpu.temperature_c is not None:
-            unit = render.temperature_unit(self._prefs.fahrenheit)
-            self.tile_temp.chart.add(Series("cpu/temp", unit), self._temp(cpu.temperature_c),
-                                     at=at)
+            self.tile_temp.chart.add(Series("cpu/temp", "°C"), cpu.temperature_c, at=at)
         if cpu.power.package_w is not None:
             self.tile_power.chart.add(Series("cpu/power", "W"), cpu.power.package_w,
                                       (0.0, cpu.power.limit_long_w), at)

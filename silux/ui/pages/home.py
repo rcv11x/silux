@@ -237,8 +237,7 @@ class HomePage(ScrollPage):
         return render.hz(value * 1e6) if series and series.unit == "MHz" else render.percent(value)
 
     def _temperature_figure(self, value: float) -> str:
-        # The chart holds the figures already converted.
-        return f"{value:.1f} {render.temperature_unit(self._prefs.fahrenheit)}"
+        return render.temperature(value, self._prefs.fahrenheit)
 
     def _rate_figure(self, value: float) -> str:
         return render.rate(value, self._prefs.network_unit == "bits")
@@ -307,16 +306,12 @@ class HomePage(ScrollPage):
                 self.gpu.grafica.add(*chart, at=at)
         readings = self._temperature_readings(snapshot)
         if readings:
-            fahrenheit = self._prefs.fahrenheit
             headline = self._choose_headline(readings)
             degrees = next(d for key, _name, d, _level in readings if key == headline)
             # The headline's: when another one takes it, the chart starts
-            # over. In the unit shown: in °F it held Celsius figures.
-            self.temperaturas.grafica.add(
-                Series(f"temp/{headline}", render.temperature_unit(fahrenheit)),
-                render.in_temperature_unit(degrees, fahrenheit),
-                (render.in_temperature_unit(20.0, fahrenheit),
-                 render.in_temperature_unit(100.0, fahrenheit)), at)
+            # over.
+            self.temperaturas.grafica.add(Series(f"temp/{headline}", "°C"), degrees,
+                                          (20.0, 100.0), at)
         from .network import link_ceiling, main_interface
 
         main, _every = main_interface(snapshot.network)
