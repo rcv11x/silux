@@ -12,7 +12,7 @@ Aquí no se monta ningún equipo: solo los archivos que el kernel garantiza en
 un dispositivo PCI con runtime PM, y se mira qué se abre.
 """
 
-import builtins
+import contextlib
 import pathlib
 import unittest
 from unittest import mock
@@ -23,6 +23,7 @@ from silux.model import Gpu
 from silux.providers import drm, nvidia
 from silux.providers.base import Draft
 from tests.arbol import arbol
+from tests.opened import opened_paths
 from tests.test_gpu import BancoDrm, _write
 
 # Lo que el núcleo PCI guarda al enumerar y publica sin tocar el dispositivo
@@ -38,13 +39,15 @@ class Espia:
     def __init__(self, dispositivo: pathlib.Path):
         self.dispositivo = str(dispositivo.resolve())
         self.abiertos: list[str] = []
-        self._open = builtins.open
 
-    def __call__(self, ruta, *args, **kwargs):
-        texto = str(pathlib.Path(str(ruta)).resolve()) if isinstance(ruta, (str, pathlib.Path)) else ""
-        if texto.startswith(self.dispositivo + "/"):
-            self.abiertos.append(texto[len(self.dispositivo) + 1:])
-        return self._open(ruta, *args, **kwargs)
+    @contextlib.contextmanager
+    def vigilando(self):
+        with opened_paths() as rutas:
+            yield
+        for ruta in rutas:
+            texto = str(pathlib.Path(ruta).resolve()) if ruta else ""
+            if texto.startswith(self.dispositivo + "/"):
+                self.abiertos.append(texto[len(self.dispositivo) + 1:])
 
     def prohibidos(self) -> list[str]:
         return [r for r in self.abiertos if r.rsplit("/", 1)[-1] not in SIN_DESPERTAR]
@@ -69,7 +72,7 @@ class TestUnaDedicadaDormida(BancoDrm):
 
     def _recolectar_espiando(self):
         espia = Espia(self.dispositivo)
-        with mock.patch.object(builtins, "open", espia):
+        with espia.vigilando():
             draft = self.recolectar()
         return draft, espia
 
@@ -109,7 +112,7 @@ class TestUnaDedicadaDormida(BancoDrm):
         dormida = Draft()
         drm.DrmGpus().collect(dormida)
         espia = Espia(self.dispositivo)
-        with mock.patch.object(builtins, "open", espia):
+        with espia.vigilando():
             estado.collect(dormida)
         self.assertEqual(espia.prohibidos(), [])
         gpu = dormida.gpus[0]

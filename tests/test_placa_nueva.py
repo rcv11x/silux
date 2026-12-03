@@ -271,26 +271,17 @@ class TestElEnlaceSinReleerLoQueNoCambia(unittest.TestCase):
     tarjeta y no una por cifra."""
 
     def test_la_segunda_vuelta_no_relee_el_maximo(self):
-        import builtins
-        from unittest import mock
-
         from silux.providers.base import Draft
         from silux.providers.pci import PciDevices
+        from tests.opened import opened_paths
         from tests.test_equipos import EQUIPOS, _herramienta
 
         with _herramienta().mounted(EQUIPOS / "5800x3d"):
             proveedor = PciDevices()
             primera = Draft()
             proveedor.collect(primera)
-            abiertos = []
-            original = builtins.open
-
-            def abrir(ruta, *args, **kwargs):
-                abiertos.append(str(ruta))
-                return original(ruta, *args, **kwargs)
-
             segunda = Draft()
-            with mock.patch.object(builtins, "open", abrir):
+            with opened_paths() as abiertos:
                 proveedor.collect(segunda)
         self.assertEqual([d.link for d in primera.pci_devices],
                          [d.link for d in segunda.pci_devices])

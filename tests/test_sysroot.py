@@ -43,7 +43,7 @@ def _vigilando(raiz: str):
 
     parches = [mock.patch.object(builtins, "open", envolver(builtins.open)),
                mock.patch.object(io, "open", envolver(io.open))]
-    for nombre in ("stat", "lstat", "listdir", "scandir", "readlink", "statvfs"):
+    for nombre in ("open", "stat", "lstat", "listdir", "scandir", "readlink", "statvfs"):
         parches.append(mock.patch.object(os, nombre, envolver(getattr(os, nombre))))
     with contextlib.ExitStack() as pila:
         for parche in parches:
