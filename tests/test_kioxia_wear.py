@@ -35,9 +35,9 @@ class TestTheKioxiaCard(unittest.TestCase):
             geometry.settle(app)
             page = window.storage_page
             disk = snapshot.disks[0].name
-            grid = page._grids[disk]
+            grid = page._cards[disk].grid
             self.assertFalse(grid.value_label(_("storage.field.life")).isVisibleTo(page))
-            self.assertIn(_("storage.na.life"), page._pies[disk].text())
+            self.assertIn(_("storage.na.life"), page._cards[disk].pie.text())
 
 
 if __name__ == "__main__":

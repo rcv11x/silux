@@ -115,10 +115,10 @@ class TestOnTheDump(unittest.TestCase):
         self.addCleanup(page.deleteLater)
         page.apply(Snapshot(monotonic_ns=0, cpu=CpuInfo(), disks=(disputed,)))
         app.processEvents()
-        grid = page._grids["sda"]
+        grid = page._cards["sda"].grid
         self.assertFalse(grid._values[_("storage.field.life")].isVisibleTo(grid))
         self.assertIn(_("storage.na.life.disputed").format(normalized=72, raw=28),
-                      page._pies["sda"].text())
+                      page._cards["sda"].pie.text())
 
 
 if __name__ == "__main__":

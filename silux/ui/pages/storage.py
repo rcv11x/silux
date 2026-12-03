@@ -105,6 +105,74 @@ def _sum_known(rates) -> Optional[float]:
     return sum(known) if known else None
 
 
+class _DiskCard(Card):
+    """A drive's card, with every widget the page fills on it: they go with
+    the card when the drives change and the cards are rebuilt."""
+
+    test_requested = Signal(str)
+
+    def __init__(self, disco: Disk, palette: Palette) -> None:
+        super().__init__(render.disk_label(disco))
+        self.name = disco.name
+        # Its health at a glance, first: a level and why.
+        self.level = QLabel("")
+        self.level.setFont(ui_font(theme.METRICS.base_pt, QFont.Weight.DemiBold))
+        self.why = _muted_label()
+        self.body.addWidget(self.level)
+        self.body.addWidget(self.why)
+        self.bar = StackedBar(palette)
+        self.grid = InfoGrid()
+        for campo in DISK_FIELDS:
+            self.grid.add(_(campo))
+        self.body.addWidget(self.bar)
+        self.body.addWidget(self.grid)
+        # Lo que este disco no tiene, dicho en vez de un guion.
+        self.pie = _muted_label()
+        self.pie.hide()
+        self.body.addWidget(self.pie)
+        self.fold = Plegable(_("storage.card.details"))
+        self.detail = InfoGrid()
+        for campo in DISK_DETAIL_FIELDS:
+            self.detail.add(_(campo))
+        self.fold.body.addWidget(self.detail)
+        self.body.addWidget(self.fold)
+        # El diagnóstico entero, cuando se ha leído. Nace escondido: sin
+        # permisos no hay nada que plegar.
+        self.smart = Plegable(_("storage.card.smart"))
+        self.smart.body.addWidget(InfoGrid())
+        self.smart.hide()
+        self.smart_signature: tuple = ()
+        self.body.addWidget(self.smart)
+        self.body.addWidget(self._last_test_line())
+
+    def _last_test_line(self) -> QWidget:
+        """Its last disk test, in short, and the way to its tab."""
+        self.test_line = QWidget()
+        row = QHBoxLayout(self.test_line)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(8)
+        self.test_summary = _muted_label()
+        link = Button(_("memory.lasttest.open"))
+        link.setObjectName("TextButton")
+        link.setCursor(Qt.CursorShape.PointingHandCursor)
+        link.clicked.connect(self._ask_for_its_test)
+        row.addWidget(self.test_summary, 1)
+        row.addWidget(link, 0, Qt.AlignmentFlag.AlignTop)
+        self.test_line.hide()
+        return self.test_line
+
+    def _ask_for_its_test(self) -> None:
+        self.test_requested.emit(self.name)
+
+
+def _muted_label() -> QLabel:
+    label = QLabel("")
+    label.setObjectName("Muted")
+    label.setWordWrap(True)
+    label.setFont(ui_font(theme.METRICS.small_pt))
+    return label
+
+
 class StoragePage(ScrollPage):
     # El diagnóstico de los discos exige permisos, igual que el detalle de la
     # memoria. Sin un botón aquí, los campos aparecían vacíos y sin explicación
@@ -125,17 +193,11 @@ class StoragePage(ScrollPage):
         self._p = palette
         self._candado = None
         self._first_reading = False
-        self._details: dict = {}
-        self._folds: dict = {}
-        self._pies: dict = {}
-        self._smart: dict = {}
-        self._smart_signature: dict = {}
-        # Each disk's line of its last disk test, and the tests to say.
-        self._tests: dict = {}
+        # Each drive's card, by name, rebuilt whole when the drives change.
+        self._cards: dict[str, _DiskCard] = {}
+        # The disk tests to say on each card, and each drive's model.
         self._disk_tests: tuple = ()
         self._models: dict = {}
-        # Each disk card's health: its level and why.
-        self._health: dict = {}
         self._prefs = prefs
         # The drive the tiles show (its `disk_choice_key`), and where every
         # drive's reading, writing and temperature are kept, chosen or not:
@@ -198,8 +260,6 @@ class StoragePage(ScrollPage):
         layout.addLayout(self._cards_host)
         layout.addStretch(1)
 
-        self._grids: dict[str, InfoGrid] = {}
-        self._bars: dict[str, StackedBar] = {}
         self._sin_avisos_de_permisos = False
         self._orden_actual: tuple = ()
         self._chip_signature: tuple = ()
@@ -661,59 +721,14 @@ class StoragePage(ScrollPage):
         if nombres != self._orden_actual:
             self._orden_actual = nombres
             clear_layout(self._cards_host)
-            self._grids.clear()
-            self._details.clear()
-            self._folds.clear()
-            self._bars.clear()
+            self._cards = {}
             fila = ResponsiveRow(min_item_width=360)
-            self._health.clear()
             for disco in discos:
-                card = Card(render.disk_label(disco))
-                # Its health at a glance, first: a level and why.
-                level = QLabel("")
-                level.setFont(ui_font(theme.METRICS.base_pt, QFont.Weight.DemiBold))
-                why = QLabel("")
-                why.setObjectName("Muted")
-                why.setWordWrap(True)
-                why.setFont(ui_font(theme.METRICS.small_pt))
-                card.body.addWidget(level)
-                card.body.addWidget(why)
-                self._health[disco.name] = (level, why)
-                barra = StackedBar(self._p)
-                grid = InfoGrid()
-                for campo in DISK_FIELDS:
-                    grid.add(_(campo))
-                card.body.addWidget(barra)
-                card.body.addWidget(grid)
-                grid.locked_clicked.connect(self.elevation_requested)
-                # Lo que este disco no tiene, dicho en vez de un guion.
-                pie = QLabel("")
-                pie.setObjectName("Muted")
-                pie.setWordWrap(True)
-                pie.setFont(ui_font(theme.METRICS.small_pt))
-                pie.hide()
-                card.body.addWidget(pie)
-                self._pies[disco.name] = pie
-                pliegue = Plegable(_("storage.card.details"))
-                detalle = InfoGrid()
-                for campo in DISK_DETAIL_FIELDS:
-                    detalle.add(_(campo))
-                pliegue.body.addWidget(detalle)
-                card.body.addWidget(pliegue)
-                self._details[disco.name] = detalle
-                self._folds[disco.name] = pliegue
-                # El diagnóstico entero, cuando se ha leído. Nace escondido:
-                # sin permisos no hay nada que plegar.
-                completo = Plegable(_("storage.card.smart"))
-                completo.body.addWidget(InfoGrid())
-                completo.hide()
-                card.body.addWidget(completo)
-                self._smart[disco.name] = completo
-                self._smart_signature[disco.name] = ()
-                card.body.addWidget(self._last_test_line(disco.name))
+                card = _DiskCard(disco, self._p)
+                card.grid.locked_clicked.connect(self.elevation_requested)
+                card.test_requested.connect(self.disk_test_requested)
+                self._cards[disco.name] = card
                 fila.add(card)
-                self._grids[disco.name] = grid
-                self._bars[disco.name] = barra
             self._cards_host.addWidget(fila)
 
         for disco in discos:
@@ -728,10 +743,10 @@ class StoragePage(ScrollPage):
     def _paint_health(self, disco: Disk) -> None:
         """The disk's health, from what it or the specification declares,
         never a threshold of ours (`disk_health`)."""
-        widgets = self._health.get(disco.name)
-        if widgets is None:
+        card = self._cards.get(disco.name)
+        if card is None:
             return
-        level, why = widgets
+        level, why = card.level, card.why
         locked = self._candado is not None and disco.kind != "Virtual"
         verdict = disk_health.verdict(disco.health, locked=locked)
         text = f"● {render.disk_health_level(verdict.level)}"
@@ -742,26 +757,6 @@ class StoragePage(ScrollPage):
         sentence = render.disk_health_text(verdict, virtual=disco.kind == "Virtual")
         if why.text() != sentence:
             why.setText(sentence)
-
-    def _last_test_line(self, name: str) -> QWidget:
-        """A disk's last disk test, in short, and the way to its tab."""
-        line = QWidget()
-        row = QHBoxLayout(line)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(8)
-        summary = QLabel("")
-        summary.setObjectName("Muted")
-        summary.setWordWrap(True)
-        summary.setFont(ui_font(theme.METRICS.small_pt))
-        link = Button(_("memory.lasttest.open"))
-        link.setObjectName("TextButton")
-        link.setCursor(Qt.CursorShape.PointingHandCursor)
-        link.clicked.connect(lambda: self.disk_test_requested.emit(name))
-        row.addWidget(summary, 1)
-        row.addWidget(link, 0, Qt.AlignmentFlag.AlignTop)
-        line.hide()
-        self._tests[name] = (line, summary)
-        return line
 
     def set_disk_tests(self, results) -> None:
         """The disk tests saved, newest first: each disk says its last."""
@@ -774,7 +769,8 @@ class StoragePage(ScrollPage):
 
         models = {d.name: d.model for d in (discos or ())} or self._models
         self._models = models
-        for name, (line, summary) in self._tests.items():
+        for name, card in self._cards.items():
+            line, summary = card.test_line, card.test_summary
             last = next((r for r in self._disk_tests
                          if r.is_of((name,), models.get(name))), None)
             line.setVisible(last is not None)
@@ -797,11 +793,11 @@ class StoragePage(ScrollPage):
 
     def _fill(self, disco: Disk) -> None:
         d = render.DASH
-        grid = self._grids.get(disco.name)
-        if grid is None:
+        card = self._cards.get(disco.name)
+        if card is None:
             return
+        grid, barra = card.grid, card.bar
 
-        barra = self._bars[disco.name]
         usado = disco.used_bytes
         if disco.size_bytes and usado:
             # The same split as the bar above: the rest of the disk was all
@@ -840,7 +836,7 @@ class StoragePage(ScrollPage):
             link += " · " + _("storage.sata.supports").format(max=f"{disco.sata_max_gbps:g} Gb/s")
         f(_("gpu.clock.link"), link, tooltip=note)
         grid.set_visible(_("gpu.clock.link"), link != d)
-        t = self._details[disco.name].set
+        t = card.detail.set
         t(_("storage.field.firmware"), disco.firmware or d)
         t(_("storage.field.logical"), f"{disco.logical_sector} B" if disco.logical_sector else d)
         t(_("storage.field.physical"), f"{disco.physical_sector} B" if disco.physical_sector else d,
@@ -849,8 +845,8 @@ class StoragePage(ScrollPage):
           tooltip=_("storage.tip.scheduler"))
         descartes = render.trim(disco)
         t(_("storage.field.trim"), descartes or d, tooltip=_("storage.tip.trim"))
-        self._details[disco.name].set_visible(_("storage.field.trim"), bool(descartes))
-        self._fill_smart(disco)
+        card.detail.set_visible(_("storage.field.trim"), bool(descartes))
+        self._fill_smart(card, disco)
         # Cada campo lleva su dato o su candado, no los dos en la misma
         # muestra: quitarlo y volverlo a poner recolocaba la página entera
         # cada segundo.
@@ -907,33 +903,30 @@ class StoragePage(ScrollPage):
                     and not (de_platos or virtual or flash_sin_smart))
         if flash_sin_smart or sin_vida:
             grid.set_visible(_("storage.field.life"), False)
-        if (pie := self._pies.get(disco.name)) is not None:
-            texto = " ".join(t for t in (
-                _("storage.na.vendor") if not disco.vendor and not virtual else "",
-                _("storage.na.hdd.life") if de_platos else "",
-                (_("storage.na.life.disputed").format(
-                    normalized=salud.life_left_disputed[0], raw=salud.life_left_disputed[1])
-                 if salud.life_left_disputed else _("storage.na.life")) if sin_vida else "",
-                _("storage.na.virtual") if virtual else "",
-                _("storage.na.flash") if flash_sin_smart else "",
-                _("storage.na.kind.usb") if disco.kind is None and disco.transport == "usb" else "",
-                _("storage.na.written.unit") if sin_unidad else "",
-                _("storage.na.written") if no_lo_cuenta and not virtual else "") if t)
-            pie.setText(texto)
-            pie.setVisible(bool(texto))
+        texto = " ".join(t for t in (
+            _("storage.na.vendor") if not disco.vendor and not virtual else "",
+            _("storage.na.hdd.life") if de_platos else "",
+            (_("storage.na.life.disputed").format(
+                normalized=salud.life_left_disputed[0], raw=salud.life_left_disputed[1])
+             if salud.life_left_disputed else _("storage.na.life")) if sin_vida else "",
+            _("storage.na.virtual") if virtual else "",
+            _("storage.na.flash") if flash_sin_smart else "",
+            _("storage.na.kind.usb") if disco.kind is None and disco.transport == "usb" else "",
+            _("storage.na.written.unit") if sin_unidad else "",
+            _("storage.na.written") if no_lo_cuenta and not virtual else "") if t)
+        card.pie.setText(texto)
+        card.pie.setVisible(bool(texto))
 
-    def _fill_smart(self, disco: Disk) -> None:
+    def _fill_smart(self, card: _DiskCard, disco: Disk) -> None:
         """La tabla entera del diagnóstico, plegada, cuando hay permisos."""
-        pliegue = self._smart.get(disco.name)
-        if pliegue is None:
-            return
+        pliegue = card.smart
         filas = tuple(render.smart_rows(disco.health, self._prefs.fahrenheit)) \
             if disco.health.power_on_hours is not None else ()
         pliegue.setVisible(bool(filas))
         nombres = tuple(n for n, _v in filas)
         vieja = pliegue.body.itemAt(0).widget()
-        if nombres != self._smart_signature.get(disco.name):
-            self._smart_signature[disco.name] = nombres
+        if nombres != card.smart_signature:
+            card.smart_signature = nombres
             nueva = InfoGrid()
             for nombre, valor in filas:
                 nueva.add(nombre)

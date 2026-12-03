@@ -67,7 +67,7 @@ class TestTheSameTemperatureEverywhere(unittest.TestCase):
         self.addCleanup(page.deleteLater)
         page.apply(Snapshot(monotonic_ns=0, cpu=CpuInfo(), disks=(self._disk(),)))
         app.processEvents()
-        self.assertEqual(page._grids["sda"]._values[_("gpu.sensor.temp")].full_text(),
+        self.assertEqual(page._cards["sda"].grid._values[_("gpu.sensor.temp")].full_text(),
                          render.temperature(28.0))
         self.assertEqual(page.tile_temp.value.text(), "28")
         self.assertEqual(page.tile_temp.detail.full_text(), "sda")

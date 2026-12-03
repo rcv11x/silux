@@ -34,7 +34,7 @@ class TestLaFichaDeUnDisco(unittest.TestCase):
     def test_la_salud_va_arriba_y_el_firmware_plegado(self):
         with pantalla.Ventana(self.foto) as ventana:
             pagina = self._pagina(ventana)
-            rejilla, detalle = pagina._grids["nvme0n1"], pagina._details["nvme0n1"]
+            rejilla, detalle = pagina._cards["nvme0n1"].grid, pagina._cards["nvme0n1"].detail
             # Ten, the temperature limits the drive declares under its
             # temperature, and the rotation and the USB adapter, which only
             # show behind a USB bridge.
@@ -46,7 +46,7 @@ class TestLaFichaDeUnDisco(unittest.TestCase):
             self.assertNotIn(_("storage.field.scheduler"), rejilla._filas)
             planificador = detalle._values[_("storage.field.scheduler")]
             self.assertFalse(planificador.isVisible())
-            pagina._folds["nvme0n1"].boton.click()
+            pagina._cards["nvme0n1"].fold.boton.click()
             self.app.processEvents()
             self.assertTrue(planificador.isVisible())
             disco = next(d for d in self.foto.disks if d.name == "nvme0n1")
@@ -58,9 +58,9 @@ class TestLaFichaDeUnDisco(unittest.TestCase):
         with pantalla.Ventana(self.foto) as ventana:
             pagina = self._pagina(ventana)
             enlace = _("gpu.clock.link")
-            self.assertFalse(pagina._grids["sda"]._values[enlace].isVisible())
-            self.assertTrue(pagina._grids["nvme0n1"]._values[enlace].isVisible())
-            self.assertIn("PCIe", pagina._grids["nvme0n1"]._values[enlace].full_text())
+            self.assertFalse(pagina._cards["sda"].grid._values[enlace].isVisible())
+            self.assertTrue(pagina._cards["nvme0n1"].grid._values[enlace].isVisible())
+            self.assertIn("PCIe", pagina._cards["nvme0n1"].grid._values[enlace].full_text())
 
     def test_un_disco_de_platos_no_tiene_vida_restante(self):
         """«Vida restante» con candado en un HDD prometía un dato que, con
@@ -73,25 +73,25 @@ class TestLaFichaDeUnDisco(unittest.TestCase):
             pagina = self._pagina(ventana)
             for nombre in platos:
                 with self.subTest(disco=nombre):
-                    rejilla = pagina._grids[nombre]
+                    rejilla = pagina._cards[nombre].grid
                     self.assertFalse(rejilla._names[vida].isVisible())
                     self.assertFalse(rejilla._values[vida].isVisible())
                     self.assertFalse(rejilla.is_locked(vida))
-                    self.assertTrue(pagina._pies[nombre].isVisible())
-                    self.assertEqual(pagina._pies[nombre].text(), _("storage.na.hdd.life"))
+                    self.assertTrue(pagina._cards[nombre].pie.isVisible())
+                    self.assertEqual(pagina._cards[nombre].pie.text(), _("storage.na.hdd.life"))
                     # Lo demás del diagnóstico sigue con su candado.
                     self.assertTrue(rejilla.is_locked(_("storage.field.hours")))
             for nombre in solidos:
                 with self.subTest(disco=nombre):
-                    self.assertTrue(pagina._grids[nombre]._names[vida].isVisible())
-                    self.assertTrue(pagina._grids[nombre].is_locked(vida))
-                    self.assertFalse(pagina._pies[nombre].isVisible())
+                    self.assertTrue(pagina._cards[nombre].grid._names[vida].isVisible())
+                    self.assertTrue(pagina._cards[nombre].grid.is_locked(vida))
+                    self.assertFalse(pagina._cards[nombre].pie.isVisible())
 
     def test_en_la_ficha_no_queda_un_guion_que_no_sea_no_lo_se(self):
         # Sin permisos, lo del diagnóstico lleva candado; lo demás tiene dato.
         with pantalla.Ventana(self.foto) as ventana:
             pagina = self._pagina(ventana)
-            for nombre, rejilla in pagina._grids.items():
+            for nombre, rejilla in ((n, c.grid) for n, c in pagina._cards.items()):
                 guiones = [n for n, e in rejilla._values.items()
                            if e.isVisible() and e.full_text() == "—"]
                 self.assertEqual(guiones, [], nombre)
