@@ -12,6 +12,20 @@ from unittest import mock
 from silux import membench
 
 
+def _largest_cache() -> int:
+    """The largest cache of the machine running the tests, from sysfs; 2 MB
+    where it says none."""
+    import pathlib
+    import re
+
+    largest = 2 * 1024**2
+    for size in pathlib.Path("/sys/devices/system/cpu").glob("cpu*/cache/index*/size"):
+        if (found := re.fullmatch(r"(\d+)([KM]?)", size.read_text().strip())):
+            factor = {"K": 1024, "M": 1024**2}.get(found.group(2), 1)
+            largest = max(largest, int(found.group(1)) * factor)
+    return largest
+
+
 class TestVueltas(unittest.TestCase):
     """Se reparte por tiempo y no por número de vueltas.
 
@@ -225,11 +239,15 @@ class TestLatencias(unittest.TestCase):
     memoria más rápida.
     """
 
-    # Cachés de juguete: lo que se prueba es el reparto, no la máquina.
-    NIVELES = [("L1", 32 * 1024), ("L2", 256 * 1024), ("L3", 2 * 1024**2)]
+    # L1 y L2 de juguete: lo que se prueba es el reparto. La L3, la de verdad
+    # (`_largest_cache`): la «RAM» se mide con un bloque varias veces la
+    # caché que se le da, y con una de 2 MB eran 64 MB, que caben en los
+    # 96 MB de un 5800X3D. Medía la L3 dos veces y el orden salía al azar.
+    NIVELES = [("L1", 32 * 1024), ("L2", 256 * 1024)]
 
     @classmethod
     def setUpClass(cls):
+        cls.NIVELES = cls.NIVELES + [("L3", _largest_cache())]
         # Una sola medida para todos los que miran el mismo resultado: medir
         # de verdad cuesta un segundo por tanda y eran siete tandas iguales.
         cls.salidas, cls.motivo = membench.measure_latencies(cls.NIVELES)
