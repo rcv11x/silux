@@ -107,6 +107,8 @@ class _TarjetaResumen(Card):
         self.body.addWidget(self.cifras)
 
         self.grafica = Sparkline(palette) if cuerpo == "grafica" else None
+        if self.grafica is not None:
+            self.grafica.set_marked()
         self.barra = StackedBar(palette) if cuerpo == "barra" else None
         if self.grafica is not None:
             self.grafica.read_across(self)

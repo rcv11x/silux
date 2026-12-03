@@ -1334,6 +1334,7 @@ class Sparkline(QWidget):
         self._hover: Optional[int] = None
         self._formatter = None
         self._peak_figure = True
+        self._marked = False
         self._interval_s = 1.0
         # How far it has gone toward the next sample, from 0 to 1: the line
         # glides instead of jumping once a second.
@@ -1393,6 +1394,17 @@ class Sparkline(QWidget):
         self._peak_figure = peak_figure
         self._interval_s = max(0.05, interval_s)
         self._version += 1
+
+    # Home's charts, marked more: taller, a stronger veil and line, and a halo
+    # on the peak and on the point of now. Drawn once per sample like the
+    # others, so it costs about the same (measured on the mock-ups).
+    MARKED_HEIGHT = 1.5
+
+    def set_marked(self) -> None:
+        self._marked = True
+        self.setMinimumHeight(round(theme.METRICS.chart_height * self.MARKED_HEIGHT))
+        self._version += 1
+        self.update()
 
     # -- lectura con el ratón ----------------------------------------------
 
@@ -1656,9 +1668,13 @@ class Sparkline(QWidget):
         edge."""
         edge = points[-1].x()
         height = curve_height_at(points, edge - offset) if offset else points[-1].y()
-        painter.setBrush(QBrush(self._p.q("accent")))
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.drawEllipse(QPointF(edge, height), 2.6, 2.6)
+        if self._marked:
+            painter.setBrush(QBrush(self._p.q("accent", 0.22)))
+            painter.drawEllipse(QPointF(edge, height), 6.5, 6.5)
+        painter.setBrush(QBrush(self._p.q("accent")))
+        radius = 3.0 if self._marked else 2.6
+        painter.drawEllipse(QPointF(edge, height), radius, radius)
 
     def _layer_margin(self) -> int:
         """Room on each side of the chart in its image: a step, what slides
@@ -1686,11 +1702,14 @@ class Sparkline(QWidget):
     def _draw_curve(self, painter: QPainter, base: dict) -> None:
         rect, points = base["rect"], base["points"]
         gradient = QLinearGradient(0, rect.top(), 0, rect.bottom())
-        gradient.setColorAt(0.0, self._p.q("accent", 0.28))
-        gradient.setColorAt(1.0, self._p.q("accent", 0.02))
+        gradient.setColorAt(0.0, self._p.q("accent", 0.36 if self._marked else 0.28))
+        gradient.setColorAt(1.0, self._p.q("accent", 0.0 if self._marked else 0.02))
         painter.fillPath(base["area"], QBrush(gradient))
 
-        painter.setPen(QPen(self._p.q("accent"), 1.6))
+        pen = QPen(self._p.q("accent"), 2.0 if self._marked else 1.6)
+        if self._marked:
+            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
         painter.drawPath(base["linea"])
 
         self._dibujar_pico(painter, points, base["pico"])
@@ -1743,13 +1762,18 @@ class Sparkline(QWidget):
             return
         punto = points[pico["indice"]]
         painter.setPen(Qt.PenStyle.NoPen)
+        if self._marked:
+            painter.setBrush(QBrush(self._p.q("accent", 0.22)))
+            painter.drawEllipse(punto, 8.0, 8.0)
         # Hueco y no relleno: el punto lleno es «aquí estás ahora», y el pico
         # es otra cosa. Con los dos iguales habría que adivinar cuál es cuál.
+        radius = 3.4 if self._marked else 3.0
         painter.setBrush(QBrush(self._p.q("surface")))
-        painter.drawEllipse(punto, 3.0, 3.0)
-        painter.setPen(QPen(self._p.q("accent", 0.75), 1.2))
+        painter.drawEllipse(punto, radius, radius)
+        painter.setPen(QPen(self._p.q("accent", 1.0 if self._marked else 0.75),
+                            1.8 if self._marked else 1.2))
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawEllipse(punto, 3.0, 3.0)
+        painter.drawEllipse(punto, radius, radius)
 
         caja = pico["caja"]
         if caja is None:
