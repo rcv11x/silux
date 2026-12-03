@@ -943,6 +943,23 @@ class TestTheSection(Case):
         self.assertFalse(section.cancel_button.isVisibleTo(section))
         self.assertEqual(cputest.load_history(), [])
 
+    def test_at_every_width_no_choice_is_cut_and_no_button_breaks(self):
+        # Narrower than all of it at its natural width, the buttons go to a
+        # line of their own: a list cut its choice and «Ver en grande» broke
+        # in two, its second line clipped.
+        section = self.section()
+        section.apply(shared_snapshot(EQUIPOS / "5800x3d"))
+        lines = set()
+        for width in range(700, 1800, 50):
+            section.resize(width, 1000)
+            self.app.processEvents()
+            lines.add(section.choice_line.folded)
+            for box in (section.test_box, section.threads_box, section.length_box):
+                self.assertEqual(box.shown_text(), box.currentText(), width)
+            for button in (section.big_button, section.run_button):
+                self.assertGreaterEqual(button.width(), button.sizeHint().width(), width)
+        self.assertEqual(lines, {True, False})
+
     def test_up_to_a_hundred_and_twenty_eight_threads_fit_beside_the_picture(self):
         section = self.section(width=1700)
         section.stage.set_room(600)

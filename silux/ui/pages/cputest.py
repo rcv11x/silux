@@ -897,7 +897,7 @@ class ChoiceRow(FoldingRow):
     them named, in a sentence, not each caption stuck to its list."""
 
     def __init__(self, threads_box: QComboBox, length_box: QComboBox, parent=None):
-        super().__init__(parent)
+        super().__init__(parent, whole=True)
         self._threads_box = threads_box
         self._length_box = length_box
         # How many threads «all» is here, which the section keeps.
@@ -906,6 +906,44 @@ class ChoiceRow(FoldingRow):
     def report_lines(self) -> list[str]:
         return [render.cpu_test_choices(self._threads_box.currentData(), self.count,
                                         self._length_box.currentData())]
+
+
+class ChoicesAndButtons(QWidget):
+    """The choices and the buttons on one line while all of it fits at its
+    natural width; narrower, the buttons go to a line of their own, and the
+    choices fold into a column only if they don't fit either. A list never
+    cuts its choice, nor a button breaks its words."""
+
+    def __init__(self, choices: ChoiceRow, buttons: QWidget, spacing: int, parent=None):
+        super().__init__(parent)
+        self._choices = choices
+        self._buttons = buttons
+        self._box = QBoxLayout(QBoxLayout.Direction.LeftToRight, self)
+        self._box.setContentsMargins(0, 0, 0, 0)
+        self._box.setSpacing(spacing)
+        self._box.addWidget(choices, 1)
+        self._box.addWidget(buttons, 0, Qt.AlignmentFlag.AlignRight)
+
+    def arrange(self) -> None:
+        """One line or two, for its width now: also when a choice's text
+        changes its width."""
+        row = self.width() >= (self._choices.row_width() + self._box.spacing()
+                               + self._buttons.sizeHint().width())
+        direction = (QBoxLayout.Direction.LeftToRight if row
+                     else QBoxLayout.Direction.TopToBottom)
+        if self._box.direction() != direction:
+            self._box.setDirection(direction)
+            self._box.setAlignment(self._buttons, Qt.AlignmentFlag.AlignRight if row
+                                   else Qt.AlignmentFlag.AlignLeft)
+            self.updateGeometry()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self.arrange()
+
+    @property
+    def folded(self) -> bool:
+        return self._box.direction() == QBoxLayout.Direction.TopToBottom
 
 
 def _height_at(widget: QWidget, width: int) -> int:
@@ -1327,7 +1365,7 @@ class CpuTestSection(QWidget):
         pair.setSpacing(6)
         pair.addWidget(self.big_button)
         pair.addWidget(self.run_button)
-        options.add_widget(buttons)
+        self.choice_line = ChoicesAndButtons(options, buttons, m.grid_hspace)
 
         self.about = QLabel("")
         self.about.setObjectName("Muted")
@@ -1347,7 +1385,7 @@ class CpuTestSection(QWidget):
         rows = QVBoxLayout()
         rows.setSpacing(2 * card.body.spacing())
         rows.addWidget(intro)
-        rows.addWidget(options)
+        rows.addWidget(self.choice_line)
         full.addLayout(rows)
         full.addSpacing(m.card_gap)
         full.addWidget(Divider())
@@ -1447,6 +1485,7 @@ class CpuTestSection(QWidget):
                 self.threads_box.itemData(index), count))
         # Its width is of its longest choice, which just changed.
         self.threads_box.updateGeometry()
+        self.choice_line.arrange()
         self.about.setText(render.cpu_test_about(self.threads_box.currentData(),
                                                  self.length_box.currentData(), count, one))
         self._warn_before()
