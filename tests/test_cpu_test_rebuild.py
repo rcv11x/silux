@@ -2,7 +2,7 @@
 changes. The processor test ran in a thread owned by the page, which went:
 its signals went to a page that no longer existed, the new one showed
 «Start» enabled and nothing was saved. Now the test belongs to the window
-(`CpuTestRun`), as the memory and disk ones do, and the new page picks it
+(`ClassicCpuTestRun`), as the memory and disk ones do, and the new page picks it
 up."""
 
 import dataclasses

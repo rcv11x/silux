@@ -100,7 +100,7 @@ class RunMenu(QToolButton):
         self.delete.emit(self.entry)
 
 
-class CpuTestRun(QObject):
+class ClassicCpuTestRun(QObject):
     """A processor test under way, apart from the page that shows it.
 
     The window rebuilds every page when the theme, the font, the language or
@@ -174,12 +174,12 @@ class PerformancePage(ScrollPage):
     running_changed = Signal(bool)
 
     def __init__(self, palette: Palette, prefs: Preferences, parent=None,
-                 run: Optional[CpuTestRun] = None):
+                 run: Optional[ClassicCpuTestRun] = None):
         """`run`: the window's, which outlives this page; without one, its own."""
         super().__init__(parent)
         self._p = palette
         self._prefs = prefs
-        self._run = run if run is not None else CpuTestRun(self)
+        self._run = run if run is not None else ClassicCpuTestRun(self)
         self._resultado: benchmark.Result | None = None
 
         self.setWidgetResizable(True)
