@@ -83,10 +83,12 @@ class _Session(unittest.TestCase):
             f"{type(o).__name__} in {type(o.parent()).__name__}"
             for o in window.findChildren(QObject))
 
-    def session_snapshots(self) -> int:
+    @staticmethod
+    def snapshots_alive() -> dict:
+        """Every snapshot alive in the process, by id()."""
         from silux.model import Snapshot
-        return sum(1 for o in gc.get_objects()
-                   if isinstance(o, Snapshot) and o.monotonic_ns > self.first.monotonic_ns)
+        gc.collect()
+        return {id(o): o for o in gc.get_objects() if isinstance(o, Snapshot)}
 
     def hide_and_show(self, window) -> None:
         window.hide()
@@ -95,6 +97,10 @@ class _Session(unittest.TestCase):
         window.show()
 
     def test_it_does_not_grow(self):
+        # Other tests in the same process leave their snapshots: only those
+        # born in this session count. Kept, not only their ids, so that no
+        # new one can take the id of one let go meanwhile.
+        alive_before = self.snapshots_alive()
         with pantalla.Ventana(self.first) as window:
             # From the start: tracemalloc only counts as freed what it saw
             # allocated, and the pages warming up builds are let go later.
@@ -142,7 +148,8 @@ class _Session(unittest.TestCase):
             growth = after.filter_traces(ignore).compare_to(before.filter_traces(ignore), "lineno")
             grown = sum(stat.size_diff for stat in growth)
             self.assertLess(grown, PYTHON_GROWTH, "\n".join(str(stat) for stat in growth[:10]))
-            self.assertLessEqual(self.session_snapshots(), SNAPSHOTS_ALIVE)
+            born = [i for i in self.snapshots_alive() if i not in alive_before]
+            self.assertLessEqual(len(born), SNAPSHOTS_ALIVE)
 
 
 class TestThe5800X3D(_Session):
