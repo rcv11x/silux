@@ -835,6 +835,27 @@ class TestTheWholeJep106List(unittest.TestCase):
         self.assertEqual(render.memory_maker("7FFF"),
                          _("mem.maker.code").format(codigo="7FFF"))
 
+    def test_code_zero_is_filler_and_no_maker(self):
+        """A Gigabyte H81 BIOS writes «0000» for both modules: no maker has
+        code 0, and it read «Código JEDEC 0000, sin nombre en la lista»."""
+        from silux import render
+        for filler in ("0000", "8000", "0080"):
+            with self.subTest(filler=filler):
+                self.assertIsNone(render.memory_maker(filler))
+
+    def test_with_code_zero_the_spd_note_says_it_has_no_maker(self):
+        """The note of what the SPD leaves blank left out the maker: the
+        firmware's «0000» counted as one."""
+        import dataclasses
+
+        from silux.model import MemoryModule
+        from silux.ui.pages.memory import MemoryPage
+        eeprom = next(pathlib.Path(__file__).resolve().parent.glob(
+            "fixtures/equipos/i5-10400/sys/devices/**/eeprom"))
+        info = dataclasses.replace(spd.decode(eeprom.read_bytes()), manufacturer=None)
+        module = MemoryModule(populated=True, manufacturer="0000", spd=info)
+        self.assertIn("memory.field.vendor", MemoryPage._undeclared(module))
+
     def test_the_generator_reads_openocds_lines(self):
         import importlib.util
         ruta = pathlib.Path(__file__).resolve().parent.parent / "tools" / "gen_jep106.py"

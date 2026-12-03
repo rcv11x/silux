@@ -978,6 +978,9 @@ def memory_maker(name: Optional[str]) -> Optional[str]:
     if name and re.fullmatch(r"[0-9A-Fa-f]{4}", name.strip()):
         from .spd import _vendor
         code = int(name.strip(), 16)
+        # Code 0 is no maker's, with or without its parity bit: a filler.
+        if code & 0x7F == 0:
+            return None
         vendor_name = _vendor(code >> 8, code & 0xFF)
         return maker(vendor_name) if vendor_name else _("mem.maker.code").format(codigo=name.strip())
     return maker(name)

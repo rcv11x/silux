@@ -935,7 +935,8 @@ class MemoryPage(ScrollPage):
         if spd is None or not spd.decoded or spd.partial:
             return []
         values = {
-            "memory.field.vendor": spd.manufacturer or module.manufacturer,
+            # As its row shows it: a filler the firmware writes is no maker.
+            "memory.field.vendor": spd.manufacturer or render.memory_maker(module.manufacturer),
             "memory.field.chips": spd.dram_manufacturer,
             "memory.field.part": spd.part_number or module.part_number,
             "memory.field.made": spd.manufactured_year,
