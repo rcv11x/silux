@@ -165,7 +165,31 @@ class TestNvmlNoLaDespierta(unittest.TestCase):
 
     def test_encuentra_la_nvidia_dormida(self):
         with arbol(self.ARBOL):
-            self.assertEqual(nvidia.runtime_states(), {"0000:01:00.0": "suspended"})
+            self.assertEqual(nvidia.runtime_states(nvidia.nvidia_slots()),
+                             {"0000:01:00.0": "suspended"})
+
+    def test_solo_se_busca_en_el_bus_cuando_cambia_algo_pci(self):
+        """With no NVIDIA at all, the search read every device's `vendor`
+        every sample."""
+        from silux.uevents import DeviceChanges
+        from tests.test_uevents import FakeEvents
+        events = FakeEvents()
+        changes = DeviceChanges(events)
+        proveedor = nvidia.NvidiaGpus(changes=changes)
+        proveedor.client = mock.Mock()
+
+        def vendors_read():
+            changes.update()
+            with opened_paths() as rutas:
+                proveedor.available()
+            return len([r for r in rutas if r.endswith("/vendor")])
+
+        with arbol(self.ARBOL), mock.patch.object(nvidia.sysroot, "active", return_value=False):
+            primera = vendors_read()
+            sin_cambios = vendors_read()
+            events.next = frozenset({"pci"})
+            con_un_cambio = vendors_read()
+        self.assertEqual((primera, sin_cambios, con_un_cambio), (3, 0, 3))
 
     def test_no_se_abre_nvml_y_se_suelta_si_estaba_abierta(self):
         proveedor = nvidia.NvidiaGpus()

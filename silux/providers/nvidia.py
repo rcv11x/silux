@@ -23,6 +23,7 @@ from typing import Optional
 from .. import nvml, sysroot
 from ..i18n import _
 from ..model import GpuClocks, GpuMemory, Need, PcieLink
+from ..uevents import DeviceChanges, Discovery
 from .base import Draft, Provider, read_text
 from .dmi import PORTABLE_CHASSIS
 from .drm import say_asleep
@@ -44,9 +45,12 @@ class NvidiaGpus(Provider):
     name = "nvml"
     provides = "gpus.nvidia"
 
-    def __init__(self) -> None:
+    def __init__(self, changes: Optional[DeviceChanges] = None) -> None:
         # Called `client` on purpose: the collector closes by that name.
         self.client = nvml.Nvml()
+        # Which cards are NVIDIA's, looked for on the bus again only when a
+        # PCI device comes, goes or binds a driver.
+        self._on_the_bus = Discovery(changes, ("pci",), nvidia_slots)
         # The cards seen suspended since NVML last read them: the first
         # reading after waking can be impossible (docs/nvml.md).
         self._slept: set[str] = set()
@@ -63,7 +67,7 @@ class NvidiaGpus(Provider):
         # it gave (`sysroot.recorded`). Never this machine's NVML.
         if sysroot.active():
             return bool(sysroot.recorded("nvml", "abierta", self.client.open))
-        self._states = runtime_states()
+        self._states = runtime_states(self._on_the_bus.get())
         for slot, state in self._states.items():
             if state in SUSPENDED:
                 self._slept.add(slot)
@@ -233,21 +237,27 @@ PCI = "/sys/bus/pci/devices"
 PROC_NVIDIA = "/proc/driver/nvidia/gpus"
 
 
-def runtime_states() -> dict[str, Optional[str]]:
-    """Each NVIDIA graphics card on the bus, by slot, and its runtime PM state.
+def nvidia_slots() -> list[str]:
+    """The slots of the NVIDIA graphics cards on the bus.
 
     Read from the bus, not from what DRM listed: with the proprietary driver
     and no `nvidia-drm.modeset` there is no DRM node, and the card sleeps all
-    the same. `power/runtime_status` is the PM core's and wakes nothing.
+    the same.
     """
-    states = {}
+    slots = []
     for path in sorted(glob.glob(os.path.join(sysroot.path(PCI), "*"))):
         if (read_text(f"{path}/vendor") or "").lower() != "0x10de":
             continue
         if not (read_text(f"{path}/class") or "").startswith("0x03"):
             continue
-        states[os.path.basename(path)] = read_text(f"{path}/power/runtime_status")
-    return states
+        slots.append(os.path.basename(path))
+    return slots
+
+
+def runtime_states(slots: list[str]) -> dict[str, Optional[str]]:
+    """Each card's runtime PM state, by slot. `power/runtime_status` is the
+    PM core's and wakes nothing."""
+    return {slot: read_text(f"{PCI}/{slot}/power/runtime_status") for slot in slots}
 
 
 def driver_lets_it_sleep(slot: str) -> Optional[bool]:
