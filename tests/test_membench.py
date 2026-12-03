@@ -23,7 +23,9 @@ def _largest_cache() -> int:
         if (found := re.fullmatch(r"(\d+)([KM]?)", size.read_text().strip())):
             factor = {"K": 1024, "M": 1024**2}.get(found.group(2), 1)
             largest = max(largest, int(found.group(1)) * factor)
-    return largest
+    # No more than its RAM chain can be built from: with a bigger cache (a
+    # CI runner's) the measurement skips the RAM and says so.
+    return min(largest, membench.MAX_LINKS * membench.LINE // membench.TIMES_PAST_FOR_LATENCY // 2)
 
 
 class TestVueltas(unittest.TestCase):
