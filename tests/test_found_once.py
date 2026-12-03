@@ -3,11 +3,14 @@ its devices and reads what each one is again when the kernel says its kind
 of device changed (`uevents`), or every few seconds. What changes is read
 every sample."""
 
+import pathlib
 import unittest
+from unittest import mock
 
 from silux.providers.base import Draft
 from silux.providers.hwmon import HwmonSensors
 from silux.providers.network import NetworkInterfaces
+from silux.providers.pci import PciDevices
 from silux.providers.rapl import PowerLimits, RaplPower
 from silux.providers.storage import Disks
 from silux.uevents import DeviceChanges
@@ -135,6 +138,33 @@ class TestRaplPower(_FoundOnce):
 
     def test_found_once(self):
         self.check("powercap")
+
+
+class TestPci(_FoundOnce):
+    """Each device's driver; a card's link, every sample."""
+
+    def make(self, changes):
+        return PciDevices(changes=changes)
+
+    def counted(self, paths):
+        return (len(self.drivers_resolved),
+                len([p for p in paths if p.endswith("current_link_speed")]))
+
+    def sample(self):
+        """A driver is a link: what is counted is resolving it."""
+        self.drivers_resolved = []
+        real = pathlib.Path.resolve
+
+        def resolve(path, *args, **kwargs):
+            if path.name == "driver":
+                self.drivers_resolved.append(str(path))
+            return real(path, *args, **kwargs)
+
+        with mock.patch.object(pathlib.Path, "resolve", resolve):
+            return super().sample()
+
+    def test_found_once(self):
+        self.check("pci")
 
 
 class TestStorageReadsTheMountsOnce(unittest.TestCase):
