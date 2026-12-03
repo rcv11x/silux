@@ -520,6 +520,21 @@ _FILLER = re.compile(r"(?i)filled by o\.?e\.?m|default string|not specified|syst
 _PCI_ADDRESS = re.compile(r"^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$")
 
 
+def serial_parts(value: str) -> list[str]:
+    """What of a serial number is looked for: the whole and its last word
+    («SN 1234567» is also found as «1234567»), unless it says nothing. A
+    whole filler gives no part: «O.E.M.», the last word of «To be filled by
+    O.E.M.», isn't anyone's serial."""
+    if _FILLER.search(value):
+        return []
+    parts = []
+    for chunk in {value, value.split()[-1] if value.split() else ""}:
+        if (len(chunk) >= 6 and chunk.strip("0 ") and not _FILLER.search(chunk)
+                and not _PCI_ADDRESS.match(chunk)):
+            parts.append(chunk)
+    return parts
+
+
 def _own_serials() -> dict[str, str]:
     """The serial numbers readable without permissions (and the others, if possible)."""
     data: dict[str, str] = {}
@@ -537,11 +552,8 @@ def _own_serials() -> dict[str, str]:
     }
     for pattern, kind in places.items():
         for path in pathlib.Path("/").glob(pattern.lstrip("/")):
-            value = _read(path)
-            for chunk in {value, value.split()[-1] if value.split() else ""}:
-                if (len(chunk) >= 6 and chunk.strip("0 ") and not _FILLER.search(chunk)
-                        and not _PCI_ADDRESS.match(chunk)):
-                    data[chunk] = kind
+            for chunk in serial_parts(_read(path)):
+                data[chunk] = kind
     for path in pathlib.Path("/sys/class/drm").glob("card*-*/edid"):
         try:
             edid = path.read_bytes()

@@ -120,6 +120,15 @@ class TestLoDeEstaMaquina(unittest.TestCase):
             self.assertTrue(relleno.search(texto), texto)
         self.assertFalse(relleno.search("MON7Q2X91"))
 
+    def test_a_whole_filler_gives_no_part(self):
+        """Its last word, «O.E.M.», read as a serial number: as root, the
+        annex left out three files of an H81 board that say the same filler."""
+        for filler in ("To be filled by O.E.M.", "Default string", "Not Specified"):
+            with self.subTest(filler=filler):
+                self.assertEqual(privacidad.serial_parts(filler), [])
+        self.assertEqual(sorted(privacidad.serial_parts("SN 1234567")),
+                         ["1234567", "SN 1234567"])
+
 
 class TestTheNamesOfOtherProjects(unittest.TestCase):
     """A third party's author named in its notice is public, even when the
