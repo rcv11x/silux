@@ -86,5 +86,18 @@ class TestStorage(_FoundOnce):
         self.check("block")
 
 
+class TestStorageReadsTheMountsOnce(unittest.TestCase):
+    """Which partitions are mounted with `discard` was read once per drive."""
+
+    def test_once_a_sample(self):
+        with _herramienta().mounted(EQUIPOS / "5800x3d"):
+            provider = Disks()
+            with opened_paths() as paths:
+                draft = Draft()
+                provider.collect(draft)
+        self.assertGreater(len(draft.disks), 1)
+        self.assertEqual(len([p for p in paths if p.endswith("/proc/mounts")]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -21,7 +21,7 @@ import os
 import pathlib
 import re
 import time
-from typing import Iterator, Optional
+from typing import Iterator, NamedTuple, Optional
 
 from .. import smart as smart_module
 from .. import sysroot, thermal
@@ -116,8 +116,8 @@ class Disks(Provider):
             return
 
         draft.capabilities.add("storage")
-        mounts = _mounts()
-        draft.disks = [self._read(name, identity, mounts) for name, identity in identities.items()]
+        mounted = _mounted()
+        draft.disks = [self._read(name, identity, mounted) for name, identity in identities.items()]
         self._diagnosis(draft)
 
     @staticmethod
@@ -214,8 +214,7 @@ class Disks(Provider):
 
     # -- internals ----------------------------------------------------------
 
-    def _read(self, name: str, identity: _Identity,
-              mounts: dict[str, tuple[str, str]]) -> Disk:
+    def _read(self, name: str, identity: _Identity, mounted: _Mounted) -> Disk:
         base = sysroot.path(SYS_BLOCK) / name
         sectors = read_int(str(base / "size")) or 0
         temp_c, temp_high_c, temp_critical_c = _temperature(base)
@@ -228,10 +227,9 @@ class Disks(Provider):
             temp_c=temp_c,
             temp_high_c=temp_high_c,
             temp_critical_c=temp_critical_c,
-            discard_mounted=any(mounted_name.startswith(name)
-                                for mounted_name in _mounted_with_discard()),
-            fstrim_timer=_fstrim_enabled(),
-            partitions=tuple(_partitions(base, name, mounts)),
+            discard_mounted=any(partition.startswith(name) for partition in mounted.with_discard),
+            fstrim_timer=mounted.fstrim_timer,
+            partitions=tuple(_partitions(base, name, mounted.where)),
             io=self._traffic(name, base),
         )
 
@@ -690,10 +688,22 @@ def _supports_discard(base: pathlib.Path) -> Optional[bool]:
     return None if maximum is None else maximum > 0
 
 
-def _mounted_with_discard() -> set[str]:
-    """The partitions mounted with the `discard` option."""
+class _Mounted(NamedTuple):
+    """What is mounted, read once a sample for every drive."""
+    where: dict[str, tuple[str, str]]
+    with_discard: set[str]
+    fstrim_timer: bool
+
+
+def _mounted() -> _Mounted:
+    table = read_text(PROC_MOUNTS) or ""
+    return _Mounted(_mounts(table), _mounted_with_discard(table), _fstrim_enabled())
+
+
+def _mounted_with_discard(table: str) -> set[str]:
+    """The partitions mounted with the `discard` option, from `/proc/mounts`."""
     found: set[str] = set()
-    for line in (read_text(PROC_MOUNTS) or "").splitlines():
+    for line in table.splitlines():
         fields = line.split()
         if len(fields) >= 4 and fields[0].startswith("/dev/") \
                 and "discard" in fields[3].replace("=", ",").split(","):
@@ -709,24 +719,21 @@ def _fstrim_enabled() -> bool:
     return os.path.lexists(sysroot.path(FSTRIM_ENABLED))
 
 
-def _mounts() -> dict[str, tuple[str, str]]:
-    """Which partition is mounted where, and with what file system."""
+def _mounts(table: str) -> dict[str, tuple[str, str]]:
+    """Which partition is mounted where, and with what file system, from
+    `/proc/mounts`."""
     found: dict[str, tuple[str, str]] = {}
-    try:
-        with open(sysroot.path(PROC_MOUNTS), encoding="utf-8") as handle:
-            for line in handle:
-                fields = line.split()
-                if len(fields) < 3:
-                    continue
-                source, mountpoint, filesystem = fields[0], fields[1], fields[2]
-                if filesystem in VIRTUAL_FILESYSTEMS or not source.startswith("/dev/"):
-                    continue
-                name = sysroot.block_device(source, _unescape(mountpoint))
-                # The first mount wins: with btrfs subvolumes the same partition
-                # shows many times, and the root is the one that matters.
-                found.setdefault(name, (filesystem, _unescape(mountpoint)))
-    except OSError:
-        return {}
+    for line in table.splitlines():
+        fields = line.split()
+        if len(fields) < 3:
+            continue
+        source, mountpoint, filesystem = fields[0], fields[1], fields[2]
+        if filesystem in VIRTUAL_FILESYSTEMS or not source.startswith("/dev/"):
+            continue
+        name = sysroot.block_device(source, _unescape(mountpoint))
+        # The first mount wins: with btrfs subvolumes the same partition
+        # shows many times, and the root is the one that matters.
+        found.setdefault(name, (filesystem, _unescape(mountpoint)))
     return found
 
 
