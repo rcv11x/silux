@@ -119,10 +119,12 @@ def build(snapshot, sections: Optional[Iterable[str]] = None,
             cuerpo = page_text(pagina)
             if cuerpo.strip():
                 partes.append(f"\n## {_(clave)}\n\n{cuerpo}")
-        # The latest memory and disk tests, whole: the pages show only their
-        # summary, and the whole run is what lets a foreign figure be checked.
+        # The latest processor, memory and disk tests, whole: the pages show
+        # only their summary, and the whole run is what lets a foreign figure
+        # be checked.
         if not sections:
             partes += [section for section in (
+                report._cpu_test(translate=_),
                 report._memory_test(translate=_),
                 report._disk_test(translate=_, mounts=mounts)) if section]
         partes.append(report._diagnosis(foto, translate=_))

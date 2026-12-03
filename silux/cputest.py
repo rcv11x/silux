@@ -597,6 +597,20 @@ def score(result: Result) -> Optional[float]:
     return result.rate / rate * REFERENCE_SCORE
 
 
+def comparable(result: Result) -> bool:
+    """Whether a test is one to set beside other machines': a standard one,
+    with nothing in `unranked` and a score."""
+    return (result.seconds_asked == STANDARD_S and not unranked(result)
+            and score(result) is not None)
+
+
+def latest_comparable(results: Sequence[Result], threads: str) -> Optional[Result]:
+    """The newest comparable test of `results` with `threads` (ALL or ONE)."""
+    return max((result for result in results
+                if result.threads_asked == threads and comparable(result)),
+               key=lambda result: result.timestamp, default=None)
+
+
 def warnings_after(result: Result) -> tuple[str, ...]:
     """What a finished test has to be read with, as codes: those of
     `warnings_before` as it ran, "throttled", "clock_dropped"
