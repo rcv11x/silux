@@ -1341,6 +1341,7 @@ class Sparkline(QWidget):
         self._ceiling: Optional[float] = None
         self._hover: Optional[int] = None
         self._formatter = None
+        self._peak_figure = True
         self._interval_s = 1.0
         # How far it has gone toward the next sample, from 0 to 1: the line
         # glides instead of jumping once a second.
@@ -1391,10 +1392,13 @@ class Sparkline(QWidget):
         self._history.set_limits(self._chart, (floor, ceiling))
         self._version += 1
 
-    def set_formatter(self, formatter, interval_s: float = 1.0) -> None:
-        """Cómo escribir el valor que se lee bajo el cursor, y cada cuánto se
-        toma una muestra, para poder decir hace cuánto ocurrió."""
+    def set_formatter(self, formatter, interval_s: float = 1.0,
+                      peak_figure: bool = True) -> None:
+        """How to write the value under the cursor, and how often a sample
+        is taken, to say how long ago it was. Without `peak_figure`, the
+        peak keeps its mark and no figure beside it."""
         self._formatter = formatter
+        self._peak_figure = peak_figure
         self._interval_s = max(0.05, interval_s)
         self._version += 1
 
@@ -1695,7 +1699,7 @@ class Sparkline(QWidget):
         if indice is None:
             return None
         pico = {"indice": indice, "texto": None, "caja": None}
-        if self._formatter is None:
+        if self._formatter is None or not self._peak_figure:
             return pico
         texto = self._formatter(values[indice])
         letra = ui_font(max(7, theme.METRICS.small_pt - 2))

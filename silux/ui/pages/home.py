@@ -218,8 +218,30 @@ class HomePage(ScrollPage):
         follow_charts(charts, {"home/cpu": self.cpu.grafica, "home/gpu": self.gpu.grafica,
                                "home/temperature": self.temperaturas.grafica,
                                "home/network": self.red.grafica})
+        self._set_formatters()
         self._chips: tuple = ()
         self._titular_de_temperaturas: Optional[str] = None
+
+    def _set_formatters(self) -> None:
+        """Under the cursor, each figure with its unit, as its card writes
+        it; beside the peak, none: the cards are small."""
+        interval = self._prefs.interval_s
+        for chart, formatter in ((self.cpu.grafica, render.percent),
+                                 (self.gpu.grafica, self._gpu_figure),
+                                 (self.temperaturas.grafica, self._temperature_figure),
+                                 (self.red.grafica, self._rate_figure)):
+            chart.set_formatter(formatter, interval, peak_figure=False)
+
+    def _gpu_figure(self, value: float) -> str:
+        series = self.gpu.grafica.series
+        return render.hz(value * 1e6) if series and series.unit == "MHz" else render.percent(value)
+
+    def _temperature_figure(self, value: float) -> str:
+        # The chart holds the figures already converted.
+        return f"{value:.1f} {render.temperature_unit(self._prefs.fahrenheit)}"
+
+    def _rate_figure(self, value: float) -> str:
+        return render.rate(value, self._prefs.network_unit == "bits")
 
     def _tarjeta(self, host: ResponsiveRow, titulo: str, seccion: str,
                  cuerpo: Optional[str] = "grafica") -> _TarjetaResumen:
