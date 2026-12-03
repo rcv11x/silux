@@ -19,6 +19,7 @@ que hace falta.
 ### Arreglos
 
 - Enchufar y quitar un pendrive con Almacenamiento abierto ya no deja la página con un error en cada muestra
+- Red suelta del todo la tarjeta de una interfaz que se quita, como un adaptador USB
 
 ## 2026.12.1
 
