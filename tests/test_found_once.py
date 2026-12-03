@@ -8,6 +8,7 @@ import unittest
 from silux.providers.base import Draft
 from silux.providers.hwmon import HwmonSensors
 from silux.providers.network import NetworkInterfaces
+from silux.providers.rapl import PowerLimits, RaplPower
 from silux.providers.storage import Disks
 from silux.uevents import DeviceChanges
 from tests.opened import opened_paths
@@ -33,7 +34,9 @@ class _FoundOnce(unittest.TestCase):
         self.changes.update()
         draft = self.draft()
         with opened_paths() as paths:
-            self.provider.collect(draft)
+            # As the collector does.
+            if self.provider.available():
+                self.provider.collect(draft)
         return self.counted(paths)
 
     def check(self, subsystem: str):
@@ -99,6 +102,39 @@ class TestNetwork(_FoundOnce):
 
     def test_found_once(self):
         self.check("net")
+
+
+class TestRaplLimits(_FoundOnce):
+    """Where the package's zone is; its limits, every sample (a laptop
+    changes them with the charger)."""
+
+    dump = "i5-10400"
+
+    def make(self, changes):
+        return PowerLimits(changes=changes)
+
+    def counted(self, paths):
+        return (len([p for p in paths if "powercap" in p and p.endswith("/name")]),
+                len([p for p in paths if p.endswith("_power_limit_uw")]))
+
+    def test_found_once(self):
+        self.check("powercap")
+
+
+class TestRaplPower(_FoundOnce):
+    """The packages and their subdomains; their energy, every sample."""
+
+    dump = "i5-10400"
+
+    def make(self, changes):
+        return RaplPower(changes=changes)
+
+    def counted(self, paths):
+        return (len([p for p in paths if "powercap" in p and p.endswith("/name")]),
+                len([p for p in paths if p.endswith("/energy_uj")]))
+
+    def test_found_once(self):
+        self.check("powercap")
 
 
 class TestStorageReadsTheMountsOnce(unittest.TestCase):
