@@ -110,6 +110,11 @@ class Discovery(Generic[T]):
             return self._look()
         return value
 
+    def forget(self) -> None:
+        """Look again at the next `get`: what it found depends on something
+        else that changed (the names it was given)."""
+        self._found = None
+
     def _look(self) -> T:
         value = self._find()
         if self._changes is not None:
