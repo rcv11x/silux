@@ -215,6 +215,11 @@ NAV_ROW_GAP = 1
 TAB_PAD_X = 12
 
 
+# A list's and a number box's room at each side of their text. Qt doesn't
+# carry the style sheet's padding into a number box's text field, which sat
+# against its left edge: that field takes it as a text margin (Settings'
+# rows, `_Renglon`).
+CONTROL_PAD_X = 8
 # Lo que el árbol de sensores deja a cada lado del texto de una celda. Vive
 # aquí y no dentro de la hoja de estilos porque hay que contarlo al medir si
 # una cifra cabe: escrito en los dos sitios, subirlo en uno dejó los relojes
@@ -502,6 +507,9 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
     QLabel#Muted      {{ color: {p.muted}; }}
     QLabel#WarnText   {{ color: {p.warn}; }}
     QLabel#Accent     {{ color: {p.accent}; }}
+    /* Beside a setting just changed: saved, or not. */
+    QLabel#SavedMark  {{ color: {p.ok}; background: transparent; }}
+    QLabel#SavedMark[tone="bad"] {{ color: {p.crit}; }}
 
     /* El «copiado» que aparece un momento junto al valor. Va con el color de
        acento porque confirma una acción del usuario, no un estado del
@@ -671,7 +679,7 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
         color: {p.ink};
         border: 1px solid {p.muted};
         border-radius: 5px;
-        padding: 4px 8px;
+        padding: 4px {CONTROL_PAD_X}px;
         min-height: 20px;
     }}
     QComboBox:hover, QDoubleSpinBox:hover, QSpinBox:hover {{ border-color: {p.ink_dim}; }}

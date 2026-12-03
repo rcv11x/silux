@@ -24,13 +24,27 @@ import platform
 from typing import Callable, Optional
 
 import PySide6
-from PySide6.QtCore import QLocale, QPoint, QRectF, QSize, Qt, QThread, Signal, qVersion
+from PySide6.QtCore import (
+    QEvent,
+    QLocale,
+    QPoint,
+    QPropertyAnimation,
+    QRect,
+    QRectF,
+    QSize,
+    Qt,
+    QThread,
+    QTimer,
+    Signal,
+    qVersion,
+)
 from PySide6.QtGui import QColor, QFontMetrics, QPainter, QTextCursor, QTextDocument
 from PySide6.QtWidgets import (
     QAbstractButton,
     QComboBox,
     QDialog,
     QDoubleSpinBox,
+    QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
     QSizePolicy,
@@ -300,7 +314,97 @@ class _Renglon(FoldingRow):
         if control is not None:
             if isinstance(control, QDoubleSpinBox):
                 control.setMinimumWidth(ANCHO_DEL_CONTROL)
+                # Its text where a list's starts: Qt leaves the style
+                # sheet's padding out of the field inside.
+                control.lineEdit().setTextMargins(theme.CONTROL_PAD_X, 0, 0, 0)
             self.add_widget(control, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+
+
+class SavedMark(QLabel):
+    """«✓ Guardado» beside the setting just changed, in green, gone in 2 s:
+    where the eyes are, not in the status bar. «✕ No se guardó», in red,
+    stays until the next change. Laid over the setting's row, so that
+    nothing moves when it comes or goes."""
+
+    SHOWN_MS = 2000
+    GAP = 10
+
+    def __init__(self, parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self.setObjectName("SavedMark")
+        self.setFont(ui_font(theme.METRICS.small_pt))
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._effect = QGraphicsOpacityEffect(self)
+        self.setGraphicsEffect(self._effect)
+        self._fade = QPropertyAnimation(self._effect, b"opacity", self)
+        self._fade.finished.connect(self.hide)
+        self._gone = QTimer(self)
+        self._gone.setSingleShot(True)
+        self._gone.timeout.connect(self.hide)
+        self._control: Optional[QWidget] = None
+        self.hide()
+
+    def show_beside(self, control: QWidget, saved: bool, fluid: bool) -> None:
+        self._fade.stop()
+        self._gone.stop()
+        # Placed again whenever its control moves: a page just built anew
+        # lays its rows out a turn later.
+        if self._control is not None:
+            self._control.removeEventFilter(self)
+        self._control = control
+        control.installEventFilter(self)
+        self.setText(_("settings.saved.mark") if saved else _("settings.notsaved.mark"))
+        self.setProperty("tone", "" if saved else "bad")
+        self.style().unpolish(self)
+        self.style().polish(self)
+        row = control.parentWidget()
+        self.setParent(row)
+        self.adjustSize()
+        self.move(self._place(control))
+        self._effect.setOpacity(1.0)
+        self.show()
+        self.raise_()
+        if not saved:
+            return
+        if fluid:
+            self._fade.setDuration(self.SHOWN_MS)
+            self._fade.setStartValue(1.0)
+            self._fade.setEndValue(0.0)
+            self._fade.start()
+        else:
+            self._gone.start(self.SHOWN_MS)
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802
+        if (watched is self._control and self.isVisible()
+                and event.type() in (QEvent.Type.Move, QEvent.Type.Resize)):
+            self.move(self._place(watched))
+        return False
+
+    def _place(self, control: QWidget) -> QPoint:
+        """Left of the control, centred on it, where the row's words don't
+        reach; else on its name's line, short; else under the control."""
+        box = control.geometry()
+        x = box.left() - self.GAP - self.width()
+        words = [label for label in control.parentWidget().findChildren(QLabel)
+                 if label is not self and label.isVisible() and label.text()]
+        centre = QRect(x, box.center().y() - self.height() // 2, self.width(), self.height())
+        if x >= 0 and not any(self._reaches(label, centre) for label in words):
+            return centre.topLeft()
+        name = next((label for label in words if label.objectName() == "FieldValue"), None)
+        if name is not None and x >= 0:
+            line = QRect(x, name.geometry().top(), self.width(), self.height())
+            if not any(self._reaches(label, line) for label in words):
+                return line.topLeft()
+        return QPoint(max(0, box.right() - self.width()), box.bottom() + 2)
+
+    @staticmethod
+    def _reaches(label: QLabel, room: QRect) -> bool:
+        """Whether the words of `label`, as wrapped, come into `room`."""
+        flags = int(Qt.TextFlag.TextWordWrap) if label.wordWrap() else 0
+        drawn = QFontMetrics(label.font()).boundingRect(
+            QRect(0, 0, max(1, label.width()), 10_000), flags, label.text())
+        drawn.moveTopLeft(label.geometry().topLeft())
+        return drawn.intersects(room)
 
 
 class _Tarea(QThread):
@@ -355,6 +459,10 @@ class SettingsPage(ScrollPage):
         self._prefs = prefs
         self._p = palette or theme.palette_for(QApplication.instance(), prefs.theme, prefs.accent)
         self._loading = True
+        # Which control the last change came from, by the attribute that holds
+        # it: a page built anew (a theme change) finds its own by that name.
+        self.last_changed: Optional[str] = None
+        self._saved_mark = SavedMark(self)
         self._tarea: Optional[_Tarea] = None
         self._error_del_escritorio = ""
         # (old path, desktop.Moved) once the AppImage has been moved.
@@ -1081,8 +1189,20 @@ class SettingsPage(ScrollPage):
     def _emit(self, *_args) -> None:
         if self._loading:
             return
+        sender = self.sender()
+        self.last_changed = next((name for name, value in vars(self).items()
+                                  if value is sender), None)
         self._prefs = self.current()
         self.changed.emit(self._prefs)
+
+    def show_saved(self, name: str, saved: bool) -> bool:
+        """Say beside the control held by `name` whether its change was
+        saved. False if this page has no such control on show."""
+        control = getattr(self, name, None)
+        if not isinstance(control, QWidget) or not control.isVisibleTo(self):
+            return False
+        self._saved_mark.show_beside(control, saved, self._prefs.fluid_charts)
+        return True
 
     def _reset(self) -> None:
         from dataclasses import replace
