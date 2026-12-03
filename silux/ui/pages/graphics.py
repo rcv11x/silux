@@ -644,8 +644,7 @@ class GpuSection(QWidget):
         intervalo = self._prefs.interval_s
         self.tile_usage.chart.set_formatter(render.percent, intervalo)
         self.tile_power.chart.set_formatter(render.watts, intervalo)
-        self.tile_clock.chart.set_formatter(
-            lambda v: render.gpu_clock(v * 1e6), intervalo)
+        self.tile_clock.chart.set_formatter(render.gpu_clock, intervalo)
         self.tile_temp.chart.set_formatter(
             lambda v: render.temperature(v, self._prefs.fahrenheit), intervalo)
         return fila
@@ -1179,9 +1178,8 @@ class GpuSection(QWidget):
         # The scale goes up to the top of the DPM table, which is what makes
         # the curve say "it's at its maximum" and not only "it's going up".
         self.tile_clock.chart.add(
-            Series(f"{card}/clock", "MHz"),
-            clocks.core_hz / 1e6 if clocks.core_hz is not None else None,
-            (0, clocks.core_max_hz / 1e6) if clocks.core_max_hz else None, at)
+            Series(f"{card}/clock", "Hz"), clocks.core_hz,
+            (0, clocks.core_max_hz) if clocks.core_max_hz else None, at)
         package, temperature = self._temperature(gpu)
         # The package's and its own are two series, not one.
         self.tile_temp.chart.add(

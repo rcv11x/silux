@@ -74,7 +74,7 @@ class TestLasGraficasDeInicio(unittest.TestCase):
         elif all(g.busy_percent is None and g.temp_c is None and g.power_w is None
                  for g in gpus):
             self._comparar(self.inicio.gpu.grafica,
-                           [g.clocks.core_hz / 1e6 if g.clocks.core_hz else None for g in gpus])
+                           [g.clocks.core_hz or None for g in gpus])
         else:
             self.skipTest("el uso de la gráfica va y viene entre fotos")
 

@@ -94,7 +94,7 @@ class CpuLiveSection(QWidget):
 
         # Cada gráfica sabe escribir su propia cifra cuando se la señala.
         intervalo = self._prefs.interval_s
-        self.tile_freq.chart.set_formatter(lambda v: render.hz(v * 1e9), intervalo)
+        self.tile_freq.chart.set_formatter(render.hz, intervalo)
         self.tile_usage.chart.set_formatter(render.percent, intervalo)
         self.tile_temp.chart.set_formatter(
             lambda v: render.temperature(v, self._prefs.fahrenheit), intervalo)
@@ -125,8 +125,8 @@ class CpuLiveSection(QWidget):
             # bar while the chart filled. And as the kernel moves it when turbo
             # goes off and on, samples at 4.0 GHz were drawn at 2.9's height.
             floor, ceiling = self._clock_range(clocks)
-            self.tile_freq.chart.add(Series("cpu/clock", "GHz"), clocks.current_hz / 1e9,
-                                     ((floor or 0) / 1e9, ceiling / 1e9 if ceiling else None), at)
+            self.tile_freq.chart.add(Series("cpu/clock", "Hz"), clocks.current_hz,
+                                     (floor or 0, ceiling or None), at)
         if cpu.usage_percent is not None:
             self.tile_usage.chart.add(Series("cpu/usage", "%"), cpu.usage_percent,
                                       (0.0, 100.0), at)

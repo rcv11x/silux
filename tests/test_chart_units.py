@@ -11,6 +11,7 @@ from tests.test_chart_series import _cpu_temp, _disks, _gpu
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 DEGREES = 50.0
+BASE_UNITS = {"%", "W", "Hz", "°C", "B/s"}
 
 
 class TestFahrenheitKeepsTheCurve(unittest.TestCase):
@@ -45,6 +46,26 @@ class TestFahrenheitKeepsTheCurve(unittest.TestCase):
 
     def test_storage(self):
         self._check("Almacenamiento", lambda v: v.storage_page.tile_temp.chart)
+
+
+class TestEverySeriesInABaseUnit(unittest.TestCase):
+    """What the history keeps on every page: a clock in Hz, not GHz or MHz."""
+
+    def _check(self, dump):
+        qt.app()
+        f = shared_snapshot(EQUIPOS / dump)
+        with pantalla.Ventana(f) as ventana:
+            for second, (_section, _page) in enumerate(pantalla.recorrer(ventana)):
+                ventana._on_sample(later(f, second + 1.0))
+            units = {series.unit for series in ventana._charts._points}
+        self.assertIn("Hz", units)
+        self.assertLessEqual(units, BASE_UNITS)
+
+    def test_with_a_gpu_usage(self):
+        self._check("5800x3d")
+
+    def test_with_only_a_gpu_clock_on_home(self):
+        self._check("i5-10400")
 
 
 if __name__ == "__main__":

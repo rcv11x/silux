@@ -2077,9 +2077,10 @@ class Disk:
 
 # What a value can be in each unit. Outside it, it is not of its series: a raw
 # counter, another quantity. A net behind the providers' own checks, for the
-# charts (`Sparkline`) and the sensors' history.
+# charts (`Sparkline`, in base units) and the sensors' history (a clock in MHz,
+# as `Sensor` holds it).
 PLAUSIBLE = {
-    "%": (0.0, 100.0), "W": (0.0, 5000.0), "GHz": (0.0, 20.0), "MHz": (0.0, 20_000.0),
+    "%": (0.0, 100.0), "W": (0.0, 5000.0), "Hz": (0.0, 20e9), "MHz": (0.0, 20_000.0),
     "°C": (-60.0, 250.0), "B/s": (0.0, 1e12),
 }
 

@@ -42,8 +42,8 @@ class TestTheHistory(unittest.TestCase):
 
     def test_another_series_starts_the_chart_over(self):
         self.add("home/gpu", USAGE, 10.0, 1)
-        clock = Series("gpu/clock", "MHz")
-        self.add("home/gpu", clock, 1800.0, 2)
+        clock = Series("gpu/clock", "Hz")
+        self.add("home/gpu", clock, 1.8e9, 2)
         self.add("home/gpu", USAGE, 30.0, 3)
         self.assertEqual(self.history.values("home/gpu", 10), [30.0],
                          "its old points are of another stretch of time")

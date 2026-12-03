@@ -234,7 +234,7 @@ class HomePage(ScrollPage):
 
     def _gpu_figure(self, value: float) -> str:
         series = self.gpu.grafica.series
-        return render.hz(value * 1e6) if series and series.unit == "MHz" else render.percent(value)
+        return render.hz(value) if series and series.unit == "Hz" else render.percent(value)
 
     def _temperature_figure(self, value: float) -> str:
         return render.temperature(value, self._prefs.fahrenheit)
@@ -448,13 +448,13 @@ class HomePage(ScrollPage):
             # lee sin pedir nada, así que al menos se ve que la cosa se mueve.
             piezas.append(render.hz(gpu.clocks.core_hz))
             moldes.append(_relojes())
-            chart = (Series(f"{gpu.pci_slot}/clock", "MHz"), gpu.clocks.core_hz / 1e6, None)
+            chart = (Series(f"{gpu.pci_slot}/clock", "Hz"), gpu.clocks.core_hz, None)
             if gpu.clocks.core_max_hz:
                 # Con su techo al lado: 350 MHz solos no dicen si es mucho.
                 piezas.append(_("home.gpu.ofmax").format(
                     max=render.hz(gpu.clocks.core_max_hz)))
                 moldes.append((piezas[-1],))
-                chart = (*chart[:2], (0.0, gpu.clocks.core_max_hz / 1e6))
+                chart = (*chart[:2], (0.0, gpu.clocks.core_max_hz))
         elif not piezas and gpu.clocks.core_hz == 0:
             piezas.append(_("gpu.clock.idle"))
             moldes.append((piezas[-1], *_relojes()))
