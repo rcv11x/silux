@@ -431,6 +431,9 @@ class MainWindow(QMainWindow):
         self._congelado = False
         # A theme, density or font waiting for the next turn (`_on_preferences`).
         self._appearance_pending = False
+        # (control, saved) to say beside a setting once its page is built
+        # anew, if the change rebuilds it.
+        self._saved_to_show: Optional[tuple[str, bool]] = None
         # After letting go of something big (the pages, the report) or
         # hiding: malloc gives back what it freed, once that is gone.
         self._give_back_soon = QTimer(self)
@@ -946,9 +949,22 @@ class MainWindow(QMainWindow):
             self._status.set_full_text(hint)
 
     def _on_settings_changed(self, prefs: Preferences) -> None:
-        """A choice made in Settings or the welcome: applied, and said."""
+        """A choice made in Settings or the welcome: applied, and said.
+        From Settings, beside the setting; from elsewhere, in the status bar."""
+        changed, self.settings_page.last_changed = self.settings_page.last_changed, None
         self._on_preferences(prefs)
-        self.say(_("settings.saved") if self._saved else _("settings.notsaved"))
+        if changed is None:
+            self.say(_("settings.saved") if self._saved else _("settings.notsaved"))
+            return
+        self._saved_to_show = (changed, self._saved)
+        if not self._appearance_pending:
+            self._show_saved()
+
+    def _show_saved(self) -> None:
+        """On the Settings page there is now, which a theme change built anew."""
+        pending, self._saved_to_show = self._saved_to_show, None
+        if pending is not None and not self.settings_page.show_saved(*pending):
+            self.say(_("settings.saved") if pending[1] else _("settings.notsaved"))
 
     def _guardar(self, prefs: Preferences) -> None:
         """Guarda las preferencias sin lo que se forzó para esta ejecución.
@@ -1475,6 +1491,7 @@ class MainWindow(QMainWindow):
             self._build_ui(current_row=row)
         finally:
             self.setUpdatesEnabled(True)
+        self._show_saved()
 
     def _aplicar_fluidez(self) -> None:
         """Smooth motion on or off: the charts, the bars and the marks that
