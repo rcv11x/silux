@@ -1429,7 +1429,7 @@ def cpu_test_warning(code: str, usage: Optional[float] = None) -> str:
 
 def cpu_test_progress(live, plan, phase: Optional[str] = None) -> str:
     """A test under way, on one line: «0:03 de 5:00 · 312 de 576 cuadros»
-    while the picture fills, and «2:07 de 5:00 · 1 843 cuadros comprobados»
+    while the picture fills, and «2:07 de 5:00 · 1 843 comprobaciones»
     once it is whole, with the stretch it is on when there are two
     (`cputest.Live`). Each thread takes several passes of a tile in a row:
     the pass a unit is on says nothing of how far the test is."""
@@ -1452,7 +1452,7 @@ def cpu_test_progress(live, plan, phase: Optional[str] = None) -> str:
 
 
 def cpu_test_checked(result) -> str:
-    """«4 778 cuadros comprobados, ninguno mal», or how many weren't right."""
+    """«4 778 comprobaciones, sin errores», or how many weren't right."""
     if result.wrong:
         return _("cputest.wrong").format(wrong=thousands(result.wrong),
                                          checked=thousands(result.checked))

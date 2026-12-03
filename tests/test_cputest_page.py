@@ -287,7 +287,7 @@ class TestTheView(Case):
     def test_a_number_stays_in_its_tile_clear_of_the_captions_or_isnt_drawn(self):
         view, _picture = self.view()
         view.set_captions("Silux · Render · AMD Ryzen 7 5800X3D · 8 núcleos / 16 hilos · Todos",
-                          "0:10 de 5:00 · vuelta 3 · 6 673 cuadros comprobados")
+                          "0:10 de 5:00 · vuelta 3 · 6 673 comprobaciones")
         for size in ((720, 405), (1280, 720), (1920, 1080)):
             view.resize(*size)
             captions = [box for box in view._caption_boxes() if not box.isEmpty()]
@@ -561,13 +561,13 @@ class TestTheLines(unittest.TestCase):
         live.take({"done": [[8, tile, 1] for tile in range(576)], "active": [],
                    "ns": 187_000_000_000, "rays": 20_000_000})
         self.assertEqual(render.cpu_test_progress(live, plan),
-                         "2:07 de 5:00 · 579 cuadros comprobados")
+                         "2:07 de 5:00 · 579 comprobaciones")
         live.started_again()
         self.assertEqual(render.cpu_test_progress(live, plan),
-                         "2:07 de 5:00 · 579 cuadros comprobados")
+                         "2:07 de 5:00 · 579 comprobaciones")
         i18n.set_language("en")
         self.assertEqual(render.cpu_test_progress(live, plan, "one"),
-                         "One thread · 2:07 of 5:00 · 579 tiles checked")
+                         "One thread · 2:07 of 5:00 · 579 checks")
 
     def test_the_choices_and_what_they_do(self):
         self.assertEqual([render.cpu_test_length(s) for s in cputest.DURATIONS],
@@ -604,7 +604,10 @@ class TestTheLines(unittest.TestCase):
                                 rays_per_s=5.01e7, checked=13_544, threads=threads,
                                 curve=(1000.0, 990.0, 970.0), temperature_peak_c=81.4)
         self.assertEqual(render.cpu_test_checked(result),
-                         f"{render.thousands(13_544)} cuadros comprobados, ninguno mal")
+                         f"{render.thousands(13_544)} comprobaciones, sin errores")
+        # «Sin errores» with one too, and «cuadros» only for the picture's.
+        self.assertEqual(render.cpu_test_checked(dataclasses.replace(result, checked=1)),
+                         "1 comprobación, sin errores")
         self.assertEqual(render.cpu_test_what(result), "Render · 16 hilos · 5 min · AVX2")
         self.assertEqual(render.cpu_test_held(result),
                          "Sostuvo el 97 % · pico de 81 °C · 4.35 GHz de media")
@@ -620,10 +623,11 @@ class TestTheLines(unittest.TestCase):
     def test_how_it_ended(self):
         done = cputest.Result(timestamp=1.0, rate=1e9, rays_per_s=4.1e7, checked=12_345)
         self.assertEqual(render.cpu_test_outcome(done),
-                         f"{render.thousands(12_345)} cuadros comprobados, ninguno mal")
+                         f"{render.thousands(12_345)} comprobaciones, sin errores")
         wrong = cputest.Result(timestamp=1.0, checked=900, wrong=2, reason="wrong_units")
         self.assertEqual(render.cpu_test_outcome(wrong),
-                         _("cputest.wrong").format(wrong="2", checked="900"))
+                         "2 de 900 comprobaciones no salieron como debían. "
+                         "El procesador ha calculado mal.")
         for reason in ("cancelled", "no_module"):
             self.assertEqual(render.cpu_test_outcome(cputest.Result(timestamp=1.0, reason=reason)),
                              _(render.CPU_TEST_REASONS[reason]))
