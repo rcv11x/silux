@@ -67,11 +67,12 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
             with self.subTest(name), pantalla.Ventana(snapshot) as window:
                 page = self._page(window, "Red")
                 for interface in snapshot.network:
-                    grid = page._grids.get(interface.name)
-                    if grid is None:
+                    card = page.card(interface.name)
+                    if card is None:
                         continue
+                    grid = card.grid
                     self.assertEqual(_dashed(grid, INTERFACE_ROWS), [], interface.name)
-                    foot = page._feet[interface.name]
+                    foot = card.foot
                     self.assertEqual(foot.isVisibleTo(page),
                                      bool(render.interface_missing(interface)), interface.name)
 

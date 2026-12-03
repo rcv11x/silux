@@ -76,7 +76,7 @@ class TestTheCard(_WithUsbIds):
             for _vez in range(3):
                 self.app.processEvents()
             page = window.stack.currentWidget()
-            return visible_texts(page._cards["wlx00005e0053af"])
+            return visible_texts(page.card("wlx00005e0053af"))
 
     def test_its_model_and_its_port(self):
         snapshot = self._snapshot()

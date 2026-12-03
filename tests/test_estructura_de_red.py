@@ -54,7 +54,7 @@ class TestLaPaginaDeRed(unittest.TestCase):
         self.assertIsNone(sin_cable.ipv4)
         with pantalla.Ventana(f) as ventana:
             pagina = self._pagina(ventana)
-            rejilla = pagina._grids["enp5s0"]
+            rejilla = pagina.card("enp5s0").grid
             for clave in ("net.field.ipv4", "net.field.mask", "net.field.gateway",
                           "net.field.ipv6", "net.field.speed"):
                 self.assertFalse(rejilla._values[_(clave)].isVisible(), clave)
@@ -64,7 +64,7 @@ class TestLaPaginaDeRed(unittest.TestCase):
             self.assertTrue(rejilla._values[_("net.field.mac")].isVisible())
             self.assertTrue(rejilla._values[_("gpu.sensor.state")].isVisible())
             # Y la que tiene enlace no pierde nada.
-            con_cable = pagina._grids["enp6s0"]
+            con_cable = pagina.card("enp6s0").grid
             self.assertTrue(con_cable._values[_("net.field.ipv4")].isVisible())
             self.assertTrue(con_cable._values[_("net.field.speed")].isVisible())
 

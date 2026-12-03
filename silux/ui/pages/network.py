@@ -95,6 +95,24 @@ def main_interface(interfaces) -> tuple:
     return principal, ordenadas
 
 
+class _InterfaceCard(Card):
+    """An interface's card, with what the page fills on it: they go with the
+    card when the interfaces change and the cards are rebuilt."""
+
+    def __init__(self, name: str) -> None:
+        super().__init__(name)
+        self.grid = InfoGrid()
+        for campo in INTERFACE_FIELDS:
+            self.grid.add(_(campo))
+        self.body.addWidget(self.grid)
+        self.foot = QLabel("")
+        self.foot.setObjectName("Muted")
+        self.foot.setWordWrap(True)
+        self.foot.setFont(ui_font(theme.METRICS.small_pt))
+        self.foot.hide()
+        self.body.addWidget(self.foot)
+
+
 class NetworkPage(ScrollPage):
     # La unidad se cambia desde aquí y no desde Ajustes: se decide mirando la
     # cifra, comparándola con lo que dice otro programa, y hacer ese viaje a
@@ -172,11 +190,9 @@ class NetworkPage(ScrollPage):
         layout.addStretch(1)
 
         self._bits = prefs.network_unit == "bits"
-        self._grids: dict[str, InfoGrid] = {}
-        self._cards: dict[str, Card] = {}
-        self._feet: dict[str, QLabel] = {}
-        # Qué interfaces tiene montadas cada grupo de tarjetas.
-        self._montadas: dict[str, tuple] = {}
+        # Each group's cards (the physical interfaces' and the virtual ones'),
+        # by name, replaced whole when its interfaces change.
+        self._groups: dict[str, dict[str, _InterfaceCard]] = {}
         self._chip_signature: tuple = ()
 
     # -- construcción -------------------------------------------------------
@@ -405,37 +421,26 @@ class NetworkPage(ScrollPage):
         ]
         return filas or [(_("net.none"), d, d, d, d, d, d)]
 
+    def card(self, name: str) -> Optional[_InterfaceCard]:
+        """The card of interface `name`, in whichever group it is."""
+        return next((cards[name] for cards in self._groups.values() if name in cards), None)
+
     def _apply_cards(self, interfaces, host, grupo: str) -> None:
         # Una tarjeta por interfaz, creadas una vez y reescritas después: esta
         # página se repinta cada segundo como todas las demás.
         nombres = tuple(i.name for i in interfaces)
-        if nombres != self._montadas.get(grupo):
-            self._montadas[grupo] = nombres
+        if nombres != tuple(self._groups.get(grupo, ())):
             clear_layout(host)
+            self._groups[grupo] = {name: _InterfaceCard(name) for name in nombres}
             fila = ResponsiveRow(min_item_width=300)
-            for interfaz in interfaces:
-                card = Card(interfaz.name)
-                grid = InfoGrid()
-                for campo in INTERFACE_FIELDS:
-                    grid.add(_(campo))
-                card.body.addWidget(grid)
-                foot = QLabel("")
-                foot.setObjectName("Muted")
-                foot.setWordWrap(True)
-                foot.setFont(ui_font(theme.METRICS.small_pt))
-                foot.hide()
-                card.body.addWidget(foot)
-                self._feet[interfaz.name] = foot
+            for card in self._groups[grupo].values():
                 fila.add(card)
-                self._grids[interfaz.name] = grid
-                self._cards[interfaz.name] = card
             host.addWidget(fila)
 
         d = render.DASH
         for interfaz in interfaces:
-            grid = self._grids.get(interfaz.name)
-            if grid is None:
-                continue
+            card = self._groups[grupo][interfaz.name]
+            grid = card.grid
             f = grid.set
             f(_("gpu.sensor.state"), render.interface_state(interfaz))
             f(_("memory.field.type"), render.network_kind(interfaz.kind))
@@ -470,9 +475,7 @@ class NetworkPage(ScrollPage):
                              bool(interfaz.pci_slot) or not interfaz.usb_port
                              and "net.field.slot" not in missing)
             grid.set_visible(_("net.field.usbport"), bool(interfaz.usb_port))
-            foot = self._feet.get(interfaz.name)
-            if foot is not None:
-                text = " ".join(t for t in (render.interface_footnote(interfaz),
-                                            render.packets_misfit(interfaz)) if t)
-                foot.setText(text)
-                foot.setVisible(bool(text))
+            text = " ".join(t for t in (render.interface_footnote(interfaz),
+                                        render.packets_misfit(interfaz)) if t)
+            card.foot.setText(text)
+            card.foot.setVisible(bool(text))
