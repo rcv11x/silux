@@ -3,10 +3,12 @@ Silux is a rolling release: publish it as a normal release, not a
 prerelease, with its version as the tag and the title («2026.11.28»), one a
 day at most. The notes of a release: which AppImage to download, and what
 changes.
-Highlights, Improved, Fixed and Known issues, one idea per line; English
-first, with "" quotes, and under it, in the <details>, the Spanish of the
-version's CHANGELOG entry. How to write them: «Cómo se escribe lo público»
-in CLAUDE.md. Copy this, fill the sections and leave the tables as they are.
+Highlights (only for something big), Improved, Fixed and Known issues, one
+idea per line, what matters in bold at its start, for users and not for
+programmers; English first, with "" quotes, and under it, in the <details>,
+the Spanish of the version's CHANGELOG entry. How to write them: «Cómo se
+escribe lo público» in CLAUDE.md. Copy this, fill the sections, drop an empty
+one and leave the tables as they are.
 -->
 | File | |
 |---|---|
@@ -15,19 +17,19 @@ in CLAUDE.md. Copy this, fill the sections and leave the tables as they are.
 
 <sub>The normal one needs glibc 2.34 or later and the compat one glibc 2.30 or later.</sub>
 
-### Highlights
+### 🚀 Highlights
 
-- …
+- **…**
 
-### Improved
+### ✨ Improved
 
-- …
+- **…**
 
-### Fixed
+### 🐛 Fixed
 
-- …
+- **…**
 
-### Known issues
+### ⚠️ Known issues
 
 - …
 
@@ -38,19 +40,19 @@ in CLAUDE.md. Copy this, fill the sections and leave the tables as they are.
 | `silux-x86_64.AppImage` | Este: funciona en casi cualquier PC. |
 | `silux-x86_64-compat.AppImage` | Solo si el normal te dice que no puede funcionar en tu PC. |
 
-### Lo destacado
+### 🚀 Destacado
 
-- …
+- **…**
 
-### Mejoras
+### ✨ Mejoras
 
-- …
+- **…**
 
-### Arreglos
+### 🐛 Arreglos
 
-- …
+- **…**
 
-### Problemas conocidos
+### ⚠️ Problemas conocidos
 
 - …
 
