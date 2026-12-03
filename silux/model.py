@@ -686,6 +686,9 @@ class System:
     # The kernel's errors since boot, grouped as (first message, times);
     # None when the journal couldn't be read.
     kernel_errors: Optional[tuple[tuple[str, int], ...]] = None
+    # Whether this user can read the system's journal; False is said, as no
+    # lines from it mean nothing. None when unknown (no journal on disk).
+    kernel_journal_readable: Optional[bool] = None
 
 
 # How far a module's running speed may differ from its declared one without

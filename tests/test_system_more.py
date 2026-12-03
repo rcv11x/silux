@@ -176,6 +176,32 @@ class TestTheSources(unittest.TestCase):
         self.assertEqual(draft.system.failed_units, ("x.service",))
         self.assertEqual(len(draft.system.kernel_errors), 4)
 
+    def test_a_journal_it_cant_read_is_not_none(self):
+        """Outside `adm` and `systemd-journal`, journalctl answers with no
+        lines and says why only in a hint `--quiet` hides: it read as «no
+        errors» in a Debian where there were 47."""
+        from silux.providers.base import Draft
+        provider = system.SystemHealth()
+        with mock.patch.object(system, "failed_units", return_value=[]), \
+             mock.patch.object(system, "kernel_error_lines", return_value=[]), \
+             mock.patch.object(system, "system_journal_readable", return_value=False):
+            provider.collect(draft := Draft())
+        self.assertIsNone(draft.system.kernel_errors)
+        self.assertIs(draft.system.kernel_journal_readable, False)
+
+    def test_whether_the_system_journal_can_be_read(self):
+        with tempfile.TemporaryDirectory() as root:
+            journal = pathlib.Path(root, "var/log/journal/abc/system.journal")
+            journal.parent.mkdir(parents=True)
+            journal.write_bytes(b"")
+            with mock.patch.object(system, "JOURNAL_GLOBS",
+                                   (f"{root}/var/log/journal/*/system.journal",)):
+                self.assertTrue(system.system_journal_readable())
+                with mock.patch.object(system.os, "access", return_value=False):
+                    self.assertFalse(system.system_journal_readable())
+            with mock.patch.object(system, "JOURNAL_GLOBS", (f"{root}/none/*",)):
+                self.assertIsNone(system.system_journal_readable())
+
 
 class TestTheTexts(unittest.TestCase):
     def test_render(self):
@@ -274,6 +300,14 @@ class TestOnThePage(unittest.TestCase):
                           (page.activity, "sys.act.kernelerrors")):
             with self.subTest(key=key):
                 self.assertFalse(grid._values[_(key)].isVisible())
+        self.assertFalse(page.kernel_errors_card.isVisible())
+
+    def test_a_journal_it_cant_read_is_said_so(self):
+        page = self.page_of(with_health(shared_snapshot(EQUIPOS / "5800x3d"),
+                                        kernel_errors=None, kernel_journal_readable=False))
+        value = page.activity._values[_("sys.act.kernelerrors")]
+        self.assertTrue(value.isVisible())
+        self.assertEqual(value.full_text(), _("sys.kerr.unreadable"))
         self.assertFalse(page.kernel_errors_card.isVisible())
 
     def test_no_errors_is_said(self):

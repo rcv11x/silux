@@ -667,8 +667,9 @@ def failed_units() -> Optional[list[str]]:
 
 def kernel_error_lines() -> Optional[list[str]]:
     """The kernel's messages of priority error or worse since boot, as the
-    journal keeps them; None when it can't be read (no systemd, or a user
-    outside the groups that may read the system journal)."""
+    journal keeps them; None when journalctl can't be asked. A user who
+    can't read the system journal gets none and no error: whether they can
+    is `system_journal_readable`."""
     try:
         done = subprocess.run(
             ["journalctl", "--dmesg", "--boot", "--priority=err", "--output=cat",
@@ -680,6 +681,20 @@ def kernel_error_lines() -> Optional[list[str]]:
     if done.returncode != 0:
         return None
     return [line for line in done.stdout.splitlines() if line.strip()]
+
+
+# Where journald keeps the system's journal: on disk, or in memory only.
+JOURNAL_GLOBS = ("/var/log/journal/*/system.journal", "/run/log/journal/*/system.journal")
+
+
+def system_journal_readable() -> Optional[bool]:
+    """Whether this user can open the system's journal, which journald
+    grants to `adm`, `systemd-journal` and `wheel` by ACL (that `os.access`
+    honours); None when there's none to open."""
+    journals = [path for pattern in JOURNAL_GLOBS for path in glob.glob(pattern)]
+    if not journals:
+        return None
+    return any(os.access(path, os.R_OK) for path in journals)
 
 
 # What changes between two messages of the same fault: addresses, numbers.
@@ -710,7 +725,7 @@ class SystemHealth(Provider):
     def __init__(self) -> None:
         super().__init__()
         self._read_at: Optional[float] = None
-        self._found: tuple = (None, None)
+        self._found: tuple = (None, None, None)
 
     def collect(self, draft: Draft) -> None:
         now = time.monotonic()
@@ -718,7 +733,12 @@ class SystemHealth(Provider):
             self._read_at = now
             units = sysroot.recorded("systemd", "fallidos", failed_units)
             lines = sysroot.recorded("kernel", "errores", kernel_error_lines)
+            # A dump from before this question answers None: as it read then.
+            readable = sysroot.recorded("kernel", "diario_legible", system_journal_readable)
+            if readable is False:
+                lines = None
             self._found = (tuple(units) if units is not None else None,
-                           group_errors(lines) if lines is not None else None)
+                           group_errors(lines) if lines is not None else None, readable)
         draft.system = dataclasses.replace(
-            draft.system, failed_units=self._found[0], kernel_errors=self._found[1])
+            draft.system, failed_units=self._found[0], kernel_errors=self._found[1],
+            kernel_journal_readable=self._found[2])

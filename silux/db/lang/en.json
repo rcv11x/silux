@@ -2444,6 +2444,7 @@
   "sys.kerr.more": "And {n} more kinds, in the report.",
   "sys.kerr.more.one": "And one more, in the report.",
   "sys.kerr.none": "none since boot",
+  "sys.kerr.unreadable": "couldn't be read: the system log is only for the adm and systemd-journal groups",
   "sys.kerr.times": "Times",
   "sys.load.tip": "Processes waiting for or using the processor, averaged over 1, 5 and 15 minutes.",
   "sys.loading": "Reading the system…",

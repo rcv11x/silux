@@ -285,7 +285,8 @@ class SystemPage(ScrollPage):
         for key, value, tip in (
                 ("sys.act.load", load, "sys.load.tip"),
                 ("sys.act.failed", render.failed_units(system.failed_units), ""),
-                ("sys.act.kernelerrors", render.kernel_errors(system.kernel_errors), "")):
+                ("sys.act.kernelerrors", render.kernel_errors(
+                    system.kernel_errors, system.kernel_journal_readable), "")):
             a(_(key), value or d, tooltip=_(tip) if tip else "")
             self.activity.set_visible(_(key), value is not None)
         self._apply_kernel_errors(system)

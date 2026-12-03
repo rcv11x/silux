@@ -3677,8 +3677,11 @@ def failed_units(units) -> Optional[str]:
     return ", ".join(units)
 
 
-def kernel_errors(groups) -> Optional[str]:
-    """«20, de 8 tipos», or «ninguno»."""
+def kernel_errors(groups, readable: Optional[bool] = None) -> Optional[str]:
+    """«20, de 8 tipos», or «ninguno»; that it couldn't be read, when the
+    system's journal isn't this user's to read."""
+    if readable is False:
+        return _("sys.kerr.unreadable")
     if groups is None:
         return None
     if not groups:
