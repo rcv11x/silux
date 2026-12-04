@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import functools
 import math
+import statistics
 import time
 from typing import Iterable, Optional, Sequence
 
@@ -1607,7 +1608,8 @@ class Sparkline(QWidget):
         points = [point(i, v) for i, v in enumerate(values)]
         base = {"rect": rect, "points": points, "values": values, "escala": (low, high),
                 "area": curva_suave(points, cerrar_en=rect.bottom()),
-                "linea": curva_suave(points), "pico": self._pico(rect, points, values)}
+                "linea": curva_suave(points),
+                "pico": self._pico(rect, points, values, (low, high))}
         self._cache = (clave, base)
         return base
 
@@ -1727,12 +1729,17 @@ class Sparkline(QWidget):
         self._layers_key = None
         super().hideEvent(event)
 
-    # Cuánto tiene que despegarse el máximo de la media para que marcarlo
-    # signifique algo. Sin este margen, una línea plana con una arruga de
-    # medio grado sale con su punto y su cifra como si hubiera pasado algo.
-    RELIEVE_MINIMO = 0.06
+    # A peak is marked only if it rises this share of the chart's height
+    # above the median of what is in sight: measured on screen, not against
+    # its own value, where 0.5 to 1 % of use is a rise of half.
+    PEAK_RISE = 0.25
+    # The least span a rise is weighed against, by unit. An automatic axis
+    # fits its points, so without it a flat line's noise fills the height.
+    PEAK_LEAST_SPAN = {"%": 10.0, "°C": 5.0, "W": 5.0, "Hz": 200e6, "MHz": 200.0,
+                       "B/s": 100e3}
 
-    def _pico(self, rect: QRectF, points: list, values: list) -> Optional[dict]:
+    def _pico(self, rect: QRectF, points: list, values: list,
+              scale: tuple[float, float]) -> Optional[dict]:
         """El punto más alto del tramo que se está viendo, y dónde va su cifra.
 
         Se ve que la temperatura subió, pero no a cuánto llegó ni cuándo: para
@@ -1745,7 +1752,7 @@ class Sparkline(QWidget):
         prácticamente plana. Se decide con cada muestra (`_base`), no en cada
         fotograma: buscar sitio a la cifra recorre la curva entera.
         """
-        indice = self._indice_del_pico()
+        indice = self._indice_del_pico(scale)
         if indice is None:
             return None
         pico = {"indice": indice, "texto": None, "caja": None}
@@ -1859,14 +1866,20 @@ class Sparkline(QWidget):
                        dentro(punto.x() - ancho / 2, punto.y() + 6)]
         return next((caja for caja in candidatos if libre(caja)), None)
 
-    def _indice_del_pico(self) -> Optional[int]:
+    def _indice_del_pico(self, scale: Optional[tuple[float, float]] = None) -> Optional[int]:
         """Where the highest point in sight is, or nothing if there isn't a
         clear one.
 
         Nothing while there are few samples (at start any rise is "the top so
         far"), when the top is the last point, which has its own dot, and
-        when the curve is all but flat.
+        when it doesn't rise `PEAK_RISE` of the height over the median.
+        `scale` is the axis it is drawn on; by default, the one of now.
         """
+        if scale is None:
+            base = self._base()
+            if base is None:
+                return None
+            scale = base["escala"]
         values = list(self._values)
         shown = range(self._first_shown(), len(values))
         if len(shown) < 5:
@@ -1874,9 +1887,11 @@ class Sparkline(QWidget):
         index = max(shown, key=values.__getitem__)
         if index >= len(values) - 1:
             return None
-        top, bottom = values[index], min(values[n] for n in shown)
-        scale = abs(top) or 1.0
-        if (top - bottom) / scale < self.RELIEVE_MINIMO:
+        unit = self._shown.series.unit if self._shown is not None else ""
+        low, high = scale
+        span = max(high - low, self.PEAK_LEAST_SPAN.get(unit, 0.0))
+        rise = values[index] - statistics.median(values[n] for n in shown)
+        if span <= 0 or rise / span < self.PEAK_RISE:
             return None
         return index
 

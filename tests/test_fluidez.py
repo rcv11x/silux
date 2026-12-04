@@ -548,6 +548,31 @@ class TestPicoDeLaGrafica(unittest.TestCase):
         g = self._grafica([50.0, 50.1, 50.0, 50.1, 50.0, 50.1, 50.0, 50.0])
         self.assertIsNone(g._indice_del_pico())
 
+    def _chart_of(self, series, values, limits=None):
+        chart = Sparkline(theme.DARK)
+        chart.resize(300, 40)
+        for value in values:
+            chart.add(series, value, limits=limits)
+        return chart
+
+    def test_a_small_rise_on_a_fixed_axis_is_no_peak(self):
+        """At 1 % of use, 0.5 to 1 % is half again, but on a 0-100 axis it
+        hardly rises."""
+        g = self._chart_of(Series("usage", "%"), (0.5, 0.6, 0.5, 1.0, 0.5, 0.6, 0.5, 0.5),
+                           limits=(0.0, 100.0))
+        self.assertIsNone(g._indice_del_pico())
+
+    def test_noise_on_an_automatic_axis_is_no_peak(self):
+        """An automatic axis fits its points, so noise fills the height: a
+        rise is weighed against its unit's least span."""
+        g = self._chart_of(Series("power", "W"), (1.0, 1.2, 1.0, 2.0, 1.1, 1.0, 1.2, 1.0))
+        self.assertIsNone(g._indice_del_pico())
+
+    def test_a_real_rise_on_an_automatic_axis_is_a_peak(self):
+        g = self._chart_of(Series("temp", "°C"),
+                           (40.0, 40.0, 41.0, 55.0, 41.0, 40.0, 40.0, 40.0))
+        self.assertEqual(g._indice_del_pico(), 3)
+
     def test_con_pocas_muestras_no_se_marca_nada(self):
         """Al arrancar, cualquier subida es «el máximo hasta ahora»."""
         g = self._grafica([10, 40, 20])

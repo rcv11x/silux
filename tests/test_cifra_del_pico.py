@@ -36,7 +36,7 @@ class TestLaCifraDelPico(unittest.TestCase):
         chart.resize(ancho, alto)
         chart.set_formatter(render.temperature, 1.0)
         for value in valores:
-            chart.add(Series("test", "MHz"), value)
+            chart.add(Series("test", "°C"), value)
         return chart
 
     def _sitio(self, g):
