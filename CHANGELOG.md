@@ -19,6 +19,7 @@ que hace falta.
 ### ✨ Mejoras
 
 - La prueba de procesador explica sus pruebas y sus duraciones con un «?»
+- Los núcleos preferidos llevan un punto en la prueba de procesador
 
 ## 2026.12.5
 

@@ -514,7 +514,19 @@ class CoreMosaic(QWidget):
             if numbers is not None:
                 painter.setPen(self._p.q("bg") if full > 0.6 else self._p.q("ink"))
                 painter.drawText(cell, int(Qt.AlignmentFlag.AlignCenter), str(logical.index))
+            if logical.core_id in self._preferred:
+                self._paint_preferred(painter, cell)
         painter.end()
+
+    def _paint_preferred(self, painter: QPainter, cell: QRectF) -> None:
+        """The dot of a preferred core, in its square's top right corner:
+        in the accent, ringed in the background so that it reads over a
+        square full of the accent too."""
+        radius = max(2.0, self.side * 0.09)
+        painter.setPen(QPen(self._p.q("bg"), 1.2))
+        painter.setBrush(self._p.q("accent"))
+        painter.drawEllipse(QPointF(cell.right() - radius - 3, cell.top() + radius + 3),
+                            radius, radius)
 
 
 class RateCurve(QWidget):
