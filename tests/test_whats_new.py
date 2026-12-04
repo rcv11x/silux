@@ -210,6 +210,48 @@ class TestAfterAnUpdate(Window):
         self.assertIsNone(window.show_whats_new([]))
 
 
+class TestItsSize(Window):
+    """As tall as its notes, with a floor, and a scroll bar only for what
+    doesn't fit: one version in English took a bar for a line."""
+
+    def shown(self, entries):
+        window = self.window()
+        card = window.show_whats_new(entries)
+        for _turn in range(5):
+            self.app.processEvents()
+        return window, card
+
+    def test_one_version_fits_without_a_scroll_bar_in_either_language_and_letter(self):
+        from silux import i18n
+        from silux.ui import theme
+
+        before = i18n.current()
+        self.addCleanup(i18n.set_language, before)
+        self.addCleanup(theme.apply, self.app, "dark", "normal")
+        for scale in ("normal", "grande"):
+            theme.apply(self.app, "dark", "normal", scale)
+            for language in ("es", "en"):
+                i18n.set_language(language)
+                window, card = self.shown(changelog.load(language)[:1])
+                with self.subTest(scale=scale, language=language):
+                    self.assertEqual(card.text.verticalScrollBar().maximum(), 0)
+                    self.assertLess(card.card.height(), window.height() * 0.82)
+                card.close()
+
+    def test_short_notes_keep_a_floor(self):
+        from PySide6.QtGui import QFontMetrics
+
+        from silux.ui import theme, whatsnew
+        window, card = self.shown(ENTRIES[-1:])
+        line = QFontMetrics(theme.ui_font(theme.METRICS.base_pt)).height()
+        self.assertGreaterEqual(card.text.viewport().height(), whatsnew.MIN_LINES * line - 2)
+
+    def test_every_version_scrolls_at_its_share_of_the_window(self):
+        window, card = self.shown(changelog.load("es"))
+        self.assertGreater(card.text.verticalScrollBar().maximum(), 0)
+        self.assertAlmostEqual(card.card.height(), round(window.height() * 0.82), delta=2)
+
+
 class TestClosing(Window):
     def test_the_cross_close_esc_and_the_veil(self):
         from PySide6.QtCore import QPoint, Qt

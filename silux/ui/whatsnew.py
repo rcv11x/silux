@@ -39,8 +39,10 @@ from .widgets import Button
 
 # The card's width, in average characters of the text: a line that reads.
 CARD_CHARACTERS = 64
-# How much of the window's height the card may take.
+# How much of the window's height the card may take, and the lines of text it
+# keeps at least, however short its notes.
 CARD_HEIGHT_SHARE = 0.82
+MIN_LINES = 6
 
 
 class WhatsNew(QWidget):
@@ -144,21 +146,29 @@ class WhatsNew(QWidget):
         system_env.open_path(url.toString())
 
     def _place_card(self) -> None:
+        """As tall as its text, from `MIN_LINES` of it up to its share of
+        the window; only past that does the text scroll. Measured as laid
+        out: estimated, the text wrapped to more lines than counted and a
+        line of it took a scroll bar."""
+        line = QFontMetrics(ui_font(theme.METRICS.base_pt)).height()
         average = QFontMetrics(ui_font(theme.METRICS.base_pt)).averageCharWidth()
         margin = 2 * theme.METRICS.page_margin
         width = min(CARD_CHARACTERS * average, self.width() - margin)
-        # As tall as its text, up to its share of the window; past that, the
-        # text scrolls.
-        column = self.card.layout()
-        sides = column.contentsMargins()
-        self.text.document().setTextWidth(width - sides.left() - sides.right())
-        chrome = (sides.top() + sides.bottom() + 2 * column.spacing()
-                  + column.itemAt(0).sizeHint().height() + column.itemAt(2).sizeHint().height())
-        text = round(self.text.document().size().height()) + 2 * self.text.frameWidth()
-        height = min(chrome + text, round(self.height() * CARD_HEIGHT_SHARE),
-                     self.height() - margin)
+        tallest = min(round(self.height() * CARD_HEIGHT_SHARE), self.height() - margin)
+        self.card.setGeometry(0, 0, width, tallest)
+        self.card.layout().activate()
+        # What the card spends on its title, buttons and margins, and what
+        # its text asks for at the width it has.
+        chrome = tallest - self.text.viewport().height()
+        text = round(self.text.document().size().height())
+        height = max(min(chrome + text, tallest), min(chrome + MIN_LINES * line, tallest))
         self.card.setGeometry((self.width() - width) // 2, (self.height() - height) // 2,
                               width, height)
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        # Seen, its text has the width it wraps to.
+        self._place_card()
 
     def eventFilter(self, watched, event) -> bool:  # noqa: N802
         if event.type() == QEvent.Type.Resize and watched is self.parentWidget():
