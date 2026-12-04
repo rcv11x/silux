@@ -545,6 +545,8 @@
   "cputest.history.col.when": "When",
   "cputest.history.empty": "You haven't run a test yet.",
   "cputest.history.title": "Your earlier tests",
+  "cputest.help.length": "Quick: 1 minute, to see at a glance that everything works.\nStandard: 5 minutes after a 1-minute warm-up. This is the one compared with other machines.\nStability: 10, 20 or 30 minutes at 100 %, to see whether the machine holds up without slowing down or getting anything wrong.",
+  "cputest.help.test": "Render: draws a ray-traced scene, shares its tiles out among the threads and checks every one.",
   "cputest.history.warned": "With warnings",
   "cputest.hot.now": "The processor is at {temp}, above its declared maximum ({limit}). The test goes on; you can cancel it.",
   "cputest.inhibit.why": "A processor test is running",

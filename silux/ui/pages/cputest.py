@@ -892,6 +892,37 @@ class RankingBars(QWidget):
         painter.end()
 
 
+class HelpMark(QWidget):
+    """A small «?» in a ring beside a choice: what its options are, under
+    the pointer or on a click. Drawn, as tall as the letter beside it."""
+
+    def __init__(self, palette: Palette, text: str, parent=None):
+        super().__init__(parent)
+        self._p = palette
+        self._font = ui_font(theme.METRICS.small_pt, QFont.Weight.DemiBold)
+        side = QFontMetrics(ui_font(theme.METRICS.base_pt)).height()
+        self.setFixedSize(side, side)
+        self.setToolTip(text)
+        self.setCursor(Qt.CursorShape.WhatsThisCursor)
+        self.setAccessibleName(text)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton:
+            QToolTip.showText(self.mapToGlobal(self.rect().bottomLeft()), self.toolTip(), self)
+        super().mouseReleaseEvent(event)
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        ring = QRectF(self.rect()).adjusted(1.5, 1.5, -1.5, -1.5)
+        painter.setPen(QPen(self._p.q("muted"), 1.2))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawEllipse(ring)
+        painter.setFont(self._font)
+        painter.drawText(ring, int(Qt.AlignmentFlag.AlignCenter), "?")
+        painter.end()
+
+
 class ChoiceRow(FoldingRow):
     """The test's choices, each a caption beside its list. The report writes
     them named, in a sentence, not each caption stuck to its list."""
@@ -1335,15 +1366,20 @@ class CpuTestSection(QWidget):
             box.activated.connect(self._describe)
 
         self.options = options = ChoiceRow(self.threads_box, self.length_box)
-        for caption, box in (("cputest.option.test", self.test_box),
-                             ("cputest.option.threads", self.threads_box),
-                             ("cputest.option.length", self.length_box)):
+        self.test_help = HelpMark(self._p, _("cputest.help.test"))
+        self.length_help = HelpMark(self._p, _("cputest.help.length"))
+        for caption, box, help_mark in (
+                ("cputest.option.test", self.test_box, self.test_help),
+                ("cputest.option.threads", self.threads_box, None),
+                ("cputest.option.length", self.length_box, self.length_help)):
             pair = QWidget()
             inside = QHBoxLayout(pair)
             inside.setContentsMargins(0, 0, 8, 0)
             inside.setSpacing(6)
             inside.addWidget(self._caption(caption))
             inside.addWidget(box)
+            if help_mark is not None:
+                inside.addWidget(help_mark)
             options.add_widget(pair)
         options.add_stretch(1)
         options.folded_changed.connect(self._align_captions)

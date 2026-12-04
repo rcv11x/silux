@@ -545,6 +545,8 @@
   "cputest.history.col.when": "Cuándo",
   "cputest.history.empty": "Aún no has hecho ninguna prueba.",
   "cputest.history.title": "Tus pruebas anteriores",
+  "cputest.help.length": "Rápida: 1 minuto, para ver de un vistazo que todo va bien.\nEstándar: 5 minutos después de calentar 1. Es la que se compara con otros equipos.\nEstabilidad: 10, 20 o 30 minutos al 100 %, para ver si el equipo aguanta sin frenarse ni equivocarse.",
+  "cputest.help.test": "Render: dibuja una escena con trazado de rayos, reparte sus cuadros entre los hilos y comprueba cada uno.",
   "cputest.history.warned": "Con avisos",
   "cputest.hot.now": "El procesador está a {temp}, por encima de su máximo declarado ({limit}). La prueba sigue; puedes cancelarla.",
   "cputest.inhibit.why": "Hay una prueba de procesador en marcha",

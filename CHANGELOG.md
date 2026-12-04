@@ -14,6 +14,12 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### ✨ Mejoras
+
+- La prueba de procesador explica sus pruebas y sus duraciones con un «?»
+
 ## 2026.12.5
 
 ### 🐛 Arreglos
