@@ -1,10 +1,13 @@
 """Sensores' header as it is painted: each figure's title ends where its
-figures do, and «Último minuto» starts where its full curve does."""
+figures do, «Último minuto» starts where its full curve does, and the lines
+between columns are the header's height, in the accent under the pointer."""
 
 import dataclasses
 import unittest
 
-from PySide6.QtGui import QColor
+from PySide6.QtCore import QEvent, QPointF, Qt
+from PySide6.QtGui import QColor, QMouseEvent
+from PySide6.QtWidgets import QApplication
 
 from tests import qt
 from tests.test_equipos import EQUIPOS, foto
@@ -94,6 +97,30 @@ class TestTheHeader(unittest.TestCase):
         curve = ink_columns(rows, left, right, cell.top(), cell.bottom())
         self.assertTrue(title and curve)
         self.assertLessEqual(abs(title[0] - curve[0]), 2, (title[0], curve[0]))
+
+    def test_the_lines_between_columns_are_the_header_s_height(self):
+        header, image = self.header_image()
+        edge = header.sectionViewportPosition(0) + header.sectionSize(0) - 1
+        line = self.palette.q("line").name()
+        for y in (2, header.height() // 2, header.height() - 3):
+            with self.subTest(y=y):
+                self.assertEqual(image.pixelColor(edge, y).name(), line)
+
+    def test_under_the_pointer_the_line_is_in_the_accent_with_the_resize_cursor(self):
+        header = self.tree.header()
+        edge = header.sectionViewportPosition(1) + header.sectionSize(1) - 1
+        at = QPointF(edge, header.height() / 2)
+        QApplication.sendEvent(header.viewport(), QMouseEvent(
+            QEvent.Type.MouseMove, at, header.viewport().mapToGlobal(at),
+            Qt.MouseButton.NoButton, Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier))
+        self.addCleanup(header.leaveEvent, QEvent(QEvent.Type.Leave))
+        image = header.grab().toImage()
+        for y in (2, header.height() - 3):
+            with self.subTest(y=y):
+                self.assertEqual(image.pixelColor(edge, y).name(),
+                                 self.palette.q("accent").name())
+        self.assertEqual(header.viewport().cursor().shape(), Qt.CursorShape.SplitHCursor)
 
 
 if __name__ == "__main__":

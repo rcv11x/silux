@@ -330,22 +330,13 @@ class TrendCurves(QWidget):
 
 
 class ResizableHeader(QHeaderView):
-    """Cabecera que enseña dónde se puede arrastrar.
+    """A header that shows where a column can be dragged: a thin line the
+    header's whole height between two columns that can, barely there at
+    rest, and in the accent under the pointer, with Qt's resize cursor.
 
-    Qt cambia el cursor al pasar por encima de un separador, pero eso solo se
-    descubre por accidente. Una marca en cada división dice «esto se mueve»
-    antes de que nadie pase el ratón, que es la diferencia entre una función
-    que existe y una que se usa.
+    A short mark in the middle of the header read as a stray tick, the one
+    after the names far from any figure."""
 
-    La marca tiene dos formas. En reposo es una raya corta y tenue: ahí solo
-    tiene que separar dos columnas sin llamar la atención. Con el cursor
-    cerca se abre en dos rayitas del color de acento, que es cuando de verdad
-    dice «agárrame». Antes eran las dos siempre, y a la altura de las cifras
-    quedaban tan pegadas al texto que se leían como parte de él: «Actual |».
-    """
-
-    GRIP_HEIGHT = 9
-    GRIP_REPOSO = 5
     GRAB_MARGIN = 4
 
     def __init__(self, palette: Palette, parent: Optional[QWidget] = None):
@@ -366,16 +357,15 @@ class ResizableHeader(QHeaderView):
 
         active = index == self._hovered
         painter.save()
+        # Above the header's bottom border, which runs under every column.
+        bottom = rect.bottom() - 1
         if active:
-            painter.setPen(QPen(self._p.q("accent", 1.0), 1))
-            alto, equis = self.GRIP_HEIGHT, (rect.right() - 3, rect.right())
+            painter.setPen(QPen(self._p.q("accent"), 1))
+            for x in (rect.right() - 1, rect.right()):
+                painter.drawLine(x, rect.top(), x, bottom)
         else:
-            painter.setPen(QPen(self._p.q("muted", 0.28), 1))
-            alto, equis = self.GRIP_REPOSO, (rect.right() - 1,)
-        middle = rect.center().y()
-        top = middle - alto // 2
-        for x in equis:
-            painter.drawLine(x, top, x, top + alto)
+            painter.setPen(QPen(self._p.q("line"), 1))
+            painter.drawLine(rect.right(), rect.top(), rect.right(), bottom)
         painter.restore()
 
     def _divider_at(self, x: int) -> int:
