@@ -3,12 +3,14 @@ Silux is a rolling release: publish it as a normal release, not a
 prerelease, with its version as the tag and the title («2026.11.28»), one a
 day at most. The notes of a release: which AppImage to download, and what
 changes.
-Highlights (only for something big), Improved, Fixed and Known issues, one
-idea per line, what matters in bold at its start, for users and not for
-programmers; English first, with "" quotes, and under it, in the <details>,
-the Spanish of the version's CHANGELOG entry. How to write them: «Cómo se
-escribe lo público» in CLAUDE.md. Copy this, fill the sections, drop an empty
-one and leave the tables as they are.
+Highlights (only for something big), Improved, Fixed and Known issues: one
+short line per change saying what changes for the user, with no how or why,
+no technical detail and no figures in the lines (a reference, such as the
+PCs it was measured on, goes in a short note at the end). Only Highlights
+start in bold. English first, with "" quotes, and under it, in the
+<details>, the Spanish of the version's CHANGELOG entry. How to write them:
+«Cómo se escribe lo público» in CLAUDE.md. Copy this, fill the sections,
+drop an empty one and leave the tables as they are.
 -->
 | File | |
 |---|---|
@@ -23,11 +25,11 @@ one and leave the tables as they are.
 
 ### ✨ Improved
 
-- **…**
+- …
 
 ### 🐛 Fixed
 
-- **…**
+- …
 
 ### ⚠️ Known issues
 
@@ -46,11 +48,11 @@ one and leave the tables as they are.
 
 ### ✨ Mejoras
 
-- **…**
+- …
 
 ### 🐛 Arreglos
 
-- **…**
+- …
 
 ### ⚠️ Problemas conocidos
 

@@ -118,10 +118,12 @@ Silux es rolling release: cada versión se llama por el día en que se publica,
 de la más nueva a la más vieja. Las de antes (`## 0.4-prueba14 (…)` y
 anteriores) se quedan como están. Dentro, «🚀 Destacado» (solo si hay algo
 gordo), «✨ Mejoras», «🐛 Arreglos» y, si los hay, «⚠️ Problemas conocidos»,
-contado para quien usa el programa y no commit a commit: una línea por
-cambio, con lo importante en negrita al principio, sin inflar cifras ni
-prometer de más. Las entradas publicadas antes de este estilo se quedan como
-están.
+contado para quien usa el programa y no commit a commit: una línea corta por
+cambio que diga qué cambia para el usuario, sin explicar cómo ni por qué, sin
+detalles técnicos y sin cifras dentro de las líneas. Si hace falta un dato de
+referencia (en qué equipos se midió), una nota corta al final de la entrada.
+Lo interno (tests, CI, refactors) no entra. Las entradas publicadas antes de
+este estilo se quedan como están.
 
 La entrada se escribe como «Sin publicar» y la versión se pone al publicar,
 con `__version__`, en el mismo commit; la de arriba tiene que ser la versión

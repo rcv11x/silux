@@ -18,30 +18,41 @@ que hace falta.
 
 ### 🚀 Destacado
 
-- **Prueba de procesador nueva, experimental**: un benchmark propio que renderiza una escena por trazado de rayos, con un motor escrito en Rust, con todos los hilos y con uno. Un Ryzen 7 5800X3D saca 1000, cada cuadro se comprueba para saber si el procesador calcula bien y avisa si el reloj baja durante la prueba. Funciona bien, pero la escala aún puede ajustarse cuando la prueben más equipos
-- **Silux gasta menos memoria**: unos 30 MB menos durante toda la sesión en un i5-10400 sin permisos, y de 43 a 56 MB menos en un Ryzen 7 5800X3D con ellos
-- **Y menos procesador cuando no lo miras**: minimizado o escondido ya no repinta las páginas (la de CPU minimizada, de 20,5 % a 2,5 % de un núcleo en un i5-10400), y leer el equipo en cada muestra cuesta un 35 % menos en un Ryzen 7 5800X3D
+- **Prueba de CPU nueva** (experimental): render en Rust con todos los hilos y con uno, comprueba cada cuadro y avisa si baja el reloj
+- **Menos memoria y procesador**: de 30 a 56 MB menos de RAM, y casi nada de procesador con la ventana minimizada
 
 ### ✨ Mejoras
 
-- **El informe** lleva la última prueba de procesador estándar, con las condiciones en que midió
-- **Las gráficas se deslizan sin hueco**: con «Movimiento fluido», el punto nuevo entra por la derecha en vez de dejar un salto vacío
-- **Las curvas de Sensores** también se deslizan con «Movimiento fluido» y llegan hasta el final de su fila
-- **Las gráficas de Inicio** dicen la unidad de su cifra al pasar el ratón
-- **Al cambiar un ajuste**, «✓ Guardado» sale en verde al lado del ajuste y se va solo; si no se pudo guardar, «✕ No se guardó» en rojo
-- **La entrada de menú del AppImage** pasa la comprobación del catálogo de AppImage
+- El informe incluye la última prueba de CPU
+- Las gráficas y las curvas de Sensores se deslizan sin huecos
+- Las gráficas de Inicio muestran la unidad al pasar el ratón
+- Aviso de «Guardado» al cambiar un ajuste
+- Cualquier texto se copia con el botón derecho
+- 13 procesadores Ryzen 8000 nuevos en la tabla
+- La AppImage pasa la comprobación del catálogo de AppImage
 
 ### 🐛 Arreglos
 
-- **Cambiar de tema, de densidad o de letra** ya no vacía las gráficas
-- **Pasar a °F** ya no hace empezar de cero las curvas de temperatura, y al pasar el ratón Gráficos ya no escribe °F como °C
-- **Enchufar y quitar un pendrive** con Almacenamiento abierto ya no deja la página con un error en cada muestra
-- **Red suelta del todo la tarjeta** de una interfaz que se quita, como un adaptador USB
-- **Con una Mesa más nueva que las bibliotecas del AppImage**, OpenGL y VA-API vuelven a salir en Gráficos: el driver ya no carga la libexpat de dentro
-- **Errores del kernel**: en Sistema decía «ninguno» cuando no podía leer el registro del sistema (en Debian, sin estar en el grupo adm); ahora dice que no se pudo leer
-- **El fabricante de la memoria**: ya no sale «Código JEDEC 0000», que es un relleno de la BIOS
-- **El informe ejecutado como root** ya no quita del anexo datos de la placa que solo dicen «To be filled by O.E.M.»
-- **«Refrescar cada»**, en Ajustes, ya no tiene la cifra pegada al borde de su caja
+- Las gráficas ya no se vacían al cambiar de tema, densidad o letra
+- Gráficas en °F
+- Error en Almacenamiento al enchufar o quitar un pendrive
+- Red al quitar un adaptador USB
+- OpenGL y VA-API con Mesa reciente
+- «Errores del kernel: ninguno» cuando no se podían leer
+- Fabricante de memoria «JEDEC 0000»
+- Datos de la placa quitados por error en el informe como root
+- La cifra de «Refrescar cada» pegada al borde
+
+### ⚠️ Problemas conocidos
+
+- La ventana de la contraseña al actualizar el ayudante muestra una orden de python3
+- En algunas placas, el tiempo del firmware en el arranque sale de varios minutos
+- Cerrar Silux justo al abrirlo puede cerrarlo de golpe si las bibliotecas gráficas tardan
+- En btrfs, la prueba de disco sale algo por debajo de fio en escritura aleatoria y lectura secuencial
+- Un mando 8BitDo Ultimate 2 sale como teclado
+- En KDE, Dolphin puede no mostrar el icono de la AppImage
+
+> Medido en un Intel Core i5-10400 y un AMD Ryzen 7 5800X3D. La puntuación de la prueba de CPU toma el 5800X3D como 1000.
 
 ## 2026.12.1
 

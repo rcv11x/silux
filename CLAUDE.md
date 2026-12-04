@@ -614,17 +614,15 @@ las anteriores se quedan como están; desde la primera por fecha, el título es
   conocidos». Las notas de la versión llevan los dos idiomas: «🚀
   Highlights», «✨ Improved», «🐛 Fixed» y «⚠️ Known issues» en inglés, y
   debajo, en `<details><summary>Español</summary>`, la entrada del CHANGELOG.
-- **Lo importante, en negrita al principio de la línea**, explicado para
-  quien usa el programa y no para programadores. Sin inflar cifras ni
-  prometer de más: lo que aún no está probado lo dice («experimental»).
-- Una idea por punto, en una línea. Sin punto y coma encadenando cosas.
-- Pueden ser largas: van todos los arreglos y mejoras que se notan, no solo
-  los principales. Un fallo de algo nuevo en esa versión no va en Fixed: nadie
-  lo vio publicado.
-- Algo técnico vale si ayuda a entender qué cambia (un modelo, un driver, un
-  sistema de archivos), sin el porqué interno: eso va en los commits.
-- Una cifra de validación dice contra qué y dónde («within 1 % on sequential,
-  on ext4»); lo que no cuadra va a Known issues.
+- **Una línea corta por cambio**, que diga qué cambia para el usuario: ni
+  cómo ni por qué, sin detalles técnicos y sin cifras dentro de la línea.
+  En Destacado, lo que la nombra en negrita; en el resto, sin negrita. Lo
+  que aún no está probado lo dice («experimental»).
+- Si hace falta un dato de referencia (en qué equipos se midió), una nota
+  corta al final de la entrada, no en las líneas.
+- Van todos los arreglos y mejoras que se notan, no solo los principales;
+  nada interno (tests, CI, refactors). Un fallo de algo nuevo en esa versión
+  no va en Arreglos: nadie lo vio publicado.
 - En inglés, como se escribe en inglés: comillas "", «an NVIDIA» y frases que
   no sean una traducción al pie de la letra.
 - La tabla de descarga, solo dos filas: el normal («This one: works on almost
