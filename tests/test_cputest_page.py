@@ -1725,18 +1725,16 @@ class TestOneTestAtATime(Case):
         page.show()
         busy = _("bench.tabs.busy")
         render_test = page.render_test
-        # It is at the top of the processor's tab.
+        # It is the processor's tab.
         self.assertIs(render_test.parentWidget(), page.cpu_tab.widget())
         render_test.running_changed.emit(True)
-        for button in (page.cpu_tab.run_button, page.cpu_tab.quick_button,
-                       page.memory_tab.run_button, page.disk_tab.run_button):
+        for button in (page.memory_tab.run_button, page.disk_tab.run_button):
             self.assertFalse(button.isEnabled())
         self.assertEqual(page.memory_tab.blocked_note.text(),
                          busy.format(test=_("cputest.title")))
         render_test.running_changed.emit(False)
         self.assertTrue(page.memory_tab.run_button.isEnabled())
-        self.assertTrue(page.cpu_tab.run_button.isEnabled())
-        for tab, name in ((page.cpu_tab, "bench.tab.cpu"), (page.memory_tab, "bench.tab.memory"),
+        for tab, name in ((page.memory_tab, "bench.tab.memory"),
                           (page.disk_tab, "bench.tab.disk")):
             tab.running_changed.emit(True)
             self.assertFalse(render_test.run_button.isEnabled())

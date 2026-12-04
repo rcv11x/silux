@@ -10,7 +10,6 @@ import unittest
 from unittest import mock
 
 from silux import report
-from tests.escala import tabla_de_la_escala
 from silux.model import (Board, Clocks, CpuInfo, CpuType, Disk, DiskHealth, Gpu,
                         GpuMemory, Need, NetworkInterface, Note, Partition,
                         PcieLink, Sensor, SensorKind, Snapshot, System)
@@ -298,98 +297,22 @@ class TestMotivosDeFallo(unittest.TestCase):
         self.assertIn("falló al leerse", texto)
 
 
-class TestRendimientoEnElInforme(unittest.TestCase):
-    """El informe lleva la puntuación, que es lo que permite juntar medidas.
+class TestTheClassicTestIsGone(unittest.TestCase):
+    """The classic processor test was retired: its history stays on disk,
+    unread and untouched, and the report has no section for it."""
 
-    Sin ella, quien manda un informe manda su hardware pero no lo que rinde, y
-    la tabla de puntuaciones no se llena nunca.
-    """
+    def test_its_history_is_neither_reported_nor_deleted(self):
+        from silux import history
 
-    def test_sin_pruebas_puntuables_no_sale_la_seccion(self):
-        from silux import report
-
-        with mock.patch("silux.history.load", return_value=[]):
-            self.assertNotIn("## Rendimiento", report.build(_snapshot()))
-
-    def test_una_prueba_de_otra_escala_tampoco_cuenta(self):
-        from silux import history, report, score
-
-        vieja = history.Entry(timestamp=1.0, cpu="x", threads=8, seconds=15.0,
-                              scores={}, score_version=score.VERSION - 1)
-        with mock.patch("silux.history.load", return_value=[vieja]):
-            self.assertNotIn("## Rendimiento", report.build(_snapshot()))
-
-    def test_con_una_prueba_buena_salen_las_condiciones(self):
-        from silux import history, report, score
-
-        tabla = tabla_de_la_escala(self)
-        hilos = tabla["patron"]["hilos"]
-        sc = {f"{c}/1": v for c, v in tabla["un_hilo"].items()}
-        sc |= {f"{c}/{hilos}": v for c, v in tabla["multihilo"].items()}
-        buena = history.Entry(
-            timestamp=1.0, cpu="x", threads=hilos, seconds=15.0, scores=sc,
-            governor="performance", temperature_peak_c=84.6,
-            score_version=score.VERSION)
-        with mock.patch("silux.history.load", return_value=[buena]):
-            texto = report.build(_snapshot())
-        self.assertIn("## Rendimiento", texto)
-        # Las condiciones son la mitad de lo que hace comparable una cifra.
-        for esperado in ("Escala", "Gobernador", "performance", "Hilos"):
-            self.assertIn(esperado, texto)
-
-
-    def test_dice_cuáles_puntúan_y_con_qué_bibliotecas_se_midió(self):
-        """Puntúan dos de las cinco, y desde el informe hay que poder saberlo.
-
-        Una cifra de la v6 al lado de una de la v5 se lee como una diferencia
-        del equipo, y no lo es: tres cargas dejaron de contar. Y las
-        bibliotecas siguen haciendo falta para leer las cifras de esas tres,
-        que son justamente las que cambian con la distribución: la misma pieza
-        da 14,9 GB/s en la verificación con zlib-ng y 1,5 con la zlib de
-        Ubuntu 22.04, que es la que va dentro del AppImage.
-        """
-        from silux import benchmark, history, report, score
-
-        tabla = tabla_de_la_escala(self)
-        hilos = tabla["patron"]["hilos"]
-        sc = {f"{c}/1": v for c, v in tabla["un_hilo"].items()}
-        sc |= {f"{c}/{hilos}": v for c, v in tabla["multihilo"].items()}
-        buena = history.Entry(
-            timestamp=1.0, cpu="x", threads=hilos, seconds=15.0, scores=sc,
-            score_version=score.VERSION, zlib_version="1.2.11",
-            zlib_simd=("pclmulqdq", "avx2"),
-            openssl_version="OpenSSL 3.0.2 15 Mar 2022")
-        with mock.patch("silux.history.load", return_value=[buena]):
-            texto = report.build(_snapshot())
-
-        # La fila entera y no un `in`: «Compresión» es subcadena de
-        # «Compresión pesada», así que buscar el nombre suelto da por presente
-        # a una carga que no está.
-        fila = next(l for l in texto.splitlines()
-                    if l.startswith("| Cargas que puntúan |"))
-        nombres = {n.strip() for n in fila.split("|")[2].split("·")}
-        self.assertEqual(nombres, {c.name for c in benchmark.WORKLOADS
-                                   if score.is_scored(c.key)})
-        self.assertIn("zlib 1.2.11 (pclmulqdq · avx2)", texto)
-        self.assertIn("OpenSSL 3.0.2", texto)
-        # Y por qué son dos: sin esto la fila de arriba parece un recorte.
-        self.assertIn("no entran en la puntuación", texto)
-
-    def test_sin_bibliotecas_registradas_no_se_inventa_la_fila(self):
-        """Una prueba anterior a que esto se guardara no trae nada que decir."""
-        from silux import history, report, score
-
-        tabla = tabla_de_la_escala(self)
-        hilos = tabla["patron"]["hilos"]
-        sc = {f"{c}/1": v for c, v in tabla["un_hilo"].items()}
-        sc |= {f"{c}/{hilos}": v for c, v in tabla["multihilo"].items()}
-        antigua = history.Entry(timestamp=1.0, cpu="x", threads=hilos,
-                                seconds=15.0, scores=sc,
-                                score_version=score.VERSION)
-        with mock.patch("silux.history.load", return_value=[antigua]):
-            texto = report.build(_snapshot())
-        self.assertIn("## Rendimiento", texto)
-        self.assertNotIn("| Bibliotecas |", texto)
+        folder = history.data_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        old = folder / "benchmarks.json"
+        saved = '{"version": 6, "entries": [{"timestamp": 1.0, "scores": {}}]}'
+        old.write_text(saved, encoding="utf-8")
+        self.addCleanup(old.unlink, missing_ok=True)
+        text = report.build(_snapshot())
+        self.assertNotIn("## Rendimiento", text)
+        self.assertEqual(old.read_text(encoding="utf-8"), saved)
 
 
 class TestLasCategoriasSalenEnCastellano(unittest.TestCase):

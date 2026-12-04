@@ -14,7 +14,6 @@ from silux.collector import Collector
 from silux.settings import Preferences
 from silux.ui import theme
 from silux.ui.pages.home import HomePage
-from tests.escala import tabla_de_la_escala
 from tests import muestras, qt
 
 
@@ -253,78 +252,6 @@ class TestCopiarUnValor(unittest.TestCase):
                          "WD_BLACK SN850X HS 1000GB")
 
 
-class TestTarjetaDePuntuacion(unittest.TestCase):
-    """La cifra comparable y su barra, en la página de Rendimiento.
-
-    Dos huecos distintos, y cada uno se explica en vez de dejar la tarjeta a
-    medias: una prueba que no se hizo con la duración canónica no tiene cifra,
-    y una pieza de la que no hay medidas no tiene con qué compararse.
-    """
-
-    def setUp(self):
-        from silux.settings import Preferences
-        from silux.ui.pages.performance import PerformancePage
-
-        theme.set_density("normal", "normal")
-        self.pagina = PerformancePage(
-            theme.palette_for(_app(), "dark"),
-            Preferences(font_scale="normal").normalized())
-
-    def _prueba(self, segundos, cpu="Procesador de prueba"):
-        from silux import history, score
-
-        tabla = tabla_de_la_escala(self)
-        hilos = tabla["patron"]["hilos"]
-        scores = {f"{c}/1": v for c, v in tabla["un_hilo"].items()}
-        scores |= {f"{c}/{hilos}": v for c, v in tabla["multihilo"].items()}
-        return history.Entry(timestamp=0, cpu=cpu, threads=hilos,
-                             seconds=segundos, scores=scores)
-
-    def test_una_prueba_de_otra_duracion_tiene_cifra_pero_no_barra(self):
-        """Una sola puntuación en pantalla, y se dice hasta dónde llega.
-
-        Antes salían dos cifras distintas de la misma prueba: la nueva arriba
-        y la suma vieja en el historial. Ahora la cifra es siempre la misma y
-        lo que cambia es con qué se puede comparar.
-        """
-        self.pagina._pintar_puntuacion(self._prueba(30.0))
-        self.assertFalse(self.pagina.score_card.isHidden())
-        self.assertTrue(self.pagina.score_value.text())
-        self.assertIsNone(self.pagina.score_bar._comparacion)
-        self.assertTrue(self.pagina.score_range.text(),
-                        "tiene que decir por qué no hay barra")
-
-    def test_con_la_duracion_canonica_sale_la_cifra(self):
-        from silux import score
-
-        self.pagina._pintar_puntuacion(self._prueba(score.CANONICAL_SECONDS))
-        self.assertFalse(self.pagina.score_card.isHidden())
-        self.assertTrue(self.pagina.score_value.text())
-
-    def test_sin_medidas_de_esa_pieza_no_hay_barra_pero_sí_explicación(self):
-        from silux import score
-
-        self.pagina._pintar_puntuacion(self._prueba(score.CANONICAL_SECONDS))
-        self.assertIsNone(self.pagina.score_bar._comparacion)
-        self.assertTrue(self.pagina.score_range.text(),
-                        "el hueco tiene que explicarse")
-
-    def test_con_medidas_suficientes_aparece_la_barra(self):
-        import unittest.mock as mock
-
-        from silux import score
-
-        tabla = dict(tabla_de_la_escala(self))
-        tabla["piezas"] = {"Procesador de prueba": {
-            "hilos": tabla["patron"]["hilos"],
-            "un_hilo": [900, 1000, 1100], "multihilo": [900, 1000, 1100]}}
-        with mock.patch.object(score, "references", lambda: tabla):
-            self.pagina._pintar_puntuacion(
-                self._prueba(score.CANONICAL_SECONDS))
-        self.assertIsNotNone(self.pagina.score_bar._comparacion)
-        self.assertEqual(self.pagina.score_bar._comparacion.samples, 3)
-
-
 class TestTodasLasPaginasRecibenElMuestreo(unittest.TestCase):
     """Una página fuera del reparto no se entera de nada, y no se nota.
 
@@ -364,16 +291,6 @@ class TestTodasLasPaginasRecibenElMuestreo(unittest.TestCase):
         self.assertTrue(construidas and repartidas)
         self.assertEqual(construidas - repartidas - sin_datos_del_equipo, set(),
                          "estas páginas no reciben el snapshot")
-
-    def test_la_pagina_de_rendimiento_sabe_de_que_cpu_habla(self):
-        from silux.settings import Preferences
-        from silux.ui.pages.performance import PerformancePage
-
-        theme.set_density("normal", "normal")
-        pagina = PerformancePage(theme.palette_for(_app(), "dark"),
-                                 Preferences(font_scale="normal").normalized())
-        pagina.apply(muestras.foto_real())
-        self.assertNotEqual(pagina._cpu_actual, "?")
 
 
 class TestLaFichaDeConsumoExplicaSuHueco(unittest.TestCase):

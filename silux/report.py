@@ -56,7 +56,6 @@ def build(snapshot: Snapshot, anonymous: bool = True) -> str:
         _battery(snapshot),
         _network(snapshot, anonymous),
         _sensors(snapshot),
-        _benchmark(),
         _cpu_test(),
         _memory_test(),
         _disk_test(mounts=mounts),
@@ -804,84 +803,6 @@ CPU_TEST_ROWS = (
     ("warnings", "report.cputest.row.warnings"),
 )
 CPU_TEST_THREADS = {"all": "report.cputest.threads.all", "one": "report.cputest.threads.one"}
-
-
-def _benchmark() -> str:
-    """The latest run that scores, if any.
-
-    In the report because it lets measurements of parts not at hand be
-    gathered: without it, whoever sends a report sends their hardware but not
-    how it performs, and the score table never fills.
-
-    Only the latest comparable one: a whole history belongs to the sender's
-    machine and adds nothing here, and runs on another scale would show a
-    difference that doesn't exist.
-    """
-    from . import benchmark, history, score
-
-    entries = [e for e in history.load()
-                if e.score_version == score.VERSION and score.comparable(e.seconds)]
-    if not entries:
-        return ""
-    latest = max(entries, key=lambda e: e.timestamp)
-    points = score.compute(latest.scores, latest.threads)
-    if points is None:
-        return ""
-    single, multi = points
-
-    lines = [
-        "\n## Rendimiento\n",
-        "| | |",
-        "|---|---|",
-        f"| Puntuación (todos los hilos) | {multi} |",
-        f"| Puntuación (un hilo) | {single} |",
-        f"| Hilos | {latest.threads} |",
-        f"| Escala | v{score.VERSION} |",
-        # Which workloads count towards the figure. Without this, two reports
-        # on different scales read the same and the difference drawn from them
-        # doesn't exist: the same machine's score moves between scales because
-        # of which workloads count.
-        ("| Cargas que puntúan | "
-         + " · ".join(c.name for c in benchmark.WORKLOADS if score.is_scored(c.key))
-         + " |"),
-    ]
-    # The conditions are half of what makes a figure comparable: without
-    # them, there's no telling whether two scores separate two machines or
-    # two moments of the same one.
-    if latest.governor:
-        lines.append(f"| Gobernador | {latest.governor} |")
-    if latest.frequency_avg_hz:
-        lines.append(f"| Frecuencia media | {render.hz(latest.frequency_avg_hz)} |")
-    if latest.temperature_peak_c is not None:
-        lines.append(f"| Temperatura máxima | {render.temperature_whole(latest.temperature_peak_c)} |")
-    if latest.background_load is not None:
-        lines.append(f"| Carga de fondo | {latest.background_load:.1f} % |")
-    # The peak of foreign load explains a low figure that would otherwise
-    # seem the machine's.
-    if latest.background_peak is not None:
-        lines.append(f"| Otro programa, como mucho | {latest.background_peak:.1f} % |")
-    # The libraries it was measured with. They no longer explain the score
-    # (the workloads that depend on the system were taken out of it for
-    # that), but they are still needed to read those three figures: the same
-    # part's verification differs ×9.7 with the distribution's zlib. Version
-    # and extensions go together because neither reads alone: a classic zlib
-    # uses no flag, so the CPU's say nothing there.
-    if latest.zlib_version or latest.openssl_version:
-        parts = []
-        if latest.zlib_version:
-            simd = " · ".join(latest.zlib_simd) or "ninguna de las que usa"
-            parts.append(f"zlib {latest.zlib_version} ({simd})")
-        if latest.openssl_version:
-            parts.append(latest.openssl_version)
-        lines.append("| Bibliotecas | " + " · ".join(parts) + " |")
-    # And why two and not five; otherwise the row above looks like a cut,
-    # when it's the opposite: it is what makes the figure the sender's
-    # processor's rather than their distribution's.
-    lines.append(
-        "\nLas otras tres cargas se miden y se enseñan en el programa, pero no"
-        " entran en la puntuación: las calcula una biblioteca del sistema y"
-        " cambian con la distribución en vez de con el procesador.")
-    return "\n".join(lines) + "\n"
 
 
 def _diagnosis(snapshot: Snapshot, translate=in_spanish) -> str:

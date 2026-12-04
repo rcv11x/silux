@@ -40,23 +40,6 @@ class TestNoSourceKeptInLinecache(unittest.TestCase):
         self.assertEqual(kept, "")
 
 
-class TestBenchmarkBuildsNothingOnImport(unittest.TestCase):
-    """The window imports `benchmark` to show its results, and the 4 MB its
-    workloads chew on were built right then, though the test runs in a child
-    process."""
-
-    def test_importing_it_takes_no_megabytes(self):
-        kib = _in_a_new_process("""
-            import tracemalloc
-            tracemalloc.start()
-            import silux.benchmark
-            statistics = tracemalloc.take_snapshot().statistics("filename")
-            print(sum(s.size for s in statistics
-                      if s.traceback[0].filename.endswith("silux/benchmark.py")) // 1024)
-        """)
-        self.assertLess(int(kib), 256)
-
-
 class TestTheWindowLoadsNoNetwork(unittest.TestCase):
     """Looking for a new version loaded `urllib`, `http.client`, `email` and
     `ssl` into the window, 3-6 MB for the whole session. It runs in a child,

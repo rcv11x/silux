@@ -58,7 +58,9 @@ from ..widgets import (
     ElidingLabel,
     FoldingRow,
     Notice,
+    PageRoot,
     ProgressLine,
+    ScrollPage,
     Table,
     paint_level,
     same_height,
@@ -2135,3 +2137,19 @@ class CpuTestSection(QWidget):
         self._run.cancel()
         if self.big is not None:
             self.big.close()
+
+
+class CpuTestTab(ScrollPage):
+    """Performance's processor tab: the test, in a page that scrolls when
+    the window is shorter than it."""
+
+    def __init__(self, section: CpuTestSection, parent=None):
+        super().__init__(parent)
+        self.section = section
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        root = PageRoot()
+        self.setWidget(root)
+        root.column.addWidget(section)
+        root.column.addStretch(1)
+        section.follow(self)

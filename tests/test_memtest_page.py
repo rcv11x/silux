@@ -804,7 +804,7 @@ class TestATestOutlivesTheRebuild(unittest.TestCase):
                     self.assertTrue(new.running)
                     self.assertTrue(new.cancel_button.isVisibleTo(new))
                     self.assertFalse(new.run_button.isEnabled())
-                    self.assertFalse(window.benchmarks_page.cpu_tab.run_button.isEnabled())
+                    self.assertFalse(window.benchmarks_page.render_test.run_button.isEnabled())
                     release.set()
                 deadline = time.monotonic() + 60
                 while new.running and time.monotonic() < deadline:
@@ -815,7 +815,7 @@ class TestATestOutlivesTheRebuild(unittest.TestCase):
                 self.assertIsNotNone(new.result)
                 self.assertTrue(new.result_card.isVisibleTo(new))
                 self.assertTrue(new.run_button.isEnabled())
-                self.assertTrue(window.benchmarks_page.cpu_tab.run_button.isEnabled())
+                self.assertTrue(window.benchmarks_page.render_test.run_button.isEnabled())
 
 
 class TestOneTestAtATime(TabCase):
@@ -827,25 +827,25 @@ class TestOneTestAtATime(TabCase):
         page = BenchmarksPage(theme.palette_for(self.app, "dark"), Preferences().normalized())
         self.addCleanup(page.deleteLater)
         page.show()
-        page.cpu_tab.running_changed.emit(True)
+        cpu = page.render_test
+        cpu.running_changed.emit(True)
         self.assertFalse(page.memory_tab.run_button.isEnabled())
         self.assertEqual(page.memory_tab.blocked_note.text(),
-                         _("bench.tabs.busy").format(test=_("bench.tab.cpu")))
-        page.cpu_tab.running_changed.emit(False)
+                         _("bench.tabs.busy").format(test=_("cputest.title")))
+        cpu.running_changed.emit(False)
         self.assertTrue(page.memory_tab.run_button.isEnabled())
         page.memory_tab.running_changed.emit(True)
-        self.assertFalse(page.cpu_tab.run_button.isEnabled())
-        self.assertFalse(page.cpu_tab.quick_button.isEnabled())
+        self.assertFalse(cpu.run_button.isEnabled())
         page.memory_tab.running_changed.emit(False)
-        self.assertTrue(page.cpu_tab.run_button.isEnabled())
+        self.assertTrue(cpu.run_button.isEnabled())
         # And the third: while the disk test runs, neither of the others.
         page.disk_tab.running_changed.emit(True)
-        self.assertFalse(page.cpu_tab.run_button.isEnabled())
+        self.assertFalse(cpu.run_button.isEnabled())
         self.assertFalse(page.memory_tab.run_button.isEnabled())
         self.assertEqual(page.memory_tab.blocked_note.text(),
                          _("bench.tabs.busy").format(test=_("bench.tab.disk")))
         page.disk_tab.running_changed.emit(False)
-        self.assertTrue(page.cpu_tab.run_button.isEnabled())
+        self.assertTrue(cpu.run_button.isEnabled())
         self.assertTrue(page.memory_tab.run_button.isEnabled())
         page.memory_tab.running_changed.emit(True)
         self.assertEqual(page.disk_tab.blocked_note.text(),

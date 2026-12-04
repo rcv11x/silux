@@ -1,9 +1,6 @@
 """Every button that starts something, pressed, with a short run of the real
 thing: its effect shows on its page, the page stays in its view and nothing
-breaks in the window.
-
-No test pressed the CPU benchmark's buttons, and a tester's Performance page
-went blank after one. Each run here is the real one, made short: the same
+breaks in the window. Each run here is the real one, made short: the same
 work for less time.
 """
 
@@ -14,7 +11,7 @@ import time
 import unittest
 from unittest import mock
 
-from silux import benchmark, disktest, history, memtest
+from silux import cputest, disktest, memtest
 from silux.memtest import KIB, MIB
 from tests import geometry, pantalla, qt
 from tests.test_disk_native import _base
@@ -44,7 +41,7 @@ class Case(unittest.TestCase):
         cls.snapshot = shared_snapshot(EQUIPOS / "i5-10400")
 
     def setUp(self):
-        for clear in (history.clear, memtest.clear_history, disktest.clear_history):
+        for clear in (cputest.clear_history, memtest.clear_history, disktest.clear_history):
             clear()
             self.addCleanup(clear)
         ventana = pantalla.Ventana(self.snapshot)
@@ -75,30 +72,6 @@ class Case(unittest.TestCase):
     def after(self, area) -> None:
         geometry.stays_in_view(self, self.window, area, self.snapshot)
         self.assertEqual(self.window.failures.recent(), ())
-
-
-class TestTheCpuBenchmark(Case):
-    def run_it(self, button) -> None:
-        tab = self.tab("cpu")
-        button(tab).click()
-        wait_for(self.app, lambda: not tab.running)
-        self.assertTrue(tab.results_card.isVisibleTo(tab))
-        self.assertTrue(tab.score_card.isVisibleTo(tab))
-        self.assertEqual(len(history.load()), 1)
-        self.after(tab)
-
-    def test_the_quick_one(self):
-        with mock.patch.object(benchmark, "QUICK_SECONDS", 0.05):
-            self.run_it(lambda tab: tab.quick_button)
-
-    def test_the_whole_one(self):
-        tab = self.tab("cpu")
-        other = tab.duracion.count() - 1
-        self.assertIsNone(tab.duracion.itemData(other))
-        tab.duracion.setCurrentIndex(other)
-        tab._duracion_libre = 0.05
-        with mock.patch.object(benchmark, "MIN_SECONDS", 0.05):
-            self.run_it(lambda tab: tab.run_button)
 
 
 @unittest.skipUnless(memtest.native_module(), "silux_bench is not installed")

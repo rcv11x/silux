@@ -47,8 +47,8 @@ class TestElOrdenNoImporta(unittest.TestCase):
         # cerrarla. Pasaban, y el proceso salía con una violación de segmento
         # la mitad de las veces: por eso se repite.
         for vez in range(4):
-            salida = _en_otro_proceso("tests.test_benchmark.TestDuracionTotal",
-                                      "tests.test_benchmark.TestLoQueNoPuntuaSeVeQueNoPuntua")
+            salida = _en_otro_proceso("tests.test_cputest_tab.TestTheLatestResult",
+                                      "tests.test_cputest_tab.TestTheComparison")
             self.assertEqual(salida.returncode, 0,
                              f"a la {vez + 1}ª: código {salida.returncode}\n"
                              + salida.stderr[-400:])

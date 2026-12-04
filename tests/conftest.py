@@ -26,11 +26,6 @@ the font of another. Under `unittest` they're set once, when Qt starts.
 import pytest
 
 A_SOLAS = (
-    "tests/test_benchmark.py::TestCargaDeVerificacion::"
-    "test_el_tamano_del_bloque_no_cambia_lo_que_se_puntua",
-    "tests/test_benchmark.py::TestCargasNuevas::test_todas_reparten_de_verdad_entre_hilos",
-    "tests/test_benchmark.py::TestEjecucion::"
-    "test_la_medida_de_un_hilo_no_paga_el_arranque_de_la_carga",
     # Each cache level against the next: with eight processes beside it, L1
     # came out slower than L2.
     "tests/test_membench.py::TestLatencias::test_cada_nivel_tarda_mas_que_el_anterior",

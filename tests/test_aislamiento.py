@@ -24,11 +24,11 @@ class TestLaSuiteVaEnSuCaja(unittest.TestCase):
         return pathlib.Path(caja)
 
     def test_preferencias_historial_y_cache_caen_dentro(self):
-        from silux import history, registro, settings
+        from silux import cputest, registro, settings
 
         caja = self._caja()
         for nombre, ruta in (("preferencias", settings.config_dir()),
-                             ("historial", history.history_path()),
+                             ("historial", cputest.history_path()),
                              ("registro", registro.folder()),
                              ("caché", pathlib.Path(os.environ.get("XDG_CACHE_HOME", "")))):
             with self.subTest(nombre=nombre):

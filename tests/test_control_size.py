@@ -92,15 +92,15 @@ class TestEveryControlAtTheTextSize(unittest.TestCase):
                                     self.assertEqual(size(widget), metrics.base_pt)
 
     def test_performance_captions_too(self):
-        """The labels beside Performance's lists and the line of how long a
-        test takes, as the controls they go with."""
+        """The labels beside Performance's lists and the line of what a
+        test does, as the controls they go with."""
         theme.apply(self.app, "dark", "normal")
         snapshot = shared_snapshot(EQUIPOS / "i5-10400")
         with pantalla.Ventana(snapshot) as window:
             window.select_section("Rendimiento")
             page = window.benchmarks_page
-            cpu, disk = page.cpu_tab, page.disk_tab
-            for widget in (cpu.each_caption, cpu.duracion_total, disk.about, *disk.captions):
+            cpu, disk = page.render_test, page.disk_tab
+            for widget in (*cpu.captions, cpu.about, disk.about, *disk.captions):
                 with self.subTest(text=widget.text()):
                     self.assertEqual(size(widget), theme.METRICS.base_pt)
 
