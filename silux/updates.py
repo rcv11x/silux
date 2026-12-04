@@ -72,7 +72,7 @@ class Release:
 
     @property
     def order(self) -> tuple[int, ...]:
-        """To compare with `_sort_key`."""
+        """To compare with `version_order`."""
         return _order(self.version, self.prerelease)
 
 
@@ -104,7 +104,9 @@ def parse_version(text: str) -> Optional[tuple[int, ...]]:
     return _numbers(match)
 
 
-def _sort_key(text: str) -> Optional[tuple[int, ...]]:
+def version_order(text: str) -> Optional[tuple[int, ...]]:
+    """What sorts versions as they came out (`_order`); None for what isn't
+    a version."""
     match = _VERSION.fullmatch((text or "").strip())
     if match is None:
         return None
@@ -146,14 +148,14 @@ def latest(releases: object) -> Optional[Release]:
 
 def is_newer(release: Optional[Release], current: str = __version__) -> bool:
     """Whether the release is ahead of this version, compared in full."""
-    installed = _sort_key(current)
+    installed = version_order(current)
     return release is not None and installed is not None and release.order > installed
 
 
 def is_current(release: Optional[Release], current: str = __version__) -> bool:
     """Whether this copy is that release: a test version or one ahead of
     the latest published is not «the latest version»."""
-    return release is not None and _sort_key(current) == release.order
+    return release is not None and version_order(current) == release.order
 
 
 # -- which copy this is -------------------------------------------------------
