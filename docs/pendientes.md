@@ -10,6 +10,11 @@ sin los pasos para reproducirlo: este archivo es público.
 ## Lo más importante
 
 
+* `tools/medir_consumo.py` · alta · mide solo sin pantalla, y así no vio
+  que las curvas de Sensores con movimiento fluido gastaban un tercio de un
+  hilo en pantalla (sin pantalla daba un 8 %). Tiene que medir también con
+  la ventana en la pantalla de verdad, maximizada, con y sin fluido, y
+  compararlo con la última versión publicada.
 * **El cierre del `QScrollBar` en los tests** · Qt libera dos veces la
   llamada encolada con que un `QScrollBar` avisa de su rango, y el proceso
   muere. Con PySide6 6.11 en Python 3.10 o 3.11 pasa también en la app de
