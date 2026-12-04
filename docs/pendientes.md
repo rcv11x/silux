@@ -601,12 +601,6 @@ la memoria) no va: está propuesto en las notas
   cifra y solo cambia la letra cuando cambia el texto: una ficha que nunca
   recibe un valor se queda con la raya gruesa. Y al perder el dato,
   `unpolish()` deshace el `setFont` de justo antes.
-* **F-M7 · `ui/pages/performance.py`** · media · la carga de fondo máxima no
-  se ve: `CONDITION_FIELDS` no incluye su fila.
-* **F-M8 · `benchmark.py`** · media · el nombre y la descripción de cada
-  carga del benchmark están escritos en español en `WORKLOADS` y se pintan
-  tal cual con la interfaz en inglés. Deberían ser claves que se traducen al
-  pintar, como ya lo son el tipo de firmware y los motivos de freno.
 * `ui/pages/memory.py` · baja · «Banco: P0 CHANNEL A» sale en bruto del
   firmware (el «Bank Locator» de SMBIOS). Al lado de «Zócalo», que ya dice
   «Canal A · DIMM 1», no aporta nada: o se lee mejor, o no sale.

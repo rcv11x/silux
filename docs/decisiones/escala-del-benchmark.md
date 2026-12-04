@@ -1,5 +1,9 @@
 # La puntuación usa dos cargas de cinco
 
+> La prueba clásica de cinco cargas se retiró en la 2026.12.6: la prueba de
+> procesador es el render ([benchmark.md](../benchmark.md)). Esto queda como
+> registro.
+
 **Decisión** (escala v6, septiembre de 2026). Puntúan el resumen
 criptográfico y la compresión pesada. Las otras tres se miden y se enseñan
 con un asterisco y con la biblioteca que las midió al lado, porque delatan
@@ -36,6 +40,6 @@ OpenSSL. Y `pbkdf2_hmac` no tiene versión interna: sin OpenSSL desaparece de
   ruido de la medida (1,3 %). La carga pasó a llamarse «verificación». La v5
   no llegó a publicarse: la v6 se vio antes de fusionarla.
 
-**Dónde vive.** `silux/score.py` y `silux/db/scores.json`, que van siempre en
+**Dónde vivía**, hasta que se retiró. `silux/score.py` y `silux/db/scores.json`, que iban siempre en
 el mismo commit que `score.VERSION`. El detalle, en
 [benchmark.md](../benchmark.md).

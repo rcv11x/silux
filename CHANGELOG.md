@@ -27,6 +27,7 @@ que hace falta.
 - Las curvas de la prueba se leen al pasar el ratón, con su mínimo y su máximo marcados
 - El reloj medio de los núcleos, en grande durante la prueba
 - Las gráficas de las tarjetas se leen pasando el ratón por toda la tarjeta
+- Se quita la prueba de CPU antigua; tus resultados siguen en la carpeta de datos
 
 ## 2026.12.5
 

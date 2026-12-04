@@ -1,5 +1,9 @@
 # Las cargas del benchmark: cuáles, cómo se miden y lo que falta
 
+> La prueba clásica de cinco cargas se retiró en la 2026.12.6: la prueba de
+> procesador es el render ([benchmark.md](../benchmark.md)). Esto queda como
+> registro.
+
 **Decisión.** Cinco cargas de la biblioteca estándar (`zlib`, `bz2`,
 `hashlib`), cada una rodada antes de medirla y sin atar el hilo a ningún
 núcleo. La compresión pesada es bzip2. No hay carga de coma flotante.
@@ -84,4 +88,4 @@ Y con dos condiciones, las dos medidas:
    verificación, los hilos recorren el mismo camino y se sirven unos a otros
    desde la caché: doce hilos «miden» 131 GB/s en un equipo cuya RAM da 32.
 
-**Dónde vive.** `silux/benchmark.py`.
+**Dónde vivía.** `silux/benchmark.py`, hasta que se retiró.

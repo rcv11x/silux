@@ -69,8 +69,8 @@ Las herramientas de `tools/`:
 python3 tools/gen_cpu_db.py            # regenerar la base de datos de procesadores
 python3 tools/gen_memory_limits.py     # el máximo de memoria por modelo
 python3 tools/gen_lang.py --write      # poner al día los archivos de idioma
-python3 tools/medir_referencia.py      # rehacer la escala de puntuación
-python3 tools/anadir_puntuacion.py INFORMES   # sumar medidas ajenas a la tabla
+python3 tools/measure_cpu_reference.py --write  # el equipo de referencia de la prueba de procesador (= 1000)
+python3 tools/add_cpu_result.py INFORMES      # la Estándar de esos informes, a la tabla de «Comparación»
 python3 tools/install_desktop.py       # entrada de menú del código fuente
 python3 tools/volcar_gpu.py            # lo que publica el kernel de cada gráfica
 python3 tools/volcar_equipo.py NOMBRE  # este equipo, anonimizado, a tests/fixtures/equipos/
@@ -212,7 +212,9 @@ silux/
 ├─ spd.py          el chip de identificación de la RAM (DDR4 y DDR5)
 ├─ smart.py        el diagnóstico de los discos
 ├─ pciids.py       nombres de dispositivos PCI desde la base del sistema
-├─ benchmark.py    prueba de CPU que dice en qué condiciones midió
+├─ cputest.py      la prueba de procesador: el render en otro proceso, sus
+│                  condiciones y su puntuación frente a la referencia
+├─ cpu_ranking.py  la tabla de «Comparación»: la Estándar de otros procesadores
 ├─ membench.py     la medida sencilla de la memoria, sin el módulo nativo
 ├─ memtest.py      la prueba de memoria: lanza el módulo nativo
 │                  (native/silux_bench, en Rust) en otro proceso y lee su curva
@@ -222,14 +224,14 @@ silux/
 ├─ heap.py         malloc de glibc: lo libre, devuelto al sistema
 ├─ saved.py        el historial de una prueba, que no pierde lo que guardó
 │                  una versión más nueva ni pisa un archivo que no entiende
-├─ history.py      historial de pruebas de este equipo
+├─ history.py      dónde se guarda lo de este equipo: pruebas e informes
 ├─ updates.py      buscar una versión nueva y sustituir el AppImage
-├─ score.py        la puntuación comparable entre equipos, y su escala
 ├─ providers/      una fuente cada uno; ninguno conoce a los demás
 ├─ privileged/     el ayudante root mínimo, su cliente, el instalador y el
 │                  cargador de módulos de una lista blanca fija
 ├─ db/             cpu_ids.json (generado), sockets.json y families.json,
-│                  memory_limits.json, scores.json (la escala) y lang/
+│                  memory_limits.json, cpu_bench.json (la referencia de la
+│                  prueba de procesador), cpu_ranking.json y lang/
 └─ ui/             tema, hilo de muestreo, una página por sección
 ```
 
@@ -252,7 +254,7 @@ Algunos proveedores, por lo que no es obvio de su nombre:
 
 En `ui/`, `widgets.py` son las primitivas que usan varias páginas; el widget
 que solo monta una vive en su propio módulo (`sensortree`, `corematrix`,
-`cachemap`, `scorebar`), porque mezclados no se puede mirar la lista antes de
+`cachemap`, `renderview`), porque mezclados no se puede mirar la lista antes de
 escribir uno nuevo. `full_report.py` monta las páginas sin pantalla para
 sacar de ellas el informe; `guarda.py` corre antes de cargar Qt y, si el
 procesador no da para él, lo dice y no abre; `tarjeta.py` es la imagen del
@@ -449,9 +451,9 @@ respondieron, los drivers que faltan y los datos que no se pudieron leer.
 `--sections` elige secciones y `--short` saca el informe corto, que no monta
 las páginas.
 
-Si hay una prueba de rendimiento medida con la escala vigente, lleva también
-su puntuación y las condiciones en que se tomó: así se juntan medidas de
-piezas que no están a mano.
+Si hay una Estándar de la prueba de procesador que se pueda comparar, lleva
+también su puntuación y las condiciones en que se tomó: así se juntan medidas
+de piezas que no están a mano (`tools/add_cpu_result.py`).
 
 Omite el nombre del equipo, las direcciones y los números de serie (está
 pensado para pegarlo en un issue público) y lo dice al terminar. Con

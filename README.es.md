@@ -41,7 +41,7 @@ Avisa cuando hay una versión nueva: al abrirse pregunta a GitHub por la última
 
 - [x] Identificar el hardware: procesador, cachés, placa base, memoria, gráficos, almacenamiento, red, dispositivos, batería y sistema
 - [x] Sensores con su mínimo, máximo y media, y un registro en CSV
-- [x] Prueba del procesador, con una puntuación que se compara entre equipos
+- [x] Prueba del procesador: renderiza una escena, comprueba cada cuadro y da una puntuación que se compara entre equipos (experimental)
 - [x] Prueba de memoria: la latencia de cada nivel de caché y de la RAM, y el ancho de banda (experimental)
 - [x] Prueba de disco, comparada con fio (experimental)
 - [x] Español e inglés, y la terminal: el volcado, JSON, los sensores y el informe

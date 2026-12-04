@@ -1,13 +1,38 @@
-# Benchmark, puntuación y medida de la memoria
+# Prueba de procesador, puntuación y medida de la memoria
 
-Cómo se puntúa, por qué así, y lo que mide la pestaña de Memoria con su
-referencia externa.
+Cómo se puntúa la prueba de procesador, con qué se compara, y lo que mide la
+pestaña de Memoria con su referencia externa.
 
-## La escala
+## La puntuación
 
-Desde la v6 puntúan dos cargas de las cinco, las que no dependen de la zlib
-de cada distribución: el resumen criptográfico y la compresión pesada. Las
-otras tres se miden y se enseñan con un asterisco. Por qué, con sus cifras:
+La prueba de procesador renderiza una escena y comprueba cada cuadro contra
+su huella. Su cifra es el trabajo por segundo frente al de un equipo de
+referencia, un Ryzen 7 5800X3D, que vale 1000: con todos los hilos y con
+uno, contra la misma tabla de cuadros. La medida de la referencia y sus
+condiciones están en `silux/db/cpu_bench.json`, y se rehace con
+`tools/measure_cpu_reference.py` con el equipo quieto.
+
+Solo se compara con otros equipos la Estándar (5 minutos después de
+calentar uno), sin avisos, fuera de una máquina virtual y con todo el
+procesador.
+
+## La comparación con otros procesadores
+
+La tarjeta «Comparación» pone la Estándar de este equipo al lado de la de
+otros procesadores. La tabla va dentro de Silux (`silux/db/cpu_ranking.json`),
+sin red, y se pone al día con cada versión. Sale cuando tiene al menos cinco
+procesadores; cada uno es la mediana de sus pruebas.
+
+Solo entra lo que se puede comprobar, con `tools/add_cpu_result.py`:
+
+- un informe completo, con su anexo, cuyo procesador es el de la prueba;
+- la Estándar sin ningún aviso;
+- contra la tabla de la referencia;
+- una puntuación que cuadra con sus rayos por segundo, como los de la
+  referencia.
+
+La prueba clásica, de cinco cargas, se retiró. Su escala y por qué
+puntuaban dos de sus cargas quedan como registro en
 [decisiones/escala-del-benchmark.md](decisiones/escala-del-benchmark.md).
 
 ## La memoria, medida

@@ -41,7 +41,7 @@ It tells you when there is a new version: on opening it asks GitHub for the late
 
 - [x] Identify the hardware: processor, caches, motherboard, memory, graphics, storage, network, devices, battery and system
 - [x] Sensors with their minimum, maximum and average, and a log to CSV
-- [x] Processor benchmark, with a score that compares between PCs
+- [x] Processor benchmark: renders a scene, checks every tile and gives a score that compares between PCs (experimental)
 - [x] Memory benchmark: latency of each cache level and the RAM, and bandwidth (experimental)
 - [x] Disk benchmark, checked against fio (experimental)
 - [x] English and Spanish, and the terminal: a dump, JSON, the sensors and a report
