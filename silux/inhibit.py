@@ -106,13 +106,25 @@ class Inhibition:
 
     def hold(self, why: str) -> tuple[str, ...]:
         """Ask for neither sleep nor a locked screen, saying `why`. Returns
-        what was granted."""
+        what was granted.
+
+        It never raises: whatever fails (no QtDBus, no bus, a refusal), the
+        test runs without being held, and the reason goes to stderr.
+        """
         self.release()
-        self._gnome = self._spawn(why)
         try:
-            buses = self._buses()
-        except ImportError:
+            return self._hold(why)
+        except Exception as exc:  # noqa: BLE001
+            print(f"silux: couldn't keep the machine awake: {exc!r}", file=sys.stderr)
+            try:
+                self.release()
+            except Exception:  # noqa: BLE001
+                pass
             return self.held
+
+    def _hold(self, why: str) -> tuple[str, ...]:
+        self._gnome = self._spawn(why)
+        buses = self._buses()
         reply = _call(buses.interface("system", LOGIND), "Inhibit", "sleep:idle", APP, why,
                       "block")
         handle = next((arg for arg in reply if hasattr(arg, "fileDescriptor")), None)

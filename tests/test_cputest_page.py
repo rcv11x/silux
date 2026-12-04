@@ -1621,6 +1621,22 @@ class TestTheRun(Case):
             self.assertTrue(wait(lambda: not run.running))
         run._inhibition.release.assert_called_once_with()
 
+    def test_it_starts_when_nothing_can_keep_the_machine_awake(self):
+        """An AppImage without QtDBus: the test runs without being held."""
+        import sys
+
+        from silux.ui.pages.cputest import CpuTestRun
+
+        run = CpuTestRun()
+        self.addCleanup(run.deleteLater)
+        with mock.patch.object(cputest, "native_module", return_value=None), \
+                mock.patch.dict(sys.modules, {"PySide6.QtDBus": None}), \
+                mock.patch("sys.stderr"):
+            self.assertTrue(run.start([cputest.make_plan([0], seconds=1.0)]))
+            self.assertTrue(run.running)
+            self.assertEqual(run._inhibition.held, ())
+            self.assertTrue(wait(lambda: not run.running))
+
     def test_a_failure_in_its_thread_still_ends_it(self):
         from silux.ui.pages.cputest import CpuTestRun
 
