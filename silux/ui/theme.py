@@ -169,6 +169,9 @@ class Metrics:
     # A check box's box and a list's arrow: they grow with the text beside them.
     indicator_px: int
     arrow_px: int
+    # A table row's height in lines of its text (Sensores): it grows with the
+    # font chosen.
+    row_lines: float
     # Suelo de la ventana. No es el mínimo técnico (el contenido cabe en unos
     # 230 px) sino el punto por debajo del cual la aplicación deja de leerse
     # bien: los nombres de campo se recortan tanto que dejan de identificar
@@ -181,7 +184,7 @@ SPACIOUS = Metrics(
     page_margin=18, section_gap=14, card_pad_h=18, card_pad_v=15, card_gap=11,
     grid_vspace=8, grid_hspace=22, base_pt=10, small_pt=10, mono_pt=10,
     headline_px=22, tile_value_pt=20, hero_pt=30, chart_height=38, cell_w=176, cell_h=50,
-    indicator_px=15, arrow_px=14,
+    indicator_px=15, arrow_px=14, row_lines=1.8,
     nav_width=164, min_window_w=520, min_window_h=430,
 )
 
@@ -189,7 +192,7 @@ NORMAL = Metrics(
     page_margin=14, section_gap=10, card_pad_h=15, card_pad_v=12, card_gap=8,
     grid_vspace=5, grid_hspace=16, base_pt=11, small_pt=10, mono_pt=10,
     headline_px=23, tile_value_pt=20, hero_pt=30, chart_height=30, cell_w=166, cell_h=42,
-    indicator_px=15, arrow_px=14,
+    indicator_px=15, arrow_px=14, row_lines=1.65,
     nav_width=166, min_window_w=480, min_window_h=380,
 )
 
@@ -199,7 +202,7 @@ COMPACT = Metrics(
     page_margin=8, section_gap=6, card_pad_h=10, card_pad_v=8, card_gap=4,
     grid_vspace=2, grid_hspace=11, base_pt=9, small_pt=8, mono_pt=8,
     headline_px=18, tile_value_pt=15, hero_pt=23, chart_height=22, cell_w=132, cell_h=34,
-    indicator_px=15, arrow_px=14,
+    indicator_px=15, arrow_px=14, row_lines=1.5,
     nav_width=140, min_window_w=410, min_window_h=330,
 )
 
@@ -852,6 +855,19 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
         letter-spacing: 0.8px;
     }}
     QHeaderView::section:first {{ padding-left: 8px; }}
+    /* Sensores: its header in the text's size, and the rows paint their own
+       hover across the whole row (`SensorTree.drawRow`). */
+    QTreeWidget#SensorTree::item:hover {{ background: transparent; }}
+    QTreeWidget#SensorTree QHeaderView::section {{
+        background: {p.surface};
+        color: {p.ink_dim};
+        border: none;
+        border-bottom: 1px solid {p.line};
+        padding: {m.grid_vspace * 2}px {RELLENO_DE_CELDA}px;
+        font-size: {m.base_pt}pt;
+        font-weight: 500;
+        letter-spacing: 0px;
+    }}
     /* El árbol de Dispositivos va entre tablas, y su cabecera tiene que ser
        como la de ellas (`QLabel#ColumnTitle`): sin fondo, pequeña y con la
        raya debajo. La del árbol de sensores sí lleva fondo: es una lista
@@ -942,6 +958,8 @@ SENSOR_COLORS: dict[str, str] = {
     "clock": "info",
     "usage": "ok",
     "other": "muted",
+    # Not a reading: the mark of the sensors pinned on top.
+    "pin": "accent",
 }
 
 
@@ -1015,6 +1033,10 @@ def _draw_sensor_glyph(painter: QPainter, kind: str, color: QColor, box: float) 
                 QRectF((3 + index * 4) * unit, (15 - height) * unit, 2.6 * unit, height * unit),
                 1.0 * unit, 1.0 * unit,
             )
+    elif kind == "pin":
+        painter.drawEllipse(QRectF(4.5 * unit, 1.5 * unit, 7 * unit, 7 * unit))
+        painter.setPen(QPen(color, 1.8 * unit, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        painter.drawLine(QPointF(8 * unit, 8 * unit), QPointF(8 * unit, 14.5 * unit))
     else:
         painter.drawEllipse(QRectF(5 * unit, 5 * unit, 6 * unit, 6 * unit))
 

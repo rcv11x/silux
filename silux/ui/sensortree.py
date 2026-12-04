@@ -20,6 +20,7 @@ from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
     QBrush,
     QColor,
+    QCursor,
     QFont,
     QFontMetrics,
     QIcon,
@@ -31,7 +32,9 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QMenu,
     QSizePolicy,
+    QStyle,
     QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTreeWidget,
     QTreeWidgetItem,
     QWidget,
@@ -68,6 +71,51 @@ ROL_SERIE = int(Qt.ItemDataRole.UserRole) + 1
 # A row whose reading is no measurement (`Sensor.placeholder`): greyed here,
 # and said in words where there is no colour (the report).
 ROLE_PLACEHOLDER = int(Qt.ItemDataRole.UserRole) + 2
+# The end of a row's name that is painted in grey: a pinned sensor's
+# " · device", so the sensor is read first. The text keeps it whole, for the
+# search and the copy.
+ROLE_GREY_TAIL = int(Qt.ItemDataRole.UserRole) + 3
+
+
+class RowDelegate(QStyledItemDelegate):
+    """Every cell but the curve's: each row `SensorTree.row_height` tall, and
+    a name's grey end (`ROLE_GREY_TAIL`)."""
+
+    def __init__(self, palette: Palette, tree: "SensorTree"):
+        super().__init__(tree)
+        self._p = palette
+        self._tree = tree
+
+    def sizeHint(self, option, index) -> QSize:  # noqa: N802
+        return QSize(super().sizeHint(option, index).width(), self._tree.row_height())
+
+    def paint(self, painter: QPainter, option, index) -> None:
+        tail = index.data(ROLE_GREY_TAIL) if index.column() == 0 else None
+        if not tail:
+            super().paint(painter, option, index)
+            return
+        cell = QStyleOptionViewItem(option)
+        self.initStyleOption(cell, index)
+        style = self._tree.style()
+        box = style.subElementRect(QStyle.SubElement.SE_ItemViewItemText, cell, self._tree)
+        text, cell.text = cell.text, ""
+        # The icon and the background, without the text.
+        style.drawControl(QStyle.ControlElement.CE_ItemViewItem, cell, painter, self._tree)
+
+        head = text[:len(text) - len(tail)]
+        metrics = QFontMetrics(cell.font)
+        flags = int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        painter.save()
+        painter.setFont(cell.font)
+        painter.setPen(index.data(Qt.ItemDataRole.ForegroundRole).color())
+        shown = metrics.elidedText(head, Qt.TextElideMode.ElideRight, box.width())
+        painter.drawText(box, flags, shown)
+        if shown == head:
+            rest = box.adjusted(metrics.horizontalAdvance(head), 0, 0, 0)
+            painter.setPen(self._p.q("muted"))
+            painter.drawText(rest, flags,
+                             metrics.elidedText(tail, Qt.TextElideMode.ElideRight, rest.width()))
+        painter.restore()
 
 
 class CurvePlacing(NamedTuple):
@@ -410,7 +458,12 @@ class SensorTree(QTreeWidget):
             lado = (Qt.AlignmentFlag.AlignLeft if column == self.TREND_COLUMN
                     else Qt.AlignmentFlag.AlignRight)
             header_item.setTextAlignment(column, lado | Qt.AlignmentFlag.AlignVCenter)
-        self.setAlternatingRowColors(True)
+        # For its own rules in the style sheet: the header, and no hover per
+        # cell (`drawRow` paints it across the row).
+        self.setObjectName("SensorTree")
+        # No zebra: a device is a band across the table (`drawRow`), and the
+        # rows of its sensors are read by their height and their figures.
+        self.setAlternatingRowColors(False)
         self.setRootIsDecorated(True)
         self.setUniformRowHeights(True)
         # Sin selección: esto es una tabla de lectura, no una lista de la que
@@ -430,6 +483,7 @@ class SensorTree(QTreeWidget):
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setHorizontalScrollMode(QTreeWidget.ScrollMode.ScrollPerPixel)
 
+        self.setItemDelegate(RowDelegate(palette, self))
         self._sparkline = SparklineDelegate(palette, self)
         self.setItemDelegateForColumn(self.TREND_COLUMN, self._sparkline)
         self._trend_curves = TrendCurves(self, self._sparkline)
@@ -475,9 +529,14 @@ class SensorTree(QTreeWidget):
         # Cómo estaba cada categoría al montarse, para poder volver.
         self._orden_natural: dict[int, tuple[str, ...]] = {}
 
-        self._label_font = ui_font(theme.METRICS.small_pt)
-        self._value_font = value_font()
-        self._branch_font = ui_font(theme.METRICS.small_pt, QFont.Weight.DemiBold)
+        # The names and the reading in the text's size; the figures that
+        # aren't the reading lighter, so the reading is what is read first.
+        self._label_font = ui_font(theme.METRICS.base_pt)
+        self._value_font = value_font(theme.METRICS.base_pt)
+        self._quiet_value_font = value_font(theme.METRICS.base_pt)
+        self._quiet_value_font.setWeight(QFont.Weight.Normal)
+        self._branch_font = ui_font(theme.METRICS.base_pt, QFont.Weight.DemiBold)
+        self._category_font = ui_font(theme.METRICS.small_pt, QFont.Weight.DemiBold)
         self._icons: dict[str, QIcon] = {}
         self.setIconSize(QSize(13, 13))
         # El sangrado por omisión de Qt son 20 px por nivel: con tres niveles
@@ -488,6 +547,39 @@ class SensorTree(QTreeWidget):
         if kind not in self._icons:
             self._icons[kind] = QIcon(theme.sensor_icon(kind, self._p))
         return self._icons[kind]
+
+    def row_height(self) -> int:
+        """Every row's height: some lines of its text, by density, so it
+        grows with the font chosen."""
+        return round(QFontMetrics(self._label_font).height() * theme.METRICS.row_lines)
+
+    def drawRow(self, painter: QPainter, option, index) -> None:  # noqa: N802
+        """A device as a band across the table, and the row under the
+        cursor marked whole, the curve's column too."""
+        row = QRectF(0, option.rect.top(), self.viewport().width(), option.rect.height())
+        colour = None
+        if not index.parent().isValid():
+            colour = self._p.q("surface_alt")
+        elif index.row() == self._hovered_row(index):
+            colour = self._p.q("accent_wash")
+        if colour is not None:
+            painter.save()
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(colour)
+            radius = theme.METRICS.grid_vspace + 1
+            painter.drawRoundedRect(row.adjusted(1, 1, -1, -1), radius, radius)
+            painter.restore()
+        super().drawRow(painter, option, index)
+
+    def _hovered_row(self, index) -> int:
+        """The row under the cursor if it is one of `index`'s siblings (a
+        sensor or a kind), or -1."""
+        under = self.indexAt(self.viewport().mapFromGlobal(QCursor.pos()))
+        if not self.viewport().underMouse() or not under.isValid() \
+                or under.parent() != index.parent():
+            return -1
+        return under.row()
 
     # -- construcción -------------------------------------------------------
 
@@ -810,15 +902,13 @@ class SensorTree(QTreeWidget):
                     titulo = _(category)
                     if len(sensors) > self.RAMA_LARGA:
                         titulo = f"{titulo} · {len(sensors)}"
+                # A quiet title: each of its sensors carries the kind's icon.
                 category_item = QTreeWidgetItem([titulo])
-                category_item.setFont(0, self._label_font)
+                category_item.setFont(0, self._category_font)
                 for column in range(len(self.COLUMNS)):
                     category_item.setForeground(column, self._p.q("muted"))
                 device_item.addChild(category_item)
                 self._rows[f"::{device}/{category}"] = category_item
-
-                if sensors:
-                    category_item.setIcon(0, self._icon(sensors[0].kind.value))
 
                 # Cuando en una categoría dos lecturas se llaman igual
                 # («Temperatura 1» del Super I/O y «Temperatura 1» de ACPI),
@@ -871,7 +961,7 @@ class SensorTree(QTreeWidget):
         row.setFont(0, self._label_font)
         row.setIcon(0, self._icon(kind))
         for column in range(1, len(self.COLUMNS)):
-            row.setFont(column, self._value_font)
+            row.setFont(column, self._value_font if column == 1 else self._quiet_value_font)
             # Sin int(): la sobrecarga con entero está obsoleta
             # desde PySide6 6.11 y avisa por cada celda.
             row.setTextAlignment(
@@ -881,11 +971,12 @@ class SensorTree(QTreeWidget):
         # El color base de la fila lo pone el árbol y no la hoja
         # de estilos: declararlo allí pisaría el de las celdas que
         # piden otro, que es justo lo que tiene que poder pasar.
-        for column in range(len(self.COLUMNS)):
-            row.setForeground(column, self._p.q("ink_dim"))
-        # La columna del valor actual va sobre una banda tenue: es
-        # la que se mira, y anclarla evita recorrer con el dedo.
-        row.setBackground(1, QBrush(self._p.q("accent", 0.09)))
+        row.setForeground(0, self._p.q("ink_dim"))
+        # The reading in ink, the minimum, maximum and average in grey: the
+        # maximum takes its level's colour when it has one (`_paint_row`).
+        row.setForeground(1, self._p.q("ink"))
+        for column in range(2, len(self.COLUMNS)):
+            row.setForeground(column, self._p.q("muted"))
         return row
 
     # -- pinned on top ---------------------------------------------------------
@@ -912,15 +1003,18 @@ class SensorTree(QTreeWidget):
         pinned = [present[key] for key in self._pinned if key in present]
         if not pinned:
             return
+        # A band like a device's, with a pin in the accent.
         branch = QTreeWidgetItem([_("sensors.pinned")])
         branch.setFont(0, self._branch_font)
-        branch.setForeground(0, self._p.q("accent"))
+        branch.setForeground(0, self._p.q("ink"))
+        branch.setIcon(0, self._icon("pin"))
         branch.setFirstColumnSpanned(True)
         branch.setToolTip(0, _("sensors.pin.tip"))
         self.addTopLevelItem(branch)
         for device, sensor in pinned:
-            name = f"{render.sensor_label(sensor)} · {Snapshot.device_name(tree[device])}"
-            row = self._sensor_row(name, sensor.kind.value)
+            device_part = f" · {Snapshot.device_name(tree[device])}"
+            row = self._sensor_row(render.sensor_label(sensor) + device_part, sensor.kind.value)
+            row.setData(0, ROLE_GREY_TAIL, device_part)
             branch.addChild(row)
             self._pinned_rows[sensor.key] = row
         branch.setExpanded(True)
@@ -1147,8 +1241,13 @@ class SensorTree(QTreeWidget):
         # dato que sobrevive al pico: quien lanza una prueba de dos minutos y
         # va a mirar después encuentra la columna «Actual» ya fría, y lo que
         # quiere ver es hasta dónde llegó.
+        # With no level it is as grey as the minimum and the average; with
+        # one, in its colour and as heavy as the reading.
         peak = self._p.for_level(alarm_max)
-        item.setForeground(3, QColor(peak) if peak else self._p.q("ink"))
+        item.setForeground(3, QColor(peak) if peak else self._p.q("muted"))
+        font = self._value_font if peak else self._quiet_value_font
+        if item.font(3) != font:
+            item.setFont(3, font)
         if tooltip:
             for column in range(len(self.COLUMNS)):
                 item.setToolTip(column, tooltip)

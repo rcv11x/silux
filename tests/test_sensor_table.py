@@ -1,0 +1,114 @@
+"""Sensores' table as the closed design draws it.
+
+Taller rows that grow with the font, a device as a band across the table,
+the figures that aren't the reading in grey, a pinned sensor's device in grey
+after its name, and a button that hides the curves. It is the same tree, so
+what hangs from its rows (tooltips, folds, widths, sorting, pins, search, CSV
+and the colour of each level) has its own tests.
+"""
+
+import dataclasses
+import unittest
+
+from tests import qt
+
+
+class OnSensores(unittest.TestCase):
+    """The window on Sensores with the 5800X3D's dump, one sensor pinned."""
+
+    @classmethod
+    def setUpClass(cls):
+        from silux.ui import theme
+        from tests.test_equipos import EQUIPOS, foto
+        cls.app = qt.app()
+        theme.apply(cls.app, "dark", "normal")
+        cls.snapshot = foto(EQUIPOS / "5800x3d")[0]
+        cls.pinned = next(s for s in cls.snapshot.sensors
+                          if s.kind.value == "temperature" and not s.placeholder)
+
+    def window(self, **prefs):
+        from silux.settings import Preferences
+        from silux.ui.app import MainWindow
+        prefs = dataclasses.replace(Preferences(), fluid_charts=False,
+                                    sensor_pinned=(self.pinned.key,), **prefs).normalized()
+        window = MainWindow(prefs)
+        self.addCleanup(window.deleteLater)
+        window.resize(1440, 900)
+        window.show()
+        window.select_section("Sensores")
+        window._on_sample(self.snapshot)
+        window._on_sample(dataclasses.replace(self.snapshot))
+        for _turn in range(5):
+            self.app.processEvents()
+        return window
+
+    def tree(self, window):
+        return window.monitor_page.tree
+
+    def first_sensor_row(self, tree):
+        device = tree.topLevelItem(1)
+        category = device.child(0)
+        return category.child(0)
+
+    def cell_image(self, tree, item, column):
+        rect = tree.visualItemRect(item)
+        left = tree.columnViewportPosition(column)
+        image = tree.viewport().grab().toImage()
+        return image.copy(left, rect.top(), tree.columnWidth(column), rect.height())
+
+    @staticmethod
+    def brightest(image) -> int:
+        return max(image.pixelColor(x, y).lightness()
+                   for x in range(image.width()) for y in range(image.height()))
+
+
+class TestTheTable(OnSensores):
+
+    def test_a_row_is_taller_than_its_line(self):
+        """1.65 lines of its text in Normal: 38 px with the large font."""
+        from PySide6.QtGui import QFontMetrics
+
+        from silux.ui import theme
+        window = self.window()
+        tree = self.tree(window)
+        line = QFontMetrics(theme.ui_font(theme.METRICS.base_pt)).height()
+        self.assertGreaterEqual(tree.sizeHintForRow(0), round(line * 1.6))
+
+    def test_no_zebra_rows(self):
+        self.assertFalse(self.tree(self.window()).alternatingRowColors())
+
+    def test_min_and_average_are_grey(self):
+        from silux.ui import theme
+        tree = self.tree(self.window())
+        row = self.first_sensor_row(tree)
+        muted = theme.DARK.q("muted")
+        for column in (2, 4):
+            with self.subTest(column=column):
+                self.assertEqual(row.foreground(column).color(), muted)
+        self.assertNotEqual(row.foreground(1).color(), muted)
+
+    def test_a_pinned_sensor_has_its_device_in_grey(self):
+        from PySide6.QtGui import QFontMetrics
+        window = self.window()
+        tree = self.tree(window)
+        row = tree.pinned_branch.child(0)
+        name, device = row.text(0).split(" · ", 1)
+        image = self.cell_image(tree, row, 0)
+        label_end = (QFontMetrics(tree._label_font).horizontalAdvance(f"{name} · ")
+                     + tree.indentation() * 2 + tree.iconSize().width())
+        head = image.copy(0, 0, label_end, image.height())
+        tail = image.copy(label_end, 0, image.width() - label_end, image.height())
+        self.assertLess(self.brightest(tail) + 30, self.brightest(head))
+
+    def test_a_device_is_a_band_across_the_table(self):
+        """Its row is painted to the end, the curve's column too."""
+        from silux.ui import theme
+        tree = self.tree(self.window())
+        device = tree.topLevelItem(1)
+        image = self.cell_image(tree, device, tree.TREND_COLUMN)
+        centre = image.pixelColor(image.width() // 2, image.height() // 2)
+        self.assertEqual(centre.name(), theme.DARK.q("surface_alt").name())
+
+
+if __name__ == "__main__":
+    unittest.main()
