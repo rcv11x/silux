@@ -24,6 +24,9 @@ que hace falta.
 - Las curvas de tu última prueba, debajo de la imagen
 - Tu resultado al lado de otros procesadores, cuando haya bastantes
 - La imagen de la prueba sale del grano mientras se dibuja
+- Las curvas de la prueba se leen al pasar el ratón, con su mínimo y su máximo marcados
+- El reloj medio de los núcleos, en grande durante la prueba
+- Las gráficas de las tarjetas se leen pasando el ratón por toda la tarjeta
 
 ## 2026.12.5
 
