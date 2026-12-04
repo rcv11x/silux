@@ -30,6 +30,7 @@ que hace falta.
 - Se quita la prueba de CPU antigua; tus resultados siguen en la carpeta de datos
 - Al actualizar, Silux te enseña las novedades de las versiones que te saltaste
 - Pulsando la versión de la barra lateral ves las novedades de las últimas versiones
+- La prueba de CPU guarda la temperatura del paquete y la enseña junto al reloj al pasar el ratón
 
 ## 2026.12.5 (2026-12-04)
 
