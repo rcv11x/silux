@@ -486,7 +486,7 @@ class TestTheLines(unittest.TestCase):
         logical = tuple(dataclasses.replace(cell, freq_hz=hz)
                         for cell, hz in zip(cpu.logical, clocks))
         self.assertEqual(render.cpu_test_cores(dataclasses.replace(cpu, logical=logical)),
-                         "16 hilos · 4.40 GHz de media · mín. 4.38 · máx. 4.45")
+                         "16 hilos · de 4.38 a 4.45 GHz")
 
     def test_the_bar_of_a_test_under_way_says_the_threads_once(self):
         cpu = shared_snapshot(EQUIPOS / "5800x3d").cpu

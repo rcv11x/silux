@@ -1397,16 +1397,15 @@ def cpu_test_machine(cpu) -> str:
 
 
 def cpu_test_cores(cpu) -> str:
-    """«16 hilos · 4.40 GHz de media · mín. 4.38 · máx. 4.45»."""
+    """«16 hilos · de 4.38 a 4.45 GHz»: the mean is beside the package's
+    temperature, in large."""
     from . import cputest
 
     parts = [threads(len(cpu.logical))]
     clocks = cputest.clocks_now(cpu)
     if clocks:
-        # The unit once, with the mean: the other two read as its kin.
-        parts += [_("cputest.cores.mean").format(v=hz(cputest.mean_clock_hz(cpu), 2)),
-                  _("cputest.cores.min").format(v=figure(min(clocks) / 1e9, 2)),
-                  _("cputest.cores.max").format(v=figure(max(clocks) / 1e9, 2))]
+        parts.append(_("cputest.cores.range").format(low=figure(min(clocks) / 1e9, 2),
+                                                     high=hz(max(clocks), 2)))
     return " · ".join(parts)
 
 
