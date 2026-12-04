@@ -28,9 +28,8 @@ python3 tools/gen_smart_units.py       # las unidades de cada contador SMART, de
 python3 tools/gen_jep106.py            # los fabricantes de memoria (JEP106), de OpenOCD
 python3 tools/gen_intel_gpus.py        # el nombre comercial de cada gráfica de Intel, de Mesa
 python3 tools/gen_lang.py --write      # poner al día los archivos de idioma
-python3 tools/medir_referencia.py      # rehacer la escala de puntuación
 python3 tools/measure_cpu_reference.py --write  # el equipo de referencia de la prueba de procesador (= 1000), con el PC quieto
-python3 tools/anadir_puntuacion.py INFORMES  # sumar medidas ajenas a la tabla
+python3 tools/add_cpu_result.py INFORMES  # la Estándar de esos informes, a la tabla de «Comparación» (--write)
 python3 tools/install_desktop.py       # entrada de menú: «Silux (desarrollo)»
 python3 tools/volcar_gpu.py            # lo que publica el kernel de cada gráfica
 python3 tools/volcar_equipo.py NOMBRE  # este equipo, anonimizado, a tests/fixtures/equipos/
@@ -334,7 +333,9 @@ silux/
 ├─ features.py     tabla declarativa de banderas de CPUID
 ├─ pciids.py       nombres de dispositivos PCI
 ├─ usbids.py       nombres de dispositivos USB (la tarjeta de red USB)
-├─ benchmark.py    prueba de CPU que reporta en qué condiciones midió
+├─ cputest.py      la prueba de procesador: el render en otro proceso, sus
+│                  condiciones y su puntuación frente a la referencia
+├─ cpu_ranking.py  la tabla de «Comparación»: la Estándar de otros procesadores
 ├─ membench.py     la medida sencilla de la memoria, sin el módulo nativo
 ├─ memtest.py      la prueba de memoria: lanza el módulo nativo en otro
 │                  proceso y lee su curva (niveles, escalones, % del máximo)
@@ -344,11 +345,10 @@ silux/
 ├─ heap.py         malloc de glibc: lo libre, devuelto al sistema
 ├─ saved.py        el historial de una prueba, que no pierde lo que guardó
 │                  una versión más nueva ni pisa un archivo que no entiende
-├─ history.py      historial de pruebas de este equipo
+├─ history.py      dónde se guarda lo de este equipo: pruebas e informes
 ├─ updates.py      lo único que sale a la red: la versión nueva al abrirse
 │                  (se apaga en Ajustes) y, solo si se pide, la sustitución
 │                  comprobada del AppImage
-├─ score.py        la puntuación comparable entre equipos, y su escala
 ├─ providers/      una fuente cada uno; ninguno conoce a los demás
 │                  (pci.py, devices.py y cpuidle.py son los de los datos
 │                  nuevos; `devices.py` no abre nunca un número de serie)
@@ -356,11 +356,13 @@ silux/
 │                  cargador de módulos de una lista blanca fija
 ├─ db/             cpu_ids.json (generado), sockets.json y families.json,
 │                  memory_limits.json (el máximo de memoria por modelo),
-│                  scores.json (la escala), lang/ (es.json, en.json) y
+│                  cpu_bench.json (la referencia de la prueba de
+│                  procesador), cpu_ranking.json, lang/ (es.json, en.json) y
 │                  THIRD_PARTY_NOTICES.md, los avisos de lo que es de otros
 └─ ui/             tema, hilo de muestreo, una página por sección
                    (Rendimiento, `pages/benchmarks.py`, lleva una pestaña
-                   por prueba: `performance.py` y `pages/memtest.py`);
+                   por prueba: `pages/cputest.py`, `pages/memtest.py` y
+                   `pages/disktest.py`);
                    widgets.py son las primitivas que usan varias páginas,
                    y el widget de una sola página vive en su módulo;
                    icons.py dibuja los iconos de la barra lateral y la marca
@@ -378,9 +380,11 @@ Terminadas las catorce: **Inicio, CPU, Cachés, Placa base, Memoria,
 Gráficos, Almacenamiento, Red, Dispositivos, Batería, Sistema, Rendimiento,
 Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
 
-- La escala del benchmark es la **v6**: puntúan dos cargas de las cinco, las
-  que no dependen de la zlib de cada distribución. `score.VERSION` y
-  `db/scores.json` van siempre en el mismo commit. [docs/benchmark.md](docs/benchmark.md)
+- La prueba de procesador es el render: 1000 es un Ryzen 7 5800X3D
+  (`db/cpu_bench.json`), y «Comparación» sale de `db/cpu_ranking.json` con 5
+  procesadores o más. La clásica de cinco cargas se retiró; su
+  `benchmarks.json` se queda en el disco de quien lo tenga, sin leerse.
+  [docs/benchmark.md](docs/benchmark.md)
 - Qué se ha validado contra qué pieza y qué se escribió a ciegas (NVIDIA sí,
   ARM no): [docs/equipos-probados.md](docs/equipos-probados.md). Hay treinta
   y dos equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
@@ -451,7 +455,7 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
 `dispositivo`, `equipo`); el código nuevo, en inglés (ver «Código»). Las claves
 de idioma son símbolos (`cpu.card.clocks`) y `_()` cae al español y luego a la
 clave. La interfaz está entera en los dos idiomas:
-2603 claves, ninguna sin traducir. Tres reglas que no se ven hasta que fallan:
+2528 claves, ninguna sin traducir. Tres reglas que no se ven hasta que fallan:
 
 - **Nada de `_()` en una constante de módulo**: se resuelve al importar, antes
   de saber el idioma.
@@ -661,7 +665,8 @@ en el mismo commit; lo que se encuentra y no se arregla, se apunta.
   que se pide a NVML, y qué se prueba si una llamada no contesta.
 - [docs/rendimiento.md](docs/rendimiento.md): lo que gasta Silux, cómo se
   mide y sus objetivos.
-- [docs/benchmark.md](docs/benchmark.md): la escala y la medida de la memoria.
+- [docs/benchmark.md](docs/benchmark.md): la puntuación de la prueba de
+  procesador, su comparación y la medida de la memoria.
 - [docs/prueba-de-memoria.md](docs/prueba-de-memoria.md): cómo mide la prueba
   de memoria, cómo repetirla con multichase, lmbench y STREAM y sus tablas
   de validación.
