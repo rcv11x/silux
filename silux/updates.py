@@ -55,7 +55,8 @@ class UpdateError(Exception):
 
 @dataclass(frozen=True)
 class Release:
-    version: tuple[int, int, int]
+    # Three numbers, or four for a second release the same day.
+    version: tuple[int, ...]
     tag: str
     url: str
     # Asset name -> its download URL.
@@ -71,37 +72,44 @@ class Release:
 
     @property
     def order(self) -> tuple[int, ...]:
-        """To compare with `_sort_key`: a test version before its final."""
-        return tuple(self.version) + ((0, self.prerelease) if self.prerelease is not None
-                                      else (1, 0))
+        """To compare with `_sort_key`."""
+        return _order(self.version, self.prerelease)
 
 
 # -- versions -----------------------------------------------------------------
 
-# A version is the day it was published, «2026.11.28»: three numbers, like
-# the pruebas before it, «0.4.0rc14», which are read to compare with.
-_VERSION = re.compile(r"v?(\d+)\.(\d+)\.(\d+)(?:rc(\d+))?")
+# A version is the day it was published, «2026.11.28», with a fourth number
+# for a second release the same day, «2026.11.28.1». The pruebas before them,
+# «0.4.0rc14», are still read to compare with.
+_VERSION = re.compile(r"v?(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:rc(\d+))?")
 
 
-def parse_version(text: str) -> Optional[tuple[int, int, int]]:
-    """«v0.5.0» or «0.5.0» as three numbers; None if it isn't exactly that."""
+def _numbers(match: re.Match) -> tuple[int, ...]:
+    return tuple(int(n) for n in match.groups()[:4] if n is not None)
+
+
+def _order(version: tuple[int, ...], prerelease: Optional[int]) -> tuple[int, ...]:
+    """A missing fourth number counts as 0, and a test version sorts below
+    its final: 0.4.0rc1 < 0.4.0 < 2026.12.6 < 2026.12.6.1 < 2026.12.7."""
+    padded = tuple(version) + (0,) * (4 - len(version))
+    return padded + ((0, prerelease) if prerelease is not None else (1, 0))
+
+
+def parse_version(text: str) -> Optional[tuple[int, ...]]:
+    """«v0.5.0», «2026.12.6» or «2026.12.6.1» as its numbers; None if it
+    isn't exactly that."""
     match = _VERSION.fullmatch((text or "").strip())
-    if match is None or match.group(4) is not None:
+    if match is None or match.group(5) is not None:
         return None
-    return tuple(int(n) for n in match.groups()[:3])  # type: ignore[return-value]
+    return _numbers(match)
 
 
 def _sort_key(text: str) -> Optional[tuple[int, ...]]:
-    """For comparing: a test version sorts below its final.
-
-    0.4.0rc1 < 0.4.0rc2 < 0.4.0 < 0.4.1.
-    """
     match = _VERSION.fullmatch((text or "").strip())
     if match is None:
         return None
-    base = tuple(int(n) for n in match.groups()[:3])
-    rc = match.group(4)
-    return base + ((0, int(rc)) if rc is not None else (1, 0))
+    rc = match.group(5)
+    return _order(_numbers(match), int(rc) if rc is not None else None)
 
 
 def latest(releases: object) -> Optional[Release]:
@@ -122,16 +130,15 @@ def latest(releases: object) -> Optional[Release]:
         match = _VERSION.fullmatch(str(entry.get("tag_name") or "").strip())
         if match is None:
             continue
-        version = tuple(int(n) for n in match.groups()[:3])
-        rc = int(match.group(4)) if match.group(4) is not None else None
-        if rc is not None:
+        if match.group(5) is not None:
             continue                     # a prueba is never offered
+        version = _numbers(match)
         assets_by_name = {}
         for asset in entry.get("assets") or ():
             if isinstance(asset, dict) and asset.get("name") and asset.get("browser_download_url"):
                 assets_by_name[str(asset["name"])] = str(asset["browser_download_url"])
         url = str(entry.get("html_url") or f"{RELEASES_URL}/tag/{entry['tag_name']}")
-        candidate = Release(version, str(entry["tag_name"]), url, assets_by_name, rc)
+        candidate = Release(version, str(entry["tag_name"]), url, assets_by_name)
         if best is None or candidate.order > best.order:
             best = candidate
     return best

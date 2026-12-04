@@ -1,6 +1,7 @@
 """Silux is a rolling release: each version is the day it was published,
-«AAAA.M.D», and there are no channels. The updater still reads the pruebas'
-«0.4.0rcN» to compare with them, and only normal releases count."""
+«AAAA.M.D», and «AAAA.M.D.N» for another release the same day. There are no
+channels. The updater still reads the pruebas' «0.4.0rcN» to compare with
+them, and only normal releases count."""
 
 import datetime
 import io
@@ -24,22 +25,24 @@ class TestTheVersion(unittest.TestCase):
         # The last prueba stays until the first date is published.
         if __version__ == "0.4.0rc14":
             self.skipTest("the prueba14 until the first release by date")
-        match = re.fullmatch(r"(\d{4})\.([1-9]\d?)\.([1-9]\d?)", __version__)
-        self.assertIsNotNone(match, f"{__version__} isn't AAAA.M.D")
-        datetime.date(*(int(n) for n in match.groups()))
+        match = re.fullmatch(r"(\d{4})\.([1-9]\d?)\.([1-9]\d?)(\.[1-9]\d*)?", __version__)
+        self.assertIsNotNone(match, f"{__version__} isn't AAAA.M.D or AAAA.M.D.N")
+        datetime.date(*(int(n) for n in match.groups()[:3]))
 
-    def test_one_release_a_day(self):
-        # The version is the day: two entries with one version would be two
-        # releases the same day, which has no format (ask the author).
+    def test_each_version_once(self):
+        # Another release the same day takes a fourth number, never the
+        # same version again.
         import pathlib
         changelog = (pathlib.Path(__file__).resolve().parent.parent / "CHANGELOG.md").read_text(
             encoding="utf-8")
-        versions = re.findall(r"^## (\d{4}\.\d{1,2}\.\d{1,2})\b", changelog, re.MULTILINE)
+        versions = re.findall(r"^## (\d{4}\.\d{1,2}\.\d{1,2}(?:\.\d+)?)\s*$", changelog,
+                              re.MULTILINE)
         self.assertEqual(len(versions), len(set(versions)), versions)
 
     def test_shown_as_it_is(self):
         self.assertEqual(render.version("2026.11.28"), "2026.11.28")
         self.assertEqual(render.version("2026.12.5"), "2026.12.5")
+        self.assertEqual(render.version("2026.12.6.1"), "2026.12.6.1")
 
 
 class TestTheUpdater(unittest.TestCase):
@@ -71,6 +74,51 @@ class TestTheUpdater(unittest.TestCase):
         found = updates.check(lambda url, timeout: io.BytesIO(listing))
         self.assertEqual(found.version_text, "2026.11.28")
         self.assertEqual(set(found.assets), {updates.NORMAL, updates.COMPAT, updates.SUMS})
+
+
+class TestASecondReleaseTheSameDay(unittest.TestCase):
+    def test_the_fourth_number_is_read(self):
+        self.assertEqual(updates.parse_version("2026.12.6.1"), (2026, 12, 6, 1))
+        self.assertEqual(updates.parse_version("2026.12.6"), (2026, 12, 6))
+        found = updates.latest([release("2026.12.6.1")])
+        self.assertEqual(found.version_text, "2026.12.6.1")
+        self.assertEqual(found.tag, "2026.12.6.1")
+
+    def test_it_sorts_between_its_day_and_the_next(self):
+        listing = [release("2026.12.6"), release("2026.12.6.1"), release("2026.12.5")]
+        self.assertEqual(updates.latest(listing).tag, "2026.12.6.1")
+        listing += [release("2026.12.7"), release("2026.12.6.2")]
+        self.assertEqual(updates.latest(listing).tag, "2026.12.7")
+        self.assertEqual(updates.latest([release("2026.12.6.2"), release("2026.12.6.10"),
+                                         release("2026.12.6.9")]).tag, "2026.12.6.10")
+
+    def test_who_is_offered_it(self):
+        found = updates.latest([release("2026.12.6.1")])
+        for running in ("2026.12.6", "2026.12.5", "0.4.0rc14"):
+            with self.subTest(running=running):
+                self.assertTrue(updates.is_newer(found, running))
+        self.assertFalse(updates.is_newer(found, "2026.12.6.1"))
+        self.assertTrue(updates.is_current(found, "2026.12.6.1"))
+        self.assertFalse(updates.is_current(found, "2026.12.6"))
+        self.assertFalse(updates.is_newer(found, "2026.12.7"))
+        self.assertFalse(updates.is_newer(updates.latest([release("2026.12.6")]), "2026.12.6.1"))
+
+    def test_it_crosses_to_the_child_and_back(self):
+        # The check runs in a child process and comes back as JSON.
+        from dataclasses import asdict
+        found = updates.latest([release("2026.12.6.1")])
+        back = updates._release_from(json.loads(json.dumps(asdict(found))))
+        self.assertEqual(back, found)
+        self.assertEqual(back.order, found.order)
+
+    def test_the_published_updater_skips_it(self):
+        # 2026.12.5 reads three numbers only: a fourth one reaches nobody
+        # until a release that understands it is out.
+        from tests.test_date_versions_on_old_updaters import load
+        old = load("updates_2026_12_5.py", "2026.12.5")
+        listing = json.dumps([release("2026.12.6.1"), release("2026.12.6")]).encode()
+        found = old.check(lambda url, timeout: io.BytesIO(listing))
+        self.assertEqual(found.tag, "2026.12.6")
 
 
 class TestTheSettings(unittest.TestCase):

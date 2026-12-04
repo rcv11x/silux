@@ -53,7 +53,7 @@ class TestLasVersiones(unittest.TestCase):
         self.assertEqual(updates.parse_version("0.5.0"), (0, 5, 0))
 
     def test_lo_que_no_es_x_y_z_no_cuenta(self):
-        for texto in ("v0.5.0-rc1", "0.5", "", "latest", "v0.5.0.1"):
+        for texto in ("v0.5.0-rc1", "0.5", "", "latest", "2026.12.6.1.1", "2026.12.6."):
             with self.subTest(texto=texto):
                 self.assertIsNone(updates.parse_version(texto))
 
