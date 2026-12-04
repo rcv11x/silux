@@ -6,13 +6,13 @@ versions in Spanish.
 
 ---
 
-## 2026.12.5
+## 2026.12.5 (2026-12-04)
 
 ### 🐛 Fixed
 
 - The CPU test didn't start in the AppImage
 
-## 2026.12.4
+## 2026.12.4 (2026-12-04)
 
 ### 🚀 Highlights
 
@@ -52,7 +52,7 @@ versions in Spanish.
 
 > Measured on an Intel Core i5-10400 and an AMD Ryzen 7 5800X3D. The CPU test's score takes the 5800X3D as 1000.
 
-## 2026.12.1
+## 2026.12.1 (2026-12-01)
 
 ### Highlights
 
@@ -99,7 +99,7 @@ versions in Spanish.
 - An 8BitDo Ultimate 2 controller shows as a keyboard on Devices
 - On KDE, Dolphin may not show the AppImage's icon
 
-## 2026.11.30
+## 2026.11.30 (2026-11-30)
 
 ### Highlights
 
@@ -126,7 +126,7 @@ versions in Spanish.
 - An NVIDIA laptop GPU staying asleep has only been tested on one model
 - On KDE, Dolphin may not show the AppImage's icon
 
-## 2026.11.29
+## 2026.11.29 (2026-11-29)
 
 ### Highlights
 
@@ -182,7 +182,7 @@ versions in Spanish.
 - An NVIDIA laptop GPU staying asleep has only been tested on one model
 - On KDE, Dolphin may not show the AppImage's icon
 
-## 2026.11.28
+## 2026.11.28 (2026-11-28)
 
 ### Highlights
 

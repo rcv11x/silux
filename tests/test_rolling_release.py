@@ -35,7 +35,7 @@ class TestTheVersion(unittest.TestCase):
         import pathlib
         changelog = (pathlib.Path(__file__).resolve().parent.parent / "CHANGELOG.md").read_text(
             encoding="utf-8")
-        versions = re.findall(r"^## (\d{4}\.\d{1,2}\.\d{1,2}(?:\.\d+)?)\s*$", changelog,
+        versions = re.findall(r"^## (\d{4}\.\d{1,2}\.\d{1,2}(?:\.\d+)?)(?: \(|\s*$)", changelog,
                               re.MULTILINE)
         self.assertEqual(len(versions), len(set(versions)), versions)
 

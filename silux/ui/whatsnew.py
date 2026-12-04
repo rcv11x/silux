@@ -12,6 +12,7 @@ from typing import Optional, Sequence
 
 from PySide6.QtCore import QEvent, QSize, Qt
 from PySide6.QtGui import (
+    QFontDatabase,
     QFontMetrics,
     QKeySequence,
     QPainter,
@@ -113,10 +114,13 @@ class WhatsNew(QWidget):
         """Each version's notes, newest first; with several, each under its
         version and its day, in grey."""
         parts = []
+        emoji = has_emoji_font()
         for entry in self.entries:
+            # The version a level under the card's title, and its sections
+            # a level under it (`render.changelog_markdown`).
             if not single:
-                parts.append(f"## {render.version(entry.version)}\n\n{render.day(entry.day)}")
-            parts.append(render.changelog_markdown(entry.body))
+                parts.append(f"### {render.version(entry.version)}\n\n{render.day(entry.day)}")
+            parts.append(render.changelog_markdown(entry.body, emoji))
         document = browser.document()
         document.setDocumentMargin(0)
         document.setMarkdown("\n\n".join(parts))
@@ -175,6 +179,12 @@ class WhatsNew(QWidget):
         self.parentWidget().removeEventFilter(self)
         self.deleteLater()
         super().closeEvent(event)
+
+
+def has_emoji_font() -> bool:
+    """Whether the system has a font of emoji for the sections' (🚀 ✨ 🐛
+    ⚠️); without one they come out as boxes, and the sections go without."""
+    return any("emoji" in family.lower() for family in QFontDatabase.families())
 
 
 def show(entries: Sequence[Entry], palette: Palette, window: QWidget) -> Optional[WhatsNew]:

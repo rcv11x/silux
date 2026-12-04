@@ -22,21 +22,25 @@ Introducción.
 
 - Algo nuevo
 
-## 2026.12.6.1
+## 2026.12.6.1 (2026-12-06)
 
 ### 🐛 Arreglos
 
 - El segundo del día
 
-## 2026.12.6
+## 2026.12.6 (2026-12-06)
 
 ### 🚀 Destacado
 
 - **Algo gordo**
 
-## 2026.12.5
+## 2026.12.5 (2026-12-04)
 
 - Uno
+
+## 2026.12.1
+
+- Sin fecha en su título
 
 ## 0.4-prueba14 (27 de noviembre de 2026)
 
@@ -47,9 +51,19 @@ Introducción.
 class TestTheChangelog(unittest.TestCase):
     def test_only_the_dated_versions_newest_first(self):
         entries = changelog.parse(TEXT)
-        self.assertEqual([e.version for e in entries], ["2026.12.6.1", "2026.12.6", "2026.12.5"])
-        self.assertEqual(entries[0].day.isoformat(), "2026-12-06")
+        self.assertEqual([e.version for e in entries],
+                         ["2026.12.6.1", "2026.12.6", "2026.12.5", "2026.12.1"])
         self.assertEqual(entries[0].body, "### 🐛 Arreglos\n\n- El segundo del día")
+
+    def test_the_day_is_its_heading_s_or_its_number_s(self):
+        days = {e.version: e.day.isoformat() for e in changelog.parse(TEXT)}
+        # Published a day before its number says.
+        self.assertEqual(days["2026.12.5"], "2026-12-04")
+        self.assertEqual(days["2026.12.1"], "2026-12-01")
+
+    def test_a_version_s_notes_end_at_the_next_heading_of_any_kind(self):
+        last = changelog.parse(TEXT)[-1]
+        self.assertEqual(last.body, "- Sin fecha en su título")
 
     def test_what_an_update_skipped(self):
         entries = changelog.parse(TEXT)
@@ -68,10 +82,17 @@ class TestTheChangelog(unittest.TestCase):
     def test_missing_or_unreadable_is_nothing(self):
         self.assertEqual(changelog.load("es", ROOT / "no-such-folder"), [])
 
-    def test_both_languages_have_the_same_versions(self):
+    def test_both_languages_have_the_same_versions_and_days(self):
         spanish, english = changelog.load("es"), changelog.load("en")
         self.assertTrue(spanish)
-        self.assertEqual([e.version for e in spanish], [e.version for e in english])
+        self.assertEqual([(e.version, e.day) for e in spanish],
+                         [(e.version, e.day) for e in english])
+        # Each with the day it came out written in its heading.
+        for name in changelog.FILES.values():
+            text = (ROOT / name).read_text(encoding="utf-8")
+            for entry in changelog.parse(text):
+                with self.subTest(file=name, version=entry.version):
+                    self.assertIn(f"## {entry.version} ({entry.day.isoformat()})", text)
         # This version's own entry, once it is published.
         if f"## {__version__}" in (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"):
             self.assertEqual(spanish[0].version, __version__)
@@ -82,11 +103,17 @@ class TestTheChangelog(unittest.TestCase):
                 self.assertEqual((changelog.FOLDER / name).read_text(encoding="utf-8"),
                                  (ROOT / name).read_text(encoding="utf-8"))
 
-    def test_headings_without_their_emoji(self):
-        shown = render.changelog_markdown("### 🚀 Destacado\n### ⚠️ Known issues\n### Mejoras\n"
-                                          "- 🚀 stays in a line")
-        self.assertEqual(shown, "### Destacado\n### Known issues\n### Mejoras\n"
-                                "- 🚀 stays in a line")
+    def test_sections_a_level_down_with_their_emoji(self):
+        notes = "### 🚀 Destacado\n### ⚠️ Known issues\n### Mejoras\n- 🚀 stays in a line"
+        self.assertEqual(render.changelog_markdown(notes),
+                         "#### 🚀 Destacado\n#### ⚠️ Known issues\n#### Mejoras\n"
+                         "- 🚀 stays in a line")
+
+    def test_without_an_emoji_font_without_their_emoji(self):
+        notes = "### 🚀 Destacado\n### ⚠️ Known issues\n### Mejoras\n- 🚀 stays in a line"
+        self.assertEqual(render.changelog_markdown(notes, emoji=False),
+                         "#### Destacado\n#### Known issues\n#### Mejoras\n"
+                         "- 🚀 stays in a line")
 
 
 class Window(unittest.TestCase):
@@ -138,8 +165,31 @@ class TestAfterAnUpdate(Window):
         for seen in ("2026.12.6.1", "2026.12.6", "El segundo del día", "Algo gordo",
                      render.day(ENTRIES[1].day)):
             self.assertIn(seen, text)
-        self.assertNotIn("🚀", text)
         self.assertEqual(card.geometry(), window.rect())
+
+    def test_each_version_under_the_title_and_each_section_under_it(self):
+        from silux.ui import whatsnew
+
+        window = self.window()
+        with mock.patch.object(whatsnew, "has_emoji_font", return_value=True):
+            card = window.show_whats_new(ENTRIES[:2])
+        levels = {}
+        block = card.text.document().begin()
+        while block.isValid():
+            levels[block.text()] = block.blockFormat().headingLevel()
+            block = block.next()
+        self.assertEqual(levels["2026.12.6"], 3)
+        self.assertEqual(levels["🚀 Destacado"], 4)
+
+    def test_without_an_emoji_font_the_sections_go_without(self):
+        from silux.ui import whatsnew
+
+        window = self.window()
+        with mock.patch.object(whatsnew, "has_emoji_font", return_value=False):
+            card = window.show_whats_new(ENTRIES[:2])
+        text = card.text.toPlainText()
+        self.assertIn("Destacado", text)
+        self.assertNotIn("🚀", text)
 
     def test_one_version_with_its_day_under_the_title(self):
         window = self.window()

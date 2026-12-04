@@ -31,13 +31,13 @@ que hace falta.
 - Al actualizar, Silux te enseña las novedades de las versiones que te saltaste
 - Pulsando la versión de la barra lateral ves las novedades de las últimas versiones
 
-## 2026.12.5
+## 2026.12.5 (2026-12-04)
 
 ### 🐛 Arreglos
 
 - La prueba de CPU no empezaba en la AppImage
 
-## 2026.12.4
+## 2026.12.4 (2026-12-04)
 
 ### 🚀 Destacado
 
@@ -77,7 +77,7 @@ que hace falta.
 
 > Medido en un Intel Core i5-10400 y un AMD Ryzen 7 5800X3D. La puntuación de la prueba de CPU toma el 5800X3D como 1000.
 
-## 2026.12.1
+## 2026.12.1 (2026-12-01)
 
 ### Lo destacado
 
@@ -124,7 +124,7 @@ que hace falta.
 - Un mando 8BitDo Ultimate 2 sale como teclado en Dispositivos
 - En KDE, Dolphin puede no enseñar el icono del AppImage
 
-## 2026.11.30
+## 2026.11.30 (2026-11-30)
 
 ### Lo destacado
 
@@ -151,7 +151,7 @@ que hace falta.
 - Que una NVIDIA de portátil se quede dormida solo se ha probado en un modelo
 - En KDE, Dolphin puede no enseñar el icono del AppImage
 
-## 2026.11.29
+## 2026.11.29 (2026-11-29)
 
 ### Lo destacado
 
@@ -207,7 +207,7 @@ que hace falta.
 - Que una NVIDIA de portátil se quede dormida solo se ha probado en un modelo
 - En KDE, Dolphin puede no enseñar el icono del AppImage
 
-## 2026.11.28
+## 2026.11.28 (2026-11-28)
 
 ### Lo destacado
 

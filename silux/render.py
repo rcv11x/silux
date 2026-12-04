@@ -2920,10 +2920,13 @@ def day(date) -> str:
     return date.strftime("%d/%m/%Y")
 
 
-def changelog_markdown(body: str) -> str:
-    """A version's notes as the window shows them: its headings without
-    their emoji, which without an emoji font come out as a box."""
-    return re.sub(r"^(#{1,6}) [^\w«\"(]+", r"\1 ", body, flags=re.MULTILINE)
+def changelog_markdown(body: str, emoji: bool = True) -> str:
+    """A version's notes as the window shows them: each heading a level
+    down, under the version's own; and without their emoji where there is
+    no emoji font, which would show a box."""
+    if not emoji:
+        body = re.sub(r"^(#{1,6}) [^\w«\"(]+", r"\1 ", body, flags=re.MULTILINE)
+    return re.sub(r"^(#{1,5}) ", r"#\1 ", body, flags=re.MULTILINE)
 
 
 # The order of the engine bars, from the most looked at to the least.

@@ -21,13 +21,16 @@ FILES = {"es": "CHANGELOG.md", "en": "CHANGELOG.en.md"}
 # How many versions «What's new» shows when opened from the sidebar: this
 # one and the five before it.
 RECENT = 6
-_HEADING = re.compile(r"^## (\S+)\s*$", re.MULTILINE)
+# Every version's heading, «## 2026.12.5 (2026-12-04)»: its number and the day
+# it came out. The pruebas' and «Sin publicar» are headings too: each
+# version's notes end at the next heading of any kind.
+_HEADING = re.compile(r"^## (\S+)(?: \((\d{4}-\d{2}-\d{2})\))?.*$", re.MULTILINE)
 
 
 @dataclass(frozen=True)
 class Entry:
     version: str
-    # The day it came out, which its number is.
+    # The day it came out, from its heading; without one, its number's.
     day: datetime.date
     # Its Markdown, without its heading.
     body: str
@@ -52,7 +55,8 @@ def parse(text: str) -> list[Entry]:
         if numbers is None or len(numbers) < 3 or numbers[0] < 2000:
             continue
         try:
-            day = datetime.date(*numbers[:3])
+            day = (datetime.date.fromisoformat(heading.group(2)) if heading.group(2)
+                   else datetime.date(*numbers[:3]))
         except ValueError:
             continue
         end = following.start() if following is not None else len(text)
