@@ -14,6 +14,12 @@ que hace falta.
 
 ---
 
+## 2026.12.5
+
+### 🐛 Arreglos
+
+- La prueba de CPU no empezaba en la AppImage
+
 ## 2026.12.4
 
 ### 🚀 Destacado
