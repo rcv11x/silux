@@ -552,6 +552,8 @@ class MainWindow(QMainWindow):
                                               classic_run=self._classic_run)
         self.benchmarks_page.memory_tab.measured.connect(self._on_memory_measured)
         self.benchmarks_page.memory_tab.elevation_requested.connect(self._on_elevation_requested)
+        self.benchmarks_page.render_test.send_report_requested.connect(
+            self._on_send_report_requested)
         self.memory_page.benchmark_requested.connect(self._open_memory_test)
         self.memory_page.set_last_test(self.benchmarks_page.memory_tab.result)
         self.storage_page.disk_test_requested.connect(self._open_disk_test)

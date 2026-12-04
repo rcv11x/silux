@@ -596,8 +596,8 @@ class TestTheLines(unittest.TestCase):
         self.assertEqual(_("cputest.intro"), "Renderiza una escena y comprueba cada cuadro. "
                                              "Mide cuánto rinde el procesador y si calcula bien.")
         self.assertEqual(_("cputest.teaser"), "Pulsa Empezar para hacer la prueba.")
-        self.assertEqual(_("cputest.ranking.empty"),
-                         "Aquí saldrá tu resultado junto al de otros procesadores.")
+        self.assertEqual(render.counted("cputest.ranking.empty", 5), "La comparación aparecerá "
+                         "cuando haya resultados de 5 procesadores.")
         self.assertEqual(_("cputest.history.empty"), "Aún no has hecho ninguna prueba.")
         i18n.set_language("en")
         self.assertEqual(render.cpu_test_about("all", 300.0, 16, None),
@@ -1306,9 +1306,11 @@ class TestTheSection(Case):
         section = self.section()
         self.assertTrue(section.history.isVisibleTo(section))
         self.assertFalse(section.history_empty.isVisibleTo(section))
-        # Nothing measured of other processors yet: no comparison at all,
-        # neither empty nor waiting.
-        self.assertFalse(section.ranking_card.isVisibleTo(section))
+        # Nothing measured of other processors yet: when the comparison
+        # comes, and the report that fills it.
+        self.assertTrue(section.ranking_card.isVisibleTo(section))
+        self.assertFalse(section.ranking.isVisibleTo(section))
+        self.assertTrue(section.send_report.isVisibleTo(section))
 
     def test_the_comparison_paints_this_machine_in_the_accent(self):
         from PySide6.QtGui import QColor
@@ -1392,8 +1394,6 @@ class TestWithTheModule(Case):
         # picture isn't left mostly empty.
         self.assertTrue(section.cores_panel.isVisibleTo(section))
         self.assertTrue(section.history_card.isVisibleTo(section))
-        # The comparison waits for other processors' figures.
-        self.assertFalse(section.ranking_card.isVisibleTo(section))
         self.assertGreater(section.history_card.y(), section.cores_panel.y())
         # Only where they fit beside the picture: with 128 threads they made
         # the column taller than it, and left a gap under the picture.

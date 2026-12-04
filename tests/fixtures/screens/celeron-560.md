@@ -598,6 +598,10 @@ Prueba: Render · Núcleos: todos (1 hilo) · Duración: Estándar (5 min)
 ### Tus pruebas anteriores
 
 Aún no has hecho ninguna prueba.
+
+### Comparación
+
+La comparación aparecerá cuando haya resultados de 5 procesadores.
 Prueba de rendimiento
 Mide el procesador con cinco cargas distintas, primero en un solo hilo y después en todos. Lo interesante no es solo la cifra: es que cada carga escala de una forma, y ahí se ve qué aprovecha los hilos y qué se queda esperando a la memoria. Mientras dura, el equipo irá al máximo.
 Cada medida: 15 s · sostenida · la medida de referencia · la prueba entera, 2 min

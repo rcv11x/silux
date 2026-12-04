@@ -228,13 +228,23 @@ class TestTheComparison(Case):
         self.addCleanup(patcher.stop)
         return self.section()
 
-    def test_hidden_with_fewer_than_five_processors(self):
+    def test_with_fewer_than_five_processors_when_it_comes_and_the_report(self):
         section = self.mounted(FIVE[:4], [standard()])
-        self.assertFalse(section.ranking_card.isVisibleTo(section))
+        self.assertTrue(section.ranking_card.isVisibleTo(section))
+        self.assertFalse(section.ranking.isVisibleTo(section))
+        self.assertTrue(section.ranking_empty.isVisibleTo(section))
+        self.assertIn(str(cpu_ranking.MIN_PROCESSORS), section.ranking_empty.text())
+        self.assertTrue(section.send_report.isVisibleTo(section))
+        asked = []
+        section.send_report_requested.connect(lambda: asked.append(True))
+        section.send_report.click()
+        self.assertEqual(asked, [True])
 
     def test_with_five_this_machine_among_them_in_the_accent(self):
         section = self.mounted(FIVE, [standard(750.0)])
         self.assertTrue(section.ranking_card.isVisibleTo(section))
+        self.assertFalse(section.ranking_empty.isVisibleTo(section))
+        self.assertFalse(section.send_report.isVisibleTo(section))
         rows = section.ranking._rows
         self.assertEqual([figure for _name, figure, _mine in rows],
                          [900.0, 800.0, 750.0, 700.0, 600.0, 500.0])

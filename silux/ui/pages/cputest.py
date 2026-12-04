@@ -1374,6 +1374,8 @@ class CpuTestSection(QWidget):
 
     # Whether a test is under way: the other tests wait for it.
     running_changed = Signal(bool)
+    # «Enviar mi informe», where the comparison will be.
+    send_report_requested = Signal()
 
     def __init__(self, palette: Palette, prefs: Preferences, parent=None,
                  run: Optional[CpuTestRun] = None):
@@ -1436,12 +1438,18 @@ class CpuTestSection(QWidget):
         self.history_card.body.addWidget(self.history_empty)
         self.ranking_card = Card(_("cputest.ranking.title"))
         self.ranking = RankingBars(palette)
-        self.ranking_empty = QLabel(_("cputest.ranking.empty"))
+        # Until the table has enough processors: when the comparison comes,
+        # and the report that fills it.
+        self.ranking_empty = QLabel(render.counted("cputest.ranking.empty",
+                                                   cpu_ranking.MIN_PROCESSORS))
         self.ranking_empty.setObjectName("Muted")
         self.ranking_empty.setWordWrap(True)
         self.ranking_empty.setFont(ui_font(m.base_pt))
+        self.send_report = Button(_("settings.report.send"))
+        self.send_report.clicked.connect(self.send_report_requested)
         self.ranking_card.body.addWidget(self.ranking)
         self.ranking_card.body.addWidget(self.ranking_empty)
+        self.ranking_card.body.addWidget(self.send_report, 0, Qt.AlignmentFlag.AlignLeft)
         # Whether there are other processors' figures to set beside
         # (`_fill_ranking`).
         self._has_ranking = False
@@ -1826,7 +1834,7 @@ class CpuTestSection(QWidget):
             self._after_box.addWidget(self._after)
         self._fill_history()
         self.history_card.show()
-        self.ranking_card.setVisible(self._has_ranking)
+        self.ranking_card.show()
 
     def _room_beside(self, height: Optional[int], width: int) -> None:
         """The stage's room for the column: the mosaic takes its share of
@@ -1840,8 +1848,7 @@ class CpuTestSection(QWidget):
         the cores only if they fit beside the picture, the comparison the
         first to go: taller, the column left a gap under the picture.
         Under the picture, or with no test running, both are there."""
-        cards = (self.history_card, self.ranking_card) if self._has_ranking \
-            else (self.history_card,)
+        cards = (self.history_card, self.ranking_card)
         height, width = self._beside
         if not self.full.isHidden() or height is None or width <= 0:
             shown = cards
@@ -1877,8 +1884,8 @@ class CpuTestSection(QWidget):
 
     def _fill_ranking(self, results: Sequence[cputest.Result]) -> None:
         """Other processors' standard tests with every thread, this
-        machine's latest comparable one among them. Hidden, as what doesn't
-        exist is, while the table has too few processors."""
+        machine's latest comparable one among them. While the table has too
+        few processors, when it will come and the report that fills it."""
         # The scene this Silux renders, which its latest tests were checked
         # against.
         tables = cputest.reference_tables()
@@ -1894,7 +1901,7 @@ class CpuTestSection(QWidget):
         self.ranking.set_rows(rows)
         self.ranking.setVisible(self._has_ranking)
         self.ranking_empty.setVisible(not self._has_ranking)
-        self.ranking_card.setVisible(self._has_ranking)
+        self.send_report.setVisible(not self._has_ranking)
 
     # -- sharing -------------------------------------------------------------
 
