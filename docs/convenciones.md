@@ -127,8 +127,10 @@ este estilo se quedan como están.
 
 La entrada se escribe como «Sin publicar» y la versión se pone al publicar,
 con `__version__`, en el mismo commit; la de arriba tiene que ser la versión
-que declara el paquete, y hay un test que lo vigila. Como mucho una versión
-al día: la versión es la fecha y no hay formato para dos.
+que declara el paquete, y hay un test que lo vigila. Si sale una segunda
+versión el mismo día, lleva un cuarto número (`2026.12.6.1`); el
+actualizador lo entiende desde la 2026.12.6, y las copias anteriores no la
+ven.
 
 Se publica como release normal, no *prerelease*, con la versión como
 etiqueta (sin «v») y como título: así sale como «Latest» en GitHub y la encuentran las
