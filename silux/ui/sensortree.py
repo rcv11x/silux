@@ -674,6 +674,9 @@ class SensorTree(QTreeWidget):
                 self.setColumnWidth(column, max(floor, int(width)))
         finally:
             self._applying_widths = False
+        # The curve's saved width is of the window it was saved in: it takes
+        # what the others leave in this one.
+        self._repartir_sobrante()
 
     def _autosize_columns(self) -> None:
         """Ancho natural de cada columna más un respiro que sigue a la densidad.
@@ -1297,6 +1300,8 @@ class SensorTree(QTreeWidget):
             self.setColumnWidth(column, min(necesario, 220))
         finally:
             self._applying_widths = False
+        # What the figure took, the curve gives back.
+        self._repartir_sobrante()
 
     def has(self, key: str) -> bool:
         return key in self._rows

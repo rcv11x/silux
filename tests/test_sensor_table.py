@@ -26,14 +26,14 @@ class OnSensores(unittest.TestCase):
         cls.pinned = next(s for s in cls.snapshot.sensors
                           if s.kind.value == "temperature" and not s.placeholder)
 
-    def window(self, **prefs):
+    def window(self, size=(1440, 900), **prefs):
         from silux.settings import Preferences
         from silux.ui.app import MainWindow
         prefs.setdefault("sensor_pinned", (self.pinned.key,))
         prefs = dataclasses.replace(Preferences(), fluid_charts=False, **prefs).normalized()
         window = MainWindow(prefs)
         self.addCleanup(window.deleteLater)
-        window.resize(1440, 900)
+        window.resize(*size)
         window.show()
         window.select_section("Sensores")
         window._on_sample(self.snapshot)
@@ -107,6 +107,27 @@ class TestTheTable(OnSensores):
         bare = self.tree(self.window(sensor_pinned=()))
         pinned = self.tree(self.window(sensor_pinned=every))
         self.assertEqual(pinned.columnWidth(0), bare.columnWidth(0))
+
+    def test_saved_widths_leave_the_curve_inside_the_table(self):
+        """Widths saved in a wider window carry the curve's too: applied at
+        1280 they pushed its end past the table's, and its last point was
+        cut. The curve takes what the other columns leave, with its margin,
+        however it was saved."""
+        saved = (309, 125, 87, 87, 88, 328)
+        window = self.window(size=(1280, 800), sensor_columns=saved)
+        tree = self.tree(window)
+        column = tree.TREND_COLUMN
+
+        def margin() -> int:
+            return (tree.viewport().width() - tree.columnViewportPosition(column)
+                    - tree.columnWidth(column))
+
+        # Applied again with the table up, as on a rebuild.
+        tree.set_column_widths(saved)
+        self.assertEqual(margin(), tree.TREND_MARGIN)
+        # A figure that doesn't fit widens its column: the curve gives it back.
+        tree._ensanchar_para(1, "8888.8 MHz")
+        self.assertEqual(margin(), tree.TREND_MARGIN)
 
     def test_a_device_is_a_band_across_the_table(self):
         """Its row is painted to the end, the curve's column too."""

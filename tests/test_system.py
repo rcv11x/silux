@@ -226,7 +226,8 @@ class TestColumnasDelArbol(unittest.TestCase):
         self.app.processEvents()
         anchos = (300, 200, 190, 180, 170, 130)
         tree.set_column_widths(anchos)
-        self.assertEqual(tree.column_widths(), anchos)
+        # The curve isn't dragged: it takes what the others leave.
+        self.assertEqual(tree.column_widths()[:tree.TREND_COLUMN], anchos[:tree.TREND_COLUMN])
 
     def test_unos_anchos_de_antes_de_la_curva_se_completan(self):
         """Los guardados por una versión con una columna menos vienen cortos.
