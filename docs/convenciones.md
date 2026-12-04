@@ -114,8 +114,9 @@ La suite queda en verde entre uno y otro.
 ## El CHANGELOG
 
 Silux es rolling release: cada versión se llama por el día en que se publica,
-`AAAA.M.D` sin ceros delante (`2026.11.28`), y es una entrada `## 2026.11.28`,
-de la más nueva a la más vieja. Las de antes (`## 0.4-prueba14 (…)` y
+`AAAA.M.D` sin ceros delante (`2026.11.28`), y es una entrada
+`## 2026.11.28 (2026-11-28)`, con el día en que salió, de la más nueva a la
+más vieja. Ese día es el que enseñan las novedades de la app. Las de antes (`## 0.4-prueba14 (…)` y
 anteriores) se quedan como están. Dentro, «🚀 Destacado» (solo si hay algo
 gordo), «✨ Mejoras», «🐛 Arreglos» y, si los hay, «⚠️ Problemas conocidos»,
 contado para quien usa el programa y no commit a commit: una línea corta por
@@ -127,7 +128,10 @@ este estilo se quedan como están.
 
 La entrada se escribe como «Sin publicar» y la versión se pone al publicar,
 con `__version__`, en el mismo commit; la de arriba tiene que ser la versión
-que declara el paquete, y hay un test que lo vigila. Si sale una segunda
+que declara el paquete, y hay un test que lo vigila. En el mismo commit, la
+parte inglesa de las notas de la versión va a `CHANGELOG.en.md`, con el mismo
+título: los dos van dentro de Silux para enseñar las novedades al
+actualizar, y un test exige las mismas versiones y días en los dos. Si sale una segunda
 versión el mismo día, lleva un cuarto número (`2026.12.6.1`); el
 actualizador lo entiende desde la 2026.12.6, y las copias anteriores no la
 ven.
