@@ -586,8 +586,6 @@
   "cputest.span.30": "30 minutes",
   "cputest.span.5": "5 minutes",
   "cputest.teaser": "Press Start to run the test.",
-  "cputest.test.real": "Real workloads",
-  "cputest.test.real.tip": "Coming in a later version.",
   "cputest.test.render": "Render",
   "cputest.threads.all": "All",
   "cputest.threads.both": "All and one",

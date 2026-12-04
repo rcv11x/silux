@@ -656,10 +656,11 @@ class TestTheLines(unittest.TestCase):
 class TestTheSection(Case):
     """The header, the picture and the panel, without running anything."""
 
-    def test_it_offers_render_now_the_three_threads_and_five_lengths(self):
+    def test_it_offers_render_the_three_threads_and_five_lengths(self):
+        # What doesn't exist yet isn't offered, greyed or announced.
         section = self.section()
-        self.assertEqual(section.test_box.count(), 2)
-        self.assertFalse(section.test_box.model().item(1).isEnabled())
+        self.assertEqual([section.test_box.itemData(i)
+                          for i in range(section.test_box.count())], ["render"])
         self.assertEqual([section.threads_box.itemData(i) for i in range(3)],
                          ["all", "one", "both"])
         self.assertEqual([section.length_box.itemData(i)

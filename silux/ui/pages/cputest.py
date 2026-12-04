@@ -1324,10 +1324,6 @@ class CpuTestSection(QWidget):
 
         self.test_box = ElidingComboBox()
         self.test_box.addItem(_("cputest.test.render"), "render")
-        self.test_box.addItem(_("cputest.test.real"), "real")
-        later = self.test_box.model().item(1)
-        later.setEnabled(False)
-        later.setToolTip(_("cputest.test.real.tip"))
         self.threads_box = ElidingComboBox()
         for kind in (cputest.ALL, cputest.ONE, cputest.BOTH):
             self.threads_box.addItem(render.cpu_test_threads(kind), kind)
