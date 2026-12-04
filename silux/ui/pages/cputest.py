@@ -540,12 +540,19 @@ class RateCurve(QWidget):
     FLOOR = 0.8
     CEILING = 1.05
 
-    def __init__(self, palette: Palette, parent=None):
+    def __init__(self, palette: Palette, parent=None, tick=render.rays_tick,
+                 widest: float = 888e6):
+        """`tick`: how a value of the scale is written beside it; `widest`,
+        a value whose tick is as wide as any, so the curve doesn't move
+        sideways as its scale changes."""
         super().__init__(parent)
         self._p = palette
+        self._tick = tick
+        self._widest = widest
         self._values: list[float] = []
         self._total_s = 0.0
         self._warmup_s = 0.0
+        self._step_s = 1.0
         self._font = ui_font(theme.METRICS.small_pt)
         line = QFontMetrics(self._font).height()
         # Some 100 to 150 px at the usual letter: a line, not a wall.
@@ -556,11 +563,14 @@ class RateCurve(QWidget):
     def axis(self) -> tuple[str, ...]:
         """The counted time under the curve, at its start, middle and end;
         none while the test's length isn't known."""
-        total = max(self._total_s, len(self._values))
+        total = self._span_s()
         if total <= 0:
             return ()
         counted = max(0.0, total - self._warmup_s)
         return tuple(render.clock(counted * share) for share in (0.0, 0.5, 1.0))
+
+    def _span_s(self) -> float:
+        return max(self._total_s, len(self._values) * self._step_s)
 
     def scale(self) -> Optional[tuple[float, float]]:
         """The rates at the bottom and the top of the curve."""
@@ -569,13 +579,14 @@ class RateCurve(QWidget):
         low, high = min(self._values) * self.FLOOR, max(self._values) * self.CEILING
         return (low, high) if high > low else (low, low + 1.0)
 
-    def set_values(self, values: Sequence[float], total_s: float, warmup_s: float = 0.0) -> None:
-        """A rate a second, out of `total_s`, the first `warmup_s` of them
-        before the time counts: the axis says the counted time."""
-        if list(values) != self._values or (total_s, warmup_s) != (self._total_s,
-                                                                   self._warmup_s):
+    def set_values(self, values: Sequence[float], total_s: float, warmup_s: float = 0.0,
+                   step_s: float = 1.0) -> None:
+        """A value every `step_s`, out of `total_s`, the first `warmup_s` of
+        them before the time counts: the axis says the counted time."""
+        if list(values) != self._values or (total_s, warmup_s, step_s) != (
+                self._total_s, self._warmup_s, self._step_s):
             self._values = list(values)
-            self._total_s, self._warmup_s = total_s, warmup_s
+            self._total_s, self._warmup_s, self._step_s = total_s, warmup_s, step_s
             self.update()
 
     def paintEvent(self, event) -> None:  # noqa: N802
@@ -584,8 +595,13 @@ class RateCurve(QWidget):
         painter.setFont(self._font)
         metrics = QFontMetrics(self._font)
         line = metrics.height()
-        # The rates beside it, on the left; the time under it.
-        beside = metrics.horizontalAdvance(render.rays_tick(888e6)) + metrics.averageCharWidth()
+        # The values beside it, on the left; the time under it.
+        scale = self.scale()
+        ticks = ([self._tick(value) for value in (scale[0], sum(scale) / 2, scale[1])]
+                 if scale is not None else [])
+        widest = max([metrics.horizontalAdvance(tick) for tick in ticks]
+                     + [metrics.horizontalAdvance(self._tick(self._widest))])
+        beside = widest + metrics.averageCharWidth()
         plot = QRectF(beside, line / 2, self.width() - beside, self.height() - 1.5 * line - 6)
         axis = self.axis()
         # Nothing until the test's length is known: an axis of nothing read
@@ -595,7 +611,7 @@ class RateCurve(QWidget):
             return
         painter.setPen(QPen(self._p.q("line"), 1))
         painter.drawLine(plot.bottomLeft(), plot.bottomRight())
-        total = max(self._total_s, len(self._values))
+        total = self._span_s()
         counted = max(0.0, total - self._warmup_s)
         # The counted time under it: its start, its middle and its end.
         painter.setPen(self._p.q("muted"))
@@ -609,7 +625,6 @@ class RateCurve(QWidget):
             painter.drawText(QRectF(max(plot.left(), min(left, plot.right() - width)),
                                     plot.bottom() + 3, width, line),
                              int(align | Qt.AlignmentFlag.AlignTop), label)
-        scale = self.scale()
         if len(self._values) < 2 or scale is None:
             painter.end()
             return
@@ -618,8 +633,8 @@ class RateCurve(QWidget):
         def y(value: float) -> float:
             return plot.bottom() - (value - low) / (high - low) * plot.height()
 
-        # Three rates marked: the bottom, the middle and the top.
-        for value in (low, (low + high) / 2, high):
+        # Three values marked: the bottom, the middle and the top.
+        for value, tick in zip((low, (low + high) / 2, high), ticks):
             mark = y(value)
             painter.setPen(QPen(self._p.q("line_soft"), 1, Qt.PenStyle.DotLine))
             painter.drawLine(QPointF(plot.left(), mark), QPointF(plot.right(), mark))
@@ -627,8 +642,8 @@ class RateCurve(QWidget):
             painter.drawText(QRectF(0, mark - line / 2, beside - metrics.averageCharWidth() / 2,
                                     line),
                              int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter),
-                             render.rays_tick(value))
-        step = plot.width() / total
+                             tick)
+        step = plot.width() * self._step_s / total
         points = [QPointF(plot.left() + (i + 1) * step, y(value))
                   for i, value in enumerate(self._values)]
         # A line, with only a breath of the accent under it.
@@ -868,6 +883,55 @@ class ResultPanel(Card):
         self.saved.setText("")
 
 
+class LastResultCard(Card):
+    """How the latest measured test went, under the picture: its rays per
+    second and its clock from start to end, with when it was and how long.
+    Its figures are in «Resultado» and the list of earlier tests."""
+
+    def __init__(self, palette: Palette, parent=None):
+        super().__init__(_("cputest.last.title"), parent)
+        m = theme.METRICS
+        self.when = QLabel("")
+        self.when.setObjectName("Muted")
+        self.when.setFont(ui_font(m.base_pt))
+        self.body.addWidget(self.when)
+        curves = QHBoxLayout()
+        curves.setSpacing(2 * m.grid_hspace)
+        self.rays = RateCurve(palette)
+        self.clock = RateCurve(palette, tick=render.cpu_test_clock_tick, widest=8888.0)
+        self.curve_captions = []
+        for key, curve in (("cputest.last.rays", self.rays), ("cputest.last.clock", self.clock)):
+            column = QVBoxLayout()
+            column.setSpacing(2)
+            caption = QLabel(_(key))
+            caption.setObjectName("Muted")
+            caption.setFont(ui_font(m.base_pt))
+            self.curve_captions.append(caption)
+            column.addWidget(caption)
+            column.addWidget(curve)
+            curves.addLayout(column, 1)
+        self.body.addLayout(curves)
+
+    def show_results(self, results: Sequence[cputest.Result]) -> bool:
+        """The newest measured test of the history, `results`, that has its
+        curves; whether there was one."""
+        latest = next((result for result in results
+                       if result.measured and len(result.curve) >= 2), None)
+        if latest is None:
+            return False
+        self.when.setText(render.cpu_test_last_when(latest))
+        rays = cputest.rays_curve(latest)
+        clocks = latest.clock_curve
+        step = cputest.Curve.STEP_S
+        self.rays.set_values(rays, len(rays) * step, step_s=step)
+        self.clock.set_values(clocks, len(clocks) * step, step_s=step)
+        for caption, values, curve in zip(self.curve_captions, (rays, clocks),
+                                          (self.rays, self.clock)):
+            caption.setVisible(len(values) >= 2)
+            curve.setVisible(len(values) >= 2)
+        return True
+
+
 class RankingBars(QWidget):
     """Processors one under another: the name and the figure on a line, and
     under them a bar across the width, as long as the figure, this one's in
@@ -1081,25 +1145,35 @@ class Stage(QWidget):
     tall as the picture at least."""
 
     def __init__(self, view: RenderView, side: QWidget, panel_width, parent=None,
-                 on_room=None):
+                 on_room=None, below: Optional[QWidget] = None):
         """`panel_width`: how wide the panel beside the picture has to be.
         `on_room`: told the picture's height and the panel's width when the
-        panel is beside it, and None and its width when it is under it."""
+        panel is beside it, and None and its width when it is under it.
+        `below`: what goes under the picture, as wide as it; under the
+        panel when the panel is under the picture."""
         super().__init__(parent)
         self.view = view
         self.side = side
+        self.below = below
         self.panel_width = panel_width
         self.on_room = on_room
         self._room = 10_000
         self.wide = True
         # Placed by hand: a layout would make the picture's width a minimum,
         # and the page could never narrow enough to put the panel under it.
-        for child in (view, side):
+        for child in self.report_children():
             child.setParent(self)
-        side.installEventFilter(self)
+            child.installEventFilter(self)
 
     def report_children(self) -> tuple[QWidget, ...]:
-        return (self.view, self.side)
+        return tuple(child for child in (self.view, self.side, self.below) if child is not None)
+
+    def _below_height(self, width: int) -> int:
+        """How tall what goes under the picture is at `width`, with the gap
+        above it; nothing while it is hidden."""
+        if self.below is None or self.below.isHidden():
+            return 0
+        return theme.METRICS.section_gap + _height_at(self.below, width)
 
     def set_room(self, height: int) -> None:
         if height != self._room:
@@ -1111,8 +1185,10 @@ class Stage(QWidget):
         self._arrange(event.size().width())
 
     def eventFilter(self, watched, event) -> bool:  # noqa: N802
-        # The panel changed what it holds: the cores for the result, a notice.
-        if event.type() == QEvent.Type.LayoutRequest:
+        # The panel changed what it holds (the cores for the result, a
+        # notice), or what is under the picture came or went.
+        if event.type() in (QEvent.Type.LayoutRequest, QEvent.Type.ShowToParent,
+                            QEvent.Type.HideToParent) and watched is not self.view:
             self._arrange(self.width())
         return False
 
@@ -1148,13 +1224,20 @@ class Stage(QWidget):
             # As tall as the picture: what it holds grows to fill it.
             side_height = max(self._side_height(side_width), picture.height())
             self.side.setGeometry(picture.width() + gap, 0, side_width, side_height)
-            total = side_height
+            below = self._below_height(picture.width())
+            if below:
+                self.below.setGeometry(0, picture.height() + gap, picture.width(), below - gap)
+            total = max(side_height, picture.height() + below)
         else:
             self.view.setGeometry((width - picture.width()) // 2, 0,
                                   picture.width(), picture.height())
             side_height = self._side_height(width)
             self.side.setGeometry(0, picture.height() + gap, width, side_height)
             total = picture.height() + gap + side_height
+            below = self._below_height(width)
+            if below:
+                self.below.setGeometry(0, total + gap, width, below - gap)
+            total += below
         if self.minimumHeight() != total or self.maximumHeight() != total:
             self.setFixedHeight(total)
 
@@ -1351,10 +1434,12 @@ class CpuTestSection(QWidget):
         # The picture's height and the column's width while the column is
         # beside it (`_room_beside`).
         self._beside: tuple[Optional[int], int] = (None, 0)
+        self.last_card = LastResultCard(palette)
+        self.last_card.hide()
         # Beside the picture, the column is SIDE_SQUARES of the mosaic wide.
         self.stage = Stage(self.view, side,
                            functools.partial(self.cores_panel.width_for, SIDE_SQUARES),
-                           on_room=self._room_beside)
+                           on_room=self._room_beside, below=self.last_card)
         column.addWidget(self.stage)
         self.header.installEventFilter(self)
 
@@ -1756,6 +1841,7 @@ class CpuTestSection(QWidget):
 
     def _fill_history(self) -> None:
         results = [result for result in cputest.load_history() if result.measured]
+        self.last_card.setVisible(self.last_card.show_results(results))
         self._fill_ranking(results)
         results = results[:HISTORY_ROWS]
         rows = [render.cpu_test_history_row(result) for result in results]

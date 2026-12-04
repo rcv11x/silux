@@ -606,6 +606,14 @@ def reference_machine(table: Optional[str]) -> Optional[str]:
     return machine if isinstance(machine, str) and machine else None
 
 
+def rays_curve(result: Result) -> tuple[float, ...]:
+    """Its curve in rays per second, the unit its figure is shown in: the
+    same work, counted another way."""
+    if not result.rate or not result.rays_per_s:
+        return ()
+    return tuple(value * result.rays_per_s / result.rate for value in result.curve)
+
+
 def score(result: Result) -> Optional[float]:
     """The result against the reference machine's, which is 1000, for the
     same table and threads; None until the reference is measured."""

@@ -1617,9 +1617,19 @@ def cpu_test_versus(result) -> str:
         machine=cpu_short_name(machine))
 
 
+def cpu_test_clock_tick(mhz: float) -> str:
+    """«4.40 GHz», a clock in MHz as the test's curve writes it."""
+    return hz(mhz * 1e6, 2)
+
+
 def cpu_test_points(score: float) -> str:
     """«987 puntos»."""
     return _("cputest.points").format(n=thousands(round(score)))
+
+
+def cpu_test_last_when(result) -> str:
+    """«04/12 14:45 · 5 min»: when the latest test was, and how long."""
+    return f"{moment_short(result.timestamp)} · {duration(result.seconds_asked)}"
 
 
 def cpu_test_history_row(result) -> list[str]:

@@ -97,6 +97,50 @@ class TestThePreferredCores(Case):
         self.assertIn(_("cputest.cell.preferred"), tip)
 
 
+class TestTheLatestResult(Case):
+    def test_hidden_until_there_is_a_measured_test(self):
+        section = self.section()
+        self.assertFalse(section.last_card.isVisibleTo(section))
+
+    def test_under_the_picture_its_curves_and_when_without_its_figures(self):
+        from PySide6.QtWidgets import QLabel
+
+        latest = standard(1010.0, "one", timestamp=2.0)
+        cputest.save_history([latest, standard(987.0)])
+        section = self.section()
+        card = section.last_card
+        self.assertTrue(card.isVisibleTo(section))
+        self.assertEqual(card.when.text(), render.cpu_test_last_when(latest))
+        # Its figures are in «Resultado» and the list: not again here.
+        said = " ".join(label.text() for label in card.findChildren(QLabel))
+        for figure in (render.cpu_test_points(1010.0), render.cpu_test_versus(latest)):
+            self.assertNotIn(figure, said)
+        # Under the picture, as wide as it, beside the panel.
+        self.assertTrue(section.stage.wide)
+        view = section.view.geometry()
+        self.assertEqual(card.geometry().left(), view.left())
+        self.assertEqual(card.geometry().width(), view.width())
+        self.assertGreater(card.geometry().top(), view.bottom())
+        self.assertGreaterEqual(section.stage.height(), card.geometry().bottom())
+
+    def test_its_curves_are_the_rays_and_the_clock_of_the_test(self):
+        result = standard(987.0)
+        cputest.save_history([result])
+        card = self.section().last_card
+        self.assertEqual(card.rays._values, list(cputest.rays_curve(result)))
+        self.assertAlmostEqual(card.rays._values[0] / result.curve[0],
+                               result.rays_per_s / result.rate)
+        self.assertEqual(card.clock._values, list(result.clock_curve))
+        self.assertEqual(card.rays.axis()[-1], render.clock(30))
+
+    def test_under_everything_when_the_panel_goes_under_the_picture(self):
+        cputest.save_history([standard()])
+        section = self.section(width=700)
+        self.assertFalse(section.stage.wide)
+        self.assertGreater(section.last_card.geometry().top(),
+                           section.stage.side.geometry().bottom())
+
+
 class TestTheComparison(Case):
     def mounted(self, entries, history=()):
         folder = tempfile.TemporaryDirectory()

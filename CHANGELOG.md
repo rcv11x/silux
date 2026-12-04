@@ -21,6 +21,7 @@ que hace falta.
 - La prueba de procesador explica sus pruebas y sus duraciones con un «?»
 - Los núcleos preferidos llevan un punto en la prueba de procesador
 - El resultado dice cuánto es de un Ryzen 7 5800X3D
+- Las curvas de tu última prueba, debajo de la imagen
 - Tu resultado al lado de otros procesadores, cuando haya bastantes
 
 ## 2026.12.5
