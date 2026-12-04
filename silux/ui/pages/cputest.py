@@ -19,7 +19,7 @@ import threading
 import time
 from typing import Optional, Sequence
 
-from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -336,6 +336,8 @@ class CoreMosaic(QWidget):
         self.gap = max(2, self.side // 9)
         self._room: Optional[int] = None
         self._under: Optional[int] = None
+        # The square whose tooltip is open, and where Qt opened it.
+        self._tip_at: Optional[tuple[int, QPoint]] = None
         policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         policy.setHeightForWidth(True)
         self.setSizePolicy(policy)
@@ -351,6 +353,26 @@ class CoreMosaic(QWidget):
             self._fit()
             self.updateGeometry()
         self.update()
+        self._refresh_tip()
+
+    def _refresh_tip(self) -> None:
+        """The tooltip open over a square says what it does now: with the
+        pointer still, Qt doesn't ask again."""
+        if self._tip_at is None:
+            return
+        index, where = self._tip_at
+        if not QToolTip.isVisible() or index >= len(self._cpus):
+            self._tip_at = None
+            return
+        QToolTip.showText(where, self.tip(index), self, self._cell(index).toRect())
+
+    def _show_tip(self, index: Optional[int], where: QPoint) -> None:
+        if index is None:
+            self._tip_at = None
+            QToolTip.hideText()
+            return
+        self._tip_at = (index, where)
+        QToolTip.showText(where, self.tip(index), self, self._cell(index).toRect())
 
     def set_room(self, height: Optional[int]) -> None:
         """How tall it may be; None for as tall as its squares make it."""
@@ -420,12 +442,9 @@ class CoreMosaic(QWidget):
         faded, elsewhere and with the first square's words."""
         if event.type() == QEvent.Type.ToolTip:
             index = self._at(event.pos())
+            self._show_tip(index, event.globalPos())
             if index is None:
-                QToolTip.hideText()
                 event.ignore()
-            else:
-                QToolTip.showText(event.globalPos(), self.tip(index), self,
-                                  self._cell(index).toRect())
             return True
         return super().event(event)
 
@@ -470,6 +489,7 @@ class CoreMosaic(QWidget):
             self.update()
 
     def leaveEvent(self, event) -> None:  # noqa: N802
+        self._tip_at = None
         if self._under is not None:
             self._under = None
             self.hovered.emit(None)

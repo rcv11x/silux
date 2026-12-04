@@ -9,7 +9,7 @@ import time
 import unittest
 from unittest import mock
 
-from PySide6.QtCore import QPoint, QRectF
+from PySide6.QtCore import QEvent, QPoint, QRectF
 
 from silux import cputest, i18n, render
 from silux.i18n import _
@@ -1086,6 +1086,34 @@ class TestTheSection(Case):
                                                   mosaic.mapToGlobal(gap)))
         # Qt hides it after a moment, as any tooltip.
         self.assertTrue(wait(lambda: not QToolTip.isVisible(), 2.0))
+
+    def test_with_the_pointer_still_the_tooltip_follows_each_snapshot(self):
+        from PySide6.QtGui import QHelpEvent
+        from PySide6.QtWidgets import QApplication, QToolTip
+
+        section = self.section(width=1700)
+        base = shared_snapshot(EQUIPOS / "5800x3d")
+        section.apply(base)
+        self.app.processEvents()
+        mosaic = section.cores_panel.mosaic
+        self.addCleanup(QToolTip.hideText)
+        at = mosaic._cell(3).center().toPoint()
+        QApplication.sendEvent(mosaic, QHelpEvent(QHelpEvent.Type.ToolTip, at,
+                                                  mosaic.mapToGlobal(at)))
+        before = QToolTip.text()
+        logical = list(base.cpu.logical)
+        logical[3] = dataclasses.replace(logical[3], freq_hz=1_234_000_000, usage_percent=77.0)
+        section.apply(dataclasses.replace(base, cpu=dataclasses.replace(
+            base.cpu, logical=tuple(logical))))
+        self.assertNotEqual(QToolTip.text(), before)
+        self.assertEqual(QToolTip.text(), mosaic.tip(3))
+        self.assertIn(render.hz(1_234_000_000, 2), QToolTip.text())
+        # Once the pointer has gone, a snapshot doesn't bring it back.
+        QApplication.sendEvent(mosaic, QEvent(QEvent.Type.Leave))
+        QToolTip.hideText()
+        self.assertTrue(wait(lambda: not QToolTip.isVisible(), 2.0))
+        section.apply(base)
+        self.assertFalse(QToolTip.isVisible())
 
     def test_narrow_the_bar_keeps_the_whole_name_and_its_buttons_go_under_it(self):
         section = self.section(width=560)
