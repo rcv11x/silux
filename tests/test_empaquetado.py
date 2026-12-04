@@ -229,6 +229,29 @@ class TestTheGraphicsChildsPython(unittest.TestCase):
         self.assertTrue(done)
 
 
+class TestEveryQtModuleTheCodeImportsGoesIn(unittest.TestCase):
+    """QtDBus was left out, and in the AppImage the processor test's Start
+    did nothing: «No module named 'PySide6.QtDBus'»."""
+
+    def test_the_build_carries_every_one(self):
+        import ast
+
+        import tools.build_appimage as build
+        imported = set()
+        for path in (pathlib.Path(__file__).resolve().parent.parent / "silux").rglob("*.py"):
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.ImportFrom) and node.module:
+                    names = [node.module] + [f"{node.module}.{a.name}" for a in node.names]
+                elif isinstance(node, ast.Import):
+                    names = [a.name for a in node.names]
+                else:
+                    continue
+                imported |= {name.split(".")[1] for name in names
+                             if name.startswith("PySide6.Qt")}
+        self.assertIn("QtWidgets", imported)
+        self.assertEqual(sorted(imported - set(build.QT_MODULES)), [])
+
+
 class TestExpatIsTheSystems(unittest.TestCase):
     """Nothing inside asks for expat, but it came in as fontconfig's, and the
     copy took the place of the system's: a newer Mesa failed with

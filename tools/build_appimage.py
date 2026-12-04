@@ -12,7 +12,7 @@ de bindings y Qt arrastra otros 100 en bibliotecas. Casi nada de eso se usa.
 
 Lo que se hace para que quepa:
 
-- **De PySide6, tres módulos.** silux solo usa QtCore, QtGui y QtWidgets. Los
+- **De PySide6, cuatro módulos.** silux solo usa QtCore, QtDBus, QtGui y QtWidgets. Los
   otros treinta (Quick, 3D, Charts, Multimedia, WebEngine) se quedan fuera.
 - **Las bibliotecas se resuelven con `ldd`**, no a mano, y se copian solo las
   que hagan falta de verdad. Las que trae cualquier Linux (glibc, X11, los
@@ -65,8 +65,10 @@ DIST = ROOT / "dist"
 APPDIR = DIST / "silux.AppDir"
 APP_ID = "silux"
 
-# Lo único que silux importa de Qt. Todo lo demás sobra.
-QT_MODULES = ("QtCore", "QtGui", "QtWidgets")
+# Lo único que silux importa de Qt. Todo lo demás sobra. QtDBus is what keeps
+# the machine awake during a test (`inhibit.py`); a test compares this with
+# what the code imports.
+QT_MODULES = ("QtCore", "QtDBus", "QtGui", "QtWidgets")
 
 # Plugins de Qt sin los que la ventana no abre o se ve mal.
 QT_PLUGINS = (
