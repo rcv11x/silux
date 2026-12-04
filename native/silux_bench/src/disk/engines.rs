@@ -129,8 +129,8 @@ fn what_moved_is_noted_as_the_lap_goes() {
             assert!(pair[1].at_ns - pair[0].at_ns >= SAMPLE_NS / 2, "{engine}");
         }
         assert!(lap.samples[0].at_ns >= SAMPLE_NS, "{engine}");
-        assert!(lap.samples[2].bytes <= lap.bytes, "{engine}");
-        assert!(lap.samples[2].bytes > 0, "{engine}");
+        assert!(lap.samples.last().unwrap().bytes <= lap.bytes, "{engine}");
+        assert!(lap.samples.last().unwrap().bytes > 0, "{engine}");
     }
 }
 
