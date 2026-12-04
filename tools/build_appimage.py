@@ -65,8 +65,8 @@ DIST = ROOT / "dist"
 APPDIR = DIST / "silux.AppDir"
 APP_ID = "silux"
 
-# Lo único que silux importa de Qt. Todo lo demás sobra. QtDBus is what keeps
-# the machine awake during a test (`inhibit.py`); a test compares this with
+# The only Qt modules Silux imports; the rest is left out. QtDBus keeps the
+# machine awake during a test (`inhibit.py`). A test compares this list with
 # what the code imports.
 QT_MODULES = ("QtCore", "QtDBus", "QtGui", "QtWidgets")
 
