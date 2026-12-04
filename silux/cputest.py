@@ -185,6 +185,9 @@ class Result:
     # The test's threads' mean clock, in MHz, over every `Curve.STEP_S` of
     # the counted stretch, from the snapshots taken meanwhile (`Watch`).
     clock_curve: tuple[float, ...] = ()
+    # The package's temperature, in °C, over the same stretches as
+    # `clock_curve`; empty in tests saved before it was kept.
+    temperature_curve: tuple[float, ...] = ()
     # The machine, as its snapshot said, and the Silux that measured: what
     # setting this test beside others' takes.
     brand: Optional[str] = None
@@ -428,8 +431,13 @@ class Watch:
         # would make any test's clock drop at the end.
         self._counting_from_ns = time.monotonic_ns() + round((plan.warmup if plan else 0) * 1e9)
         self._counting_to_ns = self._counting_from_ns + round((plan.seconds if plan else 0) * 1e9)
-        # (ns, mean MHz of the test's threads) from each snapshot that counts.
+        # (ns, value) from each snapshot that counts: the mean MHz of the
+        # test's threads, and the package's °C.
         self._clocks: list[tuple[int, float]] = []
+        self._temperatures: list[tuple[int, float]] = []
+        # When the first and the latest snapshot that counts came: the
+        # stretches of both curves are counted from the same start.
+        self._counted: Optional[tuple[int, int]] = None
 
     def take(self, snapshot) -> None:
         self._last = snapshot
@@ -438,26 +446,45 @@ class Watch:
             self._peak = degrees
         if (self._plan is not None
                 and self._counting_from_ns <= snapshot.monotonic_ns <= self._counting_to_ns):
+            ns = snapshot.monotonic_ns
+            self._counted = (self._counted[0] if self._counted else ns, ns)
             cpus = set(self._plan.cpus)
             clocks = [cpu.freq_hz for cpu in snapshot.cpu.logical
                       if cpu.index in cpus and cpu.freq_hz]
             if clocks:
-                self._clocks.append((snapshot.monotonic_ns, sum(clocks) / len(clocks) / 1e6))
+                self._clocks.append((ns, sum(clocks) / len(clocks) / 1e6))
+            if degrees is not None:
+                self._temperatures.append((ns, degrees))
+
+    def _per_step(self, samples: Sequence[tuple[int, float]]) -> dict[int, float]:
+        """The mean of `samples` over each whole `Curve.STEP_S` since the
+        first snapshot that counted, and over the last stretch if it is at
+        least half of one; by the stretch's number."""
+        if not samples or self._counted is None:
+            return {}
+        step_ns = Curve.STEP_S * 1e9
+        first, latest = self._counted
+        steps: dict[int, list[float]] = {}
+        for ns, value in samples:
+            steps.setdefault(int((ns - first) // step_ns), []).append(value)
+        last = int((latest - first) // step_ns)
+        if last and (latest - first) - last * step_ns < step_ns / 2:
+            steps.pop(last, None)
+        return {n: sum(values) / len(values) for n, values in steps.items()}
 
     def clock_curve(self) -> tuple[float, ...]:
-        """The mean clock over each whole `Curve.STEP_S` since the warm-up,
-        and over the last stretch if it is at least half of one."""
-        if not self._clocks:
+        """The test's threads' mean clock, in MHz, stretch by stretch."""
+        return tuple(mhz for _n, mhz in sorted(self._per_step(self._clocks).items()))
+
+    def temperature_curve(self) -> tuple[float, ...]:
+        """The package's temperature over the same stretches as the clock;
+        none if one of them has no temperature: shifted, each figure would
+        be read at another moment's clock."""
+        clocks = self._per_step(self._clocks)
+        degrees = self._per_step(self._temperatures)
+        if not clocks or any(n not in degrees for n in clocks):
             return ()
-        step_ns = Curve.STEP_S * 1e9
-        start = self._clocks[0][0]
-        steps: dict[int, list[float]] = {}
-        for ns, mhz in self._clocks:
-            steps.setdefault(int((ns - start) // step_ns), []).append(mhz)
-        last = max(steps)
-        if last and (self._clocks[-1][0] - start) - last * step_ns < step_ns / 2:
-            del steps[last]
-        return tuple(sum(values) / len(values) for _n, values in sorted(steps.items()))
+        return tuple(degrees[n] for n in sorted(clocks))
 
     def conditions(self) -> dict:
         """The `Result` fields they give."""
@@ -498,6 +525,7 @@ class Watch:
             "platform_profile": before.cpu.platform_profile if before is not None else None,
             "virtual": virtual,
             "clock_curve": self.clock_curve(),
+            "temperature_curve": self.temperature_curve(),
         }
 
     def apply(self, result: Result) -> Result:
@@ -1048,7 +1076,8 @@ PARTS = (("threads", Thread, ("cpu",), ()),)
 def _from_dict(row: dict) -> Result:
     # JSON gives the curves back as lists.
     row = dict(row, curve=tuple(row.get("curve") or ()),
-               clock_curve=tuple(row.get("clock_curve") or ()))
+               clock_curve=tuple(row.get("clock_curve") or ()),
+               temperature_curve=tuple(row.get("temperature_curve") or ()))
     return saved.from_dict(Result, row, PARTS)
 
 

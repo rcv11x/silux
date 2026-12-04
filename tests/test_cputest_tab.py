@@ -264,6 +264,42 @@ class TestTheCurvesReading(Case):
         QApplication.sendEvent(card.clock, QEvent(QEvent.Type.Leave))
         self.assertIsNone(card.rays.hover)
 
+    def test_the_clock_says_the_package_s_temperature_then(self):
+        result = standard(987.0, curve=(2.0e9, 2.1e9, 2.05e9, 2.2e9),
+                          clock_curve=(4400.0, 4390.0, 4410.0, 4380.0),
+                          temperature_curve=(70.0, 74.0, 78.4, 79.0))
+        cputest.save_history([result])
+        card = self.section().last_card
+        move_to(card.clock, self.x_of(card.clock, 2), 20)
+        self.assertEqual(card.clock.reading(), f"{render.clock(30)} · 4.41 GHz · 78 °C")
+        # From the rays' curve, the clock's reading says it too.
+        move_to(card.rays, self.x_of(card.rays, 1), 20)
+        self.assertTrue(card.clock.reading().endswith("· 74 °C"))
+        # The rays say their own figure only.
+        self.assertNotIn("°C", card.rays.reading())
+
+    def test_in_fahrenheit_too(self):
+        from silux.settings import Preferences
+        from silux.ui.pages.cputest import LastResultCard
+
+        result = standard(987.0, temperature_curve=(70.0, 74.0, 78.4))
+        card = LastResultCard(self.palette, dataclasses.replace(
+            Preferences(), temperature_unit="f").normalized())
+        self.addCleanup(card.deleteLater)
+        card.resize(900, 300)
+        card.show_results([result])
+        card.show()
+        self.app.processEvents()
+        move_to(card.clock, self.x_of(card.clock, 2), 20)
+        self.assertTrue(card.clock.reading().endswith(
+            render.temperature_whole(78.4, True)), card.clock.reading())
+
+    def test_a_test_saved_without_it_says_the_clock_alone(self):
+        cputest.save_history([standard(987.0)])
+        card = self.section().last_card
+        move_to(card.clock, self.x_of(card.clock, 2), 20)
+        self.assertEqual(card.clock.reading(), f"{render.clock(30)} · 4.41 GHz")
+
     def test_the_result_and_the_rate_now_are_the_same_widget(self):
         from silux.ui.pages.cputest import RateCurve
 

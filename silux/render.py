@@ -1636,6 +1636,16 @@ def cpu_test_curve_reading(counted_s: float, value: str) -> str:
     return f"{when} · {value}"
 
 
+def cpu_test_clock_reading(mhz: float, temperature_c: Optional[float] = None,
+                           fahrenheit: bool = False) -> str:
+    """«4.40 GHz · 78 °C»: a point of a test's clock curve, with the
+    package's temperature then when the test kept it."""
+    parts = [cpu_test_clock_tick(mhz)]
+    if temperature_c is not None:
+        parts.append(temperature_whole(temperature_c, fahrenheit))
+    return " · ".join(parts)
+
+
 def cpu_test_points(score: float) -> str:
     """«987 puntos»."""
     return _("cputest.points").format(n=thousands(round(score)))

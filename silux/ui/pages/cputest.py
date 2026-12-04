@@ -574,6 +574,7 @@ class RateCurve(QWidget):
         self._widest = widest
         self._reading = reading
         self._values: list[float] = []
+        self._beside: list[float] = []
         self._total_s = 0.0
         self._warmup_s = 0.0
         self._step_s = 1.0
@@ -608,9 +609,12 @@ class RateCurve(QWidget):
         return (low, high) if high > low else (low, low + 1.0)
 
     def set_values(self, values: Sequence[float], total_s: float, warmup_s: float = 0.0,
-                   step_s: float = 1.0) -> None:
+                   step_s: float = 1.0, beside: Sequence[float] = ()) -> None:
         """A value every `step_s`, out of `total_s`, the first `warmup_s` of
-        them before the time counts: the axis says the counted time."""
+        them before the time counts: the axis says the counted time.
+        `beside`: another figure of each point, not drawn, for `reading`
+        to write after the value; as long as `values`, or none."""
+        self._beside = list(beside) if len(beside) == len(values) else []
         if list(values) != self._values or (total_s, warmup_s, step_s) != (
                 self._total_s, self._warmup_s, self._step_s):
             self._values = list(values)
@@ -668,8 +672,10 @@ class RateCurve(QWidget):
         """What the point read says: its counted time and its value."""
         if self.hover is None:
             return ""
-        return render.cpu_test_curve_reading(self.seconds_at(self.hover) - self._warmup_s,
-                                             self._reading(self._values[self.hover]))
+        value = self._values[self.hover]
+        said = (self._reading(value, self._beside[self.hover]) if self._beside
+                else self._reading(value))
+        return render.cpu_test_curve_reading(self.seconds_at(self.hover) - self._warmup_s, said)
 
     def mouseMoveEvent(self, event) -> None:  # noqa: N802
         index = self.index_at(event.position().x())
@@ -1034,8 +1040,9 @@ class LastResultCard(Card):
     second and its clock from start to end, with when it was and how long.
     Its figures are in «Resultado» and the list of earlier tests."""
 
-    def __init__(self, palette: Palette, parent=None):
+    def __init__(self, palette: Palette, prefs: Preferences, parent=None):
         super().__init__(_("cputest.last.title"), parent)
+        self._prefs = prefs
         m = theme.METRICS
         self.when = QLabel("")
         self.when.setObjectName("Muted")
@@ -1044,8 +1051,9 @@ class LastResultCard(Card):
         curves = QHBoxLayout()
         curves.setSpacing(2 * m.grid_hspace)
         self.rays = RateCurve(palette)
+        # The clock with the package's temperature then, where the test kept it.
         self.clock = RateCurve(palette, tick=render.cpu_test_clock_tick, widest=8888.0,
-                               reading=render.cpu_test_clock_tick)
+                               reading=self._clock_reading)
         # Each marks the instant read on the other.
         self.rays.hovered.connect(self.clock.mark)
         self.clock.hovered.connect(self.rays.mark)
@@ -1062,6 +1070,9 @@ class LastResultCard(Card):
             curves.addLayout(column, 1)
         self.body.addLayout(curves)
 
+    def _clock_reading(self, mhz: float, temperature_c: Optional[float] = None) -> str:
+        return render.cpu_test_clock_reading(mhz, temperature_c, self._prefs.fahrenheit)
+
     def show_results(self, results: Sequence[cputest.Result]) -> bool:
         """The newest measured test of the history, `results`, that has its
         curves; whether there was one."""
@@ -1074,7 +1085,8 @@ class LastResultCard(Card):
         clocks = latest.clock_curve
         step = cputest.Curve.STEP_S
         self.rays.set_values(rays, len(rays) * step, step_s=step)
-        self.clock.set_values(clocks, len(clocks) * step, step_s=step)
+        self.clock.set_values(clocks, len(clocks) * step, step_s=step,
+                              beside=latest.temperature_curve)
         for caption, values, curve in zip(self.curve_captions, (rays, clocks),
                                           (self.rays, self.clock)):
             caption.setVisible(len(values) >= 2)
@@ -1592,7 +1604,7 @@ class CpuTestSection(QWidget):
         # The picture's height and the column's width while the column is
         # beside it (`_room_beside`).
         self._beside: tuple[Optional[int], int] = (None, 0)
-        self.last_card = LastResultCard(palette)
+        self.last_card = LastResultCard(palette, prefs)
         self.last_card.hide()
         # Beside the picture, the column is SIDE_SQUARES of the mosaic wide.
         self.stage = Stage(self.view, side,

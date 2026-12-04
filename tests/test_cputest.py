@@ -345,6 +345,7 @@ class TestTheConditions(unittest.TestCase):
         conditions = cputest.Watch(None).conditions()
         # A curve with no points is an empty one.
         self.assertEqual(conditions.pop("clock_curve"), ())
+        self.assertEqual(conditions.pop("temperature_curve"), ())
         self.assertEqual(set(conditions.values()), {None})
 
     def test_from_the_terminal_the_peak_is_of_the_whole_run(self):
@@ -468,6 +469,68 @@ class TestTheClockThatDrops(unittest.TestCase):
                 cputest, "history_path", return_value=pathlib.Path(folder) / "cpu.json"):
             cputest.save_history([result])
             self.assertEqual(cputest.load_history()[0].clock_curve, result.clock_curve)
+
+
+def heated(snapshot, degrees):
+    """`snapshot` with its package at `degrees`; None, with no temperature
+    at all (the package's falls back to its cores')."""
+    cpu = snapshot.cpu
+    types = cpu.types if degrees is not None else tuple(
+        dataclasses.replace(kind, temp_c=None) for kind in cpu.types)
+    return dataclasses.replace(snapshot, cpu=dataclasses.replace(
+        cpu, package_temp_c=degrees, types=types))
+
+
+class TestThePackagesTemperature(unittest.TestCase):
+    """The package's temperature, kept over the same stretches as the clock
+    to be read beside it."""
+
+    def watched(self, degrees_at, seconds: float = cputest.STANDARD_S):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        before = shared_snapshot(EQUIPOS / "5800x3d")
+        plan = cputest.make_plan([cpu.index for cpu in before.cpu.logical], cputest.ALL,
+                                 seconds, types=before.cpu.types)
+        with mock.patch.object(cputest.time, "monotonic_ns", return_value=0):
+            watch = cputest.Watch(before, plan)
+        for second in range(int(plan.warmup + seconds) + 1):
+            counted = second - plan.warmup
+            watch.take(heated(clocked(before, second, 4.45), degrees_at(counted)))
+        result = cputest.Result(timestamp=1.0, seconds_asked=seconds, rate=1.0,
+                                threads_asked=cputest.ALL)
+        return watch.apply(result)
+
+    def test_stretch_by_stretch_beside_the_clock(self):
+        # 70 °C for two minutes, then 78.
+        result = self.watched(lambda s: 70.0 if s < 120 else 78.0)
+        self.assertEqual(len(result.temperature_curve), len(result.clock_curve))
+        self.assertEqual(len(result.temperature_curve), 30)
+        self.assertEqual(result.temperature_curve[0], 70.0)
+        self.assertEqual(result.temperature_curve[-1], 78.0)
+        # The warm-up's, cooler, doesn't count.
+        cooler = self.watched(lambda s: 50.0 if s < 0 else 75.0)
+        self.assertEqual(cooler.temperature_curve[0], 75.0)
+
+    def test_a_stretch_without_it_leaves_none_rather_than_shifted(self):
+        result = self.watched(lambda s: None if 100 <= s < 112 else 75.0)
+        self.assertEqual(len(result.clock_curve), 30)
+        self.assertEqual(result.temperature_curve, ())
+
+    def test_it_is_kept_in_the_history_and_older_tests_have_none(self):
+        result = self.watched(lambda s: 75.0)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(
+                cputest, "history_path", return_value=pathlib.Path(folder) / "cpu.json"):
+            older = dataclasses.replace(result, timestamp=0.5, temperature_curve=())
+            cputest.save_history([result, older])
+            data = json.loads(cputest.history_path().read_text())
+            # As an older Silux saved it: without the field at all.
+            for row in data["tests"]:
+                if row["timestamp"] == 0.5:
+                    del row["temperature_curve"]
+            cputest.history_path().write_text(json.dumps(data))
+            loaded = {test.timestamp: test for test in cputest.load_history()}
+            self.assertEqual(loaded[1.0].temperature_curve, result.temperature_curve)
+            self.assertEqual(loaded[0.5].temperature_curve, ())
 
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "prctl is Linux's")
