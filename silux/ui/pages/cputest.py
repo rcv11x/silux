@@ -19,7 +19,7 @@ import threading
 import time
 from typing import Optional, Sequence
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -32,7 +32,6 @@ from PySide6.QtGui import (
     QShortcut,
 )
 from PySide6.QtWidgets import (
-    QApplication,
     QBoxLayout,
     QComboBox,
     QFileDialog,
@@ -309,7 +308,7 @@ class CoreMosaic(QWidget):
     accent as it is busy, and in amber when it runs well under the clock of
     the others (`cputest.slow_threads`). A hundred and twenty-eight fit
     where sixteen cards didn't, the squares smaller when there are many.
-    Under the pointer, what it is doing, over its square."""
+    Under the pointer, what it is doing, in its tooltip."""
 
     # The CPU under the pointer, or None when it leaves.
     hovered = Signal(object)
@@ -414,32 +413,21 @@ class CoreMosaic(QWidget):
         return render.cpu_test_cell(logical, logical.core_id in self._preferred,
                                     self._prefs.fahrenheit, self.slow.get(logical.index))
 
-    def tip_place(self, index: int, size: QSize) -> QPoint:
-        """Where a tooltip this big goes, on the screen: over its square,
-        clear of the package's temperature and power under the mosaic, and
-        inside the window. Under it only if the screen ends above."""
-        cell = self._cell(index)
-        gap = self.gap * 2
-        top_left = self.mapToGlobal(cell.topLeft().toPoint())
-        window = self.window()
-        left = window.mapToGlobal(window.rect().topLeft()).x()
-        right = window.mapToGlobal(window.rect().topRight()).x()
-        place = QPoint(max(left, min(top_left.x(), right - size.width())),
-                       top_left.y() - gap - size.height())
-        screen = self.screen().geometry() if self.screen() is not None else None
-        if screen is not None and place.y() < screen.top():
-            place.setY(top_left.y() + round(cell.height()) + gap)
-        return place
-
-    def _show_tip(self, index: int) -> None:
-        cell = self._cell(index)
-        QToolTip.showText(self.mapToGlobal(cell.center().toPoint()), self.tip(index), self,
-                          cell.toRect())
-        # Qt puts a tooltip under the pointer, over what is under the
-        # mosaic: moved over the square instead.
-        for widget in QApplication.topLevelWidgets():
-            if widget.metaObject().className() == "QTipLabel" and widget.isVisible():
-                widget.move(self.tip_place(index, widget.size()))
+    def event(self, event) -> bool:
+        """The square under the pointer gives the tooltip, as any widget's:
+        shown where and when Qt shows them, and gone when the pointer leaves
+        its square. Moved by hand once shown, on Wayland it stayed half
+        faded, elsewhere and with the first square's words."""
+        if event.type() == QEvent.Type.ToolTip:
+            index = self._at(event.pos())
+            if index is None:
+                QToolTip.hideText()
+                event.ignore()
+            else:
+                QToolTip.showText(event.globalPos(), self.tip(index), self,
+                                  self._cell(index).toRect())
+            return True
+        return super().event(event)
 
     def columns(self, width: Optional[int] = None) -> int:
         width = self.width() if width is None else width
@@ -480,19 +468,12 @@ class CoreMosaic(QWidget):
             self._under = cpu
             self.hovered.emit(cpu)
             self.update()
-            # Once a square: shown again on each move, it would jump back
-            # under the pointer.
-            if index is not None:
-                self._show_tip(index)
-            else:
-                QToolTip.hideText()
 
     def leaveEvent(self, event) -> None:  # noqa: N802
         if self._under is not None:
             self._under = None
             self.hovered.emit(None)
             self.update()
-            QToolTip.hideText()
 
     def paintEvent(self, event) -> None:  # noqa: N802
         if not self._cpus:

@@ -1061,22 +1061,31 @@ class TestTheSection(Case):
         # What the amber means, under the pointer.
         self.assertIn(render.hz(4_400_000_000, 2), mosaic.tip(6))
 
-    def test_a_square_s_tooltip_goes_over_it_clear_of_the_package(self):
-        from PySide6.QtCore import QSize
+    def test_the_tooltip_is_qt_s_own_with_the_square_under_the_pointer(self):
+        # Opened on every move and moved by hand over the square, on Wayland
+        # it stayed half faded, elsewhere and with the first square's words.
+        from PySide6.QtCore import QPoint
+        from PySide6.QtGui import QHelpEvent
+        from PySide6.QtWidgets import QApplication, QToolTip
 
         section = self.section(width=1700)
         section.apply(shared_snapshot(EQUIPOS / "5800x3d"))
         self.app.processEvents()
         mosaic = section.cores_panel.mosaic
-        window = mosaic.window()
-        right = window.mapToGlobal(window.rect().topRight()).x()
-        last = mosaic.columns() - 1
-        for index in (0, 15, last):
-            place = mosaic.tip_place(index, QSize(300, 40))
-            cell_top = mosaic.mapToGlobal(mosaic._cell(index).topLeft().toPoint()).y()
-            self.assertLessEqual(place.y() + 40, cell_top)
-            # Inside the window: from the last column it ran off its edge.
-            self.assertLessEqual(place.x() + 300, right + 1, index)
+        self.addCleanup(QToolTip.hideText)
+        for index in (1, 9, 3):
+            at = mosaic._cell(index).center().toPoint()
+            QApplication.sendEvent(mosaic, QHelpEvent(QHelpEvent.Type.ToolTip, at,
+                                                      mosaic.mapToGlobal(at)))
+            with self.subTest(index=index):
+                self.assertTrue(QToolTip.isVisible())
+                self.assertEqual(QToolTip.text(), mosaic.tip(index))
+        # Between two squares, none.
+        gap = QPoint(round(mosaic._cell(0).right()) + 1, round(mosaic._cell(0).center().y()))
+        QApplication.sendEvent(mosaic, QHelpEvent(QHelpEvent.Type.ToolTip, gap,
+                                                  mosaic.mapToGlobal(gap)))
+        # Qt hides it after a moment, as any tooltip.
+        self.assertTrue(wait(lambda: not QToolTip.isVisible(), 2.0))
 
     def test_narrow_the_bar_keeps_the_whole_name_and_its_buttons_go_under_it(self):
         section = self.section(width=560)
