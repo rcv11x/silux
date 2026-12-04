@@ -110,5 +110,42 @@ class TestTheTable(OnSensores):
         self.assertEqual(centre.name(), theme.DARK.q("surface_alt").name())
 
 
+class TestCurvesButton(OnSensores):
+    """«Curvas» hides every curve, and the window keeps the choice."""
+
+    def test_it_hides_the_curves_and_keeps_it(self):
+        window = self.window()
+        page = window.monitor_page
+        self.assertTrue(page.curves_button.isChecked())
+        page.curves_button.click()
+        self.app.processEvents()
+        self.assertTrue(self.tree(window).isColumnHidden(self.tree(window).TREND_COLUMN))
+        self.assertFalse(window.prefs.sensor_curves)
+
+    def test_a_window_opens_as_it_was_left(self):
+        window = self.window(sensor_curves=False)
+        tree = self.tree(window)
+        self.assertFalse(window.monitor_page.curves_button.isChecked())
+        self.assertTrue(tree.isColumnHidden(tree.TREND_COLUMN))
+
+    def test_hidden_they_are_not_drawn(self):
+        from unittest import mock
+
+        from PySide6.QtGui import QPainter
+        window = self.window(sensor_curves=False)
+        traced = []
+        draw_path = QPainter.drawPath
+
+        def counted(painter, *args):
+            traced.append(args)
+            return draw_path(painter, *args)
+
+        with mock.patch.object(QPainter, "drawPath", counted):
+            window._on_sample(dataclasses.replace(self.snapshot))
+            self.tree(window).viewport().grab()
+            self.app.processEvents()
+        self.assertEqual(traced, [])
+
+
 if __name__ == "__main__":
     unittest.main()

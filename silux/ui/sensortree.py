@@ -581,6 +581,15 @@ class SensorTree(QTreeWidget):
             return -1
         return under.row()
 
+    def set_curves_shown(self, shown: bool) -> None:
+        """Show or hide every row's curve. Hidden, none is drawn, and their
+        points are still kept for when they come back."""
+        self.setColumnHidden(self.TREND_COLUMN, not shown)
+        self._trend_curves.setVisible(shown)
+        if not shown:
+            self._sparkline.forget()
+        self._repartir_sobrante()
+
     # -- construcción -------------------------------------------------------
 
     def set_column_widths(self, widths) -> None:
@@ -702,7 +711,8 @@ class SensorTree(QTreeWidget):
     def _repartir_sobrante(self) -> None:
         """Give the curve the room the empty column would keep, up to the
         edge, also with dragged widths: those are the other columns'."""
-        if self._applying_widths or not self.isVisible():
+        if self._applying_widths or not self.isVisible() \
+                or self.isColumnHidden(self.TREND_COLUMN):
             return
         ocupado = sum(self.columnWidth(c) for c in range(len(self.COLUMNS) - 1))
         sobra = self.viewport().width() - ocupado

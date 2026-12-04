@@ -56,6 +56,8 @@ class MonitorPage(ScrollPage):
     branches_changed = Signal(tuple, tuple)
     # The sensors pinned on top changed: their keys.
     pinned_changed = Signal(tuple)
+    # «Curvas» was switched: whether the curves are shown.
+    curves_changed = Signal(bool)
 
     def __init__(self, palette: Palette, prefs: Preferences, tracker: Tracker, parent=None):
         super().__init__(parent)
@@ -93,6 +95,7 @@ class MonitorPage(ScrollPage):
         self.tree.itemCollapsed.connect(lambda _item: self.tree.refresh_height())
         self.tree.branchesChanged.connect(self.branches_changed)
         self.tree.columnsResized.connect(self.columns_resized)
+        self.tree.set_curves_shown(prefs.sensor_curves)
         sensors_card.body.addWidget(self.tree)
         # Lo que este equipo no publica y por eso no tiene rama en el árbol.
         # Sin esto, quien busca la temperatura de la gráfica entre los
@@ -160,13 +163,26 @@ class MonitorPage(ScrollPage):
         )
         self.reset_button.clicked.connect(self._reset_extremes)
 
+        # Pressed while the curves are shown. Without them the page pays
+        # neither their drawing nor their room.
+        self.curves_button = Button(_("sensors.curves.button"))
+        self.curves_button.setToolTip(_("sensors.tip.curves"))
+        self.curves_button.setCheckable(True)
+        self.curves_button.setChecked(self._prefs.sensor_curves)
+        self.curves_button.toggled.connect(self._on_curves)
+
         row.add_widget(title)
         row.add_widget(self.count)
         row.add_stretch(1)
         row.add_widget(self.search)
+        row.add_widget(self.curves_button)
         row.add_widget(self.record_button)
         row.add_widget(self.reset_button)
         return holder
+
+    def _on_curves(self, shown: bool) -> None:
+        self.tree.set_curves_shown(shown)
+        self.curves_changed.emit(shown)
 
     # -- registro a CSV -----------------------------------------------------
 

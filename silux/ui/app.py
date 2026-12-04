@@ -511,6 +511,7 @@ class MainWindow(QMainWindow):
         self.monitor_page.columns_resized.connect(self._on_columns_resized)
         self.monitor_page.branches_changed.connect(self._on_branches_changed)
         self.monitor_page.pinned_changed.connect(self._on_sensors_pinned)
+        self.monitor_page.curves_changed.connect(self._on_sensor_curves)
         self.caches_page = CachesPage(self._palette, self.prefs)
         self.board_page = BoardPage(self._palette, self.prefs)
         self.memory_page = MemoryPage(self._palette, self.prefs)
@@ -1991,6 +1992,12 @@ class MainWindow(QMainWindow):
 
         if tuple(keys) != tuple(self.prefs.sensor_pinned):
             self.prefs = replace(self.prefs, sensor_pinned=tuple(keys))
+
+    def _on_sensor_curves(self, shown: bool) -> None:
+        from dataclasses import replace
+
+        if shown != self.prefs.sensor_curves:
+            self.prefs = replace(self.prefs, sensor_curves=shown)
 
     def _on_storage_disk(self, key: str) -> None:
         from dataclasses import replace
