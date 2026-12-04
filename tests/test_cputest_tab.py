@@ -152,6 +152,127 @@ class TestTheLatestResult(Case):
                            section.stage.side.geometry().bottom())
 
 
+def move_to(widget, x: float, y: float) -> None:
+    """The pointer over `widget`, at `x`, `y`, as Qt sends it."""
+    from PySide6.QtCore import QEvent, QPointF, Qt
+    from PySide6.QtGui import QMouseEvent
+    from PySide6.QtWidgets import QApplication
+
+    at = QPointF(x, y)
+    QApplication.sendEvent(widget, QMouseEvent(
+        QEvent.Type.MouseMove, at, widget.mapToGlobal(at), Qt.MouseButton.NoButton,
+        Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier))
+
+
+class TestTheCurvesReading(Case):
+    """One widget for every curve of the test: under the pointer, the
+    instant and its value; a dot on the lowest and the highest point."""
+
+    RAYS = [4.0e7, 4.6e7, 5.0e7, 4.8e7, 4.2e7, 4.9e7]
+
+    def curve(self, values=None, **kwargs):
+        from silux.ui.pages.cputest import RateCurve
+
+        curve = RateCurve(self.palette, **kwargs)
+        self.addCleanup(curve.deleteLater)
+        values = self.RAYS if values is None else values
+        curve.set_values(values, len(values) * 1.0)
+        curve.resize(600, 160)
+        curve.show()
+        self.app.processEvents()
+        return curve
+
+    def x_of(self, curve, index: int) -> float:
+        plot = curve._plot()
+        return plot.left() + (index + 1) * curve._step_px(plot)
+
+    def test_the_pointer_reads_the_point_under_it_with_its_time(self):
+        curve = self.curve()
+        heard = []
+        curve.hovered.connect(heard.append)
+        for index in (0, 2, 5):
+            move_to(curve, self.x_of(curve, index), 20)
+            with self.subTest(index=index):
+                self.assertEqual(curve.hover, index)
+                self.assertEqual(curve.reading(), render.cpu_test_curve_reading(
+                    index + 1.0, render.rays_per_second(self.RAYS[index])))
+        self.assertEqual(heard, [1.0, 3.0, 6.0])
+        # Left of the curve, over its values, nothing to read.
+        move_to(curve, 2, 20)
+        self.assertIsNone(curve.hover)
+        move_to(curve, self.x_of(curve, 1), 20)
+        from PySide6.QtCore import QEvent
+        from PySide6.QtWidgets import QApplication
+        QApplication.sendEvent(curve, QEvent(QEvent.Type.Leave))
+        self.assertIsNone(curve.hover)
+        self.assertEqual(heard[-1], None)
+
+    def test_during_the_warm_up_it_says_so(self):
+        curve = self.curve()
+        curve.set_values(self.RAYS, 10.0, warmup_s=4.0)
+        move_to(curve, self.x_of(curve, 1), 20)
+        self.assertTrue(curve.reading().startswith(_("cputest.warming")))
+        move_to(curve, self.x_of(curve, 5), 20)
+        self.assertTrue(curve.reading().startswith(render.clock(2)))
+
+    def test_beyond_what_the_running_test_has_drawn_nothing(self):
+        curve = self.curve()
+        curve.set_values(self.RAYS, 60.0)
+        move_to(curve, self.x_of(curve, 30), 20)
+        self.assertIsNone(curve.hover)
+
+    def test_painted_the_point_read_and_the_dots_on_the_lowest_and_the_highest(self):
+        curve = self.curve()
+        self.assertEqual(curve.extremes(), (0, 2))
+        image = curve.grab().toImage()
+        plot = curve._plot()
+        low, high = curve.scale()
+
+        def at(index):
+            y = plot.bottom() - (self.RAYS[index] - low) / (high - low) * plot.height()
+            return round(self.x_of(curve, index)), round(y)
+
+        accent = self.palette.q("accent")
+        surface = self.palette.q("surface")
+        # Hollow: the surface inside, a ring of the accent around it.
+        for index in curve.extremes():
+            x, y = at(index)
+            with self.subTest(extreme=index):
+                self.assertEqual(image.pixelColor(x, y).name(), surface.name())
+        move_to(curve, self.x_of(curve, 3), 20)
+        image = curve.grab().toImage()
+        x, y = at(3)
+        self.assertEqual(image.pixelColor(x, y).name(), accent.name())
+
+    def test_a_flat_curve_has_no_dots(self):
+        self.assertEqual(self.curve([5e7] * 6).extremes(), ())
+
+    def test_the_latest_result_reads_both_curves_at_the_same_instant(self):
+        result = standard(987.0, curve=(2.0e9, 2.1e9, 2.05e9, 2.2e9),
+                          clock_curve=(4400.0, 4390.0, 4410.0, 4380.0))
+        cputest.save_history([result])
+        card = self.section().last_card
+        move_to(card.rays, self.x_of(card.rays, 2), 20)
+        self.assertEqual(card.rays.hover, 2)
+        self.assertEqual(card.clock.hover, 2)
+        self.assertEqual(card.clock.reading(), render.cpu_test_curve_reading(
+            card.clock.seconds_at(2), render.cpu_test_clock_tick(4410.0)))
+        move_to(card.clock, self.x_of(card.clock, 0), 20)
+        self.assertEqual(card.rays.hover, 0)
+        from PySide6.QtCore import QEvent
+        from PySide6.QtWidgets import QApplication
+        QApplication.sendEvent(card.clock, QEvent(QEvent.Type.Leave))
+        self.assertIsNone(card.rays.hover)
+
+    def test_the_result_and_the_rate_now_are_the_same_widget(self):
+        from silux.ui.pages.cputest import RateCurve
+
+        section = self.section()
+        for curve in (section.result_panel.curve, section.cores_panel.curve,
+                      section.last_card.rays, section.last_card.clock):
+            self.assertIs(type(curve), RateCurve)
+
+
 class TestTheEarlierTests(Case):
     def test_the_figure_ends_on_the_right_edge_under_the_picture_too(self):
         cputest.save_history([standard(987.0), standard(986.0, timestamp=1.0)])

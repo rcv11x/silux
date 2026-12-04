@@ -1629,6 +1629,13 @@ def cpu_test_clock_tick(mhz: float) -> str:
     return hz(mhz * 1e6, 2)
 
 
+def cpu_test_curve_reading(counted_s: float, value: str) -> str:
+    """«2:14 · 49.8 M rays/s»: a point of a test's curve under the pointer,
+    at the counted time; before the time counts, «Calentando»."""
+    when = _("cputest.warming") if counted_s < 0 else clock(counted_s)
+    return f"{when} · {value}"
+
+
 def cpu_test_points(score: float) -> str:
     """«987 puntos»."""
     return _("cputest.points").format(n=thousands(round(score)))

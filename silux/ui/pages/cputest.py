@@ -556,25 +556,35 @@ class RateCurve(QWidget):
     FLOOR = 0.8
     CEILING = 1.05
 
+    # The instant under the pointer, in seconds from the curve's start, or
+    # None once it leaves: another curve of the same test marks it too.
+    hovered = Signal(object)
+
     def __init__(self, palette: Palette, parent=None, tick=render.rays_tick,
-                 widest: float = 888e6):
+                 widest: float = 888e6, reading=render.rays_per_second):
         """`tick`: how a value of the scale is written beside it; `widest`,
         a value whose tick is as wide as any, so the curve doesn't move
-        sideways as its scale changes."""
+        sideways as its scale changes; `reading`, how a value is written
+        under the pointer."""
         super().__init__(parent)
         self._p = palette
         self._tick = tick
         self._widest = widest
+        self._reading = reading
         self._values: list[float] = []
         self._total_s = 0.0
         self._warmup_s = 0.0
         self._step_s = 1.0
+        # The point read, under the pointer or marked from another curve.
+        self.hover: Optional[int] = None
         self._font = ui_font(theme.METRICS.small_pt)
         line = QFontMetrics(self._font).height()
         # Some 100 to 150 px at the usual letter: a line, not a wall.
         self.setMinimumHeight(line * 6)
         self.setMaximumHeight(line * 9)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        self.setMouseTracking(True)
+        self.setCursor(Qt.CursorShape.CrossCursor)
 
     def axis(self) -> tuple[str, ...]:
         """The counted time under the curve, at its start, middle and end;
@@ -603,7 +613,81 @@ class RateCurve(QWidget):
                 self._total_s, self._warmup_s, self._step_s):
             self._values = list(values)
             self._total_s, self._warmup_s, self._step_s = total_s, warmup_s, step_s
+            if self.hover is not None and self.hover >= len(self._values):
+                self.hover = None
             self.update()
+
+    def _ticks(self) -> list[str]:
+        scale = self.scale()
+        return ([self._tick(value) for value in (scale[0], sum(scale) / 2, scale[1])]
+                if scale is not None else [])
+
+    def _plot(self) -> QRectF:
+        """Where the curve goes: the values beside it on the left, the time
+        under it. In one place, so that the pointer reads the point that is
+        drawn under it."""
+        metrics = QFontMetrics(self._font)
+        line = metrics.height()
+        widest = max([metrics.horizontalAdvance(tick) for tick in self._ticks()]
+                     + [metrics.horizontalAdvance(self._tick(self._widest))])
+        beside = widest + metrics.averageCharWidth()
+        return QRectF(beside, line / 2, self.width() - beside, self.height() - 1.5 * line - 6)
+
+    def _step_px(self, plot: QRectF) -> float:
+        total = self._span_s()
+        return plot.width() * self._step_s / total if total > 0 else 0.0
+
+    def index_at(self, x: float) -> Optional[int]:
+        """The point under `x`, or None where the curve has none yet."""
+        if len(self._values) < 2:
+            return None
+        plot = self._plot()
+        step = self._step_px(plot)
+        if step <= 0 or not plot.left() <= x <= plot.right():
+            return None
+        index = max(0, round((x - plot.left()) / step) - 1)
+        return index if index < len(self._values) else None
+
+    def seconds_at(self, index: int) -> float:
+        return (index + 1) * self._step_s
+
+    def mark(self, seconds: Optional[float]) -> None:
+        """Read the point of the instant another curve of the same test has
+        under the pointer; None, none."""
+        index = None
+        if seconds is not None and self._values:
+            index = max(0, round(seconds / self._step_s) - 1)
+            index = index if index < len(self._values) else None
+        if index != self.hover:
+            self.hover = index
+            self.update()
+
+    def reading(self) -> str:
+        """What the point read says: its counted time and its value."""
+        if self.hover is None:
+            return ""
+        return render.cpu_test_curve_reading(self.seconds_at(self.hover) - self._warmup_s,
+                                             self._reading(self._values[self.hover]))
+
+    def mouseMoveEvent(self, event) -> None:  # noqa: N802
+        index = self.index_at(event.position().x())
+        if index != self.hover:
+            self.hover = index
+            self.update()
+            self.hovered.emit(None if index is None else self.seconds_at(index))
+
+    def leaveEvent(self, event) -> None:  # noqa: N802
+        if self.hover is not None:
+            self.hover = None
+            self.update()
+            self.hovered.emit(None)
+
+    def extremes(self) -> tuple[int, ...]:
+        """The lowest and the highest point, marked as the peak of the
+        charts elsewhere; none on a flat curve."""
+        if len(self._values) < 2 or max(self._values) <= min(self._values):
+            return ()
+        return (self._values.index(min(self._values)), self._values.index(max(self._values)))
 
     def paintEvent(self, event) -> None:  # noqa: N802
         painter = QPainter(self)
@@ -611,14 +695,10 @@ class RateCurve(QWidget):
         painter.setFont(self._font)
         metrics = QFontMetrics(self._font)
         line = metrics.height()
-        # The values beside it, on the left; the time under it.
         scale = self.scale()
-        ticks = ([self._tick(value) for value in (scale[0], sum(scale) / 2, scale[1])]
-                 if scale is not None else [])
-        widest = max([metrics.horizontalAdvance(tick) for tick in ticks]
-                     + [metrics.horizontalAdvance(self._tick(self._widest))])
-        beside = widest + metrics.averageCharWidth()
-        plot = QRectF(beside, line / 2, self.width() - beside, self.height() - 1.5 * line - 6)
+        ticks = self._ticks()
+        plot = self._plot()
+        beside = plot.left()
         axis = self.axis()
         # Nothing until the test's length is known: an axis of nothing read
         # «0:00 · 0:00 · 0:01».
@@ -659,7 +739,7 @@ class RateCurve(QWidget):
                                     line),
                              int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter),
                              tick)
-        step = plot.width() * self._step_s / total
+        step = self._step_px(plot)
         points = [QPointF(plot.left() + (i + 1) * step, y(value))
                   for i, value in enumerate(self._values)]
         # A line, with only a breath of the accent under it.
@@ -673,7 +753,48 @@ class RateCurve(QWidget):
             path.lineTo(point)
         painter.setPen(QPen(self._p.q("accent"), 2))
         painter.drawPath(path)
+        for index in self.extremes():
+            self._paint_extreme(painter, points[index])
+        if self.hover is not None:
+            self._paint_reading(painter, plot, points[self.hover])
         painter.end()
+
+    def _paint_extreme(self, painter: QPainter, point: QPointF) -> None:
+        """Hollow, as the peak of the other charts: a filled dot is the point
+        read."""
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(self._p.q("surface"))
+        painter.drawEllipse(point, 3.0, 3.0)
+        painter.setPen(QPen(self._p.q("accent", 0.75), 1.2))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawEllipse(point, 3.0, 3.0)
+
+    def _paint_reading(self, painter: QPainter, plot: QRectF, point: QPointF) -> None:
+        """The guide, the point and what it says, as the other charts read
+        theirs."""
+        painter.setPen(QPen(self._p.q("muted", 0.55), 1.0, Qt.PenStyle.DashLine))
+        painter.drawLine(QPointF(point.x(), plot.top()), QPointF(point.x(), plot.bottom()))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(self._p.q("surface"))
+        painter.drawEllipse(point, 3.6, 3.6)
+        painter.setBrush(self._p.q("accent"))
+        painter.drawEllipse(point, 2.4, 2.4)
+        text = self.reading()
+        painter.setFont(ui_font(max(7, theme.METRICS.small_pt - 1)))
+        metrics = painter.fontMetrics()
+        width, height = metrics.horizontalAdvance(text) + 8, metrics.height() + 2
+        # On the side with room, so that it stays inside, and in the half the
+        # point isn't in: a steady test's curve runs along the top.
+        left = point.x() + 6
+        if left + width > plot.right():
+            left = point.x() - 6 - width
+        top = plot.bottom() - height - 2 if point.y() < plot.center().y() else plot.top()
+        box = QRectF(max(plot.left(), left), top, width, height)
+        painter.setBrush(self._p.q("surface", 0.92))
+        painter.setPen(QPen(self._p.q("line"), 1.0))
+        painter.drawRoundedRect(box, 3, 3)
+        painter.setPen(self._p.q("ink"))
+        painter.drawText(box, int(Qt.AlignmentFlag.AlignCenter), text)
 
 
 class CoresPanel(Card):
@@ -921,7 +1042,11 @@ class LastResultCard(Card):
         curves = QHBoxLayout()
         curves.setSpacing(2 * m.grid_hspace)
         self.rays = RateCurve(palette)
-        self.clock = RateCurve(palette, tick=render.cpu_test_clock_tick, widest=8888.0)
+        self.clock = RateCurve(palette, tick=render.cpu_test_clock_tick, widest=8888.0,
+                               reading=render.cpu_test_clock_tick)
+        # Each marks the instant read on the other.
+        self.rays.hovered.connect(self.clock.mark)
+        self.clock.hovered.connect(self.rays.mark)
         self.curve_captions = []
         for key, curve in (("cputest.last.rays", self.rays), ("cputest.last.clock", self.clock)):
             column = QVBoxLayout()
