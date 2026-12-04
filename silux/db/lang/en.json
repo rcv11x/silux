@@ -2158,6 +2158,7 @@
   "sidebar.report.dismiss": "No thanks, until the next version",
   "sidebar.report.tip": "Will you send us this version's report? You see it first, and nothing is sent by itself.",
   "sidebar.unfold": "Show the sections' names",
+  "sidebar.version.tip": "See what's new",
   "smart.attr.1": "Read errors",
   "smart.attr.12": "Power cycles",
   "smart.attr.187": "Uncorrected errors",
@@ -2528,5 +2529,9 @@
   "what.gpu.power": "the graphics card's power draw",
   "what.gpu.usage": "Graphics usage",
   "what.memory.modules": "Memory module details",
-  "what.memory.traffic": "Memory traffic"
+  "what.memory.traffic": "Memory traffic",
+  "whatsnew.close": "Close",
+  "whatsnew.github": "See it on GitHub",
+  "whatsnew.title": "What's new in {version}",
+  "whatsnew.title.many": "What's new"
 }

@@ -639,6 +639,10 @@ class MainWindow(QMainWindow):
         version.setObjectName("Muted")
         version.setFont(ui_font(max(7, m.small_pt - 1)))
         version.setContentsMargins(10, 0, 0, 0 if build_id() else 4)
+        # A click shows what this version and those before it brought.
+        version.setCursor(Qt.CursorShape.PointingHandCursor)
+        version.setToolTip(_("sidebar.version.tip"))
+        version.installEventFilter(self)
 
         # De qué copia exacta es esto. Sale en la barra lateral porque el sitio
         # donde hace falta es una captura de pantalla ajena: sin esto, una foto
@@ -762,8 +766,11 @@ class MainWindow(QMainWindow):
 
     def _note_this_version(self) -> None:
         """Updated since the last run, this version's report is asked for,
-        once. Settings from before this was kept are not a first run."""
+        once, and what every version since the last one brought is shown.
+        Settings from before this was kept are not a first run."""
         from dataclasses import replace
+
+        from .. import changelog
 
         previous = self.prefs.last_run_version
         if previous == __version__:
@@ -773,6 +780,32 @@ class MainWindow(QMainWindow):
                              report_pending=__version__ if updated else self.prefs.report_pending)
         self._guardar(self.prefs)
         self._paint_foot()
+        if previous:
+            self._skipped = changelog.since(changelog.load(i18n.current()), previous,
+                                            __version__)
+            # Once the window is on screen, as the welcome.
+            QTimer.singleShot(400, self, self._show_skipped)
+
+    def _show_skipped(self) -> None:
+        self.show_whats_new(self._skipped)
+
+    def show_whats_new(self, entries=None):
+        """What `entries` brought, over the window; by default this version
+        and those before it. One at a time."""
+        from .. import changelog
+        from . import whatsnew
+
+        if getattr(self, "_whats_new", None) is not None:
+            return self._whats_new
+        if entries is None:
+            entries = changelog.recent(changelog.load(i18n.current()), __version__)
+        self._whats_new = whatsnew.show(entries, self._palette, self)
+        if self._whats_new is not None:
+            self._whats_new.destroyed.connect(self._whats_new_gone)
+        return self._whats_new
+
+    def _whats_new_gone(self, *_args) -> None:
+        self._whats_new = None
 
     def _paint_foot(self) -> None:
         """One notice at a time, the new version's first; folded, icons."""
@@ -1521,6 +1554,11 @@ class MainWindow(QMainWindow):
         if evento.type() == QEvent.Type.Expose and objeto is self.windowHandle():
             # Después de que Qt la marque expuesta, no durante.
             self._al_exponer.start()
+        if (objeto is getattr(self, "version_label", None)
+                and evento.type() == QEvent.Type.MouseButtonRelease
+                and evento.button() == Qt.MouseButton.LeftButton):
+            self.show_whats_new()
+            return True
         return super().eventFilter(objeto, evento)
 
     def _al_volver_a_verse(self) -> None:

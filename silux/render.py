@@ -2915,6 +2915,17 @@ def version(full: str) -> str:
     return full
 
 
+def day(date) -> str:
+    """«04/12/2026», as `moment` writes the day."""
+    return date.strftime("%d/%m/%Y")
+
+
+def changelog_markdown(body: str) -> str:
+    """A version's notes as the window shows them: its headings without
+    their emoji, which without an emoji font come out as a box."""
+    return re.sub(r"^(#{1,6}) [^\w«\"(]+", r"\1 ", body, flags=re.MULTILINE)
+
+
 # The order of the engine bars, from the most looked at to the least.
 ENGINE_ORDER = ("engine.render", "engine.compute", "engine.video",
                     "engine.decode", "engine.encode", "engine.videoenhance",

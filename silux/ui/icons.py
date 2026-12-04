@@ -107,10 +107,12 @@ def nav_icon(seccion: str, color: str, color_abierta: str, lado: int) -> QIcon:
     return icono
 
 
-# The sidebar's foot: where people who use Silux talk, and the report to send.
+# The sidebar's foot: where people who use Silux talk, and the report to send;
+# and closing what goes over the window, in the same strokes.
 FOOT = {
     "community": ('<path d="M3.5 4.5 H16.5 V12.5 H9.5 L6 15.5 V12.5 H3.5 Z"/>'
                   '<path d="M7 8.5 H7.01 M10 8.5 H10.01 M13 8.5 H13.01"/>'),
+    "close": '<path d="M5.5 5.5 L14.5 14.5 M14.5 5.5 L5.5 14.5"/>',
     "report": ('<rect x="3" y="5" width="14" height="10" rx="1.5"/>'
                '<path d="M3.5 5.5 L10 10.5 L16.5 5.5"/>'),
 }

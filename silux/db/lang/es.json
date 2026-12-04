@@ -2158,6 +2158,7 @@
   "sidebar.report.dismiss": "No, gracias, hasta la próxima versión",
   "sidebar.report.tip": "¿Nos mandas el informe de esta versión? Lo ves antes, y nada se envía solo.",
   "sidebar.unfold": "Mostrar los nombres de las secciones",
+  "sidebar.version.tip": "Ver novedades",
   "smart.attr.1": "Errores de lectura",
   "smart.attr.12": "Encendidos",
   "smart.attr.187": "Errores sin corregir",
@@ -2528,5 +2529,9 @@
   "what.gpu.power": "el consumo de la gráfica",
   "what.gpu.usage": "Uso de la gráfica",
   "what.memory.modules": "Detalle de los módulos de memoria",
-  "what.memory.traffic": "Tráfico de la memoria"
+  "what.memory.traffic": "Tráfico de la memoria",
+  "whatsnew.close": "Cerrar",
+  "whatsnew.github": "Ver en GitHub",
+  "whatsnew.title": "Novedades de la {version}",
+  "whatsnew.title.many": "Novedades"
 }

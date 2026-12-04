@@ -28,6 +28,8 @@ que hace falta.
 - El reloj medio de los núcleos, en grande durante la prueba
 - Las gráficas de las tarjetas se leen pasando el ratón por toda la tarjeta
 - Se quita la prueba de CPU antigua; tus resultados siguen en la carpeta de datos
+- Al actualizar, Silux te enseña las novedades de las versiones que te saltaste
+- Pulsando la versión de la barra lateral ves las novedades de las últimas versiones
 
 ## 2026.12.5
 

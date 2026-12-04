@@ -1,0 +1,227 @@
+"""«What's new»: the CHANGELOG inside Silux, in both languages, and the card
+over the window after an update and from the sidebar's version."""
+
+import dataclasses
+import pathlib
+import unittest
+from unittest import mock
+
+from silux import __version__, changelog, render
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+TEXT = """# Cambios
+
+Introducción.
+
+---
+
+## Sin publicar
+
+### ✨ Mejoras
+
+- Algo nuevo
+
+## 2026.12.6.1
+
+### 🐛 Arreglos
+
+- El segundo del día
+
+## 2026.12.6
+
+### 🚀 Destacado
+
+- **Algo gordo**
+
+## 2026.12.5
+
+- Uno
+
+## 0.4-prueba14 (27 de noviembre de 2026)
+
+- Una prueba
+"""
+
+
+class TestTheChangelog(unittest.TestCase):
+    def test_only_the_dated_versions_newest_first(self):
+        entries = changelog.parse(TEXT)
+        self.assertEqual([e.version for e in entries], ["2026.12.6.1", "2026.12.6", "2026.12.5"])
+        self.assertEqual(entries[0].day.isoformat(), "2026-12-06")
+        self.assertEqual(entries[0].body, "### 🐛 Arreglos\n\n- El segundo del día")
+
+    def test_what_an_update_skipped(self):
+        entries = changelog.parse(TEXT)
+        skipped = changelog.since(entries, "2026.12.5", "2026.12.6.1")
+        self.assertEqual([e.version for e in skipped], ["2026.12.6.1", "2026.12.6"])
+        self.assertEqual(changelog.since(entries, "2026.12.6.1", "2026.12.6.1"), [])
+        self.assertEqual(changelog.since(entries, "0.4.0rc14", "2026.12.5")[0].version,
+                         "2026.12.5")
+        self.assertEqual(changelog.since(entries, "", "2026.12.5"), [])
+
+    def test_this_version_and_those_before_it(self):
+        entries = changelog.parse(TEXT)
+        self.assertEqual([e.version for e in changelog.recent(entries, "2026.12.6", 2)],
+                         ["2026.12.6", "2026.12.5"])
+
+    def test_missing_or_unreadable_is_nothing(self):
+        self.assertEqual(changelog.load("es", ROOT / "no-such-folder"), [])
+
+    def test_both_languages_have_the_same_versions(self):
+        spanish, english = changelog.load("es"), changelog.load("en")
+        self.assertTrue(spanish)
+        self.assertEqual([e.version for e in spanish], [e.version for e in english])
+        # This version's own entry, once it is published.
+        if f"## {__version__}" in (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"):
+            self.assertEqual(spanish[0].version, __version__)
+
+    def test_inside_the_package_they_are_the_repository_s(self):
+        for name in changelog.FILES.values():
+            with self.subTest(name=name):
+                self.assertEqual((changelog.FOLDER / name).read_text(encoding="utf-8"),
+                                 (ROOT / name).read_text(encoding="utf-8"))
+
+    def test_headings_without_their_emoji(self):
+        shown = render.changelog_markdown("### 🚀 Destacado\n### ⚠️ Known issues\n### Mejoras\n"
+                                          "- 🚀 stays in a line")
+        self.assertEqual(shown, "### Destacado\n### Known issues\n### Mejoras\n"
+                                "- 🚀 stays in a line")
+
+
+class Window(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from tests import qt
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        cls.app = qt.app()
+        cls.snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+
+    def window(self, **prefs):
+        from silux.settings import Preferences
+        from silux.ui.app import MainWindow
+
+        prefs.setdefault("welcome_shown", True)
+        prefs = dataclasses.replace(Preferences(), **prefs).normalized()
+        window = MainWindow(prefs)
+        self.addCleanup(window.deleteLater)
+        window.resize(1280, 800)
+        window.show()
+        window._on_sample(self.snapshot)
+        self.app.processEvents()
+        return window
+
+    def card(self, window):
+        from silux.ui.whatsnew import WhatsNew
+
+        self.app.processEvents()
+        cards = [card for card in window.findChildren(WhatsNew) if card.isVisible()]
+        return cards[0] if cards else None
+
+
+ENTRIES = changelog.parse(TEXT)
+
+
+class TestAfterAnUpdate(Window):
+    def test_every_version_it_skipped_over_the_window(self):
+        window = self.window(last_run_version="2026.12.5")
+        with mock.patch.object(changelog, "load", return_value=ENTRIES), \
+                mock.patch("silux.ui.app.__version__", "2026.12.6.1"):
+            window._note_this_version()
+        window._show_skipped()
+        card = self.card(window)
+        self.assertIsNotNone(card)
+        self.assertEqual([e.version for e in card.entries], ["2026.12.6.1", "2026.12.6"])
+        self.assertEqual(card.title.text(), _t("whatsnew.title.many"))
+        text = card.text.toPlainText()
+        for seen in ("2026.12.6.1", "2026.12.6", "El segundo del día", "Algo gordo",
+                     render.day(ENTRIES[1].day)):
+            self.assertIn(seen, text)
+        self.assertNotIn("🚀", text)
+        self.assertEqual(card.geometry(), window.rect())
+
+    def test_one_version_with_its_day_under_the_title(self):
+        window = self.window()
+        card = window.show_whats_new(ENTRIES[1:2])
+        self.assertEqual(card.title.text(), _t("whatsnew.title").format(version="2026.12.6"))
+        self.assertEqual(card.date.text(), render.day(ENTRIES[1].day))
+        self.assertTrue(card.date.isVisibleTo(card))
+
+    def test_never_the_first_time(self):
+        window = self.window(last_run_version="", welcome_shown=False)
+        with mock.patch.object(window, "show_whats_new") as shown:
+            window._note_this_version()
+            self.app.processEvents()
+        shown.assert_not_called()
+
+    def test_nothing_without_its_notes(self):
+        window = self.window()
+        self.assertIsNone(window.show_whats_new([]))
+
+
+class TestClosing(Window):
+    def test_the_cross_close_esc_and_the_veil(self):
+        from PySide6.QtCore import QPoint, Qt
+        from PySide6.QtTest import QTest
+
+        window = self.window()
+        for how in ("cross", "close", "escape", "veil"):
+            with self.subTest(how=how):
+                card = window.show_whats_new(ENTRIES)
+                self.assertIs(self.card(window), card)
+                if how == "cross":
+                    card.close_button.click()
+                elif how == "close":
+                    card.close_text.click()
+                elif how == "escape":
+                    QTest.keyClick(card, Qt.Key.Key_Escape)
+                else:
+                    QTest.mouseClick(card, Qt.MouseButton.LeftButton, pos=QPoint(2, 2))
+                self.assertIsNone(self.card(window))
+                self.assertIsNone(window._whats_new)
+
+    def test_a_click_on_the_card_leaves_it(self):
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+
+        window = self.window()
+        card = window.show_whats_new(ENTRIES)
+        QTest.mouseClick(card, Qt.MouseButton.LeftButton, pos=card.card.geometry().center())
+        self.assertIs(self.card(window), card)
+
+
+class TestOnGitHub(Window):
+    def test_it_opens_the_release_with_the_system_s_environment(self):
+        from silux import system_env, updates
+
+        window = self.window()
+        card = window.show_whats_new(ENTRIES)
+        with mock.patch.object(system_env, "open_path") as opened:
+            card.github.click()
+        opened.assert_called_once_with(f"{updates.RELEASES_URL}/tag/2026.12.6.1")
+
+
+class TestFromTheSidebar(Window):
+    def test_the_version_opens_this_one_and_the_five_before(self):
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+
+        window = self.window()
+        self.assertEqual(window.version_label.toolTip(), _t("sidebar.version.tip"))
+        QTest.mouseClick(window.version_label, Qt.MouseButton.LeftButton)
+        card = self.card(window)
+        self.assertIsNotNone(card)
+        expected = changelog.recent(changelog.load("es"), __version__)
+        self.assertEqual([e.version for e in card.entries], [e.version for e in expected])
+        self.assertLessEqual(len(card.entries), changelog.RECENT)
+
+
+def _t(key: str) -> str:
+    from silux.i18n import _
+
+    return _(key)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,287 @@
+# Changes
+
+What changes in each version, for whoever uses Silux: the English part of
+each version's release notes. [CHANGELOG.md](CHANGELOG.md) has the same
+versions in Spanish.
+
+---
+
+## 2026.12.5
+
+### 🐛 Fixed
+
+- The CPU test didn't start in the AppImage
+
+## 2026.12.4
+
+### 🚀 Highlights
+
+- **New CPU test** (experimental): a Rust renderer on all threads and on one, checks every frame and warns if the clock drops
+- **Less memory and CPU**: 30 to 56 MB less RAM, and almost no CPU with the window minimized
+
+### ✨ Improved
+
+- The report includes the last CPU test
+- Charts slide without gaps
+- Home charts show the unit on hover
+- A "Saved" notice when you change a setting
+- Any text can be copied with the right mouse button
+- 13 new Ryzen 8000 CPUs in the table
+- The AppImage passes the AppImage catalog's check
+
+### 🐛 Fixed
+
+- Charts no longer empty when you change the theme, density or font
+- Charts in °F
+- Error in Storage when plugging in or removing a USB stick
+- Network when removing a USB adapter
+- OpenGL and VA-API with a recent Mesa
+- "Kernel errors: none" when they couldn't be read
+- Memory maker shown as "JEDEC 0000"
+- Board details wrongly removed from the report run as root
+- The "Refresh every" figure stuck to the edge of its box
+
+### ⚠️ Known issues
+
+- The password window for updating the helper shows a python3 command
+- On some boards, the firmware's boot time shows as several minutes
+- Closing Silux right after opening it can crash it if the graphics libraries are slow
+- On btrfs, the disk test comes out slightly below fio on random writes and sequential reads
+- An 8BitDo Ultimate 2 controller shows as a keyboard
+- On KDE, Dolphin may not show the AppImage's icon
+
+> Measured on an Intel Core i5-10400 and an AMD Ryzen 7 5800X3D. The CPU test's score takes the 5800X3D as 1000.
+
+## 2026.12.1
+
+### Highlights
+
+- A Kingston A400 with a Phison controller no longer says "Watch: 6 % left" when it has 94 % left
+- Voltage is right on Ryzen CPUs with Zen 4 and Zen 5: a 7800X3D showed 0.294 V instead of 1.25 V
+
+### Improved
+
+- SATA drives show their full model and firmware, no longer cut at 16 and 4 characters
+- When a drive reports two wear figures that disagree and there's no telling which is right, Storage says so instead of picking one
+- Graphics says why OpenGL, OpenCL or VA-API don't show when they don't answer, and "No OpenCL" when none is installed
+- Graphics explains why a dedicated RDNA Radeon has no TFLOPS
+- Graphics shows the OverDrive values the card has in force, under "For experts"
+- The chipset temperature of AMD 600 and 800 series boards shows on the motherboard, as "Chipset"
+- System says it was amdgpu's OverDrive that marked the kernel as out of spec
+- A connected output that gets no picture (a TV that's off) is said to be so
+- Memory says the board's maximum memory is the BIOS's figure
+- Memory warns that the voltage the BIOS reports may not be the real one when the memory runs above the CPU's official maximum
+
+### Fixed
+
+- Why a Radeon throttles: the reasons table wasn't the kernel's, and throttling on temperature showed as "the driver doesn't say why"
+- GPU power and voltage are the same on Graphics and Sensors: they were read twice, and at idle gave 15 W and 32 W
+- A Radeon's average memory clock was called "Memory (effective)": it's now "Memory (average)", which is what it is
+- The memory's SPD no longer blames the board's firmware when there's no bus: it says what is known
+- On an AMD, memory controller traffic no longer says only Intel publishes it
+- A virtual sound card (Loopback) no longer shows as "on the board" or counts among the sound cards
+- A virtual network interface (a VPN) no longer shows a 10 Gb/s link speed
+- Asgard drives show their maker
+- With a Mesa newer than the AppImage's libraries (built from git, for example), OpenGL and VA-API could be missing from Graphics: the driver loaded the bundled copies, and now loads the system's
+
+### Known issues
+
+- The OpenGL and VA-API fix for a Mesa newer than the AppImage's hasn't been confirmed yet on the PC that reported it
+- The password window for updating the helper shows a python3 command instead of saying what it does: that command is Silux's installer
+- On some boards the firmware's boot time shows as several minutes
+- Closing Silux just as it starts, on a PC whose graphics libraries take long to answer, can make it quit abruptly
+- Zen 5 and Zen 5c cores shown apart haven't been seen on a real machine yet: the dump didn't carry that CPUID leaf
+- On btrfs, 4K random writes at queue depth 32 come out 12-15 % below fio
+- On btrfs, sequential reads at queue depth 8 through io_uring come out 5 % below fio
+- On CPUs with two core types or two CCDs, the memory benchmark measures only one
+- The memory benchmark's AVX-512 path works but hasn't been checked against other tools yet
+- An NVIDIA laptop GPU staying asleep has only been tested on one model
+- An 8BitDo Ultimate 2 controller shows as a keyboard on Devices
+- On KDE, Dolphin may not show the AppImage's icon
+
+## 2026.11.30
+
+### Highlights
+
+- Permanent permissions work again for anyone who installed or updated the helper with 2026.11.29
+
+### Improved
+
+- If the permissions helper fails as it starts, Silux shows why on Home, in "What happens when you grant permissions" and on Memory, instead of "it closed without answering"
+
+### Fixed
+
+- Permanent permissions work again: the helper installed or updated with 2026.11.29 closed as soon as it started. Silux notices and asks you to reinstall it once, with your password
+
+### Known issues
+
+- The password window for updating the helper shows a python3 command instead of saying what it does: that command is Silux's installer
+- On some boards the firmware's boot time shows as several minutes
+- Closing Silux just as it starts, on a PC whose graphics libraries take long to answer, can make it quit abruptly
+- Zen 5 and Zen 5c cores shown apart haven't been seen on a real machine yet: the dump didn't carry that CPUID leaf
+- On btrfs, 4K random writes at queue depth 32 come out 12-15 % below fio
+- On btrfs, sequential reads at queue depth 8 through io_uring come out 5 % below fio
+- On CPUs with two core types or two CCDs, the memory benchmark measures only one
+- The memory benchmark's AVX-512 path works but hasn't been checked against other tools yet
+- An NVIDIA laptop GPU staying asleep has only been tested on one model
+- On KDE, Dolphin may not show the AppImage's icon
+
+## 2026.11.29
+
+### Highlights
+
+- The permanent permissions helper is safer: it runs with a Python only root can change, and loads nothing from outside
+- Radeons before RDNA, AMD's integrated graphics and Intel show their FP32 TFLOPS, marked as calculated; NVIDIA only when its driver gives the official boost clock (or its default application clock), and dedicated RDNA Radeons no longer show them until Silux knows their official boost
+- The Radeon 890M: its telemetry, the power of the graphics alone, and Zen 5 and Zen 5c cores shown apart
+- Fixes from three reports: a Ryzen AI 9 HX 370 laptop, an i7-6700K with two graphics cards and a Xeon E3-1270 V2
+
+### Improved
+
+- In a short window, the sidebar's rows move a little closer instead of the list scrolling
+- The report question in the sidebar fits on one line, "Send your report?", with its × inside
+- The telemetry of the Radeon 890M and the other Strix Point integrated GPUs (version 3.0) is read, with the SoC clock
+- The Radeon 890M shows its power, the graphics alone, apart from the whole processor's
+- AMD processors with two core types (Zen 5 and Zen 5c) show their performance and efficiency cores apart, from what each core says
+- When you save or send the report, the file is named after the day and the processor: `silux-report-2026-11-28-ryzen-ai-9-hx-370.md`
+- A Radeon's memory shows its Gbps at its top speed too, and the terminal writes it as the window does
+- With no monitor connected or no graphics libraries, Graphics says so in a sentence instead of a row of dashes
+- An Intel integrated GPU handed to a virtual machine shows in Motherboard with its name and "in the processor"
+- NVIDIA and Intel graphics show their FP32 TFLOPS, marked as calculated, with the clock and the formula on hover; on NVIDIA, only with the boost clock the maker declares or the driver's application clock, as its spec sheet
+- Radeons before RDNA (RX 400 and 500, Vega) and AMD's integrated graphics show their calculated TFLOPS and fill rates, like the others
+- On Hyprland, sway and niri, System shows the desktop's version
+- The helper installed for permanent permissions runs with a Python only root can change, and loads nothing from outside; an already installed one asks once to be reinstalled, with your password
+
+### Fixed
+
+- While the sidebar asked about the report, the section list scrolled in windows under about 830 px tall
+- The 3408 W and 4090 W limits some boards set when they're removed show as "no limit (removed in the BIOS)", and power no longer gives a percentage of them
+- An AMD integrated GPU's temperature was cut off, "shared with the C…": it now says "the CPU's"
+- An RX 7600 said its driver doesn't publish its regulators right below one regulator's temperature: it now names only the missing ones
+- A graphics card with a single tile, such as a GeForce on nouveau, no longer stretches it across the page
+- The names of Motorcomm network cards and Vestel monitors, without the trailing full stop or the company's legal form
+- A board slot's name, without the firmware's semicolons
+- A battery the firmware doesn't name no longer shows as "standard" by "OEM"
+- On Fedora and openSUSE, System counts the packages (RPM) and shows the desktop's version, KDE's, XFCE's and the others' too
+- A USB device's maker, without the legal form it writes itself ("MediaTek Inc.")
+- Dedicated RDNA Radeons no longer give TFLOPS or fill rates worked out with a clock below AMD's boost: they came out up to 15 % under the spec sheet. Their units stay
+- Xeon E3 v2 processors show their codename and package (LGA 1155) instead of asking for permissions to find out
+- The report's annex could carry the real name of a network interface with a name of its own (a VPN), which the rest of the report hid
+- An Intel without the memory traffic counter no longer reads "Only Intel processors publish it"
+- Changing the theme, the text size or the language while the processor test runs no longer loses it: it carries on and its result is saved
+- Closing Silux with the password window open no longer makes it quit abruptly
+
+### Known issues
+
+- On some boards the firmware's boot time shows as several minutes
+- Closing Silux just as it starts, on a PC whose graphics libraries take long to answer, can make it quit abruptly
+- Zen 5 and Zen 5c cores shown apart haven't been seen on a real machine yet: the dump didn't carry that CPUID leaf
+- On btrfs, 4K random writes at queue depth 32 come out 12-15 % below fio
+- On btrfs, sequential reads at queue depth 8 through io_uring come out 5 % below fio
+- On CPUs with two core types or two CCDs, the memory benchmark measures only one
+- The memory benchmark's AVX-512 path works but hasn't been checked against other tools yet
+- An NVIDIA laptop GPU staying asleep has only been tested on one model
+- On KDE, Dolphin may not show the AppImage's icon
+
+## 2026.11.28
+
+### Highlights
+
+- Silux becomes a rolling release: each version is named after the day it comes out, and the latest is the one to use
+- Silux tells you when there's a new version: on opening it asks GitHub, sending nothing about your PC, and you can turn it off in Settings
+- An accent colour in Settings: amber, blue, green, raspberry or purple, readable in light and dark, and everything changes at once
+- "Send my report": it's saved, copied, and UniversoLinux's Discord opens for you to paste it in #silux-app-chat; nothing is sent by itself
+- System shows how many packages there are, the desktop's version, failed services and the kernel's errors since boot
+- Each drive's health at a glance in Storage, and a list to pick which drive its tiles show
+- Devices says what has no driver and, for what it knows, what to install
+- Everything grows with the text size in Settings, and changing theme or text size takes half the time
+- Fixes from the prueba13 reports: turbo switched off in the BIOS, a GeForce on nouveau, laptops' firmware sensors
+
+### Improved
+
+- Disk and memory benchmark results can be shared as an image: "Copy as image" and "Save…" under the result, without the folder used or the machine's name
+- The machine image has the same design as the benchmark ones: the CPU and the GPU as its title, and the version and where to get Silux at the bottom
+- The sidebar folds down to its icons with the button next to the logo; hovering names each section, and it stays as you left it
+- With "Smooth motion", the open section's mark in the sidebar and the open tab's line in Performance slide to the new one instead of jumping
+- Changing theme, density or text size takes half the time: under a second on a desktop
+- Accent colour in Settings → Appearance: amber, blue, green, raspberry or purple, each readable in light and dark; everything changes at once, with no restart, and with the blue accent, notices about what can be fixed and the padlocks turn purple so they aren't mistaken for it
+- The light theme's amber is a little darker, so the text on main buttons and badges reads better
+- Settings only explains the rows where the explanation changes what you pick, in a line or two
+- Settings' drop-down lists all take the width of the longest one and line up
+- "About Silux" is shorter: third-party licences are folded, Claude is listed as "AI assistant: Claude", and each name in the thanks gets its own badge in the accent colour
+- In Storage, the reading, writing and temperature tiles can show a single drive: pick it in the "Drive" list above them or click its row in "Drives", with its chart since Silux opened, and it's remembered
+- In Sensors, right-click a sensor to pin it at the top, in its own branch with its device's name; it's remembered
+- Each drive's health at a glance on its Storage card (titled with its device and model): "Fine", "Watch" or "Back it up now", with the reason given once and a summary at the top of the drives that need attention, based only on what the drive itself reports or the NVMe spec; on SATA it goes no further than "Watch"
+- Devices lists what has no kernel driver (a Wi-Fi card, a USB controller, sound, something plugged in by USB) with its ID and what can be done, and for the ones it knows, the missing driver and package (the Broadcom BCM43142 Wi-Fi); a driver that gets loaded shows up at once
+- On a Radeon, Graphics works out the shader and texture units, FP32 TFLOPS and the pixel and texture fill rates, each marked as calculated, with the clock used ("41.3 TFLOPS (calculated at 2.52 GHz)") and its formula on hover
+- The disk benchmark has a "Custom" profile: pattern, block size and queue depth of your choice, on one thread; comparisons with the last run and the history only use runs with the same tests
+- Buttons, drop-down lists and check boxes use the same text size as the rest of the program on every page and grow with the text size in Settings; a button that doesn't fit wraps onto two lines
+- Drop-down lists are as wide as their longest option, with a minimum and a maximum, and no longer stretch across the window
+- The report and its annex carry the name and ID of USB devices and cameras (never their serial number), to recognise a fingerprint reader or an infrared camera
+- "Check for updates at startup" is on by default, and turns itself on once for anyone who had it off in an earlier version; if you switch it off afterwards, it stays off
+- Settings no longer has "Channel": there are no test or stable versions any more, only the latest
+- The new-version notice in the sidebar, folded sidebar included, takes you to Settings → Updates, where you press "Update to…"
+- "Smooth motion" is on by default
+- Changing a setting shows "Setting saved" in the status bar for two seconds
+- "Show all instructions" applies at once: only CPU's list is redone, and Settings stays where it was
+- About Silux has the community: UniversoLinux on Discord (#silux-app-chat)
+- On a Radeon, the memory clock reads the way GPU-Z and TechPowerUp give it, the same on the tile and in Clocks: "2516 MHz · 20.1 Gbps effective"
+- A GPU's state says "not held back" or "held back: temperature" instead of "no limits" or "throttling: …"
+- With the base clock set by hand, CPU's "Base" row says it was set in the BIOS and what the factory one is
+- Whatever a page is missing for lack of permissions comes in one notice with one button, not one per item
+- In a narrow window, the disk benchmark's drop-down lists line up in a column
+- "Send my report…", in Settings → Sharing and reports: it shows you the report, saves it in your data folder, copies it and opens UniversoLinux's Discord for you to paste or drag it in #silux-app-chat; nothing is sent by itself
+- After an update, the sidebar asks once "Will you send us this version's report?"; the × dismisses it until the next version, and a new-version notice comes first
+- "Community" in the sidebar, above the version: it opens the Discord; with the sidebar folded, its icon
+- The welcome has the accent colour next to the theme, a step that tells what the report holds (without the computer's name or serial numbers) with its button, and "Check for updates at startup" at the end
+- Settings opens the data folder (benchmark history, logs and reports) and the settings one
+- System shows the installed packages (pacman or dpkg, and Flatpak and Snap), the desktop's version ("KDE Plasma 6.8.3"), access control (SELinux, AppArmor), the time zone, language and region, the load average, failed services and the kernel's errors since boot, grouped with how many times each came up
+- System no longer leaves gaps: the vulnerabilities and swap go one above the other, beside the boot
+- On Home, each card has the grey icon of the section it leads to next to its title
+- Benchmark → Processor looks like Memory and Disk: the options on the left and "Run the benchmark" in the accent colour on the right; each run's "Rename" and "Delete" are in its "⋯" menu
+- In Sensors, the "Last minute" column always reaches the edge, also after dragging the others
+- In Memory, why the modules' SPD chip can't be read goes in a shorter notice of its own
+- In Motherboard, "Above 4G Decoding" is named as the BIOS names it, and explained on hover
+- In Graphics, what the driver doesn't give is said in one short sentence per card, without counting items, and a card left empty doesn't show
+- An NVIDIA card shows its performance state (P0 to P15) in "Clocks and link"
+- A USB device that doesn't write its own name shows the one in usb.ids, or "USB device 046d:c52b"
+- Permission notices say what they let Silux read ("The processor's power draw is read with administrator permissions"), without registers or CVEs
+
+### Fixed
+
+- In a narrow window, the section picker ("Stora…") and the status bar text no longer get cut off
+- In the disk benchmark, "Where" is as wide as its text asks, up to a limit, instead of the whole window
+- In Performance, the drop-down lists, their labels, "Measure writes too" and the history buttons used smaller text than the rest
+- With the largest text size in Settings, buttons and drop-down lists stayed their usual size
+- In Sensors, the CPU power tooltip said "intel-rapl · rapl/package_w", on a Ryzen too: it now says "The kernel's RAPL (powercap)"
+- In Graphics, the line under an Intel integrated GPU's usage or clock came and went as it passed through 0, and the page jumped
+- A Ryzen with turbo switched off in the BIOS showed "This processor has no turbo": it now says it's disabled
+- With the base clock set by hand in the BIOS, CPU and the machine image gave the kernel's maximum worked out from that base (5.36 GHz on a Ryzen 7 5800X that tops out at 4.7): they no longer give it, and show AMD's base and boost instead
+- On nouveau, a GeForce that publishes no sensor at all (an RTX 3070) showed "Temperature: —" under a notice promising the temperature: it now says nouveau doesn't publish it for that card
+- Home says why a GPU shows no figures when it's down to its driver (nouveau), instead of showing just its name
+- In the terminal, Sensors' categories came out as keys ("cat.temperature") and the GPU's maker with its full company name ("Micro-Star International Co., Ltd. [MSI]")
+- An Atheros AR242x Wi-Fi card showed as "Ethernet" in Motherboard's PCIe devices: it declares that class, but it's wireless
+- In Sensors, a laptop's firmware sensors showed as a device named after the kernel driver ("dell_smm", "thinkpad", "hp"), with two identical "CPU (dell_smm)": they now hang from the machine, numbered when they share a name, and the chip is named in words ("ACPI", "Dell") only when needed
+- A laptop's fan showed as "cpu_fan": it's now "Processor fan"
+- Motherboard said "Sensor chip: ASUS" on boards with no Super I/O driver: that was the board's firmware
+- A battery that gives no voltage, or an impossible one, showed "0.000 V" or that voltage in Sensors, while Battery said it doesn't give one
+- A GeForce of the "Lite Hash Rate" revision carried that in its name: it's now "GeForce RTX 3070 LHR", as NVIDIA sells it
+- Thermal throttling counts had no thousands separator and showed "(0.0 s)" when the kernel counts them without their time: now "128,753 on the cores"
+- In a SATA drive's diagnostics, the temperature in attribute 194 (and the airflow one, 190) showed as a huge number ("raw 176,094,576,668"): it now reads like smartctl, "28 °C, min 14, max 41"; and 192 has its name, "Unsafe shutdowns"
+- An SSD that doesn't report its wear the standard way (a KIOXIA EXCERIA, with attribute 173 at 141 %) said "Life left —": it now says the drive doesn't report it
+- An NVIDIA card with no power sensor (a GTX 1050 Ti on driver 535) showed a figure nobody measured: it now says "No sensor" with its limit apart, and "Estimated power" only shows where NVIDIA says the driver works it out, from the RTX 40 series on
+- On nouveau, a GeForce showed more memory than it has (8.2 GiB on an 8 GB RTX 3070): the CPU's window into VRAM was counted twice
+- On nouveau, Graphics' notice was titled "A driver is missing" on a card that has one: it's now "On nouveau, the open driver", with what NVIDIA's own driver adds
+- A Dell's sensors (dell_smm) showed in English in the Spanish interface: "Processor Fan", "Other"
+- "Wifi" is now spelt "Wi-Fi" in Motherboard and Devices
+- The coloured stripe of notices drew a stepped hook at its corners
+
+### Known issues
+
+- On btrfs, 4K random writes at queue depth 32 come out 12-15 % below fio
+- On btrfs, sequential reads at queue depth 8 through io_uring come out 5 % below fio
+- On CPUs with two core types or two CCDs, the memory benchmark measures only one
+- The memory benchmark's AVX-512 path works but hasn't been checked against other tools yet
+- An NVIDIA laptop GPU staying asleep has only been tested on one model
+- On KDE, Dolphin may not show the AppImage's icon
+- On Fedora and openSUSE, System doesn't count packages or give the desktop's version yet (except GNOME's)
+- In a window shorter than about 830 px, the section list scrolls while the report question is in the sidebar
