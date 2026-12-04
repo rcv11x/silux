@@ -44,7 +44,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ... import cputest, inhibit, render
+from ... import cpu_ranking, cputest, inhibit, render
 from ...i18n import _
 from ...settings import Preferences
 from .. import theme
@@ -865,8 +865,9 @@ class ResultPanel(Card):
 
 
 class RankingBars(QWidget):
-    """Processors side by side, each a bar as long as its figure, this one's
-    in the accent. Empty until there are measured figures to set beside."""
+    """Processors one under another: the name and the figure on a line, and
+    under them a bar across the width, as long as the figure, this one's in
+    the accent. Empty until there are measured figures to set beside."""
 
     def __init__(self, palette: Palette, parent=None):
         super().__init__(parent)
@@ -881,26 +882,50 @@ class RankingBars(QWidget):
         self.setFixedHeight(self.sizeHint().height())
         self.update()
 
+    def _row_height(self) -> int:
+        """A line of text, the bar under it and the gap to the next."""
+        line = QFontMetrics(self._font).height()
+        return 2 * line + line // 2
+
+    def _bar_height(self) -> float:
+        return QFontMetrics(self._font).height() * 0.55
+
     def sizeHint(self) -> QSize:  # noqa: N802
         line = QFontMetrics(self._font).height()
-        return QSize(20 * line, len(self._rows) * (line + line // 2))
+        return QSize(20 * line, len(self._rows) * self._row_height())
 
     def paintEvent(self, event) -> None:  # noqa: N802
         if not self._rows:
             return
         painter = QPainter(self)
-        painter.setFont(self._font)
-        line = QFontMetrics(self._font).height()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        line, step = QFontMetrics(self._font).height(), self._row_height()
         top = max(figure for _name, figure, _mine in self._rows) or 1.0
-        name_width = self.width() * 0.4
+        bold = QFont(self._font)
+        bold.setWeight(QFont.Weight.DemiBold)
+        bar_height = self._bar_height()
         for row, (name, figure, mine) in enumerate(self._rows):
-            y = row * (line + line // 2)
+            y = row * step
+            painter.setFont(bold if mine else self._font)
             painter.setPen(self._p.q("ink") if mine else self._p.q("muted"))
-            painter.drawText(QRectF(0, y, name_width - 6, line),
-                             int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
-                             name)
-            bar = QRectF(name_width, y + 2, (self.width() - name_width) * figure / top, line - 4)
-            painter.fillRect(bar, self._p.q("accent") if mine else self._p.q("line"))
+            figure_text = render.thousands(round(figure))
+            figure_width = painter.fontMetrics().horizontalAdvance(figure_text)
+            text_line = QRectF(0, y, self.width(), line)
+            painter.drawText(text_line, int(Qt.AlignmentFlag.AlignRight
+                                            | Qt.AlignmentFlag.AlignVCenter), figure_text)
+            room = round(self.width() - figure_width - line)
+            painter.drawText(text_line, int(Qt.AlignmentFlag.AlignLeft
+                                            | Qt.AlignmentFlag.AlignVCenter),
+                             painter.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight,
+                                                              room))
+            track = QRectF(0, y + line + 3, self.width(), bar_height)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(self._p.q("line_soft"))
+            painter.drawRoundedRect(track, bar_height / 2, bar_height / 2)
+            painter.setBrush(self._p.q("accent") if mine else self._p.q("line"))
+            painter.drawRoundedRect(QRectF(track.left(), track.top(),
+                                           max(bar_height, track.width() * figure / top),
+                                           bar_height), bar_height / 2, bar_height / 2)
         painter.end()
 
 
@@ -1334,7 +1359,6 @@ class CpuTestSection(QWidget):
         self._run.shown_again.connect(self.view.crossfade)
         self._run.finished.connect(self._on_finished)
         self._fill_history()
-        self._fill_ranking()
         self._describe()
         if self._run.picture is not None:
             self.view.set_picture(self._run.picture, self._run.tile)
@@ -1728,6 +1752,7 @@ class CpuTestSection(QWidget):
 
     def _fill_history(self) -> None:
         results = [result for result in cputest.load_history() if result.measured]
+        self._fill_ranking(results)
         results = results[:HISTORY_ROWS]
         rows = [render.cpu_test_history_row(result) for result in results]
         self.history.set_rows(rows)
@@ -1737,10 +1762,21 @@ class CpuTestSection(QWidget):
         self.history.setVisible(bool(rows))
         self.history_empty.setVisible(not rows)
 
-    def _fill_ranking(self) -> None:
-        # Measured figures of other processors don't exist yet: until they
-        # do, the comparison is hidden, as what doesn't exist is.
-        rows = ()
+    def _fill_ranking(self, results: Sequence[cputest.Result]) -> None:
+        """Other processors' standard tests with every thread, this
+        machine's latest comparable one among them. Hidden, as what doesn't
+        exist is, while the table has too few processors."""
+        # The scene this Silux renders, which its latest tests were checked
+        # against.
+        tables = cputest.reference_tables()
+        table = next((result.table for result in results if result.table in tables),
+                     tables[0] if tables else None)
+        latest = cputest.latest_comparable(results, cputest.ALL)
+        mine = None
+        if latest is not None and latest.table == table:
+            mine = (latest.brand or _("cputest.ranking.this"), cputest.score(latest))
+        rows = [(render.cpu_short_name(row.brand), row.score, row.mine)
+                for row in cpu_ranking.rows(cpu_ranking.load(), cputest.ALL, table, mine)]
         self._has_ranking = bool(rows)
         self.ranking.set_rows(rows)
         self.ranking.setVisible(self._has_ranking)

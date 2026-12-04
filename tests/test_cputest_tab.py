@@ -2,13 +2,31 @@
 the «?» of its choices, the share of the reference machine, the star of a
 preferred core, the latest result under the picture and the comparison."""
 
+import json
+import pathlib
+import tempfile
 import unittest
 from unittest import mock
 
-from silux import render
+from silux import cpu_ranking, cputest, render
 from silux.i18n import _
+from tests.test_cpu_ranking import FIVE, TABLE
 from tests.test_cputest_page import Case
 from tests.test_equipos import EQUIPOS, shared_snapshot
+
+RATE = json.loads(cputest.REFERENCE.read_text())["tables"][TABLE]["all"]
+
+
+def standard(score: float = 987.0, threads: str = "all", **changes) -> cputest.Result:
+    """A clean standard test that scores `score`."""
+    base = json.loads(cputest.REFERENCE.read_text())["tables"][TABLE][threads]
+    fields = dict(timestamp=1764855900.0, threads_asked=threads,
+                  seconds_asked=cputest.STANDARD_S, rate=base * score / 1000,
+                  rays_per_s=5e7 * score / 1000, table=TABLE, checked=900,
+                  brand="AMD Ryzen 7 5800X3D 8-Core Processor", logical=16, cpus_allowed=16,
+                  curve=(2.0e9, 2.1e9, 2.05e9), clock_curve=(4400.0, 4390.0, 4410.0))
+    fields.update(changes)
+    return cputest.Result(**fields)
 
 
 class TestTheHelp(Case):
@@ -62,6 +80,56 @@ class TestThePreferredCores(Case):
         tip = mosaic.tip(index)
         self.assertIn(render.hz(mosaic._cpus[index].freq_hz, 2), tip)
         self.assertIn(_("cputest.cell.preferred"), tip)
+
+
+class TestTheComparison(Case):
+    def mounted(self, entries, history=()):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = pathlib.Path(folder.name) / "table.json"
+        cpu_ranking.save(entries, path)
+        cputest.save_history(list(history))
+        patcher = mock.patch.object(cpu_ranking, "TABLE", path)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return self.section()
+
+    def test_hidden_with_fewer_than_five_processors(self):
+        section = self.mounted(FIVE[:4], [standard()])
+        self.assertFalse(section.ranking_card.isVisibleTo(section))
+
+    def test_with_five_this_machine_among_them_in_the_accent(self):
+        section = self.mounted(FIVE, [standard(750.0)])
+        self.assertTrue(section.ranking_card.isVisibleTo(section))
+        rows = section.ranking._rows
+        self.assertEqual([figure for _name, figure, _mine in rows],
+                         [900.0, 800.0, 750.0, 700.0, 600.0, 500.0])
+        self.assertEqual([name for name, _figure, mine in rows if mine], ["AMD Ryzen 7 5800X3D"])
+
+    def test_each_bar_goes_under_its_name_and_figure_this_one_in_the_accent(self):
+        from PySide6.QtGui import QFontMetrics
+
+        section = self.mounted(FIVE, [standard(750.0)])
+        bars = section.ranking
+        image = bars.grab().toImage()
+        step = bars._row_height()
+        line = QFontMetrics(bars._font).height()
+        mine = next(row for row, (_n, _f, is_mine) in enumerate(bars._rows) if is_mine)
+        accent, line_colour = self.palette.q("accent").name(), self.palette.q("line").name()
+        for row in range(len(bars._rows)):
+            bar_y = round(row * step + line + 3 + bars._bar_height() / 2)
+            colour = image.pixelColor(4, bar_y).name()
+            with self.subTest(row=row):
+                self.assertEqual(colour, accent if row == mine else line_colour)
+        # The longest bar goes across the whole width.
+        self.assertEqual(image.pixelColor(bars.width() - 3, round(line + 3 + bars._bar_height() / 2))
+                         .name(), line_colour)
+
+    def test_a_test_that_isnt_comparable_isnt_set_beside_them(self):
+        quick = standard(750.0, seconds_asked=cputest.QUICK_S)
+        section = self.mounted(FIVE, [quick])
+        self.assertTrue(section.ranking_card.isVisibleTo(section))
+        self.assertFalse(any(mine for _name, _figure, mine in section.ranking._rows))
 
 
 if __name__ == "__main__":

@@ -568,6 +568,7 @@
   "cputest.phase.one": "Con un hilo",
   "cputest.points": "{n} puntos",
   "cputest.ranking.empty": "Aquí saldrá tu resultado junto al de otros procesadores.",
+  "cputest.ranking.this": "Este equipo",
   "cputest.ranking.title": "Comparación",
   "cputest.rate.pending": "midiendo el ritmo…",
   "cputest.rate.rays": "{n} M rayos/s",

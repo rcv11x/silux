@@ -1,0 +1,14 @@
+{
+ "format": 1,
+ "entries": [
+  {
+   "brand": "AMD Ryzen 7 5800X3D 8-Core Processor",
+   "threads": "all",
+   "score": 987.0,
+   "rays_per_s": 50000000,
+   "table": "efdf8818",
+   "version": "2026.12.5",
+   "day": "2026-12-04"
+  }
+ ]
+}

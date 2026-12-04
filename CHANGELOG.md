@@ -20,6 +20,7 @@ que hace falta.
 
 - La prueba de procesador explica sus pruebas y sus duraciones con un «?»
 - Los núcleos preferidos llevan un punto en la prueba de procesador
+- Tu resultado al lado de otros procesadores, cuando haya bastantes
 
 ## 2026.12.5
 

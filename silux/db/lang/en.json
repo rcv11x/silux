@@ -568,6 +568,7 @@
   "cputest.phase.one": "One thread",
   "cputest.points": "{n} points",
   "cputest.ranking.empty": "Your result will show here next to other processors.",
+  "cputest.ranking.this": "This machine",
   "cputest.ranking.title": "Comparison",
   "cputest.rate.pending": "measuring the rate…",
   "cputest.rate.rays": "{n} M rays/s",

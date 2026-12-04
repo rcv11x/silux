@@ -582,14 +582,27 @@ def warnings_before(snapshot, others: Optional[float] = None) -> tuple[str, ...]
     return tuple(found)
 
 
+def _reference() -> dict:
+    try:
+        reference = json.loads(REFERENCE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return reference if isinstance(reference, dict) else {}
+
+
+def reference_tables() -> tuple[str, ...]:
+    """The tables the reference machine was measured against."""
+    tables = _reference().get("tables")
+    return tuple(tables) if isinstance(tables, dict) else ()
+
+
 def score(result: Result) -> Optional[float]:
     """The result against the reference machine's, which is 1000, for the
     same table and threads; None until the reference is measured."""
     if not result.measured or result.table is None:
         return None
-    try:
-        tables = json.loads(REFERENCE.read_text(encoding="utf-8")).get("tables", {})
-    except (OSError, ValueError, AttributeError):
+    tables = _reference().get("tables")
+    if not isinstance(tables, dict):
         return None
     rate = tables.get(result.table, {}).get(result.threads_asked)
     if not isinstance(rate, (int, float)) or rate <= 0:

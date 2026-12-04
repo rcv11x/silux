@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Add the processor test of full reports to the comparison table.
+
+    python3 tools/add_cpu_result.py REPORT…           # what it would add
+    python3 tools/add_cpu_result.py --write REPORT…   # adds it
+
+The table, `silux/db/cpu_ranking.json`, ships with each version: the
+Comparison card sets this machine's standard test beside it. Only what can
+be checked goes in, and whatever is refused says why:
+
+- a full report, with its annex, whose processor is the one tested;
+- the standard test with every thread or one, with no warning at all
+  (nothing in the background, no battery, no saving profile, no throttling);
+- against the table the reference machine was measured with;
+- a score that matches its rays per second, as the reference's do.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from silux import annex, cpu_ranking, cputest  # noqa: E402
+
+LANG = ROOT / "silux" / "db" / "lang"
+# How far a score may be from what its rays per second give against the
+# reference's: both count the same work.
+RAYS_TOLERANCE = 0.03
+_ROW = re.compile(r"^\|\s*(.*?)\s*\|(.+)\|\s*$")
+_MODEL = re.compile(r"^\|?\s*model name\s*:\s*(.+?)\s*$", re.MULTILINE)
+_DAY = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{4})")
+
+
+def _words(key: str) -> set[str]:
+    """What `key` says in every language: a report is written in one."""
+    found = set()
+    for path in LANG.glob("*.json"):
+        value = json.loads(path.read_text(encoding="utf-8")).get(key)
+        if value:
+            found.add(value)
+    return found
+
+
+def section(report: str) -> list[str]:
+    """The lines of the report's processor test section."""
+    titles = _words("report.cputest.title")
+    lines = report.splitlines()
+    for start, line in enumerate(lines):
+        if line.startswith("## ") and line[3:].strip() in titles:
+            end = next((n for n in range(start + 1, len(lines)) if lines[n].startswith("## ")),
+                       len(lines))
+            return lines[start + 1:end]
+    return []
+
+
+def columns(lines: list[str]) -> dict[str, dict[str, str]]:
+    """The section's table by column («all», «one») and row key."""
+    rows = [match.groups() for match in map(_ROW.match, lines) if match]
+    if not rows:
+        return {}
+    heads = [cell.strip() for cell in rows[0][1].split("|")]
+    threads = {}
+    for kind, key in (("all", "report.cputest.threads.all"),
+                      ("one", "report.cputest.threads.one")):
+        threads.update({head: kind for head in heads if head in _words(key)})
+    by_name = {name: field for field, key in
+               (("score", "report.cputest.row.score"), ("rays", "report.cputest.row.rays"),
+                ("table", "report.cputest.row.table"), ("machine", "report.cputest.row.machine"),
+                ("silux", "report.cputest.row.silux"), ("date", "report.cputest.row.date"),
+                ("warnings", "report.cputest.row.warnings"))
+               for name in _words(key)}
+    found: dict[str, dict[str, str]] = {kind: {} for kind in threads.values()}
+    for name, cells in rows[1:]:
+        field = by_name.get(name)
+        if field is None:
+            continue
+        for head, cell in zip(heads, cells.split("|")):
+            if head in threads:
+                found[threads[head]][field] = cell.strip()
+    return found
+
+
+def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
+    """What the report adds to the table, and why anything is left out."""
+    refused = []
+    try:
+        block = annex.find(report)
+    except annex.AnnexError:
+        return [], ["not a full report: it has no annex"]
+    models = set(_MODEL.findall(block))
+    tables = cputest.reference_tables()
+    none = _words("report.cputest.none")
+    found = []
+    for threads, values in columns(section(report)).items():
+        why = []
+        if values.get("warnings") not in none:
+            why.append(f"warnings: {values.get('warnings')}")
+        if values.get("table") not in tables:
+            why.append(f"table {values.get('table')} isn't the reference's")
+        if models and values.get("machine") not in models:
+            why.append(f"{values.get('machine')} isn't the processor in the annex")
+        try:
+            score = float(values["score"])
+            rays = float(values["rays"].split()[0]) * 1e6
+        except (KeyError, ValueError, IndexError):
+            why.append("no score or rays per second")
+            score = rays = 0.0
+        reference_rays = _reference_rays(values.get("table"), threads)
+        if score and reference_rays:
+            expected = rays / reference_rays * cputest.REFERENCE_SCORE
+            if abs(score / expected - 1) > RAYS_TOLERANCE:
+                why.append(f"score {score:.0f} doesn't match its rays ({expected:.0f})")
+        day = _DAY.search(values.get("date", ""))
+        if day is None:
+            why.append(f"no date in {values.get('date')!r}")
+        if why:
+            refused.append(f"{threads}: " + "; ".join(why))
+            continue
+        found.append(cpu_ranking.Entry(
+            brand=values["machine"], threads=threads, score=round(score, 1),
+            rays_per_s=round(rays), table=values["table"], version=values.get("silux", ""),
+            day=datetime.date(int(day[3]), int(day[2]), int(day[1])).isoformat()))
+    if not found and not refused:
+        refused.append("no processor test in the report")
+    return found, refused
+
+
+def _reference_rays(table, threads) -> float:
+    """The reference machine's mean rays per second against `table`."""
+    measured = json.loads(cputest.REFERENCE.read_text(encoding="utf-8")).get("measured", {})
+    runs = (measured.get(table) or {}).get("runs", {}).get(threads) or []
+    rays = [run["rays_per_s"] for run in runs if run.get("rays_per_s")]
+    return sum(rays) / len(rays) if rays else 0.0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("reports", nargs="+", type=pathlib.Path)
+    parser.add_argument("--write", action="store_true", help="add them to the table")
+    args = parser.parse_args()
+    table = cpu_ranking.load()
+    added = 0
+    for path in args.reports:
+        found, refused = entries(path.read_text(encoding="utf-8"))
+        for entry in found:
+            if entry in table:
+                print(f"{path.name}: {entry.threads} already in the table")
+                continue
+            table.append(entry)
+            added += 1
+            print(f"{path.name}: + {entry.brand} · {entry.threads} · {entry.score:.0f}")
+        for line in refused:
+            print(f"{path.name}: refused, {line}")
+    if args.write and added:
+        cpu_ranking.save(table)
+        print(f"{added} added to {cpu_ranking.TABLE.relative_to(ROOT)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
