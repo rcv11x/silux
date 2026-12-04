@@ -1592,7 +1592,7 @@ def cpu_test_figure(result) -> str:
 
     points = cputest.score(result)
     if points is not None:
-        return _("cputest.points").format(n=thousands(round(points)))
+        return cpu_test_points(points)
     return rays_per_second(result.rays_per_s)
 
 
@@ -1601,6 +1601,25 @@ def cpu_test_secondary(result) -> str:
     from . import cputest
 
     return rays_per_second(result.rays_per_s) if cputest.score(result) is not None else ""
+
+
+def cpu_test_versus(result) -> str:
+    """«99 % de un Ryzen 7 5800X3D»: its score as a share of the reference
+    machine's; nothing without a score."""
+    from . import cputest
+
+    points = cputest.score(result)
+    machine = cputest.reference_machine(result.table)
+    if points is None or machine is None:
+        return ""
+    return _("cputest.versus").format(
+        pct=whole_percent(points / cputest.REFERENCE_SCORE * 100),
+        machine=cpu_short_name(machine))
+
+
+def cpu_test_points(score: float) -> str:
+    """«987 puntos»."""
+    return _("cputest.points").format(n=thousands(round(score)))
 
 
 def cpu_test_history_row(result) -> list[str]:

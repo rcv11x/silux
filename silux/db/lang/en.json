@@ -595,6 +595,7 @@
   "cputest.threads.one": "One",
   "cputest.title": "Processor test",
   "cputest.unranked": "This result isn't set beside other machines'.",
+  "cputest.versus": "{pct} of an {machine}",
   "cputest.use.quick": "Use it to compare with your other quick tests.",
   "cputest.use.stability": "Use it to check whether an overclock or an undervolt computes right.",
   "cputest.use.standard": "This is the one to compare with other computers.",

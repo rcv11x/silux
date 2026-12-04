@@ -42,6 +42,21 @@ class TestTheHelp(Case):
             self.assertIn(_(key).split(" ·")[0], _("cputest.help.length"))
 
 
+class TestTheShareOfTheReference(Case):
+    def test_a_result_says_its_share_of_the_reference_machine(self):
+        section = self.section()
+        section._show_results((standard(527.0),))
+        self.assertEqual(section.result_panel.versus.text(),
+                         _("cputest.versus").format(pct="53 %", machine="AMD Ryzen 7 5800X3D"))
+        self.assertTrue(section.result_panel.versus.isVisibleTo(section))
+
+    def test_without_a_score_nothing(self):
+        section = self.section()
+        section._show_results((standard(table="0ld"),))
+        self.assertEqual(render.cpu_test_versus(standard(table="0ld")), "")
+        self.assertFalse(section.result_panel.versus.isVisibleTo(section))
+
+
 class TestThePreferredCores(Case):
     def test_each_thread_of_a_preferred_core_gets_its_dot(self):
         snapshot = shared_snapshot(EQUIPOS / "5800x3d")

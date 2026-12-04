@@ -595,6 +595,7 @@
   "cputest.threads.one": "Uno",
   "cputest.title": "Prueba de procesador",
   "cputest.unranked": "Este resultado no entra en la comparación con otros equipos.",
+  "cputest.versus": "{pct} de un {machine}",
   "cputest.use.quick": "Sirve para comparar con tus otras pruebas rápidas.",
   "cputest.use.stability": "Sirve para ver si un overclock o un undervolt calculan bien.",
   "cputest.use.standard": "Es la que sirve para comparar con otros equipos.",

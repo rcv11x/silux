@@ -596,6 +596,16 @@ def reference_tables() -> tuple[str, ...]:
     return tuple(tables) if isinstance(tables, dict) else ()
 
 
+def reference_machine(table: Optional[str]) -> Optional[str]:
+    """The processor that scores `REFERENCE_SCORE` against `table`, as its
+    brand string says."""
+    measured = _reference().get("measured")
+    if not isinstance(measured, dict) or not isinstance(measured.get(table), dict):
+        return None
+    machine = measured[table].get("machine")
+    return machine if isinstance(machine, str) and machine else None
+
+
 def score(result: Result) -> Optional[float]:
     """The result against the reference machine's, which is 1000, for the
     same table and threads; None until the reference is measured."""

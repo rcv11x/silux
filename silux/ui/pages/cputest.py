@@ -799,6 +799,7 @@ class ResultPanel(Card):
         self.figure.setFont(value_font(m.hero_pt, bold=True))
         self.secondary = QLabel("")
         self.secondary.setObjectName("Muted")
+        self.versus = QLabel("")
         self.what = QLabel("")
         self.what.setObjectName("Muted")
         self.held = QLabel("")
@@ -806,12 +807,12 @@ class ResultPanel(Card):
         self.second.setFont(value_font(m.tile_value_pt, bold=True))
         self.scaling = QLabel("")
         self.scaling.setObjectName("Muted")
-        for label in (self.secondary, self.what, self.held, self.scaling):
+        for label in (self.secondary, self.versus, self.what, self.held, self.scaling):
             label.setWordWrap(True)
             label.setFont(ui_font(m.base_pt))
         self.second.setWordWrap(True)
-        for label in (self.checked, self.figure, self.secondary, self.what, self.held,
-                      self.second, self.scaling):
+        for label in (self.checked, self.figure, self.secondary, self.versus, self.what,
+                      self.held, self.second, self.scaling):
             self.body.addWidget(label)
         self.save_button = Button(_("cputest.button.save"))
         self.save_button.setObjectName("GhostButton")
@@ -846,6 +847,9 @@ class ResultPanel(Card):
         secondary = render.cpu_test_secondary(first) if first.measured else ""
         self.secondary.setText(secondary)
         self.secondary.setVisible(bool(secondary))
+        versus = render.cpu_test_versus(first)
+        self.versus.setText(versus)
+        self.versus.setVisible(bool(versus))
         self.what.setText(render.cpu_test_what(first) if first.threads else "")
         self.what.setVisible(bool(first.threads))
         held = render.cpu_test_held(first, self._prefs.fahrenheit) if first.measured else ""
