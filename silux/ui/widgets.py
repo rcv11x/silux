@@ -1410,16 +1410,48 @@ class Sparkline(QWidget):
 
     # -- lectura con el ratón ----------------------------------------------
 
-    def mouseMoveEvent(self, event) -> None:  # noqa: N802
-        indice = self._index_at(event.position().x())
-        if indice != self._hover:
-            self._hover = indice
+    def read_across(self, host: QWidget) -> None:
+        """Read the curve anywhere over `host`, the card it is in, by the
+        pointer's horizontal position: the curve is a thin strip at the
+        bottom of the card, and only over it was hard to find.
+
+        While the pointer is inside the card, moves are heard from the
+        application: a label under the pointer doesn't pass them on to the
+        card."""
+        self._host = host
+        host.installEventFilter(self)
+
+    _host: Optional[QWidget] = None
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802
+        kind = event.type()
+        host = self._host
+        if host is None:
+            return False
+        if watched is host and kind == QEvent.Type.Enter:
+            QApplication.instance().installEventFilter(self)
+        elif watched is host and kind == QEvent.Type.Leave:
+            QApplication.instance().removeEventFilter(self)
+            self._set_hover(None)
+        elif (kind == QEvent.Type.MouseMove and watched is not self
+              and isinstance(watched, QWidget)
+              and (watched is host or host.isAncestorOf(watched))):
+            x = self.mapFromGlobal(event.globalPosition()).x()
+            self._set_hover(self._index_at(x) if 0 <= x <= self.width() else None)
+        return False
+
+    def _set_hover(self, index: Optional[int]) -> None:
+        if index != self._hover:
+            self._hover = index
             self.update()
 
+    def mouseMoveEvent(self, event) -> None:  # noqa: N802
+        self._set_hover(self._index_at(event.position().x()))
+
     def leaveEvent(self, event) -> None:  # noqa: N802
-        if self._hover is not None:
-            self._hover = None
-            self.update()
+        # Into the rest of its card, the card goes on reading.
+        if self._host is None or not self._host.underMouse():
+            self._set_hover(None)
 
     def _geometria(self) -> tuple[float, float]:
         """Dónde empieza la serie y cuánto ocupa cada muestra.
@@ -2027,6 +2059,7 @@ class StatTile(Card):
         self.detail.hide()
 
         self.chart = Sparkline(palette)
+        self.chart.read_across(self)
 
         self.body.addLayout(row)
         self.body.addWidget(self.caption)
