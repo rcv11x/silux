@@ -299,6 +299,34 @@ jobs:
             cd "$GITHUB_WORKSPACE"
           done
 
+      # Each package as it is handed out. With its own interpreter, every Qt
+      # module the code imports: without QtDBus, the window's processor test
+      # didn't start, and nothing else had loaded it. Then the shortest
+      # processor test from the terminal, which has to end with a result.
+      - name: Probar cada paquete como se reparte
+        run: |
+          modules=$(python3 -c 'import tools.build_appimage as b; print(" ".join(b.QT_MODULES))')
+          for ai in silux-x86_64.AppImage silux-x86_64-compat.AppImage; do
+            rm -rf /tmp/paquete && mkdir /tmp/paquete && cd /tmp/paquete
+            "$GITHUB_WORKSPACE/dist/$ai" --appimage-extract > /dev/null
+            root=/tmp/paquete/squashfs-root
+            for module in $modules; do
+              # The paths its AppRun sets.
+              PYTHONHOME=$root/usr PYTHONPATH=$root/usr/lib/python \
+                LD_LIBRARY_PATH=$root/usr/lib:$root/usr/lib/python/PySide6/Qt/lib \
+                $root/usr/bin/python3 -c "import PySide6.$module" \
+                || { echo "::error::$ai no lleva PySide6.$module"; exit 1; }
+            done
+            cd "$GITHUB_WORKSPACE"
+            XDG_DATA_HOME=/tmp/paquete/datos APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=offscreen \
+              "./dist/$ai" --cpu-test render --cpu-test-threads one --cpu-test-seconds 5 \
+              > /tmp/paquete/cpu.json \
+              || { echo "::error::$ai no acaba la prueba de procesador"; exit 1; }
+            python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); assert r["rays_per_s"] > 0, r' \
+              /tmp/paquete/cpu.json \
+              || { echo "::error::$ai acaba la prueba de procesador sin resultado"; exit 1; }
+          done
+
       # One native module for both packages, to the byte: the processor test's
       # score has to be the same whichever of them a machine runs. The file
       # inside each is the one that was built once, not two that agree.
