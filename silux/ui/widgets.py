@@ -3211,9 +3211,13 @@ class Table(QScrollArea):
     def __init__(self, headers: Sequence[str], numeric: Sequence[bool] = (),
                  parent: Optional[QWidget] = None, cede: Sequence[int] = (),
                  spare: Sequence[int] = (), short: Optional[dict[int, str]] = None,
-                 pick_rows: bool = False):
+                 pick_rows: bool = False, roomy: Optional[int] = None):
         """`cede`: las columnas de texto que pueden salir recortadas, con
         puntos suspensivos, cuando la tabla no cabe (`_encajar`).
+
+        `roomy`: the column that takes the width left over, so the last one
+        ends on the table's right edge; without it, the room goes after the
+        last column.
 
         `spare`: columns the table can do without, left out, the last first,
         where nothing else makes it fit.
@@ -3282,6 +3286,7 @@ class Table(QScrollArea):
         # primera. Estirando la primera, en pantalla completa las cifras
         # acababan a un palmo del nombre que hay que comparar con ellas.
         self._grid.setColumnStretch(len(self._headers), 1)
+        self._roomy = roomy
         self._rows = 0
         self._cells: list[list[ElidingLabel]] = []
         # Los anchos se calculan al montar la tabla, con las celdas vacías, y
@@ -3528,6 +3533,8 @@ class Table(QScrollArea):
             holgura = min(-sobra // (columnas - len(out)), tope)
             anchos = [0 if c in out else max(ancho, heads[c]) + holgura
                       for c, ancho in enumerate(anchos)]
+            if self._roomy is not None and self._roomy not in out:
+                anchos[self._roomy] += max(0, self.viewport().width() - sum(anchos) - hueco)
         shown = columnas - len(out)
         if sobra > 0 and shown > 1 and self.viewport().width() > 0:
             narrower = max(0, min(gap - self.MIN_COLUMN_GAP, -(-sobra // (shown - 1))))

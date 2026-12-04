@@ -1404,7 +1404,7 @@ class CpuTestSection(QWidget):
         # the figure is what is compared.
         self.history = Table([_("cputest.history.col.when"), _("cputest.option.test"),
                               _("cputest.history.col.figure")],
-                             numeric=(False, False, True), cede=(1,))
+                             numeric=(False, False, True), cede=(1,), roomy=1)
         self.history_empty = QLabel(_("cputest.history.empty"))
         self.history_empty.setObjectName("Muted")
         self.history_empty.setWordWrap(True)

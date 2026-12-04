@@ -141,6 +141,21 @@ class TestTheLatestResult(Case):
                            section.stage.side.geometry().bottom())
 
 
+class TestTheEarlierTests(Case):
+    def test_the_figure_ends_on_the_right_edge_under_the_picture_too(self):
+        cputest.save_history([standard(987.0), standard(986.0, timestamp=1.0)])
+        for width in (1400, 700):
+            section = self.section(width=width)
+            table = section.history
+            table.widget().layout().activate()
+            self.app.processEvents()
+            figure = table.widget().layout().itemAtPosition(1, 2).widget()
+            with self.subTest(width=width, under=not section.stage.wide):
+                right = figure.mapTo(table.viewport(), figure.rect().topRight()).x()
+                self.assertAlmostEqual(right, table.viewport().width() - 1, delta=2)
+                self.assertTrue(figure.isVisibleTo(table))
+
+
 class TestTheComparison(Case):
     def mounted(self, entries, history=()):
         folder = tempfile.TemporaryDirectory()
