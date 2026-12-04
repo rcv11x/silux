@@ -611,7 +611,8 @@ del repositorio.
 
 **Las notas de una versión y su entrada del CHANGELOG** (desde la prueba13;
 las anteriores se quedan como están; desde la primera por fecha, el título es
-`## AAAA.M.D`), como las de Waywallen o Heroic:
+`## AAAA.M.D (AAAA-MM-DD)`, con el día en que salió), como las de Waywallen o
+Heroic:
 
 - El CHANGELOG está en español y, desde «Sin publicar» tras la 2026.12.1,
   siempre con este estilo: «### 🚀 Destacado» (solo si hay algo gordo),
@@ -633,6 +634,10 @@ las anteriores se quedan como están; desde la primera por fecha, el título es
 - La tabla de descarga, solo dos filas: el normal («This one: works on almost
   any PC») y el compat («Only if the normal one tells you it won't run on
   your PC»). La plantilla está en `.github/release-notes.md`.
+- **Al publicar, la parte inglesa de las notas va también a
+  `CHANGELOG.en.md`**, con el mismo título: los dos CHANGELOG van dentro de
+  Silux y son las novedades que enseña al actualizar
+  (`tests/test_whats_new.py` exige las mismas versiones y días).
 
 El porqué de cada convención: [docs/convenciones.md](docs/convenciones.md).
 
