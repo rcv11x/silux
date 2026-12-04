@@ -398,6 +398,17 @@ def mean_mhz(result: "Result") -> Optional[float]:
     return sum(known) / len(known) if known else None
 
 
+def clocks_now(cpu) -> list[int]:
+    """The clock of each logical CPU that has one read, in Hz."""
+    return [logical.freq_hz for logical in cpu.logical if logical.freq_hz]
+
+
+def mean_clock_hz(cpu) -> Optional[float]:
+    """The mean clock of the logical CPUs now, where it could be read."""
+    clocks = clocks_now(cpu)
+    return sum(clocks) / len(clocks) if clocks else None
+
+
 # -- what it ran in --------------------------------------------------------------
 
 class Watch:

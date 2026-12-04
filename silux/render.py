@@ -1398,11 +1398,13 @@ def cpu_test_machine(cpu) -> str:
 
 def cpu_test_cores(cpu) -> str:
     """«16 hilos · 4.40 GHz de media · mín. 4.38 · máx. 4.45»."""
+    from . import cputest
+
     parts = [threads(len(cpu.logical))]
-    clocks = [logical.freq_hz for logical in cpu.logical if logical.freq_hz]
+    clocks = cputest.clocks_now(cpu)
     if clocks:
         # The unit once, with the mean: the other two read as its kin.
-        parts += [_("cputest.cores.mean").format(v=hz(sum(clocks) / len(clocks), 2)),
+        parts += [_("cputest.cores.mean").format(v=hz(cputest.mean_clock_hz(cpu), 2)),
                   _("cputest.cores.min").format(v=figure(min(clocks) / 1e9, 2)),
                   _("cputest.cores.max").format(v=figure(max(clocks) / 1e9, 2))]
     return " · ".join(parts)
@@ -1428,9 +1430,14 @@ def cpu_test_cell(logical, preferred: bool, fahrenheit: bool = False,
     return "\n".join(lines)
 
 
-def cpu_test_package(cpu, fahrenheit: bool = False) -> tuple[str, str]:
-    """The package's temperature and power, «—» for what isn't known."""
-    return temperature_whole(cpu.temperature_c, fahrenheit), watts(cpu.power.package_w)
+def cpu_test_package(cpu, fahrenheit: bool = False) -> tuple[str, str, str]:
+    """The cores' mean clock, and the package's temperature and power, «—»
+    for what isn't known."""
+    from . import cputest
+
+    mean = cputest.mean_clock_hz(cpu)
+    return (hz(mean, 2) if mean else DASH, temperature_whole(cpu.temperature_c, fahrenheit),
+            watts(cpu.power.package_w))
 
 
 def cpu_test_about(threads: str, seconds: float, count: int, one_cpu: Optional[int]) -> str:

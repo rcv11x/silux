@@ -564,6 +564,7 @@
   "cputest.option.length": "Duración",
   "cputest.option.test": "Prueba",
   "cputest.option.threads": "Núcleos",
+  "cputest.panel.clock.tip": "Reloj medio de los núcleos lógicos ahora",
   "cputest.panel.package": "Paquete",
   "cputest.panel.rate": "Ritmo ahora",
   "cputest.peak": "pico de {temp}",

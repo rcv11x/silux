@@ -694,12 +694,17 @@ class CoresPanel(Card):
         self.mosaic = CoreMosaic(palette, prefs)
         self.body.addWidget(self.mosaic)
 
+        # The cores' mean clock beside the package's temperature and power:
+        # what a test holds is read there at a glance.
+        self.package_clock = QLabel(render.DASH)
+        self.package_clock.setToolTip(_("cputest.panel.clock.tip"))
         self.package_temp = QLabel(render.DASH)
         self.package_power = QLabel(render.DASH)
         # Each as wide as its widest figure from the start: grown a digit
         # under the test, the frame painted before the layout caught up
         # showed «111 \».
-        for label, widest in ((self.package_temp, render.temperature_whole(100.0, True)),
+        for label, widest in ((self.package_clock, render.hz(8.88e9, 2)),
+                              (self.package_temp, render.temperature_whole(100.0, True)),
                               (self.package_power, render.watts(888.0))):
             # A value, so that its temperature takes the colour of its level.
             label.setObjectName("FieldValue")
@@ -710,6 +715,7 @@ class CoresPanel(Card):
         package.setSpacing(m.grid_hspace)
         package.addWidget(self._caption("cputest.panel.package"))
         package.addStretch(1)
+        package.addWidget(self.package_clock)
         package.addWidget(self.package_temp)
         package.addWidget(self.package_power)
         self.body.addLayout(package)
@@ -761,7 +767,8 @@ class CoresPanel(Card):
         cpu = snapshot.cpu
         self.summary.set_full_text(render.cpu_test_cores(cpu))
         self.mosaic.set_cpus(snapshot)
-        temperature, power = render.cpu_test_package(cpu, self._prefs.fahrenheit)
+        clock, temperature, power = render.cpu_test_package(cpu, self._prefs.fahrenheit)
+        self.package_clock.setText(clock)
         self.package_temp.setText(temperature)
         self.package_power.setText(power)
         paint_level(self.package_temp, cpu.temp_level)

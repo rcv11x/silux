@@ -564,6 +564,7 @@
   "cputest.option.length": "Length",
   "cputest.option.test": "Test",
   "cputest.option.threads": "Cores",
+  "cputest.panel.clock.tip": "Mean clock of the logical CPUs right now",
   "cputest.panel.package": "Package",
   "cputest.panel.rate": "Rate now",
   "cputest.peak": "peak {temp}",

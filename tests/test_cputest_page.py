@@ -498,8 +498,15 @@ class TestTheLines(unittest.TestCase):
         cpu = shared_snapshot(EQUIPOS / "5800x3d").cpu
         unknown = dataclasses.replace(cpu, package_temp_c=None, types=tuple(
             dataclasses.replace(kind, temp_c=None) for kind in cpu.types),
-            power=dataclasses.replace(cpu.power, package_w=None))
-        self.assertEqual(render.cpu_test_package(unknown), (render.DASH, render.DASH))
+            power=dataclasses.replace(cpu.power, package_w=None),
+            logical=tuple(dataclasses.replace(logical, freq_hz=None) for logical in cpu.logical))
+        self.assertEqual(render.cpu_test_package(unknown), (render.DASH,) * 3)
+
+    def test_the_package_line_has_the_cores_mean_clock(self):
+        cpu = shared_snapshot(EQUIPOS / "5800x3d").cpu
+        clocks = [logical.freq_hz for logical in cpu.logical if logical.freq_hz]
+        clock, _temperature, _power = render.cpu_test_package(cpu)
+        self.assertEqual(clock, render.hz(sum(clocks) / len(clocks), 2))
 
     def test_a_cell_says_what_a_preferred_core_is(self):
         logical = shared_snapshot(EQUIPOS / "5800x3d").cpu.logical[3]
