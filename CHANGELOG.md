@@ -24,7 +24,7 @@ que hace falta.
 ### ✨ Mejoras
 
 - El informe incluye la última prueba de CPU
-- Las gráficas y las curvas de Sensores se deslizan sin huecos
+- Las gráficas se deslizan sin huecos
 - Las gráficas de Inicio muestran la unidad al pasar el ratón
 - Aviso de «Guardado» al cambiar un ajuste
 - Cualquier texto se copia con el botón derecho

@@ -1097,15 +1097,14 @@ class SensorTree(QTreeWidget):
                            else self._p.q("ink"))
 
     def start_glide(self) -> None:
-        """Before a sample's rows: their curves start sliding again."""
-        self._sparkline.start_glide()
+        """Before a sample's rows: their curves take the new step at once.
 
-    def advance(self, phase: float) -> bool:
-        """A frame of smooth motion, from the window's timer, like a chart's
-        (`Sparkline.advance`); whether the curves still have to glide."""
-        if self._sparkline.advance(phase, self.columnWidth(self.TREND_COLUMN)):
-            self._trend_curves.update_column()
-        return self._sparkline.gliding()
+        They don't glide: the curves lie over the rows, so each frame of it
+        repainted every row under them, which cost several times what the
+        rest of the page does (docs/pendientes.md).
+        """
+        self._sparkline.start_glide()
+        self._sparkline.advance(1.0, self.columnWidth(self.TREND_COLUMN))
 
     def hideEvent(self, event) -> None:  # noqa: N802
         self._sparkline.forget()

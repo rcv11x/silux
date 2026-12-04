@@ -530,6 +530,11 @@ la memoria) no va: está propuesto en las notas
 
 ## Interfaz
 
+* `ui/sensortree.py` · media · las curvas de Sensores no se deslizan: van
+  encima de las filas, y cada fotograma repintaba todas las de debajo. Con
+  movimiento fluido, en pantalla y a 1920 maximizado, era un 32,6 % de un
+  hilo frente al 3,6 % sin deslizar (i5-10400, 60 Hz). Vuelve cuando, medido
+  en pantalla, con fluido no pase del doble que sin él.
 * `ui/pages/storage.py` · media · para la próxima versión: con una unidad elegida,
   sus fichas en vivo sin permisos, de `/proc/diskstats`: tiempo activo,
   respuesta media de lectura y escritura e IOPS, con su historia; los

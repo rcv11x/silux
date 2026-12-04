@@ -1,8 +1,8 @@
-"""Sensores' curves glide like the charts of CPU and Graphics.
+"""Sensores' curves: where each is drawn, and that they don't glide.
 
-With smooth motion each row's curve slides left between one sample and the
-next. It is drawn once per sample and position (`SparklineDelegate`), and
-each frame only places it, so gliding costs little more than standing still.
+They lie over the tree's rows, so a frame of gliding repaints every row
+under them: with smooth motion they still take each sample's step at once.
+The delegate can still place a curve part way (`SparklineDelegate.advance`).
 """
 
 import dataclasses
@@ -130,28 +130,22 @@ class TestTheWindow(unittest.TestCase):
         left = tree.columnViewportPosition(tree.TREND_COLUMN)
         return image.copy(left, 0, tree.columnWidth(tree.TREND_COLUMN), image.height())
 
-    def test_on_sensores_the_timer_runs(self):
+    def test_on_sensores_the_timer_stops(self):
+        """Sensores' curves don't glide: each frame of it repainted every row
+        under them. Only the page's curves ask for frames, so none come."""
         window = self.window(own_frames=False)
-        self.assertTrue(window._latido.isActive())
+        self.at_phase(window, 0.1)
+        self.assertFalse(window._latido.isActive())
 
-    def test_the_curves_move_while_it_glides(self):
+    def test_the_curves_take_their_step_at_once(self):
         window = self.window()
         at_rest = self.trend_column(window)
         self.at_phase(window, 0.5)
-        self.assertNotEqual(self.trend_column(window), at_rest)
+        self.assertEqual(self.trend_column(window), at_rest)
 
-    def test_a_frame_does_not_trace_the_curves_again(self):
-        for size, most in (((1440, 900), None), ((2560, 1412), 1)):
-            with self.subTest(size=size):
-                self.check_drawings_per_row(size, most)
-
-    def check_drawings_per_row(self, size, most):
-        """One drawing per row and position it can sit at, never per frame;
-        a column wide enough to move a pixel a frame, one per sample."""
+    def test_a_frame_draws_nothing(self):
         from PySide6.QtGui import QPainter
-
-        from silux.ui.widgets import glide_positions
-        window = self.window(size=size)
+        window = self.window()
         tree = window.monitor_page.tree
         self.trend_column(window)
         traced = []
@@ -161,18 +155,12 @@ class TestTheWindow(unittest.TestCase):
             traced.append(args)
             return draw_path(painter, *args)
 
-        rows = rows_with_a_curve_in_sight(tree)
-        step = tree._sparkline._step(tree._sparkline._box_width(tree.columnWidth(tree.TREND_COLUMN)))
-        positions = glide_positions(step)
+        self.assertGreater(rows_with_a_curve_in_sight(tree), 10)
         with mock.patch.object(QPainter, "drawPath", counted):
             for frame in range(1, 31):
                 self.at_phase(window, frame / 30)
                 self.trend_column(window)
-        self.assertGreater(rows, 10)
-        # And the resting one, exact, if a frame lands at the very end.
-        self.assertLessEqual(len(traced), rows * (positions + 1))
-        if most is not None:
-            self.assertLessEqual(positions, most)
+        self.assertEqual(traced, [])
 
 
 if __name__ == "__main__":

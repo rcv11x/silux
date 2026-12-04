@@ -94,7 +94,6 @@ from .pages.settings import SettingsPage
 from .pages.storage import StoragePage
 from .pages.system import SystemPage
 from .sampler import Sampler
-from .sensortree import SensorTree
 from .theme import ui_font
 from .widgets import Button, ElidingComboBox, ElidingLabel, Glide, Sparkline
 
@@ -136,8 +135,9 @@ LATIDO_GRAFICAS_MS = 33
 # procesador sí.
 FOTOGRAMA_MINIMO_MS = 7
 # What glides through the whole interval, at the charts' pace; the bars move
-# for a moment after each sample, at the screen's.
-GLIDING = (Sparkline, SensorTree)
+# for a moment after each sample, at the screen's. Sensores' curves don't
+# glide (`SensorTree.start_glide`).
+GLIDING = (Sparkline,)
 
 # El del icono del tema, si faltara el del paquete. El de la ventana depende
 # de cómo se ejecute: ver `desktop.current_launcher`.
