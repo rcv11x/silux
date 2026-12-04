@@ -521,16 +521,25 @@ class CoreMosaic(QWidget):
                 painter.setPen(self._p.q("bg") if full > 0.6 else self._p.q("ink"))
                 painter.drawText(cell, int(Qt.AlignmentFlag.AlignCenter), str(logical.index))
             if logical.core_id in self._preferred:
-                self._paint_preferred(painter, cell)
+                self._paint_preferred(painter, cell, full)
         painter.end()
 
-    def _paint_preferred(self, painter: QPainter, cell: QRectF) -> None:
-        """The dot of a preferred core, in its square's top right corner:
-        in the accent, ringed in the background so that it reads over a
-        square full of the accent too."""
+    # Over a square this full of the accent, the dot of a preferred core
+    # takes the text's colour, and over a fuller one the background's, as
+    # its number does: in the accent, it went into the square.
+    DOT_ON_TEXT = 0.25
+    DOT_ON_BACKGROUND = 0.6
+
+    def dot_colour(self, full: float) -> QColor:
+        if full > self.DOT_ON_BACKGROUND:
+            return self._p.q("bg")
+        return self._p.q("ink") if full > self.DOT_ON_TEXT else self._p.q("accent")
+
+    def _paint_preferred(self, painter: QPainter, cell: QRectF, full: float = 0.0) -> None:
+        """The dot of a preferred core, in its square's top right corner."""
         radius = max(2.0, self.side * 0.09)
-        painter.setPen(QPen(self._p.q("bg"), 1.2))
-        painter.setBrush(self._p.q("accent"))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(self.dot_colour(full))
         painter.drawEllipse(QPointF(cell.right() - radius - 3, cell.top() + radius + 3),
                             radius, radius)
 

@@ -1,7 +1,9 @@
 """What the processor test's tab adds around the picture, mounted for real:
-the «?» of its choices, the share of the reference machine, the star of a
-preferred core, the latest result under the picture and the comparison."""
+the «?» of its choices, the share of the reference machine, the dot of a
+preferred core, the latest result under the picture, the earlier tests, the
+grain and the comparison."""
 
+import dataclasses
 import json
 import pathlib
 import tempfile
@@ -91,6 +93,15 @@ class TestThePreferredCores(Case):
         radius = max(2.0, mosaic.side * 0.09)
         centre = image.pixelColor(round(cell.right() - radius - 3), round(cell.top() + radius + 3))
         self.assertEqual(centre.name(), palette.q("accent").name())
+        # Over a square full of the accent, the colour of its number, not
+        # the accent: in the accent it went into the square.
+        busy = [dataclasses.replace(logical, usage_percent=100.0) for logical in snapshot.cpu.logical]
+        mosaic.set_cpus(dataclasses.replace(
+            snapshot, cpu=dataclasses.replace(snapshot.cpu, logical=tuple(busy))))
+        image = mosaic.grab().toImage()
+        full = image.pixelColor(round(cell.right() - radius - 3), round(cell.top() + radius + 3))
+        self.assertEqual(full.name(), palette.q("bg").name())
+        self.assertEqual(mosaic.dot_colour(0.4).name(), palette.q("ink").name())
         # Its clock is in what its square says under the pointer.
         tip = mosaic.tip(index)
         self.assertIn(render.hz(mosaic._cpus[index].freq_hz, 2), tip)
