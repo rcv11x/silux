@@ -747,9 +747,15 @@ class SensorTree(QTreeWidget):
             walker = item
             while (walker := walker.parent()) is not None:
                 depth += 1
+            # Without a pinned sensor's grey « · device»: it is cut when it
+            # doesn't fit, and measured it took the curve's room.
+            name = item.text(0)
+            tail = item.data(0, ROLE_GREY_TAIL)
+            if tail:
+                name = name[:len(name) - len(tail)]
             widest[0] = max(
                 widest[0],
-                label_metrics.horizontalAdvance(item.text(0)) + depth * self.indentation(),
+                label_metrics.horizontalAdvance(name) + depth * self.indentation(),
             )
             for column in range(1, len(self.COLUMNS) - 1):
                 text = item.text(column)

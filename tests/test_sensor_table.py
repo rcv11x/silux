@@ -29,8 +29,8 @@ class OnSensores(unittest.TestCase):
     def window(self, **prefs):
         from silux.settings import Preferences
         from silux.ui.app import MainWindow
-        prefs = dataclasses.replace(Preferences(), fluid_charts=False,
-                                    sensor_pinned=(self.pinned.key,), **prefs).normalized()
+        prefs.setdefault("sensor_pinned", (self.pinned.key,))
+        prefs = dataclasses.replace(Preferences(), fluid_charts=False, **prefs).normalized()
         window = MainWindow(prefs)
         self.addCleanup(window.deleteLater)
         window.resize(1440, 900)
@@ -99,6 +99,14 @@ class TestTheTable(OnSensores):
         head = image.copy(0, 0, label_end, image.height())
         tail = image.copy(label_end, 0, image.width() - label_end, image.height())
         self.assertLess(self.brightest(tail) + 30, self.brightest(head))
+
+    def test_a_pinned_device_takes_no_room_from_the_curve(self):
+        """The grey « · device» is cut if it doesn't fit: the name column is
+        as wide as without pins, and the curve keeps that room."""
+        every = tuple(s.key for s in self.snapshot.sensors)[:100]
+        bare = self.tree(self.window(sensor_pinned=()))
+        pinned = self.tree(self.window(sensor_pinned=every))
+        self.assertEqual(pinned.columnWidth(0), bare.columnWidth(0))
 
     def test_a_device_is_a_band_across_the_table(self):
         """Its row is painted to the end, the curve's column too."""
