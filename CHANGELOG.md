@@ -23,6 +23,7 @@ que hace falta.
 - El resultado dice cuánto es de un Ryzen 7 5800X3D
 - Las curvas de tu última prueba, debajo de la imagen
 - Tu resultado al lado de otros procesadores, cuando haya bastantes
+- La imagen de la prueba sale del grano mientras se dibuja
 
 ## 2026.12.5
 

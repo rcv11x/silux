@@ -165,6 +165,12 @@ class CpuTestRun(QObject):
         """The last result."""
         return self.results[-1] if self.results else None
 
+    @property
+    def arrived(self) -> Optional[set[int]]:
+        """The tiles finished since the picture started, or started again,
+        while a test runs; None, all of them, when none does."""
+        return set(self.live.shown) if self.running and self.live is not None else None
+
     def start(self, plans: Sequence[cputest.Plan]) -> bool:
         plans = tuple(plans)
         if self.running or not plans:
@@ -1264,7 +1270,7 @@ class RenderWindow(QWidget):
         layout.addWidget(self.view)
         self.view.set_teaser(teaser_image(), _("cputest.teaser"))
         if run.picture is not None:
-            self.view.set_picture(run.picture, run.tile)
+            self.view.set_picture(run.picture, run.tile, run.arrived)
         self.hint_shown = True
         self._hint = QTimer(self)
         self._hint.setSingleShot(True)
@@ -1322,7 +1328,7 @@ class RenderWindow(QWidget):
 
     def _on_started(self) -> None:
         if self._run.picture is not None:
-            self.view.set_picture(self._run.picture, self._run.tile)
+            self.view.set_picture(self._run.picture, self._run.tile, self._run.arrived)
         self.refresh()
 
     def _on_phase(self, _index: int) -> None:
@@ -1450,7 +1456,7 @@ class CpuTestSection(QWidget):
         self._fill_history()
         self._describe()
         if self._run.picture is not None:
-            self.view.set_picture(self._run.picture, self._run.tile)
+            self.view.set_picture(self._run.picture, self._run.tile, self._run.arrived)
         if self._run.running:
             self._show_running()
             if self._run.cancelling:
@@ -1677,7 +1683,7 @@ class CpuTestSection(QWidget):
         if not self._run.start(self.plans()):
             return
         if self._run.picture is not None:
-            self.view.set_picture(self._run.picture, self._run.tile)
+            self.view.set_picture(self._run.picture, self._run.tile, self._run.arrived)
         self._show_running()
         self.running_changed.emit(True)
 
@@ -1708,7 +1714,7 @@ class CpuTestSection(QWidget):
 
     def _on_phase(self, _index: int) -> None:
         if self._run.picture is not None:
-            self.view.set_picture(self._run.picture, self._run.tile)
+            self.view.set_picture(self._run.picture, self._run.tile, self._run.arrived)
         self._start_rate()
 
     def _start_rate(self) -> None:

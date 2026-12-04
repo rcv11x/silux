@@ -15,11 +15,22 @@ invites to start.
 
 from __future__ import annotations
 
+import functools
+import random
 import time
 from typing import Callable, Iterable, Mapping, Optional
 
 from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen, QRegion
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QFont,
+    QFontMetrics,
+    QImage,
+    QPainter,
+    QPen,
+    QRegion,
+)
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from . import theme
@@ -48,6 +59,21 @@ TEASER_WIDTH = 0.5
 # When what is shown starts again, the picture it had fades out over the new
 # one for this long.
 CROSSFADE_S = 1.5
+# The grain where no tile has arrived yet: a square of it, repeated.
+GRAIN_SIDE = 128
+
+
+@functools.cache
+def grain() -> QImage:
+    """Dark grey grain, as a render looks before its first pass: mostly dark
+    dots and a few bright ones. The same every time; made once."""
+    dots = random.Random(GRAIN_SIDE)
+    pixels = bytearray()
+    for _pixel in range(GRAIN_SIDE * GRAIN_SIDE):
+        level = dots.randrange(70, 140) if dots.random() < 0.04 else dots.randrange(6, 30)
+        pixels += bytes((level, level, level, 255))
+    return QImage(bytes(pixels), GRAIN_SIDE, GRAIN_SIDE, GRAIN_SIDE * 4,
+                  QImage.Format.Format_RGB32).copy()
 
 
 def on_screen(widget: QWidget) -> bool:
@@ -101,6 +127,10 @@ class RenderView(QWidget):
         self._scaled: Optional[QImage] = None
         self._stale_tiles: set[int] = set()
         self._stale_all = True
+        # The tiles finished since the picture started, or started again:
+        # the rest are still black in its memory, and show grain. None when
+        # it is all there.
+        self.arrived: Optional[set[int]] = None
         # Reports came while it couldn't be seen.
         self._missed = False
         # What to repaint at the next flush, and when the last one was.
@@ -122,12 +152,14 @@ class RenderView(QWidget):
 
     # -- what it shows ---------------------------------------------------------
 
-    def set_picture(self, picture, tile: int) -> None:
+    def set_picture(self, picture, tile: int, arrived: Optional[Iterable[int]] = None) -> None:
         """Show `picture` (a `cputest.Picture`, or None), cut into tiles of
         `tile` pixels. The image is over the picture's memory: what the
-        child paints is there at the next repaint."""
+        child paints is there at the next repaint. `arrived`: the tiles it
+        already has, the rest grain; None for all of them."""
         self._picture = picture
         self.active, self.fading, self.wrong = {}, {}, {}
+        self.arrived = set(arrived) if arrived is not None else None
         self._before = None
         self._scaled = None
         self._stale_all = True
@@ -145,12 +177,18 @@ class RenderView(QWidget):
         """The picture is starting again: what it shows now fades out over
         the new one for `CROSSFADE_S`. Out of sight, there is nothing to
         fade."""
-        if self._image is None or self._picture.memory.closed or not on_screen(self):
+        if self._image is None or self._picture.memory.closed:
             return
-        self._before = self._scaled_picture().copy()
-        # The child starts every tile again: all of it is read at the next
-        # repaint.
+        seen = on_screen(self)
+        if seen:
+            self._before = self._scaled_picture().copy()
+        # The child starts every tile again, from black: all of it is read
+        # at the next repaint.
+        if self.arrived is not None:
+            self.arrived = set()
         self._stale_all = True
+        if not seen:
+            return
         self._before_at = self._clock()
         if not self._timer.isActive():
             self._timer.start()
@@ -209,6 +247,8 @@ class RenderView(QWidget):
         moved are repainted at the next flush."""
         wrong = wrong or {}
         finished = tuple(finished)
+        if self.arrived is not None:
+            self.arrived.update(finished)
         before, self.active = self.active, dict(active)
         now = self._clock()
         region = QRegion()
@@ -278,6 +318,7 @@ class RenderView(QWidget):
                                               Qt.TransformationMode.SmoothTransformation)
             self._stale_all = False
             self._stale_tiles.clear()
+            self._grain_where_missing(self._scaled)
             return self._scaled
         if not self._stale_tiles:
             return self._scaled
@@ -297,6 +338,27 @@ class RenderView(QWidget):
         painter.end()
         self._stale_tiles.clear()
         return self._scaled
+
+    def _grain_where_missing(self, scaled: QImage) -> None:
+        """Grain over the tiles that haven't arrived, in one go: only when
+        the whole picture is scaled again, never at each repaint. A tile
+        that arrives is scaled over it from the picture."""
+        if self.arrived is None:
+            return
+        tiles = (-(-self._width // self._tile)) * (-(-self._height // self._tile))
+        if len(self.arrived) >= tiles:
+            return
+        sx, sy = scaled.width() / self._width, scaled.height() / self._height
+        missing = QRegion()
+        for tile in range(tiles):
+            if tile not in self.arrived:
+                own = self._tile_pixels(tile)
+                missing += QRectF(own.x() * sx, own.y() * sy, own.width() * sx,
+                                  own.height() * sy).toAlignedRect()
+        painter = QPainter(scaled)
+        painter.setClipRegion(missing)
+        painter.fillRect(scaled.rect(), QBrush(grain()))
+        painter.end()
 
     # -- fading ----------------------------------------------------------------
 

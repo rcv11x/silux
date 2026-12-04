@@ -156,6 +156,55 @@ class TestTheEarlierTests(Case):
                 self.assertTrue(figure.isVisibleTo(table))
 
 
+class TestTheGrain(Case):
+    """Where no tile has arrived since the picture started, grain, not
+    black; drawn when the picture is scaled again, never at each repaint."""
+
+    def view(self, arrived):
+        from silux.ui.renderview import RenderView
+        from tests.test_cputest_page import HEIGHT, TILE, WIDTH, paint_tile
+
+        picture = cputest.Picture(WIDTH, HEIGHT)
+        self.addCleanup(picture.close)
+        paint_tile(picture, 0, (0, 0, 255))
+        view = RenderView(self.palette)
+        self.addCleanup(view.deleteLater)
+        view.resize(WIDTH, HEIGHT)
+        view.show()
+        view.set_picture(picture, TILE, arrived)
+        self.app.processEvents()
+        return view, view._scaled_picture(), TILE
+
+    def test_the_tiles_still_missing_are_grain(self):
+        view, scaled, tile = self.view(arrived={0})
+        self.assertEqual(scaled.pixelColor(tile // 2, tile // 2).name(), "#ff0000")
+        missing = {scaled.pixelColor(x, y).name()
+                   for x in range(tile, 2 * tile) for y in range(tile)}
+        self.assertGreater(len(missing), 10)
+        self.assertNotIn("#ff0000", missing)
+        # A tile that arrives is counted, and scaled over its grain.
+        view.show_progress((1,), {})
+        self.assertIn(1, view.arrived)
+
+    def test_with_a_picture_that_is_all_there_no_grain(self):
+        _view, scaled, tile = self.view(arrived=None)
+        self.assertEqual({scaled.pixelColor(x, y).name()
+                          for x in range(tile, 2 * tile) for y in range(tile)}, {"#000000"})
+
+    def test_it_costs_nothing_at_a_repaint(self):
+        from silux.ui import renderview
+
+        view, _scaled, _tile = self.view(arrived=set())
+        with mock.patch.object(renderview, "grain", wraps=renderview.grain) as made:
+            view.repaint()
+        made.assert_not_called()
+
+    def test_starting_again_brings_the_grain_back(self):
+        view, _scaled, _tile = self.view(arrived={0, 1, 2})
+        view.crossfade()
+        self.assertEqual(view.arrived, set())
+
+
 class TestTheComparison(Case):
     def mounted(self, entries, history=()):
         folder = tempfile.TemporaryDirectory()
