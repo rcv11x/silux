@@ -357,6 +357,9 @@ class ResizableHeader(QHeaderView):
 
         active = index == self._hovered
         painter.save()
+        # Qt 6.9's own section painting leaves an empty clip on: without
+        # this the lines drew nowhere (6.12 doesn't).
+        painter.setClipRect(rect)
         # Above the header's bottom border, which runs under every column.
         bottom = rect.bottom() - 1
         if active:
