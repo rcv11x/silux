@@ -227,6 +227,10 @@ CONTROL_PAD_X = 8
 # una cifra cabe: escrito en los dos sitios, subirlo en uno dejó los relojes
 # de núcleo como «4374.4 …» hasta que alguien arrastraba la columna.
 RELLENO_DE_CELDA = 10
+# What Fusion adds inside a cell, on each side of its text, beyond the style
+# sheet's padding (`PM_FocusFrameHMargin` + 1). A header has none: without it
+# the figures ended 3 px short of their titles.
+ITEM_TEXT_MARGIN = 3
 
 DENSITIES: dict[str, Metrics] = {
     "spacious": SPACIOUS,
@@ -864,6 +868,9 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
         border: none;
         border-bottom: 1px solid {p.line};
         padding: {m.grid_vspace * 2}px {RELLENO_DE_CELDA}px;
+        /* A figure's title ends where its figures do; on the left, «Último
+           minuto» stays where its curve starts. */
+        padding-right: {RELLENO_DE_CELDA + ITEM_TEXT_MARGIN}px;
         font-size: {m.base_pt}pt;
         font-weight: 500;
         letter-spacing: 0px;
