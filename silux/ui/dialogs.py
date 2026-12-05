@@ -5,7 +5,16 @@ from __future__ import annotations
 from typing import Optional
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import (
+    QDialog,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QStyle,
+    QVBoxLayout,
+    QWidget,
+)
 
 from .. import render
 from ..i18n import _
@@ -218,3 +227,24 @@ class MoveAppImageDialog(QDialog):
     def _answer(self, choice: str) -> None:
         self.choice = choice
         self.accept()
+
+
+class UpdatedDialog(QMessageBox):
+    """After an update: what happened, and restart now or later."""
+
+    def __init__(self, version: str, icon: QIcon, parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self.setWindowTitle(_("updates.done.title"))
+        self.setText(_("updates.done").format(version=render.version(version)))
+        side = self.style().pixelMetric(QStyle.PixelMetric.PM_MessageBoxIconSize)
+        self.setIconPixmap(icon.pixmap(side, side))
+        self.restart = Button(_("updates.done.restart"))
+        self.restart.setObjectName("Primary")
+        self.later = Button(_("updates.done.later"))
+        self.addButton(self.restart, QMessageBox.ButtonRole.AcceptRole)
+        self.addButton(self.later, QMessageBox.ButtonRole.RejectRole)
+        self.setDefaultButton(self.restart)
+        self.setEscapeButton(self.later)
+
+    def wants_restart(self) -> bool:
+        return self.clickedButton() is self.restart

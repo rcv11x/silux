@@ -1410,6 +1410,8 @@ class MainWindow(QMainWindow):
 
     def _instalada(self, ruta, error) -> None:
         from PySide6.QtWidgets import QMessageBox
+
+        from .dialogs import UpdatedDialog
         self.update_button.setEnabled(True)
         if error is not None:
             self._pintar_version_nueva()
@@ -1417,10 +1419,9 @@ class MainWindow(QMainWindow):
             return
         nueva, self._version_nueva = self._version_nueva, None
         self._pintar_version_nueva()
-        respuesta = QMessageBox.question(
-            self, _("updates.done.title"),
-            _("updates.done").format(version=render.version(nueva.version_text)))
-        if respuesta == QMessageBox.StandardButton.Yes:
+        dialog = UpdatedDialog(nueva.version_text, application_icon(), self)
+        dialog.exec()
+        if dialog.wants_restart():
             # El mismo camino: el acceso directo apunta a él y sigue valiendo.
             # Fresh, as if launched from the menu: the new copy mounts at
             # another path and its AppRun adds its own.

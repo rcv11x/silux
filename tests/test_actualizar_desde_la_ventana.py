@@ -185,13 +185,13 @@ class TestLaVentana(unittest.TestCase):
         v._version_nueva = NUEVA
         destino = "/tmp/silux-x86_64.AppImage"
         v._instalar_version = mock.Mock(return_value=destino)
+        # Shown without a click: nothing pressed, so no restart.
         with mock.patch.object(updates, "replaceable_path", return_value=destino), \
-                mock.patch("PySide6.QtWidgets.QMessageBox.question",
-                           return_value=__import__("PySide6.QtWidgets", fromlist=["QMessageBox"]).QMessageBox.StandardButton.No) as pregunta:
+                mock.patch("silux.ui.dialogs.UpdatedDialog.exec") as shown:
             v._actualizar()
             self.esperar(v)
         v._instalar_version.assert_called_once_with(NUEVA, destino)
-        pregunta.assert_called_once()
+        shown.assert_called_once()
         self.assertTrue(v.update_button.isHidden())
 
 

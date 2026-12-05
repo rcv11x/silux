@@ -16,6 +16,10 @@ que hace falta.
 
 ## Sin publicar
 
+### ✨ Mejoras
+
+- Tras actualizar, un aviso claro con el icono de Silux y los botones «Reiniciar ahora» y «Más tarde»
+
 ### 🐛 Arreglos
 
 - Los botones de los diálogos de Qt salen en el idioma de la interfaz, no en inglés
