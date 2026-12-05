@@ -626,9 +626,12 @@ Heroic:
   conocidos». Las notas de la versión llevan los dos idiomas: «🚀
   Highlights», «✨ Improved», «🐛 Fixed» y «⚠️ Known issues» en inglés, y
   debajo, en `<details><summary>Español</summary>`, la entrada del CHANGELOG.
-- **Una línea corta por cambio**, que diga qué cambia para el usuario: ni
-  cómo ni por qué, sin detalles técnicos y sin cifras dentro de la línea.
-  En Destacado, lo que la nombra en negrita; en el resto, sin negrita. Lo
+- **Para gente intermedia y avanzada. Una línea corta por cambio**, al
+  grano, que diga qué cambia para el usuario. Se puede nombrar la pieza o
+  el caso concreto (una gráfica AMD dormida, Mesa reciente, discos SATA)
+  si ayuda a saber si le afecta; lo que no va es cómo está hecho por
+  dentro (nombres de funciones, archivos, módulos) ni cifras dentro de las
+  líneas. En Destacado, lo que la nombra en negrita; en el resto, sin negrita. Lo
   que aún no está probado lo dice («experimental»).
 - Si hace falta un dato de referencia (en qué equipos se midió), una nota
   corta al final de la entrada, no en las líneas.

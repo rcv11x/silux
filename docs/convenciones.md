@@ -119,9 +119,12 @@ Silux es rolling release: cada versión se llama por el día en que se publica,
 más vieja. Ese día es el que enseñan las novedades de la app. Las de antes (`## 0.4-prueba14 (…)` y
 anteriores) se quedan como están. Dentro, «🚀 Destacado» (solo si hay algo
 gordo), «✨ Mejoras», «🐛 Arreglos» y, si los hay, «⚠️ Problemas conocidos»,
-contado para quien usa el programa y no commit a commit: una línea corta por
-cambio que diga qué cambia para el usuario, sin explicar cómo ni por qué, sin
-detalles técnicos y sin cifras dentro de las líneas. Si hace falta un dato de
+contado para quien usa el programa y no commit a commit. Lo lee gente
+intermedia y avanzada: una línea corta por cambio, al grano, que diga qué
+cambia para el usuario. Se puede nombrar la pieza o el caso concreto (una
+gráfica AMD dormida, Mesa reciente, discos SATA) si ayuda a saber si le
+afecta; lo que no va es cómo está hecho por dentro (nombres de funciones,
+archivos, módulos) ni cifras dentro de las líneas. Si hace falta un dato de
 referencia (en qué equipos se midió), una nota corta al final de la entrada.
 Lo interno (tests, CI, refactors) no entra. Las entradas publicadas antes de
 este estilo se quedan como están.
