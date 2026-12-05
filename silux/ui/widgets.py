@@ -737,6 +737,37 @@ class Badge(QLabel):
         painter.end()
 
 
+class HelpMark(QWidget):
+    """A small «?» in a ring beside a choice: what its options are, under
+    the pointer or on a click. Drawn, as tall as the letter beside it."""
+
+    def __init__(self, palette: Palette, text: str, parent=None):
+        super().__init__(parent)
+        self._p = palette
+        self._font = ui_font(theme.METRICS.small_pt, QFont.Weight.DemiBold)
+        side = QFontMetrics(ui_font(theme.METRICS.base_pt)).height()
+        self.setFixedSize(side, side)
+        self.setToolTip(text)
+        self.setCursor(Qt.CursorShape.WhatsThisCursor)
+        self.setAccessibleName(text)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton:
+            QToolTip.showText(self.mapToGlobal(self.rect().bottomLeft()), self.toolTip(), self)
+        super().mouseReleaseEvent(event)
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        ring = QRectF(self.rect()).adjusted(1.5, 1.5, -1.5, -1.5)
+        painter.setPen(QPen(self._p.q("muted"), 1.2))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawEllipse(ring)
+        painter.setFont(self._font)
+        painter.drawText(ring, int(Qt.AlignmentFlag.AlignCenter), "?")
+        painter.end()
+
+
 class Button(QPushButton):
     """The interface's push button: one line while it fits, its words on
     more lines when the row is narrower.
