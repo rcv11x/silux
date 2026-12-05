@@ -96,13 +96,16 @@ def _recorded() -> dict:
     return _cache[base]
 
 
-def did_record(space: str) -> bool:
-    """Whether the active dump recorded anything under `space`.
+def did_record(space: str, key: Optional[Any] = None) -> bool:
+    """Whether the active dump recorded anything under `space`, or, with
+    `key`, that answer.
 
     For what started being recorded after the first dumps: without it, the
     caller falls back to how it worked before.
     """
-    return space in _recorded()
+    if key is None:
+        return space in _recorded()
+    return str(key) in _recorded().get(space, {})
 
 
 def recorded(space: str, key: Any, function: Callable[..., T], *args,

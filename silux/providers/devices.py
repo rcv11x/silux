@@ -39,6 +39,19 @@ BY_INTERFACE = (
 _PORT = re.compile(r"\d+-\d+(\.\d+)*")
 
 
+def maker_string(text: Optional[str]) -> Optional[str]:
+    """The maker a USB device writes, or None if what it writes is a code
+    (a firmware version, «BSW-V06-200512»): one word with more digits than
+    letters. Then usb.ids names it, as for a device that writes none."""
+    if not text:
+        return None
+    digits = sum(c.isdigit() for c in text)
+    letters = sum(c.isalpha() for c in text)
+    if " " not in text and digits > letters:
+        return None
+    return text
+
+
 def _kind(node: str) -> str:
     """What it is. Never «per interface», which is how a device defers to
     its interfaces; they are asked instead."""
@@ -142,7 +155,7 @@ class ConnectedDevices(Provider):
                 speed = float(read_text(f"{node}/speed") or "")
             except ValueError:
                 speed = None
-            vendor = read_text(f"{node}/manufacturer") or None
+            vendor = maker_string(read_text(f"{node}/manufacturer"))
             product = read_text(f"{node}/product") or None
             listed = None
             if not (vendor and product) and vendor_id and product_id:

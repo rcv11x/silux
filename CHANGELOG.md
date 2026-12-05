@@ -29,6 +29,7 @@ que hace falta.
 ### 🐛 Arreglos
 
 - Los botones de los diálogos de Qt salen en el idioma de la interfaz, no en inglés
+- Un aparato USB que escribe un código en vez de su fabricante enseña ahora el fabricante de verdad
 - En las gráficas de Inicio, el punto del final va pegado a la punta de la línea mientras se desliza
 - Los montajes de snap ya no salen como /media/unidadN en el informe ni en las capturas anónimas
 

@@ -49,10 +49,12 @@ def lookup(vendor: int, product: int) -> Optional[tuple[str, str]]:
 
     A dump answers with what the dumped system's file said, as with pci.ids.
     """
-    if sysroot.active() and not sysroot.did_record("usbids"):
-        return _lookup(vendor, product)          # a dump older than this recording
-    found = sysroot.recorded("usbids", f"{vendor:04x}:{product:04x}",
-                             lambda: list(_lookup(vendor, product) or ()))
+    key = f"{vendor:04x}:{product:04x}"
+    # A dump made before this question was asked, or before any was kept,
+    # answers from this machine's file.
+    if sysroot.active() and not sysroot.did_record("usbids", key):
+        return _lookup(vendor, product)
+    found = sysroot.recorded("usbids", key, lambda: list(_lookup(vendor, product) or ()))
     return tuple(found) if found else None
 
 
