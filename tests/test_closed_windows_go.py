@@ -35,23 +35,26 @@ class TestClosedWindowsGo(unittest.TestCase):
     def test_one_let_go_with_delete_later_goes_after_the_test(self):
         """As `test_sidebar_fits` lets its windows go. Without an event loop
         Qt kept them, shown, and each process of the suite piled them up."""
-        from PySide6.QtWidgets import QApplication
-
         from silux.settings import Preferences
         from silux.ui.app import MainWindow
 
+        # This window's own end, not a count of windows: another one an
+        # earlier test left in the same process can go meanwhile.
+        destroyed = []
+
+        def note(*args):
+            destroyed.append(True)
+
         app = qt.app()
-        qt.flush_deletes()
-        before = len(QApplication.topLevelWidgets())
         window = MainWindow(Preferences(welcome_shown=True).normalized())
+        window.destroyed.connect(note)
         window.show()
         window.deleteLater()
         del window
         geometry.settle(app)
-        self.assertGreater(len(QApplication.topLevelWidgets()), before,
-                           "processEvents alone deleted it: the helper is not needed")
+        self.assertFalse(destroyed, "processEvents alone deleted it: the helper is not needed")
         qt.flush_deletes()
-        self.assertEqual(len(QApplication.topLevelWidgets()), before)
+        self.assertTrue(destroyed)
 
 
 if __name__ == "__main__":
