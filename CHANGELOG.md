@@ -35,6 +35,7 @@ que hace falta.
 ### 🐛 Arreglos
 
 - Una gráfica dedicada de AMD dormida ya no habla de NVIDIA
+- Dispositivos dice «2 adaptadores Bluetooth» y no «2 adaptador»
 
 ## 2026.12.5 (2026-12-04)
 

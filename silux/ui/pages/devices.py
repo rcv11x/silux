@@ -166,9 +166,9 @@ class DevicesPage(ScrollPage):
         # A card made in software isn't a piece of the machine.
         tarjetas = sum(1 for s in snapshot.sound_cards if s.kind != "virtual")
         self.subtitle.setText(_("dev.subtitle").format(
-            sonido=_("dev.sound.one" if tarjetas == 1 else "dev.sound.many").format(n=tarjetas),
-            camaras=_("dev.cameras.one" if camaras == 1 else "dev.cameras.many").format(n=camaras),
-            bluetooth=_("dev.bt.one").format(n=len(snapshot.bluetooth)) if snapshot.bluetooth
+            sonido=render.counted("dev.sound", tarjetas),
+            camaras=render.counted("dev.cameras", camaras),
+            bluetooth=render.counted("dev.bt", len(snapshot.bluetooth)) if snapshot.bluetooth
             else _("dev.bt.none")))
         insignias = []
         if lentos:

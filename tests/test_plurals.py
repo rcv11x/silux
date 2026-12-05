@@ -55,5 +55,29 @@ class TestTheShareImage(unittest.TestCase):
         self.assertIn(_("share.modules.one").format(n=1), self._rows("athlon-3000g")[_("nav.memory")][1])
 
 
+class TestTheDevicesSummary(unittest.TestCase):
+    """«2 adaptador Bluetooth»: the summary under Dispositivos said the
+    singular for any number of adapters."""
+
+    def _subtitle(self, dump):
+        from tests import pantalla, qt
+
+        qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / dump)) as window:
+            self.assertTrue(window.select_section("Dispositivos"))
+            return window.devices_page.subtitle.text()
+
+    def test_two_adapters_two_cameras_and_one_card(self):
+        subtitle = self._subtitle("i7-3517u")
+        self.assertIn(_("dev.bt").format(n=2), subtitle)
+        self.assertIn(_("dev.cameras").format(n=2), subtitle)
+        self.assertIn(_("dev.sound.one").format(n=1), subtitle)
+
+    def test_one_adapter_and_five_cards(self):
+        subtitle = self._subtitle("5800x3d")
+        self.assertIn(_("dev.bt.one").format(n=1), subtitle)
+        self.assertIn(_("dev.sound").format(n=5), subtitle)
+
+
 if __name__ == "__main__":
     unittest.main()

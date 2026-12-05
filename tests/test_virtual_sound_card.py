@@ -30,7 +30,7 @@ class TestTheLoopback(unittest.TestCase):
             page = window.devices_page
             rows = [[c.full_text() for c in row] for row in page.sound._cells]
             self.assertIn(["Loopback", _("dev.sound.where.virtual")], rows)
-            self.assertIn(_("dev.sound.many").format(n=4), page.subtitle.text())
+            self.assertIn(_("dev.sound").format(n=4), page.subtitle.text())
 
 
 if __name__ == "__main__":
