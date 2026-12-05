@@ -179,8 +179,8 @@ ANCHO_DEL_CONTROL = 170
 # El ancho de la columna, en anchos de letra: crece con el tamaño de la letra.
 COLUMNA_EN_LETRAS = 120
 
-# What the menu entry says when there is something to put right; the path it
-# opens goes in the tooltip, not in the text.
+# What the menu entry says when there is something to put right. Another
+# copy is named by its path; the path also goes in the tooltip.
 ESTADOS_DEL_MENU_CON_ARREGLO = {
     "elsewhere": "settings.shortcut.elsewhere",
     "broken": "settings.shortcut.broken",
@@ -1047,8 +1047,13 @@ class SettingsPage(ScrollPage):
         if self._error_del_escritorio:
             ayuda = _("settings.desktop.failed").format(
                 error=render.home_path(self._error_del_escritorio))
+        elif estado.state == "elsewhere" and not estado.target.lower().endswith(".appimage"):
+            # A package's Silux or one from source: not «another AppImage».
+            ayuda = _("settings.shortcut.elsewhere.other").format(
+                ruta=render.home_path(estado.target))
         elif estado.state in ESTADOS_DEL_MENU_CON_ARREGLO:
-            ayuda = _(ESTADOS_DEL_MENU_CON_ARREGLO[estado.state])
+            ayuda = _(ESTADOS_DEL_MENU_CON_ARREGLO[estado.state]).format(
+                ruta=render.home_path(estado.target))
         elif not disponible:
             ayuda = _("settings.desktop.unsupported.help")
         else:
@@ -1057,7 +1062,8 @@ class SettingsPage(ScrollPage):
         self.menu_row.setToolTip(render.home_path(estado.target) if estado.target else "")
         self._arreglo.setVisible(estado.state in ESTADOS_DEL_MENU_CON_ARREGLO)
         self.desktop_fix.setEnabled(True)
-        self.desktop_fix.setText(_("settings.shortcut.fix"))
+        self.desktop_fix.setText(_("settings.shortcut.fix.dev" if lanzador.mode == "development"
+                                   else "settings.shortcut.fix"))
 
         ruta = lanzador.working_dir if lanzador.mode == "development" else (
             lanzador.command[0] if lanzador.command else "")

@@ -197,6 +197,37 @@ class TestInSettings(_FakeHome):
         self.assertEqual(self.page.desktop_state, "elsewhere")
         self.assertFalse(self.page.desktop_fragile.isVisibleTo(self.page))
 
+    def test_another_appimage_in_the_menu_is_named_by_its_path(self):
+        from silux import render
+
+        mine = self._as_appimage()
+        other = self.appimage("AppImages")
+        desktop.set_shortcuts(True, False, desktop.current_launcher({"APPIMAGE": str(other)}))
+        self.page.refresh_desktop()
+        self.assertEqual(self.page.menu_row.explicacion.text(),
+                         "La entrada del menú abre otra AppImage: "
+                         f"{render.home_path(other)}.")
+        self.assertEqual(self.page.desktop_fix.text(), _("settings.shortcut.fix"))
+        self.assertEqual(_("settings.shortcut.fix"), "Usar esta AppImage")
+        self.assertEqual(self.page.desktop_path.text(),
+                         f"AppImage en uso: {render.home_path(mine)}")
+
+    def test_what_is_not_an_appimage_is_not_called_one(self):
+        # The menu opens an installed package's Silux: not «another AppImage».
+        from silux import render
+
+        self._as_appimage()
+        script = self.home / "bin" / "silux-gui"
+        script.parent.mkdir()
+        script.write_text("#!/bin/sh\n")
+        script.chmod(0o755)
+        package = desktop.Launcher("package", desktop.APP_ID, "Silux", "Silux", (str(script),))
+        desktop.set_shortcuts(True, False, package)
+        self.page.refresh_desktop()
+        self.assertEqual(self.page.desktop_state, "elsewhere")
+        self.assertEqual(self.page.menu_row.explicacion.text(),
+                         f"La entrada del menú abre otra copia de Silux: {render.home_path(script)}.")
+
     def test_closing_the_question_changes_nothing(self):
         self._as_appimage()
         with mock.patch.object(type(self.page), "_preguntar_mover", return_value=None):
