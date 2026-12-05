@@ -22,12 +22,17 @@ que hace falta.
 - En Accesos directos, si el menú abre otra AppImage se dice cuál, y los textos hablan de AppImage en vez de «copia»
 - La imagen de la prueba de CPU sale del grano una sola vez, al empezar, y se queda limpia hasta el final
 - En «Todos y uno», la imagen dice «Ahora con un hilo» mientras se vuelve a dibujar
+- El ayudante de permisos solo puede leer los registros del procesador que Silux usa
 
 ### 🐛 Arreglos
 
 - Los botones de los diálogos de Qt salen en el idioma de la interfaz, no en inglés
 - En las gráficas de Inicio, el punto del final va pegado a la punta de la línea mientras se desliza
 - Los montajes de snap ya no salen como /media/unidadN en el informe ni en las capturas anónimas
+
+### ⚠️ Problemas conocidos
+
+- Si diste permisos para siempre, Silux te pedirá poner al día el ayudante una vez, con tu contraseña
 
 ## 2026.12.6 (2026-12-05)
 

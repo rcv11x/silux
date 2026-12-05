@@ -85,15 +85,13 @@ ATA_16 = 0x85
 ATA_SMART = 0xB0
 ATA_SMART_READ_DATA = 0xD0
 
-# Closed list of MSR registers. All read-only and documented in Intel's and
-# AMD's manuals; none has side effects when read.
+# Closed list of MSR registers: only those Silux reads. All read-only and
+# documented in Intel's and AMD's manuals; none has side effects when read.
 MSR_ALLOWED = frozenset({
-    0x0198, 0x0199, 0x019C, 0x01A2, 0x01AD,
-    0x00CE, 0x0610, 0x0606,
-    0xC0010293, 0xC0010299,
-    # The core voltage on AMD: which P-state is active and the definition of
-    # the first three, which carry the VID in bits 21:14. On Intel that datum
-    # is in 0x198, already listed. Read-only and side-effect free, like the rest.
+    # The core voltage on Intel.
+    0x0198,
+    # On AMD, which P-state is active and the definition of the first three:
+    # the core VID in bits 21:14, and the clock of each.
     0xC0010063,
     0xC0010064, 0xC0010065, 0xC0010066,
 })

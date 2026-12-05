@@ -20,11 +20,14 @@ reglas:
   donde salen la mayoría de los fallos de memoria, y hacerlo como root sería
   regalar el problema.
 - **No acepta rutas ni órdenes.** Las dos rutas que abre son constantes en su
-  código, y los registros MSR admitidos son una lista cerrada de diez.
+  código, y los registros MSR admitidos son una lista cerrada de cinco, los
+  que Silux lee: 0x198 (el voltaje del núcleo en Intel) y de 0xC0010063 a
+  0xC0010066 (el P-state activo y los tres primeros, en AMD).
 
 Hay tests que comprueban que el ayudante no contiene `subprocess`, `eval`,
-`exec` ni importaciones del paquete, y que las dos listas blancas de MSR (la
-del contrato y la suya) no se han separado.
+`exec` ni importaciones del paquete, que las dos listas blancas de MSR (la
+del contrato y la suya) no se han separado, y que cada registro admitido lo
+pide algún proveedor.
 
 Tampoco se pide nada al arrancar: la pestaña de Memoria enseña lo que sabe,
 explica qué falta y pone un botón. Un programa de diagnóstico que abre un

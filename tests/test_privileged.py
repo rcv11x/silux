@@ -103,6 +103,54 @@ class TestListaBlancaDeMsr(unittest.TestCase):
         self.assertEqual(set(protocol.MSR_ALLOWED), set(helper.MSR_ALLOWED))
 
 
+class TestEveryAllowedRegisterIsRead(unittest.TestCase):
+    """The helper reads only what Silux asks for: a register allowed and read
+    by nobody is a door left open for nothing. It had fourteen, five of
+    them read."""
+
+    READERS = ("silux/providers/msr_voltage.py", "silux/providers/msr_pstate.py")
+
+    def test_only_these_providers_ask_for_registers(self):
+        root = pathlib.Path(__file__).resolve().parent.parent
+        asking = sorted(str(path.relative_to(root)) for path in (root / "silux").rglob("*.py")
+                        if "read_msr(" in path.read_text(encoding="utf-8")
+                        and path.parent.name != "privileged")
+        self.assertEqual(asking, sorted(self.READERS))
+
+    def test_what_they_ask_on_amd_and_intel_is_what_is_allowed(self):
+        from silux import volcado
+        from silux.collector import Collector
+        from silux.providers.msr_pstate import AmdPstateClocks
+        from silux.providers.msr_voltage import MsrVoltage
+        from tests.test_equipos import EQUIPOS
+
+        asked: set[int] = set()
+
+        class Recorder:
+            def connected(self) -> bool:
+                return True
+
+            def read_msr(self, cpu, registers):
+                asked.update(registers)
+                return {}
+
+            def close(self) -> None:
+                pass
+
+        # A Zen 3 without its frequency driver, and an Intel.
+        for dump in ("athlon-3000g", "5800x3d", "i5-10400"):
+            with volcado.mounted(EQUIPOS / dump):
+                collector = Collector()
+                for provider in collector.providers:
+                    if isinstance(provider, (AmdPstateClocks, MsrVoltage)):
+                        provider.client = Recorder()
+                try:
+                    collector.snapshot()
+                finally:
+                    collector.close()
+        self.assertEqual(asked, set(protocol.MSR_ALLOWED))
+
+
 class TestRespuestas(unittest.TestCase):
     def test_ping(self):
         respuesta = helper.handle({"action": "ping"})
