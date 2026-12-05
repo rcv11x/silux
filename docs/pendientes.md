@@ -911,10 +911,20 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   límite).
 * **Medidas finas, solo si se pueden hacer de forma fiable** (después de la
   0.4):
-  - La topología exacta del procesador desde CPUID: qué núcleos comparten
-    cada caché, núcleos P y E en Intel y, en los Ryzen X3D, qué CCD lleva la
-    3D V-Cache (clave en los de dos CCD, como el 7950X3D). Es la base del
+  - La topología exacta del procesador: qué núcleos comparten cada caché
+    (`shared_cpu_list` y `size` de `cache/index3` de cada hilo), núcleos P
+    y E en Intel y, en los Ryzen X3D, qué CCD lleva la 3D V-Cache (clave en
+    los de dos CCD, como el 7950X3D). Primer paso: «Núcleos lógicos»
+    agrupado por L3 (CCD o CCX) y por tipo de núcleo, solo con más de un
+    grupo; la etiqueta «3D V-Cache» en los X3D («CCD 0 · 96 MiB 3D
+    V-Cache»); y el modo del driver `amd_x3d_vcache` (Linux 6.13,
+    `amd_x3d_mode`: `frequency` o `cache`) donde exista. Es la base del
     mapa de núcleos dibujado.
+  - La virtualización activa de verdad, no solo la bandera de CPUID: la
+    BIOS puede apagarla. El kernel quita la bandera de `/proc/cpuinfo` si
+    la BIOS la desactiva (VMX desde siempre en el mínimo; SVM desde 6.7),
+    así que CPUID con ella y `/proc/cpuinfo` sin ella es «desactivada en la
+    BIOS», con cómo activarla.
   - La latencia de caché en ciclos y en curva (latencia según el tamaño de
     los datos), que enseñe dónde acaba cada nivel, como AIDA64.
   - El ancho de banda de la memoria con instrucciones vectoriales: lectura,
