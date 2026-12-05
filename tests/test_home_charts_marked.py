@@ -65,6 +65,53 @@ class TestMarked(unittest.TestCase):
         self.assertGreaterEqual(highest - Sparkline.PEAK_HALO, 0)
 
 
+class TestTheLineEndsAtThePointOfNow(unittest.TestCase):
+    """While a marked chart glides, its line stops at the point of now: the
+    series ends a halo before the edge, and the new piece showed past the
+    point, so the point seemed to lag behind the line."""
+
+    def _past_the_point(self, marked: bool, phase: float, new: float = 90.0) -> int:
+        from PySide6.QtCore import Qt
+        from PySide6.QtGui import QImage
+
+        from silux.ui.widgets import Glide
+
+        self.addCleanup(setattr, Glide, "on", Glide.on)
+        Glide.on = True
+        chart = _chart(marked)
+        chart.add(SERIES, new, (0.0, 100.0))
+        chart.advance(phase)
+        self.peak = chart._base()["pico"]
+        edge = chart._base()["points"][-1].x()
+        image = QImage(chart.size(), QImage.Format.Format_ARGB32)
+        image.fill(Qt.GlobalColor.transparent)
+        # Only the curve: the point and its halo are what is compared with.
+        with mock.patch.object(Sparkline, "_draw_end"):
+            chart.render(image)
+        # The top right corner is the chart's background: the curve is lower.
+        # The axis runs edge to edge on purpose, and is left out.
+        background = image.pixelColor(image.width() - 1, 0)
+        above_the_axis = int(chart._recuadro().bottom()) - 2
+        return sum(1 for x in range(int(edge) + 2, image.width())
+                   for y in range(above_the_axis) if image.pixelColor(x, y) != background)
+
+    def test_nothing_of_the_curve_past_the_point_while_it_glides(self):
+        for phase in (0.0, 0.5, 0.9):
+            with self.subTest(phase=phase):
+                self.assertEqual(self._past_the_point(True, phase), 0)
+
+    def test_at_rest_too(self):
+        self.assertEqual(self._past_the_point(True, 1.0), 0)
+
+    def test_a_peak_just_before_the_point_keeps_its_whole_halo(self):
+        # 60 is the peak, one sample before a low point of now: while the new
+        # one comes in, the peak sits on the point's column and its halo
+        # reaches past it.
+        drawn = self._past_the_point(True, 0.0, new=5.0)
+        self.assertIsNotNone(self.peak)
+        self.assertGreater(drawn, 0)
+
+
 class TestOnlyHome(unittest.TestCase):
     def test_home_marks_its_charts_and_cpu_doesnt(self):
         from tests import pantalla

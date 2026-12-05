@@ -1663,13 +1663,37 @@ class Sparkline(QWidget):
         margin = self._layer_margin()
         # Whole pixels only: an image placed between two pixels is resampled,
         # and the line would blur and shimmer as it slides.
-        painter.drawPixmap(QPointF(whole - margin, 0), self._layer(base, fraction))
+        layer = self._layer(base, fraction)
+        if self._marked:
+            self._draw_layer_to_the_end(painter, layer, base, whole, fraction)
+        else:
+            painter.drawPixmap(QPointF(whole - margin, 0), layer)
         self._draw_end(painter, points, whole + fraction)
 
         if self._hover is not None and 0 <= self._hover < len(points):
             painter.translate(whole + fraction, 0)
             self._draw_hover(painter, rect, points[self._hover], values[self._hover])
         painter.end()
+
+    def _draw_layer_to_the_end(self, painter: QPainter, layer: QPixmap, base: dict,
+                               whole: int, fraction: float) -> None:
+        """A marked chart's curve, cut at the point of now: its series ends
+        a halo before the edge, and while it glides the new piece would show
+        past the point, ahead of it. The peak's halo, if it reaches past the
+        point, is drawn whole."""
+        edge = base["points"][-1].x()
+        painter.save()
+        painter.setClipRect(QRectF(0, 0, edge, self.height()))
+        painter.drawPixmap(QPointF(whole - self._layer_margin(), 0), layer)
+        painter.restore()
+        pico = base["pico"]
+        offset = whole + fraction
+        if pico is not None and base["points"][pico["indice"]].x() + offset + self.PEAK_HALO > edge:
+            painter.save()
+            painter.setClipRect(QRectF(edge, 0, self.width() - edge, self.height()))
+            painter.translate(offset, 0)
+            self._dibujar_pico(painter, base["points"], pico)
+            painter.restore()
 
     def _draw_end(self, painter: QPainter, points: list, offset: float) -> None:
         """The dot where the line ends, on the right edge: on the newest point
