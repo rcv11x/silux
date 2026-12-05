@@ -535,6 +535,10 @@ desconecta al destruirlo (`tests/test_closed_windows_go.py`).
   imagen.
 
 **Flujo de trabajo.**
+- **Antes de cambiar algo, se mira qué más lo usa.** Ningún arreglo cambia
+  lo que ve otro equipo sin decirlo (el diff de `tests/fixtures/screens/`
+  lo enseña), y si hay que ajustar un test viejo, se explica por qué el
+  cambio es a propósito.
 - **Nadie se nombra sin su permiso.** Los agradecimientos (Ajustes → Acerca
   de, «Gracias» en los README y «Con informes de…» bajo el título de cada
   versión del CHANGELOG) salen de `silux/db/thanks.json`, que solo rellena el
