@@ -1224,14 +1224,12 @@ class SettingsPage(ScrollPage):
     def _reset(self) -> None:
         from dataclasses import replace
 
-        from PySide6.QtWidgets import QMessageBox
+        from ..dialogs import confirm
 
         # It undoes everything else on the page: asked first, as anything
         # that deletes.
-        if QMessageBox.question(
-                self, _("settings.reset.button"), _("settings.reset.ask"),
-                QMessageBox.StandardButton.Cancel | QMessageBox.StandardButton.Yes,
-                QMessageBox.StandardButton.Cancel) != QMessageBox.StandardButton.Yes:
+        if not confirm(self, _("settings.reset.confirm"), _("settings.reset.ask"),
+                       _("settings.reset.do")):
             return
         defaults = Preferences()
         # El tamaño de ventana no es un ajuste que el usuario toque aquí:

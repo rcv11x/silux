@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import html
 from typing import Optional
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QFontMetrics, QIcon
 from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
@@ -26,6 +27,8 @@ from .widgets import Button
 # justo antes de teclear una contraseña.
 PARRAFOS = ("perm.explain.reads", "perm.explain.once", "perm.explain.always",
             "perm.explain.polkit")
+# How many average letters wide a confirmation's explanation is at least.
+EXPLANATION_CHARS = 52
 
 
 def ajustar_tope(dialogo: QDialog) -> None:
@@ -248,3 +251,41 @@ class UpdatedDialog(QMessageBox):
 
     def wants_restart(self) -> bool:
         return self.clickedButton() is self.restart
+
+
+class ConfirmDialog(QMessageBox):
+    """Before anything that deletes: what, in bold, and what it means under
+    it, with a button that says what it does. Cancel is the default, and
+    what Esc does. The same buttons and sizes as `UpdatedDialog`."""
+
+    def __init__(self, title: str, text: str, action: str,
+                 parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self.setWindowTitle("Silux")
+        self.setIcon(QMessageBox.Icon.Warning)
+        self.setTextFormat(Qt.TextFormat.RichText)
+        self.setText(f"<b>{html.escape(title)}</b>")
+        self.setInformativeText(html.escape(text))
+        # A message box is as wide as its first line, here the short title:
+        # the explanation would wrap every few words. As wide as a line of
+        # the dialog after an update, in letters of the font in use.
+        explanation = self.findChild(QLabel, "qt_msgbox_informativelabel")
+        if explanation is not None:
+            explanation.setMinimumWidth(
+                QFontMetrics(explanation.font()).averageCharWidth() * EXPLANATION_CHARS)
+        self.action = Button(action)
+        self.cancel = Button(_("confirm.cancel"))
+        self.addButton(self.action, QMessageBox.ButtonRole.AcceptRole)
+        self.addButton(self.cancel, QMessageBox.ButtonRole.RejectRole)
+        self.setDefaultButton(self.cancel)
+        self.setEscapeButton(self.cancel)
+
+    def confirmed(self) -> bool:
+        return self.clickedButton() is self.action
+
+
+def confirm(parent: Optional[QWidget], title: str, text: str, action: str) -> bool:
+    """Ask with a `ConfirmDialog`; whether the action was pressed."""
+    dialog = ConfirmDialog(title, text, action, parent)
+    dialog.exec()
+    return dialog.confirmed()

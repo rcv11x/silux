@@ -930,12 +930,10 @@ class MemoryTestTab(ScrollPage):
         self.history_card.setVisible(bool(rows))
 
     def _clear_history(self) -> None:
-        from PySide6.QtWidgets import QMessageBox
+        from ..dialogs import confirm
 
-        if QMessageBox.question(
-                self, _("bench.button.clear"), _("memtest.dialog.clear"),
-                QMessageBox.StandardButton.Cancel | QMessageBox.StandardButton.Yes,
-                QMessageBox.StandardButton.Cancel) != QMessageBox.StandardButton.Yes:
+        if not confirm(self, _("memtest.dialog.clear"), _("memtest.dialog.clear.text"),
+                       _("memtest.dialog.clear.do")):
             return
         memtest.clear_history()
         self._paint_history([])

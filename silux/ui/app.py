@@ -1877,16 +1877,13 @@ class MainWindow(QMainWindow):
         el guion por `argv`, sin ninguna ruta que el usuario pueda reescribir.
         Lo que ya esté leyendo con permisos sigue hasta cerrar Silux.
         """
-        from PySide6.QtWidgets import QMessageBox
-
         from .background import BackgroundCommand
+        from .dialogs import confirm
 
         if self._instalacion is not None:
             return
-        if QMessageBox.question(
-                self, _("settings.perm.remove.title"), _("settings.perm.remove.ask"),
-                QMessageBox.StandardButton.Cancel | QMessageBox.StandardButton.Yes,
-                QMessageBox.StandardButton.Cancel) != QMessageBox.StandardButton.Yes:
+        if not confirm(self, _("settings.perm.remove.confirm"), _("settings.perm.remove.ask"),
+                       _("settings.perm.remove.do")):
             return
         try:
             orden = self._orden_de_desinstalacion()

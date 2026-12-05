@@ -19,6 +19,7 @@ que hace falta.
 ### ✨ Mejoras
 
 - «Restablecer valores por defecto» pregunta antes de borrar tus ajustes
+- Lo que borra algo (restablecer, quitar el ayudante, borrar el historial) pregunta con un diálogo de Silux cuyos botones dicen lo que hacen
 
 ### 🐛 Arreglos
 
