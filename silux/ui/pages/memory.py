@@ -78,6 +78,7 @@ SOLO_DEL_SPD = {
     "memory.field.part": "memory.na.part",
     "memory.field.size": "memory.na.size",
     "memory.field.ranks": "memory.na.ranks",
+    "memory.field.voltage": "memory.na.voltage",
     "memory.field.chips": "memory.na.chips",
     "memory.field.profiles": "memory.na.profiles",
     "memory.field.made": "memory.na.made",
@@ -904,6 +905,9 @@ class MemoryPage(ScrollPage):
             ("memory.field.part", partial and not module.part_number),
             ("memory.field.size", partial and not module.size_bytes),
             ("memory.field.ranks", partial and not module.rank),
+            # Unless the firmware's table gives the one it runs at.
+            ("memory.field.voltage", module.voltage_mv is None
+             and module.nominal_voltage_mv is None and not render.voltage_choice(module)),
             ("memory.field.chips", True),
             ("memory.field.profiles", True),
             ("memory.field.made", True)) if missing)
