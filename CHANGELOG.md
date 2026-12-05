@@ -23,6 +23,7 @@ que hace falta.
 - La imagen de la prueba de CPU sale del grano una sola vez, al empezar, y se queda limpia hasta el final
 - En «Todos y uno», la imagen dice «Ahora con un hilo» mientras se vuelve a dibujar
 - El ayudante de permisos solo puede leer los registros del procesador que Silux usa
+- Un disco que va por USB 2 o más lento lo dice en su ficha, con lo que podría acelerarlo
 
 ### 🐛 Arreglos
 

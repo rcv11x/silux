@@ -434,6 +434,8 @@ Ocupado 63.6 GB · Libre 60.1 GB
 - Escrito en total: (necesita permisos)
 - Vida restante: (necesita permisos)
 
+Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es USB 3, en un puerto USB 3 y con un cable USB 3 iría más rápido.
+
 #### Firmware y sectores
 
 - Firmware: —

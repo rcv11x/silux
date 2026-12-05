@@ -343,22 +343,28 @@ def _sata_link(base: pathlib.Path) -> tuple[Optional[float], Optional[float]]:
 _USB_DEVICE = re.compile(r"\d+-[\d.]+")
 
 
-def _usb_speed(base: pathlib.Path) -> Optional[float]:
-    """The speed of the USB port a disk behind a bridge runs at, in Mb/s:
-    the nearest USB device up its path, not the hub's."""
+def _usb_link(base: pathlib.Path) -> dict:
+    """The speed in Mb/s of the USB port a disk behind a bridge runs at, and
+    the USB version the bridge declares: the nearest USB device up its path,
+    not the hub's."""
     try:
         real = (base / "device").resolve()
     except OSError:
-        return None
+        return {}
     for folder in (real, *real.parents):
         # A device is named by its bus and ports («2-2», «1-9.4»): not an
         # interface of it («2-2:1.0»), nor the root hub («usb2»).
         if _USB_DEVICE.fullmatch(folder.name) and (folder / "speed").is_file():
-            try:
-                return float(read_text(str(folder / "speed")) or "")
-            except ValueError:
-                return None
-    return None
+            return {"usb_mbps": _number(read_text(str(folder / "speed"))),
+                    "usb_version": _number(read_text(str(folder / "version")))}
+    return {}
+
+
+def _number(text: Optional[str]) -> Optional[float]:
+    try:
+        return float(text or "")
+    except ValueError:
+        return None
 
 
 # udev's database: what it learnt from each device when it appeared. For a
@@ -485,7 +491,7 @@ def _sata_or_usb(base: pathlib.Path, transport: Optional[str]) -> dict:
         current, maximum = _sata_link(base)
         return {"sata_gbps": current, "sata_max_gbps": maximum}
     if transport == "usb":
-        return {"usb_mbps": _usb_speed(base)}
+        return _usb_link(base)
     return {}
 
 

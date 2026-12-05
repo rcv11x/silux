@@ -911,6 +911,8 @@ class StoragePage(ScrollPage):
         if flash_sin_smart or sin_vida:
             grid.set_visible(_("storage.field.life"), False)
         texto = " ".join(t for t in (
+            # A slow USB link, said where it is seen, not only on the link.
+            (note or "") if disco.transport == "usb" else "",
             _("storage.na.vendor") if not disco.vendor and not virtual else "",
             _("storage.na.temp.sata" if sata else "storage.na.temp") if no_temperature else "",
             _("storage.na.hdd.life") if de_platos else "",

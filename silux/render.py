@@ -1981,14 +1981,29 @@ def disk_span(first: float, last: float) -> tuple[str, str]:
     return str(low), str(min(100, max(low + 1, math.ceil(last * 100))))
 
 
+# USB's speeds in Mb/s: full speed (1.1) and high speed (2.0).
+USB_FULL_SPEED = 12.0
+USB_HIGH_SPEED = 480.0
+
+
 def disk_link_note(disk) -> Optional[str]:
     """Why a SATA disk's link runs slower than the disk supports, when it
-    does: the port, the cable or the controller. A PCIe one, as a card's."""
+    does: the port, the cable or the controller. A PCIe one, as a card's.
+
+    Over USB, what a slow link is known to be: a bridge that declares 2.0 is
+    USB 2; one that declares 2.1 at USB 2's speed may be USB 3 (a USB 3
+    device at that speed declares 2.1), so the note says what it would take.
+    """
     if disk.link:
         return pcie_note(disk.link)
     if disk.sata_gbps and disk.sata_max_gbps and disk.sata_gbps < disk.sata_max_gbps:
         return _("storage.sata.below").format(actual=f"{disk.sata_gbps:g} Gb/s",
                                                max=f"{disk.sata_max_gbps:g} Gb/s")
+    if disk.usb_mbps is not None and disk.usb_version is not None:
+        if disk.usb_mbps <= USB_FULL_SPEED:
+            return _("storage.usb.fullspeed")
+        if disk.usb_mbps <= USB_HIGH_SPEED:
+            return _("storage.usb.usb2" if disk.usb_version < 2.1 else "storage.usb.highspeed")
     return None
 
 

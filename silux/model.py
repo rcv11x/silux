@@ -2047,8 +2047,11 @@ class Disk:
     # IDENTIFY says it supports, in Gb/s (1.5, 3, 6).
     sata_gbps: Optional[float] = None
     sata_max_gbps: Optional[float] = None
-    # The speed of the USB port a disk behind a bridge runs at, in Mb/s.
+    # The speed of the USB port a disk behind a bridge runs at, in Mb/s, and
+    # the USB version the bridge declares (2.0, 2.1, 3.2): a USB 3 device at
+    # USB 2's speed declares 2.1.
     usb_mbps: Optional[float] = None
+    usb_version: Optional[float] = None
     temp_c: Optional[float] = None
     # The limits the drive declares (an NVMe's WCTEMP and CCTEMP, a SATA
     # disk's SCT ones through drivetemp), or None.

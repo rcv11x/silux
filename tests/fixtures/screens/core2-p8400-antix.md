@@ -398,6 +398,8 @@ Ocupado 92.0 GB · Libre 109 GB · Reservado 15.3 GB · Sin montar 24.0 GB
 - Escrito en total: (necesita permisos)
 - Vida restante: (necesita permisos)
 
+Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es USB 3, en un puerto USB 3 y con un cable USB 3 iría más rápido.
+
 #### Firmware y sectores
 
 - Firmware: 1.02
