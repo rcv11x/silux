@@ -274,6 +274,17 @@ def revisar(rutas: list[pathlib.Path], propios: dict[str, str],
     return hallazgos
 
 
+# GitHub's own committers: the web interface and its apps' bots, such as the
+# one the monthly CPU table job commits as. A person's noreply address
+# («12345+name@…») identifies them and still counts.
+_GITHUB_ITSELF = re.compile(r"noreply@github\.com|\d+\+[\w.-]+\[bot\]@users\.noreply\.github\.com")
+
+
+def people_emails(emails) -> set[str]:
+    """The history's author and committer addresses that are a person's."""
+    return {email for email in emails if not _GITHUB_ITSELF.fullmatch(email)}
+
+
 def main() -> int:
     rutas = _versionados()
     if not rutas:
@@ -287,10 +298,10 @@ def main() -> int:
     autores = subprocess.run(
         ["git", "-C", str(RAIZ), "log", "--all", "--format=%ae%n%ce"],
         capture_output=True, text=True).stdout.split()
-    autores = [a for a in autores if a != "noreply@github.com"]
-    if len(set(autores)) > 1:
-        hallazgos.append(f"el historial tiene {len(set(autores))} correos "
-                         f"distintos: {', '.join(sorted(set(autores)))}")
+    autores = people_emails(autores)
+    if len(autores) > 1:
+        hallazgos.append(f"el historial tiene {len(autores)} correos "
+                         f"distintos: {', '.join(sorted(autores))}")
 
     if not hallazgos:
         print(f"Nada que delate a una máquina en lo que se va a publicar "

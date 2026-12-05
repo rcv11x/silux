@@ -189,6 +189,26 @@ class TestLosVolcados(unittest.TestCase):
         self.assertEqual(self._en("hostname", b"equipo\n", "proc/sys/kernel"), [])
 
 
+class TestTheHistoryEmails(unittest.TestCase):
+    """The monthly CPU table job commits as GitHub's own bot: that address
+    is no one's. A person's noreply address still is."""
+
+    AUTHOR = "author@example.org"
+
+    def test_a_github_bot_is_no_one(self):
+        bot = "41898282+github-actions" + "[bot]@users.noreply.github.com"
+        self.assertEqual(_comprobador().people_emails([self.AUTHOR, bot]), {self.AUTHOR})
+
+    def test_github_itself_is_no_one(self):
+        self.assertEqual(_comprobador().people_emails([self.AUTHOR, "noreply@github.com"]),
+                         {self.AUTHOR})
+
+    def test_a_person_behind_noreply_still_counts(self):
+        person = "12345+someone" + "@users.noreply.github.com"
+        self.assertEqual(_comprobador().people_emails([self.AUTHOR, person]),
+                         {self.AUTHOR, person})
+
+
 class TestMiraSiempreElRepositorio(unittest.TestCase):
 
     def test_lanzado_desde_otra_carpeta_mira_igual(self):
