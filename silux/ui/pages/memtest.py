@@ -33,6 +33,7 @@ from ..widgets import (
     Card,
     Fact,
     FoldingRow,
+    HelpMark,
     LockMark,
     Notice,
     PageRoot,
@@ -561,8 +562,15 @@ class MemoryTestTab(ScrollPage):
         # Apart from the button, under a line: they go with it when hidden.
         self.progress = ProgressLine(divided=True, air=theme.METRICS.card_gap + air)
         self.progress.hide()
-        # What it is, and right under it, on the right, what to do.
-        card.body.addWidget(title)
+        # What it is, and right under it, on the right, what to do. The «?»
+        # beside the title says what its figures are.
+        heading = QHBoxLayout()
+        heading.setSpacing(6)
+        heading.addWidget(title)
+        heading.addWidget(HelpMark(self._p, _("memtest.help.levels")),
+                          0, Qt.AlignmentFlag.AlignVCenter)
+        heading.addStretch(1)
+        card.body.addLayout(heading)
         card.body.addWidget(self.intro)
         for widget in (buttons, self.progress):
             card.body.addWidget(widget)

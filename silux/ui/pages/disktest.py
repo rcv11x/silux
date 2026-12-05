@@ -44,6 +44,7 @@ from ..widgets import (
     ElidingComboBox,
     Fact,
     FoldingRow,
+    HelpMark,
     Notice,
     PageRoot,
     ProgressLine,
@@ -777,29 +778,36 @@ class DiskTestTab(ScrollPage):
         where.addWidget(self.place_box)
         where.addStretch(1)
         self.options = options = FoldingRow()
-        for caption, box in (("disktest.option.profile", self.profile_box),
-                             ("disktest.option.size", self.size_box),
-                             ("disktest.option.laps", self.laps_box)):
+        # A «?» beside the choice it explains, as in the CPU test.
+        for caption, box, help_key in (
+                ("disktest.option.profile", self.profile_box, "disktest.help.profile"),
+                ("disktest.option.size", self.size_box, None),
+                ("disktest.option.laps", self.laps_box, None)):
             pair = QWidget()
             inside = QHBoxLayout(pair)
             inside.setContentsMargins(0, 0, 8, 0)
             inside.setSpacing(6)
             inside.addWidget(self._caption(caption))
             inside.addWidget(box)
+            if help_key:
+                inside.addWidget(HelpMark(self._p, _(help_key)))
             options.add_widget(pair)
         options.add_widget(self.write_box)
         options.add_stretch(1)
         # The custom test's choices, on a row of their own under the profile.
         self.custom_row = FoldingRow()
-        for caption, box in (("disktest.option.pattern", self.pattern_box),
-                             ("disktest.option.block", self.block_box),
-                             ("disktest.option.depth", self.depth_box)):
+        for caption, box, help_key in (
+                ("disktest.option.pattern", self.pattern_box, None),
+                ("disktest.option.block", self.block_box, None),
+                ("disktest.option.depth", self.depth_box, "disktest.help.depth")):
             pair = QWidget()
             inside = QHBoxLayout(pair)
             inside.setContentsMargins(0, 0, 8, 0)
             inside.setSpacing(6)
             inside.addWidget(self._caption(caption))
             inside.addWidget(box)
+            if help_key:
+                inside.addWidget(HelpMark(self._p, _(help_key)))
             self.custom_row.add_widget(pair)
         self.custom_row.add_stretch(1)
         self.custom_row.hide()
