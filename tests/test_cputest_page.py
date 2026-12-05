@@ -1480,6 +1480,33 @@ class TestWithTheModule(Case):
         self.assertTrue(section.result_panel.second.isVisibleTo(section))
         self.assertEqual(cputest.load_history(), [one, every])
 
+    def test_the_second_run_says_so_over_the_picture_while_it_fills(self):
+        # Between all threads and one the picture goes back to black: the
+        # words over it say why, until it is whole again.
+        from silux.ui.pages.cputest import CpuTestRun
+
+        run = CpuTestRun()
+        self.addCleanup(run.deleteLater)
+        picture = cputest.Picture(WIDTH, HEIGHT)
+        self.addCleanup(picture.close)
+        run.picture, run.tile, run._tiles = picture, TILE, 4
+        run.plans = cputest.make_plans([0, 1], cputest.BOTH, seconds=60.0)
+        section = self.section(run)
+        run._thread = mock.Mock()
+        self.addCleanup(setattr, run, "_thread", None)
+        run._begin(0)
+        run._on_message({"done": [[0, 0, 0]], "active": [], "ns": 10**9, "rays": 1})
+        section._show_lines()
+        self.assertEqual(section.view._captions[0], "")
+        run._begin(1)
+        run._on_message({"done": [[0, 0, 0]], "active": [], "ns": 10**9, "rays": 1})
+        section._show_lines()
+        self.assertEqual(section.view._captions[0], "Ahora con un hilo")
+        run._on_message({"done": [[0, tile, 0] for tile in range(4)], "active": [],
+                         "ns": 2 * 10**9, "rays": 1})
+        section._show_lines()
+        self.assertEqual(section.view._captions[0], "")
+
     def test_a_section_made_while_it_runs_picks_it_up_with_its_picture(self):
         from silux.ui.pages.cputest import CpuTestRun
 

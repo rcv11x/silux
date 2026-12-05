@@ -490,6 +490,7 @@
   "cputest.panel.rate": "Ritmo ahora",
   "cputest.peak": "pico de {temp}",
   "cputest.phase.all": "Con todos los hilos",
+  "cputest.phase.now.one": "Ahora con un hilo",
   "cputest.phase.one": "Con un hilo",
   "cputest.points": "{n} puntos",
   "cputest.ranking.empty": "La comparación aparecerá cuando haya resultados de {n} procesadores.",

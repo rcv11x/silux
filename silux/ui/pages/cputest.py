@@ -82,6 +82,8 @@ MOSAIC_SHARE = 0.45
 # largest squares: room for the earlier tests' three columns with the
 # widest letter, without scrolling.
 SIDE_SQUARES = 11
+# Over the picture while the second run of «Todos y uno» fills it again.
+NEXT_RUN_NOTES = {cputest.ONE: "cputest.phase.now.one"}
 
 
 @functools.lru_cache(maxsize=1)
@@ -161,6 +163,15 @@ class CpuTestRun(QObject):
         """The tiles finished since the picture started, while a test runs;
         None, all of them, when none does."""
         return set(self.live.shown) if self.running and self.live is not None else None
+
+    def next_run_note(self) -> str:
+        """«Ahora con un hilo» while a second run fills its picture again,
+        from black; nothing otherwise."""
+        live, plan = self.live, self.plan
+        if not self.running or self.phase == 0 or live is None or plan is None or live.filled:
+            return ""
+        key = NEXT_RUN_NOTES.get(plan.threads)
+        return _(key) if key else ""
 
     def start(self, plans: Sequence[cputest.Plan]) -> bool:
         plans = tuple(plans)
@@ -1880,6 +1891,7 @@ class CpuTestSection(QWidget):
             phase = plan.threads if len(self._run.plans) > 1 else None
             self.progress.set_state(render.cpu_test_progress(live, plan, phase),
                                     self._run.fraction(), percent=False)
+        self.view.set_captions(self._run.next_run_note(), "")
         if self.cores_panel.isVisible():
             self.cores_panel.show_rate(live, plan.seconds + plan.warmup, plan.warmup)
 
@@ -2055,6 +2067,8 @@ class CpuTestSection(QWidget):
         top = " · ".join(part for part in (_("cputest.big.title"), machine) if part)
         if plan is not None:
             top = f"{top} · {render.cpu_test_threads(plan.threads)}"
+        if (note := self._run.next_run_note()):
+            top = f"{top} · {note}"
         if self._run.running and live is not None and plan is not None:
             parts = [render.cpu_test_progress(live, plan), render.rays_per_second(live.rays_per_s)]
             if snapshot is not None and snapshot.cpu.temperature_c is not None:

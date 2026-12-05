@@ -490,6 +490,7 @@
   "cputest.panel.rate": "Rate now",
   "cputest.peak": "peak {temp}",
   "cputest.phase.all": "All threads",
+  "cputest.phase.now.one": "Now with one thread",
   "cputest.phase.one": "One thread",
   "cputest.points": "{n} points",
   "cputest.ranking.empty": "The comparison will show up once there are results from {n} processors.",

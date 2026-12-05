@@ -21,6 +21,7 @@ que hace falta.
 - Tras actualizar, un aviso claro con el icono de Silux y los botones «Reiniciar ahora» y «Más tarde»
 - En Accesos directos, si el menú abre otra AppImage se dice cuál, y los textos hablan de AppImage en vez de «copia»
 - La imagen de la prueba de CPU sale del grano una sola vez, al empezar, y se queda limpia hasta el final
+- En «Todos y uno», la imagen dice «Ahora con un hilo» mientras se vuelve a dibujar
 
 ### 🐛 Arreglos
 
