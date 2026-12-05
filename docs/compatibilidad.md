@@ -29,7 +29,7 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 | Procesadores | Probado en | | Notas |
 |---|---|---|---|
 | Intel Core de 10.ª a 12.ª generación | i5-10400, i7-10700F, i5-1135G7, i3-1115G4, i5-12450H, i7-12700, i7-12700KF | ✅ | Los híbridos, con sus núcleos P y E por separado. |
-| Intel Core de 3.ª a 8.ª generación, y sus Xeon E3 | i5-3330, i7-4710HQ, i5-5200U, i5-8350U, Celeron G3900, Xeon E3-1270 V2 | ✅ | |
+| Intel Core de 3.ª a 8.ª generación, y sus Xeon E3 | i5-3330, i7-3517U, i7-4710HQ, i5-5200U, i5-8350U, Celeron G3900, Xeon E3-1270 V2 | ✅ | |
 | Intel Celeron y Pentium de bajo consumo | Celeron N4000 | ✅ | |
 | Intel Core 2 y Celeron de la misma época | Core 2 Duo P8400, Celeron 560 | ✅ | Con el AppImage compatible. Sin consumo ni voltaje: no los publican. |
 | AMD Ryzen, de Zen a Zen 3 | Ryzen 7 5800X3D, Ryzen 7 5700X3D, Ryzen 5 5600G, Ryzen 3 4100, Athlon 3000G | ✅ | |
@@ -43,7 +43,7 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 | Gráficas | Probado en | | Notas |
 |---|---|---|---|
 | AMD con `amdgpu` | RX 9070 XT, RX 9060 XT, RX 7900 XTX, RX 5500 XT, RX 580, RX 550, Radeon 890M, Radeon 740M, Vega 3 | ✅ | La telemetría del firmware, en las versiones 1.3, 2.1 y 3.0. Las demás se reconocen y no se leen. |
-| AMD con `radeon` | Radeon R4/R5 | ⚠️ | Menos datos que con `amdgpu`. |
+| AMD con `radeon` | Radeon R4/R5, Radeon HD 7570M | ⚠️ | Menos datos que con `amdgpu`. |
 | Intel con `i915` | UHD 630, 770, 620, 600 y G4, Iris Xe, HD 2500, 4600, 5500 y 510, GM965 | ⚠️ | Todo menos la temperatura, que no publica ningún camino. |
 | Intel Arc, e Intel con `xe` | — | ❔ | |
 | NVIDIA con el driver propietario | RTX 4060, RTX 4050 Laptop, RTX 3060, RTX 3050 Mobile, GTX 1660 Ti | ✅ | Sin tipo de memoria ni ROPs: NVML no los publica. Que Silux deje dormir la de un portátil, probado en un modelo. |

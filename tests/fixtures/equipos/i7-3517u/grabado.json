@@ -1,0 +1,295 @@
+{
+ "cpuid": {
+  "*:0:0": [
+   13,
+   1970169159,
+   1818588270,
+   1231384169
+  ],
+  "*:2147483648:0": [
+   2147483656,
+   0,
+   0,
+   0
+  ],
+  "0:1:0": [
+   198313,
+   1050624,
+   2142954431,
+   3219913727
+  ],
+  "0:2147483649:0": [
+   0,
+   0,
+   1,
+   672139264
+  ],
+  "0:2147483650:0": [
+   538976288,
+   1226842144,
+   1818588270,
+   539578920
+  ],
+  "0:2147483651:0": [
+   1701998403,
+   692933672,
+   758606112,
+   925971763
+  ],
+  "0:2147483652:0": [
+   1346576469,
+   541073493,
+   809053745,
+   8013895
+  ],
+  "0:7:0": [
+   0,
+   641,
+   0,
+   2617246720
+  ],
+  "0:7:1": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "drm_modes": {
+  "card1": {
+   "LVDS-1": {
+    "height": 768,
+    "refresh_hz": 60.01,
+    "width": 1366
+   }
+  }
+ },
+ "i915": {
+  "/dev/dri/renderD128": {
+   "chipset_id": 358,
+   "eu_total": null,
+   "subslices": null
+  }
+ },
+ "ioctl_red": {
+  "enp9s0:0x8915": null,
+  "enp9s0:0x891b": null,
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0",
+  "wlp7s0:0x8915": "192.168.1.120",
+  "wlp7s0:0x891b": "255.255.255.0"
+ },
+ "nvml": {
+  "abierta": false
+ },
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": true,
+  "python3": true,
+  "systemctl": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "1002:6841|1002:6841:1028:057f": {
+   "1002:6841": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Thames [Radeon HD 7550M/7570M/7650M]"
+   ],
+   "1002:6841:1028:057f": [
+    "Dell",
+    "Radeon HD 7570M"
+   ]
+  },
+  "1002:6841|14e4:4365|1969:1090|8086:0166|8086:1e03|8086:1e20|8086:1e26|8086:1e2d|8086:1e31": {
+   "1002:6841": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Thames [Radeon HD 7550M/7570M/7650M]"
+   ],
+   "14e4:4365": [
+    "Broadcom Inc. and subsidiaries",
+    "BCM43142 802.11b/g/n"
+   ],
+   "1969:1090": [
+    "Qualcomm Atheros",
+    "AR8162 Fast Ethernet"
+   ],
+   "8086:0166": [
+    "Intel Corporation",
+    "3rd Gen Core processor Graphics Controller"
+   ],
+   "8086:1e03": [
+    "Intel Corporation",
+    "7 Series Chipset Family 6-port SATA Controller [AHCI mode]"
+   ],
+   "8086:1e20": [
+    "Intel Corporation",
+    "7 Series/C216 Chipset Family High Definition Audio Controller"
+   ],
+   "8086:1e26": [
+    "Intel Corporation",
+    "7 Series/C216 Chipset Family USB Enhanced Host Controller #1"
+   ],
+   "8086:1e2d": [
+    "Intel Corporation",
+    "7 Series/C216 Chipset Family USB Enhanced Host Controller #2"
+   ],
+   "8086:1e31": [
+    "Intel Corporation",
+    "7 Series/C210 Series Chipset Family USB xHCI Host Controller"
+   ]
+  },
+  "14e4:4365": {
+   "14e4:4365": [
+    "Broadcom Inc. and subsidiaries",
+    "BCM43142 802.11b/g/n"
+   ]
+  },
+  "1969:1090": {
+   "1969:1090": [
+    "Qualcomm Atheros",
+    "AR8162 Fast Ethernet"
+   ]
+  },
+  "8086:0154|8086:1e57": {
+   "8086:0154": [
+    "Intel Corporation",
+    "3rd Gen Core processor DRAM Controller"
+   ],
+   "8086:1e57": [
+    "Intel Corporation",
+    "HM77 Express Chipset LPC Controller"
+   ]
+  },
+  "8086:0166|8086:0166:1028:057f": {
+   "8086:0166": [
+    "Intel Corporation",
+    "3rd Gen Core processor Graphics Controller"
+   ]
+  }
+ },
+ "pciids_fabricante": {
+  "1028": "Dell"
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "apparmor",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "ubuntu",
+   "DISPLAY": ":0",
+   "GDMSESSION": "ubuntu",
+   "LANG": "es_ES.UTF-8",
+   "SHELL": "/bin/bash",
+   "WAYLAND_DISPLAY": "wayland-0",
+   "XDG_CURRENT_DESKTOP": "ubuntu:GNOME",
+   "XDG_SESSION_TYPE": "wayland"
+  },
+  "kvm": true,
+  "machine": "x86_64",
+  "procesos": 275,
+  "software": {
+   "desktop_version": "50.1",
+   "packages": [
+    [
+     "dpkg",
+     2380
+    ],
+    [
+     "flatpak",
+     11
+    ],
+    [
+     "snap",
+     19
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "x86_64",
+   "node": "silux-pc",
+   "release": "7.0.0-44-generic",
+   "system": "Linux",
+   "version": "#44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026"
+  }
+ },
+ "realpath": {
+  "/dev/mapper/ubuntu--vg-ubuntu--lv": "/dev/dm-1",
+  "/dev/sda1": "/dev/sda1",
+  "/dev/sda5": "/dev/sda5"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo: 1335961   12350    0    0    0     0          0         0  1335961   12350    0    0    0     0       0          0\nwlp7s0: 1895463462 1714634    0    0    0 561518          0         0 744450982 1378062    0    0    0     0       0          0\nenp9s0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\n",
+  "/proc/stat": "cpu  1396706 3301 383285 14668846 15193 0 29147 0 0 0\ncpu0 363780 831 99752 3615889 3805 0 22352 0 0 0\ncpu1 365381 934 96006 3667731 3876 0 501 0 0 0\ncpu2 323395 790 91335 3698797 3856 0 5171 0 0 0\ncpu3 344149 744 96190 3686428 3655 0 1120 0 0 0\nintr 163585256 55 1453 0 0 0 0 0 0 1 5 0 0 75820 0 0 0 2697 0 1286 2928361 0 0 0 35 0 0 28 920114 0 0 0 0 416317 23 1062580 28391 190 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 86020205\nbtime 1796386085\nprocesses 39859\nprocs_running 2\nprocs_blocked 0\nsoftirq 27968872 470966 4001575 113 1540419 368347 0 3162356 14655054 583 3769459\n",
+  "/sys/devices/pci0000:00/0000:00:02.0/drm/card1/gt/gt0/rc6_residency_ms": "1567295\n",
+  "/sys/devices/pci0000:00/0000:00:02.0/drm/card1/gt/gt0/rps_act_freq_mhz": "1150\n",
+  "/sys/devices/pci0000:00/0000:00:02.0/drm/card1/power/rc6_residency_ms": "1567295\n",
+  "/sys/devices/pci0000:00/0000:00:1f.2/ata1/host0/target0:0:0/0:0:0:0/block/sda/stat": "  125247    47780 10339797    96516   241300   324281 21123818   396873        0   157666   510241        0        0        0        0    62030    16850\n",
+  "/sys/devices/pci0000:00/0000:00:1f.2/ata2/host1/target1:0:0/1:0:0:0/block/sdb/stat": "      14        0      360        3        0        0        0        0        0        4        3        0        0        0        0        0        0\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon4/temp1_input": "81000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon4/temp2_input": "81000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon4/temp3_input": "77000\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/fan1_input": "4954\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/temp1_input": "80000\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/temp2_input": "68000\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/temp3_input": "62000\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/temp4_input": "16000\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/temp5_input": "77000\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state0/time": "586598\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state1/time": "44792444\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state2/time": "177781528\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state3/time": "220999924\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state4/time": "0\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state5/time": "35590318026\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state0/time": "109051\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state1/time": "39110223\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state2/time": "139211313\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state3/time": "169424421\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state4/time": "0\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state5/time": "36251012063\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state0/time": "241473\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state1/time": "47064351\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state2/time": "196688188\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state3/time": "258436052\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state4/time": "0\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state5/time": "36399679652\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state0/time": "157122\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state1/time": "41070220\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state2/time": "184275954\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state3/time": "241735449\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state4/time": "0\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state5/time": "36320207641\n",
+  "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "1213283\n",
+  "/sys/devices/system/cpu/cpufreq/policy1/scaling_cur_freq": "2793645\n",
+  "/sys/devices/system/cpu/cpufreq/policy2/scaling_cur_freq": "2824190\n",
+  "/sys/devices/system/cpu/cpufreq/policy3/scaling_cur_freq": "2794324\n"
+ },
+ "statfs": {
+  "/boot": [
+   498138,
+   458205,
+   427895,
+   4096
+  ],
+  "/boot/efi": [
+   98304,
+   65973,
+   65973,
+   1024
+  ]
+ },
+ "usbids": {
+  "2c4e:0115": [],
+  "8087:0024": [
+   "Intel Corp.",
+   "Integrated Rate Matching Hub"
+  ]
+ }
+}
