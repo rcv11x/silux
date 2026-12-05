@@ -368,6 +368,8 @@ def main() -> int:
     bibliotecas |= copy_native_module()
     print("· PySide6, solo", ", ".join(QT_MODULES))
     bibliotecas |= copiar_pyside()
+    print("· Qt's translations")
+    copy_qt_translations()
     print("· plugins de Qt")
     bibliotecas |= copiar_plugins()
     print("· bibliotecas compartidas")
@@ -856,6 +858,26 @@ def copiar_pyside() -> set[str]:
     for so in destino_shiboken.rglob("*.so*"):
         bibliotecas |= set(dependencias(so, extra=qt_propio() + [origen_shiboken]))
     return bibliotecas
+
+
+def qt_translations_dir() -> pathlib.Path:
+    import PySide6
+    return pathlib.Path(PySide6.__file__).parent / "Qt" / "translations"
+
+
+def copy_qt_translations() -> None:
+    """Qt's texts (a standard dialog's buttons) in each interface language,
+    where `silux.ui.qt_translations` looks for them. English is Qt's own."""
+    source = qt_translations_dir()
+    target = APPDIR / "usr" / "lib" / "python" / "PySide6" / "Qt" / "translations"
+    target.mkdir(parents=True, exist_ok=True)
+    for language in sorted(p.stem for p in (ROOT / "silux" / "db" / "lang").glob("*.json")):
+        if language == "en":
+            continue
+        qm = source / f"qtbase_{language}.qm"
+        if not qm.is_file():
+            raise SystemExit(f"falta la traducción de Qt {qm.name} en {source}")
+        shutil.copy2(qm, target / qm.name)
 
 
 def copiar_plugins() -> set[str]:

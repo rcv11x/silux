@@ -14,6 +14,12 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### 🐛 Arreglos
+
+- Los botones de los diálogos de Qt salen en el idioma de la interfaz, no en inglés
+
 ## 2026.12.6 (2026-12-05)
 
 ### 🚀 Destacado

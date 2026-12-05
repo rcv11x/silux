@@ -73,7 +73,7 @@ from ..i18n import _
 from ..model import Snapshot
 from ..settings import Preferences
 from ..tracking import Tracker
-from . import icons, theme
+from . import icons, qt_translations, theme
 from .pages.battery import BatteryPage
 from .pages.benchmarks import TABS as BENCHMARK_TABS
 from .pages.benchmarks import BenchmarksPage
@@ -2360,6 +2360,7 @@ def build_app(argv: Optional[list[str]] = None) -> tuple[QApplication, MainWindo
     # si el idioma llega después se quedan con el que hubiera. Guardarlo y
     # volver a abrir el programa devolvía la interfaz al español.
     i18n.set_language(prefs.language)
+    qt_translations.follow_the_interface()
     theme.apply(app, prefs.theme, prefs.density, prefs.font_scale, prefs.accent)
     window = MainWindow(prefs, forzadas=forzadas)
     # PySide6 reads the source of every module imported after it, to see
