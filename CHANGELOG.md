@@ -14,6 +14,12 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### 🐛 Arreglos
+
+- La pestaña de la prueba de CPU ya no tiembla ni puede cerrar Silux con algunos tamaños de ventana, como los que dan los gestores de ventanas en mosaico
+
 ## 2026.12.6.1 (2026-12-05)
 
 ### ✨ Mejoras

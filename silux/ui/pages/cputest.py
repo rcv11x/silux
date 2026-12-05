@@ -17,9 +17,20 @@ import pathlib
 import re
 import threading
 import time
-from typing import Optional, Sequence
+from typing import NamedTuple, Optional, Sequence
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import (
+    QEvent,
+    QObject,
+    QPoint,
+    QPointF,
+    QRect,
+    QRectF,
+    QSize,
+    Qt,
+    QTimer,
+    Signal,
+)
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -71,6 +82,9 @@ TEASER = pathlib.Path(__file__).resolve().parent.parent / "assets" / "render-tea
 # The picture beside the panel only if it is at least this many times as
 # wide as the panel; otherwise the panel goes under it.
 PICTURE_TO_PANEL = 2
+# Placing the picture and the panel may ask to place them again (the panel
+# rewrapping at its new width); at most this many times in a row.
+MAX_ARRANGE_PASSES = 3
 # How long the keys' caption stays over the large view after the pointer
 # last moved.
 HINT_MS = 3000
@@ -1240,6 +1254,16 @@ class NameAndButtons(QWidget):
         return self._box.direction() == QBoxLayout.Direction.TopToBottom
 
 
+class StageLayout(NamedTuple):
+    """Where a `Stage` puts each thing at one width."""
+    wide: bool
+    picture: QSize
+    view: QRect
+    side: QRect
+    below: Optional[QRect]
+    total: int
+
+
 class Stage(QWidget):
     """The picture and the panel beside it, or under it when there isn't
     room for both. The picture never gets taller than `set_room` says, so
@@ -1261,6 +1285,17 @@ class Stage(QWidget):
         self.on_room = on_room
         self._room = 10_000
         self.wide = True
+        self._total = 0
+        self._arranging = False
+        self._again = False
+        # Its height follows its width, and it says so: the page's scroll
+        # area then decides on its bar knowing that the picture shrinks
+        # with it. With the height fixed afterwards, the bar coming shrank
+        # the picture until it fit, the bar went, the picture grew back, and
+        # again.
+        policy = QSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
         # Placed by hand: a layout would make the picture's width a minimum,
         # and the page could never narrow enough to put the panel under it.
         for child in self.report_children():
@@ -1294,11 +1329,22 @@ class Stage(QWidget):
             self._arrange(self.width())
         return False
 
+    def hasHeightForWidth(self) -> bool:  # noqa: N802
+        return True
+
+    def heightForWidth(self, width: int) -> int:  # noqa: N802
+        return self._layout(width).total if width > 0 else 0
+
     def sizeHint(self) -> QSize:  # noqa: N802
-        return QSize(self.view.sizeHint().width(), self.minimumHeight())
+        width = self.view.sizeHint().width()
+        return QSize(width, self.heightForWidth(width))
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802
-        return QSize(self.view.minimumSizeHint().width(), self.minimumHeight())
+        # No height: `heightForWidth` says it at each width. The height at
+        # the narrowest width (the panel under the picture) taken as the
+        # minimum showed the scroll bar for a sample on a wide window; the
+        # height at the current width brought back the bar coming and going.
+        return QSize(self.view.minimumSizeHint().width(), 0)
 
     def _side_height(self, width: int) -> int:
         layout = self.side.layout()
@@ -1307,41 +1353,71 @@ class Stage(QWidget):
         return layout.totalSizeHint().height()
 
     def _arrange(self, width: int) -> None:
-        if width <= 0:
+        """Place the picture and the panel. Placing them sends events that
+        ask for it again: those wait until this one ends, so it never runs
+        inside itself (a long chain of them overflowed the stack)."""
+        if self._arranging:
+            self._again = True
             return
+        self._arranging = True
+        try:
+            for _pass in range(MAX_ARRANGE_PASSES):
+                self._again = False
+                self._place(width)
+                if not self._again:
+                    break
+                width = self.width()
+        finally:
+            self._arranging = False
+
+    def _layout(self, width: int) -> StageLayout:
+        """Where everything goes at `width`, and how tall that is. Worked
+        out without moving anything, so it can answer `heightForWidth`."""
         gap = theme.METRICS.section_gap
         panel = self.panel_width()
-        self.wide = width - panel - gap >= PICTURE_TO_PANEL * panel
-        across = width - panel - gap if self.wide else width
+        wide = width - panel - gap >= PICTURE_TO_PANEL * panel
+        across = width - panel - gap if wide else width
         height = min(self.view.heightForWidth(across), self._room)
         picture = QSize(self.view.widthForHeight(height), height)
-        if self.on_room is not None:
-            if self.wide:
-                self.on_room(picture.height(), width - picture.width() - gap)
-            else:
-                self.on_room(None, width)
-        if self.wide:
-            self.view.setGeometry(0, 0, picture.width(), picture.height())
+        below_rect = None
+        if wide:
+            view_rect = QRect(0, 0, picture.width(), picture.height())
             side_width = width - picture.width() - gap
             # As tall as the picture: what it holds grows to fill it.
             side_height = max(self._side_height(side_width), picture.height())
-            self.side.setGeometry(picture.width() + gap, 0, side_width, side_height)
+            side_rect = QRect(picture.width() + gap, 0, side_width, side_height)
             below = self._below_height(picture.width())
             if below:
-                self.below.setGeometry(0, picture.height() + gap, picture.width(), below - gap)
+                below_rect = QRect(0, picture.height() + gap, picture.width(), below - gap)
             total = max(side_height, picture.height() + below)
         else:
-            self.view.setGeometry((width - picture.width()) // 2, 0,
-                                  picture.width(), picture.height())
+            view_rect = QRect((width - picture.width()) // 2, 0, picture.width(), picture.height())
             side_height = self._side_height(width)
-            self.side.setGeometry(0, picture.height() + gap, width, side_height)
+            side_rect = QRect(0, picture.height() + gap, width, side_height)
             total = picture.height() + gap + side_height
             below = self._below_height(width)
             if below:
-                self.below.setGeometry(0, total + gap, width, below - gap)
+                below_rect = QRect(0, total + gap, width, below - gap)
             total += below
-        if self.minimumHeight() != total or self.maximumHeight() != total:
-            self.setFixedHeight(total)
+        return StageLayout(wide, picture, view_rect, side_rect, below_rect, total)
+
+    def _place(self, width: int) -> None:
+        if width <= 0:
+            return
+        layout = self._layout(width)
+        self.wide = layout.wide
+        if self.on_room is not None:
+            if layout.wide:
+                self.on_room(layout.picture.height(), layout.side.width())
+            else:
+                self.on_room(None, width)
+        self.view.setGeometry(layout.view)
+        self.side.setGeometry(layout.side)
+        if layout.below is not None:
+            self.below.setGeometry(layout.below)
+        if layout.total != self._total:
+            self._total = layout.total
+            self.updateGeometry()
 
 
 class RenderWindow(QWidget):
