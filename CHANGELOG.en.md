@@ -6,6 +6,40 @@ versions in Spanish.
 
 ---
 
+## 2026.12.6 (2026-12-05)
+
+### 🚀 Highlights
+
+- **Revamped CPU test**: explains each run, marks the preferred cores and shows the curves of your last test
+- **Revamped Sensors**: a clearer table, separated columns and a button to hide the curves
+
+### ✨ Improved
+
+- The CPU test result says how it compares to a Ryzen 7 5800X3D
+- The CPU test picture comes out of the grain as it renders
+- Hover over the CPU test curves to read them, with their low and high marked
+- The cores' average clock, shown large during the CPU test
+- The old CPU test is gone; your results stay in the data folder
+- Card charts can be read by hovering anywhere on the card
+- Home charts are taller and mark the peak only when it stands out
+- After updating, Silux shows you what's new in the versions you skipped
+- Click the version in the sidebar to see what's new in recent versions
+
+### 🐛 Fixed
+
+- A sleeping AMD graphics card no longer mentions NVIDIA
+- Devices says "2 Bluetooth adapters", not "2 Bluetooth adapter"
+- Where a reading is missing (a disk's temperature, memory voltage, a battery that reports nothing), Silux now says why instead of leaving the field empty
+
+### ⚠️ Known issues
+
+- The password window for updating the helper shows a python3 command
+- On some boards, the firmware's boot time shows as several minutes
+- Closing Silux right after opening it can crash it if the graphics libraries are slow
+- On btrfs, the disk test comes out slightly below fio on random writes and sequential reads
+- An 8BitDo Ultimate 2 controller shows as a keyboard
+- On KDE, Dolphin may not show the AppImage's icon
+
 ## 2026.12.5 (2026-12-04)
 
 ### 🐛 Fixed
