@@ -896,6 +896,14 @@ class StoragePage(ScrollPage):
                          not (sin_unidad or virtual or no_lo_cuenta or flash_sin_smart))
         for clave in ("gpu.sensor.temp", "storage.field.hours"):
             grid.set_visible(_(clave), not (virtual or flash_sin_smart))
+        # Its diagnosis read and no temperature in it: the disk doesn't give
+        # one there, hidden and said below.
+        no_temperature = (salud.power_on_hours is not None and disco.temp_c is None
+                          and not (virtual or flash_sin_smart))
+        if no_temperature:
+            grid.set_visible(_("gpu.sensor.temp"), False)
+        # drivetemp reads a SATA disk by another command that some support.
+        sata = disco.kind != "NVMe" and disco.transport != "usb"
         # An SSD whose SMART was read and gives no wear the way the standard
         # counts it (a KIOXIA's 173 at 141 % says nothing): said, not a dash.
         sin_vida = (salud.power_on_hours is not None and salud.life_left_percent is None
@@ -904,6 +912,7 @@ class StoragePage(ScrollPage):
             grid.set_visible(_("storage.field.life"), False)
         texto = " ".join(t for t in (
             _("storage.na.vendor") if not disco.vendor and not virtual else "",
+            _("storage.na.temp.sata" if sata else "storage.na.temp") if no_temperature else "",
             _("storage.na.hdd.life") if de_platos else "",
             (_("storage.na.life.disputed").format(
                 normalized=salud.life_left_disputed[0], raw=salud.life_left_disputed[1])

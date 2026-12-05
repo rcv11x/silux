@@ -2290,6 +2290,8 @@
   "storage.na.kind.usb": "Por USB no se sabe si un disco es de platos o SSD: el kernel marca casi todo lo que va por ese bus como si girara.",
   "storage.na.life": "Este disco no publica cuánta vida le queda.",
   "storage.na.life.disputed": "Su contador de desgaste da dos cifras que no casan, {normalized} y {raw}, y en este modelo no se sabe cuál es la vida que le queda.",
+  "storage.na.temp": "Este disco no da su temperatura en su diagnóstico (SMART).",
+  "storage.na.temp.sata": "Este disco no da su temperatura en su diagnóstico (SMART). El módulo drivetemp del kernel la lee por otro camino en los discos que lo admiten (sudo modprobe drivetemp).",
   "storage.na.vendor": "El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.",
   "storage.na.virtual": "Es un disco virtual: no tiene temperatura, horas, lo escrito ni desgaste propios, y lo que contestaría a un diagnóstico se lo inventa el hipervisor.",
   "storage.na.written": "Este disco no lleva en su SMART la cuenta de lo escrito.",

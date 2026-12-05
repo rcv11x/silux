@@ -800,7 +800,7 @@ class TestNotLessThanWhatItHolds(unittest.TestCase):
         self.assertFalse(grid._values[_("storage.field.written")].isVisibleTo(grid))
         pie = pagina._cards["sda"].pie
         self.assertTrue(pie.isVisibleTo(pagina))
-        self.assertEqual(pie.text(), _("storage.na.written.unit"))
+        self.assertIn(_("storage.na.written.unit"), pie.text())
 
     def test_a_disk_whose_smart_does_not_count_it_says_so(self):
         # A WD Blue HDD's SMART, read with permissions: hours, no total written.
