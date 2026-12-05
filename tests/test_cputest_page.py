@@ -77,26 +77,6 @@ class Case(unittest.TestCase):
 
 class TestTheView(Case):
 
-    def test_starting_again_fades_from_what_was_shown_to_the_new_picture(self):
-        from silux.ui.renderview import CROSSFADE_S
-
-        now = [100.0]
-        view, picture = self.view(clock=lambda: now[0])
-        picture.memory[:WIDTH * HEIGHT * 4] = bytes([200, 200, 200, 255]) * (WIDTH * HEIGHT)
-        before = self.colour(view, 320, 180)
-        view.crossfade()
-        # The child starts the tiles again: dark, noisy, whatever it has.
-        picture.memory[:WIDTH * HEIGHT * 4] = bytes([0, 0, 0, 255]) * (WIDTH * HEIGHT)
-        self.assertEqual(self.colour(view, 320, 180).rgb(), before.rgb())
-        now[0] += CROSSFADE_S / 2
-        halfway = self.colour(view, 320, 180)
-        self.assertLess(halfway.red(), before.red())
-        self.assertGreater(halfway.red(), 0)
-        now[0] += CROSSFADE_S
-        view._fade()
-        self.assertEqual(self.colour(view, 320, 180).red(), 0)
-        self.assertIsNone(view._before)
-
     def view(self, clock=None):
         from silux.ui.renderview import RenderView
 
@@ -564,12 +544,9 @@ class TestTheLines(unittest.TestCase):
         live.take({"done": [[4, 17, 0], [0, 18, 1]], "active": [], "ns": 61_000_000_000,
                    "rays": 0})
         self.assertEqual(render.cpu_test_progress(live, plan), "0:01 de 5:00 · 2 de 576 cuadros")
-        # Whole, what has been checked; and so it stays.
+        # Whole, what has been checked.
         live.take({"done": [[8, tile, 1] for tile in range(576)], "active": [],
                    "ns": 187_000_000_000, "rays": 20_000_000})
-        self.assertEqual(render.cpu_test_progress(live, plan),
-                         "2:07 de 5:00 · 579 comprobaciones")
-        live.started_again()
         self.assertEqual(render.cpu_test_progress(live, plan),
                          "2:07 de 5:00 · 579 comprobaciones")
         i18n.set_language("en")
@@ -1580,8 +1557,10 @@ class TestWithTheModule(Case):
 
 class TestTheRun(Case):
 
-    def test_what_is_shown_starts_again_every_while_but_not_near_the_end(self):
-        from silux.ui.pages.cputest import CLEAN_AT_END_S, SHOW_AGAIN_S, CpuTestRun
+    def test_the_picture_comes_out_of_the_noise_once_and_stays_clean(self):
+        # Starting it again every while looked like a fault: once whole, the
+        # picture stays as it is until the end, however long the test.
+        from silux.ui.pages.cputest import CpuTestRun
 
         run = CpuTestRun()
         picture = cputest.Picture(WIDTH, HEIGHT)
@@ -1589,51 +1568,13 @@ class TestTheRun(Case):
         run.picture, run._tiles = picture, 4
         run.plans = (cputest.make_plan([0, 1], seconds=300.0),)
         run._begin(0, announce=False)
-        told = []
-        run.shown_again.connect(lambda: told.append(True))
-        total = run.plan.warmup + run.plan.seconds
-
-        def at(seconds: float) -> int:
-            # Every tile, each time: the picture is whole.
+        for seconds in range(5, 360, 5):
             run._on_message({"done": [[0, tile, 0] for tile in range(4)], "active": [],
-                             "ns": round(seconds * 1e9), "rays": 1})
-            return picture.restarts()
+                             "ns": seconds * 10**9, "rays": 1})
+        self.assertEqual(picture.restarts(), 0)
+        # Every tile stays arrived: no grain comes back over them.
+        self.assertEqual(run.live.shown, {0, 1, 2, 3})
 
-        self.assertEqual(at(10.0), 0)
-        self.assertEqual(at(SHOW_AGAIN_S + 1), 1)
-        self.assertEqual(at(SHOW_AGAIN_S + 5), 1)
-        self.assertEqual(at(2 * SHOW_AGAIN_S + 1), 2)
-        self.assertEqual(len(told), 2)
-        # The picture it leaves, and the one saved to share, are clean.
-        self.assertEqual(at(total - CLEAN_AT_END_S + 1), 2)
-        # A new run of the test starts counting from its own start.
-        run._begin(0, announce=False)
-        self.assertEqual(at(SHOW_AGAIN_S - 1), 2)
-        self.assertEqual(at(SHOW_AGAIN_S + 1), 3)
-
-    def test_only_a_whole_picture_starts_again(self):
-        from silux.ui.pages.cputest import SHOW_AGAIN_S, CpuTestRun
-
-        run = CpuTestRun()
-        picture = cputest.Picture(WIDTH, HEIGHT)
-        self.addCleanup(picture.close)
-        run.picture, run._tiles = picture, 4
-        run.plans = (cputest.make_plan([0, 1], seconds=300.0),)
-        run._begin(0, announce=False)
-
-        def at(seconds: float, *tiles: int) -> int:
-            run._on_message({"done": [[0, tile, 0] for tile in tiles], "active": [],
-                             "ns": round(seconds * 1e9), "rays": 1})
-            return picture.restarts()
-
-        # Tile by tile: three of four at its first chance, so not yet.
-        self.assertEqual(at(10.0, 0, 1, 2), 0)
-        self.assertEqual(at(SHOW_AGAIN_S + 1), 0)
-        # The fourth: whole, and it starts again.
-        self.assertEqual(at(SHOW_AGAIN_S + 2, 3), 1)
-        # And it has to fill again before the next time.
-        self.assertEqual(at(2 * SHOW_AGAIN_S + 1, 0, 1), 1)
-        self.assertEqual(at(2 * SHOW_AGAIN_S + 2, 2, 3), 2)
 
     def test_it_runs_until_its_end_is_handled_not_until_its_thread_is_gone(self):
         from silux.ui.pages.cputest import CpuTestRun

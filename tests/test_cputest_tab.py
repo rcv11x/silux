@@ -331,11 +331,6 @@ class TestTheGrain(Case):
             view.repaint()
         made.assert_not_called()
 
-    def test_starting_again_brings_the_grain_back(self):
-        view, _scaled, _tile = self.view(arrived={0, 1, 2})
-        view.crossfade()
-        self.assertEqual(view.arrived, set())
-
 
 class TestTheComparison(Case):
     def mounted(self, entries, history=()):

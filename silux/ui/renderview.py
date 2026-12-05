@@ -56,9 +56,6 @@ TRAIL = 3
 FRAMES_KEPT = 4096
 # How much of the picture's width the line before a test may take.
 TEASER_WIDTH = 0.5
-# When what is shown starts again, the picture it had fades out over the new
-# one for this long.
-CROSSFADE_S = 1.5
 # The grain where no tile has arrived yet: a square of it, repeated.
 GRAIN_SIDE = 128
 
@@ -92,9 +89,6 @@ class RenderView(QWidget):
         self._clock = clock
         self._picture = None
         self._image: Optional[QImage] = None
-        # What it showed before the picture started again, and when.
-        self._before: Optional[QImage] = None
-        self._before_at = 0.0
         self._width, self._height, self._tile = DEFAULT_SIZE
         # The tile each CPU has in hand.
         self.active: dict[int, int] = {}
@@ -127,9 +121,8 @@ class RenderView(QWidget):
         self._scaled: Optional[QImage] = None
         self._stale_tiles: set[int] = set()
         self._stale_all = True
-        # The tiles finished since the picture started, or started again:
-        # the rest are still black in its memory, and show grain. None when
-        # it is all there.
+        # The tiles finished since the picture started: the rest are still
+        # black in its memory, and show grain. None when it is all there.
         self.arrived: Optional[set[int]] = None
         # Reports came while it couldn't be seen.
         self._missed = False
@@ -160,7 +153,6 @@ class RenderView(QWidget):
         self._picture = picture
         self.active, self.fading, self.wrong = {}, {}, {}
         self.arrived = set(arrived) if arrived is not None else None
-        self._before = None
         self._scaled = None
         self._stale_all = True
         self._stale_tiles.clear()
@@ -171,27 +163,6 @@ class RenderView(QWidget):
             self._image = QImage(picture.memory, picture.width, picture.height,
                                  picture.width * 4, QImage.Format.Format_RGB32)
         self.updateGeometry()
-        self.update()
-
-    def crossfade(self) -> None:
-        """The picture is starting again: what it shows now fades out over
-        the new one for `CROSSFADE_S`. Out of sight, there is nothing to
-        fade."""
-        if self._image is None or self._picture.memory.closed:
-            return
-        seen = on_screen(self)
-        if seen:
-            self._before = self._scaled_picture().copy()
-        # The child starts every tile again, from black: all of it is read
-        # at the next repaint.
-        if self.arrived is not None:
-            self.arrived = set()
-        self._stale_all = True
-        if not seen:
-            return
-        self._before_at = self._clock()
-        if not self._timer.isActive():
-            self._timer.start()
         self.update()
 
     def set_teaser(self, image: Optional[QImage], text: str) -> None:
@@ -376,10 +347,6 @@ class RenderView(QWidget):
         whole = 1.0 if gone <= 0 else max(0.0, 1.0 - gone / FADE_S)
         return TRAIL_OPACITY * whole
 
-    def _before_opacity(self, now: float) -> float:
-        """How much of what it showed before is still over the new picture."""
-        return max(0.0, 1.0 - (now - self._before_at) / CROSSFADE_S)
-
     def _fade(self) -> None:
         now = self._clock()
         region = QRegion()
@@ -387,11 +354,7 @@ class RenderView(QWidget):
             region += self._frame_box(cpu, tile)
             if self._opacity(left_at, now) <= 0.0:
                 del self.fading[(cpu, tile)]
-        if self._before is not None:
-            region += self._target().toAlignedRect()
-            if self._before_opacity(now) <= 0.0:
-                self._before = None
-        if (not self.fading and self._before is None) or not on_screen(self):
+        if not self.fading or not on_screen(self):
             self._timer.stop()
         self._queue(region)
 
@@ -399,8 +362,6 @@ class RenderView(QWidget):
         self._timer.stop()
         self._flusher.stop()
         self._dirty = QRegion()
-        # Hidden, the fade has no one to show it to.
-        self._before = None
         super().hideEvent(event)
 
     def showEvent(self, event) -> None:  # noqa: N802
@@ -550,12 +511,7 @@ class RenderView(QWidget):
         # reading it would bring the window down.
         if self._image is not None and not self._picture.memory.closed:
             target = self._target()
-            scaled = self._scaled_picture()
-            painter.drawImage(target, scaled)
-            if self._before is not None and self._before.size() == scaled.size():
-                painter.setOpacity(self._before_opacity(self._clock()))
-                painter.drawImage(target, self._before)
-                painter.setOpacity(1.0)
+            painter.drawImage(target, self._scaled_picture())
             if self.overlays:
                 # The frames of the tiles at its edges stay on the picture.
                 painter.save()

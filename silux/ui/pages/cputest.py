@@ -82,12 +82,6 @@ MOSAIC_SHARE = 0.45
 # largest squares: room for the earlier tests' three columns with the
 # widest letter, without scrolling.
 SIDE_SQUARES = 11
-# The picture comes clean out of the noise in the first seconds of a test:
-# what is shown starts again this often, to be seen all through it.
-SHOW_AGAIN_S = 30.0
-# Not this close to the end: the picture a test leaves, the one saved to
-# share among them, is clean.
-CLEAN_AT_END_S = 15.0
 
 
 @functools.lru_cache(maxsize=1)
@@ -106,8 +100,6 @@ class CpuTestRun(QObject):
     progressed = Signal(object)
     # The next run of the test starts, by its index.
     phase_started = Signal(int)
-    # What is shown started again (`SHOW_AGAIN_S`): for the views to fade.
-    shown_again = Signal()
     # Every result, when the last run ends.
     finished = Signal(object)
     # From the thread that runs the child, to this one.
@@ -128,8 +120,6 @@ class CpuTestRun(QObject):
         self.picture: Optional[cputest.Picture] = None
         self.tile = 0
         self._tiles = 0
-        # How many times what is shown started again in this run.
-        self._shown = 0
         self.results: list[cputest.Result] = []
         # The rate of each second of each run, for the result's curve.
         self.histories: list[list[float]] = []
@@ -168,8 +158,8 @@ class CpuTestRun(QObject):
 
     @property
     def arrived(self) -> Optional[set[int]]:
-        """The tiles finished since the picture started, or started again,
-        while a test runs; None, all of them, when none does."""
+        """The tiles finished since the picture started, while a test runs;
+        None, all of them, when none does."""
         return set(self.live.shown) if self.running and self.live is not None else None
 
     def start(self, plans: Sequence[cputest.Plan]) -> bool:
@@ -229,7 +219,6 @@ class CpuTestRun(QObject):
         self.phase = index
         plan = self.plans[index]
         self.live = cputest.Live(plan.cpus, self._tiles) if self._tiles else None
-        self._shown = 0
         self._watch = cputest.Watch(self._snapshot, plan)
         if announce:
             self.phase_started.emit(index)
@@ -257,24 +246,6 @@ class CpuTestRun(QObject):
     def _on_message(self, message: dict) -> None:
         if self.live is not None:
             self.progressed.emit(self.live.take(message))
-            self._show_again_if_due()
-
-    def _show_again_if_due(self) -> None:
-        """Every `SHOW_AGAIN_S`, the picture shown starts again, so that how
-        it comes out of the noise is seen all through the test and not only
-        at its start. Only the picture: the units, their checks and the
-        figure don't change (`cputest.Picture.restart`)."""
-        live, plan, picture = self.live, self.plan, self.picture
-        if live is None or plan is None or picture is None:
-            return
-        due = int(live.elapsed_s // SHOW_AGAIN_S)
-        left = plan.warmup + plan.seconds - live.elapsed_s
-        # Not while it fills tile by tile: only a whole picture starts again.
-        if due > self._shown and left > CLEAN_AT_END_S and live.whole:
-            self._shown = due
-            picture.restart()
-            live.started_again()
-            self.shown_again.emit()
 
     def _on_part(self, result: cputest.Result) -> None:
         if self._watch is not None:
@@ -1428,7 +1399,6 @@ class RenderWindow(QWidget):
         run.started.connect(self._on_started)
         run.progressed.connect(self._on_progress)
         run.phase_started.connect(self._on_phase)
-        run.shown_again.connect(self.view.crossfade)
         run.finished.connect(self._on_finished)
         self.refresh()
 
@@ -1603,7 +1573,6 @@ class CpuTestSection(QWidget):
 
         self._run.progressed.connect(self._on_progress)
         self._run.phase_started.connect(self._on_phase)
-        self._run.shown_again.connect(self.view.crossfade)
         self._run.finished.connect(self._on_finished)
         self._fill_history()
         self._describe()
