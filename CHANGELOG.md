@@ -16,27 +16,37 @@ que hace falta.
 
 ## Sin publicar
 
+### 🚀 Destacado
+
+- **Prueba de CPU renovada**: explica cada prueba, marca los núcleos preferidos y enseña las curvas de tu última prueba
+- **Sensores renovado**: tabla más clara, columnas separadas y botón para esconder las curvas
+
 ### ✨ Mejoras
 
-- La prueba de procesador explica sus pruebas y sus duraciones con un «?»
-- Los núcleos preferidos llevan un punto en la prueba de procesador
-- El resultado dice cuánto es de un Ryzen 7 5800X3D
-- Las curvas de tu última prueba, debajo de la imagen
-- Tu resultado al lado de otros procesadores, cuando haya bastantes
-- La imagen de la prueba sale del grano mientras se dibuja
-- Las curvas de la prueba se leen al pasar el ratón, con su mínimo y su máximo marcados
-- El reloj medio de los núcleos, en grande durante la prueba
-- Las gráficas de las tarjetas se leen pasando el ratón por toda la tarjeta
+- El resultado de la prueba de CPU dice cuánto es de un Ryzen 7 5800X3D
+- La imagen de la prueba de CPU sale del grano mientras se dibuja
+- Las curvas de la prueba de CPU se leen al pasar el ratón, con su mínimo y su máximo marcados
+- El reloj medio de los núcleos, en grande durante la prueba de CPU
 - Se quita la prueba de CPU antigua; tus resultados siguen en la carpeta de datos
+- Las gráficas de las tarjetas se leen pasando el ratón por toda la tarjeta
+- Las gráficas de Inicio, más altas y con el pico marcado solo cuando destaca
 - Al actualizar, Silux te enseña las novedades de las versiones que te saltaste
 - Pulsando la versión de la barra lateral ves las novedades de las últimas versiones
-- En Sensores, las columnas se separan de arriba abajo y cada cifra queda bajo su título
 
 ### 🐛 Arreglos
 
 - Una gráfica dedicada de AMD dormida ya no habla de NVIDIA
 - Dispositivos dice «2 adaptadores Bluetooth» y no «2 adaptador»
 - Donde falta un dato (temperatura de un disco, voltaje de la memoria, una batería sin lectura), se explica por qué en vez de dejar la casilla vacía
+
+### ⚠️ Problemas conocidos
+
+- La ventana de la contraseña al actualizar el ayudante muestra una orden de python3
+- En algunas placas, el tiempo del firmware en el arranque sale de varios minutos
+- Cerrar Silux justo al abrirlo puede cerrarlo de golpe si las bibliotecas gráficas tardan
+- En btrfs, la prueba de disco sale algo por debajo de fio en escritura aleatoria y lectura secuencial
+- Un mando 8BitDo Ultimate 2 sale como teclado
+- En KDE, Dolphin puede no mostrar el icono de la AppImage
 
 ## 2026.12.5 (2026-12-04)
 
