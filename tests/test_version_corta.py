@@ -29,8 +29,9 @@ class TestLaVersion(unittest.TestCase):
                 self.assertEqual(render.version("0.4.1rc2"), "0.4.1-prueba2")
 
     def test_por_debajo_sigue_entera(self):
-        # x.y.z, y como mucho «rcN» detrás: la versión de prueba de PEP 440.
-        self.assertRegex(__version__, r"^\d+\.\d+\.\d+(rc\d+)?$")
+        # x.y.z, a fourth number for a second release the same day
+        # (2026.12.6.1), and at most «rcN» after it: PEP 440's prerelease.
+        self.assertRegex(__version__, r"^\d+\.\d+\.\d+(\.\d+)?(rc\d+)?$")
 
     def test_la_ventana_la_enseña_corta(self):
         from tests import qt

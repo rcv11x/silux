@@ -106,7 +106,8 @@ class TestLaVersionSeCuentaEnAlgunSitio(unittest.TestCase):
 
     def test_las_entradas_van_de_la_mas_nueva_a_la_mas_vieja(self):
         """La de arriba es la que se publica; si no, se copia la que no es."""
-        versiones = re.findall(r"^## (\d+)\.(\d+)(?:\.(\d+))?(?:-\w+)?(?: |$)",
+        # A second release the same day has a fourth number: 2026.12.6.1.
+        versiones = re.findall(r"^## (\d+)\.(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-\w+)?(?: |$)",
                                self._changelog(), re.MULTILINE)
         numeros = [tuple(int(p or 0) for p in v) for v in versiones]
         self.assertEqual(numeros, sorted(numeros, reverse=True),
@@ -117,7 +118,7 @@ class TestLaVersionSeCuentaEnAlgunSitio(unittest.TestCase):
 
         from silux import render
         # Una de prueba va con su nombre: «## 0.4-prueba1 (…)».
-        versiones = re.findall(r"^## (\d+\.\d+(?:\.\d+)?(?:-\w+)?)(?: |$)",
+        versiones = re.findall(r"^## (\d+\.\d+(?:\.\d+){0,2}(?:-\w+)?)(?: |$)",
                                self._changelog(), re.MULTILINE)
         self.assertTrue(versiones, "el CHANGELOG no tiene ninguna entrada")
         self.assertEqual(versiones[0], render.version(silux.__version__),
