@@ -69,6 +69,29 @@ class TestEveryDump(unittest.TestCase):
                                  "gpu.card.apis"):
                         self.assertNotIn(_(card), texts)
 
+    def test_the_asleep_note_speaks_of_its_own_maker(self):
+        makers = set()
+        for name, snapshot in self.snapshots.items():
+            asleep = [g for g in snapshot.gpus if g.suspended]
+            if not asleep:
+                continue
+            with pantalla.Ventana(snapshot) as window:
+                sections = _sections(window)
+                for gpu in asleep:
+                    nvidia = gpu.vendor_id == 0x10DE
+                    makers.add(nvidia)
+                    texts = next(t for s, t in sections if render.gpu_name(gpu) in t)
+                    with self.subTest(dump=name, gpu=gpu.name):
+                        if nvidia:
+                            self.assertIn(_("prov.drm.asleep.nvidia"), texts)
+                        else:
+                            self.assertIn(_("prov.drm.asleep"), texts)
+                            joined = " ".join(texts)
+                            self.assertNotIn("NVIDIA", joined)
+                            self.assertNotIn("Optimus", joined)
+        # Both kinds are in the dumps: a GeForce and a Radeon asleep.
+        self.assertEqual(makers, {True, False})
+
     def test_libraries_not_asked_are_not_said_absent(self):
         for name, snapshot in self.snapshots.items():
             if not any(n.key == "prov.apis.asleep" for n in snapshot.notes):

@@ -32,6 +32,10 @@ que hace falta.
 - Pulsando la versión de la barra lateral ves las novedades de las últimas versiones
 - En Sensores, las columnas se separan de arriba abajo y cada cifra queda bajo su título
 
+### 🐛 Arreglos
+
+- Una gráfica dedicada de AMD dormida ya no habla de NVIDIA
+
 ## 2026.12.5 (2026-12-04)
 
 ### 🐛 Arreglos

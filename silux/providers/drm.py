@@ -248,9 +248,7 @@ class DrmGpus(Provider):
                     hwmon is not None and any(hwmon.glob("temp*_input")))
             gpu["displays"] = _outputs(node.name, ask_modes=not asleep)
             if asleep:
-                draft.note(f"gpus.{index}", Need.HARDWARE,
-                           _("prov.drm.asleep"), _("prov.drm.asleep.hint"),
-                           key="prov.drm.asleep", title=_("prov.drm.asleep.title"))
+                _note_asleep(draft, index, gpu)
             else:
                 gpu["link"] = _link(device)
                 gpu["memory"] = _total_memory(device)
@@ -310,9 +308,7 @@ class DrmGpus(Provider):
                            _("prov.drm.unbound").format(tarjeta=card),
                            _("prov.drm.unbound.hint"), key="prov.drm.unbound")
             elif asleep:
-                draft.note(f"gpus.{index}", Need.HARDWARE,
-                           _("prov.drm.asleep"), _("prov.drm.asleep.hint"),
-                           key="prov.drm.asleep", title=_("prov.drm.asleep.title"))
+                _note_asleep(draft, index, gpu)
             else:
                 draft.note(f"gpus.{index}", Need.DRIVER,
                            _("prov.drm.nodrm").format(tarjeta=card, driver=gpu["driver"]),
@@ -504,6 +500,15 @@ def _is_integrated(gpu: dict) -> Optional[bool]:
     return None
 
 
+def _note_asleep(draft: Draft, index: int, gpu: dict) -> None:
+    """Card N sleeps. Optimus is NVIDIA's name for the switching, so only a
+    GeForce's note uses it."""
+    message = (_("prov.drm.asleep.nvidia") if gpu.get("vendor") == "NVIDIA"
+               else _("prov.drm.asleep"))
+    draft.note(f"gpus.{index}", Need.HARDWARE, message, _("prov.drm.asleep.hint"),
+               key="prov.drm.asleep", title=_("prov.drm.asleep.title"))
+
+
 def say_asleep(draft: Draft, index: int) -> None:
     """Card N sleeps, said once, instead of what said a driver was missing.
 
@@ -515,9 +520,7 @@ def say_asleep(draft: Draft, index: int) -> None:
     draft.notes = [n for n in draft.notes
                    if not (n.path == path and n.need is Need.DRIVER)]
     if not any(n.path == path and n.need is Need.HARDWARE for n in draft.notes):
-        draft.note(path, Need.HARDWARE,
-                   _("prov.drm.asleep"), _("prov.drm.asleep.hint"),
-                   key="prov.drm.asleep", title=_("prov.drm.asleep.title"))
+        _note_asleep(draft, index, draft.gpus[index])
 
 
 class GpuState(Provider):
