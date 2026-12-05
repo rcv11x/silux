@@ -149,6 +149,25 @@ class Window(unittest.TestCase):
 
 ENTRIES = changelog.parse(TEXT)
 
+# Fixed notes for the card's size, not the CHANGELOG's: retouching an old
+# entry or its format must not change what these tests look at.
+SHORT = {
+    "es": "## 2026.12.5 (2026-12-04)\n\n### 🐛 Arreglos\n\n"
+          "- La prueba de CPU no empezaba en la AppImage\n",
+    "en": "## 2026.12.5 (2026-12-04)\n\n### 🐛 Fixed\n\n"
+          "- The CPU test didn't start in the AppImage\n",
+}
+LONG = {
+    "es": "## 2026.12.6 (2026-12-05)\n\n### 🚀 Destacado\n\n"
+          "- **Algo gordo**: con una frase larga que explica qué cambia\n\n### ✨ Mejoras\n\n"
+          + "".join(f"- La mejora número {n}, contada en una línea que ocupa casi dos\n"
+                    for n in range(1, 31)),
+    "en": "## 2026.12.6 (2026-12-05)\n\n### 🚀 Highlights\n\n"
+          "- **Something big**: with a long sentence saying what changes\n\n### ✨ Improved\n\n"
+          + "".join(f"- Improvement number {n}, told in a line that takes almost two\n"
+                    for n in range(1, 31)),
+}
+
 
 class TestAfterAnUpdate(Window):
     def test_every_version_it_skipped_over_the_window(self):
@@ -221,7 +240,7 @@ class TestItsSize(Window):
             self.app.processEvents()
         return window, card
 
-    def test_one_version_fits_without_a_scroll_bar_in_either_language_and_letter(self):
+    def each_language_and_letter(self):
         from silux import i18n
         from silux.ui import theme
 
@@ -232,11 +251,36 @@ class TestItsSize(Window):
             theme.apply(self.app, "dark", "normal", scale)
             for language in ("es", "en"):
                 i18n.set_language(language)
-                window, card = self.shown(changelog.load(language)[:1])
-                with self.subTest(scale=scale, language=language):
-                    self.assertEqual(card.text.verticalScrollBar().maximum(), 0)
-                    self.assertLess(card.card.height(), window.height() * 0.82)
-                card.close()
+                yield scale, language
+
+    def test_a_version_that_fits_has_no_scroll_bar(self):
+        for scale, language in self.each_language_and_letter():
+            window, card = self.shown(changelog.parse(SHORT[language]))
+            with self.subTest(scale=scale, language=language):
+                self.assertEqual(card.text.verticalScrollBar().maximum(), 0)
+                self.assertLess(card.card.height(), window.height() * 0.82)
+            card.close()
+
+    def test_a_version_that_does_not_fit_scrolls_from_its_beginning(self):
+        # Only once the card is as tall as it may be, with the bar in sight,
+        # and what shows first is the start of the version, not its middle.
+        from PySide6.QtCore import QPoint
+
+        for scale, language in self.each_language_and_letter():
+            window, card = self.shown(changelog.parse(LONG[language]))
+            bar = card.text.verticalScrollBar()
+            with self.subTest(scale=scale, language=language):
+                self.assertGreater(bar.maximum(), 0)
+                self.assertTrue(bar.isVisible())
+                self.assertAlmostEqual(card.card.height(), round(window.height() * 0.82),
+                                       delta=2)
+                self.assertEqual(bar.value(), 0)
+                self.assertTrue(card.title.isVisible())
+                self.assertIn("2026.12.6", card.title.text())
+                top = card.text.cursorForPosition(QPoint(0, 0)).block()
+                self.assertEqual(top, card.text.document().firstBlock())
+                self.assertIn("Destacado" if language == "es" else "Highlights", top.text())
+            card.close()
 
     def test_short_notes_keep_a_floor(self):
         from PySide6.QtGui import QFontMetrics
