@@ -487,6 +487,8 @@ def _battery(snapshot: Snapshot) -> str:
         if battery.impossible_voltage_v:
             lines.append(f"- Tensión descartada: {battery.impossible_voltage_v:.2f} V, "
                          f"imposible con esa nominal")
+        if battery.zeroed:
+            lines.append("- Tensión y carga: a cero, sin porcentaje")
         # The thresholds only when set. A laptop without a limit publishes 0
         # and 100, the whole range: that is no threshold, and writing it made
         # it look as if something were configured.

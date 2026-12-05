@@ -36,6 +36,7 @@ que hace falta.
 
 - Una gráfica dedicada de AMD dormida ya no habla de NVIDIA
 - Dispositivos dice «2 adaptadores Bluetooth» y no «2 adaptador»
+- Una batería que no da tensión ni carga ya no sale al 0 % ni con guiones: se dice qué le pasa
 
 ## 2026.12.5 (2026-12-04)
 

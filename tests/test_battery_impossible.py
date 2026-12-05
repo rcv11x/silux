@@ -143,7 +143,9 @@ class TestOnThePage(unittest.TestCase):
         self.assertIsNone(snapshot.batteries[0].impossible_voltage_v)
         texts = self._page(snapshot)
         self.assertIn(_("bat.nodata.title"), texts)
-        self.assertIn(_("bat.nodata"), texts)
+        # 0 V and no charge: the pack isn't answering.
+        self.assertTrue(snapshot.batteries[0].zeroed)
+        self.assertIn(_("bat.nodata.zeroed"), texts)
 
 
 if __name__ == "__main__":

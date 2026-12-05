@@ -97,6 +97,7 @@
   "bat.nodata": "El firmware declara una batería, pero no da su capacidad, su carga ni su tensión.",
   "bat.nodata.impossible": "El firmware declara una batería, pero no da su capacidad ni su carga, y la tensión que da, {tension}, es imposible en una de {nominal} nominales.",
   "bat.nodata.title": "Batería sin datos",
+  "bat.nodata.zeroed": "El firmware declara una batería, pero su tensión y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.",
   "bat.none": "Este equipo no tiene batería.",
   "bat.piece.model": "el modelo",
   "bat.piece.vendor": "el fabricante",

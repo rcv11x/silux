@@ -1870,6 +1870,9 @@ class Battery:
     # What the firmware gave as the voltage when a pack of that nominal can't
     # have it: dropped from `voltage_v`, kept to say so.
     impossible_voltage_v: Optional[float] = None
+    # Voltage and charge both read zero: the pack isn't answering, so the
+    # kernel's percentage (that zero over the capacity) isn't kept.
+    zeroed: bool = False
     # Always positive: whether it charges or discharges is `status`'s to say,
     # and a sign whose meaning depends on the firmware tells nothing.
     power_w: Optional[float] = None

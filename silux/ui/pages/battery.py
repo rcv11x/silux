@@ -133,6 +133,8 @@ class _SeccionBateria(QWidget):
                 self.subtitle.setText(_("bat.nodata.impossible").format(
                     tension=f"{bateria.impossible_voltage_v:.2f} V",
                     nominal=f"{bateria.design_voltage_v:.2f} V"))
+            elif bateria.zeroed:
+                self.subtitle.setText(_("bat.nodata.zeroed"))
             else:
                 self.subtitle.setText(_("bat.nodata"))
             self.badges.set_chips([])

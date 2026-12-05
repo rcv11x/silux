@@ -171,6 +171,14 @@ def _read(entry: pathlib.Path) -> Battery:
         elif not end and percent is not None and percent < 99:
             status = "bat.status.notcharging"
 
+    # A drained-flat or disconnected pack reads 0 V and no charge.
+    charge = read_int(str(entry / "energy_now"))
+    if charge is None:
+        charge = read_int(str(entry / "charge_now"))
+    zeroed = voltage == 0 and charge == 0
+    if zeroed:
+        percent = None
+
     full_wh = _watt_hours(entry, "full", nominal)
     design_wh = _watt_hours(entry, "full_design", nominal)
     now_wh = _watt_hours(entry, "now", nominal)
@@ -190,6 +198,7 @@ def _read(entry: pathlib.Path) -> Battery:
         voltage_v=volts,
         design_voltage_v=design_volts,
         impossible_voltage_v=impossible,
+        zeroed=zeroed,
         power_w=_watts(entry, volts),
         cycles=read_int(str(entry / "cycle_count")) or None,
         manufacturer=_firmware_text(read_text(str(entry / "manufacturer"))),
