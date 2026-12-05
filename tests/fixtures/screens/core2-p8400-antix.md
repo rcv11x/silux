@@ -654,3 +654,7 @@ SENSORES · 19 en 5 dispositivos
 - `cpu.power` (este equipo no lo expone): Esta CPU no expone contadores de energía RAPL.
 - `memory.traffic` (este equipo no lo expone): Este equipo no publica cuánto tráfico mueve el controlador de memoria.
 - `cpu.voltage_v` (este equipo no lo expone): Este procesador no publica el voltaje del núcleo.
+
+**Buscar actualizaciones**
+
+Desde la terminal no se busca: el informe nunca sale a la red.

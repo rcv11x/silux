@@ -672,3 +672,7 @@ SENSORES · 21 en 4 dispositivos
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 - `cpu.voltage_v` (requiere permisos de administrador): El voltaje del núcleo se lee con permisos de administrador.
+
+**Buscar actualizaciones**
+
+Desde la terminal no se busca: el informe nunca sale a la red.

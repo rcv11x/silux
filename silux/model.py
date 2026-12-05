@@ -74,6 +74,24 @@ class Failure:
     count: int = 1     # the same failure again only counts
 
 
+@dataclass(frozen=True, slots=True)
+class UpdateCheck:
+    """The window's looking for a new version, for the report: the window
+    knows it, the collector doesn't."""
+
+    at_start: bool                     # whether it looks on opening
+    runs: str                          # "appimage" | "readonly" | "source"
+    at_s: Optional[float] = None       # when it last looked; None if not yet
+    # "newer", "current", "ahead" (this copy is newer than any published),
+    # "none" (nothing published) or "error"
+    found: Optional[str] = None
+    version: Optional[str] = None      # the newest one published, as its tag says
+    code: Optional[str] = None         # `UpdateError.code`, when it failed
+    detail: Optional[str] = None       # what the exception said: the report's
+    reset_at_s: Optional[float] = None
+    status: Optional[int] = None
+
+
 # --------------------------------------------------------------------------
 # CPU
 # --------------------------------------------------------------------------
@@ -2379,6 +2397,8 @@ class Snapshot:
     capabilities: frozenset[str] = frozenset()
     notes: tuple[Note, ...] = ()
     failures: tuple[Failure, ...] = ()
+    # Only in the window's report (`MainWindow.for_the_report`).
+    update_check: Optional[UpdateCheck] = None
     # The collector's first snapshot: what comes from two readings (usage,
     # power, transfer rates) has only its baseline, and is still coming.
     first_reading: bool = False

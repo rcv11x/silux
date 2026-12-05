@@ -7,9 +7,10 @@ VIEJO es el AppImage que se actualiza (uno con el actualizador: el de
 `build_appimage.py --container` o el del CI); NUEVO, cualquier otro AppImage
 de silux, que se publica como una 2099.1.1 de mentira. Hace falta mitmproxy
 (`uv tool install mitmproxy`), que hace de GitHub (`actualizador/github_falso.py`):
-contesta la lista de releases, el SHA256SUMS y la descarga, la pasa por una
-redirección a objects.githubusercontent.com como GitHub, y corta con un 403
-todo lo demás. Nada sale a la red de verdad.
+redirige `/releases/latest` a la página de la versión, contesta el SHA256SUMS
+y la descarga, la pasa por una redirección a objects.githubusercontent.com
+como GitHub, y corta con un 403 todo lo demás. Nada sale a la red de verdad.
+Su modo `limite`, a mano, contesta como GitHub cuando limita las consultas.
 
 Para cada caso, una copia de VIEJO en una carpeta temporal, con su entrada
 de menú, y la ventana sin pantalla dentro del Python del propio AppImage

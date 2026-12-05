@@ -14,6 +14,7 @@ Los tests que necesitan un directorio propio lo siguen poniendo con
 """
 
 import atexit
+import errno
 import os
 import pathlib
 import shutil
@@ -48,7 +49,9 @@ from silux import updates as _updates  # noqa: E402
 
 class _Offline:
     def open(self, request, timeout=None):
-        raise urllib.error.URLError("the tests run offline")
+        # Refused, as the children's proxy refuses: both are «offline».
+        raise urllib.error.URLError(
+            ConnectionRefusedError(errno.ECONNREFUSED, "the tests run offline"))
 
 
 OFFLINE = _Offline()

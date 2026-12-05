@@ -494,15 +494,28 @@ sola vez (`check_updates_migrated`); si después se apaga, se queda apagado.
 
 | Paso | URL | Tope |
 |---|---|---|
-| Buscar | `https://api.github.com/repos/rcv11x/silux/releases` | 1 MB |
-| Sumas | el `SHA256SUMS` de esa release | 64 kB |
-| Bajar | el AppImage del mismo tipo que el que corre (normal o `-compat`) | 400 MB |
+| Buscar | `https://github.com/rcv11x/silux/releases/latest`: solo a dónde redirige | nada se lee |
+| Sumas | `…/releases/download/<etiqueta>/SHA256SUMS` | 64 kB |
+| Bajar | el AppImage del mismo tipo que el que corre (normal o `-compat`), en la misma carpeta | 400 MB |
+
+**Sin la API de GitHub.** Sin cuenta, la API admite 60 consultas por hora y
+por dirección. Detrás del NAT de una operadora (CGNAT), mucha gente sale por
+la misma, y la búsqueda fallaba una hora seguida. `/releases/latest` y
+`/releases/download/` son la web de GitHub, que ese límite no cubre: la
+redirección dice la etiqueta, y los archivos tienen siempre el mismo nombre.
+
+**Por qué falló, uno por uno.** Sin red, sin DNS, tiempo agotado, conexión
+cortada, conexión segura, el límite de GitHub (con la hora a la que se abre,
+si la dice) u otro error HTTP con su código: cada uno con su frase
+(`render.update_reason`), decidido por la excepción y nunca por su texto. El
+informe lleva la última búsqueda con el detalle técnico.
 
 **Qué cuenta como nuevo:** Silux es rolling release: cada versión se llama
 por el día en que se publica (`2026.11.28`) y no hay canales. Cuenta la
-release normal con la fecha más alta; los borradores y las *prerelease* no.
-Las pruebas de antes (`0.4.0rcN`, publicadas como *prerelease*) se siguen
-entendiendo para comparar, y cualquier fecha va por delante de todas.
+release que GitHub marca como la última: la normal más reciente; los
+borradores y las *prerelease* no. Las pruebas de antes (`0.4.0rcN`,
+publicadas como *prerelease*) se siguen entendiendo para comparar, y
+cualquier fecha va por delante de todas.
 
 Las copias que ya hay fuera se actualizan solas a la primera fecha: su
 actualizador lee `2026.11.28` como una versión final más nueva, en el canal

@@ -45,19 +45,16 @@ class TestTheVersion(unittest.TestCase):
         self.assertEqual(render.version("2026.12.6.1"), "2026.12.6.1")
 
 
+def landing_on(tag: str):
+    """`/releases/latest` as GitHub answers it, sent to `tag`'s page."""
+    reply = io.BytesIO()
+    reply.geturl = lambda: f"https://github.com/rcv11x/silux/releases/tag/{tag}"
+    return lambda url, timeout: reply
+
+
 class TestTheUpdater(unittest.TestCase):
-    def test_the_latest_normal_release(self):
-        listing = [release("2026.12.2"), release("2026.12.10"), release("2026.11.28"),
-                   release("0.4.0rc14", prerelease=True), release("v0.3.0")]
-        self.assertEqual(updates.latest(listing).tag, "2026.12.10")
-
-    def test_prereleases_and_drafts_do_not_count(self):
-        listing = [release("2026.12.10", prerelease=True), release("2026.12.11", draft=True),
-                   release("2026.11.28")]
-        self.assertEqual(updates.latest(listing).tag, "2026.11.28")
-
     def test_a_date_is_ahead_of_every_prueba(self):
-        found = updates.latest([release("2026.11.28")])
+        found = updates.release_for_tag("2026.11.28")
         for running in ("0.4.0rc1", "0.4.0rc14", "0.3.0", "2026.11.27"):
             with self.subTest(running=running):
                 self.assertTrue(updates.is_newer(found, running))
@@ -69,9 +66,8 @@ class TestTheUpdater(unittest.TestCase):
         self.assertFalse(hasattr(updates, "channel_for"))
         self.assertFalse(hasattr(updates, "CHANNELS"))
 
-    def test_check_reads_the_listing(self):
-        listing = json.dumps([release("2026.11.28"), release("0.4.0rc14", True)]).encode()
-        found = updates.check(lambda url, timeout: io.BytesIO(listing))
+    def test_check_reads_the_tag_it_lands_on(self):
+        found = updates.check(landing_on("2026.11.28"))
         self.assertEqual(found.version_text, "2026.11.28")
         self.assertEqual(set(found.assets), {updates.NORMAL, updates.COMPAT, updates.SUMS})
 
@@ -80,20 +76,18 @@ class TestASecondReleaseTheSameDay(unittest.TestCase):
     def test_the_fourth_number_is_read(self):
         self.assertEqual(updates.parse_version("2026.12.6.1"), (2026, 12, 6, 1))
         self.assertEqual(updates.parse_version("2026.12.6"), (2026, 12, 6))
-        found = updates.latest([release("2026.12.6.1")])
+        found = updates.check(landing_on("2026.12.6.1"))
         self.assertEqual(found.version_text, "2026.12.6.1")
         self.assertEqual(found.tag, "2026.12.6.1")
 
     def test_it_sorts_between_its_day_and_the_next(self):
-        listing = [release("2026.12.6"), release("2026.12.6.1"), release("2026.12.5")]
-        self.assertEqual(updates.latest(listing).tag, "2026.12.6.1")
-        listing += [release("2026.12.7"), release("2026.12.6.2")]
-        self.assertEqual(updates.latest(listing).tag, "2026.12.7")
-        self.assertEqual(updates.latest([release("2026.12.6.2"), release("2026.12.6.10"),
-                                         release("2026.12.6.9")]).tag, "2026.12.6.10")
+        order = [updates.release_for_tag(tag).order for tag in
+                 ("2026.12.5", "2026.12.6", "2026.12.6.1", "2026.12.6.2", "2026.12.6.9",
+                  "2026.12.6.10", "2026.12.7")]
+        self.assertEqual(order, sorted(order))
 
     def test_who_is_offered_it(self):
-        found = updates.latest([release("2026.12.6.1")])
+        found = updates.release_for_tag("2026.12.6.1")
         for running in ("2026.12.6", "2026.12.5", "0.4.0rc14"):
             with self.subTest(running=running):
                 self.assertTrue(updates.is_newer(found, running))
@@ -101,12 +95,12 @@ class TestASecondReleaseTheSameDay(unittest.TestCase):
         self.assertTrue(updates.is_current(found, "2026.12.6.1"))
         self.assertFalse(updates.is_current(found, "2026.12.6"))
         self.assertFalse(updates.is_newer(found, "2026.12.7"))
-        self.assertFalse(updates.is_newer(updates.latest([release("2026.12.6")]), "2026.12.6.1"))
+        self.assertFalse(updates.is_newer(updates.release_for_tag("2026.12.6"), "2026.12.6.1"))
 
     def test_it_crosses_to_the_child_and_back(self):
         # The check runs in a child process and comes back as JSON.
         from dataclasses import asdict
-        found = updates.latest([release("2026.12.6.1")])
+        found = updates.release_for_tag("2026.12.6.1")
         back = updates._release_from(json.loads(json.dumps(asdict(found))))
         self.assertEqual(back, found)
         self.assertEqual(back.order, found.order)

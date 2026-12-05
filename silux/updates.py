@@ -13,6 +13,7 @@ through `open_url`, which the tests replace with a fake; none reaches GitHub.
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import os
@@ -20,21 +21,25 @@ import pathlib
 import re
 import sys
 import tempfile
+import time
 from dataclasses import asdict, dataclass, field
 from typing import BinaryIO, Callable, Mapping, Optional
 
 from . import __version__, build_id
 
 REPO = "rcv11x/silux"
-API_URL = f"https://api.github.com/repos/{REPO}/releases"
 RELEASES_URL = f"https://github.com/{REPO}/releases"
+# GitHub sends this one to the newest normal release's page, and each file of
+# a release is under the second. Neither is the API, which without an account
+# allows 60 questions an hour per address: behind a carrier's NAT many people
+# share one, and the check failed for all of them.
+LATEST_URL = f"{RELEASES_URL}/latest"
+DOWNLOAD_URL = f"{RELEASES_URL}/download"
 SUMS = "SHA256SUMS"
 NORMAL = "silux-x86_64.AppImage"
 COMPAT = "silux-x86_64-compat.AppImage"
 
-# Caps on what each reply may bring. The release list is a few kilobytes per
-# version; an AppImage, about 120 MB.
-MAX_LIST_BYTES = 1 << 20
+# Caps on what each reply may bring. An AppImage is about 120 MB.
 MAX_SUMS_BYTES = 64 << 10
 MAX_APPIMAGE_BYTES = 400 << 20
 # How long to wait for something to arrive. For the download it counts per
@@ -46,11 +51,18 @@ CHUNK = 1 << 16
 
 class UpdateError(Exception):
     """What prevents checking or updating. `code` is what the interface
-    translates; the text, the technical detail for the tooltip."""
+    translates (`render.update_reason`); the text, the technical detail for
+    the tooltip and the report."""
 
-    def __init__(self, code: str, detail: str = ""):
+    def __init__(self, code: str, detail: str = "", reset_at: Optional[float] = None,
+                 status: Optional[int] = None):
         super().__init__(detail or code)
         self.code = code
+        # When GitHub takes questions again after limiting them, in seconds
+        # since the epoch, if it said.
+        self.reset_at = reset_at
+        # The HTTP status GitHub answered with.
+        self.status = status
 
 
 @dataclass(frozen=True)
@@ -114,36 +126,18 @@ def version_order(text: str) -> Optional[tuple[int, ...]]:
     return _order(_numbers(match), int(rc) if rc is not None else None)
 
 
-def latest(releases: object) -> Optional[Release]:
-    """The highest version published as a normal release in the list the
-    API gives.
+def release_for_tag(tag: str) -> Optional[Release]:
+    """The release a tag names, with where its page and its files are; None
+    if the tag isn't a version, or is a prueba's (never offered).
 
-    A rolling release has no channels: every version is published as a
-    normal release. Drafts and prereleases are left out (the pruebas were
-    prereleases, and are behind anyway), and anything not shaped as
-    expected: the reply comes from outside and nothing is taken for granted.
-    """
-    best: Optional[Release] = None
-    for entry in releases if isinstance(releases, list) else ():
-        if not isinstance(entry, dict):
-            continue
-        if entry.get("draft") or entry.get("prerelease"):
-            continue
-        match = _VERSION.fullmatch(str(entry.get("tag_name") or "").strip())
-        if match is None:
-            continue
-        if match.group(5) is not None:
-            continue                     # a prueba is never offered
-        version = _numbers(match)
-        assets_by_name = {}
-        for asset in entry.get("assets") or ():
-            if isinstance(asset, dict) and asset.get("name") and asset.get("browser_download_url"):
-                assets_by_name[str(asset["name"])] = str(asset["browser_download_url"])
-        url = str(entry.get("html_url") or f"{RELEASES_URL}/tag/{entry['tag_name']}")
-        candidate = Release(version, str(entry["tag_name"]), url, assets_by_name)
-        if best is None or candidate.order > best.order:
-            best = candidate
-    return best
+    The files are always the same three: what isn't published answers 404
+    when it's asked for (`noasset`, `nosums`)."""
+    tag = (tag or "").strip()
+    match = _VERSION.fullmatch(tag)
+    if match is None or match.group(5) is not None:
+        return None
+    files = {name: f"{DOWNLOAD_URL}/{tag}/{name}" for name in (NORMAL, COMPAT, SUMS)}
+    return Release(_numbers(match), tag, f"{RELEASES_URL}/tag/{tag}", files)
 
 
 def is_newer(release: Optional[Release], current: str = __version__) -> bool:
@@ -271,40 +265,103 @@ def open_url(url: str, timeout: float) -> BinaryIO:
 
     if not url.lower().startswith("https://"):
         raise UpdateError("insecure", url)
-    request = urllib.request.Request(url, headers={
-        "User-Agent": user_agent(),
-        "Accept": "application/vnd.github+json" if url.startswith(API_URL) else "*/*",
-    })
+    request = urllib.request.Request(url, headers={"User-Agent": user_agent(), "Accept": "*/*"})
     return _opener().open(request, timeout=timeout)
 
 
 Opener = Callable[[str, float], BinaryIO]
 
 
-def _network_error(error: Exception) -> UpdateError:
-    """«network», unless the connection failed because this system has no
-    certificates to check GitHub's against: that is a package to install
-    (ca-certificates in every family), not a network that is down."""
-    reason = getattr(error, "reason", error)
+def _failures() -> tuple[type, ...]:
+    """What going to GitHub can raise. `http.client` only here, where the
+    network is used: importing it on top would load it into the window."""
+    import http.client
+
+    return (OSError, ValueError, http.client.HTTPException)
+
+
+# A network that isn't there or that turns the connection away.
+OFFLINE_ERRNOS = frozenset((errno.ENETUNREACH, errno.EHOSTUNREACH, errno.ENETDOWN,
+                            errno.EHOSTDOWN, errno.ECONNREFUSED))
+# The headers that say GitHub limits questions, and until when.
+RATE_HEADERS = ("x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset", "retry-after")
+
+
+def _network_error(error: BaseException, missing: Optional[str] = None) -> UpdateError:
+    """Why going to GitHub failed, by the exception and never by its text:
+    each reason has its own words (`render.update_reason`). `missing`: the
+    code for a 404, when what was asked is a file that may not be published."""
+    import http.client
+    import socket
+    import urllib.error
+
+    detail = f"{type(error).__name__}: {error}"
+    if isinstance(error, urllib.error.HTTPError):
+        return _http_error(error, missing, detail)
+    reason = error.reason if isinstance(error, urllib.error.URLError) else error
     try:
         import ssl
     except ImportError:
-        return UpdateError("network", str(error))
-    if isinstance(reason, ssl.SSLCertVerificationError) and \
-            not any(os.path.isfile(path) for path in CA_BUNDLES):
-        return UpdateError("nocerts", str(error))
-    return UpdateError("network", str(error))
+        ssl = None
+    if isinstance(reason, socket.gaierror):
+        return UpdateError("dns", detail)
+    if ssl is not None and isinstance(reason, ssl.SSLError):
+        # No certificates to check GitHub's against is a package to install
+        # (ca-certificates in every family), not a network that is down.
+        if isinstance(reason, ssl.SSLCertVerificationError) and \
+                not any(os.path.isfile(path) for path in CA_BUNDLES):
+            return UpdateError("nocerts", detail)
+        return UpdateError("tls", detail)
+    if isinstance(reason, TimeoutError):
+        return UpdateError("timeout", detail)
+    if isinstance(reason, (ConnectionResetError, ConnectionAbortedError, BrokenPipeError,
+                           http.client.IncompleteRead)):
+        return UpdateError("cut", detail)
+    if isinstance(reason, OSError) and reason.errno in OFFLINE_ERRNOS:
+        return UpdateError("offline", detail)
+    return UpdateError("connection", detail)
 
 
-def _read_all(opener: Opener, url: str, limit: int, timeout: float = TIMEOUT_S) -> bytes:
+def _http_error(error, missing: Optional[str], detail: str) -> UpdateError:
+    """What an HTTP error status means. GitHub says it limits questions with
+    403 or 429, and when it opens again in its headers."""
+    status = error.code
+    headers = error.headers
+    limits = {name: headers.get(name) for name in RATE_HEADERS} if headers is not None else {}
+    shown = ", ".join(f"{name}={value}" for name, value in limits.items() if value is not None)
+    detail = f"{detail} ({shown})" if shown else detail
+    if status == 404 and missing:
+        return UpdateError(missing, detail, status=status)
+    if status in (403, 429) and (limits.get("x-ratelimit-remaining") == "0"
+                                 or limits.get("retry-after") is not None):
+        return UpdateError("ratelimit", detail, status=status,
+                           reset_at=_reset_at(limits.get("x-ratelimit-reset"),
+                                              limits.get("retry-after")))
+    return UpdateError("http", detail, status=status)
+
+
+def _reset_at(reset: Optional[str], retry_after: Optional[str]) -> Optional[float]:
+    """When questions are taken again: `x-ratelimit-reset` is the moment, in
+    seconds since the epoch; `Retry-After`, seconds from now (or a date,
+    which isn't read)."""
+    for value, base in ((reset, 0.0), (retry_after, time.time())):
+        try:
+            return base + float(value)
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def _read_all(opener: Opener, url: str, limit: int, timeout: float = TIMEOUT_S,
+              missing: Optional[str] = None) -> bytes:
     """The whole reply, or an error if it goes over the limit."""
     try:
         with opener(url, timeout) as response:
             data = response.read(limit + 1)
     except UpdateError:
         raise
-    except (OSError, ValueError) as error:
-        raise _network_error(error) from error
+    except _failures() as error:
+        raise _network_error(error, missing) from error
     if len(data) > limit:
         raise UpdateError("toolarge", url)
     return data
@@ -315,18 +372,41 @@ def _open_download(opener: Opener, url: str) -> BinaryIO:
         return opener(url, DOWNLOAD_TIMEOUT_S)
     except UpdateError:
         raise
-    except (OSError, ValueError) as error:
-        raise _network_error(error) from error
+    except _failures() as error:
+        raise _network_error(error, missing="noasset") from error
 
 
 def check(opener: Opener = open_url) -> Optional[Release]:
-    """The latest release published; None if there is none."""
-    data = _read_all(opener, API_URL, MAX_LIST_BYTES)
+    """The newest normal release; None if none is published.
+
+    GitHub sends `LATEST_URL` to that release's page, and the address it
+    lands on says the tag: nothing of the page is read. It's the release
+    GitHub marks as the latest, which leaves out drafts and prereleases, as
+    Silux publishes them (each version a normal release, tagged on the
+    commit that publishes it)."""
     try:
-        releases = json.loads(data.decode("utf-8"))
-    except ValueError as error:
-        raise UpdateError("badreply", str(error)) from error
-    return latest(releases)
+        with opener(LATEST_URL, TIMEOUT_S) as response:
+            landed = response.geturl()
+    except UpdateError:
+        raise
+    except _failures() as error:
+        raise _network_error(error) from error
+    return _release_at(landed)
+
+
+def _release_at(url: str) -> Optional[Release]:
+    """The release whose page `url` is; None at the list of releases, where
+    GitHub sends when none is published."""
+    from urllib.parse import unquote
+
+    address = url.split("#", 1)[0].split("?", 1)[0].rstrip("/")
+    if address == RELEASES_URL:
+        return None
+    page = f"{RELEASES_URL}/tag/"
+    release = release_for_tag(unquote(address[len(page):])) if address.startswith(page) else None
+    if release is None:
+        raise UpdateError("badreply", url)
+    return release
 
 
 def parse_sums(text: str) -> dict[str, str]:
@@ -345,7 +425,7 @@ def expected_hash(release: Release, name: str, opener: Opener = open_url) -> str
         raise UpdateError("noasset", name)
     if SUMS not in release.assets:
         raise UpdateError("nosums", release.tag)
-    data = _read_all(opener, release.assets[SUMS], MAX_SUMS_BYTES)
+    data = _read_all(opener, release.assets[SUMS], MAX_SUMS_BYTES, missing="nosums")
     digest = parse_sums(data.decode("utf-8", errors="replace")).get(name)
     if digest is None:
         raise UpdateError("nosums", name)
@@ -374,8 +454,8 @@ def install(release: Release, target: pathlib.Path, name: Optional[str] = None,
             while True:
                 try:
                     chunk = response.read(CHUNK)
-                except (OSError, ValueError) as error:
-                    raise UpdateError("network", str(error)) from error
+                except _failures() as error:
+                    raise _network_error(error) from error
                 if not chunk:
                     break
                 total += len(chunk)
@@ -445,11 +525,11 @@ def _ask_child(question: dict, timeout_s: float) -> dict:
     outcome = childrun.run(__name__, json.dumps(question), timeout_s=timeout_s)
     answer = outcome.answer
     if answer is None:
-        # Not a reason the interface knows: it says «no connection», as for
-        # any failure that isn't an `UpdateError`, and the detail says what.
-        raise RuntimeError(outcome.not_started or outcome.detail or "no answer")
+        # The child that asks didn't answer: not the network, and said so.
+        raise UpdateError("nochild", outcome.not_started or outcome.detail or "no answer")
     if "error" in answer:
-        raise UpdateError(answer["error"], answer.get("detail", ""))
+        raise UpdateError(answer["error"], answer.get("detail", ""),
+                          reset_at=answer.get("reset_at"), status=answer.get("status"))
     return answer
 
 
@@ -463,7 +543,8 @@ def _answer(question: dict) -> dict:
                            pathlib.Path(question["target"]), question.get("name"))
             return {"path": str(path)}
     except UpdateError as error:
-        return {"error": error.code, "detail": str(error)}
+        return {"error": error.code, "detail": str(error), "reset_at": error.reset_at,
+                "status": error.status}
     raise ValueError(f"unknown question: {question!r}")
 
 

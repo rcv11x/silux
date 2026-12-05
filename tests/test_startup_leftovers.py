@@ -56,7 +56,7 @@ class TestTheWindowLoadsNoNetwork(unittest.TestCase):
             window.buscar_actualizacion()
             window._tarea_de_red.wait(60000)
             qapp.processEvents()
-            print(_("updates.err.network") in window.settings_page.update_status.text())
+            print(_("updates.err.offline") in window.settings_page.update_status.text())
             print("loaded:" + ",".join(m for m in {self.NETWORK!r} if m in sys.modules))
         """)
         said_offline, loaded = answer.splitlines()

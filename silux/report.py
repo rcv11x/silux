@@ -838,6 +838,7 @@ def _diagnosis(snapshot: Snapshot, translate=in_spanish) -> str:
         lines.append(t("report.diag.nothing"))
 
     lines += _gpu_power_answers(snapshot, t)
+    lines += _update_check(snapshot, t)
 
     if snapshot.failures:
         lines += ["", f"**{t('report.diag.failures')}**", ""]
@@ -847,6 +848,41 @@ def _diagnosis(snapshot: Snapshot, translate=in_spanish) -> str:
             lines += [f"- `{failure.where}`{times}: {failure.error}", "",
                        "```text", failure.trace, "```", ""]
     return "\n".join(lines)
+
+
+# How this copy can be updated, and what the last check found.
+UPDATE_RUNS = {"appimage": "report.diag.updates.runs.appimage",
+               "readonly": "report.diag.updates.runs.readonly",
+               "source": "report.diag.updates.runs.source"}
+UPDATE_FOUND = {"newer": "report.diag.updates.newer", "current": "report.diag.updates.current",
+                "ahead": "report.diag.updates.ahead", "none": "report.diag.updates.none"}
+
+
+def _update_check(snapshot: Snapshot, t) -> list[str]:
+    """Looking for a new version: whether it does on opening, how this copy
+    is updated, and what the last check found, with why it failed in full.
+    From the terminal there's none: the report never goes on the network."""
+    check = snapshot.update_check
+    lines = ["", f"**{t('report.diag.updates')}**", ""]
+    if check is None:
+        return lines + [t("report.diag.updates.terminal")]
+    lines.append("- " + t("report.diag.updates.at_start.on" if check.at_start
+                          else "report.diag.updates.at_start.off"))
+    lines.append("- " + t(UPDATE_RUNS.get(check.runs, "report.diag.updates.runs.source")))
+    if check.at_s is None:
+        return lines + ["- " + t("report.diag.updates.never")]
+    if check.found == "error":
+        result = t("report.diag.updates.error").format(
+            reason=render.update_reason(check.code or "connection", check.reset_at_s,
+                                        check.status))
+    else:
+        result = t(UPDATE_FOUND.get(check.found, "report.diag.updates.none")).format(
+            version=render.version(check.version or ""))
+    lines.append("- " + t("report.diag.updates.last").format(when=render.moment(check.at_s),
+                                                             result=result))
+    if check.found == "error":
+        lines.append(f"  - `{check.code}`: {check.detail}")
+    return lines
 
 
 def _gpu_power_answers(snapshot: Snapshot, t) -> list[str]:

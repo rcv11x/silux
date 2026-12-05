@@ -1,16 +1,22 @@
 """Buscar una versión nueva y sustituir el AppImage, sin salir a la red.
 
-Todo pasa por un transporte falso: un diccionario de URL a bytes. Si un test
-pidiera algo que no está en él, falla en vez de ir a GitHub.
+Todo pasa por un transporte falso: un diccionario de URL a respuestas. Si un
+test pidiera algo que no está en él, falla en vez de ir a GitHub.
 """
 
+import email.message
+import errno
 import hashlib
+import http.client
 import io
 import json
 import os
 import pathlib
+import socket
+import ssl
 import stat
 import tempfile
+import time
 import unittest
 import urllib.error
 from unittest import mock
@@ -18,7 +24,25 @@ from unittest import mock
 from silux import __version__, desktop, updates
 from tests.test_desktop import HAS_SVG, _EnCasaFalsa
 
-V = "https://github.com/rcv11x/silux/releases/download/v0.5.0/"
+V = f"{updates.DOWNLOAD_URL}/v0.5.0/"
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+class Respuesta(io.BytesIO):
+    """Lo que contesta el transporte: su contenido, y la dirección en que
+    acabó después de las redirecciones."""
+
+    def __init__(self, data: bytes = b"", landed: str = ""):
+        super().__init__(data)
+        self.landed = landed
+
+    def geturl(self) -> str:
+        return self.landed
+
+
+def llega_a(url: str) -> Respuesta:
+    """`/releases/latest`, redirigida a `url`."""
+    return Respuesta(landed=url)
 
 
 class Red:
@@ -33,18 +57,27 @@ class Red:
         if url not in self.respuestas:
             raise AssertionError(f"el test no esperaba que se pidiera {url}")
         respuesta = self.respuestas[url]
-        if isinstance(respuesta, Exception):
+        if isinstance(respuesta, BaseException):
             raise respuesta
         if callable(respuesta):
             return respuesta()
-        return io.BytesIO(respuesta)
+        if isinstance(respuesta, Respuesta):
+            return respuesta
+        return Respuesta(respuesta, url)
 
 
-def _release(tag="v0.5.0", draft=False, prerelease=False, adjuntos=(updates.NORMAL, updates.COMPAT,
-                                                                     updates.SUMS)):
-    return {"tag_name": tag, "draft": draft, "prerelease": prerelease,
-            "html_url": f"https://github.com/rcv11x/silux/releases/tag/{tag}",
-            "assets": [{"name": n, "browser_download_url": V + n} for n in adjuntos]}
+def http_error(url: str, status: int, headers: dict) -> urllib.error.HTTPError:
+    message = email.message.Message()
+    for name, value in headers.items():
+        message[name] = value
+    return urllib.error.HTTPError(url, status, "error", message, None)
+
+
+# The headers of GitHub's answer once the 60 questions an hour are gone, as
+# its API sends them (x-ratelimit-reset is the moment it opens, in seconds).
+RATE_LIMITED = {"X-RateLimit-Limit": "60", "X-RateLimit-Remaining": "0",
+                "X-RateLimit-Reset": "1796504319", "X-RateLimit-Used": "60",
+                "X-RateLimit-Resource": "core"}
 
 
 class TestLasVersiones(unittest.TestCase):
@@ -58,75 +91,52 @@ class TestLasVersiones(unittest.TestCase):
                 self.assertIsNone(updates.parse_version(texto))
 
     def test_se_compara_como_numeros_y_no_como_texto(self):
-        lista = [_release("v0.9.1"), _release("v0.10.0"), _release("v0.2.0")]
-        self.assertEqual(updates.latest(lista).version, (0, 10, 0))
-
-    def test_ni_borradores_ni_prereleases(self):
-        lista = [_release("v0.4.1"), _release("v0.6.0", draft=True),
-                 _release("v0.5.0", prerelease=True)]
-        self.assertEqual(updates.latest(lista).version, (0, 4, 1))
-
-    def test_una_respuesta_rara_no_revienta(self):
-        for rara in (None, {}, "x", [1, None, {"tag_name": None}], [{"assets": "x", "tag_name": "v1.0.0"}]):
-            with self.subTest(rara=rara):
-                updates.latest(rara)
+        self.assertGreater(updates.release_for_tag("v0.10.0").order,
+                           updates.release_for_tag("v0.9.1").order)
 
     def test_contra_la_version_completa(self):
         # Que la pantalla diga «0.4» no cambia nada: se compara 0.4.0.
-        misma = updates.latest([_release("v" + __version__)])
+        misma = updates.release_for_tag("v" + __version__)
         self.assertFalse(updates.is_newer(misma))
-        self.assertTrue(updates.is_newer(updates.latest([_release("v0.4.1")]), "0.4.0"))
-        self.assertFalse(updates.is_newer(updates.latest([_release("v0.4.0")]), "0.4.0"))
+        self.assertTrue(updates.is_newer(updates.release_for_tag("v0.4.1"), "0.4.0"))
+        self.assertFalse(updates.is_newer(updates.release_for_tag("v0.4.0"), "0.4.0"))
         self.assertFalse(updates.is_newer(None, "0.4.0"))
 
     def test_which_one_is_this_copy(self):
-        release = updates.latest([_release("v0.4.0")])
+        release = updates.release_for_tag("v0.4.0")
         self.assertTrue(updates.is_current(release, "0.4.0"))
         self.assertFalse(updates.is_current(release, "0.4.0rc1"))
         self.assertFalse(updates.is_current(release, "0.4.1"))
         self.assertFalse(updates.is_current(None, "0.4.0"))
 
+    def test_a_tag_says_where_its_files_are(self):
+        release = updates.release_for_tag("2026.12.7")
+        self.assertEqual(release.url, "https://github.com/rcv11x/silux/releases/tag/2026.12.7")
+        base = "https://github.com/rcv11x/silux/releases/download/2026.12.7/"
+        self.assertEqual(release.assets, {name: base + name for name in
+                                          (updates.NORMAL, updates.COMPAT, updates.SUMS)})
+
 
 class TestLaVersionDePrueba(unittest.TestCase):
     """La 0.4-prueba1 es 0.4.0rc1 por debajo, y quien la instale tiene que
-    recibir la 0.4.0 final con un clic. `parse_version` no entendía «rc»: la
-    versión que corría salía None, y para `is_newer` nunca había nada más
-    nuevo. La ventana lo enseñaba: «Buscar ahora» no ponía el aviso."""
+    recibir la 0.4.0 final con un clic."""
 
     def test_la_final_va_por_delante_de_su_prueba(self):
-        final = updates.latest([_release("v0.4.0")])
+        final = updates.release_for_tag("v0.4.0")
         self.assertTrue(updates.is_newer(final, "0.4.0rc1"))
         self.assertTrue(updates.is_newer(final, "0.4.0rc2"))
         self.assertFalse(updates.is_newer(final, "0.4.0"))
-        self.assertTrue(updates.is_newer(updates.latest([_release("v0.4.1")]), "0.4.0rc1"))
-        self.assertFalse(updates.is_newer(updates.latest([_release("v0.3.0")]), "0.4.0rc1"))
+        self.assertTrue(updates.is_newer(updates.release_for_tag("v0.4.1"), "0.4.0rc1"))
+        self.assertFalse(updates.is_newer(updates.release_for_tag("v0.3.0"), "0.4.0rc1"))
 
     def test_la_version_que_corre_se_entiende(self):
-        # Contra la versión de verdad del paquete, no un caso escrito: si un
-        # día cambia de forma, esto falla en vez de dejar de avisar callado.
-        # Ahead of any version by date as well as of the pruebas.
+        # Contra la versión de verdad del paquete: si un día cambia de forma,
+        # esto falla en vez de dejar de avisar callado.
         mas_nueva = updates.Release(version=(9999, 12, 31), tag="9999.12.31", url="u")
         self.assertTrue(updates.is_newer(mas_nueva))
 
     def test_una_prueba_no_se_ofrece(self):
-        lista = [_release("v0.3.0"), _release("0.4.0rc1", prerelease=True)]
-        self.assertEqual(updates.latest(lista).version, (0, 3, 0))
-        # Ni aunque alguien la publique sin marcarla como prerelease.
-        lista = [_release("v0.3.0"), _release("0.4.0rc1")]
-        self.assertEqual(updates.latest(lista).version, (0, 3, 0))
-
-
-class TestNotThePagesOrder(unittest.TestCase):
-    """GitHub lists releases by the day of their tag's commit and, within a
-    day, by name as text («2026.12.9» after «2026.12.10»). «Buscar ahora»
-    goes by the version."""
-
-    def test_the_highest_version_wherever_it_is_listed(self):
-        page = [_release(tag) for tag in ("2026.12.9", "2026.12.10", "2026.11.30", "2026.12.2")]
-        found = updates.latest(page)
-        self.assertEqual(found.tag, "2026.12.10")
-        self.assertTrue(updates.is_newer(found, "2026.12.9"))
-        self.assertFalse(updates.is_newer(found, "2026.12.10"))
+        self.assertIsNone(updates.release_for_tag("0.4.0rc1"))
 
 
 class TestQueCopiaEs(unittest.TestCase):
@@ -168,12 +178,112 @@ class TestQueCopiaEs(unittest.TestCase):
                 os.chmod(carpeta, 0o755)
 
 
-class TestLaRed(unittest.TestCase):
-    def test_busca_en_la_api_de_releases_del_repositorio(self):
-        red = Red({updates.API_URL: json.dumps([_release("v0.5.0")]).encode()})
-        self.assertEqual(updates.check(red).version, (0, 5, 0))
-        self.assertEqual(red.pedidas, ["https://api.github.com/repos/rcv11x/silux/releases"])
+class TestNotTheApi(unittest.TestCase):
+    """Without an account, GitHub's API allows 60 questions an hour per
+    address, and behind a carrier's NAT many people share one: the check
+    failed for a tester for an hour at a time. The version comes from where
+    github.com sends `/releases/latest`, which that limit doesn't cover."""
 
+    def test_it_asks_where_the_latest_release_leads(self):
+        red = Red({updates.LATEST_URL: llega_a(f"{updates.RELEASES_URL}/tag/2026.12.7")})
+        found = updates.check(red)
+        self.assertEqual(found, updates.release_for_tag("2026.12.7"))
+        self.assertEqual(red.pedidas, ["https://github.com/rcv11x/silux/releases/latest"])
+
+    def test_nothing_published_lands_on_the_list(self):
+        red = Red({updates.LATEST_URL: llega_a(updates.RELEASES_URL)})
+        self.assertIsNone(updates.check(red))
+
+    def test_a_page_that_isnt_a_release_is_a_bad_reply(self):
+        for landed in ("https://github.com/login", f"{updates.RELEASES_URL}/tag/latest",
+                       f"{updates.RELEASES_URL}/tag/0.4.0rc1", ""):
+            with self.subTest(landed=landed), self.assertRaises(updates.UpdateError) as raised:
+                updates.check(Red({updates.LATEST_URL: llega_a(landed)}))
+            self.assertEqual(raised.exception.code, "badreply")
+
+    def test_no_api_url_anywhere_in_silux(self):
+        for path in sorted((ROOT / "silux").rglob("*.py")):
+            with self.subTest(path=path.name):
+                self.assertNotIn("api.github.com", path.read_text(encoding="utf-8"))
+
+
+class TestEachReasonOnItsOwn(unittest.TestCase):
+    """Every failure said «no connection to GitHub, or it dropped», a limit
+    reached as much as a missing network. Each now has its reason, from the
+    exception and never from its text, and the limit says when it opens."""
+
+    def _code(self, raised, url=updates.LATEST_URL):
+        with self.assertRaises(updates.UpdateError) as error:
+            updates.check(Red({url: raised}))
+        return error.exception
+
+    def test_the_network_and_the_names(self):
+        cases = (
+            (urllib.error.URLError(socket.gaierror(-2, "Name or service not known")), "dns"),
+            (urllib.error.URLError(ConnectionRefusedError(errno.ECONNREFUSED, "refused")),
+             "offline"),
+            (urllib.error.URLError(OSError(errno.ENETUNREACH, "Network is unreachable")),
+             "offline"),
+            (urllib.error.URLError(TimeoutError("timed out")), "timeout"),
+            (TimeoutError("timed out"), "timeout"),
+            (ConnectionResetError(errno.ECONNRESET, "reset"), "cut"),
+            (http.client.RemoteDisconnected("closed"), "cut"),
+            (http.client.IncompleteRead(b"half"), "cut"),
+            (urllib.error.URLError(ssl.SSLError(1, "wrong version number")), "tls"),
+            (urllib.error.URLError("something else"), "connection"),
+        )
+        for raised, code in cases:
+            with self.subTest(raised=type(raised).__name__, code=code):
+                self.assertEqual(self._code(raised).code, code)
+
+    def test_no_certificates_is_a_package(self):
+        raised = urllib.error.URLError(ssl.SSLCertVerificationError(1, "unable to get issuer"))
+        with mock.patch("os.path.isfile", return_value=False):
+            self.assertEqual(self._code(raised).code, "nocerts")
+
+    def test_the_limit_and_when_it_opens(self):
+        error = self._code(http_error(updates.LATEST_URL, 403, RATE_LIMITED))
+        self.assertEqual((error.code, error.status, error.reset_at), ("ratelimit", 403, 1796504319))
+        self.assertIn("x-ratelimit-remaining=0", str(error))
+
+    def test_a_limit_with_retry_after(self):
+        before = time.time()
+        error = self._code(http_error(updates.LATEST_URL, 429, {"Retry-After": "120"}))
+        self.assertEqual(error.code, "ratelimit")
+        self.assertGreaterEqual(error.reset_at, before + 120)
+
+    def test_another_http_error_says_its_status(self):
+        error = self._code(http_error(updates.LATEST_URL, 503, {}))
+        self.assertEqual((error.code, error.status), ("http", 503))
+        # A 403 that isn't the limit is an error, not the limit.
+        self.assertEqual(self._code(http_error(updates.LATEST_URL, 403, {})).code, "http")
+
+    def test_it_crosses_to_the_child_and_back(self):
+        from silux import childrun
+
+        def run(module, argument, timeout_s):
+            failing = Red({updates.LATEST_URL: http_error(updates.LATEST_URL, 403, RATE_LIMITED)})
+            opener = mock.Mock(open=lambda request, timeout: failing(request.full_url, timeout))
+            with mock.patch.object(updates, "_opener", return_value=opener):
+                answer = updates._answer(json.loads(argument))
+            return childrun.Outcome(answer=json.loads(json.dumps(answer)))
+
+        with mock.patch.object(childrun, "run", side_effect=run), \
+                self.assertRaises(updates.UpdateError) as raised:
+            updates.check_in_child()
+        self.assertEqual((raised.exception.code, raised.exception.reset_at, raised.exception.status),
+                         ("ratelimit", 1796504319, 403))
+
+    def test_a_child_that_does_not_answer_is_not_the_network(self):
+        from silux import childrun
+
+        with mock.patch.object(childrun, "run", return_value=childrun.Outcome(answer=None)), \
+                self.assertRaises(updates.UpdateError) as raised:
+            updates.check_in_child()
+        self.assertEqual(raised.exception.code, "nochild")
+
+
+class TestLaRed(unittest.TestCase):
     def test_el_user_agent_no_lleva_nada_del_equipo(self):
         self.assertEqual(updates.user_agent(), f"silux/{__version__}")
 
@@ -182,12 +292,13 @@ class TestLaRed(unittest.TestCase):
 
         def abrir_falso(peticion, timeout):
             abiertas.append((peticion, timeout))
-            return io.BytesIO(b"[]")
+            return llega_a(updates.RELEASES_URL)
 
         falso = mock.Mock(open=abrir_falso)
         with mock.patch.object(updates, "_opener", return_value=falso):
             updates.check()
         peticion, espera = abiertas[0]
+        self.assertEqual(peticion.full_url, updates.LATEST_URL)
         self.assertEqual(peticion.get_header("User-agent"), f"silux/{__version__}")
         self.assertEqual(set(peticion.headers), {"User-agent", "Accept"})
         self.assertEqual(espera, updates.TIMEOUT_S)
@@ -197,7 +308,7 @@ class TestLaRed(unittest.TestCase):
         # puede acabar saliendo a la red.
         with mock.patch.object(updates, "_opener", side_effect=AssertionError("salió")), \
                 self.assertRaises(updates.UpdateError) as caso:
-            updates.open_url("http://api.github.com/repos/rcv11x/silux/releases", 1)
+            updates.open_url("http://github.com/rcv11x/silux/releases/latest", 1)
         self.assertEqual(caso.exception.code, "insecure")
 
     def test_una_redireccion_a_http_se_corta(self):
@@ -224,23 +335,6 @@ class TestLaRed(unittest.TestCase):
             self.assertEqual(caso.exception.code, "insecure")
             self.assertEqual(destino.read_bytes(), b"viejo")
 
-    def test_sin_red_es_un_error_con_su_motivo(self):
-        red = Red({updates.API_URL: urllib.error.URLError("sin red")})
-        with self.assertRaises(updates.UpdateError) as caso:
-            updates.check(red)
-        self.assertEqual(caso.exception.code, "network")
-
-    def test_una_lista_enorme_no_se_lee_entera(self):
-        red = Red({updates.API_URL: b"[" + b" " * updates.MAX_LIST_BYTES + b"]"})
-        with self.assertRaises(updates.UpdateError) as caso:
-            updates.check(red)
-        self.assertEqual(caso.exception.code, "toolarge")
-
-    def test_una_respuesta_que_no_es_json(self):
-        with self.assertRaises(updates.UpdateError) as caso:
-            updates.check(Red({updates.API_URL: b"<html>"}))
-        self.assertEqual(caso.exception.code, "badreply")
-
 
 class TestSustituir(unittest.TestCase):
     NUEVO = b"\x7fELF el silux nuevo" * 1000
@@ -252,7 +346,7 @@ class TestSustituir(unittest.TestCase):
         self.destino = self.carpeta / "Silux.AppImage"
         self.destino.write_bytes(b"el viejo")
         self.destino.chmod(0o755)
-        self.release = updates.latest([_release("v0.5.0")])
+        self.release = updates.release_for_tag("v0.5.0")
 
     def _red(self, suma=None, contenido=None):
         suma = suma or hashlib.sha256(self.NUEVO).hexdigest()
@@ -281,13 +375,21 @@ class TestSustituir(unittest.TestCase):
         self._sin_restos()
 
     def test_sin_sumas_publicadas_no_se_baja_nada(self):
-        release = updates.latest([_release("v0.5.0", adjuntos=(updates.NORMAL, updates.COMPAT))])
-        red = Red({})
+        red = Red({V + updates.SUMS: http_error(V + updates.SUMS, 404, {})})
         with self.assertRaises(updates.UpdateError) as caso:
-            updates.install(release, self.destino, updates.NORMAL, red)
+            updates.install(self.release, self.destino, updates.NORMAL, red)
         self.assertEqual(caso.exception.code, "nosums")
-        self.assertEqual(red.pedidas, [])
+        self.assertEqual(red.pedidas, [V + updates.SUMS])
         self.assertEqual(self.destino.read_bytes(), b"el viejo")
+
+    def test_sin_el_appimage_publicado(self):
+        red = self._red()
+        red.respuestas[V + updates.NORMAL] = http_error(V + updates.NORMAL, 404, {})
+        with self.assertRaises(updates.UpdateError) as caso:
+            updates.install(self.release, self.destino, updates.NORMAL, red)
+        self.assertEqual(caso.exception.code, "noasset")
+        self.assertEqual(self.destino.read_bytes(), b"el viejo")
+        self._sin_restos()
 
     def test_las_sumas_no_listan_ese_appimage(self):
         red = Red({V + updates.SUMS: f"{'0' * 64}  otro.AppImage\n".encode()})
@@ -315,7 +417,7 @@ class TestSustituir(unittest.TestCase):
         red.respuestas[V + updates.NORMAL] = lambda: Cortada(self.NUEVO)
         with self.assertRaises(updates.UpdateError) as caso:
             updates.install(self.release, self.destino, updates.NORMAL, red)
-        self.assertEqual(caso.exception.code, "network")
+        self.assertEqual(caso.exception.code, "cut")
         self.assertEqual(self.destino.read_bytes(), b"el viejo")
         self._sin_restos()
 
@@ -345,12 +447,12 @@ class TestInAChild(unittest.TestCase):
         return mock.patch.object(childrun, "run", side_effect=run)
 
     def test_the_release_it_finds(self):
-        network = Red({updates.API_URL: json.dumps([_release("v0.5.0")]).encode()})
+        network = Red({updates.LATEST_URL: llega_a(f"{updates.RELEASES_URL}/tag/v0.5.0")})
         with self._through_json(network):
-            self.assertEqual(updates.check_in_child(), updates.latest([_release("v0.5.0")]))
+            self.assertEqual(updates.check_in_child(), updates.release_for_tag("v0.5.0"))
 
     def test_none_when_there_is_none(self):
-        with self._through_json(Red({updates.API_URL: b"[]"})):
+        with self._through_json(Red({updates.LATEST_URL: llega_a(updates.RELEASES_URL)})):
             self.assertIsNone(updates.check_in_child())
 
     def test_it_installs_and_says_where(self):
@@ -361,7 +463,7 @@ class TestInAChild(unittest.TestCase):
             network = Red({V + updates.SUMS: f"{digest}  {updates.NORMAL}\n".encode(),
                            V + updates.NORMAL: self.NEW})
             with self._through_json(network):
-                installed = updates.install_in_child(updates.latest([_release("v0.5.0")]),
+                installed = updates.install_in_child(updates.release_for_tag("v0.5.0"),
                                                      target, updates.NORMAL)
             self.assertEqual(installed, target)
             self.assertEqual(target.read_bytes(), self.NEW)
@@ -371,16 +473,16 @@ class TestInAChild(unittest.TestCase):
             network = Red({V + updates.SUMS: f"{'0' * 64}  {updates.NORMAL}\n".encode(),
                            V + updates.NORMAL: self.NEW})
             with self._through_json(network), self.assertRaises(updates.UpdateError) as raised:
-                updates.install_in_child(updates.latest([_release("v0.5.0")]),
+                updates.install_in_child(updates.release_for_tag("v0.5.0"),
                                          pathlib.Path(folder) / "Silux.AppImage",
                                          updates.NORMAL)
         self.assertEqual(raised.exception.code, "badhash")
 
-    def test_a_real_child_offline_says_network(self):
+    def test_a_real_child_offline_says_offline(self):
         # The suite's children go through a proxy where nothing listens.
         with self.assertRaises(updates.UpdateError) as raised:
             updates.check_in_child()
-        self.assertEqual(raised.exception.code, "network")
+        self.assertEqual(raised.exception.code, "offline")
 
 
 class TestElCiPublicaLasSumas(unittest.TestCase):
@@ -388,8 +490,7 @@ class TestElCiPublicaLasSumas(unittest.TestCase):
     que subir el CI, con los dos AppImage y con los nombres que se buscan."""
 
     def setUp(self):
-        self.flujo = (pathlib.Path(__file__).resolve().parent.parent
-                      / ".github" / "workflows" / "appimage.yml").read_text()
+        self.flujo = (ROOT / ".github" / "workflows" / "appimage.yml").read_text()
 
     def test_las_sumas_cubren_los_dos_appimage(self):
         # The line that writes the sums: the CI uses `sha256sum` elsewhere
@@ -428,7 +529,7 @@ class TestElAccesoDirecto(_EnCasaFalsa):
         red = Red({V + updates.SUMS: f"{hashlib.sha256(nuevo).hexdigest()}  "
                                      f"{updates.NORMAL}\n".encode(),
                    V + updates.NORMAL: nuevo})
-        updates.install(updates.latest([_release()]), destino, updates.NORMAL, red)
+        updates.install(updates.release_for_tag("v0.5.0"), destino, updates.NORMAL, red)
 
         self.assertEqual(destino.read_bytes(), nuevo)
         self.assertTrue(os.access(destino, os.X_OK))
@@ -436,10 +537,6 @@ class TestElAccesoDirecto(_EnCasaFalsa):
         # The one on the desktop too: the new AppImage took the same path.
         self.assertEqual(desktop.shortcut_path().read_text(), acceso)
         self.assertEqual(desktop.status(lanzador).state, "current")
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TestLaConexionSegura(unittest.TestCase):
@@ -461,12 +558,10 @@ class TestLaConexionSegura(unittest.TestCase):
         import sys
         with mock.patch.dict(sys.modules, {"ssl": None}):
             with self.assertRaises(updates.UpdateError) as error:
-                updates.open_url(updates.API_URL, 1.0)
+                updates.open_url(updates.LATEST_URL, 1.0)
         self.assertEqual(error.exception.code, "notls")
 
     def test_se_fia_de_los_certificados_del_sistema(self):
-        import os
-        import ssl
         sistema = next((r for r in updates.CA_BUNDLES if os.path.isfile(r)), None)
         if sistema is None:
             self.skipTest("este equipo no tiene almacén de certificados en un sitio conocido")
@@ -477,3 +572,7 @@ class TestLaConexionSegura(unittest.TestCase):
                          if isinstance(h, __import__("urllib.request").request.HTTPSHandler))
         self.assertIs(manejador._context, vacio)
         self.assertGreater(vacio.cert_store_stats()["x509_ca"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

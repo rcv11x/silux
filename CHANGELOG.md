@@ -20,8 +20,12 @@ que hace falta.
 
 - «Restablecer valores por defecto» pregunta antes de borrar tus ajustes
 - Lo que borra algo (restablecer, quitar el ayudante, borrar el historial) pregunta con un diálogo de Silux cuyos botones dicen lo que hacen
+- Si buscar actualizaciones falla, dice por qué: sin red, sin DNS, tiempo agotado, conexión segura o el límite de GitHub, con la hora a la que se abre
+- El informe dice qué pasó en la última búsqueda de actualizaciones
 
 ### 🐛 Arreglos
+
+- Buscar actualizaciones ya no falla a quien comparte dirección con muchos otros, como pasa con muchas operadoras de fibra y móvil (CGNAT)
 
 - La pestaña de la prueba de CPU ya no tiembla ni puede cerrar Silux con algunos tamaños de ventana, como los que dan los gestores de ventanas en mosaico
 

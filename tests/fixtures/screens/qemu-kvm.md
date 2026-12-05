@@ -458,3 +458,7 @@ SENSORES · 5 en 2 dispositivos
 
 - `cpu.clocks.current_hz` (este equipo no lo expone): El hipervisor no expone la frecuencia del procesador.
 - `cpu.power` (este equipo no lo expone): Esta CPU no expone contadores de energía RAPL.
+
+**Buscar actualizaciones**
+
+Desde la terminal no se busca: el informe nunca sale a la red.

@@ -70,7 +70,7 @@ from .. import __version__, build_id, desktop, failures, heap, i18n, render, sys
 from .. import settings as prefs_module
 from ..charts import ChartHistory
 from ..i18n import _
-from ..model import Snapshot
+from ..model import Snapshot, UpdateCheck
 from ..settings import Preferences
 from ..tracking import Tracker
 from . import icons, qt_translations, theme
@@ -312,16 +312,6 @@ class _TareaDeRed(QObject):
             pass                                       # the window closed meanwhile
 
 
-# Qué dice cada motivo de `updates.UpdateError`.
-ERRORES_DE_ACTUALIZACION = {
-    "network": "updates.err.network", "badreply": "updates.err.badreply",
-    "insecure": "updates.err.insecure", "noasset": "updates.err.noasset",
-    "nosums": "updates.err.nosums", "badhash": "updates.err.badhash",
-    "toolarge": "updates.err.toolarge", "write": "updates.err.write",
-    "notls": "updates.err.notls", "nocerts": "updates.err.nocerts",
-}
-
-
 class MainWindow(QMainWindow):
     def __init__(self, prefs: Preferences,
                  forzadas: Optional[dict[str, tuple]] = None):
@@ -412,6 +402,8 @@ class MainWindow(QMainWindow):
         self._instalar_version = updates.install_in_child
         self._version_nueva: Optional[updates.Release] = None
         self._tarea_de_red: Optional[_TareaDeRed] = None
+        # The last check's outcome, for the report (`for_the_report`).
+        self._last_check: dict = {}
 
         self._build_ui()
         # Started with the window (`start`): a capture asks GitHub nothing.
@@ -1175,12 +1167,12 @@ class MainWindow(QMainWindow):
         self._give_back_soon.start()
 
     def for_the_report(self, snapshot: Snapshot) -> Snapshot:
-        """The snapshot with what broke in the window too: the collector's
-        failures come in it, the interface's are kept here."""
+        """The snapshot with what only the window knows: what broke in it
+        (the collector's failures come in the snapshot, the interface's are
+        kept here), and its looking for a new version."""
         own = self.failures.recent()
-        if not own:
-            return snapshot
-        return dataclasses.replace(snapshot, failures=(*snapshot.failures, *own))
+        return dataclasses.replace(snapshot, failures=(*snapshot.failures, *own),
+                                   update_check=self.update_check())
 
     def _refresh_report_preview(self, snapshot: Snapshot) -> None:
         """Rebuild the open preview when what needs permissions changed: the
@@ -1344,23 +1336,44 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def _motivo(error) -> str:
-        clave = ERRORES_DE_ACTUALIZACION.get(getattr(error, "code", ""), "updates.err.network")
-        return _("updates.error").format(motivo=_(clave))
+        # Anything that isn't an `UpdateError` is ours, not the network's.
+        reason = render.update_reason(getattr(error, "code", "connection"),
+                                      getattr(error, "reset_at", None),
+                                      getattr(error, "status", None))
+        return _("updates.error").format(motivo=reason)
 
     def _buscada(self, release, error) -> None:
+        self._last_check = {"at_s": time.time()}
         if error is not None:
+            self._last_check.update(
+                found="error", code=getattr(error, "code", "connection"),
+                detail=str(error) or type(error).__name__,
+                reset_at_s=getattr(error, "reset_at", None), status=getattr(error, "status", None))
             self.settings_page.set_update_status(self._motivo(error))
             return
+        if release is not None:
+            self._last_check["version"] = release.version_text
         if updates.is_newer(release):
+            self._last_check["found"] = "newer"
             self._version_nueva = release
             self.settings_page.set_update_status(
                 _("updates.available").format(version=render.version(release.version_text)))
         elif updates.is_current(release):
+            self._last_check["found"] = "current"
             self.settings_page.set_update_status(
                 _("updates.latest").format(version=render.version(__version__)))
         else:
+            self._last_check["found"] = "none" if release is None else "ahead"
             self.settings_page.set_update_status(_("updates.none"))
         self._pintar_version_nueva()
+
+    def update_check(self) -> UpdateCheck:
+        """What the report says about looking for a new version."""
+        if updates.replaceable_path() is not None:
+            runs = "appimage"
+        else:
+            runs = "readonly" if os.environ.get("APPIMAGE") else "source"
+        return UpdateCheck(at_start=self.prefs.check_updates, runs=runs, **self._last_check)
 
     def _pintar_version_nueva(self) -> None:
         nueva = getattr(self, "_version_nueva", None)

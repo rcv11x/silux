@@ -657,3 +657,7 @@ Mobile GM965/GL960 Integrated Graphics: no tiene sensor de temperatura propio.
 - `memory.traffic` (este equipo no lo expone): Este equipo no publica cuánto tráfico mueve el controlador de memoria.
 - `cpu.voltage_v` (este equipo no lo expone): Este procesador no publica el voltaje del núcleo.
 - `gpus.0.temp_c` (este equipo no lo expone): Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio. (i915 y xe solo registran hwmon en las gráficas dedicadas, y no hay sensor del paquete.)
+
+**Buscar actualizaciones**
+
+Desde la terminal no se busca: el informe nunca sale a la red.

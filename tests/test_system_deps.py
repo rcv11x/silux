@@ -191,9 +191,11 @@ class TestTheUpdaterWithoutCertificates(unittest.TestCase):
     def test_it_says_the_certificates_are_missing(self):
         self.assertEqual(self._error(("/no/existe.crt",)), "nocerts")
 
-    def test_with_them_it_is_still_the_network(self):
+    def test_with_them_it_is_the_secure_connection(self):
+        # A certificate that doesn't verify with the store in place: a proxy
+        # in the middle or the clock, not a network that is down.
         with tempfile.NamedTemporaryFile(suffix=".crt") as certificado:
-            self.assertEqual(self._error((certificado.name,)), "network")
+            self.assertEqual(self._error((certificado.name,)), "tls")
 
 
 class TestModinfoOutsideTheUsersPath(unittest.TestCase):

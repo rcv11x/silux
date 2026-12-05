@@ -1348,6 +1348,37 @@ def moment_short(timestamp: float, now: Optional[float] = None) -> str:
     return time.strftime("%d/%m %H:%M" if then.tm_year == this_year else "%d/%m/%Y", then)
 
 
+def time_of_day(timestamp: float) -> str:
+    """«21:40»: a moment today or soon, in local time."""
+    return time.strftime("%H:%M", time.localtime(timestamp))
+
+
+# Why checking for or installing a new version failed, by `UpdateError.code`.
+# «ratelimit» and «http» carry a value of their own (`update_reason`).
+UPDATE_REASONS = {
+    "offline": "updates.err.offline", "dns": "updates.err.dns",
+    "timeout": "updates.err.timeout", "cut": "updates.err.cut", "tls": "updates.err.tls",
+    "nocerts": "updates.err.nocerts", "notls": "updates.err.notls",
+    "connection": "updates.err.connection", "nochild": "updates.err.nochild",
+    "badreply": "updates.err.badreply", "insecure": "updates.err.insecure",
+    "noasset": "updates.err.noasset", "nosums": "updates.err.nosums",
+    "badhash": "updates.err.badhash", "toolarge": "updates.err.toolarge",
+    "write": "updates.err.write",
+}
+
+
+def update_reason(code: str, reset_at: Optional[float] = None,
+                  status: Optional[int] = None) -> str:
+    """Why it failed, as the window and the report say it."""
+    if code == "ratelimit":
+        if reset_at is None:
+            return _("updates.err.ratelimit.later")
+        return _("updates.err.ratelimit").format(time=time_of_day(reset_at))
+    if code == "http":
+        return _("updates.err.http").format(status=status if status is not None else "?")
+    return _(UPDATE_REASONS.get(code, "updates.err.connection"))
+
+
 def cpu_test_length(seconds: float) -> str:
     """«Estándar · 5 min», as the list offers it."""
     return _(CPU_TEST_LENGTHS.get(seconds, "cputest.length.stability")).format(

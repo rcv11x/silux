@@ -12,6 +12,7 @@ from unittest import mock
 from silux import __version__, updates
 from silux.i18n import _
 from tests import qt
+from tests.test_equipos import EQUIPOS, shared_snapshot
 
 # Ahead of any version by date as well as of the pruebas.
 NUEVA = updates.Release(version=(9999, 12, 31), tag="9999.12.31",
@@ -58,7 +59,7 @@ class TestLaVentana(unittest.TestCase):
         self.assertIs(v._buscar_version, updates.check_in_child)
         v.buscar_actualizacion()
         self.esperar(v)
-        self.assertIn(_("updates.err.network"), v.settings_page.update_status.text())
+        self.assertIn(_("updates.err.offline"), v.settings_page.update_status.text())
         self.assertTrue(v.update_button.isHidden())
         self.assertTrue(v.settings_page.update_install_row.isHidden())
 
@@ -162,11 +163,38 @@ class TestLaVentana(unittest.TestCase):
     def test_un_error_de_red_se_dice(self):
         v = self.ventana()
         def falla(channel="stable"):
-            raise updates.UpdateError("network", "sin red")
+            raise updates.UpdateError("offline", "sin red")
         v._buscar_version = falla
         v.buscar_actualizacion()
         self.esperar(v)
-        self.assertIn(_("updates.err.network"), v.settings_page.update_status.text())
+        self.assertIn(_("updates.err.offline"), v.settings_page.update_status.text())
+
+    def test_github_limiting_says_until_when_and_the_report_says_why(self):
+        """A tester behind a carrier's NAT read «no connection» for an hour:
+        GitHub was limiting the questions from her address."""
+        from silux import render, report
+
+        opens = 1796504319
+        v = self.ventana()
+
+        def limited(channel="stable"):
+            raise updates.UpdateError("ratelimit", "HTTPError: HTTP Error 403 "
+                                      "(x-ratelimit-remaining=0)", reset_at=opens, status=403)
+
+        v._buscar_version = limited
+        v.buscar_actualizacion()
+        self.esperar(v)
+        said = v.settings_page.update_status.text()
+        self.assertIn(render.update_reason("ratelimit", opens), said)
+        self.assertIn(render.time_of_day(opens), said)
+        self.assertNotIn(_("updates.err.offline"), said)
+        check = v.update_check()
+        self.assertEqual((check.found, check.code, check.reset_at_s, check.status),
+                         ("error", "ratelimit", opens, 403))
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        text = "\n".join(report._update_check(v.for_the_report(snapshot), _))
+        self.assertIn(render.update_reason("ratelimit", opens), text)
+        self.assertIn("x-ratelimit-remaining=0", text)
 
     def test_desde_el_codigo_solo_avisa_y_no_baja_nada(self):
         v = self.ventana()

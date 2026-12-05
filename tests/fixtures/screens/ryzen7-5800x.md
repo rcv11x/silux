@@ -821,3 +821,7 @@ SENSORES · 65 en 9 dispositivos
   - nvmlDeviceGetSamples: NVML_ERROR_NOT_FOUND (6)
   - nvmlDeviceGetTotalEnergyConsumption: 15583287 mJ
   - ceiling: 330.0 W, 1.5 x 220.0 W
+
+**Buscar actualizaciones**
+
+Desde la terminal no se busca: el informe nunca sale a la red.

@@ -733,3 +733,7 @@ SENSORES · 29 en 5 dispositivos
 
 - GeForce RTX 4060 (0000:01:00.0)
   - runtime_status: active
+
+**Buscar actualizaciones**
+
+Desde la terminal no se busca: el informe nunca sale a la red.
