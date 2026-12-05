@@ -254,9 +254,10 @@ class TestAUsbBridge(unittest.TestCase):
             for identifier in (self.DISK_SERIAL, self.WWN, self.TABLE_UUID, self.SERIAL):
                 self.assertNotIn(identifier.encode(), everything, identifier)
             record = (folder / "run/udev/data/b65:240").read_text()
+            # The keys read, and what is on the disk (its partition table).
             self.assertEqual(sorted(line.split("=")[0] for line in record.splitlines()),
                              ["E:ID_ATA", "E:ID_ATA_ROTATION_RATE_RPM", "E:ID_MODEL_ENC",
-                              "E:ID_REVISION"])
+                              "E:ID_PART_TABLE_TYPE", "E:ID_REVISION"])
             disk = {d.name: d for d in volcado.snapshot_of(folder).disks}["sdz"]
             self.assertEqual((disk.model, disk.kind), ("KINGSTON SA400S37240G", "SSD"))
 

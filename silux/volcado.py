@@ -44,7 +44,7 @@ import time
 from typing import Optional
 
 from . import privacidad, spd, sysroot
-from .providers.storage import UDEV_DATA, UDEV_KEYS
+from .providers.storage import PROC_MOUNTS, UDEV_DATA, UDEV_KEYS, device_mounts, usage
 from .providers.sysfs_cpu import FREQUENCY_SOURCES
 
 # What is copied is what the mounted dump answers: one list for both.
@@ -393,6 +393,10 @@ def _collect(sleeping: _SleepingCards | None = None):
             collector.snapshot()
         finally:
             collector.close()
+        # The space of every device's mount, not only of those the Collector
+        # measures: a root on a device-mapper is one it doesn't yet.
+        for mountpoint in device_mounts(_read(PROC_MOUNTS) or ""):
+            usage(mountpoint)
     return read_paths, listed, checked, sysroot.recorded_data()
 
 
@@ -441,6 +445,36 @@ def _partition_starts(paths: set[str]) -> set[str]:
     return starts
 
 
+# Each block device's chain and what is on it, recorded whether the Collector
+# reads it yet or not. An encrypted or LVM root is a device-mapper over a
+# partition: without the partition's `holders`, the device-mapper's `slaves`
+# and its `dm/` folder, a dump can't tell where the root is.
+BLOCK = "/sys/class/block"
+BLOCK_FILES = ("dev", "size", "ro", "removable", "partition", "dm/name", "dm/uuid")
+BLOCK_FOLDERS = ("holders", "slaves")
+
+
+def _block_extras() -> tuple[set[str], set[str]]:
+    """The files and the folders of `BLOCK_FILES` and `BLOCK_FOLDERS` of every
+    block device, and each one's udev record."""
+    files: set[str] = set()
+    folders: set[str] = set()
+    try:
+        names = sorted(os.listdir(sysroot.path(BLOCK)))
+    except OSError:
+        return files, folders
+    for name in names:
+        base = f"{BLOCK}/{name}"
+        files |= {f"{base}/{item}" for item in BLOCK_FILES
+                  if os.path.isfile(sysroot.path(f"{base}/{item}"))}
+        folders |= {f"{base}/{item}" for item in BLOCK_FOLDERS
+                    if os.path.isdir(sysroot.path(f"{base}/{item}"))}
+        number = _read(f"{base}/dev")
+        if number and os.path.isfile(sysroot.path(f"{UDEV_DATA}/b{number}")):
+            files.add(f"{UDEV_DATA}/b{number}")
+    return files, folders
+
+
 def _gpu_extras() -> set[str]:
     """The paths of `GPU_EXTRAS`, of the bridges and of event_source."""
     import glob
@@ -479,6 +513,9 @@ class _Copy:
         self.unreadable: set[str] = set()
         # When each counter file was copied, for its second reading.
         self.counters: dict[str, float] = {}
+        # The folders whose entries were all recorded. Any other folder in
+        # the dump is there, but what it holds wasn't read.
+        self.walked: set[str] = set()
 
     def _inside(self, path: str) -> pathlib.Path:
         return self.target / path.lstrip("/")
@@ -605,6 +642,7 @@ class _Copy:
             entries = os.listdir(sysroot.path(real_path))
         except OSError:
             return
+        self.walked.add(real_path)
         for name in entries:
             child = os.path.join(real_path, name)
             if os.path.islink(sysroot.path(child)):
@@ -744,16 +782,41 @@ IDENTIFY_SERIAL = (*range(10, 20), *range(108, 112), *range(176, 206))
 UDEV_IDENTIFIERS = re.compile(r"ID_(USB_)?SERIAL(_SHORT)?|ID_WWN(_WITH_EXTENSION)?")
 
 
+# Of a block device's udev record, besides `UDEV_KEYS`: what is on it, for
+# what isn't mounted and for a device-mapper's chain. None names anyone; the
+# file systems' UUIDs and labels, and the partitions' names, go.
+UDEV_BLOCK_KEYS = frozenset({
+    "DEVTYPE", "ID_FS_TYPE", "ID_FS_USAGE", "ID_FS_VERSION", "ID_PART_TABLE_TYPE",
+    "ID_PART_ENTRY_NUMBER", "DM_NAME", "DM_UUID", "DM_VG_NAME", "DM_LV_NAME",
+})
+# In a device-mapper's identifier, the volume's own: cryptsetup writes
+# «CRYPT-LUKS2-<its UUID, no dashes>-<name>», LVM «LVM-<VG's id><LV's id>».
+DM_IDS = re.compile(r"[0-9A-Za-z]{16,}")
+
+
+def dm_uuid_without_ids(value: str) -> str:
+    """A device-mapper's identifier with its volume's ids at zero: what kind
+    it is (CRYPT-LUKS2, LVM) and its name stay."""
+    kind, sep, rest = value.partition("-")
+    if kind == "CRYPT":
+        version, sep2, rest = rest.partition("-")
+        return f"{kind}{sep}{version}{sep2}{DM_IDS.sub(lambda m: '0' * len(m.group()), rest)}"
+    return f"{kind}{sep}{DM_IDS.sub(lambda m: '0' * len(m.group()), rest)}"
+
+
 def _udev_record_kept(text: str) -> tuple[str, list[str]]:
-    """A udev record with only the keys Silux reads, and the identifiers it
-    had: serial numbers, the bridge's, the WWN. The rest (the partition
-    table's UUID, the by-id links named after the serial) just goes."""
+    """A udev record with only the keys Silux reads and those of
+    `UDEV_BLOCK_KEYS`, and the identifiers it had: serial numbers, the
+    bridge's, the WWN. The rest (the partition table's UUID, the by-id links
+    named after the serial) just goes."""
     kept, secrets = [], []
     for line in text.splitlines():
         key, sep, value = line.removeprefix("E:").partition("=")
         if not (line.startswith("E:") and sep):
             continue
-        if key in UDEV_KEYS:
+        if key == "DM_UUID":
+            kept.append(f"E:{key}={dm_uuid_without_ids(value)}")
+        elif key in UDEV_KEYS or key in UDEV_BLOCK_KEYS:
             kept.append(line)
         elif UDEV_IDENTIFIERS.fullmatch(key) and len(value) >= 4:
             secrets.append(value)
@@ -955,7 +1018,13 @@ class _Anonymizer:
                 clean, identifiers = _udev_record_kept(data.decode(errors="replace"))
                 for identifier in identifiers:
                     self._secret(identifier, "disk_serial")
-                path.write_text(clean)
+                # A volume group's name may carry the machine's (Fedora's
+                # «fedora_<host>»), and a LUKS volume's name its UUID.
+                path.write_text(self._replace_text(clean))
+                continue
+            if relative.endswith("/dm/uuid"):
+                path.write_text(self._replace_text(
+                    dm_uuid_without_ids(data.decode(errors="replace").strip())) + "\n")
                 continue
             if name == "id" and "/ata_device/" in relative:
                 clean, serial = _identify_without_serial(data.decode(errors="replace"))
@@ -1075,6 +1144,11 @@ class _Anonymizer:
                     os.symlink(new, path)
             if path.name in self.interfaces:
                 path.rename(path.with_name(self.interfaces[path.name]))
+
+    def renamed_path(self, path: str) -> str:
+        """`path` as `rename_interfaces` leaves it in the tree. Not
+        `_replace_text`: that zeroes a UUID, and folders keep theirs."""
+        return "/".join(self.interfaces.get(part, part) for part in path.split("/"))
 
     def _replace_in(self, value):
         """`_replace_text` on every string, keys too, as it is and not as JSON
@@ -1361,7 +1435,7 @@ def mounted(folder: pathlib.Path):
         copy = pathlib.Path(tmp) / "raiz"
         shutil.copytree(folder, copy, symlinks=True)
         manifest = json.loads((copy / MANIFEST).read_text())
-        for empty_dir in manifest.get("vacios", []):
+        for empty_dir in manifest.get("vacios", []) + manifest.get("sin_leer", []):
             (copy / empty_dir.lstrip("/")).mkdir(parents=True, exist_ok=True)
         for unreadable_path in manifest.get("ilegibles", []):
             path = copy / unreadable_path.lstrip("/")
@@ -1412,6 +1486,20 @@ def snapshot_of(folder: pathlib.Path):
 
 # -- main -----------------------------------------------------------------------
 
+def _empty_folders(work: pathlib.Path, walked: set[str],
+                   clean: "_Anonymizer") -> tuple[list[str], list[str]]:
+    """The dump's empty folders: those read and empty, and those only there.
+
+    Git doesn't keep empty folders, and some count: /proc's processes, or a
+    /sys/firmware/efi only checked for existence. They're noted and
+    recreated when mounting.
+    """
+    empty = sorted("/" + str(d.relative_to(work)) for d in work.rglob("*")
+                   if d.is_dir() and not d.is_symlink() and not any(d.iterdir()))
+    read = {clean.renamed_path(path) for path in walked}
+    return [path for path in empty if path in read], [path for path in empty if path not in read]
+
+
 def dump(name: str, base: pathlib.Path,
            own: dict[str, str] | None = None) -> pathlib.Path:
     target = base / name
@@ -1421,15 +1509,16 @@ def dump(name: str, base: pathlib.Path,
     # First, before anything wakes it: how each card is.
     sleeping = _SleepingCards()
     read_paths, listed, checked, recording = _collect(sleeping)
+    block_files, block_folders = _block_extras()
     read_paths |= (_alternatives(read_paths) | sleeping.power_files() | _gpu_extras()
-                   | _partition_starts(read_paths | checked))
+                   | _partition_starts(read_paths | checked) | block_files)
     read_paths = _to_copy(read_paths, sleeping)
     checked = {c for c in checked if not sleeping.forbidden(c) and not never_copied(c)}
     with tempfile.TemporaryDirectory(prefix="silux-volcado-") as tmp:
         work = pathlib.Path(tmp) / name
         work.mkdir()
         copy = _Copy(work)
-        for path in sorted(listed):
+        for path in sorted(listed | block_folders):
             copy.directory(path)
         for path in sorted(read_paths):
             copy.copy_file(path)
@@ -1453,14 +1542,13 @@ def dump(name: str, base: pathlib.Path,
         # Of what was left out (the interfaces in series), nothing goes.
         _second_reading_of_what_is_left(work)
 
-        # Git doesn't keep empty folders, and some count: /proc's processes,
-        # or a /sys/firmware/efi only checked for existence. They're noted and
-        # recreated when mounting.
-        empty_dirs = sorted("/" + str(d.relative_to(work)) for d in work.rglob("*")
-                        if d.is_dir() and not d.is_symlink() and not any(d.iterdir()))
+        # «vacios» were read and are empty; «sin_leer» are there, but what
+        # they hold wasn't recorded.
+        read_empty, unread_empty = _empty_folders(work, copy.walked, clean)
         (work / MANIFEST).write_text(json.dumps({
             "herramienta": 1,
-            "vacios": empty_dirs,
+            "vacios": read_empty,
+            "sin_leer": unread_empty,
             "ilegibles": sorted(clean._replace_text(c) for c in copy.unreadable),
             # How each card was before anything was read, by its slot.
             "energia_de_las_graficas": sleeping.states,

@@ -432,6 +432,13 @@ lee sin permisos: lo del ayudante está propuesto, no hecho. `manifiesto.json` d
 pudo grabar: NVML, lo que lee el ayudante y lo que sale de restar dos
 lecturas. Qué equipos hay volcados, en [equipos-probados.md](equipos-probados.md).
 
+El volcado graba lo que el `Collector` lee y, además, lo que hará falta para
+los discos aunque hoy no se lea: la cadena de cada dispositivo de bloques
+(`holders`, `slaves` y `dm/`), su registro de udev sin identificadores y el
+espacio de cada montaje. En el manifiesto, `vacios` son carpetas leídas y
+vacías, y `sin_leer` carpetas que están pero cuyo contenido no se grabó; si
+Silux pasa a listar una de estas, lo dice `test_dump_block_chain`.
+
 Un proveedor nuevo que lea el sistema sin pasar por `sysroot` lo caza
 `test_sysroot`: con una raíz vacía, el `Collector` no puede tocar ni un
 camino del equipo de verdad.

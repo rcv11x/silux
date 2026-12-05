@@ -31,7 +31,7 @@ class BancoDeDiscos(unittest.TestCase):
         parches = [
             mock.patch.object(storage, "SYS_BLOCK", self.root / "block"),
             mock.patch.object(storage, "PROC_MOUNTS", str(self.root / "mounts")),
-            mock.patch.object(storage, "_usage", lambda punto: (1000, 4000)),
+            mock.patch.object(storage, "usage", lambda punto: (1000, 4000)),
         ]
         for parche in parches:
             parche.start()
@@ -394,7 +394,7 @@ class TestRootsReserveIsReserved(unittest.TestCase):
         st = os.statvfs_result((bloque, bloque, f_blocks, f_bfree, f_bavail,
                                 0, 0, 0, 0, 255))
         with mock.patch.object(storage.os, "statvfs", return_value=st):
-            usados, libres = storage._usage("/")
+            usados, libres = storage.usage("/")
         particion = Partition(name="nvme0n1p2", mountpoint="/", filesystem="ext4",
                               size_bytes=int(476.4e9), used_bytes=usados, free_bytes=libres)
         disco = Disk(name="nvme0n1", kind="NVMe", size_bytes=int(476.4e9),
@@ -421,7 +421,7 @@ class TestWhatADumpKeepsOfTheUsage(unittest.TestCase):
         sysroot.start_recording()
         try:
             with mock.patch.object(storage.os, "statvfs", return_value=st):
-                usados, libres = storage._usage("/mnt/juegos")
+                usados, libres = storage.usage("/mnt/juegos")
         finally:
             grabado = sysroot.recorded_data()
         self.assertEqual(grabado, {"statfs": {"/mnt/juegos": self.FIELDS}})
@@ -439,9 +439,9 @@ class TestWhatADumpKeepsOfTheUsage(unittest.TestCase):
             grabado["statfs"] = {"/media/unidad2": self.FIELDS}
             ruta.write_text(json.dumps(grabado))
             sysroot.forget()
-            usados, libres = storage._usage("/media/unidad2")
+            usados, libres = storage.usage("/media/unidad2")
             # A dump that records the fields reads only them.
-            self.assertEqual(storage._usage("/"), (None, None))
+            self.assertEqual(storage.usage("/"), (None, None))
         bloques, libres_raiz, disponibles, bloque = self.FIELDS
         self.assertEqual(usados, (bloques - libres_raiz) * bloque)
 
@@ -453,7 +453,7 @@ class TestWhatADumpKeepsOfTheUsage(unittest.TestCase):
         pairs = json.loads((folder / "grabado.json").read_text())["statvfs"]
         with volcado.mounted(folder):
             for mountpoint, pair in pairs.items():
-                self.assertEqual(storage._usage(mountpoint), tuple(pair), mountpoint)
+                self.assertEqual(storage.usage(mountpoint), tuple(pair), mountpoint)
 
 
 class TestEspacioLibre(unittest.TestCase):

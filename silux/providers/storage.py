@@ -367,9 +367,9 @@ def _usb_speed(base: pathlib.Path) -> Optional[float]:
 # rotation are there while sysfs only has the bridge's. Readable by anyone.
 UDEV_DATA = "/run/udev/data"
 
-# The keys read, and the only ones a dump keeps: the record also carries the
-# disk's and the bridge's serial numbers, the WWN and the partition table's
-# UUID.
+# The keys read. A dump keeps these and what is on each device
+# (`volcado.UDEV_BLOCK_KEYS`): the record also carries the disk's and the
+# bridge's serial numbers, the WWN and the partition table's UUID.
 UDEV_KEYS = frozenset({"ID_ATA", "ID_MODEL_ENC", "ID_REVISION", "ID_ATA_ROTATION_RATE_RPM"})
 
 
@@ -643,7 +643,7 @@ def _partitions(base: pathlib.Path, disk: str,
         filesystem, mountpoint = mounts.get(entry.name, (None, None))
         used = free = None
         if mountpoint:
-            used, free = _usage(mountpoint)
+            used, free = usage(mountpoint)
         yield Partition(
             name=entry.name,
             size_bytes=sectors * SECTOR,
@@ -654,7 +654,7 @@ def _partitions(base: pathlib.Path, disk: str,
         )
 
 
-def _usage(mountpoint: str) -> tuple[Optional[int], Optional[int]]:
+def usage(mountpoint: str) -> tuple[Optional[int], Optional[int]]:
     """How much a mounted file system uses, and how much it has free.
 
     Used is what is free to nobody (f_blocks − f_bfree) and free what anyone
@@ -735,6 +735,18 @@ def _mounts(table: str) -> dict[str, tuple[str, str]]:
         # shows many times, and the root is the one that matters.
         found.setdefault(name, (filesystem, _unescape(mountpoint)))
     return found
+
+
+def device_mounts(table: str) -> list[str]:
+    """Every mount point of a device in `/proc/mounts`, a btrfs subvolume's
+    too: `_mounts` keeps one per partition."""
+    points = []
+    for line in table.splitlines():
+        fields = line.split()
+        if len(fields) >= 3 and fields[0].startswith("/dev/") \
+                and fields[2] not in VIRTUAL_FILESYSTEMS:
+            points.append(_unescape(fields[1]))
+    return points
 
 
 def _unescape(mountpoint: str) -> str:
