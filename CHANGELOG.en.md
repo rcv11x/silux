@@ -6,6 +6,29 @@ versions in Spanish.
 
 ---
 
+## 2026.12.6.1 (2026-12-05)
+
+### ✨ Improved
+
+- After updating, a clear notice with Silux's icon and "Restart now" and "Later" buttons
+- In Shortcuts, if the menu opens a different AppImage, Silux tells you which one, and the wording says AppImage instead of "copy"
+- The CPU test picture comes out of the grain once, at the start, and stays clean until the end
+- In "All and one", the picture says "Now with one thread" while it renders again
+- The permissions helper can only read the processor registers Silux uses
+- A disk on USB 2 or slower says so on its card, with what could speed it up
+- The memory and disk tests explain what each figure means with a "?"
+
+### 🐛 Fixed
+
+- Qt's own dialog buttons follow the interface language instead of English
+- A USB device that writes a code instead of its maker now shows its real maker
+- On Home charts, the end dot stays on the tip of the line as it glides
+- Snap mounts no longer show as /media/unidadN in the report or in anonymous screenshots
+
+### ⚠️ Known issues
+
+- If you granted permissions for good, Silux will ask you once to update the helper, with your password
+
 ## 2026.12.6 (2026-12-05)
 
 ### 🚀 Highlights
