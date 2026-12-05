@@ -117,18 +117,27 @@ fn what_moved_is_noted_as_the_lap_goes() {
             ..job(Pattern::Random, Direction::Read, 4096, 2)
         };
         let lap = run(&target, &job, &Control::default()).unwrap();
-        // A quarter of a second each; one fewer when the watcher woke late.
+        // At most one a quarter of a second, none before its quarter, and
+        // at least one. Not one every quarter: the watcher skips those it
+        // slept through, and a busy machine can keep it asleep past one;
+        // waking late, two can even come close together.
+        assert!(!lap.samples.is_empty(), "{engine}");
         assert!(
-            (2..=3).contains(&lap.samples.len()),
+            lap.samples.len() as u64 <= lap.elapsed_ns / SAMPLE_NS,
             "{engine} {:?}",
             lap.samples
         );
+        for (index, sample) in lap.samples.iter().enumerate() {
+            assert!(
+                sample.at_ns >= (index as u64 + 1) * SAMPLE_NS,
+                "{engine} {:?}",
+                lap.samples
+            );
+        }
         for pair in lap.samples.windows(2) {
             assert!(pair[1].at_ns > pair[0].at_ns, "{engine}");
             assert!(pair[1].bytes >= pair[0].bytes, "{engine}");
-            assert!(pair[1].at_ns - pair[0].at_ns >= SAMPLE_NS / 2, "{engine}");
         }
-        assert!(lap.samples[0].at_ns >= SAMPLE_NS, "{engine}");
         assert!(lap.samples.last().unwrap().bytes <= lap.bytes, "{engine}");
         assert!(lap.samples.last().unwrap().bytes > 0, "{engine}");
     }
