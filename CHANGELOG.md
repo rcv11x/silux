@@ -25,6 +25,7 @@ que hace falta.
 
 - Los botones de los diálogos de Qt salen en el idioma de la interfaz, no en inglés
 - En las gráficas de Inicio, el punto del final va pegado a la punta de la línea mientras se desliza
+- Los montajes de snap ya no salen como /media/unidadN en el informe ni en las capturas anónimas
 
 ## 2026.12.6 (2026-12-05)
 

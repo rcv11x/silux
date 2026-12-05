@@ -935,7 +935,7 @@ class _Anonymizer:
         return privacidad.EMAIL.sub(email, text)
 
     def _mount(self, mount_point: str) -> str:
-        if mount_point in privacidad._SYSTEM_MOUNTS:
+        if privacidad.is_system_mount(mount_point):
             return mount_point
         return self.mounts.setdefault(mount_point, privacidad.MOUNT.format(len(self.mounts) + 1))
 

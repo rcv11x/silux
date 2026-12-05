@@ -79,6 +79,14 @@ _SYSTEM_MOUNTS = frozenset((
     "/gnu", "/snap", "/swap", "/recovery",
 ))
 MOUNT = "/media/unidad{}"
+# A snap is mounted at /snap/<package>/<revision>: a package's name is
+# everyone's.
+_SNAP_MOUNT = re.compile(r"/snap/[a-z0-9][a-z0-9-]*/(?:\d+|current|x\d+)")
+
+
+def is_system_mount(path: str) -> bool:
+    """Whether the system set this mount point, which names nobody."""
+    return path in _SYSTEM_MOUNTS or bool(_SNAP_MOUNT.fullmatch(path))
 
 
 # Kernel parameters whose value names this machine: a disk, an encrypted
@@ -311,7 +319,7 @@ def mount_substitutes(snapshot: Snapshot) -> dict[str, str]:
     for disk in snapshot.disks:
         for partition in disk.partitions:
             path = partition.mountpoint
-            if path and path not in _SYSTEM_MOUNTS:
+            if path and not is_system_mount(path):
                 mounts.setdefault(path, MOUNT.format(len(mounts) + 1))
     return mounts
 
@@ -319,7 +327,7 @@ def mount_substitutes(snapshot: Snapshot) -> dict[str, str]:
 def mount_substitute(path: Optional[str], mounts: dict[str, str]) -> Optional[str]:
     """`path` as `mount_substitutes` covers it. One no longer mounted (the
     pen drive a disk test ran on) gets a number of its own."""
-    if not path or path in _SYSTEM_MOUNTS:
+    if not path or is_system_mount(path):
         return path
     return mounts.get(path) or MOUNT.format(len(mounts) + 1)
 
