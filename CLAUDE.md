@@ -387,9 +387,9 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   [docs/benchmark.md](docs/benchmark.md)
 - Qué se ha validado contra qué pieza y qué se escribió a ciegas (NVIDIA sí,
   ARM no): [docs/equipos-probados.md](docs/equipos-probados.md). Hay treinta
-  y dos equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
+  y tres equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
   el Ryzen 7 5800X3D, una máquina QEMU/KVM como la de un probador
-  (`qemu-kvm`, hecha aquí con QEMU), y veintiocho importados del anexo de un
+  (`qemu-kvm`, hecha aquí con QEMU), y veintinueve importados del anexo de un
   informe: un ThinkPad T14 (`i5-1135g7`), un sobremesa con Gentoo,
   OpenRC y una RTX 4060 (`i7-10700f`), un Lenovo LOQ híbrido con una RTX
   4050 (`i5-12450h`), un portátil con un Celeron N4000 (`celeron-n4000`),
@@ -417,9 +417,11 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   con nouveau desde Mint en vivo (`ryzen7-5800x-nouveau`), un portátil
   TUXEDO con un Ryzen AI 9 HX 370, la telemetría 3.0 de su Radeon 890M y
   batería (`ryzen-ai9-hx370`), un Xeon E3-1270 V2 con una RX 580, Arch,
-  Hyprland y los errores del kernel desde el arranque (`xeon-e3-1270v2`), y
+  Hyprland y los errores del kernel desde el arranque (`xeon-e3-1270v2`),
   un Ryzen 7 7800X3D con una RX 7900 XTX con OverDrive, una placa AM5 de
-  Gigabyte sin SMBus y la temperatura del chipset (`7800x3d`).
+  Gigabyte sin SMBus y la temperatura del chipset (`7800x3d`), y un Dell
+  Inspiron con un i7-3517U, una Radeon HD 7570M dormida con `radeon`, la
+  raíz en LUKS con LVM y la batería sin tensión (`i7-3517u`).
 - Lo que enseña cada volcado, página a página, está en
   `tests/fixtures/screens/`: un cambio que lo altera falla en
   `test_screen_references` hasta que se rehace con
