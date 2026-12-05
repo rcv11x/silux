@@ -11,6 +11,7 @@ import itertools
 import os
 import pathlib
 import shutil
+import subprocess
 import tempfile
 import threading
 import time
@@ -22,6 +23,8 @@ except ImportError:
     silux_bench = None
 
 MIB = 1024 * 1024
+# How often a lap takes a sample.
+QUARTER_NS = 250_000_000
 # The same place the crate's tests use, and the same way to move them to
 # another disk: the suite's own folder is in memory on many systems.
 BUILD = pathlib.Path(__file__).parent.parent / "native" / "silux_bench" / "target"
@@ -120,17 +123,43 @@ class TestDiskFile(unittest.TestCase):
             self.assertLessEqual(lap["latency_p99_ns"], lap["latency_p999_ns"])
             self.assertLessEqual(lap["latency_p999_ns"], lap["latency_max_ns"])
             self.assertLessEqual(lap["latency_min_ns"], lap["latency_mean_ns"])
-            # One every quarter of a second while the lap ran: a slow
-            # machine finishing its last requests can run past the third.
-            samples = lap["samples"]
-            self.assertGreaterEqual(len(samples), 2)
-            self.assertLessEqual(len(samples), lap["elapsed_ns"] // 250_000_000)
-            for (first_at, first), (second_at, second) in zip(samples, samples[1:]):
-                self.assertLess(first_at, second_at)
-                self.assertLessEqual(first, second)
-            self.assertLessEqual(samples[-1][1], lap["bytes"])
+            self._samples_hold(lap)
         if file.no_cow is not False:
             self.assertEqual(file.cached_bytes(), 0)
+
+    def _samples_hold(self, lap) -> None:
+        """At most one sample every quarter of a second, never before its
+        quarter, in order, and at least one. Not one per quarter: the
+        timing thread skips the quarters it slept through, and a busy
+        machine (a CI runner) can leave it asleep for one."""
+        samples = lap["samples"]
+        self.assertGreaterEqual(len(samples), 1)
+        self.assertLessEqual(len(samples), lap["elapsed_ns"] // QUARTER_NS)
+        for index, (at, _moved) in enumerate(samples):
+            self.assertGreaterEqual(at, (index + 1) * QUARTER_NS)
+        for (first_at, first), (second_at, second) in zip(samples, samples[1:]):
+            self.assertLess(first_at, second_at)
+            self.assertLessEqual(first, second)
+        self.assertLessEqual(samples[-1][1], lap["bytes"])
+
+    def test_a_lap_frozen_halfway_still_says_what_moved(self):
+        """The whole process stopped for 0.4 s in a 0.6 s lap, as a starved
+        runner leaves it: one sample, late, and the lap still adds up."""
+        file = self.file()
+        file.fill()
+        engines = ["threads"] + ([] if silux_bench.uring_error() else ["uring"])
+        for engine in engines:
+            with self.subTest(engine=engine):
+                freezer = subprocess.Popen(["sh", "-c", (
+                    f"sleep 0.15; kill -STOP {os.getpid()}; "
+                    f"sleep 0.4; kill -CONT {os.getpid()}")])
+                self.addCleanup(freezer.wait)
+                lap = file.lap("random", "write", block=4096, depth=4, seconds=0.6,
+                               engine=engine)
+                freezer.wait()
+                self.assertGreater(lap["requests"], 0)
+                self.assertEqual(lap["bytes"], lap["requests"] * 4096)
+                self._samples_hold(lap)
 
     def test_a_lap_leaves_python_running_and_can_be_cancelled_from_it(self):
         file = self.file()
