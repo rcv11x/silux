@@ -16,6 +16,10 @@ que hace falta.
 
 ## Sin publicar
 
+### ✨ Mejoras
+
+- «Restablecer valores por defecto» pregunta antes de borrar tus ajustes
+
 ### 🐛 Arreglos
 
 - La pestaña de la prueba de CPU ya no tiembla ni puede cerrar Silux con algunos tamaños de ventana, como los que dan los gestores de ventanas en mosaico

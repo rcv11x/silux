@@ -2096,6 +2096,7 @@
   "settings.perm.unsupported.help": "Falta pkexec, que es lo que pide la contraseña: sin él no se lee lo reservado al administrador.",
   "settings.report.button": "Ver y guardar el informe…",
   "settings.report.send": "Enviar mi informe…",
+  "settings.reset.ask": "Todos tus ajustes vuelven a los valores de fábrica. El tamaño de la ventana no cambia.",
   "settings.reset.button": "Restablecer valores por defecto",
   "settings.saved": "Ajuste guardado",
   "settings.saved.mark": "✓ Guardado",

@@ -2096,6 +2096,7 @@
   "settings.perm.unsupported.help": "pkexec, which asks for the password, is missing: without it, what is reserved to the administrator can't be read.",
   "settings.report.button": "View and save the report…",
   "settings.report.send": "Send my report…",
+  "settings.reset.ask": "All your settings go back to their defaults. The window size stays as it is.",
   "settings.reset.button": "Reset to defaults",
   "settings.saved": "Setting saved",
   "settings.saved.mark": "✓ Saved",
