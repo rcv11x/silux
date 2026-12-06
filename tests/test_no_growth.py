@@ -36,6 +36,25 @@ PYTHON_GROWTH = 256 * 1024
 SNAPSHOTS_ALIVE = 3
 
 
+def interned_table_filters() -> list:
+    """Python 3.10's pathlib interns every path component. Interned strings
+    are mortal, but the slots they leave in the interpreter's table come
+    back only when the table is rebuilt, and tracemalloc sees the new table
+    at the line that interned, not the old one go if it was made before
+    tracing began: megabytes that nothing keeps. Only those calls are left
+    out; the components themselves and the paths still count where they are
+    made."""
+    import inspect
+    import pathlib
+
+    flavour = getattr(pathlib, "_Flavour", None)
+    if flavour is None or not hasattr(flavour, "parse_parts"):
+        return []
+    lines, first = inspect.getsourcelines(flavour.parse_parts)
+    return [tracemalloc.Filter(False, pathlib.__file__, first + offset)
+            for offset, line in enumerate(lines) if "sys.intern(" in line]
+
+
 @unittest.skipIf(QApplication is None, "no PySide6")
 class _Session(unittest.TestCase):
     dump = ""
@@ -144,7 +163,7 @@ class _Session(unittest.TestCase):
             now = self.kinds(window)
             self.assertEqual((dict(now - objects), dict(objects - now)), ({}, {}),
                              "QObjects that grew, and that went")
-            ignore = [tracemalloc.Filter(False, tracemalloc.__file__)]
+            ignore = [tracemalloc.Filter(False, tracemalloc.__file__), *interned_table_filters()]
             growth = after.filter_traces(ignore).compare_to(before.filter_traces(ignore), "lineno")
             grown = sum(stat.size_diff for stat in growth)
             self.assertLess(grown, PYTHON_GROWTH, "\n".join(str(stat) for stat in growth[:10]))
