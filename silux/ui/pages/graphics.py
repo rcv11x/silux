@@ -130,7 +130,8 @@ SENSOR_FIELDS = ("gpu.sensor.state", "gpu.sensor.powercap", "gpu.sensor.powerest
                  "gpu.sensor.hotspot", "gpu.sensor.memtemp",
                  "gpu.sensor.vrgfx", "gpu.sensor.vrsoc", "gpu.sensor.vrmem",
                  "gpu.sensor.fan",
-                 "gpu.sensor.voltage", "gpu.sensor.vsoc", "gpu.sensor.vmem", "gpu.sensor.videouse")
+                 "gpu.sensor.voltage", "gpu.sensor.vsoc", "gpu.sensor.vmem", "gpu.sensor.vmemphy",
+                 "gpu.sensor.videouse")
 
 # Lo que en algunas tarjetas no está vacío: es que no existe.
 #
@@ -156,7 +157,8 @@ NA_SIN_VRAM = {
                 "gpu.vram.rebar", "gpu.vram.chips"), "gpu.na.novram"),
     "clocks": (("gpu.clock.memory", "gpu.clock.memavg", "gpu.clock.memmax"),
                "gpu.na.novram.clocks"),
-    "sensors": (("gpu.sensor.memtemp", "gpu.sensor.vmem"), "gpu.na.novram.sensors"),
+    "sensors": (("gpu.sensor.memtemp", "gpu.sensor.vmem", "gpu.sensor.vmemphy"),
+                "gpu.na.novram.sensors"),
 }
 
 # A graphics device a hypervisor emulates has no silicon below: no units to
@@ -182,7 +184,8 @@ NA_NVIDIA = {
     "clocks": (("gpu.clock.memavg", "SoC", "gpu.clock.profile"), "gpu.na.nvidia.clocks"),
     "sensors": (("gpu.sensor.hotspot", "gpu.sensor.memtemp", "gpu.sensor.vrgfx",
                  "gpu.sensor.vrsoc", "gpu.sensor.vrmem", "gpu.sensor.voltage",
-                 "gpu.sensor.vsoc", "gpu.sensor.vmem", "gpu.sensor.videouse"),
+                 "gpu.sensor.vsoc", "gpu.sensor.vmem", "gpu.sensor.vmemphy",
+                 "gpu.sensor.videouse"),
                 "gpu.na.nvidia.sensors"),
 }
 
@@ -243,7 +246,7 @@ SENSORES_AUSENTES = (
     (("gpu.sensor.vrgfx", "gpu.sensor.vrsoc", "gpu.sensor.vrmem"), "gpu.na.piece.vr"),
     (("gpu.sensor.fan",), "gpu.na.piece.fan"),
     (("gpu.sensor.vsoc",), "gpu.na.piece.soc"),
-    (("gpu.sensor.memtemp", "gpu.sensor.vmem"), "gpu.na.piece.vram"),
+    (("gpu.sensor.memtemp", "gpu.sensor.vmem", "gpu.sensor.vmemphy"), "gpu.na.piece.vram"),
 )
 SENSORES_CALLADOS = (
     (("gpu.sensor.hotspot",), "gpu.na.piece.temp"),
@@ -303,7 +306,14 @@ AMD_SILENT = {
                 ("gpu.sensor.vrsoc", lambda g: g.vr_soc_c, "gpu.na.piece.vrsoc"),
                 ("gpu.sensor.vrmem", lambda g: g.vr_memory_c, "gpu.na.piece.vrmem"),
                 ("gpu.sensor.vsoc", lambda g: g.voltage_soc_v, "gpu.na.piece.vsoc"),
-                ("gpu.sensor.vmem", lambda g: g.voltage_memory_v, "gpu.na.piece.vmem"),
+                # Hidden whenever missing; named at the foot only when it's
+                # not given, as a rail nobody knows has its own note.
+                ("gpu.sensor.vmem", lambda g: g.voltage_memory_v, None),
+                ("gpu.sensor.vmem",
+                 lambda g: True if g.memory_voltage_rail_unknown else g.voltage_memory_v,
+                 "gpu.na.piece.vmem"),
+                # Only RDNA 3 has it: on any other card it's no gap to name.
+                ("gpu.sensor.vmemphy", lambda g: g.voltage_memory_phy_v, None),
                 ("gpu.sensor.videouse", lambda g: g.video_busy_percent, None)),
 }
 
@@ -835,6 +845,8 @@ class GpuSection(QWidget):
         s(_("gpu.sensor.voltage"), render.gpu_voltage(gpu.voltage_v))
         s(_("gpu.sensor.vsoc"), render.volts(gpu.voltage_soc_v))
         s(_("gpu.sensor.vmem"), render.volts(gpu.voltage_memory_v))
+        s(_("gpu.sensor.vmemphy"), render.volts(gpu.voltage_memory_phy_v),
+          tooltip=_("gpu.tip.vmemphy"))
         candado = getattr(self, "_candado", None)
         if gpu.video_busy_percent is None and candado is not None:
             # Sale del mismo contador que el uso: con candado, no con guion.

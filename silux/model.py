@@ -1732,7 +1732,13 @@ class Gpu:
     fan_of_the_machine: bool = False
     voltage_v: Optional[float] = None
     voltage_soc_v: Optional[float] = None
+    # The memory chips' voltage. RDNA 3's firmware gives instead its own
+    # memory interface's (the PHY's), about 0.7 V: a figure of its own.
     voltage_memory_v: Optional[float] = None
+    voltage_memory_phy_v: Optional[float] = None
+    # The firmware gave a memory voltage whose rail is unknown for this
+    # generation: not shown, and said so.
+    memory_voltage_rail_unknown: bool = False
     # The card's own voltage regulators. Not in hwmon: the firmware's
     # microcontroller counts them.
     vr_gfx_c: Optional[float] = None

@@ -185,6 +185,8 @@ class DerivedSensors(Provider):
                 ("v_soc", "SoC", SensorKind.VOLTAGE, gpu.get("voltage_soc_v"), 20),
                 ("v_mem", _("sensor.mem"), SensorKind.VOLTAGE,
                  gpu.get("voltage_memory_v"), 21),
+                ("v_mem_phy", _("sensor.gpu.memphy"), SensorKind.VOLTAGE,
+                 gpu.get("voltage_memory_phy_v"), 22),
                 ("fan_pct", _("sensor.fan"), SensorKind.USAGE,
                  gpu.get("fan_percent"), 3),
                 # An APU's graphics alone, beside the package's from hwmon.

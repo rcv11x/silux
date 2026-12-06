@@ -345,6 +345,12 @@ la memoria) no va: está propuesto en las notas
 
 ## Datos que se leen mal o no se leen
 
+* `providers/drm.py` · media · la tensión de memoria de una Navi 1x o 2x no
+  sale: su firmware la da como `CurrMemVidOffset`, y sin su cabecera no se
+  sabe si es la de los chips (MVDD), la del controlador (VDDCI) u otra. Sale
+  una nota. Para enseñarla, hace falta la tabla del firmware de esas
+  generaciones, o una tarjeta con la que comparar contra lo que mide la
+  placa.
 * `providers/sysfs_cpu.py` · baja · los núcleos LP-E de un Meteor Lake
   salen como E: el kernel los pone en `cpu_atom` con los demás (solo los de
   Arrow Lake-H tienen su `cpu_lowpower`). La regla, cuando haya un volcado

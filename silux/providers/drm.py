@@ -1447,6 +1447,29 @@ def _sensors(gpu: dict, device: pathlib.Path, reads: Optional[dict] = None) -> N
     gpu["voltage_v"] = round(millivolts / 1000, 3) if millivolts is not None else None
 
 
+# Which rail gpu_metrics' `voltage_mem` is, by amdgpu family (Linux 6.18):
+# RDNA 3 fills it with its memory PHY's (SVI_PLANE_VMEMP in smu_v13_0_0 and
+# smu_v13_0_7, though SVI_PLANE_VDDIO_MEM exists), RDNA 4 with the memory
+# chips' (SVI_PLANE_VDDIO_MEM in smu_v14_0_2). Navi 1x and 2x give a
+# `CurrMemVidOffset` of a rail nobody here has seen named.
+AMDGPU_FAMILY_GC_11_0_0 = 145
+AMDGPU_FAMILY_GC_12_0_0 = 152
+
+
+def _memory_voltage(gpu: dict, volts: Optional[float], draft: Draft, index: int) -> None:
+    if volts is None:
+        return
+    family = gpu.get("amd_family")
+    if family == AMDGPU_FAMILY_GC_11_0_0:
+        gpu["voltage_memory_phy_v"] = volts
+    elif family == AMDGPU_FAMILY_GC_12_0_0:
+        gpu["voltage_memory_v"] = volts
+    else:
+        gpu["memory_voltage_rail_unknown"] = True
+        draft.note(f"gpus.{index}.vmem", Need.DATABASE, _("prov.drm.vmem.unknown"),
+                   key="gpu.vmem.unknown")
+
+
 def _telemetry(gpu: dict, device: pathlib.Path,
                 draft: Draft, index: int) -> None:
     """What only the firmware tells: why it throttles and how fast it really runs.
@@ -1473,7 +1496,7 @@ def _telemetry(gpu: dict, device: pathlib.Path,
     gpu["vr_soc_c"] = measures.temp_vr_soc_c
     gpu["vr_memory_c"] = measures.temp_vr_mem_c
     gpu["voltage_soc_v"] = measures.voltage_soc_v
-    gpu["voltage_memory_v"] = measures.voltage_memory_v
+    _memory_voltage(gpu, measures.voltage_memory_v, draft, index)
     gpu["graphics_power_w"] = measures.graphics_power_w
 
     clocks: GpuClocks = gpu.get("clocks") or GpuClocks()
