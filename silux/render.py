@@ -568,7 +568,8 @@ def core_type_label(cpu_type: CpuType, hybrid: bool, translate_key=None) -> str:
         keys = {"performance": "core.type.amd.performance",
                 "efficiency": "core.type.amd.efficiency"}
     else:
-        keys = {"performance": "core.type.p", "efficiency": "core.type.e"}
+        keys = {"performance": "core.type.p", "efficiency": "core.type.e",
+                "low_power": "core.type.lpe"}
     if cpu_type.key in keys:
         return tr(keys[cpu_type.key])
     return tr("core.type.named").format(nombre=cpu_type.key)
@@ -625,7 +626,8 @@ def sensor_label(sensor) -> str:
             number = int(match.group(1))
             return _("sensor.package") if number == 0 else f'{_("sensor.package")} {number}'
         if (match := _CORETEMP_CORE.match(sensor.label)):
-            key = {"performance": "sensor.core.p", "efficiency": "sensor.core.e"}.get(
+            key = {"performance": "sensor.core.p", "efficiency": "sensor.core.e",
+                   "low_power": "sensor.core.lpe"}.get(
                 sensor.core_type or "", "sensor.core")
             return _(key).format(n=int(match.group(1)))
     # A laptop's firmware names its fans as the kernel's attributes do.

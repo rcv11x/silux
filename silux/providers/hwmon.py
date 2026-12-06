@@ -631,7 +631,8 @@ class HwmonSensors(Provider):
         for sensor in sensors:
             if (sensor.chip in CPU_CHIPS
                     and (match := _CORE_LABEL.match(sensor.chip_label or ""))
-                    and types.get(int(match.group(1))) in ("performance", "efficiency")):
+                    and types.get(int(match.group(1))) in ("performance", "efficiency",
+                                                           "low_power")):
                 sensor = dataclasses.replace(sensor, core_type=types[int(match.group(1))])
             out.append(sensor)
         return out

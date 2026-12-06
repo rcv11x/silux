@@ -20,10 +20,14 @@ SYS_CPU = "/sys/devices/system/cpu"
 PLATFORM_PROFILE = "/sys/firmware/acpi/platform_profile"
 
 # Intel's hybrid CPUs get one PMU per core type from the kernel: the cleanest
-# way to tell which logical CPU is a P core and which an E core.
+# way to tell which logical CPU is a P core and which an E core. An Arrow
+# Lake-H's low-power E cores have their own since Linux 6.13 («perf/x86/intel:
+# Add PMU support for ArrowLake-H», `cpu_lowpower`); before it they went with
+# the E cores, as a Meteor Lake's still do.
 HYBRID_PMUS = (
     ("/sys/devices/cpu_core", "performance"),
     ("/sys/devices/cpu_atom", "efficiency"),
+    ("/sys/devices/cpu_lowpower", "low_power"),
 )
 
 _CACHE_KINDS = {"data": "data", "instruction": "instruction", "unified": "unified"}

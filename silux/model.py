@@ -260,7 +260,7 @@ class CpuType:
     means rewriting the whole model and the whole interface.
     """
 
-    key: str                    # "general" | "performance" | "efficiency"
+    key: str                    # "general" | "performance" | "efficiency" | "low_power"
     label: str                  # `render` decides it; this is only an identifier
     vendor: str = ""            # "Intel", "AMD"…
     vendor_id: str = ""         # "GenuineIntel"

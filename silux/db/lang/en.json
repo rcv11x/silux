@@ -1968,6 +1968,7 @@
   "sensor.chipset.n": "Chipset {n}",
   "sensor.core": "Core {n}",
   "sensor.core.e": "E-core {n}",
+  "sensor.core.lpe": "LP E-core {n}",
   "sensor.core.p": "P-core {n}",
   "sensor.cores": "Cores",
   "sensor.current": "Current",

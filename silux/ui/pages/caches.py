@@ -311,5 +311,5 @@ class CachesPage(ScrollPage):
             name += " " + _("caches.kind.data" if kind == "data"
                             else "caches.kind.instr")
         if hybrid and key:
-            name += " " + ("P" if key == "performance" else "E")
+            name += " " + {"performance": "P", "low_power": "LP-E"}.get(key, "E")
         return name

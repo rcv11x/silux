@@ -6,6 +6,7 @@ con núcleos P y E— y comprobar que el proveedor la interpreta bien. Sin esto,
 soportar CPUs híbridas sería programar a ciegas y esperar informes de fallo.
 """
 
+import dataclasses
 import pathlib
 import tempfile
 import unittest
@@ -13,6 +14,9 @@ from unittest import mock
 
 from silux.providers import sysfs_cpu
 from silux.providers.base import Draft, parse_cpu_list, parse_size
+
+# The real ones, before a test points them at its fake /sys.
+REAL_HYBRID_PMUS = sysfs_cpu.HYBRID_PMUS
 
 
 def _write(path: pathlib.Path, value: str) -> None:
@@ -117,6 +121,27 @@ class TestCpuHibrida(unittest.TestCase):
         self.assertEqual((by_key["efficiency"].cores, by_key["efficiency"].threads), (4, 4))
         self.assertTrue(by_key["performance"].smt)
         self.assertFalse(by_key["efficiency"].smt)
+
+    def test_low_power_e_cores_are_a_third_type(self):
+        """An Arrow Lake-H's LP E-cores get their own PMU, `cpu_lowpower`,
+        since Linux 6.13: without it among the PMUs they were left over as
+        a type named «other»."""
+        from silux import render
+
+        self.assertIn(("/sys/devices/cpu_lowpower", "low_power"), REAL_HYBRID_PMUS)
+        _write(self.root / "cpu_atom" / "cpus", "16-17")
+        _write(self.root / "cpu_lowpower" / "cpus", "18-19")
+        with mock.patch.object(sysfs_cpu, "HYBRID_PMUS", (
+                (str(self.root / "cpu_core"), "performance"),
+                (str(self.root / "cpu_atom"), "efficiency"),
+                (str(self.root / "cpu_lowpower"), "low_power"))):
+            cpu = self._recolectar().freeze().cpu
+        self.assertEqual([(t.key, t.cores) for t in cpu.types],
+                         [("performance", 8), ("efficiency", 2), ("low_power", 2)])
+        types = tuple(dataclasses.replace(t, vendor="Intel") for t in cpu.types)
+        self.assertEqual(render.cores_by_type(dataclasses.replace(cpu, types=types)),
+                         "12 núcleos (8 P + 2 E + 2 LP-E)")
+        self.assertEqual(render.core_type_label(types[2], True), "Núcleos LP-E (bajo consumo)")
 
     def test_favoured_cores_reach_higher_than_the_rest(self):
         # Turbo Boost Max 3.0: two P-cores above the rest, and not the first.
