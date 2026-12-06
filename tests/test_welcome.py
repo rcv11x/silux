@@ -203,7 +203,7 @@ class TestTheDialog(unittest.TestCase):
 
     def test_a_dialog_of_the_window_with_its_title_bar(self):
         # Frameless, on Wayland it came out in a corner of a large window:
-        # as the window's modal child, the compositor centres it over it.
+        # as the window's child, the compositor centres it over it.
         from PySide6.QtCore import Qt
 
         dialog = self.window.show_welcome()
@@ -213,9 +213,35 @@ class TestTheDialog(unittest.TestCase):
         self.assertEqual(dialog.windowType(), Qt.WindowType.Dialog)
         self.assertFalse(dialog.windowFlags() & Qt.WindowType.FramelessWindowHint)
         self.assertFalse(dialog.testAttribute(Qt.WidgetAttribute.WA_TranslucentBackground))
-        self.assertEqual(dialog.windowModality(), Qt.WindowModality.WindowModal)
         self.assertTrue(dialog.windowTitle())
         dialog.reject()
+
+    def test_it_does_not_block_the_window(self):
+        # A window manager that leaves it in bad shape must not leave Silux
+        # unusable under it.
+        from PySide6.QtCore import Qt
+
+        dialog = self.window.show_welcome()
+        self._settle()
+        self.assertTrue(dialog.isVisible())
+        self.assertEqual(dialog.windowModality(), Qt.WindowModality.NonModal)
+        self.assertIsNone(QApplication.activeModalWidget())
+        dialog.reject()
+
+    def test_a_choice_in_settings_while_it_is_open_stays(self):
+        # Its own copy of the preferences, if left as it was, undid the
+        # Settings choice at its next pick.
+        dialog = self.window.show_welcome()
+        self._settle()
+        unit = self.window.settings_page.unit_box
+        unit.setCurrentIndex(unit.findData("f"))
+        self._settle()
+        theme = dialog.theme_box
+        theme.setCurrentIndex(theme.findData("dark"))
+        self._settle()
+        self.assertEqual(self.window.prefs.theme, "dark")
+        self.assertEqual(self.window.prefs.temperature_unit, "f")
+        self.window._welcome.reject()
 
     def test_closing_it_from_its_bar_counts_as_seen(self):
         dialog = self.window.show_welcome()

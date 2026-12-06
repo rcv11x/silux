@@ -81,7 +81,8 @@ class WelcomeDialog(QDialog):
     child is what lets the compositor centre it over the window (on Wayland
     a program can't place its own windows), and the bar what lets it be
     dragged and closed. Without a frame, to draw its own corners, it came
-    out in a corner of the screen on a large window."""
+    out in a corner of the screen on a large window. Not modal: a window
+    manager that leaves it in bad shape doesn't leave Silux unusable."""
 
     changed = Signal(object)           # Preferences, as they are picked
     report_requested = Signal()        # «Enviar mi informe», over this dialog
@@ -89,7 +90,6 @@ class WelcomeDialog(QDialog):
     def __init__(self, prefs: Preferences, palette: Palette,
                  parent: Optional[QWidget] = None, page: int = 0):
         super().__init__(parent)
-        self.setWindowModality(Qt.WindowModality.WindowModal)
         self.setObjectName("Welcome")
         self._prefs = prefs
         self._p = palette
@@ -285,8 +285,7 @@ class WelcomeDialog(QDialog):
         if height < 0:
             height = layout.totalSizeHint().height()
         # As its minimum too: a window manager that gives it less than it
-        # asks (a tiling one's rule) left a strip with only the title bar,
-        # and being modal it blocked the window under it.
+        # asks (a tiling one's rule) left a strip with only the title bar.
         self.setMinimumHeight(height)
         self.resize(width, height)
 

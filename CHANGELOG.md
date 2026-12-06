@@ -22,6 +22,7 @@ que hace falta.
 - Lo que borra algo (restablecer, quitar el ayudante, borrar el historial) pregunta con un diálogo de Silux cuyos botones dicen lo que hacen
 - Si buscar actualizaciones falla, dice por qué: sin red, sin DNS, tiempo agotado, conexión segura o el límite de GitHub, con la hora a la que se abre
 - El informe dice qué pasó en la última búsqueda de actualizaciones
+- La bienvenida ya no bloquea Silux: la ventana se puede usar con ella abierta
 
 ### 🐛 Arreglos
 

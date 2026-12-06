@@ -900,19 +900,19 @@ class MainWindow(QMainWindow):
         from .welcome import WelcomeDialog
 
         if getattr(self, "_welcome", None) is not None:
+            self._welcome.raise_()
+            self._welcome.activateWindow()
             return self._welcome
         dialog = WelcomeDialog(self.prefs, self._palette, self, page=page)
-        dialog.changed.connect(self._on_welcome_choice)
+        dialog.changed.connect(self._on_settings_changed)
         dialog.report_requested.connect(self._on_welcome_report)
         dialog.finished.connect(self._welcome_done)
         self._welcome = dialog
-        dialog.open()
+        # `show` and not `open`, which makes it modal.
+        dialog.show()
+        dialog.raise_()
+        dialog.activateWindow()
         return dialog
-
-    def _on_welcome_choice(self, prefs: Preferences) -> None:
-        self._on_settings_changed(prefs)
-        # After the signal that brought it: the combo that sent it goes too.
-        QTimer.singleShot(0, self, self._rebuild_welcome)
 
     def _on_welcome_report(self) -> None:
         self.open_report(send=True, over=self._welcome)
@@ -1451,6 +1451,11 @@ class MainWindow(QMainWindow):
         previous = self.prefs
         self.prefs = prefs
         self._guardar(prefs)
+        if getattr(self, "_welcome", None) is not None:
+            # The welcome isn't modal, so a choice can come from Settings
+            # while it is open, and its copy would undo it. After the
+            # signal that brought it: the combo that sent it goes too.
+            QTimer.singleShot(0, self, self._rebuild_welcome)
 
         if prefs.interval_ms != previous.interval_ms and hasattr(self, "sampler"):
             self.sampler.set_interval(prefs.interval_ms)
