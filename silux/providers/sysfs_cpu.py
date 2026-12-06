@@ -149,13 +149,16 @@ class SysfsTopology(Provider):
             entry["cpus"] = list(members)
             entry["threads"] = len(members)
 
-            cores: set[tuple[int, int]] = set()
+            # A physical core is its package, die and core_id: the PMUs list
+            # threads, and core_id alone may repeat on another die.
+            cores: set[tuple[int, int, int]] = set()
             for index in members:
                 package_id = read_int(f"{SYS_CPU}/cpu{index}/topology/physical_package_id") or 0
+                die_id = read_int(f"{SYS_CPU}/cpu{index}/topology/die_id") or 0
                 core_id = read_int(f"{SYS_CPU}/cpu{index}/topology/core_id")
                 core_id = core_id if core_id is not None else index
                 packages.add(package_id)
-                cores.add((package_id, core_id))
+                cores.add((package_id, die_id, core_id))
 
                 cpu = draft.cpu(index)
                 cpu["core_id"] = core_id
