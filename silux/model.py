@@ -1134,10 +1134,11 @@ _DMI_TEMPLATE = re.compile(r"(?:rev\.?\s*)?(?=[x0]*\.)(?=[0.]*x)[x0.]+|\.+|0x0+"
 # («Default string», «System Product Name») are already caught by
 # DMI_PLACEHOLDERS.
 _ONLY_A_VERSION = re.compile(r"(?:(?:rev|ver(?:sion)?|v)\.?\s*)?[\d.,\s]+", re.I)
-# The other two fillers that aren't a name: a lone suffix as the system
-# version («-CF») and a family made of the chipset and «MB». With them the
-# machine came out as «Gigabyte -CF».
-_ONLY_A_SUFFIX = re.compile(r"[^0-9a-z]\S{0,6}", re.I)
+# The other two fillers that aren't a name: one word led by a dash or another
+# sign as the system version («-CF», «-CF-WCP-IDO»: no commercial name starts
+# so) and a family made of the chipset and «MB». With them the machine came
+# out as «Gigabyte -CF».
+_ONLY_A_SUFFIX = re.compile(r"[^0-9a-z]\S*", re.I)
 _ONLY_THE_BOARD = re.compile(r".*\bMB", re.I)
 # A code as the family, no name: Intel's platform as Acer writes it («BDW»,
 # «SKL»), or a series letter («X» on an ASUS X550JK).

@@ -1,6 +1,6 @@
 ## Inicio
 
-Gigabyte -CF-WCP-IDO
+Gigabyte Z890 GAMING X WIFI7
 openSUSE Tumbleweed · Linux 7.3.5-2-default · KDE · wayland · encendido 3 h 26 min
 silux-pc
 
@@ -220,7 +220,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 
 ## Placa base
 
-Gigabyte -CF-WCP-IDO
+Gigabyte Z890 GAMING X WIFI7
 Sobremesa
 UEFI (64 bits)
 
@@ -230,7 +230,7 @@ UEFI (64 bits)
 - Modelo: Z890 GAMING X WIFI7
 - Chasis: Sobremesa
 
-El firmware de esta placa no dice su revisión ni el fabricante del chasis.
+El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Firmware
 
@@ -247,13 +247,6 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis.
 - Controlador de memoria: Core Ultra 200S Series Processors with 6 P-Cores 8 E-Cores Host Bridge
 
 La base de datos de dispositivos PCI de este sistema no conoce su chipset.
-
-### Equipo
-
-- Fabricante: Gigabyte
-- Modelo: Z890 GAMING X WIFI7
-- Versión: -CF-WCP-IDO
-- Familia: Z890 MB
 
 ### Plataforma
 
@@ -927,7 +920,7 @@ SENSORES · 87 en 7 dispositivos
     - CPU 11 · 1184.3 MHz · 1184.3 · 1184.3 · 1184.3
     - CPU 12 · 1209.8 MHz · 1209.8 · 1209.8 · 1209.8
     - CPU 13 · 800.0 MHz · 800.0 · 800.0 · 800.0
-- Gigabyte -CF-WCP-IDO
+- Gigabyte Z890 GAMING X WIFI7
   - Temperaturas
     - Temperatura 1 (Gigabyte) · 29.0 °C · 29.0 · 29.0 · 29.0
     - Temperatura 2 (Gigabyte) · 40.0 °C · 40.0 · 40.0 · 40.0

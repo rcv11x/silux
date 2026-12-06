@@ -131,6 +131,18 @@ class TestElNombreDeUnEquipoDeMarca(unittest.TestCase):
         self.assertEqual(f.board.display_name, "Gigabyte X570 AORUS ELITE")
         self.assertNotIn("Gigabyte -CF", {s.device for s in f.sensors})
 
+    def test_a_longer_gigabyte_filler_is_no_name_either(self):
+        """A Z890 board writes «-CF-WCP-IDO» as the system version: the same
+        dash-led filler as «-CF», longer, and the machine was «Gigabyte
+        -CF-WCP-IDO»."""
+        from tests.test_equipos import EQUIPOS, foto
+
+        f = foto(EQUIPOS / "core-ultra5-245k")[0]
+        self.assertEqual(f.board.system_version, "-CF-WCP-IDO")
+        self.assertIsNone(f.board.system_display_name)
+        self.assertEqual(f.board.display_name, "Gigabyte Z890 GAMING X WIFI7")
+        self.assertNotIn("Gigabyte -CF-WCP-IDO", {s.device for s in f.sensors})
+
     def test_y_tambien_si_se_declara_un_sobremesa_cualquiera(self):
         """Es lo que ampliar la lista de chasis no habría arreglado."""
         board = Board(vendor="LENOVO", name="316C", chassis="chassis.desktop",
