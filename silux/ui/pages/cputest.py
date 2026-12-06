@@ -1029,10 +1029,13 @@ class ResultPanel(Card):
 class LastResultCard(Card):
     """How the latest measured test went, under the picture: its rays per
     second and its clock from start to end, with when it was and how long.
-    Its figures are in «Resultado» and the list of earlier tests."""
+    On screen its figures are in «Resultado» and the list of earlier tests;
+    the report, whose window ran no test, writes them here."""
 
-    def __init__(self, palette: Palette, parent=None):
+    def __init__(self, palette: Palette, prefs: Optional[Preferences] = None, parent=None):
         super().__init__(_("cputest.last.title"), parent)
+        self._prefs = prefs or Preferences()
+        self._latest: Optional[cputest.Result] = None
         m = theme.METRICS
         self.when = QLabel("")
         self.when.setObjectName("Muted")
@@ -1064,6 +1067,7 @@ class LastResultCard(Card):
         curves; whether there was one."""
         latest = next((result for result in results
                        if result.measured and len(result.curve) >= 2), None)
+        self._latest = latest
         if latest is None:
             return False
         self.when.setText(render.cpu_test_last_when(latest))
@@ -1077,6 +1081,21 @@ class LastResultCard(Card):
             caption.setVisible(len(values) >= 2)
             curve.setVisible(len(values) >= 2)
         return True
+
+    def report_lines(self) -> list[str]:
+        """When, its figure and how it held: the curves are only drawn."""
+        latest = self._latest
+        if latest is None:
+            return []
+        figure = " · ".join(part for part in (render.cpu_test_figure(latest),
+                                              render.cpu_test_secondary(latest)) if part)
+        return [line for line in (
+            render.cpu_test_last_when(latest),
+            figure,
+            render.cpu_test_versus(latest),
+            render.cpu_test_what(latest) if latest.threads else "",
+            render.cpu_test_held(latest, self._prefs.fahrenheit),
+        ) if line]
 
 
 class RankingBars(QWidget):
@@ -1619,7 +1638,7 @@ class CpuTestSection(QWidget):
         # The picture's height and the column's width while the column is
         # beside it (`_room_beside`).
         self._beside: tuple[Optional[int], int] = (None, 0)
-        self.last_card = LastResultCard(palette)
+        self.last_card = LastResultCard(palette, prefs)
         self.last_card.hide()
         # Beside the picture, the column is SIDE_SQUARES of the mosaic wide.
         self.stage = Stage(self.view, side,

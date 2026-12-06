@@ -134,6 +134,31 @@ class TestTheLatestResult(Case):
         self.assertGreater(card.geometry().top(), view.bottom())
         self.assertGreaterEqual(section.stage.height(), card.geometry().bottom())
 
+    def test_the_report_writes_its_figures(self):
+        """The report's window ran no test, so «Resultado» is hidden, and
+        the whole test goes at the end only for a standard one: a 1-minute
+        test wrote its card as «Rayos por segundo Reloj» and nothing else."""
+        from silux.ui import full_report
+
+        latest = dataclasses.replace(
+            standard(69.0, seconds_asked=60.0, temperature_peak_c=48.0),
+            threads=(cputest.Thread(cpu=0, units=10, rate=1.0, mhz=2790.0),
+                     cputest.Thread(cpu=1, units=10, rate=1.0, mhz=2800.0)))
+        cputest.save_history([latest])
+        report = full_report.build(shared_snapshot(EQUIPOS / "celeron-g3900-kernel7"),
+                                   sections=["benchmark"])
+        card = report.split(f"### {_('cputest.last.title')}\n", 1)[1].split("\n## ", 1)[0]
+        lines = [line for line in card.splitlines() if line.strip()]
+        self.assertEqual(lines, [
+            render.cpu_test_last_when(latest),
+            f"{render.cpu_test_points(69.0)} · {render.rays_per_second(latest.rays_per_s)}",
+            render.cpu_test_versus(latest),
+            render.cpu_test_what(latest),
+            render.cpu_test_held(latest),
+        ])
+        self.assertIn("48", lines[-1])
+        self.assertIn(render.hz(2795.0e6, 2), lines[-1])
+
     def test_its_curves_are_the_rays_and_the_clock_of_the_test(self):
         result = standard(987.0)
         cputest.save_history([result])

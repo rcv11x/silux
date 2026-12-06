@@ -311,7 +311,12 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
             for c in widget._cores]
     # Painted by hand: what it shows, in the words it would say.
     if callable(getattr(widget, "report_lines", None)):
-        return widget.report_lines()
+        lines = widget.report_lines()
+        # A card that says something keeps its heading.
+        title = getattr(widget, "_title_label", None) if isinstance(widget, Card) else None
+        if lines and title is not None and title.isVisibleTo(raiz) and title.text().strip():
+            return ["", f"{'#' * level} {_texto_de_etiqueta(title)}", ""] + lines
+        return lines
     if isinstance(widget, StatTile):
         if widget.is_locked():
             # Its detail on screen says the same: «with permissions».

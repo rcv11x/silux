@@ -38,6 +38,7 @@ que hace falta.
 - Un TPM 1.x ya no sale como «TPM 1.0», una versión que no existe: dice la suya si el chip la publica
 - La pestaña de la prueba de CPU ya no tiembla ni puede cerrar Silux con algunos tamaños de ventana, como los que dan los gestores de ventanas en mosaico
 - Con permisos, los discos SATA ya tienen temperatura: el aviso de drivetemp ya no dice que falta, sino que con él la tendrías también sin permisos
+- El informe trae las cifras del último resultado de la prueba de CPU (puntos, comparación, lo que sostuvo, temperatura y reloj) también cuando la prueba no fue la Estándar
 
 ## 2026.12.6.1 (2026-12-05)
 
