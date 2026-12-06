@@ -1,0 +1,10 @@
+ 0 [Video          ]: USB-Audio - USB3 Video
+                      MACROSILICON USB3 Video at usb-0000:80:14.0-2, super speed
+ 1 [HDMI           ]: HDA-Intel - HDA ATI HDMI
+                      HDA ATI HDMI at 0x6c120000 irq 161
+ 2 [PCH            ]: HDA-Intel - HDA Intel PCH
+                      HDA Intel PCH at 0x8000210000 irq 162
+ 3 [Studio         ]: USB-Audio - JBL Quantum Stream Studio
+                      C-Media Electronics Inc. JBL Quantum Stream Studio at usb-0000:80:14.0-4, high 
+ 4 [C4K            ]: USB-Audio - Creative Live! Cam Sync 4K
+                      Creative Technology Ltd Creative Live! Cam Sync 4K at usb-0000:80:14.0-11.2, hi

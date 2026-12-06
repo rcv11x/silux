@@ -1,0 +1,1 @@
+initrd=\opensuse-tumbleweed\7.3.5-2-default\initrd-2f36e9d6a609a9fa796de7b713eb5611b7101e09 root=… mitigations=auto security=selinux selinux=1 usbcore.autosuspend=-1

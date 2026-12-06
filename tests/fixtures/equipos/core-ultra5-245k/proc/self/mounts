@@ -1,0 +1,11 @@
+/dev/nvme0n1p2 / btrfs rw,seclabel,relatime,ssd,discard=async,space_cache=v2,subvolid=256,subvol=/@ 0 0
+/dev/nvme0n1p2 /media/unidad1 btrfs rw,seclabel,relatime,ssd,discard=async,space_cache=v2,subvolid=262,subvol=/@/.snapshots 0 0
+/dev/nvme0n1p2 /opt btrfs rw,seclabel,relatime,ssd,discard=async,space_cache=v2,subvolid=261,subvol=/@/opt 0 0
+/dev/nvme0n1p2 /root btrfs rw,seclabel,relatime,ssd,discard=async,space_cache=v2,subvolid=260,subvol=/@/root 0 0
+/dev/nvme0n1p2 /srv btrfs rw,seclabel,relatime,ssd,discard=async,space_cache=v2,subvolid=259,subvol=/@/srv 0 0
+/dev/nvme0n1p2 /media/unidad2 btrfs rw,seclabel,relatime,ssd,discard=async,space_cache=v2,subvolid=258,subvol=/@/usr/local 0 0
+/dev/nvme0n1p2 /var btrfs rw,seclabel,relatime,ssd,discard=async,space_cache=v2,subvolid=257,subvol=/@/var 0 0
+/dev/nvme0n1p1 /boot/efi vfat rw,relatime,fmask=0022,dmask=0077,codepage=437,iocharset=iso8859-1,shortname=mixed,utf8,errors=remount-ro 0 0
+/dev/sdb1 /media/unidad3 ext4 rw,seclabel,nosuid,nodev,relatime 0 0
+/dev/nvme0n1p3 /home ext4 rw,seclabel,relatime,data=ordered 0 0
+/dev/sda1 /media/unidad4 ext4 rw,seclabel,nosuid,nodev,relatime 0 0
