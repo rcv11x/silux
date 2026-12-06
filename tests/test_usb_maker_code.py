@@ -1,9 +1,10 @@
-"""A USB device whose own maker string is a code is not shown with it: an
-integrated camera said «BSW-V06-200512», a firmware version, where its maker
-goes. Without it, the maker is looked for in usb.ids, as for a device that
-writes none.
+"""A USB device whose own maker string is a code or a filler is not shown
+with it: an integrated camera said «BSW-V06-200512», a firmware version,
+where its maker goes, and a USB camera and card readers say «Generic».
+Without it, the maker is looked for in usb.ids, as for a device that writes
+none.
 
-The strings are every maker string of the dumps."""
+The strings are every other maker string of the dumps."""
 
 import tempfile
 import unittest
@@ -15,7 +16,7 @@ from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, foto
 from tests.test_interface_language import visible_texts
 
-MAKERS = ("8BitDo", "ACTIONS", "Broadcom Corp", "Generic", "GenesysLogic", "ITE Tech. Inc.",
+MAKERS = ("8BitDo", "ACTIONS", "Broadcom Corp", "GenesysLogic", "ITE Tech. Inc.",
           "JMicron", "Jieli Technology", "KTMicro", "Kingcome", "Kingston", "Logitech",
           "MediaTek Inc.", "Microsoft Inc.", "Realtek", "SunplusIT INC.", "Yiancar-Designs",
           "Yubico")
@@ -25,6 +26,20 @@ class TestTheRule(unittest.TestCase):
 
     def test_a_code_is_no_maker(self):
         self.assertIsNone(devices.maker_string("BSW-V06-200512"))
+
+    def test_generic_is_no_maker(self):
+        for filler in ("Generic", "generic", "GENERIC"):
+            with self.subTest(filler=filler):
+                self.assertIsNone(devices.maker_string(filler))
+
+    def test_nor_on_the_devices_page(self):
+        qt.app()
+        with pantalla.Ventana(foto(EQUIPOS / "i5-4590")[0]) as window:
+            window.select_section("Dispositivos")
+            qt.app().processEvents()
+            texts = visible_texts(window.stack.currentWidget())
+        self.assertIn("NGS XPRESSCAM2000", texts)
+        self.assertNotIn("Generic", texts)
 
     def test_every_other_maker_of_the_dumps_stays(self):
         for maker in MAKERS:

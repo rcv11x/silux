@@ -37,13 +37,16 @@ BY_INTERFACE = (
     ("02", "comm"), ("0a", "comm"), ("ff", "vendor"),
 )
 _PORT = re.compile(r"\d+-\d+(\.\d+)*")
+# What some devices write where their maker goes, which names nobody.
+USB_MAKER_FILLERS = frozenset({"generic"})
 
 
 def maker_string(text: Optional[str]) -> Optional[str]:
     """The maker a USB device writes, or None if what it writes is a code
-    (a firmware version, «BSW-V06-200512»): one word with more digits than
-    letters. Then usb.ids names it, as for a device that writes none."""
-    if not text:
+    (a firmware version, «BSW-V06-200512»: one word with more digits than
+    letters) or a filler («Generic»). Then usb.ids names it, as for a device
+    that writes none."""
+    if not text or text.strip().casefold() in USB_MAKER_FILLERS:
         return None
     digits = sum(c.isdigit() for c in text)
     letters = sum(c.isalpha() for c in text)
