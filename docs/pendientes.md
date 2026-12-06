@@ -319,7 +319,11 @@ la memoria) no va: está propuesto en las notas
   - Gráficos · baja · la nota dice que NVIDIA no publica cuánta memoria ve
     el procesador, y NVML la da (BAR1).
   - Gráficos · baja · «BIOS de video: —», «Chipset: —» y «Ensamblada por» en
-    una integrada o un SoC, donde no existen.
+    una integrada o un SoC, donde no existen. «Ensamblada por: ASUS» en la
+    HD Graphics 510 de una H110M-D: el subsistema es el de la placa. En una
+    integrada, que no salga o que diga que es la de la placa.
+  - CPU · baja · en un híbrido, «Núcleos lógicos» no dice qué CPU es P o
+    E: una marca pequeña en cada casilla.
   - CPU · media · «Base: 900 MHz» en un i5-1135G7 de 2,40 GHz: sale la base
     del TDP reducido.
   - CPU · baja · el voltaje del procesador leído por MSR no está en
