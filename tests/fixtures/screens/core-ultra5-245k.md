@@ -554,8 +554,8 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
-| DP-6 | LG ULTRAWIDE | 3440 × 1440 | 48–100 Hz | 34.1" | HDR10 (PQ) · BT.2020 RGB | semana 10 de 2023 |
-| HDMI-A-3 | SAMSUNG | 1920 × 1080 | 24–75 Hz | ≈ 46" | — | 2011 |
+| DP-6 | LG ULTRAWIDE | 3440 × 1440 | 100 Hz | 34.1" | HDR10 (PQ) · BT.2020 RGB | semana 10 de 2023 |
+| HDMI-A-3 | SAMSUNG | 1920 × 1080 | 60 Hz | ≈ 46" | — | 2011 |
 
 2 salidas libres: DP-4, DP-5
 

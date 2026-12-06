@@ -883,8 +883,11 @@ class GpuSection(QWidget):
                                  _("gpu.display.res.preferred" if preferred else "gpu.display.res"),
                                  two_lines=preferred)
         if conectadas:
+            refresh = DISPLAY_HEADERS.index("gpu.display.refresh")
+            tips = {(row, refresh): tip for row, s in enumerate(conectadas)
+                    if s.monitor is not None and (tip := render.display_refresh(s)[1])}
             self.displays.set_rows([_fila_de_salida(s, gpu.virtual, preferred)
-                                    for s in conectadas])
+                                    for s in conectadas], cell_tips=tips)
         self.displays.setVisible(bool(conectadas))
         self.displays_none.setText("" if conectadas else vacia)
         self.displays_none.setVisible(not conectadas)
@@ -1415,7 +1418,7 @@ def _fila_de_salida(salida, virtual: bool = False, preferred: bool = False) -> t
         salida.connector,
         render.monitor_name(monitor),
         resolution,
-        monitor.refresh_summary or d,
+        render.display_refresh(salida)[0],
         "" if virtual else render.monitor_size(monitor) or d,
         render.monitor_color(monitor),
         "" if virtual else render.made(monitor.year, monitor.week) or d,

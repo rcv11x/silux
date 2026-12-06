@@ -3411,6 +3411,8 @@ class Table(QScrollArea):
         self._roomy = roomy
         self._rows = 0
         self._cells: list[list[ElidingLabel]] = []
+        # The cells with a tooltip of their own (`set_rows`).
+        self._cell_tipped: set[tuple[int, int]] = set()
         # Los anchos se calculan al montar la tabla, con las celdas vacías, y
         # los valores llegan después: la columna «Uso» se quedaba con el ancho
         # de su cabecera y enseñaba «12…» en vez de «12.4 %». Al llegar un
@@ -3518,10 +3520,26 @@ class Table(QScrollArea):
                 celda.setToolTip(texto)
 
     def set_rows(self, rows: Sequence[Sequence[str]], tooltips: Sequence[str] = (),
-                 locked: Optional[dict[tuple[int, int], tuple[str, str]]] = None) -> None:
+                 locked: Optional[dict[tuple[int, int], tuple[str, str]]] = None,
+                 cell_tips: Optional[dict[tuple[int, int], str]] = None) -> None:
         """`locked`: las celdas que faltan por permisos, (fila, columna) →
         (color, globo). Llevan candado en vez de su texto, y las que lo
-        llevaban y ya no están ahí lo pierden."""
+        llevaban y ya no están ahí lo pierden. `cell_tips`: (row, column) →
+        a tooltip of that cell alone, over its row's."""
+        self._set_rows(rows, tooltips, locked)
+        cell_tips = cell_tips or {}
+        # A cell that had its own tip and no longer does goes back to its row's.
+        for index, column in self._cell_tipped - cell_tips.keys():
+            if index < len(self._cells):
+                row_tip = tooltips[index] if index < len(tooltips) else ""
+                self._cells[index][column].setToolTip(row_tip)
+        for (index, column), tip in cell_tips.items():
+            if index < len(self._cells) and (index, column) not in (locked or {}):
+                self._cells[index][column].setToolTip(tip)
+        self._cell_tipped = set(cell_tips)
+
+    def _set_rows(self, rows: Sequence[Sequence[str]], tooltips: Sequence[str],
+                  locked: Optional[dict[tuple[int, int], tuple[str, str]]]) -> None:
         locked = locked or {}
         # Todas las filas, con tantas celdas como columnas. Una fila corta
         # («ningún monitor conectado» traía seis valores para siete columnas)

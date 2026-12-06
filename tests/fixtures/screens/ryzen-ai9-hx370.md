@@ -417,7 +417,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
-| eDP-1 | BOE NE153QDM-NZ2 | 2560 × 1600 | 60 Hz | 15.3" | HDR10 (PQ) · BT.2020 RGB | semana 42 de 2024 |
+| eDP-1 | BOE NE153QDM-NZ2 | 2560 × 1600 | 300 Hz | 15.3" | HDR10 (PQ) · BT.2020 RGB | semana 42 de 2024 |
 
 8 salidas libres: DP-1, DP-2, DP-3, DP-4, DP-5, DP-6, DP-7, HDMI-A-1
 

@@ -384,7 +384,7 @@ nouveau no da más relojes.
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
-| DP-3 | ASUS VG32VQ1B | 2560 × 1440 | 48–165 Hz | 31.5" | HDR gamma · HDR10 (PQ) · BT.2020 RGB | semana 43 de 2022 |
+| DP-3 | ASUS VG32VQ1B | 2560 × 1440 | 164.55 Hz | 31.5" | HDR gamma · HDR10 (PQ) · BT.2020 RGB | semana 43 de 2022 |
 
 3 salidas libres: DP-1, DP-2, HDMI-A-1
 

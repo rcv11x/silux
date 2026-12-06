@@ -27,6 +27,7 @@ que hace falta.
 - En un procesador híbrido, Inicio y CPU dicen cuántos núcleos son de cada tipo, como «14 núcleos (6 P + 8 E)»
 - Los núcleos LP-E de los Arrow Lake H salen como tales, con un kernel 6.13 o más nuevo (experimental)
 - CPU marca la 3D V-Cache de los Ryzen y EPYC que la llevan, leyéndola de su caché y no de su nombre, también en los EPYC sin «X3D»
+- En Monitores, «Refresco» dice a cuánto va cada monitor, como «Resolución»; lo que admite según su EDID sale al pasar el ratón
 
 ### 🐛 Arreglos
 

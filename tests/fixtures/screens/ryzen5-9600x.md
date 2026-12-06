@@ -409,7 +409,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
-| HDMI-A-1 | Vestel 70UHD_LCD_TV | 1920 × 1080 | 48–62 Hz | ≈ 70" | HDR gamma · HDR10 (PQ) · HLG · BT.2020 RGB | semana 7 de 2023 |
+| HDMI-A-1 | Vestel 70UHD_LCD_TV | 1920 × 1080 | 60 Hz | ≈ 70" | HDR gamma · HDR10 (PQ) · HLG · BT.2020 RGB | semana 7 de 2023 |
 
 2 salidas libres: DP-1, DP-2
 HDMI-A-1 prefiere 3840 × 2160.

@@ -353,7 +353,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
-| HDMI-A-1 | BLUSENS TV | 1920 × 1080 | 24–85 Hz | ≈ 46" | — | semana 6 de 2012 |
+| HDMI-A-1 | BLUSENS TV | 1920 × 1080 | 60 Hz | ≈ 46" | — | semana 6 de 2012 |
 
 2 salidas libres: DP-1, DVI-D-1
 

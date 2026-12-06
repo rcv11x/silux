@@ -883,6 +883,8 @@
   "gpu.display.preferred": "preferida {res}",
   "gpu.display.preferred.only": "{res} (la preferida)",
   "gpu.display.refresh": "Refresco",
+  "gpu.display.refresh.native": "El modo preferido del monitor va a {hz}, según su EDID",
+  "gpu.display.refresh.range": "El monitor admite {rango}, según su EDID",
   "gpu.display.res": "Resolución",
   "gpu.display.res.preferred": "Resolución preferida",
   "gpu.display.size": "Tamaño",
