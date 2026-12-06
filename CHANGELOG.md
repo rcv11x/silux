@@ -47,6 +47,7 @@ que hace falta.
 - Con permisos, el aviso de drivetemp ya no dice que falta la temperatura de los discos SATA cuando ya se ve; ahora dice que con él la tendrías también sin permisos
 - El informe trae las cifras del último resultado de la prueba de CPU (puntos, comparación, lo que sostuvo, temperatura y reloj) también cuando la prueba no fue la Estándar
 - Una tensión de la placa ya no avisa por una sola lectura rara de su límite: avisa solo con nombre y si sigue fuera de rango varias muestras seguidas
+- En Inicio, Temperaturas, Red y Placa base pasan a dos columnas cuando en tres no les cabe el titular en una línea
 
 ## 2026.12.6.1 (2026-12-05)
 
