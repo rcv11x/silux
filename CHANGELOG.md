@@ -31,6 +31,7 @@ que hace falta.
 - Un adaptador Bluetooth USB que no dice su nombre sale con el de la lista de USB, y no como «Adaptador»
 - En inglés, Acerca de ya no tiene una «y» en español
 - El informe ya no repite la versión de la distribución en su primera línea
+- Un TPM 1.2 ya no sale como «TPM 1.0», una versión que no existe
 - La pestaña de la prueba de CPU ya no tiembla ni puede cerrar Silux con algunos tamaños de ventana, como los que dan los gestores de ventanas en mosaico
 
 ## 2026.12.6.1 (2026-12-05)

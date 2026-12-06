@@ -29,6 +29,7 @@ SYS_DMI = "/sys/class/dmi/id"
 PCI_DEVICES = pathlib.Path("/sys/bus/pci/devices")
 EFI = pathlib.Path("/sys/firmware/efi")
 SECURE_BOOT = EFI / "efivars" / "SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+TPM_VERSIONS = {"1": "TPM 1.2", "2": "TPM 2.0"}
 
 # SMBIOS gives a number; Silux gives the name, as a key translated when
 # painted.
@@ -194,7 +195,9 @@ class DmiBoard(Provider):
         for entry in sorted(pathlib.Path(sysroot.path("/sys/class/tpm")).glob("tpm*")):
             major = read_text(str(entry / "tpm_version_major"))
             if major:
-                return f"TPM {major}.0"
+                # The major number is 1 for every TPM 1.x, and the TPM 1.x
+                # the kernel drives is 1.2: there is no TPM 1.0.
+                return TPM_VERSIONS.get(major, f"TPM {major}.0")
             # Old TPM 1.2 chips don't publish that file.
             if (entry / "caps").exists():
                 return "TPM 1.2"
