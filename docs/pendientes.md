@@ -343,8 +343,8 @@ la memoria) no va: está propuesto en las notas
 
 * `providers/sysfs_cpu.py` · baja · los núcleos LP-E de un Meteor Lake
   salen como E: el kernel los pone en `cpu_atom` con los demás (solo los de
-  Arrow Lake-H tienen su `cpu_lowpower`). Se distinguirían porque no
-  comparten la L3 de los otros; falta un volcado de uno.
+  Arrow Lake-H tienen su `cpu_lowpower`). La regla, cuando haya un volcado
+  de uno: los E que no comparten L3 con los P son LP-E.
 * `providers/drm.py` · media · en una Intel con i915, cada puerto digital
   publica un conector DisplayPort y otro HDMI, y «salidas libres» los
   cuenta como dos: un equipo con dos DisplayPort salía con cuatro libres
