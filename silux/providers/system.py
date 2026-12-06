@@ -468,16 +468,20 @@ class SystemSecurity(Provider):
         def span(start: int, end: int) -> Optional[float]:
             return round((end - start) / 1e6, 1) if end > start else None
 
+        # systemd-boot names entries with the machine-id, or with the token
+        # in /etc/kernel/entry-token: hidden when read, like the disks' UUIDs.
+        token = privacidad.custom_entry_token(str(sysroot.root() or ""))
+        entry = _efi_variable("LoaderEntrySelected")
         return Boot(
             loader=_efi_variable("LoaderInfo"),
-            entry=_efi_variable("LoaderEntrySelected"),
+            entry=privacidad.hide_boot_identifiers(entry, token) if entry else None,
             firmware_s=round(to_loader, 1) if to_loader is not None else None,
             loader_s=loader,
             # Without an initrd, the kernel stage runs up to systemd.
             kernel_s=span(0, initrd or userspace) if userspace else None,
             initrd_s=span(initrd, userspace) if initrd else None,
             userspace_s=span(userspace, finish) if userspace and finish else None,
-            cmdline=privacidad.hide_cmdline_identifiers(read_text("/proc/cmdline") or ""))
+            cmdline=privacidad.hide_cmdline_identifiers(read_text("/proc/cmdline") or "", token))
 
 
 def read_swaps() -> tuple[Swap, ...]:

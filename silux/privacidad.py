@@ -98,13 +98,42 @@ _IDENTIFYING_PARAMETERS = {
 }
 _TAGGED = re.compile(r"\b(UUID|PARTUUID|LABEL|PARTLABEL)=[^\s,:]+")
 _UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+# A machine-id, or any 128-bit identifier written as 32 hex digits without
+# dashes. systemd-boot names a machine's entries and their folders with its
+# machine-id unless /etc/kernel/entry-token says otherwise:
+# «<machine-id>-6.12.1-arch1-1.conf», «initrd=\<machine-id>\6.12.1-arch1-1\initrd».
+_HEX_ID = re.compile(r"(?<![0-9a-fA-F])[0-9a-fA-F]{32}(?![0-9a-fA-F])")
+ENTRY_TOKEN = "/etc/kernel/entry-token"
 
 
-def hide_cmdline_identifiers(cmdline: str) -> tuple[str, ...]:
+def custom_entry_token(root: str = "") -> Optional[str]:
+    """The boot entry token this machine set, if it may name it: not when it
+    is the distribution's ID or IMAGE_ID (`kernel-install`'s «os-id» and
+    «os-image-id»), which are everyone's, nor shorter than four characters.
+    `root` is where /etc is: a dump's, or the machine's."""
+    token = (_read(pathlib.Path(root + ENTRY_TOKEN)) or "").strip()
+    if len(token) < 4:
+        return None
+    os_release = _read(pathlib.Path(root + "/etc/os-release")) or ""
+    generic = {value.strip().strip('"') for key, _sep, value in
+               (line.partition("=") for line in os_release.splitlines())
+               if key in ("ID", "IMAGE_ID")}
+    return None if token in generic else token
+
+
+def hide_boot_identifiers(text: str, token: Optional[str] = None) -> str:
+    """A boot entry's name, or a kernel parameter, without the machine-id or
+    the entry token it carries (`custom_entry_token`)."""
+    text = _HEX_ID.sub("…", text)
+    return text.replace(token, "…") if token else text
+
+
+def hide_cmdline_identifiers(cmdline: str, token: Optional[str] = None) -> tuple[str, ...]:
     """The kernel command line, parameter by parameter, without what names
     the machine: every parameter stays, with its name, but the value of the
-    ones above, and any UUID or label, become «…». Done when it is read, so
-    neither the window, nor a report, nor a dump ever holds it."""
+    ones above, and any UUID, label, machine-id or entry token, become «…».
+    Done when it is read, so neither the window, nor a report, nor a dump
+    ever holds it."""
     hidden = []
     for parameter in cmdline.split():
         key, separator, _value = parameter.partition("=")
@@ -112,6 +141,7 @@ def hide_cmdline_identifiers(cmdline: str) -> tuple[str, ...]:
             parameter = f"{key}=…"
         else:
             parameter = _UUID.sub("…", _TAGGED.sub(lambda m: f"{m.group(1)}=…", parameter))
+            parameter = hide_boot_identifiers(parameter, token)
         hidden.append(parameter)
     return tuple(hidden)
 
@@ -622,6 +652,8 @@ def of_this_machine() -> dict[str, str]:
             data[name] = "una interfaz de red con nombre puesto a mano"
     data.update(_own_addresses())
     data.update(_own_serials())
+    if token := custom_entry_token():
+        data[token] = "la ficha de arranque de este equipo"
     if (home := pathlib.Path.home()).name:
         data[str(home)] = "la carpeta personal"
     try:

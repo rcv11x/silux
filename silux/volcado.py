@@ -63,6 +63,9 @@ SERIAL_FILES = {"serial", "serial_number", "wwid", "vpd_pg80", "vpd_pg83",
             "unique_id", "product_uuid", "product_serial", "board_serial",
             "chassis_serial", "uuid", "eui", "nguid", "perm_addr"}
 ADDRESS_FILES = {"address", "perm_address"}
+# The boot loader's variables that name an entry: with systemd-boot, after
+# the machine-id or the entry token.
+_BOOT_ENTRY_VARIABLE = re.compile(r"/sys/firmware/efi/efivars/LoaderEntr\w*-[0-9a-f-]{36}")
 MAC = re.compile(r"\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b", re.I)
 EMAIL_SUBSTITUTE = "usuario@example.org"
 UUID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I)
@@ -889,6 +892,12 @@ class _Anonymizer:
         self.secrets: dict[str, str] = {}
         # What was taken out of a binary file, not looked for as text.
         self.raw_secrets: dict[bytes, str] = {}
+        # The boot entry token this machine set, as the dump has it, else as
+        # the machine has it; looked for at the end like any secret.
+        self.entry_token = (privacidad.custom_entry_token(str(target))
+                            or privacidad.custom_entry_token())
+        if self.entry_token:
+            self._secret(self.entry_token, "machine")
         name = pathlib.Path(sysroot.path("/proc/sys/kernel/hostname"))
         self.host = name.read_text().strip() if name.is_file() else ""
         # A machine named as everyone's (the distribution, the brand): it is
@@ -1073,9 +1082,21 @@ class _Anonymizer:
                 path.write_text(privacidad.HOST_NAME + "\n")
                 continue
             if relative == "/proc/cmdline":
-                # The disks' UUIDs, an encrypted volume, the machine's name.
+                # The disks' UUIDs, an encrypted volume, the machine's name,
+                # its machine-id or entry token in systemd-boot's paths.
                 path.write_text(" ".join(privacidad.hide_cmdline_identifiers(
-                    data.decode(errors="replace"))) + "\n")
+                    data.decode(errors="replace"), self.entry_token)) + "\n")
+                continue
+            if relative == privacidad.ENTRY_TOKEN:
+                if self.entry_token:
+                    path.write_text("…\n")
+                continue
+            if _BOOT_ENTRY_VARIABLE.fullmatch(relative) and len(data) > 4:
+                # «<machine-id>-6.12.1-arch1-1.conf», in UTF-16 after four
+                # bytes of attributes.
+                name_text = data[4:].decode("utf-16-le", "replace")
+                path.write_bytes(data[:4] + privacidad.hide_boot_identifiers(
+                    name_text, self.entry_token).encode("utf-16-le"))
                 continue
             # /proc/net is a link to self/net: the real file ends up in
             # /proc/<pid>/net/, so it's recognized by how it ends.
@@ -1273,6 +1294,10 @@ def found_in(target: pathlib.Path, secrets, raw_secrets=(),
                          *by_kind(secrets, "machine")]:
         if value and len(value) >= 4 and not privacidad.is_substitute(value):
             wanted.append((value.encode(), kind))
+            # EFI variables keep their text in UTF-16: a boot entry named
+            # after the machine-id hid it from a search in UTF-8.
+            wanted.append((value.encode("utf-16-le"),
+                           "machine" if kind in AS_WORD else kind))
     wanted += [(c, kind) for c, kind in by_kind(raw_secrets, "serial") if any(c)]
     patterns = [(re.compile(rb"(?<!" + _AROUND + rb")" + re.escape(b) + rb"(?!" + _AROUND + rb")")
                  if kind in AS_WORD else None, b, kind) for b, kind in wanted]
