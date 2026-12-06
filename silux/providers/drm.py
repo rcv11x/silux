@@ -28,7 +28,17 @@ from typing import Optional
 
 from .. import amdgpu, drmmode, edid, gpumetrics, i915, pciids, sysroot, thermal
 from ..i18n import _
-from ..model import Display, GpuClockLevel, GpuClocks, GpuEngine, GpuMemory, Need, PcieLink
+from ..model import (
+    RADEON_APUS,
+    RADEON_CHIPSET_IGPS,
+    Display,
+    GpuClockLevel,
+    GpuClocks,
+    GpuEngine,
+    GpuMemory,
+    Need,
+    PcieLink,
+)
 from ..privileged.client import HelperError, PmuUnsupported, PrivilegedClient
 from .base import Draft, Provider, is_suspended, read_hwmon_once, read_int, read_text
 from .counters import increase, window_s
@@ -486,6 +496,10 @@ def _is_integrated(gpu: dict) -> Optional[bool]:
     # with the processor. Nothing is more reliable.
     if (apu := gpu.get("_is_apu")) is not None:
         return apu
+
+    if gpu.get("driver") == "radeon" and gpu.get("device_id") is not None:
+        # radeon has no such ioctl: its own PCI table flags each one.
+        return gpu["device_id"] in RADEON_APUS | RADEON_CHIPSET_IGPS
 
     if maker == "Intel":
         # Intel's integrated GPU always lives at function 0 of device 2 on bus 0.

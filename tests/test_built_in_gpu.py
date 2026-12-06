@@ -32,6 +32,24 @@ class TestWhereItIs(unittest.TestCase):
                 gpu = shared_snapshot(EQUIPOS / dump).gpus[0]
                 self.assertEqual(gpu.built_in, where)
 
+    def test_radeon_by_its_pci_table(self):
+        # radeon has no ioctl that says it: a Beema's R5 showed as a card.
+        gpu = shared_snapshot(EQUIPOS / "a8-6410").gpus[0]
+        self.assertEqual((gpu.driver, gpu.device_id), ("radeon", 0x9851))
+        self.assertTrue(gpu.integrated)
+        self.assertEqual(gpu.built_in, "cpu")
+
+    def test_radeon_in_the_chipset(self):
+        from silux.model import Gpu
+        from silux.providers.drm import _is_integrated
+
+        rs780 = dict(driver="radeon", vendor="AMD", vendor_id=0x1002, device_id=0x9610)
+        self.assertTrue(_is_integrated(rs780))
+        self.assertEqual(Gpu(integrated=True, vendor_id=0x1002, device_id=0x9610).built_in,
+                         "chipset")
+        hd7570m = dict(driver="radeon", vendor="AMD", vendor_id=0x1002, device_id=0x6841)
+        self.assertFalse(_is_integrated(hd7570m))
+
 
 class TestAnApu(unittest.TestCase):
 

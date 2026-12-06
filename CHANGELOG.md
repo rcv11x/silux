@@ -56,6 +56,7 @@ que hace falta.
 - La potencia de un Intel ya no se pone en rojo al llegar a su límite de turbo: llegar a sus límites es lo normal con carga
 - En Gráficos y Sensores, lo que se llamaba «Bus de memoria» y «Uso de la memoria» se llama «Controlador de memoria», y ya no lleva unos GB/s calculados
 - Los puertos USB-C ya no enseñan como medida la tensión y la corriente de su contrato de carga: con un contrato USB PD salen como «acordadas», y sin él, o con una corriente que ningún contrato puede tener, no salen
+- Las gráficas integradas con el driver radeon, como la de un A8 o un A6 de portátil, ya no salen como tarjetas aparte: dice si van en el procesador o en el chipset
 
 ## 2026.12.6.1 (2026-12-05)
 
