@@ -11,7 +11,8 @@ aunque se lea sin permisos.
 
 Este archivo es corto a propósito: se carga en cada sesión. El detalle vive en
 `docs/` (índice al final). Antes de tocar una zona, se lee lo suyo en
-[docs/pendientes.md](docs/pendientes.md).
+[docs/pendientes.md](docs/pendientes.md). Si existe `../silux-notas`, lee su
+`README.md`.
 
 ## Cómo se ejecuta
 
@@ -174,8 +175,8 @@ Cada informe que manda alguien pasa por estos cinco pasos, siempre:
 
 1. **Revisarlo a fondo**: cada página, comparada con su volcado si ya
    existe, y el equipo identificado por su anexo, no por el nombre del
-   archivo. La revisión va a las notas privadas (`informes/revisiones/`,
-   y el informe tal cual llegó, a `informes/recibidos/`): qué falla,
+   archivo. La revisión va a las notas privadas, junto al informe tal
+   cual llegó: qué falla,
    qué se arregla, qué no y por qué, y qué pedirle al tester.
 2. **Convertirlo en volcado** (por procesador, nunca con el nombre del
    tester) o poner al día el que ya hay, para que entre en la suite: así
@@ -395,9 +396,9 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   [docs/benchmark.md](docs/benchmark.md)
 - Qué se ha validado contra qué pieza y qué se escribió a ciegas (NVIDIA sí,
   ARM no): [docs/equipos-probados.md](docs/equipos-probados.md). Hay treinta
-  y cuatro equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
+  y seis equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
   el Ryzen 7 5800X3D, una máquina QEMU/KVM como la de un probador
-  (`qemu-kvm`, hecha aquí con QEMU), y treinta importados del anexo de un
+  (`qemu-kvm`, hecha aquí con QEMU), y treinta y dos importados del anexo de un
   informe: un ThinkPad T14 (`i5-1135g7`), un sobremesa con Gentoo,
   OpenRC y una RTX 4060 (`i7-10700f`), un Lenovo LOQ híbrido con una RTX
   4050 (`i5-12450h`), un portátil con un Celeron N4000 (`celeron-n4000`),
@@ -429,9 +430,12 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   un Ryzen 7 7800X3D con una RX 7900 XTX con OverDrive, una placa AM5 de
   Gigabyte sin SMBus y la temperatura del chipset (`7800x3d`), un Dell
   Inspiron con un i7-3517U, una Radeon HD 7570M dormida con `radeon`, la
-  raíz en LUKS con LVM y la batería sin tensión (`i7-3517u`), y un
+  raíz en LUKS con LVM y la batería sin tensión (`i7-3517u`), un
   ThinkCentre M80q con Debian 13 y sway, cuya placa lleva su número de
-  serie en la revisión (`i5-10500t`).
+  serie en la revisión (`i5-10500t`), un HP ProDesk 600 G1 con BIOS
+  heredada, un TPM 1.2 y cuatro DDR3 con su SPD sin permisos (`i5-4590`), y
+  un Core Ultra 5 245K, Arrow Lake híbrido sin Hyper-Threading, con una RX
+  7900 GRE y una placa Z890 de Gigabyte (`core-ultra5-245k`).
 - Lo que enseña cada volcado, página a página, está en
   `tests/fixtures/screens/`: un cambio que lo altera falla en
   `test_screen_references` hasta que se rehace con
@@ -668,7 +672,7 @@ que se midió; lo más grave, arriba. Los de la quinta auditoría llevan su
 código (F-…), que es por el que se buscan. Lo que se arregla se quita de ahí
 en el mismo commit; lo que se encuentra y no se arregla, se apunta. Es la
 única lista de largo plazo: lo de la versión en curso vive en las notas
-privadas (`en-curso.md`), y ninguna otra lista lleva pendientes.
+privadas, y ninguna otra lista lleva pendientes.
 
 ## Dónde está cada cosa en docs/
 
