@@ -244,7 +244,8 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
         self.assertIn(f"{gpu.memory.used_percent:.0f} %", vram)
         self.assertIn(render.size(gpu.memory.total_bytes), vram)
         self.assertIn(render.watts(gpu.power_cap_w), ficha.now.text_of(_("gpu.now.power")))
-        self.assertIn("GB/s", ficha.now.text_of(_("gpu.now.bus")))
+        # The controller's activity, with no bandwidth made from it.
+        self.assertNotIn("GB/s", ficha.now.text_of(_("gpu.now.bus")))
         # La barra mide lo que dice su cifra.
         barra = ficha.now._rows[_("gpu.now.power")][1]
         self.assertAlmostEqual(barra.fraction(), gpu.power_w / gpu.power_cap_w, places=3)

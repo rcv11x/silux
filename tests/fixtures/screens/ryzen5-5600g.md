@@ -338,7 +338,7 @@ nvidia · 620.73.04 · 8.0 GiB · 3072 CUDA · principal
 
 - Memoria de video: 866.5 MiB de 8.0 GiB · 11 %
 - Consumo: 53 W de 115 W · 46 %
-- Bus de memoria: 1 %
+- Controlador de memoria: 1 %
 - Render / 3D: 0 %
 - Decodificar video: 0 %
 - Codificar video: 0 %
@@ -686,7 +686,7 @@ SENSORES · 29 en 5 dispositivos
     - Potencia · 53.4 W
   - Uso
     - Uso del núcleo · 0.0 %
-    - Uso de la memoria · 1.0 %
+    - Controlador de memoria · 1.0 %
     - Ventilador · 0.0 %
     - Memoria de video · 10.6 %
   - Relojes

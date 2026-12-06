@@ -1292,7 +1292,6 @@ class GpuSection(QWidget):
         memoria = gpu.memory
         self._reservar(_("gpu.now.vram"), memoria.total_bytes, render.size)
         self._reservar(_("gpu.now.power"), gpu.power_cap_w, render.watts)
-        self._reservar(_("gpu.now.bus"), memoria.bandwidth_bytes, render.bandwidth)
         if memoria.total_bytes and memoria.used_bytes is not None:
             self.now.set(_("gpu.now.vram"), memoria.used_bytes / memoria.total_bytes,
                          de.format(actual=render.size(memoria.used_bytes),
@@ -1305,17 +1304,12 @@ class GpuSection(QWidget):
                                    total=render.limit_watts(gpu.power_cap_w)))
         else:
             self.now.set(_("gpu.now.power"), None)
-        # Cuánta memoria se está moviendo, que no es cuánta hay ocupada: una
-        # tarjeta con la VRAM llena y el bus parado tiene datos cargados y no
-        # los toca. Y con contra qué se compara: un 21 % a secas no dice si
-        # son megas o gigas por segundo.
-        bus = gpu.memory_busy_percent
-        if bus is not None:
-            ancho = memoria.bandwidth_bytes
-            self.now.set(_("gpu.now.bus"), bus / 100,
-                         de.format(actual=render.bandwidth(int(ancho * bus / 100)),
-                                   total=render.bandwidth(ancho)) if ancho else "",
-                         tooltip=_("gpu.tip.busy"))
+        # The share of time the memory controller was busy (amdgpu, NVML), not
+        # of the bandwidth: no GB/s comes out of it. A full VRAM with an idle
+        # controller has data loaded and isn't touching it.
+        busy = gpu.memory_busy_percent
+        if busy is not None:
+            self.now.set(_("gpu.now.bus"), busy / 100, "", tooltip=_("gpu.tip.busy"))
         else:
             self.now.set(_("gpu.now.bus"), None)
         self._apply_engine_bars(gpu)

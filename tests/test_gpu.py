@@ -1352,15 +1352,20 @@ class TestCuadrosDeLaGrafica(unittest.TestCase):
         self.assertIn("21 %", seccion.now.text_of(_("gpu.now.bus")))
         self.assertIn("88 %", seccion.now.text_of(_("gpu.now.vram")))
 
-    def test_el_porcentaje_del_bus_dice_contra_que_se_compara(self):
-        """Un 21 % a secas no dice si son megas o gigas por segundo."""
+    def test_the_controllers_activity_is_no_bandwidth(self):
+        """The share of time the memory controller was busy, times the top
+        bandwidth, gave «13 GB/s de 112 GB/s»: a figure nobody measured, at
+        a clock the memory may not be running at."""
         from silux.i18n import _
 
         seccion = self._seccion(Gpu(
             name="RX 9070 XT", memory_busy_percent=21.0,
             memory=GpuMemory(bandwidth_bytes=644_096_000_000),
         ))
-        self.assertIn("644", seccion.now.text_of(_("gpu.now.bus")))
+        text = seccion.now.text_of(_("gpu.now.bus"))
+        self.assertIn("21 %", text)
+        self.assertNotIn("GB/s", text)
+        self.assertNotIn("644", text)
 
     def test_una_grafica_que_no_publica_nada_no_inventa_ceros(self):
         """Una Intel sin permisos deja los cuadros a «—», no a cero: no leer

@@ -453,7 +453,7 @@ amdgpu · Mesa 26.2.8 · 16.0 GiB · 80 CU · principal
 
 - Memoria de video: 2.3 GiB de 16.0 GiB · 15 %
 - Consumo: 26 W de 236 W · 11 %
-- Bus de memoria: 0 GB/s de 575 GB/s · 0 %
+- Controlador de memoria: 0 %
 - Render / 3D: 2 %
 - Video (codificar y decodificar): 0 %
 
@@ -956,7 +956,7 @@ SENSORES · 87 en 7 dispositivos
     - Paquete · 26.0 W
   - Uso
     - Uso del núcleo · 2.0 %
-    - Uso de la memoria · 0.0 %
+    - Controlador de memoria · 0.0 %
     - Uso del motor de video · 0.0 %
     - Ventilador · 0.0 %
     - Memoria de video · 14.6 %
