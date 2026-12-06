@@ -2216,10 +2216,13 @@ def iommu(platform) -> str:
 
 
 def virtualization(platform) -> Optional[str]:
-    """«active (AMD-V), in use by KVM», or that the processor has it.
+    """«active (AMD-V), with the KVM module loaded», or that the processor
+    has it.
 
     The flag being there doesn't say the BIOS left it on; `/dev/kvm`
-    existing does. Without it there's no telling whether it's the BIOS or a
+    existing does, as KVM's module only loads with it on. It says the module
+    is loaded, not that a virtual machine is running: «in use» read as one in
+    every machine. Without it there's no telling whether it's the BIOS or a
     missing module, and that's exactly what's said.
     """
     if not platform.virtualization:

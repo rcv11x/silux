@@ -198,7 +198,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 ### Plataforma
 
 - IOMMU: activa · 16 grupos
-- Virtualización: activa (VT-x), en uso por KVM
+- Virtualización: activa (VT-x), con el módulo KVM cargado
 - Códec de sonido: Conexant CX20751/2
 
 ### Dispositivos PCIe

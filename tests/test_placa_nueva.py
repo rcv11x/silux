@@ -89,7 +89,9 @@ class TestLoQueDiceLaPlataforma(unittest.TestCase):
 
     def test_las_frases(self):
         self.assertEqual(render.iommu(PLATAFORMA), "activa · 34 grupos")
-        self.assertEqual(render.virtualization(PLATAFORMA), "activa (AMD-V), en uso por KVM")
+        # The module is loaded: no virtual machine need be running.
+        self.assertEqual(render.virtualization(PLATAFORMA),
+                         "activa (AMD-V), con el módulo KVM cargado")
         self.assertEqual(render.above_4g(PLATAFORMA), "activo · 4 dispositivos lo usan")
 
     def test_lo_que_no_se_puede_afirmar_no_se_afirma(self):
@@ -100,7 +102,7 @@ class TestLoQueDiceLaPlataforma(unittest.TestCase):
         self.assertIsNone(render.above_4g(nada))
         sin_usar = Platform(virtualization="present", virtualization_kind="VT-x")
         self.assertEqual(render.virtualization(sin_usar),
-                         "el procesador la tiene (VT-x); no está en uso")
+                         "el procesador la tiene (VT-x), sin el módulo KVM cargado")
 
 
 @unittest.skipIf(QApplication is None, "sin PySide6")
@@ -218,7 +220,7 @@ class TestEnLaPagina(unittest.TestCase):
                        if e.isVisible()}
             self.assertEqual(valores, {
                 _("board.plat.iommu"): "activa · 34 grupos",
-                _("board.plat.virt"): "activa (AMD-V), en uso por KVM",
+                _("board.plat.virt"): "activa (AMD-V), con el módulo KVM cargado",
                 _("board.plat.above4g"): "activo · 4 dispositivos lo usan",
                 _("board.plat.sensors"): "IT8688",
                 _("board.plat.codec"): "Realtek ALCS1200A"})

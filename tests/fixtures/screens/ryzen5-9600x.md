@@ -192,7 +192,7 @@ El firmware de esta placa no dice el fabricante del chasis. Es una placa suelta:
 ### Plataforma
 
 - IOMMU: activa · 33 grupos
-- Virtualización: activa (AMD-V), en uso por KVM
+- Virtualización: activa (AMD-V), con el módulo KVM cargado
 - Above 4G Decoding: activo · 4 dispositivos lo usan
 - Códec de sonido: Realtek ALC897
 

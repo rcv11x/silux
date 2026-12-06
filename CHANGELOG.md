@@ -30,6 +30,7 @@ que hace falta.
 - La bienvenida, los avisos de Ajustes y la vista previa del informe ya no se dejan encoger hasta quedar en una tira vacía, como pasaba en sway
 - El informe anónimo tapa el número de serie que algunos Lenovo meten en la revisión de la placa
 - Con systemd-boot, el machine-id del equipo ya no sale en Sistema → Arranque ni en el informe, tampoco en el anónimo
+- Placa base ya no dice que la virtualización está «en uso por KVM» en todos los equipos: dice que el módulo KVM está cargado, que es lo que se ve
 - Un adaptador Bluetooth USB que no dice su nombre sale con el de la lista de USB, y no como «Adaptador»
 - En inglés, Acerca de ya no tiene una «y» en español
 - El informe ya no repite la versión de la distribución en su primera línea

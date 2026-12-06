@@ -216,7 +216,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 ### Plataforma
 
 - IOMMU: activa · 31 grupos
-- Virtualización: activa (AMD-V), en uso por KVM
+- Virtualización: activa (AMD-V), con el módulo KVM cargado
 
 ### Dispositivos PCIe
 

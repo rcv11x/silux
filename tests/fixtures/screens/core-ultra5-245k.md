@@ -253,7 +253,7 @@ La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 ### Plataforma
 
 - IOMMU: sin activar
-- Virtualización: activa (VT-x), en uso por KVM
+- Virtualización: activa (VT-x), con el módulo KVM cargado
 - Above 4G Decoding: activo · 26 dispositivos lo usan
 - Códec de sonido: Realtek ALC897
 

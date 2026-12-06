@@ -196,7 +196,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 ### Plataforma
 
 - IOMMU: activa · 28 grupos
-- Virtualización: activa (AMD-V), en uso por KVM
+- Virtualización: activa (AMD-V), con el módulo KVM cargado
 - Códec de sonido: Realtek ALCS1200A
 
 ### Dispositivos PCIe
