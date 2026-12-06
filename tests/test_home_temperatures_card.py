@@ -121,5 +121,40 @@ class TestOneSentence(unittest.TestCase):
                                                     cual=_("home.temp.limit.high")))
 
 
+class TestTheShortLine(unittest.TestCase):
+    """«Discos 39.9 °C (el más caliente de 2) · 2 ventiladores girando, el
+    más rápido a 1430 RPM» took three lines in a large font. The line under
+    the headline is short and in the secondary letter; its detail, in the
+    tooltip."""
+
+    def test_on_the_ryzen_9_7900(self):
+        from tests.test_equipos import EQUIPOS
+
+        home = _home(shared_snapshot(EQUIPOS / "ryzen9-7900"))
+        self.addCleanup(home.deleteLater)
+        card = home.temperaturas
+        self.assertEqual(card.cifras.text(),
+                         "Discos 29.9 °C · Memoria 24.8 °C · Ventiladores hasta 1327 RPM")
+        self.assertEqual(card.cifras.toolTip(), "Discos: el más caliente de 3\n"
+                                                "4 ventiladores girando, el más rápido a 1327 RPM")
+        self.assertEqual(card.cifras.objectName(), card.detalle.objectName())
+        self.assertEqual(card.cifras.font(), card.detalle.font())
+
+    def test_one_disk_and_one_fan(self):
+        import dataclasses
+
+        from silux.model import DeviceKind, Sensor, SensorKind
+        from tests.test_equipos import EQUIPOS
+
+        snapshot = shared_snapshot(EQUIPOS / "i5-10400")
+        fan = Sensor(key="nct/fan1", chip="nct6798", device="Placa", label="Fan 1",
+                     kind=SensorKind.FAN, value=900.0, device_kind=DeviceKind.BOARD)
+        snapshot = dataclasses.replace(snapshot, sensors=snapshot.sensors + (fan,))
+        home = _home(snapshot)
+        self.addCleanup(home.deleteLater)
+        self.assertTrue(home.temperaturas.cifras.text().endswith("Ventilador a 900 RPM"))
+        self.assertEqual(home.temperaturas.cifras.toolTip(), "1 ventilador girando, a 900 RPM")
+
+
 if __name__ == "__main__":
     unittest.main()

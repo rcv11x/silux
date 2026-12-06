@@ -33,7 +33,7 @@ Ocupado 95.7 GB · Libre 105 GB · Reservado 15.3 GB · Sin montar 192 GB
 
 Procesador 63.0 °C
 a 37 °C de su límite (100 °C, crítico)
-1 ventilador girando, a 4618 RPM
+Ventilador a 4618 RPM
 
 ### Red
 

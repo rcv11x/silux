@@ -244,6 +244,10 @@ class HomePage(ScrollPage):
         # qué va caliente, por dónde sale la red y qué placa es.
         tercera = ResponsiveRow(min_item_width=240)
         self.temperaturas = self._tarjeta(tercera, _("home.card.temps"), "nav.sensors")
+        # Under the headline, the rest in the secondary letter: in the big one
+        # of the other cards' figures it took three lines.
+        self.temperaturas.cifras.setObjectName("Subhead")
+        self.temperaturas.cifras.setFont(self.temperaturas.detalle.font())
         self.red = self._tarjeta(tercera, _("nav.network"), "nav.network")
         self.placa = self._tarjeta(tercera, _("nav.board"), "nav.board", cuerpo=None)
         layout.addWidget(tercera)
@@ -620,11 +624,15 @@ class HomePage(ScrollPage):
         # Chosen by `record`, with this same snapshot.
         actual = self._titular_de_temperaturas
         _key, nombre, grados, level, room = por_clave[actual]
+        pieces, details = self._other_temperatures(snapshot, por_clave, actual)
         self.temperaturas.poner(
             f"{nombre}  {render.temperature(grados, fahrenheit)}",
             self._room_text(grados, room) if room is not None else _("home.temp.hottest"),
-            self._coloured(self._other_temperatures(snapshot, por_clave, actual)),
+            self._coloured(pieces),
             "")
+        tip = "\n".join(details)
+        if self.temperaturas.cifras.toolTip() != tip:
+            self.temperaturas.cifras.setToolTip(tip)
         paint_level(self.temperaturas.nombre, level)
 
     def _room_text(self, celsius: float, room: tuple[float, str]) -> str:
@@ -644,12 +652,13 @@ class HomePage(ScrollPage):
             cual=_(LIMIT_NAMES[which]))
 
     def _other_temperatures(self, snapshot: Snapshot, por_clave: dict,
-                            actual: str) -> list[tuple[str, str]]:
-        """What goes under the headline: the disks, the memory, the chipset
-        and the board's fans, those that are there. Never the processor or
-        the graphics card, whose own cards show them."""
+                            actual: str) -> tuple[list[tuple[str, str]], list[str]]:
+        """What goes under the headline, short: the disks, the memory, the
+        chipset and the board's fans, those that are there; and its detail,
+        for the tooltip (which disk of how many, how many fans). Never the
+        processor or the graphics card, whose own cards show them."""
         fahrenheit = self._prefs.fahrenheit
-        pieces = []
+        pieces, details = [], []
         for key in ("disk", "memory", "chipset"):
             if key not in por_clave or key == actual:
                 continue
@@ -657,14 +666,17 @@ class HomePage(ScrollPage):
             shown = render.temperature(degrees, fahrenheit)
             disks = sum(1 for d in snapshot.disks if d.temp_c is not None)
             if key == "disk" and disks > 1:
-                pieces.append((render.counted("home.temp.disks", disks, grados=shown), level))
+                pieces.append((_("home.temp.disks").format(grados=shown), level))
+                details.append(_("home.temp.disks.tip").format(n=disks))
             else:
                 pieces.append((f"{name} {shown}", level))
         fans = [s.value for s in snapshot.sensors if _is_board_fan(s)]
         if fans:
-            pieces.append((render.counted("home.temp.fans", len(fans),
-                                          rpm=render.rpm(max(fans))), thermal.OK))
-        return pieces
+            fastest = render.rpm(max(fans))
+            pieces.append((render.counted("home.temp.fans", len(fans), rpm=fastest),
+                           thermal.OK))
+            details.append(render.counted("home.temp.fans.tip", len(fans), rpm=fastest))
+        return pieces, details
 
     def _temperature_readings(self, snapshot: Snapshot) -> list:
         """(what it is, raw; its name; °C; its `thermal` level; its room to
