@@ -413,7 +413,6 @@
   "cpu.sockets.many": "{n} sockets",
   "cpu.sockets.one": "{n} socket",
   "cpu.subtitle": "{nucleos} · {hilos} · {sockets}",
-  "cpu.subtitle.hybrid": " · híbrida",
   "cpu.throttle": "Frenos por temperatura",
   "cpu.throttle.cores": "{n} en los núcleos ({tiempo})",
   "cpu.throttle.cores.untimed": "{n} en los núcleos",

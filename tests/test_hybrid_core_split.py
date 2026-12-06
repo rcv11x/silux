@@ -43,8 +43,9 @@ class TestTheSplit(unittest.TestCase):
             self.assertTrue(home.detalle.text().startswith(f"{said} · {render.threads(14)}"),
                             home.detalle.text())
             window.select_section("CPU")
-            self.assertTrue(window.cpu_page.subtitle.text().startswith(
-                f"{said} · {render.threads(14)}"), window.cpu_page.subtitle.text())
+            # The split says it is hybrid: no «· híbrida» after it.
+            self.assertEqual(window.cpu_page.subtitle.text(),
+                             "14 núcleos (6 P + 8 E) · 14 hilos · 1 socket")
 
     def test_in_english(self):
         from silux import i18n
