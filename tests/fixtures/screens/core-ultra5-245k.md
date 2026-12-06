@@ -84,6 +84,8 @@ Core Ultra 5 (Arrow Lake-S) · LGA 1851 · TSMC N3B · x86_64
 
 ### Potencia y reposo
 
+- Límite sostenido (PL1): 159 W · ventana de 56.0 s
+- Límite de pico (PL2): 159 W · ventana de 2.4 ms
 - Frenos por temperatura: ninguno desde el arranque
 
 ### Núcleos P (rendimiento)

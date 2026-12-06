@@ -57,6 +57,25 @@ class TestTheLowerCopyIsEnforced(unittest.TestCase):
                          {"limit_long_w": 20.0, "window_long_s": 28.0})
 
 
+class TestAZeroCopyIsNoLimit(unittest.TestCase):
+    """An Arrow Lake desktop left its MMIO copy at 0 W for PL1 and PL2: no
+    processor is held to 0 W, so it is a copy nobody set. Taken as the lower
+    one, it hid the MSR's 159 W, and the page showed no limit at all."""
+
+    DESKTOP = EQUIPOS / "core-ultra5-245k"
+
+    def test_the_msr_copy_is_the_limit(self):
+        power = foto(self.DESKTOP)[0].cpu.power
+        self.assertEqual((power.limit_long_w, power.limit_short_w), (159.0, 159.0))
+        self.assertEqual((power.limit_long_other_w, power.limit_short_other_w), (None, None))
+
+    def test_on_the_cpu_page(self):
+        qt.app()
+        with pantalla.Ventana(foto(self.DESKTOP)[0]) as window:
+            text = _page_text(window)
+        self.assertIn(render.watts(159.0), text)
+
+
 class TestReadEverySample(unittest.TestCase):
     """The firmware raising PL1 when the charger goes in, and lowering it
     back to where the MSR copy is."""

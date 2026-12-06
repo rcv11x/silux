@@ -204,7 +204,9 @@ def _read_limits(constraints: list[tuple[str, str, str]]) -> dict:
     limits: dict = {}
     for kind, power_file, window_file in constraints:
         micro = read_int(power_file)
-        if micro is None:
+        # No processor is held to 0 W: it's a copy nobody set, and as the
+        # lower one it would hide the other's real limit.
+        if not micro:
             continue
         if leaves_it_open(micro / 1e6):
             limits[f"limit_{kind}_unlimited"] = True
