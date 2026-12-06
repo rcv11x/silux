@@ -297,6 +297,48 @@ la memoria) no va: está propuesto en las notas
     tests sin pedírselas al probador. Lo que lanza Silux va en
     `system_deps.py`, y su salida pasa por el tapado como el resto.
 
+* **Lo que quedaba abierto en la lista de fallos de los informes** (hasta
+  la 2026.12.1). Venían de una lista aparte y no se han vuelto a mirar:
+  antes de arreglar uno, comprobar que sigue pasando. «Datos» quiere decir
+  que hace falta algo del equipo de quien lo vio.
+  - Memoria · media · datos · el SPD de una DDR5 no se lee aunque
+    `spd5118` está cargado.
+  - Memoria · baja · datos · con `i2c_piix4` cargado y sin controlador, el
+    aviso del SPD culpa al firmware de reservarse el bus.
+  - Memoria · baja · un perfil 2 de XMP en DDR4 no se lee.
+  - Gráficos · media · «Memoria prestada al sistema» dice lo contrario de lo
+    que es: es la memoria del sistema que toma la gráfica.
+  - Gráficos · media · datos · una UHD sale «Sin bibliotecas gráficas» en un
+    portátil con NVIDIA.
+  - Gráficos · media · volcado · rayas en la ficha de una integrada Raven
+    (`smu10`), y «Resizable BAR activo» en ella.
+  - Gráficos · media · con Silux abierto, la NVIDIA de un portátil (RTX
+    A1000 Laptop) no se duerme; al cerrarlo, se duerme en segundos.
+  - Gráficos · baja · datos · en modo solo NVIDIA, la pantalla del portátil
+    sale conectada a la integrada.
+  - Gráficos · baja · la nota dice que NVIDIA no publica cuánta memoria ve
+    el procesador, y NVML la da (BAR1).
+  - Gráficos · baja · «BIOS de video: —», «Chipset: —» y «Ensamblada por» en
+    una integrada o un SoC, donde no existen.
+  - CPU · media · «Base: 900 MHz» en un i5-1135G7 de 2,40 GHz: sale la base
+    del TDP reducido.
+  - CPU · baja · el voltaje del procesador leído por MSR no está en
+    Sensores.
+  - CPU · baja · la tabla de procesadores trae «Âµm» en vez de «µm» en
+    algunos antiguos.
+  - Almacenamiento · media · la partición de intercambio en uso sale «Sin
+    montar», y la cabecera no la cuenta.
+  - Almacenamiento · baja · «Más caliente: — (ningún disco publica su
+    temperatura)» cuando lo que falta son permisos.
+  - Pantallas · baja · el panel de un portátil sale con el código del
+    fabricante a secas («CMN», «BOE»).
+  - Sensores · baja · Sensores da cifras un poco distintas de las de las
+    páginas para lo mismo (memoria, consumo, caché).
+  - Informe · baja · los títulos de los núcleos P y E y el nombre de la
+    segunda gráfica salen pegados a la línea de antes.
+  - Textos · baja · textos sueltos por revisar: «1 de estas pruebas se
+    midieron», «Wifi», «balance_power» sin traducir.
+
 ## Datos que se leen mal o no se leen
 
 * `providers/system.py` · media · los errores del kernel y los servicios que
@@ -1024,5 +1066,23 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   después, experimental, el mapa del 5800X3D verificado en la pieza.
 * **El uso de una Arc con `i915` y el de `xe`**: el ayudante tendría que
   abrir también el PMU de esas gráficas. Toca privilegios: va como propuesta.
+* **Ni hecho ni propuesto todavía**, cada uno con el sitio que ya le da la
+  regla 10 cuando lo tiene:
+  - Thunderbolt y USB4, en Dispositivos: leer sus dominios, dispositivos,
+    autorización y versión, sin permisos. Hoy solo se nombra la velocidad
+    USB4 de un USB.
+  - El firmware que falta, en la página de la pieza y resumido en Sistema:
+    reconocer «Direct firmware load … failed» por dispositivo. Hoy sale
+    suelto entre los errores del kernel.
+  - Varios procesadores: los límites de potencia son solo los del primero;
+    faltan los tipos y las cachés por zócalo y un volcado de un servidor de
+    dos.
+  - Una prueba de estabilidad que compruebe los resultados, cargue memoria y
+    gráfica a la vez y pare si algo falla o se calienta de más.
+  - Qué ha cambiado en el equipo entre sesiones (un módulo, un disco, un
+    driver, la BIOS), y decirlo.
+  - «¿Qué puedo ampliar?»: la memoria es viable (máximo del procesador y de
+    la placa, zócalos libres); las M.2 libres no son fiables. Sería una
+    página nueva: espera el sí del autor.
 * **Gráficos**: de la revisión de gráficas quedan el framebuffer de respaldo y
   dos de nouveau, y leer lo que publican `xe`, NVML, `radeon` y nouveau.
