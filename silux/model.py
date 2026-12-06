@@ -1107,6 +1107,11 @@ def short_brand(brand: Optional[str]) -> str:
 # every SATA disk, and NVMe «NVME».
 DISK_VENDOR_FILLERS = frozenset({"ATA", "NVME"})
 
+# The chipset's own temperature, one chip each: an Intel PCH, and each AMD
+# Promontory 21 of a 600 or 800 series chipset, read through its USB
+# controller (drivers/hwmon/prom21-xhci.c). An X670 chains two.
+CHIPSET_CHIPS = re.compile(r"^(pch_\w+|prom21_xhci)$")
+
 # Values makers leave unfilled in the SMBIOS table. Showing "Default string"
 # as if it were data is worse than showing nothing.
 DMI_PLACEHOLDERS = frozenset({

@@ -23,6 +23,7 @@ from typing import Iterable, Iterator, Optional
 from .. import sysroot, system_deps, thermal
 from ..i18n import _
 from ..model import (
+    CHIPSET_CHIPS,
     DISK_VENDOR_FILLERS,
     DeviceKind,
     Disk,
@@ -78,10 +79,6 @@ CPU_CHIP = re.compile(r"^(coretemp|k10temp|k8temp|zenpower|cpu_thermal|fam15h_po
 BOARD_CHIP = re.compile(
     r"^(nct\d+|it\d+|w836\d+|f71\d+|smsc|lm\d+|nzxt|asus|acpitz|thermal"
     r"|\w+_wmi|dell_smm|thinkpad|hp$|pch_\w+|prom21_xhci)")
-# The chipset's own temperature, one chip each: an Intel PCH, and each AMD
-# Promontory 21 of a 600 or 800 series chipset, read through its USB
-# controller (drivers/hwmon/prom21-xhci.c). An X670 chains two.
-CHIPSET_CHIPS = re.compile(r"^(pch_\w+|prom21_xhci)$")
 # Drivers that read not their own chip but another driver's, another way:
 # `gigabyte_wmi` asks the board's firmware for its Super I/O's temperatures,
 # which `it87` reads directly. Only what is known goes here, and even so the
