@@ -232,6 +232,11 @@ _POWER_SUPPLIES = (
 )
 _IS_USBC = _POWER_SUPPLIES[-1][0]
 _IS_BATTERY = _POWER_SUPPLIES[0][0]
+# What a USB-C port's voltage and current are: its power contract's. No USB
+# Power Delivery contract goes above 5 A, extended range included.
+CONTRACT_LABELS = {"voltage_now": "sensor.contract.voltage",
+                   "current_now": "sensor.contract.current"}
+USB_PD_MAX_CURRENT_UA = 5_000_000
 
 
 def _by_number(path: pathlib.Path) -> tuple:
@@ -1005,6 +1010,15 @@ class HwmonSensors(Provider):
                 raw = read_int(str(entry / filename))
                 if raw is None:
                     continue
+                if name in ports:
+                    # A USB-C port measures nothing: the kernel gives the
+                    # power contract's voltage and current, or 5 V and 0 A
+                    # without one (ucsi's psy.c, Linux 6.18).
+                    if raw == 0 or filename not in CONTRACT_LABELS:
+                        continue
+                    if filename == "current_now" and abs(raw) > USB_PD_MAX_CURRENT_UA:
+                        continue
+                    label = CONTRACT_LABELS[filename]
                 yield Sensor(
                     key=f"power_supply/{name}/{filename}",
                     chip=name,

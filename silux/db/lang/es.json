@@ -1974,6 +1974,8 @@
   "report.test.engine": "motor: {engine}",
   "sensor.chipset": "Chipset",
   "sensor.chipset.n": "Chipset {n}",
+  "sensor.contract.current": "Corriente acordada",
+  "sensor.contract.voltage": "Tensión acordada",
   "sensor.core": "Núcleo {n}",
   "sensor.core.e": "Núcleo E {n}",
   "sensor.core.lpe": "Núcleo LP-E {n}",

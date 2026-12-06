@@ -1974,6 +1974,8 @@
   "report.test.engine": "engine: {engine}",
   "sensor.chipset": "Chipset",
   "sensor.chipset.n": "Chipset {n}",
+  "sensor.contract.current": "Negotiated current",
+  "sensor.contract.voltage": "Negotiated voltage",
   "sensor.core": "Core {n}",
   "sensor.core.e": "E-core {n}",
   "sensor.core.lpe": "LP E-core {n}",

@@ -710,7 +710,7 @@ La comparación aparecerá cuando haya resultados de 5 procesadores.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 79 en 9 dispositivos
+SENSORES · 78 en 9 dispositivos
 *Sensor · Actual*
 - AMD Ryzen AI 9 HX 370 w/ Radeon 890M
   - Temperaturas
@@ -816,9 +816,7 @@ SENSORES · 79 en 9 dispositivos
     - Corriente · 0.00 A
 - Puerto USB-C 1
   - Voltajes
-    - Tensión · 20.000 V
-  - Corrientes
-    - Corriente · 7.50 A
+    - Tensión acordada · 20.000 V
 
 ACPI, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 

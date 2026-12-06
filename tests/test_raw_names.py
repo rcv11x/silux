@@ -38,7 +38,8 @@ class TestSensorDevices(unittest.TestCase):
         with tempfile.TemporaryDirectory() as raiz:
             carpeta = pathlib.Path(raiz) / "ucsi-source-psy-USBC000:001"
             carpeta.mkdir()
-            (carpeta / "voltage_now").write_text("0\n")
+            # A 20 V contract: 0 V is no reading (test_usbc_contract).
+            (carpeta / "voltage_now").write_text("20000000\n")
             with mock.patch.object(hwmon, "POWER_SUPPLY", pathlib.Path(raiz)):
                 # hwmon writes underscores where power_supply has dashes.
                 self.assertTrue(hwmon._also_in_power_supply("ucsi_source_psy_USBC000:001"))

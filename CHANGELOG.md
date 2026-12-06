@@ -55,6 +55,7 @@ que hace falta.
 - Los AMD anteriores a Zen ya no tienen un límite de temperatura que pone el driver, ni un crítico que el firmware dejó sin rellenar, y las gráficas con el driver radeon tampoco el crítico que el driver pone a todas: ni se pintan en ámbar ni Inicio los da como su límite
 - La potencia de un Intel ya no se pone en rojo al llegar a su límite de turbo: llegar a sus límites es lo normal con carga
 - En Gráficos y Sensores, lo que se llamaba «Bus de memoria» y «Uso de la memoria» se llama «Controlador de memoria», y ya no lleva unos GB/s calculados
+- Los puertos USB-C ya no enseñan como medida la tensión y la corriente de su contrato de carga: salen como «acordadas», y una corriente que ningún contrato puede tener no sale
 
 ## 2026.12.6.1 (2026-12-05)
 
