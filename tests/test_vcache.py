@@ -1,7 +1,6 @@
 """Whether the processor has 3D V-Cache, said in CPU and Caches from its own
-L3 (`model.stacked_l3`): yes on the 5800X3D and the 7800X3D, no on the
-5800X and the 9600X, nothing on an Intel or a Zen 2, where it can't be
-told."""
+L3 (`model.stacked_l3`): on the 5800X3D and the 7800X3D, and only there. A
+5800X or a 9600X doesn't get a «no», nor an Intel or a Zen 2 anything."""
 
 import unittest
 
@@ -10,7 +9,7 @@ from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 CASES = (("5800x3d", "sí, 96 MiB de L3"), ("7800x3d", "sí, 96 MiB de L3"),
-         ("ryzen7-5800x", "no"), ("ryzen5-9600x", "no"), ("athlon-3000g", None),
+         ("ryzen7-5800x", None), ("ryzen5-9600x", None), ("athlon-3000g", None),
          ("i5-10400", None))
 
 
@@ -30,7 +29,7 @@ class TestOnThePages(unittest.TestCase):
                 w.select_section("Cachés")
                 chips = " ".join(label.text() for label in
                                  w.caches_page.chips.findChildren(QLabel))
-                self.assertEqual("3D V-Cache" in chips, bool(expected and expected != "no"))
+                self.assertEqual("3D V-Cache" in chips, expected is not None)
 
 
 if __name__ == "__main__":

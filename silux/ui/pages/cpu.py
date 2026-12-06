@@ -238,8 +238,7 @@ class TypeSection(QWidget):
         p(_("cpu.field.arch"), cpu_type.architecture or render.DASH)
         p(_("cpu.field.cores"), str(cpu_type.cores))
         p(_("cpu.field.threads"), f"{cpu_type.threads}" + (_("cpu.smt.on") if cpu_type.smt else ""))
-        # Only where it can be told: an Intel, an older AMD or a guest don't
-        # get a «no» that says nothing.
+        # Only on a part that has it.
         vcache = render.vcache_field(cpu_type)
         self.processor.set_visible(_("cpu.field.vcache"), vcache is not None)
         if vcache is not None:

@@ -219,7 +219,7 @@ class TestRyzenDeDosChiplets(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self._montar()
 
-    def _montar(self, asimetrica: bool = True) -> None:
+    def _montar(self, asimetrica: bool = True, vcache_en_el_segundo: bool = False) -> None:
         for cpu in range(32):
             ccd0 = cpu < 16
             base = self.raiz / f"cpu{cpu}" / "cache"
@@ -236,7 +236,9 @@ class TestRyzenDeDosChiplets(unittest.TestCase):
                 _write(d / "number_of_sets", 64)
                 _write(d / "shared_cpu_list", pareja)
             d = base / "index3"
-            grande = ccd0 or not asimetrica
+            # The chiplet with V-Cache: the first, or the second, with CPU 0
+            # on the one without it.
+            grande = (ccd0 != vcache_en_el_segundo) or not asimetrica
             _write(d / "level", 3)
             _write(d / "type", "Unified")
             _write(d / "size", "98304K" if grande else "32768K")
@@ -288,16 +290,20 @@ class TestRyzenDeDosChiplets(unittest.TestCase):
         self.assertIn("16-31", frase)
 
     def test_v_cache_comes_from_the_l3_where_that_rule_holds(self):
-        """An AMD chiplet carries at most 32 MiB of L3 from Zen 3 on: the
-        96 MiB one has V-Cache on it, whatever the name says (an EPYC 7773X
-        has it and no «X3D»). Elsewhere the L3 grows for other reasons, and
-        nothing is said."""
+        """An AMD chiplet carries at most 32 MiB of L3 in families 19h and
+        1Ah: the 96 MiB one has V-Cache on it, whatever the name says (an
+        EPYC 7773X has it and no «X3D»). Elsewhere the L3 grows for other
+        reasons, and a family after 1Ah may bring more of its own: nothing
+        is said."""
         from silux import render
 
         self.assertIn("V-Cache", render.asymmetric_l3(self._tipo()))
         self.assertIn("V-Cache", render.asymmetric_l3(self._tipo("AMD EPYC 7773X 64-Core")))
+        self.assertIn("V-Cache", render.asymmetric_l3(self._tipo("AMD Ryzen 9 9950X3D",
+                                                                 familia=0x1A)))
         for otro in (self._tipo("Intel Xeon", fabricante="Intel", familia=6),
-                     self._tipo("AMD Ryzen 9 3950X", familia=0x17)):
+                     self._tipo("AMD Ryzen 9 3950X", familia=0x17),
+                     self._tipo("AMD Ryzen of a later family", familia=0x1B)):
             with self.subTest(otro=otro.brand):
                 frase = render.asymmetric_l3(otro)
                 self.assertIn("96 MiB", frase)
@@ -314,7 +320,19 @@ class TestRyzenDeDosChiplets(unittest.TestCase):
 
         self.assertEqual(render.vcache(self._tipo()), "3D V-Cache · 96 MiB de L3")
         self.assertEqual(render.vcache_field(self._tipo()), "sí, 96 MiB de L3")
-        # «no» is a 32 MiB chiplet's, on the dumps (`test_vcache`).
         intel = self._tipo("Intel", fabricante="Intel", familia=6)
         self.assertIsNone(render.vcache(intel))
         self.assertIsNone(render.vcache_field(intel))
+        self.assertIsNone(render.vcache_field(self._tipo("AMD Ryzen", familia=0x1B)))
+
+    def test_every_l3_counts_not_only_cpu_0s(self):
+        """A 7950X3D or 9950X3D whose CPU 0 sits on the chiplet without
+        V-Cache still has it."""
+        from silux import render
+
+        self._montar(vcache_en_el_segundo=True)
+        tipo = self._tipo()
+        first = next(c for c in tipo.caches if c.level == 3 and 0 in c.instance_cpus[0])
+        self.assertEqual(first.size_bytes, self.L3_NORMAL)
+        self.assertEqual(render.vcache_field(tipo), "sí, 96 MiB de L3")
+        self.assertEqual(render.vcache_field(self._tipo(familia=0x1A)), "sí, 96 MiB de L3")

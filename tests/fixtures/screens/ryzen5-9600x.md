@@ -90,7 +90,6 @@ Ryzen 5 (Granite Ridge) · AM5 (LGA-1718) · TSMC N4 · x86_64
 - Arquitectura: x86_64
 - Núcleos: 6
 - Hilos: 12 (SMT activo)
-- 3D V-Cache: no
 - Virtualización: AMD-V (soportada)
 - Voltaje: (necesita permisos)
 

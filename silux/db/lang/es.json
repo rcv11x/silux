@@ -429,7 +429,6 @@
   "cpu.turbo.none": "no tiene",
   "cpu.type.generic": "Procesador",
   "cpu.unknown": "Procesador desconocido",
-  "cpu.vcache.no": "no",
   "cpu.vcache.yes": "sí, {tam} de L3",
   "cpu.virt.inside": "dentro de una máquina virtual",
   "cpu.virt.none": "no soportada",

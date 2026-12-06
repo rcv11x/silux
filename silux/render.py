@@ -3546,13 +3546,10 @@ def vcache(cpu_type) -> Optional[str]:
 
 
 def vcache_field(cpu_type) -> Optional[str]:
-    """The CPU page's «3D V-Cache» row: «sí, 96 MiB de L3» or «no», and
-    None where it can't be told."""
-    stacked = stacked_l3(cpu_type)
-    if stacked is None:
+    """The CPU page's «3D V-Cache» row, «sí, 96 MiB de L3», only on a part
+    that has it: a «no» on every other AMD said nothing anyone looks for."""
+    if not (stacked := stacked_l3(cpu_type)):
         return None
-    if not stacked:
-        return _("cpu.vcache.no")
     return _("cpu.vcache.yes").format(tam=size(max(c.size_bytes for c in stacked)))
 
 

@@ -116,20 +116,22 @@ class Cache:
         return self.size_bytes * self.instances
 
 
-# AMD's compute chiplet carries at most 32 MiB of L3, from Zen 3 (family 19h)
-# to Zen 5 (1Ah); 3D V-Cache stacks 64 MiB more on it, which is how a
-# 5800X3D's 96 MiB is read. A larger instance is the stacked one.
+# AMD's compute chiplet carries at most 32 MiB of L3 in Zen 3 and Zen 4
+# (family 19h) and Zen 5 (1Ah); 3D V-Cache stacks 64 MiB more on it, which
+# is how a 5800X3D's 96 MiB is read. A larger instance is the stacked one.
+# Only the families known: a later one may bring more L3 of its own.
 AMD_CHIPLET_L3_MAX = 32 * 1024 * 1024
-AMD_FIRST_FAMILY_WITH_VCACHE = 0x19
+AMD_FAMILIES_WITH_VCACHE = frozenset({0x19, 0x1A})
 
 
 def stacked_l3(cpu_type) -> Optional[tuple[Cache, ...]]:
-    """The L3 instances with 3D V-Cache on them, read from their size:
-    empty on a processor that could have it and doesn't, None where it
-    can't be told (not an AMD of Zen 3 or later, a guest whose caches are
-    the hypervisor's, or no L3 read)."""
+    """The L3 instances with 3D V-Cache on them, read from their size, every
+    one of the type's and not only the first CPU's: empty on a processor
+    that could have it and doesn't, None where it can't be told (not an
+    AMD of a known family, a guest whose caches are the hypervisor's, or no
+    L3 read)."""
     if (cpu_type.vendor != "AMD" or cpu_type.in_virtual_machine
-            or (cpu_type.disp_family or 0) < AMD_FIRST_FAMILY_WITH_VCACHE):
+            or cpu_type.disp_family not in AMD_FAMILIES_WITH_VCACHE):
         return None
     l3 = [cache for cache in cpu_type.caches if cache.level == 3]
     if not l3:

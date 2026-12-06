@@ -26,7 +26,7 @@ que hace falta.
 - La tarjeta de Temperaturas de Inicio pone arriba la pieza más cerca de su límite y cuánto le falta, y debajo solo lo que no sale en otra tarjeta: discos, memoria, chipset y ventiladores
 - En un procesador híbrido, Inicio y CPU dicen cuántos núcleos son de cada tipo, como «14 núcleos (6 P + 8 E)»
 - Los núcleos LP-E de los Arrow Lake H salen como tales, con un kernel 6.13 o más nuevo (experimental)
-- CPU dice si un Ryzen o un EPYC tiene 3D V-Cache, leyéndolo de su caché y no de su nombre, también en los EPYC que la llevan sin «X3D»
+- CPU marca la 3D V-Cache de los Ryzen y EPYC que la llevan, leyéndola de su caché y no de su nombre, también en los EPYC sin «X3D»
 
 ### 🐛 Arreglos
 
