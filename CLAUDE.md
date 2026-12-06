@@ -90,8 +90,13 @@ Dentro de `silux-test/`, una carpeta por versión, la que está en curso, y
 dentro una por tema: `2026.12.7/<tema>/antes/` y `…/despues/` cuando se
 compara. Al publicar una versión, las capturas de dos versiones atrás van
 comprimidas a `silux-test/archivo/<versión>.tar.zst`, comprobado el archivo
-contra las carpetas antes de quitarlas. Las capturas que se publican van al
-repositorio con `--anonymous` (en WebP, con la marca en su XMP).
+contra las carpetas antes de quitarlas. Toda captura va con `--anonymous`,
+sea para quien sea, también las de este equipo; lo que se publica (el
+repositorio, el README, las notas de una versión, las redes), además, en
+WebP con la marca en su XMP. El antes y el después de un cambio salen
+de commits limpios, cada uno en su `git worktree`: el antes, del commit
+padre; el después, del commit del cambio; con el mismo tema, letra y
+tamaño, y sin «+» en el build del pie.
 
 ```bash
 mkdir -p "$(xdg-user-dir PICTURES)/silux-test"
