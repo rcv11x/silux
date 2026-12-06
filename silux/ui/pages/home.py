@@ -709,8 +709,7 @@ class HomePage(ScrollPage):
                                               cpu.temp_sheet_high_c)))
         grafica = (snapshot.gpus[snapshot.working_gpu] if snapshot.gpus else None)
         if grafica is not None and (grados := grafica.temp_c) is not None:
-            # An APU's sensor reads the whole chip, the CPU's too.
-            nombre = _("home.temp.gpu.shared" if grafica.built_in == "cpu" else "home.temp.gpu")
+            nombre = _("home.temp.gpu.shared" if grafica.temp_is_the_chips else "home.temp.gpu")
             lecturas.append(("gpu", nombre, grados, grafica.temp_level,
                              thermal.headroom(grados, grafica.temp_high_c,
                                               grafica.temp_critical_c)))

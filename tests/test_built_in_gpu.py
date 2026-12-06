@@ -3,8 +3,9 @@
 An APU's Vega 3 said «PCIe 3.0 × 16» in its header, in Clocks and link and
 on the board's list: that link is the processor's own wiring, not a slot.
 Its Resizable BAR said «activo»: the processor sees all of its memory. Home
-named its temperature «Gráfica», though its sensor reads the whole chip. And
-an old Intel's graphics in the GM965 chipset was said to be in the processor.
+named its temperature «Gráfica», though its driver reads the whole chip's.
+And an old Intel's graphics in the GM965 chipset was said to be in the
+processor.
 """
 
 import unittest
@@ -65,6 +66,53 @@ class TestAnApu(unittest.TestCase):
         self.addCleanup(home.deleteLater)
         readings = home._temperature_readings(shared_snapshot(EQUIPOS / "athlon-3000g"))
         self.assertIn(("gpu", _("home.temp.gpu.shared")), [r[:2] for r in readings])
+
+
+class TestWhoseTemperature(unittest.TestCase):
+    """Only some APUs' drivers give the chip's register as the GPU's
+    temperature. From Renoir on it is the GPU's own sensor, and «the CPU's»
+    was wrong: a Radeon 890M said 35 °C «(la de la CPU)» with the CPU at 46."""
+
+    def test_by_driver_and_chip(self):
+        from silux.model import Gpu
+
+        apu = dict(integrated=True, vendor_id=0x1002, temp_c=40.0)
+        for gpu, chips in (
+                (Gpu(driver="amdgpu", amd_family=142, device_id=0x15D8, **apu), True),
+                (Gpu(driver="amdgpu", amd_family=142, device_id=0x1636, **apu), False),
+                (Gpu(driver="amdgpu", amd_family=135, device_id=0x9874, **apu), True),
+                (Gpu(driver="amdgpu", amd_family=150, device_id=0x150E, **apu), False),
+                (Gpu(driver="radeon", device_id=0x9851, **apu), True),
+                (Gpu(driver="radeon", device_id=0x9900, **apu), False),
+                (Gpu(driver="amdgpu", amd_family=142, device_id=0x15D8, integrated=True,
+                     vendor_id=0x1002), False)):
+            with self.subTest(driver=gpu.driver, device=hex(gpu.device_id)):
+                self.assertIs(gpu.temp_is_the_chips, chips)
+
+    def test_in_the_dumps(self):
+        for dump, chips in (("athlon-3000g", True), ("ryzen-ai9-hx370", False),
+                            ("ryzen9-7900", False)):
+            with self.subTest(dump=dump):
+                gpu = next(g for g in shared_snapshot(EQUIPOS / dump).gpus if g.built_in)
+                self.assertIs(gpu.temp_is_the_chips, chips)
+
+    def test_graphics_and_home_say_whose(self):
+        from PySide6.QtWidgets import QApplication
+
+        from silux.settings import Preferences
+        from silux.ui.pages.home import HomePage
+        from silux.ui.theme import palette_for
+
+        for dump, chips in (("athlon-3000g", True), ("ryzen-ai9-hx370", False)):
+            with self.subTest(dump=dump):
+                graphics = _report(dump, ["graficos"])
+                self.assertIs(_("gpu.tile.package") in graphics, chips)
+                home = HomePage(palette_for(QApplication.instance(), "dark"), Preferences())
+                self.addCleanup(home.deleteLater)
+                names = dict(r[:2] for r in home._temperature_readings(
+                    shared_snapshot(EQUIPOS / dump)))
+                self.assertEqual(names["gpu"], _("home.temp.gpu.shared" if chips
+                                                 else "home.temp.gpu"))
 
 
 class TestChipsetGraphics(unittest.TestCase):

@@ -128,9 +128,8 @@ per_dump(TestNoPathsOnScreen, "every_page_of_every_dump", TestNoPathsOnScreen._e
 
 class TestTheSharedTemperatureFits(unittest.TestCase):
     """The tile that says an APU's temperature is the processor's says it
-    whole: «compartida con la C…» was cut on a Radeon 890M. With the suite's
-    font it shows with the largest size at 900 px, where the tile is
-    narrowest."""
+    whole: «compartida con la C…» was cut. With the suite's font it shows
+    with the largest size at 900 px, where the tile is narrowest."""
 
     def test_its_detail_is_not_elided(self):
         from PySide6.QtGui import QPalette
@@ -159,7 +158,7 @@ class TestTheSharedTemperatureFits(unittest.TestCase):
         self.addCleanup(window.close)
         window.resize(900, 680)
         window.show()
-        window._on_sample(shared_snapshot(EQUIPOS / "ryzen-ai9-hx370"))
+        window._on_sample(shared_snapshot(EQUIPOS / "athlon-3000g"))
         window.select_section("Gráficos")
         geometry.settle(app, 6)
         detail = window.graphics_page.findChildren(GpuSection)[0].tile_temp.detail

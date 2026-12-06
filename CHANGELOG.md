@@ -50,6 +50,7 @@ que hace falta.
 - Una tensión de la placa ya no avisa por una sola lectura rara de su límite: avisa solo con nombre y si sigue fuera de rango varias muestras seguidas
 - En Inicio, Temperaturas, Red y Placa base pasan a dos columnas cuando en tres no les cabe el titular en una línea
 - El informe ya no enseña en Sensores un mínimo, un máximo y una media iguales al valor de ahora: desde la ventana trae los de la sesión, y desde la terminal solo el valor actual; en Sensores, esas columnas esperan a la segunda muestra
+- En las APU de AMD desde Renoir, la temperatura de la gráfica ya no dice «la de la CPU»: es la de su propio sensor
 
 ## 2026.12.6.1 (2026-12-05)
 

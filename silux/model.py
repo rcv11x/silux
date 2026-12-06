@@ -1566,6 +1566,21 @@ INTEL_CHIPSET_GRAPHICS = frozenset({
     0x2A42, 0x2E02, 0x2E12, 0x2E22, 0x2E32, 0x2E42, 0x2E92,
 })
 
+# AMD APUs whose driver gives the chip's thermal register (THM_TCON_CUR_TMP,
+# the same as the processor's Tctl) as the GPU's temperature, in Linux 6.18:
+# Kaveri, Kabini and Mullins (`kv_get_temp` in radeon, kv_dpm in amdgpu),
+# Carrizo and Stoney (smu8) and Raven to Pollock (smu10, CHIP_RAVEN). From
+# Renoir on, the firmware's own graphics sensor (`GfxTemperature`) is read.
+AMD_FAMILIES_READING_THE_CHIP = frozenset({125, 135})   # AMDGPU_FAMILY_KV, _CZ
+AMD_RAVEN = frozenset({0x15DD, 0x15D8})                 # amdgpu's CHIP_RAVEN
+
+
+def _amd_kv_device(device_id: Optional[int]) -> bool:
+    """Kaveri, Kabini or Mullins, by radeon's PCI IDs (`drm_pciids.h`)."""
+    return device_id is not None and (0x1304 <= device_id <= 0x131D
+                                      or 0x9830 <= device_id <= 0x983F
+                                      or 0x9850 <= device_id <= 0x985F)
+
 
 @dataclass(frozen=True, slots=True)
 class Gpu:
@@ -1749,6 +1764,17 @@ class Gpu:
         if self.vendor_id == 0x8086 or (self.vendor_id is None and self.vendor == "Intel"):
             return "chipset" if self.device_id in INTEL_CHIPSET_GRAPHICS else "cpu"
         return "chipset"
+
+    @property
+    def temp_is_the_chips(self) -> bool:
+        """Whether its own temperature is the whole chip's, the processor's
+        too: true only of the APUs whose driver reads the chip's register."""
+        if self.temp_c is None or self.built_in != "cpu" or self.vendor_id != 0x1002:
+            return False
+        if self.driver == "radeon":
+            return _amd_kv_device(self.device_id)
+        return (self.amd_family in AMD_FAMILIES_READING_THE_CHIP
+                or self.device_id in AMD_RAVEN)
 
     @property
     def pci_id(self) -> Optional[str]:
@@ -2656,7 +2682,7 @@ _COMPUTED: dict[str, tuple[str, ...]] = {
              "refresh_summary", "best_mode"),
     "VideoMode": ("label",),
     "Gpu": ("display_name", "pci_id", "subsystem_id", "connected_displays", "temp_level",
-            "built_in"),
+            "built_in", "temp_is_the_chips"),
     "NetworkTraffic": ("dropped", "errors", "total_bytes", "total_rate_bps", "problems"),
     "NetworkInterface": ("display_name", "active", "received_packets_fit",
                          "sent_packets_fit"),

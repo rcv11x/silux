@@ -1255,8 +1255,7 @@ class GpuSection(QWidget):
         # read as the GPU's own; and back to its name if it gets a sensor.
         self.tile_temp.set_label(_("gpu.tile.temp.package") if del_paquete
                                  else _("gpu.tile.temp"))
-        if del_paquete or (gpu.built_in == "cpu" and gpu.temp_c is not None):
-            # Intel's is the package's; an APU's own sensor reads the whole chip.
+        if del_paquete or gpu.temp_is_the_chips:
             self.tile_temp.set_detail(_("gpu.tile.package"))
         else:
             self.tile_temp.set_detail(
