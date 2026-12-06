@@ -143,6 +143,14 @@ Se publica como release normal, no *prerelease*, con la versión como
 etiqueta (sin «v») y como título: así sale como «Latest» en GitHub y la encuentran las
 copias de las pruebas, en cualquier canal (`docs/arquitectura.md`).
 
+Las AppImage que se suben son las del CI del commit de publicar, y antes de
+`gh release create` pasan `python3 tools/comprobar_appimages.py ETIQUETA
+CARPETA`: las dos tienen que coincidir con `SHA256SUMS` y decir con
+`--version` exactamente la etiqueta. Una construida antes de ese commit dice
+la versión anterior, y el actualizador, que compara la etiqueta con lo que
+dice la AppImage, ofrecería la release sin parar a quien ya la tiene. Si no
+sale con 0, no se publica.
+
 Debajo del título de cada versión, una línea «Con informes de Ana, Luis y
 Marta.» con quien mandó los informes que la arreglaron, si ha dado permiso
 para salir. Los nombres salen de `silux/db/thanks.json`, que rellena el autor

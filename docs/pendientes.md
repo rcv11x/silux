@@ -775,6 +775,12 @@ la memoria) no va: está propuesto en las notas
 ## Empaquetado y CI
 
 
+* `.github/workflows/appimage.yml` · baja · el paso «Publicarlos en la
+  release» solo salta con etiquetas `v*`, y las de las versiones por fecha
+  van sin «v»: nunca corre. Las AppImage de una release se suben a mano,
+  las del CI del commit de publicar, comprobadas antes con
+  `tools/comprobar_appimages.py`. Quitar el paso o atarlo a las etiquetas
+  de verdad.
 * `tests/qt.py` · baja · con Python 3.10 y PySide6 6.9.3, un proceso de la
   suite revienta al terminar, después del último test: `_cerrar` (en
   `atexit`) borra las ventanas que quedan con `shiboken6.delete`, y la pila
