@@ -764,6 +764,9 @@ def bring_up_to_date(folder: pathlib.Path) -> None:
                 path.write_bytes(_edid_without_serial(path.read_bytes()))
             elif name == "id" and "/ata_device/" in path.as_posix():
                 path.write_text(_identify_without_serial(path.read_text(errors="replace"))[0])
+            elif name in privacidad.DMI_VERSION_FILES and "/dmi/id/" in path.as_posix():
+                path.write_text(privacidad.version_without_serial(
+                    path.read_text(errors="replace")))
 
 
 # The interfaces a tool creates in series: Docker, a bridge per network and a
@@ -1013,6 +1016,12 @@ class _Anonymizer:
             if name in SERIAL_FILES and data.strip():
                 self._secret(data.strip().decode(errors="replace"), "serial")
                 path.write_bytes(re.sub(rb"[^\n\x00]", b"0", data))
+                continue
+            if name in privacidad.DMI_VERSION_FILES and "/dmi/id/" in relative:
+                text = data.decode(errors="replace")
+                for number in privacidad.SERIAL_IN_VERSION.findall(text):
+                    self._secret(number, "serial")
+                path.write_text(privacidad.version_without_serial(text))
                 continue
             if relative.startswith(UDEV_DATA + "/"):
                 clean, identifiers = _udev_record_kept(data.decode(errors="replace"))

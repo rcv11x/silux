@@ -241,6 +241,21 @@ def fake_mac(index: int) -> str:
     return f"{prefix}:{(int(last, 16) + index) % 256:02x}"
 
 
+# A run of digits this long in a DMI version is one unit's number: some
+# Lenovo boards write their serial after the part number in board_version.
+# Part numbers, revisions and dates are shorter.
+SERIAL_IN_VERSION = re.compile(r"\d{10,}")
+# The DMI files whose version can carry it.
+DMI_VERSION_FILES = frozenset({"board_version", "product_version", "chassis_version"})
+
+
+def version_without_serial(text: Optional[str]) -> Optional[str]:
+    """A DMI version with its serial-like run of digits zeroed."""
+    if not text:
+        return text
+    return SERIAL_IN_VERSION.sub(lambda match: "0" * len(match.group()), text)
+
+
 def _mask(value: Optional[str], fill: str = "0") -> Optional[str]:
     """Keep the length so nothing shifts when it's covered."""
     if not value:
@@ -366,6 +381,13 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
                            if system.kernel_errors is not None else None))
         if covered != system:
             changes["system"] = covered
+
+    board = snapshot.board
+    covered_board = dataclasses.replace(
+        board, version=version_without_serial(board.version),
+        system_version=version_without_serial(board.system_version))
+    if covered_board != board:
+        changes["board"] = covered_board
 
     if snapshot.gpus:
         # The monitor carries its serial number too, in the EDID: it's shown

@@ -181,6 +181,9 @@ def _en_un_volcado(ruta: pathlib.Path, relativa: str) -> list[str]:
     if nombre == "hostname" and relativa.endswith("kernel/hostname"):
         if _read(ruta) not in _NOMBRES_DE_EQUIPO_FALSOS:
             return [f"un nombre de equipo que no es «{privacidad.HOST_NAME}»"]
+    if nombre in privacidad.DMI_VERSION_FILES and "/dmi/id/" in relativa:
+        if any(run.strip("0") for run in privacidad.SERIAL_IN_VERSION.findall(_read(ruta))):
+            return [f"un {nombre} con lo que parece un número de serie"]
     return []
 
 

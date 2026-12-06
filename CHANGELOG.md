@@ -27,6 +27,7 @@ que hace falta.
 
 - Buscar actualizaciones ya no falla a quien comparte dirección con muchos otros, como pasa con muchas operadoras de fibra y móvil (CGNAT)
 - La bienvenida, los avisos de Ajustes y la vista previa del informe ya no se dejan encoger hasta quedar en una tira vacía, como pasaba en sway
+- El informe anónimo tapa el número de serie que algunos Lenovo meten en la revisión de la placa
 - La pestaña de la prueba de CPU ya no tiembla ni puede cerrar Silux con algunos tamaños de ventana, como los que dan los gestores de ventanas en mosaico
 
 ## 2026.12.6.1 (2026-12-05)
