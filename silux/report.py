@@ -85,7 +85,7 @@ def _header(snapshot: Snapshot, anonymous: bool, translate=in_spanish,
         + (f" ({build_id()})" if build_id() else ""),
         "",
         f"- **{t('report.head.distro')}:** "
-        f"{system.distribution or unknown} {system.version_id or ''}".rstrip(),
+        f"{render.distribution(system.distribution, system.version_id) or unknown}",
         f"- **{t('report.head.kernel')}:** {system.kernel or unknown}",
         # What the kernel was built with: some distributions use clang and
         # most gcc, which changes what a machine looks like when something

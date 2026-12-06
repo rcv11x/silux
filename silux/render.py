@@ -2961,6 +2961,19 @@ def version(full: str) -> str:
     return full
 
 
+def distribution(name: Optional[str], version_id: Optional[str]) -> Optional[str]:
+    """The distribution with its version, which most already carry in
+    PRETTY_NAME: «Ubuntu 24.04.5 LTS» holds «24.04». A number inside
+    another («2» in «12») is not it."""
+    if not version_id:
+        return name
+    if not name:
+        return version_id
+    if re.search(rf"(?<![\w.]){re.escape(version_id)}(?!\w)", name):
+        return name
+    return f"{name} {version_id}"
+
+
 def day(date) -> str:
     """«04/12/2026», as `moment` writes the day."""
     return date.strftime("%d/%m/%Y")
