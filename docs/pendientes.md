@@ -341,6 +341,14 @@ la memoria) no va: está propuesto en las notas
 
 ## Datos que se leen mal o no se leen
 
+* `providers/drm.py` · media · en una Intel con i915, cada puerto digital
+  publica un conector DisplayPort y otro HDMI, y «salidas libres» los
+  cuenta como dos: un equipo con dos DisplayPort salía con cuatro libres
+  (`i5-4590`). Hay que juntar los conectores de un mismo puerto antes de
+  contarlos.
+* `usbids.py` · baja · si `usb.ids` conoce al fabricante pero no el modelo,
+  se pierden los dos: un adaptador Bluetooth de TP-Link sin fabricante
+  escrito salía sin ninguno (`i5-4590`). La marca vale sola.
 * `providers/system.py` · media · los errores del kernel y los servicios que
   fallan no dicen nada cuando no se pueden leer (sin systemd, o un usuario
   fuera de los grupos que leen el journal del sistema): falta su nota.
@@ -592,6 +600,9 @@ la memoria) no va: está propuesto en las notas
   de letra, montar solo la página visible y las demás al abrirlas. Bajaría de
   ~1 s a ~0,2 s, pero toca cómo se cablea cada página con la ventana (unas
   120 referencias). Medido en [rendimiento.md](rendimiento.md).
+* `ui/theme.py` · baja · `theme.apply` pone el estilo Fusion en cada cambio
+  de tema, densidad o letra, y no cambia nunca: basta con ponerlo al
+  arrancar. `setStyle` se llevaba un 13 % del cambio.
 * `ui/widgets.py` · baja · dos textos que se parten en líneas reciben menos
   alto del que piden a su ancho y se les corta el borde de abajo: la línea de
   órdenes del kernel en Sistema (66 de 72 px con la letra máxima a 720 px,
