@@ -155,6 +155,8 @@ class _DialogoDeAvisos(QDialog):
         abajo.addWidget(cerrar)
         capa.addLayout(abajo)
         self.resize(760, 640)
+        from ..dialogs import keep_readable
+        keep_readable(self)
 
 
 THEMES = (("opt.theme.system", "system"), ("opt.theme.light", "light"), ("opt.theme.dark", "dark"))

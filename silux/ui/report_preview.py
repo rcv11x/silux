@@ -107,6 +107,8 @@ class ReportPreviewDialog(QDialog):
         layout.addLayout(buttons)
         self.set_sending(False)
         self.resize(900, 700)
+        from .dialogs import keep_readable
+        keep_readable(self)
 
     def set_sending(self, sending: bool) -> None:
         """Opened to send it, «Mandar» is the button Enter presses."""

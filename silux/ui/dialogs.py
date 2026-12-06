@@ -29,6 +29,18 @@ PARRAFOS = ("perm.explain.reads", "perm.explain.once", "perm.explain.always",
             "perm.explain.polkit")
 # How many average letters wide a confirmation's explanation is at least.
 EXPLANATION_CHARS = 52
+# The least a window of text can be given: letters wide, lines tall.
+READABLE_CHARS = 48
+READABLE_LINES = 16
+
+
+def keep_readable(window: QWidget) -> None:
+    """A window of text at least so many letters and lines of its font. A
+    window manager may give a window less than it asks for (a tiling one's
+    rule), and with no minimum of its own it was left a strip."""
+    metrics = QFontMetrics(window.font())
+    window.setMinimumSize(metrics.averageCharWidth() * READABLE_CHARS,
+                          metrics.lineSpacing() * READABLE_LINES)
 
 
 def ajustar_tope(dialogo: QDialog) -> None:

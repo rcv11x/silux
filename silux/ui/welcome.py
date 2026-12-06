@@ -281,7 +281,14 @@ class WelcomeDialog(QDialog):
         layout.activate()
         width = max(self.width() if self.isVisible() else self.sizeHint().width(),
                     self.minimumWidth())
-        self.resize(width, layout.totalHeightForWidth(width))
+        height = layout.totalHeightForWidth(width)
+        if height < 0:
+            height = layout.totalSizeHint().height()
+        # As its minimum too: a window manager that gives it less than it
+        # asks (a tiling one's rule) left a strip with only the title bar,
+        # and being modal it blocked the window under it.
+        self.setMinimumHeight(height)
+        self.resize(width, height)
 
     def _pick(self, *_args) -> None:
         prefs = dataclasses.replace(
