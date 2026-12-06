@@ -18,8 +18,7 @@ que hace falta.
 
 ### ✨ Mejoras
 
-- «Restablecer valores por defecto» pregunta antes de borrar tus ajustes
-- Lo que borra algo (restablecer, quitar el ayudante, borrar el historial) pregunta con un diálogo de Silux cuyos botones dicen lo que hacen
+- Lo que borra algo (restablecer, quitar el ayudante, borrar el historial) pregunta antes, con un diálogo de Silux cuyos botones dicen lo que hacen
 - Si buscar actualizaciones falla, dice por qué: sin red, sin DNS, tiempo agotado, conexión segura o el límite de GitHub, con la hora a la que se abre
 - El informe dice qué pasó en la última búsqueda de actualizaciones
 - La bienvenida ya no bloquea Silux: la ventana se puede usar con ella abierta
@@ -39,7 +38,7 @@ que hace falta.
 - Un aparato USB que dice «Generic» como fabricante sale con el de la lista de USB, como los concentradores y lectores de tarjetas de Realtek
 - Un TPM 1.x ya no sale como «TPM 1.0», una versión que no existe: dice la suya si el chip la publica
 - La pestaña de la prueba de CPU ya no tiembla ni puede cerrar Silux con algunos tamaños de ventana, como los que dan los gestores de ventanas en mosaico
-- Con permisos, los discos SATA ya tienen temperatura: el aviso de drivetemp ya no dice que falta, sino que con él la tendrías también sin permisos
+- Con permisos, el aviso de drivetemp ya no dice que falta la temperatura de los discos SATA cuando ya se ve; ahora dice que con él la tendrías también sin permisos
 - El informe trae las cifras del último resultado de la prueba de CPU (puntos, comparación, lo que sostuvo, temperatura y reloj) también cuando la prueba no fue la Estándar
 
 ## 2026.12.6.1 (2026-12-05)
