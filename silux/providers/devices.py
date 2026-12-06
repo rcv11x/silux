@@ -251,13 +251,27 @@ class ConnectedDevices(Provider):
             on_usb = bool(physical and "/usb" in str(physical))
             product = None
             if on_usb:
-                product = read_text(f"{sysroot.unrooted(str(physical.parent))}/product") or None
+                device = sysroot.unrooted(str(physical.parent))
+                product = read_text(f"{device}/product") or _listed_product(device)
             powered = None
             for rfkill in glob.glob(os.path.join(path, "rfkill*", "state")):
                 powered = (read_text(sysroot.unrooted(rfkill)) or "").strip() == "1"
             out.append(BluetoothAdapter(name=name, product=product,
                                            bus="usb" if on_usb else "board", powered=powered))
         return out
+
+
+def _listed_product(node: str) -> Optional[str]:
+    """usb.ids' name for a USB device that writes none of its own, as the
+    USB list names it."""
+    vendor_id, product_id = read_text(f"{node}/idVendor"), read_text(f"{node}/idProduct")
+    if not (vendor_id and product_id):
+        return None
+    try:
+        listed = usbids.lookup(int(vendor_id, 16), int(product_id, 16))
+    except ValueError:
+        return None
+    return listed[1] if listed else None
 
 
 # The USB video class: a camera.

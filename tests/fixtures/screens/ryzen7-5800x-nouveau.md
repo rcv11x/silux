@@ -551,7 +551,7 @@ Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 
-- hci0: Adaptador · por USB · encendido
+- hci0: Wireless-AC 9260 Bluetooth Adapter · por USB · encendido
 
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
 
