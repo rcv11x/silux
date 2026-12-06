@@ -71,13 +71,21 @@ class TestInicioConLaVentanaGrande(unittest.TestCase):
                 nombres = {n.strip() for n, _g in cifras}
                 self.assertIn(_("home.temp.cpu"), nombres)
 
-    def test_arriba_va_la_mas_caliente(self):
+    def test_on_top_goes_the_one_with_least_room_to_its_limit(self):
+        from silux import thermal
+
         f = self.fotos[AMD]
         _ventana, inicio = self._inicio(AMD)
-        todas = [t for t in (f.cpu.temperature_c, f.gpus[0].temp_c,
-                             *(d.temp_c for d in f.disks)) if t is not None]
-        self.assertGreater(len(todas), 2)
-        self.assertIn(render.temperature(max(todas), False), inicio.temperaturas.nombre.text())
+        gpu = f.gpus[0]
+        rooms = [(thermal.headroom(f.cpu.temperature_c, f.cpu.temp_high_c, f.cpu.temp_critical_c,
+                                   f.cpu.temp_sheet_high_c), f.cpu.temperature_c),
+                 (thermal.headroom(gpu.temp_c, gpu.temp_high_c, gpu.temp_critical_c), gpu.temp_c),
+                 *((thermal.headroom(d.temp_c, d.temp_high_c, d.temp_critical_c), d.temp_c)
+                   for d in f.disks if d.temp_c is not None)]
+        rooms = [(room[0], degrees) for room, degrees in rooms if room is not None]
+        self.assertGreater(len(rooms), 2)
+        _room, degrees = min(rooms)
+        self.assertIn(render.temperature(degrees, False), inicio.temperaturas.nombre.text())
 
     def _con_temperaturas(self, cpu, gpu):
         import dataclasses
@@ -102,23 +110,33 @@ class TestInicioConLaVentanaGrande(unittest.TestCase):
         self.assertEqual(set(titulares), {_("home.temp.cpu")}, titulares)
 
     def test_pero_cambia_cuando_otra_se_separa_de_verdad(self):
+        # The graphics card a few degrees short of its first own limit: less
+        # room than the processor has at 60 °C.
         from silux.i18n import _
 
         ventana, inicio = self._inicio(AMD)
+        gpu = self.fotos[AMD].gpus[0]
+        limit = gpu.temp_high_c or gpu.temp_critical_c
+        self.assertIsNotNone(limit)
+        close = limit - 3.0
         ventana._on_sample(self._con_temperaturas(60.0, 55.0))
-        ventana._on_sample(self._con_temperaturas(60.0, 71.0))
+        ventana._on_sample(self._con_temperaturas(60.0, close))
         self.assertIn(_("home.temp.gpu"), inicio.temperaturas.nombre.text())
-        self.assertIn("71", inicio.temperaturas.nombre.text())
+        self.assertIn(render.temperature(close, False), inicio.temperaturas.nombre.text())
 
-    def test_las_demas_van_siempre_en_el_mismo_orden(self):
+    def test_below_neither_the_processor_nor_the_graphics_card(self):
+        # Their own cards, just above, show them.
         from silux.i18n import _
 
-        ventana, inicio = self._inicio(AMD)
-        ordenes = set()
-        for cpu, gpu in ((60.0, 40.0), (60.0, 30.0)):
-            ventana._on_sample(self._con_temperaturas(cpu, gpu))
-            ordenes.add(tuple(p.split()[0] for p in inicio.temperaturas.cifras.text().split(" · ")))
-        self.assertEqual(ordenes, {(_("home.temp.gpu"), _("home.temp.disk"))})
+        for nombre in (INTEL, AMD):
+            ventana, inicio = self._inicio(nombre)
+            for cpu, gpu in ((60.0, 40.0), (60.0, 30.0)):
+                if nombre == AMD:
+                    ventana._on_sample(self._con_temperaturas(cpu, gpu))
+                below = inicio.temperaturas.cifras.text()
+                with self.subTest(equipo=nombre, texto=below):
+                    self.assertNotIn(_("home.temp.cpu"), below)
+                    self.assertNotIn(_("home.temp.gpu"), below)
 
     def test_la_del_procesador_es_la_misma_que_en_su_tarjeta(self):
         f = self.fotos[INTEL]

@@ -126,8 +126,10 @@ class TestHome(_Page):
     def chart(self, v): return v.home_page.temperaturas.grafica
 
     def other(self, f, ventana):
-        # The disk takes the headline: the chart is the disk's now.
-        return _disks(_cpu_temp(f, 30.0), {"sda": 60.0}), [60.0]
+        # The disk takes the headline: the chart is the disk's now. Without
+        # the processor's reading, since a disk that declares no limit
+        # doesn't head the card over a part that does.
+        return _disks(_cpu_temp(f, None), {"sda": 60.0}), [60.0]
 
     def test_one_series(self): self._run()
 

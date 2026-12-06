@@ -31,9 +31,9 @@ Ocupado 374 GB · Libre 552 GB · Reservado 66.3 GB · Intercambio 8.6 GB
 
 ### Temperaturas
 
-Procesador 44.8 °C
-lo más caliente ahora
-Gráfica (compartida con la CPU) 35.0 °C · Disco 17.9 °C
+Memoria 34.0 °C
+a 21 °C de su aviso
+Disco 17.9 °C
 
 ### Red
 

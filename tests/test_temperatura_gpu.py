@@ -107,11 +107,14 @@ class TestEnLasTresPaginas(unittest.TestCase):
         self.assertNotIn("—", f"{tarjeta.nombre.text()} {tarjeta.cifras.text()}")
 
     def test_en_inicio_la_radeon_sale_con_su_cifra_y_sin_pie(self):
-        from silux.i18n import _
+        # Its figure in its own card; the Temperatures card names it only
+        # when it is the part closest to its limit.
+        from silux import render
 
-        tarjeta = self._ventana(AMD).home_page.temperaturas
-        self.assertFalse(tarjeta.pie.isVisible())
-        self.assertIn(_("home.temp.gpu"), f"{tarjeta.nombre.text()} {tarjeta.cifras.text()}")
+        inicio = self._ventana(AMD).home_page
+        self.assertFalse(inicio.temperaturas.pie.isVisible())
+        grados = foto(EQUIPOS / AMD)[0].gpus[0].temp_c
+        self.assertIn(render.temperature(grados, False), inicio.gpu.cifras.text())
 
     def test_en_sensores_se_dice_que_no_hay_rama(self):
         ventana = self._ventana(INTEL)

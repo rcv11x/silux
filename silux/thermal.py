@@ -58,3 +58,21 @@ def level(celsius: Optional[float], high: Optional[float],
     if high is not None and celsius >= high:
         return HIGH
     return OK
+
+
+# What a part's room is measured to when only its maker's sheet gives a limit.
+SHEET = "sheet"
+
+
+def headroom(celsius: Optional[float], high: Optional[float], critical: Optional[float],
+             sheet_high: Optional[float] = None) -> Optional[tuple[float, str]]:
+    """Degrees left to the first limit the part declares, and which one:
+    its warning (HIGH), its critical one, or its sheet's maximum. Negative
+    once past it; None without a temperature or any limit."""
+    if celsius is None:
+        return None
+    high, critical = limits(high, critical)
+    for value, which in ((high, HIGH), (critical, CRITICAL), (limit(sheet_high), SHEET)):
+        if value is not None:
+            return round(value - celsius, 1), which
+    return None

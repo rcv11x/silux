@@ -23,6 +23,7 @@ que hace falta.
 - El informe dice qué pasó en la última búsqueda de actualizaciones
 - La bienvenida ya no bloquea Silux: la ventana se puede usar con ella abierta
 - En una ventana estrecha, el selector de secciones va arriba y a todo lo ancho, no en la barra de abajo
+- La tarjeta de Temperaturas de Inicio pone arriba la pieza más cerca de su límite y cuánto le falta, y debajo solo lo que no sale en otra tarjeta: discos, memoria, chipset y ventiladores
 
 ### 🐛 Arreglos
 

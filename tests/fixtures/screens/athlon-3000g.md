@@ -33,7 +33,6 @@ Ocupado 71.9 GB · Libre 518 GB · Reservado 34.0 GB
 
 Procesador 27.8 °C
 lo más caliente ahora
-Gráfica (compartida con la CPU) 27.0 °C
 
 ### Red
 

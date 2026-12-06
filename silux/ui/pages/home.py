@@ -21,7 +21,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 from ... import render, thermal
 from ...charts import ChartHistory, Series
 from ...i18n import _
-from ...model import Need, Snapshot
+from ...model import CHIPSET_CHIPS, DeviceKind, Need, Sensor, SensorKind, Snapshot
 from ...settings import Preferences
 from .. import theme
 from ..theme import Palette
@@ -45,6 +45,38 @@ from ..widgets import (
 # Cuántos grados tiene que sacarle una pieza a la que encabeza la tarjeta de
 # temperaturas para quitarle el sitio.
 MARGEN_DEL_TITULAR = 2.0
+
+# By the limit a part's room is measured to: the text while short of it,
+# and once past it.
+ROOM_TEXTS = {
+    thermal.HIGH: ("home.temp.room.high", "home.temp.past.high"),
+    thermal.CRITICAL: ("home.temp.room.critical", "home.temp.past.critical"),
+    thermal.SHEET: ("home.temp.room.sheet", "home.temp.past.sheet"),
+}
+
+
+def _measures(sensor: Sensor) -> bool:
+    """A reading of its own: not a fixed filler, nor another driver's copy."""
+    return not sensor.placeholder and sensor.mirror_of is None
+
+
+def _is_memory_temperature(sensor: Sensor) -> bool:
+    """A memory module's own probe (DDR5's, or a DIMM's jc42)."""
+    return (sensor.kind == SensorKind.TEMPERATURE and sensor.device_kind == DeviceKind.MEMORY
+            and _measures(sensor))
+
+
+def _is_chipset_temperature(sensor: Sensor) -> bool:
+    return (sensor.kind == SensorKind.TEMPERATURE and bool(CHIPSET_CHIPS.match(sensor.chip))
+            and _measures(sensor))
+
+
+def _is_board_fan(sensor: Sensor) -> bool:
+    """A fan the board drives and that turns: the graphics card's goes with
+    its card, and at 0 RPM a fan that stopped can't be told from a header
+    with none plugged in."""
+    return (sensor.kind == SensorKind.FAN and sensor.device_kind == DeviceKind.BOARD
+            and _measures(sensor) and sensor.value > 0)
 
 
 # Lo más ancho que puede escribir cada cifra, de `render.possible_texts`,
@@ -310,8 +342,9 @@ class HomePage(ScrollPage):
                 self.gpu.grafica.add(*chart, at=at)
         readings = self._temperature_readings(snapshot)
         if readings:
-            headline = self._choose_headline(readings)
-            degrees = next(d for key, _name, d, _level in readings if key == headline)
+            disks = sum(1 for d in snapshot.disks if d.temp_c is not None)
+            headline = self._choose_headline(readings, disks)
+            degrees = next(reading[2] for reading in readings if reading[0] == headline)
             # The headline's: when another one takes it, the chart starts
             # over.
             self.temperaturas.grafica.add(Series(f"temp/{headline}", "°C"), degrees,
@@ -574,11 +607,10 @@ class HomePage(ScrollPage):
 
 
     def _temperaturas(self, snapshot: Snapshot) -> None:
-        """Lo más caliente del equipo, cada cifra con el nombre de lo que mide.
-
-        Tres números sueltos —«60 °C  51 °C  48 °C»— obligan a adivinar cuál
-        es cuál, y en un equipo sin sensor en la gráfica el segundo es otra
-        cosa. La más caliente va arriba, que es la que se viene a mirar.
+        """On top, the part closest to its own limit, and how close; below,
+        only what no other card of Home shows (the processor's and the
+        graphics card's are in theirs). Each figure named: three loose
+        numbers make you guess which is which.
         """
         lecturas = self._temperature_readings(snapshot)
         grafica = (snapshot.gpus[snapshot.working_gpu] if snapshot.gpus else None)
@@ -595,56 +627,107 @@ class HomePage(ScrollPage):
             self.temperaturas.poner(_("home.temp.none"), "", "", pie)
             return
         fahrenheit = self._prefs.fahrenheit
-        por_clave = {clave: (nombre, grados) for clave, nombre, grados, _level in lecturas}
-        levels = {key: level for key, _name, _degrees, level in lecturas}
+        por_clave = {lectura[0]: lectura for lectura in lecturas}
         # Chosen by `record`, with this same snapshot.
         actual = self._titular_de_temperaturas
-        nombre, grados = por_clave[actual]
-        rest = [(name, degrees, level) for key, name, degrees, level in lecturas
-                if key != actual]
+        _key, nombre, grados, level, room = por_clave[actual]
         self.temperaturas.poner(
             f"{nombre}  {render.temperature(grados, fahrenheit)}",
-            _("home.temp.hottest"),
-            self._coloured([(f"{name} {render.temperature(degrees, fahrenheit)}", level)
-                            for name, degrees, level in rest]),
+            self._room_text(room) if room is not None else _("home.temp.hottest"),
+            self._coloured(self._other_temperatures(snapshot, por_clave, actual)),
             pie)
-        paint_level(self.temperaturas.nombre, levels[actual])
+        paint_level(self.temperaturas.nombre, level)
+
+    def _room_text(self, room: tuple[float, str]) -> str:
+        """«9 °C below its warning», or past it."""
+        degrees, which = room
+        short_of_it, past_it = ROOM_TEXTS[which]
+        if degrees <= 0:
+            return _(past_it)
+        return _(short_of_it).format(
+            grados=render.temperature_difference(degrees, self._prefs.fahrenheit))
+
+    def _other_temperatures(self, snapshot: Snapshot, por_clave: dict,
+                            actual: str) -> list[tuple[str, str]]:
+        """What goes under the headline: the disks, the memory, the chipset
+        and the board's fans, those that are there. Never the processor or
+        the graphics card, whose own cards show them."""
+        fahrenheit = self._prefs.fahrenheit
+        pieces = []
+        for key in ("disk", "memory", "chipset"):
+            if key not in por_clave or key == actual:
+                continue
+            _key, name, degrees, level, _room = por_clave[key]
+            shown = render.temperature(degrees, fahrenheit)
+            disks = sum(1 for d in snapshot.disks if d.temp_c is not None)
+            if key == "disk" and disks > 1:
+                pieces.append((render.counted("home.temp.disks", disks, grados=shown), level))
+            else:
+                pieces.append((f"{name} {shown}", level))
+        fans = [s.value for s in snapshot.sensors if _is_board_fan(s)]
+        if fans:
+            pieces.append((render.counted("home.temp.fans", len(fans),
+                                          rpm=render.rpm(max(fans))), thermal.OK))
+        return pieces
 
     def _temperature_readings(self, snapshot: Snapshot) -> list:
-        """(what it is, raw; its name; °C; its `thermal` level): the headline
-        and its chart go by the first, which no language changes."""
+        """(what it is, raw; its name; °C; its `thermal` level; its room to
+        its first declared limit, or None): the headline and its chart go by
+        the first, which no language changes."""
         lecturas = []
-        if (grados := snapshot.cpu.temperature_c) is not None:
-            lecturas.append(("cpu", _("home.temp.cpu"), grados, snapshot.cpu.temp_level))
+        cpu = snapshot.cpu
+        if (grados := cpu.temperature_c) is not None:
+            lecturas.append(("cpu", _("home.temp.cpu"), grados, cpu.temp_level,
+                             thermal.headroom(grados, cpu.temp_high_c, cpu.temp_critical_c,
+                                              cpu.temp_sheet_high_c)))
         grafica = (snapshot.gpus[snapshot.working_gpu] if snapshot.gpus else None)
         if grafica is not None and (grados := grafica.temp_c) is not None:
             # An APU's sensor reads the whole chip, the CPU's too.
             nombre = _("home.temp.gpu.shared" if grafica.built_in == "cpu" else "home.temp.gpu")
-            lecturas.append(("gpu", nombre, grados, grafica.temp_level))
+            lecturas.append(("gpu", nombre, grados, grafica.temp_level,
+                             thermal.headroom(grados, grafica.temp_high_c,
+                                              grafica.temp_critical_c)))
         disks = [d for d in snapshot.disks if d.temp_c is not None]
         if disks:
             # The one past its own limit, if any is; else the hottest.
             severity = {thermal.OK: 0, thermal.HIGH: 1, thermal.CRITICAL: 2}
             disk = max(disks, key=lambda d: (severity[d.temp_level], d.temp_c))
-            lecturas.append(("disk", _("home.temp.disk"), disk.temp_c, disk.temp_level))
+            lecturas.append(("disk", _("home.temp.disk"), disk.temp_c, disk.temp_level,
+                             thermal.headroom(disk.temp_c, disk.temp_high_c,
+                                              disk.temp_critical_c)))
+        for key, name, belongs in (("memory", "home.temp.memory", _is_memory_temperature),
+                                   ("chipset", "home.temp.chipset", _is_chipset_temperature)):
+            sensors = [s for s in snapshot.sensors if belongs(s)]
+            if sensors:
+                hottest = max(sensors, key=lambda s: s.value)
+                lecturas.append((key, _(name), hottest.value,
+                                 thermal.level(hottest.value, hottest.high, hottest.critical),
+                                 thermal.headroom(hottest.value, hottest.high,
+                                                  hottest.critical)))
         return lecturas
 
-    def _choose_headline(self, lecturas: list) -> str:
-        """Which reading heads the card. It doesn't change over tenths of a
-        degree, or two readings close together swap every second and the
-        card jumps: the one on top stays until another beats it by
-        MARGEN_DEL_TITULAR degrees."""
-        por_clave = {clave: grados for clave, _nombre, grados, _level in lecturas}
-        candidato = max(lecturas, key=lambda lectura: lectura[2])
+    def _choose_headline(self, lecturas: list, disks: int = 0) -> str:
+        """Which reading heads the card: the one with the least room to its
+        own limit, among those that declare one; with none, the hottest. It
+        doesn't change over tenths of a degree, or two readings close
+        together swap every second and the card jumps: the one on top stays
+        until another beats it by MARGEN_DEL_TITULAR degrees."""
+        with_room = [lectura for lectura in lecturas if lectura[4] is not None]
+        if with_room:
+            score = {lectura[0]: -lectura[4][0] for lectura in with_room}
+        else:
+            score = {lectura[0]: lectura[2] for lectura in lecturas}
+        candidato = max(score, key=score.get)
         actual = self._titular_de_temperaturas
         # A reading that appears or goes (a disk's, once permissions are
-        # given) starts the choice over: the page then reads as if opened now.
-        leidas = frozenset(por_clave)
+        # given, or a disk plugged in) starts the choice over: the page then
+        # reads as if opened now.
+        leidas = (frozenset(lectura[0] for lectura in lecturas), disks)
         if leidas != getattr(self, "_temperaturas_leidas", leidas):
             actual = None
         self._temperaturas_leidas = leidas
-        if actual not in por_clave or candidato[2] - por_clave[actual] >= MARGEN_DEL_TITULAR:
-            actual = self._titular_de_temperaturas = candidato[0]
+        if actual not in score or score[candidato] - score[actual] >= MARGEN_DEL_TITULAR:
+            actual = self._titular_de_temperaturas = candidato
         return actual
 
     def _coloured(self, pieces: list[tuple[str, str]], separator: str = " · ") -> str:

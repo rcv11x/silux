@@ -52,7 +52,19 @@ class TestAnApu(unittest.TestCase):
         self.assertIn(_("gpu.na.apu.rebar"), self.graphics)
 
     def test_its_temperature_is_the_chips(self):
-        self.assertIn(_("home.temp.gpu.shared"), self.home)
+        # Home's Temperatures card names it so when it heads the card; below
+        # it never goes, as the graphics card's own card shows it.
+        from PySide6.QtWidgets import QApplication
+
+        from silux.settings import Preferences
+        from silux.ui.pages.home import HomePage
+        from silux.ui.theme import palette_for
+
+        qt.app()
+        home = HomePage(palette_for(QApplication.instance(), "dark"), Preferences())
+        self.addCleanup(home.deleteLater)
+        readings = home._temperature_readings(shared_snapshot(EQUIPOS / "athlon-3000g"))
+        self.assertIn(("gpu", _("home.temp.gpu.shared")), [r[:2] for r in readings])
 
 
 class TestChipsetGraphics(unittest.TestCase):

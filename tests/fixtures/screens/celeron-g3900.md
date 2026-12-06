@@ -33,7 +33,7 @@ Ocupado 46.3 GB · Libre 186 GB · Reservado 17.5 GB · Sin montar 500 GB
 ### Temperaturas
 
 Procesador 42.0 °C
-lo más caliente ahora
+a 38 °C de su aviso
 Esta gráfica no tiene sensor de temperatura propio.
 
 ### Red
