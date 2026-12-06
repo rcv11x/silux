@@ -163,7 +163,8 @@ class TestALimitLeftOpen(unittest.TestCase):
         draft.cpu_extra["power"] = dataclasses.replace(
             shared_snapshot(self.HYBRID).cpu.power, package_w=95.0)
         package = next(s for s in DerivedSensors._power(draft, "CPU") if s.key == "rapl/package_w")
-        self.assertEqual((package.high, package.critical), (125.0, None))
+        # Neither the open limit nor the set one: no power limit is a level.
+        self.assertEqual((package.high, package.critical), (None, None))
 
     @unittest.skipIf(QApplication is None, "sin PySide6")
     def test_said_on_the_cpu_page(self):

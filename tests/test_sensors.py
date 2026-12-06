@@ -118,13 +118,17 @@ class TestSensoresDerivados(unittest.TestCase):
         self.assertEqual(reloj.value, 2900.0)
         self.assertEqual(reloj.unit, "MHz")
 
-    def test_el_limite_del_chip_es_el_umbral_del_paquete(self):
+    def test_the_power_limits_are_no_alarm_levels(self):
+        # PL2 as «critical» turned the turbo red, with «1 sensor en crítico»
+        # in Home; where PL1 = PL2, without going through amber.
         draft = self._draft()
+        draft.cpu_extra["power"] = Power(package_w=115.0, core_w=100.0,
+                                         limit_long_w=65.0, limit_short_w=115.0)
         DerivedSensors().collect(draft)
         paquete = next(s for s in draft.sensors
                        if s.kind is SensorKind.POWER and s.label == "Paquete")
-        self.assertEqual(paquete.high, 65.0)
-        self.assertEqual(paquete.critical, 115.0)
+        self.assertIsNone(paquete.high)
+        self.assertIsNone(paquete.critical)
         self.assertFalse(paquete.alarm)
 
     def test_todo_cuelga_del_nombre_corto_del_procesador(self):

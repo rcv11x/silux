@@ -258,11 +258,10 @@ class DerivedSensors(Provider):
                 key=f"rapl/{attribute}", chip=RAPL_CHIP, device=device,
                 device_key="cpu",
                 device_kind=DeviceKind.CPU,
+                # No level from PL1 and PL2: the processor holds itself to
+                # them, and reaching them under load is the turbo working, not
+                # a warning. Being held back is told apart, with its reason.
                 label=label, kind=SensorKind.POWER, value=value, order=order,
-                # The chip's own sustained limit is the natural threshold:
-                # staying above it means the clock is about to drop.
-                high=power.limit_long_w if attribute == "package_w" else None,
-                critical=power.limit_short_w if attribute == "package_w" else None,
             ))
         return sensors
 
