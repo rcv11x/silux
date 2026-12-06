@@ -605,42 +605,44 @@ La comparación aparecerá cuando haya resultados de 5 procesadores.
 
 ## Sensores
 
+Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
+
 SENSORES · 21 en 4 dispositivos
-*Sensor · Actual · Mín · Máx · Media*
+*Sensor · Actual*
 - AMD Athlon 3000G with Radeon Vega Graphics
   - Temperaturas
-    - Tctl · 27.8 °C · 27.8 · 27.8 · 27.8
+    - Tctl · 27.8 °C
   - Uso
-    - Total · 5.9 % · 5.9 · 5.9 · 5.9
-    - CPU 0 · 17.8 % · 17.8 · 17.8 · 17.8
-    - CPU 1 · 1.0 % · 1.0 · 1.0 · 1.0
-    - CPU 2 · 1.0 % · 1.0 · 1.0 · 1.0
-    - CPU 3 · 4.0 % · 4.0 · 4.0 · 4.0
+    - Total · 5.9 %
+    - CPU 0 · 17.8 %
+    - CPU 1 · 1.0 %
+    - CPU 2 · 1.0 %
+    - CPU 3 · 4.0 %
   - Relojes
-    - CPU 0 · 3491.0 MHz · 3491.0 · 3491.0 · 3491.0
-    - CPU 1 · 2332.5 MHz · 2332.5 · 2332.5 · 2332.5
-    - CPU 2 · 3481.7 MHz · 3481.7 · 3481.7 · 3481.7
-    - CPU 3 · 2333.3 MHz · 2333.3 · 2333.3 · 2333.3
+    - CPU 0 · 3491.0 MHz
+    - CPU 1 · 2332.5 MHz
+    - CPU 2 · 3481.7 MHz
+    - CPU 3 · 2333.3 MHz
 - Memoria
   - Uso
-    - RAM usada · 49.7 % · 49.7 · 49.7 · 49.7
+    - RAM usada · 49.7 %
 - AMD Radeon Vega 3 Graphics
   - Temperaturas
-    - Borde · 27.0 °C · 27.0 · 27.0 · 27.0
+    - Borde · 27.0 °C
   - Uso
-    - Uso del núcleo · 0.0 % · 0.0 · 0.0 · 0.0
-    - Memoria de video · 72.7 % · 72.7 · 72.7 · 72.7
+    - Uso del núcleo · 0.0 %
+    - Memoria de video · 72.7 %
   - Relojes
-    - Núcleo · 400.0 MHz · 400.0 · 400.0 · 400.0
+    - Núcleo · 400.0 MHz
   - Ocupación
-    - Memoria de video · 372.0 MiB · 372.0 · 372.0 · 372.0
-    - Memoria prestada al sistema · 140.0 MiB · 140.0 · 140.0 · 140.0
+    - Memoria de video · 372.0 MiB
+    - Memoria prestada al sistema · 140.0 MiB
 - Red (enp37s0)
   - Tráfico
-    - Bajada · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Subida · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Recibido · 0.0 MB · 0.0 · 0.0 · 0.0
-    - Enviado · 0.0 MB · 0.0 · 0.0 · 0.0
+    - Bajada · 0.0 kB/s
+    - Subida · 0.0 kB/s
+    - Recibido · 0.0 MB
+    - Enviado · 0.0 MB
 
 > **Falta un driver del kernel**
 > Con el driver del chip Super I/O de la placa tendrías ventiladores, voltajes de la placa y temperaturas del chipset.

@@ -607,30 +607,32 @@ La comparación aparecerá cuando haya resultados de 5 procesadores.
 
 ## Sensores
 
+Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
+
 SENSORES · 13 en 4 dispositivos
-*Sensor · Actual · Mín · Máx · Media*
+*Sensor · Actual*
 - Intel Celeron G3900
   - Temperaturas
-    - Paquete · 42.0 °C · 42.0 · 42.0 · 42.0
-    - Núcleo 0 · 38.0 °C · 38.0 · 38.0 · 38.0
-    - Núcleo 1 · 42.0 °C · 42.0 · 42.0 · 42.0
+    - Paquete · 42.0 °C
+    - Núcleo 0 · 38.0 °C
+    - Núcleo 1 · 42.0 °C
   - Relojes
-    - CPU 0 · 2800.0 MHz · 2800.0 · 2800.0 · 2800.0
-    - CPU 1 · 2800.0 MHz · 2800.0 · 2800.0 · 2800.0
+    - CPU 0 · 2800.0 MHz
+    - CPU 1 · 2800.0 MHz
 - ASUS H110M-D
   - Valores fijos del firmware · 2
-    - Temperatura 1 · 27.8 °C (fijo, no es una medida) · 27.8 · 27.8 · 27.8
-    - Temperatura 2 · 29.8 °C (fijo, no es una medida) · 29.8 · 29.8 · 29.8
+    - Temperatura 1 · 27.8 °C (fijo, no es una medida)
+    - Temperatura 2 · 29.8 °C (fijo, no es una medida)
 - Memoria
   - Uso
-    - RAM usada · 57.2 % · 57.2 · 57.2 · 57.2
-    - Intercambio usado · 4.5 % · 4.5 · 4.5 · 4.5
+    - RAM usada · 57.2 %
+    - Intercambio usado · 4.5 %
 - Red (wlx00005e0053af)
   - Tráfico
-    - Bajada · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Subida · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Recibido · 2052.0 MB · 2052.0 · 2052.0 · 2052.0
-    - Enviado · 22.0 MB · 22.0 · 22.0 · 22.0
+    - Bajada · 0.0 kB/s
+    - Subida · 0.0 kB/s
+    - Recibido · 2052.0 MB
+    - Enviado · 22.0 MB
 
 HD Graphics 510: no tiene sensor de temperatura propio.
 ACPI: 27.8 °C, 29.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.

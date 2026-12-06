@@ -708,115 +708,117 @@ La comparación aparecerá cuando haya resultados de 5 procesadores.
 
 ## Sensores
 
+Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
+
 SENSORES · 79 en 9 dispositivos
-*Sensor · Actual · Mín · Máx · Media*
+*Sensor · Actual*
 - AMD Ryzen AI 9 HX 370 w/ Radeon 890M
   - Temperaturas
-    - Tctl · 44.8 °C · 44.8 · 44.8 · 44.8
+    - Tctl · 44.8 °C
   - Uso · 25
-    - Total · 1.9 % · 1.9 · 1.9 · 1.9
-    - CPU 0 · 1.0 % · 1.0 · 1.0 · 1.0
-    - CPU 1 · 16.0 % · 16.0 · 16.0 · 16.0
-    - CPU 2 · 1.0 % · 1.0 · 1.0 · 1.0
-    - CPU 3 · 1.1 % · 1.1 · 1.1 · 1.1
-    - CPU 4 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 5 · 4.0 % · 4.0 · 4.0 · 4.0
-    - CPU 6 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 7 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 8 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 9 · 1.0 % · 1.0 · 1.0 · 1.0
-    - CPU 10 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 11 · 1.0 % · 1.0 · 1.0 · 1.0
-    - CPU 12 · 1.0 % · 1.0 · 1.0 · 1.0
-    - CPU 13 · 4.0 % · 4.0 · 4.0 · 4.0
-    - CPU 14 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 15 · 2.0 % · 2.0 · 2.0 · 2.0
-    - CPU 16 · 2.0 % · 2.0 · 2.0 · 2.0
-    - CPU 17 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 18 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 19 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 20 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 21 · 11.2 % · 11.2 · 11.2 · 11.2
-    - CPU 22 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 23 · 1.0 % · 1.0 · 1.0 · 1.0
+    - Total · 1.9 %
+    - CPU 0 · 1.0 %
+    - CPU 1 · 16.0 %
+    - CPU 2 · 1.0 %
+    - CPU 3 · 1.1 %
+    - CPU 4 · 0.0 %
+    - CPU 5 · 4.0 %
+    - CPU 6 · 0.0 %
+    - CPU 7 · 0.0 %
+    - CPU 8 · 0.0 %
+    - CPU 9 · 1.0 %
+    - CPU 10 · 0.0 %
+    - CPU 11 · 1.0 %
+    - CPU 12 · 1.0 %
+    - CPU 13 · 4.0 %
+    - CPU 14 · 0.0 %
+    - CPU 15 · 2.0 %
+    - CPU 16 · 2.0 %
+    - CPU 17 · 0.0 %
+    - CPU 18 · 0.0 %
+    - CPU 19 · 0.0 %
+    - CPU 20 · 0.0 %
+    - CPU 21 · 11.2 %
+    - CPU 22 · 0.0 %
+    - CPU 23 · 1.0 %
   - Relojes · 24
-    - CPU 0 · 2427.3 MHz · 2427.3 · 2427.3 · 2427.3
-    - CPU 1 · 5139.6 MHz · 5139.6 · 5139.6 · 5139.6
-    - CPU 2 · 1726.1 MHz · 1726.1 · 1726.1 · 1726.1
-    - CPU 3 · 605.3 MHz · 605.3 · 605.3 · 605.3
-    - CPU 4 · 605.3 MHz · 605.3 · 605.3 · 605.3
-    - CPU 5 · 1623.6 MHz · 1623.6 · 1623.6 · 1623.6
-    - CPU 6 · 605.3 MHz · 605.3 · 605.3 · 605.3
-    - CPU 7 · 605.3 MHz · 605.3 · 605.3 · 605.3
-    - CPU 8 · 1968.0 MHz · 1968.0 · 1968.0 · 1968.0
-    - CPU 9 · 605.3 MHz · 605.3 · 605.3 · 605.3
-    - CPU 10 · 605.3 MHz · 605.3 · 605.3 · 605.3
-    - CPU 11 · 605.3 MHz · 605.3 · 605.3 · 605.3
-    - CPU 12 · 605.3 MHz · 605.3 · 605.3 · 605.3
-    - CPU 13 · 605.3 MHz · 605.3 · 605.3 · 605.3
-    - CPU 14 · 605.3 MHz · 605.3 · 605.3 · 605.3
-    - CPU 15 · 2419.1 MHz · 2419.1 · 2419.1 · 2419.1
-    - CPU 16 · 605.3 MHz · 605.3 · 605.3 · 605.3
-    - CPU 17 · 605.3 MHz · 605.3 · 605.3 · 605.3
-    - CPU 18 · 605.3 MHz · 605.3 · 605.3 · 605.3
-    - CPU 19 · 605.3 MHz · 605.3 · 605.3 · 605.3
-    - CPU 20 · 605.3 MHz · 605.3 · 605.3 · 605.3
-    - CPU 21 · 1442.8 MHz · 1442.8 · 1442.8 · 1442.8
-    - CPU 22 · 605.3 MHz · 605.3 · 605.3 · 605.3
-    - CPU 23 · 605.3 MHz · 605.3 · 605.3 · 605.3
+    - CPU 0 · 2427.3 MHz
+    - CPU 1 · 5139.6 MHz
+    - CPU 2 · 1726.1 MHz
+    - CPU 3 · 605.3 MHz
+    - CPU 4 · 605.3 MHz
+    - CPU 5 · 1623.6 MHz
+    - CPU 6 · 605.3 MHz
+    - CPU 7 · 605.3 MHz
+    - CPU 8 · 1968.0 MHz
+    - CPU 9 · 605.3 MHz
+    - CPU 10 · 605.3 MHz
+    - CPU 11 · 605.3 MHz
+    - CPU 12 · 605.3 MHz
+    - CPU 13 · 605.3 MHz
+    - CPU 14 · 605.3 MHz
+    - CPU 15 · 2419.1 MHz
+    - CPU 16 · 605.3 MHz
+    - CPU 17 · 605.3 MHz
+    - CPU 18 · 605.3 MHz
+    - CPU 19 · 605.3 MHz
+    - CPU 20 · 605.3 MHz
+    - CPU 21 · 1442.8 MHz
+    - CPU 22 · 605.3 MHz
+    - CPU 23 · 605.3 MHz
 - TUXEDO INFINITYBOOK PRO
   - Temperaturas
-    - Temperatura 1 · 44.0 °C · 44.0 · 44.0 · 44.0
-    - Temperatura 2 · 44.0 °C · 44.0 · 44.0 · 44.0
+    - Temperatura 1 · 44.0 °C
+    - Temperatura 2 · 44.0 °C
 - Memoria
   - Temperaturas
-    - Módulo 1 (0x50) · 32.0 °C · 32.0 · 32.0 · 32.0
-    - Módulo 2 (0x51) · 34.0 °C · 34.0 · 34.0 · 34.0
+    - Módulo 1 (0x50) · 32.0 °C
+    - Módulo 2 (0x51) · 34.0 °C
   - Uso
-    - RAM usada · 15.9 % · 15.9 · 15.9 · 15.9
-    - Intercambio usado · 0.0 % · 0.0 · 0.0 · 0.0
+    - RAM usada · 15.9 %
+    - Intercambio usado · 0.0 %
 - AMD Radeon 890M Graphics
   - Temperaturas
-    - Borde · 35.0 °C · 35.0 · 35.0 · 35.0
+    - Borde · 35.0 °C
   - Potencias
-    - Paquete · 10.2 W · 10.2 · 10.2 · 10.2
-    - Gráfica · 2.1 W · 2.1 · 2.1 · 2.1
+    - Paquete · 10.2 W
+    - Gráfica · 2.1 W
   - Uso
-    - Uso del núcleo · 1.0 % · 1.0 · 1.0 · 1.0
-    - Uso del motor de video · 0.0 % · 0.0 · 0.0 · 0.0
-    - Memoria de video · 94.2 % · 94.2 · 94.2 · 94.2
+    - Uso del núcleo · 1.0 %
+    - Uso del motor de video · 0.0 %
+    - Memoria de video · 94.2 %
   - Voltajes
-    - Núcleo · en reposo · 0.000 · 0.000 · 0.000
-    - Northbridge · 0.000 V · 0.000 · 0.000 · 0.000
+    - Núcleo · en reposo
+    - Northbridge · 0.000 V
   - Relojes
-    - Núcleo · 687.0 MHz · 687.0 · 687.0 · 687.0
-    - SoC · 684.0 MHz · 684.0 · 684.0 · 684.0
+    - Núcleo · 687.0 MHz
+    - SoC · 684.0 MHz
   - Ocupación
-    - Memoria de video · 482.0 MiB · 482.0 · 482.0 · 482.0
-    - Memoria prestada al sistema · 588.0 MiB · 588.0 · 588.0 · 588.0
+    - Memoria de video · 482.0 MiB
+    - Memoria prestada al sistema · 588.0 MiB
 - WD Blue SN5100 1TB
   - Temperaturas
-    - Del disco · 17.9 °C · 17.9 · 17.9 · 17.9
-    - Sensor 2 · 22.9 °C · 22.9 · 22.9 · 22.9
+    - Del disco · 17.9 °C
+    - Sensor 2 · 22.9 °C
 - Red (eno1)
   - Tráfico
-    - Bajada · 0.3 kB/s · 0.3 · 0.3 · 0.3
-    - Subida · 0.4 kB/s · 0.4 · 0.4 · 0.4
-    - Recibido · 332.0 MB · 332.0 · 332.0 · 332.0
-    - Enviado · 6.0 MB · 6.0 · 6.0 · 6.0
+    - Bajada · 0.3 kB/s
+    - Subida · 0.4 kB/s
+    - Recibido · 332.0 MB
+    - Enviado · 6.0 MB
 - Red (wlp98s0)
   - Temperaturas
-    - Temperatura 1 · 26.0 °C · 26.0 · 26.0 · 26.0
+    - Temperatura 1 · 26.0 °C
 - Batería
   - Voltajes
-    - Tensión · 16.631 V · 16.631 · 16.631 · 16.631
+    - Tensión · 16.631 V
   - Corrientes
-    - Corriente · 0.00 A · 0.00 · 0.00 · 0.00
+    - Corriente · 0.00 A
 - Puerto USB-C 1
   - Voltajes
-    - Tensión · 20.000 V · 20.000 · 20.000 · 20.000
+    - Tensión · 20.000 V
   - Corrientes
-    - Corriente · 7.50 A · 7.50 · 7.50 · 7.50
+    - Corriente · 7.50 A
 
 ACPI, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 

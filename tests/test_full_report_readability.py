@@ -44,10 +44,13 @@ class TestReadability(unittest.TestCase):
     def test_tree_columns_are_named(self):
         sensors = self.section(_("nav.sensors"))
         header = next(line for line in sensors.splitlines() if line.startswith("*"))
-        for column in ("sensors.col.current", "sensors.col.min", "sensors.col.max",
-                       "sensors.col.avg"):
+        self.assertIn(_("sensors.col.name"), header)
+        self.assertIn(_("sensors.col.current"), header)
+        # Made from the terminal: one snapshot, so no minimum, maximum or
+        # mean (`test_report_sensor_extremes`).
+        for column in ("sensors.col.min", "sensors.col.max", "sensors.col.avg"):
             with self.subTest(column=column):
-                self.assertIn(_(column), header)
+                self.assertNotIn(_(column), header)
 
     def test_hidden_columns_do_not_leak(self):
         devices = self.section(_("nav.devices"))

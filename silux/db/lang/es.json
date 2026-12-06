@@ -1969,6 +1969,8 @@
   "report.preview.send": "Mandar por Discord…",
   "report.preview.send.tip": "Se guarda en tu carpeta de datos, se copia y se abre Discord: allí lo pegas tú. Nada se envía solo.",
   "report.preview.title": "El informe del equipo",
+  "report.sensors.now": "Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.",
+  "report.sensors.session": "Mínimo, máximo y media de esta sesión de Silux: {n} muestras.",
   "report.test.engine": "motor: {engine}",
   "sensor.chipset": "Chipset",
   "sensor.chipset.n": "Chipset {n}",

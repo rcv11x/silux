@@ -7,6 +7,7 @@ snapshot is a photo, this is the film.
 
 from __future__ import annotations
 
+import copy
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Iterable, Optional
@@ -44,9 +45,19 @@ class Tracker:
     """Tracks a set of values by key."""
 
     _values: dict[str, Extremes] = field(default_factory=dict)
+    # A copy that takes no more readings: the session's, in a report's window,
+    # which would otherwise add its own snapshot to them twice.
+    frozen: bool = False
+
+    def frozen_copy(self) -> "Tracker":
+        return Tracker(_values=copy.deepcopy(self._values), frozen=True)
+
+    def samples(self) -> int:
+        """The most readings any sensor has: how much session this is."""
+        return max((e.samples for e in self._values.values()), default=0)
 
     def update(self, key: str, value: Optional[float]) -> None:
-        if value is None:
+        if value is None or self.frozen:
             return
         entry = self._values.get(key)
         if entry is None:

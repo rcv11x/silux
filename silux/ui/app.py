@@ -1197,7 +1197,7 @@ class MainWindow(QMainWindow):
                                   and missing != self._report_missing)
         self._report_missing = missing
         dialog.set_report(full_report.build(self.for_the_report(snapshot), anonymous=True,
-                                            inside_app=True), missing)
+                                            inside_app=True, tracker=self._tracker), missing)
 
     def _save_report(self) -> None:
         from PySide6.QtWidgets import QFileDialog, QMessageBox

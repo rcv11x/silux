@@ -609,27 +609,29 @@ La comparación aparecerá cuando haya resultados de 5 procesadores.
 
 ## Sensores
 
+Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
+
 SENSORES · 10 en 3 dispositivos
-*Sensor · Actual · Mín · Máx · Media*
+*Sensor · Actual*
 - Intel Celeron 560
   - Temperaturas
-    - Núcleo 0 · 63.0 °C · 63.0 · 63.0 · 63.0
+    - Núcleo 0 · 63.0 °C
   - Uso
-    - Total · 97.8 % · 97.8 · 97.8 · 97.8
-    - CPU 0 · 97.8 % · 97.8 · 97.8 · 97.8
+    - Total · 97.8 %
+    - CPU 0 · 97.8 %
   - Relojes
-    - CPU 0 · 1627.3 MHz · 1627.3 · 1627.3 · 1627.3
+    - CPU 0 · 1627.3 MHz
 - Dell Vostro A840
   - Temperaturas
-    - Temperatura 1 · 69.5 °C · 69.5 · 69.5 · 69.5
-    - CPU 1 · 67.0 °C · 67.0 · 67.0 · 67.0
-    - CPU 2 · 60.0 °C · 60.0 · 60.0 · 60.0
-    - Otra temperatura · 47.0 °C · 47.0 · 47.0 · 47.0
+    - Temperatura 1 · 69.5 °C
+    - CPU 1 · 67.0 °C
+    - CPU 2 · 60.0 °C
+    - Otra temperatura · 47.0 °C
   - Ventiladores
-    - Ventilador del procesador · 4618 RPM · 4618 · 4618 · 4618
+    - Ventilador del procesador · 4618 RPM
 - Memoria
   - Uso
-    - RAM usada · 48.7 % · 48.7 · 48.7 · 48.7
+    - RAM usada · 48.7 %
 
 Mobile GM965/GL960 Integrated Graphics: no tiene sensor de temperatura propio.
 

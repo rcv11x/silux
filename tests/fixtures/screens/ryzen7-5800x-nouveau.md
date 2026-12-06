@@ -637,53 +637,55 @@ La comparación aparecerá cuando haya resultados de 5 procesadores.
 
 ## Sensores
 
+Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
+
 SENSORES · 37 en 3 dispositivos
-*Sensor · Actual · Mín · Máx · Media*
+*Sensor · Actual*
 - AMD Ryzen 7 5800X
   - Temperaturas
-    - Tctl · 40.2 °C · 40.2 · 40.2 · 40.2
-    - Tccd1 · 35.8 °C · 35.8 · 35.8 · 35.8
+    - Tctl · 40.2 °C
+    - Tccd1 · 35.8 °C
   - Uso · 17
-    - Total · 1.3 % · 1.3 · 1.3 · 1.3
-    - CPU 0 · 0.8 % · 0.8 · 0.8 · 0.8
-    - CPU 1 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 2 · 3.8 % · 3.8 · 3.8 · 3.8
-    - CPU 3 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 4 · 17.2 % · 17.2 · 17.2 · 17.2
-    - CPU 5 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 6 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 7 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 8 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 9 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 10 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 11 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 12 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 13 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 14 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 15 · 0.0 % · 0.0 · 0.0 · 0.0
+    - Total · 1.3 %
+    - CPU 0 · 0.8 %
+    - CPU 1 · 0.0 %
+    - CPU 2 · 3.8 %
+    - CPU 3 · 0.0 %
+    - CPU 4 · 17.2 %
+    - CPU 5 · 0.0 %
+    - CPU 6 · 0.0 %
+    - CPU 7 · 0.0 %
+    - CPU 8 · 0.0 %
+    - CPU 9 · 0.0 %
+    - CPU 10 · 0.0 %
+    - CPU 11 · 0.0 %
+    - CPU 12 · 0.0 %
+    - CPU 13 · 0.0 %
+    - CPU 14 · 0.0 %
+    - CPU 15 · 0.0 %
   - Relojes · 16
-    - CPU 0 · 1938.0 MHz · 1938.0 · 1938.0 · 1938.0
-    - CPU 1 · 1938.0 MHz · 1938.0 · 1938.0 · 1938.0
-    - CPU 2 · 1938.0 MHz · 1938.0 · 1938.0 · 1938.0
-    - CPU 3 · 1938.0 MHz · 1938.0 · 1938.0 · 1938.0
-    - CPU 4 · 1938.0 MHz · 1938.0 · 1938.0 · 1938.0
-    - CPU 5 · 1938.0 MHz · 1938.0 · 1938.0 · 1938.0
-    - CPU 6 · 1938.0 MHz · 1938.0 · 1938.0 · 1938.0
-    - CPU 7 · 1938.0 MHz · 1938.0 · 1938.0 · 1938.0
-    - CPU 8 · 1938.0 MHz · 1938.0 · 1938.0 · 1938.0
-    - CPU 9 · 1938.0 MHz · 1938.0 · 1938.0 · 1938.0
-    - CPU 10 · 1938.0 MHz · 1938.0 · 1938.0 · 1938.0
-    - CPU 11 · 1938.0 MHz · 1938.0 · 1938.0 · 1938.0
-    - CPU 12 · 1938.0 MHz · 1938.0 · 1938.0 · 1938.0
-    - CPU 13 · 1938.0 MHz · 1938.0 · 1938.0 · 1938.0
-    - CPU 14 · 1938.0 MHz · 1938.0 · 1938.0 · 1938.0
-    - CPU 15 · 1938.0 MHz · 1938.0 · 1938.0 · 1938.0
+    - CPU 0 · 1938.0 MHz
+    - CPU 1 · 1938.0 MHz
+    - CPU 2 · 1938.0 MHz
+    - CPU 3 · 1938.0 MHz
+    - CPU 4 · 1938.0 MHz
+    - CPU 5 · 1938.0 MHz
+    - CPU 6 · 1938.0 MHz
+    - CPU 7 · 1938.0 MHz
+    - CPU 8 · 1938.0 MHz
+    - CPU 9 · 1938.0 MHz
+    - CPU 10 · 1938.0 MHz
+    - CPU 11 · 1938.0 MHz
+    - CPU 12 · 1938.0 MHz
+    - CPU 13 · 1938.0 MHz
+    - CPU 14 · 1938.0 MHz
+    - CPU 15 · 1938.0 MHz
 - Memoria
   - Uso
-    - RAM usada · 4.3 % · 4.3 · 4.3 · 4.3
+    - RAM usada · 4.3 %
 - Red (Wi-Fi)
   - Temperaturas
-    - Temperatura 1 · 34.0 °C · 34.0 · 34.0 · 34.0
+    - Temperatura 1 · 34.0 °C
 
 GeForce RTX 3070 LHR: nouveau no publica su temperatura.
 

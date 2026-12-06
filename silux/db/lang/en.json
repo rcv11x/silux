@@ -1969,6 +1969,8 @@
   "report.preview.send": "Send on Discord…",
   "report.preview.send.tip": "It's saved in your data folder, copied, and Discord opens: you paste it there. Nothing is sent by itself.",
   "report.preview.title": "The machine report",
+  "report.sensors.now": "Only the current value: this report came from the terminal, which sees a single sample, and the minimum, maximum and mean would be that same value. They come in the report made from the window.",
+  "report.sensors.session": "Minimum, maximum and mean of this Silux session: {n} samples.",
   "report.test.engine": "engine: {engine}",
   "sensor.chipset": "Chipset",
   "sensor.chipset.n": "Chipset {n}",

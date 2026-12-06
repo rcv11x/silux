@@ -696,97 +696,99 @@ La comparación aparecerá cuando haya resultados de 5 procesadores.
 
 ## Sensores
 
+Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
+
 SENSORES · 65 en 9 dispositivos
-*Sensor · Actual · Mín · Máx · Media*
+*Sensor · Actual*
 - AMD Ryzen 7 5800X
   - Temperaturas
-    - Tctl · 40.9 °C · 40.9 · 40.9 · 40.9
-    - Tccd1 · 41.2 °C · 41.2 · 41.2 · 41.2
+    - Tctl · 40.9 °C
+    - Tccd1 · 41.2 °C
   - Uso · 17
-    - Total · 4.8 % · 4.8 · 4.8 · 4.8
-    - CPU 0 · 10.6 % · 10.6 · 10.6 · 10.6
-    - CPU 1 · 1.4 % · 1.4 · 1.4 · 1.4
-    - CPU 2 · 24.8 % · 24.8 · 24.8 · 24.8
-    - CPU 3 · 1.4 % · 1.4 · 1.4 · 1.4
-    - CPU 4 · 25.2 % · 25.2 · 25.2 · 25.2
-    - CPU 5 · 2.1 % · 2.1 · 2.1 · 2.1
-    - CPU 6 · 4.9 % · 4.9 · 4.9 · 4.9
-    - CPU 7 · 0.7 % · 0.7 · 0.7 · 0.7
-    - CPU 8 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 9 · 1.4 % · 1.4 · 1.4 · 1.4
-    - CPU 10 · 1.4 % · 1.4 · 1.4 · 1.4
-    - CPU 11 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 12 · 0.7 % · 0.7 · 0.7 · 0.7
-    - CPU 13 · 1.4 % · 1.4 · 1.4 · 1.4
-    - CPU 14 · 0.7 % · 0.7 · 0.7 · 0.7
-    - CPU 15 · 0.0 % · 0.0 · 0.0 · 0.0
+    - Total · 4.8 %
+    - CPU 0 · 10.6 %
+    - CPU 1 · 1.4 %
+    - CPU 2 · 24.8 %
+    - CPU 3 · 1.4 %
+    - CPU 4 · 25.2 %
+    - CPU 5 · 2.1 %
+    - CPU 6 · 4.9 %
+    - CPU 7 · 0.7 %
+    - CPU 8 · 0.0 %
+    - CPU 9 · 1.4 %
+    - CPU 10 · 1.4 %
+    - CPU 11 · 0.0 %
+    - CPU 12 · 0.7 %
+    - CPU 13 · 1.4 %
+    - CPU 14 · 0.7 %
+    - CPU 15 · 0.0 %
   - Relojes · 16
-    - CPU 0 · 4201.4 MHz · 4201.4 · 4201.4 · 4201.4
-    - CPU 1 · 1938.5 MHz · 1938.5 · 1938.5 · 1938.5
-    - CPU 2 · 4188.6 MHz · 4188.6 · 4188.6 · 4188.6
-    - CPU 3 · 4200.5 MHz · 4200.5 · 4200.5 · 4200.5
-    - CPU 4 · 4200.0 MHz · 4200.0 · 4200.0 · 4200.0
-    - CPU 5 · 4198.8 MHz · 4198.8 · 4198.8 · 4198.8
-    - CPU 6 · 4200.2 MHz · 4200.2 · 4200.2 · 4200.2
-    - CPU 7 · 4199.6 MHz · 4199.6 · 4199.6 · 4199.6
-    - CPU 8 · 4197.4 MHz · 4197.4 · 4197.4 · 4197.4
-    - CPU 9 · 4196.2 MHz · 4196.2 · 4196.2 · 4196.2
-    - CPU 10 · 4185.4 MHz · 4185.4 · 4185.4 · 4185.4
-    - CPU 11 · 4191.8 MHz · 4191.8 · 4191.8 · 4191.8
-    - CPU 12 · 1938.5 MHz · 1938.5 · 1938.5 · 1938.5
-    - CPU 13 · 4186.9 MHz · 4186.9 · 4186.9 · 4186.9
-    - CPU 14 · 1938.5 MHz · 1938.5 · 1938.5 · 1938.5
-    - CPU 15 · 1938.5 MHz · 1938.5 · 1938.5 · 1938.5
+    - CPU 0 · 4201.4 MHz
+    - CPU 1 · 1938.5 MHz
+    - CPU 2 · 4188.6 MHz
+    - CPU 3 · 4200.5 MHz
+    - CPU 4 · 4200.0 MHz
+    - CPU 5 · 4198.8 MHz
+    - CPU 6 · 4200.2 MHz
+    - CPU 7 · 4199.6 MHz
+    - CPU 8 · 4197.4 MHz
+    - CPU 9 · 4196.2 MHz
+    - CPU 10 · 4185.4 MHz
+    - CPU 11 · 4191.8 MHz
+    - CPU 12 · 1938.5 MHz
+    - CPU 13 · 4186.9 MHz
+    - CPU 14 · 1938.5 MHz
+    - CPU 15 · 1938.5 MHz
 - Memoria
   - Uso
-    - RAM usada · 31.5 % · 31.5 · 31.5 · 31.5
-    - Intercambio usado · 0.0 % · 0.0 · 0.0 · 0.0
+    - RAM usada · 31.5 %
+    - Intercambio usado · 0.0 %
 - GeForce RTX 3070 LHR
   - Temperaturas
-    - Núcleo · 47.0 °C · 47.0 · 47.0 · 47.0
+    - Núcleo · 47.0 °C
   - Potencias
-    - Potencia · 43.9 W · 43.9 · 43.9 · 43.9
+    - Potencia · 43.9 W
   - Uso
-    - Uso del núcleo · 0.0 % · 0.0 · 0.0 · 0.0
-    - Uso de la memoria · 1.0 % · 1.0 · 1.0 · 1.0
-    - Ventilador · 0.0 % · 0.0 · 0.0 · 0.0
-    - Memoria de video · 9.0 % · 9.0 · 9.0 · 9.0
+    - Uso del núcleo · 0.0 %
+    - Uso de la memoria · 1.0 %
+    - Ventilador · 0.0 %
+    - Memoria de video · 9.0 %
   - Relojes
-    - Núcleo · 1245.0 MHz · 1245.0 · 1245.0 · 1245.0
-    - Memoria · 5001.0 MHz · 5001.0 · 5001.0 · 5001.0
+    - Núcleo · 1245.0 MHz
+    - Memoria · 5001.0 MHz
   - Ocupación
-    - Memoria de video · 741.0 MiB · 741.0 · 741.0 · 741.0
+    - Memoria de video · 741.0 MiB
 - Corsair MP700 ELITE
   - Temperaturas
-    - Del disco · 38.9 °C · 38.9 · 38.9 · 38.9
-    - Sensor 1 · 38.9 °C · 38.9 · 38.9 · 38.9
+    - Del disco · 38.9 °C
+    - Sensor 1 · 38.9 °C
 - Red (Wi-Fi)
   - Temperaturas
-    - Temperatura 1 · 55.0 °C · 55.0 · 55.0 · 55.0
+    - Temperatura 1 · 55.0 °C
 - Red (br-1ef30eb41dfc)
   - Tráfico
-    - Bajada · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Subida · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Recibido · 0.0 MB · 0.0 · 0.0 · 0.0
-    - Enviado · 0.0 MB · 0.0 · 0.0 · 0.0
+    - Bajada · 0.0 kB/s
+    - Subida · 0.0 kB/s
+    - Recibido · 0.0 MB
+    - Enviado · 0.0 MB
 - Red (docker0)
   - Tráfico
-    - Bajada · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Subida · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Recibido · 0.0 MB · 0.0 · 0.0 · 0.0
-    - Enviado · 0.0 MB · 0.0 · 0.0 · 0.0
+    - Bajada · 0.0 kB/s
+    - Subida · 0.0 kB/s
+    - Recibido · 0.0 MB
+    - Enviado · 0.0 MB
 - Red (veth02e3069)
   - Tráfico
-    - Bajada · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Subida · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Recibido · 0.0 MB · 0.0 · 0.0 · 0.0
-    - Enviado · 0.0 MB · 0.0 · 0.0 · 0.0
+    - Bajada · 0.0 kB/s
+    - Subida · 0.0 kB/s
+    - Recibido · 0.0 MB
+    - Enviado · 0.0 MB
 - Red (wlp4s0)
   - Tráfico
-    - Bajada · 2.5 kB/s · 2.5 · 2.5 · 2.5
-    - Subida · 1.2 kB/s · 1.2 · 1.2 · 1.2
-    - Recibido · 134.0 MB · 134.0 · 134.0 · 134.0
-    - Enviado · 30.0 MB · 30.0 · 30.0 · 30.0
+    - Bajada · 2.5 kB/s
+    - Subida · 1.2 kB/s
+    - Recibido · 134.0 MB
+    - Enviado · 30.0 MB
 
 > **Falta un driver del kernel**
 > Con el driver del chip Super I/O de la placa tendrías ventiladores, voltajes de la placa y temperaturas del chipset.

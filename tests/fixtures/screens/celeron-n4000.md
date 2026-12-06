@@ -630,38 +630,40 @@ La comparación aparecerá cuando haya resultados de 5 procesadores.
 
 ## Sensores
 
+Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
+
 SENSORES · 16 en 6 dispositivos
-*Sensor · Actual · Mín · Máx · Media*
+*Sensor · Actual*
 - Intel Celeron N4000
   - Temperaturas
-    - Paquete · 41.0 °C · 41.0 · 41.0 · 41.0
-    - Núcleo 0 · 41.0 °C · 41.0 · 41.0 · 41.0
-    - Núcleo 1 · 40.0 °C · 40.0 · 40.0 · 40.0
+    - Paquete · 41.0 °C
+    - Núcleo 0 · 41.0 °C
+    - Núcleo 1 · 40.0 °C
   - Relojes
-    - CPU 0 · 2487.3 MHz · 2487.3 · 2487.3 · 2487.3
-    - CPU 1 · 2585.5 MHz · 2585.5 · 2585.5 · 2585.5
+    - CPU 0 · 2487.3 MHz
+    - CPU 1 · 2585.5 MHz
 - Lenovo V130-15IGM
   - Temperaturas
-    - Temperatura 1 (acpitz_0) · 42.0 °C · 42.0 · 42.0 · 42.0
-    - Temperatura 1 (acpitz_1) · 25.0 °C · 25.0 · 25.0 · 25.0
+    - Temperatura 1 (acpitz_0) · 42.0 °C
+    - Temperatura 1 (acpitz_1) · 25.0 °C
 - Memoria
   - Uso
-    - RAM usada · 16.0 % · 16.0 · 16.0 · 16.0
-    - Intercambio usado · 0.0 % · 0.0 · 0.0 · 0.0
+    - RAM usada · 16.0 %
+    - Intercambio usado · 0.0 %
 - Red (Wi-Fi)
   - Temperaturas
-    - Temperatura 1 · 24.0 °C · 24.0 · 24.0 · 24.0
+    - Temperatura 1 · 24.0 °C
 - Red (wlp2s0)
   - Tráfico
-    - Bajada · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Subida · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Recibido · 0.0 MB · 0.0 · 0.0 · 0.0
-    - Enviado · 0.0 MB · 0.0 · 0.0 · 0.0
+    - Bajada · 0.0 kB/s
+    - Subida · 0.0 kB/s
+    - Recibido · 0.0 MB
+    - Enviado · 0.0 MB
 - Batería
   - Potencias
-    - Potencia · 6.6 W · 6.6 · 6.6 · 6.6
+    - Potencia · 6.6 W
   - Voltajes
-    - Tensión · 7.477 V · 7.477 · 7.477 · 7.477
+    - Tensión · 7.477 V
 
 UHD Graphics 600: no tiene sensor de temperatura propio.
 

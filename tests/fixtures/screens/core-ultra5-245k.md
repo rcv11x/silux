@@ -872,120 +872,122 @@ La comparación aparecerá cuando haya resultados de 5 procesadores.
 
 ## Sensores
 
+Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
+
 SENSORES · 87 en 7 dispositivos
-*Sensor · Actual · Mín · Máx · Media*
+*Sensor · Actual*
 - Intel Core Ultra 5 245K
   - Temperaturas · 15
-    - Paquete · 38.0 °C · 38.0 · 38.0 · 38.0
-    - Núcleo P 0 · 36.0 °C · 36.0 · 36.0 · 36.0
-    - Núcleo P 4 · 38.0 °C · 38.0 · 38.0 · 38.0
-    - Núcleo E 8 · 34.0 °C · 34.0 · 34.0 · 34.0
-    - Núcleo E 9 · 34.0 °C · 34.0 · 34.0 · 34.0
-    - Núcleo E 10 · 36.0 °C · 36.0 · 36.0 · 36.0
-    - Núcleo E 11 · 36.0 °C · 36.0 · 36.0 · 36.0
-    - Núcleo E 12 · 36.0 °C · 36.0 · 36.0 · 36.0
-    - Núcleo E 13 · 36.0 °C · 36.0 · 36.0 · 36.0
-    - Núcleo E 14 · 36.0 °C · 36.0 · 36.0 · 36.0
-    - Núcleo E 15 · 36.0 °C · 36.0 · 36.0 · 36.0
-    - Núcleo P 16 · 38.0 °C · 38.0 · 38.0 · 38.0
-    - Núcleo P 20 · 36.0 °C · 36.0 · 36.0 · 36.0
-    - Núcleo P 24 · 36.0 °C · 36.0 · 36.0 · 36.0
-    - Núcleo P 28 · 36.0 °C · 36.0 · 36.0 · 36.0
+    - Paquete · 38.0 °C
+    - Núcleo P 0 · 36.0 °C
+    - Núcleo P 4 · 38.0 °C
+    - Núcleo E 8 · 34.0 °C
+    - Núcleo E 9 · 34.0 °C
+    - Núcleo E 10 · 36.0 °C
+    - Núcleo E 11 · 36.0 °C
+    - Núcleo E 12 · 36.0 °C
+    - Núcleo E 13 · 36.0 °C
+    - Núcleo E 14 · 36.0 °C
+    - Núcleo E 15 · 36.0 °C
+    - Núcleo P 16 · 38.0 °C
+    - Núcleo P 20 · 36.0 °C
+    - Núcleo P 24 · 36.0 °C
+    - Núcleo P 28 · 36.0 °C
   - Uso · 15
-    - Total · 4.4 % · 4.4 · 4.4 · 4.4
-    - CPU 0 · 4.0 % · 4.0 · 4.0 · 4.0
-    - CPU 1 · 4.0 % · 4.0 · 4.0 · 4.0
-    - CPU 2 · 14.6 % · 14.6 · 14.6 · 14.6
-    - CPU 3 · 1.0 % · 1.0 · 1.0 · 1.0
-    - CPU 4 · 12.9 % · 12.9 · 12.9 · 12.9
-    - CPU 5 · 3.0 % · 3.0 · 3.0 · 3.0
-    - CPU 6 · 2.0 % · 2.0 · 2.0 · 2.0
-    - CPU 7 · 2.1 % · 2.1 · 2.1 · 2.1
-    - CPU 8 · 9.0 % · 9.0 · 9.0 · 9.0
-    - CPU 9 · 2.8 % · 2.8 · 2.8 · 2.8
-    - CPU 10 · 1.0 % · 1.0 · 1.0 · 1.0
-    - CPU 11 · 5.0 % · 5.0 · 5.0 · 5.0
-    - CPU 12 · 2.0 % · 2.0 · 2.0 · 2.0
-    - CPU 13 · 1.0 % · 1.0 · 1.0 · 1.0
+    - Total · 4.4 %
+    - CPU 0 · 4.0 %
+    - CPU 1 · 4.0 %
+    - CPU 2 · 14.6 %
+    - CPU 3 · 1.0 %
+    - CPU 4 · 12.9 %
+    - CPU 5 · 3.0 %
+    - CPU 6 · 2.0 %
+    - CPU 7 · 2.1 %
+    - CPU 8 · 9.0 %
+    - CPU 9 · 2.8 %
+    - CPU 10 · 1.0 %
+    - CPU 11 · 5.0 %
+    - CPU 12 · 2.0 %
+    - CPU 13 · 1.0 %
   - Relojes · 14
-    - CPU 0 · 2382.5 MHz · 2382.5 · 2382.5 · 2382.5
-    - CPU 1 · 1799.6 MHz · 1799.6 · 1799.6 · 1799.6
-    - CPU 2 · 5074.6 MHz · 5074.6 · 5074.6 · 5074.6
-    - CPU 3 · 800.0 MHz · 800.0 · 800.0 · 800.0
-    - CPU 4 · 600.2 MHz · 600.2 · 600.2 · 600.2
-    - CPU 5 · 800.0 MHz · 800.0 · 800.0 · 800.0
-    - CPU 6 · 1256.8 MHz · 1256.8 · 1256.8 · 1256.8
-    - CPU 7 · 1198.6 MHz · 1198.6 · 1198.6 · 1198.6
-    - CPU 8 · 1260.0 MHz · 1260.0 · 1260.0 · 1260.0
-    - CPU 9 · 1401.3 MHz · 1401.3 · 1401.3 · 1401.3
-    - CPU 10 · 1307.7 MHz · 1307.7 · 1307.7 · 1307.7
-    - CPU 11 · 1184.3 MHz · 1184.3 · 1184.3 · 1184.3
-    - CPU 12 · 1209.8 MHz · 1209.8 · 1209.8 · 1209.8
-    - CPU 13 · 800.0 MHz · 800.0 · 800.0 · 800.0
+    - CPU 0 · 2382.5 MHz
+    - CPU 1 · 1799.6 MHz
+    - CPU 2 · 5074.6 MHz
+    - CPU 3 · 800.0 MHz
+    - CPU 4 · 600.2 MHz
+    - CPU 5 · 800.0 MHz
+    - CPU 6 · 1256.8 MHz
+    - CPU 7 · 1198.6 MHz
+    - CPU 8 · 1260.0 MHz
+    - CPU 9 · 1401.3 MHz
+    - CPU 10 · 1307.7 MHz
+    - CPU 11 · 1184.3 MHz
+    - CPU 12 · 1209.8 MHz
+    - CPU 13 · 800.0 MHz
 - Gigabyte Z890 GAMING X WIFI7
   - Temperaturas
-    - Temperatura 1 · 29.0 °C · 29.0 · 29.0 · 29.0
-    - Temperatura 2 · 40.0 °C · 40.0 · 40.0 · 40.0
-    - Temperatura 3 · 43.0 °C · 43.0 · 43.0 · 43.0
-    - Temperatura 4 · 34.0 °C · 34.0 · 34.0 · 34.0
-    - Temperatura 5 · 33.0 °C · 33.0 · 33.0 · 33.0
-    - Temperatura 6 · 33.0 °C · 33.0 · 33.0 · 33.0
+    - Temperatura 1 · 29.0 °C
+    - Temperatura 2 · 40.0 °C
+    - Temperatura 3 · 43.0 °C
+    - Temperatura 4 · 34.0 °C
+    - Temperatura 5 · 33.0 °C
+    - Temperatura 6 · 33.0 °C
   - Valores fijos del firmware · 2
-    - Temperatura 1 · 16.8 °C (fijo, no es una medida) · 16.8 · 16.8 · 16.8
-    - Temperatura 2 · 27.8 °C (fijo, no es una medida) · 27.8 · 27.8 · 27.8
+    - Temperatura 1 · 16.8 °C (fijo, no es una medida)
+    - Temperatura 2 · 27.8 °C (fijo, no es una medida)
 - Memoria
   - Temperaturas
-    - Módulo 1 (0x51) · 31.8 °C · 31.8 · 31.8 · 31.8
-    - Módulo 2 (0x53) · 32.0 °C · 32.0 · 32.0 · 32.0
+    - Módulo 1 (0x51) · 31.8 °C
+    - Módulo 2 (0x53) · 32.0 °C
   - Uso
-    - RAM usada · 59.2 % · 59.2 · 59.2 · 59.2
-    - Intercambio usado · 4.4 % · 4.4 · 4.4 · 4.4
+    - RAM usada · 59.2 %
+    - Intercambio usado · 4.4 %
 - HELLHOUND RX 7900 GRE
   - Temperaturas
-    - Borde · 43.0 °C · 43.0 · 43.0 · 43.0
-    - Punto caliente · 51.0 °C · 51.0 · 51.0 · 51.0
-    - Memoria · 60.0 °C · 60.0 · 60.0 · 60.0
-    - Regulador gráfico · 48.0 °C · 48.0 · 48.0 · 48.0
-    - Regulador del SoC · 46.0 °C · 46.0 · 46.0 · 46.0
-    - Regulador de memoria · 48.0 °C · 48.0 · 48.0 · 48.0
+    - Borde · 43.0 °C
+    - Punto caliente · 51.0 °C
+    - Memoria · 60.0 °C
+    - Regulador gráfico · 48.0 °C
+    - Regulador del SoC · 46.0 °C
+    - Regulador de memoria · 48.0 °C
   - Ventiladores
-    - Ventilador 1 · 0 RPM · 0 · 0 · 0
+    - Ventilador 1 · 0 RPM
   - Potencias
-    - Paquete · 26.0 W · 26.0 · 26.0 · 26.0
+    - Paquete · 26.0 W
   - Uso
-    - Uso del núcleo · 2.0 % · 2.0 · 2.0 · 2.0
-    - Uso de la memoria · 0.0 % · 0.0 · 0.0 · 0.0
-    - Uso del motor de video · 0.0 % · 0.0 · 0.0 · 0.0
-    - Ventilador · 0.0 % · 0.0 · 0.0 · 0.0
-    - Memoria de video · 14.6 % · 14.6 · 14.6 · 14.6
+    - Uso del núcleo · 2.0 %
+    - Uso de la memoria · 0.0 %
+    - Uso del motor de video · 0.0 %
+    - Ventilador · 0.0 %
+    - Memoria de video · 14.6 %
   - Voltajes
-    - Núcleo · 0.545 V · 0.545 · 0.545 · 0.545
-    - SoC · 0.751 V · 0.751 · 0.751 · 0.751
-    - Memoria · 0.717 V · 0.717 · 0.717 · 0.717
+    - Núcleo · 0.545 V
+    - SoC · 0.751 V
+    - Memoria · 0.717 V
   - Relojes
-    - Núcleo · 48.0 MHz · 48.0 · 48.0 · 48.0
-    - Memoria · 456.0 MHz · 456.0 · 456.0 · 456.0
-    - Memoria (media) · 909.0 MHz · 909.0 · 909.0 · 909.0
-    - SoC · 600.0 MHz · 600.0 · 600.0 · 600.0
+    - Núcleo · 48.0 MHz
+    - Memoria · 456.0 MHz
+    - Memoria (media) · 909.0 MHz
+    - SoC · 600.0 MHz
   - Ocupación
-    - Memoria de video · 2392.0 MiB · 2392.0 · 2392.0 · 2392.0
-    - Memoria prestada al sistema · 239.0 MiB · 239.0 · 239.0 · 239.0
+    - Memoria de video · 2392.0 MiB
+    - Memoria prestada al sistema · 239.0 MiB
 - Vi3000 Internal PCIe NVMe M.2 SSD 1TB
   - Temperaturas
-    - Del disco · 39.9 °C · 39.9 · 39.9 · 39.9
-    - Sensor 1 · 39.9 °C · 39.9 · 39.9 · 39.9
-    - Sensor 2 · 35.9 °C · 35.9 · 35.9 · 35.9
+    - Del disco · 39.9 °C
+    - Sensor 1 · 39.9 °C
+    - Sensor 2 · 35.9 °C
 - Red (enp130s0)
   - Temperaturas
-    - Temperatura 1 · 39.5 °C · 39.5 · 39.5 · 39.5
+    - Temperatura 1 · 39.5 °C
 - Red (wlp129s0)
   - Temperaturas
-    - Temperatura 1 · 38.0 °C · 38.0 · 38.0 · 38.0
+    - Temperatura 1 · 38.0 °C
   - Tráfico
-    - Bajada · 1.5 kB/s · 1.5 · 1.5 · 1.5
-    - Subida · 1.7 kB/s · 1.7 · 1.7 · 1.7
-    - Recibido · 2995.0 MB · 2995.0 · 2995.0 · 2995.0
-    - Enviado · 48.0 MB · 48.0 · 48.0 · 48.0
+    - Bajada · 1.5 kB/s
+    - Subida · 1.7 kB/s
+    - Recibido · 2995.0 MB
+    - Enviado · 48.0 MB
 
 Intel Graphics: no tiene sensor de temperatura propio.
 Gigabyte, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.

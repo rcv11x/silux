@@ -454,7 +454,9 @@ class MonitorPage(ScrollPage):
             current = render.gpu_clock(0)
 
         extremes = self._tracker.get(sensor.key)
-        if extremes is None:
+        # With one reading there is no minimum, maximum or mean: it would be
+        # the reading three more times, read as figures.
+        if extremes is None or extremes.samples < 2:
             return [current, "—", "—", "—"]
 
         low, high, average = (self._convert(sensor, v) for v in

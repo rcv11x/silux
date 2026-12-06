@@ -440,17 +440,19 @@ La comparación aparecerá cuando haya resultados de 5 procesadores.
 
 ## Sensores
 
+Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
+
 SENSORES · 5 en 2 dispositivos
-*Sensor · Actual · Mín · Máx · Media*
+*Sensor · Actual*
 - Memoria
   - Uso
-    - RAM usada · 10.9 % · 10.9 · 10.9 · 10.9
+    - RAM usada · 10.9 %
 - Red (ens4)
   - Tráfico
-    - Bajada · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Subida · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Recibido · 115.0 MB · 115.0 · 115.0 · 115.0
-    - Enviado · 1.0 MB · 1.0 · 1.0 · 1.0
+    - Bajada · 0.0 kB/s
+    - Subida · 0.0 kB/s
+    - Recibido · 115.0 MB
+    - Enviado · 1.0 MB
 
 ## Diagnóstico
 

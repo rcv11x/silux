@@ -655,52 +655,54 @@ La comparación aparecerá cuando haya resultados de 5 procesadores.
 
 ## Sensores
 
+Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
+
 SENSORES · 29 en 5 dispositivos
-*Sensor · Actual · Mín · Máx · Media*
+*Sensor · Actual*
 - AMD Ryzen 5 5600G with Radeon Graphics
   - Temperaturas
-    - Tctl · 49.2 °C · 49.2 · 49.2 · 49.2
+    - Tctl · 49.2 °C
   - Relojes
-    - CPU 0 · 4449.7 MHz · 4449.7 · 4449.7 · 4449.7
-    - CPU 1 · 3746.8 MHz · 3746.8 · 3746.8 · 3746.8
-    - CPU 2 · 4138.5 MHz · 4138.5 · 4138.5 · 4138.5
-    - CPU 3 · 3555.5 MHz · 3555.5 · 3555.5 · 3555.5
-    - CPU 4 · 3595.8 MHz · 3595.8 · 3595.8 · 3595.8
-    - CPU 5 · 3567.1 MHz · 3567.1 · 3567.1 · 3567.1
-    - CPU 6 · 2367.5 MHz · 2367.5 · 2367.5 · 2367.5
-    - CPU 7 · 2367.5 MHz · 2367.5 · 2367.5 · 2367.5
-    - CPU 8 · 3611.9 MHz · 3611.9 · 3611.9 · 3611.9
-    - CPU 9 · 3556.8 MHz · 3556.8 · 3556.8 · 3556.8
-    - CPU 10 · 3652.1 MHz · 3652.1 · 3652.1 · 3652.1
-    - CPU 11 · 3559.7 MHz · 3559.7 · 3559.7 · 3559.7
+    - CPU 0 · 4449.7 MHz
+    - CPU 1 · 3746.8 MHz
+    - CPU 2 · 4138.5 MHz
+    - CPU 3 · 3555.5 MHz
+    - CPU 4 · 3595.8 MHz
+    - CPU 5 · 3567.1 MHz
+    - CPU 6 · 2367.5 MHz
+    - CPU 7 · 2367.5 MHz
+    - CPU 8 · 3611.9 MHz
+    - CPU 9 · 3556.8 MHz
+    - CPU 10 · 3652.1 MHz
+    - CPU 11 · 3559.7 MHz
 - Memoria
   - Uso
-    - RAM usada · 17.0 % · 17.0 · 17.0 · 17.0
-    - Intercambio usado · 0.0 % · 0.0 · 0.0 · 0.0
+    - RAM usada · 17.0 %
+    - Intercambio usado · 0.0 %
 - GeForce RTX 4060
   - Temperaturas
-    - Núcleo · 48.0 °C · 48.0 · 48.0 · 48.0
+    - Núcleo · 48.0 °C
   - Potencias
-    - Potencia · 53.4 W · 53.4 · 53.4 · 53.4
+    - Potencia · 53.4 W
   - Uso
-    - Uso del núcleo · 0.0 % · 0.0 · 0.0 · 0.0
-    - Uso de la memoria · 1.0 % · 1.0 · 1.0 · 1.0
-    - Ventilador · 0.0 % · 0.0 · 0.0 · 0.0
-    - Memoria de video · 10.6 % · 10.6 · 10.6 · 10.6
+    - Uso del núcleo · 0.0 %
+    - Uso de la memoria · 1.0 %
+    - Ventilador · 0.0 %
+    - Memoria de video · 10.6 %
   - Relojes
-    - Núcleo · 1980.0 MHz · 1980.0 · 1980.0 · 1980.0
-    - Memoria · 8501.0 MHz · 8501.0 · 8501.0 · 8501.0
+    - Núcleo · 1980.0 MHz
+    - Memoria · 8501.0 MHz
   - Ocupación
-    - Memoria de video · 866.0 MiB · 866.0 · 866.0 · 866.0
+    - Memoria de video · 866.0 MiB
 - KINGSTON SNV2S1000G
   - Temperaturas
-    - Del disco · 33.9 °C · 33.9 · 33.9 · 33.9
+    - Del disco · 33.9 °C
 - Red (enp7s0)
   - Tráfico
-    - Bajada · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Subida · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Recibido · 850.0 MB · 850.0 · 850.0 · 850.0
-    - Enviado · 22.0 MB · 22.0 · 22.0 · 22.0
+    - Bajada · 0.0 kB/s
+    - Subida · 0.0 kB/s
+    - Recibido · 850.0 MB
+    - Enviado · 22.0 MB
 
 > **Falta un driver del kernel**
 > Con el driver del chip Super I/O de la placa tendrías ventiladores, voltajes de la placa y temperaturas del chipset.

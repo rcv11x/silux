@@ -698,90 +698,92 @@ La comparación aparecerá cuando haya resultados de 5 procesadores.
 
 ## Sensores
 
+Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
+
 SENSORES · 61 en 6 dispositivos
-*Sensor · Actual · Mín · Máx · Media*
+*Sensor · Actual*
 - AMD Ryzen 5 9600X
   - Temperaturas
-    - Tctl · 52.1 °C · 52.1 · 52.1 · 52.1
+    - Tctl · 52.1 °C
   - Uso · 13
-    - Total · 1.7 % · 1.7 · 1.7 · 1.7
-    - CPU 0 · 1.0 % · 1.0 · 1.0 · 1.0
-    - CPU 1 · 1.0 % · 1.0 · 1.0 · 1.0
-    - CPU 2 · 10.0 % · 10.0 · 10.0 · 10.0
-    - CPU 3 · 2.0 % · 2.0 · 2.0 · 2.0
-    - CPU 4 · 1.0 % · 1.0 · 1.0 · 1.0
-    - CPU 5 · 2.0 % · 2.0 · 2.0 · 2.0
-    - CPU 6 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 7 · 1.0 % · 1.0 · 1.0 · 1.0
-    - CPU 8 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 9 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 10 · 0.0 % · 0.0 · 0.0 · 0.0
-    - CPU 11 · 0.0 % · 0.0 · 0.0 · 0.0
+    - Total · 1.7 %
+    - CPU 0 · 1.0 %
+    - CPU 1 · 1.0 %
+    - CPU 2 · 10.0 %
+    - CPU 3 · 2.0 %
+    - CPU 4 · 1.0 %
+    - CPU 5 · 2.0 %
+    - CPU 6 · 0.0 %
+    - CPU 7 · 1.0 %
+    - CPU 8 · 0.0 %
+    - CPU 9 · 0.0 %
+    - CPU 10 · 0.0 %
+    - CPU 11 · 0.0 %
   - Relojes
-    - CPU 0 · 4239.3 MHz · 4239.3 · 4239.3 · 4239.3
-    - CPU 1 · 2487.2 MHz · 2487.2 · 2487.2 · 2487.2
-    - CPU 2 · 4235.8 MHz · 4235.8 · 4235.8 · 4235.8
-    - CPU 3 · 2122.7 MHz · 2122.7 · 2122.7 · 2122.7
-    - CPU 4 · 4163.7 MHz · 4163.7 · 4163.7 · 4163.7
-    - CPU 5 · 3846.6 MHz · 3846.6 · 3846.6 · 3846.6
-    - CPU 6 · 4098.7 MHz · 4098.7 · 4098.7 · 4098.7
-    - CPU 7 · 4230.0 MHz · 4230.0 · 4230.0 · 4230.0
-    - CPU 8 · 624.0 MHz · 624.0 · 624.0 · 624.0
-    - CPU 9 · 4237.0 MHz · 4237.0 · 4237.0 · 4237.0
-    - CPU 10 · 2686.6 MHz · 2686.6 · 2686.6 · 2686.6
-    - CPU 11 · 4233.7 MHz · 4233.7 · 4233.7 · 4233.7
+    - CPU 0 · 4239.3 MHz
+    - CPU 1 · 2487.2 MHz
+    - CPU 2 · 4235.8 MHz
+    - CPU 3 · 2122.7 MHz
+    - CPU 4 · 4163.7 MHz
+    - CPU 5 · 3846.6 MHz
+    - CPU 6 · 4098.7 MHz
+    - CPU 7 · 4230.0 MHz
+    - CPU 8 · 624.0 MHz
+    - CPU 9 · 4237.0 MHz
+    - CPU 10 · 2686.6 MHz
+    - CPU 11 · 4233.7 MHz
 - Memoria
   - Temperaturas
-    - Módulo 1 (0x51) · 34.8 °C · 34.8 · 34.8 · 34.8
-    - Módulo 2 (0x53) · 33.5 °C · 33.5 · 33.5 · 33.5
+    - Módulo 1 (0x51) · 34.8 °C
+    - Módulo 2 (0x53) · 33.5 °C
   - Uso
-    - RAM usada · 13.3 % · 13.3 · 13.3 · 13.3
+    - RAM usada · 13.3 %
 - RX 9060 XT
   - Temperaturas
-    - Borde · 35.0 °C · 35.0 · 35.0 · 35.0
-    - Punto caliente · 37.0 °C · 37.0 · 37.0 · 37.0
-    - Memoria · 36.0 °C · 36.0 · 36.0 · 36.0
-    - Regulador gráfico · 36.0 °C · 36.0 · 36.0 · 36.0
-    - Regulador del SoC · 37.0 °C · 37.0 · 37.0 · 37.0
-    - Regulador de memoria · 37.0 °C · 37.0 · 37.0 · 37.0
+    - Borde · 35.0 °C
+    - Punto caliente · 37.0 °C
+    - Memoria · 36.0 °C
+    - Regulador gráfico · 36.0 °C
+    - Regulador del SoC · 37.0 °C
+    - Regulador de memoria · 37.0 °C
   - Ventiladores
-    - Ventilador 1 · 0 RPM · 0 · 0 · 0
+    - Ventilador 1 · 0 RPM
   - Potencias
-    - Paquete · 13.0 W · 13.0 · 13.0 · 13.0
+    - Paquete · 13.0 W
   - Uso
-    - Uso del núcleo · 4.0 % · 4.0 · 4.0 · 4.0
-    - Uso de la memoria · 0.0 % · 0.0 · 0.0 · 0.0
-    - Uso del motor de video · 0.0 % · 0.0 · 0.0 · 0.0
-    - Ventilador · 0.0 % · 0.0 · 0.0 · 0.0
-    - Memoria de video · 12.1 % · 12.1 · 12.1 · 12.1
+    - Uso del núcleo · 4.0 %
+    - Uso de la memoria · 0.0 %
+    - Uso del motor de video · 0.0 %
+    - Ventilador · 0.0 %
+    - Memoria de video · 12.1 %
   - Voltajes
-    - Núcleo · 0.324 V · 0.324 · 0.324 · 0.324
-    - SoC · 0.704 V · 0.704 · 0.704 · 0.704
-    - Memoria · 1.254 V · 1.254 · 1.254 · 1.254
+    - Núcleo · 0.324 V
+    - SoC · 0.704 V
+    - Memoria · 1.254 V
   - Relojes
-    - Núcleo · 52.0 MHz · 52.0 · 52.0 · 52.0
-    - Memoria · 456.0 MHz · 456.0 · 456.0 · 456.0
-    - Memoria (media) · 908.0 MHz · 908.0 · 908.0 · 908.0
-    - SoC · 505.0 MHz · 505.0 · 505.0 · 505.0
+    - Núcleo · 52.0 MHz
+    - Memoria · 456.0 MHz
+    - Memoria (media) · 908.0 MHz
+    - SoC · 505.0 MHz
   - Ocupación
-    - Memoria de video · 1976.0 MiB · 1976.0 · 1976.0 · 1976.0
-    - Memoria prestada al sistema · 200.0 MiB · 200.0 · 200.0 · 200.0
+    - Memoria de video · 1976.0 MiB
+    - Memoria prestada al sistema · 200.0 MiB
 - KINGSTON SNV3S500G (nvme0n1)
   - Temperaturas
-    - Del disco · 34.9 °C · 34.9 · 34.9 · 34.9
-    - Sensor 1 · 44.9 °C · 44.9 · 44.9 · 44.9
-    - Sensor 2 · 53.9 °C · 53.9 · 53.9 · 53.9
-    - Sensor 3 · 34.9 °C · 34.9 · 34.9 · 34.9
+    - Del disco · 34.9 °C
+    - Sensor 1 · 44.9 °C
+    - Sensor 2 · 53.9 °C
+    - Sensor 3 · 34.9 °C
 - KINGSTON SNV3S500G (nvme1n1)
   - Temperaturas
-    - Del disco · 32.9 °C · 32.9 · 32.9 · 32.9
-    - Sensor 2 · 75.8 °C · 75.8 · 75.8 · 75.8
+    - Del disco · 32.9 °C
+    - Sensor 2 · 75.8 °C
 - Red (eno1)
   - Tráfico
-    - Bajada · 0.1 kB/s · 0.1 · 0.1 · 0.1
-    - Subida · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Recibido · 718.0 MB · 718.0 · 718.0 · 718.0
-    - Enviado · 27.0 MB · 27.0 · 27.0 · 27.0
+    - Bajada · 0.1 kB/s
+    - Subida · 0.0 kB/s
+    - Recibido · 718.0 MB
+    - Enviado · 27.0 MB
 
 spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 

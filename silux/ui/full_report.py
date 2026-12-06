@@ -65,9 +65,14 @@ def unknown_sections(sections: Optional[Iterable[str]]) -> list[str]:
 
 
 def build(snapshot, sections: Optional[Iterable[str]] = None,
-          anonymous: bool = True, inside_app: bool = False) -> str:
+          anonymous: bool = True, inside_app: bool = False, tracker=None) -> str:
     """El informe en Markdown, anonimizado salvo que se pida lo contrario.
     `sections` limita las páginas.
+
+    `tracker`: the open window's minimums, maximums and means
+    (`tracking.Tracker`), which Sensores writes. Without it (the report made
+    from the terminal saw one snapshot) Sensores has only its current values:
+    with one reading they would be that reading three more times.
 
     Hace falta una `QApplication`; si no la hay, se crea una sin pantalla.
     """
@@ -98,6 +103,14 @@ def build(snapshot, sections: Optional[Iterable[str]] = None,
         # Laid out and painted, but never on screen.
         from PySide6.QtCore import Qt
         ventana.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
+    sensors_tree = ventana.monitor_page.tree
+    if tracker is not None:
+        # The session's, as they were: this window's two snapshots don't
+        # count again.
+        ventana._tracker = ventana.monitor_page._tracker = tracker.frozen_copy()
+    else:
+        for column in range(2, sensors_tree.VALUE_COLUMNS + 1):
+            sensors_tree.setColumnHidden(column, True)
     try:
         ventana.resize(1400, 1000)
         ventana.show()
@@ -117,6 +130,10 @@ def build(snapshot, sections: Optional[Iterable[str]] = None,
             abrir_plegables(pagina)
             aplicacion.processEvents()
             cuerpo = page_text(pagina)
+            if clave == "nav.sensors" and cuerpo.strip():
+                said = (_("report.sensors.session").format(n=tracker.samples())
+                        if tracker is not None else _("report.sensors.now"))
+                cuerpo = f"{said}\n\n{cuerpo}"
             if cuerpo.strip():
                 partes.append(f"\n## {_(clave)}\n\n{cuerpo}")
         # The latest processor, memory and disk tests, whole: the pages show

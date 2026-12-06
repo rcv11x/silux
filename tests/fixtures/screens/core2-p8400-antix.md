@@ -590,41 +590,43 @@ La comparación aparecerá cuando haya resultados de 5 procesadores.
 
 ## Sensores
 
+Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
+
 SENSORES · 19 en 5 dispositivos
-*Sensor · Actual · Mín · Máx · Media*
+*Sensor · Actual*
 - Intel Core2 Duo P8400
   - Temperaturas
-    - Núcleo 0 · 34.0 °C · 34.0 · 34.0 · 34.0
-    - Núcleo 1 · 34.0 °C · 34.0 · 34.0 · 34.0
+    - Núcleo 0 · 34.0 °C
+    - Núcleo 1 · 34.0 °C
   - Relojes
-    - CPU 0 · 607.1 MHz · 607.1 · 607.1 · 607.1
-    - CPU 1 · 605.3 MHz · 605.3 · 605.3 · 605.3
+    - CPU 0 · 607.1 MHz
+    - CPU 1 · 605.3 MHz
 - Dell Latitude E6400
   - Temperaturas
-    - Temperatura 1 · 35.5 °C · 35.5 · 35.5 · 35.5
-    - CPU · 35.0 °C · 35.0 · 35.0 · 35.0
-    - Memoria (SODIMM) · 38.0 °C · 38.0 · 38.0 · 38.0
-    - Otra temperatura · 37.0 °C · 37.0 · 37.0 · 37.0
-    - Gráfica · 48.0 °C · 48.0 · 48.0 · 48.0
+    - Temperatura 1 · 35.5 °C
+    - CPU · 35.0 °C
+    - Memoria (SODIMM) · 38.0 °C
+    - Otra temperatura · 37.0 °C
+    - Gráfica · 48.0 °C
   - Ventiladores
-    - Ventilador del procesador · 0 RPM · 0 · 0 · 0
+    - Ventilador del procesador · 0 RPM
 - Memoria
   - Uso
-    - RAM usada · 18.6 % · 18.6 · 18.6 · 18.6
-    - Intercambio usado · 0.0 % · 0.0 · 0.0 · 0.0
+    - RAM usada · 18.6 %
+    - Intercambio usado · 0.0 %
 - Quadro NVS 160M
   - Temperaturas
-    - Temperatura 1 · 49.0 °C · 49.0 · 49.0 · 49.0
+    - Temperatura 1 · 49.0 °C
   - Uso
-    - Ventilador · 31.0 % · 31.0 · 31.0 · 31.0
+    - Ventilador · 31.0 %
   - Voltajes
-    - GPU core · 0.900 V · 0.900 · 0.900 · 0.900
+    - GPU core · 0.900 V
 - Red (wlan1)
   - Tráfico
-    - Bajada · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Subida · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Recibido · 0.0 MB · 0.0 · 0.0 · 0.0
-    - Enviado · 0.0 MB · 0.0 · 0.0 · 0.0
+    - Bajada · 0.0 kB/s
+    - Subida · 0.0 kB/s
+    - Recibido · 0.0 MB
+    - Enviado · 0.0 MB
 
 > **Falta un driver del kernel**
 > Cargando drivetemp tendrías la temperatura de los discos SATA. «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
