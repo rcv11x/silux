@@ -92,6 +92,7 @@ Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
 - Arquitectura: x86_64
 - Núcleos: 8
 - Hilos: 16 (SMT activo)
+- 3D V-Cache: no
 - Virtualización: AMD-V (soportada)
 - Voltaje: (necesita permisos)
 

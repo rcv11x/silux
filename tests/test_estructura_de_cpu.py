@@ -51,9 +51,11 @@ class TestLaPaginaCpu(unittest.TestCase):
         with pantalla.Ventana(self.fotos["5800x3d"]) as ventana:
             seccion = self._seccion(ventana)
             filas = seccion.processor._filas
-            self.assertEqual(len(filas), 10)
+            # Eleven: an AMD of Zen 3 or later also says whether it has 3D
+            # V-Cache.
+            self.assertEqual(len(filas), 11)
             for clave in ("cpu.field.package", "cpu.field.cores", "cpu.field.threads",
-                          "cpu.field.voltage"):
+                          "cpu.field.vcache", "cpu.field.voltage"):
                 self.assertIn(_(clave), filas)
             # Sin permisos el voltaje sigue llevando su candado, a la vista.
             self.assertTrue(seccion.processor.is_locked(_("cpu.field.voltage")))

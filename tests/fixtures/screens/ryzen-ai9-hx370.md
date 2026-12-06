@@ -102,6 +102,7 @@ Ryzen AI 9 (Strix Point) · FP8 · TSMC N4P · x86_64
 - Arquitectura: x86_64
 - Núcleos: 12
 - Hilos: 24 (SMT activo)
+- 3D V-Cache: no
 - Virtualización: AMD-V (soportada)
 - Voltaje: (necesita permisos)
 

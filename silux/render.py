@@ -33,6 +33,7 @@ from .model import (
     Power,
     SensorKind,
     short_vendor,
+    stacked_l3,
     thread_name,
 )
 from .smart import packed_temperature
@@ -3515,9 +3516,8 @@ def asymmetric_l3(cpu_type) -> Optional[str]:
     reason to exist, and which chiplet the scheduler picks decides whether a
     game performs like the expensive model or the cheap one.
 
-    It describes what's read and doesn't diagnose: the asymmetry is a sysfs
-    fact. That it's V-Cache is confirmed by the commercial name, and only if
-    it carries it.
+    It describes what's read: the asymmetry is a sysfs fact, and it is called
+    V-Cache only where `model.stacked_l3` says the larger one is.
     """
     l3 = [c for c in cpu_type.caches if c.level == 3]
     if len({c.size_bytes for c in l3}) < 2:
@@ -3531,26 +3531,29 @@ def asymmetric_l3(cpu_type) -> Optional[str]:
             _("cache.l3.part").format(tam=size(cache.size_bytes), donde=where)
             if where else _("cache.l3.partsome").format(tam=size(cache.size_bytes)))
     sentence = _("cache.l3.uneven").format(reparto=_("core.join").join(parts))
-    if "3D" in (cpu_type.brand or "").upper():
+    if stacked_l3(cpu_type):
         sentence += _("cache.l3.vcache")
     return sentence
 
 
 def vcache(cpu_type) -> Optional[str]:
-    """«3D V-Cache» when the part has it, per its own name.
-
-    The commercial name comes from CPUID and the maker writes it: a «Ryzen 7
-    5800X3D» says so itself. It isn't deduced from the L3's size, which also
-    grows for other reasons depending on the family.
-    """
-    brand = (cpu_type.brand or "").upper()
-    if "X3D" not in brand:
+    """«3D V-Cache · 96 MiB de L3» when the part has it (`model.stacked_l3`):
+    read from its L3, not its name, which an EPYC with it doesn't spell
+    «X3D»."""
+    if not (stacked := stacked_l3(cpu_type)):
         return None
-    large = max((c.size_bytes for c in cpu_type.caches if c.level == 3),
-                 default=None)
-    if large is None:
-        return _("cache.vcache.plain")
-    return _("cache.vcache.size").format(tam=size(large))
+    return _("cache.vcache.size").format(tam=size(max(c.size_bytes for c in stacked)))
+
+
+def vcache_field(cpu_type) -> Optional[str]:
+    """The CPU page's «3D V-Cache» row: «sí, 96 MiB de L3» or «no», and
+    None where it can't be told."""
+    stacked = stacked_l3(cpu_type)
+    if stacked is None:
+        return None
+    if not stacked:
+        return _("cpu.vcache.no")
+    return _("cpu.vcache.yes").format(tam=size(max(c.size_bytes for c in stacked)))
 
 
 def core_quality_by_type(logical) -> dict[str, list[tuple[int, int, float]]]:

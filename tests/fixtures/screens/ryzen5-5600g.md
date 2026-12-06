@@ -90,6 +90,7 @@ Cezanne · AM4 · TSMC 7nm FinFET · x86_64
 - Arquitectura: x86_64
 - Núcleos: 6
 - Hilos: 12 (SMT activo)
+- 3D V-Cache: no
 - Virtualización: AMD-V (soportada)
 - Voltaje: (necesita permisos)
 

@@ -61,8 +61,8 @@ NEED_TITLES = {
 LIMIT_FIELDS = ("cpu.limit.tdp", "cpu.limit.pl1", "cpu.limit.pl2", "cpu.throttle")
 PROCESSOR_FIELDS = (
     "cpu.field.vendor", "cpu.field.spec", "cpu.field.codename", "cpu.field.process",
-    "cpu.field.package", "cpu.field.arch", "cpu.field.cores", "cpu.field.threads", "cpu.field.virt",
-    "cpu.field.voltage",
+    "cpu.field.package", "cpu.field.arch", "cpu.field.cores", "cpu.field.threads",
+    "cpu.field.vcache", "cpu.field.virt", "cpu.field.voltage",
 )
 # Con qué números se identifica el silicio. Hacen falta para un informe o
 # para buscar una errata, y casi nunca para otra cosa: van plegados.
@@ -238,6 +238,12 @@ class TypeSection(QWidget):
         p(_("cpu.field.arch"), cpu_type.architecture or render.DASH)
         p(_("cpu.field.cores"), str(cpu_type.cores))
         p(_("cpu.field.threads"), f"{cpu_type.threads}" + (_("cpu.smt.on") if cpu_type.smt else ""))
+        # Only where it can be told: an Intel, an older AMD or a guest don't
+        # get a «no» that says nothing.
+        vcache = render.vcache_field(cpu_type)
+        self.processor.set_visible(_("cpu.field.vcache"), vcache is not None)
+        if vcache is not None:
+            p(_("cpu.field.vcache"), vcache)
         p(_("cpu.field.virt"), self._virtualization(cpu_type))
         i = self.identity.set
         i(_("cpu.field.family"), render.hex_id(cpu_type.disp_family))
