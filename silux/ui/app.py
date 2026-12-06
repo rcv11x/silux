@@ -50,13 +50,13 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QIcon, QKeySequence, QPainter, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
-    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
+    QSizePolicy,
     QStackedWidget,
     QStatusBar,
     QStyledItemDelegate,
@@ -353,16 +353,6 @@ class MainWindow(QMainWindow):
         self.setStatusBar(QStatusBar())
         self.statusBar().setSizeGripEnabled(True)
 
-        # Cuando la barra lateral se oculta por falta de ancho, este selector
-        # ocupa su sitio: sin él, las secciones dejarían de ser alcanzables.
-        self._compact_nav = ElidingComboBox()
-        # As wide as its longest section: at a fixed 112 px «Almacenamiento»
-        # showed «Almacenam».
-        self._compact_nav.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
-        self._compact_nav.hide()
-        self._compact_nav.currentIndexChanged.connect(self._on_compact_nav)
-        self.statusBar().addWidget(self._compact_nav)
-
         # Etiquetas que se recortan: con QLabel normal, el texto de la barra de
         # estado exigía 533 px y era lo que impedía encoger la ventana.
         self._status = ElidingLabel(_("app.sampling"))
@@ -575,7 +565,12 @@ class MainWindow(QMainWindow):
         self._atrasadas: set = set()
         self.stack.currentChanged.connect(self._poner_al_dia)
         self.stack.currentChanged.connect(self._glide_the_page_in_sight)
-        layout.addWidget(self.stack, 1)
+        pages = QVBoxLayout()
+        pages.setContentsMargins(0, 0, 0, 0)
+        pages.setSpacing(m.card_gap)
+        pages.addWidget(self._build_compact_nav())
+        pages.addWidget(self.stack, 1)
+        layout.addLayout(pages, 1)
 
         self.setCentralWidget(central)
 
@@ -598,6 +593,17 @@ class MainWindow(QMainWindow):
             self._distribute(self._last_snapshot)
 
     MARGEN_DE_LA_BARRA = 2
+
+    def _build_compact_nav(self) -> ElidingComboBox:
+        """The sections in a narrow window, where the side bar doesn't fit:
+        on top of the page and as wide as it. Built with the rest of the
+        window's middle, which a theme change rebuilds."""
+        self._compact_nav = ElidingComboBox()
+        self._compact_nav.setObjectName("CompactNav")
+        self._compact_nav.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self._compact_nav.hide()
+        self._compact_nav.currentIndexChanged.connect(self._on_compact_nav)
+        return self._compact_nav
 
     def _build_nav(self) -> QWidget:
         m = theme.METRICS
@@ -1081,9 +1087,12 @@ class MainWindow(QMainWindow):
         return [_("status.refresh").format(n=every), _("status.freeze")]
 
     def _sync_nav_visibility(self) -> None:
-        """En ventanas estrechas la barra lateral se lleva un tercio del ancho,
-        así que se cambia por el selector compacto de la barra de estado."""
-        if not hasattr(self, "nav_panel"):
+        """In a narrow window the side bar would take a third of it, so the
+        section selector on top of the page takes its place."""
+        # Both go with the window's middle while a theme change rebuilds it,
+        # and a resize can come in between.
+        if not hasattr(self, "nav_panel") or not (
+                shiboken6.isValid(self.nav_panel) and shiboken6.isValid(self._compact_nav)):
             return
         roomy = self.width() >= NAV_HIDE_BELOW
         self.nav_panel.setVisible(roomy)

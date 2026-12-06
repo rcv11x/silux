@@ -73,6 +73,35 @@ class TestVentana(unittest.TestCase):
         self.app.processEvents()
         self.assertIs(window.stack.currentWidget(), window.settings_page)
 
+    def test_the_section_selector_goes_on_top_as_wide_as_the_page(self):
+        # In the status bar, at the bottom left, it looked out of place.
+        from tests import geometry
+
+        window = self._window(window_width=470, window_height=620)
+        geometry.settle(self.app)
+        combo, stack = window._compact_nav, window.stack
+        self.assertFalse(window.statusBar().isAncestorOf(combo))
+        top_left = combo.mapTo(window, combo.rect().topLeft())
+        stack_top_left = stack.mapTo(window, stack.rect().topLeft())
+        self.assertLessEqual(top_left.y() + combo.height(), stack_top_left.y())
+        self.assertEqual((top_left.x(), combo.width()), (stack_top_left.x(), stack.width()))
+
+    def test_and_it_stays_so_after_a_theme_change(self):
+        # A theme change rebuilds the window's middle.
+        import dataclasses
+
+        from tests import geometry
+
+        window = self._window(window_width=470, window_height=620)
+        window._on_preferences(dataclasses.replace(window.prefs, theme="light"))
+        geometry.settle(self.app)
+        combo, stack = window._compact_nav, window.stack
+        self.assertTrue(combo.isVisible())
+        self.assertEqual(combo.width(), stack.width())
+        window._compact_nav.setCurrentIndex(window._compact_nav.findText("Sensores"))
+        self.app.processEvents()
+        self.assertIs(window.stack.currentWidget(), window.monitor_page)
+
 
     # -- ajustes en caliente ------------------------------------------------
 

@@ -22,6 +22,7 @@ que hace falta.
 - Si buscar actualizaciones falla, dice por qué: sin red, sin DNS, tiempo agotado, conexión segura o el límite de GitHub, con la hora a la que se abre
 - El informe dice qué pasó en la última búsqueda de actualizaciones
 - La bienvenida ya no bloquea Silux: la ventana se puede usar con ella abierta
+- En una ventana estrecha, el selector de secciones va arriba y a todo lo ancho, no en la barra de abajo
 
 ### 🐛 Arreglos
 
