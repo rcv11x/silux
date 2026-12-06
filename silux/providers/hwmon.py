@@ -18,7 +18,8 @@ import dataclasses
 import pathlib
 import re
 import subprocess
-from typing import Iterable, Iterator, Optional
+import time
+from typing import Callable, Iterable, Iterator, Optional
 
 from .. import sysroot, system_deps, thermal
 from ..i18n import _
@@ -457,6 +458,58 @@ def _thresholds(kind, low, high, critical, chip=None) -> dict:
     return {"low": low, "high": high, "critical": critical}
 
 
+# How often a chip's limits are read again. They don't change on their own:
+# a different value is someone setting them, or the chip answering wrong (an
+# it8688 returned in3_max as 0.468 V once, and 3.06 V every other time).
+LIMITS_REFRESH_S = 60.0
+_NOT_YET = object()
+
+
+class _Limits:
+    """A chip's limits, read at the start and again every LIMITS_REFRESH_S,
+    never each sample.
+
+    A value that differs from the known one is taken only when the next
+    reading says the same: until then the known one stands, so one bad
+    reading never becomes a limit and no sample alarms by it. The first
+    time there is none to keep, so it is read until two readings agree, or
+    there is no limit.
+    """
+
+    def __init__(self) -> None:
+        self._known: dict[str, Optional[int]] = {}
+        self._read_at: dict[str, float] = {}
+        self._unconfirmed: dict[str, object] = {}
+
+    def read(self, path: str) -> Optional[int]:
+        now = time.monotonic()
+        if path in self._known and now - self._read_at[path] < LIMITS_REFRESH_S:
+            return self._known[path]
+        self._read_at[path] = now
+        if path not in self._known:
+            self._known[path] = self._agreed(path)
+            return self._known[path]
+        value = read_int(path)
+        if value == self._known[path]:
+            self._unconfirmed.pop(path, None)
+        elif self._unconfirmed.get(path, _NOT_YET) == value:
+            self._known[path] = value
+            del self._unconfirmed[path]
+        else:
+            self._unconfirmed[path] = value
+        return self._known[path]
+
+    @staticmethod
+    def _agreed(path: str) -> Optional[int]:
+        seen: list[Optional[int]] = []
+        for _attempt in range(3):
+            value = read_int(path)
+            if value in seen:
+                return value
+            seen.append(value)
+        return None
+
+
 @dataclasses.dataclass(frozen=True)
 class _Channel:
     """One reading of a chip: its file, and its label, which doesn't change."""
@@ -509,6 +562,10 @@ class HwmonSensors(Provider):
         # Whether each kernel module exists, asked to modinfo once: hwmon runs
         # every second, and modinfo is a new process each time.
         self._modules_found: dict[str, bool] = {}
+        # The chips' limits, kept between samples.
+        self._limits = _Limits()
+        # Each voltage's samples in a row beyond its limits, by key.
+        self._out_of_range: dict[str, int] = {}
 
     def available(self) -> bool:
         return sysroot.path(HWMON).is_dir()
@@ -539,6 +596,7 @@ class HwmonSensors(Provider):
         sensors = self._with_the_sheet_maximum(draft, sensors)
         sensors = self._with_the_tdp_apart(draft, sensors)
         sensors += list(self._read_power_supplies())
+        sensors = self._counted_out_of_range(sensors)
         if not sensors:
             return
 
@@ -547,6 +605,21 @@ class HwmonSensors(Provider):
         self._fill_cpu(draft, sensors)
         draft.driver_hints.extend(self._missing_drivers(
             sensors, laptop=draft.board.chassis in PORTABLE_CHASSIS, disks=draft.disks))
+
+    def _counted_out_of_range(self, sensors: list[Sensor]) -> list[Sensor]:
+        """Each voltage with how many samples in a row it has been beyond
+        its limits (`Sensor.out_of_range_samples`): one reading out of range
+        doesn't alarm."""
+        counts: dict[str, int] = {}
+        counted = []
+        for sensor in sensors:
+            if sensor.kind is SensorKind.VOLTAGE:
+                beyond = sensor.limits_level != "ok"
+                counts[sensor.key] = self._out_of_range.get(sensor.key, 0) + 1 if beyond else 0
+                sensor = dataclasses.replace(sensor, out_of_range_samples=counts[sensor.key])
+            counted.append(sensor)
+        self._out_of_range = counts
+        return counted
 
     @staticmethod
     def _with_the_tdp_apart(draft: Draft, sensors: list[Sensor]) -> list[Sensor]:
@@ -707,7 +780,7 @@ class HwmonSensors(Provider):
             for channel in found.channels:
                 sensor = self._parse(found.chip, found.device, pathlib.Path(channel.path),
                                      channel.order, found.device_kind, found.key, reads,
-                                     channel.label)
+                                     channel.label, self._limits.read)
                 if sensor is None:
                     continue
                 if found.address:
@@ -786,7 +859,10 @@ class HwmonSensors(Provider):
     def _parse(chip: str, device: str, path: pathlib.Path, order: int = 0,
                device_kind: str = DeviceKind.BOARD, device_key: str = "",
                reads: Optional[dict] = None,
-               label_text: Optional[str] = None) -> Optional[Sensor]:
+               label_text: Optional[str] = None,
+               read_limit: Callable[[str], Optional[int]] = read_int) -> Optional[Sensor]:
+        """`read_limit` reads a limit's file: the provider's keeps them
+        between samples (`_Limits`)."""
         match = re.match(r"^([a-z]+)(\d+)_(?:input|average)$", path.name)
         if match is None:
             return None
@@ -801,7 +877,7 @@ class HwmonSensors(Provider):
         kind, divisor = MEASUREMENTS[prefix]
 
         def threshold(entry_name: str) -> Optional[float]:
-            value = read_int(str(path).replace(suffix, f"_{entry_name}"))
+            value = read_limit(str(path).replace(suffix, f"_{entry_name}"))
             return None if value is None else value / divisor
 
         return Sensor(

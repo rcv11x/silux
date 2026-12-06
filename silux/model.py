@@ -2260,6 +2260,11 @@ CATEGORY_ORDER: tuple[str, ...] = (
 )
 
 
+# How many samples in a row a named voltage has to stay beyond its limits
+# before it alarms. Counted in samples, not seconds.
+VOLTAGE_ALARM_SAMPLES = 3
+
+
 @dataclass(frozen=True, slots=True)
 class Sensor:
     """One reading from a sensor chip.
@@ -2319,6 +2324,9 @@ class Sensor:
     # The maximum on the maker's sheet for a chip that declares no limit
     # (`CpuInfo.temp_sheet_high_c`): it warns, never more.
     sheet_high: Optional[float] = None
+    # How many samples in a row a voltage has been beyond its limits, counted
+    # by the provider that reads it (`VOLTAGE_ALARM_SAMPLES`).
+    out_of_range_samples: int = 0
 
     @property
     def unit(self) -> str:
@@ -2370,6 +2378,20 @@ class Sensor:
         """
         if self.kind is SensorKind.TEMPERATURE:
             return thermal.level(self.value, self.high, self.critical, self.sheet_high)
+        level = self.limits_level
+        # A voltage alarms only with a name, and only once it has stayed
+        # beyond its limits for VOLTAGE_ALARM_SAMPLES samples: «Voltage 3» on a
+        # Super I/O measures what the board's designer wired there, which no
+        # one can say is wrong, and one odd reading is not a fault.
+        if level != "ok" and self.kind is SensorKind.VOLTAGE and (
+                self.unnamed or self.out_of_range_samples < VOLTAGE_ALARM_SAMPLES):
+            return "ok"
+        return level
+
+    @property
+    def limits_level(self) -> str:
+        """Where this reading alone stands against the limits the chip
+        declares, without waiting for it to last (`alarm_level`)."""
         if self.value is None:
             return "ok"
         if self.critical is not None and self.value >= self.critical:
@@ -2644,7 +2666,8 @@ _COMPUTED: dict[str, tuple[str, ...]] = {
     "Disk": ("display_name", "used_bytes", "mounted_partitions", "temp_level"),
     "CpuInfo": ("total_cores", "total_threads", "package_power_w", "temperature_c",
                 "cores_temp_c", "in_virtual_machine", "temp_level"),
-    "Sensor": ("unit", "plausible", "group", "category", "alarm", "alarm_level"),
+    "Sensor": ("unit", "plausible", "group", "category", "alarm", "alarm_level",
+               "limits_level"),
     "Board": ("display_name",),
     "MemoryModule": ("has_ecc", "underclocked", "rated_mts", "running_mts", "in_a_slot", "soldered_by",
                      "maker", "maker_from_firmware", "part", "part_from_firmware",

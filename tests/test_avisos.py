@@ -90,11 +90,26 @@ class TestNoLimitIsMadeUp(unittest.TestCase):
 
 class TestEsteEquipo(unittest.TestCase):
     def test_no_salta_ningun_aviso_en_reposo(self):
-        """La prueba que de verdad importa: con el equipo tranquilo, silencio."""
-        from tests import muestras
-        muestra = muestras.foto_real()
-        falsos = [(s.device, s.label, s.value, s.high)
-                  for s in muestra.sensors if s.alarm_level != "ok"]
+        """La prueba que de verdad importa: con el equipo tranquilo, silencio.
+
+        Three samples, and only what alarms in all three fails it, as a
+        voltage needs to alarm at all: a real spike of this machine's
+        hardware doesn't fail the suite, and an alarm that lasts does."""
+        from silux.collector import Collector
+        from silux.model import VOLTAGE_ALARM_SAMPLES
+        from tests.interval import fake_clock, next_snapshot
+
+        collector = Collector()
+        self.addCleanup(collector.close)
+        with fake_clock() as clock:
+            samples = [collector.snapshot()]
+            for _sample in range(VOLTAGE_ALARM_SAMPLES - 1):
+                samples.append(next_snapshot(collector, clock))
+        alarming = [{s.key for s in sample.sensors if s.alarm_level != "ok"}
+                    for sample in samples]
+        lasting = set.intersection(*alarming)
+        falsos = [(s.device, s.label, s.value, s.low, s.high, s.critical)
+                  for s in samples[-1].sensors if s.key in lasting]
         self.assertEqual(falsos, [], f"avisos falsos: {falsos}")
 
 
