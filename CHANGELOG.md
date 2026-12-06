@@ -24,6 +24,7 @@ que hace falta.
 - La bienvenida ya no bloquea Silux: la ventana se puede usar con ella abierta
 - En una ventana estrecha, el selector de secciones va arriba y a todo lo ancho, no en la barra de abajo
 - La tarjeta de Temperaturas de Inicio pone arriba la pieza más cerca de su límite y cuánto le falta, y debajo solo lo que no sale en otra tarjeta: discos, memoria, chipset y ventiladores
+- En un procesador híbrido, Inicio y CPU dicen cuántos núcleos son de cada tipo, como «14 núcleos (6 P + 8 E)»
 
 ### 🐛 Arreglos
 

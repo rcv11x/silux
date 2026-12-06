@@ -526,7 +526,7 @@ class CpuPage(ScrollPage):
                            if primary.brand else _("cpu.unknown"))
         self.subtitle.setText(
             _("cpu.subtitle").format(
-                nucleos=render.cores(cpu.total_cores), hilos=render.threads(cpu.total_threads),
+                nucleos=render.cores_by_type(cpu), hilos=render.threads(cpu.total_threads),
                 sockets=_("cpu.sockets.one" if cpu.sockets == 1 else "cpu.sockets.many").format(
                     n=cpu.sockets))
             + (_("cpu.subtitle.hybrid") if cpu.hybrid else "")

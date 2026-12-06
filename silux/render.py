@@ -732,6 +732,35 @@ def cores(n: int) -> str:
     return _("home.cores.one" if n == 1 else "home.cores.many").format(n=n)
 
 
+# How the split of a hybrid processor names each core type, short.
+CORE_TYPE_SHORT = {
+    "intel": {"performance": "core.short.p", "efficiency": "core.short.e",
+              "low_power": "core.short.lpe"},
+    "amd": {"performance": "core.short.amd.performance",
+            "efficiency": "core.short.amd.efficiency"},
+    "arm": {"performance": "core.short.big", "efficiency": "core.short.little"},
+}
+
+
+def cores_by_type(cpu) -> str:
+    """«14 núcleos (6 P + 8 E)»: a hybrid's cores with how many of each type,
+    named as `core_type_label` names them; «8 núcleos» otherwise."""
+    total = cores(cpu.total_cores)
+    split = [t for t in cpu.types if t.cores]
+    if not cpu.hybrid or len(split) < 2:
+        return total
+    parts = []
+    for cpu_type in split:
+        if (cpu_type.architecture or "").lower().startswith(("aarch64", "arm")):
+            family = "arm"
+        else:
+            family = "amd" if cpu_type.vendor == "AMD" else "intel"
+        key = CORE_TYPE_SHORT[family].get(cpu_type.key)
+        name = _(key) if key else cpu_type.key
+        parts.append(f"{cpu_type.cores} {name}")
+    return _("home.cores.split").format(nucleos=total, tipos=" + ".join(parts))
+
+
 def threads(n: int) -> str:
     """«1 hilo», «16 hilos»."""
     return _("home.threads.one" if n == 1 else "home.threads.many").format(n=n)

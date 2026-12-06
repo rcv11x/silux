@@ -7,7 +7,7 @@ silux-pc
 ### Procesador
 
 Intel Core Ultra 5 245K
-14 núcleos · 14 hilos · Core Ultra 5 (Arrow Lake-S)
+14 núcleos (6 P + 8 E) · 14 hilos · Core Ultra 5 (Arrow Lake-S)
 4.4 % 1.91 GHz 38.0 °C
 
 ### Gráfica
@@ -58,7 +58,7 @@ BIOS F21 · 2026-06-11
 ## CPU
 
 Intel Core Ultra 5 245K
-14 núcleos · 14 hilos · 1 socket · híbrida
+14 núcleos (6 P + 8 E) · 14 hilos · 1 socket · híbrida
 Core Ultra 5 (Arrow Lake-S) · LGA 1851 · TSMC N3B · x86_64
 - Frecuencia: 1.91 GHz (800 MHz – 5.20 GHz)
 - Uso: 4 % (carga 0.65)

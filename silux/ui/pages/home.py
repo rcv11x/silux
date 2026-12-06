@@ -416,9 +416,7 @@ class HomePage(ScrollPage):
             self.cpu.poner("—", "", "")
             return
         principal = cpu.types[0]
-        nucleos = sum(t.cores for t in cpu.types)
-        hilos = sum(t.threads for t in cpu.types)
-        detalle = " · ".join((render.cores(nucleos), render.threads(hilos)))
+        detalle = " · ".join((render.cores_by_type(cpu), render.threads(cpu.total_threads)))
         if principal.codename:
             detalle += f" · {principal.codename}"
 
