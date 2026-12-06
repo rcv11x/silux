@@ -67,7 +67,9 @@ FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True,
           # 16.8 °C, with Tctl at 74.
           "7800x3d": True,
           # 81.5 °C with the package at 81.
-          "i7-3517u": False}
+          "i7-3517u": False,
+          # 27.8 and 29.8 °C, the same pair as above, with the package at 31.
+          "i5-4590": True}
 
 
 class TestLasZonasQueNoMiden(unittest.TestCase):

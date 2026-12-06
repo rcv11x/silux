@@ -1,0 +1,412 @@
+{
+ "cpuid": {
+  "*:0:0": [
+   13,
+   1970169159,
+   1818588270,
+   1231384169
+  ],
+  "*:2147483648:0": [
+   2147483656,
+   0,
+   0,
+   0
+  ],
+  "0:1:0": [
+   198339,
+   1050624,
+   2147154943,
+   3219913727
+  ],
+  "0:2147483649:0": [
+   0,
+   0,
+   33,
+   739248128
+  ],
+  "0:2147483650:0": [
+   1702129225,
+   693250156,
+   1919894304,
+   1297360997
+  ],
+  "0:2147483651:0": [
+   896081961,
+   959788077,
+   1346576432,
+   541073493
+  ],
+  "0:2147483652:0": [
+   808660531,
+   8013895,
+   0,
+   0
+  ],
+  "0:7:0": [
+   0,
+   10155,
+   0,
+   2617247232
+  ],
+  "0:7:1": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "drm_modes": {
+  "card1": {
+   "VGA-1": {
+    "height": 1050,
+    "refresh_hz": 59.95,
+    "width": 1680
+   }
+  }
+ },
+ "gpuapi": {
+  "consultar": {
+   "failed": {
+    "opencl": "platforms"
+   },
+   "failed_said": {},
+   "opencl": [],
+   "opengl": {
+    "egl_vendor": "Mesa Project",
+    "egl_version": "1.5",
+    "glsl": "4.60",
+    "renderer": "Mesa Intel(R) HD Graphics 4600 (HSW GT2)",
+    "vendor": "Intel",
+    "version": "4.6 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5"
+   },
+   "vaapi": [
+    {
+     "codecs": [
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": true,
+       "name": "H.264",
+       "profiles": [
+        "Constrained Baseline",
+        "Main",
+        "High",
+        "Multiview High",
+        "Stereo High"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": true,
+       "name": "MPEG-2",
+       "profiles": [
+        "Simple",
+        "Main"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "VC-1",
+       "profiles": [
+        "Simple",
+        "Main",
+        "Advanced"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "JPEG",
+       "profiles": [
+        "Baseline"
+       ]
+      }
+     ],
+     "driver": "Intel i965 driver for Intel(R) Haswell Desktop - 2.4.1",
+     "node": "renderD128",
+     "version": "1.20"
+    }
+   ],
+   "vulkan": [
+    {
+     "api_version": "1.2.318",
+     "device_id": 1042,
+     "device_memory_bytes": 1610612736,
+     "driver_version": 104865800,
+     "instance_version": "1.3.275",
+     "kind": "integrada",
+     "name": "Intel(R) HD Graphics 4600 (HSW GT2)",
+     "vendor_id": 32902
+    },
+    {
+     "api_version": "1.4.318",
+     "device_id": 0,
+     "device_memory_bytes": 8033280000,
+     "driver_version": 104865800,
+     "instance_version": "1.3.275",
+     "kind": "CPU",
+     "name": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "vendor_id": 65541
+    }
+   ],
+   "vulkan_icds": [
+    "libvulkan_asahi.so",
+    "libvulkan_gfxstream.so",
+    "libvulkan_intel_hasvk.so",
+    "libvulkan_intel.so",
+    "libvulkan_lvp.so",
+    "libvulkan_nouveau.so",
+    "libvulkan_radeon.so",
+    "libvulkan_virtio.so"
+   ],
+   "vulkan_rejected": []
+  }
+ },
+ "i915": {
+  "/dev/dri/renderD128": {
+   "chipset_id": 1042,
+   "eu_total": 20,
+   "subslices": 2
+  }
+ },
+ "ioctl_red": {
+  "eno1:0x8915": "192.168.1.120",
+  "eno1:0x891b": "255.255.255.0",
+  "interfaz1:0x8915": null,
+  "interfaz1:0x891b": null,
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0",
+  "tun0:0x8915": "192.168.1.120",
+  "tun0:0x891b": "255.255.0.0"
+ },
+ "kernel": {
+  "diario_legible": true,
+  "errores": [
+   "pnp 00:01: can't evaluate _CRS: 12311",
+   "ima: Error Communicating to TPM chip",
+   "ima: Error Communicating to TPM chip",
+   "ima: Error Communicating to TPM chip",
+   "ima: Error Communicating to TPM chip",
+   "ima: Error Communicating to TPM chip",
+   "ima: Error Communicating to TPM chip",
+   "ima: Error Communicating to TPM chip",
+   "ima: Error Communicating to TPM chip",
+   "hp_bioscfg: Unable to set BIOS settings on HP systems"
+  ]
+ },
+ "modinfo": {
+  "drivetemp": true
+ },
+ "nvml": {
+  "abierta": false
+ },
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": true,
+  "python3": true,
+  "systemctl": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "8086:0412|8086:0412:103c:18e7": {
+   "8086:0412": [
+    "Intel Corporation",
+    "Xeon E3-1200 v3/4th Gen Core Processor Integrated Graphics Controller"
+   ]
+  },
+  "8086:0412|8086:0c0c|8086:153a|8086:8c02|8086:8c20|8086:8c26|8086:8c2d|8086:8c31": {
+   "8086:0412": [
+    "Intel Corporation",
+    "Xeon E3-1200 v3/4th Gen Core Processor Integrated Graphics Controller"
+   ],
+   "8086:0c0c": [
+    "Intel Corporation",
+    "Xeon E3-1200 v3/4th Gen Core Processor HD Audio Controller"
+   ],
+   "8086:153a": [
+    "Intel Corporation",
+    "Ethernet Connection I217-LM"
+   ],
+   "8086:8c02": [
+    "Intel Corporation",
+    "8 Series/C220 Series Chipset Family 6-port SATA Controller 1 [AHCI mode]"
+   ],
+   "8086:8c20": [
+    "Intel Corporation",
+    "8 Series/C220 Series Chipset High Definition Audio Controller"
+   ],
+   "8086:8c26": [
+    "Intel Corporation",
+    "8 Series/C220 Series Chipset Family USB EHCI #1"
+   ],
+   "8086:8c2d": [
+    "Intel Corporation",
+    "8 Series/C220 Series Chipset Family USB EHCI #2"
+   ],
+   "8086:8c31": [
+    "Intel Corporation",
+    "8 Series/C220 Series Chipset Family USB xHCI"
+   ]
+  },
+  "8086:0c00|8086:8c4c": {
+   "8086:0c00": [
+    "Intel Corporation",
+    "4th Gen Core Processor DRAM Controller"
+   ],
+   "8086:8c4c": [
+    "Intel Corporation",
+    "Q85 Express LPC Controller"
+   ]
+  },
+  "8086:153a": {
+   "8086:153a": [
+    "Intel Corporation",
+    "Ethernet Connection I217-LM"
+   ]
+  }
+ },
+ "pciids_fabricante": {
+  "103c": "Hewlett-Packard Company"
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "apparmor",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "cinnamon",
+   "DISPLAY": ":0",
+   "GDMSESSION": "cinnamon",
+   "LANG": "es_ES.UTF-8",
+   "SHELL": "/bin/bash",
+   "WAYLAND_DISPLAY": null,
+   "XDG_CURRENT_DESKTOP": "X-Cinnamon",
+   "XDG_SESSION_TYPE": "x11"
+  },
+  "kvm": true,
+  "machine": "x86_64",
+  "procesos": 244,
+  "software": {
+   "desktop_version": "6.6.9",
+   "packages": [
+    [
+     "dpkg",
+     3108
+    ],
+    [
+     "flatpak",
+     6
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "x86_64",
+   "node": "silux-pc",
+   "release": "6.8.0-155-generic",
+   "system": "Linux",
+   "version": "#155-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 12:32:28 UTC 2026"
+  }
+ },
+ "realpath": {
+  "/dev/sda2": "/dev/sda2",
+  "/dev/sda3": "/dev/sda3",
+  "/dev/sda6": "/dev/sda6"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:  208418    1426    0    0    0     0          0         0   208418    1426    0    0    0     0       0          0\n  eno1: 210877297  154138    0    2    0     0          0       348  9783032   50709    0    0    0     0       0          0\n  tun0: 182106301  129801    0    0    0     0          0         0  4580971   56634    0  649    0     0       0          0\ninterfaz1:       0       0    0    0    0     0          0         0    17578     187    0    0    0     0       0          0\n",
+  "/proc/stat": "cpu  198796 76 16339 2813389 77063 0 148 0 0 0\ncpu0 51214 41 4500 701737 19137 0 5 0 0 0\ncpu1 48712 1 4041 705556 18036 0 65 0 0 0\ncpu2 48930 28 4024 702449 20690 0 23 0 0 0\ncpu3 49938 4 3772 703645 19198 0 54 0 0 0\nintr 3891758 26 4 0 0 0 0 0 0 1 86 0 0 6 0 0 0 53 0 3088 21 0 0 0 74 57930 24985 106999 40 4795 75609 547 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 4329415\nbtime 1796543418\nprocesses 7914\nprocs_running 1\nprocs_blocked 0\nsoftirq 1637227 1264 309705 25 62323 102901 0 33386 701024 0 426599\n",
+  "/sys/devices/pci0000:00/0000:00:02.0/drm/card1/gt/gt0/rc6_residency_ms": "7328490\n",
+  "/sys/devices/pci0000:00/0000:00:02.0/drm/card1/gt/gt0/rps_act_freq_mhz": "200\n",
+  "/sys/devices/pci0000:00/0000:00:02.0/drm/card1/power/rc6_residency_ms": "7328491\n",
+  "/sys/devices/pci0000:00/0000:00:1f.2/ata1/host0/target0:0:0/0:0:0:0/block/sda/stat": "   64452    35505  5448322  1170191    28948    60826  3848552   548866        0   361324  1870508        0        0        0        0     6222   151450\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon2/temp1_input": "31000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon2/temp2_input": "29000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon2/temp3_input": "31000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon2/temp4_input": "28000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon2/temp5_input": "29000\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state0/time": "890528\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state1/time": "4747152\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state2/time": "7626467\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state3/time": "12701664\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state4/time": "7324108\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state5/time": "7168442310\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state0/time": "828206\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state1/time": "4302661\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state2/time": "7475720\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state3/time": "13888197\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state4/time": "8255707\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state5/time": "7194115052\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state0/time": "868378\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state1/time": "4335062\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state2/time": "6599209\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state3/time": "14683429\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state4/time": "8728463\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state5/time": "7189538183\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state0/time": "870929\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state1/time": "4152446\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state2/time": "6733432\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state3/time": "11908746\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state4/time": "6713089\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state5/time": "7192341449\n",
+  "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "1297049\n",
+  "/sys/devices/system/cpu/cpufreq/policy1/scaling_cur_freq": "798496\n",
+  "/sys/devices/system/cpu/cpufreq/policy2/scaling_cur_freq": "968845\n",
+  "/sys/devices/system/cpu/cpufreq/policy3/scaling_cur_freq": "979731\n"
+ },
+ "statfs": {
+  "/": [
+   23883881,
+   16266042,
+   15041249,
+   4096
+  ],
+  "/home": [
+   84831623,
+   65837884,
+   61510371,
+   4096
+  ],
+  "/media/unidad1": [
+   45861226,
+   15241203,
+   12893376,
+   4096
+  ]
+ },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 73416698,
+   "InitRDTimestampMonotonic": 0,
+   "UserspaceTimestampMonotonic": 3375374
+  },
+  "fallidos": [
+   "casper-md5check.service"
+  ]
+ },
+ "usbids": {
+  "05e3:0610": [
+   "Genesys Logic, Inc.",
+   "Hub"
+  ],
+  "2357:0604": [],
+  "8087:8000": [
+   "Intel Corp.",
+   "Integrated Rate Matching Hub"
+  ],
+  "8087:8008": [
+   "Intel Corp.",
+   "Integrated Rate Matching Hub"
+  ]
+ }
+}
