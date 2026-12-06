@@ -497,7 +497,17 @@ class ResponsiveRow(QWidget):
         width = max(self._min_item_width, widget.minimumSizeHint().width())
         if widget.findChild(ReservedLabel) is not None:
             width = max(width, widget.sizeHint().width())
+        # A child may ask more of a column than its minimum, for choosing
+        # columns only: a card whose headline would wrap. Its minimum still
+        # rules a single column, or a narrow window ran off the edge.
+        if callable(asks := getattr(widget, "column_width", None)):
+            width = max(width, asks())
         return width
+
+    def recheck(self) -> None:
+        """Choose the columns again: a child's text changed what it asks
+        (`column_width`) without anything resizing."""
+        self._relayout()
 
     def _ancho_minimo_de_hijo(self) -> int:
         return max(self._anchos_minimos(), default=self._min_item_width)
@@ -548,9 +558,25 @@ class ResponsiveRow(QWidget):
             columnas = balanced_columns(count, tope)
             pide = sum(max(anchos[i] for i in range(columna, count, columnas))
                        for columna in range(columnas))
-            if columnas == 1 or pide + gap * (columnas - 1) <= usable:
+            if columnas == 1 or (pide + gap * (columnas - 1) <= usable
+                                 and self._asks_fit(visibles, columnas, usable)):
                 return columnas
         return 1
+
+    def _asks_fit(self, children: list[QWidget], columns: int, usable: int) -> bool:
+        """Whether what each child asks (`column_width`) fits the cell it
+        would get. The columns are stretched alike, so a cell is a share of
+        the row, or more where the last child spans what is left."""
+        gap = self._grid.spacing()
+        share = (usable - gap * (columns - 1)) / columns
+        for index, widget in enumerate(children):
+            if not callable(asks := getattr(widget, "column_width", None)):
+                continue
+            last = index == len(children) - 1
+            span = (columns - index % columns) if (self._span_last and last) else 1
+            if asks() > share * span + gap * (span - 1):
+                return False
+        return True
 
     def _relayout(self, force: bool = False) -> None:
         columns = self._wanted_columns()

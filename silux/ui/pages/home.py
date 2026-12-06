@@ -117,6 +117,8 @@ class _TarjetaResumen(Card):
         super().__init__(titulo, parent)
         self._seccion = seccion
         self._p = palette
+        # In a row that falls back to fewer columns when it wraps.
+        self.whole_headline = False
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip(_("home.goto").format(seccion=seccion))
 
@@ -159,6 +161,16 @@ class _TarjetaResumen(Card):
         if event.button() == Qt.MouseButton.LeftButton:
             self.pulsada.emit(self._seccion)
         super().mouseReleaseEvent(event)
+
+    def column_width(self) -> int:
+        """How wide a column must be for the headline to fit on one line
+        (`ResponsiveRow`), where the card wants it whole; 0 otherwise."""
+        if not self.whole_headline:
+            return 0
+        self.nombre.ensurePolished()
+        text = QFontMetrics(self.nombre.font()).size(0, self.nombre.text()).width()
+        margins = self.layout().contentsMargins()
+        return text + margins.left() + margins.right() + 2 * self.frameWidth()
 
     def reservar(self, piezas: Sequence[Sequence[str]], separador: str = "   ") -> None:
         """Reserva para las cifras el ancho de lo más largo que pueden decir.
@@ -242,7 +254,9 @@ class HomePage(ScrollPage):
         # Con la ventana grande quedaba media página vacía debajo de las
         # cuatro. Tres más, de lo que se viene a mirar sin saber dónde está:
         # qué va caliente, por dónde sale la red y qué placa es.
-        tercera = ResponsiveRow(min_item_width=240)
+        # Three columns only while every headline fits on one line; else two,
+        # with the board's card under them across the row.
+        tercera = ResponsiveRow(min_item_width=240, span_last=True)
         self.temperaturas = self._tarjeta(tercera, _("home.card.temps"), "nav.sensors")
         # Under the headline, the rest in the secondary letter: in the big one
         # of the other cards' figures it took three lines.
@@ -250,6 +264,9 @@ class HomePage(ScrollPage):
         self.temperaturas.cifras.setFont(self.temperaturas.detalle.font())
         self.red = self._tarjeta(tercera, _("nav.network"), "nav.network")
         self.placa = self._tarjeta(tercera, _("nav.board"), "nav.board", cuerpo=None)
+        for card in (self.temperaturas, self.red, self.placa):
+            card.whole_headline = True
+        self.tercera = tercera
         layout.addWidget(tercera)
         layout.addWidget(self.permission_notice)
 
@@ -371,6 +388,8 @@ class HomePage(ScrollPage):
         self._temperaturas(snapshot)
         self._red(snapshot)
         self._placa(snapshot)
+        # Their headlines decide whether three columns fit.
+        self.tercera.recheck()
 
     def _cabecera_con(self, snapshot: Snapshot) -> None:
         from .system import format_uptime
