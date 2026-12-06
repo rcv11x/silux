@@ -192,6 +192,13 @@ def _en_un_volcado(ruta: pathlib.Path, relativa: str) -> list[str]:
 # texto plano y se encuentra sin descomprimir nada.
 MARCA = b"silux-anonimo"
 ANONIMA = MARCA + b"\x00anonima"
+# A WebP can't carry a PNG text chunk: its copy of the marker goes in the XMP
+# chunk (`webpmux -set xmp`), and the search over the bytes finds it the same.
+SCREENSHOT_SUFFIXES = (".png", ".webp")
+
+
+def screenshots(paths: list[pathlib.Path]) -> list[pathlib.Path]:
+    return [p for p in paths if p.suffix.lower() in SCREENSHOT_SUFFIXES]
 
 
 def _capturas_delatoras(rutas: list[pathlib.Path] | None = None) -> list[str]:
@@ -205,7 +212,7 @@ def _capturas_delatoras(rutas: list[pathlib.Path] | None = None) -> list[str]:
     nombre del equipo.
     """
     if rutas is None:
-        rutas = [r for r in _versionados() if r.suffix.lower() == ".png"]
+        rutas = screenshots(_versionados())
     avisos = []
     for ruta in sorted(rutas):
         try:
@@ -295,8 +302,9 @@ def main() -> int:
         return 2
 
     propios = _de_esta_maquina()
-    hallazgos = revisar([r for r in rutas if r.suffix.lower() != ".png"], propios)
-    hallazgos += _capturas_delatoras([r for r in rutas if r.suffix.lower() == ".png"])
+    imagenes = screenshots(rutas)
+    hallazgos = revisar([r for r in rutas if r not in imagenes], propios)
+    hallazgos += _capturas_delatoras(imagenes)
 
     autores = subprocess.run(
         ["git", "-C", str(RAIZ), "log", "--all", "--format=%ae%n%ce"],

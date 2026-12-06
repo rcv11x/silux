@@ -213,6 +213,28 @@ class TestLaMarcaDeLasCapturas(unittest.TestCase):
         avisos = self._comprobador()._capturas_delatoras()
         self.assertEqual(avisos, [], "hay capturas sin hacer con --anonimo")
 
+    def test_a_webp_screenshot_is_checked_too(self):
+        """Some sites take WebP only; the marker goes in its XMP chunk."""
+        import pathlib
+        import tempfile
+
+        comprobador = self._comprobador()
+
+        def webp(extra: bytes) -> bytes:
+            body = b"WEBP" + b"VP8X" + (10).to_bytes(4, "little") + bytes(10) + extra
+            return b"RIFF" + len(body).to_bytes(4, "little") + body
+
+        xmp = comprobador.ANONIMA
+        marked = b"XMP " + len(xmp).to_bytes(4, "little") + xmp + b"\x00"
+        with tempfile.TemporaryDirectory() as folder:
+            bare = pathlib.Path(folder, "bare.webp")
+            bare.write_bytes(webp(b""))
+            anonymous = pathlib.Path(folder, "anonymous.webp")
+            anonymous.write_bytes(webp(marked))
+            self.assertTrue(comprobador._capturas_delatoras([bare]))
+            self.assertEqual(comprobador._capturas_delatoras([anonymous]), [])
+            self.assertIn(bare, comprobador.screenshots([bare, anonymous.with_suffix(".md")]))
+
 
 class TestElNombreDelEquipoSeColabaPorLaRed(unittest.TestCase):
     """El nombre no vive solo en su campo.
