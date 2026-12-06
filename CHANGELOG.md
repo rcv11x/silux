@@ -25,17 +25,17 @@ que hace falta.
 
 ### 🐛 Arreglos
 
-- Buscar actualizaciones ya no falla a quien comparte dirección con muchos otros, como pasa con muchas operadoras de fibra y móvil (CGNAT)
+- Buscar actualizaciones ya no falla a quien comparte su IP con muchos otros usuarios, como pasa con muchas operadoras de fibra y móvil (CGNAT)
 - La bienvenida, los avisos de Ajustes y la vista previa del informe ya no se dejan encoger hasta quedar en una tira vacía, como pasaba en sway
 - El informe anónimo tapa el número de serie que algunos Lenovo meten en la revisión de la placa
-- Con systemd-boot, el machine-id del equipo ya no sale en Sistema → Arranque ni en el informe, tampoco en el anónimo
-- Placa base ya no dice que la virtualización está «en uso por KVM» en todos los equipos: dice que el módulo KVM está cargado, que es lo que se ve
+- Con systemd-boot, el identificador del equipo (machine-id) ya no sale en Sistema → Arranque ni en el informe, tampoco en el anónimo
+- Placa base ya no dice que la virtualización está «en uso por KVM» en todos los equipos: dice que el módulo KVM está cargado, que es lo que de verdad se sabe
 - Un adaptador Bluetooth USB que no dice su nombre sale con el de la lista de USB, y no como «Adaptador»
 - En inglés, Acerca de ya no tiene una «y» en español
 - El informe ya no repite la versión de la distribución en su primera línea
 - Algunas placas Gigabyte salen con su modelo y no con un código de fábrica como «-CF-WCP-IDO»
 - Los límites de potencia de un Intel salen aunque una de sus dos copias esté a 0 W, como en algunos Arrow Lake de sobremesa
-- Un aparato USB que dice «Generic» como fabricante sale con el de la lista de USB, como los concentradores y lectores de tarjetas de Realtek
+- Un dispositivo USB que dice «Generic» como fabricante sale con el de la lista de USB, como los concentradores y lectores de tarjetas de Realtek
 - Un TPM 1.x ya no sale como «TPM 1.0», una versión que no existe: dice la suya si el chip la publica
 - La pestaña de la prueba de CPU ya no tiembla ni puede cerrar Silux con algunos tamaños de ventana, como los que dan los gestores de ventanas en mosaico
 - Con permisos, el aviso de drivetemp ya no dice que falta la temperatura de los discos SATA cuando ya se ve; ahora dice que con él la tendrías también sin permisos
