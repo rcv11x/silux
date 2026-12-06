@@ -85,6 +85,13 @@ identificador; la ventana activa puede ser cualquier otra. Lo que se fuerza por 
 densidad, letra, acento, tamaño— vale solo para esa ejecución y no se guarda en
 `settings.json`.
 
+Dentro de `silux-test/`, una carpeta por versión, la que está en curso, y
+dentro una por tema: `2026.12.7/<tema>/antes/` y `…/despues/` cuando se
+compara. Al publicar una versión, las capturas de dos versiones atrás van
+comprimidas a `silux-test/archivo/<versión>.tar.zst`, comprobado el archivo
+contra las carpetas antes de quitarlas. Las capturas que se publican van al
+repositorio con `--anonymous` (en WebP, con la marca en su XMP).
+
 ```bash
 mkdir -p "$(xdg-user-dir PICTURES)/silux-test"
 QT_QPA_PLATFORM=offscreen python3 -m silux.ui.app \
@@ -167,7 +174,8 @@ Cada informe que manda alguien pasa por estos cinco pasos, siempre:
 
 1. **Revisarlo a fondo**: cada página, comparada con su volcado si ya
    existe, y el equipo identificado por su anexo, no por el nombre del
-   archivo. La revisión va a las notas privadas (`informes/`): qué falla,
+   archivo. La revisión va a las notas privadas (`informes/revisiones/`,
+   y el informe tal cual llegó, a `informes/recibidos/`): qué falla,
    qué se arregla, qué no y por qué, y qué pedirle al tester.
 2. **Convertirlo en volcado** (por procesador, nunca con el nombre del
    tester) o poner al día el que ya hay, para que entre en la suite: así
@@ -658,7 +666,9 @@ El porqué de cada convención: [docs/convenciones.md](docs/convenciones.md).
 En [docs/pendientes.md](docs/pendientes.md), una sola lista por zonas con lo
 que se midió; lo más grave, arriba. Los de la quinta auditoría llevan su
 código (F-…), que es por el que se buscan. Lo que se arregla se quita de ahí
-en el mismo commit; lo que se encuentra y no se arregla, se apunta.
+en el mismo commit; lo que se encuentra y no se arregla, se apunta. Es la
+única lista de largo plazo: lo de la versión en curso vive en las notas
+privadas (`en-curso.md`), y ninguna otra lista lleva pendientes.
 
 ## Dónde está cada cosa en docs/
 
