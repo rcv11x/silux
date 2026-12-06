@@ -105,20 +105,43 @@ class TestAChipThatNeverAgrees(unittest.TestCase):
     def test_at_the_start_three_readings_then_no_limit(self):
         calls, patch = self._unstable()
         with patch, fake_clock():
-            self.assertIsNone(hwmon._Limits().read("/sys/class/hwmon/hwmon0/in1_max"))
+            self.assertIsNone(hwmon._Limits().read("it8688@/x", "/sys/class/hwmon/hwmon0/in1_max"))
         self.assertEqual(len(calls), 3)
 
     def test_on_a_refresh_one_reading_and_the_known_one_stays(self):
         limits = hwmon._Limits()
         path = "/sys/class/hwmon/hwmon0/in1_max"
         with mock.patch.object(hwmon, "read_int", return_value=3060), fake_clock() as clock:
-            self.assertEqual(limits.read(path), 3060)
+            self.assertEqual(limits.read("it8688@/x", path), 3060)
             calls, patch = self._unstable()
             with patch:
                 for _refresh in range(5):
                     clock.advance(hwmon.LIMITS_REFRESH_S + 1)
-                    self.assertEqual(limits.read(path), 3060)
+                    self.assertEqual(limits.read("it8688@/x", path), 3060)
         self.assertEqual(len(calls), 5)
+
+
+class TestAChipTakingAnothersNumber(unittest.TestCase):
+    """The kernel gives a gone chip's hwmonN to the next one: kept by the
+    path, the new chip took the old one's limits for up to two minutes."""
+
+    def test_the_new_chip_reads_its_own(self):
+        board = _Board(self)
+        # Each chip hangs from its own device, as in sysfs.
+        old_device = board.root / "sys/devices/platform/it87.2624"
+        old_device.mkdir(parents=True)
+        (board.root / CHIP / "device").symlink_to(old_device)
+        with fake_clock() as clock:
+            self.assertEqual(board.sample()["Vcore"].high, 3.06)
+            new_device = board.root / "sys/devices/platform/nct6775.656"
+            new_device.mkdir(parents=True)
+            (board.root / CHIP / "device").unlink()
+            (board.root / CHIP / "device").symlink_to(new_device)
+            board.write("name", "nct6798")
+            board.write("in1_max", 1000)
+            board.provider._chips.forget()
+            clock.advance(1.0)
+            self.assertEqual(board.sample()["Vcore"].high, 1.0)
 
 
 class TestTheSamples(unittest.TestCase):

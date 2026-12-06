@@ -15,6 +15,8 @@ extra sensor.
 from __future__ import annotations
 
 import dataclasses
+import functools
+import os
 import pathlib
 import re
 import subprocess
@@ -474,30 +476,35 @@ class _Limits:
     reading never becomes a limit and no sample alarms by it. The first
     time there is none to keep, so it is read until two readings agree, or
     there is no limit.
+
+    Kept by the chip (`_Chip.identity`) and the file's name, not by the
+    file's path: the kernel gives a gone chip's hwmonN to the next one, which
+    would inherit its limits.
     """
 
     def __init__(self) -> None:
-        self._known: dict[str, Optional[int]] = {}
-        self._read_at: dict[str, float] = {}
-        self._unconfirmed: dict[str, object] = {}
+        self._known: dict[tuple[str, str], Optional[int]] = {}
+        self._read_at: dict[tuple[str, str], float] = {}
+        self._unconfirmed: dict[tuple[str, str], object] = {}
 
-    def read(self, path: str) -> Optional[int]:
+    def read(self, identity: str, path: str) -> Optional[int]:
+        key = (identity, os.path.basename(path))
         now = time.monotonic()
-        if path in self._known and now - self._read_at[path] < LIMITS_REFRESH_S:
-            return self._known[path]
-        self._read_at[path] = now
-        if path not in self._known:
-            self._known[path] = self._agreed(path)
-            return self._known[path]
+        if key in self._known and now - self._read_at[key] < LIMITS_REFRESH_S:
+            return self._known[key]
+        self._read_at[key] = now
+        if key not in self._known:
+            self._known[key] = self._agreed(path)
+            return self._known[key]
         value = read_int(path)
-        if value == self._known[path]:
-            self._unconfirmed.pop(path, None)
-        elif self._unconfirmed.get(path, _NOT_YET) == value:
-            self._known[path] = value
-            del self._unconfirmed[path]
+        if value == self._known[key]:
+            self._unconfirmed.pop(key, None)
+        elif self._unconfirmed.get(key, _NOT_YET) == value:
+            self._known[key] = value
+            del self._unconfirmed[key]
         else:
-            self._unconfirmed[path] = value
-        return self._known[path]
+            self._unconfirmed[key] = value
+        return self._known[key]
 
     @staticmethod
     def _agreed(path: str) -> Optional[int]:
@@ -533,6 +540,17 @@ class _Chip:
     # from, in its key, and among chipset chips, its number.
     repeated_as: Optional[str] = None
     chipset_number: Optional[int] = None
+    # Its name and the device it hangs from: what its limits are kept by
+    # (`_Limits`), as the kernel gives a gone chip's hwmonN to the next.
+    identity: str = ""
+
+
+def _identity_of(entry: pathlib.Path, chip: str) -> str:
+    """A chip's name and the device it hangs from, which a new hwmonN
+    number doesn't change."""
+    device = entry / "device"
+    where = os.path.realpath(device) if device.exists() else str(entry.resolve().parent)
+    return f"{chip}@{where}"
 
 
 def _label_of(path: pathlib.Path) -> Optional[str]:
@@ -777,10 +795,11 @@ class HwmonSensors(Provider):
                     gpu_names: Optional[dict[str, str]] = None,
                     reads: Optional[dict] = None) -> Iterator[Sensor]:
         for found in self._chips_named(cpu_name, board_name, gpu_names or {}):
+            read_limit = functools.partial(self._limits.read, found.identity)
             for channel in found.channels:
                 sensor = self._parse(found.chip, found.device, pathlib.Path(channel.path),
                                      channel.order, found.device_kind, found.key, reads,
-                                     channel.label, self._limits.read)
+                                     channel.label, read_limit)
                 if sensor is None:
                     continue
                 if found.address:
@@ -852,7 +871,8 @@ class HwmonSensors(Provider):
                 address=_i2c_device(entry) if device_kind == DeviceKind.MEMORY else None,
                 repeated_as=_device_name(entry) if repeated else None,
                 chipset_number=(same.index(entry) + 1
-                                if repeated and CHIPSET_CHIPS.match(chip) else None)))
+                                if repeated and CHIPSET_CHIPS.match(chip) else None),
+                identity=_identity_of(entry, chip)))
         return chips
 
     @staticmethod
