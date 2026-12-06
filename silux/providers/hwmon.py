@@ -232,11 +232,24 @@ _POWER_SUPPLIES = (
 )
 _IS_USBC = _POWER_SUPPLIES[-1][0]
 _IS_BATTERY = _POWER_SUPPLIES[0][0]
-# What a USB-C port's voltage and current are: its power contract's. No USB
-# Power Delivery contract goes above 5 A, extended range included.
+# A USB-C port measures nothing. With a Power Delivery contract its voltage
+# and current are the contract's; without one, ucsi gives a fixed 5 V and
+# the current the Type-C link advertises, agreed by nobody (psy.c, Linux 6.18
+# and 7.0). No PD contract goes above 5 A, extended range included.
 CONTRACT_LABELS = {"voltage_now": "sensor.contract.voltage",
                    "current_now": "sensor.contract.current"}
 USB_PD_MAX_CURRENT_UA = 5_000_000
+USB_TYPEC_VSAFE5V_UV = 5_000_000
+
+
+def _has_pd_contract(port: pathlib.Path) -> bool:
+    """`usb_type` marks the one in use: «C [PD] PD_PPS». Where it can't be
+    read, only a PD contract gives a voltage other than 5 V."""
+    usb_type = read_text(str(port / "usb_type"))
+    if usb_type is not None:
+        return "[PD]" in usb_type
+    voltage = read_int(str(port / "voltage_now"))
+    return voltage is not None and voltage not in (0, USB_TYPEC_VSAFE5V_UV)
 
 
 def _by_number(path: pathlib.Path) -> tuple:
@@ -1000,8 +1013,8 @@ class HwmonSensors(Provider):
                 # says it can't read it, and its 0 V and 0 A are no reading.
                 continue
             if name in ports:
-                # Nothing plugged in: it reads 0 V and 0 A, which says nothing.
-                if read_int(str(entry / "online")) == 0:
+                # Nothing plugged in, or no contract: nothing agreed to show.
+                if read_int(str(entry / "online")) == 0 or not _has_pd_contract(entry):
                     continue
                 if len(ports) > 1:
                     device = f"{device} {ports.index(name) + 1}"
@@ -1011,9 +1024,6 @@ class HwmonSensors(Provider):
                 if raw is None:
                     continue
                 if name in ports:
-                    # A USB-C port measures nothing: the kernel gives the
-                    # power contract's voltage and current, or 5 V and 0 A
-                    # without one (ucsi's psy.c, Linux 6.18).
                     if raw == 0 or filename not in CONTRACT_LABELS:
                         continue
                     if filename == "current_now" and abs(raw) > USB_PD_MAX_CURRENT_UA:
