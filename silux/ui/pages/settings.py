@@ -75,7 +75,7 @@ from ..widgets import (
 COMMUNITY_URL = "https://discord.gg/YEctcwHZCQ"
 
 # The names in these tables that are said in the interface's language.
-TRANSLATED_NAMES = ("about.claude.name",)
+TRANSLATED_NAMES = ("about.claude.name", "about.ctypes.name")
 AUTORIA = (
     ("rcv11x", "about.author"),
     ("about.claude.name", "about.claude"),
@@ -85,7 +85,7 @@ AUTORIA = (
 CONSTRUIDO_CON = (
     (f"Python {platform.python_version()}", "about.python"),
     (f"PySide6 {PySide6.__version__} / Qt {qVersion()}", "about.qt"),
-    ("ctypes y mmap", "about.ctypes"),
+    ("about.ctypes.name", "about.ctypes"),
     ("polkit", "about.polkit"),
 )
 

@@ -29,6 +29,7 @@ que hace falta.
 - La bienvenida, los avisos de Ajustes y la vista previa del informe ya no se dejan encoger hasta quedar en una tira vacía, como pasaba en sway
 - El informe anónimo tapa el número de serie que algunos Lenovo meten en la revisión de la placa
 - Un adaptador Bluetooth USB que no dice su nombre sale con el de la lista de USB, y no como «Adaptador»
+- En inglés, Acerca de ya no tiene una «y» en español
 - La pestaña de la prueba de CPU ya no tiembla ni puede cerrar Silux con algunos tamaños de ventana, como los que dan los gestores de ventanas en mosaico
 
 ## 2026.12.6.1 (2026-12-05)

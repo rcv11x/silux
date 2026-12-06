@@ -33,6 +33,7 @@ WORD = re.compile(r"(?<![\dA-Za-zÁÉÍÓÚÜÑáéíóúüñ])[A-Za-zÁÉÍÓÚ
 HTML = re.compile(r"<[^>]+>|&[#\w]+;")
 PATH = re.compile(r"(?:~|\.)?(?:/[\w.@:+\-]+)+/?")
 ACCENT = re.compile(r"[áéíóúñ¿¡]")
+LONE_Y = re.compile(r"(?<=\w )y(?= \w)")
 FUNCTION_WORDS = {
     "en": {"de", "del", "la", "las", "los", "el", "con", "sin", "por", "para", "que",
            "una", "uno", "entre", "desde", "hasta", "cada", "sobre", "según", "como",
@@ -127,6 +128,10 @@ def foreign(texto: str, idioma: str, ajenas: set, datos: set) -> set:
     malas |= {w for w in palabras if w in FUNCTION_WORDS[idioma]}
     if idioma == "en" and ACCENT.search(_clean(texto)):
         malas |= {w for w in palabras if ACCENT.search(w)}
+    # A word is two letters or more, and Spanish's «and» is one: «ctypes y
+    # mmap» went through in English.
+    if idioma == "en" and LONE_Y.search(_clean(texto)):
+        malas.add("y")
     return malas
 
 
@@ -165,6 +170,8 @@ class TestEveryPageInOneLanguage(unittest.TestCase):
         self.assertTrue(foreign("semana 16 de 2024", "en", ajenas, set()))
         self.assertTrue(foreign("Bajando", "en", ajenas, set()))
         self.assertFalse(foreign("AES-NI", "en", ajenas, set()))
+        self.assertTrue(foreign("ctypes y mmap", "en", ajenas, set()))
+        self.assertFalse(foreign("x, y and z", "en", ajenas, set()))
         self.assertTrue(foreign("fixed at 4.2 GHz", "es", _foreign_words("es"), set()))
 
 

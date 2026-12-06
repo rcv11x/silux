@@ -1335,11 +1335,14 @@ class MainWindow(QMainWindow):
         tarea.start()
 
     @staticmethod
-    def _motivo(error) -> str:
+    def _motivo(error, installing: bool = False) -> str:
+        """Why checking, or installing, failed."""
         # Anything that isn't an `UpdateError` is ours, not the network's.
         reason = render.update_reason(getattr(error, "code", "connection"),
                                       getattr(error, "reset_at", None),
                                       getattr(error, "status", None))
+        if installing:
+            return _("updates.error.install").format(motivo=reason)
         return _("updates.error").format(motivo=reason)
 
     def _buscada(self, release, error) -> None:
@@ -1428,7 +1431,8 @@ class MainWindow(QMainWindow):
         self.update_button.setEnabled(True)
         if error is not None:
             self._pintar_version_nueva()
-            QMessageBox.warning(self, _("settings.group.updates"), self._motivo(error))
+            QMessageBox.warning(self, _("settings.group.updates"),
+                                self._motivo(error, installing=True))
             return
         nueva, self._version_nueva = self._version_nueva, None
         self._pintar_version_nueva()
