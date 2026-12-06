@@ -1733,6 +1733,7 @@
   "prov.drm.unbound": "No hay ningún driver cargado para {tarjeta}: está en el bus PCI, pero nadie le habla.",
   "prov.drm.unbound.hint": "Sin driver no hay relojes, ni temperatura, ni consumo, ni memoria. Pasa con el driver sin instalar, con el del kernel desactivado o con una tarjeta más nueva que el kernel.",
   "prov.hint.drivetemp": "la temperatura de los discos SATA",
+  "prov.hint.drivetemp.without_permissions": "la temperatura de los discos SATA también sin permisos: ahora sale de su diagnóstico",
   "prov.hint.msr.base": "la frecuencia base del procesador",
   "prov.hint.msr.both": "la frecuencia base y el voltaje del procesador",
   "prov.hint.msr.caution": "Solo el administrador puede abrir los registros del procesador, y Silux lee una lista cerrada de ellos sin escribir en ninguno.",

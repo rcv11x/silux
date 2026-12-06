@@ -18,13 +18,14 @@ import dataclasses
 import pathlib
 import re
 import subprocess
-from typing import Iterator, Optional
+from typing import Iterable, Iterator, Optional
 
 from .. import sysroot, system_deps, thermal
 from ..i18n import _
 from ..model import (
     DISK_VENDOR_FILLERS,
     DeviceKind,
+    Disk,
     DriverHint,
     Need,
     Power,
@@ -548,7 +549,7 @@ class HwmonSensors(Provider):
         draft.sensors.extend(sensors)
         self._fill_cpu(draft, sensors)
         draft.driver_hints.extend(self._missing_drivers(
-            sensors, laptop=draft.board.chassis in PORTABLE_CHASSIS))
+            sensors, laptop=draft.board.chassis in PORTABLE_CHASSIS, disks=draft.disks))
 
     @staticmethod
     def _with_the_tdp_apart(draft: Draft, sensors: list[Sensor]) -> list[Sensor]:
@@ -987,8 +988,8 @@ class HwmonSensors(Provider):
             self._modules_found[module] = self._module_exists(module)
         return self._modules_found[module]
 
-    def _missing_drivers(self, sensors: list[Sensor],
-                         laptop: bool = False) -> Iterator[DriverHint]:
+    def _missing_drivers(self, sensors: list[Sensor], laptop: bool = False,
+                         disks: Iterable[Disk] = ()) -> Iterator[DriverHint]:
         chips = {sensor.chip for sensor in sensors}
 
         if not laptop and not any(SUPERIO_CHIPS.match(chip) for chip in chips):
@@ -1001,9 +1002,15 @@ class HwmonSensors(Provider):
 
         if ("drivetemp" not in chips and self._ata_disks.get()
                 and self._module_found("drivetemp")):
+            # Disks runs before this provider: a SATA temperature already
+            # here came from the SMART diagnosis, which needs permissions.
+            # drivetemp would still give it without them.
+            sata = [disk for disk in disks if disk.transport == "sata"]
+            from_smart = bool(sata) and all(disk.temp_c is not None for disk in sata)
             yield DriverHint(
                 module="drivetemp",
-                provides=_("prov.hint.drivetemp"),
+                provides=_("prov.hint.drivetemp.without_permissions" if from_smart
+                           else "prov.hint.drivetemp"),
                 command="sudo modprobe drivetemp",
                 caution="",
             )

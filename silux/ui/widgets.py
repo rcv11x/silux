@@ -2600,7 +2600,9 @@ class ModuleNotices(QWidget):
 
         hints = [h for h in hints if h.module not in self._exclude
                  and (self._modules is None or h.module in self._modules)]
-        signature = tuple(h.module for h in hints)
+        # What a module gives can change with the sample (drivetemp's, once
+        # the disks' diagnosis brings their temperature).
+        signature = tuple((h.module, h.provides) for h in hints)
         if signature == self._signature:
             return
         self._signature = signature
