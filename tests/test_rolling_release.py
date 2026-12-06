@@ -145,5 +145,23 @@ class TestTheSettings(unittest.TestCase):
         self.assertFalse(hasattr(page, "update_channel"))
 
 
+class TestTheVersionIsTheChangelogs(unittest.TestCase):
+    """`__version__` is the CHANGELOG's newest dated version, in both
+    languages. The publishing commit changes the two at once; one without
+    the other builds an AppImage that calls itself another version, and the
+    updater offers the release to whoever already has it, forever."""
+
+    def test_the_newest_dated_heading(self):
+        import pathlib
+
+        root = pathlib.Path(__file__).resolve().parent.parent
+        for name in ("CHANGELOG.md", "CHANGELOG.en.md"):
+            headings = re.findall(r"(?m)^## (\d{4}\.\d+\.\d+(?:\.\d+)?) \(",
+                                  (root / name).read_text(encoding="utf-8"))
+            with self.subTest(changelog=name):
+                self.assertTrue(headings)
+                self.assertEqual(headings[0], __version__)
+
+
 if __name__ == "__main__":
     unittest.main()
