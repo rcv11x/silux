@@ -1008,7 +1008,10 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
     BIOS puede apagarla. El kernel quita la bandera de `/proc/cpuinfo` si
     la BIOS la desactiva (VMX desde siempre en el mínimo; SVM desde 6.7),
     así que CPUID con ella y `/proc/cpuinfo` sin ella es «desactivada en la
-    BIOS», con cómo activarla.
+    BIOS», con cómo activarla. Caso real de Intel: el volcado
+    `celeron-g3900-kernel7` (VMX en CPUID, sin `vmx` en `/proc/cpuinfo` y
+    «VMX (outside TXT) disabled by BIOS» en los errores del kernel); falta
+    uno de AMD.
   - La latencia de caché en ciclos y en curva (latencia según el tamaño de
     los datos), que enseñe dónde acaba cada nivel, como AIDA64.
   - El ancho de banda de la memoria con instrucciones vectoriales: lectura,
