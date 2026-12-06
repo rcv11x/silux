@@ -134,10 +134,11 @@ con `__version__`, en el mismo commit; la de arriba tiene que ser la versión
 que declara el paquete, y hay un test que lo vigila. En el mismo commit, la
 parte inglesa de las notas de la versión va a `CHANGELOG.en.md`, con el mismo
 título: los dos van dentro de Silux para enseñar las novedades al
-actualizar, y un test exige las mismas versiones y días en los dos. Si sale una segunda
-versión el mismo día, lleva un cuarto número (`2026.12.6.1`); el
-actualizador lo entiende desde la 2026.12.6, y las copias anteriores no la
-ven.
+actualizar, y un test exige las mismas versiones y días en los dos.
+
+Una segunda versión el mismo día no lleva un cuarto número: sale con la
+fecha del día siguiente. Las copias de la 2026.12.5 y anteriores se saltan
+una versión de cuatro números y no la ofrecen.
 
 Se publica como release normal, no *prerelease*, con la versión como
 etiqueta (sin «v») y como título: así sale como «Latest» en GitHub y la encuentran las
