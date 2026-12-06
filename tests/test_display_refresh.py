@@ -26,10 +26,20 @@ class TestTheText(unittest.TestCase):
                 display = Display(connector="DP-1", connected=True, active_refresh_hz=hz)
                 self.assertEqual(render.display_refresh(display)[0], shown)
 
-    def test_where_the_card_couldnt_be_asked_the_edids_without_a_tooltip(self):
-        display = Display(connector="DP-1", connected=True,
-                          monitor=Edid(refresh_min_hz=48, refresh_max_hz=144))
-        self.assertEqual(render.display_refresh(display), ("48–144 Hz", ""))
+    def test_without_a_mode_in_use_the_edids_is_marked(self):
+        """The column mixed the refresh in use with what a monitor supports,
+        unsaid: «24–120 Hz» beside «60 Hz». Marked, as the resolution marks
+        its preferred one."""
+        ranged = Display(connector="HDMI-A-1", connected=True,
+                         monitor=Edid(refresh_min_hz=24, refresh_max_hz=120))
+        self.assertEqual(render.display_refresh(ranged),
+                         (_("gpu.display.refresh.supports").format(rango="24–120 Hz"),
+                          _("gpu.display.refresh.range").format(rango="24–120 Hz")))
+        self.assertEqual(render.display_refresh(ranged)[0], "24–120 Hz (admite)")
+        native = Display(connector="eDP-1", connected=True, monitor=Edid(native_refresh_hz=60.0))
+        self.assertEqual(render.display_refresh(native)[0], "60 Hz (la preferida)")
+        self.assertEqual(render.display_refresh(Display(connector="DP-1", connected=True)),
+                         (render.DASH, ""))
 
 
 class TestACellsOwnTooltip(unittest.TestCase):
@@ -59,6 +69,22 @@ class TestOnThePage(unittest.TestCase):
             self.assertEqual(cells["DP-1"].toolTip(),
                              _("gpu.display.refresh.range").format(rango="48–240 Hz"))
             self.assertEqual(cells["DP-2"].full_text(), "144 Hz")
+
+    def test_an_output_without_a_mode_in_use(self):
+        """The 7800X3D's TV, plugged in and sent no picture: no mode in use,
+        so its resolution is the preferred one and its refresh what it
+        supports, both marked."""
+        from silux.ui.pages.graphics import DISPLAY_HEADERS
+
+        qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "7800x3d")) as window:
+            window.select_section("Gráficos")
+            table = window.graphics_page.findChildren(GpuSection)[0].displays
+            rows = {row[0].full_text(): row for row in table._cells}
+            res = DISPLAY_HEADERS.index("gpu.display.res")
+            refresh = DISPLAY_HEADERS.index("gpu.display.refresh")
+            self.assertEqual(rows["HDMI-A-1"][res].full_text(), "3840 × 2160 (la preferida)")
+            self.assertEqual(rows["HDMI-A-1"][refresh].full_text(), "24–120 Hz (admite)")
 
 
 if __name__ == "__main__":

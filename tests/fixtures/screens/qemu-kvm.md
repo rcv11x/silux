@@ -235,7 +235,7 @@ Este equipo no tiene bibliotecas gráficas.
 
 | SALIDA | MONITOR | RESOLUCIÓN PREFERIDA | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
-| Virtual-1 | Red Hat QEMU Monitor | 1280 × 800 | 50–125 Hz |  | — |  |
+| Virtual-1 | Red Hat QEMU Monitor | 1280 × 800 | 50–125 Hz (admite) |  | — |  |
 
 La resolución de Virtual-1 es la preferida del monitor: no se ha podido preguntar cuál tiene puesta.
 

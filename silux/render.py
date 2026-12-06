@@ -3303,12 +3303,19 @@ def displays_resolution_note(displays, driver: Optional[str] = None) -> Optional
 def display_refresh(display: Display) -> tuple[str, str]:
     """The Monitors table's refresh: the one in use, as the resolution's
     column shows the mode in use, with what the monitor's EDID declares in
-    its tooltip («60 Hz», «admite 49–76 Hz, según su EDID»). Where the card
-    couldn't be asked, the EDID's, as before, and no tooltip."""
+    its tooltip («60 Hz», «admite 49–76 Hz, según su EDID»). Without a mode
+    in use, the EDID's, marked as such as the resolution marks its preferred
+    one («24–120 Hz (admite)»), so the column never mixes the two unsaid."""
     monitor = display.monitor
     declared = monitor.refresh_summary if monitor else None
     if not display.active_refresh_hz:
-        return declared or DASH, ""
+        if not declared:
+            return DASH, ""
+        if monitor.refresh_range:
+            return (_("gpu.display.refresh.supports").format(rango=declared),
+                    _("gpu.display.refresh.range").format(rango=declared))
+        return (_("gpu.display.refresh.preferred").format(hz=declared),
+                _("gpu.display.refresh.native").format(hz=declared))
     # A mode's clock gives 239.97 for 240: within 0.05 it is the whole one,
     # and 59.94 keeps what sets it apart from 60.
     hz = display.active_refresh_hz

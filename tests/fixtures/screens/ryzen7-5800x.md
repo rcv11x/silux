@@ -408,7 +408,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 
 | SALIDA | MONITOR | RESOLUCIÓN PREFERIDA | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
-| DP-1 | ASUS VG32VQ1B | 2560 × 1440 | 48–165 Hz | 31.5" | HDR gamma · HDR10 (PQ) · BT.2020 RGB | semana 43 de 2022 |
+| DP-1 | ASUS VG32VQ1B | 2560 × 1440 | 48–165 Hz (admite) | 31.5" | HDR gamma · HDR10 (PQ) · BT.2020 RGB | semana 43 de 2022 |
 
 3 salidas libres: DP-2, DP-3, HDMI-A-1
 La resolución de DP-1 es la preferida del monitor: no se ha podido preguntar cuál tiene puesta.

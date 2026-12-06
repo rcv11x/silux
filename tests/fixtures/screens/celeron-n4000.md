@@ -344,7 +344,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 | SALIDA | MONITOR | RESOLUCIÓN PREFERIDA | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
-| eDP-1 | Chimei Innolux | 1366 × 768 | 60 Hz | 15.5" | — | semana 45 de 2015 |
+| eDP-1 | Chimei Innolux | 1366 × 768 | 60 Hz (la preferida) | 15.5" | — | semana 45 de 2015 |
 
 3 salidas libres: DP-1, HDMI-A-1, HDMI-A-2
 La resolución de eDP-1 es la preferida del monitor: no se ha podido preguntar cuál tiene puesta.
