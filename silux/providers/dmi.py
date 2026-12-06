@@ -29,7 +29,8 @@ SYS_DMI = "/sys/class/dmi/id"
 PCI_DEVICES = pathlib.Path("/sys/bus/pci/devices")
 EFI = pathlib.Path("/sys/firmware/efi")
 SECURE_BOOT = EFI / "efivars" / "SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
-TPM_VERSIONS = {"1": "TPM 1.2", "2": "TPM 2.0"}
+# A TPM 1.x's `caps`, as the kernel's caps_show writes it.
+_TCG_VERSION = re.compile(r"^TCG version:\s*(\d+\.\d+)", re.M)
 
 # SMBIOS gives a number; Silux gives the name, as a key translated when
 # painted.
@@ -194,13 +195,20 @@ class DmiBoard(Provider):
     def _tpm() -> Optional[str]:
         for entry in sorted(pathlib.Path(sysroot.path("/sys/class/tpm")).glob("tpm*")):
             major = read_text(str(entry / "tpm_version_major"))
+            # Old kernels don't publish the major number, only a 1.x's caps.
+            caps = [entry / "caps", entry / "device" / "caps"]
+            if major == "2":
+                return "TPM 2.0"
+            if major == "1" or any(path.exists() for path in caps):
+                # 1 is every TPM 1.x, 1.1b and 1.2 alike: the minor version
+                # is only in the caps.
+                for path in caps:
+                    found = _TCG_VERSION.search(read_text(str(path)) or "")
+                    if found:
+                        return f"TPM {found.group(1)}"
+                return "TPM 1.x"
             if major:
-                # The major number is 1 for every TPM 1.x, and the TPM 1.x
-                # the kernel drives is 1.2: there is no TPM 1.0.
-                return TPM_VERSIONS.get(major, f"TPM {major}.0")
-            # Old TPM 1.2 chips don't publish that file.
-            if (entry / "caps").exists():
-                return "TPM 1.2"
+                return f"TPM {major}"
         return None
 
     # -- chipset ------------------------------------------------------------
