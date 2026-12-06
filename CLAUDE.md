@@ -59,7 +59,15 @@ largo. **Una sola suite a la vez**: cada proceso carga Qt, y con dos
 suites a la vez el equipo de la oficina (16 GB) se quedó congelado. Con
 `-n 4` como mucho si otro chat puede estar pasando tests; con `-n auto`
 solo si el autor dice que ese día trabaja uno solo en el equipo. Nada de
-agentes en paralelo ni de un contenedor con la suite mientras tanto. Las dos pasadas son las del CI: los tests que comparan medidas de
+agentes en paralelo ni de un contenedor con la suite mientras tanto.
+
+**El resultado de los tests no pasa por una tubería sin `set -o
+pipefail`**, y ningún `git commit` va en la misma orden que los tests:
+detrás de un `tail`, el código de salida es el del `tail`, y un commit salió
+con un test fallando. Primero los tests, mirando su código; el commit,
+después y aparte.
+
+Las dos pasadas son las del CI: los tests que comparan medidas de
 rendimiento van solos (`tests/conftest.py`). Cuántos son lo dice la suite al
 terminar; no se apunta aquí a mano. Si sale bastante menos que en la
 última ejecución, falta algo por recoger. Corren en una carpeta temporal propia
@@ -554,6 +562,9 @@ desconecta al destruirlo (`tests/test_closed_windows_go.py`).
   imagen.
 
 **Flujo de trabajo.**
+- **Una rama se sube cada vez que la suite pasa entera**, sin preguntar.
+  Lo que necesita el OK del autor es `master`, las etiquetas y las
+  releases.
 - **Antes de cambiar algo, se mira qué más lo usa.** Ningún arreglo cambia
   lo que ve otro equipo sin decirlo (el diff de `tests/fixtures/screens/`
   lo enseña), y si hay que ajustar un test viejo, se explica por qué el
