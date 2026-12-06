@@ -362,6 +362,24 @@ la memoria) no va: está propuesto en las notas
   Sin comprobar de nuevo.
 * `render.py` · baja · el proceso de fabricación sale en dos formatos, «14++
   nm» en Intel y «TSMC N7FF» en AMD. Sin comprobar de nuevo.
+* `gpumetrics.py` · media · las dos RDNA 3 volcadas (RX 7900 XTX y GRE)
+  traen en reposo el bit de límite por punto caliente, a 49–51 °C y con el
+  ventilador parado, y Gráficos dice «limitada: temperatura del punto
+  caliente». La decodificación casa con el kernel, y en vivo el bit va y
+  viene. Falta saber si es un límite de verdad (seguir el `gpu_metrics`
+  unos minutos en una de ellas) antes de cambiar lo que se dice.
+* `providers/dmi.py` · baja · una placa Intel de la serie 800 (Z890) sale sin
+  chipset: el `pci.ids` de quien la ejecuta no conoce su puente (8086:ae0d).
+  En AMD el chipset sale del nombre de la placa; en Intel, no
+  (`core-ultra5-245k`).
+* `providers/hwmon.py` · baja · en un Arrow Lake, Sensores nombra los
+  núcleos por su `core_id` del kernel («Núcleo P 28» con seis núcleos P), y
+  los P y los E salen mezclados por ese número (`core-ultra5-245k`).
+* `ui/pages/cpu.py` · baja · un hilo de un Intel reciente puede ir por debajo
+  de la mínima que se le puede pedir (716 MHz con 800 de mínima). Es lo que
+  mide el kernel con APERF/MPERF, que solo cuentan con el hilo activo: ni
+  es una media con el reposo dentro ni está mal etiquetado. Falta decirlo
+  junto al rango, y confirmar el porqué con `turbostat` (`core-ultra5-245k`).
 * `providers/system.py` · media · los errores del kernel y los servicios que
   fallan no dicen nada cuando no se pueden leer (sin systemd, o un usuario
   fuera de los grupos que leen el journal del sistema): falta su nota.
