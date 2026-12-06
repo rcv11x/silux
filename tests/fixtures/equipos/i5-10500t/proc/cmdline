@@ -1,0 +1,1 @@
+BOOT_IMAGE=/boot/vmlinuz-6.12.115+deb13.1-amd64 root=… ro quiet
