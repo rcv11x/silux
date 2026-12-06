@@ -349,6 +349,19 @@ la memoria) no va: está propuesto en las notas
 * `usbids.py` · baja · si `usb.ids` conoce al fabricante pero no el modelo,
   se pierden los dos: un adaptador Bluetooth de TP-Link sin fabricante
   escrito salía sin ninguno (`i5-4590`). La marca vale sola.
+* `tests/test_equipos.py` · media · faltan invariantes que valgan para
+  cualquier volcado: claves de sensores únicas, cada caché con tamaño = vías
+  × conjuntos × línea, la memoria instalada entre `MemTotal` y un 10 % más,
+  `duplex` solo `full`, `half` o vacío, la fecha de la BIOS entre 1990 y hoy.
+  Cada una, vista fallar antes contra el fallo que caza.
+* `features.py` · baja · `sgx` sale como presente cuando CPUID la declara y
+  el firmware no la activa (el kernel la quita de `lscpu`): falta distinguir
+  «la tiene» de «está activa». Sin comprobar de nuevo.
+* `providers/hwmon.py` · baja · un Super I/O da como límites el fondo de
+  escala de su registro (0 y 3,06 V en un it8688), y salen como umbrales.
+  Sin comprobar de nuevo.
+* `render.py` · baja · el proceso de fabricación sale en dos formatos, «14++
+  nm» en Intel y «TSMC N7FF» en AMD. Sin comprobar de nuevo.
 * `providers/system.py` · media · los errores del kernel y los servicios que
   fallan no dicen nada cuando no se pueden leer (sin systemd, o un usuario
   fuera de los grupos que leen el journal del sistema): falta su nota.
