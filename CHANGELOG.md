@@ -52,6 +52,7 @@ que hace falta.
 - El informe ya no enseña en Sensores un mínimo, un máximo y una media iguales al valor de ahora: desde la ventana trae los de la sesión, y desde la terminal solo el valor actual; en Sensores, esas columnas esperan a la segunda muestra
 - En las APU de AMD desde Renoir, la temperatura de la gráfica ya no dice «la de la CPU»: es la de su propio sensor
 - El informe corto ya no dice «no» del arranque seguro y del TPM cuando no se pudieron leer o no se detectaron
+- Los AMD anteriores a Zen ya no tienen un límite de temperatura que pone el driver, ni un crítico que el firmware dejó sin rellenar, y las gráficas con el driver radeon tampoco el crítico que el driver pone a todas: ni se pintan en ámbar ni Inicio los da como su límite
 
 ## 2026.12.6.1 (2026-12-05)
 

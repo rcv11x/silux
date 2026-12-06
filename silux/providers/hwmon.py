@@ -121,6 +121,12 @@ FILLER_VALUES = frozenset((10.0, 16.8, 27.8, 29.8))
 # it reads: no running machine would shut down there. A Gigabyte X570's three
 # zones read 16.8 °C with their critical point at 20.8.
 FIRMWARE_CRITICAL_BELOW_C = 45.0
+
+# k10temp's `temp1_crit` before Zen is the part's own HTC limit, unless its
+# 7-bit field is all ones (0x7f × 0.5 + 52 °C): a field nobody filled. The
+# driver shows it when the chip has HTC, not when it is set (k10temp.c,
+# Linux 6.18).
+K10TEMP_HTC_FIELD_FULL_C = 0x7F * 0.5 + 52
 THERMAL_ZONES = "/sys/class/thermal"
 # The zones, and the trip points of each, asked for: a machine has a handful.
 MAX_THERMAL_ZONES = 64
@@ -938,6 +944,10 @@ class HwmonSensors(Provider):
             value = read_limit(str(path).replace(suffix, f"_{entry_name}"))
             return None if value is None else value / divisor
 
+        high, critical = (None if thermal.from_the_driver(chip, which) else threshold(which)
+                          for which in ("max", "crit"))
+        if chip == "k10temp" and critical == K10TEMP_HTC_FIELD_FULL_C:
+            critical = None
         return Sensor(
             key=f"{chip}/{prefix}{index}",
             chip=chip,
@@ -950,8 +960,7 @@ class HwmonSensors(Provider):
             unnamed=not label_text and not CHIPSET_CHIPS.match(chip),
             kind=kind,
             value=round(raw / divisor, 3),
-            **_thresholds(kind, threshold("min"), threshold("max"),
-                        threshold("crit"), chip),
+            **_thresholds(kind, threshold("min"), high, critical, chip),
             order=order,
         )
 

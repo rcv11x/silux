@@ -1383,8 +1383,9 @@ def _temperature_limits(hwmon: pathlib.Path) -> tuple[Optional[float], Optional[
         if (read_text(str(label_file)) or "").strip().lower() in ("edge", "pkg"):
             channel = label_file.name[:-len("_label")]
             break
+    chip = (read_text(str(hwmon / "name")) or "").strip()
     celsius = lambda name: (lambda v: v / 1000 if v is not None else None)(
-        read_int(f"{hwmon}/{channel}_{name}"))
+        None if thermal.from_the_driver(chip, name) else read_int(f"{hwmon}/{channel}_{name}"))
     return thermal.limits(celsius("max"), celsius("crit"))
 
 

@@ -23,6 +23,18 @@ CRITICAL = "crítico"
 CEILING_C = 200.0
 
 
+# Limits a driver gives every part it drives, not the part's own (Linux
+# 6.18): k10temp's `temp1_max` is 70 °C on every AMD before Zen
+# (k10temp.c), and radeon's `temp1_crit` is R600_TEMP_RANGE_MAX, 120 °C, the
+# range each of its *_dpm.c programs. By hwmon chip name.
+DRIVER_CONSTANTS = {"k10temp": frozenset({"max"}), "radeon": frozenset({"crit"})}
+
+
+def from_the_driver(chip: str, which: str) -> bool:
+    """Whether `chip`'s `max` or `crit` is the driver's constant."""
+    return which in DRIVER_CONSTANTS.get(chip, ())
+
+
 def limit(celsius: Optional[float]) -> Optional[float]:
     """A declared limit, or None if it's one nobody filled."""
     if celsius is None or not 0 < celsius <= CEILING_C:
