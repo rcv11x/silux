@@ -246,7 +246,7 @@ def _board(snapshot: Snapshot, anonymous: bool) -> str:
         f"- BIOS: {render.bios_summary(board)}",
         f"- Chipset: {_chipset(board)}",
         f"- Firmware: {render.firmware_type(board, in_spanish) or '—'} · arranque seguro: "
-        f"{'sí' if board.secure_boot else 'no'} · TPM: {board.tpm_version or 'no'}",
+        f"{_secure_boot(board)} · TPM: {board.tpm_version or in_spanish('board.notdetected')}",
         # Raw and all five, since the headline above comes from here and each
         # maker writes the machine's name wherever it likes. Without this, «I
         # get an odd name» meant asking for a separate dmidecode.
@@ -258,6 +258,13 @@ def _board(snapshot: Snapshot, anonymous: bool) -> str:
         f" · familia {board.system_family or '—'}",
         f"- Chasis: {in_spanish(board.chassis) if board.chassis else '—'}",
     ])
+
+
+def _secure_boot(board) -> str:
+    """«no» only when the firmware says it is off, as the window says it."""
+    if board.secure_boot is None:
+        return "no (BIOS heredada)" if not board.firmware_uefi else in_spanish("board.unreadable")
+    return "sí" if board.secure_boot else "no"
 
 
 def _chipset(board) -> str:
