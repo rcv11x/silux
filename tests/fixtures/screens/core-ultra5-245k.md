@@ -924,14 +924,15 @@ SENSORES · 87 en 7 dispositivos
     - CPU 13 · 800.0 MHz · 800.0 · 800.0 · 800.0
 - Gigabyte Z890 GAMING X WIFI7
   - Temperaturas
-    - Temperatura 1 (Gigabyte) · 29.0 °C · 29.0 · 29.0 · 29.0
-    - Temperatura 2 (Gigabyte) · 40.0 °C · 40.0 · 40.0 · 40.0
-    - Temperatura 3 (Gigabyte) · 43.0 °C · 43.0 · 43.0 · 43.0
-    - Temperatura 4 (Gigabyte) · 34.0 °C · 34.0 · 34.0 · 34.0
-    - Temperatura 5 (Gigabyte) · 33.0 °C · 33.0 · 33.0 · 33.0
-    - Temperatura 6 (Gigabyte) · 33.0 °C · 33.0 · 33.0 · 33.0
-    - Temperatura 1 (ACPI) · 16.8 °C (fijo, no es una medida) · 16.8 · 16.8 · 16.8
-    - Temperatura 2 (ACPI) · 27.8 °C (fijo, no es una medida) · 27.8 · 27.8 · 27.8
+    - Temperatura 1 · 29.0 °C · 29.0 · 29.0 · 29.0
+    - Temperatura 2 · 40.0 °C · 40.0 · 40.0 · 40.0
+    - Temperatura 3 · 43.0 °C · 43.0 · 43.0 · 43.0
+    - Temperatura 4 · 34.0 °C · 34.0 · 34.0 · 34.0
+    - Temperatura 5 · 33.0 °C · 33.0 · 33.0 · 33.0
+    - Temperatura 6 · 33.0 °C · 33.0 · 33.0 · 33.0
+  - Valores fijos del firmware · 2
+    - Temperatura 1 · 16.8 °C (fijo, no es una medida) · 16.8 · 16.8 · 16.8
+    - Temperatura 2 · 27.8 °C (fijo, no es una medida) · 27.8 · 27.8 · 27.8
 - Memoria
   - Temperaturas
     - Módulo 1 (0x51) · 31.8 °C · 31.8 · 31.8 · 31.8

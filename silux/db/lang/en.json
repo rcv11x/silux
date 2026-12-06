@@ -2077,6 +2077,7 @@
   "sensors.tip.record": "Writes one row per sample with every sensor.\nIt opens in any spreadsheet, and it is how you find out\nwhat minute something happened when you were not watching.",
   "sensors.tip.reset": "Starts counting the extremes again from this moment.\nUseful right before launching a load test.",
   "sensors.tip.search": "Filters by sensor or device name.\n“memory”, “9070”, “fan”…",
+  "sensors.temps.fixed": "Firmware's fixed values · {n}",
   "sensors.title": "SENSORS",
   "sensors.unnamed.temps": "{chips}: the driver numbers the temperatures without saying where each probe is. It depends on how the board maker built it, and naming them by guesswork would be making it up.",
   "sensors.unnamed.voltages": "{chips}: the driver does not say what each numbered voltage measures. It depends on how the board maker wired it, and naming them by guesswork would be making it up.",

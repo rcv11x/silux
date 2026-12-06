@@ -117,6 +117,36 @@ _VCORE_LABEL = re.compile(r"(vcore|cpu\s*v(core|oltage)|vid)", re.IGNORECASE)
 # second zone beside its 27.8 with the processor at 49).
 ACPI_ZONES_CHIP = "acpitz"
 FILLER_VALUES = frozenset((10.0, 16.8, 27.8, 29.8))
+# A zone whose critical trip point is below this is no measurement, whatever
+# it reads: no running machine would shut down there. A Gigabyte X570's three
+# zones read 16.8 °C with their critical point at 20.8.
+FIRMWARE_CRITICAL_BELOW_C = 45.0
+THERMAL_ZONES = "/sys/class/thermal"
+# The zones, and the trip points of each, asked for: a machine has a handful.
+MAX_THERMAL_ZONES = 64
+MAX_TRIP_POINTS = 16
+
+
+def _zones_with_a_filler_critical(chip: str) -> frozenset[str]:
+    """The channels («temp1») of an ACPI zones chip whose zone declares a
+    critical trip point below FIRMWARE_CRITICAL_BELOW_C. The kernel gives one
+    hwmon device per zone type, with a tempN per zone of that type in the
+    order of their numbers. A zone that publishes no critical point is left
+    as it is."""
+    # Asked zone by zone, not by listing the folder: a dump that only checked
+    # it would list it empty, and its zones would read as none.
+    base = pathlib.Path(sysroot.path(THERMAL_ZONES))
+    zones = [base / f"thermal_zone{number}" for number in range(MAX_THERMAL_ZONES)
+             if read_text(str(base / f"thermal_zone{number}" / "type")) == chip]
+    fixed = set()
+    for index, zone in enumerate(zones, 1):
+        for trip in range(MAX_TRIP_POINTS):
+            if read_text(str(zone / f"trip_point_{trip}_type")) != "critical":
+                continue
+            critical = read_int(str(zone / f"trip_point_{trip}_temp"))
+            if critical is not None and 0 < critical < FIRMWARE_CRITICAL_BELOW_C * 1000:
+                fixed.add(f"temp{index}")
+    return frozenset(fixed)
 
 
 def _is_filler(sensor: Sensor) -> Optional[bool]:
@@ -543,6 +573,9 @@ class _Chip:
     # Its name and the device it hangs from: what its limits are kept by
     # (`_Limits`), as the kernel gives a gone chip's hwmonN to the next.
     identity: str = ""
+    # An ACPI zones chip's channels that are no measurement, by their zone's
+    # critical point (`_zones_with_a_filler_critical`).
+    firmware_fixed: frozenset[str] = frozenset()
 
 
 def _identity_of(entry: pathlib.Path, chip: str) -> str:
@@ -802,6 +835,9 @@ class HwmonSensors(Provider):
                                      channel.label, read_limit)
                 if sensor is None:
                     continue
+                if sensor.key.split("/", 1)[1] in found.firmware_fixed:
+                    sensor = dataclasses.replace(sensor, placeholder=True, low=None,
+                                                 high=None, critical=None)
                 if found.address:
                     # Each module's chip on its own: two had the same key.
                     sensor = dataclasses.replace(
@@ -872,7 +908,9 @@ class HwmonSensors(Provider):
                 repeated_as=_device_name(entry) if repeated else None,
                 chipset_number=(same.index(entry) + 1
                                 if repeated and CHIPSET_CHIPS.match(chip) else None),
-                identity=_identity_of(entry, chip)))
+                identity=_identity_of(entry, chip),
+                firmware_fixed=(_zones_with_a_filler_critical(chip)
+                                if chip == ACPI_ZONES_CHIP else frozenset())))
         return chips
 
     @staticmethod

@@ -854,7 +854,10 @@ class SensorTree(QTreeWidget):
         menu.exec(self.header().mapToGlobal(position))
 
     # Con qué nombre se aparta, dentro de una categoría, lo que no hace nada.
-    APARTADOS = {"cat.fan": "sensors.fans.stopped"}
+    APARTADOS = {"cat.fan": "sensors.fans.stopped",
+                 "cat.temperature": "sensors.temps.fixed"}
+    # The categories that, with all of them set apart, take that name.
+    RENAMED_WHOLE = frozenset({"cat.temperature"})
 
     def rebuild(self, tree: dict, inactivos=frozenset()) -> None:
         """Rehace la estructura. Solo se llama cuando cambia qué hay, no
@@ -889,7 +892,12 @@ class SensorTree(QTreeWidget):
                         [s for s in sensors if s.key not in inactivos], "", False)
                     partido[device][f"{category}/idle"] = (quietos, category, True)
                 else:
-                    partido[device][category] = (sensors, "", bool(quietos))
+                    # Only fixed values: nothing there is a temperature, so
+                    # it takes their name, «Valores fijos del firmware · 2».
+                    # All its fans stopped, it is still «Ventiladores».
+                    whole = (category if quietos and category in self.RENAMED_WHOLE
+                             else "")
+                    partido[device][category] = (sensors, whole, bool(quietos))
 
         for device, categories in partido.items():
             aparato_inactivo = all(inactiva for _s, _c, inactiva in categories.values())

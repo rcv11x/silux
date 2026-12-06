@@ -618,7 +618,7 @@ SENSORES · 13 en 4 dispositivos
     - CPU 0 · 2800.0 MHz · 2800.0 · 2800.0 · 2800.0
     - CPU 1 · 2800.0 MHz · 2800.0 · 2800.0 · 2800.0
 - ASUS H110M-D
-  - Temperaturas
+  - Valores fijos del firmware · 2
     - Temperatura 1 · 27.8 °C (fijo, no es una medida) · 27.8 · 27.8 · 27.8
     - Temperatura 2 · 29.8 °C (fijo, no es una medida) · 29.8 · 29.8 · 29.8
 - Memoria

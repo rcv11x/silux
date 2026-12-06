@@ -28,6 +28,7 @@ que hace falta.
 - Los núcleos LP-E de los Arrow Lake H salen como tales, con un kernel 6.13 o más nuevo (experimental)
 - CPU marca la 3D V-Cache de los Ryzen y EPYC que la llevan, leyéndola de su caché y no de su nombre, también en los EPYC sin «X3D»
 - En Monitores, «Refresco» dice a cuánto va cada monitor, como «Resolución»; lo que admite según su EDID sale al pasar el ratón
+- En Sensores, las zonas ACPI que el firmware deja fijas van aparte, en «Valores fijos del firmware», también las que no están en la lista de valores conocidos: lo dice su punto crítico, por debajo de lo que cualquier equipo aguanta
 
 ### 🐛 Arreglos
 

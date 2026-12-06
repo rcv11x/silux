@@ -116,17 +116,18 @@ class TestEnLaPaginaDeSensores(unittest.TestCase):
         placa = "board"
         rama = pagina.tree._rows[f"::{placa}/cat.temperature"]
         nombres = [rama.child(i).text(0) for i in range(rama.childCount())]
-        # Seis del chip y las tres de relleno de ACPI: nueve, no quince.
-        self.assertEqual(len(nombres), 9, nombres)
+        # The chip's six, not twelve with Gigabyte's repeats. The three ACPI
+        # zones, the firmware's fixed values, go in a branch of their own.
+        self.assertEqual(len(nombres), 6, nombres)
         self.assertFalse([n for n in nombres if "gigabyte" in n.lower()])
+        fijas = pagina.tree._rows[f"::{placa}/cat.temperature/idle"]
+        self.assertEqual(fijas.childCount(), 3)
         for sensor in f.sensors:
             self.assertEqual(sensor.key in pagina.tree._rows, not sensor.mirror_of, sensor.key)
 
-        # El chip, en todas o en ninguna: las seis del Super I/O lo llevan,
-        # no solo las tres cuyo nombre coincide con una de ACPI.
-        self.assertEqual([n for n in nombres if "(" not in n], [])
-        self.assertEqual(sum(1 for n in nombres if n.endswith("(it8688)")), 6)
-        self.assertEqual(sum(1 for n in nombres if n.endswith("(ACPI)")), 3)
+        # One chip in each branch: no chip's name after any of them. With
+        # the ACPI zones beside them, all six carried «(it8688)».
+        self.assertEqual([n for n in nombres if "(" in n], [])
         # Y donde solo hay un chip, ninguna.
         ventiladores = pagina.tree._rows[f"::{placa}/cat.fan"]
         self.assertFalse([ventiladores.child(i).text(0) for i in range(ventiladores.childCount())
