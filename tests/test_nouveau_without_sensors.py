@@ -40,7 +40,9 @@ class TestNouveauWithoutSensors(unittest.TestCase):
             from silux.ui.pages.graphics import GpuSection
             section = window.graphics_page.findChildren(GpuSection)[0]
             self.assertFalse(section.tile_temp.isVisibleTo(window.graphics_page))
-        self.assertIn(_("gpu.na.unpublished.temp").format(driver="nouveau"), seen["Inicio"])
+        # Home says why in the graphics card's own card (the next test), not
+        # again under the temperatures.
+        self.assertNotIn(_("gpu.na.unpublished.temp").format(driver="nouveau"), seen["Inicio"])
         self.assertIn(_("sensors.absent.gputemp.driver").format(
             nombre=render.gpu_name(gpu), driver="nouveau"), seen["Sensores"])
         self.assertTrue(gpu.temperature_unpublished)

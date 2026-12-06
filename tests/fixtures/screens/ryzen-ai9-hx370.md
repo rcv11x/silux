@@ -32,7 +32,7 @@ Ocupado 374 GB · Libre 552 GB · Reservado 66.3 GB · Intercambio 8.6 GB
 ### Temperaturas
 
 Memoria 34.0 °C
-a 21 °C de su aviso
+a 51 °C de su límite (85 °C, crítico)
 Disco 17.9 °C
 
 ### Red

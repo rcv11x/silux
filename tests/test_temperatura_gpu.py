@@ -97,12 +97,13 @@ class TestEnLasTresPaginas(unittest.TestCase):
         self.assertTrue(ficha.tile_temp.isVisible())
         self.assertNotIn(_("gpu.na.notemp"), ficha.sensors_pie.text())
 
-    def test_en_inicio_se_nombra_al_pie_de_las_temperaturas(self):
+    def test_the_temperatures_card_of_home_doesnt_name_it(self):
+        # That card doesn't list the graphics card's figure, so a graphics
+        # card without one has nothing to explain there: Graphics says why.
         from silux.i18n import _
 
         tarjeta = self._ventana(INTEL).home_page.temperaturas
-        self.assertTrue(tarjeta.pie.isVisible())
-        self.assertEqual(tarjeta.pie.text(), _("gpu.na.notemp"))
+        self.assertFalse(tarjeta.pie.isVisible())
         self.assertNotIn(_("home.temp.gpu"), f"{tarjeta.nombre.text()} {tarjeta.cifras.text()}")
         self.assertNotIn("—", f"{tarjeta.nombre.text()} {tarjeta.cifras.text()}")
 

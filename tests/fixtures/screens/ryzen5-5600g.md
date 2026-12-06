@@ -32,7 +32,7 @@ Ocupado 228 GB · Libre 1.8 TB
 ### Temperaturas
 
 Procesador 49.2 °C
-a 46 °C de la máxima de su ficha
+a 46 °C de su límite (95 °C, según su ficha)
 Disco 33.9 °C
 
 ### Red

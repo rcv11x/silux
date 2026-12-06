@@ -32,9 +32,9 @@ Ocupado 2.3 TB · Libre 1.9 TB · Reservado 292 GB · Intercambio 8.7 GB
 
 ### Temperaturas
 
-Memoria 32.0 °C
-a 23 °C de su aviso
-Disco 39.9 °C
+Procesador 38.0 °C
+a 47 °C de su límite (85 °C, aviso)
+Disco 39.9 °C · Memoria 32.0 °C
 
 ### Red
 

@@ -32,7 +32,7 @@ Ocupado 136 GB · Libre 530 GB · Reservado 49.4 GB · Sin montar 24.0 GB
 ### Temperaturas
 
 Gráfica 49.0 °C
-a 46 °C de su aviso
+a 46 °C de su límite (95 °C, aviso)
 
 ### Red
 

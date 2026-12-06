@@ -31,9 +31,9 @@ Ocupado 1.8 TB · Libre 109 GB · Reservado 68.0 GB
 
 ### Temperaturas
 
+Disco 34.9 °C
+a 40 °C de su límite (75 °C, aviso)
 Memoria 34.8 °C
-a 20 °C de su aviso
-Discos 34.9 °C (el más caliente de 2)
 
 ### Red
 

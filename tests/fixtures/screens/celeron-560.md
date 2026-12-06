@@ -32,9 +32,8 @@ Ocupado 95.7 GB · Libre 105 GB · Reservado 15.3 GB · Sin montar 192 GB
 ### Temperaturas
 
 Procesador 63.0 °C
-a 37 °C de su límite crítico
+a 37 °C de su límite (100 °C, crítico)
 1 ventilador girando, a 4618 RPM
-Esta gráfica no tiene sensor de temperatura propio.
 
 ### Red
 

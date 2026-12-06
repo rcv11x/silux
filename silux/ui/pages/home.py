@@ -46,12 +46,11 @@ from ..widgets import (
 # temperaturas para quitarle el sitio.
 MARGEN_DEL_TITULAR = 2.0
 
-# By the limit a part's room is measured to: the text while short of it,
-# and once past it.
-ROOM_TEXTS = {
-    thermal.HIGH: ("home.temp.room.high", "home.temp.past.high"),
-    thermal.CRITICAL: ("home.temp.room.critical", "home.temp.past.critical"),
-    thermal.SHEET: ("home.temp.room.sheet", "home.temp.past.sheet"),
+# Which limit a part's room is measured to, as the brackets name it.
+LIMIT_NAMES = {
+    thermal.HIGH: "home.temp.limit.high",
+    thermal.CRITICAL: "home.temp.limit.critical",
+    thermal.SHEET: "home.temp.limit.sheet",
 }
 
 
@@ -612,19 +611,11 @@ class HomePage(ScrollPage):
         graphics card's are in theirs). Each figure named: three loose
         numbers make you guess which is which.
         """
+        # A graphics card without a temperature of its own isn't said here:
+        # this card doesn't list it, and its own card and Graphics say why.
         lecturas = self._temperature_readings(snapshot)
-        grafica = (snapshot.gpus[snapshot.working_gpu] if snapshot.gpus else None)
-
-        # La gráfica que no publica su temperatura no deja un hueco entre las
-        # cifras: se dice aquí abajo, que no es lo mismo que no haberla leído.
-        pie = ""
-        if grafica is not None and grafica.temp_c is None:
-            if grafica.no_temperature_sensor:
-                pie = _("gpu.na.notemp")
-            elif grafica.temperature_unpublished:
-                pie = _("gpu.na.unpublished.temp").format(driver=grafica.driver)
         if not lecturas:
-            self.temperaturas.poner(_("home.temp.none"), "", "", pie)
+            self.temperaturas.poner(_("home.temp.none"), "", "", "")
             return
         fahrenheit = self._prefs.fahrenheit
         por_clave = {lectura[0]: lectura for lectura in lecturas}
@@ -633,19 +624,26 @@ class HomePage(ScrollPage):
         _key, nombre, grados, level, room = por_clave[actual]
         self.temperaturas.poner(
             f"{nombre}  {render.temperature(grados, fahrenheit)}",
-            self._room_text(room) if room is not None else _("home.temp.hottest"),
+            self._room_text(grados, room) if room is not None else _("home.temp.hottest"),
             self._coloured(self._other_temperatures(snapshot, por_clave, actual)),
-            pie)
+            "")
         paint_level(self.temperaturas.nombre, level)
 
-    def _room_text(self, room: tuple[float, str]) -> str:
-        """«9 °C below its warning», or past it."""
+    def _room_text(self, celsius: float, room: tuple[float, str]) -> str:
+        """«a 9 °C de su límite (80 °C, aviso)»: one sentence for every
+        limit, which one it is in brackets, so two parts read one after the
+        other say the same thing."""
         degrees, which = room
-        short_of_it, past_it = ROOM_TEXTS[which]
-        if degrees <= 0:
-            return _(past_it)
-        return _(short_of_it).format(
-            grados=render.temperature_difference(degrees, self._prefs.fahrenheit))
+        fahrenheit = self._prefs.fahrenheit
+        # Within half a degree, as shown, it is at it: «a 0 °C» reads wrong.
+        if abs(degrees) * (1.8 if fahrenheit else 1.0) < 0.5:
+            text = "home.temp.at"
+        else:
+            text = "home.temp.room" if degrees > 0 else "home.temp.past"
+        return _(text).format(
+            grados=render.temperature_difference(abs(degrees), fahrenheit),
+            limite=render.temperature_whole(celsius + degrees, fahrenheit),
+            cual=_(LIMIT_NAMES[which]))
 
     def _other_temperatures(self, snapshot: Snapshot, por_clave: dict,
                             actual: str) -> list[tuple[str, str]]:
@@ -700,10 +698,14 @@ class HomePage(ScrollPage):
             sensors = [s for s in snapshot.sensors if belongs(s)]
             if sensors:
                 hottest = max(sensors, key=lambda s: s.value)
+                # A memory module's warning is its probe's alarm threshold
+                # (DDR5's SPD hub starts at 55 °C), far below where the module
+                # has to refresh twice as often: its critical limit. Its room
+                # is measured to that one; its colour still turns at the first.
+                high = None if key == "memory" else hottest.high
                 lecturas.append((key, _(name), hottest.value,
                                  thermal.level(hottest.value, hottest.high, hottest.critical),
-                                 thermal.headroom(hottest.value, hottest.high,
-                                                  hottest.critical)))
+                                 thermal.headroom(hottest.value, high, hottest.critical)))
         return lecturas
 
     def _choose_headline(self, lecturas: list, disks: int = 0) -> str:

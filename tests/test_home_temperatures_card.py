@@ -60,5 +60,66 @@ def _check(self, folder):
 per_dump(TestEveryDump, "temperatures_card", _check)
 
 
+class TestTheMemory(unittest.TestCase):
+    """DDR5 at 32 °C headed the card «a 23 °C de su aviso»: the 55 °C its SPD
+    hub warns at by default is an alarm threshold, far below its critical
+    85 °C. Its room is measured to the critical one; its colour, not."""
+
+    def test_its_room_goes_to_its_critical_limit(self):
+        from silux import thermal
+        from tests.test_equipos import EQUIPOS
+
+        snapshot = shared_snapshot(EQUIPOS / "core-ultra5-245k")
+        home = _home(snapshot)
+        self.addCleanup(home.deleteLater)
+        memory = next(r for r in home._temperature_readings(snapshot) if r[0] == "memory")
+        self.assertEqual(memory[2], 32.0)
+        self.assertEqual(memory[4], (53.0, thermal.CRITICAL))
+        self.assertNotEqual(home._titular_de_temperaturas, "memory")
+
+
+class TestOneSentence(unittest.TestCase):
+    """«a 50 °C de la máxima de su ficha» beside «a 49 °C de su aviso» read
+    as two things: every limit says the same sentence, with which limit and
+    where it is in brackets."""
+
+    def setUp(self):
+        from silux.model import CpuInfo, Snapshot
+
+        self.home = _home(Snapshot(monotonic_ns=0, cpu=CpuInfo()))
+        self.addCleanup(self.home.deleteLater)
+
+    def test_every_limit(self):
+        from silux import thermal
+
+        for which, name in ((thermal.HIGH, "home.temp.limit.high"),
+                            (thermal.CRITICAL, "home.temp.limit.critical"),
+                            (thermal.SHEET, "home.temp.limit.sheet")):
+            with self.subTest(which=which):
+                self.assertEqual(self.home._room_text(31.0, (49.0, which)),
+                                 _("home.temp.room").format(grados="49 °C", limite="80 °C",
+                                                            cual=_(name)))
+
+    def test_at_it_and_past_it(self):
+        from silux import thermal
+
+        self.assertEqual(self.home._room_text(79.8, (0.2, thermal.HIGH)),
+                         _("home.temp.at").format(limite="80 °C",
+                                                  cual=_("home.temp.limit.high")))
+        self.assertEqual(self.home._room_text(83.0, (-3.0, thermal.HIGH)),
+                         _("home.temp.past").format(grados="3 °C", limite="80 °C",
+                                                    cual=_("home.temp.limit.high")))
+
+    def test_in_fahrenheit_a_difference_has_no_32(self):
+        import dataclasses
+
+        from silux import thermal
+
+        self.home._prefs = dataclasses.replace(self.home._prefs, temperature_unit="f")
+        self.assertEqual(self.home._room_text(30.0, (50.0, thermal.HIGH)),
+                         _("home.temp.room").format(grados="90 °F", limite="176 °F",
+                                                    cual=_("home.temp.limit.high")))
+
+
 if __name__ == "__main__":
     unittest.main()

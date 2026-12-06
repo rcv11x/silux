@@ -32,8 +32,7 @@ Ocupado 95.7 GB · Libre 105 GB · Reservado 15.3 GB · Sin montar 32.0 GB
 ### Temperaturas
 
 Procesador 40.2 °C
-a 50 °C de la máxima de su ficha
-nouveau no publica la temperatura de la gráfica.
+a 50 °C de su límite (90 °C, según su ficha)
 
 ### Red
 
