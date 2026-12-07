@@ -63,6 +63,7 @@ que hace falta.
 - En un AMD con la base cambiada en la BIOS, la mínima que el kernel calcula sobre esa base tampoco sale, como ya pasaba con las máximas
 - La interfaz dice «voltaje» en todas partes: Sensores, Batería y los puertos USB-C decían «tensión», a veces en la misma pantalla que «voltaje»
 - Los monitores y las salidas de video se ponen al día con Silux abierto: al enchufar o quitar un monitor, y al cambiar de resolución o de refresco
+- En una máquina virtual con virtio-gpu, la de GNOME Boxes y virt-manager, la gráfica sale como emulada y con su driver, y no como una tarjeta de verdad llena de huecos
 
 ## 2026.12.6.1 (2026-12-05)
 

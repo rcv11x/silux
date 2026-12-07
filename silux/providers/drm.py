@@ -64,7 +64,11 @@ VENDORS = {
 # The drivers of a graphics device a hypervisor emulates: no silicon below.
 VIRTUAL_DRIVERS = frozenset(("bochs-drm", "bochs", "virtio_gpu", "virtio-gpu",
                                "qxl", "vmwgfx", "vboxvideo", "cirrus", "cirrus-qemu",
-                               "hyperv_drm"))
+                               "hyperv_drm", "virtio-pci", "virtio-mmio"))
+# virtio-gpu hangs its DRM device from the transport's (`drm_dev_alloc(&driver,
+# vdev->dev.parent)` in virtgpu_drv.c, Linux 6.18), whose driver is the
+# transport's: the GPU's own is the virtio child's.
+VIRTIO_TRANSPORTS = frozenset(("virtio-pci", "virtio-mmio"))
 
 # Those that publish almost nothing, and why is worth saying.
 BLIND_DRIVERS = {
@@ -1054,6 +1058,15 @@ def _gpus_on_bus() -> list[pathlib.Path]:
 
 
 def _driver(device: pathlib.Path) -> Optional[str]:
+    name = _driver_link(device)
+    if name in VIRTIO_TRANSPORTS:
+        for child in sorted(device.glob("virtio[0-9]*")):
+            if (inner := _driver_link(child)) is not None:
+                return inner
+    return name
+
+
+def _driver_link(device: pathlib.Path) -> Optional[str]:
     link = device / "driver"
     try:
         return link.resolve().name if link.exists() else None
