@@ -1,8 +1,10 @@
-"""What the report will say, shown before it is saved.
+"""What the report will say, shown before it is sent or saved.
 
 People are asked to send their report, and they should see what goes in it
-first, also when they send it: nothing leaves by itself, it is saved, copied
-and Discord opened for them to paste it.
+first. Nothing leaves by itself: «Enviar» uploads this very text to the
+author (`report_upload`), and the line above the buttons says where it goes;
+«Guardar archivo…» keeps it, and the Discord link saves it, copies it and
+opens Discord for them to paste it.
 
 What goes in it: every page as the window shows it, without the machine's name,
 addresses or serial numbers. When some data needs administrator rights, the
@@ -52,6 +54,9 @@ class ReportPreviewDialog(QDialog):
     save_requested = Signal()
     # Saved, copied and Discord opened: the person pastes it there.
     send_requested = Signal()
+    # «Enviar»: the window uploads `report()` (`report_upload`) and answers
+    # with `set_uploaded` or `set_upload_failed`.
+    upload_requested = Signal()
     permissions_requested = Signal()
 
     def __init__(self, parent: Optional[QWidget] = None) -> None:
@@ -87,15 +92,29 @@ class ReportPreviewDialog(QDialog):
         # The block and why there is none; both None while it is made.
         self._annex: tuple[Optional[str], Optional[str]] = (None, None)
 
-        self.save_button = Button(_("report.preview.save"))
-        self.save_button.clicked.connect(self.save_requested.emit)
+        # What «Enviar» does with it, and then how it went; Discord beside it,
+        # for whoever prefers to paste it there.
+        self.upload_line = QLabel(_("report.upload.privacy"))
+        self.upload_line.setObjectName("Muted")
+        self.upload_line.setWordWrap(True)
         self.send_button = Button(_("report.preview.send"))
+        self.send_button.setObjectName("LinkAction")
         self.send_button.setToolTip(_("report.preview.send.tip"))
         self.send_button.clicked.connect(self.send_requested.emit)
+        line = QHBoxLayout()
+        line.addWidget(self.upload_line, 1)
+        line.addWidget(self.send_button)
+        layout.addLayout(line)
+
+        self.save_button = Button(_("report.preview.save"))
+        self.save_button.clicked.connect(self.save_requested.emit)
+        self.upload_button = Button(_("report.upload.button"))
+        self.upload_button.clicked.connect(self._upload)
         close = Button(_("perm.explain.close"))
         close.clicked.connect(self.close)
-        # Where it shows whatever the reader is scrolled to: «Guardar…» waits
-        # for the annex, and a disabled button says nothing about why.
+        # Where it shows whatever the reader is scrolled to: «Enviar» and
+        # «Guardar…» wait for the annex, and a disabled button says nothing
+        # about why.
         self.annex_status = QLabel()
         self.annex_status.setObjectName("Muted")
         buttons = QHBoxLayout()
@@ -103,22 +122,65 @@ class ReportPreviewDialog(QDialog):
         buttons.addStretch(1)
         buttons.addWidget(close)
         buttons.addWidget(self.save_button)
-        buttons.addWidget(self.send_button)
+        buttons.addWidget(self.upload_button)
         layout.addLayout(buttons)
+        # "ready", "sending", "sent" or "failed".
+        self.upload_state = "ready"
         self.set_sending(False)
+        self._show_upload()
         self.resize(900, 700)
         from .dialogs import keep_readable
         keep_readable(self)
 
     def set_sending(self, sending: bool) -> None:
-        """Opened to send it, «Mandar» is the button Enter presses."""
+        """Whether it was opened to send it («Enviar mi informe») or only to
+        see it. «Enviar» is the main button either way."""
         self.sending = sending
         self._default()
 
     def _default(self) -> None:
+        """«Enviar» is the main button, the one Enter presses, until it
+        fails: then «Guardar archivo…» is, as the way left."""
+        main, other = ((self.save_button, self.upload_button) if self.upload_state == "failed"
+                       else (self.upload_button, self.save_button))
         # Again once enabled: a disabled default button loses it on show.
-        self.send_button.setDefault(self.sending)
-        self.save_button.setDefault(not self.sending)
+        main.setDefault(True)
+        other.setDefault(False)
+        for button, name in ((main, "Primary"), (other, "")):
+            if button.objectName() != name:
+                button.setObjectName(name)
+                button.style().unpolish(button)
+                button.style().polish(button)
+
+    # -- sending it -----------------------------------------------------------
+
+    def _upload(self) -> None:
+        if self.annex_pending() or self.upload_state in ("sending", "sent"):
+            return
+        self.upload_state = "sending"
+        self.upload_line.setText(_("report.upload.privacy"))
+        self._show_upload()
+        self.upload_requested.emit()
+
+    def set_uploaded(self, number: str) -> None:
+        """Sent: its number, to speak of it without saying who sent it."""
+        self.upload_state = "sent"
+        self.upload_line.setText(_("report.upload.sent").format(id=number))
+        self._show_upload()
+
+    def set_upload_failed(self, reason: str) -> None:
+        """Not sent, why (`render.upload_reason`), and the file as the way left."""
+        self.upload_state = "failed"
+        self.upload_line.setText(reason)
+        self._show_upload()
+
+    def _show_upload(self) -> None:
+        text = {"sending": "report.upload.sending", "sent": "report.upload.sent.button",
+                "failed": "report.upload.retry"}.get(self.upload_state, "report.upload.button")
+        self.upload_button.setText(_(text))
+        self.upload_button.setEnabled(not self.annex_pending()
+                                      and self.upload_state in ("ready", "failed"))
+        self._default()
 
     def set_report(self, text: str, missing: int) -> None:
         """Show this report; `missing` is how many data need permissions."""
@@ -137,7 +199,7 @@ class ReportPreviewDialog(QDialog):
         bar.setValue(position)
         self.save_button.setEnabled(not self.annex_pending())
         self.send_button.setEnabled(not self.annex_pending())
-        self._default()
+        self._show_upload()
         block, reason = self._annex
         self.annex_status.setText(
             _("report.annex.preparing") if self.annex_pending()

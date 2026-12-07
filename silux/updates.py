@@ -1,6 +1,7 @@
 """Look for a new version and, if the user asks, replace the AppImage.
 
-The only part of the program that goes on the network: it asks for the
+One of the two parts of the program that go on the network, with
+`report_upload`, which reuses its HTTPS and its errors: it asks for the
 latest version on opening (a setting turns that off) and with «Check now»,
 and downloads only when «Update» is pressed. Who it connects to and why:
 `docs/arquitectura.md#el-actualizador`.

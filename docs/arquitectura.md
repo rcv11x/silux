@@ -230,6 +230,7 @@ silux/
 │                  una versión más nueva ni pisa un archivo que no entiende
 ├─ history.py      dónde se guarda lo de este equipo: pruebas e informes
 ├─ updates.py      buscar una versión nueva y sustituir el AppImage
+├─ report_upload.py  «Enviar»: el informe anónimo, al servidor del autor
 ├─ providers/      una fuente cada uno; ninguno conoce a los demás
 ├─ privileged/     el ayudante root mínimo, su cliente, el instalador y el
 │                  cargador de módulos de una lista blanca fija
@@ -472,8 +473,9 @@ pensado para pegarlo en un issue público) y lo dice al terminar. Con
 
 ## El actualizador
 
-`silux/updates.py` es lo único del programa que sale a la red: pregunta por
-la última versión al abrirse y cuando se pulsa «Buscar ahora». Busca y
+`silux/updates.py` es una de las dos partes del programa que salen a la red
+(la otra, el envío del informe, abajo): pregunta por la última versión al
+abrirse y cuando se pulsa «Buscar ahora». Busca y
 descarga en un proceso hijo (`check_in_child`, `install_in_child`), como
 OpenGL: `ssl`, `urllib`, `http.client` y `email` no entran nunca en la
 ventana, y se ahorran unos MB para toda la sesión.
@@ -527,6 +529,27 @@ que tengan elegido, si la release es normal
 (`tests/test_date_versions_on_old_updaters.py`, con una copia del
 actualizador de cada prueba). Por eso cada versión se publica como release
 normal, y como mucho una al día: la versión es la fecha.
+
+## El envío del informe
+
+`silux/report_upload.py` sube el informe anónimo cuando se pulsa «Enviar» en
+su diálogo, y solo entonces: el mismo texto que se ve y que se guarda, con su
+anexo, comprimido con gzip, por `POST` a
+`https://informes.universolinux.org/v1/informes`. El servidor lo guarda y lo
+manda a un canal privado de Discord, y contesta con un número de cuatro
+caracteres para hablar del informe sin decir quién lo mandó.
+
+- **Lo mismo que el actualizador:** su HTTPS, comprobado con los
+  certificados del sistema; su `User-Agent`, el nombre y la versión, y
+  ninguna otra cabecera propia; y sus motivos de fallo. Los del servidor (no
+  es un informe, demasiado grande, sin sitio, demasiados envíos con la hora a
+  la que se puede volver) llevan sus frases (`render.upload_reason`).
+- **En un proceso hijo** (`upload_in_child`), como las búsquedas: el informe
+  le llega por un archivo en memoria (`memfd`), porque sus cientos de kB no
+  caben en un argumento.
+- **Si falla**, la línea del diálogo dice por qué, «Enviar» pasa a
+  «Reintentar» y «Guardar archivo…» queda como el botón principal, con el
+  enlace a Discord al lado.
 
 **Cómo se sustituye:** se baja a un temporal en la misma carpeta, se
 comprueba la suma, y `os.replace` lo pone en la ruta de `$APPIMAGE`, que es a

@@ -695,7 +695,7 @@ class SettingsPage(ScrollPage):
         ver.clicked.connect(self.report_requested.emit)
         enviar = Button(_("settings.report.send"))
         enviar.setObjectName("Primary")
-        enviar.setToolTip(_("report.preview.send.tip"))
+        enviar.setToolTip(_("settings.tip.send"))
         enviar.clicked.connect(self.send_report_requested.emit)
         informe = QWidget()
         fila = QHBoxLayout(informe)
@@ -788,6 +788,11 @@ class SettingsPage(ScrollPage):
         lema.setObjectName("Subhead")
         lema.setWordWrap(True)
         card.body.addWidget(lema)
+        # The two things that go on the network, both asked for or switched off.
+        self.network_note = QLabel(_("about.network"))
+        self.network_note.setObjectName("Muted")
+        self.network_note.setWordWrap(True)
+        card.body.addWidget(self.network_note)
         self.compat_note: Optional[QLabel] = None
         if updates.normal_would_run():
             self.compat_note = QLabel(_("about.compat.normal").format(archivo=updates.NORMAL))

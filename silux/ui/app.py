@@ -66,7 +66,18 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import __version__, build_id, desktop, failures, heap, i18n, render, system_env, updates
+from .. import (
+    __version__,
+    build_id,
+    desktop,
+    failures,
+    heap,
+    i18n,
+    render,
+    report_upload,
+    system_env,
+    updates,
+)
 from .. import settings as prefs_module
 from ..charts import ChartHistory
 from ..i18n import _
@@ -393,6 +404,10 @@ class MainWindow(QMainWindow):
         self._instalar_version = updates.install_in_child
         self._version_nueva: Optional[updates.Release] = None
         self._tarea_de_red: Optional[_TareaDeRed] = None
+        # Sending the report, replaceable as the above, and the dialog it
+        # was for: closed meanwhile, the answer goes nowhere.
+        self._upload_report_text = report_upload.upload_in_child
+        self._upload: Optional[tuple[_TareaDeRed, QWidget]] = None
         # The last check's outcome, for the report (`for_the_report`).
         self._last_check: dict = {}
 
@@ -1155,6 +1170,7 @@ class MainWindow(QMainWindow):
             self._report_preview = ReportPreviewDialog(owner)
             self._report_preview.save_requested.connect(self._save_report)
             self._report_preview.send_requested.connect(self._send_report)
+            self._report_preview.upload_requested.connect(self._upload_report)
             self._report_preview.permissions_requested.connect(self._on_elevation_requested)
             self._report_preview.finished.connect(self._report_preview_closed)
         elif self._report_preview.parentWidget() is not owner:
@@ -1227,6 +1243,31 @@ class MainWindow(QMainWindow):
         types = snapshot.cpu.types if snapshot is not None else ()
         return render.report_file_name(types[0].brand if types else None,
                                        datetime.date.today())
+
+    def _upload_report(self) -> None:
+        """«Enviar»: the report the dialog shows, to the author, out of the
+        interface's thread (rule 4)."""
+        dialog = self._report_preview
+        if dialog is None:
+            return
+        text = dialog.report()
+        task = _TareaDeRed(lambda: self._upload_report_text(text), self)
+        task.done.connect(self._report_uploaded)
+        self._upload = (task, dialog)
+        task.start()
+
+    def _report_uploaded(self, number, error) -> None:
+        upload, self._upload = self._upload, None
+        dialog = self._report_preview
+        if upload is None or dialog is None or upload[1] is not dialog:
+            return
+        if error is not None:
+            dialog.set_upload_failed(render.upload_reason(
+                getattr(error, "code", "connection"), getattr(error, "reset_at", None),
+                getattr(error, "status", None)))
+            return
+        dialog.set_uploaded(number)
+        self.report_answered()
 
     def _send_report(self) -> None:
         """Saved in the data folder, copied, and Discord opened: the person

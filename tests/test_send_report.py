@@ -77,10 +77,12 @@ class TestSendReport(unittest.TestCase):
         self.app.processEvents()
         dialog = self.preview(window)
         self.assertTrue(dialog.isVisible())
-        # Seen first, and «Mandar» is what Enter presses.
+        # Seen first; Enter presses «Enviar», and Discord is the link beside
+        # the line that says where the report goes.
         self.assertFalse(dialog.send_button.isEnabled())
         self.wait_for_the_annex(dialog)
-        self.assertTrue(dialog.send_button.isDefault())
+        self.assertTrue(dialog.upload_button.isDefault())
+        self.assertEqual(dialog.send_button.objectName(), "LinkAction")
         with mock.patch("PySide6.QtWidgets.QMessageBox.information") as told:
             dialog.send_button.click()
         saved = list(history.reports_dir().glob("informe-silux-*.md"))
@@ -220,6 +222,142 @@ class TestSendReport(unittest.TestCase):
         self.assertFalse(window.prefs.check_updates)
         window._welcome.reject()
         self.app.processEvents()
+
+
+@unittest.skipIf(QApplication is None, "no PySide6")
+class TestEnviar(unittest.TestCase):
+    """«Enviar»: the report the dialog shows, uploaded out of the window's
+    thread, and then its number, or why not and the file as the way left.
+    The upload is replaced: no test goes on the network."""
+
+    setUpClass = classmethod(TestSendReport.setUpClass.__func__)
+    setUp = TestSendReport.setUp
+    window = TestSendReport.window
+    preview = TestSendReport.preview
+    wait_for_the_annex = TestSendReport.wait_for_the_annex
+
+    def opened(self, answer, cleanup=True):
+        """The report dialog, opened to send, with the upload replaced by
+        `answer(text)`; what it was given, in `self.sent`."""
+        window = self.window(welcome_shown=True, last_run_version="2026.11.20")
+        window._note_this_version()
+        self.sent = []
+
+        def upload(text):
+            self.sent.append(text)
+            return answer(text)
+
+        window._upload_report_text = upload
+        window.settings_page.send_report_requested.emit()
+        self.app.processEvents()
+        dialog = self.preview(window) if cleanup else window._report_preview
+        self.wait_for_the_annex(dialog)
+        return window, dialog
+
+    def wait_until(self, condition):
+        deadline = time.monotonic() + 10
+        while not condition() and time.monotonic() < deadline:
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.assertTrue(condition())
+
+    def test_before_it_says_where_it_goes(self):
+        _window, dialog = self.opened(lambda text: "7F3K")
+        self.assertEqual(dialog.upload_line.text(), _("report.upload.privacy"))
+        self.assertIn("Discord", dialog.upload_line.text())
+        self.assertEqual(dialog.upload_button.text(), _("report.upload.button"))
+        # The main button, in the accent's colour, and the one Enter presses.
+        self.assertEqual(dialog.upload_button.objectName(), "Primary")
+        self.assertTrue(dialog.upload_button.isDefault())
+        self.assertEqual(dialog.save_button.text(), _("report.preview.save"))
+        self.assertNotEqual(dialog.save_button.objectName(), "Primary")
+        self.assertEqual(self.sent, [])
+
+    def test_sent_with_its_number(self):
+        window, dialog = self.opened(lambda text: "7F3K")
+        dialog.upload_button.click()
+        self.wait_until(lambda: dialog.upload_state == "sent")
+        self.assertEqual(self.sent, [dialog.report()])
+        self.assertEqual(dialog.upload_line.text(),
+                         _("report.upload.sent").format(id="7F3K"))
+        self.assertEqual(dialog.upload_button.text(), _("report.upload.sent.button"))
+        self.assertFalse(dialog.upload_button.isEnabled())
+        # Sent, the sidebar stops asking.
+        self.assertEqual(window.prefs.report_pending, "")
+        # Once: pressed again, nothing more goes.
+        dialog.upload_button.click()
+        self.app.processEvents()
+        self.assertEqual(len(self.sent), 1)
+
+    def test_while_it_goes(self):
+        import threading
+
+        release = threading.Event()
+        _window, dialog = self.opened(lambda text: release.wait(10) and "7F3K")
+        dialog.upload_button.click()
+        self.app.processEvents()
+        self.assertEqual(dialog.upload_button.text(), _("report.upload.sending"))
+        self.assertFalse(dialog.upload_button.isEnabled())
+        release.set()
+        self.wait_until(lambda: dialog.upload_state == "sent")
+
+    def test_failed_says_why_and_offers_the_file(self):
+        from silux import render
+        from silux.updates import UpdateError
+
+        answers = [UpdateError("timeout", "timed out"), "7F3K"]
+
+        def answer(text):
+            given = answers.pop(0)
+            if isinstance(given, Exception):
+                raise given
+            return given
+
+        window, dialog = self.opened(answer)
+        dialog.upload_button.click()
+        self.wait_until(lambda: dialog.upload_state == "failed")
+        self.assertEqual(dialog.upload_line.text(), render.upload_reason("timeout"))
+        self.assertEqual(dialog.upload_button.text(), _("report.upload.retry"))
+        self.assertTrue(dialog.upload_button.isEnabled())
+        # The file is the way left: the main button now.
+        self.assertTrue(dialog.save_button.isDefault())
+        self.assertEqual(dialog.save_button.objectName(), "Primary")
+        self.assertNotEqual(dialog.upload_button.objectName(), "Primary")
+        self.assertNotEqual(window.prefs.report_pending, "")
+        # Tried again, it goes.
+        dialog.upload_button.click()
+        self.wait_until(lambda: dialog.upload_state == "sent")
+        self.assertEqual(dialog.upload_button.objectName(), "Primary")
+
+    def test_too_many_says_from_when(self):
+        from silux import render
+        from silux.updates import UpdateError
+
+        reset = time.time() + 3600
+
+        def answer(text):
+            raise UpdateError("ratelimit", "429", reset_at=reset, status=429)
+
+        _window, dialog = self.opened(answer)
+        dialog.upload_button.click()
+        self.wait_until(lambda: dialog.upload_state == "failed")
+        self.assertEqual(dialog.upload_line.text(),
+                         render.upload_reason("ratelimit", reset_at=reset))
+        self.assertIn(render.time_of_day(reset), dialog.upload_line.text())
+
+    def test_closed_while_it_goes_the_answer_goes_nowhere(self):
+        import threading
+
+        release = threading.Event()
+        # Closed here, and deleted with it: no cleanup of its own.
+        window, dialog = self.opened(lambda text: release.wait(10) and "7F3K", cleanup=False)
+        dialog.upload_button.click()
+        self.app.processEvents()
+        dialog.close()
+        self.app.processEvents()
+        release.set()
+        self.wait_until(lambda: window._upload is None)
+        self.assertIsNone(window._report_preview)
 
 
 if __name__ == "__main__":

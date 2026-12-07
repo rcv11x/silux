@@ -1411,6 +1411,32 @@ def update_reason(code: str, reset_at: Optional[float] = None,
     return _(UPDATE_REASONS.get(code, "updates.err.connection"))
 
 
+# Why a report couldn't be sent, by `report_upload`'s and `updates`' codes.
+# What only means the server is out of reach says so, whatever the cause.
+UPLOAD_REASONS = {
+    "offline": "report.upload.err.offline", "dns": "report.upload.err.unreachable",
+    "timeout": "report.upload.err.unreachable", "cut": "report.upload.err.unreachable",
+    "connection": "report.upload.err.unreachable", "tls": "report.upload.err.tls",
+    "insecure": "report.upload.err.tls", "nocerts": "report.upload.err.nocerts",
+    "notls": "updates.err.notls", "toolarge": "report.upload.err.toolarge",
+    "rejected": "report.upload.err.rejected", "full": "report.upload.err.full",
+    "badreply": "report.upload.err.badreply", "nochild": "report.upload.err.nochild",
+}
+
+
+def upload_reason(code: str, reset_at: Optional[float] = None,
+                  status: Optional[int] = None) -> str:
+    """Why the report couldn't be sent, and what to do: keep it as a file."""
+    if code == "ratelimit":
+        reason = (_("report.upload.err.ratelimit.later") if reset_at is None
+                  else _("report.upload.err.ratelimit").format(time=time_of_day(reset_at)))
+    elif code == "http":
+        reason = _("report.upload.err.http").format(status=status if status is not None else "?")
+    else:
+        reason = _(UPLOAD_REASONS.get(code, "report.upload.err.unreachable"))
+    return _("report.upload.failed").format(reason=reason)
+
+
 def cpu_test_length(seconds: float) -> str:
     """«Estándar · 5 min», as the list offers it."""
     return _(CPU_TEST_LENGTHS.get(seconds, "cputest.length.stability")).format(
