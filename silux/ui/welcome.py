@@ -13,7 +13,7 @@ from __future__ import annotations
 import dataclasses
 from typing import Optional
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtGui import QFont, QFontMetrics
 from PySide6.QtWidgets import (
     QApplication,
@@ -277,6 +277,10 @@ class WelcomeDialog(QDialog):
     def _go(self, page: int) -> None:
         """To that screen, the dialog as tall as what it holds."""
         self.pages.setCurrentIndex(page)
+        self._fit()
+
+    def _fit(self) -> None:
+        """As tall as what is on show now, and never less."""
         layout = self.layout()
         layout.activate()
         width = max(self.width() if self.isVisible() else self.sizeHint().width(),
@@ -284,10 +288,22 @@ class WelcomeDialog(QDialog):
         height = layout.totalHeightForWidth(width)
         if height < 0:
             height = layout.totalSizeHint().height()
+        if (height, height) == (self.minimumHeight(), self.height()):
+            return
         # As its minimum too: a window manager that gives it less than it
         # asks (a tiling one's rule) left a strip with only the title bar.
         self.setMinimumHeight(height)
         self.resize(width, height)
+
+    def event(self, event) -> bool:
+        # Whatever changes what it holds asks for a layout: screens built
+        # again while on show (Qt shows them a turn later, and measured
+        # before that they were nothing), a new style, a new font. It fits
+        # then, whichever choice caused it.
+        handled = super().event(event)
+        if event.type() == QEvent.Type.LayoutRequest and hasattr(self, "pages"):
+            self._fit()
+        return handled
 
     def _pick(self, *_args) -> None:
         prefs = dataclasses.replace(

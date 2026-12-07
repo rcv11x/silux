@@ -184,6 +184,27 @@ class TestTheDialog(unittest.TestCase):
             self.assertGreaterEqual(dialog.height(), needs[page])
         dialog.reject()
 
+    def test_a_choice_keeps_it_as_tall_as_what_it_holds(self):
+        """A tester changed the accent and the welcome shrank to its title
+        bar: built again while on show, its new screens were measured before
+        they were shown, as nothing. Whichever choice rebuilds it."""
+        for name in ("accent_box", "theme_box", "font_box", "language_box"):
+            with self.subTest(choice=name):
+                dialog = self.window.show_welcome()
+                self._settle()
+                box = getattr(dialog, name)
+                box.setCurrentIndex((box.currentIndex() + 1) % box.count())
+                self._settle(50)
+                dialog = self.window._welcome
+                needs = dialog.minimumSizeHint().height()
+                self.assertTrue(dialog.pages.isVisible())
+                self.assertGreater(needs, 150)
+                self.assertGreaterEqual(dialog.height(), needs)
+                self.assertGreaterEqual(dialog.minimumHeight(), needs)
+                dialog.reject()
+                self._settle()
+        i18n.set_language("es")
+
     def test_the_explanations_follow_the_text_size(self):
         from silux.ui import theme
 
