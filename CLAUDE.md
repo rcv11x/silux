@@ -358,6 +358,11 @@ código nuevo:
 - **Lo que enseñan dos páginas se lee una vez por foto**: un archivo que
   cambia de un milisegundo a otro, leído por dos proveedores, dio 15 W en
   Gráficos y 32 W en Sensores (`base.read_hwmon_once`).
+- **Un volcado guarda lo que contestó la fuente, nunca lo que concluyó
+  Silux**: una conclusión vieja se queda en el volcado como si fuera un
+  dato, y la lógica de hoy no corre sobre ella (`nvml_record.py`). Y lo que
+  sale de un volcado con una sola lectura (un contador que «no avanza») es
+  del volcado, no de la pieza: se mira su manifiesto antes de concluir nada.
 
 ## Cómo está repartido
 
@@ -386,6 +391,8 @@ silux/
 ├─ gpuapi.py       OpenGL, Vulkan, OpenCL y VA-API, en otro proceso
 ├─ amdgpu.py, i915.py   ioctl DRM de cada fabricante
 ├─ nvml.py         NVIDIA propietaria
+├─ nvml_record.py  cada llamada a NVML, grabada en el volcado y contestada
+│                  desde él al montarlo
 ├─ gpumetrics.py   telemetría del firmware AMD, por versión
 ├─ edid.py         la chapa del monitor, con CTA-861
 ├─ drmmode.py      el modo que tiene puesto cada salida, por los ioctl de DRM
