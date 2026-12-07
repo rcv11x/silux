@@ -189,6 +189,13 @@ la versión anterior, y el actualizador, que compara la etiqueta con lo que
 dice la AppImage, ofrecería la release sin parar a quien ya la tiene. Si no
 sale con 0, no se publica.
 
+Después, las capturas: `python3 tools/capturas_readme.py` desde el commit
+publicado, con el equipo en reposo (se niega si no lo está). Saca las de
+`capturas/es/` y `capturas/en/` en WebP, anónimas y con la versión nueva al
+pie; se miran y van a `master` en un commit que solo toca `capturas/`. El
+README, Portable Linux Apps y el anuncio las toman de `master` por su URL
+fija, así que con eso se renuevan en todos los sitios.
+
 Debajo del título de cada versión, una línea «Con informes de Ana, Luis y
 Marta.» con quien mandó los informes que la arreglaron, si ha dado permiso
 para salir. Los nombres salen de `silux/db/thanks.json`, que rellena el autor
