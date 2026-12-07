@@ -129,7 +129,7 @@ SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX �
 
 > **Este equipo no lo expone**
 > La BIOS da 4.20 GHz de base y la de fábrica de este procesador es 3.80 GHz (AMD): está ajustada a mano.
-> Las máximas que calcula el kernel salen de esa base (5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
+> Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
 
 > **Hace falta elevar permisos**
 > El consumo del procesador se lee con permisos de administrador.

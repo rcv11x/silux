@@ -18,6 +18,8 @@ from .base import Draft, Provider, is_virtual_machine, read_int, read_text
 
 INTEL_PSTATE_NO_TURBO = "/sys/devices/system/cpu/intel_pstate/no_turbo"
 CPUFREQ_BOOST = "/sys/devices/system/cpu/cpufreq/boost"
+# The firmware's own lowest frequency, in MHz: not worked out from the base.
+CPPC_LOWEST_FREQ = "/sys/devices/system/cpu/cpu{cpu}/acpi_cppc/lowest_freq"
 CPUINFO = "/proc/cpuinfo"
 # The kernel's flags for a part with turbo: AMD's Core Performance Boost
 # (CPUID 0x80000007 EDX bit 9) and Intel's Dynamic Acceleration (CPUID 6 EAX
@@ -110,8 +112,9 @@ def _factory_clocks(entry: dict) -> Optional[tuple[int, Optional[int]]]:
 def _base_set_by_hand(draft: Draft) -> None:
     """An AMD whose firmware base isn't AMD's: the kernel works its maximum
     out from that base (amd-pstate scales it by a fixed figure), so neither
-    its maximum nor the part's ceiling are the processor's. They go, and the
-    note says the base, AMD's and AMD's boost."""
+    it nor the part's ceiling are the processor's. They go, and the note says
+    the base, AMD's and AMD's boost. The minimum goes too unless it is the
+    firmware's own lowest frequency, as older amd-pstate gives it."""
     if is_virtual_machine(draft):
         return
     for entry in draft.types.values():
@@ -120,7 +123,11 @@ def _base_set_by_hand(draft: Draft) -> None:
         if not factory or not clocks.base_hz or abs(clocks.base_hz - factory[0]) < CHANGED_BASE_HZ:
             continue
         kernel_max = clocks.max_hz or clocks.max_turbo_hz
+        cpus = entry.get("cpus") or (0,)
+        lowest_mhz = read_int(CPPC_LOWEST_FREQ.format(cpu=cpus[0]))
+        from_the_firmware = lowest_mhz is not None and clocks.min_hz == lowest_mhz * 1_000_000
         entry["clocks"] = dataclasses.replace(clocks, max_hz=None, max_turbo_hz=None,
+                                              min_hz=clocks.min_hz if from_the_firmware else None,
                                               factory_base_hz=factory[0],
                                               factory_boost_hz=factory[1])
         hint = _("prov.cppc.basechanged.hint").format(
