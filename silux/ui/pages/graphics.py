@@ -876,7 +876,10 @@ class GpuSection(QWidget):
             for api in gpu.apis
         ] or rejected
         if api_rows:
-            self.apis.set_rows(api_rows)
+            # OpenCL's units are its own grouping, not the card's figure.
+            self.apis.set_rows(api_rows, cell_tips={
+                (row, 3): _("gpu.tip.opencl.units") for row, api in enumerate(gpu.apis)
+                if api.name == "OpenCL" and api.extra})
         self.apis.setVisible(bool(api_rows))
         self.apis_none.setText("" if api_rows else
                                _("gpu.apis.notasked") if self._apis_not_asked

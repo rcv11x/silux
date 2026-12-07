@@ -406,7 +406,7 @@ La Mesa de Fedora viene sin los códecs con patentes (H.264, HEVC y VC-1): la ta
 |---|---|---|---|
 | Vulkan | 1.4.354 | radv (Mesa 26.2.7) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.2.7) | GLSL 4.60 |
-| OpenCL | 2.0 | AMD Accelerated Parallel Processing | 30 unidades de cómputo |
+| OpenCL | 2.0 | AMD Accelerated Parallel Processing | 30 unidades de cómputo de OpenCL |
 
 #### Monitores y salidas de video
 

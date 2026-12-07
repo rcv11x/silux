@@ -401,7 +401,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 |---|---|---|---|
 | Vulkan | 1.4.329 | 595.99.02 | — |
 | OpenGL | 4.6.0 | 595.99.02 | GLSL 4.60 NVIDIA |
-| OpenCL | 3.0 | 595.99.02 | 46 unidades de cómputo |
+| OpenCL | 3.0 | 595.99.02 | 46 unidades de cómputo de OpenCL |
 
 #### Monitores y salidas de video
 

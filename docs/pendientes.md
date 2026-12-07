@@ -192,9 +192,6 @@ la memoria) no va: está propuesto en las notas
     nivel.
 * **Del sobremesa con Ryzen 7 5700X y RX 7800 XT** (volcado
   `ryzen7-5700x`, de la 2026.12.7):
-  - Gráficos · baja · OpenCL dice «30 unidades de cómputo» en una tarjeta de
-    60: con ROCm, en una RDNA cada una es un WGP (dos CU); con rusticl, en
-    una Iris Xe, un subslice. No dice de quién es la cuenta.
   - Dispositivos · baja · un sonido de la placa sin códec («no codecs
     found», sin salidas ni entradas) sale como «HD-Audio Generic · en la
     placa», con el nombre de ALSA y como si sonara. También en el
