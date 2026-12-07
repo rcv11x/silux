@@ -705,12 +705,24 @@ def system_journal_readable() -> Optional[bool]:
 # What changes between two messages of the same fault: addresses, numbers.
 _VARYING = re.compile(r"0x[0-9a-fA-F]+|\d+")
 
+# The lines of a kernel dump (a WARN or an oops) after its message: a
+# continuation, which journalctl keeps indented, the modules loaded, the
+# machine, the registers and the call trace. They are that fault's detail,
+# and counted each as an error they made one warning dozens of «kinds».
+_DUMP_LINE = re.compile(
+    r"^(\s|Modules linked in:|CPU: \d+ |Tainted: |Hardware name: |Workqueue: |"
+    r"RIP: |Code: |RSP: |R[A-Z0-9]{1,2}: |[CDEFG]S: |CR2: |PKRU: |Call Trace:|"
+    r"---\[ end trace|-+\[ cut here \]-+)")
+
 
 def group_errors(lines) -> tuple[tuple[str, int], ...]:
     """The same fault repeated is one line with how many times: grouped by
-    the message without its numbers, each kept as it first came."""
+    the message without its numbers, each kept as it first came. A kernel
+    dump's lines are left out (`_DUMP_LINE`)."""
     groups: dict[str, list] = {}
     for line in lines:
+        if _DUMP_LINE.match(line):
+            continue
         key = _VARYING.sub("#", line)
         if key in groups:
             groups[key][1] += 1

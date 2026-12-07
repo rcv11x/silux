@@ -163,6 +163,25 @@ class TestTheSources(unittest.TestCase):
         self.assertEqual([times for _text, times in groups], [1, 1, 3, 2])
         self.assertEqual(groups[2][0], "usb 1-5: 1:1: cannot get freq at ep 0x82")
 
+    def test_a_dump_is_its_fault_s_detail_not_faults_of_its_own(self):
+        """An NVIDIA's flip timeout, twice, each with the kernel's dump:
+        «Modules linked in», «RIP», «Code», the registers and the call
+        trace came out as 42 kinds of error, from a Ryzen 5 5500's report."""
+        import json
+
+        recorded = json.loads((EQUIPOS / "ryzen5-5500" / "grabado.json").read_text())
+        lines = recorded["kernel"]["errores"]
+        self.assertEqual(len(lines), 68)
+        groups = dict(system.group_errors(lines))
+        self.assertEqual(groups["[drm:nv_drm_atomic_commit [nvidia_drm]] *ERROR* "
+                         "[nvidia-drm] [GPU ID 0x00000100] Flip event timeout on head 0"], 2)
+        for text in groups:
+            with self.subTest(text=text):
+                self.assertFalse(text.startswith((" ", "Modules linked in:", "RIP:", "Code:",
+                                                  "RSP:", "RAX:", "CR2:", "PKRU:",
+                                                  "Call Trace:", "Hardware name:")), text)
+        self.assertLessEqual(len(groups), 10)
+
     def test_journal_and_systemd_asked_every_half_minute(self):
         from silux.providers.base import Draft
         provider = system.SystemHealth()
