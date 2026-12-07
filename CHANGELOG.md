@@ -16,41 +16,46 @@ que hace falta.
 
 ## Sin publicar
 
+### 🚀 Destacado
+
+- **Temperaturas en Inicio**: arriba la pieza más cerca de su límite y cuánto le falta; debajo, discos, memoria, chipset y ventiladores
+- **Núcleos de cada tipo** en los procesadores híbridos, en Inicio y CPU, como «14 núcleos (6 P + 8 E)»
+- **Sensores ya no guarda lecturas falsas sueltas** en el mínimo, el máximo, la media ni la gráfica, como pasaba con algunas placas Gigabyte
+
 ### ✨ Mejoras
 
-- En una ventana estrecha, el selector de secciones va arriba y a todo lo ancho, no en la barra de abajo
-- La tarjeta de Temperaturas de Inicio pone arriba la pieza más cerca de su límite y cuánto le falta, y debajo solo lo que no sale en otra tarjeta: discos, memoria, chipset y ventiladores
-- En un procesador híbrido, Inicio y CPU dicen cuántos núcleos son de cada tipo, como «14 núcleos (6 P + 8 E)»
-- Los núcleos LP-E de los Arrow Lake H salen como tales, con un kernel 6.13 o más nuevo (experimental)
-- CPU marca la 3D V-Cache de los Ryzen y EPYC que la llevan, leyéndola de su caché y no de su nombre, también en los EPYC sin «X3D»
-- En Monitores, «Refresco» dice a cuánto va cada monitor, como «Resolución»; lo que admite según su EDID sale al pasar el ratón
-- En Sensores, las zonas ACPI que el firmware deja fijas van aparte, en «Valores fijos del firmware», también las que no están en la lista de valores conocidos: lo dice su punto crítico, por debajo de lo que cualquier equipo aguanta
+- En una ventana estrecha, el selector de secciones va arriba, a todo lo ancho
+- Los núcleos LP-E de los Arrow Lake H salen como tales (experimental)
+- CPU marca la 3D V-Cache leyéndola de la caché, también en los EPYC sin «X3D»
+- En Monitores, «Refresco» dice a cuánto va cada monitor; lo que admite sale al pasar el ratón
+- Los monitores y las salidas de video se ponen al día con Silux abierto, al enchufar, quitar o cambiar de modo
+- Sensores agrupa en «Valores fijos del firmware» todas las zonas ACPI que no miden nada
+- La máxima del kernel en CPU tiene en cuenta el tope del sistema (TLP, cpupower) y avisa de él
+- En una máquina virtual con virtio-gpu, la gráfica sale como emulada y con su driver
+- Con radeon, Gráficos enseña el reloj de la gráfica; con nouveau, su voltaje
+- La interfaz dice «voltaje» en todas partes, también en Sensores, Batería y los USB-C
 
 ### 🐛 Arreglos
 
-- Un voltaje de la placa ya no avisa por una sola lectura rara de su límite: avisa solo con nombre y si sigue fuera de rango varias muestras seguidas
-- En Inicio, Temperaturas, Red y Placa base pasan a dos columnas cuando en tres no les cabe el titular en una línea
-- El informe ya no enseña en Sensores un mínimo, un máximo y una media iguales al valor de ahora: desde la ventana trae los de la sesión, y desde la terminal solo el valor actual; en Sensores, esas columnas esperan a la segunda muestra
-- En las APU de AMD desde Renoir, la temperatura de la gráfica ya no dice «la de la CPU»: es la de su propio sensor
-- El informe corto ya no dice «no» del arranque seguro y del TPM cuando no se pudieron leer o no se detectaron
-- Los AMD anteriores a Zen ya no tienen un límite de temperatura que pone el driver, ni un crítico que el firmware dejó sin rellenar, y las gráficas con el driver radeon tampoco el crítico que el driver pone a todas: ni se pintan en ámbar ni Inicio los da como su límite
-- La potencia de un Intel ya no se pone en rojo al llegar a su límite de turbo: llegar a sus límites es lo normal con carga
-- En Gráficos y Sensores, lo que se llamaba «Bus de memoria» y «Uso de la memoria» se llama «Controlador de memoria», y ya no lleva unos GB/s calculados
-- Los puertos USB-C ya no enseñan como medida el voltaje y la corriente de su contrato de carga: con un contrato USB PD salen como «acordados», y sin él, o con una corriente que ningún contrato puede tener, no salen
-- Las gráficas integradas con el driver radeon, como la de un A8 o un A6 de portátil, ya no salen como tarjetas aparte: dice si van en el procesador o en el chipset
-- En las Radeon RX 7000, lo que salía como «Voltaje de memoria» es el voltaje de la interfaz de memoria de la propia gráfica, y sale con ese nombre; en las RX 5000 y 6000, como no se sabe qué mide, ya no sale
-- Con una máquina virtual en marcha, el uso de la CPU ya no sale más alto de lo que es: el tiempo de la máquina virtual se contaba dos veces
-- La máxima del kernel en CPU tiene en cuenta el tope que pone el sistema, como el de TLP o cpupower, y entonces avisa de que el kernel limita la frecuencia
-- En un AMD con la base cambiada en la BIOS, la mínima que el kernel calcula sobre esa base tampoco sale, como ya pasaba con las máximas
-- La interfaz dice «voltaje» en todas partes: Sensores, Batería y los puertos USB-C decían «tensión», a veces en la misma pantalla que «voltaje»
-- Los monitores y las salidas de video se ponen al día con Silux abierto: al enchufar o quitar un monitor, y al cambiar de resolución o de refresco
-- En una máquina virtual con virtio-gpu, la de GNOME Boxes y virt-manager, la gráfica sale como emulada y con su driver, y no como una tarjeta de verdad llena de huecos
-- En las APU Strix Point, el voltaje de la gráfica ya no sale «en reposo» con la gráfica funcionando: su driver no lo da, y ya no sale
-- Con el driver radeon, Gráficos enseña el reloj de la gráfica, y Sensores lo nombra; con nouveau, Gráficos enseña su voltaje, como ya hacía Sensores
-- El consumo de una gráfica ya no pide permisos cuando con ellos tampoco saldría, como en las gráficas del chipset de los Core 2, y Gráficos e Inicio dicen lo mismo; esas gráficas tampoco dicen ya que van dentro del procesador
-- El informe hecho nada más abrir Silux ya no dice «Calculando…» en Inicio y CPU: la vista previa se pone al día en cuanto llega la segunda lectura
-- En Sensores, las lecturas sueltas de algunos chips de la placa, como el it8688 de las Gigabyte (un valor de otro canal que vuelve al momento), ya no cuentan en el mínimo, el máximo, la media ni la gráfica; el tooltip dice cuántas se descartaron
-- Una lectura que ninguna pieza de la placa puede dar, como −128 o 127 °C, un ventilador a −1 RPM o un voltaje negativo, ya no cuenta en Sensores ni en Inicio
+- Un voltaje de la placa ya no avisa por una lectura rara: solo con nombre y si sigue fuera varias muestras
+- Una lectura que ninguna pieza de la placa puede dar, como −128 o 127 °C o un ventilador a −1 RPM, ya no cuenta en Sensores ni en Inicio
+- Inicio pasa a dos columnas cuando en tres no cabe un titular en una línea
+- El informe ya no repite el valor de ahora como mínimo, máximo y media en Sensores
+- El informe hecho nada más abrir Silux ya no dice «Calculando…»
+- El informe corto ya no dice «no» del arranque seguro y del TPM cuando no se pudieron leer
+- En las APU de AMD desde Renoir, la gráfica enseña su propia temperatura y no «la de la CPU»
+- Los AMD anteriores a Zen y las gráficas con radeon ya no tienen límites de temperatura que no declara la pieza
+- La potencia de un Intel ya no se pone en rojo al llegar a su límite de turbo
+- En Gráficos, «Bus de memoria» pasa a «Controlador de memoria», sin unos GB/s que no se medían
+- Los USB-C ya no enseñan como medida el voltaje y la corriente de su contrato de carga
+- Las gráficas integradas con radeon ya no salen como tarjetas aparte
+- En las Radeon RX 7000, el «Voltaje de memoria» se llama por lo que es; en las RX 5000 y 6000 ya no sale
+- Con una máquina virtual en marcha, el uso de la CPU ya no se cuenta dos veces
+- En un AMD con la base cambiada en la BIOS, tampoco sale la mínima calculada sobre ella
+- En las APU Strix Point, el voltaje de la gráfica ya no sale «en reposo» con ella trabajando
+- El consumo de una gráfica ya no pide permisos cuando con ellos tampoco saldría, como en las del chipset de los Core 2
+
+> Los núcleos LP-E necesitan un kernel 6.13 o más nuevo.
 
 ## 2026.12.7 (2026-12-07)
 
