@@ -559,8 +559,11 @@ class MemoryPage(ScrollPage):
         # ya lleva cuántos módulos lo forman.
         ocupados = sum(1 for m in modules if m.populated)
         canal = render.memory_channel_label(modules)
-        partes = [canal or _("mem.modules.one" if ocupados == 1
-                             else "mem.modules.many").format(n=ocupados)]
+        if snapshot.modules_unlisted:
+            partes = [_("memory.detail.unlisted")]
+        else:
+            partes = [canal or _("mem.modules.one" if ocupados == 1
+                                 else "mem.modules.many").format(n=ocupados)]
         if array and array.max_capacity_bytes:
             partes.append(_("memory.array.upto").format(
                 tam=render.size(array.max_capacity_bytes)))

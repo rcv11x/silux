@@ -2611,6 +2611,15 @@ class Snapshot:
         return tuple(n for n in self.notes if n.need is Need.ROOT and n.what)
 
     @property
+    def modules_unlisted(self) -> bool:
+        """Whether the firmware's table lists memory slots and leaves every
+        one empty on a machine that has memory: some old BIOSes give each a
+        size of 0, which the specification reads as «no module». Then which
+        modules there are isn't known, and «0 modules» would be false."""
+        return (bool(self.modules) and not any(m.populated for m in self.modules)
+                and bool(self.system.memory.total_bytes))
+
+    @property
     def installed_memory_bytes(self) -> Optional[int]:
         """Installed memory: the modules' sum, not what the kernel sees.
 
