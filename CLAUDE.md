@@ -723,9 +723,10 @@ Heroic:
   no va en Arreglos: nadie lo vio publicado.
 - En inglés, como se escribe en inglés: comillas "", «an NVIDIA» y frases que
   no sean una traducción al pie de la letra.
-- La tabla de descarga, solo dos filas: el normal («This one: works on almost
-  any PC») y el compat («Only if the normal one tells you it won't run on
-  your PC»). La plantilla está en `.github/release-notes.md`.
+- La tabla de descarga, solo dos filas: el normal (casi cualquier PC, con el
+  procesador y los sistemas desde los que vale) y el compat (procesadores y
+  sistemas más viejos; en un sistema viejo se baja directamente, porque el
+  normal no avisa). La plantilla está en `.github/release-notes.md`.
 - **Al publicar, la parte inglesa de las notas va también a
   `CHANGELOG.en.md`**, con el mismo título: los dos CHANGELOG van dentro de
   Silux y son las novedades que enseña al actualizar
