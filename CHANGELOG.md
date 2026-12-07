@@ -37,6 +37,7 @@ que hace falta.
 - La interfaz dice «voltaje» en todas partes, también en Sensores, Batería y los USB-C
 - Los SSD de Hikvision salen con su fabricante
 - Gráficos dice cuándo la Mesa del sistema viene sin H.264 ni HEVC, como en Fedora y openSUSE, y en Fedora qué paquete los añade
+- La prueba de procesador dice cuánto usaron otros programas, y solo entra en la comparación si se hizo en reposo; si no, dice por qué y qué hacer
 
 ### 🐛 Arreglos
 
