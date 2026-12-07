@@ -341,6 +341,14 @@ la memoria) no va: está propuesto en las notas
 
 ## Datos que se leen mal o no se leen
 
+* `db/cpu_ids.json` · baja · el mismo nodo y el mismo zócalo, escritos
+  según la tabla de la que salen: un Ryzen 5 5500 (`ryzen5-5500`) dice
+  «Cezanne», «TSMC 7nm FinFET» y «AM4», y un 5700X «Ryzen 7 (Vermeer)»,
+  «TSMC N7FF» y «AM4 (PGA-1331)».
+* `providers/storage.py` · baja · un NVMe Kingston NV3 da un «Sensor 2» a
+  74,8 °C con el disco a 26,9 y su aviso en 75 °C (`ryzen5-5500`): Inicio
+  no lo cuenta, porque el límite es el del disco. Hace falta saber del
+  tester si es el controlador caliente o un valor fijo.
 * `ui/pages/graphics.py` · media · cuando en una APU de AMD se esconden
   todas las filas de «Consumo y temperaturas» (`athlon-3000g`, `a8-6410`,
   `ryzen-ai9-hx370`), la tarjeta se va sin nombrar al pie lo que falta: «el
