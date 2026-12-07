@@ -16,6 +16,7 @@ que se ve en una página está en su apartado del informe.
 
 from __future__ import annotations
 
+import dataclasses
 import re
 import unicodedata
 from typing import Iterable, Optional
@@ -96,6 +97,9 @@ def build(snapshot, sections: Optional[Iterable[str]] = None,
     # one would restyle the whole application.
     if not inside_app:
         theme.apply(aplicacion, "dark", preferencias.density, "normal")
+    # «Calculando…» is the screen waiting a second for a figure: a report
+    # made then says it is missing.
+    snapshot = dataclasses.replace(snapshot, first_reading=False)
     foto = privacidad.anonymize(snapshot) if anonymous else snapshot
     mounts = privacidad.mount_substitutes(snapshot) if anonymous else None
     ventana = MainWindow(preferencias)

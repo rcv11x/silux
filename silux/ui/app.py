@@ -338,8 +338,9 @@ class MainWindow(QMainWindow):
         # The report preview, and how many permission notes its text had.
         self._report_preview = None
         self._report_missing: Optional[int] = None
-        # The sample after the one where permissions changed: what the helper
-        # reads as a difference (RAPL's watts) only comes with the second.
+        # The sample after the first one, or after the one where permissions
+        # changed, rebuilds it too: what is read as a difference (usage,
+        # rates, RAPL's watts through the helper) only comes with the second.
         self._report_once_more = False
         self._palette = theme.palette_for(QApplication.instance(), prefs.theme, prefs.accent)
         # El seguimiento de mínimos y máximos vive en la ventana, no en la
@@ -1193,8 +1194,9 @@ class MainWindow(QMainWindow):
         if missing == self._report_missing and not self._report_once_more:
             return
         from . import full_report
-        self._report_once_more = (self._report_missing is not None
-                                  and missing != self._report_missing)
+        self._report_once_more = ((self._report_missing is not None
+                                   and missing != self._report_missing)
+                                  or snapshot.first_reading)
         self._report_missing = missing
         dialog.set_report(full_report.build(self.for_the_report(snapshot), anonymous=True,
                                             inside_app=True, tracker=self._tracker), missing)

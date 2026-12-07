@@ -48,6 +48,7 @@ que hace falta.
 - En las APU Strix Point, el voltaje de la gráfica ya no sale «en reposo» con la gráfica funcionando: su driver no lo da, y ya no sale
 - Con el driver radeon, Gráficos enseña el reloj de la gráfica, y Sensores lo nombra; con nouveau, Gráficos enseña su voltaje, como ya hacía Sensores
 - El consumo de una gráfica ya no pide permisos cuando con ellos tampoco saldría, como en las gráficas del chipset de los Core 2, y Gráficos e Inicio dicen lo mismo; esas gráficas tampoco dicen ya que van dentro del procesador
+- El informe hecho nada más abrir Silux ya no dice «Calculando…» en Inicio y CPU: la vista previa se pone al día en cuanto llega la segunda lectura
 
 ## 2026.12.7 (2026-12-07)
 
