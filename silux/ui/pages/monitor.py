@@ -289,7 +289,7 @@ class MonitorPage(ScrollPage):
                                                               driver=gpu.driver)
                    for gpu in snapshot.gpus
                    if gpu.temperature_unpublished and gpu.temp_c is None]
-        # Los canales que el driver no nombra: «Tensión 0, 1, 2…». No se les
+        # Los canales que el driver no nombra: «Voltaje 0, 1, 2…». No se les
         # pone nombre aquí porque no se sabe: en un Super I/O, qué llega a cada
         # entrada lo decidió quien diseñó la placa. Se dice de qué chip son.
         # Los chips, por su nombre a secas: la dirección que les pega el

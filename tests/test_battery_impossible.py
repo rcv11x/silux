@@ -101,7 +101,7 @@ class TestWhatAPackCanRead(unittest.TestCase):
         self.addCleanup(__import__("shutil").rmtree, earlier.parent)
         b = foto(earlier)[0].batteries[0]
         self.assertEqual((b.impossible_voltage_v, b.design_voltage_v), (20.481, 14.8))
-        self.assertIn("- Tensión descartada: 20.48 V", report.build(foto(earlier)[0]))
+        self.assertIn("- Voltaje descartado: 20.48 V", report.build(foto(earlier)[0]))
 
 
 @unittest.skipIf(QApplication is None, "no PySide6")

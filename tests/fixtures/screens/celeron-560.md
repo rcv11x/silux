@@ -523,7 +523,7 @@ Este equipo no tiene adaptador Bluetooth.
 ## Batería
 
 Batería sin datos
-El firmware declara una batería, pero su tensión y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.
+El firmware declara una batería, pero su voltaje y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.
 
 ## Sistema
 

@@ -29,7 +29,7 @@ class TestTheZeroedBattery(unittest.TestCase):
     def test_the_report_says_so(self):
         from silux import report
 
-        self.assertIn("- Tensión y carga: a cero, sin porcentaje",
+        self.assertIn("- Voltaje y carga: a cero, sin porcentaje",
                       report.build(shared_snapshot(DUMP)))
 
     def test_a_battery_that_answers_is_not_zeroed(self):

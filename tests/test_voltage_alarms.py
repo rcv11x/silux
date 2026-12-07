@@ -174,7 +174,7 @@ class TestTheSamples(unittest.TestCase):
         board.write("in3_max", 1000)
         with fake_clock() as clock:
             for _sample in range(2 * VOLTAGE_ALARM_SAMPLES):
-                unnamed = board.sample()["Tensión 3"]
+                unnamed = board.sample()["Voltaje 3"]
                 clock.advance(1.0)
         self.assertTrue(unnamed.unnamed)
         self.assertEqual(unnamed.limits_level, "alto")

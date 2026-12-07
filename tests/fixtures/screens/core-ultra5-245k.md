@@ -533,7 +533,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Ventilador: parado (0 RPM)
 - Voltaje: 0.545 V
 - Voltaje del SoC: 0.751 V
-- Tensión del PHY de memoria: 0.717 V
+- Voltaje del PHY de memoria: 0.717 V
 
 En esta tarjeta, amdgpu no publica el voltaje de la memoria.
 

@@ -543,8 +543,8 @@ Li-poly · 30.0 Wh
 - Fabricante: SMP
 - Modelo: L17M2PB3
 - Tecnología: Li-poly
-- Tensión: 7.48 V
-- Tensión nominal: 7.50 V
+- Voltaje: 7.48 V
+- Voltaje nominal: 7.50 V
 - Capacidad: 24.6 Wh
 - Capacidad de diseño: 30.0 Wh
 
@@ -663,7 +663,7 @@ SENSORES · 16 en 6 dispositivos
   - Potencias
     - Potencia · 6.6 W
   - Voltajes
-    - Tensión · 7.477 V
+    - Voltaje · 7.477 V
 
 UHD Graphics 600: no tiene sensor de temperatura propio.
 

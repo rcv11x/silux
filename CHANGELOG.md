@@ -47,7 +47,7 @@ que hace falta.
 - La pestaña de la prueba de CPU ya no tiembla ni puede cerrar Silux con algunos tamaños de ventana, como los que dan los gestores de ventanas en mosaico
 - Con permisos, el aviso de drivetemp ya no dice que falta la temperatura de los discos SATA cuando ya se ve; ahora dice que con él la tendrías también sin permisos
 - El informe trae las cifras del último resultado de la prueba de CPU (puntos, comparación, lo que sostuvo, temperatura y reloj) también cuando la prueba no fue la Estándar
-- Una tensión de la placa ya no avisa por una sola lectura rara de su límite: avisa solo con nombre y si sigue fuera de rango varias muestras seguidas
+- Un voltaje de la placa ya no avisa por una sola lectura rara de su límite: avisa solo con nombre y si sigue fuera de rango varias muestras seguidas
 - En Inicio, Temperaturas, Red y Placa base pasan a dos columnas cuando en tres no les cabe el titular en una línea
 - El informe ya no enseña en Sensores un mínimo, un máximo y una media iguales al valor de ahora: desde la ventana trae los de la sesión, y desde la terminal solo el valor actual; en Sensores, esas columnas esperan a la segunda muestra
 - En las APU de AMD desde Renoir, la temperatura de la gráfica ya no dice «la de la CPU»: es la de su propio sensor
@@ -55,12 +55,13 @@ que hace falta.
 - Los AMD anteriores a Zen ya no tienen un límite de temperatura que pone el driver, ni un crítico que el firmware dejó sin rellenar, y las gráficas con el driver radeon tampoco el crítico que el driver pone a todas: ni se pintan en ámbar ni Inicio los da como su límite
 - La potencia de un Intel ya no se pone en rojo al llegar a su límite de turbo: llegar a sus límites es lo normal con carga
 - En Gráficos y Sensores, lo que se llamaba «Bus de memoria» y «Uso de la memoria» se llama «Controlador de memoria», y ya no lleva unos GB/s calculados
-- Los puertos USB-C ya no enseñan como medida la tensión y la corriente de su contrato de carga: con un contrato USB PD salen como «acordadas», y sin él, o con una corriente que ningún contrato puede tener, no salen
+- Los puertos USB-C ya no enseñan como medida el voltaje y la corriente de su contrato de carga: con un contrato USB PD salen como «acordados», y sin él, o con una corriente que ningún contrato puede tener, no salen
 - Las gráficas integradas con el driver radeon, como la de un A8 o un A6 de portátil, ya no salen como tarjetas aparte: dice si van en el procesador o en el chipset
-- En las Radeon RX 7000, lo que salía como «Voltaje de memoria» es la tensión de la interfaz de memoria de la propia gráfica, y sale con ese nombre; en las RX 5000 y 6000, como no se sabe qué mide, ya no sale
+- En las Radeon RX 7000, lo que salía como «Voltaje de memoria» es el voltaje de la interfaz de memoria de la propia gráfica, y sale con ese nombre; en las RX 5000 y 6000, como no se sabe qué mide, ya no sale
 - Con una máquina virtual en marcha, el uso de la CPU ya no sale más alto de lo que es: el tiempo de la máquina virtual se contaba dos veces
 - La máxima del kernel en CPU tiene en cuenta el tope que pone el sistema, como el de TLP o cpupower, y entonces avisa de que el kernel limita la frecuencia
 - En un AMD con la base cambiada en la BIOS, la mínima que el kernel calcula sobre esa base tampoco sale, como ya pasaba con las máximas
+- La interfaz dice «voltaje» en todas partes: Sensores, Batería y los puertos USB-C decían «tensión», a veces en la misma pantalla que «voltaje»
 
 ## 2026.12.6.1 (2026-12-05)
 

@@ -211,6 +211,11 @@ La interfaz va en **español neutro**: `video` y no «vídeo», `archivo` y no
 cada diez hispanohablantes están al otro lado del Atlántico y no hay motivo
 para cerrarles la puerta por una tilde.
 
+**`voltaje` y no «tensión»**, que es como se dice en el hardware de PC en
+español: «Voltaje 3», «Voltaje nominal», «Voltaje acordado». En una misma
+pantalla salían las dos palabras para lo mismo. Lo vigila
+`tests/test_voltaje.py`. En inglés, «Voltage».
+
 **El separador decimal es el punto y no se toca**: «31.3 GB», «4.55 GHz».
 No es un descuido que quede por arreglar. Si algún día se cambia, no será por
 una coma fija: seguirá el idioma del sistema, que es quien sabe cómo escribe

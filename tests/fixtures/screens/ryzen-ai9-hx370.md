@@ -597,8 +597,8 @@ Li-ion · 99.1 Wh
 ### La celda
 
 - Tecnología: Li-ion
-- Tensión: 16.63 V
-- Tensión nominal: 15.48 V
+- Voltaje: 16.63 V
+- Voltaje nominal: 15.48 V
 - Capacidad: 99.1 Wh
 - Capacidad de diseño: 99.1 Wh
 
@@ -811,12 +811,12 @@ SENSORES · 78 en 9 dispositivos
     - Temperatura 1 · 26.0 °C
 - Batería
   - Voltajes
-    - Tensión · 16.631 V
+    - Voltaje · 16.631 V
   - Corrientes
     - Corriente · 0.00 A
 - Puerto USB-C 1
   - Voltajes
-    - Tensión acordada · 20.000 V
+    - Voltaje acordado · 20.000 V
 
 ACPI, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
