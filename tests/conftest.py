@@ -21,6 +21,9 @@ the CI's jobs (`tests/reparto.py`).
 Also puts back, before every class and every test, the font, the theme and
 the language a test starts with (`tests/qt.py`): with pytest the order can't hand one test
 the font of another. Under `unittest` they're set once, when Qt starts.
+
+And, when a run checked them, it ends naming the dumps whose NVML is the old
+kind: today's NVML logic doesn't run on them (`tests/test_nvml_record.py`).
 """
 
 import pytest
@@ -86,3 +89,19 @@ def pytest_collection_modifyitems(config, items):
         kept = reparto.part_of([item.nodeid for item in items], parte)
         config.hook.pytest_deselected(items=[i for i in items if i.nodeid not in kept])
         items[:] = [i for i in items if i.nodeid in kept]
+
+
+OLD_NVML_TEST = "test_nvml_record.py::TestTheOldDumps::test_the_old_dumps_are_these"
+
+
+def pytest_terminal_summary(terminalreporter):
+    # Only after the test that checks the list, which runs in whichever
+    # worker: its report reaches this process either way.
+    if not any(report.nodeid.endswith(OLD_NVML_TEST)
+               for report in terminalreporter.stats.get("passed", [])):
+        return
+    from tests.test_nvml_record import old_nvml_dumps
+
+    terminalreporter.write_line(
+        "Dumps with the old NVML record (Silux's cards, not NVML's calls), until a new "
+        "report redoes them: " + ", ".join(old_nvml_dumps()))

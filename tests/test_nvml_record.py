@@ -18,6 +18,23 @@ from tests.arbol import arbol
 
 SERIAL = "1650123456789"
 
+# The dumps that kept the cards Silux made of NVML's answers, not the calls.
+# Only shrinks: a dump made now records the calls, and one redone from a new
+# report leaves the list. The suite names them when it ends (conftest.py).
+OLD_NVML_DUMPS = {"i5-12450h", "i7-10700f", "i7-12700kf", "i7-4710hq", "ryzen5-5600g",
+                  "ryzen7-5800x"}
+
+
+def old_nvml_dumps() -> list[str]:
+    from tests.test_equipos import volcados
+
+    found = []
+    for folder in volcados():
+        kept = json.loads((folder / sysroot.RECORDING_FILE).read_text())
+        if "tarjetas" in (kept.get("nvml") or {}) and nvml_record.SPACE not in kept:
+            found.append(folder.name)
+    return sorted(found)
+
 
 class _WithSerial(fake_nvml.FakeNvml):
     """The fake card, also answering its serial number and UUID."""
@@ -139,6 +156,12 @@ class TestWhatTheDumpDoesNotHave(unittest.TestCase):
         with mounted({"nvml": {"abierta": False}}), \
                 mock.patch.object(nvml.ctypes, "CDLL", side_effect=AssertionError):
             self.assertFalse(nvml.Nvml().open())
+
+
+class TestTheOldDumps(unittest.TestCase):
+
+    def test_the_old_dumps_are_these(self):
+        self.assertEqual(set(old_nvml_dumps()), OLD_NVML_DUMPS)
 
 
 class TestTheProviderOnADump(unittest.TestCase):
