@@ -52,6 +52,7 @@ que hace falta.
 - En Gráficos, «Bus de memoria» pasa a «Controlador de memoria», sin unos GB/s que no se medían
 - Los USB-C ya no enseñan como medida el voltaje y la corriente de su contrato de carga
 - Las gráficas integradas con radeon ya no salen como tarjetas aparte
+- Una gráfica integrada ya no dice «Ensamblada por» con el fabricante del equipo o de la placa
 - En las Radeon RX 7000, el «Voltaje de memoria» se llama por lo que es; en las RX 5000 y 6000 ya no sale
 - Con una máquina virtual en marcha, el uso de la CPU ya no se cuenta dos veces
 - En un AMD con la base cambiada en la BIOS, tampoco sale la mínima calculada sobre ella
