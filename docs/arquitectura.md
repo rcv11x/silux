@@ -207,6 +207,8 @@ silux/
 ├─ gpuapi.py       OpenGL, Vulkan, OpenCL y VA-API, en otro proceso
 ├─ amdgpu.py, i915.py   ioctl DRM de cada fabricante
 ├─ nvml.py         NVIDIA propietaria, que no publica nada en sysfs
+├─ nvml_record.py  cada llamada a NVML con lo que contestó, grabada en el
+│                  volcado y contestada desde él al montarlo
 ├─ gpumetrics.py   telemetría del firmware AMD: por qué se frena la tarjeta
 ├─ edid.py         la chapa del monitor, con sus extensiones CTA-861
 ├─ spd.py          el chip de identificación de la RAM (DDR4 y DDR5)

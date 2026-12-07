@@ -185,6 +185,15 @@ def recorded_data() -> dict:
     return result
 
 
+def recording(space: str) -> Optional[dict]:
+    """What is being recorded under `space`, to add to as it is asked; None
+    when nothing is being dumped. For answers that come one call at a time
+    rather than from one function (`nvml_record`)."""
+    if _recording is None:
+        return None
+    return _recording.setdefault(space, {})
+
+
 def forget() -> None:
     """For tests that switch dumps within one process."""
     _cache.clear()

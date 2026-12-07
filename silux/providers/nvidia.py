@@ -20,7 +20,7 @@ import os
 import time
 from typing import Optional
 
-from .. import nvml, sysroot
+from .. import nvml, nvml_record, sysroot
 from ..i18n import _
 from ..model import GpuClocks, GpuMemory, Need, PcieLink
 from ..uevents import DeviceChanges, Discovery
@@ -63,10 +63,11 @@ class NvidiaGpus(Provider):
         self._clock = time.monotonic
 
     def available(self) -> bool:
-        # With a dump, what was recorded answers: open or not, and which cards
-        # it gave (`sysroot.recorded`). Never this machine's NVML.
-        if sysroot.active():
-            return bool(sysroot.recorded("nvml", "abierta", self.client.open))
+        # A dump made before NVML's calls were recorded answers with the
+        # cards it kept (`sysroot.recorded`); one with the calls, through
+        # them (`nvml_record`), as a machine. Never this machine's NVML.
+        if sysroot.active() and not nvml_record.in_dump():
+            return self._open()
         self._states = runtime_states(self._on_the_bus.get())
         for slot, state in self._states.items():
             if state in SUSPENDED:
@@ -82,6 +83,11 @@ class NvidiaGpus(Provider):
             # cards are still said to rest (`_how_they_rest`).
             self.client.close()
             return bool(self._states)
+        return self._open()
+
+    def _open(self) -> bool:
+        if nvml_record.in_dump():
+            return self.client.open()
         return bool(sysroot.recorded("nvml", "abierta", self.client.open))
 
     def _leaving_them_alone(self) -> bool:
@@ -124,6 +130,9 @@ class NvidiaGpus(Provider):
     def _cards(self) -> list[nvml.NvidiaGpu]:
         """What NVML answers, recorded for the dumps: as dictionaries and
         without the serial number, which nothing uses."""
+        if nvml_record.in_dump():
+            return self.client.devices()
+
         def ask():
             return [dict(dataclasses.asdict(t), serial=None) for t in self.client.devices()]
         raw_cards = sysroot.recorded("nvml", "tarjetas", ask) or ()
@@ -136,7 +145,7 @@ class NvidiaGpus(Provider):
         return None       # without an NVIDIA nothing is missing
 
     def collect(self, draft: Draft) -> None:
-        live = not sysroot.active()
+        live = not sysroot.active() or nvml_record.in_dump()
         if live:
             self._how_they_rest(draft)
         cards = self._cards()

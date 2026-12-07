@@ -323,6 +323,20 @@ driver de Vulkan de Mesa, encima de nouveau: no añade ningún sensor.
 - **Las ramas**: el [calendario de retirada](https://forums.developer.nvidia.com/t/unix-graphics-feature-deprecation-schedule/60588)
   de NVIDIA: la 580 es la última para Maxwell, Pascal y Volta.
 
+## En los volcados
+
+Un volcado graba cada llamada a NVML con lo que contestó: el código de
+retorno y lo que escribió en cada argumento de salida, en las dos fotos que
+toma. Al montarlo, esas mismas llamadas se contestan desde ahí, así que la
+lógica de Silux de hoy corre entera sobre lo que dijo la tarjeta de verdad
+(`nvml_record.py`). El número de serie se graba en blanco, y el UUID sale en
+ceros con el resto del volcado.
+
+Los volcados de antes solo guardan las tarjetas que concluyó la versión que
+los hizo, y se siguen leyendo así hasta que un informe nuevo los rehace. El
+consumo del `ryzen5-5600g` está corregido a mano: lo grabó una versión que
+tomaba el búfer de muestras por el consumo.
+
 ## Lo que no se ha confirmado
 
 - Que la sesión abierta de NVML sea lo que mantenía despierta la RTX A1000

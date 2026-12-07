@@ -18,6 +18,7 @@ import ctypes
 from dataclasses import dataclass
 from typing import Optional
 
+from . import nvml_record
 from .model import PLAUSIBLE
 
 LIBRARIES = ("libnvidia-ml.so.1", "libnvidia-ml.so")
@@ -242,12 +243,8 @@ class Nvml:
     def open(self) -> bool:
         if self._active:
             return True
-        for name in LIBRARIES:
-            try:
-                self._lib = ctypes.CDLL(name)
-                break
-            except OSError:
-                continue
+        # The dump's recorded answers when one is mounted (`nvml_record`).
+        self._lib = nvml_record.library(_load)
         if self._lib is None:
             return False
         init = self._symbol("nvmlInit_v2", "nvmlInit")
@@ -651,6 +648,15 @@ class Nvml:
             throttled=None if flags is None else bool(reasons),
             throttle_reasons=reasons,
         )
+
+
+def _load() -> Optional[ctypes.CDLL]:
+    for name in LIBRARIES:
+        try:
+            return ctypes.CDLL(name)
+        except OSError:
+            continue
+    return None
 
 
 def power_ceiling_w(highest_limit_w: Optional[float]) -> float:
