@@ -64,11 +64,15 @@ class TestPropiedadesExportadas(unittest.TestCase):
         # Whether nothing was read from a card: `suspended` or
         # `left_to_sleep`, both already in the JSON.
         ("Gpu", "resting"),
+        # How many times the driver's memory clock GPU-Z's is: `vendor` and
+        # `memory.kind`, both already in the JSON.
+        ("Gpu", "memory_clock_scale"),
         # Whether a voltage is a GPU core's rail («vddgfx»), which reads a few
         # millivolts at rest: `device_kind`, `kind` and `chip_label`, all
         # already in the JSON.
         ("Sensor", "gpu_core_rail"),
         ("Sensor", "gpu_core_clock"),
+        ("Sensor", "gpu_memory_clock"),
     }
 
     def test_ninguna_propiedad_se_queda_fuera(self):

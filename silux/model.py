@@ -2809,7 +2809,7 @@ _COMPUTED: dict[str, tuple[str, ...]] = {
              "refresh_summary", "best_mode"),
     "VideoMode": ("label",),
     "Gpu": ("display_name", "pci_id", "subsystem_id", "connected_displays", "temp_level",
-            "built_in", "temp_is_the_chips"),
+            "built_in", "temp_is_the_chips", "patented_codecs_left_out"),
     "NetworkTraffic": ("dropped", "errors", "total_bytes", "total_rate_bps", "problems"),
     "NetworkInterface": ("display_name", "active", "received_packets_fit",
                          "sent_packets_fit"),
