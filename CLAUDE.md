@@ -41,7 +41,7 @@ python3 tools/comprobar_privacidad.py  # antes de publicar nada
 python3 tools/dump_fingerprint.py --save     # el JSON y el informe de cada volcado, antes de un cambio
 python3 tools/dump_fingerprint.py --compare  # y después: tienen que salir idénticos
 python3 tools/medir_consumo.py         # lo que gasta, contra sus objetivos (regla 7)
-python3 tools/capturas_readme.py       # las capturas del README, con permisos
+python3 tools/capturas_readme.py       # las de capturas/, al publicar y con el equipo en reposo
 python3 tools/build_appimage.py --container   # el AppImage que se reparte
 python3 tools/probar_en_minimo.py --container # la suite en el Python del suelo
 python3 tools/agitar_ventana.py --ventanas 6  # cierres de Qt con la ventana cambiando de forma
@@ -416,9 +416,11 @@ silux/
 ├─ saved.py        el historial de una prueba, que no pierde lo que guardó
 │                  una versión más nueva ni pisa un archivo que no entiende
 ├─ history.py      dónde se guarda lo de este equipo: pruebas e informes
-├─ updates.py      lo único que sale a la red: la versión nueva al abrirse
-│                  (se apaga en Ajustes) y, solo si se pide, la sustitución
-│                  comprobada del AppImage
+├─ updates.py      una de las dos cosas que salen a la red: la versión nueva
+│                  al abrirse (se apaga en Ajustes) y, solo si se pide, la
+│                  sustitución comprobada del AppImage
+├─ report_upload.py  la otra, solo al pulsar «Enviar»: el informe anónimo,
+│                  al servidor del autor, con el HTTPS de updates.py
 ├─ providers/      una fuente cada uno; ninguno conoce a los demás
 │                  (pci.py, devices.py y cpuidle.py son los de los datos
 │                  nuevos; `devices.py` no abre nunca un número de serie)
@@ -456,10 +458,10 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   `benchmarks.json` se queda en el disco de quien lo tenga, sin leerse.
   [docs/benchmark.md](docs/benchmark.md)
 - Qué se ha validado contra qué pieza y qué se escribió a ciegas (NVIDIA sí,
-  ARM no): [docs/equipos-probados.md](docs/equipos-probados.md). Hay treinta
-  y nueve equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
+  ARM no): [docs/equipos-probados.md](docs/equipos-probados.md). Hay cuarenta
+  equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
   el Ryzen 7 5800X3D, una máquina QEMU/KVM como la de un probador
-  (`qemu-kvm`, hecha aquí con QEMU), y treinta y cinco importados del anexo de un
+  (`qemu-kvm`, hecha aquí con QEMU), y treinta y seis importados del anexo de un
   informe: un ThinkPad T14 (`i5-1135g7`), un sobremesa con Gentoo,
   OpenRC y una RTX 4060 (`i7-10700f`), un Lenovo LOQ híbrido con una RTX
   4050 (`i5-12450h`), un portátil con un Celeron N4000 (`celeron-n4000`),
@@ -498,9 +500,10 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   un Core Ultra 5 245K, Arrow Lake híbrido sin Hyper-Threading, con una RX
   7900 GRE y una placa Z890 de Gigabyte (`core-ultra5-245k`), un HP Omni
   100 todo en uno con un Athlon II X2 250u, el primer K10, y la gráfica
-  RS880 del chipset (`athlon-ii-x2-250u`), y un Ryzen 7 5700X con la
+  RS880 del chipset (`athlon-ii-x2-250u`), un Ryzen 7 5700X con la
   primera Navi 32 (RX 7800 XT), Fedora y la red por un móvil con RNDIS
-  (`ryzen7-5700x`).
+  (`ryzen7-5700x`), y un Ryzen 5 5500 con una RTX 3060 Ti, el driver de
+  NVIDIA y un aviso del kernel con su volcado entero (`ryzen5-5500`).
 - Lo que enseña cada volcado, página a página, está en
   `tests/fixtures/screens/`: un cambio que lo altera falla en
   `test_screen_references` hasta que se rehace con
