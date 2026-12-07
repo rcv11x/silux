@@ -1,0 +1,5 @@
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo: 2200167   10653    0    0    0     0          0         0  2200167   10653    0    0    0     0       0          0
+enp3s0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+enp1s0f0u8: 30144636376 21302597    0    0    0     0          0         0 1554602239 12144554    0    0    0     0       0          0
