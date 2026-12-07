@@ -1616,6 +1616,12 @@ RADEON_CHIPSET_IGPS = frozenset({
     0x9613, 0x9614, 0x9615, 0x9616, 0x9710, 0x9711, 0x9712, 0x9713, 0x9714, 0x9715,
 })
 
+# How GPU-Z and TechPowerUp's database give a card's memory clock: GDDR6's
+# is its data rate over 8 (an RX 9070 XT's 20.1 Gbps, 2518 MHz). amdgpu gives
+# GDDR6's over 16, half that figure; the other types as they do. The
+# firmware's average (`memory_average_hz`) already comes as GPU-Z's.
+AMD_MEMORY_CLOCK_SCALE = {"GDDR6": 2}
+
 
 @dataclass(frozen=True, slots=True)
 class Gpu:
@@ -1806,6 +1812,14 @@ class Gpu:
         if self.vendor_id == 0x8086 or (self.vendor_id is None and self.vendor == "Intel"):
             return "chipset" if self.device_id in INTEL_CHIPSET_GRAPHICS else "cpu"
         return "chipset"
+
+    @property
+    def memory_clock_scale(self) -> int:
+        """How many times the driver's memory clock is the one GPU-Z and the
+        makers quote: 2 for an AMD's GDDR6, 1 otherwise."""
+        if self.vendor != "AMD":
+            return 1
+        return AMD_MEMORY_CLOCK_SCALE.get(self.memory.kind or "", 1)
 
     @property
     def temp_is_the_chips(self) -> bool:
@@ -2440,6 +2454,12 @@ class Sensor:
         with the core switched off."""
         return (self.device_kind == DeviceKind.GPU and self.kind is SensorKind.CLOCK
                 and (self.chip_label or "").lower() == "sclk")
+
+    @property
+    def gpu_memory_clock(self) -> bool:
+        """Whether it is a GPU memory's clock (hwmon's «mclk»)."""
+        return (self.device_kind == DeviceKind.GPU and self.kind is SensorKind.CLOCK
+                and (self.chip_label or "").lower() == "mclk")
 
     @property
     def group(self) -> str:

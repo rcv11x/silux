@@ -1145,7 +1145,7 @@
   "gpu.tip.limits": "Someone changed the graphics engine's minimum or maximum from what the silicon allows, by hand or with a tool. It shows here because it is the one in effect.",
   "gpu.tip.mall": "AMD's cache between the L2 and video memory: it keeps what repeats most so as not to go to VRAM.",
   "gpu.tip.memavg": "The memory clock's average over the firmware's last window, the time it sleeps included. It isn't the data rate.",
-  "gpu.tip.odset": "The limits the driver has in force for the core and the memory, and the voltage offset. The driver doesn't say whether they are the factory's or someone changed them (with LACT or CoreCtrl, say). The memory's are in the same megahertz as its steps.",
+  "gpu.tip.odset": "The limits the driver has in force for the core and the memory, and the voltage offset. The driver doesn't say whether they are the factory's or someone changed them (with LACT or CoreCtrl, say). The memory's are in the same megahertz as its steps; on GDDR6, twice what the driver writes.",
   "gpu.tip.pixels": "Calculated: render output units × {clock}, the top clock the card reports.",
   "gpu.tip.powercap": "The first is the limit in force; the other, the factory one. It can be set within that range.",
   "gpu.tip.powerestimate": "The driver calculates it; no sensor measures it. That's why it isn't in the power chart or in Sensors.",

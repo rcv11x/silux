@@ -196,10 +196,6 @@ la memoria) no va: está propuesto en las notas
     nivel.
 * **Del sobremesa con Ryzen 7 5700X y RX 7800 XT** (volcado
   `ryzen7-5700x`, de la 2026.12.7):
-  - Gráficos · media · el reloj de memoria de una AMD con GDDR6 sale doble
-    en Gráficos, como en GPU-Z («912 MHz»), y como lo da el driver en
-    Sensores y en los escalones («456 MHz»), con el mismo nombre. También
-    en la RX 7900 XTX del `7800x3d`.
   - Gráficos · baja · OpenCL dice «30 unidades de cómputo» en una tarjeta de
     60: con ROCm, en una RDNA cada una es un WGP (dos CU); con rusticl, en
     una Iris Xe, un subslice. No dice de quién es la cuenta.

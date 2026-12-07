@@ -365,7 +365,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 ##### Para expertos
 
 - Escalones del núcleo: 500 · ▸31 · 2790 MHz
-- Escalones de la memoria: 96 · ▸456 · 772 · 875 · 1124 · 1258 MHz
+- Escalones de la memoria: 192 · ▸912 · 1544 · 1750 · 2248 · 2516 MHz
 - Infinity Fabric: 307 · ▸1079 · 2400 MHz
 - SoC: 417 · ▸505 · 1476 MHz
 - Pantalla (DCEFCLK): 147 · ▸236 · 1800 MHz
@@ -762,7 +762,7 @@ SENSORES · 61 en 6 dispositivos
     - Memoria · 1.254 V
   - Relojes
     - Núcleo · 52.0 MHz
-    - Memoria · 456.0 MHz
+    - Memoria · 912.0 MHz
     - Memoria (media) · 908.0 MHz
     - SoC · 505.0 MHz
   - Ocupación

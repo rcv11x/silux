@@ -50,6 +50,7 @@ class DerivedSensors(Provider):
         self._shared_package(draft)
         self._power_from_rapl(draft)
         self._core_clock_over_the_interval(draft)
+        self._memory_clock_as_graphics_shows_it(draft)
         if not draft.types:
             # The GPUs may have data even without an identified processor.
             draft.sensors.extend(self._graphics(draft))
@@ -74,6 +75,17 @@ class DerivedSensors(Provider):
         draft.sensors[:] = [
             dataclasses.replace(sensor, value=clocks[sensor.device_key] / 1e6)
             if sensor.gpu_core_clock and sensor.device_key in clocks else sensor
+            for sensor in draft.sensors]
+
+    @staticmethod
+    def _memory_clock_as_graphics_shows_it(draft: Draft) -> None:
+        """A GPU memory's clock in Sensors is the one Graphics shows: an
+        AMD's GDDR6 as GPU-Z writes it, twice what hwmon gives."""
+        scales = {f"gpu:{gpu['pci_slot']}": frozen_gpu(gpu).memory_clock_scale
+                  for gpu in draft.gpus if gpu.get("pci_slot")}
+        draft.sensors[:] = [
+            dataclasses.replace(sensor, value=sensor.value * scales[sensor.device_key])
+            if sensor.gpu_memory_clock and scales.get(sensor.device_key, 1) != 1 else sensor
             for sensor in draft.sensors]
 
     @staticmethod

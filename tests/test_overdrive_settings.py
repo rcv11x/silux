@@ -73,7 +73,8 @@ class TestOnThePage(unittest.TestCase):
         section = page._sections[0]
         value = section.expert._values[_("gpu.expert.odset")]
         self.assertFalse(value.isHidden())
-        self.assertEqual(value.full_text(), render.overdrive_settings(gpu.clocks))
+        self.assertEqual(value.full_text(),
+                         render.overdrive_settings(gpu.clocks, gpu.memory_clock_scale))
 
 
 if __name__ == "__main__":

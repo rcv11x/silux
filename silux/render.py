@@ -2434,16 +2434,18 @@ def gpu_power_range(gpu) -> str:
 ACTIVE_STEP = "▸"
 
 
-def dpm_levels(levels) -> str:
-    """«▸500 · 2520 MHz»: a DPM table's steps, the one in use marked. Under
-    the first, AMD's deep sleep says its clock after them, and «en reposo»
-    only when the driver says the core is off (at 0) or marks no step."""
-    steps = " · ".join(f"{ACTIVE_STEP if level.active else ''}{figure(level.hz / 1e6, 0)}"
-                       for level in levels if not level.deep_sleep) + " MHz"
+def dpm_levels(levels, scale: int = 1) -> str:
+    """«▸500 · 2520 MHz»: a DPM table's steps, the one in use marked, each
+    `scale` times the driver's (`Gpu.memory_clock_scale`). Under the first,
+    AMD's deep sleep says its clock after them, and «en reposo» only when the
+    driver says the core is off (at 0) or marks no step."""
+    steps = " · ".join(
+        f"{ACTIVE_STEP if level.active else ''}{figure(level.hz * scale / 1e6, 0)}"
+        for level in levels if not level.deep_sleep) + " MHz"
     sleeping = next((level for level in levels if level.deep_sleep and level.active), None)
     if sleeping is not None and sleeping.hz:
         steps += " · " + _("gpu.expert.now.deepsleep").format(
-            mhz=figure(sleeping.hz / 1e6, 0))
+            mhz=figure(sleeping.hz * scale / 1e6, 0))
     elif not any(level.active and level.hz for level in levels):
         steps += " · " + _("gpu.expert.now.asleep")
     return steps
@@ -2456,18 +2458,20 @@ def power_profile(name: str) -> str:
     return name if text == key else f"{text} ({name})"
 
 
-def overdrive_settings(clocks) -> Optional[str]:
+def overdrive_settings(clocks, memory_scale: int = 1) -> Optional[str]:
     """«core 500–2990 MHz · memory 97–1300 MHz · core voltage −20 mV»: the
-    OverDrive table in force, in the driver's own clocks (the memory's as
-    its DPM steps). A zero offset is no offset, and isn't said."""
-    mhz = lambda hz: f"{hz / 1e6:.0f}"
+    OverDrive table in force, the memory's as its DPM steps are written
+    (`memory_scale`, `Gpu.memory_clock_scale`). A zero offset is no offset,
+    and isn't said."""
+    mhz = lambda hz, scale=1: f"{hz * scale / 1e6:.0f}"
     parts = []
     if clocks.od_core_hz:
         parts.append(_("gpu.od.core").format(low=mhz(clocks.od_core_hz[0]),
                                             high=mhz(clocks.od_core_hz[1])))
     if clocks.od_memory_hz:
-        parts.append(_("gpu.od.memory").format(low=mhz(clocks.od_memory_hz[0]),
-                                              high=mhz(clocks.od_memory_hz[1])))
+        parts.append(_("gpu.od.memory").format(
+            low=mhz(clocks.od_memory_hz[0], memory_scale),
+            high=mhz(clocks.od_memory_hz[1], memory_scale)))
     if clocks.od_voltage_offset_mv:
         parts.append(_("gpu.od.offset").format(
             mv=f"{clocks.od_voltage_offset_mv:+d}".replace("-", "−")))
@@ -3163,12 +3167,6 @@ def gpu_sleep(gpu) -> str:
     return percent(gpu.sleep_percent)
 
 
-# How GPU-Z and TechPowerUp's database give a card's memory clock: GDDR6's
-# is its data rate over 8 (an RX 9070 XT's 20.1 Gbps, 2518 MHz). amdgpu gives
-# GDDR6's over 16, half that figure; the other types as they do.
-AMD_MEMORY_CLOCK_SCALE = {"GDDR6": 2}
-
-
 def gpu_memory_clock(gpu, driver_hz: Optional[int], rate: bool = False) -> str:
     """A memory clock the driver gives, as GPU-Z writes it: «2516 MHz»; with
     `rate`, the rate data moves at beside it, «2516 MHz · 20.1 Gbps
@@ -3180,9 +3178,8 @@ def gpu_memory_clock(gpu, driver_hz: Optional[int], rate: bool = False) -> str:
         return DASH
     if gpu.vendor != "AMD":
         return hz(driver_hz)
-    kind = gpu.memory.kind or ""
-    text = f"{driver_hz * AMD_MEMORY_CLOCK_SCALE.get(kind, 1) / 1e6:.0f} MHz"
-    if rate and (transfers := TRANSFERS.get(kind)):
+    text = f"{driver_hz * gpu.memory_clock_scale / 1e6:.0f} MHz"
+    if rate and (transfers := TRANSFERS.get(gpu.memory.kind or "")):
         return _("gpu.clock.memrate").format(
             clock=text, rate=f"{driver_hz * transfers / 1e9:.1f} Gbps")
     return text

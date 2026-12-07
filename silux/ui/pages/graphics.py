@@ -1060,13 +1060,16 @@ class GpuSection(QWidget):
         clocks = gpu.clocks
         tables = {"gpu.expert.sclk": clocks.core_levels, "gpu.expert.mclk": clocks.memory_levels}
         tables.update({f"gpu.expert.{name}": levels for name, levels in clocks.other_levels})
-        values = {key: render.dpm_levels(levels) for key, levels in tables.items() if levels}
+        values = {key: render.dpm_levels(
+                      levels, gpu.memory_clock_scale if key == "gpu.expert.mclk" else 1)
+                  for key, levels in tables.items() if levels}
         if clocks.power_profile:
             values["gpu.expert.profile"] = render.power_profile(clocks.power_profile)
         if clocks.overdrive is not None:
             values["gpu.expert.overdrive"] = _("gpu.expert.on" if clocks.overdrive
                                                else "gpu.expert.off")
-        if clocks.overdrive and (settings := render.overdrive_settings(clocks)):
+        if clocks.overdrive and (settings := render.overdrive_settings(
+                clocks, gpu.memory_clock_scale)):
             values["gpu.expert.odset"] = settings
         tips = {"gpu.expert.odset": _("gpu.tip.odset")}
         for key in EXPERT_FIELDS:

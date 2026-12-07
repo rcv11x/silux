@@ -1145,7 +1145,7 @@
   "gpu.tip.limits": "Alguien ha cambiado el mínimo o el máximo del motor gráfico respecto a lo que admite el silicio, a mano o con una herramienta. Se ve aquí porque es el que manda.",
   "gpu.tip.mall": "La caché de AMD entre la L2 y la memoria de video: guarda lo que más se repite para no ir a la VRAM.",
   "gpu.tip.memavg": "La media del reloj de la memoria en la última ventana del firmware, contando el tiempo que pasa dormida. No es la tasa de datos.",
-  "gpu.tip.odset": "Los límites que tiene puestos el driver para el núcleo y la memoria, y el ajuste del voltaje. El driver no dice si son los de fábrica o los cambió alguien (con LACT o CoreCtrl, por ejemplo). La memoria va en los mismos megahercios que sus escalones.",
+  "gpu.tip.odset": "Los límites que tiene puestos el driver para el núcleo y la memoria, y el ajuste del voltaje. El driver no dice si son los de fábrica o los cambió alguien (con LACT o CoreCtrl, por ejemplo). La memoria va en los mismos megahercios que sus escalones; en GDDR6, el doble de lo que escribe el driver.",
   "gpu.tip.pixels": "Calculado: unidades de rasterizado × {clock}, el reloj máximo que da la tarjeta.",
   "gpu.tip.powercap": "El primero es el límite que aplica ahora; el otro, el de fábrica. Se puede poner entre esos valores.",
   "gpu.tip.powerestimate": "Lo calcula el driver, no lo mide un sensor. Por eso no sale en la gráfica de consumo ni en Sensores.",
