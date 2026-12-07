@@ -1555,7 +1555,9 @@ class MainWindow(QMainWindow):
     def _letting_go_of_the_pages(self) -> None:
         """Before the pages are thrown away: what was frozen can be collected
         again (frozen, a cycle is never freed), and malloc gives back what
-        they held once they are gone."""
+        they held once they are gone. What moves on them goes with them: the
+        next sample finds what moves on the new ones."""
+        self._animables = []
         if gc.get_freeze_count():
             gc.unfreeze()
             self._freeze_pending = True
@@ -1700,14 +1702,22 @@ class MainWindow(QMainWindow):
         # The list is made once per sample (`_on_sample`), not at every beat:
         # searching all the window's widgets thirty times a second cost more
         # than painting.
-        bars_moving = charts_moving = False
+        bars_moving = charts_moving = gone = False
         for animated in self._animables:
+            # The list is from the last sample, and a widget can go before
+            # the next one: a rebuild, a part that leaves, the full report
+            # flushing what was pending deletion. Its chart is no more.
+            if not shiboken6.isValid(animated):
+                gone = True
+                continue
             if not animated.advance(phase):
                 continue
             if isinstance(animated, GLIDING):
                 charts_moving = True
             else:
                 bars_moving = True
+        if gone:
+            self._animables = [a for a in self._animables if shiboken6.isValid(a)]
         if not (bars_moving or charts_moving):
             # Everything is where it goes: until the next sample, which
             # starts it again, every frame would repeat the last one.

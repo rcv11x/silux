@@ -647,6 +647,11 @@ la memoria) no va: está propuesto en las notas
 
 ## Interfaz
 
+* `ui/app.py` · baja · un informe de un Ryzen 5 5500 con CachyOS traía la
+  traza del latido de las gráficas preguntando a una `Sparkline` ya borrada.
+  El latido ya salta lo borrado y un cambio de apariencia vacía su lista,
+  pero el camino por el que se borró esa gráfica entre dos muestras no se ha
+  reproducido. Preguntar al tester qué hacía en ese momento.
 * `ui/sensortree.py` · media · las curvas de Sensores no se deslizan: van
   encima de las filas, y cada fotograma repintaba todas las de debajo. Con
   movimiento fluido, en pantalla y a 1920 maximizado, era un 32,6 % de un
