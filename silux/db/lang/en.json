@@ -873,6 +873,8 @@
   "gpu.codec.encode": "Encode",
   "gpu.codec.name": "Codec",
   "gpu.codec.no": "Not accelerated: the processor does it",
+  "gpu.codec.patents": "This system's Mesa comes without the patented codecs (H.264, HEVC and VC-1): the table shows what it offers, not everything the card can decode.",
+  "gpu.codec.patents.fedora": "Fedora's Mesa comes without the patented codecs (H.264, HEVC and VC-1): the table shows what it offers, not everything the card can decode. mesa-va-drivers-freeworld, from RPM Fusion, adds them.",
   "gpu.codec.profiles": "Profiles",
   "gpu.codec.yes": "Accelerated by the card",
   "gpu.display.color": "Colour and HDR",

@@ -544,6 +544,8 @@ En esta tarjeta, amdgpu no publica el voltaje de la memoria.
 | VP9 | ✓ | ✗ | 10 bits | Profile 0, Profile 2 |
 | JPEG | ✓ | ✗ | 8 bits | Baseline |
 
+La Mesa de este sistema viene sin los códecs con patentes (H.264, HEVC y VC-1): la tabla dice lo que ofrece, no todo lo que decodifica la tarjeta.
+
 #### Bibliotecas gráficas
 
 | API | VERSIÓN | DRIVER | DETALLE |

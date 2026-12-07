@@ -554,6 +554,11 @@ class GpuSection(QWidget):
         self.codecs = Table([_(h) for h in CODEC_HEADERS],
                             numeric=(False, False, False, True, False))
         self.codec_card.body.addWidget(self.codecs)
+        self.codecs_note = QLabel("")
+        self.codecs_note.setObjectName("Muted")
+        self.codecs_note.setWordWrap(True)
+        self.codecs_note.setFont(ui_font(theme.METRICS.small_pt))
+        self.codec_card.body.addWidget(self.codecs_note)
         layout.addWidget(self.codec_card)
 
         self.api_card = api_card = Card(_("gpu.card.apis"))
@@ -737,9 +742,10 @@ class GpuSection(QWidget):
             self._notices_host.addWidget(aviso)
 
     def apply(self, gpu: Gpu, recorte: str = "", apis_on_this_machine: bool = False,
-              apis_not_asked: bool = False) -> None:
+              apis_not_asked: bool = False, codecs_note: str = "") -> None:
         """`apis_not_asked`: OpenGL and Vulkan weren't asked yet, to keep a
-        card asleep; that a card has none of them says nothing then."""
+        card asleep; that a card has none of them says nothing then.
+        `codecs_note` goes under the codecs (`render.patented_codecs`)."""
         self._apis_en_el_equipo = apis_on_this_machine
         self._apis_not_asked = apis_not_asked
         d = render.DASH
@@ -860,7 +866,7 @@ class GpuSection(QWidget):
         self._apply_no_aplica(gpu)
         self._apply_expert(gpu)
         self._apply_engines(gpu)
-        self._apply_codecs(gpu)
+        self._apply_codecs(gpu, codecs_note)
         # A driver that is installed and rejects this card says so, with its
         # reason when it gave one.
         rejected = [(name, d, d, _("gpu.apis.rejected") + (f": {reason}" if reason else ""))
@@ -1138,7 +1144,7 @@ class GpuSection(QWidget):
             for motor in gpu.engines
         ], locked=bloqueadas)
 
-    def _apply_codecs(self, gpu: Gpu) -> None:
+    def _apply_codecs(self, gpu: Gpu, note: str = "") -> None:
         """Qué códecs acelera la tarjeta, y en qué sentido.
 
         Se esconde entera si no hay VA-API que preguntar: una tabla vacía se
@@ -1148,6 +1154,8 @@ class GpuSection(QWidget):
         self.codec_card.setVisible(bool(gpu.codecs))
         if not gpu.codecs:
             return
+        self.codecs_note.setText(note)
+        self.codecs_note.setVisible(bool(note))
         self.codecs.set_rows([
             (codec.name,
              SI if codec.decode else NO,
@@ -1534,7 +1542,8 @@ class GraphicsPage(ScrollPage):
             seccion.apply(gpu, render.throttle_episode(
                 self._recortes.relevant(clave, ahora), ahora) or "",
                 apis_on_this_machine=any(g.apis for g in snapshot.gpus),
-                apis_not_asked=any(n.key == "prov.apis.asleep" for n in snapshot.notes))
+                apis_not_asked=any(n.key == "prov.apis.asleep" for n in snapshot.notes),
+                codecs_note=render.patented_codecs(gpu, snapshot.system))
 
         self._apply_notices(snapshot)
 

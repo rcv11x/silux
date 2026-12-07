@@ -161,6 +161,7 @@ class SystemIdentity(Provider):
         draft.system = System(
             distribution=release.get("PRETTY_NAME") or release.get("NAME"),
             distribution_id=release.get("ID"),
+            distribution_like=tuple(release.get("ID_LIKE", "").split()),
             version_id=release.get("VERSION_ID"),
             variant=release.get("VARIANT"),
 

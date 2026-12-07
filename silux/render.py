@@ -3226,6 +3226,15 @@ def gpu_card_maker(gpu) -> Optional[str]:
     return maker(gpu.subsystem_name)
 
 
+def patented_codecs(gpu, system) -> str:
+    """Under the codecs, that Mesa came without the patented ones; on
+    Fedora, with the package that adds them. Empty otherwise."""
+    if not gpu.patented_codecs_left_out:
+        return ""
+    fedora = system is not None and system.fedora_family
+    return _("gpu.codec.patents.fedora" if fedora else "gpu.codec.patents")
+
+
 def monitor_name(monitor: Optional[Edid]) -> str:
     """The model as the sticker on the back would show it."""
     if monitor is None:

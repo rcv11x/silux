@@ -873,6 +873,8 @@
   "gpu.codec.encode": "Codifica",
   "gpu.codec.name": "Códec",
   "gpu.codec.no": "Sin aceleración: lo hace el procesador",
+  "gpu.codec.patents": "La Mesa de este sistema viene sin los códecs con patentes (H.264, HEVC y VC-1): la tabla dice lo que ofrece, no todo lo que decodifica la tarjeta.",
+  "gpu.codec.patents.fedora": "La Mesa de Fedora viene sin los códecs con patentes (H.264, HEVC y VC-1): la tabla dice lo que ofrece, no todo lo que decodifica la tarjeta. Los añade mesa-va-drivers-freeworld, de RPM Fusion.",
   "gpu.codec.profiles": "Perfiles",
   "gpu.codec.yes": "Acelerado por la tarjeta",
   "gpu.display.color": "Color y HDR",

@@ -680,6 +680,8 @@ class Boot:
 class System:
     distribution: Optional[str] = None
     distribution_id: Optional[str] = None
+    # The distributions it says it derives from, os-release's ID_LIKE.
+    distribution_like: tuple[str, ...] = ()
     version_id: Optional[str] = None
     variant: Optional[str] = None
 
@@ -730,6 +732,11 @@ class System:
     # Whether this user can read the system's journal; False is said, as no
     # lines from it mean nothing. None when unknown (no journal on disk).
     kernel_journal_readable: Optional[bool] = None
+
+    @property
+    def fedora_family(self) -> bool:
+        """Fedora or one made from it, where RPM Fusion's packages apply."""
+        return "fedora" in (self.distribution_id, *self.distribution_like)
 
 
 # How far a module's running speed may differ from its declared one without
@@ -1697,6 +1704,9 @@ class Gpu:
     sleep_enabled: Optional[bool] = None
     engines: tuple[GpuEngine, ...] = ()
     codecs: tuple[VideoCodec, ...] = ()
+    # VA-API's name for the driver that gave `codecs`: «Mesa Gallium driver
+    # 26.2.7 for AMD Radeon RX 7800 XT (radeonsi, …)».
+    codecs_driver: Optional[str] = None
     temp_c: Optional[float] = None
     # The limits its sensor declares for `temp_c`, or None.
     temp_high_c: Optional[float] = None
@@ -1812,6 +1822,15 @@ class Gpu:
         if self.vendor_id == 0x8086 or (self.vendor_id is None and self.vendor == "Intel"):
             return "chipset" if self.device_id in INTEL_CHIPSET_GRAPHICS else "cpu"
         return "chipset"
+
+    @property
+    def patented_codecs_left_out(self) -> bool:
+        """Whether Mesa was built without the patented codecs (H.264, HEVC,
+        VC-1), as Fedora and openSUSE ship it: an AMD's VA-API from Mesa lists
+        codecs and not H.264, which every AMD with a video engine decodes."""
+        return (self.vendor == "AMD" and bool(self.codecs)
+                and (self.codecs_driver or "").startswith("Mesa")
+                and not any(codec.name == "H.264" for codec in self.codecs))
 
     @property
     def memory_clock_scale(self) -> int:

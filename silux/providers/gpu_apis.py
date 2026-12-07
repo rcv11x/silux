@@ -132,6 +132,7 @@ class GpuApis(Provider):
 
         for index, gpu in enumerate(draft.gpus):
             gpu["codecs"] = _codecs_of(gpu, vaapi)
+            gpu["codecs_driver"] = (_vaapi_of(gpu, vaapi) or {}).get("driver")
             apis: list[GpuApi] = []
             not_the_cards_driver: set[int] = set()
 
@@ -429,8 +430,8 @@ def _driver_version(device: dict) -> Optional[str]:
     return f"{(raw >> 22) & 0x7F}.{(raw >> 12) & 0x3FF}.{raw & 0xFFF}"
 
 
-def _codecs_of(gpu: dict, vaapi: list) -> tuple[VideoCodec, ...]:
-    """The codecs of this card's render node, and only its own.
+def _vaapi_of(gpu: dict, vaapi: list) -> Optional[dict]:
+    """VA-API's answer for this card's render node, and only its own.
 
     Nothing to guess: VA-API opens on a given node, and the node hangs from
     the card's PCI device. The opposite of OpenGL, which does not say whom
@@ -438,22 +439,26 @@ def _codecs_of(gpu: dict, vaapi: list) -> tuple[VideoCodec, ...]:
     """
     slot = gpu.get("pci_slot")
     if not slot:
-        return ()
+        return None
     node = amdgpu.render_node(f"/sys/bus/pci/devices/{slot}")
     if not node:
-        return ()
+        return None
     name = os.path.basename(node)
-    for entry in vaapi:
-        if entry.get("node") != name:
-            continue
-        return tuple(
-            VideoCodec(
-                name=str(c.get("name")),
-                decode=bool(c.get("decode")),
-                encode=bool(c.get("encode")),
-                max_bit_depth=c.get("bits"),
-                profiles=tuple(c.get("profiles") or ()),
-            )
-            for c in entry.get("codecs") or []
+    return next((entry for entry in vaapi if entry.get("node") == name), None)
+
+
+def _codecs_of(gpu: dict, vaapi: list) -> tuple[VideoCodec, ...]:
+    """The codecs of this card's render node."""
+    entry = _vaapi_of(gpu, vaapi)
+    if entry is None:
+        return ()
+    return tuple(
+        VideoCodec(
+            name=str(c.get("name")),
+            decode=bool(c.get("decode")),
+            encode=bool(c.get("encode")),
+            max_bit_depth=c.get("bits"),
+            profiles=tuple(c.get("profiles") or ()),
         )
-    return ()
+        for c in entry.get("codecs") or []
+    )

@@ -398,6 +398,8 @@ En esta tarjeta, amdgpu no publica el voltaje de la memoria.
 | VP9 | ✓ | ✗ | 10 bits | Profile 0, Profile 2 |
 | JPEG | ✓ | ✗ | 8 bits | Baseline |
 
+La Mesa de Fedora viene sin los códecs con patentes (H.264, HEVC y VC-1): la tabla dice lo que ofrece, no todo lo que decodifica la tarjeta. Los añade mesa-va-drivers-freeworld, de RPM Fusion.
+
 #### Bibliotecas gráficas
 
 | API | VERSIÓN | DRIVER | DETALLE |

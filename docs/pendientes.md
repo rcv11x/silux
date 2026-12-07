@@ -186,10 +186,6 @@ la memoria) no va: está propuesto en las notas
     hace que `_hay_bus_de_memoria` abandone al primer fallo.
 * **Del sobremesa con Ryzen 3 4100 y RX 550** (volcado `ryzen3-4100`, de la
   prueba6):
-  - Gráficos · media · los códecs solo dicen MPEG-2 y JPEG: la Mesa de Fedora
-    no trae H.264 ni HEVC (patentes), y los añade `mesa-va-drivers-freeworld`
-    de RPM Fusion. Se podría decir en la tabla de códecs. Lo mismo en una RX
-    7800 XT con Fedora 45 (`ryzen7-5700x`): solo AV1, VP9 y JPEG.
   - Gráficos · baja · el enlace va a x4 de x8 a 8 GT/s: hace falta saber si
     es el ahorro de energía de Polaris o el enlace de verdad. El volcado no
     guarda `pp_dpm_pcie`, que diría qué líneas pide la tarjeta en cada
