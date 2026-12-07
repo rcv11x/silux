@@ -1,0 +1,307 @@
+{
+ "cpuid": {
+  "*:0:0": [
+   5,
+   1752462657,
+   1145913699,
+   1769238117
+  ],
+  "*:2147483648:0": [
+   2147483675,
+   1752462657,
+   1145913699,
+   1769238117
+  ],
+  "0:1:0": [
+   1052514,
+   133120,
+   8396809,
+   395049983
+  ],
+  "0:2147483649:0": [
+   1052514,
+   268442411,
+   14335,
+   4023647231
+  ],
+  "0:2147483650:0": [
+   541347137,
+   1818784833,
+   1948806767,
+   1226844525
+  ],
+  "0:2147483651:0": [
+   844636233,
+   808792608,
+   1917853813,
+   1936024431
+  ],
+  "0:2147483652:0": [
+   7499635,
+   0,
+   0,
+   0
+  ]
+ },
+ "drm_modes": {
+  "card0": {
+   "LVDS-1": {
+    "height": 900,
+    "refresh_hz": 60.0,
+    "width": 1600
+   }
+  }
+ },
+ "gpuapi": {
+  "consultar": {
+   "failed": {
+    "opencl": "platforms"
+   },
+   "failed_said": {},
+   "opencl": [],
+   "opengl": {
+    "egl_vendor": "Mesa Project",
+    "egl_version": "1.5",
+    "glsl": "1.30",
+    "renderer": "AMD RS880 (DRM 2.50.0 / 6.12.118+deb13-amd64, LLVM 19.1.7)",
+    "vendor": "Mesa",
+    "version": "3.0 Mesa 25.0.7-2+deb13u1"
+   },
+   "vaapi": [
+    {
+     "codecs": [
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": false,
+       "name": "H.264",
+       "profiles": [
+        "Constrained Baseline",
+        "Main",
+        "High",
+        "High 10"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "MPEG-2",
+       "profiles": [
+        "Simple",
+        "Main"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "VC-1",
+       "profiles": [
+        "Simple",
+        "Main",
+        "Advanced"
+       ]
+      }
+     ],
+     "driver": "Mesa Gallium driver 25.0.7-2+deb13u1 for AMD RS880 (DRM 2.50.0 / 6.12.118+deb13-amd64, LLVM 19.1.7)",
+     "node": "renderD128",
+     "version": "1.22"
+    }
+   ],
+   "vulkan": [
+    {
+     "api_version": "1.4.305",
+     "device_id": 0,
+     "device_memory_bytes": 8070262784,
+     "driver_version": 1,
+     "instance_version": "1.4.309",
+     "kind": "CPU",
+     "name": "llvmpipe (LLVM 19.1.7, 128 bits)",
+     "vendor_id": 65541
+    }
+   ],
+   "vulkan_icds": [
+    "libvulkan_gfxstream.so",
+    "libvulkan_intel_hasvk.so",
+    "libvulkan_intel.so",
+    "libvulkan_lvp.so",
+    "libvulkan_nouveau.so",
+    "libvulkan_radeon.so",
+    "libvulkan_virtio.so"
+   ],
+   "vulkan_rejected": []
+  }
+ },
+ "ioctl_red": {
+  "enp4s0:0x8915": null,
+  "enp4s0:0x891b": null,
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0",
+  "wlp2s0:0x8915": "192.168.1.120",
+  "wlp2s0:0x891b": "255.255.255.0"
+ },
+ "kernel": {
+  "diario_legible": false,
+  "errores": []
+ },
+ "modinfo": {
+  "drivetemp": true
+ },
+ "nvml": {
+  "abierta": false
+ },
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": false,
+  "python3": true,
+  "systemctl": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "1002:4383|1002:4391|1002:4396|1002:4397|1002:4399|1002:9712|10ec:8136|1814:3090": {
+   "1002:4383": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "SBx00 Azalia (Intel HDA)"
+   ],
+   "1002:4391": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "SB7x0/SB8x0/SB9x0 SATA Controller [AHCI mode]"
+   ],
+   "1002:4396": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "SB7x0/SB8x0/SB9x0 USB EHCI Controller"
+   ],
+   "1002:4397": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "SB7x0/SB8x0/SB9x0 USB OHCI0 Controller"
+   ],
+   "1002:4399": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "SB7x0/SB8x0/SB9x0 USB OHCI2 Controller"
+   ],
+   "1002:9712": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "RS880M [Mobility Radeon HD 4225/4250]"
+   ],
+   "10ec:8136": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL810xE PCI Express Fast Ethernet controller"
+   ],
+   "1814:3090": [
+    "Ralink corp.",
+    "RT3090 Wireless 802.11n 1T/1R PCIe"
+   ]
+  },
+  "1002:439d|1022:9601": {
+   "1002:439d": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "SB7x0/SB8x0/SB9x0 LPC host controller"
+   ],
+   "1022:9601": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "RS880 Host Bridge"
+   ]
+  },
+  "1002:9712|1002:9712:103c:2aae": {
+   "1002:9712": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "RS880M [Mobility Radeon HD 4225/4250]"
+   ]
+  },
+  "10ec:8136": {
+   "10ec:8136": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL810xE PCI Express Fast Ethernet controller"
+   ]
+  },
+  "1814:3090": {
+   "1814:3090": [
+    "Ralink corp.",
+    "RT3090 Wireless 802.11n 1T/1R PCIe"
+   ]
+  }
+ },
+ "pciids_fabricante": {
+  "103c": "Hewlett-Packard Company"
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "apparmor",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "lightdm-xsession",
+   "DISPLAY": ":0.0",
+   "GDMSESSION": "lightdm-xsession",
+   "LANG": "es_AR.UTF-8",
+   "SHELL": "/bin/bash",
+   "WAYLAND_DISPLAY": null,
+   "XDG_CURRENT_DESKTOP": "XFCE",
+   "XDG_SESSION_TYPE": "x11"
+  },
+  "machine": "x86_64",
+  "procesos": 209,
+  "software": {
+   "desktop_version": "4.20.2",
+   "packages": [
+    [
+     "dpkg",
+     1499
+    ],
+    [
+     "flatpak",
+     10
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "x86_64",
+   "node": "silux-pc",
+   "release": "6.12.118+deb13-amd64",
+   "system": "Linux",
+   "version": "#1 SMP PREEMPT_DYNAMIC Debian 6.12.118-1 (2026-11-20)"
+  }
+ },
+ "realpath": {
+  "/dev/sda1": "/dev/sda1"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:   11182     134    0    0    0     0          0         0    11182     134    0    0    0     0       0          0\nenp4s0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\nwlp2s0: 2166947313 2039989    0    0    0     0          0         0 396315336  793798    0    5    0     0       0          0\n",
+  "/proc/stat": "cpu  936651 116 269052 16998215 11560 0 57352 0 0 0\ncpu0 462324 46 128529 8477640 7709 0 27999 0 0 0\ncpu1 474326 69 140522 8520574 3851 0 29352 0 0 0\nintr 53181724 15957534 4 0 0 0 0 0 0 1 0 0 0 6 0 0 0 5017499 714633 846965 245514 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 83462541\nbtime 1796561894\nprocesses 10478\nprocs_running 2\nprocs_blocked 0\nsoftirq 26195625 714263 4368959 52 3142 239566 0 5001938 13833333 0 2034372\n",
+  "/sys/devices/pci0000:00/0000:00:11.0/ata1/host0/target0:0:0/0:0:0:0/block/sda/stat": "   46739    12761  4151150    21867   112490   152455  6312792   103438        0    37800   145584    13207        0 412443512    10450    29270     9827\n",
+  "/sys/devices/pci0000:00/0000:00:18.3/hwmon/hwmon0/temp1_input": "54000\n",
+  "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "1400000\n",
+  "/sys/devices/system/cpu/cpufreq/policy1/scaling_cur_freq": "800000\n"
+ },
+ "statfs": {
+  "/": [
+   55410654,
+   51179147,
+   48346239,
+   4096
+  ]
+ },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 32696172,
+   "InitRDTimestampMonotonic": 0,
+   "UserspaceTimestampMonotonic": 20483513
+  },
+  "fallidos": []
+ },
+ "usbids": {
+  "13d3:784b": [
+   "IMC Networks",
+   "XHC Camera"
+  ],
+  "2c4e:0115": []
+ }
+}
