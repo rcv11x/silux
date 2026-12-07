@@ -14,7 +14,7 @@ que hace falta.
 
 ---
 
-## Sin publicar
+## 2026.12.7 (2026-12-07)
 
 ### ✨ Mejoras
 

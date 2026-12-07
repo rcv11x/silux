@@ -6,6 +6,33 @@ versions in Spanish.
 
 ---
 
+## 2026.12.7 (2026-12-07)
+
+### ✨ Improved
+
+- Whatever erases something (reset, remove the helper, clear the history) asks first, in a Silux dialog whose buttons say what they do
+- If checking for updates fails, it says why: no network, no DNS, timed out, secure connection or GitHub's limit, with the time it opens again
+- The report says what happened in the last update check
+- The welcome screen no longer blocks Silux: the window can be used while it's open
+
+### 🐛 Fixed
+
+- Checking for updates no longer fails for people who share an IP address with many others, as with many fiber and mobile providers (CGNAT)
+- The welcome screen, the Settings notices and the report preview no longer shrink to an empty strip, as happened on sway
+- The anonymous report hides the serial number some Lenovo boards put in their revision
+- With systemd-boot, the machine-id no longer shows in System → Boot or in the report, the anonymous one included
+- Motherboard no longer says virtualization is "in use by KVM" on every PC: it says the KVM module is loaded, which is all it can actually tell
+- A USB Bluetooth adapter that doesn't say its name shows the one from the USB list, not "Adapter"
+- In English, About no longer has a Spanish "y"
+- The report no longer repeats the distribution's version in its first line
+- Some Gigabyte boards show their model instead of a factory code such as "-CF-WCP-IDO"
+- An Intel's power limits show even when one of their two copies is at 0 W, as on some desktop Arrow Lake
+- A USB device that says "Generic" as its maker shows the one from the USB list, such as Realtek hubs and card readers
+- A TPM 1.x no longer shows as "TPM 1.0", a version that doesn't exist: it says its own if the chip publishes it
+- The CPU test tab no longer shakes or can close Silux with some window sizes, such as those tiling window managers give
+- With permissions, the drivetemp notice no longer says the SATA disks' temperature is missing when it's already shown; now it says that with it you'd have it without permissions too
+- The report carries the figures of the CPU test's latest result (points, comparison, how it held, temperature and clock) also when the test wasn't the Standard one
+
 ## 2026.12.6.1 (2026-12-05)
 
 ### ✨ Improved
