@@ -55,8 +55,9 @@ LIMIT_NAMES = {
 
 
 def _measures(sensor: Sensor) -> bool:
-    """A reading of its own: not a fixed filler, nor another driver's copy."""
-    return not sensor.placeholder and sensor.mirror_of is None
+    """A reading of its own: not a fixed filler, nor another driver's copy,
+    nor what the part can't read (`Sensor.plausible`)."""
+    return not sensor.placeholder and sensor.mirror_of is None and sensor.plausible
 
 
 def _is_memory_temperature(sensor: Sensor) -> bool:

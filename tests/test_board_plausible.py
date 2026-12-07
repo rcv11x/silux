@@ -1,0 +1,90 @@
+"""What a board chip can't read is no reading (`model.BOARD_PLAUSIBLE`).
+
+A Gigabyte X570's WMI temperature gave -75, -89, -90 and 102 °C under load
+(tests/fixtures/series/), and an it87's 8-bit signed register saturates at
+-128 or 127 °C. None of that is a board part's temperature: it stays out of
+Sensors' extremes and chart, and out of Home.
+"""
+
+import dataclasses
+import unittest
+
+from silux.model import SensorKind
+from tests.test_equipos import EQUIPOS, shared_snapshot, volcados
+from tests.test_lone_readings import board_sensors, series, tracked
+
+
+def board(key: str, value: float):
+    return dataclasses.replace(board_sensors()[key], value=value)
+
+
+class TestWhatABoardChipCantRead(unittest.TestCase):
+
+    def test_the_wmi_temperature_under_load(self):
+        # As Sensors keeps it: neither -90 nor the 102 that follows it.
+        key = "gigabyte_wmi/temp6"
+        raw = [s[key] / 1000 for s in series("x570-it8688-carga")]
+        self.assertEqual((min(raw), max(raw)), (-90, 102))
+        extremes = tracked("x570-it8688-carga").get(key)
+        self.assertEqual((extremes.minimum, extremes.maximum), (42, 45))
+
+    def test_below_any_board_part_or_above_it(self):
+        for value, can in ((-41, False), (-40, True), (150, True), (151, False)):
+            with self.subTest(value=value):
+                self.assertIs(board("gigabyte_wmi/temp6", value).plausible, can)
+
+    def test_the_ends_of_an_8_bit_register(self):
+        for value, can in ((-128, False), (127, False), (126, True)):
+            with self.subTest(value=value):
+                self.assertIs(board("it8688_40050607/temp1", value).plausible, can)
+
+    def test_a_fan_that_turns_backwards_or_too_fast(self):
+        # it87 answers -1 RPM when its counter reads 0.
+        for value, can in ((-1, False), (0, True), (30_000, True), (30_001, False)):
+            with self.subTest(value=value):
+                self.assertIs(board("it8688_40050607/fan1", value).plausible, can)
+
+    def test_a_voltage_below_zero_or_past_thirty(self):
+        for value, can in ((-0.012, False), (0, True), (30.1, False)):
+            with self.subTest(value=value):
+                self.assertIs(board("it8688_40050607/in0", value).plausible, can)
+
+    def test_only_the_board(self):
+        # A processor's own probe has its own limits, not a board's.
+        cpu = board_sensors()["k10temp/temp1"]
+        self.assertIs(dataclasses.replace(cpu, value=127).plausible, True)
+
+    def test_no_dump_has_a_board_reading_it_drops(self):
+        for folder in volcados():
+            snapshot = shared_snapshot(folder)
+            for sensor in snapshot.sensors:
+                if sensor.device_kind == "board" and sensor.kind in (
+                        SensorKind.TEMPERATURE, SensorKind.FAN, SensorKind.VOLTAGE):
+                    with self.subTest(dump=folder.name, sensor=sensor.key):
+                        self.assertTrue(sensor.plausible, sensor.value)
+
+
+class TestOnHome(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        from tests import qt
+
+        qt.app()
+
+    def test_a_saturated_chipset_probe_is_no_chipset_temperature(self):
+        from silux.i18n import _
+        from tests import pantalla
+
+        snapshot = shared_snapshot(EQUIPOS / "7800x3d")
+        saturated = dataclasses.replace(snapshot, sensors=tuple(
+            dataclasses.replace(s, value=127.0) if s.key == "prom21_xhci/temp1" else s
+            for s in snapshot.sensors))
+        with pantalla.Ventana(saturated) as window:
+            text = "\n".join(pantalla.textos_de(window.home_page.temperaturas))
+        self.assertNotIn("127", text)
+        self.assertNotIn(_("home.temp.chipset"), text)
+
+
+if __name__ == "__main__":
+    unittest.main()

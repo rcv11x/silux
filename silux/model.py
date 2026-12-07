@@ -2324,6 +2324,19 @@ CATEGORY_ORDER: tuple[str, ...] = (
 VOLTAGE_ALARM_SAMPLES = 3
 
 
+# What a board chip's reading can be, by kind (`Sensor.plausible`).
+# No board part works below -40 °C, the coldest an industrial-grade part is
+# rated for, nor above 150 °C, the hottest junction of a board's MOSFETs.
+# A fan can't turn backwards (it87 answers -1 RPM when its counter reads 0),
+# nor past 30 000 RPM, beyond the fastest 40 mm server fans. A board's
+# voltage inputs measure from 0 V, and none reaches 30 V.
+BOARD_PLAUSIBLE = {SensorKind.TEMPERATURE: (-40.0, 150.0), SensorKind.FAN: (0.0, 30_000.0),
+                   SensorKind.VOLTAGE: (0.0, 30.0)}
+# The ends of a signed 8-bit temperature register (it87, gigabyte_wmi: the
+# kernel multiplies it by 1000 as it is): a register saturated, not a reading.
+BOARD_SENTINELS = {SensorKind.TEMPERATURE: (-128.0, 127.0)}
+
+
 @dataclass(frozen=True, slots=True)
 class Sensor:
     """One reading from a sensor chip.
@@ -2393,9 +2406,16 @@ class Sensor:
 
     @property
     def plausible(self) -> bool:
-        """Whether its value can be one of its kind: a raw counter is not."""
+        """Whether its value can be one of its kind: a raw counter is not,
+        nor what no board part can read (`BOARD_PLAUSIBLE`)."""
         unit = SENSOR_UNITS.get(self.kind)
-        return unit is None or plausible(self.value, unit)
+        if unit is not None and not plausible(self.value, unit):
+            return False
+        if self.device_kind == DeviceKind.BOARD and self.kind in BOARD_PLAUSIBLE:
+            low, high = BOARD_PLAUSIBLE[self.kind]
+            return low <= self.value <= high and self.value not in BOARD_SENTINELS.get(
+                self.kind, ())
+        return True
 
     @property
     def gpu_core_rail(self) -> bool:
