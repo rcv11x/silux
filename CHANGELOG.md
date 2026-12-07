@@ -14,14 +14,10 @@ que hace falta.
 
 ---
 
-## 2026.12.7 (2026-12-07)
+## Sin publicar
 
 ### ✨ Mejoras
 
-- Lo que borra algo (restablecer, quitar el ayudante, borrar el historial) pregunta antes, con un diálogo de Silux cuyos botones dicen lo que hacen
-- Si buscar actualizaciones falla, dice por qué: sin red, sin DNS, tiempo agotado, conexión segura o el límite de GitHub, con la hora a la que se abre
-- El informe dice qué pasó en la última búsqueda de actualizaciones
-- La bienvenida ya no bloquea Silux: la ventana se puede usar con ella abierta
 - En una ventana estrecha, el selector de secciones va arriba y a todo lo ancho, no en la barra de abajo
 - La tarjeta de Temperaturas de Inicio pone arriba la pieza más cerca de su límite y cuánto le falta, y debajo solo lo que no sale en otra tarjeta: discos, memoria, chipset y ventiladores
 - En un procesador híbrido, Inicio y CPU dicen cuántos núcleos son de cada tipo, como «14 núcleos (6 P + 8 E)»
@@ -32,21 +28,6 @@ que hace falta.
 
 ### 🐛 Arreglos
 
-- Buscar actualizaciones ya no falla a quien comparte su IP con muchos otros usuarios, como pasa con muchas operadoras de fibra y móvil (CGNAT)
-- La bienvenida, los avisos de Ajustes y la vista previa del informe ya no se dejan encoger hasta quedar en una tira vacía, como pasaba en sway
-- El informe anónimo tapa el número de serie que algunos Lenovo meten en la revisión de la placa
-- Con systemd-boot, el identificador del equipo (machine-id) ya no sale en Sistema → Arranque ni en el informe, tampoco en el anónimo
-- Placa base ya no dice que la virtualización está «en uso por KVM» en todos los equipos: dice que el módulo KVM está cargado, que es lo que de verdad se sabe
-- Un adaptador Bluetooth USB que no dice su nombre sale con el de la lista de USB, y no como «Adaptador»
-- En inglés, Acerca de ya no tiene una «y» en español
-- El informe ya no repite la versión de la distribución en su primera línea
-- Algunas placas Gigabyte salen con su modelo y no con un código de fábrica como «-CF-WCP-IDO»
-- Los límites de potencia de un Intel salen aunque una de sus dos copias esté a 0 W, como en algunos Arrow Lake de sobremesa
-- Un dispositivo USB que dice «Generic» como fabricante sale con el de la lista de USB, como los concentradores y lectores de tarjetas de Realtek
-- Un TPM 1.x ya no sale como «TPM 1.0», una versión que no existe: dice la suya si el chip la publica
-- La pestaña de la prueba de CPU ya no tiembla ni puede cerrar Silux con algunos tamaños de ventana, como los que dan los gestores de ventanas en mosaico
-- Con permisos, el aviso de drivetemp ya no dice que falta la temperatura de los discos SATA cuando ya se ve; ahora dice que con él la tendrías también sin permisos
-- El informe trae las cifras del último resultado de la prueba de CPU (puntos, comparación, lo que sostuvo, temperatura y reloj) también cuando la prueba no fue la Estándar
 - Un voltaje de la placa ya no avisa por una sola lectura rara de su límite: avisa solo con nombre y si sigue fuera de rango varias muestras seguidas
 - En Inicio, Temperaturas, Red y Placa base pasan a dos columnas cuando en tres no les cabe el titular en una línea
 - El informe ya no enseña en Sensores un mínimo, un máximo y una media iguales al valor de ahora: desde la ventana trae los de la sesión, y desde la terminal solo el valor actual; en Sensores, esas columnas esperan a la segunda muestra
@@ -67,6 +48,33 @@ que hace falta.
 - En las APU Strix Point, el voltaje de la gráfica ya no sale «en reposo» con la gráfica funcionando: su driver no lo da, y ya no sale
 - Con el driver radeon, Gráficos enseña el reloj de la gráfica, y Sensores lo nombra; con nouveau, Gráficos enseña su voltaje, como ya hacía Sensores
 - El consumo de una gráfica ya no pide permisos cuando con ellos tampoco saldría, como en las gráficas del chipset de los Core 2, y Gráficos e Inicio dicen lo mismo; esas gráficas tampoco dicen ya que van dentro del procesador
+
+## 2026.12.7 (2026-12-07)
+
+### ✨ Mejoras
+
+- Lo que borra algo (restablecer, quitar el ayudante, borrar el historial) pregunta antes, con un diálogo de Silux cuyos botones dicen lo que hacen
+- Si buscar actualizaciones falla, dice por qué: sin red, sin DNS, tiempo agotado, conexión segura o el límite de GitHub, con la hora a la que se abre
+- El informe dice qué pasó en la última búsqueda de actualizaciones
+- La bienvenida ya no bloquea Silux: la ventana se puede usar con ella abierta
+
+### 🐛 Arreglos
+
+- Buscar actualizaciones ya no falla a quien comparte su IP con muchos otros usuarios, como pasa con muchas operadoras de fibra y móvil (CGNAT)
+- La bienvenida, los avisos de Ajustes y la vista previa del informe ya no se dejan encoger hasta quedar en una tira vacía, como pasaba en sway
+- El informe anónimo tapa el número de serie que algunos Lenovo meten en la revisión de la placa
+- Con systemd-boot, el identificador del equipo (machine-id) ya no sale en Sistema → Arranque ni en el informe, tampoco en el anónimo
+- Placa base ya no dice que la virtualización está «en uso por KVM» en todos los equipos: dice que el módulo KVM está cargado, que es lo que de verdad se sabe
+- Un adaptador Bluetooth USB que no dice su nombre sale con el de la lista de USB, y no como «Adaptador»
+- En inglés, Acerca de ya no tiene una «y» en español
+- El informe ya no repite la versión de la distribución en su primera línea
+- Algunas placas Gigabyte salen con su modelo y no con un código de fábrica como «-CF-WCP-IDO»
+- Los límites de potencia de un Intel salen aunque una de sus dos copias esté a 0 W, como en algunos Arrow Lake de sobremesa
+- Un dispositivo USB que dice «Generic» como fabricante sale con el de la lista de USB, como los concentradores y lectores de tarjetas de Realtek
+- Un TPM 1.x ya no sale como «TPM 1.0», una versión que no existe: dice la suya si el chip la publica
+- La pestaña de la prueba de CPU ya no tiembla ni puede cerrar Silux con algunos tamaños de ventana, como los que dan los gestores de ventanas en mosaico
+- Con permisos, el aviso de drivetemp ya no dice que falta la temperatura de los discos SATA cuando ya se ve; ahora dice que con él la tendrías también sin permisos
+- El informe trae las cifras del último resultado de la prueba de CPU (puntos, comparación, lo que sostuvo, temperatura y reloj) también cuando la prueba no fue la Estándar
 
 ## 2026.12.6.1 (2026-12-05)
 
