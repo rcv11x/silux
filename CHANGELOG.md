@@ -18,6 +18,7 @@ que hace falta.
 
 ### 🚀 Destacado
 
+- **Enviar el informe desde Silux**: «Enviar» lo manda al autor, sin Discord ni archivos; el informe es el anónimo que ves antes
 - **Temperaturas en Inicio**: arriba la pieza más cerca de su límite y cuánto le falta; debajo, discos, memoria, chipset y ventiladores
 - **Núcleos de cada tipo** en los procesadores híbridos, en Inicio y CPU, como «14 núcleos (6 P + 8 E)»
 - **Sensores ya no guarda lecturas falsas sueltas** en el mínimo, el máximo, la media ni la gráfica, como pasaba con algunas placas Gigabyte
