@@ -30,8 +30,9 @@ SCALE = {SensorKind.VOLTAGE: 1000, SensorKind.FAN: 1, SensorKind.TEMPERATURE: 10
 ODD_FLOOR = {SensorKind.VOLTAGE: 12, SensorKind.FAN: 25, SensorKind.TEMPERATURE: 1500}
 
 # What the rule left out of each series when it was written: every odd
-# reading (84 and 42), and the rest of the same shape.
-LEFT_OUT = {"x570-it8688-reposo": 194, "x570-it8688-carga": 55}
+# reading (84 and 42), and the rest of the same shape. Under load, also the
+# 102 °C that follows a -90 the sensor can't read (`Sensor.plausible`).
+LEFT_OUT = {"x570-it8688-reposo": 194, "x570-it8688-carga": 56}
 
 
 def series(name: str) -> list[dict]:
@@ -72,10 +73,11 @@ def odd(values: list, floor: float) -> set:
 
 
 def tracked(name: str, samples: int = None) -> Tracker:
+    """As Sensors keeps them: only what each sensor can read."""
     templates = board_sensors()
     tracker = Tracker()
     for sample in series(name)[:samples]:
-        tracker.update_sensors(sensors_at(templates, sample))
+        tracker.update_sensors(s for s in sensors_at(templates, sample) if s.plausible)
     return tracker
 
 

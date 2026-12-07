@@ -381,13 +381,6 @@ la memoria) no va: está propuesto en las notas
 * `providers/hwmon.py` · baja · un Super I/O da como límites el fondo de
   escala de su registro (0 y 3,06 V en un it8688), y salen como umbrales.
   Sin comprobar de nuevo.
-* `providers/hwmon.py` · media · una temperatura de `gigabyte_wmi` en una
-  X570 dio −75, −74, −89, −90 y 102 °C durante varias muestras seguidas, y
-  entran en el mínimo y el máximo de Sensores. No son lecturas sueltas (no
-  vuelven en dos muestras), así que `lone_readings` no las toca. Una placa
-  no está a −90 °C: falta un límite físico por tipo de sensor de la placa
-  (serie `x570-it8688-carga` de `tests/fixtures/series/`, segundos 327–330
-  y 369–370).
 * `lone_readings.py` · baja · la condición del valor de otro canal no cambia
   nada en las dos series de la X570: con la dispersión medida sin las
   lecturas falsas, el umbral normal ya las caza todas. Falta una serie
