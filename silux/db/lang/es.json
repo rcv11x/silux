@@ -2067,6 +2067,8 @@
   "sensors.limit.high": "máximo declarado {v}",
   "sensors.limit.low": "mínimo declarado {v}",
   "sensors.limit.sheet": "aviso desde {v}: el Tjmax de la ficha de AMD (amd.com); el procesador no declara sus límites",
+  "sensors.lone.discarded": "{n} lecturas sueltas descartadas: el chip dio un valor que no era de este canal y volvió enseguida. Se ven en «Actual», pero no cuentan en el mínimo, el máximo, la media ni la gráfica.",
+  "sensors.lone.discarded.one": "1 lectura suelta descartada: el chip dio un valor que no era de este canal y volvió enseguida. Se ve en «Actual», pero no cuenta en el mínimo, el máximo, la media ni la gráfica.",
   "sensors.matches.many": "· {n} coincidencias",
   "sensors.matches.none": "· ninguna coincidencia",
   "sensors.matches.one": "· {n} coincidencia",

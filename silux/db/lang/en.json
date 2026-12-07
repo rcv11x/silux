@@ -2067,6 +2067,8 @@
   "sensors.limit.high": "declared maximum {v}",
   "sensors.limit.low": "declared minimum {v}",
   "sensors.limit.sheet": "warning from {v}: the Tjmax on AMD's sheet (amd.com); the processor declares no limits",
+  "sensors.lone.discarded": "{n} lone readings discarded: the chip gave a value that wasn't this channel's and went straight back. They show under \"Now\", but don't count in the minimum, maximum, mean or chart.",
+  "sensors.lone.discarded.one": "1 lone reading discarded: the chip gave a value that wasn't this channel's and went straight back. It shows under \"Now\", but doesn't count in the minimum, maximum, mean or chart.",
   "sensors.matches.many": "· {n} matches",
   "sensors.matches.none": "· no matches",
   "sensors.matches.one": "· {n} match",

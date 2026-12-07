@@ -12,6 +12,9 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Iterable, Optional
 
+from .lone_readings import LoneReadings, applies, siblings_matched
+from .model import Sensor
+
 # Sixty samples at one second is the last minute, enough to see a trend. A
 # hundred sensors by sixty samples is about 200 KB; more would only flatten
 # the curve.
@@ -48,9 +51,35 @@ class Tracker:
     # A copy that takes no more readings: the session's, in a report's window,
     # which would otherwise add its own snapshot to them twice.
     frozen: bool = False
+    _lone: LoneReadings = field(default_factory=LoneReadings)
 
     def frozen_copy(self) -> "Tracker":
-        return Tracker(_values=copy.deepcopy(self._values), frozen=True)
+        return Tracker(_values=copy.deepcopy(self._values), frozen=True,
+                       _lone=copy.deepcopy(self._lone))
+
+    def update_sensors(self, sensors: Iterable[Sensor]) -> None:
+        """A sample's sensors, a board chip's lone readings left out
+        (`lone_readings`)."""
+        if self.frozen:
+            return
+        sensors = list(sensors)
+        matched = siblings_matched(sensors)
+        for sensor in sensors:
+            if not applies(sensor):
+                self.update(sensor.key, sensor.value)
+                continue
+            decision = self._lone.read(sensor, matched.get(sensor.key, False))
+            if decision.clean_so_far is not None:
+                self._values.pop(sensor.key, None)
+                kept = decision.clean_so_far
+            else:
+                kept = decision.kept
+            for value in kept:
+                self.update(sensor.key, value)
+
+    def discarded(self, key: str) -> int:
+        """How many lone readings of this sensor were left out."""
+        return self._lone.discarded(key)
 
     def samples(self) -> int:
         """The most readings any sensor has: how much session this is."""
@@ -86,6 +115,7 @@ class Tracker:
             self._values.clear()
         else:
             self._values.pop(key, None)
+        self._lone.reset(key)
 
     def __len__(self) -> int:
         return len(self._values)

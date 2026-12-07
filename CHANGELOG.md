@@ -49,6 +49,7 @@ que hace falta.
 - Con el driver radeon, Gráficos enseña el reloj de la gráfica, y Sensores lo nombra; con nouveau, Gráficos enseña su voltaje, como ya hacía Sensores
 - El consumo de una gráfica ya no pide permisos cuando con ellos tampoco saldría, como en las gráficas del chipset de los Core 2, y Gráficos e Inicio dicen lo mismo; esas gráficas tampoco dicen ya que van dentro del procesador
 - El informe hecho nada más abrir Silux ya no dice «Calculando…» en Inicio y CPU: la vista previa se pone al día en cuanto llega la segunda lectura
+- En Sensores, las lecturas sueltas de algunos chips de la placa, como el it8688 de las Gigabyte (un valor de otro canal que vuelve al momento), ya no cuentan en el mínimo, el máximo, la media ni la gráfica; el tooltip dice cuántas se descartaron
 
 ## 2026.12.7 (2026-12-07)
 

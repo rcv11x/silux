@@ -276,8 +276,9 @@ class MonitorPage(ScrollPage):
             return
         self._contada = snapshot
         # A reading that cannot be of its kind (a raw counter) gets neither in
-        # its history nor in its minimum, maximum or mean.
-        self._tracker.update_many((s.key, s.value) for s in snapshot.sensors if s.plausible)
+        # its history nor in its minimum, maximum or mean; nor does a board
+        # chip's lone reading (`lone_readings`).
+        self._tracker.update_sensors(s for s in snapshot.sensors if s.plausible)
         self._registrar(snapshot)
 
     def _apply_absent(self, snapshot: Snapshot) -> None:
@@ -499,6 +500,8 @@ class MonitorPage(ScrollPage):
         elif sensor.alarm_level == "alto":
             lines.append(_("sensors.alarm.high" if sensor.high is not None
                            else "sensors.alarm.sheet"))
+        if discarded := self._tracker.discarded(sensor.key):
+            lines.append(render.counted("sensors.lone.discarded", discarded))
         return "\n\n".join(lines)
 
     def _apply_hints(self, snapshot: Snapshot) -> None:
