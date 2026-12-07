@@ -52,9 +52,10 @@ fix(ui/widgets): small dash when a tile is born without data
 Co-Authored-By: <el modelo de la sesión> <noreply@anthropic.com>
 ```
 
-**Nunca se empuja sin preguntar.** Commitear en local es reversible; publicar
-no, y menos con el CI atado a cada empujón a master. Se pregunta siempre,
-aunque el commit anterior se haya empujado hace un minuto.
+**Una rama se sube cuando la suite pasa entera; `master`, las etiquetas y
+las releases, solo con el OK del autor.** Subir una rama no publica nada y
+deja el trabajo a salvo y con su CI. Pasar a `master` sí: lo prueban los
+probadores y lo encuentra el actualizador.
 
 **Lo que toca privilegios se propone antes de escribirlo.** Si el cambio roza
 los permisos, la seguridad o un estado que sobrevive entre máquinas o entre
@@ -104,6 +105,42 @@ la captura de después, se abre y se busca en ella lo que el cambio promete. Y
 **el mensaje del commit dice solo lo que se ve en esa captura**, no lo que el
 código pretende: un mensaje ya empujado no se reescribe, así que el que afirma
 algo que no pasa se queda mintiendo en el historial.
+
+**Ante la duda, no se enseña.** Un dato que falta se explica y la gente lo
+entiende; uno falso, cuando se descubre, hace dudar de todos los demás. Pasó
+con un «Voltaje de memoria» que en una generación era el de los chips y en
+otra el de la interfaz de la propia gráfica, y con 53 W que eran una
+estimación del driver. Lo que no se sabe qué mide no sale hasta saberlo.
+
+**Reglas generales, no parches por modelo.** Un `if` por modelo arregla el
+equipo que se tiene delante y deja igual al de al lado, que tiene el mismo
+problema con otro nombre. Si hace falta una lista (los chips que leen la
+temperatura de todo el procesador, las gráficas del chipset), se copia de
+una fuente de verdad y se cita con su versión: así se puede comprobar y
+poner al día.
+
+**Cada referencia de pantalla que cambia se explica.** `tests/fixtures/screens/`
+es lo que ve cada volcado, y rehacerlas con
+`tools/update_screen_references.py` acepta cualquier cambio. Por eso el
+commit dice, volcado por volcado, qué cambia y por qué. Si cambia uno que
+no se esperaba, se para y se entiende: ese es justo el equipo que el
+arreglo iba a romper sin que nadie lo viera.
+
+**Lo no probado se dice, y se hace conservador.** Escrito leyendo el código
+del kernel sin un equipo delante, un dato puede estar bien o puede ser otra
+cosa con el mismo nombre. Se marca «supuesto», se pide un volcado a quien lo
+tenga, y mientras tanto se elige la opción que no afirma nada falso.
+
+**Lo que depende del tiempo se prueba con series.** Un mínimo, un máximo, una
+media o un aviso por lecturas seguidas no se ven en una foto fija: el
+it8688 daba una lectura falsa de dos muestras cada pocos minutos, y ningún
+volcado la tenía. Se prueban con una serie grabada del equipo, o con fotos
+separadas un intervalo de reloj falso.
+
+**Silux no molesta al equipo.** Un perfilador que despierta una gráfica
+dormida gasta la batería que dice medir; uno que carga la CPU cambia lo que
+mide. Antes de leer de un dispositivo que puede dormir se mira si duerme, y
+no se pide la contraseña si ningún dato de la página la necesita.
 
 **Un commit por cambio lógico.** Un cambio lógico es una causa, no un archivo
 ni un arreglo: cuatro correcciones que salen de la misma causa son un commit,
