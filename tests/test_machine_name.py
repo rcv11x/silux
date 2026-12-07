@@ -55,6 +55,22 @@ class TestTheName(unittest.TestCase):
         board = shared_snapshot(EQUIPOS / "core2-p8400").board
         self.assertEqual((board.name, board.display_name), ("0TN284", "Dell Latitude E6400"))
 
+    def test_a_brand_on_a_board_another_maker_made(self):
+        # An HP all-in-one on a board Pegatron made for it: HP signs the
+        # system and writes its model as a code, «100-5010la». A board sold
+        # on its own is signed by its own maker, or by a filler.
+        from tests.test_equipos import EQUIPOS
+
+        board = shared_snapshot(EQUIPOS / "athlon-ii-x2-250u").board
+        self.assertEqual(board.system_display_name, "100-5010la")
+        self.assertEqual(board.display_name, "HP 100-5010la")
+
+    def test_a_loose_board_signed_by_its_own_maker_stays_one(self):
+        board = Board(vendor="Micro-Star International Co., Ltd.", name="H510M PRO-E (MS-7D23)",
+                      system_vendor="Micro-Star International Co., Ltd.", system_name="MS-7D23",
+                      system_version="1.0")
+        self.assertIsNone(board.system_display_name)
+
     def test_the_maker_once_when_the_name_already_has_it(self):
         # Lenovo writes «Lenovo B50-45» as the product, and as the board's
         # name too: the board's branch put the maker in front again.

@@ -1,6 +1,6 @@
 ## Inicio
 
-PEGATRON CORPORATION 2AAE
+HP 100-5010la
 Debian GNU/Linux 13 (trixie) · Linux 6.12.118+deb13-amd64 · XFCE · x11 · encendido 1 d 1 h 36 min
 silux-pc
 
@@ -150,7 +150,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 
 ## Placa base
 
-PEGATRON CORPORATION 2AAE
+HP 100-5010la
 Sobremesa
 BIOS heredada
 
@@ -161,8 +161,6 @@ BIOS heredada
 - Revisión: 1.03
 - Chasis: Sobremesa
 - Fabricante del chasis: HP
-
-Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Firmware
 
@@ -181,6 +179,14 @@ Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 - Controlador de memoria: RS880 Host Bridge
 
 Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
+
+### Equipo
+
+- Fabricante: HP
+- Modelo: 100-5010la
+- Versión: 1.00
+- Familia: 103C_53316J G=D
+- SKU: BM441AA#AC8
 
 ### Plataforma
 

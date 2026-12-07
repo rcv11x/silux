@@ -1270,6 +1270,15 @@ class Board:
         if (name and _IN_WORDS.fullmatch(name) and name not in versions
                 and not (board and (board in name or name in board))):
             return name
+        # A brand's machine on a board another maker built for it (an HP
+        # all-in-one on a Pegatron board): the system's maker isn't the
+        # board's, and its name is the model, even as a code («100-5010la»).
+        # A loose board is signed by its own maker, or by a filler.
+        maker, board_maker = (short_vendor(clean_dmi(v)) for v in
+                              (self.system_vendor, self.vendor))
+        if (name and maker and board_maker and maker.lower() != board_maker.lower()
+                and name not in versions and not (board and (board in name or name in board))):
+            return name
         return None
 
     @property
