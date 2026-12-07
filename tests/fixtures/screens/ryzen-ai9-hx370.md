@@ -316,7 +316,7 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 ### AMD Radeon 890M Graphics
 
-AIstone Global · Strix · en el procesador
+Strix · en el procesador
 amdgpu · Mesa 26.1.6 · 512 MiB · 16 CU · integrada
 - Uso: 1 % (video 0.0 %)
 - Frecuencia: 687 MHz
@@ -332,7 +332,6 @@ amdgpu · Mesa 26.1.6 · 512 MiB · 16 CU · integrada
 #### Tarjeta
 
 - Fabricante: AMD
-- Ensamblada por: AIstone Global
 - Nombre en clave: Strix
 - Driver: amdgpu
 - Versión del driver: Mesa 26.1.6

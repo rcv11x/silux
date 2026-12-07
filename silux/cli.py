@@ -149,8 +149,9 @@ def dump(snapshot: Snapshot, style: Style) -> str:
     for gpu in snapshot.gpus:
         lines.append(style.bold(style.accent(f"├─ {render.gpu_name(gpu)}")))
         lines.append(_row(style, "Fabricante", gpu.vendor or render.DASH))
-        lines.append(_row(style, "Ensamblada por",
-                          render.maker(gpu.subsystem_name) or render.DASH))
+        if gpu.built_in is None:
+            lines.append(_row(style, "Ensamblada por",
+                              render.gpu_card_maker(gpu) or render.DASH))
         lines.append(_row(style, "Nombre en clave", gpu.codename or render.DASH))
         lines.append(_row(style, "Driver", f"{gpu.driver or render.DASH}"
                           + (f" · {gpu.driver_version}" if gpu.driver_version else "")))

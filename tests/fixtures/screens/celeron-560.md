@@ -273,7 +273,7 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 ### Mobile GM965/GL960 Integrated Graphics
 
-Dell · en el chipset
+en el chipset
 i915 · Mesa 25.0.7 · integrada · principal
 - Uso: (necesita permisos)
 - Frecuencia: —
@@ -295,7 +295,6 @@ Esta gráfica no publica cuánto se usa su motor de video.
 #### Tarjeta
 
 - Fabricante: Intel
-- Ensamblada por: Dell
 - Driver: i915
 - Versión del driver: Mesa 25.0.7
 

@@ -252,7 +252,7 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 ### Mobility Radeon HD 4225/4250
 
-HP · RS880M · en el chipset
+RS880M · en el chipset
 radeon · Mesa 25.0.7 · integrada · principal
 - Uso: —
 - Frecuencia: —
@@ -265,7 +265,6 @@ Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de video.
 #### Tarjeta
 
 - Fabricante: AMD
-- Ensamblada por: HP
 - Nombre en clave: RS880M
 - Driver: radeon
 - Versión del driver: Mesa 25.0.7

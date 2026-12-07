@@ -260,7 +260,7 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 ### HD Graphics 510
 
-ASUS · en el procesador
+en el procesador
 i915 · Mesa 25.2.8 · 12 EU · integrada · principal
 - Uso: (necesita permisos)
 - Frecuencia: 350 MHz (en reposo el 98.6 % del tiempo)
@@ -284,7 +284,6 @@ i915 · Mesa 25.2.8 · 12 EU · integrada · principal
 #### Tarjeta
 
 - Fabricante: Intel
-- Ensamblada por: ASUS
 - Driver: i915
 - Versión del driver: Mesa 25.2.8
 - Unidades de proceso: 12 unidades de ejecución

@@ -756,14 +756,14 @@ class GpuSection(QWidget):
         # entre dos datos se lee como si faltara algo en medio.
         enlace = render.gpu_link(gpu)
         self.subtitle.setText(" · ".join(
-            p for p in (render.maker(gpu.subsystem_name), gpu.codename, enlace)
+            p for p in (render.gpu_card_maker(gpu), gpu.codename, enlace)
             if p and p != render.DASH))
         self._apply_badges(gpu)
         self._apply_tiles(gpu)
 
         c = self.card.set
         c(_("gpu.field.vendor"), gpu.vendor or d)
-        c(_("gpu.field.subsystem"), render.maker(gpu.subsystem_name) or d)
+        c(_("gpu.field.subsystem"), render.gpu_card_maker(gpu) or d)
         c(_("gpu.field.codename"), gpu.codename or d)
         c(_("gpu.field.driver"), gpu.driver or d)
         c(_("gpu.field.driverver"), render.gpu_driver_version(gpu) or d)
@@ -946,6 +946,8 @@ class GpuSection(QWidget):
             escondidos["sensors"].add("gpu.sensor.powerestimate")
         if render.unique_id(gpu.unique_id) is None:
             escondidos["card"].add("gpu.field.uuid")
+        if gpu.built_in is not None:
+            escondidos["card"].add("gpu.field.subsystem")
 
         grupos = (("card", (self.card, self.inventory), CARD_FIELDS + INVENTORY_FIELDS,
                    self.card_pie),

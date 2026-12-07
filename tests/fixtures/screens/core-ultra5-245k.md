@@ -343,7 +343,7 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 ### Intel Graphics
 
-Gigabyte · Arrow Lake-S · en el procesador
+Arrow Lake-S · en el procesador
 i915 · Mesa 26.2.8 · 64 EU · integrada
 - Uso: (necesita permisos)
 - Frecuencia: en reposo
@@ -368,7 +368,6 @@ i915 · Mesa 26.2.8 · 64 EU · integrada
 #### Tarjeta
 
 - Fabricante: Intel
-- Ensamblada por: Gigabyte
 - Nombre en clave: Arrow Lake-S
 - Driver: i915
 - Versión del driver: Mesa 26.2.8

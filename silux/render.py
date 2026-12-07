@@ -3221,6 +3221,14 @@ def gpu_name(gpu) -> str:
     return _("sensor.dev.gpu").format(n=gpu.index)
 
 
+def gpu_card_maker(gpu) -> Optional[str]:
+    """Who made the card; None for an integrated GPU, whose PCI subsystem
+    names the machine's or the board's maker, not a card's."""
+    if gpu.built_in is not None:
+        return None
+    return maker(gpu.subsystem_name)
+
+
 def monitor_name(monitor: Optional[Edid]) -> str:
     """The model as the sticker on the back would show it."""
     if monitor is None:

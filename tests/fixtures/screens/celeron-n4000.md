@@ -254,7 +254,7 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 ### UHD Graphics 600
 
-Lenovo · GeminiLake · en el procesador
+GeminiLake · en el procesador
 i915 · Mesa 25.2.6 · 12 EU · integrada · principal
 - Uso: (necesita permisos)
 - Frecuencia: 100 MHz (en reposo el 0.0 % del tiempo)
@@ -278,7 +278,6 @@ i915 · Mesa 25.2.6 · 12 EU · integrada · principal
 #### Tarjeta
 
 - Fabricante: Intel
-- Ensamblada por: Lenovo
 - Nombre en clave: GeminiLake
 - Driver: i915
 - Versión del driver: Mesa 25.2.6

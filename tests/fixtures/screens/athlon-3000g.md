@@ -261,7 +261,7 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 ### AMD Radeon Vega 3 Graphics
 
-MSI · Picasso/Raven 2 · en el procesador
+Picasso/Raven 2 · en el procesador
 amdgpu · Mesa 26.3.1 · 512 MiB · 3 CU · integrada · principal
 - Uso: 0 %
 - Frecuencia: 400 MHz (memoria 933 MHz)
@@ -277,7 +277,6 @@ Esta gráfica no publica cuánto se usa su motor de video.
 #### Tarjeta
 
 - Fabricante: AMD
-- Ensamblada por: MSI
 - Nombre en clave: Picasso/Raven 2
 - Driver: amdgpu
 - Versión del driver: Mesa 26.3.1
