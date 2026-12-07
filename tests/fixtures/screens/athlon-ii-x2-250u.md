@@ -346,6 +346,7 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 La salud la guarda cada disco y solo la lee el administrador.
 Ocupado 17.3 GB · Libre 198 GB · Reservado 16.4 GB · Intercambio 8.3 GB
 - Modelo: HS-SSD-WAVE(S) 240G
+- Fabricante: Hikvision
 - Tipo: SSD
 - Conexión: SATA
 - Enlace: SATA 3 Gb/s · el disco admite 6 Gb/s
@@ -354,8 +355,6 @@ Ocupado 17.3 GB · Libre 198 GB · Reservado 16.4 GB · Intercambio 8.3 GB
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
 - Vida restante: (necesita permisos)
-
-El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.
 
 #### Firmware y sectores
 

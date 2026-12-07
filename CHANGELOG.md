@@ -34,6 +34,7 @@ que hace falta.
 - En una máquina virtual con virtio-gpu, la gráfica sale como emulada y con su driver
 - Con radeon, Gráficos enseña el reloj de la gráfica; con nouveau, su voltaje
 - La interfaz dice «voltaje» en todas partes, también en Sensores, Batería y los USB-C
+- Los SSD de Hikvision salen con su fabricante
 
 ### 🐛 Arreglos
 
