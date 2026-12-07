@@ -546,12 +546,7 @@ class HomePage(ScrollPage):
         # the power already shown it still said «usage and power».
         usage_locked = (gpu.busy_percent is None and not gpu.resting
                         and snapshot.permission_note(f"gpus.{indice}.usage") is not None)
-        # An Intel integrated GPU's power is RAPL's PP1, which goes with the
-        # processor's permission (`providers/rapl.py`); where RAPL is readable
-        # without one, the power is already there.
-        power_locked = (gpu.power_w is None and not gpu.resting
-                        and gpu.integrated and gpu.vendor == "Intel"
-                        and snapshot.permission_note("cpu.power") is not None)
+        power_locked = snapshot.gpu_power_lock(indice) is not None
         bloqueada = {(True, True): _("home.gpu.locked"),
                      (True, False): _("home.gpu.locked.usage"),
                      (False, True): _("home.gpu.locked.power")}.get(

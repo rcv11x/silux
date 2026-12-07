@@ -2674,6 +2674,20 @@ class Snapshot:
                 return note
         return None
 
+    def gpu_power_lock(self, index: int) -> Optional[Note]:
+        """The permission note a GPU's power waits for, or None.
+
+        Only an Intel GPU in the processor's: its power is RAPL's PP1, which
+        goes with the processor's permission (`providers/rapl.py`). Its
+        usage's padlock said nothing of it: a chipset GPU's, with no RAPL to
+        read, wore one too. Home and Graphics ask here.
+        """
+        gpu = self.gpus[index]
+        if (gpu.power_w is not None or gpu.resting or gpu.built_in != "cpu"
+                or gpu.vendor != "Intel"):
+            return None
+        return self.permission_note("cpu.power")
+
 
 def to_jsonable(obj: Any) -> Any:
     """Turn the model into structures `json` can serialize.

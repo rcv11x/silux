@@ -98,11 +98,18 @@ class DerivedSensors(Provider):
         and xe only register hwmon for discrete cards), so it gets the
         package's, labelled as shared with the CPU. It never becomes its
         `temp_c`, so neither Sensors nor the alerts mistake it for the GPU's.
-        Without a package sensor it has none, and says so."""
+        Without a package sensor it has none, and says so. One in the
+        chipset shares nothing with the processor's package."""
         degrees = draft.cpu_extra.get("package_sensor_temp_c")
         for index, gpu in enumerate(draft.gpus):
             if not (gpu.get("integrated") and gpu.get("no_temperature_sensor")
                     and gpu.get("temp_c") is None):
+                continue
+            where = Gpu(vendor=gpu.get("vendor"), vendor_id=gpu.get("vendor_id"),
+                        device_id=gpu.get("device_id"), integrated=gpu.get("integrated"))
+            if where.built_in == "chipset":
+                draft.note(f"gpus.{index}.temp_c", Need.HARDWARE, _("gpu.temp.chipset.note"),
+                           detail=_("gpu.temp.detail.chipset"))
                 continue
             gpu["package_temp_c"] = degrees
             if degrees is None:

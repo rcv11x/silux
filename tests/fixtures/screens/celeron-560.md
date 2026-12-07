@@ -277,14 +277,14 @@ Dell · en el chipset
 i915 · Mesa 25.0.7 · integrada · principal
 - Uso: (necesita permisos)
 - Frecuencia: —
-- Consumo: (necesita permisos)
+- Consumo: —
 
 > **Requiere permisos**
 > El uso de la gráfica solo se lee con permisos de administrador.
 > Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
 > **Este equipo no lo expone**
-> Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio.
+> Esta gráfica va en el chipset y no tiene sensor de temperatura propio.
 
 #### Ahora mismo
 
@@ -658,7 +658,7 @@ Mobile GM965/GL960 Integrated Graphics: no tiene sensor de temperatura propio.
 - `cpu.power` (este equipo no lo expone): Esta CPU no expone contadores de energía RAPL.
 - `memory.traffic` (este equipo no lo expone): Este equipo no publica cuánto tráfico mueve el controlador de memoria.
 - `cpu.voltage_v` (este equipo no lo expone): Este procesador no publica el voltaje del núcleo.
-- `gpus.0.temp_c` (este equipo no lo expone): Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio. (i915 y xe solo registran hwmon en las gráficas dedicadas, y no hay sensor del paquete.)
+- `gpus.0.temp_c` (este equipo no lo expone): Esta gráfica va en el chipset y no tiene sensor de temperatura propio. (i915 no registra hwmon en las gráficas del chipset, y la temperatura del procesador no es la suya.)
 
 **Buscar actualizaciones**
 

@@ -1172,12 +1172,15 @@ class GpuSection(QWidget):
             self._chip_signature = firma
             self.badges.set_chips(chips, highlight_first=True)
 
-    def set_lock(self, nota) -> None:
-        """La nota de permisos que guarda el uso y el consumo, o None.
+    def set_lock(self, nota, power=None) -> None:
+        """The permission notes that hold its usage and its power, or None
+        (`Snapshot.gpu_power_lock`): not the same, as a chipset GPU's power
+        waits for nothing.
 
-        La pone la página antes de `apply`, que es quien tiene la foto.
+        The page sets them before `apply`, as it has the snapshot.
         """
         self._candado = nota
+        self._power_lock = power
 
     def record(self, gpu: Gpu, at: int) -> None:
         """The tiles' points from the sample taken `at`: the page calls it
@@ -1279,8 +1282,8 @@ class GpuSection(QWidget):
         if gpu.graphics_power_w is not None:
             self.tile_power.update_value(render.power_figure(gpu.graphics_power_w))
             self.tile_power.set_detail(_("gpu.tile.power.graphics"))
-        elif gpu.power_w is None and candado is not None:
-            self.tile_power.set_locked(_("lock.detail"), render.lock_tooltip(candado))
+        elif (power_lock := getattr(self, "_power_lock", None)) is not None:
+            self.tile_power.set_locked(_("lock.detail"), render.lock_tooltip(power_lock))
         else:
             if gpu.power_w is None and gpu.power_sensor is False:
                 # No figure at all, nor a dash that reads as one missing.
@@ -1486,9 +1489,10 @@ class GraphicsPage(ScrollPage):
         self._make_sections(len(snapshot.gpus))
         now = snapshot.monotonic_ns
         for index, (section, gpu) in enumerate(zip(self._sections, snapshot.gpus)):
-            # If this card's usage and power are missing for want of
-            # permissions, its tiles get a lock instead of a dash.
-            section.set_lock(snapshot.permission_note(f"gpus.{index}.usage"))
+            # If this card's usage or power is missing for want of
+            # permissions, its tile gets a lock instead of a dash.
+            section.set_lock(snapshot.permission_note(f"gpus.{index}.usage"),
+                             snapshot.gpu_power_lock(index))
             section.first_reading = snapshot.first_reading
             # The PCI slot is the one thing that doesn't change between
             # samples: the index moves if a card appears or goes.

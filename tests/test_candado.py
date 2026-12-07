@@ -187,15 +187,21 @@ class TestElCandadoEnLasPaginas(unittest.TestCase):
     def test_en_la_intel_el_uso_y_el_consumo_llevan_candado(self):
         from silux.i18n import _
 
-        ficha = self._ficha(self._ventana(self.fotos[INTEL]))
-        for tile in (ficha.tile_usage, ficha.tile_power):
-            self.assertTrue(tile.is_locked())
-            self.assertTrue(tile.lock.isVisible())
-            self.assertFalse(tile.value.isVisible())
-            self.assertFalse(tile.unit.isVisible(), "un candado no lleva unidad")
-            self.assertEqual(tile.detail.full_text(), _("lock.detail"))
-        # El reloj, que se lee sin pedir nada, sigue con su cifra.
-        self.assertFalse(ficha.tile_clock.is_locked())
+        # The power, only where permissions would bring it: on the T14, RAPL
+        # asks for them; on this i5-10400 its counter doesn't move, and a
+        # padlock there promised what a password doesn't give.
+        for name, locked in ((INTEL, (True, False)), ("i5-1135g7", (True, True))):
+            with self.subTest(dump=name):
+                ficha = self._ficha(self._ventana(foto(EQUIPOS / name)[0]))
+                for tile, expected in zip((ficha.tile_usage, ficha.tile_power), locked):
+                    self.assertIs(tile.is_locked(), expected)
+                    if expected:
+                        self.assertTrue(tile.lock.isVisible())
+                        self.assertFalse(tile.value.isVisible())
+                        self.assertFalse(tile.unit.isVisible(), "un candado no lleva unidad")
+                        self.assertEqual(tile.detail.full_text(), _("lock.detail"))
+                # El reloj, que se lee sin pedir nada, sigue con su cifra.
+                self.assertFalse(ficha.tile_clock.is_locked())
 
     def test_en_la_radeon_no_hay_ninguno(self):
         ficha = self._ficha(self._ventana(self.fotos[AMD]))
