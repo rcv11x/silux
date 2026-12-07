@@ -18,7 +18,7 @@ machine is in [tested machines](equipos-probados.md) (in Spanish).
 | File | Which machines |
 |---|---|
 | `silux-x86_64.AppImage` | The regular one: almost any PC from 2010 on. Intel Core i, Pentium and Celeron from Nehalem; Atom from 2013; AMD FX, Ryzen, and the A-series and E-series from Trinity and Kabini (A4/A6/A8/A10-5xxx onwards, E1/E2 from 2013). |
-| `silux-x86_64-compat.AppImage` | Only if the regular one doesn't start: Core 2, Atom before 2013, Athlon II, Phenom II, Llano A-series (A4/A6/A8-3xxx) and Bobcat E/C-series (E-350, E-450, E1-1200, E2-1800, C-60). If you don't know which, try the regular one first: if it can't run on your processor, it tells you when you open it. |
+| `silux-x86_64-compat.AppImage` | For older processors: Core 2, Atom before 2013, Athlon II, Phenom II, Llano A-series (A4/A6/A8-3xxx) and Bobcat E/C-series (E-350, E-450, E1-1200, E2-1800, C-60). If you don't know which, try the regular one first: if it can't run on your processor, it tells you when you open it. And for older systems (Ubuntu 20.04, Debian 11): there the regular one doesn't warn you, so download this one straight away. |
 
 The regular one needs glibc 2.34 or later (RHEL 9, Ubuntu 22.04, Debian 12 and
 newer) and an x86-64-v2 processor. The compat one needs glibc 2.30 or later

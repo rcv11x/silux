@@ -25,8 +25,8 @@ Silux is a rolling release: each version is named after the day it comes out (20
 
 | File | Which one |
 |---|---|
-| `silux-x86_64.AppImage` | This one: works on almost any PC. |
-| `silux-x86_64-compat.AppImage` | Only if the normal one tells you it won't run on your PC. |
+| `silux-x86_64.AppImage` | This one: almost any PC. A processor from 2008 on (Intel) or 2011 on (AMD), and Ubuntu 22.04, Debian 12, RHEL 9 or newer. |
+| `silux-x86_64-compat.AppImage` | For older processors (Core 2, Atom before 2013, Athlon II, Phenom II, Llano, Bobcat) or older systems (Ubuntu 20.04, Debian 11). On an older processor the normal one tells you; on an older system it doesn't, so download this one straight away. |
 
 ```
 chmod +x silux-x86_64.AppImage

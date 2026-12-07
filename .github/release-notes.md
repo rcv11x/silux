@@ -17,8 +17,8 @@ drop an empty one and leave the tables as they are.
 -->
 | File | |
 |---|---|
-| `silux-x86_64.AppImage` | This one: works on almost any PC. |
-| `silux-x86_64-compat.AppImage` | Only if the normal one tells you it won't run on your PC. |
+| `silux-x86_64.AppImage` | This one: almost any PC. A processor from 2008 on (Intel) or 2011 on (AMD), and Ubuntu 22.04, Debian 12, RHEL 9 or newer. |
+| `silux-x86_64-compat.AppImage` | For older processors (Core 2, Atom before 2013, Athlon II, Phenom II, Llano, Bobcat) or older systems (Ubuntu 20.04, Debian 11). On an older processor the normal one tells you; on an older system it doesn't, so download this one straight away. |
 
 <sub>The normal one needs glibc 2.34 or later and the compat one glibc 2.30 or later.</sub>
 
@@ -42,8 +42,8 @@ drop an empty one and leave the tables as they are.
 
 | Archivo | |
 |---|---|
-| `silux-x86_64.AppImage` | Este: funciona en casi cualquier PC. |
-| `silux-x86_64-compat.AppImage` | Solo si el normal te dice que no puede funcionar en tu PC. |
+| `silux-x86_64.AppImage` | Este: casi cualquier PC. Un procesador desde 2008 en Intel o desde 2011 en AMD, y Ubuntu 22.04, Debian 12, RHEL 9 o más nuevo. |
+| `silux-x86_64-compat.AppImage` | Para procesadores más viejos (Core 2, Atom anteriores a 2013, Athlon II, Phenom II, Llano, Bobcat) o sistemas más viejos (Ubuntu 20.04, Debian 11). Con un procesador viejo, el normal te lo dice; con un sistema viejo no, así que baja este directamente. |
 
 ### 🚀 Destacado
 

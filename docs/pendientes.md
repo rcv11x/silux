@@ -806,7 +806,7 @@ la memoria) no va: está propuesto en las notas
 ## Empaquetado y CI
 
 
-* AppRun · media · con una glibc anterior a la 2.34, el AppImage normal no
+* AppRun · media · para la 12.9 · con una glibc anterior a la 2.34, el AppImage normal no
   avisa: su Python arranca (pide 2.17), pero la ventana se cae al importar
   Qt con una traza que acaba en «version `GLIBC_2.34' not found», y con
   doble clic no se abre nada. El procesador sí tiene su guarda, con el
