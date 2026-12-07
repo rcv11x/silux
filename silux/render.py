@@ -2123,6 +2123,8 @@ def sound_card(card) -> str:
     if card.kind == "hdmi":
         return _("sound.hdmi")
     if card.kind == "board":
+        if card.no_codec:
+            return _("sound.board.nocodec")
         return _("sound.board").format(codec=card.codec) if card.codec else _("sound.board.plain")
     if card.kind == "usb":
         return card.name or _("sound.usb.camera" if card.camera else "sound.usb")

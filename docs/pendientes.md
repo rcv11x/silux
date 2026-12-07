@@ -190,12 +190,6 @@ la memoria) no va: está propuesto en las notas
     es el ahorro de energía de Polaris o el enlace de verdad. El volcado no
     guarda `pp_dpm_pcie`, que diría qué líneas pide la tarjeta en cada
     nivel.
-* **Del sobremesa con Ryzen 7 5700X y RX 7800 XT** (volcado
-  `ryzen7-5700x`, de la 2026.12.7):
-  - Dispositivos · baja · un sonido de la placa sin códec («no codecs
-    found», sin salidas ni entradas) sale como «HD-Audio Generic · en la
-    placa», con el nombre de ALSA y como si sonara. También en el
-    `ryzen-ai9-hx370`.
 * **Con la prueba7:**
   - Escritorio · baja · el monitor del sistema de KDE enseña Silux como
     `app.slice/app-@…` cuando se abre el AppImage con doble clic: Plasma

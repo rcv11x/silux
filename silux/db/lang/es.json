@@ -2284,6 +2284,7 @@
   "smbios.form.zip": "ZIP",
   "smbios.type.logicalnvm": "Lógica no volátil",
   "sound.board": "Placa base · {codec}",
+  "sound.board.nocodec": "Placa base · sin códec",
   "sound.board.plain": "Placa base",
   "sound.hdmi": "HDMI de la gráfica",
   "sound.other": "Tarjeta de sonido",

@@ -563,7 +563,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | TARJETA | DÓNDE |
 |---|---|
 | HDMI de la gráfica | en la gráfica |
-| HD-Audio Generic | en la placa |
+| Placa base · sin códec | en la placa |
 
 ### Cámaras
 

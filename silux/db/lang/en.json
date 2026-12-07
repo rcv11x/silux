@@ -2284,6 +2284,7 @@
   "smbios.form.zip": "ZIP",
   "smbios.type.logicalnvm": "Logical non-volatile",
   "sound.board": "Motherboard · {codec}",
+  "sound.board.nocodec": "Motherboard · no codec",
   "sound.board.plain": "Motherboard",
   "sound.hdmi": "Graphics card HDMI",
   "sound.other": "Sound card",

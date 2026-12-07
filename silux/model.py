@@ -595,6 +595,9 @@ class SoundCard:
     # interface. In the USB tree it shows as the camera, not as an audio
     # device, and without this the sound table had one too many.
     camera: bool = False
+    # The board's audio controller with no codec behind it: no output and no
+    # input («no codecs found»).
+    no_codec: bool = False
 
 
 @dataclass(frozen=True, slots=True)

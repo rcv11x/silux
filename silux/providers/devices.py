@@ -29,6 +29,13 @@ USB = "/sys/bus/usb/devices"
 # them (sound/drivers/aloop.c, dummy.c and virmidi.c): no hardware behind.
 VIRTUAL_SOUND_DRIVERS = frozenset({"Loopback", "Dummy", "VirMIDI"})
 
+# What snd_hda_intel names a controller that may be a graphics card's
+# (`driver_short_names` in sound/pci/hda/hda_intel.c): «HDA ATI HDMI»,
+# «HDA Intel HDMI», «HDA NVidia». Without a codec, one of these can't be told
+# from the board's; any other HD Audio controller is the board's or the
+# processor's («HD-Audio Generic», «HDA Intel PCH»).
+GRAPHICS_HDA_NAMES = ("HDMI", "NVidia")
+
 # A device's kind by its interfaces' class, most specific first: a keyboard
 # with a card reader is a reader, a camera with a microphone is a camera.
 BY_INTERFACE = (
@@ -217,6 +224,8 @@ class ConnectedDevices(Provider):
             elif codecs:
                 out.append(SoundCard(kind="board",
                                         codec=next(c for c in codecs if "HDMI" not in c)))
+            elif driver == "HDA-Intel" and not any(n in name for n in GRAPHICS_HDA_NAMES):
+                out.append(SoundCard(kind="board", no_codec=True))
             else:
                 out.append(SoundCard(name=name, kind="other"))
         return out
