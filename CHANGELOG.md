@@ -40,6 +40,7 @@ que hace falta.
 
 - Un voltaje de la placa ya no avisa por una lectura rara: solo con nombre y si sigue fuera varias muestras
 - Una lectura que ninguna pieza de la placa puede dar, como −128 o 127 °C o un ventilador a −1 RPM, ya no cuenta en Sensores ni en Inicio
+- Un equipo de marca con la placa de otro fabricante, como un todo en uno de HP, sale con su modelo y no como una placa suelta
 - Inicio pasa a dos columnas cuando en tres no cabe un titular en una línea
 - El informe ya no repite el valor de ahora como mínimo, máximo y media en Sensores
 - El informe hecho nada más abrir Silux ya no dice «Calculando…»
