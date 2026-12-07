@@ -8,7 +8,8 @@
    "rays_per_s": 50000000.0,
    "table": "efdf8818",
    "version": "2026.12.5",
-   "day": "2026-12-04"
+   "day": "2026-12-04",
+   "background_pct": 0.9
   },
   {
    "brand": "Intel(R) Core(TM) i5-4590 CPU @ 3.30GHz",
@@ -17,7 +18,8 @@
    "rays_per_s": 10500000,
    "table": "efdf8818",
    "version": "2026.12.6.1",
-   "day": "2026-12-06"
+   "day": "2026-12-06",
+   "background_pct": 1.5
   }
  ]
 }

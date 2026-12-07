@@ -20,13 +20,14 @@ RATE = json.loads(cputest.REFERENCE.read_text())["tables"][TABLE]["all"]
 
 
 def standard(score: float = 987.0, threads: str = "all", **changes) -> cputest.Result:
-    """A clean standard test that scores `score`."""
+    """A clean standard test that scores `score`, made at rest."""
     base = json.loads(cputest.REFERENCE.read_text())["tables"][TABLE][threads]
     fields = dict(timestamp=1764855900.0, threads_asked=threads,
                   seconds_asked=cputest.STANDARD_S, rate=base * score / 1000,
                   rays_per_s=5e7 * score / 1000, table=TABLE, checked=900,
                   brand="AMD Ryzen 7 5800X3D 8-Core Processor", logical=16, cpus_allowed=16,
-                  curve=(2.0e9, 2.1e9, 2.05e9), clock_curve=(4400.0, 4390.0, 4410.0))
+                  curve=(2.0e9, 2.1e9, 2.05e9), clock_curve=(4400.0, 4390.0, 4410.0),
+                  background_pct=0.8, background_peak_pct=1.4)
     fields.update(changes)
     return cputest.Result(**fields)
 

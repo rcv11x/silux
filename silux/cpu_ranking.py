@@ -30,6 +30,9 @@ class Entry:
     # The Silux that measured, and the day, «2026-12-04».
     version: str
     day: str
+    # What other programs took of the machine while it ran, on average, in
+    # percent (`cputest.RANKED_BUSY_PCT` at most).
+    background_pct: Optional[float] = None
 
 
 class Row(NamedTuple):
@@ -56,7 +59,10 @@ def load(path: Optional[pathlib.Path] = None) -> list[Entry]:
                                  score=float(item["score"]),
                                  rays_per_s=float(item["rays_per_s"]),
                                  table=str(item["table"]), version=str(item["version"]),
-                                 day=str(item["day"])))
+                                 day=str(item["day"]),
+                                 background_pct=(float(item["background_pct"])
+                                                 if item.get("background_pct") is not None
+                                                 else None)))
         except (KeyError, TypeError, ValueError):
             continue
     return entries

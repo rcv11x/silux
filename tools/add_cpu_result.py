@@ -36,6 +36,9 @@ RAYS_TOLERANCE = 0.03
 _ROW = re.compile(r"^\|\s*(.*?)\s*\|(.+)\|\s*$")
 _MODEL = re.compile(r"^\|?\s*model name\s*:\s*(.+?)\s*$", re.MULTILINE)
 _DAY = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{4})")
+# What the reports up to 2026.12.7 call the other programs' row.
+OLD_BACKGROUND_ROWS = ("Carga de fondo (media · pico)", "Background load (mean · peak)")
+_PERCENT = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*%")
 
 
 def _words(key: str) -> set[str]:
@@ -74,8 +77,10 @@ def columns(lines: list[str]) -> dict[str, dict[str, str]]:
                (("score", "report.cputest.row.score"), ("rays", "report.cputest.row.rays"),
                 ("table", "report.cputest.row.table"), ("machine", "report.cputest.row.machine"),
                 ("silux", "report.cputest.row.silux"), ("date", "report.cputest.row.date"),
-                ("warnings", "report.cputest.row.warnings"))
+                ("warnings", "report.cputest.row.warnings"),
+                ("background", "report.cputest.row.background"))
                for name in _words(key)}
+    by_name.update({name: "background" for name in OLD_BACKGROUND_ROWS})
     found: dict[str, dict[str, str]] = {kind: {} for kind in threads.values()}
     for name, cells in rows[1:]:
         field = by_name.get(name)
@@ -120,13 +125,22 @@ def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
         day = _DAY.search(values.get("date", ""))
         if day is None:
             why.append(f"no date in {values.get('date')!r}")
+        # Only tests made at rest, as `cputest.unranked` decides in the window.
+        share = _PERCENT.match(values.get("background", ""))
+        background = float(share[1]) if share else None
+        if background is None:
+            why.append("what other programs took wasn't measured")
+        elif background > cputest.RANKED_BUSY_PCT:
+            why.append(f"other programs took {background} % of the machine "
+                       f"(at most {cputest.RANKED_BUSY_PCT} %)")
         if why:
             refused.append(f"{threads}: " + "; ".join(why))
             continue
         found.append(cpu_ranking.Entry(
             brand=values["machine"], threads=threads, score=round(score, 1),
             rays_per_s=round(rays), table=values["table"], version=values.get("silux", ""),
-            day=datetime.date(int(day[3]), int(day[2]), int(day[1])).isoformat()))
+            day=datetime.date(int(day[3]), int(day[2]), int(day[1])).isoformat(),
+            background_pct=background))
     if not found and not refused:
         refused.append("no processor test in the report")
     return found, refused

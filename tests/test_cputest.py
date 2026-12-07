@@ -1027,12 +1027,16 @@ class TestTheRanking(unittest.TestCase):
     """What isn't set beside other machines, and why; the history keeps it."""
 
     def test_a_clean_measure_is_ranked_and_the_rest_say_why_not(self):
-        clean = cputest.Result(timestamp=1.0, rate=1.0, logical=16, cpus_allowed=16)
+        # Clean is at rest too: what other programs took, measured and low.
+        clean = cputest.Result(timestamp=1.0, rate=1.0, logical=16, cpus_allowed=16,
+                               background_pct=0.8)
         self.assertEqual(cputest.unranked(clean), ())
         for changed, why in (({"on_battery": True}, ("battery",)),
                              ({"virtual": "KVM"}, ("virtual",)),
                              ({"container": True}, ("virtual",)),
                              ({"cpus_allowed": 4}, ("limited",)),
+                             ({"background_pct": 4.0}, ("busy",)),
+                             ({"background_pct": None}, ("others_unknown",)),
                              ({"rate": None, "reason": "cancelled"}, ("unmeasured",)),
                              ({"rate": None, "reason": "wrong_units", "wrong": 3},
                               ("unmeasured", "wrong"))):

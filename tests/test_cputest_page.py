@@ -833,13 +833,15 @@ class TestTheSection(Case):
     def test_a_result_that_isnt_compared_says_so_under_how_it_was_measured(self):
         section = self.section()
         result = cputest.Result(timestamp=1.0, rate=1.0e9, rays_per_s=3.0e7, on_battery=True,
-                                checked=900)
+                                checked=900, background_pct=0.8)
         section._show_results((result,))
         from PySide6.QtWidgets import QLabel
 
         said = " ".join(label.text() for label in section._after.findChildren(QLabel))
         self.assertIn(render.cpu_test_after("battery", result), said)
-        self.assertIn(_("cputest.unranked"), said)
+        # Why, and what to do.
+        self.assertIn(render.cpu_test_unranked(result), said)
+        self.assertIn(_("cputest.unranked.battery"), said)
         # Measured clean, nothing of the kind.
         section._show_results((dataclasses.replace(result, on_battery=False),))
         self.assertIsNone(section._after)

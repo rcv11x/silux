@@ -70,6 +70,11 @@ CLOCK_DROP = 0.02
 # enough off a figure to mention it: before a test, and afterwards for the
 # time it ran. One line for both, or the result warns of what the tab didn't.
 BUSY_PCT = 10.0
+# Over this, on average, the test isn't set beside other machines': each
+# point the others take is about a point off the score, and processors in
+# the table are a few points apart. The reference was measured under 2 %, and
+# a standard test with the desktop open stays around 1 %.
+RANKED_BUSY_PCT = 3.0
 # A thread this busy runs at the clock it can: at rest a core clocks down,
 # and that says nothing.
 WORKING_PCT = 50.0
@@ -693,7 +698,9 @@ def unranked(result: Result) -> tuple[str, ...]:
     """Why the result isn't set beside other machines', as codes; none if it
     is. It stays in this machine's history all the same. "unmeasured" (no
     figure), "wrong" (units that didn't give their fingerprint: never
-    ranked), "battery", "virtual" and "limited"."""
+    ranked), "battery", "virtual", "limited", "busy" (other programs over
+    `RANKED_BUSY_PCT`) and "others_unknown" (saved before that was
+    measured)."""
     found = []
     if not result.measured:
         found.append("unmeasured")
@@ -705,6 +712,10 @@ def unranked(result: Result) -> tuple[str, ...]:
         found.append("virtual")
     if limited(result):
         found.append("limited")
+    if result.background_pct is None:
+        found.append("others_unknown")
+    elif result.background_pct > RANKED_BUSY_PCT:
+        found.append("busy")
     return tuple(found)
 
 

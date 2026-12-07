@@ -27,9 +27,17 @@ Solo entra lo que se puede comprobar, con `tools/add_cpu_result.py`:
 
 - un informe completo, con su anexo, cuyo procesador es el de la prueba;
 - la Estándar sin ningún aviso;
+- hecha en reposo: otros programas usaron un 3 % del equipo o menos, de
+  media (`cputest.RANKED_BUSY_PCT`), y la tabla guarda cuánto;
 - contra la tabla de la referencia;
 - una puntuación que cuadra con sus rayos por segundo, como los de la
   referencia.
+
+Cada punto que se llevan otros programas es más o menos un punto menos de
+puntuación, y en la tabla hay procesadores a pocos puntos unos de otros. La
+referencia se midió con menos de un 2 %, y una Estándar con el escritorio
+abierto ronda el 1 %. Una prueba que no entra lo dice en la ventana, con el
+porqué y qué hacer: cerrar el navegador, Discord y lo que no haga falta.
 
 La prueba clásica, de cinco cargas, se retiró. Su escala y por qué
 puntuaban dos de sus cargas quedan como registro en

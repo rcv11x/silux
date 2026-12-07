@@ -108,10 +108,10 @@ class TestAddingAReport(unittest.TestCase):
         self.assertIn("annex", refused[0])
 
     def test_a_warning_keeps_it_out(self):
-        busy = dataclasses.replace(self.result, background_pct=25.0)
-        found, refused = tool.entries(self.report(busy))
+        throttled = dataclasses.replace(self.result, throttled=True)
+        found, refused = tool.entries(self.report(throttled))
         self.assertEqual(found, [])
-        self.assertIn("busy", refused[0])
+        self.assertIn("throttled", refused[0])
 
     def test_another_processor_than_the_annex_s_keeps_it_out(self):
         other = dataclasses.replace(self.result, brand="Intel(R) Core(TM) i9-14900K")
@@ -124,6 +124,74 @@ class TestAddingAReport(unittest.TestCase):
         found, refused = tool.entries(self.report(inflated))
         self.assertEqual(found, [])
         self.assertIn("doesn't match its rays", refused[0])
+
+    def test_only_tests_made_at_rest(self):
+        """Other programs past 3 % of the machine keep it out, under the
+        10 % that warns: a few points of the score, against processors a
+        few points apart. What they took goes in the table with it."""
+        from silux.i18n import _
+
+        clean = self.report()
+        found, refused = tool.entries(clean)
+        self.assertEqual(found[0].background_pct, 0.9)
+        # A report up to 2026.12.7 set tests up to 10 % in it, under its own
+        # name for the row.
+        row = _("report.cputest.row.background")
+        self.assertIn(f"| {row} | 0.9 % ·", clean)
+        for share, goes_in in ((2.9, True), (3.0, True), (3.4, False), (7.0, False)):
+            with self.subTest(share=share):
+                old = clean.replace(f"| {row} | 0.9 % ·",
+                                    f"| Carga de fondo (media · pico) | {share} % ·")
+                found, refused = tool.entries(old)
+                self.assertEqual(bool(found), goes_in, refused)
+                if not goes_in:
+                    self.assertIn("other programs", refused[0])
+        found, refused = tool.entries(clean.replace(f"| {row} | 0.9 % ·", f"| {row} | — ·"))
+        self.assertEqual(found, [])
+        self.assertIn("other programs", refused[0])
+
+    def test_the_shipped_table_was_measured_at_rest(self):
+        for entry_ in cpu_ranking.load():
+            with self.subTest(entry=entry_.brand):
+                self.assertIsNotNone(entry_.background_pct)
+                self.assertLessEqual(entry_.background_pct, cputest.RANKED_BUSY_PCT)
+
+
+class TestAtRestOrNot(unittest.TestCase):
+    """Whether a test is set beside other machines', and the window says
+    why not and what to do."""
+
+    def result(self, share):
+        return cputest.Result(timestamp=1.0, rate=1.0, seconds_asked=cputest.STANDARD_S,
+                              threads_asked="all", logical=16, cpus_allowed=16,
+                              background_pct=share, background_peak_pct=9.0,
+                              table=TABLE)
+
+    def test_the_line(self):
+        self.assertEqual(cputest.RANKED_BUSY_PCT, 3.0)
+        self.assertEqual(cputest.unranked(self.result(2.0)), ())
+        self.assertEqual(cputest.unranked(self.result(6.0)), ("busy",))
+        self.assertEqual(cputest.unranked(self.result(None)), ("others_unknown",))
+
+    def test_why_and_what_to_do(self):
+        from silux import render
+        from silux.i18n import _
+
+        said = render.cpu_test_unranked(self.result(6.0))
+        self.assertTrue(said.startswith(_("cputest.unranked").split("{")[0]), said)
+        self.assertIn("6 %", said)
+        self.assertIn("3 %", said)
+        self.assertIn("Discord", said)
+        self.assertIn(_("cputest.unranked.others_unknown"),
+                      render.cpu_test_unranked(self.result(None)))
+        self.assertEqual(render.cpu_test_unranked(self.result(2.0)), "")
+
+    def test_the_result_says_what_others_took(self):
+        from silux import render
+        from silux.i18n import _
+
+        held = render.cpu_test_held(self.result(2.0))
+        self.assertIn(_("cputest.others").format(mean="2 %", peak="9 %"), held)
 
 
 if __name__ == "__main__":

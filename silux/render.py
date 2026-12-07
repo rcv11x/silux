@@ -1621,6 +1621,10 @@ def cpu_test_held(result, fahrenheit: bool = False) -> str:
             temp=temperature_whole(result.temperature_peak_c, fahrenheit)))
     if (mhz := cputest.mean_mhz(result)) is not None:
         parts.append(_("cputest.mean_clock").format(clock=hz(mhz * 1e6, 2)))
+    if result.background_pct is not None:
+        parts.append(_("cputest.others").format(
+            mean=whole_percent(result.background_pct),
+            peak=whole_percent(result.background_peak_pct or result.background_pct)))
     return " · ".join(parts)
 
 
@@ -1649,14 +1653,28 @@ def cpu_test_after(code: str, result, fahrenheit: bool = False) -> str:
                                           time=seconds(throttled_s))
 
 
+# Why a measured result isn't set beside other machines', and what to do.
+CPU_TEST_UNRANKED = {
+    "wrong": "cputest.unranked.wrong", "battery": "cputest.unranked.battery",
+    "virtual": "cputest.unranked.virtual", "limited": "cputest.unranked.limited",
+    "busy": "cputest.unranked.busy", "others_unknown": "cputest.unranked.others_unknown",
+}
+
+
 def cpu_test_unranked(result) -> str:
     """The line that says a measured result isn't set beside other
-    machines' (`cputest.unranked`); nothing if it is, or has no figure."""
+    machines' (`cputest.unranked`), why and what to do; nothing if it is,
+    or has no figure."""
     from . import cputest
 
-    if not result.measured or not cputest.unranked(result):
+    codes = cputest.unranked(result)
+    if not result.measured or not codes:
         return ""
-    return _("cputest.unranked")
+    why = " ".join(_(CPU_TEST_UNRANKED[code]).format(
+        pct=whole_percent(result.background_pct or 0.0),
+        limit=whole_percent(cputest.RANKED_BUSY_PCT))
+        for code in codes if code in CPU_TEST_UNRANKED)
+    return _("cputest.unranked").format(why=why).strip()
 
 
 def cpu_test_hot_now(cpu, fahrenheit: bool = False) -> str:
