@@ -33,8 +33,7 @@ Ocupado 49.4 GB · Libre 183 GB · Reservado 17.5 GB · Sin montar 500 GB
 ### Temperaturas
 
 Procesador 31.0 °C
-lo más caliente ahora
-Esta gráfica no tiene sensor de temperatura propio.
+a 49 °C de su límite (80 °C, aviso)
 
 ### Red
 
@@ -347,7 +346,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
-| HDMI-A-1 | SONY TV | 1920 × 1080 | 49–76 Hz | no lo dice (solo 16:9) | — | semana 1 de 2010 |
+| HDMI-A-1 | SONY TV | 1920 × 1080 | 60 Hz | no lo dice (solo 16:9) | — | semana 1 de 2010 |
 
 1 salida libre: DP-1
 HDMI-A-1 prefiere 1360 × 768.
@@ -627,34 +626,36 @@ La comparación aparecerá cuando haya resultados de 5 procesadores.
 
 ## Sensores
 
+Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
+
 SENSORES · 16 en 4 dispositivos
-*Sensor · Actual · Mín · Máx · Media*
+*Sensor · Actual*
 - Intel Celeron G3900
   - Temperaturas
-    - Paquete · 31.0 °C · 31.0 · 31.0 · 31.0
-    - Núcleo 0 · 31.0 °C · 31.0 · 31.0 · 31.0
-    - Núcleo 1 · 29.0 °C · 29.0 · 29.0 · 29.0
+    - Paquete · 31.0 °C
+    - Núcleo 0 · 31.0 °C
+    - Núcleo 1 · 29.0 °C
   - Uso
-    - Total · 14.3 % · 14.3 · 14.3 · 14.3
-    - CPU 0 · 8.2 % · 8.2 · 8.2 · 8.2
-    - CPU 1 · 20.2 % · 20.2 · 20.2 · 20.2
+    - Total · 14.3 %
+    - CPU 0 · 8.2 %
+    - CPU 1 · 20.2 %
   - Relojes
-    - CPU 0 · 2800.5 MHz · 2800.5 · 2800.5 · 2800.5
-    - CPU 1 · 2800.0 MHz · 2800.0 · 2800.0 · 2800.0
+    - CPU 0 · 2800.5 MHz
+    - CPU 1 · 2800.0 MHz
 - ASUS H110M-D
-  - Temperaturas
-    - Temperatura 1 · 27.8 °C (fijo, no es una medida) · 27.8 · 27.8 · 27.8
-    - Temperatura 2 · 29.8 °C (fijo, no es una medida) · 29.8 · 29.8 · 29.8
+  - Valores fijos del firmware · 2
+    - Temperatura 1 · 27.8 °C (fijo, no es una medida)
+    - Temperatura 2 · 29.8 °C (fijo, no es una medida)
 - Memoria
   - Uso
-    - RAM usada · 36.7 % · 36.7 · 36.7 · 36.7
-    - Intercambio usado · 0.0 % · 0.0 · 0.0 · 0.0
+    - RAM usada · 36.7 %
+    - Intercambio usado · 0.0 %
 - Red (wlx00005e0053af)
   - Tráfico
-    - Bajada · 0.2 kB/s · 0.2 · 0.2 · 0.2
-    - Subida · 0.0 kB/s · 0.0 · 0.0 · 0.0
-    - Recibido · 138.0 MB · 138.0 · 138.0 · 138.0
-    - Enviado · 5.0 MB · 5.0 · 5.0 · 5.0
+    - Bajada · 0.2 kB/s
+    - Subida · 0.0 kB/s
+    - Recibido · 138.0 MB
+    - Enviado · 5.0 MB
 
 HD Graphics 510: no tiene sensor de temperatura propio.
 ACPI: 27.8 °C, 29.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
