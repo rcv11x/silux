@@ -119,6 +119,45 @@ Una sección que este equipo no tiene —Batería en un sobremesa— sale con c�
 Acepta además `--font-scale`, `--accent`, `--anonymous` y `--samples N` (con
 `--interval 1`, `--samples 65` captura tras un minuto de gráficas).
 
+## Los principios
+
+Con tanto hardware distinto (sobremesas y portátiles, dedicadas e
+integradas, procesadores de todas las épocas), lo primero es que **un
+arreglo nunca rompa otro equipo**. Todo lo demás de este archivo sale de
+aquí; el porqué, en [docs/convenciones.md](docs/convenciones.md).
+
+1. **Dato real o nada.** Lo que no se mide no sale; lo que se calcula o se
+   deduce lo dice. Ante la duda, no se enseña: un dato que falta se explica
+   (regla 5), uno falso hace dudar de todos los demás.
+2. **Reglas generales, no parches por modelo.** Una lista de modelos solo
+   si sale de una fuente de verdad (el kernel, Mesa, `pci.ids`, la ficha
+   del fabricante), citada en el código con su versión.
+3. **Ningún arreglo rompe otro equipo.** La suite entera contra todos los
+   volcados antes de cada commit. Cada referencia de
+   `tests/fixtures/screens/` que cambie se explica en el commit, volcado por
+   volcado: qué cambia y por qué. Un cambio que no se esperaba es una
+   parada: se entiende antes de seguir, nunca se acepta rehaciendo las
+   referencias.
+4. **Lo no probado con hardware real se dice** («supuesto» en las notas,
+   «experimental» en el CHANGELOG), y el código elige lo conservador.
+5. **Cada arreglo, con su test, su volcado y sus capturas:** el test, visto
+   fallar sin el arreglo; el caso, en un volcado; las capturas de antes y
+   después, de commits limpios (arriba).
+6. **Lo que depende del tiempo se prueba con series.** Picos, mínimos,
+   máximos, medias y avisos, con una serie grabada o con fotos separadas un
+   intervalo (`tests/interval.py`), nunca con una foto fija.
+7. **Una sola función decide cada cosa** (regla 1), y la ventana, el
+   informe y la terminal dicen lo mismo porque salen de ella.
+8. **Silux no molesta al equipo:** no despierta hardware dormido (antes de
+   leer se mira `power/runtime_status`, también en hwmon), no carga el
+   sistema (regla 7) y no pide permisos si ningún dato de la página los
+   necesita.
+9. **Privacidad primero:** nada que identifique a alguien sale de su equipo
+   (abajo, «Un dato de la persona», y `tools/comprobar_privacidad.py`).
+10. **Orden:** un cambio por commit. Lo grande (una página, un proveedor,
+    otra arquitectura) se propone antes; lo que toca el ayudante o el
+    código de Rust, siempre.
+
 ## Las reglas que sostienen el diseño
 
 No son preferencias de estilo: cada una viene de un problema concreto.
