@@ -136,8 +136,11 @@ la memoria) no va: está propuesto en las notas
     `nvidia-smi` y salen sin consumo. La tarjeta no tiene sensor: los 53 W
     del búfer de muestras son la estimación del driver, que en reposo marca
     unos 40 W de más ([nvml.md](nvml.md#las-tarjetas-sin-sensor-de-consumo)).
-    Sale como «Consumo estimado». Los volcados no graban el búfer: hacen
-    falta informes nuevos de las dos para tener el caso entero en la suite.
+    En vivo sale como «Consumo estimado», pero el volcado `ryzen5-5600g` se
+    grabó con una versión que lo daba como consumo, y lo sigue enseñando
+    como medido: el volcado guarda lo que concluyó Silux, no lo que contestó
+    NVML. Los volcados tampoco graban el búfer: hacen falta informes nuevos
+    de las dos para tener el caso entero en la suite.
     El estado P (`GetPerformanceState`) no se graba.
   - Memoria · baja · el HP tiene `uncore_imc_free_running` con eventos de dos
     campos: sirve para probar el ayudante de la prueba11 con el IMC, además
@@ -280,8 +283,6 @@ la memoria) no va: está propuesto en las notas
     por las RPM.
   - Sensores · baja · la fila del voltaje del núcleo en reposo dice «en
     reposo» con cifras en mínimo, máximo y media.
-  - Gráficos · baja · una GTX 1060 6GB con NVK sale con «6.2 GiB»: falta ver
-    sus montones de Vulkan (`vulkaninfo`).
   - Memoria · baja · la latencia de un perfil del SPD sale con tres
     decimales («16.666 ns») donde otras salen con dos o ninguno. Y sin
     permisos, Inicio no dice el tipo de memoria aunque el SPD lo sepa

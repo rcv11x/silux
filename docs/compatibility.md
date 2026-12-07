@@ -44,7 +44,7 @@ newer) and an x86-64-v2 processor. The compat one needs glibc 2.30 or later
 |---|---|---|---|
 | AMD with `amdgpu` | RX 9070 XT, RX 9060 XT, RX 7900 XTX, RX 5500 XT, RX 580, RX 550, Radeon 890M, Radeon 740M, Vega 3 | ✅ | Firmware telemetry in versions 1.3, 2.1 and 3.0. The others are recognised and not read. |
 | AMD with `radeon` | Radeon R4/R5, Radeon HD 7570M | ⚠️ | Less data than with `amdgpu`. |
-| Intel with `i915` | UHD 630, 770, 620, 600 and G4, Iris Xe, HD 2500, 4600, 5500 and 510, GM965 | ⚠️ | All but the temperature, which no path publishes. |
+| Intel with `i915` | UHD 630, 770, 620, 600 and G4, Iris Xe, HD 2500, 4000, 4600, 5500 and 510, Arrow Lake's, GM965 | ⚠️ | Without permissions, the name, the clocks and the idle time. Each engine's usage and the power need permissions, and haven't been checked against `intel_gpu_top` yet. No temperature of its own, which no path publishes. Chipset ones (GM965) have no clock or power either. |
 | Intel Arc, and Intel with `xe` | — | ❔ | |
 | NVIDIA with the proprietary driver | RTX 4060, RTX 4050 Laptop, RTX 3060, RTX 3050 Mobile, GTX 1660 Ti | ✅ | No memory type or ROPs: NVML doesn't publish them. Letting a laptop's GPU sleep, tested on one model. |
 | NVIDIA with `nouveau` | GeForce 210, Quadro NVS 160M, GTX 850M | ⚠️ | Less data; the fan shows under «Usage» in Sensors. |

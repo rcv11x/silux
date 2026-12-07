@@ -44,7 +44,7 @@ posteriores) y un procesador x86-64-v2. El compat pide glibc 2.30 o posterior
 |---|---|---|---|
 | AMD con `amdgpu` | RX 9070 XT, RX 9060 XT, RX 7900 XTX, RX 5500 XT, RX 580, RX 550, Radeon 890M, Radeon 740M, Vega 3 | ✅ | La telemetría del firmware, en las versiones 1.3, 2.1 y 3.0. Las demás se reconocen y no se leen. |
 | AMD con `radeon` | Radeon R4/R5, Radeon HD 7570M | ⚠️ | Menos datos que con `amdgpu`. |
-| Intel con `i915` | UHD 630, 770, 620, 600 y G4, Iris Xe, HD 2500, 4600, 5500 y 510, GM965 | ⚠️ | Todo menos la temperatura, que no publica ningún camino. |
+| Intel con `i915` | UHD 630, 770, 620, 600 y G4, Iris Xe, HD 2500, 4000, 4600, 5500 y 510, la de Arrow Lake, GM965 | ⚠️ | Sin permisos, el nombre, los relojes y el reposo. El uso de cada motor y el consumo piden permisos, y todavía no se han comparado con `intel_gpu_top`. Sin temperatura propia, que no publica ningún camino. En las del chipset (GM965), tampoco reloj ni consumo. |
 | Intel Arc, e Intel con `xe` | — | ❔ | |
 | NVIDIA con el driver propietario | RTX 4060, RTX 4050 Laptop, RTX 3060, RTX 3050 Mobile, GTX 1660 Ti | ✅ | Sin tipo de memoria ni ROPs: NVML no los publica. Que Silux deje dormir la de un portátil, probado en un modelo. |
 | NVIDIA con `nouveau` | GeForce 210, Quadro NVS 160M, GTX 850M | ⚠️ | Menos datos; el ventilador sale en «Uso» de Sensores. |
