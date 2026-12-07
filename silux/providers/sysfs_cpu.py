@@ -10,6 +10,7 @@ from __future__ import annotations
 import dataclasses
 import os
 import pathlib
+from typing import Optional
 
 from .. import sysroot
 from ..i18n import _
@@ -303,6 +304,15 @@ def cpuinfo_mhz() -> dict[int, float]:
     return found
 
 
+def _kernel_ceiling_khz(cpu: int) -> Optional[int]:
+    """The ceiling the kernel applies to a CPU: the hardware's
+    (`cpuinfo_max_freq`) or, lower, the policy's (`scaling_max_freq`), which
+    TLP, cpupower or the kernel's cooling lower."""
+    hardware = read_int(f"{SYS_CPU}/cpu{cpu}/cpufreq/cpuinfo_max_freq")
+    policy = read_int(f"{SYS_CPU}/cpu{cpu}/cpufreq/scaling_max_freq")
+    return min(filter(None, (hardware, policy)), default=None)
+
+
 class SysfsClocks(Provider):
     """Each logical CPU's current frequency, and the ceiling in effect."""
 
@@ -341,8 +351,7 @@ class SysfsClocks(Provider):
             leader = entry["cpus"][0]
             # Every CPU's, not the first one's: favoured cores have a higher
             # ceiling than the rest of their type.
-            ceilings = {i: khz for i in entry["cpus"]
-                        if (khz := read_int(f"{SYS_CPU}/cpu{i}/cpufreq/cpuinfo_max_freq"))}
+            ceilings = {i: khz for i in entry["cpus"] if (khz := _kernel_ceiling_khz(i))}
             ceiling = max(ceilings.values(), default=None)
             lowest = min(ceilings.values(), default=None)
             # acpi-cpufreq doesn't list the boost states: with boost on, the
