@@ -457,9 +457,9 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   [docs/benchmark.md](docs/benchmark.md)
 - Qué se ha validado contra qué pieza y qué se escribió a ciegas (NVIDIA sí,
   ARM no): [docs/equipos-probados.md](docs/equipos-probados.md). Hay treinta
-  y seis equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
+  y ocho equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
   el Ryzen 7 5800X3D, una máquina QEMU/KVM como la de un probador
-  (`qemu-kvm`, hecha aquí con QEMU), y treinta y dos importados del anexo de un
+  (`qemu-kvm`, hecha aquí con QEMU), y treinta y cuatro importados del anexo de un
   informe: un ThinkPad T14 (`i5-1135g7`), un sobremesa con Gentoo,
   OpenRC y una RTX 4060 (`i7-10700f`), un Lenovo LOQ híbrido con una RTX
   4050 (`i5-12450h`), un portátil con un Celeron N4000 (`celeron-n4000`),
@@ -473,7 +473,7 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   (`core2-p8400-antix`), un Celeron 560 de un núcleo con DDR2
   (`celeron-560`), un ASUS con Optimus y la GeForce dormida (`i7-4710hq`),
   un sobremesa con un Celeron G3900, una Wi-Fi USB y una tele por HDMI
-  (`celeron-g3900`), un HP con Fedora y GNOME (`i3-1115g4`), un Ryzen 5
+  (`celeron-g3900`, y con el kernel 7.0 en `celeron-g3900-kernel7`), un HP con Fedora y GNOME (`i3-1115g4`), un Ryzen 5
   5600G con la integrada desactivada y una RTX 4060 (`ryzen5-5600g`), un
   Lenovo con un A8-6410, el primer AMD anterior a Zen, acpi-cpufreq con
   turbo y el AppImage compatible (`a8-6410`), un FX-8150 con una GeForce
@@ -494,9 +494,11 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   raíz en LUKS con LVM y la batería sin tensión (`i7-3517u`), un
   ThinkCentre M80q con Debian 13 y sway, cuya placa lleva su número de
   serie en la revisión (`i5-10500t`), un HP ProDesk 600 G1 con BIOS
-  heredada, un TPM 1.2 y cuatro DDR3 con su SPD sin permisos (`i5-4590`), y
+  heredada, un TPM 1.2 y cuatro DDR3 con su SPD sin permisos (`i5-4590`),
   un Core Ultra 5 245K, Arrow Lake híbrido sin Hyper-Threading, con una RX
-  7900 GRE y una placa Z890 de Gigabyte (`core-ultra5-245k`).
+  7900 GRE y una placa Z890 de Gigabyte (`core-ultra5-245k`), y un HP Omni
+  100 todo en uno con un Athlon II X2 250u, el primer K10, y la gráfica
+  RS880 del chipset (`athlon-ii-x2-250u`).
 - Lo que enseña cada volcado, página a página, está en
   `tests/fixtures/screens/`: un cambio que lo altera falla en
   `test_screen_references` hasta que se rehace con
