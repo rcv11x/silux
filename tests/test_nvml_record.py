@@ -19,10 +19,11 @@ from tests.arbol import arbol
 SERIAL = "1650123456789"
 
 # The dumps that kept the cards Silux made of NVML's answers, not the calls.
-# Only shrinks: a dump made now records the calls, and one redone from a new
-# report leaves the list. The suite names them when it ends (conftest.py).
-OLD_NVML_DUMPS = {"i5-12450h", "i7-10700f", "i7-12700kf", "i7-4710hq", "ryzen5-5600g",
-                  "ryzen7-5800x"}
+# A dump made now records the calls, and one redone from a new report leaves
+# the list; it only grows with a report made before 2026.12.8. The suite
+# names them when it ends (conftest.py).
+OLD_NVML_DUMPS = {"i5-12450h", "i7-10700f", "i7-12700kf", "i7-4710hq", "ryzen5-5500",
+                  "ryzen5-5600g", "ryzen7-5800x"}
 
 
 def old_nvml_dumps() -> list[str]:

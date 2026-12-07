@@ -1,0 +1,576 @@
+{
+ "cpuid": {
+  "*:0:0": [
+   16,
+   1752462657,
+   1145913699,
+   1769238117
+  ],
+  "*:2147483648:0": [
+   2147483683,
+   1752462657,
+   1145913699,
+   1769238117
+  ],
+  "0:1:0": [
+   10817280,
+   788480,
+   2130194955,
+   395049983
+  ],
+  "0:2147483649:0": [
+   10817280,
+   536870912,
+   1975662591,
+   802421759
+  ],
+  "0:2147483650:0": [
+   541347137,
+   1702525266,
+   540352622,
+   808465717
+  ],
+  "0:2147483651:0": [
+   538976288,
+   538976288,
+   538976288,
+   538976288
+  ],
+  "0:2147483652:0": [
+   538976288,
+   538976288,
+   538976288,
+   2105376
+  ],
+  "0:7:0": [
+   0,
+   563910569,
+   4195996,
+   16
+  ],
+  "0:7:1": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "drm_modes": {
+  "card1": {
+   "HDMI-A-1": {
+    "height": 1080,
+    "refresh_hz": 60.0,
+    "width": 1920
+   },
+   "HDMI-A-2": {
+    "height": 1080,
+    "refresh_hz": 120.0,
+    "width": 1920
+   }
+  }
+ },
+ "gpuapi": {
+  "consultar": {
+   "failed": {},
+   "failed_said": {},
+   "opencl": [
+    {
+     "compute_units": 38,
+     "driver_version": "620.85.02",
+     "global_memory_bytes": 8234795008,
+     "max_clock_mhz": 1740,
+     "name": "NVIDIA GeForce RTX 3060 Ti",
+     "platform": "NVIDIA CUDA",
+     "platform_version": "OpenCL 3.0 CUDA 13.5.78",
+     "vendor": "NVIDIA Corporation",
+     "version": "OpenCL 3.0 CUDA"
+    }
+   ],
+   "opengl": {
+    "egl_vendor": "NVIDIA",
+    "egl_version": "1.5",
+    "glsl": "4.60 NVIDIA",
+    "renderer": "NVIDIA GeForce RTX 3060 Ti/PCIe/SSE2",
+    "vendor": "NVIDIA Corporation",
+    "version": "4.6.0 NVIDIA 620.85.02"
+   },
+   "vaapi": [
+    {
+     "codecs": [
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": false,
+       "name": "AV1",
+       "profiles": [
+        "Profile 0"
+       ]
+      },
+      {
+       "bits": 12,
+       "decode": true,
+       "encode": false,
+       "name": "HEVC",
+       "profiles": [
+        "Main",
+        "Main 10",
+        "Main 12",
+        "Main 4:4:4",
+        "Main 4:4:4 10",
+        "Main 4:4:4 12"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "H.264",
+       "profiles": [
+        "Main",
+        "High",
+        "Constrained Baseline"
+       ]
+      },
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": false,
+       "name": "VP9",
+       "profiles": [
+        "Profile 0",
+        "Profile 2"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "VP8",
+       "profiles": [
+        "Version 0.3"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "MPEG-2",
+       "profiles": [
+        "Simple",
+        "Main"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "VC-1",
+       "profiles": [
+        "Simple",
+        "Main",
+        "Advanced"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "JPEG",
+       "profiles": [
+        "Baseline"
+       ]
+      }
+     ],
+     "driver": "VA-API NVDEC driver [direct backend]",
+     "node": "renderD128",
+     "version": "1.24"
+    }
+   ],
+   "vulkan": [
+    {
+     "api_version": "1.4.357",
+     "device_id": 9350,
+     "device_memory_bytes": 8589934592,
+     "driver_version": 2601861248,
+     "instance_version": "1.4.363",
+     "kind": "dedicada",
+     "name": "NVIDIA GeForce RTX 3060 Ti",
+     "vendor_id": 4318
+    }
+   ],
+   "vulkan_icds": [
+    "libGLX_nvidia.so.0"
+   ],
+   "vulkan_rejected": []
+  }
+ },
+ "ioctl_red": {
+  "enp4s0:0x8915": "192.168.1.120",
+  "enp4s0:0x891b": "255.255.255.0",
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0"
+ },
+ "kernel": {
+  "diario_legible": true,
+  "errores": [
+   "virt/tdx: TDX not supported by the host platform",
+   "NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  620.85.02  Release Build  (ptr1337@silux-pc)  Do 3. Dez 10:37:40 CET 2026",
+   "NVRM: GPU at PCI:0000:01:00: GPU-00000000-0000-0000-0000-000000000000",
+   "NVRM: Xid (PCI:0000:01:00): 109, pid=2873, name=GameThread, channel 0x00000010, errorString CTX SWITCH TIMEOUT, Info 0x4c01b",
+   "[drm:nv_drm_atomic_commit [nvidia_drm]] *ERROR* [nvidia-drm] [GPU ID 0x00000100] Flip event timeout on head 0",
+   "[drm:nv_drm_atomic_commit [nvidia_drm]] *ERROR* [nvidia-drm] [GPU ID 0x00000100] Flip event timeout on head 1",
+   "Modules linked in: snd_seq_dummy snd_hrtimer snd_seq nvidia_uvm(O) rfkill nvidia_drm(O) nvidia_modeset(O) vfat fat amd_atl intel_rapl_msr nvidia(O) intel_rapl_common snd_hda_codec_alc662 snd_hda_codec_realtek_lib kvm_amd snd_hda_codec_atihdmi snd_hda_codec_nvhdmi snd_hda_codec_generic gcm gigabyte_wmi wmi_bmof snd_hda_codec_hdmi kvm snd_usb_audio irqbypass r8169 snd_usbmidi_lib snd_ump snd_hda_intel realtek aesni_intel snd_rawmidi i2c_piix4 rapl pcspkr gf128mul phy_package k10temp snd_hda_codec drm_ttm_helper snd_seq_device mdio_devres i2c_smbus ttm mc snd_hda_core ccp libphy drm_display_helper snd_intel_dspcfg mdio_bus mousedev cec snd_intel_sdw_acpi joydev snd_hwdep snd_pcm snd_timer video snd gpio_amdpt gpio_generic mac_hid soundcore wmi ip6t_REJECT nf_reject_ipv6 xt_hl ip6t_rt ipt_REJECT nf_reject_ipv4 xt_LOG nf_log_syslog xt_comment xt_multiport nft_limit xt_limit xt_addrtype xt_tcpudp xt_conntrack nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 nft_compat x_tables nf_tables dm_mod ntsync i2c_dev",
+   " crypto_user pkcs8_key_parser zram 842_compress 842_decompress lz4hc_compress nvme uas nvme_core usb_storage nvme_keyring nvme_auth",
+   "CPU: 11 UID: 0 PID: 652 Comm: nvidia-modeset/ Tainted: G           O        7.3.7-2-cachyos-eac #1 PREEMPT(full)  85afefb9da75d20fb332802f238d30284f22ec2f",
+   "Tainted: [O]=OOT_MODULE",
+   "Hardware name: Gigabyte Technology Co., Ltd. B550M AORUS ELITE/B550M AORUS ELITE, BIOS FHd 08/18/2026",
+   "RIP: 0010:__nv_drm_handle_flip_event+0x1e4/0x1f0 [nvidia_drm]",
+   "Code: 89 df 48 83 c4 18 5b 41 5c 41 5d 41 5e 41 5f 5d e9 61 5e 04 e2 4c 89 ef e8 49 b4 af e1 e9 bc fe ff ff 48 89 ef e8 2c 1e f0 e2 <0f> 0b 31 db eb 92 cc cc cc cc cc cc 90 90 90 90 90 90 90 90 90 90",
+   "RSP: 0018:ffffd570d0b43dd8 EFLAGS: 00010282",
+   "RAX: ffff8e7cd670d018 RBX: ffff8e7ce5ee2830 RCX: 0000000000000001",
+   "RDX: ffff8e7cd670d0c0 RSI: 0000000000000001 RDI: ffff8e7cd670d040",
+   "RBP: ffff8e7cd670d040 R08: ffff8e7cd670d000 R09: 0000000000000004",
+   "R10: 0000000000000100 R11: ffffffffa291b830 R12: ffff8e7cd670d000",
+   "R13: ffff8e7cd670d018 R14: ffff8e7ce5ee2800 R15: ffff8e7cc79d4950",
+   "FS:  0000000000000000(0000) GS:ffff8e81442e0000(0000) knlGS:0000000000000000",
+   "CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033",
+   "CR2: 00007f5a7ca02b24 CR3: 0000000196c12000 CR4: 0000000000f50ef0",
+   "PKRU: 55555554",
+   "Call Trace:",
+   " <TASK>",
+   " ? up+0x76/0x100",
+   " nv_drm_event_callback+0x7b/0xb0 [nvidia_drm 6b5af04123f34fe0e17b87265746c892cf084a55]",
+   " nvKmsKapiHandleEventQueueChange+0x143/0x1e0 [nvidia_modeset 7a8449826c066fe2329d63b1cef1a9f698c00bb6]",
+   " ? nvSendFlipOccurredEventEvo+0x8b/0x160 [nvidia_modeset 7a8449826c066fe2329d63b1cef1a9f698c00bb6]",
+   " _main_loop+0xbd/0x140 [nvidia_modeset 7a8449826c066fe2329d63b1cef1a9f698c00bb6]",
+   " ? __pfx__main_loop+0x10/0x10 [nvidia_modeset 7a8449826c066fe2329d63b1cef1a9f698c00bb6]",
+   " kthread+0xfd/0x130",
+   " ? __pfx_kthread+0x10/0x10",
+   " ret_from_fork+0xee/0x270",
+   " ? __pfx_kthread+0x10/0x10",
+   " ret_from_fork_asm+0x1a/0x30",
+   " </TASK>",
+   "Modules linked in: snd_seq_dummy snd_hrtimer snd_seq nvidia_uvm(O) rfkill nvidia_drm(O) nvidia_modeset(O) vfat fat amd_atl intel_rapl_msr nvidia(O) intel_rapl_common snd_hda_codec_alc662 snd_hda_codec_realtek_lib kvm_amd snd_hda_codec_atihdmi snd_hda_codec_nvhdmi snd_hda_codec_generic gcm gigabyte_wmi wmi_bmof snd_hda_codec_hdmi kvm snd_usb_audio irqbypass r8169 snd_usbmidi_lib snd_ump snd_hda_intel realtek aesni_intel snd_rawmidi i2c_piix4 rapl pcspkr gf128mul phy_package k10temp snd_hda_codec drm_ttm_helper snd_seq_device mdio_devres i2c_smbus ttm mc snd_hda_core ccp libphy drm_display_helper snd_intel_dspcfg mdio_bus mousedev cec snd_intel_sdw_acpi joydev snd_hwdep snd_pcm snd_timer video snd gpio_amdpt gpio_generic mac_hid soundcore wmi ip6t_REJECT nf_reject_ipv6 xt_hl ip6t_rt ipt_REJECT nf_reject_ipv4 xt_LOG nf_log_syslog xt_comment xt_multiport nft_limit xt_limit xt_addrtype xt_tcpudp xt_conntrack nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 nft_compat x_tables nf_tables dm_mod ntsync i2c_dev",
+   " crypto_user pkcs8_key_parser zram 842_compress 842_decompress lz4hc_compress nvme uas nvme_core usb_storage nvme_keyring nvme_auth",
+   "CPU: 11 UID: 0 PID: 652 Comm: nvidia-modeset/ Tainted: G        W  O        7.3.7-2-cachyos-eac #1 PREEMPT(full)  85afefb9da75d20fb332802f238d30284f22ec2f",
+   "Tainted: [W]=WARN, [O]=OOT_MODULE",
+   "Hardware name: Gigabyte Technology Co., Ltd. B550M AORUS ELITE/B550M AORUS ELITE, BIOS FHd 08/18/2026",
+   "RIP: 0010:__nv_drm_handle_flip_event+0x1e4/0x1f0 [nvidia_drm]",
+   "Code: 89 df 48 83 c4 18 5b 41 5c 41 5d 41 5e 41 5f 5d e9 61 5e 04 e2 4c 89 ef e8 49 b4 af e1 e9 bc fe ff ff 48 89 ef e8 2c 1e f0 e2 <0f> 0b 31 db eb 92 cc cc cc cc cc cc 90 90 90 90 90 90 90 90 90 90",
+   "RSP: 0018:ffffd570d0b43dd8 EFLAGS: 00010282",
+   "RAX: ffff8e7cd7444818 RBX: ffff8e7ce5ee2830 RCX: 0000000000000001",
+   "RDX: ffff8e7cd74448c0 RSI: 0000000000000000 RDI: ffff8e7cd7444840",
+   "RBP: ffff8e7cd7444840 R08: ffff8e7cd7444800 R09: ffffffffc14a45b6",
+   "R10: 0000000000000100 R11: ffffffffa291b830 R12: ffff8e7cd7444800",
+   "R13: ffff8e7cd7444818 R14: ffff8e7ce5ee2800 R15: ffff8e7cc79d4950",
+   "FS:  0000000000000000(0000) GS:ffff8e81442e0000(0000) knlGS:0000000000000000",
+   "CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033",
+   "CR2: 00007f5a7ca02b24 CR3: 0000000196c12000 CR4: 0000000000f50ef0",
+   "PKRU: 55555554",
+   "Call Trace:",
+   " <TASK>",
+   " ? up+0x67/0x100",
+   " nv_drm_event_callback+0x7b/0xb0 [nvidia_drm 6b5af04123f34fe0e17b87265746c892cf084a55]",
+   " nvKmsKapiHandleEventQueueChange+0x143/0x1e0 [nvidia_modeset 7a8449826c066fe2329d63b1cef1a9f698c00bb6]",
+   " ? nvSendFlipOccurredEventEvo+0x8b/0x160 [nvidia_modeset 7a8449826c066fe2329d63b1cef1a9f698c00bb6]",
+   " _main_loop+0xbd/0x140 [nvidia_modeset 7a8449826c066fe2329d63b1cef1a9f698c00bb6]",
+   " ? __pfx__main_loop+0x10/0x10 [nvidia_modeset 7a8449826c066fe2329d63b1cef1a9f698c00bb6]",
+   " kthread+0xfd/0x130",
+   " ? __pfx_kthread+0x10/0x10",
+   " ret_from_fork+0xee/0x270",
+   " ? __pfx_kthread+0x10/0x10",
+   " ret_from_fork_asm+0x1a/0x30",
+   " </TASK>"
+  ]
+ },
+ "nvml": {
+  "abierta": true,
+  "tarjetas": [
+   {
+    "architecture": 7,
+    "busy_percent": 4.0,
+    "compute_processes": 2,
+    "core_boost_hz": null,
+    "core_default_app_hz": null,
+    "core_hz": 2025000000,
+    "core_max_hz": 2130000000,
+    "cuda_cores": 4864,
+    "decode_busy_percent": 0.0,
+    "driver_version": "620.85.02",
+    "encode_busy_percent": 0.0,
+    "fan_percent": 0.0,
+    "index": 0,
+    "link_generation": 3,
+    "link_width": 16,
+    "max_link_generation": 3,
+    "max_link_width": 16,
+    "memory_bus_bits": 256,
+    "memory_busy_percent": 1.0,
+    "memory_hz": 7001000000,
+    "memory_max_hz": 7001000000,
+    "memory_total_bytes": 8589934592,
+    "memory_used_bytes": 1732968448,
+    "name": "NVIDIA GeForce RTX 3060 Ti",
+    "pci_slot": "0000:01:00.0",
+    "performance_state": 0,
+    "power_answers": [
+     [
+      "nvmlDeviceGetPowerUsage",
+      "24908 mW"
+     ],
+     [
+      "field 185",
+      "not asked"
+     ],
+     [
+      "field 186",
+      "not asked"
+     ],
+     [
+      "nvmlDeviceGetSamples",
+      "2 samples over 0.04 s, 50.69-54.71 W, mean 52.70 W"
+     ],
+     [
+      "nvmlDeviceGetTotalEnergyConsumption",
+      "470528118 mJ"
+     ],
+     [
+      "nvmlDeviceGetArchitecture",
+      "7"
+     ],
+     [
+      "ceiling",
+      "345.0 W, 1.5 x 230.0 W"
+     ]
+    ],
+    "power_cap_default_w": 220.0,
+    "power_cap_max_w": 230.0,
+    "power_cap_min_w": 100.0,
+    "power_cap_w": 220.0,
+    "power_discarded_source": null,
+    "power_discarded_w": null,
+    "power_error": null,
+    "power_estimate_samples": null,
+    "power_estimate_w": null,
+    "power_estimate_window_s": null,
+    "power_sensor": true,
+    "power_source": "nvmlDeviceGetPowerUsage",
+    "power_w": 24.9,
+    "serial": null,
+    "temp_c": 29.0,
+    "throttle_reasons": [],
+    "throttled": false,
+    "uuid": "0000000000000000000000000000000000000000",
+    "vbios": "94.04.38.40.B3",
+    "video_hz": 1785000000
+   }
+  ]
+ },
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "nvml": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": true,
+  "python3": true,
+  "systemctl": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "1002:1637|1022:15e3|1022:1639|1022:43eb|1022:43ee|10de:228b|10de:2486|10ec:8168|2646:5025": {
+   "1002:1637": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Renoir/Cezanne HDMI/DP Audio Controller"
+   ],
+   "1022:15e3": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Ryzen HD Audio Controller"
+   ],
+   "1022:1639": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Renoir/Cezanne USB 3.1"
+   ],
+   "1022:43eb": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "500 Series Chipset SATA Controller"
+   ],
+   "1022:43ee": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "500 Series Chipset USB 3.1 XHCI Controller"
+   ],
+   "10de:228b": [
+    "NVIDIA Corporation",
+    "GA104 High Definition Audio Controller"
+   ],
+   "10de:2486": [
+    "NVIDIA Corporation",
+    "GA104 [GeForce RTX 3060 Ti]"
+   ],
+   "10ec:8168": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller"
+   ],
+   "2646:5025": [
+    "Kingston Technology Company, Inc.",
+    "NV3 NVMe SSD [TC2201] (DRAM-less)"
+   ]
+  },
+  "1022:1630|1022:790e": {
+   "1022:1630": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Renoir/Cezanne Root Complex"
+   ],
+   "1022:790e": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "FCH LPC Bridge"
+   ]
+  },
+  "10de:2486|10de:2486:1458:405a": {
+   "10de:2486": [
+    "NVIDIA Corporation",
+    "GA104 [GeForce RTX 3060 Ti]"
+   ]
+  },
+  "10ec:8168": {
+   "10ec:8168": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller"
+   ]
+  }
+ },
+ "pciids_fabricante": {
+  "1458": "Gigabyte Technology Co., Ltd"
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "/usr/share/wayland-sessions/plasma.desktop",
+   "DISPLAY": ":0",
+   "GDMSESSION": null,
+   "LANG": "es_ES.UTF-8",
+   "SHELL": "/bin/fish",
+   "WAYLAND_DISPLAY": "wayland-1",
+   "XDG_CURRENT_DESKTOP": "KDE",
+   "XDG_SESSION_TYPE": "wayland"
+  },
+  "kvm": true,
+  "machine": "x86_64",
+  "procesos": 336,
+  "software": {
+   "desktop_version": "6.8.4",
+   "packages": [
+    [
+     "pacman",
+     1395
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "x86_64",
+   "node": "silux-pc",
+   "release": "7.3.7-2-cachyos-eac",
+   "system": "Linux",
+   "version": "#1 SMP PREEMPT_DYNAMIC Thu, 03 Dec 2026 09:21:17 +0000"
+  }
+ },
+ "realpath": {
+  "/dev/nvme0n1p1": "/dev/nvme0n1p1",
+  "/dev/nvme0n1p2": "/dev/nvme0n1p2"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo: 7370413   32731    0    0    0     0          0         0  7370413   32731    0    0    0     0       0          0\nenp4s0: 4983704506 3816470    0  214    0     0          0     12648 120575122  734527    0    3    0     0       0          0\n",
+  "/proc/stat": "cpu  2496788 245078 344535 4322114 2615 162163 15950 0 0 0\ncpu0 196483 18003 28791 380282 170 6881 2549 0 0 0\ncpu1 215503 20689 29184 359977 329 4804 837 0 0 0\ncpu2 214077 20981 32041 353366 352 7251 3650 0 0 0\ncpu3 200127 19172 28124 379642 175 4598 860 0 0 0\ncpu4 208625 19263 27811 370602 220 4747 747 0 0 0\ncpu5 203976 19765 27828 375393 190 4734 745 0 0 0\ncpu6 206565 18267 28093 374895 156 4603 683 0 0 0\ncpu7 241219 27375 28562 330211 227 4564 683 0 0 0\ncpu8 243460 26535 28392 328852 258 4518 669 0 0 0\ncpu9 130042 10119 29114 354928 161 105633 682 0 0 0\ncpu10 221002 24241 28502 350990 186 5216 3149 0 0 0\ncpu11 215702 20663 28087 362971 186 4607 692 0 0 0\nintr 622185104 136 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 327 1 2 1 0 0 1 0 0 928680 0 0 0 0 0 0 0 6838 0 0 0 0 0 0 0 5404303 0 0 0 0 0 0 0 0 1875 7242 7781 1730 1790 2695 2671 2144 2895 4465 4934 1877 2668 0 0 1479058 4598 0 2007 19121 0 26044530 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 637112028\nbtime 1796667742\nprocesses 23138\nprocs_running 1\nprocs_blocked 0\nsoftirq 73894620 6331387 1853860 1862 4328950 1991 11 35216 31193356 168 30147819\n",
+  "/sys/devices/pci0000:00/0000:00:08.1/0000:06:00.3/usb4/4-1/4-1:1.0/host6/target6:0:0/6:0:0:0/block/sda/stat": "     115       10    11424      159        0        0        0        0        0      117      159        0        0        0        0        0        0\n",
+  "/sys/devices/pci0000:00/0000:00:18.3/hwmon/hwmon2/temp1_input": "29625\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state0/time": "1385439\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state1/time": "779958225\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state2/time": "1066731732\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state3/time": "1834894014\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state0/time": "1330126\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state1/time": "682490596\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state2/time": "897875035\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state3/time": "1890950629\n",
+  "/sys/devices/system/cpu/cpu10/cpuidle/state0/time": "1509188\n",
+  "/sys/devices/system/cpu/cpu10/cpuidle/state1/time": "685968319\n",
+  "/sys/devices/system/cpu/cpu10/cpuidle/state2/time": "825289956\n",
+  "/sys/devices/system/cpu/cpu10/cpuidle/state3/time": "1888577182\n",
+  "/sys/devices/system/cpu/cpu11/cpuidle/state0/time": "1260892\n",
+  "/sys/devices/system/cpu/cpu11/cpuidle/state1/time": "715989467\n",
+  "/sys/devices/system/cpu/cpu11/cpuidle/state2/time": "834201887\n",
+  "/sys/devices/system/cpu/cpu11/cpuidle/state3/time": "1970888057\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state0/time": "1420416\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state1/time": "708051206\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state2/time": "883835365\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state3/time": "1814806209\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state0/time": "1191719\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state1/time": "773952464\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state2/time": "958653010\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state3/time": "1929643417\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state0/time": "1334362\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state1/time": "711740014\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state2/time": "915627283\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state3/time": "1949396560\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state0/time": "1321338\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state1/time": "724964562\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state2/time": "930347832\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state3/time": "1974599211\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state0/time": "1329286\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state1/time": "763048043\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state2/time": "920139134\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state3/time": "1956957176\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state0/time": "1149997\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state1/time": "613417102\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state2/time": "699235883\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state3/time": "1881796532\n",
+  "/sys/devices/system/cpu/cpu8/cpuidle/state0/time": "1131447\n",
+  "/sys/devices/system/cpu/cpu8/cpuidle/state1/time": "596564726\n",
+  "/sys/devices/system/cpu/cpu8/cpuidle/state2/time": "710449543\n",
+  "/sys/devices/system/cpu/cpu8/cpuidle/state3/time": "1872134964\n",
+  "/sys/devices/system/cpu/cpu9/cpuidle/state0/time": "1666279\n",
+  "/sys/devices/system/cpu/cpu9/cpuidle/state1/time": "659498629\n",
+  "/sys/devices/system/cpu/cpu9/cpuidle/state2/time": "1551659261\n",
+  "/sys/devices/system/cpu/cpu9/cpuidle/state3/time": "1267636551\n",
+  "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "2391429\n",
+  "/sys/devices/system/cpu/cpufreq/policy1/scaling_cur_freq": "3000135\n",
+  "/sys/devices/system/cpu/cpufreq/policy10/scaling_cur_freq": "2391429\n",
+  "/sys/devices/system/cpu/cpufreq/policy11/scaling_cur_freq": "2391429\n",
+  "/sys/devices/system/cpu/cpufreq/policy2/scaling_cur_freq": "2983924\n",
+  "/sys/devices/system/cpu/cpufreq/policy3/scaling_cur_freq": "2902083\n",
+  "/sys/devices/system/cpu/cpufreq/policy4/scaling_cur_freq": "2391429\n",
+  "/sys/devices/system/cpu/cpufreq/policy5/scaling_cur_freq": "2993144\n",
+  "/sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq": "2391429\n",
+  "/sys/devices/system/cpu/cpufreq/policy7/scaling_cur_freq": "2987101\n",
+  "/sys/devices/system/cpu/cpufreq/policy8/scaling_cur_freq": "2989466\n",
+  "/sys/devices/system/cpu/cpufreq/policy9/scaling_cur_freq": "2391429\n"
+ },
+ "statfs": {
+  "/": [
+   239043332,
+   222274742,
+   210113569,
+   4096
+  ],
+  "/boot": [
+   1046526,
+   1000151,
+   1000151,
+   4096
+  ]
+ },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 14184696,
+   "InitRDTimestampMonotonic": 4740293,
+   "UserspaceTimestampMonotonic": 5931811
+  },
+  "fallidos": []
+ }
+}
