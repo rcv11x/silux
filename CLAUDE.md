@@ -379,6 +379,8 @@ silux/
 ├─ kernel.py       qué dato es de qué versión del kernel (docs/kernel.md)
 ├─ settings.py     preferencias en ~/.config/silux
 ├─ tracking.py     mínimos, máximos y medias por sensor
+├─ lone_readings.py  las lecturas sueltas de un chip de la placa, fuera de
+│                  los extremos y de la gráfica
 ├─ charts.py       la historia de las gráficas, fuera de los widgets
 ├─ throttling.py   desde cuándo lleva frenándose algo, y por qué
 ├─ registro.py     graba la sesión a un CSV
