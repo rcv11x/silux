@@ -44,6 +44,7 @@ from ..uevents import DeviceChanges, Discovery
 from .base import (
     Draft,
     Provider,
+    hwmon_label,
     is_suspended,
     read_hwmon_once,
     read_int,
@@ -1438,10 +1439,11 @@ def _labelled(hwmon: Optional[pathlib.Path], prefix: str,
     """
     if hwmon is None:
         return {}
+    chip = (read_text(str(hwmon / "name")) or "").strip()
     amounts = {}
-    for label_text in sorted(hwmon.glob(f"{prefix}*_label")):
-        item_name = read_text(str(label_text))
-        item = read_hwmon_once(reads, str(label_text).replace("_label", "_input"))
+    for path in sorted(hwmon.glob(f"{prefix}*_input")):
+        item_name = hwmon_label(path, chip)
+        item = read_hwmon_once(reads, str(path)) if item_name else None
         if item_name and item is not None:
             amounts[item_name.lower()] = item
     return amounts
@@ -1501,7 +1503,9 @@ def _sensors(gpu: dict, device: pathlib.Path, reads: Optional[dict] = None) -> N
     gpu["fan_percent"] = round(pwm / maximum * 100, 1) if pwm is not None else None
 
     voltages = {} if voltages_left_at_zero(hwmon, reads) else _labelled(hwmon, "in", reads)
-    millivolts = _first(voltages.get("vddgfx"), voltages.get("vddnb"))
+    # nouveau labels its core's «GPU core» (nouveau_hwmon.c).
+    millivolts = _first(voltages.get("vddgfx"), voltages.get("gpu core"),
+                        voltages.get("vddnb"))
     gpu["voltage_v"] = round(millivolts / 1000, 3) if millivolts is not None else None
 
 

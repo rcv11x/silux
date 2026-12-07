@@ -318,6 +318,23 @@ def read_hwmon_once(reads: Optional[dict[str, Optional[int]]], path: str) -> Opt
     return reads[key]
 
 
+# hwmon channels a driver publishes without a label, named as its source
+# says: radeon's `freq1` is the engine clock and `in0` the core's VDDC
+# (`radeon_hwmon_show_sclk` and `_vddc` in radeon_pm.c, Linux 6.18). Given
+# amdgpu's names, which the rest already knows.
+UNLABELLED_CHANNELS = {"radeon": {"freq1": "sclk", "in0": "vddgfx"}}
+
+
+def hwmon_label(path: pathlib.Path, chip: str) -> Optional[str]:
+    """A hwmon channel's label: its `_label` file, or what its driver's
+    source calls a channel it publishes without one."""
+    suffix = "_average" if path.name.endswith("_average") else "_input"
+    label = read_text(str(path).replace(suffix, "_label"))
+    if label is None:
+        label = UNLABELLED_CHANNELS.get(chip, {}).get(path.name[:-len(suffix)])
+    return label
+
+
 def voltages_left_at_zero(hwmon: pathlib.Path, reads: Optional[dict] = None) -> bool:
     """Whether a GPU's hwmon gives every voltage as 0 with its clock running:
     a field the driver fills with 0, not a reading (Strix Point's in Linux

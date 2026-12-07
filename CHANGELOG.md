@@ -65,6 +65,7 @@ que hace falta.
 - Los monitores y las salidas de video se ponen al día con Silux abierto: al enchufar o quitar un monitor, y al cambiar de resolución o de refresco
 - En una máquina virtual con virtio-gpu, la de GNOME Boxes y virt-manager, la gráfica sale como emulada y con su driver, y no como una tarjeta de verdad llena de huecos
 - En las APU Strix Point, el voltaje de la gráfica ya no sale «en reposo» con la gráfica funcionando: su driver no lo da, y ya no sale
+- Con el driver radeon, Gráficos enseña el reloj de la gráfica, y Sensores lo nombra; con nouveau, Gráficos enseña su voltaje, como ya hacía Sensores
 
 ## 2026.12.6.1 (2026-12-05)
 

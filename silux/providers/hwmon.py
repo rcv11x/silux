@@ -44,6 +44,7 @@ from .base import (
     Provider,
     ata_identity,
     frozen_gpu,
+    hwmon_label,
     is_virtual_machine,
     mean,
     read_hwmon_once,
@@ -611,9 +612,6 @@ def _identity_of(entry: pathlib.Path, chip: str) -> str:
     return f"{chip}@{where}"
 
 
-def _label_of(path: pathlib.Path) -> Optional[str]:
-    suffix = "_average" if path.name.endswith("_average") else "_input"
-    return read_text(str(path).replace(suffix, "_label"))
 
 
 class HwmonSensors(Provider):
@@ -930,7 +928,7 @@ class HwmonSensors(Provider):
             same = [e for e, c in zip(entries, names) if c == chip]
             chips.append(_Chip(
                 chip=chip, device=device, device_kind=device_kind, key=key,
-                channels=tuple(_Channel(str(path), order, _label_of(path))
+                channels=tuple(_Channel(str(path), order, hwmon_label(path, chip))
                                for order, path in enumerate(files)),
                 address=_i2c_device(entry) if device_kind == DeviceKind.MEMORY else None,
                 repeated_as=_device_name(entry) if repeated else None,

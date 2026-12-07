@@ -301,6 +301,7 @@ nouveau no da más relojes.
 #### Consumo y temperaturas
 
 - Ventilador: 31.0 %
+- Voltaje: 0.900 V
 
 nouveau no da más sensores.
 
