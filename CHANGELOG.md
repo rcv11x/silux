@@ -35,6 +35,7 @@ que hace falta.
 - Con radeon, Gráficos enseña el reloj de la gráfica; con nouveau, su voltaje
 - La interfaz dice «voltaje» en todas partes, también en Sensores, Batería y los USB-C
 - Los SSD de Hikvision salen con su fabricante
+- Gráficos dice cuándo la Mesa del sistema viene sin H.264 ni HEVC, como en Fedora y openSUSE, y en Fedora qué paquete los añade
 
 ### 🐛 Arreglos
 
@@ -53,6 +54,9 @@ que hace falta.
 - Los USB-C ya no enseñan como medida el voltaje y la corriente de su contrato de carga
 - Las gráficas integradas con radeon ya no salen como tarjetas aparte
 - Una gráfica integrada ya no dice «Ensamblada por» con el fabricante del equipo o de la placa
+- El reloj de la memoria de una Radeon con GDDR6 es la misma cifra en Gráficos, Sensores, sus escalones y OverDrive
+- Las unidades de cómputo de la fila de OpenCL dicen que son las de OpenCL, que no cuenta como la ficha
+- Un sonido de la placa sin códec sale como tal en Dispositivos, y no con un nombre de ALSA como si sonara
 - En las Radeon RX 7000, el «Voltaje de memoria» se llama por lo que es; en las RX 5000 y 6000 ya no sale
 - Con una máquina virtual en marcha, el uso de la CPU ya no se cuenta dos veces
 - En un AMD con la base cambiada en la BIOS, tampoco sale la mínima calculada sobre ella
