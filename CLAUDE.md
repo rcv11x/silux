@@ -457,9 +457,9 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   [docs/benchmark.md](docs/benchmark.md)
 - Qué se ha validado contra qué pieza y qué se escribió a ciegas (NVIDIA sí,
   ARM no): [docs/equipos-probados.md](docs/equipos-probados.md). Hay treinta
-  y ocho equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
+  y nueve equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
   el Ryzen 7 5800X3D, una máquina QEMU/KVM como la de un probador
-  (`qemu-kvm`, hecha aquí con QEMU), y treinta y cuatro importados del anexo de un
+  (`qemu-kvm`, hecha aquí con QEMU), y treinta y cinco importados del anexo de un
   informe: un ThinkPad T14 (`i5-1135g7`), un sobremesa con Gentoo,
   OpenRC y una RTX 4060 (`i7-10700f`), un Lenovo LOQ híbrido con una RTX
   4050 (`i5-12450h`), un portátil con un Celeron N4000 (`celeron-n4000`),
@@ -496,9 +496,11 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   serie en la revisión (`i5-10500t`), un HP ProDesk 600 G1 con BIOS
   heredada, un TPM 1.2 y cuatro DDR3 con su SPD sin permisos (`i5-4590`),
   un Core Ultra 5 245K, Arrow Lake híbrido sin Hyper-Threading, con una RX
-  7900 GRE y una placa Z890 de Gigabyte (`core-ultra5-245k`), y un HP Omni
+  7900 GRE y una placa Z890 de Gigabyte (`core-ultra5-245k`), un HP Omni
   100 todo en uno con un Athlon II X2 250u, el primer K10, y la gráfica
-  RS880 del chipset (`athlon-ii-x2-250u`).
+  RS880 del chipset (`athlon-ii-x2-250u`), y un Ryzen 7 5700X con la
+  primera Navi 32 (RX 7800 XT), Fedora y la red por un móvil con RNDIS
+  (`ryzen7-5700x`).
 - Lo que enseña cada volcado, página a página, está en
   `tests/fixtures/screens/`: un cambio que lo altera falla en
   `test_screen_references` hasta que se rehace con
