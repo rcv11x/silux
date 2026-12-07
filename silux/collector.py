@@ -32,6 +32,7 @@ from .providers import (
     CpuUsage,
     DerivedSensors,
     Disks,
+    DisplayOutputs,
     DmiBoard,
     Draft,
     DrmGpus,
@@ -94,6 +95,7 @@ DEFAULT_PROVIDERS: tuple[type[Provider], ...] = (
     CpuIdle,            # how long each thread rests, also taken from usage
     ThermalThrottleCounts,
     GpuState,
+    DisplayOutputs,     # the outputs again: a monitor plugged in, a mode changed
     NetworkInterfaces,
     Disks,
     Batteries,

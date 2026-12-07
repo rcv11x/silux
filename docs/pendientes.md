@@ -871,9 +871,8 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
 
 * `privileged/helper.py`: `cpu: true` cuenta como CPU 1.
 * `pci.ids` se lee sin caché; el estado anterior de red y discos crece sin
-  límite con cada `veth`; el nombre de equipo `(none)` llega crudo; las
-  salidas de video no se actualizan al enchufar un monitor; `power_supply` no
-  filtra por `scope`; `alarm_level` dice «alto» también por debajo del mínimo.
+  límite con cada `veth`; el nombre de equipo `(none)` llega crudo;
+  `power_supply` no filtra por `scope`; `alarm_level` dice «alto» también por debajo del mínimo.
 * Al ordenar el árbol ascendente las celdas vacías salen primero; el CSV pierde
   precisión con `{v:g}`; un fallo al cargar un driver se titula «Se ha parado
   la grabación».

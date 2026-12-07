@@ -62,6 +62,7 @@ que hace falta.
 - La máxima del kernel en CPU tiene en cuenta el tope que pone el sistema, como el de TLP o cpupower, y entonces avisa de que el kernel limita la frecuencia
 - En un AMD con la base cambiada en la BIOS, la mínima que el kernel calcula sobre esa base tampoco sale, como ya pasaba con las máximas
 - La interfaz dice «voltaje» en todas partes: Sensores, Batería y los puertos USB-C decían «tensión», a veces en la misma pantalla que «voltaje»
+- Los monitores y las salidas de video se ponen al día con Silux abierto: al enchufar o quitar un monitor, y al cambiar de resolución o de refresco
 
 ## 2026.12.6.1 (2026-12-05)
 

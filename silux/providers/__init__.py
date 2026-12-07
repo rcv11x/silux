@@ -9,7 +9,7 @@ from .cpuidle import CpuIdle
 from .derived import DerivedSensors
 from .devices import ConnectedDevices
 from .dmi import DmiBoard
-from .drm import DrmGpus, GpuState
+from .drm import DisplayOutputs, DrmGpus, GpuState
 from .gpu_apis import GpuApis
 from .hwmon import HwmonSensors
 from .imc import ImcTraffic
@@ -35,7 +35,7 @@ __all__ = [
     "SysfsClocks", "CpuUsage", "HwmonSensors", "MsrVoltage", "AmdPstateClocks",
     "RaplPower", "ImcTraffic", "DerivedSensors",
     "Batteries",
-    "DrmGpus", "GpuState", "GpuApis", "NvidiaGpus", "NetworkInterfaces",
+    "DrmGpus", "DisplayOutputs", "GpuState", "GpuApis", "NvidiaGpus", "NetworkInterfaces",
     "ConnectedDevices", "CpuIdle", "ThermalThrottleCounts", "PowerLimits", "PciDevices", "PlatformInfo",
     "SystemHealth", "SystemIdentity", "SystemSecurity", "SystemState", "SystemDependencies", "PrivilegedMemory", "SpdModules", "Disks",
 ]

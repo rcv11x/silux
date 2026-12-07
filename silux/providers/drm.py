@@ -40,6 +40,7 @@ from ..model import (
     PcieLink,
 )
 from ..privileged.client import HelperError, PmuUnsupported, PrivilegedClient
+from ..uevents import DeviceChanges, Discovery
 from .base import Draft, Provider, is_suspended, read_hwmon_once, read_int, read_text
 from .counters import increase, window_s
 from .rapl import Discarded, package_ceiling_w
@@ -535,6 +536,42 @@ def say_asleep(draft: Draft, index: int) -> None:
                    if not (n.path == path and n.need is Need.DRIVER)]
     if not any(n.path == path and n.need is Need.HARDWARE for n in draft.notes):
         _note_asleep(draft, index, draft.gpus[index])
+
+
+class DisplayOutputs(Provider):
+    """Each card's outputs, read again without the rest of what is static:
+    a monitor plugged in or out (the kernel's drm event) or a mode changed,
+    which sends no event and is looked at every REDISCOVER_S.
+
+    Cheap: sysfs, which the kernel keeps, and the four ioctls of `drmmode`,
+    which don't probe the monitor. A card asleep is not asked its modes, and
+    the graphics libraries are not asked again."""
+
+    name = "drm-outputs"
+    provides = "gpus.displays"
+
+    def __init__(self, changes: Optional[DeviceChanges] = None) -> None:
+        self._outputs = Discovery(changes, ("drm",), self._find)
+        # The monitors' makers already named: `pnp.ids` only for a new one.
+        self._makers: dict[str, Optional[str]] = {}
+
+    def available(self) -> bool:
+        return os.path.isdir(sysroot.path(SYS_DRM))
+
+    def collect(self, draft: Draft) -> None:
+        found = self._outputs.get()
+        for gpu in draft.gpus:
+            if (displays := found.get(gpu.get("drm_node"))) is not None:
+                gpu["displays"] = displays
+
+    def _find(self) -> dict[str, tuple[Display, ...]]:
+        found = {}
+        for node in cards():
+            device = node / "device"
+            asleep = _driver(device) is not None and is_suspended(device)
+            found[node.name] = {"displays": _outputs(node.name, ask_modes=not asleep)}
+        _name_monitors(list(found.values()), self._makers)
+        return {card: gpu["displays"] for card, gpu in found.items()}
 
 
 class GpuState(Provider):
@@ -1557,17 +1594,22 @@ def _outputs(card: str, ask_modes: bool = True) -> tuple[Display, ...]:
     return tuple(outputs)
 
 
-def _name_monitors(gpus: list[dict]) -> None:
+def _name_monitors(gpus: list[dict], known: Optional[dict[str, Optional[str]]] = None) -> None:
     """Turn the EDID's three letters into names, for every screen.
 
     Done at the end and at once: `pnp.ids` is 63 kB, not worth walking once
-    per monitor.
+    per monitor. With `known`, the names found before: it is walked only for
+    a maker not seen yet.
     """
     plates = [d.monitor for gpu in gpus for d in gpu.get("displays", ()) if d.monitor]
     if not plates:
         return
-    names = edid.resolve_vendors(plates)
-    if not names:
+    names = {} if known is None else known
+    missing = {p.manufacturer_id for p in plates if p.manufacturer_id} - names.keys()
+    if missing:
+        resolved = edid.resolve_vendors(p for p in plates if p.manufacturer_id in missing)
+        names.update({code: resolved.get(code) for code in missing})
+    if not any(names.get(p.manufacturer_id) for p in plates):
         return
     for gpu in gpus:
         gpu["displays"] = tuple(
