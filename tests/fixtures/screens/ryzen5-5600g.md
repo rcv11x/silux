@@ -14,7 +14,7 @@ AMD Ryzen 5 5600G
 
 GeForce RTX 4060
 PCIe 3.0 × 8 · 3072 núcleos CUDA
-0.0 % 48.0 °C 53 W
+0.0 % 48.0 °C
 
 ### Memoria
 
@@ -332,12 +332,11 @@ nvidia · 620.73.04 · 8.0 GiB · 3072 CUDA · principal
 - Uso: 0 %
 - Frecuencia: 1980 MHz (memoria 8.50 GHz)
 - Temperatura: 48 °C
-- Consumo: 53 W (de 115 W)
+- Consumo: Sin sensor (límite 115 W)
 
 #### Ahora mismo
 
 - Memoria de video: 866.5 MiB de 8.0 GiB · 11 %
-- Consumo: 53 W de 115 W · 46 %
 - Controlador de memoria: 1 %
 - Render / 3D: 0 %
 - Decodificar video: 0 %
@@ -657,7 +656,7 @@ La comparación aparecerá cuando haya resultados de 5 procesadores.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 29 en 5 dispositivos
+SENSORES · 28 en 5 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 5 5600G with Radeon Graphics
   - Temperaturas
@@ -682,8 +681,6 @@ SENSORES · 29 en 5 dispositivos
 - GeForce RTX 4060
   - Temperaturas
     - Núcleo · 48.0 °C
-  - Potencias
-    - Potencia · 53.4 W
   - Uso
     - Uso del núcleo · 0.0 %
     - Controlador de memoria · 1.0 %

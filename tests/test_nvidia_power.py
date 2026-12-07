@@ -325,5 +325,17 @@ class TestTheReportAndTheJson(unittest.TestCase):
                       text)
 
 
+class TestTheDumpOfADesktopRtx4060(unittest.TestCase):
+    """The ryzen5-5600g dump keeps what NVML answered digested, by a version
+    that took the samples buffer for the power. Its card is a desktop RTX
+    4060, which has no sensor: no power, whatever that version concluded."""
+
+    def test_no_power_and_no_sensor(self):
+        snapshot = shared_snapshot(EQUIPOS / "ryzen5-5600g")
+        gpu = next(g for g in snapshot.gpus if g.vendor == "NVIDIA")
+        self.assertIsNone(gpu.power_w)
+        self.assertIs(gpu.power_sensor, False)
+
+
 if __name__ == "__main__":
     unittest.main()
