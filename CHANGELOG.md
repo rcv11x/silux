@@ -58,6 +58,7 @@ que hace falta.
 - Los puertos USB-C ya no enseñan como medida la tensión y la corriente de su contrato de carga: con un contrato USB PD salen como «acordadas», y sin él, o con una corriente que ningún contrato puede tener, no salen
 - Las gráficas integradas con el driver radeon, como la de un A8 o un A6 de portátil, ya no salen como tarjetas aparte: dice si van en el procesador o en el chipset
 - En las Radeon RX 7000, lo que salía como «Voltaje de memoria» es la tensión de la interfaz de memoria de la propia gráfica, y sale con ese nombre; en las RX 5000 y 6000, como no se sabe qué mide, ya no sale
+- Con una máquina virtual en marcha, el uso de la CPU ya no sale más alto de lo que es: el tiempo de la máquina virtual se contaba dos veces
 
 ## 2026.12.6.1 (2026-12-05)
 

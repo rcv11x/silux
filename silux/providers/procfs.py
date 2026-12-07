@@ -15,8 +15,11 @@ from ..model import Need
 from .base import Draft, Provider
 from .counters import increase, window_s
 
-# user nice system idle iowait irq softirq steal …
+# user nice system idle iowait irq softirq steal guest guest_nice
 _IDLE_FIELDS = (3, 4)          # idle, iowait
+# guest and guest_nice are already counted in user and nice (proc(5)):
+# added again, a virtual machine's time counted twice.
+_TIME_FIELDS = 8
 
 
 def times() -> dict[str, tuple[int, int]]:
@@ -30,7 +33,7 @@ def times() -> dict[str, tuple[int, int]]:
                 if not line.startswith("cpu"):
                     break
                 parts = line.split()
-                values = [int(v) for v in parts[1:]]
+                values = [int(v) for v in parts[1:1 + _TIME_FIELDS]]
                 idle = sum(values[i] for i in _IDLE_FIELDS if i < len(values))
                 out[parts[0]] = (sum(values), idle)
     except (OSError, ValueError):
