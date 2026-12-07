@@ -369,7 +369,18 @@ la memoria) no va: está propuesto en las notas
   contarlos.
 * `usbids.py` · baja · si `usb.ids` conoce al fabricante pero no el modelo,
   se pierden los dos: un adaptador Bluetooth de TP-Link sin fabricante
-  escrito salía sin ninguno (`i5-4590`). La marca vale sola.
+  escrito salía sin ninguno (`i5-4590`), y uno de MERCUSYS (2c4e:0115)
+  igual (`athlon-ii-x2-250u`). La marca vale sola. Ojo: `usb.ids` escribe
+  2c4e como «Mercucys INC», con una errata que saldría tal cual.
+* `gpuapi.py` · baja · VA-API declara H.264 «High 10» en una RS880 (UVD2),
+  y Gráficos dice «10 bits». No es la pieza: el driver r600 de Mesa contesta
+  «soportado» a cualquier perfil de H.264 al decodificar, y su propio nivel
+  máximo para High 10 es 0 (41 para Baseline, Main y High;
+  `radeon_video.c`, Mesa 25.0.7). Con r600, High 10 no debería contar ni
+  para el perfil ni para la profundidad (`athlon-ii-x2-250u`).
+* `privileged/smbios.py` · baja · un módulo con tamaño 0xFFFF («desconocido»
+  según la especificación) sale como uno de 32 MiB: el bit de KiB se lee
+  sin mirar antes si es ese valor. Es el ayudante: solo propuesta.
 * `tests/test_equipos.py` · media · faltan invariantes que valgan para
   cualquier volcado: claves de sensores únicas, cada caché con tamaño = vías
   × conjuntos × línea, la memoria instalada entre `MemTotal` y un 10 % más,
