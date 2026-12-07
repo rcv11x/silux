@@ -305,6 +305,7 @@ AMD_SILENT = {
                 ("gpu.sensor.vrgfx", lambda g: g.vr_gfx_c, "gpu.na.piece.vrgfx"),
                 ("gpu.sensor.vrsoc", lambda g: g.vr_soc_c, "gpu.na.piece.vrsoc"),
                 ("gpu.sensor.vrmem", lambda g: g.vr_memory_c, "gpu.na.piece.vrmem"),
+                ("gpu.sensor.voltage", lambda g: g.voltage_v, "gpu.na.piece.voltage"),
                 ("gpu.sensor.vsoc", lambda g: g.voltage_soc_v, "gpu.na.piece.vsoc"),
                 # Hidden whenever missing; named at the foot only when it's
                 # not given, as a rail nobody knows has its own note.

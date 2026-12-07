@@ -318,6 +318,15 @@ def read_hwmon_once(reads: Optional[dict[str, Optional[int]]], path: str) -> Opt
     return reads[key]
 
 
+def voltages_left_at_zero(hwmon: pathlib.Path, reads: Optional[dict] = None) -> bool:
+    """Whether a GPU's hwmon gives every voltage as 0 with its clock running:
+    a field the driver fills with 0, not a reading (Strix Point's in Linux
+    6.18, `smu_v14_0_0_ppt.c`). A core really at rest has no clock either."""
+    voltages = [read_hwmon_once(reads, str(path)) for path in sorted(hwmon.glob("in*_input"))]
+    clock = read_hwmon_once(reads, str(hwmon / "freq1_input"))
+    return bool(voltages) and all(v == 0 for v in voltages) and bool(clock)
+
+
 def ata_port(device: pathlib.Path) -> Optional[pathlib.Path]:
     """The `ataN` folder of the port a disk's device hangs from, or None."""
     try:

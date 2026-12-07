@@ -345,7 +345,13 @@ la memoria) no va: está propuesto en las notas
 
 ## Datos que se leen mal o no se leen
 
-* `providers/drm.py` · media · la tensión de memoria de una Navi 1x o 2x no
+* `ui/pages/graphics.py` · media · cuando en una APU de AMD se esconden
+  todas las filas de «Consumo y temperaturas» (`athlon-3000g`, `a8-6410`,
+  `ryzen-ai9-hx370`), la tarjeta se va sin nombrar al pie lo que falta: «el
+  aviso de arriba dice por qué» solo vale para las virtuales y las
+  dormidas. Dejar las tarjetas con pie cambia once volcados; hay que
+  decidir dónde va esa frase.
+* `providers/drm.py` · media · el voltaje de memoria de una Navi 1x o 2x no
   sale: su firmware la da como `CurrMemVidOffset`, y sin su cabecera no se
   sabe si es la de los chips (MVDD), la del controlador (VDDCI) u otra. Sale
   una nota. Para enseñarla, hace falta la tabla del firmware de esas

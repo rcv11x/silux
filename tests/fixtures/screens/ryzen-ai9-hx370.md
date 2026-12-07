@@ -390,12 +390,6 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 ▸ marca el escalón en uso.
 
-#### Consumo y temperaturas
-
-- Voltaje: en reposo
-
-Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, la segunda temperatura que da el driver es la del SoC, no la de la gráfica. El consumo de arriba es el de la gráfica sola, de la telemetría del firmware; el del procesador entero está en CPU. amdgpu no da más sensores.
-
 #### Códecs de video por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
@@ -710,7 +704,7 @@ La comparación aparecerá cuando haya resultados de 5 procesadores.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 78 en 9 dispositivos
+SENSORES · 76 en 9 dispositivos
 *Sensor · Actual*
 - AMD Ryzen AI 9 HX 370 w/ Radeon 890M
   - Temperaturas
@@ -787,9 +781,6 @@ SENSORES · 78 en 9 dispositivos
     - Uso del núcleo · 1.0 %
     - Uso del motor de video · 0.0 %
     - Memoria de video · 94.2 %
-  - Voltajes
-    - Núcleo · en reposo
-    - Northbridge · 0.000 V
   - Relojes
     - Núcleo · 687.0 MHz
     - SoC · 684.0 MHz

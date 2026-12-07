@@ -41,7 +41,15 @@ from ..model import (
 )
 from ..privileged.client import HelperError, PmuUnsupported, PrivilegedClient
 from ..uevents import DeviceChanges, Discovery
-from .base import Draft, Provider, is_suspended, read_hwmon_once, read_int, read_text
+from .base import (
+    Draft,
+    Provider,
+    is_suspended,
+    read_hwmon_once,
+    read_int,
+    read_text,
+    voltages_left_at_zero,
+)
 from .counters import increase, window_s
 from .rapl import Discarded, package_ceiling_w
 
@@ -1492,7 +1500,7 @@ def _sensors(gpu: dict, device: pathlib.Path, reads: Optional[dict] = None) -> N
     maximum = read_int(f"{hwmon}/pwm1_max") or 255
     gpu["fan_percent"] = round(pwm / maximum * 100, 1) if pwm is not None else None
 
-    voltages = _labelled(hwmon, "in", reads)
+    voltages = {} if voltages_left_at_zero(hwmon, reads) else _labelled(hwmon, "in", reads)
     millivolts = _first(voltages.get("vddgfx"), voltages.get("vddnb"))
     gpu["voltage_v"] = round(millivolts / 1000, 3) if millivolts is not None else None
 

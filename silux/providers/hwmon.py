@@ -49,6 +49,7 @@ from .base import (
     read_hwmon_once,
     read_int,
     read_text,
+    voltages_left_at_zero,
 )
 from .battery import readable_voltage
 from .dmi import PORTABLE_CHASSIS
@@ -853,11 +854,14 @@ class HwmonSensors(Provider):
                     reads: Optional[dict] = None) -> Iterator[Sensor]:
         for found in self._chips_named(cpu_name, board_name, gpu_names or {}):
             read_limit = functools.partial(self._limits.read, found.identity)
+            no_voltages = (found.device_kind == DeviceKind.GPU and bool(found.channels)
+                           and voltages_left_at_zero(
+                               pathlib.Path(found.channels[0].path).parent, reads))
             for channel in found.channels:
                 sensor = self._parse(found.chip, found.device, pathlib.Path(channel.path),
                                      channel.order, found.device_kind, found.key, reads,
                                      channel.label, read_limit)
-                if sensor is None:
+                if sensor is None or (no_voltages and sensor.kind is SensorKind.VOLTAGE):
                     continue
                 if sensor.key.split("/", 1)[1] in found.firmware_fixed:
                     sensor = dataclasses.replace(sensor, placeholder=True, low=None,
