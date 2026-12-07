@@ -188,11 +188,25 @@ la memoria) no va: está propuesto en las notas
   prueba6):
   - Gráficos · media · los códecs solo dicen MPEG-2 y JPEG: la Mesa de Fedora
     no trae H.264 ni HEVC (patentes), y los añade `mesa-va-drivers-freeworld`
-    de RPM Fusion. Se podría decir en la tabla de códecs.
+    de RPM Fusion. Se podría decir en la tabla de códecs. Lo mismo en una RX
+    7800 XT con Fedora 45 (`ryzen7-5700x`): solo AV1, VP9 y JPEG.
   - Gráficos · baja · el enlace va a x4 de x8 a 8 GT/s: hace falta saber si
     es el ahorro de energía de Polaris o el enlace de verdad. El volcado no
     guarda `pp_dpm_pcie`, que diría qué líneas pide la tarjeta en cada
     nivel.
+* **Del sobremesa con Ryzen 7 5700X y RX 7800 XT** (volcado
+  `ryzen7-5700x`, de la 2026.12.7):
+  - Gráficos · media · el reloj de memoria de una AMD con GDDR6 sale doble
+    en Gráficos, como en GPU-Z («912 MHz»), y como lo da el driver en
+    Sensores y en los escalones («456 MHz»), con el mismo nombre. También
+    en la RX 7900 XTX del `7800x3d`.
+  - Gráficos · baja · OpenCL dice «30 unidades de cómputo» en una tarjeta de
+    60: con ROCm, en una RDNA cada una es un WGP (dos CU); con rusticl, en
+    una Iris Xe, un subslice. No dice de quién es la cuenta.
+  - Dispositivos · baja · un sonido de la placa sin códec («no codecs
+    found», sin salidas ni entradas) sale como «HD-Audio Generic · en la
+    placa», con el nombre de ALSA y como si sonara. También en el
+    `ryzen-ai9-hx370`.
 * **Con la prueba7:**
   - Escritorio · baja · el monitor del sistema de KDE enseña Silux como
     `app.slice/app-@…` cuando se abre el AppImage con doble clic: Plasma
@@ -809,6 +823,12 @@ la memoria) no va: está propuesto en las notas
 ## Empaquetado y CI
 
 
+* AppRun · media · con una glibc anterior a la 2.34, el AppImage normal no
+  avisa: su Python arranca (pide 2.17), pero la ventana se cae al importar
+  Qt con una traza que acaba en «version `GLIBC_2.34' not found», y con
+  doble clic no se abre nada. El procesador sí tiene su guarda, con el
+  mensaje y la notificación de escritorio; la glibc podría tener la misma,
+  pidiendo la compat.
 * `.github/workflows/appimage.yml` · baja · el paso «Publicarlos en la
   release» solo salta con etiquetas `v*`, y las de las versiones por fecha
   van sin «v»: nunca corre. Las AppImage de una release se suben a mano,
