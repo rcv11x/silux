@@ -444,6 +444,11 @@ la memoria) no va: está propuesto en las notas
   chipset: el `pci.ids` de quien la ejecuta no conoce su puente (8086:ae0d).
   En AMD el chipset sale del nombre de la placa; en Intel, no
   (`core-ultra5-245k`).
+* `providers/storage.py` · baja · una partición con LUKS sale con el sistema
+  de archivos que lleva dentro («btrfs»), sin decir que va cifrada: el
+  `dm/uuid` («CRYPT-LUKS2-…») llega tapado entero en el anexo, y el
+  `ID_FS_TYPE` de udev no se guarda. El `i7-3517u`, con LUKS y LVM, no
+  guarda `slaves`: volcarlo otra vez.
 * `providers/drm.py` · baja · de los adaptadores de pantalla USB solo se
   reconoce `evdi` (DisplayLink, con volcado). `udl` (el DisplayLink del
   kernel) y `gud` hacen lo mismo y saldrían como gráficas: falta un volcado

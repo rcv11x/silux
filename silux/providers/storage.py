@@ -776,10 +776,31 @@ def _mounts(table: str) -> dict[str, tuple[str, str]]:
         if filesystem in VIRTUAL_FILESYSTEMS or not source.startswith("/dev/"):
             continue
         name = sysroot.block_device(source, _unescape(mountpoint))
+        name = _below_device_mapper(name) or name
         # The first mount wins: with btrfs subvolumes the same partition
         # shows many times, and the root is the one that matters.
         found.setdefault(name, (filesystem, _unescape(mountpoint)))
     return found
+
+
+def _below_device_mapper(name: str) -> Optional[str]:
+    """The partition under a device-mapper (LUKS, LVM, or LVM on LUKS), by
+    each one's `slaves`: what is mounted from /dev/mapper lives there. None
+    where it isn't one, or where it spans more than one device (a volume
+    group on two disks, a RAID): that space is no single partition's."""
+    if not name.startswith("dm-"):
+        return None
+    seen = set()
+    while name.startswith("dm-") and name not in seen:
+        seen.add(name)
+        try:
+            below = sorted(os.listdir(sysroot.path(SYS_BLOCK) / name / "slaves"))
+        except OSError:
+            return None
+        if len(below) != 1:
+            return None
+        name = below[0]
+    return None if name.startswith("dm-") else name
 
 
 def device_mounts(table: str) -> list[str]:

@@ -178,6 +178,34 @@ class TestTheWholeModelInTheTable(unittest.TestCase):
         self.assertEqual(models, {d.name: d.model or render.DASH for d in snapshot.disks})
 
 
+class TestMountedThroughADeviceMapper(unittest.TestCase):
+    """What is mounted from /dev/mapper (LUKS, LVM) lives on the partition
+    under it, by the device-mapper's `slaves`. A root on LUKS didn't count:
+    «Free 4.1 GB · Unmounted 5.0 TB» with 1.1 TB free on the root."""
+
+    def test_a_root_and_a_home_on_luks(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        snapshot = shared_snapshot(EQUIPOS / "ryzen7-5700x-rx580")
+        mounted = {p.name: (p.filesystem, p.mountpoint)
+                   for d in snapshot.disks for p in d.partitions if p.mountpoint}
+        self.assertEqual(mounted, {"nvme0n1p1": ("vfat", "/boot"),
+                                   "nvme0n1p2": ("btrfs", "/"),
+                                   "nvme1n1p1": ("btrfs", "/home")})
+
+    def test_one_over_two_devices_is_no_partitions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            block = pathlib.Path(tmp)
+            for name, below in (("dm-0", ("sda2",)), ("dm-1", ("dm-0",)),
+                                ("dm-2", ("sdb1", "sdc1"))):
+                for part in below:
+                    (block / name / "slaves" / part).mkdir(parents=True)
+            with mock.patch.object(storage, "SYS_BLOCK", block):
+                self.assertEqual(storage._below_device_mapper("dm-1"), "sda2")
+                self.assertIsNone(storage._below_device_mapper("dm-2"))
+                self.assertIsNone(storage._below_device_mapper("sda1"))
+
+
 class TestTheUsbAdaptersMaker(unittest.TestCase):
     """The adapter a disk is behind is named by its USB device, as on the
     devices page. Many adapters put the disk's own name in the SCSI identity

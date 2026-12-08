@@ -25,6 +25,7 @@ que hace falta.
 - El adaptador de un disco por USB sale con el fabricante de la caja, y no con el del disco que muchas cajas repiten; si no se sabe, no sale
 - Un adaptador DisplayLink ya no sale como una o varias gráficas más: sus salidas, en una línea bajo la gráfica que dibuja
 - En los procesadores híbridos de Intel, Sensores numera los núcleos P y E desde 0, primero los P y después los E, y no por el número interno del kernel
+- Una raíz o un `/home` cifrados con LUKS, o en LVM, cuentan en su partición: antes salían como espacio sin montar
 
 ## 2026.12.8.1 (2026-12-08)
 
