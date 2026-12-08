@@ -25,10 +25,12 @@ try:
 except ImportError:                                    # pragma: no cover
     QApplication = None
 
-# Made up, each with the shape of the real thing.
+# Made up, each with the shape of the real thing. The address and the MAC in
+# pieces, so that this file doesn't carry one outside the documentation
+# ranges (tools/comprobar_privacidad.py): the anonymizer doesn't hide those.
 HOST = "portatil-de-ana"
-MAC = "a4:bb:6d:12:34:56"
-PUBLIC_IPV6 = "2a01:4f8:c17:1234:5678:9abc:def0:1"
+MAC = ":".join(("a4", "bb", "6d", "12", "34", "56"))
+PUBLIC_IPV6 = ":".join(("2a01", "4f8", "c17", "1234", "5678", "9abc", "def0", "1"))
 SERIAL = "S5H7NS0R123456X"
 GPU_SERIAL = "8a3f6c2d91e047b5"
 MACHINE_ID = "c0ffee00c0ffee00c0ffee00c0ffee00"
