@@ -42,6 +42,20 @@ class TestNombres(unittest.TestCase):
         )
         self.assertEqual(short_brand(None), "Procesador")
 
+    def test_the_brand_in_sensors_is_the_one_of_every_page(self):
+        # Sensores said «AMD Ryzen 7 155 w/ Radeon 740M Graphics» where the
+        # rest of the window said «AMD Ryzen 7 155».
+        from silux import render
+
+        for brand in ("AMD Ryzen 7 155 w/ Radeon 740M Graphics",
+                      "AMD Ryzen 5 5600G with Radeon Graphics",
+                      "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+                      "AMD Ryzen 7 5800X3D 8-Core Processor"):
+            with self.subTest(brand=brand):
+                self.assertEqual(short_brand(brand), render.cpu_short_name(brand))
+        self.assertEqual(short_brand("AMD Ryzen 7 155 w/ Radeon 740M Graphics"),
+                         "AMD Ryzen 7 155")
+
     def test_nombre_de_la_placa(self):
         board = Board(vendor="Micro-Star International Co., Ltd.", name="H510M PRO-E")
         self.assertEqual(board.display_name, "MSI H510M PRO-E")

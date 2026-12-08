@@ -437,9 +437,6 @@ la memoria) no va: está propuesto en las notas
 * `providers/devices.py` · baja · en un portátil con dos gráficas, las dos
   tarjetas de sonido HDMI salen iguales, «HDMI de la gráfica · en la
   gráfica», y no se sabe cuál es la de la integrada.
-* `providers/hwmon.py` · baja · Sensores nombra el procesador con la marca
-  entera («AMD Ryzen 7 155 w/ Radeon 740M Graphics»), cuando el resto de la
-  ventana dice «AMD Ryzen 7 155».
 * `providers/dmi.py` · baja · una placa Intel de la serie 800 (Z890) sale sin
   chipset: el `pci.ids` de quien la ejecuta no conoce su puente (8086:ae0d).
   En AMD el chipset sale del nombre de la placa; en Intel, no

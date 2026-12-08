@@ -32,6 +32,7 @@ from .model import (
     PcieLink,
     Power,
     SensorKind,
+    short_brand,
     short_vendor,
     stacked_l3,
     thread_name,
@@ -3771,13 +3772,6 @@ def core_quality_spread(logical) -> Optional[str]:
     return _(key).format(n=worst[0], pct=f"{worst[2] * 100:.0f}")
 
 
-# Tails makers put in the brand string that don't tell one processor from
-# another.
-_RELLENO_DE_MARCA = re.compile(
-    r"\s*(?:\d+-Core\s+Processor|Processor|CPU(?!\s+version)|\(R\)|\(TM\)|™|®"
-    r"|@\s*[\d.]+\s*[GM]Hz|with\s+Radeon\s+Graphics"
-    r"|w/\s+Radeon[\w\s]*Graphics)",
-    re.IGNORECASE)
 
 
 def lost_packets(n: int) -> str:
@@ -3849,9 +3843,8 @@ def cpu_short_name(brand: Optional[str]) -> str:
     """
     if not brand:
         return DASH
-    clean = _RELLENO_DE_MARCA.sub("", brand)
-    clean = re.sub(r"\s{2,}", " ", clean).strip(" -·")
-    return clean or brand
+    clean = short_brand(brand)
+    return brand if clean == short_brand(None) else clean
 
 
 def pci_slot_name(raw: Optional[str]) -> str:

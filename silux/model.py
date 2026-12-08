@@ -1117,7 +1117,14 @@ def short_vendor(name: Optional[str]) -> Optional[str]:
     return name
 
 
-_BRAND_NOISE = re.compile(r"\((?:R|TM|tm|r)\)|\bCPU\b|\bProcessor\b|@.*$|\b\d+-Core\b")
+# What a processor's brand string carries that tells no model from another:
+# the marks, «8-Core Processor», «@ 2.90GHz» and AMD's integrated GPU
+# («w/ Radeon 740M Graphics»). The one rule for every page.
+BRAND_NOISE = re.compile(
+    r"\s*(?:\d+-Core\s+Processor|Processor|CPU(?!\s+version)|\(R\)|\(TM\)|™|®"
+    r"|@\s*[\d.]+\s*[GM]Hz|with\s+Radeon\s+Graphics"
+    r"|w/\s+Radeon[\w\s]*Graphics)",
+    re.IGNORECASE)
 
 
 def thread_name(index: int) -> str:
@@ -1133,7 +1140,7 @@ def short_brand(brand: Optional[str]) -> str:
     """"Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz" -> "Intel Core i5-10400"."""
     if not brand:
         return "Procesador"
-    return " ".join(_BRAND_NOISE.sub("", brand).split()) or "Procesador"
+    return " ".join(BRAND_NOISE.sub("", brand).split()).strip(" -·") or "Procesador"
 
 
 # What a disk's SCSI `vendor` says that is no maker: libata writes «ATA» for

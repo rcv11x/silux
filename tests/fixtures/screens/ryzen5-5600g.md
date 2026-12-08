@@ -658,7 +658,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 
 SENSORES · 28 en 5 dispositivos
 *Sensor · Actual*
-- AMD Ryzen 5 5600G with Radeon Graphics
+- AMD Ryzen 5 5600G
   - Temperaturas
     - Tctl · 49.2 °C
   - Relojes
