@@ -11,7 +11,6 @@ import unittest
 from unittest import mock
 
 from silux import usbids
-from silux.providers import devices
 from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, foto
 from tests.test_interface_language import visible_texts
@@ -25,12 +24,12 @@ MAKERS = ("8BitDo", "ACTIONS", "Broadcom Corp", "GenesysLogic", "ITE Tech. Inc."
 class TestTheRule(unittest.TestCase):
 
     def test_a_code_is_no_maker(self):
-        self.assertIsNone(devices.maker_string("BSW-V06-200512"))
+        self.assertIsNone(usbids.maker_string("BSW-V06-200512"))
 
     def test_generic_is_no_maker(self):
         for filler in ("Generic", "generic", "GENERIC"):
             with self.subTest(filler=filler):
-                self.assertIsNone(devices.maker_string(filler))
+                self.assertIsNone(usbids.maker_string(filler))
 
     def test_nor_on_the_devices_page(self):
         qt.app()
@@ -44,7 +43,7 @@ class TestTheRule(unittest.TestCase):
     def test_every_other_maker_of_the_dumps_stays(self):
         for maker in MAKERS:
             with self.subTest(maker=maker):
-                self.assertEqual(devices.maker_string(maker), maker)
+                self.assertEqual(usbids.maker_string(maker), maker)
 
 
 # The vendor's lines in hwdata's usb.ids (version 2026.06.26), and another
