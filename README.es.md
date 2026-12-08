@@ -7,17 +7,17 @@
 Silux enseña qué hardware tiene un PC con Linux y qué está haciendo: procesador, memoria, gráficas, discos, red, batería y sensores.
 Hace lo que en Windows hacen CPU-Z, GPU-Z y HWMonitor, en un solo programa, y cuando no puede leer un dato te dice por qué.
 
-![La prueba de disco con su resultado](capturas/es/disco.png)
+![La prueba de procesador mientras renderiza](capturas/es/prueba-cpu.webp)
 
 | Inicio | CPU |
 |:---:|:---:|
-| ![Inicio](capturas/es/inicio.png) | ![CPU](capturas/es/cpu.png) |
+| ![Inicio](capturas/es/inicio.webp) | ![CPU](capturas/es/cpu.webp) |
 | **Cachés** | **Placa base** |
-| ![Cachés](capturas/es/caches.png) | ![Placa base](capturas/es/placa.png) |
+| ![Cachés](capturas/es/caches.webp) | ![Placa base](capturas/es/placa.webp) |
 | **Gráficos** | **Almacenamiento** |
-| ![Gráficos](capturas/es/graficos.png) | ![Almacenamiento](capturas/es/almacenamiento.png) |
+| ![Gráficos](capturas/es/graficos.webp) | ![Almacenamiento](capturas/es/almacenamiento.webp) |
 | **Sensores** | **Prueba de memoria** |
-| ![Sensores](capturas/es/sensores.png) | ![Prueba de memoria](capturas/es/prueba-memoria.png) |
+| ![Sensores](capturas/es/sensores.webp) | ![Prueba de memoria](capturas/es/prueba-memoria.webp) |
 
 ## Descargar
 

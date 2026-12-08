@@ -93,12 +93,13 @@ class TestTheComparisonNoticesADifference(unittest.TestCase):
         self.assertNotEqual(sections(read("README.md")), sections(text))
         self.assertEqual(english_target("docs/uso.md"), "docs/usage.md")
         self.assertEqual(english_target("docs/usage.md"), "docs/usage.md")
-        self.assertEqual(english_target("../capturas/es/cpu.png"), "../capturas/en/cpu.png")
+        self.assertEqual(english_target("../capturas/es/cpu.webp"), "../capturas/en/cpu.webp")
 
     def test_a_capture_in_the_other_language(self):
-        text = read("README.es.md").replace("capturas/es/cpu.png", "capturas/en/cpu.png")
+        self.assertIn("capturas/es/cpu.webp", read("README.es.md"))
+        text = read("README.es.md").replace("capturas/es/cpu.webp", "capturas/en/cpu.webp")
         self.assertEqual(sections(read("README.md")), sections(text, True))
-        text = read("README.es.md").replace("capturas/es/cpu.png", "capturas/es/placa.png")
+        text = read("README.es.md").replace("capturas/es/cpu.webp", "capturas/es/placa.webp")
         self.assertNotEqual(sections(read("README.md")), sections(text, True))
 
     def test_a_missing_section(self):
