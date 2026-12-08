@@ -30,6 +30,10 @@ INPUT_FIELDS = {"_Field": ("fieldId",), "_Temperature": ("version", "sensorType"
 
 # The serial number names the card: recorded blank.
 BLANKED = {"nvmlDeviceGetSerial"}
+# The UUID names it too: recorded as anonymize covers it, zeros of the same
+# length, as a dump keeps a card's unique_id from sysfs. As NVML said it, the
+# dumper's privacy check refused the whole annex.
+MASKED = {"nvmlDeviceGetUUID"}
 
 HANDLE_BY_INDEX = {"nvmlDeviceGetHandleByIndex_v2", "nvmlDeviceGetHandleByIndex"}
 
@@ -101,6 +105,8 @@ class _Recording:
         written = [_written(arg) for arg in args]
         if name in BLANKED:
             written = ["" if isinstance(value, str) else value for value in written]
+        elif name in MASKED:
+            written = ["0" * len(value) if isinstance(value, str) else value for value in written]
         calls.append({"code": code, "out": written})
         return code
 

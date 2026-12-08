@@ -17,6 +17,7 @@ from tests import fake_nvml
 from tests.arbol import arbol
 
 SERIAL = "1650123456789"
+UUID = "GPU-8c1f2d3e-4b5a-6978-8a9b-0c1d2e3f4a5b"
 
 # The dumps that kept the cards Silux made of NVML's answers, not the calls.
 # A dump made now records the calls, and one redone from a new report leaves
@@ -45,7 +46,7 @@ class _WithSerial(fake_nvml.FakeNvml):
         return 0
 
     def nvmlDeviceGetUUID(self, handle, buffer, size):
-        buffer.value = b"GPU-8c1f2d3e-4b5a-6978-8a9b-0c1d2e3f4a5b"
+        buffer.value = UUID.encode()
         return 0
 
 
@@ -183,6 +184,37 @@ class TestTheProviderOnADump(unittest.TestCase):
         self.assertEqual(gpu["name"], "NVIDIA GeForce RTX 4060")
         self.assertIsNone(gpu.get("power_w"))
         self.assertEqual(gpu["power_estimate_w"], 53.1)
+
+
+class TestNothingOfTheCard(unittest.TestCase):
+    """What the dump records of a card passes the dump's own privacy check:
+    the snapshot made from it leaves anonymize nothing to cover. A UUID
+    recorded as NVML said it made the dumper refuse the whole annex for
+    every NVIDIA card with its driver; any identifier recorded later fails
+    here, not only the serial number."""
+
+    def snapshot(self, data: dict):
+        draft = Draft()
+        draft.gpu(0).update(pci_slot=fake_nvml.SLOT, vendor="NVIDIA", driver="nvidia",
+                            drm_node="card1", integrated=False)
+        with mounted(data, fake_nvml.bus()), \
+                mock.patch.object(nvml.ctypes, "CDLL", side_effect=AssertionError):
+            provider = nvidia.NvidiaGpus()
+            self.assertTrue(provider.available())
+            provider.collect(draft)
+            provider.client.close()
+        return draft.freeze()
+
+    def test_the_dumps_privacy_check_passes(self):
+        from silux import volcado
+
+        for card in (fake_nvml.rtx_4070(), fake_nvml.rtx_4060_desktop()):
+            with self.subTest(card=card.name):
+                data = recorded(card, _WithSerial)[1]
+                snapshot = self.snapshot(data)
+                self.assertTrue(snapshot.gpus[0].unique_id)
+                self.assertEqual(volcado._what_anonymize_would_cover(snapshot), [])
+                self.assertFalse(UUID in json.dumps(data))
 
 
 if __name__ == "__main__":
