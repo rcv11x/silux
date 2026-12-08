@@ -6,6 +6,63 @@ versions in Spanish.
 
 ---
 
+## Unreleased
+
+### 🚀 Highlights
+
+- **Send your report from Silux**: one button, without opening Discord or saving files; it sends the anonymous report you see first
+- **Temperatures on Home**: the part closest to its limit on top, with how far it is from it; below, disks, memory, chipset and fans
+- **Cores of each type** on hybrid processors, on Home and CPU, such as "14 cores (6 P + 8 E)"
+- **Sensors no longer keeps lone false readings** in the minimum, maximum, mean or chart, as happened on some Gigabyte boards
+
+### ✨ Improved
+
+- The sidebar's ask to send your report says what it's for and that it's anonymous
+- In a narrow window, the section picker sits at the top, full width
+- Arrow Lake H's LP-E cores show as such (experimental)
+- CPU reads the 3D V-Cache from the cache itself, so EPYCs without "X3D" in their name show it too
+- In Monitors, "Refresh" says what each monitor is running at; what it supports shows on hover
+- Monitors and video outputs update with Silux open, when you plug one in, unplug it or change its mode
+- Sensors groups every ACPI zone that measures nothing under "Fixed firmware values"
+- The kernel's maximum in CPU takes the system's cap into account (TLP, cpupower) and says so
+- In a virtual machine with virtio-gpu, the GPU shows as emulated and with its driver
+- With radeon, Graphics shows the GPU clock; with nouveau, its voltage
+- The Spanish interface says "voltaje" everywhere, also in Sensors, Battery and USB-C
+- Hikvision SSDs show their maker
+- Graphics says when the system's Mesa comes without H.264 and HEVC, as on Fedora and openSUSE, and on Fedora which package adds them
+- The CPU test says how much other programs used, and only goes into the comparison if it ran at rest; if not, it says why and what to do
+
+### 🐛 Fixed
+
+- The welcome no longer shrinks to an empty strip when you change the accent, the theme or the text size
+- System no longer counts each line of a warning's trace as a kernel error, as with NVIDIA's
+- The charts no longer leave a Silux failure in the report when one goes away between two readings
+- A board voltage no longer warns over one odd reading: only a named one, and only if it stays out of range for several samples
+- A reading no board part can give, such as −128 or 127 °C or a fan at −1 RPM, no longer counts in Sensors or Home
+- A brand's machine built on another maker's board, such as an HP all-in-one, shows its model instead of being taken for a loose board
+- Memory no longer says "0 modules" when the firmware lists every slot of a machine with memory as empty: it says it doesn't know
+- Home switches to two columns when a headline doesn't fit on one line in three
+- The report no longer repeats the current value as Sensors' minimum, maximum and mean
+- A report made right after opening Silux no longer says "Calculating…"
+- The short report no longer says "no" for Secure Boot and the TPM when they couldn't be read
+- On AMD APUs from Renoir on, the GPU shows its own temperature, not "the CPU's"
+- AMD processors before Zen and radeon GPUs no longer get temperature limits the part doesn't declare
+- An Intel's power no longer turns red when it reaches its turbo limit
+- In Graphics, "Memory bus" is now "Memory controller", without a GB/s figure nothing measured
+- USB-C ports no longer show their charging contract's voltage and current as a measurement
+- Integrated GPUs on radeon no longer show as separate cards
+- An integrated GPU no longer says "Assembled by" with the maker of the PC or the board
+- A Radeon's GDDR6 memory clock is the same figure in Graphics, Sensors, its steps and OverDrive
+- The OpenCL row's compute units say they are OpenCL's, which doesn't count them as the card's specs do
+- A board's sound with no codec shows as such in Devices, not under an ALSA name as if it played
+- On Radeon RX 7000, the "Memory voltage" is named for what it is; on RX 5000 and 6000 it no longer shows
+- With a virtual machine running, CPU usage is no longer counted twice
+- On an AMD with its base clock changed in the BIOS, the minimum the kernel works out from it no longer shows either
+- On Strix Point APUs, the GPU voltage no longer reads "idle" while the GPU is working
+- A GPU's power no longer asks for permissions when they wouldn't bring it, as on Core 2 chipset graphics
+
+> Arrow Lake H's LP-E cores need kernel 6.13 or later.
+
 ## 2026.12.7 (2026-12-07)
 
 ### ✨ Improved

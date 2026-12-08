@@ -69,7 +69,7 @@ que hace falta.
 - En las APU Strix Point, el voltaje de la gráfica ya no sale «en reposo» con ella trabajando
 - El consumo de una gráfica ya no pide permisos cuando con ellos tampoco saldría, como en las del chipset de los Core 2
 
-> Los núcleos LP-E necesitan un kernel 6.13 o más nuevo.
+> Los núcleos LP-E de los Arrow Lake H necesitan un kernel 6.13 o más nuevo.
 
 ## 2026.12.7 (2026-12-07)
 
