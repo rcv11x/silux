@@ -20,7 +20,7 @@ user sees is produced in `silux.render`, never earlier.
 # Silux is a rolling release (docs/convenciones.md). Set in the commit that
 # publishes it, with its CHANGELOG entry; a test won't let it go without one.
 # Between two publications it keeps the last: `build_id` says the commit.
-__version__ = "2026.12.7"
+__version__ = "2026.12.8"
 
 
 def build_id() -> str:
