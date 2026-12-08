@@ -75,7 +75,10 @@ FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True,
           # 16.8 °C on both zones, with Tctl at 25.
           "ryzen5-5500": True,
           # 27.8 and 29.8 °C, the Intel pair, with the package at 37.
-          "i5-8600k": True}
+          "i5-8600k": True,
+          # 39 °C with the package at 36; in its report it went from 35 to
+          # 41 °C along with it.
+          "m3-8100y": False}
 
 
 class TestLasZonasQueNoMiden(unittest.TestCase):

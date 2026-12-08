@@ -1,0 +1,2 @@
+/dev/sda2 / ext4 rw,relatime,stripe=8191 0 0
+/dev/sda1 /boot/efi vfat rw,relatime,fmask=0022,dmask=0022,codepage=437,iocharset=ascii,shortname=mixed,utf8,errors=remount-ro 0 0
