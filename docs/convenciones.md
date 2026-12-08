@@ -15,8 +15,9 @@ QT_QPA_PLATFORM=offscreen uv run pytest -n 4 -m "not a_solas"
 QT_QPA_PLATFORM=offscreen uv run pytest -m a_solas
 ```
 
-Son unos 4700 y tardan cerca de una hora en paralelo con ocho núcleos, casi
-toda en las de anchura, que abren cada página de cada volcado con cada letra.
+Son unos 6300 y tardan unos 20 minutos con `-n 4` en un Ryzen 7 5800X3D,
+casi todo en las de anchura, que abren cada página de cada volcado con cada
+letra.
 En el CI, esas van solo con la pareja normal, partida en dos trabajos.
 Cómo se ejecuta todo lo demás, en
 [arquitectura.md](arquitectura.md#cómo-se-ejecuta-cada-cosa). El suelo es
