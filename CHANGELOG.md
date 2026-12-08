@@ -18,13 +18,14 @@ que hace falta.
 
 ### 🚀 Destacado
 
-- **Enviar el informe desde Silux**: «Enviar» lo manda al autor, sin Discord ni archivos; el informe es el anónimo que ves antes
+- **Enviar el informe desde Silux**: con un botón, sin abrir Discord ni guardar archivos; se envía el informe anónimo que ves antes
 - **Temperaturas en Inicio**: arriba la pieza más cerca de su límite y cuánto le falta; debajo, discos, memoria, chipset y ventiladores
 - **Núcleos de cada tipo** en los procesadores híbridos, en Inicio y CPU, como «14 núcleos (6 P + 8 E)»
 - **Sensores ya no guarda lecturas falsas sueltas** en el mínimo, el máximo, la media ni la gráfica, como pasaba con algunas placas Gigabyte
 
 ### ✨ Mejoras
 
+- El aviso de la barra lateral para mandar el informe dice para qué sirve y que es anónimo
 - En una ventana estrecha, el selector de secciones va arriba, a todo lo ancho
 - Los núcleos LP-E de los Arrow Lake H salen como tales (experimental)
 - CPU marca la 3D V-Cache leyéndola de la caché, también en los EPYC sin «X3D»
