@@ -36,6 +36,12 @@ class Failures:
                 del self._by_key[next(iter(self._by_key))]
         return failure
 
+    def caught(self, exc: Exception, prefix: str = "ui") -> Failure:
+        """One our code caught to go on: kept as `install_hooks` keeps the
+        rest, with where it broke, and still to the terminal."""
+        traceback.print_exception(type(exc), exc, exc.__traceback__)
+        return self.record(_where(exc.__traceback__, prefix), exc)
+
     def recent(self) -> tuple[Failure, ...]:
         with self._lock:
             return tuple(self._by_key.values())

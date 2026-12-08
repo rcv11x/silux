@@ -2197,13 +2197,18 @@ class MainWindow(QMainWindow):
                      self.graphics_page, self.network_page, self.storage_page,
                      self.devices_page, self.battery_page, self.benchmarks_page,
                      self.settings_page):
-            if page is a_la_vista:
-                page.apply(snapshot)
-                self._atrasadas.discard(page)
-            else:
-                if page in con_historia:
-                    page.record(snapshot)
-                self._atrasadas.add(page)
+            # One page that raises keeps the rest up to date: what it broke
+            # goes to the report, as the hook would have sent it.
+            try:
+                if page is a_la_vista:
+                    page.apply(snapshot)
+                    self._atrasadas.discard(page)
+                else:
+                    if page in con_historia:
+                        page.record(snapshot)
+                    self._atrasadas.add(page)
+            except Exception as exc:  # noqa: BLE001
+                self.failures.caught(exc)
 
         self._ajustar_bateria(snapshot)
 

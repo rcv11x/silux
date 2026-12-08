@@ -655,6 +655,10 @@ la memoria) no va: está propuesto en las notas
 
 ## Interfaz
 
+* `ui/app.py` · media · una página que lanza con una foto ya no deja sin
+  ella a las demás, y su fallo va al informe; pero en pantalla no dice nada
+  y se queda como estaba. Falta su aviso de error arriba (regla 5), que se
+  quite con la primera foto que entre sin fallo.
 * `ui/app.py` · media · en la ventana más baja (500 px de alto, 570 con la
   letra máxima) la lista de secciones esconde de 2 a 4 abajo, también sin
   ningún aviso, y a 720 px con la letra máxima, una en algunos equipos: sus
