@@ -1,0 +1,1 @@
+BOOT_IMAGE=/boot/vmlinuz-7.3.8-x64v3-xanmod1 root=… ro quiet splash vt.handoff=7

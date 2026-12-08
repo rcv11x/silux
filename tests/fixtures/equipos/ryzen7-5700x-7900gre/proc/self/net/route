@@ -1,0 +1,6 @@
+Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT                                                       
+interfaz2	00000000	0101A8C0	0003	0	0	98	00000000	0	0	0                                                                      
+wlp5s0	00000000	0101A8C0	0003	0	0	600	00000000	0	0	0                                                                           
+wlp5s0	0001A8C0	0101A8C0	0007	0	0	600	FFFFFFFF	0	0	0                                                                           
+interfaz2	0001A8C0	00000000	0001	0	0	98	00FFFFFF	0	0	0                                                                      
+wlp5s0	0001A8C0	00000000	0001	0	0	600	00FFFFFF	0	0	0                                                                           
