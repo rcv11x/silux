@@ -405,8 +405,38 @@ la memoria) no va: está propuesto en las notas
   traen en reposo el bit de límite por punto caliente, a 49–51 °C y con el
   ventilador parado, y Gráficos dice «limitada: temperatura del punto
   caliente». La decodificación casa con el kernel, y en vivo el bit va y
-  viene. Falta saber si es un límite de verdad (seguir el `gpu_metrics`
-  unos minutos en una de ellas) antes de cambiar lo que se dice.
+  viene. Una RX 7800 XT (Navi 32) lo trae también, a 45 °C y justo después
+  de una prueba de procesador, en un informe. Falta saber si es un límite
+  de verdad (seguir el `gpu_metrics` unos minutos en una de ellas) antes de
+  cambiar lo que se dice.
+* `providers/rapl.py` · media · con el ayudante conectado, si no devuelve
+  una zona de RAPL (o falla), el consumo sale «—» sin nota, y lo mismo el
+  uso de una gráfica Intel por la PMU de i915. Pasó en un Braswell con
+  permisos, que leyó SMBIOS y el SMART: falta saber qué contestó el
+  ayudante, y el informe no lo dice. Lo mínimo es la nota y lo que contestó
+  cada llamada (`celeron-n3060`).
+* `providers/storage.py` · baja · un eMMC sale sin modelo, como «SSD» y con
+  la frase de las cajas USB. El kernel publica sin permisos su `name`,
+  `manfid`, `type` y, desde eMMC 5.0, `life_time` y `pre_eol_info`
+  (`drivers/mmc/core/mmc.c`). El volcado no los guarda (`celeron-n3060`).
+* `providers/storage.py` · baja · un disco tras una caja USB que no pasa su
+  identidad sale con el fabricante del puente como suyo («Fabricante:
+  JMicron», sin modelo). En una memoria USB el mismo campo sí es de la
+  pieza: hace falta una regla con fuente para separarlos.
+* `providers/hwmon.py` · baja · `cros_ec` publica cuatro ventiladores a 0 RPM
+  en un Chromebook sin ventilador: el driver solo deja fuera los que el EC
+  da como ausentes (0xFFFF), y este da 0. Sin confirmar con el tester que no
+  tenga ventilador (`celeron-n3060`).
+* `ui/pages/board.py` · baja · «Es una placa suelta» sale también con un
+  chasis de portátil cuando el firmware repite la placa como equipo (un
+  Chromebook: «Cyan» y «Cyan»). Con un chasis que no es de sobremesa, la
+  frase no vale (`celeron-n3060`).
+* `providers/devices.py` · baja · en un portátil con dos gráficas, las dos
+  tarjetas de sonido HDMI salen iguales, «HDMI de la gráfica · en la
+  gráfica», y no se sabe cuál es la de la integrada.
+* `providers/hwmon.py` · baja · Sensores nombra el procesador con la marca
+  entera («AMD Ryzen 7 155 w/ Radeon 740M Graphics»), cuando el resto de la
+  ventana dice «AMD Ryzen 7 155».
 * `providers/dmi.py` · baja · una placa Intel de la serie 800 (Z890) sale sin
   chipset: el `pci.ids` de quien la ejecuta no conoce su puente (8086:ae0d).
   En AMD el chipset sale del nombre de la placa; en Intel, no
