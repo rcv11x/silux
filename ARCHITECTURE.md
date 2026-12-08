@@ -2,7 +2,7 @@
 
 A short map of the code. The long version, with the reason behind each
 rule and every module commented, is [docs/arquitectura.md](docs/arquitectura.md)
-(in Spanish until 0.4).
+(in Spanish). The rules themselves are in [docs/engineering.md](docs/engineering.md).
 
 ## How a reading travels
 
@@ -77,11 +77,11 @@ silux/
 ├─ privacidad.py    what identifies someone: the report and screenshots
 ├─ volcado.py       dumping this machine, anonymized (tests and the annex)
 ├─ providers/       one source each
-├─ privileged/      the root helper, its client, installer and module loader
+├─ privileged/      the root helper (with its allow-listed module loading), its client and installer
 ├─ db/              CPU tables, languages (lang/es.json, lang/en.json)
 └─ ui/              theme, sampler thread, one page per section
 tests/
-├─ fixtures/equipos/   dumped machines, replayed with SILUX_SYSROOT
+├─ fixtures/equipos/   dumped machines, mounted with tools/montar_equipo.py
 └─ fixtures/screens/   what each dump shows, page by page
 tools/              generators, packaging, dumps and checks
 ```

@@ -2,7 +2,7 @@
 
 # <img src="silux/ui/assets/silux.svg" width="40" align="top" alt=""> Silux
 
-[![CI](https://github.com/rcv11x/silux/actions/workflows/appimage.yml/badge.svg)](https://github.com/rcv11x/silux/actions/workflows/appimage.yml)
+[![CI](https://github.com/rcv11x/silux/actions/workflows/appimage.yml/badge.svg)](https://github.com/rcv11x/silux/actions/workflows/appimage.yml) [![Latest release](https://img.shields.io/github/v/release/rcv11x/silux?label=release)](https://github.com/rcv11x/silux/releases/latest) [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
 Silux shows what hardware a Linux PC has and what it is doing: processor, memory, graphics, disks, network, battery and sensors.
 It does what CPU-Z, GPU-Z and HWMonitor do on Windows, in one program, and when it can't read something it tells you why.
@@ -55,6 +55,12 @@ The other thing it sends, only when you press "Send" on the report: the anonymou
 - [ ] AMD power limits (PPT, TDC, EDC)
 - [ ] ARM processors, tested on real hardware (written, never run on one)
 
+## How Silux is made
+
+Silux is created and developed by its author, an experienced Python developer. He uses AI to work faster, mostly Claude Code, though any assistant could be used: it is a tool, like the editor or the debugger, and every change goes through him.
+
+Every change passes thousands of automated tests, run against the recorded hardware of dozens of real machines, and every version is tried on real hardware, the author's and the testers', before it is published.
+
 ## Thanks
 
 To everyone who sends reports: with them Silux is tested on machines that are not ours. Whoever has said so is named here, and in Settings → About.
@@ -80,8 +86,6 @@ If Silux is useful to you, you can [buy the author a coffee on Ko-fi](https://ko
 - [Compatibility](docs/compatibility.md): which AppImage, and the hardware Silux has been tested on.
 - [What it uses from the system](docs/dependencias.md), [what's still missing](docs/pendientes.md) and [what changed in each release](CHANGELOG.md).
 - [A short architecture](ARCHITECTURE.md), [how to contribute](CONTRIBUTING.md) and [how to report a security problem](SECURITY.md). The rest of `docs/` is in Spanish, starting with the [architecture](docs/arquitectura.md).
-
-Silux is written with the help of Claude, Anthropic's AI assistant.
 
 ## License
 

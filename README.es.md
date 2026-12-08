@@ -2,7 +2,7 @@
 
 # <img src="silux/ui/assets/silux.svg" width="40" align="top" alt=""> Silux
 
-[![CI](https://github.com/rcv11x/silux/actions/workflows/appimage.yml/badge.svg)](https://github.com/rcv11x/silux/actions/workflows/appimage.yml)
+[![CI](https://github.com/rcv11x/silux/actions/workflows/appimage.yml/badge.svg)](https://github.com/rcv11x/silux/actions/workflows/appimage.yml) [![Última versión](https://img.shields.io/github/v/release/rcv11x/silux?label=release)](https://github.com/rcv11x/silux/releases/latest) [![Licencia: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
 Silux enseña qué hardware tiene un PC con Linux y qué está haciendo: procesador, memoria, gráficas, discos, red, batería y sensores.
 Hace lo que en Windows hacen CPU-Z, GPU-Z y HWMonitor, en un solo programa, y cuando no puede leer un dato te dice por qué.
@@ -55,6 +55,12 @@ Lo otro que manda, solo cuando pulsas «Enviar» en el informe: el informe anón
 - [ ] Los límites de potencia de AMD (PPT, TDC, EDC)
 - [ ] Procesadores ARM, probados en uno de verdad (está escrito, nunca se ha ejecutado en uno)
 
+## Cómo se hace Silux
+
+Silux lo crea y lo desarrolla su autor, desarrollador de Python con experiencia. Usa IA para ir más rápido, sobre todo Claude Code, aunque se podría usar cualquier otro asistente: es una herramienta, como el editor o el depurador, y cada cambio pasa por él.
+
+Todo cambio pasa miles de tests automáticos, contra el hardware grabado de decenas de equipos reales, y cada versión se prueba en hardware de verdad, el del autor y el de los testers, antes de publicarse.
+
 ## Gracias
 
 A quienes mandan informes: con ellos Silux se prueba en equipos que no son los nuestros. Aquí sale quien ha dado permiso, y lo mismo en Ajustes → Acerca de.
@@ -80,8 +86,6 @@ Si Silux te sirve, puedes [invitar al autor a un café en Ko-fi](https://ko-fi.c
 - [Compatibilidad](docs/compatibilidad.md): qué AppImage, y el hardware en el que se ha probado Silux.
 - [Lo que usa del sistema](docs/dependencias.md), [lo que falta](docs/pendientes.md) y [los cambios de cada versión](CHANGELOG.md).
 - En inglés: [la arquitectura en corto](ARCHITECTURE.md), [cómo contribuir](CONTRIBUTING.md) y [cómo avisar de un problema de seguridad](SECURITY.md). El resto de `docs/` está en español, empezando por la [arquitectura](docs/arquitectura.md).
-
-Silux se escribe con ayuda de Claude, el asistente de IA de Anthropic.
 
 ## Licencia
 
