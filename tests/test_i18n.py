@@ -683,3 +683,15 @@ class TestLasFichasSeMontanConLoMismoQueSeRellenan(unittest.TestCase):
                         malos.append(f"{archivo.name}:{hijo.lineno} "
                                      f"{ast.unparse(hijo)[:60]}")
         self.assertEqual(malos, [], f"montan con la clave cruda: {malos}")
+
+
+class TestSensorCategoriesApart(unittest.TestCase):
+    """A graphics card has both in Sensores: its usage and the memory it has
+    allocated. In English both said «Usage»."""
+
+    def test_usage_and_allocated_differ_in_each_language(self):
+        lang = pathlib.Path(i18n.__file__).parent / "db" / "lang"
+        for name in ("es.json", "en.json"):
+            with self.subTest(idioma=name):
+                texts = json.loads((lang / name).read_text(encoding="utf-8"))
+                self.assertNotEqual(texts["cat.usage"], texts["cat.memory"])

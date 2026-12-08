@@ -245,7 +245,7 @@
   "cat.current": "Currents",
   "cat.energy": "Energy",
   "cat.fan": "Fans",
-  "cat.memory": "Usage",
+  "cat.memory": "Allocated",
   "cat.network": "Traffic",
   "cat.other": "Other",
   "cat.power": "Power",
