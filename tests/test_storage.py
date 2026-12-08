@@ -178,6 +178,17 @@ class TestTheWholeModelInTheTable(unittest.TestCase):
         self.assertEqual(models, {d.name: d.model or render.DASH for d in snapshot.disks})
 
 
+class TestAnEmmcsBootAreas(unittest.TestCase):
+    """mmcblk0boot0 and mmcblk0boot1 are in /sys/block like disks, but they
+    are areas of the eMMC, registered under its own disk."""
+
+    def test_are_not_drives(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        snapshot = shared_snapshot(EQUIPOS / "celeron-n3060")
+        self.assertEqual(sorted(d.name for d in snapshot.disks), ["mmcblk0", "sda"])
+
+
 class TestParticiones(BancoDeDiscos):
     def setUp(self):
         super().setUp()

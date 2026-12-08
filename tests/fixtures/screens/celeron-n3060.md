@@ -25,8 +25,8 @@ Aplicaciones 866.1 MiB · Caché 2.2 GiB · Buffers 44.1 MiB · Libre 673.3 MiB
 
 ### Almacenamiento
 
-543 GB en 4 unidades
-4 × SSD
+543 GB en 2 unidades
+2 × SSD
 453 GB libres
 Ocupado 16.4 GB · Libre 453 GB · Reservado 34.2 GB · Intercambio 8.9 GB · Sin montar 31.3 GB
 
@@ -339,13 +339,13 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 ## Almacenamiento
 
-543 GB en 4 unidades
+543 GB en 2 unidades
 16.4 GB ocupados en 2 particiones montadas
-4 × SSD
+2 × SSD
 Ocupado 16.4 GB · Libre 453 GB · Reservado 34.2 GB · Intercambio 8.9 GB · Sin montar 31.3 GB
 Unidad Todas las unidades
-- Leyendo: 4.1 kB/s (suma de 4 unidades)
-- Escribiendo: 24.6 kB/s (suma de 4 unidades)
+- Leyendo: 4.1 kB/s (suma de 2 unidades)
+- Escribiendo: 24.6 kB/s (suma de 2 unidades)
 - Espacio libre: 453 GB (en 2 particiones)
 - Más caliente: — (ningún disco publica su temperatura)
 
@@ -360,8 +360,6 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 |---|---|---|---|---|---|---|---|
 | sda | KINGSTON SKC600/512G | SSD | 512 GB | 16.4 GB | — | 4.1 kB/s | 24.6 kB/s |
 | mmcblk0 | — | SSD | 31.3 GB | — | — | 0 B/s | 0 B/s |
-| mmcblk0boot0 | — | SSD | 4.2 MB | — | — | 0 B/s | 0 B/s |
-| mmcblk0boot1 | — | SSD | 4.2 MB | — | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
@@ -412,52 +410,6 @@ El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.
 #### Firmware y sectores
 
 - Firmware: 0x8
-- Sector lógico: 512 B
-- Sector físico: 512 B
-- Planificador: mq-deadline
-- TRIM: lo admite · fstrim.timer activado
-
-### mmcblk0boot0
-
-● Con permisos
-La salud la guarda cada disco y solo la lee el administrador.
-- Modelo: —
-- Tipo: SSD
-- Conexión: MMC
-- Capacidad: 4.2 MB
-- Temperatura: (necesita permisos)
-- Horas encendido: (necesita permisos)
-- Escrito en total: (necesita permisos)
-- Vida restante: (necesita permisos)
-
-El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.
-
-#### Firmware y sectores
-
-- Firmware: —
-- Sector lógico: 512 B
-- Sector físico: 512 B
-- Planificador: mq-deadline
-- TRIM: lo admite · fstrim.timer activado
-
-### mmcblk0boot1
-
-● Con permisos
-La salud la guarda cada disco y solo la lee el administrador.
-- Modelo: —
-- Tipo: SSD
-- Conexión: MMC
-- Capacidad: 4.2 MB
-- Temperatura: (necesita permisos)
-- Horas encendido: (necesita permisos)
-- Escrito en total: (necesita permisos)
-- Vida restante: (necesita permisos)
-
-El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.
-
-#### Firmware y sectores
-
-- Firmware: —
 - Sector lógico: 512 B
 - Sector físico: 512 B
 - Planificador: mq-deadline

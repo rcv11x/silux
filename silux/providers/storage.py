@@ -124,7 +124,7 @@ class Disks(Provider):
     def _find_disks() -> tuple[bool, dict[str, _Identity]]:
         """Whether there is any drive, and what each one with a medium is."""
         names = [p.name for p in sorted(sysroot.path(SYS_BLOCK).iterdir())
-                 if not NOT_DISKS.match(p.name)]
+                 if not NOT_DISKS.match(p.name) and not _area_of_a_disk(p)]
         return bool(names), {name: _identity(name) for name in names if not _no_medium(name)}
 
     def _diagnosis(self, draft: Draft) -> None:
@@ -521,6 +521,18 @@ def _no_medium(name: str) -> bool:
     drive until something goes in, and then its size is no longer 0."""
     base = sysroot.path(SYS_BLOCK) / name
     return read_int(str(base / "removable")) == 1 and not read_int(str(base / "size"))
+
+
+def _area_of_a_disk(entry: pathlib.Path) -> bool:
+    """An eMMC's boot areas (mmcblk0boot0, mmcblk0boot1) are in /sys/block
+    beside the disks, but the kernel registers them with the eMMC's own disk
+    as their parent (`mmc_blk_alloc_part`, drivers/mmc/core/block.c): part
+    of that drive, not another one. A drive's parent is a `block` folder."""
+    try:
+        parent = entry.resolve().parent
+    except OSError:
+        return False
+    return parent.name != "block" and parent.parent.name == "block"
 
 
 def is_virtual(name: str, model: Optional[str], vendor: Optional[str]) -> bool:
