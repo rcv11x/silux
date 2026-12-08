@@ -638,10 +638,12 @@ desconecta al destruirlo (`tests/test_closed_windows_go.py`).
   comprobación.** Se compara el contenido.
 - **Rolling release, la versión es la fecha**: `AAAA.M.D` sin ceros delante
   (`2026.11.28`), del día en que se publica y puesta al publicar, junto con la
-  entrada del CHANGELOG. Una segunda versión el mismo día no lleva un cuarto
-  número: sale con la fecha del día siguiente. Las copias anteriores a la
-  2026.12.6 se saltan una versión de cuatro números y llegan en dos saltos
-  (pasó con la 2026.12.6.1). Se publica como release normal (no
+  entrada del CHANGELOG. Si el mismo día hay que corregir algo de una
+  versión ya publicada, la corrección lleva un cuarto número (`2026.12.8.1`,
+  `.2`…). La 2026.12.6 y siguientes la reciben directamente; las anteriores,
+  primero la de tres números y luego la corrección
+  (`tests/test_rolling_release.py`). `tools/comprobar_appimages.py` para una
+  etiqueta que el actualizador no lee. Se publica como release normal (no
   *prerelease*), con la versión de etiqueta (sin «v») y de título, y la etiqueta en el
   commit de publicar: GitHub ordena por el día de ese commit, y así las
   copias de las pruebas la encuentran en cualquier canal
