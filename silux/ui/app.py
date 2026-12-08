@@ -185,6 +185,8 @@ class NavList(QListWidget):
     """The sidebar's list. It paints the open section's pill under its row,
     so that the pill can slide to the next one (`widgets.Glide`)."""
 
+    resized = Signal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.pill = QColor()
@@ -225,9 +227,17 @@ class NavList(QListWidget):
             self.doItemsLayout()
             self.glide.go(None, self._row_rect(self.currentRow()))
 
+    def closest_height(self) -> int:
+        """The viewport's height every shown section needs drawn as close
+        as `fit_rows` draws them: below it, the list scrolls."""
+        shown = sum(1 for r in range(self.count()) if not self.item(r).isHidden())
+        floor = max(self.iconSize().height(), self.fontMetrics().height()) + 2 * theme.NAV_PADDING
+        return shown * (floor + theme.NAV_ROW_GAP) + 2 * theme.NAV_PADDING
+
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
         self.fit_rows()
+        self.resized.emit()
 
     def paintEvent(self, event) -> None:  # noqa: N802
         rect = self.glide.place(self._row_rect(self.currentRow()))
@@ -267,7 +277,7 @@ class FootNotice(QFrame):
         self.setObjectName("NavNotice")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._row = QHBoxLayout(self)
-        self._row.setContentsMargins(6, 4 if detail else 0, 0, 4 if detail else 0)
+        self._row.setContentsMargins(6, 2 if detail else 0, 0, 2 if detail else 0)
         self._row.setSpacing(2)
         texts = QVBoxLayout()
         texts.setSpacing(1)
@@ -276,8 +286,9 @@ class FootNotice(QFrame):
         # Broken only where a large type leaves no room for one line, and
         # always between words.
         self.label.setWordWrap(True)
-        self.label.setFont(ui_font(theme.METRICS.small_pt,
-                                   QFont.Weight.DemiBold if detail else QFont.Weight.Normal))
+        # Not bold: «Ayuda a mejorar Silux» in bold didn't fit one line of the
+        # bar; its colour and size set it apart from the detail.
+        self.label.setFont(ui_font(theme.METRICS.small_pt))
         texts.addWidget(self.label)
         self.detail = QLabel(detail)
         self.detail.setObjectName("NavNoticeText")
@@ -286,6 +297,14 @@ class FootNotice(QFrame):
         self.detail.setVisible(bool(detail))
         texts.addWidget(self.detail)
         self._row.addLayout(texts, 1)
+
+    def show_detail(self, shown: bool) -> None:
+        """With or without its second line; without it, as tall as a
+        notice of one line."""
+        if not self.detail.text():
+            return
+        self.detail.setVisible(shown)
+        self._row.setContentsMargins(6, 2 if shown else 0, 0, 2 if shown else 0)
 
     def add_end(self, widget: QWidget) -> None:
         self._row.addWidget(widget, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -683,6 +702,7 @@ class MainWindow(QMainWindow):
         self.build_label.setVisible(bool(build_id()))
 
         self.nav = NavList()
+        self.nav.resized.connect(self._fit_report_ask)
         self.nav.setObjectName("Nav")
         self.nav.pill = self._palette.q("accent_wash")
         self.nav.setFont(ui_font(m.base_pt))
@@ -742,7 +762,9 @@ class MainWindow(QMainWindow):
         # One line in the bar's small type, its × inside.
         self.report_ask = FootNotice(_("sidebar.report.ask"),
                                      detail=_("sidebar.report.ask.detail"))
-        self.report_ask.setToolTip(_("sidebar.report.tip"))
+        # The detail too: a low window leaves it out of the notice.
+        self.report_ask.setToolTip(f'{_("sidebar.report.ask.detail")}\n\n'
+                                   f'{_("sidebar.report.tip")}')
         self.report_ask.clicked.connect(self._on_send_report_requested)
         self.report_dismiss = self._foot_button("", lado_pie)
         self.report_dismiss.setText("×")
@@ -851,6 +873,23 @@ class MainWindow(QMainWindow):
         self.community_button.setToolTip(_("sidebar.community.tip"))
         self._nav_column.setAlignment(self.community_button, Qt.AlignmentFlag.AlignHCenter
                                       if folded else Qt.AlignmentFlag.AlignLeft)
+        self._fit_report_ask()
+
+    def _fit_report_ask(self) -> None:
+        """In a window too low for every section and the ask's two lines,
+        the ask keeps its title: the sections come first, and the detail is
+        in its tooltip. Decided with the list's height as it would be with
+        the detail shown, so showing it can't take it away again."""
+        if not hasattr(self, "report_ask"):
+            return
+        detail = self.report_ask.detail
+        if not detail.text() or not self.report_ask.isVisibleTo(self.nav_panel):
+            return
+        # Its line, the spacing above it and the notice's margins.
+        taken = detail.heightForWidth(max(1, detail.width())) + 1 + 4
+        shown = detail.isVisibleTo(self.report_ask)
+        room = self.nav.viewport().height() - (0 if shown else taken)
+        self.report_ask.show_detail(room >= self.nav.closest_height())
 
     def _toggle_nav(self) -> None:
         # A bound method, not a lambda: a lambda holding the window, on a

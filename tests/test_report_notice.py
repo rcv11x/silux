@@ -40,7 +40,7 @@ class TestTheNotice(unittest.TestCase):
         self.addCleanup(patch.stop)
         self.addCleanup(i18n.set_language, "es")
 
-    def window(self, scale: str, language: str):
+    def window(self, scale: str, language: str, height: int = 1000):
         from silux.settings import Preferences
         from silux.ui import theme
         from silux.ui.app import MainWindow
@@ -62,7 +62,7 @@ class TestTheNotice(unittest.TestCase):
         theme.apply(self.app, prefs.theme, prefs.density, prefs.font_scale)
         window = MainWindow(prefs)
         self.addCleanup(window.close)
-        window.resize(1100, 720)
+        window.resize(1100, height)
         window.show()
         window._on_sample(self.snapshot)
         window._note_this_version()
@@ -99,6 +99,26 @@ class TestTheNotice(unittest.TestCase):
                         self.assertGreaterEqual(where.x(), 0)
                         self.assertLessEqual(where.x() + label.width(), panel.width())
                     window.close()
+
+    def test_a_low_window_keeps_the_title(self):
+        """Too low for every section and both lines, the sections come
+        first: the title stays, and the detail is in its tooltip. From the
+        640 px up (where the sidebar fits, `test_sidebar_fits`), the list
+        never scrolls, and the detail shows whenever it fits."""
+        window = self.window("normal", "es", height=1000)
+        notice = window.report_ask
+        self.assertIn(_("sidebar.report.ask.detail"), notice.toolTip())
+        for height in (*range(640, 1001, 40), 1000):
+            with self.subTest(height=height):
+                window.resize(1100, height)
+                for _turn in range(4):
+                    self.app.processEvents()
+                shown = notice.detail.isVisibleTo(window.nav_panel)
+                self.assertTrue(notice.label.isVisibleTo(window.nav_panel))
+                self.assertEqual(window.nav.verticalScrollBar().maximum(), 0)
+                taken = notice.detail.heightForWidth(notice.detail.width()) + 5
+                room = window.nav.viewport().height() - (0 if shown else taken)
+                self.assertEqual(shown, room >= window.nav.closest_height())
 
     def test_folded_it_is_its_icon(self):
         window = self.window("máximo", "es")

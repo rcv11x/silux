@@ -655,6 +655,10 @@ la memoria) no va: está propuesto en las notas
 
 ## Interfaz
 
+* `ui/app.py` · baja · por debajo de 640 px de alto (la ventana baja hasta
+  500, y hasta 570 con la letra máxima), la lista de secciones se desplaza
+  2–4 px: sus filas ya están en su mínimo. Las filas podrían bajar del
+  mínimo, o la ventana no bajar de donde caben.
 * `ui/app.py` · baja · un informe de un Ryzen 5 5500 con CachyOS traía la
   traza del latido de las gráficas preguntando a una `Sparkline` ya borrada.
   El latido ya salta lo borrado y un cambio de apariencia vacía su lista,

@@ -44,11 +44,12 @@ class TestTheSidebarFits(unittest.TestCase):
             self.app.processEvents()
         return window
 
-    def test_the_question_takes_one_line(self):
+    def test_the_question_takes_one_line_and_its_detail_two(self):
         window = self.window(900)
-        label = window.report_ask.label
+        label, detail = window.report_ask.label, window.report_ask.detail
         self.assertTrue(window.report_notice.isVisibleTo(window.nav_panel))
         self.assertLess(label.height(), 2 * label.fontMetrics().height())
+        self.assertLess(detail.height(), 3 * detail.fontMetrics().height())
         # Its × is inside it, not beside it.
         self.assertIs(window.report_dismiss.parentWidget(), window.report_ask)
 
