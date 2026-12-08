@@ -408,7 +408,14 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
                           if system.failed_units is not None else None),
             kernel_errors=(tuple((_any_mac(_clean(text, host, names)), times)
                                  for text, times in system.kernel_errors)
-                           if system.kernel_errors is not None else None))
+                           if system.kernel_errors is not None else None),
+            # Hidden when read already; again here, as what goes out (a
+            # report sent, a screenshot) mustn't depend on that alone.
+            boot=dataclasses.replace(
+                system.boot,
+                entry=(hide_boot_identifiers(system.boot.entry)
+                       if system.boot.entry else system.boot.entry),
+                cmdline=hide_cmdline_identifiers(" ".join(system.boot.cmdline))))
         if covered != system:
             changes["system"] = covered
 
