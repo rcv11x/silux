@@ -413,12 +413,10 @@ la memoria) no va: está propuesto en las notas
   de una prueba de procesador, en un informe. Falta saber si es un límite
   de verdad (seguir el `gpu_metrics` unos minutos en una de ellas) antes de
   cambiar lo que se dice.
-* `providers/rapl.py` · media · con el ayudante conectado, si no devuelve
-  una zona de RAPL (o falla), el consumo sale «—» sin nota, y lo mismo el
-  uso de una gráfica Intel por la PMU de i915. Pasó en un Braswell con
-  permisos, que leyó SMBIOS y el SMART: falta saber qué contestó el
-  ayudante, y el informe no lo dice. Lo mínimo es la nota y lo que contestó
-  cada llamada (`celeron-n3060`).
+* `providers/drm.py` · media · con el ayudante conectado, si no devuelve el
+  uso de una gráfica Intel por la PMU de i915, sale «—» sin nota (el
+  consumo ya lo dice, con lo que contestó). Pasó en un Braswell con
+  permisos (`celeron-n3060`); falta la causa, que dirá su próximo informe.
 * `providers/storage.py` · baja · un eMMC sale sin modelo, como «SSD» y con
   la frase de las cajas USB. El kernel publica sin permisos su `name`,
   `manfid`, `type` y, desde eMMC 5.0, `life_time` y `pre_eol_info`

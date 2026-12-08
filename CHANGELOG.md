@@ -29,6 +29,7 @@ que hace falta.
 - Sensores nombra el procesador como el resto de la ventana, sin «w/ Radeon … Graphics» detrás
 - Un portátil cuyo firmware no da su nombre ya no sale como «placa suelta»
 - Los núcleos LP-E de Meteor Lake, Arrow Lake-U y Lunar Lake salen como LP-E, por sus cachés, y no como E; si el kernel dice otra cosa, no se afirma (experimental)
+- Con permisos, si el consumo del procesador no llega, se dice por qué en vez de un guion sin más
 
 ## 2026.12.8.1 (2026-12-08)
 

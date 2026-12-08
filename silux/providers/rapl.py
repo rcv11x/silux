@@ -271,6 +271,11 @@ class RaplPower(Provider):
         self._cache_instant = 0.0
         self._ceiling: Optional[float] = None
         self._discarded = Discarded("RAPL")
+        # Samples in a row the helper, connected, gave no package reading,
+        # and what it answered: without them the power was a dash and
+        # nothing said why.
+        self._helper_misses = 0
+        self._helper_answer = ""
 
     def available(self) -> bool:
         zones = self._zones.get()
@@ -306,6 +311,7 @@ class RaplPower(Provider):
 
         one_core = _core_is_one_cores(draft)
         no_cores = False
+        last = {package.name: self._previous.get(package.name) for package, _children in zones}
         for package, children in zones:
             self._accumulate(package, "package_w", totals, draft.interval_s)
             for child, field in children:
@@ -314,6 +320,8 @@ class RaplPower(Provider):
                 else:
                     self._accumulate(child, field, totals, draft.interval_s)
         self._discarded.note(draft)
+        unread = any(self._previous.get(name) is before for name, before in last.items())
+        self._note_an_empty_helper(draft, unread)
 
         if "package_w" not in totals:
             return                          # the first pass only sets the baseline
@@ -349,6 +357,23 @@ class RaplPower(Provider):
 
     # -- internals ----------------------------------------------------------
 
+    # Samples in a row before an empty answer is said: one can be the
+    # helper's pace, three are not.
+    HELPER_MISSES = 3
+
+    def _note_an_empty_helper(self, draft: Draft, unread: bool) -> None:
+        """With the helper connected and no package reading, say it, with
+        what the helper answered: the power was a dash with no reason."""
+        if not (unread and self.client and self.client.connected()):
+            self._helper_misses = 0
+            return
+        self._helper_misses += 1
+        if self._helper_misses >= self.HELPER_MISSES:
+            draft.note("cpu.power", Need.ERROR, _("prov.rapl.helper.empty"),
+                       _("prov.rapl.helper.empty.hint"),
+                       detail=self._helper_answer or "no answer",
+                       key="prov.rapl.helper.empty")
+
     @staticmethod
     def _rounded(value: Optional[float]) -> Optional[float]:
         return None if value is None else round(value, 2)
@@ -367,8 +392,12 @@ class RaplPower(Provider):
                 self._cache = self.client.rapl()
                 self._cache_instant = time.monotonic()
                 self._by_the_helper = True
-            except HelperError:
+            except HelperError as exc:
+                self._helper_answer = f"rapl: {exc}"
                 return None
+        if zone not in self._cache:
+            self._helper_answer = (f"rapl: no {zone}; it gave "
+                                   f"{', '.join(sorted(self._cache)) or 'nothing'}")
         return self._cache.get(zone)
 
     def _read(self, zone: pathlib.Path) -> tuple[Optional[int], str, float]:

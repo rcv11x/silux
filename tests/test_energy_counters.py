@@ -174,5 +174,31 @@ class TestTheIntegratedGpusEnergy(_Tree):
         self.assertAlmostEqual(estado._counters(1.0)[1], 9.0, places=3)
 
 
+class TestAHelperThatGivesNoPackage(_Tree):
+    """A Braswell with permissions: the helper connected, SMBIOS and SMART
+    read, and the power a dash with no note. After three samples it is
+    said, with what the helper answered."""
+
+    def _notes(self, helper):
+        provider = rapl.RaplPower(client=helper)
+        found = []
+        for _sample in range(rapl.RaplPower.HELPER_MISSES):
+            power, draft = self.sample(provider)
+            found.append([n for n in draft.notes if n.key == "prov.rapl.helper.empty"])
+        return power, found
+
+    def test_a_zone_it_doesnt_give(self):
+        power, found = self._notes(Helper(self.clock, {"intel-rapl:0:0": 5}))
+        self.assertIsNone(power)
+        self.assertEqual([len(f) for f in found], [0, 0, 1])
+        self.assertEqual(found[-1][0].need, Need.ERROR)
+        self.assertEqual(found[-1][0].detail, "rapl: no intel-rapl:0; it gave intel-rapl:0:0")
+
+    def test_an_answer_says_nothing(self):
+        helper = Helper(self.clock, {"intel-rapl:0": 1_000_000})
+        power, found = self._notes(helper)
+        self.assertEqual([len(f) for f in found], [0, 0, 0])
+
+
 if __name__ == "__main__":
     unittest.main()

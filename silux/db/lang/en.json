@@ -1838,6 +1838,8 @@
   "prov.rapl.denied": "The processor's power draw is read with administrator permissions.",
   "prov.rapl.frozen": "The processor energy counter is not moving",
   "prov.rapl.frozen.hint": "Power is worked out from two readings of that counter, and it did not change between the last two. With the processor running that cannot be zero, so a 0 W reading that would not be true is not shown.",
+  "prov.rapl.helper.empty": "With permissions given, the helper didn't return the processor's energy counter.",
+  "prov.rapl.helper.empty.hint": "It's a fault in Silux or in how the kernel publishes that counter on this computer: what it answered goes in the report.",
   "prov.rapl.none": "This CPU exposes no RAPL energy counters.",
   "prov.rapl.none.hint": "It came with Intel's 2011 chips (Sandy Bridge) and AMD's Zen: older ones, ARM and virtual machines don't have it.",
   "prov.rapl.onecore": "Core power is not shown on this processor",
