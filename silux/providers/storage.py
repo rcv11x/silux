@@ -24,7 +24,7 @@ import time
 from typing import Iterator, NamedTuple, Optional
 
 from .. import smart as smart_module
-from .. import sysroot, thermal
+from .. import sysroot, thermal, usbids
 from ..i18n import _
 from ..model import DISK_VENDOR_FILLERS, Disk, DiskHealth, DiskIo, Need, Partition, PcieLink
 from ..privileged.client import HelperError, PrivilegedClient
@@ -166,7 +166,8 @@ class Disks(Provider):
                     data = None
                 # Behind a USB bridge that didn't pass the disk's identity,
                 # the model and maker are the bridge's: no unit can be known.
-                bridge_only = disk.transport == "usb" and disk.usb_bridge is None
+                bridge_only = (disk.transport == "usb"
+                               and _udev_ata(sysroot.path(SYS_BLOCK) / name) is None)
                 health = (smart_module.parse(
                     data, family, vendor=None if bridge_only else disk.vendor,
                     model=None if bridge_only else (
@@ -281,7 +282,7 @@ def _identity(name: str) -> _Identity:
         model, firmware = whole_model or model, whole_firmware or firmware
     if transport == "usb" and (ata := _udev_ata(base)) is not None:
         # sysfs has the bridge's INQUIRY; the disk's own answer is udev's.
-        bridge, model = vendor, ata.get("model") or model
+        bridge, model = _bridge_maker(base), ata.get("model") or model
         vendor = _maker_from_model(model)
         firmware = ata.get("firmware") or firmware
         rotation_rpm = ata.get("rpm")
@@ -343,21 +344,47 @@ def _sata_link(base: pathlib.Path) -> tuple[Optional[float], Optional[float]]:
 _USB_DEVICE = re.compile(r"\d+-[\d.]+")
 
 
-def _usb_link(base: pathlib.Path) -> dict:
-    """The speed in Mb/s of the USB port a disk behind a bridge runs at, and
-    the USB version the bridge declares: the nearest USB device up its path,
-    not the hub's."""
+def _usb_device(base: pathlib.Path) -> Optional[pathlib.Path]:
+    """The USB device a disk hangs from: the nearest up its path, the bridge
+    and not the hub."""
     try:
         real = (base / "device").resolve()
     except OSError:
-        return {}
+        return None
     for folder in (real, *real.parents):
         # A device is named by its bus and ports («2-2», «1-9.4»): not an
         # interface of it («2-2:1.0»), nor the root hub («usb2»).
         if _USB_DEVICE.fullmatch(folder.name) and (folder / "speed").is_file():
-            return {"usb_mbps": _number(read_text(str(folder / "speed"))),
-                    "usb_version": _number(read_text(str(folder / "version")))}
-    return {}
+            return folder
+    return None
+
+
+def _usb_link(base: pathlib.Path) -> dict:
+    """The speed in Mb/s of the USB port a disk behind a bridge runs at, and
+    the USB version the bridge declares."""
+    folder = _usb_device(base)
+    if folder is None:
+        return {}
+    return {"usb_mbps": _number(read_text(str(folder / "speed"))),
+            "usb_version": _number(read_text(str(folder / "version")))}
+
+
+def _bridge_maker(base: pathlib.Path) -> Optional[str]:
+    """Who made the USB adapter a disk is behind, as the devices page names
+    it: what the device writes of itself, else usb.ids' name for its ids.
+    Not the vendor in the disk's SCSI identity: many adapters write the
+    disk's own name there («KINGSTON», «SanDisk»)."""
+    folder = _usb_device(base)
+    if folder is None:
+        return None
+    if maker := usbids.maker_string(read_text(str(folder / "manufacturer"))):
+        return maker
+    try:
+        listed = usbids.lookup(int(read_text(str(folder / "idVendor")) or "", 16),
+                               int(read_text(str(folder / "idProduct")) or "", 16))
+    except ValueError:
+        return None
+    return listed[0] if listed else None
 
 
 def _number(text: Optional[str]) -> Optional[float]:

@@ -377,7 +377,7 @@ Ocupado 16.4 GB · Libre 453 GB · Reservado 34.2 GB · Intercambio 8.9 GB
 - Fabricante: Kingston
 - Tipo: SSD
 - Conexión: USB
-- Adaptador USB: Kingston
+- Adaptador USB: Ugreen
 - Enlace: USB 5 Gb/s
 - Capacidad: 512 GB
 - Temperatura: (necesita permisos)

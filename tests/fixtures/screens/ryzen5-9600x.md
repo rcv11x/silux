@@ -507,7 +507,7 @@ Ocupado 955 GB · Libre 45.3 GB
 - Fabricante: SanDisk
 - Tipo: SSD
 - Conexión: USB
-- Adaptador USB: SanDisk
+- Adaptador USB: ASMedia Technology
 - Enlace: USB 5 Gb/s
 - Capacidad: 1.0 TB
 - Temperatura: (necesita permisos)

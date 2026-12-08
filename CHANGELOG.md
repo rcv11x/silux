@@ -22,6 +22,7 @@ que hace falta.
 - La gráfica de los Celeron y Pentium Braswell sale con su nombre, «HD Graphics 400» o «405», y no «HD Graphics XXX»
 - El modelo de cada disco sale entero en la lista de unidades y en el informe: uno largo salía cortado y parecía otro
 - Un eMMC ya no cuenta sus dos zonas de arranque como dos unidades más
+- El adaptador de un disco por USB sale con el fabricante de la caja, y no con el del disco que muchas cajas repiten; si no se sabe, no sale
 
 ## 2026.12.8.1 (2026-12-08)
 

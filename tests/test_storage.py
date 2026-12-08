@@ -178,6 +178,43 @@ class TestTheWholeModelInTheTable(unittest.TestCase):
         self.assertEqual(models, {d.name: d.model or render.DASH for d in snapshot.disks})
 
 
+class TestTheUsbAdaptersMaker(unittest.TestCase):
+    """The adapter a disk is behind is named by its USB device, as on the
+    devices page. Many adapters put the disk's own name in the SCSI identity
+    sysfs has, and that named the adapter after the disk."""
+
+    def _bridges(self, dump: str) -> dict:
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        return {d.name: d.usb_bridge for d in shared_snapshot(EQUIPOS / dump).disks
+                if d.transport == "usb"}
+
+    def test_what_the_device_writes(self):
+        # A Kingston KC600 in a Ugreen case: «KINGSTON» in its SCSI identity.
+        self.assertEqual(self._bridges("celeron-n3060"), {"sda": "Ugreen"})
+
+    def test_else_usb_ids(self):
+        # A SanDisk SSD Plus in an ASMedia adapter that writes no maker.
+        self.assertEqual(self._bridges("ryzen5-9600x"), {"sda": "ASMedia Technology Inc."})
+
+    def test_unknown_is_none(self):
+        # A SanDisk SSD Plus in a Realtek adapter, 0bda:9201, which writes no
+        # maker and isn't in usb.ids: not «SanDisk».
+        self.assertEqual(self._bridges("i5-5200u"), {"sdb": None})
+
+    def test_on_the_storage_page(self):
+        from silux.i18n import _
+        from tests import pantalla
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "celeron-n3060")) as window:
+            window.select_section("Almacenamiento")
+            grid = window.stack.currentWidget()._cards["sda"].grid
+            shown = grid._values[_("storage.field.bridge")].full_text()
+        self.assertEqual(shown, "Ugreen")
+
+
 class TestAnEmmcsBootAreas(unittest.TestCase):
     """mmcblk0boot0 and mmcblk0boot1 are in /sys/block like disks, but they
     are areas of the eMMC, registered under its own disk."""

@@ -374,7 +374,9 @@ la memoria) no va: está propuesto en las notas
   se pierden los dos: un adaptador Bluetooth de TP-Link sin fabricante
   escrito salía sin ninguno (`i5-4590`), y uno de MERCUSYS (2c4e:0115)
   igual (`athlon-ii-x2-250u`). La marca vale sola. Ojo: `usb.ids` escribe
-  2c4e como «Mercucys INC», con una errata que saldría tal cual.
+  2c4e como «Mercucys INC», con una errata que saldría tal cual. Lo mismo
+  le quita su fila «Adaptador USB» a una caja de Realtek (0bda:9201) en
+  varios volcados (`i5-5200u`).
 * `gpuapi.py` · baja · VA-API declara H.264 «High 10» en una RS880 (UVD2),
   y Gráficos dice «10 bits». No es la pieza: el driver r600 de Mesa contesta
   «soportado» a cualquier perfil de H.264 al decodificar, y su propio nivel
@@ -916,6 +918,11 @@ la memoria) no va: está propuesto en las notas
 * Tests que leen la máquina y fallan a veces con la suite en paralelo:
   `test_avisos.py::test_no_salta_ningun_aviso_en_reposo` y
   `test_segundo_plano.py::TestCargarUnModulo::test_un_fallo_de_verdad_se_ensena`.
+  Y uno del servidor de informes:
+  `test_report_server.py::TestWhatIsRefused::test_too_big_as_sent` dio
+  `BrokenPipeError` una vez: el servidor contesta 413 y cierra antes de que
+  el test acabe de mandar. Falta mirar si el «Enviar» de Silux, con un
+  informe así, enseña el 413 o un fallo de red.
 * `tests/test_al_momento.py` no cubre Batería: ningún volcado tiene una.
 * `.github/workflows/tabla-cpu.yml` · baja · el paso que abre el PR no se ha
   visto correr. Se lanzó a mano tres veces (el 19 y el 20 de noviembre de
