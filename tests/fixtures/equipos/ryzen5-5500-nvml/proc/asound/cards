@@ -1,0 +1,8 @@
+ 0 [NVidia         ]: HDA-Intel - HDA NVidia
+                      HDA NVidia at 0xfc080000 irq 78
+ 1 [Generic        ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xfc508000 irq 80
+ 2 [Generic_1      ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xfc500000 irq 81
+ 3 [Mic            ]: USB-Audio - TONOR TD510 Dynamic Mic
+                      TONOR TONOR TD510 Dynamic Mic at usb-0000:06:00.4-1, full speed

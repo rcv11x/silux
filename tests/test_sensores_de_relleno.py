@@ -78,7 +78,14 @@ FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True,
           "i5-8600k": True,
           # 39 °C with the package at 36; in its report it went from 35 to
           # 41 °C along with it.
-          "m3-8100y": False}
+          "m3-8100y": False,
+          # 60 °C with Tctl at 60, and from 51 to 74 °C with it in its report.
+          "custom-apu-0405": False,
+          # One of each, zone by zone: 50 °C with the package at 50, and
+          # 27.8 °C, the Intel filler.
+          "i9-12900k": {"Temperatura 1": False, "Temperatura 2": True},
+          # 16.8 °C on both zones, with Tctl at 30, as on its other dump.
+          "ryzen5-5500-nvml": True}
 
 
 class TestLasZonasQueNoMiden(unittest.TestCase):
@@ -98,7 +105,11 @@ class TestLasZonasQueNoMiden(unittest.TestCase):
                 zonas = _acpitz(f)
                 if zonas:
                     self.assertIn(nombre, FILLER, "a new dump with acpitz: say if it measures")
-                    self.assertEqual({s.placeholder for s in zonas}, {FILLER[nombre]})
+                    expected = FILLER[nombre]
+                    if isinstance(expected, dict):
+                        self.assertEqual({s.label: s.placeholder for s in zonas}, expected)
+                    else:
+                        self.assertEqual({s.placeholder for s in zonas}, {expected})
                 # Besides the zones, only what a Super I/O or a card gives for
                 # an input with nothing on it: zero or below.
                 self.assertFalse([s.key for s in f.sensors

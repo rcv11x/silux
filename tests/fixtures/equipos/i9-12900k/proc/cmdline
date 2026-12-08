@@ -1,0 +1,1 @@
+BOOT_IMAGE=/boot/vmlinuz-linux-zen root=… rw loglevel=3 quiet
