@@ -1,0 +1,11 @@
+OD_SCLK:
+0: 700Mhz
+1: 2714Mhz
+OD_MCLK:
+0: 97Mhz
+1: 875MHz
+OD_RANGE:
+SCLK:     500Mhz       2900Mhz
+MCLK:     674Mhz        950Mhz
+OD_VDDGFX_OFFSET:
+0mV

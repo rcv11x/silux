@@ -1,0 +1,1 @@
+initrd=\boot\initrd.img-7.0.0-48-generic root=… ro quiet splash
