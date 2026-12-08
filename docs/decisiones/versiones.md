@@ -1,5 +1,9 @@
 # Las versiones de prueba
 
+> **Sustituida.** Desde la 2026.11.28 la versión es la fecha del día en que
+> sale (`AAAA.M.D`, ver [convenciones.md](../convenciones.md)). Esto se queda
+> porque `render.version` aún lee las versiones de prueba de antes.
+
 **Decisión.** Por debajo, la versión es siempre `x.y.z` según PEP 440: la
 cuarta de prueba de la 0.4 es `0.4.0rc4` en `pyproject.toml`, en la etiqueta
 de git y en `--version`. A quien mira la ventana o lee el informe se le
