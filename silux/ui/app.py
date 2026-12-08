@@ -1262,9 +1262,11 @@ class MainWindow(QMainWindow):
         if upload is None or dialog is None or upload[1] is not dialog:
             return
         if error is not None:
-            dialog.set_upload_failed(render.upload_reason(
-                getattr(error, "code", "connection"), getattr(error, "reset_at", None),
-                getattr(error, "status", None)))
+            code = getattr(error, "code", "connection")
+            reset_at = getattr(error, "reset_at", None)
+            dialog.set_upload_failed(
+                render.upload_reason(code, reset_at, getattr(error, "status", None)),
+                report_upload.retry_from(code, reset_at))
             return
         dialog.set_uploaded(number)
         self.report_answered()

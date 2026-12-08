@@ -18,7 +18,7 @@ import json
 import os
 import re
 import sys
-from typing import BinaryIO, Callable
+from typing import BinaryIO, Callable, Optional
 
 from . import updates
 from .updates import UpdateError
@@ -36,6 +36,19 @@ REPORT_ID = re.compile(r"^[A-HJ-NP-Z2-9]{4}$")
 # What the server says with a status of its own. 429 comes with
 # Retry-After, and `updates` reads it as a limit and when it lifts.
 STATUSES = {400: "rejected", 413: "toolarge", 503: "full"}
+# What the same report would meet again: not a report, too big, an answer
+# that makes no sense. Sending it again isn't offered.
+FINAL = frozenset({"rejected", "toolarge", "badreply"})
+
+
+def retry_from(code: str, reset_at: Optional[float] = None) -> Optional[float]:
+    """When sending again may be offered: None for never (`FINAL`), the
+    moment a limit lifts, or 0.0 for now."""
+    if code in FINAL:
+        return None
+    if code == "ratelimit" and reset_at is not None:
+        return reset_at
+    return 0.0
 
 
 def post(url: str, body: bytes, timeout: float) -> BinaryIO:

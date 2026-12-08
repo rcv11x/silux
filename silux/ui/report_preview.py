@@ -18,9 +18,10 @@ that it goes in, not its two hundred kilobytes.
 
 from __future__ import annotations
 
+import time
 from typing import Optional
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QTimer, Signal
 from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
@@ -126,6 +127,12 @@ class ReportPreviewDialog(QDialog):
         layout.addLayout(buttons)
         # "ready", "sending", "sent" or "failed".
         self.upload_state = "ready"
+        # When a failed one may be sent again (`set_upload_failed`), and what
+        # turns «Reintentar» on then.
+        self._retry_from: Optional[float] = 0.0
+        self._retry_timer = QTimer(self)
+        self._retry_timer.setSingleShot(True)
+        self._retry_timer.timeout.connect(self._show_upload)
         self.set_sending(False)
         self._show_upload()
         self.resize(900, 700)
@@ -168,18 +175,29 @@ class ReportPreviewDialog(QDialog):
         self.upload_line.setText(_("report.upload.sent").format(id=number))
         self._show_upload()
 
-    def set_upload_failed(self, reason: str) -> None:
-        """Not sent, why (`render.upload_reason`), and the file as the way left."""
+    def set_upload_failed(self, reason: str, retry_from: Optional[float] = 0.0) -> None:
+        """Not sent, why (`render.upload_reason`), and the file as the way
+        left. «Reintentar» from `retry_from` (`report_upload.retry_from`): a
+        time, as a limit says; 0.0, now; None, never, as the same text would
+        fail again."""
         self.upload_state = "failed"
+        self._retry_from = retry_from
         self.upload_line.setText(reason)
+        if retry_from:
+            self._retry_timer.start(max(0, int((retry_from - time.time()) * 1000)) + 500)
         self._show_upload()
 
     def _show_upload(self) -> None:
         text = {"sending": "report.upload.sending", "sent": "report.upload.sent.button",
                 "failed": "report.upload.retry"}.get(self.upload_state, "report.upload.button")
         self.upload_button.setText(_(text))
-        self.upload_button.setEnabled(not self.annex_pending()
-                                      and self.upload_state in ("ready", "failed"))
+        failed = self.upload_state == "failed"
+        retry = self._retry_from
+        self.upload_button.setVisible(not (failed and retry is None))
+        self.upload_button.setEnabled(
+            not self.annex_pending()
+            and (self.upload_state == "ready"
+                 or (failed and retry is not None and retry <= time.time())))
         self._default()
 
     def set_report(self, text: str, missing: int) -> None:

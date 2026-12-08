@@ -1426,7 +1426,11 @@ UPLOAD_REASONS = {
 
 def upload_reason(code: str, reset_at: Optional[float] = None,
                   status: Optional[int] = None) -> str:
-    """Why the report couldn't be sent, and what to do: keep it as a file."""
+    """Why the report couldn't be sent, and what to do: keep it as a file,
+    or try again where that may go (`report_upload.retry_from`); a limit
+    already says from when."""
+    from .report_upload import retry_from
+
     if code == "ratelimit":
         reason = (_("report.upload.err.ratelimit.later") if reset_at is None
                   else _("report.upload.err.ratelimit").format(time=time_of_day(reset_at)))
@@ -1434,7 +1438,10 @@ def upload_reason(code: str, reset_at: Optional[float] = None,
         reason = _("report.upload.err.http").format(status=status if status is not None else "?")
     else:
         reason = _(UPLOAD_REASONS.get(code, "report.upload.err.unreachable"))
-    return _("report.upload.failed").format(reason=reason)
+    again = code != "ratelimit" and retry_from(code, reset_at) == 0.0
+    return _("report.upload.failed").format(
+        reason=reason, what=_("report.upload.failed.retry" if again
+                              else "report.upload.failed.keep"))
 
 
 def cpu_test_length(seconds: float) -> str:

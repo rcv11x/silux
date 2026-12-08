@@ -131,7 +131,21 @@ class TestWhyItDidNotGo(unittest.TestCase):
             "ratelimit", reset_at=time.mktime((2026, 12, 8, 23, 15, 0, 0, 0, -1))))
         self.assertEqual(render.upload_reason("timeout"),
                          _("report.upload.failed").format(
-                             reason=_("report.upload.err.unreachable")))
+                             reason=_("report.upload.err.unreachable"),
+                             what=_("report.upload.failed.retry")))
+
+    def test_sent_again_only_where_it_may_go(self):
+        """What the same text would meet again isn't offered; a limit, from
+        the time it says."""
+        self.assertIsNone(report_upload.retry_from("rejected"))
+        self.assertIsNone(report_upload.retry_from("toolarge"))
+        self.assertIsNone(report_upload.retry_from("badreply"))
+        self.assertEqual(report_upload.retry_from("ratelimit", 1234.0), 1234.0)
+        self.assertEqual(report_upload.retry_from("timeout"), 0.0)
+        for code in ("rejected", "toolarge", "badreply", "ratelimit"):
+            with self.subTest(code=code):
+                self.assertTrue(render.upload_reason(code, reset_at=1234.0).endswith(
+                    _("report.upload.failed.keep")))
 
 
 class TestInItsOwnProcess(unittest.TestCase):

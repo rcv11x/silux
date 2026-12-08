@@ -329,21 +329,65 @@ class TestEnviar(unittest.TestCase):
         self.wait_until(lambda: dialog.upload_state == "sent")
         self.assertEqual(dialog.upload_button.objectName(), "Primary")
 
-    def test_too_many_says_from_when(self):
+    def test_too_many_says_from_when_and_waits_till_then(self):
+        """«a partir de las 01:37» and a «Reintentar» that works now said
+        two things: it stays off until the time it says."""
         from silux import render
         from silux.updates import UpdateError
 
-        reset = time.time() + 3600
+        resets = []
 
         def answer(text):
-            raise UpdateError("ratelimit", "429", reset_at=reset, status=429)
+            # From when it is refused: opening it waits for the annex.
+            resets.append(time.time() + 2.0)
+            raise UpdateError("ratelimit", "429", reset_at=resets[0], status=429)
 
         _window, dialog = self.opened(answer)
         dialog.upload_button.click()
         self.wait_until(lambda: dialog.upload_state == "failed")
+        reset = resets[0]
         self.assertEqual(dialog.upload_line.text(),
                          render.upload_reason("ratelimit", reset_at=reset))
         self.assertIn(render.time_of_day(reset), dialog.upload_line.text())
+        self.assertNotIn(_("report.upload.failed.retry"), dialog.upload_line.text())
+        self.assertEqual(dialog.upload_button.text(), _("report.upload.retry"))
+        self.assertFalse(dialog.upload_button.isEnabled())
+        self.assertTrue(dialog.save_button.isDefault())
+        self.wait_until(dialog.upload_button.isEnabled)
+
+    def test_what_would_fail_again_offers_no_retry(self):
+        """The server said it isn't a report, or too big: the same text
+        sent again gets the same answer. The file and Discord are left."""
+        from silux import render
+        from silux.updates import UpdateError
+
+        for code, status in (("rejected", 400), ("toolarge", 413), ("badreply", None)):
+            with self.subTest(code=code):
+                def answer(text):
+                    raise UpdateError(code, "x", status=status)
+
+                _window, dialog = self.opened(answer)
+                dialog.upload_button.click()
+                self.wait_until(lambda: dialog.upload_state == "failed")
+                self.assertEqual(dialog.upload_line.text(),
+                                 render.upload_reason(code, status=status))
+                self.assertNotIn(_("report.upload.failed.retry"), dialog.upload_line.text())
+                self.assertFalse(dialog.upload_button.isVisibleTo(dialog))
+                self.assertTrue(dialog.save_button.isDefault())
+                self.assertEqual(dialog.save_button.objectName(), "Primary")
+                self.assertTrue(dialog.send_button.isVisibleTo(dialog))
+
+    def test_what_may_go_next_time_offers_it(self):
+        from silux.updates import UpdateError
+
+        def answer(text):
+            raise UpdateError("timeout", "x")
+
+        _window, dialog = self.opened(answer)
+        dialog.upload_button.click()
+        self.wait_until(lambda: dialog.upload_state == "failed")
+        self.assertIn(_("report.upload.failed.retry"), dialog.upload_line.text())
+        self.assertTrue(dialog.upload_button.isEnabled())
 
     def test_closed_while_it_goes_the_answer_goes_nowhere(self):
         import threading
