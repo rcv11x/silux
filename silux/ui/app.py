@@ -279,7 +279,8 @@ class FootNotice(QFrame):
         self._row = QHBoxLayout(self)
         self._row.setContentsMargins(6, 2 if detail else 0, 0, 2 if detail else 0)
         self._row.setSpacing(2)
-        texts = QVBoxLayout()
+        self._ends: list[QWidget] = []
+        self._texts = texts = QVBoxLayout()
         texts.setSpacing(1)
         self.label = QLabel(text)
         self.label.setObjectName("NavNoticeTitle" if detail else "NavNoticeText")
@@ -303,10 +304,29 @@ class FootNotice(QFrame):
         notice of one line."""
         if not self.detail.text():
             return
+        if shown == self.detail.isVisibleTo(self):
+            return
         self.detail.setVisible(shown)
         self._row.setContentsMargins(6, 2 if shown else 0, 0, 2 if shown else 0)
 
+    def height_for(self, width: int, with_detail: bool) -> int:
+        """Its height at `width`, with or without its second line, worked
+        out without showing or hiding anything."""
+        frame = self.contentsMargins()
+        spacing = self._row.spacing()
+        ends = [w.sizeHint() for w in self._ends]
+        text_width = max(1, width - frame.left() - frame.right() - 6
+                         - sum(size.width() + spacing for size in ends))
+        texts = self.label.heightForWidth(text_width)
+        margins = 0
+        if with_detail and self.detail.text():
+            texts += self._texts.spacing() + self.detail.heightForWidth(text_width)
+            margins = 4
+        tallest_end = max((size.height() for size in ends), default=0)
+        return max(texts, tallest_end) + margins + frame.top() + frame.bottom()
+
     def add_end(self, widget: QWidget) -> None:
+        self._ends.append(widget)
         self._row.addWidget(widget, 0, Qt.AlignmentFlag.AlignVCenter)
 
     def text(self) -> str:
@@ -771,9 +791,10 @@ class MainWindow(QMainWindow):
         self.report_dismiss.setToolTip(_("sidebar.report.dismiss"))
         self.report_dismiss.clicked.connect(self.report_answered)
         self.report_ask.add_end(self.report_dismiss)
-        # Folded, its icon; the question is its tooltip.
+        # Folded, or in a window too low for the sections and the ask, its
+        # icon; what the ask says is its tooltip.
         self.report_icon = self._foot_button("report", lado_pie)
-        self.report_icon.setToolTip(_("sidebar.report.tip"))
+        self.report_icon.setToolTip(self.report_ask.toolTip())
         self.report_icon.clicked.connect(self._on_send_report_requested)
         notice_row.addWidget(self.report_ask, 1)
         notice_row.addWidget(self.report_icon, 1, Qt.AlignmentFlag.AlignHCenter)
@@ -875,21 +896,30 @@ class MainWindow(QMainWindow):
                                       if folded else Qt.AlignmentFlag.AlignLeft)
         self._fit_report_ask()
 
+    ASK_STATES = ("full", "title", "icon")
+
+    def _set_ask_state(self, state: str) -> None:
+        self.report_ask.setVisible(state != "icon")
+        self.report_icon.setVisible(state == "icon")
+        self.report_ask.show_detail(state == "full")
+
     def _fit_report_ask(self) -> None:
-        """In a window too low for every section and the ask's two lines,
-        the ask keeps its title: the sections come first, and the detail is
-        in its tooltip. Decided with the list's height as it would be with
-        the detail shown, so showing it can't take it away again."""
-        if not hasattr(self, "report_ask"):
+        """The sections come first: in a window too low for all of them and
+        the ask's two lines, the ask keeps its title, and lower still, only
+        its icon, as when the bar is folded. Its tooltip says the rest. The
+        list and the ask share a height that doesn't depend on which is
+        shown, so showing one can't take it away again."""
+        if (not hasattr(self, "report_ask") or self._nav_delegate.folded
+                or not self.report_notice.isVisibleTo(self.nav_panel)):
             return
-        detail = self.report_ask.detail
-        if not detail.text() or not self.report_ask.isVisibleTo(self.nav_panel):
-            return
-        # Its line, the spacing above it and the notice's margins.
-        taken = detail.heightForWidth(max(1, detail.width())) + 1 + 4
-        shown = detail.isVisibleTo(self.report_ask)
-        room = self.nav.viewport().height() - (0 if shown else taken)
-        self.report_ask.show_detail(room >= self.nav.closest_height())
+        width = max(1, self.report_notice.width())
+        heights = {"full": self.report_ask.height_for(width, True),
+                   "title": self.report_ask.height_for(width, False),
+                   "icon": self.report_icon.sizeHint().height()}
+        shared = self.nav.viewport().height() + self.report_notice.height()
+        needed = self.nav.closest_height()
+        self._set_ask_state(next((state for state in self.ASK_STATES
+                                  if shared - heights[state] >= needed), "icon"))
 
     def _toggle_nav(self) -> None:
         # A bound method, not a lambda: a lambda holding the window, on a

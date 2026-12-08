@@ -100,25 +100,44 @@ class TestTheNotice(unittest.TestCase):
                         self.assertLessEqual(where.x() + label.width(), panel.width())
                     window.close()
 
-    def test_a_low_window_keeps_the_title(self):
-        """Too low for every section and both lines, the sections come
-        first: the title stays, and the detail is in its tooltip. From the
-        640 px up (where the sidebar fits, `test_sidebar_fits`), the list
-        never scrolls, and the detail shows whenever it fits."""
-        window = self.window("normal", "es", height=1000)
-        notice = window.report_ask
-        self.assertIn(_("sidebar.report.ask.detail"), notice.toolTip())
-        for height in (*range(640, 1001, 40), 1000):
-            with self.subTest(height=height):
-                window.resize(1100, height)
-                for _turn in range(4):
-                    self.app.processEvents()
-                shown = notice.detail.isVisibleTo(window.nav_panel)
-                self.assertTrue(notice.label.isVisibleTo(window.nav_panel))
-                self.assertEqual(window.nav.verticalScrollBar().maximum(), 0)
-                taken = notice.detail.heightForWidth(notice.detail.width()) + 5
-                room = window.nav.viewport().height() - (0 if shown else taken)
-                self.assertEqual(shown, room >= window.nav.closest_height())
+    def state(self, window) -> str:
+        panel = window.nav_panel
+        if window.report_icon.isVisibleTo(panel):
+            self.assertFalse(window.report_ask.isVisibleTo(panel))
+            return "icon"
+        self.assertTrue(window.report_ask.label.isVisibleTo(panel))
+        return "full" if window.report_ask.detail.isVisibleTo(panel) else "title"
+
+    def test_a_low_window_puts_the_sections_first(self):
+        """Too low for every section and both lines, the ask keeps its
+        title, and lower still its icon. Its words show only where the
+        sections all fit, the ask grows back as the window does, and what
+        it leaves out is in its tooltip."""
+        from silux.ui.app import MainWindow
+
+        for language in ("es", "en"):
+            for scale in ("normal", "máximo"):
+                window = self.window(scale, language, height=1000)
+                for widget in (window.report_ask, window.report_icon):
+                    self.assertIn(_("sidebar.report.ask.detail"), widget.toolTip())
+                seen = []
+                for height in range(500, 1001, 20):
+                    with self.subTest(language=language, scale=scale, height=height):
+                        window.resize(1100, height)
+                        for _turn in range(4):
+                            self.app.processEvents()
+                        state = self.state(window)
+                        if state != "icon":
+                            self.assertEqual(window.nav.verticalScrollBar().maximum(), 0)
+                        if seen:
+                            # Taller, never less of it.
+                            self.assertLessEqual(MainWindow.ASK_STATES.index(state),
+                                                 MainWindow.ASK_STATES.index(seen[-1]))
+                        seen.append(state)
+                self.assertEqual(seen[-1], "full")
+                if scale == "normal":
+                    self.assertEqual(set(seen), set(MainWindow.ASK_STATES))
+                window.close()
 
     def test_folded_it_is_its_icon(self):
         window = self.window("máximo", "es")
