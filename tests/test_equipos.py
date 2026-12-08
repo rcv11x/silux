@@ -20,6 +20,10 @@ from tests.test_sysroot import _vigilando
 from tests.test_volcar_equipo import _herramienta
 
 EQUIPOS = pathlib.Path(__file__).resolve().parent / "fixtures" / "equipos"
+# A core type a dump was made before telling apart: the dump only keeps the
+# clocks and MSRs of each type's first CPU it knew, and these CPUs had none
+# (the E14's LP-E, dumped as E). Their gaps are the dump's; dumped again, out.
+DUMPED_BEFORE_ITS_TYPE = {("core-ultra5-225u", "low_power")}
 
 
 def volcados() -> list[pathlib.Path]:
@@ -153,6 +157,11 @@ class TestEquiposVolcados(unittest.TestCase):
                         # no puede pasar de la frecuencia base.
                         self.assertLessEqual(c.max_hz, c.base_hz)
                     techo = max(filter(None, (c.max_hz, c.max_turbo_hz)), default=None)
+                    if (nombre, tipo.key) in DUMPED_BEFORE_ITS_TYPE:
+                        # No MSR for them in the dump, so no silicon ceiling:
+                        # only the kernel's with turbo off, below what was
+                        # measured (tests/test_absent_rows.py).
+                        techo = None
                     hilos = [l for l in f.cpu.logical if l.type_key == tipo.key and l.freq_hz]
                     for hilo in hilos:
                         self.assertGreater(hilo.freq_hz, 0)

@@ -366,7 +366,10 @@ la memoria) no va: está propuesto en las notas
   (`core-ultra5-225u`); faltan un Meteor Lake, un Arrow Lake-H con
   `cpu_lowpower` (para ver que las dos fuentes coinciden) y un Lunar Lake.
   Ese volcado no guarda la frecuencia ni el MSR de sus LP-E: su ficha sale
-  con guiones hasta volcarlo otra vez.
+  con guiones hasta volcarlo otra vez, y dos tests lo exceptúan
+  (`DUMPED_BEFORE_ITS_TYPE`). Con el turbo apagado, sus LP-E miden 1.10 GHz
+  con una máxima del kernel de 700 MHz: mirar en el volcado nuevo si es el
+  factor de escala de `intel_pstate` para esos núcleos.
 * `providers/drm.py` · media · en una Intel con i915, cada puerto digital
   publica un conector DisplayPort y otro HDMI, y «salidas libres» los
   cuenta como dos: un equipo con dos DisplayPort salía con cuatro libres

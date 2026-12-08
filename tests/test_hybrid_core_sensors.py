@@ -11,7 +11,8 @@ from silux.i18n import _
 from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, foto, shared_snapshot, volcados
 
-TYPE_KEYS = {"performance": "sensor.core.p", "efficiency": "sensor.core.e"}
+TYPE_KEYS = {"performance": "sensor.core.p", "efficiency": "sensor.core.e",
+             "low_power": "sensor.core.lpe"}
 
 
 class TestTheCoreSensors(unittest.TestCase):
@@ -21,13 +22,17 @@ class TestTheCoreSensors(unittest.TestCase):
             snapshot = shared_snapshot(folder)
             types = {cpu.core_id: cpu.type_key for cpu in snapshot.cpu.logical}
             hybrid = len(set(types.values())) > 1
+            # On a hybrid, each type's cores from 0, by core id.
+            ranks = {core: sorted(c for c, t in types.items() if t == kind).index(core)
+                     for core, kind in types.items()}
             for sensor in snapshot.sensors:
                 if sensor.chip != "coretemp" or not (sensor.chip_label or "").startswith("Core "):
                     continue
                 core = int(sensor.chip_label.split()[1])
                 key = TYPE_KEYS[types[core]] if hybrid else "sensor.core"
+                number = ranks[core] if hybrid else core
                 with self.subTest(folder.name, sensor=sensor.chip_label):
-                    self.assertEqual(render.sensor_label(sensor), _(key).format(n=core))
+                    self.assertEqual(render.sensor_label(sensor), _(key).format(n=number))
 
     def test_on_the_sensors_page(self):
         qt.app()
@@ -35,10 +40,11 @@ class TestTheCoreSensors(unittest.TestCase):
             window.select_section("Sensores")
             texts = pantalla.textos_de(window.stack.currentWidget())
         joined = " | ".join(texts)
-        for n in (0, 4, 8, 12):
+        # Its P cores are core ids 0, 4, 8 and 12, and its E cores 20 to 23.
+        for n in range(4):
             self.assertIn(_("sensor.core.p").format(n=n), joined)
-        for n in (20, 21, 22, 23):
             self.assertIn(_("sensor.core.e").format(n=n), joined)
+        self.assertNotIn(_("sensor.core.e").format(n=20), joined)
 
 
 if __name__ == "__main__":

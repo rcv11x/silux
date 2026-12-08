@@ -726,7 +726,6 @@
  "fuentes": [
   "battery",
   "cppc",
-  "cppc-prefcore",
   "cpuid",
   "dmi",
   "drm",

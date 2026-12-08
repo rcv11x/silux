@@ -11,7 +11,7 @@ import unittest
 from silux import render
 from silux.i18n import _
 from tests import pantalla, qt
-from tests.test_equipos import foto, shared_snapshot, volcados
+from tests.test_equipos import DUMPED_BEFORE_ITS_TYPE, foto, shared_snapshot, volcados
 
 CLOCK_ROWS = ("cpu.clock.bus", "cpu.clock.multiplier", "cpu.clock.maxsilicon", "cpu.clock.epp")
 INTERFACE_ROWS = ("net.field.mac", "gpu.field.driver", "storage.col.model", "net.field.slot")
@@ -45,9 +45,12 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
         for name, snapshot in self.snapshots.items():
             with self.subTest(name), pantalla.Ventana(snapshot) as window:
                 page = self._page(window, "CPU")
-                for section in page.findChildren(TypeSection):
+                for section, cpu_type in zip(page.findChildren(TypeSection),
+                                             snapshot.cpu.types):
                     if section.clocks_card.isHidden():
                         continue                # a hypervisor's: its notice says why
+                    if (name, cpu_type.key) in DUMPED_BEFORE_ITS_TYPE:
+                        continue
                     self.assertEqual(_dashed(section.clocks, CLOCK_ROWS), [])
                     clocks = snapshot.cpu.types[0].clocks
                     if render.without_energy_preference(clocks):

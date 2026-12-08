@@ -53,6 +53,9 @@ class TestPropiedadesExportadas(unittest.TestCase):
         # `system_version` y `system_family`, que ya van en el JSON, así que
         # quien lo lea puede decidir lo mismo por su cuenta.
         ("Board", "system_display_name"),
+        # Whether the chassis is one only a maker builds, for the board page's
+        # sentence: from `chassis`, already in the JSON.
+        ("Board", "maker_built"),
         # Dice de dónde salió el refresco que se enseña, para que la interfaz
         # pueda aclarar que es el modo preferido y no un techo declarado. Los
         # dos campos de los que sale ya van en el JSON, así que quien lo lea
