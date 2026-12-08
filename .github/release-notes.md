@@ -13,7 +13,7 @@ module names) and figures in the lines are not (a reference, such as the
 PCs it was measured on, goes in a short note at the end). Only Highlights
 start in bold. English first, with "" quotes, and under it, in the
 <details>, the Spanish of the version's CHANGELOG entry. How to write them:
-«Cómo se escribe lo público» in CLAUDE.md. Copy this, fill the sections,
+«How public text is written» in AGENTS.md. Copy this, fill the sections,
 drop an empty one and leave the tables as they are.
 -->
 | File | |

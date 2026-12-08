@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lo que gasta silux por página, contra sus objetivos de CLAUDE.md.
+"""Lo que gasta silux por página, contra sus objetivos de AGENTS.md.
 
     python3 tools/medir_consumo.py               # todas las páginas, ~6 min
     python3 tools/medir_consumo.py --paginas Inicio,Gráficos --segundos 6
@@ -37,7 +37,7 @@ import time
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Los objetivos, en % de un núcleo, para la página que más gasta de cada
-# estado. Son los de CLAUDE.md (regla 7); si se cambian aquí, se cambian
+# estado. Son los de AGENTS.md (regla 7); si se cambian aquí, se cambian
 # allí. Medido el 18 de noviembre de 2026 en el 5800X3D (CachyOS) con esta
 # herramienta: 5,7 sin fluido (Gráficos), 7,2 con él (Gráficos), 4,5
 # escondida; antes de la pasada de rendimiento, 9,4, 22,8 y 8,2. El margen es

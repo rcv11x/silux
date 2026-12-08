@@ -2,7 +2,7 @@
 
 Lo que cuesta tener silux abierto, en % de un núcleo, en el 5800X3D (CachyOS,
 KDE Plasma en Wayland, RX 9070 XT, dos monitores a 240 y 144 Hz). Los
-objetivos están en CLAUDE.md, junto a los 300 MB de memoria, y los comprueba
+objetivos están en AGENTS.md, junto a los 300 MB de memoria, y los comprueba
 `tools/medir_consumo.py`.
 
 ## Los objetivos

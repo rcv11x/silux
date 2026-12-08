@@ -1,9 +1,8 @@
 """Que el archivo de contexto no se quede diciendo cosas que ya no son.
 
-`CLAUDE.md` lleva dos cifras que envejecen solas: cuántos tests hay y cuántas
-claves de idioma. Están ahí para que alguien note de un vistazo si falta algo
-por recoger, y una cifra vieja hace justo lo contrario: da por bueno un número
-que ya no cuadra. Como son las dos comprobables, se comprueban.
+`AGENTS.md`, the project's guide, carries figures and lists that age on
+their own: how many language keys there are, which tools exist and which
+pages. A stale one makes things look fine that aren't, so each is checked.
 """
 
 import json
@@ -12,7 +11,7 @@ import re
 import unittest
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-CONTEXTO = RAIZ / "CLAUDE.md"
+CONTEXTO = RAIZ / "AGENTS.md"
 
 # Cuánto puede desviarse lo escrito de lo real. Ajustar el número en cada
 # commit que añade un test sería ruido; lo que importa es que no se quede a
@@ -23,13 +22,13 @@ MARGEN = 0.05
 class TestLasCifrasDelContextoSiguenSiendoCiertas(unittest.TestCase):
     def _texto(self) -> str:
         if not CONTEXTO.is_file():
-            self.skipTest("no hay CLAUDE.md")
+            self.skipTest("no hay AGENTS.md")
         return CONTEXTO.read_text(encoding="utf-8")
 
     # La guía para contribuir da una cifra aproximada —«unos 2400»— y se
     # vigila con un margen ancho: en el README se quedó en 592 con la suite ya
     # por encima de mil, y quien lo lee es quien no conoce el proyecto y no
-    # tiene con qué contrastarlo. CLAUDE.md
+    # tiene con qué contrastarlo. AGENTS.md
     # no lleva cifra: el número lo da la suite al terminar, y uno escrito a
     # mano había que subirlo en cada commit que añadía un test.
     CIFRAS_DE_TESTS = (
@@ -57,13 +56,13 @@ class TestLasCifrasDelContextoSiguenSiendoCiertas(unittest.TestCase):
                     abs(real - dicho) / real, margen,
                     f"{archivo} dice {dicho} tests y hay {real}")
 
-    def test_claude_md_no_lleva_el_numero_a_mano(self):
-        self.assertIsNone(re.search(r"Los tests son \*\*\d+\*\*", self._texto()),
+    def test_the_guide_doesnt_carry_the_number_by_hand(self):
+        self.assertIsNone(re.search(r"\*\*\d+\*\* tests", self._texto()),
                           "el número de tests lo da la suite, no se escribe aquí")
 
     def test_el_numero_de_claves_de_idioma_es_el_que_hay(self):
-        escrito = re.search(r"(\d+) claves, ninguna sin traducir", self._texto())
-        self.assertIsNotNone(escrito, "no se encuentra la cifra en CLAUDE.md")
+        escrito = re.search(r"(\d+)\s+keys,\s+none\s+untranslated", self._texto())
+        self.assertIsNotNone(escrito, "no se encuentra la cifra en AGENTS.md")
         dicho = int(escrito.group(1))
 
         real = len(json.loads(
@@ -71,7 +70,7 @@ class TestLasCifrasDelContextoSiguenSiendoCiertas(unittest.TestCase):
                 encoding="utf-8")))
         self.assertLessEqual(
             abs(real - dicho) / real, MARGEN,
-            f"CLAUDE.md dice {dicho} claves y hay {real}")
+            f"AGENTS.md dice {dicho} claves y hay {real}")
 
 
 class TestLaVersionSeCuentaEnAlgunSitio(unittest.TestCase):
@@ -198,14 +197,14 @@ class TestLaSuiteSePuedeProbarEnElMinimo(unittest.TestCase):
                          declarado.group(1))
 
     def test_las_herramientas_que_nombra_el_contexto_existen(self):
-        """CLAUDE.md es donde se buscan; una que no está manda a un callejón."""
-        texto = (RAIZ / "CLAUDE.md").read_text(encoding="utf-8")
+        """AGENTS.md es donde se buscan; una que no está manda a un callejón."""
+        texto = CONTEXTO.read_text(encoding="utf-8")
         nombradas = set(re.findall(r"python3 (tools/[\w.]+\.py)", texto))
         self.assertGreater(len(nombradas), 3, "no se están encontrando")
         for herramienta in sorted(nombradas):
             with self.subTest(herramienta=herramienta):
                 self.assertTrue((RAIZ / herramienta).is_file(),
-                                f"CLAUDE.md nombra {herramienta} y no existe")
+                                f"AGENTS.md nombra {herramienta} y no existe")
 
 
 class TestElBadgeApuntaADondeDice(unittest.TestCase):
@@ -242,7 +241,7 @@ class TestElBadgeApuntaADondeDice(unittest.TestCase):
 class TestLasSeccionesQueSeAnuncianSonLasQueHay(unittest.TestCase):
     """La lista de secciones envejecía sola y nadie la miraba.
 
-    CLAUDE.md decía «las doce» sin contar Inicio y nombraba «Rendimiento»
+    La guía decía «las doce» sin contar Inicio y nombraba «Rendimiento»
     cuando la sección se llamaba «Benchmark»; el README decía «las once» y se
     dejaba además Batería. Quien lee eso cuenta mal, y `--page Rendimiento`
     devolvía una captura de Inicio sin quejarse. Es comprobable, así que se
@@ -256,9 +255,9 @@ class TestLasSeccionesQueSeAnuncianSonLasQueHay(unittest.TestCase):
                 if k.startswith("nav.") and k != "nav.notyet"}
 
     def test_el_contexto_las_nombra_todas_y_ninguna_de_más(self):
-        texto = (RAIZ / "CLAUDE.md").read_text(encoding="utf-8")
-        lista = re.search(r"Terminadas las \w+: \*\*(.+?)\*\*", texto, re.S)
-        self.assertIsNotNone(lista, "CLAUDE.md no lista las secciones")
+        texto = CONTEXTO.read_text(encoding="utf-8")
+        lista = re.search(r"The \w+ pages are done: \*\*(.+?)\*\*", texto, re.S)
+        self.assertIsNotNone(lista, "AGENTS.md no lista las secciones")
         nombradas = {n.strip() for n in
                      lista.group(1).replace("\n", " ").split(",")}
         self.assertEqual(nombradas, self._reales())

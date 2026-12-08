@@ -1,47 +1,67 @@
+# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
+.eggs/
 build/
 .venv/
 venv/
+.python-version
+
+# Tools' caches and reports
 .pytest_cache/
-*.png.tmp
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
 
-# El AppImage y el árbol con que se arma. Se construyen, no se versionan, y
-# el que se reparte va en una release.
+# The native module's Rust build
+native/*/target/
+
+# The AppImage and the tree it is built from: built, not versioned; the one
+# that ships goes in a release.
 dist/
+squashfs-root/
+*.AppImage
+*.zsync
 
-# Apunte de traspaso entre dos máquinas concretas: caduca en dos días y no le
-# interesa a nadie más. CLAUDE.md sí va dentro del repositorio: no son notas
-# sueltas, son las reglas que sostienen el diseño y la lista de lo que ya se
-# probó y no funcionó, que es lo que hace falta leer antes de tocar el código.
-RETOMAR.md
-
-# Lo local de quien trabaja aquí: sus notas, su equipo y su forma de
-# trabajar. Lo lee cada sesión y no se publica.
-CLAUDE.local.md
-
-# Lo que el propio programa genera al usarlo, que lleva datos de la máquina de
-# quien lo ejecute. El README y el CLAUDE.md mandan escribir justo estas dos
-# cosas en el directorio del proyecto, así que sin esto un `git add -A` acaba
-# subiendo el nombre del equipo, las IP y los números de serie de alguien.
-#
-# El informe omite los identificadores por defecto, pero con
-# `--with-identifiers` los incluye, y esa es la variante que se pide cuando
-# alguien está depurando un fallo de verdad.
-informe*.md
-*-report.md
-silux-report*.md
-
-# Capturas recién hechas. Las de `capturas/` sí van versionadas: están
-# saneadas a mano —seriales a ceros, IP en 192.0.2.x y MAC en 00:00:5e:…,
-# que son los rangos reservados para documentación— y hay que mantenerlas
-# así. Una captura nueva sale con los datos reales de la máquina.
-/*.png
-salida.png
-captura*.png
+# The build stamp the AppImage writes into the package.
 silux/_build.txt
 
-# Datos de quien trabaja aquí que tools/comprobar_privacidad.py busca y que
-# no pueden escribirse en el repositorio (un dato por línea).
+# Editors and systems
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+
+# Whoever works here, and their sessions: notes, drafts and local settings
+# stay outside the repository (CLAUDE.md imports the private part from
+# ../silux-notas). Kept here so they can't be added by mistake.
+CLAUDE.local.md
+RETOMAR.md
+.claude/settings.local.json
+.env
+.env.*
+
+# What the program writes when used, which carries the runner's machine:
+# the report (with `--with-identifiers` it even includes them) and fresh
+# screenshots. The ones in `capturas/` are versioned: they are anonymised
+# and published on purpose.
+informe*.md
+report.md
+*-report.md
+silux-report*.md
+/*.csv
+/*.png
+/*.webp
+*.png.tmp
+salida.png
+captura*.png
+
+# The runner's own data that tools/comprobar_privacidad.py looks for and that
+# must never be written into the repository (one per line).
 .privado

@@ -1,8 +1,8 @@
 # Cómo contribuir
 
 Lo que hace falta para trabajar en Silux y las convenciones del repositorio,
-con el motivo de cada una, que casi siempre es algo que salió mal. `CLAUDE.md`
-las resume en una línea cada una.
+con el motivo de cada una, que casi siempre es algo que salió mal.
+`AGENTS.md` las resume en una línea cada una.
 
 ## Antes de empezar
 
@@ -79,7 +79,7 @@ tres tocó ese número, porque ninguno cambiaba el contrato. Se compara el
 contenido, que no se olvida de cambiar. Un número hay que acordarse de subirlo
 justo el día que más prisa hay.
 
-**El commit del CLAUDE.md es el último antes de empujar.** Nunca uno
+**El commit del AGENTS.md es el último antes de empujar.** Nunca uno
 intermedio: el commit siguiente lo deja atrasado otra vez, con una fila que
 el archivo no menciona y cifras que ya no cuadran. Se escribe cuando ya no va
 a entrar nada más.
