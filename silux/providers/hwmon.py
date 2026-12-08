@@ -769,19 +769,33 @@ class HwmonSensors(Provider):
 
     @staticmethod
     def _with_core_types(draft: Draft, sensors: list[Sensor]) -> list[Sensor]:
-        """On a hybrid processor, which type of core each core sensor reads:
-        coretemp numbers them by core id («Core 20»), which doesn't say."""
+        """On a hybrid processor, which type of core each core sensor reads,
+        and its place among that type's cores: coretemp numbers them by core
+        id («Core 20»), which says neither, and lists the types mixed. They
+        go P first, then E, then LP-E, each from 0."""
         types = {cpu.get("core_id"): cpu.get("type_key") for cpu in draft.logical.values()}
         if len({t for t in types.values() if t}) < 2:
             return sensors
-        out = []
+        order = ("performance", "efficiency", "low_power")
+        ranks = {core: sorted(c for c, t in types.items() if t == kind and c is not None)
+                 .index(core)
+                 for kind in order for core, t in types.items() if t == kind and core is not None}
+        out, cores = [], []
         for sensor in sensors:
             if (sensor.chip in CPU_CHIPS
                     and (match := _CORE_LABEL.match(sensor.chip_label or ""))
-                    and types.get(int(match.group(1))) in ("performance", "efficiency",
-                                                           "low_power")):
-                sensor = dataclasses.replace(sensor, core_type=types[int(match.group(1))])
+                    and types.get(core := int(match.group(1))) in order):
+                sensor = dataclasses.replace(sensor, core_type=types[core],
+                                             core_number=ranks[core])
+                cores.append(len(out))
             out.append(sensor)
+        # The core sensors keep their places, and the tree's `order`, in type
+        # order.
+        ordered = sorted((out[i] for i in cores),
+                         key=lambda s: (order.index(s.core_type), s.core_number))
+        places = [(i, out[i].order) for i in cores]
+        for (place, natural), sensor in zip(places, ordered):
+            out[place] = dataclasses.replace(sensor, order=natural)
         return out
 
     # -- reading ------------------------------------------------------------

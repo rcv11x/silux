@@ -783,6 +783,8 @@ SENSORES · 71 en 11 dispositivos
 - Intel Core Ultra 5 225U
   - Temperaturas · 13
     - Paquete · 52.0 °C
+    - Núcleo P 0 · 52.0 °C
+    - Núcleo P 1 · 52.0 °C
     - Núcleo E 0 · 52.0 °C
     - Núcleo E 1 · 53.0 °C
     - Núcleo E 2 · 53.0 °C
@@ -791,10 +793,8 @@ SENSORES · 71 en 11 dispositivos
     - Núcleo E 5 · 51.0 °C
     - Núcleo E 6 · 51.0 °C
     - Núcleo E 7 · 51.0 °C
-    - Núcleo P 8 · 52.0 °C
-    - Núcleo P 12 · 52.0 °C
-    - Núcleo E 32 · 49.0 °C
-    - Núcleo E 33 · 49.0 °C
+    - Núcleo E 8 · 49.0 °C
+    - Núcleo E 9 · 49.0 °C
   - Uso · 15
     - Total · 5.6 %
     - CPU 0 · 39.6 %

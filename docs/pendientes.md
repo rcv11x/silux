@@ -444,10 +444,6 @@ la memoria) no va: está propuesto en las notas
   chipset: el `pci.ids` de quien la ejecuta no conoce su puente (8086:ae0d).
   En AMD el chipset sale del nombre de la placa; en Intel, no
   (`core-ultra5-245k`).
-* `providers/hwmon.py` · baja · en un Arrow Lake, Sensores nombra los
-  núcleos por su `core_id` del kernel («Núcleo P 28» con seis núcleos P), y
-  los P y los E salen mezclados por ese número (`core-ultra5-245k`). En un
-  Alder Lake, igual: «Núcleo P 0, 4, 8… 28» (`i9-12900k`).
 * `providers/drm.py` · baja · de los adaptadores de pantalla USB solo se
   reconoce `evdi` (DisplayLink, con volcado). `udl` (el DisplayLink del
   kernel) y `gud` hacen lo mismo y saldrían como gráficas: falta un volcado

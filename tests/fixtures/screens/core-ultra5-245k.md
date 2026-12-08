@@ -883,19 +883,19 @@ SENSORES · 87 en 7 dispositivos
   - Temperaturas · 15
     - Paquete · 38.0 °C
     - Núcleo P 0 · 36.0 °C
-    - Núcleo P 4 · 38.0 °C
-    - Núcleo E 8 · 34.0 °C
-    - Núcleo E 9 · 34.0 °C
-    - Núcleo E 10 · 36.0 °C
-    - Núcleo E 11 · 36.0 °C
-    - Núcleo E 12 · 36.0 °C
-    - Núcleo E 13 · 36.0 °C
-    - Núcleo E 14 · 36.0 °C
-    - Núcleo E 15 · 36.0 °C
-    - Núcleo P 16 · 38.0 °C
-    - Núcleo P 20 · 36.0 °C
-    - Núcleo P 24 · 36.0 °C
-    - Núcleo P 28 · 36.0 °C
+    - Núcleo P 1 · 38.0 °C
+    - Núcleo P 2 · 38.0 °C
+    - Núcleo P 3 · 36.0 °C
+    - Núcleo P 4 · 36.0 °C
+    - Núcleo P 5 · 36.0 °C
+    - Núcleo E 0 · 34.0 °C
+    - Núcleo E 1 · 34.0 °C
+    - Núcleo E 2 · 36.0 °C
+    - Núcleo E 3 · 36.0 °C
+    - Núcleo E 4 · 36.0 °C
+    - Núcleo E 5 · 36.0 °C
+    - Núcleo E 6 · 36.0 °C
+    - Núcleo E 7 · 36.0 °C
   - Uso · 15
     - Total · 4.4 %
     - CPU 0 · 4.0 %

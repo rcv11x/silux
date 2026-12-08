@@ -630,7 +630,8 @@ def sensor_label(sensor) -> str:
             key = {"performance": "sensor.core.p", "efficiency": "sensor.core.e",
                    "low_power": "sensor.core.lpe"}.get(
                 sensor.core_type or "", "sensor.core")
-            return _(key).format(n=int(match.group(1)))
+            number = sensor.core_number
+            return _(key).format(n=int(match.group(1)) if number is None else number)
     # A laptop's firmware names its fans as the kernel's attributes do.
     if (key := _FAN_LABELS.get(sensor.label)) is not None:
         return _(key)

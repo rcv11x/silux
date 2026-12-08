@@ -24,6 +24,7 @@ que hace falta.
 - Un eMMC ya no cuenta sus dos zonas de arranque como dos unidades más
 - El adaptador de un disco por USB sale con el fabricante de la caja, y no con el del disco que muchas cajas repiten; si no se sabe, no sale
 - Un adaptador DisplayLink ya no sale como una o varias gráficas más: sus salidas, en una línea bajo la gráfica que dibuja
+- En los procesadores híbridos de Intel, Sensores numera los núcleos P y E desde 0, primero los P y después los E, y no por el número interno del kernel
 
 ## 2026.12.8.1 (2026-12-08)
 

@@ -2436,6 +2436,9 @@ class Sensor:
     # On a hybrid processor, the type of the core a per-core sensor reads:
     # «performance» or «efficiency», as `CpuType.key`.
     core_type: Optional[str] = None
+    # And its place among that type's cores, from 0 by core id: coretemp's
+    # number is the core id, «Core 28» on a processor with eight P cores.
+    core_number: Optional[int] = None
     # A memory module's sensor: its SPD chip's device on the SMBus, «0-0050».
     bus_address: Optional[str] = None
     # The maximum on the maker's sheet for a chip that declares no limit
