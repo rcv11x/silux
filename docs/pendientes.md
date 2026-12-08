@@ -657,7 +657,8 @@ la memoria) no va: está propuesto en las notas
 
 * `ui/app.py` · media · en la ventana más baja (500 px de alto, 570 con la
   letra máxima) la lista de secciones esconde de 2 a 4 abajo, también sin
-  ningún aviso: sus filas ya están en su mínimo. Las filas podrían bajar
+  ningún aviso, y a 720 px con la letra máxima, una en algunos equipos: sus
+  filas ya están en su mínimo. Las filas podrían bajar
   del mínimo, o la ventana no bajar de donde caben.
 * `ui/app.py` · baja · un informe de un Ryzen 5 5500 con CachyOS traía la
   traza del latido de las gráficas preguntando a una `Sparkline` ya borrada.
