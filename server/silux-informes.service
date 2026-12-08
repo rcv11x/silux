@@ -1,0 +1,47 @@
+[Unit]
+Description=Silux reports: keeps the reports Silux sends and tells Discord
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/local/lib/silux-informes/silux-informes.py
+# The webhook, read by systemd as root: the service gets it, never the file.
+EnvironmentFile=/etc/silux-informes/env
+Environment=SILUX_INFORMES_DIR=%S/silux-informes
+Restart=on-failure
+
+# A user made at start, which can write only its state directory.
+DynamicUser=yes
+StateDirectory=silux-informes
+StateDirectoryMode=0700
+UMask=0077
+
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+# Unix sockets for name resolution through systemd-resolved.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+MemoryMax=256M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

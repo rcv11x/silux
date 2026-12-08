@@ -550,6 +550,12 @@ caracteres para hablar del informe sin decir quién lo mandó.
 - **Si falla**, la línea del diálogo dice por qué, «Enviar» pasa a
   «Reintentar» y «Guardar archivo…» queda como el botón principal, con el
   enlace a Discord al lado.
+- **El servidor está en `server/`:** un archivo con solo la biblioteca de
+  Python, detrás de Nginx, y su unidad de systemd. Acepta un informe con su
+  anexo, o uno sin anexo que diga por qué al final, como lo escribe
+  `annex.section`. `tests/test_report_server.py` le manda por «Enviar» cada
+  clase de informe que hace Silux con los volcados, con y sin anexo. Así un
+  cambio en un lado que el otro no acepte salta en el CI.
 
 **Cómo se sustituye:** se baja a un temporal en la misma carpeta, se
 comprueba la suma, y `os.replace` lo pone en la ruta de `$APPIMAGE`, que es a
