@@ -236,8 +236,12 @@ class SysfsTopology(Provider):
                           if not p_cores & _l3_sharers(c))
         by_pmu = sorted(buckets.get("low_power", []))
         if "low_power" not in buckets:
-            if by_cache and len(by_cache) < len(e_cores):
-                buckets["efficiency"] = [c for c in e_cores if c not in by_cache]
+            if by_cache:
+                # On a Lunar Lake that is every E core: 4 P + 4 LP-E.
+                if e_cores := [c for c in e_cores if c not in by_cache]:
+                    buckets["efficiency"] = e_cores
+                else:
+                    del buckets["efficiency"]
                 buckets["low_power"] = by_cache
         elif by_cache != by_pmu:
             buckets["efficiency"] = sorted(e_cores + buckets.pop("low_power"))
