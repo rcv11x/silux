@@ -647,6 +647,7 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
     QFrame#NavNotice {{ border: 1px solid {p.line}; border-radius: {NAV_RADIUS}px; }}
     QFrame#NavNotice:hover {{ border-color: {p.accent}; }}
     QLabel#NavNoticeText {{ color: {p.ink_dim}; }}
+    QLabel#NavNoticeTitle {{ color: {p.ink}; }}
     /* A row's «⋯»: its actions, without the menu's arrow. */
     QToolButton#RowMenu {{
         background: transparent; border: none; border-radius: {NAV_RADIUS}px;

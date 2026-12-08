@@ -255,24 +255,37 @@ def application_icon() -> QIcon:
 
 
 class FootNotice(QFrame):
-    """A notice at the sidebar's foot that is pressed as a whole: one line in
-    the bar's small type, and what dismisses it inside, at its end."""
+    """A notice at the sidebar's foot that is pressed as a whole: a line in
+    the bar's small type, with `detail` under it smaller if given, and what
+    dismisses it inside, at its end."""
 
     clicked = Signal()
 
-    def __init__(self, text: str, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, text: str, parent: Optional[QWidget] = None,
+                 detail: str = "") -> None:
         super().__init__(parent)
         self.setObjectName("NavNotice")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._row = QHBoxLayout(self)
-        self._row.setContentsMargins(6, 0, 0, 0)
+        self._row.setContentsMargins(6, 4 if detail else 0, 0, 4 if detail else 0)
         self._row.setSpacing(2)
+        texts = QVBoxLayout()
+        texts.setSpacing(1)
         self.label = QLabel(text)
-        self.label.setObjectName("NavNoticeText")
-        # Broken only where a large type leaves no room for one line.
+        self.label.setObjectName("NavNoticeTitle" if detail else "NavNoticeText")
+        # Broken only where a large type leaves no room for one line, and
+        # always between words.
         self.label.setWordWrap(True)
-        self.label.setFont(ui_font(theme.METRICS.small_pt))
-        self._row.addWidget(self.label, 1)
+        self.label.setFont(ui_font(theme.METRICS.small_pt,
+                                   QFont.Weight.DemiBold if detail else QFont.Weight.Normal))
+        texts.addWidget(self.label)
+        self.detail = QLabel(detail)
+        self.detail.setObjectName("NavNoticeText")
+        self.detail.setWordWrap(True)
+        self.detail.setFont(ui_font(max(7, theme.METRICS.small_pt - 1)))
+        self.detail.setVisible(bool(detail))
+        texts.addWidget(self.detail)
+        self._row.addLayout(texts, 1)
 
     def add_end(self, widget: QWidget) -> None:
         self._row.addWidget(widget, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -727,7 +740,8 @@ class MainWindow(QMainWindow):
         notice_row.setContentsMargins(0, 0, 0, 0)
         notice_row.setSpacing(2)
         # One line in the bar's small type, its × inside.
-        self.report_ask = FootNotice(_("sidebar.report.ask"))
+        self.report_ask = FootNotice(_("sidebar.report.ask"),
+                                     detail=_("sidebar.report.ask.detail"))
         self.report_ask.setToolTip(_("sidebar.report.tip"))
         self.report_ask.clicked.connect(self._on_send_report_requested)
         self.report_dismiss = self._foot_button("", lado_pie)

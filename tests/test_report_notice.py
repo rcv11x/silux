@@ -1,0 +1,113 @@
+"""The sidebar's ask for the report, in two lines that fit.
+
+«¿Mandas tu informe?» said too little: «Ayuda a mejorar Silux» on top and,
+smaller, «Manda tu informe anónimo con un botón». Both whole in the bar,
+broken only between words, in both languages and at every text size; with
+the bar folded to icons, its icon.
+"""
+
+import os
+import tempfile
+import unittest
+from unittest import mock
+
+from silux import i18n
+from silux.i18n import _
+from tests import qt
+from tests.test_equipos import EQUIPOS, shared_snapshot
+
+try:
+    from PySide6.QtGui import QFontMetricsF, QPalette
+    from PySide6.QtWidgets import QApplication
+except ImportError:                                    # pragma: no cover
+    QApplication = None
+
+
+@unittest.skipIf(QApplication is None, "no PySide6")
+class TestTheNotice(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = qt.app()
+        cls.snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        patch = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": f"{tmp.name}/config",
+                                             "XDG_DATA_HOME": f"{tmp.name}/data"})
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.addCleanup(i18n.set_language, "es")
+
+    def window(self, scale: str, language: str):
+        from silux.settings import Preferences
+        from silux.ui import theme
+        from silux.ui.app import MainWindow
+
+        saved = (theme.METRICS, self.app.styleSheet(), QPalette(self.app.palette()),
+                 self.app.style().name())
+
+        def restore():
+            theme.METRICS = saved[0]
+            self.app.setStyle(saved[3])
+            self.app.setPalette(saved[2])
+            self.app.setStyleSheet(saved[1])
+
+        self.addCleanup(restore)
+        i18n.set_language(language)
+        theme.set_density("normal", scale)
+        prefs = Preferences(language=language, font_scale=scale, welcome_shown=True,
+                            last_run_version="2026.11.20").normalized()
+        theme.apply(self.app, prefs.theme, prefs.density, prefs.font_scale)
+        window = MainWindow(prefs)
+        self.addCleanup(window.close)
+        window.resize(1100, 720)
+        window.show()
+        window._on_sample(self.snapshot)
+        window._note_this_version()
+        for _turn in range(4):
+            self.app.processEvents()
+        return window
+
+    def test_two_lines_whole_in_the_bar(self):
+        from silux.ui import theme
+
+        for language in ("es", "en"):
+            for scale in theme.FONT_SCALES:
+                with self.subTest(language=language, scale=scale):
+                    window = self.window(scale, language)
+                    notice = window.report_ask
+                    self.assertTrue(notice.isVisibleTo(window.nav_panel))
+                    self.assertEqual(notice.label.text(), _("sidebar.report.ask"))
+                    self.assertEqual(notice.detail.text(), _("sidebar.report.ask.detail"))
+                    # Smaller under the title.
+                    self.assertLess(notice.detail.font().pointSizeF(),
+                                    notice.label.font().pointSizeF())
+                    panel = window.nav_panel.rect()
+                    for label in (notice.label, notice.detail):
+                        self.assertTrue(label.isVisibleTo(window.nav_panel))
+                        # No word wider than its line: broken between words.
+                        metrics = QFontMetricsF(label.font())
+                        widest = max(metrics.horizontalAdvance(word)
+                                     for word in label.text().split())
+                        self.assertLessEqual(widest, label.width(), label.text())
+                        # Tall enough for all its lines, and inside the bar.
+                        self.assertGreaterEqual(label.height(),
+                                                label.heightForWidth(label.width()))
+                        where = label.mapTo(window.nav_panel, label.rect().topLeft())
+                        self.assertGreaterEqual(where.x(), 0)
+                        self.assertLessEqual(where.x() + label.width(), panel.width())
+                    window.close()
+
+    def test_folded_it_is_its_icon(self):
+        window = self.window("máximo", "es")
+        window.set_nav_folded(True)
+        self.app.processEvents()
+        self.assertFalse(window.report_ask.isVisibleTo(window.nav_panel))
+        self.assertTrue(window.report_icon.isVisibleTo(window.nav_panel))
+        self.assertTrue(window.report_icon.toolTip())
+
+
+if __name__ == "__main__":
+    unittest.main()
