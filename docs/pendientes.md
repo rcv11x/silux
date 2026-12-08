@@ -458,9 +458,12 @@ la memoria) no va: está propuesto en las notas
   silicio de Meteor Lake) cuentan como E: «2 P + 10 E». La regla escrita
   arriba (los E que no comparten L3 con los P) ya tiene caso, en el
   volcado de ese mismo Core Ultra 5 225U.
-* `providers/spd_modules.py` · media · los `spd5118` que registra el kernel
-  desde la tabla DMI no prueban que haya chip: con LPDDR5 soldada, Silux
-  ofrece cargar un driver que no leerá nada (`custom-apu-0405`).
+* `providers/spd_modules.py` · media · con LPDDR5 soldada, Silux ofrece
+  cargar `spd5118` para cuatro chips que el kernel registró desde la tabla
+  DMI. El kernel solo registra lo que contesta a una lectura
+  (`i2c_new_scanned_device`), así que algo hay en 0x50–0x53; falta saber si
+  es un SPD5118 (`sudo modprobe spd5118` en esa máquina) antes de cambiar el
+  aviso (`custom-apu-0405`).
 * `providers/drm.py` · baja · una Van Gogh da 0,015 V en la gráfica con el
   reloj en su mínimo (GFXOFF); el 0 exacto ya se descarta, esto no
   (`custom-apu-0405`).
