@@ -462,9 +462,9 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   [docs/benchmark.md](docs/benchmark.md)
 - Qué se ha validado contra qué pieza y qué se escribió a ciegas (NVIDIA sí,
   ARM no): [docs/equipos-probados.md](docs/equipos-probados.md). Hay cuarenta
-  equipos volcados para la suite: dos del i5-10400 (en reposo y con turbo),
-  el Ryzen 7 5800X3D, una máquina QEMU/KVM como la de un probador
-  (`qemu-kvm`, hecha aquí con QEMU), y treinta y seis importados del anexo de un
+  y seis equipos volcados para la suite: dos del i5-10400 (en reposo y con
+  turbo), el Ryzen 7 5800X3D, una máquina QEMU/KVM como la de un probador
+  (`qemu-kvm`, hecha aquí con QEMU), y cuarenta y dos importados del anexo de un
   informe: un ThinkPad T14 (`i5-1135g7`), un sobremesa con Gentoo,
   OpenRC y una RTX 4060 (`i7-10700f`), un Lenovo LOQ híbrido con una RTX
   4050 (`i5-12450h`), un portátil con un Celeron N4000 (`celeron-n4000`),
@@ -505,8 +505,14 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   100 todo en uno con un Athlon II X2 250u, el primer K10, y la gráfica
   RS880 del chipset (`athlon-ii-x2-250u`), un Ryzen 7 5700X con la
   primera Navi 32 (RX 7800 XT), Fedora y la red por un móvil con RNDIS
-  (`ryzen7-5700x`), y un Ryzen 5 5500 con una RTX 3060 Ti, el driver de
-  NVIDIA y un aviso del kernel con su volcado entero (`ryzen5-5500`).
+  (`ryzen7-5700x`), un Ryzen 5 5500 con una RTX 3060 Ti, el driver de
+  NVIDIA y un aviso del kernel con su volcado entero (`ryzen5-5500`), y
+  otra vez con la NVML grabada como llamadas (`ryzen5-5500-nvml`), un
+  i5-8600K con una RX 6600, el primero que llegó por «Enviar» (`i5-8600k`),
+  un Chromebook con un Celeron N3060 Braswell, coreboot y un eMMC
+  (`celeron-n3060`), un ThinkPad 11e Yoga con un m3-8100Y (`m3-8100y`), una
+  Steam Deck LCD (`custom-apu-0405`) y un HP OMEN 45L con un i9-12900K y una
+  RTX 3080 (`i9-12900k`).
 - Lo que enseña cada volcado, página a página, está en
   `tests/fixtures/screens/`: un cambio que lo altera falla en
   `test_screen_references` hasta que se rehace con
