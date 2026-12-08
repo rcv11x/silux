@@ -169,7 +169,7 @@ UEFI (64 bits) · TPM 1.2
 - Chasis: Portátil
 - Fabricante del chasis: GOOGLE
 
-Es una placa suelta: el firmware no describe un equipo de marca.
+El firmware no dice el nombre comercial de este equipo.
 
 ### Firmware
 

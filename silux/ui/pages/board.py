@@ -270,7 +270,7 @@ class BoardPage(ScrollPage):
                 self.system.set(nombre, valor or d)
                 self.system.set_visible(nombre, bool(valor))
         else:
-            pie.append(_("board.nosystem"))
+            pie.append(_("board.nosystem.built" if board.maker_built else "board.nosystem"))
         self.board_pie.setText(" ".join(pie))
         self.board_pie.setVisible(bool(pie))
 

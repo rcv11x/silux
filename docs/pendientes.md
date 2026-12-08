@@ -430,13 +430,13 @@ la memoria) no va: está propuesto en las notas
   en un Chromebook sin ventilador: el driver solo deja fuera los que el EC
   da como ausentes (0xFFFF), y este da 0. Sin confirmar con el tester que no
   tenga ventilador (`celeron-n3060`).
-* `ui/pages/board.py` · baja · «Es una placa suelta» sale también con un
-  chasis de portátil cuando el firmware repite la placa como equipo (un
-  Chromebook: «Cyan» y «Cyan»). Con un chasis que no es de sobremesa, la
-  frase no vale (`celeron-n3060`).
-* `providers/devices.py` · baja · en un portátil con dos gráficas, las dos
-  tarjetas de sonido HDMI salen iguales, «HDMI de la gráfica · en la
-  gráfica», y no se sabe cuál es la de la integrada.
+* `providers/devices.py` · baja · con dos gráficas, las dos tarjetas de
+  sonido HDMI salen iguales, «HDMI de la gráfica · en la gráfica», y no se
+  sabe cuál es de cuál. Pasa en seis volcados (`ryzen5-5500`, `ryzen9-7900`,
+  `i7-6700k`…), también con la gráfica del procesador apagada. Para
+  nombrarlas por su gráfica hace falta su dispositivo PCI: el volcado no
+  guarda `/sys/class/sound`; la otra vía es casar la dirección que da
+  `/proc/asound/cards` («at 0xfc080000») con los recursos PCI.
 * `providers/dmi.py` · baja · una placa Intel de la serie 800 (Z890) sale sin
   chipset: el `pci.ids` de quien la ejecuta no conoce su puente (8086:ae0d).
   En AMD el chipset sale del nombre de la placa; en Intel, no

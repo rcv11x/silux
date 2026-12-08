@@ -156,6 +156,7 @@
   "board.na.vendor": "its maker",
   "board.nofirmware": "No firmware information",
   "board.nosystem": "This is a retail board: the firmware does not describe a branded computer.",
+  "board.nosystem.built": "The firmware doesn't give this computer's commercial name.",
   "board.notdetected": "not detected",
   "board.off": "disabled",
   "board.on": "enabled",

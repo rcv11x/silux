@@ -27,6 +27,7 @@ que hace falta.
 - En los procesadores híbridos de Intel, Sensores numera los núcleos P y E desde 0, primero los P y después los E, y no por el número interno del kernel
 - Una raíz o un `/home` cifrados con LUKS, o en LVM, cuentan en su partición: antes salían como espacio sin montar
 - Sensores nombra el procesador como el resto de la ventana, sin «w/ Radeon … Graphics» detrás
+- Un portátil cuyo firmware no da su nombre ya no sale como «placa suelta»
 
 ## 2026.12.8.1 (2026-12-08)
 

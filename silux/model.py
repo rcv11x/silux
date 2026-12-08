@@ -1222,6 +1222,13 @@ def _branded(brand: Optional[str], name: Optional[str]) -> Optional[str]:
     return " ".join(p for p in (brand, name) if p) or None
 
 
+# The chassis types (as `providers.dmi` keys SMBIOS's numbers) that no one
+# builds from a retail board.
+MAKER_BUILT_CHASSIS = frozenset(("chassis.laptop", "chassis.notebook", "chassis.subnotebook",
+                                 "chassis.handheld", "chassis.tablet", "chassis.convertible",
+                                 "chassis.detachable", "chassis.aio"))
+
+
 @dataclass(frozen=True, slots=True)
 class Board:
     vendor: Optional[str] = None
@@ -1253,6 +1260,13 @@ class Board:
 
     chassis_vendor: Optional[str] = None
     chassis: Optional[str] = None
+
+    @property
+    def maker_built(self) -> bool:
+        """Whether its chassis is one only a maker builds (SMBIOS's laptops,
+        handhelds, tablets, convertibles and all-in-ones, DSP0134 7.4.1):
+        there it is a computer, even when the firmware doesn't name it."""
+        return self.chassis in MAKER_BUILT_CHASSIS
 
     @property
     def system_display_name(self) -> Optional[str]:

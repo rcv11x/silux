@@ -83,6 +83,19 @@ class TestLaPaginaDeLaPlaca(unittest.TestCase):
             self.assertFalse(pagina.system._values["SKU"].isVisible())
             self.assertNotIn(_("board.nosystem"), pagina.board_pie.text())
 
+    def test_a_laptop_without_its_name_is_no_retail_board(self):
+        # A Chromebook gives «Cyan» as machine and as board, in a laptop's
+        # chassis: «Es una placa suelta» was false there.
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        f = shared_snapshot(EQUIPOS / "celeron-n3060")
+        self.assertIsNone(f.board.system_display_name)
+        self.assertTrue(f.board.maker_built)
+        with pantalla.Ventana(f) as ventana:
+            pie = self._pagina(ventana).board_pie.text()
+        self.assertIn(_("board.nosystem.built"), pie)
+        self.assertNotIn(_("board.nosystem"), pie)
+
 
 if __name__ == "__main__":
     unittest.main()

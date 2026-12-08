@@ -156,6 +156,7 @@
   "board.na.vendor": "su fabricante",
   "board.nofirmware": "Sin información de firmware",
   "board.nosystem": "Es una placa suelta: el firmware no describe un equipo de marca.",
+  "board.nosystem.built": "El firmware no dice el nombre comercial de este equipo.",
   "board.notdetected": "no detectado",
   "board.off": "desactivado",
   "board.on": "activado",
