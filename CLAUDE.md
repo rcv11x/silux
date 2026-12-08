@@ -420,7 +420,10 @@ silux/
 │                  al abrirse (se apaga en Ajustes) y, solo si se pide, la
 │                  sustitución comprobada del AppImage
 ├─ report_upload.py  la otra, solo al pulsar «Enviar»: el informe anónimo,
-│                  al servidor del autor, con el HTTPS de updates.py
+│                  al servidor del autor, con el HTTPS de updates.py; ese
+│                  servidor está en server/, fuera del paquete, y
+│                  tests/test_report_server.py le manda cada clase de
+│                  informe que hace Silux, con y sin anexo
 ├─ providers/      una fuente cada uno; ninguno conoce a los demás
 │                  (pci.py, devices.py y cpuidle.py son los de los datos
 │                  nuevos; `devices.py` no abre nunca un número de serie)
