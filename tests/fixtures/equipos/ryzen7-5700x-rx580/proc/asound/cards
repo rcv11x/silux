@@ -1,0 +1,6 @@
+ 0 [Gam            ]: USB-Audio - CORSAIR VOID ELITE Wireless Gam
+                      Corsair CORSAIR VOID ELITE Wireless Gam at usb-0000:02:00.0-4, full speed
+ 1 [HDMI           ]: HDA-Intel - HDA ATI HDMI
+                      HDA ATI HDMI at 0xfce60000 irq 104
+ 2 [Generic        ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xfcd00000 irq 105

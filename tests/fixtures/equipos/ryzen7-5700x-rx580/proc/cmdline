@@ -1,0 +1,1 @@
+rd.luks.name=… rd.luks.options=discard root=… rootflags=subvol=@ rw quiet loglevel=3 amdgpu.gpu_recovery=1 splash

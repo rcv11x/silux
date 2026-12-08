@@ -1,0 +1,9 @@
+/dev/mapper/cryptroot / btrfs rw,noatime,compress=zstd:1,ssd,discard=async,space_cache=v2,subvolid=256,subvol=/@ 0 0
+/dev/mapper/cryptroot /tmp btrfs rw,noatime,compress=zstd:1,ssd,discard=async,space_cache=v2,subvolid=262,subvol=/@tmp 0 0
+/dev/mapper/cryptroot /media/unidad1 btrfs rw,noatime,compress=zstd:1,ssd,discard=async,space_cache=v2,subvolid=257,subvol=/@snapshots 0 0
+/dev/mapper/cryptroot /media/unidad2 btrfs rw,noatime,compress=zstd:1,ssd,discard=async,space_cache=v2,subvolid=258,subvol=/@games 0 0
+/dev/mapper/cryptroot /var/cache btrfs rw,noatime,compress=zstd:1,ssd,discard=async,space_cache=v2,subvolid=260,subvol=/@var_cache 0 0
+/dev/mapper/cryptroot /var/log btrfs rw,noatime,compress=zstd:1,ssd,discard=async,space_cache=v2,subvolid=259,subvol=/@var_log 0 0
+/dev/mapper/cryptroot /media/unidad3 btrfs rw,noatime,compress=zstd:1,ssd,discard=async,space_cache=v2,subvolid=261,subvol=/@var_tmp 0 0
+/dev/nvme0n1p1 /boot vfat rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=ascii,shortname=mixed,utf8,errors=remount-ro 0 0
+/dev/mapper/crypthome /home btrfs rw,noatime,compress=zstd:1,ssd,discard=async,space_cache=v2,subvolid=256,subvol=/@home 0 0
