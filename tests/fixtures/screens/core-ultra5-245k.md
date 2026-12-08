@@ -591,7 +591,7 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 
 | UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
 |---|---|---|---|---|---|---|---|
-| nvme0n1 | Vi3000 Internal PCIe NVMe M.2 | NVMe | 1.0 TB | 685 GB | 39.9 °C | 0 B/s | 0 B/s |
+| nvme0n1 | Vi3000 Internal PCIe NVMe M.2 SSD 1TB | NVMe | 1.0 TB | 685 GB | 39.9 °C | 0 B/s | 0 B/s |
 | sdb | KINGSTON SA400S37480G | SSD | 480 GB | 289 GB | — | 0 B/s | 0 B/s |
 | sda | WDC WD30EZRZ-22Z5HB0 | HDD | 3.0 TB | 1.3 TB | — | 0 B/s | 0 B/s |
 

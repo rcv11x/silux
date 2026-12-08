@@ -679,7 +679,7 @@ class StoragePage(ScrollPage):
         self._discos = list(discos)
         self.disks.set_rows([
             (x.name,
-             (x.model or d)[:30],
+             x.model or d,
              render.disk_kind(x.kind),
              render.decimal_size(x.size_bytes),
              render.decimal_size(x.used_bytes) if x.used_bytes else d,

@@ -158,6 +158,26 @@ class TestAnEmptyCardReaderInADump(unittest.TestCase):
         self.assertFalse([t for t in texts if "SD/MMC" in t or t == "sdb"])
 
 
+class TestTheWholeModelInTheTable(unittest.TestCase):
+    """The units table names each disk by its whole model: one cut to a
+    fixed length names a disk that doesn't exist («…SDEQNSJ-512G-100» for
+    «…-1002»). Where it doesn't fit, the table elides it with «…»."""
+
+    def test_as_the_disk_gives_it(self):
+        from tests import pantalla
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        # «Samsung SSD 980 PRO with Heatsink 1TB», 37 characters.
+        snapshot = shared_snapshot(EQUIPOS / "i7-12700")
+        self.assertTrue([d for d in snapshot.disks if len(d.model or "") > 30])
+        qt.app()
+        with pantalla.Ventana(snapshot) as window:
+            window.select_section("Almacenamiento")
+            page = window.stack.currentWidget()
+            models = {cells[0].full_text(): cells[1].full_text() for cells in page.disks._cells}
+        self.assertEqual(models, {d.name: d.model or render.DASH for d in snapshot.disks})
+
+
 class TestParticiones(BancoDeDiscos):
     def setUp(self):
         super().setUp()
