@@ -456,10 +456,53 @@ BLOCK = "/sys/class/block"
 BLOCK_FILES = ("dev", "size", "ro", "removable", "partition", "dm/name", "dm/uuid")
 BLOCK_FOLDERS = ("holders", "slaves")
 
+# An eMMC's or an SD card's identity hangs from its card, not from the disk:
+# its kind, name, maker and, from eMMC 5.0, its wear (the attributes of
+# drivers/mmc/core/mmc.c and sd.c). `serial`, and `cid`, which carries it,
+# stay out.
+MMC_FILES = ("type", "name", "manfid", "oemid", "date", "fwrev", "hwrev", "rev",
+             "prv", "life_time", "pre_eol_info", "csd", "scr", "ocr",
+             "erase_size", "preferred_erase_size")
+# A disk behind USB: who made the adapter, and how it talks to it (Bulk-Only
+# or UAS, in its interface), which decides whether SMART gets through.
+USB_DEVICE_FILES = ("idVendor", "idProduct", "manufacturer", "product",
+                    "bcdDevice", "speed", "version")
+USB_INTERFACE_FILES = ("bInterfaceClass", "bInterfaceSubClass", "bInterfaceProtocol")
+_USB_DEVICE_NAME = re.compile(r"\d+-[\d.]+")
+_USB_INTERFACE_NAME = re.compile(r"\d+-[\d.]+:\d+\.\d+")
+
+
+def _existing(base: str, items) -> set[str]:
+    return {f"{base}/{item}" for item in items
+            if os.path.isfile(sysroot.path(f"{base}/{item}"))}
+
+
+def _card_and_adapter(base: str) -> set[str]:
+    """The `MMC_FILES` of the card a block device is, or the USB adapter's
+    and its interface's files of one behind USB."""
+    device = f"{base}/device"
+    subsystem = os.path.realpath(sysroot.path(f"{device}/subsystem"))
+    if os.path.basename(subsystem) == "mmc":
+        return _existing(device, MMC_FILES)
+    try:
+        real = pathlib.Path(sysroot.path(device)).resolve(strict=True)
+    except OSError:
+        return set()
+    files: set[str] = set()
+    for folder in (real, *real.parents):
+        here = sysroot.unrooted(str(folder))
+        if _USB_INTERFACE_NAME.fullmatch(folder.name):
+            files |= _existing(here, USB_INTERFACE_FILES)
+        elif _USB_DEVICE_NAME.fullmatch(folder.name) and (folder / "speed").is_file():
+            # The nearest device up the path is the adapter, not a hub.
+            return files | _existing(here, USB_DEVICE_FILES)
+    return set()
+
 
 def _block_extras() -> tuple[set[str], set[str]]:
     """The files and the folders of `BLOCK_FILES` and `BLOCK_FOLDERS` of every
-    block device, and each one's udev record."""
+    block device, each one's udev record, and the card or USB adapter it
+    is."""
     files: set[str] = set()
     folders: set[str] = set()
     try:
@@ -468,14 +511,36 @@ def _block_extras() -> tuple[set[str], set[str]]:
         return files, folders
     for name in names:
         base = f"{BLOCK}/{name}"
-        files |= {f"{base}/{item}" for item in BLOCK_FILES
-                  if os.path.isfile(sysroot.path(f"{base}/{item}"))}
+        files |= _existing(base, BLOCK_FILES) | _card_and_adapter(base)
         folders |= {f"{base}/{item}" for item in BLOCK_FOLDERS
                     if os.path.isdir(sysroot.path(f"{base}/{item}"))}
         number = _read(f"{base}/dev")
         if number and os.path.isfile(sysroot.path(f"{UDEV_DATA}/b{number}")):
             files.add(f"{UDEV_DATA}/b{number}")
     return files, folders
+
+
+# Each frequency policy whole, not only what the Collector reads: an idle
+# thread's clock is the policy's floor (`scaling_min_freq`, amd-pstate's
+# `amd_pstate_lowest_nonlinear_freq`), and without it a dump can't tell a
+# thread at rest from one held there. None of it identifies anyone.
+CPUFREQ = "/sys/devices/system/cpu/cpufreq"
+
+
+def _cpufreq_extras() -> set[str]:
+    try:
+        policies = sorted(os.listdir(sysroot.path(CPUFREQ)))
+    except OSError:
+        return set()
+    files: set[str] = set()
+    for policy in policies:
+        base = f"{CPUFREQ}/{policy}"
+        try:
+            names = os.listdir(sysroot.path(base))
+        except OSError:
+            continue
+        files |= _existing(base, names)
+    return files
 
 
 def _gpu_extras() -> set[str]:
@@ -1545,7 +1610,8 @@ def dump(name: str, base: pathlib.Path,
     read_paths, listed, checked, recording = _collect(sleeping)
     block_files, block_folders = _block_extras()
     read_paths |= (_alternatives(read_paths) | sleeping.power_files() | _gpu_extras()
-                   | _partition_starts(read_paths | checked) | block_files)
+                   | _partition_starts(read_paths | checked) | block_files
+                   | _cpufreq_extras())
     read_paths = _to_copy(read_paths, sleeping)
     checked = {c for c in checked if not sleeping.forbidden(c) and not never_copied(c)}
     with tempfile.TemporaryDirectory(prefix="silux-volcado-") as tmp:
