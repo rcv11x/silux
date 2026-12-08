@@ -189,7 +189,7 @@ def _bare_name(raw: dict) -> Optional[str]:
 
     vendor_id, device_id = raw["ids"]
     if vendor_id == 0x8086 and device_id is not None:
-        if commercial := db.intel_gpus().get(f"{device_id:04x}"):
+        if commercial := db.intel_gpu_name(device_id):
             return commercial
     return pciids.split_name(name)[1] if name else None
 

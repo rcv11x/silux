@@ -19,6 +19,7 @@ que hace falta.
 ### 🐛 Arreglos
 
 - Dispositivos nombra por su marca a los fabricantes que `usb.ids` escribe con su nombre anterior, como «Microchip Technology» y no «Microchip Technology, Inc. (formerly SMSC)»
+- La gráfica de los Celeron y Pentium Braswell sale con su nombre, «HD Graphics 400» o «405», y no «HD Graphics XXX»
 
 ## 2026.12.8.1 (2026-12-08)
 

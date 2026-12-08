@@ -344,7 +344,7 @@
  "cpu": "Intel(R) Celeron(R) CPU N3060 @ 1.60GHz",
  "kernel": "Linux 6.12.118+deb13-amd64",
  "gpus": [
-  "HD Graphics XXX"
+  "HD Graphics 400"
  ],
  "fuentes": [
   "cpuid",

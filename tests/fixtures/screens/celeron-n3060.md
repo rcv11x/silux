@@ -12,7 +12,7 @@ Intel Celeron N3060
 
 ### Gráfica
 
-HD Graphics XXX
+HD Graphics 400
 integrada · 12 unidades de ejecución
 200 MHz de 600 MHz
 El uso y el consumo, con permisos.
@@ -196,7 +196,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 | TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
 |---|---|---|---|---|
-| Gráfica | HD Graphics XXX | en el procesador |  | i915 |
+| Gráfica | HD Graphics 400 | en el procesador |  | i915 |
 | Wi-Fi | Intel Wireless 7265 | PCIe 1.0 × 1 | PCIe 1.0 × 1 | iwlwifi |
 | USB | Atom/Celeron/Pentium Processor x5-E8000/J3xxx/N3xxx Series USB xHCI Controller | en la placa |  | xhci_hcd |
 | Sonido | Atom/Celeron/Pentium Processor x5-E8000/J3xxx/N3xxx Series High Definition Audio Controller | en la placa |  | snd_hda_intel |
@@ -242,7 +242,7 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 ## Gráficos
 
-### HD Graphics XXX
+### HD Graphics 400
 
 en el procesador
 i915 · Mesa 25.0.7 · 12 EU · integrada · principal
@@ -674,7 +674,7 @@ SENSORES · 21 en 5 dispositivos
     - Recibido · 1226.0 MB
     - Enviado · 23.0 MB
 
-HD Graphics XXX: no tiene sensor de temperatura propio.
+HD Graphics 400: no tiene sensor de temperatura propio.
 
 ## Diagnóstico
 

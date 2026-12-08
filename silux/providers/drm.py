@@ -170,7 +170,7 @@ def _intel_commercial_name(name: Optional[str], vendor_id: int, device_id: int) 
         return name
     from .. import db
 
-    commercial = db.intel_gpus().get(f"{device_id:04x}")
+    commercial = db.intel_gpu_name(device_id)
     if commercial or not name:
         return commercial
     # Older than Mesa names: «Mobile GM965/GL960 Integrated Graphics».
@@ -419,6 +419,12 @@ class DrmGpus(Provider):
         if info is None or info.eu_total is None:
             return
         gpu["compute_units"] = info.eu_total
+        from .. import db
+
+        # Some names in Mesa's table only get their number from the units.
+        device_id = gpu.get("device_id")
+        if device_id is not None and gpu.get("name") == db.intel_gpu_name(device_id):
+            gpu["name"] = db.intel_gpu_name(device_id, info.eu_total)
 
     @staticmethod
     def _identity(gpu: dict, device: pathlib.Path, draft: Draft,

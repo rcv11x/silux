@@ -59,6 +59,25 @@ def intel_gpus() -> dict[str, str]:
         return {}
 
 
+# Where Mesa's table writes «XXX», the number depends on the fusing: Mesa
+# fills it in from the execution units the kernel reports, and leaves it
+# blank for any other count (`fixup_chv_device_info`,
+# src/intel/dev/i915/intel_device_info.c, mesa-25.2.0).
+_MODEL_BY_UNITS = {"22b1": {16: "405", 12: "400"}}
+
+
+def intel_gpu_name(device_id: int, execution_units: Optional[int] = None) -> Optional[str]:
+    """An Intel GPU's commercial name from Mesa's table, with the number its
+    execution units give where the table leaves «XXX»: «HD Graphics 400».
+    Without that number, the name without one."""
+    key = f"{device_id:04x}"
+    name = intel_gpus().get(key)
+    if not name or "XXX" not in name:
+        return name
+    model = _MODEL_BY_UNITS.get(key, {}).get(execution_units or 0)
+    return name.replace("XXX", model) if model else " ".join(name.replace("XXX", "").split())
+
+
 @functools.lru_cache(maxsize=1)
 def thanks() -> tuple[str, ...]:
     """The names in thanks.json, as written there, once each, in alphabetical

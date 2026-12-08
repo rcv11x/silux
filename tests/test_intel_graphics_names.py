@@ -55,6 +55,29 @@ class TestTheName(unittest.TestCase):
         self.assertIn("HD Graphics 4600", [g.name for g in snapshot.gpus])
 
 
+class TestBraswellsNameByItsUnits(unittest.TestCase):
+    """Mesa's table names 8086:22B1 «HD Graphics XXX» and writes the number
+    from the execution units the kernel reports: 405 with 16, 400 with 12."""
+
+    def test_the_number_from_the_units(self):
+        self.assertEqual(db.intel_gpu_name(0x22B1, 12), "HD Graphics 400")
+        self.assertEqual(db.intel_gpu_name(0x22B1, 16), "HD Graphics 405")
+
+    def test_without_the_units_no_number(self):
+        self.assertEqual(db.intel_gpu_name(0x22B1), "HD Graphics")
+        self.assertEqual(db.intel_gpu_name(0x22B1, 8), "HD Graphics")
+
+    def test_others_as_the_table_has_them(self):
+        self.assertEqual(db.intel_gpu_name(0x0416, 20), "HD Graphics 4600")
+        self.assertIsNone(db.intel_gpu_name(0x0001))
+
+    def test_the_chromebook_as_its_opengl(self):
+        # Its OpenGL renderer, in the annex: «Mesa Intel(R) HD Graphics 400 (BSW)».
+        snapshot = shared_snapshot(EQUIPOS / "celeron-n3060")
+        self.assertEqual([g.name for g in snapshot.gpus], ["HD Graphics 400"])
+        self.assertFalse([d for d in snapshot.pci_devices if "XXX" in (d.name or "")])
+
+
 class TestAnOlderPciIds(BancoDrm):
     """An older pci.ids gives only the codename, without brackets.
 
