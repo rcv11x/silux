@@ -14,6 +14,12 @@ que hace falta.
 
 ---
 
+## 2026.12.8.1 (2026-12-08)
+
+### 🐛 Arreglos
+
+- Con una NVIDIA y su driver, el informe vuelve a llevar los datos en crudo: el identificador de la tarjeta los dejaba fuera
+
 ## 2026.12.8 (2026-12-08)
 
 ### 🚀 Destacado

@@ -6,6 +6,12 @@ versions in Spanish.
 
 ---
 
+## 2026.12.8.1 (2026-12-08)
+
+### 🐛 Fixed
+
+- With an NVIDIA card and its driver, the report carries its raw data again: the card's identifier was keeping them out
+
 ## 2026.12.8 (2026-12-08)
 
 ### 🚀 Highlights
