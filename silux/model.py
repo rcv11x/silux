@@ -2569,6 +2569,9 @@ class Snapshot:
     pci_devices: tuple[PciDevice, ...] = ()
     platform: Platform = field(default_factory=Platform)
     usb_devices: tuple[UsbDevice, ...] = ()
+    # The outputs of a USB display adapter (DisplayLink's evdi): a DRM card
+    # each, but no graphics card. The working GPU draws what they show.
+    usb_display_outputs: tuple[Display, ...] = ()
     sound_cards: tuple[SoundCard, ...] = ()
     cameras: tuple[Camera, ...] = ()
     bluetooth: tuple[BluetoothAdapter, ...] = ()

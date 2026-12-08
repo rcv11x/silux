@@ -1,0 +1,1 @@
+root=… rw loglevel=3 quiet splash i915.enable_psr=0 i915.enable_dsb=0 i915.enable_fbc=0

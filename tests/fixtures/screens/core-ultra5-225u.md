@@ -1,0 +1,900 @@
+## Inicio
+
+Lenovo ThinkPad E14 Gen 7
+Arch Linux · Linux 7.3.6-zen1-2-zen · KDE · wayland · encendido 5 min
+silux-pc
+
+### Procesador
+
+Intel Core Ultra 5 225U
+12 núcleos (2 P + 10 E) · 14 hilos · Core Ultra 5 (Arrow Lake-U)
+5.6 % 1.43 GHz 52.0 °C
+
+### Gráfica
+
+Intel Graphics
+integrada · 64 unidades de ejecución
+en reposo
+El uso y el consumo, con permisos.
+
+### Memoria
+
+4.5 GiB de 14.5 GiB
+31 % ocupada
+Aplicaciones 4.2 GiB · Caché 2.5 GiB · Buffers 409.7 MiB · Libre 7.5 GiB
+
+### Almacenamiento
+
+1.5 TB en 2 unidades
+2 × NVMe
+603 GB libres
+Ocupado 332 GB · Libre 603 GB · Reservado 65.4 GB · Sin montar 512 GB
+
+### Temperaturas
+
+Disco 40.9 °C
+a 42 °C de su límite (83 °C, aviso)
+Memoria 41.8 °C · Ventiladores hasta 1500 RPM
+
+### Red
+
+wlp0s20f3 · 192.168.1.120
+Intel Arrow Lake CNVi WiFi
+↓ 0 B/s ↑ 0 B/s
+
+### Placa base
+
+UEFI (64 bits)
+BIOS R30ET60W(1.60) · 2026-09-01
+
+> **Faltan 6 datos que este equipo sí tiene**
+> Detalle de los módulos de memoria
+> Uso de la gráfica
+> Salud de los discos
+> Consumo del procesador
+> Tráfico de la memoria
+> Voltaje del procesador
+
+## CPU
+
+Intel Core Ultra 5 225U
+12 núcleos (2 P + 10 E) · 14 hilos · 1 socket
+Core Ultra 5 (Arrow Lake-U) · BGA (soldado) · TSMC N3B · x86_64
+- Frecuencia: 1.43 GHz (400 MHz – 4.80 GHz)
+- Uso: 6 % (carga 0.72)
+- Temperatura: 52 °C (núcleos 51 °C)
+- Consumo: (necesita permisos)
+
+### Núcleos lógicos
+
+- CPU 0: 1.50 GHz  52° · 39.6 %
+- CPU 1: 1.50 GHz  52° · 9.2 %
+- CPU 2: 1.40 GHz  52° · 11.9 %
+- CPU 3: 1.33 GHz  52° · 1.0 %
+- CPU 4: 1.20 GHz  52° · 2.0 %
+- CPU 5: 1.20 GHz  53° · 6.9 %
+- CPU 6: 1.20 GHz  53° · 0.0 %
+- CPU 7: 1.20 GHz  53° · 0.0 %
+- CPU 8: 1.20 GHz  51° · 2.0 %
+- CPU 9: 1.20 GHz  51° · 1.0 %
+- CPU 10: 1.24 GHz  51° · 2.0 %
+- CPU 11: 1.20 GHz  51° · 1.0 %
+- CPU 12: 1.10 GHz  49° · 0.0 %
+- CPU 13: 1.10 GHz  49° · 0.0 %
+
+★ Núcleo 0 y núcleo 1: los mejores núcleos de este procesador.
+
+### Potencia y reposo
+
+- Límite sostenido (PL1): 28 W · ventana de 28.0 s · el más bajo de los dos que declara (el otro: 57 W)
+- Límite de pico (PL2): 57 W · ventana de 2.4 ms
+- Frenos por temperatura: 562 en los núcleos · 624 del procesador entero
+
+### Núcleos P (rendimiento)
+
+#### Procesador
+
+- Fabricante: Intel
+- Especificación: Intel(R) Core(TM) Ultra 5 225U
+- Nombre en clave: Core Ultra 5 (Arrow Lake-U)
+- Tecnología: TSMC N3B
+- Encapsulado: BGA (soldado)
+- Arquitectura: x86_64
+- Núcleos: 2
+- Hilos: 4 (SMT activo)
+- Virtualización: VT-x (soportada)
+- Voltaje: (necesita permisos)
+
+##### Identificación (CPUID)
+
+- Familia: 6 (0x6)
+- Modelo: 181 (0xB5)
+- Stepping: 0
+- Firma CPUID: 0x000B0650
+- Microcódigo: 0xe
+
+#### Relojes
+
+- Frecuencia: 1.43 GHz
+- Multiplicador: × 14.3
+- Base: 1.50 GHz × 15.0
+- Mínima: 400 MHz × 4.0
+- Máxima (kernel): 1.50 GHz × 15.0
+- Máxima (silicio): 4.80 GHz × 48.0
+- Bus (BCLK): 100 MHz
+- Turbo: desactivado
+- Driver: intel_pstate
+- Gobernador: powersave
+- Preferencia de energía: balance_power
+
+Turbo desactivado: el silicio llegaría a 4.80 GHz
+
+#### Jerarquía de caché
+
+- L1 datos: 2 × 48 KiB, 12 vías línea 64 B · 2 hilos
+- L1 instr.: 2 × 64 KiB, 16 vías línea 64 B · 2 hilos
+- L2: 2 × 2 MiB, 16 vías línea 64 B · 2 hilos
+- L3: 12 MiB, 12 vías línea 64 B · 12 hilos
+
+#### Juego de instrucciones
+
+HT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · VT-x
+66 banderas detectadas por CPUID · 44 no destacadas
+
+### Núcleos E (eficiencia)
+
+#### Procesador
+
+- Fabricante: Intel
+- Especificación: Intel(R) Core(TM) Ultra 5 225U
+- Nombre en clave: Core Ultra 5 (Arrow Lake-U)
+- Tecnología: TSMC N3B
+- Encapsulado: BGA (soldado)
+- Arquitectura: x86_64
+- Núcleos: 10
+- Hilos: 10
+- Virtualización: VT-x (soportada)
+- Voltaje: (necesita permisos)
+
+##### Identificación (CPUID)
+
+- Familia: 6 (0x6)
+- Modelo: 181 (0xB5)
+- Stepping: 0
+- Firma CPUID: 0x000B0650
+- Microcódigo: 0xe
+
+#### Relojes
+
+- Frecuencia: 1.18 GHz
+- Multiplicador: × 11.8
+- Base: 1.30 GHz × 13.0
+- Mínima: 400 MHz × 4.0
+- Máxima (kernel): 1.30 GHz × 13.0
+- Máxima (silicio): 3.80 GHz × 38.0
+- Bus (BCLK): 100 MHz
+- Turbo: desactivado
+- Driver: intel_pstate
+- Gobernador: powersave
+- Preferencia de energía: balance_power
+
+Turbo desactivado: el silicio llegaría a 3.80 GHz
+No todas llegan igual: las CPU 4-11 suben hasta 1.30 GHz y las demás hasta 700 MHz. Son sus núcleos favoritos.
+
+#### Jerarquía de caché
+
+- L1 datos: 10 × 32 KiB, 8 vías línea 64 B · 1 hilo
+- L1 instr.: 10 × 64 KiB, 8 vías línea 64 B · 1 hilo
+- L2: 3 × 2 MiB, 16 vías línea 64 B · 4 hilos
+- L3: 12 MiB, 12 vías línea 64 B · 12 hilos
+
+#### Juego de instrucciones
+
+MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · VT-x
+66 banderas detectadas por CPUID · 45 no destacadas
+
+> **Hace falta elevar permisos**
+> El consumo del procesador se lee con permisos de administrador.
+> El voltaje del núcleo se lee con permisos de administrador.
+
+## Cachés
+
+23.2 MiB de caché en total
+7 cachés distintas sobre 12 núcleos y 14 hilos
+L1 datos P 96 KiB · L1 datos E 320 KiB · L1 instr. P 128 KiB · L1 instr. E 640 KiB · L2 P 4 MiB · L2 E 6 MiB · L3 12 MiB
+
+### Quién comparte qué
+
+Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas que la comparten.
+
+### Detalle por nivel
+
+| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+|---|---|---|---|---|---|---|---|
+| L1 datos P | 48 KiB | 2 | 96 KiB | 12 | 64 B | 64 | 2 hilos |
+| L1 datos E | 32 KiB | 10 | 320 KiB | 8 | 64 B | 64 | 1 hilo |
+| L1 instr. P | 64 KiB | 2 | 128 KiB | 16 | 64 B | 64 | 2 hilos |
+| L1 instr. E | 64 KiB | 10 | 640 KiB | 8 | 64 B | 128 | 1 hilo |
+| L2 P | 2 MiB | 2 | 4 MiB | 16 | 64 B | 2048 | 2 hilos |
+| L2 E | 2 MiB | 3 | 6 MiB | 16 | 64 B | 2048 | 4 hilos |
+| L3 | 12 MiB | 1 | 12 MiB | 12 | 64 B | 16384 | 12 hilos |
+
+### Vías y conjuntos
+
+Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
+
+### Línea
+
+La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+
+## Placa base
+
+Lenovo ThinkPad E14 Gen 7
+Portátil
+UEFI (64 bits)
+
+### Placa base
+
+- Fabricante: Lenovo
+- Modelo: 21SX000QSP
+- Revisión: SDK0T76530 WIN
+- Chasis: Portátil
+- Fabricante del chasis: Lenovo
+
+### Firmware
+
+- Tipo: UEFI (64 bits)
+- Fabricante: Lenovo
+- Versión: R30ET60W(1.60)
+- Fecha: 2026-09-01
+- Revisión de la BIOS: 1.60
+- Arranque seguro: desactivado
+- TPM: no detectado
+
+### Chipset
+
+- Controlador de memoria: Core Ultra 200U Series Processors with 2 P-Cores 8 E-Cores Host Bridge
+
+La base de datos de dispositivos PCI de este sistema no conoce su chipset.
+
+### Equipo
+
+- Fabricante: Lenovo
+- Modelo: 21SX000QSP
+- Versión: ThinkPad E14 Gen 7
+- Familia: ThinkPad E14 Gen 7
+- SKU: LENOVO_MT_21SX_BU_Think_FM_ThinkPad E14 Gen 7
+
+### Plataforma
+
+- IOMMU: sin activar
+- Virtualización: activa (VT-x), con el módulo KVM cargado
+- Above 4G Decoding: activo · 16 dispositivos lo usan
+- Códec de sonido: Conexant SN6140
+
+### Dispositivos PCIe
+
+| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+|---|---|---|---|---|
+| Gráfica | Intel Graphics | en el procesador |  | i915 |
+| NVMe | SAMSUNG MZAL8512HDLU-00BLL | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
+| NVMe | KINGSTON SNV2S1000G | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
+| Ethernet | Intel Ethernet Connection (18) I219-LM | en la placa |  | e1000e |
+| Wi-Fi | Intel Arrow Lake CNVi WiFi | en la placa |  | iwlwifi |
+| USB | Core Ultra 200 Series Processors USB xHCI | en la placa |  | xhci_hcd |
+| USB | Core Ultra 200 Series Processors Thunderbolt DMA1 | en la placa |  | thunderbolt |
+| USB | Core Ultra 200H/200V Series Processors Standalone xHCI Controller | en la placa |  | xhci_hcd |
+| Sonido | Core Ultra 200H/200V Series Processors HD Audio | en la placa |  | sof-audio-pci-intel-mtl |
+
+El nombre de cada ranura («PCIEX16», «M2A_CPU») está en la tabla del firmware y sale al dar permisos.
+
+## Memoria
+
+14.5 GiB utilizables
+1 módulo leído de su chip SPD, catalogado a 5600 MT/s · el resto no se ha podido leer; se sabe con permisos
+DDR5 · 5600 MT/s
+Aplicaciones 4.2 GiB · Caché 2.5 GiB · Buffers 409.7 MiB · Libre 7.5 GiB
+Disponible 10.0 GiB · intercambio 0 B de 29.8 GiB
+
+#### Desglose del uso
+
+- Total: 14.5 GiB
+- Usada: 4.5 GiB (31 %)
+- Disponible: 10.0 GiB
+- Aplicaciones: 4.2 GiB
+- Caché: 2.5 GiB
+- Buffers: 409.7 MiB
+- Compartida: 1.0 GiB
+- Libre: 7.5 GiB
+- Intercambio: 29.8 GiB
+- Intercambio usado: 0 B (0 %)
+
+### Módulo 1
+
+- Zócalo: (necesita permisos)
+- Tipo: DDR5
+- Catalogado a: 5600 MT/s
+- Funcionando a: (necesita permisos)
+- Voltaje: 1.10 V · nominal del SPD
+- Formato: SODIMM
+- Banco: (necesita permisos)
+- Temperatura: 41.8 °C
+
+El fabricante, los chips, la referencia, la capacidad, los rangos, los perfiles rápidos y la fecha de fabricación están en las páginas del chip SPD que este equipo no deja leer: para pasar de la primera a las demás el driver tiene que escribir en el chip, y el equipo lo impide.
+
+### Perfiles y temporizaciones
+
+| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+|---|---|---|---|---|---|---|---|---|
+| Módulo 1 · JEDEC | 5600 MT/s | 46 | 16 ns | 45 | 45 | 90 | 135 | 1.10 V |
+
+Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS.
+
+### Última prueba de memoria
+
+Sin medir todavía.
+
+### Lo que falta necesita permisos
+
+El módulo de arriba sale de su propio chip SPD, que se lee sin permisos. En qué zócalo va, cuántos quedan libres y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
+
+## Gráficos
+
+### Intel Graphics
+
+Arrow Lake-U · en el procesador
+i915 · Mesa 26.3.1 · 64 EU · integrada · principal
+- Uso: (necesita permisos)
+- Frecuencia: en reposo
+- Temperatura del paquete: 52 °C (la de la CPU)
+- Consumo: (necesita permisos)
+
+> **Requiere permisos**
+> El uso de la gráfica solo se lee con permisos de administrador.
+> Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
+
+> **Este equipo no lo expone**
+> Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio: se muestra la del paquete, que comparte con la CPU.
+
+#### Ahora mismo
+
+- Render / 3D: (necesita permisos)
+- Cómputo: (necesita permisos)
+- Video (codificar y decodificar): (necesita permisos)
+- Mejora de video: (necesita permisos)
+- Copia: (necesita permisos)
+
+#### Tarjeta
+
+- Fabricante: Intel
+- Nombre en clave: Arrow Lake-U
+- Driver: i915
+- Versión del driver: Mesa 26.3.1
+- Unidades de proceso: 64 unidades de ejecución
+- Cálculo FP32: 2.0 TFLOPS (calculado a 2.00 GHz)
+
+i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de video propia: va dentro del firmware del equipo.
+
+##### Identificadores
+
+- Identificador: 8086:7D41
+- Subsistema: 17AA:5134
+- Ranura PCI: 0000:00:02.0
+- Nodo DRM: card1
+
+#### Memoria de video
+
+- Memoria del sistema (GTT): hasta 10.9 GiB
+
+Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
+
+#### Relojes y enlace
+
+- Núcleo: en reposo
+- Máxima (silicio): 2.00 GHz
+- Mínima (silicio): 800 MHz
+
+Sin memoria de video propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
+
+#### Consumo y temperaturas
+
+- Estado: no está limitada
+
+Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. Esta gráfica no tiene sensor de temperatura propio. Una integrada de Intel no publica su voltaje, y no tiene un SoC aparte.
+
+#### Motores gráficos
+
+- En reposo: 87.7 %
+
+| MOTOR | FUNCIÓN | USO | SABE HACER |
+|---|---|---|---|
+| bcs0 | copia | (necesita permisos) |  |
+| ccs0 | cómputo | (necesita permisos) |  |
+| rcs0 | render | (necesita permisos) |  |
+| vcs0 | video | (necesita permisos) | hevc, sfc |
+| vcs1 | video | (necesita permisos) | hevc, sfc |
+| vecs0 | mejora de video | (necesita permisos) | sfc |
+
+#### Códecs de video por hardware
+
+| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+|---|---|---|---|---|
+| AV1 | ✓ | ✓ | 10 bits | Profile 0 |
+| HEVC | ✓ | ✓ | 12 bits | Main, Main 10, Main 12, Main 4:2:2 10, Main 4:2:2 12, Main 4:4:4, Main 4:4:4 10, Main 4:4:4 12, SCC Main, SCC Main 10, SCC Main 4:4:4, SCC Main 4:4:4 10 |
+| H.264 | ✓ | ✓ | 8 bits | Main, High, Constrained Baseline |
+| VP9 | ✓ | ✓ | 10 bits | Profile 0, Profile 1, Profile 2, Profile 3 |
+| VP8 | ✓ | ✗ | 8 bits | Version 0.3 |
+| MPEG-2 | ✓ | ✗ | 8 bits | Simple, Main |
+| JPEG | ✓ | ✓ | 8 bits | Baseline |
+
+#### Bibliotecas gráficas
+
+| API | VERSIÓN | DRIVER | DETALLE |
+|---|---|---|---|
+| Vulkan | 1.4.363 | 26.3.1 | — |
+| OpenGL | 4.6 | 26.3.1-arch1.3 | GLSL 4.60 |
+| OpenCL | 3.0 | Intel(R) OpenCL Graphics (integrated) | 64 unidades de cómputo de OpenCL |
+
+#### Monitores y salidas de video
+
+| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+|---|---|---|---|---|---|---|
+| eDP-1 | AU Optronics B140UAN08.0 | 1920 × 1200 | 60 Hz | 14.0" | — | semana 12 de 2024 |
+
+5 salidas libres: DP-1, DP-2, DP-3, DP-4, HDMI-A-1
+2 salidas de DisplayLink, por USB
+
+## Almacenamiento
+
+1.5 TB en 2 unidades
+332 GB ocupados en 2 particiones montadas
+2 × NVMe
+Ocupado 332 GB · Libre 603 GB · Reservado 65.4 GB · Sin montar 512 GB
+Unidad Todas las unidades
+- Leyendo: 0 B/s (suma de 2 unidades)
+- Escribiendo: 0 B/s (suma de 2 unidades)
+- Espacio libre: 603 GB (en 2 particiones)
+- Más caliente: 41 °C (nvme0n1)
+
+### Estado de los discos
+
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+
+### Unidades
+
+| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+|---|---|---|---|---|---|---|---|
+| nvme0n1 | KINGSTON SNV2S1000G | NVMe | 1.0 TB | 332 GB | 40.9 °C | 0 B/s | 0 B/s |
+| nvme1n1 | SAMSUNG MZAL8512HDLU-00BLL | NVMe | 512 GB | — | 29.9 °C | 0 B/s | 0 B/s |
+
+### Particiones montadas
+
+| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+|---|---|---|---|---|---|
+| nvme0n1p1 | vfat | /boot/efi | 2.1 GB | 46.6 MB (2 %) | 2.1 GB |
+| nvme0n1p2 | ext4 | / | 998 GB | 332 GB (33 %) | 601 GB |
+
+### nvme0n1 · KINGSTON SNV2S1000G
+
+● Con permisos
+La salud la guarda cada disco y solo la lee el administrador.
+Ocupado 332 GB · Libre 603 GB · Reservado 65.4 GB
+- Modelo: KINGSTON SNV2S1000G
+- Fabricante: Kingston
+- Tipo: NVMe
+- Conexión: NVMe
+- Enlace: PCIe 4.0 × 4
+- Capacidad: 1.0 TB
+- Temperatura: 40.9 °C
+- Límites: aviso 83 °C · crítica 90 °C
+- Horas encendido: (necesita permisos)
+- Escrito en total: (necesita permisos)
+- Vida restante: (necesita permisos)
+
+#### Firmware y sectores
+
+- Firmware: SBM02103
+- Sector lógico: 512 B
+- Sector físico: 512 B
+- Planificador: kyber
+- TRIM: lo admite · fstrim.timer activado
+
+### nvme1n1 · SAMSUNG MZAL8512HDLU-00BLL
+
+● Con permisos
+La salud la guarda cada disco y solo la lee el administrador.
+- Modelo: SAMSUNG MZAL8512HDLU-00BLL
+- Fabricante: Samsung
+- Tipo: NVMe
+- Conexión: NVMe
+- Enlace: PCIe 4.0 × 4
+- Capacidad: 512 GB
+- Temperatura: 29.9 °C
+- Límites: aviso 83 °C · crítica 85 °C
+- Horas encendido: (necesita permisos)
+- Escrito en total: (necesita permisos)
+- Vida restante: (necesita permisos)
+
+#### Firmware y sectores
+
+- Firmware: 9L2QKXD7
+- Sector lógico: 512 B
+- Sector físico: 512 B
+- Planificador: kyber
+- TRIM: lo admite · fstrim.timer activado
+
+## Red
+
+wlp0s20f3 · 192.168.1.120
+Intel Arrow Lake CNVi WiFi
+puerta 192.168.1.1 · 1 de 2 activas
+- Bajando: 0 B/s (5 paquetes descartados)
+- Subiendo: 0 B/s
+- Recibido: 80.4 MB (61 518 paquetes)
+- Enviado: 2.8 MB (8 363 paquetes)
+
+### Tráfico por interfaz
+
+1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
+
+| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+|---|---|---|---|---|---|---|
+| wlp0s20f3 | 0 B/s | 0 B/s | 80.4 MB | 2.8 MB | 69 881 | 5 |
+| enp0s31f6 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
+
+### wlp0s20f3
+
+- Estado: activa
+- Tipo: Wi-Fi
+- Dirección IPv4: 192.168.1.120
+- Máscara: 255.255.255.0
+- Puerta de enlace: 192.168.1.1
+- Dirección IPv6: 2001:db8::11
+- Dirección física: 00:00:5e:00:53:b2
+- MTU: 1500
+- Driver: iwlwifi
+- Modelo: Intel Arrow Lake CNVi WiFi
+- Ranura PCI: 0000:00:14.3
+
+### enp0s31f6
+
+- Estado: sin cable
+- Tipo: Ethernet
+- Dirección física: 00:00:5e:00:53:af
+- MTU: 1500
+- Driver: e1000e
+- Modelo: Intel Ethernet Connection (18) I219-LM
+- Ranura PCI: 0000:00:1f.6
+
+### Interfaces virtuales
+
+| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+|---|---|---|---|---|---|---|
+| vmnet1 | 0 B/s | 0 B/s | 0 B | 0 B | 75 | 0 |
+| vmnet8 | 0 B/s | 0 B/s | 0 B | 0 B | 63 | 0 |
+| lo | 0 B/s | 0 B/s | 65.4 kB | 65.4 kB | 1 720 | 0 |
+
+### vmnet1
+
+- Estado: activa
+- Tipo: Virtual
+- Dirección IPv4: 192.168.1.120
+- Máscara: 255.255.255.0
+- Dirección IPv6: 2001:db8::11
+- Dirección física: 00:00:5e:00:53:b0
+- MTU: 1500
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
+### vmnet8
+
+- Estado: activa
+- Tipo: Virtual
+- Dirección IPv4: 192.168.1.120
+- Máscara: 255.255.255.0
+- Dirección IPv6: 2001:db8::11
+- Dirección física: 00:00:5e:00:53:b1
+- MTU: 1500
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
+### lo
+
+- Estado: activa
+- Tipo: Bucle local
+- Dirección IPv4: 127.0.0.1
+- Máscara: 255.0.0.0
+- Dirección IPv6: ::1
+- Dirección física: 00:00:00:00:00:00
+- MTU: 65536
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
+## Dispositivos
+
+4 dispositivos USB
+1 tarjeta de sonido · 1 cámara · 1 adaptador Bluetooth
+
+### USB
+
+*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
+- Razer DeathAdder Essential · Razer · teclado y ratón · Velocidad completa · 12 Mb/s
+- ELAN:ARM-M4 · ELAN · propio del fabricante · Velocidad completa · 12 Mb/s
+- Integrated Camera · Chicony Electronics · video · Alta velocidad · 480 Mb/s
+- AX211 Bluetooth · Intel · inalámbrico · Velocidad completa · 12 Mb/s
+
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
+### Sonido
+
+| TARJETA | DÓNDE |
+|---|---|
+| Placa base · Conexant SN6140 | en la placa |
+
+### Cámaras
+
+| CÁMARA | TIPO |
+|---|---|
+| Integrated Camera | conectada |
+
+### Bluetooth
+
+- hci0: AX211 Bluetooth · por USB · encendido
+
+Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+### Sin driver
+
+| DISPOSITIVO | QUÉ ES | ID |
+|---|---|---|
+| ELAN:ARM-M4 | propio del fabricante · USB | 04f3:0c8c |
+
+Sin un driver del kernel no funcionan. Puede faltar un módulo que no se cargó, un firmware o un kernel más nuevo; buscar su ID junto al nombre de tu distribución suele decir cuál.
+Lo que va por USB con una interfaz propia del fabricante a veces lo maneja un programa sin driver del kernel: un lector de huellas, por ejemplo.
+
+## Batería
+
+L24D4PG5
+Sunwoda · Descargando
+Li-poly · 13 ciclos · 64.0 Wh
+- Salud: 105 % (67.2 Wh de 64.0 Wh originales)
+- Carga: 62 % (41.5 Wh)
+- Potencia: 16 W (Descargando)
+- Autonomía: 2 h 34 min (a 16.2 W de ahora)
+
+### La celda
+
+- Fabricante: Sunwoda
+- Modelo: L24D4PG5
+- Tecnología: Li-poly
+- Voltaje: 15.69 V
+- Voltaje nominal: 15.32 V
+- Capacidad: 67.2 Wh
+- Capacidad de diseño: 64.0 Wh
+
+### Límites de carga
+
+- Empieza a cargar por debajo de: 75 %
+- Deja de cargar en: 80 %
+
+Tu portátil permite no cargar del todo. Quedarse en el 60 u 80 % alarga bastante la vida de la celda si el equipo pasa el día enchufado.
+
+## Sistema
+
+Arch Linux
+silux-pc · encendido 5 min
+Linux 7.3.6-zen1-2-zen · KDE · wayland
+
+### Sistema operativo
+
+- Distribución: Arch Linux
+- Identificador: arch
+- Nombre del equipo: silux-pc
+- Paquetes: 2 117 (pacman) · 15 (Flatpak)
+- Idioma y región: es_ES.UTF-8
+
+Esta distribución no declara versión ni variante.
+
+### Kernel y entorno
+
+- Kernel: Linux 7.3.6-zen1-2-zen
+- Arquitectura: x86_64
+- Compilación: #1 ZEN SMP PREEMPT_DYNAMIC Sat, 28 Nov 2026 21:16:24 +0000 · gcc 16.2.1
+- Init: systemd
+- Escritorio: KDE Plasma 6.8.3
+- Sesión: wayland
+- Shell: zsh
+- Gráficos: Mesa 26.3.1
+- Control de acceso: ninguno
+- Kernel contaminado: un programa lo pidió · un módulo de fuera del kernel (acpi_call, evdi, razermouse, vboxdrv, vboxnetadp, vboxnetflt, vmmon, vmnet) · un módulo sin firmar (acpi_call, evdi, razermouse, vboxdrv, vboxnetadp, vboxnetflt, vmmon, vmnet)
+
+### Actividad
+
+- Encendido desde: (hora de arranque)
+- Tiempo encendido: 5 min
+- Carga media: 0.72 · 0.60 · 0.30 (de 14 hilos)
+- Procesos: 370
+- Hilos: 1 137
+- Archivos abiertos: 14 341
+- Servicios con fallos: ira-power-monitor.service, syncthing@….service
+- Errores del kernel: 2 desde el arranque
+
+### Errores del kernel desde el arranque
+
+| MENSAJE | VECES |
+|---|---|
+| virt/tdx: TDX not supported by the host platform | 1 |
+| kvm_amd: CPU 9 isn't AMD or Hygon | 1 |
+
+### Vulnerabilidades del procesador
+
+- Conocidas por este kernel: 19
+- No afectan a este procesador: 15
+- Mitigadas: 4
+- Sin mitigar: ninguna
+
+#### Las que afectan a este procesador, como las describe el kernel
+
+- spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl
+- spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization
+- spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S
+- vmscape: Mitigation: IBPB before exit to userspace
+
+### Intercambio
+
+- /var/swapfile (archivo): 0 B de 8.0 GiB · prioridad -1
+- zram0 (en memoria): 0 B de 21.8 GiB · zstd · comprime 64.0 a 1 · prioridad 100
+
+### Arranque
+
+- Gestor de arranque: GRUB 2.14~rc1
+- Firmware: 10.7 s
+- Cargador: 0.2 s
+- Kernel: 1.2 s
+- Initrd: 1.5 s
+- Espacio de usuario: 3.6 s
+- Total: 17.2 s
+- Línea de arranque: root=… rw loglevel=3 quiet splash i915.enable_psr=0 i915.enable_dsb=0 i915.enable_fbc=0
+
+## Rendimiento
+
+Intel Core Ultra 5 225U · 12 núcleos / 14 hilos
+Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
+Prueba: Render · Núcleos: todos (14 hilos) · Duración: Estándar (5 min)
+5 minutos con los 14 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que sirve para comparar con otros equipos.
+⚠ El equipo va con batería. Enchufado, la cifra saldrá más alta. · Hay un modo de ahorro de energía activo. La cifra saldrá más baja. · El turbo está apagado. La cifra saldrá más baja que la de serie.
+
+### Tus pruebas anteriores
+
+Aún no has hecho ninguna prueba.
+
+### Comparación
+
+La comparación aparecerá cuando haya resultados de 5 procesadores.
+
+## Sensores
+
+Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
+
+SENSORES · 71 en 11 dispositivos
+*Sensor · Actual*
+- Intel Core Ultra 5 225U
+  - Temperaturas · 13
+    - Paquete · 52.0 °C
+    - Núcleo E 0 · 52.0 °C
+    - Núcleo E 1 · 53.0 °C
+    - Núcleo E 2 · 53.0 °C
+    - Núcleo E 3 · 53.0 °C
+    - Núcleo E 4 · 51.0 °C
+    - Núcleo E 5 · 51.0 °C
+    - Núcleo E 6 · 51.0 °C
+    - Núcleo E 7 · 51.0 °C
+    - Núcleo P 8 · 52.0 °C
+    - Núcleo P 12 · 52.0 °C
+    - Núcleo E 32 · 49.0 °C
+    - Núcleo E 33 · 49.0 °C
+  - Uso · 15
+    - Total · 5.6 %
+    - CPU 0 · 39.6 %
+    - CPU 1 · 9.2 %
+    - CPU 2 · 11.9 %
+    - CPU 3 · 1.0 %
+    - CPU 4 · 2.0 %
+    - CPU 5 · 6.9 %
+    - CPU 6 · 0.0 %
+    - CPU 7 · 0.0 %
+    - CPU 8 · 2.0 %
+    - CPU 9 · 1.0 %
+    - CPU 10 · 2.0 %
+    - CPU 11 · 1.0 %
+    - CPU 12 · 0.0 %
+    - CPU 13 · 0.0 %
+  - Relojes · 14
+    - CPU 0 · 1500.0 MHz
+    - CPU 1 · 1500.0 MHz
+    - CPU 2 · 1399.0 MHz
+    - CPU 3 · 1327.6 MHz
+    - CPU 4 · 1199.5 MHz
+    - CPU 5 · 1200.1 MHz
+    - CPU 6 · 1198.8 MHz
+    - CPU 7 · 1201.1 MHz
+    - CPU 8 · 1200.9 MHz
+    - CPU 9 · 1200.4 MHz
+    - CPU 10 · 1237.9 MHz
+    - CPU 11 · 1199.6 MHz
+    - CPU 12 · 1099.6 MHz
+    - CPU 13 · 1100.2 MHz
+- Lenovo ThinkPad E14 Gen 7
+  - Temperaturas
+    - Temperatura 1 · 48.0 °C
+    - CPU · 48.0 °C
+    - GPU · 46.0 °C
+    - Temperatura 3 · 0.0 °C
+    - Temperatura 4 · 49.0 °C
+    - Temperatura 5 · 38.0 °C
+    - Temperatura 6 · 27.0 °C
+    - Temperatura 7 · 0.0 °C
+  - Ventiladores
+    - Ventilador 1 · 1500 RPM
+    - Ventilador 2 · 1500 RPM
+- acpi_fan
+  - Ventiladores
+    - Ventilador 1 · 0 RPM
+- Memoria
+  - Temperaturas
+    - Módulo 1 (0x50) · 41.8 °C
+  - Uso
+    - RAM usada · 31.1 %
+    - Intercambio usado · 0.0 %
+- KINGSTON SNV2S1000G
+  - Temperaturas
+    - Del disco · 40.9 °C
+- SAMSUNG MZAL8512HDLU-00BLL
+  - Temperaturas
+    - Del disco · 29.9 °C
+    - Sensor 1 · 34.9 °C
+    - Sensor 2 · 29.9 °C
+- Red (Wi-Fi)
+  - Temperaturas
+    - Temperatura 1 · 38.0 °C
+- Red (vmnet1)
+  - Tráfico
+    - Bajada · 0.0 kB/s
+    - Subida · 0.0 kB/s
+- Red (vmnet8)
+  - Tráfico
+    - Bajada · 0.0 kB/s
+    - Subida · 0.0 kB/s
+- Red (wlp0s20f3)
+  - Tráfico
+    - Bajada · 0.0 kB/s
+    - Subida · 0.0 kB/s
+    - Recibido · 80.0 MB
+    - Enviado · 3.0 MB
+- Batería
+  - Potencias
+    - Potencia · 16.2 W
+  - Voltajes
+    - Voltaje · 15.694 V
+
+Intel Graphics: no tiene sensor de temperatura propio.
+ThinkPad: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+
+## Diagnóstico
+
+**Datos que faltan:**
+
+- `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
+- `spd` (este equipo no lo expone): Del chip SPD de la memoria solo se lee su primera página: para pasar a las demás el driver tiene que escribir en el chip, y el equipo lo impide. (15-0050: ENXIO)
+- `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.
+- `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
+- `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
+- `memory.traffic` (requiere permisos de administrador): El contador de tráfico del controlador de memoria existe pero no se puede leer.
+- `cpu.voltage_v` (requiere permisos de administrador): El voltaje del núcleo se lee con permisos de administrador.
+- `gpus.0.temp_c` (este equipo no lo expone): Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio: se muestra la del paquete, que comparte con la CPU. (i915 y xe solo registran hwmon en las gráficas dedicadas; la temperatura es la del sensor del paquete (coretemp).)
+
+**Buscar actualizaciones**
+
+Desde la terminal no se busca: el informe nunca sale a la red.

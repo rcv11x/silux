@@ -85,7 +85,9 @@ FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True,
           # 27.8 °C, the Intel filler.
           "i9-12900k": {"Temperatura 1": False, "Temperatura 2": True},
           # 16.8 °C on both zones, with Tctl at 30, as on its other dump.
-          "ryzen5-5500-nvml": True}
+          "ryzen5-5500-nvml": True,
+          # 48 °C with the package at 52; from 47 to 52 °C in its report.
+          "core-ultra5-225u": False}
 
 
 class TestLasZonasQueNoMiden(unittest.TestCase):

@@ -367,6 +367,7 @@ class Collector:
         draft.spd = list(static.spd)
         draft.memory_array = static.memory_array
         draft.gpus = [dict(g) for g in static.gpus]
+        draft.usb_display_outputs = list(static.usb_display_outputs)
         draft.network = list(static.network)
         draft.disks = list(static.disks)
         draft.platform = static.platform

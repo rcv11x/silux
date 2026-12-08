@@ -73,6 +73,7 @@ class Draft:
     pci_devices: list = field(default_factory=list)
     platform: Platform = field(default_factory=Platform)
     usb_devices: list = field(default_factory=list)
+    usb_display_outputs: list = field(default_factory=list)
     sound_cards: list = field(default_factory=list)
     cameras: list = field(default_factory=list)
     bluetooth: list = field(default_factory=list)
@@ -176,6 +177,7 @@ class Draft:
             pci_devices=tuple(self.pci_devices),
             platform=self.platform,
             usb_devices=tuple(self.usb_devices),
+            usb_display_outputs=tuple(self.usb_display_outputs),
             sound_cards=tuple(self.sound_cards),
             cameras=tuple(self.cameras),
             bluetooth=tuple(self.bluetooth),

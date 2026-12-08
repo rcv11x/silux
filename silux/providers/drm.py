@@ -70,6 +70,10 @@ VENDORS = {
     0x102B: "Matrox",
 }
 
+# A USB display adapter's driver: DisplayLink's evdi makes a DRM card per
+# output, on a platform device (`platform/evdi.N`), with no GPU behind it.
+# The working GPU renders what it shows.
+USB_DISPLAY_DRIVERS = frozenset(("evdi",))
 # The drivers of a graphics device a hypervisor emulates: no silicon below.
 VIRTUAL_DRIVERS = frozenset(("bochs-drm", "bochs", "virtio_gpu", "virtio-gpu",
                                "qxl", "vmwgfx", "vboxvideo", "cirrus", "cirrus-qemu",
@@ -230,7 +234,12 @@ class DrmGpus(Provider):
                 _("prov.missing.detail").format(ruta=SYS_DRM))
 
     def collect(self, draft: Draft) -> None:
-        nodes = cards()
+        nodes = []
+        for node in cards():
+            if _driver(node / "device") in USB_DISPLAY_DRIVERS:
+                draft.usb_display_outputs.extend(_outputs(node.name))
+            else:
+                nodes.append(node)
         # Listed once and handed out: with two cards and no driver, the first
         # card takes the first one on the bus.
         no_driver = _gpus_on_bus()

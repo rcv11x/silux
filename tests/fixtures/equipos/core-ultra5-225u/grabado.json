@@ -1,0 +1,507 @@
+{
+ "cpuid": {
+  "*:0:0": [
+   35,
+   1970169159,
+   1818588270,
+   1231384169
+  ],
+  "*:2147483648:0": [
+   2147483656,
+   0,
+   0,
+   0
+  ],
+  "0:1:0": [
+   722512,
+   276826112,
+   2147154943,
+   3219913727
+  ],
+  "0:2147483649:0": [
+   0,
+   0,
+   289,
+   739248128
+  ],
+  "0:2147483650:0": [
+   1702129225,
+   693250156,
+   1919894304,
+   1297360997
+  ],
+  "0:2147483651:0": [
+   1817518121,
+   543257204,
+   842145845,
+   21813
+  ],
+  "0:2147483652:0": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "0:22:0": [
+   3100,
+   4800,
+   100,
+   0
+  ],
+  "0:7:0": [
+   2,
+   597436395,
+   2571110332,
+   4229481488
+  ],
+  "0:7:1": [
+   1077938448,
+   1,
+   0,
+   262144
+  ],
+  "4:1:0": [
+   722512,
+   8390656,
+   2147154943,
+   3219913727
+  ],
+  "4:2147483649:0": [
+   0,
+   0,
+   289,
+   739248128
+  ],
+  "4:2147483650:0": [
+   1702129225,
+   693250156,
+   1919894304,
+   1297360997
+  ],
+  "4:2147483651:0": [
+   1817518121,
+   543257204,
+   842145845,
+   21813
+  ],
+  "4:2147483652:0": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "4:22:0": [
+   3100,
+   3800,
+   100,
+   0
+  ],
+  "4:7:0": [
+   2,
+   597436395,
+   2571110332,
+   4229481488
+  ],
+  "4:7:1": [
+   1077938448,
+   1,
+   0,
+   262144
+  ]
+ },
+ "drm_modes": {
+  "card1": {
+   "eDP-1": {
+    "height": 1200,
+    "refresh_hz": 60.0,
+    "width": 1920
+   }
+  }
+ },
+ "gpuapi": {
+  "consultar": {
+   "failed": {},
+   "failed_said": {},
+   "opencl": [
+    {
+     "compute_units": 64,
+     "driver_version": "26.40.40196",
+     "global_memory_bytes": 14199046144,
+     "max_clock_mhz": 2000,
+     "name": "Intel(R) Graphics",
+     "platform": "Intel(R) OpenCL Graphics (integrated)",
+     "platform_version": "OpenCL 3.0",
+     "vendor": "Intel(R) Corporation",
+     "version": "OpenCL 3.0 NEO"
+    }
+   ],
+   "opengl": {
+    "egl_vendor": "Mesa Project",
+    "egl_version": "1.5",
+    "glsl": "4.60",
+    "renderer": "Mesa Intel(R) Graphics (ARL)",
+    "vendor": "Intel",
+    "version": "4.6 (Compatibility Profile) Mesa 26.3.1-arch1.3"
+   },
+   "vaapi": [
+    {
+     "codecs": [
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": true,
+       "name": "AV1",
+       "profiles": [
+        "Profile 0"
+       ]
+      },
+      {
+       "bits": 12,
+       "decode": true,
+       "encode": true,
+       "name": "HEVC",
+       "profiles": [
+        "Main",
+        "Main 10",
+        "Main 12",
+        "Main 4:2:2 10",
+        "Main 4:2:2 12",
+        "Main 4:4:4",
+        "Main 4:4:4 10",
+        "Main 4:4:4 12",
+        "SCC Main",
+        "SCC Main 10",
+        "SCC Main 4:4:4",
+        "SCC Main 4:4:4 10"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": true,
+       "name": "H.264",
+       "profiles": [
+        "Main",
+        "High",
+        "Constrained Baseline"
+       ]
+      },
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": true,
+       "name": "VP9",
+       "profiles": [
+        "Profile 0",
+        "Profile 1",
+        "Profile 2",
+        "Profile 3"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "VP8",
+       "profiles": [
+        "Version 0.3"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "MPEG-2",
+       "profiles": [
+        "Simple",
+        "Main"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": true,
+       "name": "JPEG",
+       "profiles": [
+        "Baseline"
+       ]
+      }
+     ],
+     "driver": "Intel iHD driver for Intel(R) Gen Graphics - 26.3.5 ()",
+     "node": "renderD128",
+     "version": "1.24"
+    }
+   ],
+   "vulkan": [
+    {
+     "api_version": "1.4.363",
+     "device_id": 32065,
+     "device_memory_bytes": 11705511936,
+     "driver_version": 109064193,
+     "instance_version": "1.4.363",
+     "kind": "integrada",
+     "name": "Intel(R) Graphics (ARL)",
+     "vendor_id": 32902
+    },
+    {
+     "api_version": "1.4.363",
+     "device_id": 0,
+     "device_memory_bytes": 15607349248,
+     "driver_version": 109064193,
+     "instance_version": "1.4.363",
+     "kind": "CPU",
+     "name": "llvmpipe (LLVM 23.1.5, 256 bits)",
+     "vendor_id": 65541
+    }
+   ],
+   "vulkan_icds": [
+    "libvulkan_intel_hasvk.so",
+    "libvulkan_intel.so",
+    "libvulkan_lvp.so"
+   ],
+   "vulkan_rejected": []
+  }
+ },
+ "i915": {
+  "/dev/dri/renderD128": {
+   "chipset_id": 32065,
+   "eu_total": 64,
+   "subslices": 4
+  }
+ },
+ "ioctl_red": {
+  "enp0s31f6:0x8915": null,
+  "enp0s31f6:0x891b": null,
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0",
+  "vmnet1:0x8915": "192.168.1.120",
+  "vmnet1:0x891b": "255.255.255.0",
+  "vmnet8:0x8915": "192.168.1.120",
+  "vmnet8:0x891b": "255.255.255.0",
+  "wlp0s20f3:0x8915": "192.168.1.120",
+  "wlp0s20f3:0x891b": "255.255.255.0"
+ },
+ "kernel": {
+  "diario_legible": true,
+  "errores": [
+   "virt/tdx: TDX not supported by the host platform",
+   "kvm_amd: CPU 9 isn't AMD or Hygon"
+  ]
+ },
+ "nvml": {
+  "abierta": false
+ },
+ "nvml_calls": {},
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": true,
+  "python3": true,
+  "systemctl": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "144d:a80d|2646:5017|8086:550b|8086:7728|8086:7740|8086:777d|8086:7d41|8086:7ec0|8086:7ec3": {
+   "144d:a80d": [
+    "Samsung Electronics Co Ltd",
+    "NVMe SSD Controller PM9C1a (DRAM-less)"
+   ],
+   "2646:5017": [
+    "Kingston Technology Company, Inc.",
+    "NV2 NVMe SSD [SM2267XT] (DRAM-less)"
+   ],
+   "8086:550b": [
+    "Intel Corporation",
+    "Ethernet Connection (18) I219-LM"
+   ],
+   "8086:7728": [
+    "Intel Corporation",
+    "Core Ultra 200H/200V Series Processors HD Audio"
+   ],
+   "8086:7740": [
+    "Intel Corporation",
+    "Arrow Lake CNVi WiFi"
+   ],
+   "8086:777d": [
+    "Intel Corporation",
+    "Core Ultra 200H/200V Series Processors Standalone xHCI Controller"
+   ],
+   "8086:7d41": [
+    "Intel Corporation",
+    "Arrow Lake-U [Intel Graphics]"
+   ],
+   "8086:7ec0": [
+    "Intel Corporation",
+    "Core Ultra 200 Series Processors USB xHCI"
+   ],
+   "8086:7ec3": [
+    "Intel Corporation",
+    "Core Ultra 200 Series Processors Thunderbolt DMA1"
+   ]
+  },
+  "8086:550b": {
+   "8086:550b": [
+    "Intel Corporation",
+    "Ethernet Connection (18) I219-LM"
+   ]
+  },
+  "8086:7703|8086:7d30": {
+   "8086:7d30": [
+    "Intel Corporation",
+    "Core Ultra 200U Series Processors with 2 P-Cores 8 E-Cores Host Bridge"
+   ]
+  },
+  "8086:7740": {
+   "8086:7740": [
+    "Intel Corporation",
+    "Arrow Lake CNVi WiFi"
+   ]
+  },
+  "8086:7d41|8086:7d41:17aa:5134": {
+   "8086:7d41": [
+    "Intel Corporation",
+    "Arrow Lake-U [Intel Graphics]"
+   ]
+  }
+ },
+ "pciids_fabricante": {
+  "17aa": "Lenovo"
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "plasma",
+   "DISPLAY": ":0",
+   "GDMSESSION": null,
+   "LANG": "es_ES.UTF-8",
+   "SHELL": "/usr/bin/zsh",
+   "WAYLAND_DISPLAY": "wayland-1",
+   "XDG_CURRENT_DESKTOP": "KDE",
+   "XDG_SESSION_TYPE": "wayland"
+  },
+  "kvm": true,
+  "machine": "x86_64",
+  "procesos": 370,
+  "software": {
+   "desktop_version": "6.8.3",
+   "packages": [
+    [
+     "pacman",
+     2117
+    ],
+    [
+     "flatpak",
+     15
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "x86_64",
+   "node": "silux-pc",
+   "release": "7.3.6-zen1-2-zen",
+   "system": "Linux",
+   "version": "#1 ZEN SMP PREEMPT_DYNAMIC Sat, 28 Nov 2026 21:16:24 +0000"
+  }
+ },
+ "realpath": {
+  "/dev/nvme0n1p1": "/dev/nvme0n1p1",
+  "/dev/nvme0n1p2": "/dev/nvme0n1p2"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:   65401     860    0    0    0     0          0         0    65401     860    0    0    0     0       0          0\nenp0s31f6:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\nwlp0s20f3: 80397261   61518    0    0    0     0          0         0  2834194    8363    0    5    0     0       0          0\nvmnet1:       0       0    0    0    0     0          0         0        0      75    0    0    0     0       0          0\nvmnet8:       0       0    0    0    0     0          0         0        0      63    0    0    0     0       0          0\n",
+  "/proc/stat": "cpu  23947 251 6392 438845 2767 774 436 0 0 0\ncpu0 4179 33 820 27957 600 141 73 0 0 0\ncpu1 3559 16 702 29162 299 58 21 0 0 0\ncpu2 4061 19 913 28034 654 60 59 0 0 0\ncpu3 2778 37 527 30152 255 46 22 0 0 0\ncpu4 1496 15 580 31394 194 59 65 0 0 0\ncpu5 1317 24 501 31678 190 61 33 0 0 0\ncpu6 1053 23 341 32167 110 61 54 0 0 0\ncpu7 1053 9 317 32279 90 42 20 0 0 0\ncpu8 1067 9 354 32232 89 39 20 0 0 0\ncpu9 1015 28 344 32288 80 42 15 0 0 0\ncpu10 1020 24 394 32250 63 38 26 0 0 0\ncpu11 1249 8 458 31908 131 44 15 0 0 0\ncpu12 51 0 98 33668 2 6 4 0 0 0\ncpu13 41 0 37 33669 4 70 4 0 0 0\nintr 2449147 24 186 0 0 0 0 0 0 1 8665 0 0 142 0 1 0 0 0 616 0 0 0 0 0 0 0 0 0 0 0 0 0 1039 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 27932 692 1162 17956 23376 536 13513 10129 20776 7405 5789 9 2 37 29 0 0 3 15 0 24 1 21 3 0 64525 248 248 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 1 138 5704 150 198 2510 442 80 158 222 921 567 115 1455 192 211 164 3 168 6116 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 3358939\nbtime 1796760265\nprocesses 6815\nprocs_running 1\nprocs_blocked 1\nsoftirq 975633 19869 78264 17 14196 1868 0 8062 457449 6 395902\n",
+  "/sys/devices/pci0000:00/0000:00:02.0/drm/card1/gt/gt0/rc6_residency_ms": "306564\n",
+  "/sys/devices/pci0000:00/0000:00:02.0/drm/card1/gt/gt0/rps_act_freq_mhz": "0\n",
+  "/sys/devices/pci0000:00/0000:00:02.0/drm/card1/power/rc6_residency_ms": "306568\n",
+  "/sys/devices/pci0000:00/0000:00:1f.4/i2c-15/15-0050/hwmon/hwmon8/temp1_input": "41750\n",
+  "/sys/devices/platform/PNP0C0B:00/hwmon/hwmon1/fan1_input": "0\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon7/temp10_input": "52000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon7/temp14_input": "52000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon7/temp1_input": "52000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon7/temp2_input": "52000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon7/temp34_input": "49000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon7/temp35_input": "49000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon7/temp3_input": "53000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon7/temp4_input": "53000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon7/temp5_input": "53000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon7/temp6_input": "51000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon7/temp7_input": "51000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon7/temp8_input": "51000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon7/temp9_input": "51000\n",
+  "/sys/devices/platform/thinkpad_hwmon/hwmon/hwmon6/fan1_input": "1500\n",
+  "/sys/devices/platform/thinkpad_hwmon/hwmon/hwmon6/fan2_input": "1500\n",
+  "/sys/devices/platform/thinkpad_hwmon/hwmon/hwmon6/temp1_input": "48000\n",
+  "/sys/devices/platform/thinkpad_hwmon/hwmon/hwmon6/temp2_input": "46000\n",
+  "/sys/devices/platform/thinkpad_hwmon/hwmon/hwmon6/temp3_input": "0\n",
+  "/sys/devices/platform/thinkpad_hwmon/hwmon/hwmon6/temp4_input": "49000\n",
+  "/sys/devices/platform/thinkpad_hwmon/hwmon/hwmon6/temp5_input": "38000\n",
+  "/sys/devices/platform/thinkpad_hwmon/hwmon/hwmon6/temp6_input": "27000\n",
+  "/sys/devices/platform/thinkpad_hwmon/hwmon/hwmon6/temp7_input": "0\n",
+  "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "1261559\n",
+  "/sys/devices/system/cpu/cpufreq/policy1/scaling_cur_freq": "400000\n",
+  "/sys/devices/system/cpu/cpufreq/policy10/scaling_cur_freq": "1100846\n",
+  "/sys/devices/system/cpu/cpufreq/policy11/scaling_cur_freq": "1102172\n",
+  "/sys/devices/system/cpu/cpufreq/policy12/scaling_cur_freq": "400000\n",
+  "/sys/devices/system/cpu/cpufreq/policy13/scaling_cur_freq": "400000\n",
+  "/sys/devices/system/cpu/cpufreq/policy2/scaling_cur_freq": "1400000\n",
+  "/sys/devices/system/cpu/cpufreq/policy3/scaling_cur_freq": "1398148\n",
+  "/sys/devices/system/cpu/cpufreq/policy4/scaling_cur_freq": "1100117\n",
+  "/sys/devices/system/cpu/cpufreq/policy5/scaling_cur_freq": "1100248\n",
+  "/sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq": "1099345\n",
+  "/sys/devices/system/cpu/cpufreq/policy7/scaling_cur_freq": "1098789\n",
+  "/sys/devices/system/cpu/cpufreq/policy8/scaling_cur_freq": "1100250\n",
+  "/sys/devices/system/cpu/cpufreq/policy9/scaling_cur_freq": "1098356\n"
+ },
+ "spd_pages": {
+  "/sys/bus/i2c/devices/15-0050/eeprom": [
+   "ok",
+   "ENXIO",
+   "ENXIO",
+   "ENXIO",
+   "ENXIO",
+   "ENXIO",
+   "ENXIO",
+   "ENXIO"
+  ]
+ },
+ "statfs": {
+  "/": [
+   239559941,
+   158468637,
+   146618004,
+   4096
+  ],
+  "/boot/efi": [
+   523262,
+   511888,
+   511888,
+   4096
+  ]
+ },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 6278740,
+   "InitRDTimestampMonotonic": 1156685,
+   "UserspaceTimestampMonotonic": 2661513
+  },
+  "fallidos": [
+   "ira-power-monitor.service",
+   "syncthing@….service"
+  ]
+ },
+ "usbids": {
+  "8087:0033": [
+   "Intel Corp.",
+   "AX211 Bluetooth"
+  ]
+ }
+}

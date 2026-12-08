@@ -3301,6 +3301,19 @@ def monitor_name(monitor: Optional[Edid]) -> str:
             or maker(monitor.manufacturer) or monitor.manufacturer_id or DASH)
 
 
+def usb_display_outputs(outputs) -> str:
+    """«2 salidas de DisplayLink, por USB · 1 con monitor: ASUS VP228», for
+    the GPU that draws them; "" without any."""
+    if not outputs:
+        return ""
+    text = counted("gpu.displays.usb", len(outputs))
+    plugged = [d for d in outputs if d.connected]
+    if plugged:
+        text += " · " + counted("gpu.displays.usb.plugged", len(plugged),
+                                monitores=", ".join(monitor_name(d.monitor) for d in plugged))
+    return text
+
+
 def monitor_diagonal(monitor: Optional[Edid]) -> Optional[str]:
     """«26.7"», or «≈ 27"» when the monitor only gives whole centimetres.
 

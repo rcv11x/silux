@@ -585,6 +585,12 @@ class GpuSection(QWidget):
         self.displays_free.setWordWrap(True)
         self.displays_free.setFont(ui_font(theme.METRICS.small_pt))
         display_card.body.addWidget(self.displays_free)
+        # A USB display adapter's outputs, under the GPU that draws them.
+        self.displays_usb = QLabel("")
+        self.displays_usb.setObjectName("Muted")
+        self.displays_usb.setWordWrap(True)
+        self.displays_usb.setFont(ui_font(theme.METRICS.small_pt))
+        display_card.body.addWidget(self.displays_usb)
         self.displays_note = QLabel("")
         self.displays_note.setObjectName("Muted")
         self.displays_note.setWordWrap(True)
@@ -593,6 +599,7 @@ class GpuSection(QWidget):
         layout.addWidget(display_card)
 
         self._chip_signature: tuple = ()
+        self._usb_outputs: tuple = ()
 
     # -- construcción -------------------------------------------------------
 
@@ -742,12 +749,16 @@ class GpuSection(QWidget):
             self._notices_host.addWidget(aviso)
 
     def apply(self, gpu: Gpu, recorte: str = "", apis_on_this_machine: bool = False,
-              apis_not_asked: bool = False, codecs_note: str = "") -> None:
+              apis_not_asked: bool = False, codecs_note: str = "",
+              usb_outputs: tuple = ()) -> None:
         """`apis_not_asked`: OpenGL and Vulkan weren't asked yet, to keep a
         card asleep; that a card has none of them says nothing then.
-        `codecs_note` goes under the codecs (`render.patented_codecs`)."""
+        `codecs_note` goes under the codecs (`render.patented_codecs`), and
+        `usb_outputs` under the outputs: a USB adapter's, which this GPU
+        draws."""
         self._apis_en_el_equipo = apis_on_this_machine
         self._apis_not_asked = apis_not_asked
+        self._usb_outputs = usb_outputs
         d = render.DASH
         self.title.setText(render.gpu_name(gpu))
         # Va arriba, debajo del nombre: es lo que explica por qué las cifras de
@@ -919,6 +930,9 @@ class GpuSection(QWidget):
                                                salidas=", ".join(libres))
             if libres else "")
         self.displays_free.setVisible(bool(libres))
+        usb = render.usb_display_outputs(self._usb_outputs)
+        self.displays_usb.setText(usb)
+        self.displays_usb.setVisible(bool(usb))
         nota = render.displays_resolution_note(gpu.displays, gpu.driver) or ""
         self.displays_note.setText(nota)
         self.displays_note.setVisible(bool(nota))
@@ -1546,7 +1560,9 @@ class GraphicsPage(ScrollPage):
                 self._recortes.relevant(clave, ahora), ahora) or "",
                 apis_on_this_machine=any(g.apis for g in snapshot.gpus),
                 apis_not_asked=any(n.key == "prov.apis.asleep" for n in snapshot.notes),
-                codecs_note=render.patented_codecs(gpu, snapshot.system))
+                codecs_note=render.patented_codecs(gpu, snapshot.system),
+                usb_outputs=(snapshot.usb_display_outputs
+                             if gpu.index == snapshot.working_gpu else ()))
 
         self._apply_notices(snapshot)
 

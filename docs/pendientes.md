@@ -448,16 +448,14 @@ la memoria) no va: está propuesto en las notas
   núcleos por su `core_id` del kernel («Núcleo P 28» con seis núcleos P), y
   los P y los E salen mezclados por ese número (`core-ultra5-245k`). En un
   Alder Lake, igual: «Núcleo P 0, 4, 8… 28» (`i9-12900k`).
-* `providers/drm.py` · media · las salidas de DisplayLink (`evdi`, una
-  tarjeta DRM por salida, en `platform/evdi.N`) salen como gráficas: la
-  primera con el nombre de la integrada y «falta un driver», la segunda
-  como «Gráfica 2», y en Gráficos su «Ranura PCI» es «evdi.1». El volcado
-  de ese equipo (un Core Ultra 5 225U) no entra hasta que se decida qué se
-  enseña de ellas: hoy deja dos tests en rojo.
+* `providers/drm.py` · baja · de los adaptadores de pantalla USB solo se
+  reconoce `evdi` (DisplayLink, con volcado). `udl` (el DisplayLink del
+  kernel) y `gud` hacen lo mismo y saldrían como gráficas: falta un volcado
+  de cada uno.
 * `providers/sysfs_cpu.py` · media · los LP-E de un Arrow Lake-U (el
   silicio de Meteor Lake) cuentan como E: «2 P + 10 E». La regla escrita
-  arriba (los E que no comparten L3 con los P) ya tiene caso, en el
-  volcado de ese mismo Core Ultra 5 225U.
+  arriba (los E que no comparten L3 con los P) ya tiene caso
+  (`core-ultra5-225u`).
 * `providers/spd_modules.py` · media · con LPDDR5 soldada, Silux ofrece
   cargar `spd5118` para cuatro chips que el kernel registró desde la tabla
   DMI. El kernel solo registra lo que contesta a una lectura
