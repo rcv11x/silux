@@ -98,5 +98,19 @@ class TestCores(unittest.TestCase):
         self.assertEqual(self._summary(cpu), "8 núcleos · 8 hilos")
 
 
+class TestTheLowPowerCoresOfARealArrowLakeU(unittest.TestCase):
+    """A Core Ultra 5 225U, as dumped: no `cpu_lowpower` PMU, and two E cores
+    without L3. They came out as «2 P + 10 E»; Intel's sheet says 2 P, 8 E
+    and 2 LP E-cores."""
+
+    def test_two_p_eight_e_two_lp_e(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        cpu = shared_snapshot(EQUIPOS / "core-ultra5-225u").cpu
+        self.assertEqual(f"{render.cores_by_type(cpu)} · {render.threads(cpu.total_threads)}",
+                         "12 núcleos (2 P + 8 E + 2 LP-E) · 14 hilos")
+        self.assertEqual({c.index for c in cpu.logical if c.type_key == "low_power"}, {12, 13})
+
+
 if __name__ == "__main__":
     unittest.main()

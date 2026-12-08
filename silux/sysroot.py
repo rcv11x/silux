@@ -108,6 +108,11 @@ def did_record(space: str, key: Optional[Any] = None) -> bool:
     return str(key) in _recorded().get(space, {})
 
 
+def recorded_keys(space: str) -> list[str]:
+    """The questions the active dump answered under `space`."""
+    return list(_recorded().get(space, {}))
+
+
 def recorded(space: str, key: Any, function: Callable[..., T], *args,
              kind: Optional[type] = None, **kwargs) -> Optional[T]:
     """Call `function`, or return what it answered when the machine was dumped.

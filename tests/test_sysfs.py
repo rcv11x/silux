@@ -129,19 +129,48 @@ class TestCpuHibrida(unittest.TestCase):
         from silux import render
 
         self.assertIn(("/sys/devices/cpu_lowpower", "low_power"), REAL_HYBRID_PMUS)
-        _write(self.root / "cpu_atom" / "cpus", "16-17")
-        _write(self.root / "cpu_lowpower" / "cpus", "18-19")
-        with mock.patch.object(sysfs_cpu, "HYBRID_PMUS", (
-                (str(self.root / "cpu_core"), "performance"),
-                (str(self.root / "cpu_atom"), "efficiency"),
-                (str(self.root / "cpu_lowpower"), "low_power"))):
-            cpu = self._recolectar().freeze().cpu
+        # As on the chip: the LP E-cores, on the SoC tile, have no L3.
+        self._without_l3(18, 19)
+        cpu = self._with_lowpower_pmu("18-19").freeze().cpu
         self.assertEqual([(t.key, t.cores) for t in cpu.types],
                          [("performance", 8), ("efficiency", 2), ("low_power", 2)])
         types = tuple(dataclasses.replace(t, vendor="Intel") for t in cpu.types)
         self.assertEqual(render.cores_by_type(dataclasses.replace(cpu, types=types)),
                          "12 núcleos (8 P + 2 E + 2 LP-E)")
         self.assertEqual(render.core_type_label(types[2], True), "Núcleos LP-E (bajo consumo)")
+
+    def _without_l3(self, *cpus):
+        import shutil
+        for cpu in cpus:
+            shutil.rmtree(self.root / f"cpu{cpu}" / "cache" / "index3")
+
+    def _with_lowpower_pmu(self, lowpower: str) -> Draft:
+        _write(self.root / "cpu_atom" / "cpus", "16-17")
+        _write(self.root / "cpu_lowpower" / "cpus", lowpower)
+        with mock.patch.object(sysfs_cpu, "HYBRID_PMUS", (
+                (str(self.root / "cpu_core"), "performance"),
+                (str(self.root / "cpu_atom"), "efficiency"),
+                (str(self.root / "cpu_lowpower"), "low_power"))):
+            return self._recolectar()
+
+    def test_where_the_pmu_and_the_caches_disagree_no_lp_e(self):
+        """The PMU says 18-19 are LP-E, but they share the P cores' L3: it
+        isn't asserted, and the report says what each said."""
+        draft = self._with_lowpower_pmu("18-19")
+        cpu = draft.freeze().cpu
+        self.assertEqual([(t.key, t.cores) for t in cpu.types],
+                         [("performance", 8), ("efficiency", 4)])
+        notes = [n for n in draft.notes if n.key == "prov.cpu.lowpower.disagree"]
+        self.assertEqual([n.detail for n in notes],
+                         ["cpu_lowpower: 18,19; without the P cores' L3: none"])
+
+    def test_without_the_pmu_the_caches_tell_them(self):
+        # A Meteor Lake or an Arrow Lake-U: no `cpu_lowpower`, and two E
+        # cores without L3.
+        self._without_l3(18, 19)
+        cpu = self._recolectar().freeze().cpu
+        self.assertEqual([(t.key, t.cores) for t in cpu.types],
+                         [("performance", 8), ("efficiency", 2), ("low_power", 2)])
 
     def test_favoured_cores_reach_higher_than_the_rest(self):
         # Turbo Boost Max 3.0: two P-cores above the rest, and not the first.

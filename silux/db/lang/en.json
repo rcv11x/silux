@@ -1722,6 +1722,7 @@
   "prov.cpu.nofreq": "The kernel does not publish this processor's frequency.",
   "prov.cpu.nofreq.vm": "The hypervisor does not expose the processor frequency.",
   "prov.cpu.nofreq.vm.hint": "The host governs the clock: there is no cpufreq to read inside a virtual machine.",
+  "prov.cpu.lowpower.disagree": "The kernel and the caches don't agree on which cores are LP-E, so all of them show as E.",
   "prov.cpu.nosysfs": "The system does not publish the processor's topology.",
   "prov.cpu.nosysfs.hint": "Only happens on systems that are not Linux.",
   "prov.cpuid.failed": "The instruction that identifies the processor could not be used.",

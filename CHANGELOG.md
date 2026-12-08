@@ -28,6 +28,7 @@ que hace falta.
 - Una raíz o un `/home` cifrados con LUKS, o en LVM, cuentan en su partición: antes salían como espacio sin montar
 - Sensores nombra el procesador como el resto de la ventana, sin «w/ Radeon … Graphics» detrás
 - Un portátil cuyo firmware no da su nombre ya no sale como «placa suelta»
+- Los núcleos LP-E de Meteor Lake, Arrow Lake-U y Lunar Lake salen como LP-E, por sus cachés, y no como E; si el kernel dice otra cosa, no se afirma (experimental)
 
 ## 2026.12.8.1 (2026-12-08)
 

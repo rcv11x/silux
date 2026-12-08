@@ -120,6 +120,14 @@ def _amd_cores(cpus: tuple[int, ...]) -> dict[str, list[int]]:
     return groups if len(groups) == 2 else {}
 
 
+def _l3_sharers(cpu: int) -> set[int]:
+    """The CPUs that share this one's L3; none where it has no L3."""
+    for entry in pathlib.Path(sysroot.path(f"{SYS_CPU}/cpu{cpu}/cache")).glob("index*"):
+        if read_int(f"{entry}/level") == 3:
+            return set(parse_cpu_list(read_text(f"{entry}/shared_cpu_list")))
+    return set()
+
+
 class SysfsTopology(Provider):
     """CPUs by core type and socket, and the cache hierarchy."""
 
@@ -141,7 +149,10 @@ class SysfsTopology(Provider):
         draft.capabilities.add("sysfs-cpu")
         cpus = online_cpus()
 
-        by_type = self._classify(cpus)
+        by_type, disagreement = self._classify(cpus)
+        if disagreement:
+            draft.note("report.cpu.lowpower", Need.HARDWARE, _("prov.cpu.lowpower.disagree"),
+                       "", detail=disagreement, key="prov.cpu.lowpower.disagree")
         draft.hybrid = len(by_type) > 1
 
         packages: set[int] = set()
@@ -177,13 +188,16 @@ class SysfsTopology(Provider):
     # -- internals ----------------------------------------------------------
 
     @staticmethod
-    def _classify(cpus: tuple[int, ...]) -> dict[str, list[int]]:
+    def _classify(cpus: tuple[int, ...]) -> tuple[dict[str, list[int]], Optional[str]]:
+        """The CPUs by core type, and where the PMU and the caches disagree
+        on the LP-E cores, what each said."""
         buckets: dict[str, list[int]] = {}
         for path, key in HYBRID_PMUS:
             members = [c for c in parse_cpu_list(read_text(f"{path}/cpus")) if c in cpus]
             if members:
                 buckets[key] = members
 
+        disagreement = SysfsTopology._low_power_by_cache(buckets)
         assigned = {c for members in buckets.values() for c in members}
         leftover = [c for c in cpus if c not in assigned]
         if leftover:
@@ -196,11 +210,40 @@ class SysfsTopology(Provider):
             # publishes no PMU per type. It does say which core each CPU is,
             # which splits them just the same.
             if split := _arm_cores(tuple(buckets["general"])):
-                return split
+                return split, None
             # AMD publishes no PMU per type either: each core says which it is.
             if split := _amd_cores(tuple(buckets["general"])):
-                return split
-        return buckets or {"general": list(cpus)}
+                return split, None
+        return buckets or {"general": list(cpus)}, disagreement
+
+    @staticmethod
+    def _low_power_by_cache(buckets: dict[str, list[int]]) -> Optional[str]:
+        """An Intel's low-power E cores, by its caches: the E cores that
+        share no L3 with the P cores. They sit on another tile (Meteor
+        Lake's and Arrow Lake-U/H's SoC tile, Lunar Lake's low-power
+        island) and have no L3, or their own; Intel's sheets call them LP
+        E-cores. Before Linux 6.13 the kernel gives them no PMU of their
+        own (`cpu_lowpower`, Arrow Lake-H only), and they came out as E.
+
+        With that PMU, both have to agree; where they don't, no core is
+        called LP-E, and what each said is returned for the report."""
+        p_cores = set(buckets.get("performance", ()))
+        e_cores = buckets.get("efficiency", [])
+        # Without the P cores' L3 in sysfs there is nothing to compare with.
+        if not p_cores or not e_cores or not _l3_sharers(min(p_cores)):
+            return None
+        by_cache = sorted(c for c in e_cores + buckets.get("low_power", [])
+                          if not p_cores & _l3_sharers(c))
+        by_pmu = sorted(buckets.get("low_power", []))
+        if "low_power" not in buckets:
+            if by_cache and len(by_cache) < len(e_cores):
+                buckets["efficiency"] = [c for c in e_cores if c not in by_cache]
+                buckets["low_power"] = by_cache
+        elif by_cache != by_pmu:
+            buckets["efficiency"] = sorted(e_cores + buckets.pop("low_power"))
+            return (f"cpu_lowpower: {','.join(map(str, by_pmu))}; "
+                    f"without the P cores' L3: {','.join(map(str, by_cache)) or 'none'}")
+        return None
 
     @staticmethod
     def _caches_for(cpus: list[int]) -> list[Cache]:

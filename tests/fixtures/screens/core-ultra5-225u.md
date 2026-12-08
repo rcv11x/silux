@@ -7,7 +7,7 @@ silux-pc
 ### Procesador
 
 Intel Core Ultra 5 225U
-12 núcleos (2 P + 10 E) · 14 hilos · Core Ultra 5 (Arrow Lake-U)
+12 núcleos (2 P + 8 E + 2 LP-E) · 14 hilos · Core Ultra 5 (Arrow Lake-U)
 5.6 % 1.43 GHz 52.0 °C
 
 ### Gráfica
@@ -58,7 +58,7 @@ BIOS R30ET60W(1.60) · 2026-09-01
 ## CPU
 
 Intel Core Ultra 5 225U
-12 núcleos (2 P + 10 E) · 14 hilos · 1 socket
+12 núcleos (2 P + 8 E + 2 LP-E) · 14 hilos · 1 socket
 Core Ultra 5 (Arrow Lake-U) · BGA (soldado) · TSMC N3B · x86_64
 - Frecuencia: 1.43 GHz (400 MHz – 4.80 GHz)
 - Uso: 6 % (carga 0.72)
@@ -81,8 +81,6 @@ Core Ultra 5 (Arrow Lake-U) · BGA (soldado) · TSMC N3B · x86_64
 - CPU 11: 1.20 GHz  51° · 1.0 %
 - CPU 12: 1.10 GHz  49° · 0.0 %
 - CPU 13: 1.10 GHz  49° · 0.0 %
-
-★ Núcleo 0 y núcleo 1: los mejores núcleos de este procesador.
 
 ### Potencia y reposo
 
@@ -151,8 +149,8 @@ HT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · 
 - Tecnología: TSMC N3B
 - Encapsulado: BGA (soldado)
 - Arquitectura: x86_64
-- Núcleos: 10
-- Hilos: 10
+- Núcleos: 8
+- Hilos: 8
 - Virtualización: VT-x (soportada)
 - Voltaje: (necesita permisos)
 
@@ -166,8 +164,8 @@ HT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · 
 
 #### Relojes
 
-- Frecuencia: 1.18 GHz
-- Multiplicador: × 11.8
+- Frecuencia: 1.20 GHz
+- Multiplicador: × 12.0
 - Base: 1.30 GHz × 13.0
 - Mínima: 400 MHz × 4.0
 - Máxima (kernel): 1.30 GHz × 13.0
@@ -179,19 +177,72 @@ HT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · 
 - Preferencia de energía: balance_power
 
 Turbo desactivado: el silicio llegaría a 3.80 GHz
-No todas llegan igual: las CPU 4-11 suben hasta 1.30 GHz y las demás hasta 700 MHz. Son sus núcleos favoritos.
 
 #### Jerarquía de caché
 
-- L1 datos: 10 × 32 KiB, 8 vías línea 64 B · 1 hilo
-- L1 instr.: 10 × 64 KiB, 8 vías línea 64 B · 1 hilo
-- L2: 3 × 2 MiB, 16 vías línea 64 B · 4 hilos
+- L1 datos: 8 × 32 KiB, 8 vías línea 64 B · 1 hilo
+- L1 instr.: 8 × 64 KiB, 8 vías línea 64 B · 1 hilo
+- L2: 2 × 2 MiB, 16 vías línea 64 B · 4 hilos
 - L3: 12 MiB, 12 vías línea 64 B · 12 hilos
 
 #### Juego de instrucciones
 
 MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · VT-x
 66 banderas detectadas por CPUID · 45 no destacadas
+
+### Núcleos LP-E (bajo consumo)
+
+#### Procesador
+
+- Fabricante: Intel
+- Especificación: Intel(R) Core(TM) Ultra 5 225U
+- Nombre en clave: Core Ultra 5 (Arrow Lake-U)
+- Tecnología: TSMC N3B
+- Encapsulado: BGA (soldado)
+- Arquitectura: x86_64
+- Núcleos: 2
+- Hilos: 2
+- Virtualización: VT-x (soportada)
+- Voltaje: (necesita permisos)
+
+##### Identificación (CPUID)
+
+- Familia: 6 (0x6)
+- Modelo: 181 (0xB5)
+- Stepping: 0
+- Firma CPUID: 0x000B0650
+- Microcódigo: —
+
+#### Relojes
+
+- Frecuencia: 1.10 GHz
+- Mínima: —
+- Máxima (kernel): 700 MHz
+- Turbo: desactivado
+- Driver: —
+- Gobernador: —
+- Preferencia de energía: —
+
+#### Jerarquía de caché
+
+- L1 datos: 2 × 32 KiB, 8 vías línea 64 B · 1 hilo
+- L1 instr.: 2 × 64 KiB, 8 vías línea 64 B · 1 hilo
+- L2: 2 MiB, 16 vías línea 64 B · 2 hilos
+
+#### Juego de instrucciones
+
+MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · VT-x
+66 banderas detectadas por CPUID · 45 no destacadas
+
+> **Este equipo no lo expone**
+> Esta máquina no publica su reloj base por ninguna vía.
+
+> **Este equipo no lo expone**
+> Este equipo no publica su reloj de referencia (BCLK).
+
+> **Este equipo no lo expone**
+> Este procesador no publica su frecuencia máxima de fábrica.
+> La máxima que aplica el kernel sí está, en su fila.
 
 > **Hace falta elevar permisos**
 > El consumo del procesador se lee con permisos de administrador.
@@ -200,8 +251,8 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 ## Cachés
 
 23.2 MiB de caché en total
-7 cachés distintas sobre 12 núcleos y 14 hilos
-L1 datos P 96 KiB · L1 datos E 320 KiB · L1 instr. P 128 KiB · L1 instr. E 640 KiB · L2 P 4 MiB · L2 E 6 MiB · L3 12 MiB
+10 cachés distintas sobre 12 núcleos y 14 hilos
+L1 datos P 96 KiB · L1 datos E 256 KiB · L1 datos LP-E 64 KiB · L1 instr. P 128 KiB · L1 instr. E 512 KiB · L1 instr. LP-E 128 KiB · L2 P 4 MiB · L2 E 4 MiB · L2 LP-E 2 MiB · L3 12 MiB
 
 ### Quién comparte qué
 
@@ -212,11 +263,14 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
 |---|---|---|---|---|---|---|---|
 | L1 datos P | 48 KiB | 2 | 96 KiB | 12 | 64 B | 64 | 2 hilos |
-| L1 datos E | 32 KiB | 10 | 320 KiB | 8 | 64 B | 64 | 1 hilo |
+| L1 datos E | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 1 hilo |
+| L1 datos LP-E | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 1 hilo |
 | L1 instr. P | 64 KiB | 2 | 128 KiB | 16 | 64 B | 64 | 2 hilos |
-| L1 instr. E | 64 KiB | 10 | 640 KiB | 8 | 64 B | 128 | 1 hilo |
+| L1 instr. E | 64 KiB | 8 | 512 KiB | 8 | 64 B | 128 | 1 hilo |
+| L1 instr. LP-E | 64 KiB | 2 | 128 KiB | 8 | 64 B | 128 | 1 hilo |
 | L2 P | 2 MiB | 2 | 4 MiB | 16 | 64 B | 2048 | 2 hilos |
-| L2 E | 2 MiB | 3 | 6 MiB | 16 | 64 B | 2048 | 4 hilos |
+| L2 E | 2 MiB | 2 | 4 MiB | 16 | 64 B | 2048 | 4 hilos |
+| L2 LP-E | 2 MiB | 1 | 2 MiB | 16 | 64 B | 2048 | 2 hilos |
 | L3 | 12 MiB | 1 | 12 MiB | 12 | 64 B | 16384 | 12 hilos |
 
 ### Vías y conjuntos
@@ -793,8 +847,8 @@ SENSORES · 71 en 11 dispositivos
     - Núcleo E 5 · 51.0 °C
     - Núcleo E 6 · 51.0 °C
     - Núcleo E 7 · 51.0 °C
-    - Núcleo E 8 · 49.0 °C
-    - Núcleo E 9 · 49.0 °C
+    - Núcleo LP-E 0 · 49.0 °C
+    - Núcleo LP-E 1 · 49.0 °C
   - Uso · 15
     - Total · 5.6 %
     - CPU 0 · 39.6 %
@@ -886,6 +940,9 @@ ThinkPad: el driver numera las temperaturas sin decir dónde está cada sonda. D
 
 **Datos que faltan:**
 
+- `cpu.clocks.base_hz` (este equipo no lo expone): Esta máquina no publica su reloj base por ninguna vía.
+- `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
+- `cpu.clocks.max_turbo_hz` (este equipo no lo expone): Este procesador no publica su frecuencia máxima de fábrica.
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): Del chip SPD de la memoria solo se lee su primera página: para pasar a las demás el driver tiene que escribir en el chip, y el equipo lo impide. (15-0050: ENXIO)
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.

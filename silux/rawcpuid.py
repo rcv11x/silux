@@ -80,6 +80,12 @@ class CpuidError(RuntimeError):
 # between P and E cores.
 _pinned_cpu: Optional[int] = None
 
+# The leaves a hybrid's cores answer alike: vendor, family and model, the
+# instruction set and the brand string. Not the caches (4), the topology
+# (0xB, 0x1F), the core type (0x1A) nor the clocks (0x16).
+_SAME_ON_EVERY_CORE = frozenset((0x0, 0x1, 0x7, 0xD, 0x8000_0000, 0x8000_0001,
+                                 0x8000_0002, 0x8000_0003, 0x8000_0004))
+
 
 def machine() -> str:
     """`platform.machine()`, or the dumped machine's."""
@@ -149,8 +155,23 @@ class CpuidReader:
         answer, and a mounted dump replays it without running the instruction.
         """
         cpu = "*" if _pinned_cpu is None else _pinned_cpu
-        return sysroot.recorded("cpuid", f"{cpu}:{leaf}:{subleaf}",
-                                self._ask, leaf, subleaf) or (0, 0, 0, 0)
+        answer = sysroot.recorded("cpuid", f"{cpu}:{leaf}:{subleaf}", self._ask, leaf, subleaf)
+        if answer is None and cpu != "*" and sysroot.active() and leaf in _SAME_ON_EVERY_CORE:
+            answer = self._as_another_cpu_answered(leaf, subleaf)
+        return answer or (0, 0, 0, 0)
+
+    def _as_another_cpu_answered(self, leaf: int, subleaf: int):
+        """A dump only has the CPUs asked when it was made, and a core type
+        told apart later (the LP-E cores) has none of its own. The package's
+        answer, or the first CPU's that was asked: the identity leaves are
+        the same on every core of a hybrid (the same family, model and
+        instruction set)."""
+        suffix = f":{leaf}:{subleaf}"
+        asked = sorted((k for k in sysroot.recorded_keys("cpuid") if k.endswith(suffix)),
+                       key=lambda k: (k[0] != "*", k))
+        if not asked:
+            return None
+        return sysroot.recorded("cpuid", asked[0], self._ask, leaf, subleaf)
 
     def _ask(self, leaf: int, subleaf: int) -> tuple[int, int, int, int]:
         self._call(self._regs, leaf, subleaf)

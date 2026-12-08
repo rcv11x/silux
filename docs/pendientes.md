@@ -361,10 +361,12 @@ la memoria) no va: está propuesto en las notas
   una nota. Para enseñarla, hace falta la tabla del firmware de esas
   generaciones, o una tarjeta con la que comparar contra lo que mide la
   placa.
-* `providers/sysfs_cpu.py` · baja · los núcleos LP-E de un Meteor Lake
-  salen como E: el kernel los pone en `cpu_atom` con los demás (solo los de
-  Arrow Lake-H tienen su `cpu_lowpower`). La regla, cuando haya un volcado
-  de uno: los E que no comparten L3 con los P son LP-E.
+* `providers/sysfs_cpu.py` · baja · los LP-E por sus cachés (los E que no
+  comparten L3 con los P) solo están probados con un Arrow Lake-U
+  (`core-ultra5-225u`); faltan un Meteor Lake, un Arrow Lake-H con
+  `cpu_lowpower` (para ver que las dos fuentes coinciden) y un Lunar Lake.
+  Ese volcado no guarda la frecuencia ni el MSR de sus LP-E: su ficha sale
+  con guiones hasta volcarlo otra vez.
 * `providers/drm.py` · media · en una Intel con i915, cada puerto digital
   publica un conector DisplayPort y otro HDMI, y «salidas libres» los
   cuenta como dos: un equipo con dos DisplayPort salía con cuatro libres
@@ -450,10 +452,6 @@ la memoria) no va: está propuesto en las notas
   reconoce `evdi` (DisplayLink, con volcado). `udl` (el DisplayLink del
   kernel) y `gud` hacen lo mismo y saldrían como gráficas: falta un volcado
   de cada uno.
-* `providers/sysfs_cpu.py` · media · los LP-E de un Arrow Lake-U (el
-  silicio de Meteor Lake) cuentan como E: «2 P + 10 E». La regla escrita
-  arriba (los E que no comparten L3 con los P) ya tiene caso
-  (`core-ultra5-225u`).
 * `providers/spd_modules.py` · media · con LPDDR5 soldada, Silux ofrece
   cargar `spd5118` para cuatro chips que el kernel registró desde la tabla
   DMI. El kernel solo registra lo que contesta a una lectura
