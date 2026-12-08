@@ -173,9 +173,12 @@ parte inglesa de las notas de la versión va a `CHANGELOG.en.md`, con el mismo
 título: los dos van dentro de Silux para enseñar las novedades al
 actualizar, y un test exige las mismas versiones y días en los dos.
 
-Una segunda versión el mismo día no lleva un cuarto número: sale con la
-fecha del día siguiente. Las copias de la 2026.12.5 y anteriores se saltan
-una versión de cuatro números y no la ofrecen.
+La versión normal es la fecha (`2026.12.9`). Si el mismo día hay que
+corregir algo de una versión ya publicada, la corrección lleva un cuarto
+número (`2026.12.8.1`, `.2`…). La 2026.12.6 y siguientes la reciben
+directamente. Las anteriores leen solo tres números: se saltan la
+corrección, ofrecen la versión que corrige y, desde ella, la corrección
+(`tests/test_rolling_release.py`).
 
 Se publica como release normal, no *prerelease*, con la versión como
 etiqueta (sin «v») y como título: así sale como «Latest» en GitHub y la encuentran las
@@ -183,8 +186,9 @@ copias de las pruebas, en cualquier canal (`docs/arquitectura.md`).
 
 Las AppImage que se suben son las del CI del commit de publicar, y antes de
 `gh release create` pasan `python3 tools/comprobar_appimages.py ETIQUETA
-CARPETA`: las dos tienen que coincidir con `SHA256SUMS` y decir con
-`--version` exactamente la etiqueta. Una construida antes de ese commit dice
+CARPETA`: la etiqueta tiene que ser una versión que el actualizador lea
+(tres números, o cuatro en una corrección, sin «v»), y las dos tienen que
+coincidir con `SHA256SUMS` y decir con `--version` exactamente esa etiqueta. Una construida antes de ese commit dice
 la versión anterior, y el actualizador, que compara la etiqueta con lo que
 dice la AppImage, ofrecería la release sin parar a quien ya la tiene. Si no
 sale con 0, no se publica.

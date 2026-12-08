@@ -528,7 +528,9 @@ actualizador lee `2026.11.28` como una versión final más nueva, en el canal
 que tengan elegido, si la release es normal
 (`tests/test_date_versions_on_old_updaters.py`, con una copia del
 actualizador de cada prueba). Por eso cada versión se publica como release
-normal, y como mucho una al día: la versión es la fecha.
+normal, y la versión es la fecha. Una corrección de una versión publicada,
+el mismo día, lleva un cuarto número (`2026.12.8.1`): desde la 2026.12.6
+llega directamente, y a las anteriores en dos saltos.
 
 ## El envío del informe
 

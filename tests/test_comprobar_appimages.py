@@ -55,6 +55,20 @@ class TestTheCheck(unittest.TestCase):
         [problem] = tool.problems("2026.12.7", where)
         self.assertIn(tool.SUMS, problem)
 
+    def test_a_correction_with_its_fourth_number_passes(self):
+        where = folder(self, {name: "2026.12.8.1" for name in tool.APPIMAGES})
+        self.assertEqual(tool.problems("2026.12.8.1", where), [])
+        # The version it corrects, still inside, stops it.
+        where = folder(self, {name: "2026.12.8" for name in tool.APPIMAGES})
+        self.assertEqual(len(tool.problems("2026.12.8.1", where)), 2)
+
+    def test_a_tag_the_updater_cant_read_stops_it(self):
+        for tag in ("v2026.12.8", "2026.12.8-1", "2026.12.8.1.1", "0.5.0rc1"):
+            with self.subTest(tag=tag):
+                where = folder(self, {name: tag for name in tool.APPIMAGES})
+                [problem] = tool.problems(tag, where)
+                self.assertIn("no es una versión", problem)
+
     def test_a_missing_one_stops_it(self):
         where = folder(self, {tool.APPIMAGES[0]: "2026.12.7"})
         self.assertTrue(any("falta" in p for p in tool.problems("2026.12.7", where)))

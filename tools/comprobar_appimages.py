@@ -21,6 +21,11 @@ import re
 import subprocess
 import sys
 
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from silux import updates  # noqa: E402
+
 APPIMAGES = ("silux-x86_64.AppImage", "silux-x86_64-compat.AppImage")
 SUMS = "SHA256SUMS"
 # «silux 2026.12.7 (20261207.1a2b3c4d)», «… (20261207.1a2b3c4d-compat)».
@@ -35,6 +40,12 @@ def version_of(output: str) -> str | None:
 
 
 def problems(tag: str, folder: pathlib.Path) -> list[str]:
+    # As the updater reads it, without «v»: a date, or a date and a fourth
+    # number for a correction of a published version. Any other tag reaches
+    # nobody.
+    if tag.startswith("v") or updates.parse_version(tag) is None:
+        return [f"«{tag}» no es una versión: AAAA.M.D, o AAAA.M.D.N para corregir "
+                "una ya publicada"]
     found = []
     sums_file = folder / SUMS
     if not sums_file.is_file():

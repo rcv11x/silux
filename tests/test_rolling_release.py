@@ -30,8 +30,8 @@ class TestTheVersion(unittest.TestCase):
         datetime.date(*(int(n) for n in match.groups()[:3]))
 
     def test_each_version_once(self):
-        # Another release the same day takes a fourth number, never the
-        # same version again.
+        # A correction the same day takes a fourth number, never the same
+        # version again.
         import pathlib
         changelog = (pathlib.Path(__file__).resolve().parent.parent / "CHANGELOG.md").read_text(
             encoding="utf-8")
@@ -96,6 +96,31 @@ class TestASecondReleaseTheSameDay(unittest.TestCase):
         self.assertFalse(updates.is_current(found, "2026.12.6"))
         self.assertFalse(updates.is_newer(found, "2026.12.7"))
         self.assertFalse(updates.is_newer(updates.release_for_tag("2026.12.6"), "2026.12.6.1"))
+
+    def test_from_2026_12_6_on_it_comes_straight(self):
+        # A correction of a published version the same day: the published
+        # 2026.12.6's updater, the first to read a fourth number, offers it
+        # directly, and so does today's to whoever has the version it fixes.
+        from tests.test_date_versions_on_old_updaters import load
+        old = load("updates_2026_12_6.py", "2026.12.6")
+        listing = json.dumps([release("2026.12.8.1"), release("2026.12.8")]).encode()
+        found = old.check(lambda url, timeout: io.BytesIO(listing))
+        self.assertEqual(found.tag, "2026.12.8.1")
+        self.assertTrue(old.is_newer(found, "2026.12.6"))
+        found = updates.check(landing_on("2026.12.8.1"))
+        self.assertTrue(updates.is_newer(found, "2026.12.8"))
+
+    def test_before_2026_12_6_in_two_steps(self):
+        # 2026.12.5 skips the correction and takes the version it fixes;
+        # from there, the correction.
+        from tests.test_date_versions_on_old_updaters import load
+        old = load("updates_2026_12_5.py", "2026.12.5")
+        listing = json.dumps([release("2026.12.8.1"), release("2026.12.8")]).encode()
+        first = old.check(lambda url, timeout: io.BytesIO(listing))
+        self.assertEqual(first.tag, "2026.12.8")
+        self.assertTrue(old.is_newer(first, "2026.12.5"))
+        second = updates.check(landing_on("2026.12.8.1"))
+        self.assertTrue(updates.is_newer(second, "2026.12.8"))
 
     def test_it_crosses_to_the_child_and_back(self):
         # The check runs in a child process and comes back as JSON.
