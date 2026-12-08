@@ -27,7 +27,7 @@ noviembre de 2026 cuentan como ocupado el 5 % que ext4 reserva para root: su
 | `qemu-kvm` | «QEMU Virtual CPU version 2.5+» (`qemu64` con el vendedor Intel y las banderas de x86-64-v2-AES de Proxmox) | VGA estándar de QEMU (bochs-drm) | Debian 13, kernel 6.12, dentro de una máquina QEMU/KVM `pc-i440fx` con SeaBIOS, hecha el 20 de noviembre de 2026 para reproducir la de un probador: AHCI con descartes, e1000, tableta USB y el OpenGL de Mesa (llvmpipe). Sin cpufreq, sin sensores y sin zonas térmicas |
 | `5800x3d` | AMD Ryzen 7 5800X3D (Zen 3, AM4) | Radeon RX 9070 XT | CachyOS, kernel 7.3; placa X570, dos monitores, cinco discos (dos montados fuera del sistema). De las interfaces de Docker queda una de cada. **Rehecho el 23 de noviembre de 2026**, sin permisos, con el volcado de la prueba11: la segunda lectura de los contadores (uso, ritmos y consumo de la gráfica en el volcado), el modo que tiene puesto cada monitor, los campos de statfs (el ocupado y el libre como `df`) y lo enchufado por USB con su vendor:product |
 
-| `i5-1135g7` | Intel Core i5-1135G7 (Tiger Lake-UP3) | Iris Xe | El ThinkPad T14 Gen 2i del autor, importado del anexo de su informe de la prueba4 (`tools/importar_informe.py`), el 21 de noviembre de 2026. CachyOS, kernel 7.3; 8 GB soldados y un SODIMM Kingston (el único SPD del bus), Wi-Fi, un túnel de WireGuard (sale como `interfaz1`), batería, `thinkpad_acpi` y una zona `acpitz` que mide de verdad. RAPL solo para root: es el único volcado con el candado del consumo |
+| `i5-1135g7` | Intel Core i5-1135G7 (Tiger Lake-UP3) | Iris Xe | Un ThinkPad T14 Gen 2i, importado del anexo de un informe de la prueba4 (`tools/importar_informe.py`), el 21 de noviembre de 2026. CachyOS, kernel 7.3; 8 GB soldados y un SODIMM Kingston (el único SPD del bus), Wi-Fi, un túnel de WireGuard (sale como `interfaz1`), batería, `thinkpad_acpi` y una zona `acpitz` que mide de verdad. RAPL solo para root: es el único volcado con el candado del consumo |
 | `i7-10700f` | Intel Core i7-10700F (Comet Lake-S) | GeForce RTX 4060 (nvidia 595) | Un sobremesa, importado del anexo de un informe de la prueba5, el 21 de noviembre de 2026 (antes, del de la prueba4). Gentoo con OpenRC, kernel 6.18, con carga en un hilo; MSI H410M-A PRO, dos TEAMGROUP-UD4-3200 con XMP 2.0 (el primer SPD con XMP de la suite), NVML grabada (sin el consumo, que su driver no dio), sin el cargador de OpenCL (el único volcado con un paquete del sistema que falta), estados de reposo de la tabla ACPI y `acpitz` de relleno |
 | `i5-12450h` | Intel Core i5-12450H (Alder Lake-H, híbrido) | UHD Graphics + GeForce RTX 4050 Laptop (nvidia 550) | Un portátil Lenovo LOQ 15IRH8, importado del anexo de un informe de la prueba5 el 21 de noviembre de 2026 y **rehecho con el de la prueba8** el 22. Debian 13, kernel 6.12; dos SODIMM DDR5 con `spd5118` cargado pero sin el SPD legible y su sensor de temperatura, los contadores del controlador de memoria, de dos campos, que el ayudante aún no abre, la página 0 del SPD que su dueño leyó con `dd` (las demás dan ENXIO), Vulkan con la UHD (Mesa 25.0.7) y OpenGL de la NVIDIA, y NVML grabada. Lo que su prueba5 grababa de Vulkan (sin la Intel) va en `tests/test_loq_prueba5.py` |
 | `i5-12450h-no-driver` | el mismo | la misma, sin su módulo `nvidia` | El mismo equipo que `i5-12450h`, importado del anexo de un informe de la 2026.12.8.1 el 9 de diciembre de 2026, con el kernel 6.12.118: el módulo de NVIDIA no se compiló para él y la 4050 queda en el bus sin driver, con el de usuario instalado (NVML contesta `DRIVER_NOT_LOADED`). Trae el modo conservación de la batería activo, Vulkan y OpenGL con la UHD y `systemd-modules-load` caído. `i5-12450h` se queda por la 4050 con el driver 550 |
@@ -85,23 +85,6 @@ Lo que en AMD se escribió sin la pieza delante: un `k10temp` que publique
 Tdie además de Tctl (los Ryzen con desplazamiento: 1700X, 1800X y los
 Threadripper de las dos primeras generaciones). Se enseña Tdie, por lo que
 dice la documentación del kernel; el 5800X3D solo tiene Tctl.
-
-## Lo que ha llegado de la gente
-
-Una línea por equipo del que ha llegado un informe, sin quién lo mandó. Los
-informes y el detalle de cada fallo están en las notas privadas del autor;
-lo que se arregla, en el CHANGELOG. «A ciegas»: arreglado con lo que dice el
-informe, sin haberlo visto todavía en ese equipo.
-
-| Equipo | Procesador | Placa | Memoria | Gráfica | Sistema | Versión | Permisos | Lo que salió mal | Estado |
-|---|---|---|---|---|---|---|---|---|---|
-| Sobremesa | Intel Core i7-10700F | MSI H410M-A PRO | DDR4 Team Group, con XMP | GeForce RTX 4060 (nvidia 595) | Gentoo, OpenRC | 0.4-prueba1, 0.4-prueba2, 0.4-prueba4, 0.4-prueba5 | sí | XMP mal leído; consumo de la NVIDIA «—»; 8,2 GB de VRAM; versión del driver sin un cero; «Escrito en total» del Kingston A400; OpenRC como «init»; los C-states; en la prueba2, «?» en Sistema con OpenRC | En la prueba4 el anexo salió entero y Sistema bien; con él, el XMP, los C-states y la NVIDIA en Sensores, arreglados. En la prueba5 (el volcado `i7-10700f`) se ven en su equipo el XMP, la NVIDIA en Sensores y RAPL con núcleos y DRAM; el consumo de la NVIDIA sigue sin salir, y desde la prueba6 dice qué contestó NVML |
-| Portátil Lenovo LOQ 15IRH8 | Intel Core i5-12450H | Lenovo | DDR5-4800 | UHD + GeForce RTX 4050 Laptop | Debian 13 | 0.4-prueba1 (normal y compat), 0.4-prueba2, 0.4-prueba5, 0.4-prueba8 | sí | Sin tiempos de arranque con el compat; la L3 contada dos veces; la dedicada dormida «sin driver»; nombres en bruto; el anexo de la prueba2 no salió (NVIDIA) | Arreglados en la prueba2 y la prueba3. En la prueba5 el anexo salió entero (es el volcado `i5-12450h`): comprobados el ventilador y las rayas de la NVIDIA, el aviso de la UHD y el espacio reservado; siguen el SPD de la DDR5, las bibliotecas de la UHD y el tráfico de memoria. La prueba8 rehízo el volcado: el SPD de la DDR5 sigue sin leerse, su sensor de temperatura sin módulo, el tráfico de memoria como un fallo, la versión de Mesa de la UHD sin «Mesa», el paquete de `pnp.ids` en Debian y los núcleos P y E sin distinguir en Sensores |
-| Máquina virtual (QEMU/KVM en Proxmox) | QEMU Virtual CPU | — | — | VGA de QEMU | Debian | 0.4-prueba1 (compat) | sí | El procesador como un Xeon; el disco como HDD y SMR; permisos para lo que no tiene; rayas | Arreglados en la prueba2, comprobados con el volcado `qemu-kvm` |
-| Sobremesa | AMD Athlon 3000G | MSI A320M-A PRO | 4 GB DDR4-2400, un módulo | Radeon Vega 3 integrada | Arch | 0.3.0, 0.4-prueba1 | sí | Sin frecuencia (no hay cpufreq); «Turbo —»; la tabla PCI de una APU; rayas en Gráficos; un pendrive como HDD; «Memoria prestada al sistema»; sin aviso de errores de cable | Frecuencia y turbo hechos, para la siguiente; lo demás, pendiente o a falta de su volcado |
-| Portátil Lenovo V130-15IGM | Intel Celeron N4000 | Lenovo | 8 GB | UHD 600 | Debian 13, XFCE | 0.4-prueba2 | no | El anexo no salió (la puerta de enlace y un pendrive) | Arreglado en la prueba3 |
-| Portátil ThinkPad T14 Gen 2i | Intel Core i5-1135G7 | Lenovo | 16 GB DDR4-3200 (8 soldados y un SODIMM) | Iris Xe | CachyOS | 0.4-prueba2, 0.4-prueba4 | sí | En la prueba2, el anexo no salió (el equipo se llama como su marca), los puertos USB-C y la nota pegada en Sensores. En la prueba4 el anexo salió entero (es el volcado `i5-1135g7`), y con él: el SPD de la ranura pegado a lo soldado, el Kingston sin fabricante y el candado del consumo, que no hacía nada | Los de la prueba2, comprobados en la prueba4; los de la prueba4, arreglados y comprobados con su volcado |
-| Sobremesa | Intel Celeron G3900 | ASUS H110M-D | 4 GB DDR4-2133, un módulo | HD Graphics 510 | Linux Mint 22.3 | 0.4-prueba8 | sí | «Turbo desactivado» en un procesador sin turbo; los paquetes de la Wi-Fi USB (`rtl8192eu`) imposibles para su MTU; la Wi-Fi sin modelo y con «Ranura PCI»; ZFS como «módulo propietario»; «Rev X.0x» como revisión; la tele a 1360×768 y 72" cuando iba a 1920×1080 y es de 32"; «0 W» en Gráficos; DIMM y UDIMM; la zona PP1 de RAPL como «Uncore» | Volcado `celeron-g3900`; en la prueba10 |
 
 ## Por plataforma
 
@@ -195,48 +178,8 @@ es el tipo de memoria y los ROPs: NVML no los publica.
 esta máquina no hay ningún aarch64. Quien lo pruebe en uno, que contraste con
 `lscpu`.
 
-## Lo que trajo el ThinkCentre M80q
+## El voltaje del núcleo en Intel
 
-Capturas del 1 de septiembre de 2026, de la misma persona que mandó la máquina
-virtual del día anterior y esta vez desde su equipo: un Lenovo ThinkCentre M80q
-(i5-10500T, UHD 630, 31 GB en dos SODIMM, Manjaro con XFCE) y con los permisos
-ya dados, así que es el equipo ajeno más completo que ha pasado por aquí: 45
-sensores y catorce fuentes activas, `msr`, `smbios`, `spd` y `rapl` incluidos.
-Tres fallos confirmados leyendo el código, los tres ya arreglados, y dos que
-necesitan su informe:
-
-- **El titular era el código de placa OEM y no el nombre del equipo**: salía
-  «Lenovo 316C» donde eso es un ThinkCentre M80q. **Hecho**, y la solución no
-  fue la que parecía: ampliar la lista de chasis no habría cerrado nada, porque
-  los sobremesas de marca suelen declararse «Desktop» a secas. Ver la lección
-  de abajo.
-- **El ⚠ «por debajo de su velocidad» salta por un redondeo**: un SK Hynix
-  catalogado a 2667 y funcionando a 2666 es el mismo grado JEDEC (DDR4-2666 son
-  1333,33 MHz, o sea 2666,67 MT/s, que unos redondean arriba y otros abajo) y
-  `MemoryModule.underclocked` comparaba `actual < rated` a pelo. **Hecho**:
-  margen del 1 %, que no puede confundir dos grados (los contiguos están a 133
-  MT/s en DDR4 y a 400 en DDR5) y absorbe el redondeo, que es de un MT/s.
-- **Y el consejo manda a la BIOS a por algo imposible**: con un módulo de 3200
-  y otro de 2667, la frase «va a 2666 de los 3200 que declara admitir, suele ser
-  el perfil rápido sin activar» es falsa, porque el conjunto va al ritmo del más
-  lento y ese equipo no verá 3200 active lo que active. `_apply_avisos` toma
-  `lentos[0]` y usaba su velocidad catalogada, así que el diagnóstico salía
-  del módulo rápido e ignoraba al que manda. **Hecho**: el techo es el mínimo
-  de los catalogados y hay tres respuestas donde había dos (hay margen, no hay
-  margen pero uno declara más, o no hay nada que decir), en
-  `render.memory_speed_warning`.
-- **Por confirmar**: la insignia del hostname dice `none`, resaltada como si
-  fuera la identidad del equipo. El kernel usa `(none)` cuando nadie lo
-  configuró, y si es eso, es un «sin configurar» pintado como un nombre. Y en
-  «Perfiles y temporizaciones» solo sale el módulo A, aunque del B se leyó el
-  SPD entero.
-
-Lo que hay que pedirle, por orden: el informe con permisos; los sensores; y el
-almacenamiento, que sería el primer SMART ajeno.
-
-**El voltaje en Intel ya no hace falta pedirlo: está validado.** El 1 de
-septiembre de 2026, en el i5-10400 donde se escribió el contador del IMC:
-`IA32_PERF_STATUS` devolvió `0x00001bb800001d00`, cuyos bits 47:32 son 7096, y
-7096 ÷ 8192 = 0,8662 V, que es lo que enseña la ficha. Ese camino se había
-escrito a la vez que el de AMD y solo se había comprobado en el 5800X3D, así
-que era la mitad no probada de la misma función.
+Validado en un i5-10400: `IA32_PERF_STATUS` devolvió `0x00001bb800001d00`,
+cuyos bits 47:32 son 7096, y 7096 ÷ 8192 = 0,8662 V, lo que enseña la ficha.
+Es la misma función que lee el de AMD, comprobada antes en un 5800X3D.

@@ -55,16 +55,19 @@ From source, the same with `uv run python -m silux.cli`.
 ./silux-x86_64.AppImage --report report.md
 ```
 
-Or from the window: Settings → «View and save the report…», which shows it to
-you before saving it. «Send my report…», beside it, also copies it and opens
-#silux-app-chat on Discord for you to paste it: nothing is sent by itself.
+Or from the window: Settings → "Send my report…" shows you the report
+first. From there you choose:
+- **Send**: it goes, anonymous, to Silux's author, who keeps it on his
+  server and in a private Discord channel. Your IP isn't stored. You get a
+  number to quote if you ask about it.
+- **Save** it, and attach it to an
+  [issue](https://github.com/rcv11x/silux/issues) (with the
+  ["Send your report"](https://github.com/rcv11x/silux/issues/new?template=send-your-report.yml)
+  template).
+- **Paste** it in the #silux-app-chat channel on the UniversoLinux Discord.
 
-It asks for your password so the report also includes what only the
-administrator can read. At the end it carries the raw data it read, which let
-Silux's tests reproduce your machine. It leaves out the machine's name, its
-addresses and every serial number: look it over and attach it to an
-[issue](https://github.com/rcv11x/silux/issues) (so that Silux recognises your
-machine better, with the
-[«Send your report»](https://github.com/rcv11x/silux/issues/new?template=send-your-report.yml)
-template), or share it in the #silux-app-chat channel on the UniversoLinux
-Discord.
+Nothing is sent until you press "Send". It can ask for your password, so the
+report also includes what only the administrator can read. At the end it
+carries the raw data it read, which lets Silux's tests reproduce your
+machine. It leaves out the machine's name, its addresses and every serial
+number.

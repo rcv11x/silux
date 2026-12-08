@@ -55,8 +55,8 @@ Lo que salió de los informes de las pruebas y no se pudo arreglar sin más
 datos de su equipo, o quedó por hacer. El volcado llega en el anexo de cada
 informe completo (`tools/importar_informe.py`): lleva lo que se lee sin
 permisos. Lo que lee el ayudante (SMART, SMBIOS, MSR, RAPL, los contadores de
-la memoria) no va: está propuesto en las notas
-(`propuesta-anexo-con-permisos.md`). Lo marcado «con el ayudante» lo necesita.
+la memoria) no va: está propuesto, sin decidir. Lo marcado «con el ayudante»
+lo necesita.
 
 * **De los informes de la prueba7** (volcados `i5-3330`, `i5-5200u`,
   `i5-8350u`, `core2-p8400`, `celeron-560` e `i7-4710hq`), lo que queda:
@@ -93,7 +93,7 @@ la memoria) no va: está propuesto en las notas
     `/proc/sys/kernel/osrelease` y `hostname` darían. Ningún volcado lo
     enseña ya (el `i7-4710hq` se rehízo con la prueba9).
 
-* **Del T14 del autor** (volcado `i5-1135g7`):
+* **Del ThinkPad T14 Gen 2i** (volcado `i5-1135g7`):
   - Gráficos · media · el pico de 1336648637.3 W en la gráfica del consumo
     de la Iris Xe (glmark2, en batería) no está reproducido: 9 J en unos
     7 ns, pero el valor y su marca viajan juntos en la respuesta del
@@ -533,7 +533,7 @@ la memoria) no va: está propuesto en las notas
 
 * Almacenamiento · media · para la próxima versión, una tabla de TB garantizados
   (TBW) por modelo, con lo escrito frente a lo que garantiza el fabricante.
-  Primer caso: el KIOXIA EXCERIA SATA de 240 GB de la oficina, 30.7 de
+  Primer caso: un KIOXIA EXCERIA SATA de 240 GB, 30.7 de
   ~60 TB (su 241 va en bloques de 32 MiB).
 
 * `disk_health.py` · media · la salud de un disco SATA llega como mucho a
@@ -1015,8 +1015,8 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   hardware (filtros, nombres, casos especiales), con dónde está cada una, qué
   equipo la provocó y cuáles se pueden juntar en una regla o pasar a una
   tabla de `silux/db/`; el código repetido; las funciones demasiado largas;
-  los nombres poco claros o en español. Luego, con el OK del autor, se limpia
-  por partes.
+  los nombres poco claros o en español. Luego, si se decide, se limpia por
+  partes.
 * **La ficha del chip de la gráfica** (idea, después de la prueba13), como la
   de TechPowerUp. Sin tabla se puede calcular: las unidades de sombreado a
   partir de las CU, los TFLOPS en FP32 con el reloj máximo, y las tasas de
@@ -1049,17 +1049,16 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
     `psi=1` cuando la configuración del kernel (`/proc/config.gz` o
     `/boot/config-*`) dice que está compilado y apagado.
   - Fuentes: `kernel/sched/psi.c` en cada etiqueta y la configuración de cada
-    distribución; la tabla con sus enlaces, en las notas
-    (`propuestas/propuesta-psi.md`).
-  - Cómo, con las ideas de Felix Lara (su `psi_cpu_verdict.py`, con su
-    permiso y su crédito en el código y en Acerca de): la presión de un
+    distribución.
+  - Cómo, con las ideas de un tester (su crédito irá en el código y en
+    Acerca de, con su permiso, cuando se haga): la presión de un
     intervalo es lo que avanza `some_total` (y `full_total`) dividido por el
     tiempo, por `providers/counters.py`, no las medias `avg10`/`avg60`. Si la
     presión de CPU coincide con la de memoria o la de disco, el cuello de
     botella probablemente es la RAM o el disco. Y su límite, dicho en la
     interfaz: PSI mide espera, no lentitud por hilo. En Python puro, sin
     pandas ni numpy.
-  - El objetivo, de Felix Lara: ver con el tiempo cuándo el procesador se
+  - El objetivo: ver con el tiempo cuándo el procesador se
     queda corto para lo que se le pide, para saber cuándo cambiar de equipo.
     Solo cuenta el tiempo con el equipo en uso, no el reposo; se guarda
     cuánto rato hubo espera alta, no solo la media; se enseña la tendencia
@@ -1087,7 +1086,7 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   SPD y EDID, los hijos que preguntan a OpenGL y Vulkan), justo lo que el
   ayudante mínimo evita. La alternativa segura sería que `--report` lanzase el
   mismo ayudante con `sudo` en vez de `pkexec` cuando falta polkit: el resto
-  seguiría sin privilegios. Falta el visto bueno del autor.
+  seguiría sin privilegios. Propuesto, sin decidir.
 
 * **La frecuencia media de una Intel por el ayudante** (propuesta, sin
   escribir: toca su lista blanca). Sin permisos, la frecuencia es la media de
@@ -1096,7 +1095,7 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   no la pilla ninguna y sale la pedida. El PMU de i915 publica
   `actual-frequency` y `requested-frequency` acumuladas por el kernel: dos
   eventos más en `PMU_EVENT`, del mismo PMU que ya se abre. Falta medirlo en
-  el T14 contra `intel_gpu_top` y el visto bueno del autor.
+  el T14 contra `intel_gpu_top`; propuesto, sin decidir.
 
 * **Leer con el ayudante instalado sin contraseña** (idea a revisar con
   calma, no decidida). Hoy la regla es `auth_admin_keep`: la contraseña se
@@ -1186,10 +1185,10 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
 * **Sensores: las interfaces virtuales**. Con Docker, el árbol y el informe
   llevan veinte bloques «Red (veth…)» a cero. Red las enseña a propósito,
   después y marcadas; en Sensores podrían ir plegadas en un grupo o fuera.
-  Decisión del autor.
+  Sin decidir.
 * **Fabricantes de memoria y marcas de disco**: la tabla JEP106 (14 marcas)
   desde `decode-dimms` de i2c-tools, y la marca de un NVMe por el `pci.ids` de
-  su controladora. Detalle en las notas (`revision-memoria-discos-placas.md`).
+  su controladora.
 
 * **Revisión de arquitectura del código de gráficas (después de la 0.4).**
   NVIDIA (NVML y nouveau), AMD (amdgpu, radeon, la telemetría del firmware),
@@ -1274,6 +1273,6 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
     driver, la BIOS), y decirlo.
   - «¿Qué puedo ampliar?»: la memoria es viable (máximo del procesador y de
     la placa, zócalos libres); las M.2 libres no son fiables. Sería una
-    página nueva: espera el sí del autor.
+    página nueva: propuesta, sin decidir.
 * **Gráficos**: de la revisión de gráficas quedan el framebuffer de respaldo y
   dos de nouveau, y leer lo que publican `xe`, NVML, `radeon` y nouveau.

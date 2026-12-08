@@ -8,6 +8,43 @@ vulnerability** in the repository's
 affects, how to reproduce it and which version (`silux --version` gives the
 version and the commit). You will get an answer within a week.
 
+A report that still identifies someone (a machine's name, an address, a
+serial number) is a vulnerability too.
+
+## Supported versions
+
+The latest release. Silux is a rolling release: each version is named after
+the day it comes out (`2026.12.8`), and only the newest is supported.
+
+## What leaves the machine
+
+Silux goes on the network for two things only, and nothing else is sent
+anywhere.
+
+1. **The updater.** On opening, it asks GitHub for the latest version,
+   sending nothing but its own version; Settings turns that off. It
+   downloads only when the user presses "Update", and verifies the AppImage
+   against the release's checksums before putting it in place.
+2. **A report, only when the user presses "Send".** The user sees the whole
+   report first. It goes over HTTPS to the author's server, the service in
+   [`server/`](server/), which:
+   - keeps it on disk for 90 days and posts a notice to a private Discord
+     channel;
+   - writes nothing about who sent it: the client's address is used only to
+     count the per-person cap (5 an hour, 20 a day), as an HMAC with a key
+     kept in memory and changed every day;
+   - accepts only Silux reports, up to 1 MiB, and answers with a short
+     number the user can quote.
+
+## Reports and privacy
+
+The report (`--report`, or "Send my report…" in Settings) and its annex, the
+raw data that lets the tests reproduce a machine, cover the machine's name,
+the user's name, addresses, serial numbers and mount points. Before anything
+is published, `tools/comprobar_privacidad.py` checks it, and the tests send
+every kind of report Silux makes through the server
+(`tests/test_report_server.py`).
+
 ## What runs with privileges
 
 Silux reads most data as the user. What only the administrator can read
@@ -28,20 +65,3 @@ goes through a small helper started with `pkexec`:
 
 How it works and why: [docs/privilegios.md](docs/privilegios.md) (in
 Spanish).
-
-One more thing leaves the machine: the updater. On opening it asks GitHub
-for the latest version, sending nothing but its own version, and Settings
-turns that off. It downloads only when the user presses «Update», and
-verifies the AppImage before putting it in place.
-
-## Reports and privacy
-
-The bug report (`--report`) and its annex cover the machine's name, the
-user's name, addresses, serial numbers and mount points.
-`tools/comprobar_privacidad.py` checks what would be published. A report
-that still identifies someone is a vulnerability too.
-
-## Supported versions
-
-The latest release. Silux is a rolling release: each version is named after
-the day it comes out (`2026.11.28`), and only the newest is supported.

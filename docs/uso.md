@@ -55,15 +55,17 @@ Desde el código, lo mismo con `uv run python -m silux.cli`.
 ./silux-x86_64.AppImage --report informe.md
 ```
 
-O desde la ventana: Ajustes → «Ver y guardar el informe…», que te lo enseña
-antes de guardarlo. «Enviar mi informe…», al lado, además lo copia y abre
-#silux-app-chat en Discord para que lo pegues: nada se envía solo.
+O desde la ventana: Ajustes → «Enviar mi informe…» te lo enseña primero.
+Desde ahí eliges:
+- **Enviar**: va, anónimo, al autor de Silux, que lo guarda en su servidor y
+  en un canal privado de Discord. No se guarda tu IP. Te da un número para
+  citarlo si preguntas por él.
+- **Guardarlo** y adjuntarlo en un
+  [issue](https://github.com/rcv11x/silux/issues) (con la plantilla
+  [«Enviar tu informe»](https://github.com/rcv11x/silux/issues/new?template=send-your-report.yml)).
+- **Pegarlo** en el canal #silux-app-chat del Discord de UniversoLinux.
 
-Pide la contraseña para leer también lo que solo ve el administrador. Al final
-lleva los datos en crudo que ha leído, que sirven para reproducir tu equipo en
-las pruebas de Silux. El informe no lleva el nombre del equipo, ni direcciones,
-ni números de serie: revísalo y adjúntalo en un
-[issue](https://github.com/rcv11x/silux/issues) (para que Silux reconozca mejor
-tu equipo, con la plantilla
-[«Enviar tu informe»](https://github.com/rcv11x/silux/issues/new?template=send-your-report.yml))
-o en el canal #silux-app-chat del Discord de UniversoLinux.
+No se envía nada hasta que pulsas «Enviar». Puede pedir la contraseña para
+leer también lo que solo ve el administrador. Al final lleva los datos en
+crudo que ha leído, que sirven para reproducir tu equipo en las pruebas de
+Silux. No lleva el nombre del equipo, ni direcciones, ni números de serie.
