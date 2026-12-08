@@ -2,10 +2,20 @@
  "format": 1,
  "entries": [
   {
+   "brand": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+   "threads": "all",
+   "score": 281.0,
+   "rays_per_s": 14200000,
+   "table": "efdf8818",
+   "version": "2026.12.8.1",
+   "day": "2026-12-08",
+   "background_pct": 1.4
+  },
+  {
    "brand": "AMD Ryzen 7 5700X 8-Core Processor",
    "threads": "all",
    "score": 871.0,
-   "rays_per_s": 44100000,
+   "rays_per_s": 44100000.0,
    "table": "efdf8818",
    "version": "2026.12.7",
    "day": "2026-12-07",
@@ -15,7 +25,7 @@
    "brand": "AMD Ryzen 7 5700X 8-Core Processor",
    "threads": "all",
    "score": 868.0,
-   "rays_per_s": 44000000,
+   "rays_per_s": 44000000.0,
    "table": "efdf8818",
    "version": "2026.12.8.1",
    "day": "2026-12-08",
