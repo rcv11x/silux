@@ -232,8 +232,8 @@ silux/
 ├─ updates.py      buscar una versión nueva y sustituir el AppImage
 ├─ report_upload.py  «Enviar»: el informe anónimo, al servidor del autor
 ├─ providers/      una fuente cada uno; ninguno conoce a los demás
-├─ privileged/     el ayudante root mínimo, su cliente, el instalador y el
-│                  cargador de módulos de una lista blanca fija
+├─ privileged/     el ayudante root mínimo (que carga los módulos de una
+│                  lista blanca fija), su cliente y el instalador
 ├─ db/             cpu_ids.json (generado), sockets.json y families.json,
 │                  memory_limits.json, cpu_bench.json (la referencia de la
 │                  prueba de procesador), cpu_ranking.json y lang/

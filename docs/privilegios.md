@@ -5,10 +5,21 @@ arreglar está en [pendientes.md](pendientes.md).
 
 ## El ayudante privilegiado
 
-Dos cosas necesitan root y no hay forma de evitarlo: la tabla SMBIOS completa
-(donde están los módulos de memoria) y los registros MSR del procesador. El
-programa **nunca corre como root**. Cuando el usuario pide esos datos, lanza
-por polkit un ayudante mínimo y le habla por una tubería.
+Algunos datos solo los lee root, y no hay forma de evitarlo. El programa
+**nunca corre como root**: cuando el usuario los pide, lanza por polkit un
+ayudante mínimo y le habla por una tubería. El ayudante entiende ocho
+peticiones y ninguna más (`privileged/protocol.py`):
+
+| Petición | Qué lee |
+|---|---|
+| `smbios` | La tabla SMBIOS completa: los módulos de memoria y los nombres de las ranuras |
+| `msr` | Una lista cerrada de registros del procesador: el voltaje del núcleo |
+| `smart` | El diagnóstico de cada disco, con los comandos fijos de lectura |
+| `gpu_pmu` | Los contadores de uso de los motores de la gráfica Intel, y su energía |
+| `imc` | El tráfico del controlador de memoria |
+| `rapl` | Los contadores de energía del procesador |
+| `load_module` | Cargar uno de una lista blanca de módulos (`drivetemp`, `spd5118`, `ee1004`, `at24`, `msr`) hasta el próximo arranque |
+| `ping` | Saber si sigue vivo |
 
 El ayudante está escrito para poder leerse de una sentada, y de ahí sus tres
 reglas:
@@ -19,7 +30,7 @@ reglas:
   y el análisis se hace sin privilegios. Analizar formatos binarios es de
   donde salen la mayoría de los fallos de memoria, y hacerlo como root sería
   regalar el problema.
-- **No acepta rutas ni órdenes.** Las dos rutas que abre son constantes en su
+- **No acepta rutas ni órdenes.** Las rutas que abre son constantes en su
   código, y los registros MSR admitidos son una lista cerrada de cinco, los
   que Silux lee: 0x198 (el voltaje del núcleo en Intel) y de 0xC0010063 a
   0xC0010066 (el P-state activo y los tres primeros, en AMD).
@@ -134,8 +145,8 @@ gravedad.
   ayudante); o un guion entero por `argv` a un Python del
   sistema con `-I -S` (sin `PYTHONPATH`, `PYTHONSTARTUP`, `site-packages` del
   usuario ni la carpeta actual en `sys.path`, y sin `site`, cuyos `.pth` del
-  sistema corren al arrancar), que solo root puede cambiar, sea el ayudante,
-  el instalador o el cargador de módulos. pkexec ya limpia el entorno y entra en
+  sistema corren al arrancar), que solo root puede cambiar, sea el ayudante o
+  el instalador. pkexec ya limpia el entorno y entra en
   la carpeta de root; `-I` hace que no dependa de eso. Root no lee ni ejecuta
   nada que el usuario pueda cambiar: lo vigila `tests/test_pkexec.py`, que
   descubre leyendo el código cada sitio que monta una orden.
