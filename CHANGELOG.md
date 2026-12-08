@@ -14,6 +14,12 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### 🐛 Arreglos
+
+- Dispositivos nombra por su marca a los fabricantes que `usb.ids` escribe con su nombre anterior, como «Microchip Technology» y no «Microchip Technology, Inc. (formerly SMSC)»
+
 ## 2026.12.8.1 (2026-12-08)
 
 ### 🐛 Arreglos

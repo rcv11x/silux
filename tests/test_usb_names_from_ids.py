@@ -46,5 +46,14 @@ class TestUsbNamesFromIds(unittest.TestCase):
         wifi = next(d for d in devices if d.vendor == "MediaTek Inc.")
         self.assertEqual(render.usb_maker(wifi), "MediaTek")
 
+    def test_a_former_name_in_brackets_goes_too(self):
+        """usb.ids writes some makers with their former name at the end:
+        «Microchip Technology, Inc. (formerly SMSC)», a card reader's."""
+        devices = {d.usb_id: d for d in shared_snapshot(EQUIPOS / "i5-8600k").usb_devices}
+        reader = devices["0424:4060"]
+        self.assertEqual(reader.ids_vendor, "Microchip Technology, Inc. (formerly SMSC)")
+        self.assertEqual(render.usb_maker(reader), "Microchip Technology")
+
+
 if __name__ == "__main__":
     unittest.main()

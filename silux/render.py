@@ -956,6 +956,8 @@ _LEGAL_FORM = re.compile(
     r"[,\s]+(?:Co\.?,?\s*Ltd\.?|Inc\.?|Corp(?:oration)?\.?|Ltd\.?|Limited|LLC|GmbH"
     r"|S\.?A\.?|AG|B\.?V\.?|A\.\s?[SŞ]\.?)$", re.IGNORECASE)
 _BRAND_IN_BRACKETS = re.compile(r"\[([^\]]+)\]\s*$")
+# What usb.ids adds after some makers: «Microchip Technology, Inc. (formerly SMSC)».
+_FORMER_NAME = re.compile(r"\s*\(formerly [^)]*\)\s*$", re.IGNORECASE)
 
 
 def maker(name: Optional[str]) -> Optional[str]:
@@ -977,7 +979,7 @@ def maker(name: Optional[str]) -> Optional[str]:
         return bracketed.group(1).split("/")[0]
     if " / " in name:
         return name.rsplit(" / ", 1)[1].strip()
-    clean = name.strip()
+    clean = _FORMER_NAME.sub("", name).strip() or name.strip()
     while (short := _LEGAL_FORM.sub("", clean)) != clean and short:
         clean = short
     # What's left of a full stop, never part of a brand.
