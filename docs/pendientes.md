@@ -421,6 +421,7 @@ la memoria) no va: está propuesto en las notas
   la frase de las cajas USB. El kernel publica sin permisos su `name`,
   `manfid`, `type` y, desde eMMC 5.0, `life_time` y `pre_eol_info`
   (`drivers/mmc/core/mmc.c`). El volcado no los guarda (`celeron-n3060`).
+  Una microSD igual: «SSD», sin modelo (`custom-apu-0405`).
 * `providers/storage.py` · baja · un disco tras una caja USB que no pasa su
   identidad sale con el fabricante del puente como suyo («Fabricante:
   JMicron», sin modelo). En una memoria USB el mismo campo sí es de la
@@ -445,7 +446,33 @@ la memoria) no va: está propuesto en las notas
   (`core-ultra5-245k`).
 * `providers/hwmon.py` · baja · en un Arrow Lake, Sensores nombra los
   núcleos por su `core_id` del kernel («Núcleo P 28» con seis núcleos P), y
-  los P y los E salen mezclados por ese número (`core-ultra5-245k`).
+  los P y los E salen mezclados por ese número (`core-ultra5-245k`). En un
+  Alder Lake, igual: «Núcleo P 0, 4, 8… 28» (`i9-12900k`).
+* `providers/drm.py` · media · las salidas de DisplayLink (`evdi`, una
+  tarjeta DRM por salida, en `platform/evdi.N`) salen como gráficas: la
+  primera con el nombre de la integrada y «falta un driver», la segunda
+  como «Gráfica 2», y en Gráficos su «Ranura PCI» es «evdi.1». El volcado
+  de ese equipo (un Core Ultra 5 225U) no entra hasta que se decida qué se
+  enseña de ellas: hoy deja dos tests en rojo.
+* `providers/sysfs_cpu.py` · media · los LP-E de un Arrow Lake-U (el
+  silicio de Meteor Lake) cuentan como E: «2 P + 10 E». La regla escrita
+  arriba (los E que no comparten L3 con los P) ya tiene caso, en el
+  volcado de ese mismo Core Ultra 5 225U.
+* `providers/spd_modules.py` · media · los `spd5118` que registra el kernel
+  desde la tabla DMI no prueban que haya chip: con LPDDR5 soldada, Silux
+  ofrece cargar un driver que no leerá nada (`custom-apu-0405`).
+* `providers/drm.py` · baja · una Van Gogh da 0,015 V en la gráfica con el
+  reloj en su mínimo (GFXOFF); el 0 exacto ya se descarta, esto no
+  (`custom-apu-0405`).
+* `gpumetrics.py` · media · la telemetría 2.4 (Van Gogh) no se lee: lo dice
+  su nota. El volcado `custom-apu-0405` la tiene.
+* `providers/hwmon.py` · baja · un HP OMEN de sobremesa publica dos
+  ventiladores a 0 RPM con el equipo encendido. Sin confirmar si están
+  conectados (`i9-12900k`).
+* `providers/rapl.py` · baja · un contador de RAPL que vuelve a casi 0 lejos
+  de su rango (de 50 J a 0,07 J, con un rango de unos 262 kJ) se trata como
+  una vuelta, y sale una cifra imposible que la red descarta. Sería mejor
+  tomarlo como reinicio y nueva base, sin pasar por la vuelta.
 * `ui/pages/cpu.py` · baja · un hilo de un Intel reciente puede ir por debajo
   de la mínima que se le puede pedir (716 MHz con 800 de mínima). Es lo que
   mide el kernel con APERF/MPERF, que solo cuentan con el hilo activo: ni
