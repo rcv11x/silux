@@ -363,6 +363,11 @@ código nuevo:
   dato, y la lógica de hoy no corre sobre ella (`nvml_record.py`). Y lo que
   sale de un volcado con una sola lectura (un contador que «no avanza») es
   del volcado, no de la pieza: se mira su manifiesto antes de concluir nada.
+- **Lo montado desde un device-mapper (LUKS, LVM) es de la partición de
+  debajo**: se sigue `slaves` hasta ella, y solo si la cadena es de un solo
+  dispositivo. Y **lo que registra el kernel no es lo que hay**, pero sí que
+  algo contestó: `i2c_register_spd` solo crea un SPD que responde a una
+  lectura. Antes de decir «no hay chip», la fuente del kernel.
 
 ## Cómo está repartido
 
@@ -462,9 +467,9 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   [docs/benchmark.md](docs/benchmark.md)
 - Qué se ha validado contra qué pieza y qué se escribió a ciegas (NVIDIA sí,
   ARM no): [docs/equipos-probados.md](docs/equipos-probados.md). Hay cuarenta
-  y seis equipos volcados para la suite: dos del i5-10400 (en reposo y con
+  y ocho equipos volcados para la suite: dos del i5-10400 (en reposo y con
   turbo), el Ryzen 7 5800X3D, una máquina QEMU/KVM como la de un probador
-  (`qemu-kvm`, hecha aquí con QEMU), y cuarenta y dos importados del anexo de un
+  (`qemu-kvm`, hecha aquí con QEMU), y cuarenta y cuatro importados del anexo de un
   informe: un ThinkPad T14 (`i5-1135g7`), un sobremesa con Gentoo,
   OpenRC y una RTX 4060 (`i7-10700f`), un Lenovo LOQ híbrido con una RTX
   4050 (`i5-12450h`), un portátil con un Celeron N4000 (`celeron-n4000`),
@@ -511,8 +516,11 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   i5-8600K con una RX 6600, el primero que llegó por «Enviar» (`i5-8600k`),
   un Chromebook con un Celeron N3060 Braswell, coreboot y un eMMC
   (`celeron-n3060`), un ThinkPad 11e Yoga con un m3-8100Y (`m3-8100y`), una
-  Steam Deck LCD (`custom-apu-0405`) y un HP OMEN 45L con un i9-12900K y una
-  RTX 3080 (`i9-12900k`).
+  Steam Deck LCD (`custom-apu-0405`), un HP OMEN 45L con un i9-12900K y una
+  RTX 3080 (`i9-12900k`), un ThinkPad E14 con un Core Ultra 5 225U, los
+  primeros LP-E y DisplayLink (`core-ultra5-225u`), y un Ryzen 7 5700X con
+  una RX 580, la primera GDDR5 de AMD, y la raíz en LUKS
+  (`ryzen7-5700x-rx580`).
 - Lo que enseña cada volcado, página a página, está en
   `tests/fixtures/screens/`: un cambio que lo altera falla en
   `test_screen_references` hasta que se rehace con
@@ -773,6 +781,8 @@ privadas, y ninguna otra lista lleva pendientes.
   hardware probado con ✅ ⚠️ ❌ ❔, para usuarios.
 - [docs/equipos-probados.md](docs/equipos-probados.md): qué se ha probado
   contra qué pieza, y los equipos volcados.
+- [docs/hibridos.md](docs/hibridos.md): cada familia híbrida de Intel y AMD,
+  qué tipos de núcleo enseña Silux y con qué volcado se prueba.
 - [docs/kernel.md](docs/kernel.md): desde qué versión del kernel existe cada
   dato, con su fuente. El mínimo es 5.15.
 - [docs/nvml.md](docs/nvml.md): desde qué driver de NVIDIA existe cada dato
