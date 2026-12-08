@@ -17,7 +17,7 @@ se ha visto funcionar en un equipo de verdad; el detalle de cada equipo está en
 
 | Archivo | Para qué equipos |
 |---|---|
-| `silux-x86_64.AppImage` | El normal: casi cualquier PC desde 2010. Intel Core i, Pentium y Celeron desde Nehalem; Atom desde 2013; AMD FX, Ryzen, y las A-series y E-series desde Trinity y Kabini (A4/A6/A8/A10-5xxx en adelante, E1/E2 desde 2013). |
+| `silux-x86_64.AppImage` | El normal: casi cualquier PC, con un procesador de 2008 en adelante (Intel) o de 2011 (AMD). Intel Core i, Pentium y Celeron desde Nehalem; Atom desde 2013; AMD FX, Ryzen, y las A-series y E-series desde Trinity y Kabini (A4/A6/A8/A10-5xxx en adelante, E1/E2 desde 2013). |
 | `silux-x86_64-compat.AppImage` | Para procesadores más viejos: Core 2, Atom anteriores a 2013, Athlon II, Phenom II, A-series Llano (A4/A6/A8-3xxx) y E/C-series Bobcat (E-350, E-450, E1-1200, E2-1800, C-60). Si no sabes cuál, prueba primero el normal: si no vale para tu procesador, te lo dice al abrirlo. Y para sistemas más viejos (Ubuntu 20.04, Debian 11): ahí el normal no avisa, así que baja este directamente. |
 
 El normal pide glibc 2.34 o posterior (RHEL 9, Ubuntu 22.04, Debian 12 y

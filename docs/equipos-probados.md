@@ -146,7 +146,7 @@ sale el aviso gris de que este equipo no lo publica, y cuando aparezca un Zen 4
 al que preguntarle, lo que falta es una tabla de posiciones más.
 
 La ficha ya está: los zócalos vacíos van juntos en una línea como las salidas
-de vídeo libres, y el título de cada uno sale de `render.slot_labels`, que
+de vídeo libres, y el título de cada uno sale de `render.slot_names`, que
 compone el mínimo que lo distingue («Canal A», y el controlador o el DIMM solo
 cuando sin ellos dos se llamarían igual), así que se acabaron los dos «DIMM 0».
 Sin SMBIOS no hay zócalo que dar y se numeran «Módulo 1», «Módulo 2»: el `slot`

@@ -316,7 +316,7 @@ gráfica en cuanto alguien se pone la interfaz en inglés.
 los sensores por categoría, y esas categorías son claves porque el nombre lo
 inventa el programa. Como `report.py` no importaba nada de `i18n`, salían
 crudas: «cat.temperature (2), cat.power (2)» en el archivo que se le pide a
-quien reporta un fallo. Y la traducción que necesita ahí es `en_español` y no
+quien reporta un fallo. Y la traducción que necesita ahí es `i18n.in_spanish` y no
 `_()`: el informe es castellano fijo («Procesador», «Placa base»), así que con
 la función normal, el de alguien con la interfaz en inglés mezclaría los dos
 idiomas en la misma página.
@@ -347,5 +347,6 @@ cadena traducible en ese mismo método. Hay un test que lo vigila.
 `tools/gen_lang.py` los mantiene al día. Solo recoge lo que ya está envuelto
 en `_()`: adivinar qué cadena del código es texto de interfaz sale mal en
 silencio, y un `"amdgpu"` traducido rompe la detección de la gráfica sin que
-nadie lo relacione con el idioma. **Nada de `providers/` se traduce**: lo que
-sale de ahí es el dato del equipo, no una frase del programa.
+nadie lo relacione con el idioma. **Nada de lo que lee `providers/` se
+traduce**: es el dato del equipo, no una frase del programa. Lo que el
+proveedor inventa (arriba) sí.

@@ -199,7 +199,6 @@ Medido el mismo día. El detalle y lo que se propone, en
 
 | Dato | silux | La orden | Quién tiene razón |
 |---|---|---|---|
-| Ocupado de una partición | cuenta como ocupado lo reservado al administrador | `df` no | `df`. El libre sí coincide |
 | Firmware de un disco SATA | los 4 últimos caracteres («12.7») | `lsblk -o REV`: «SBFA12.7» | `lsblk` |
 | Modelo de un disco SATA | 16 caracteres | `lsblk -o MODEL`: entero | `lsblk` |
 | Tamaño del monitor | 480 × 270 mm, 21,7" | `di-edid-decode`: 476 × 268 mm, 21,5" | la orden |
