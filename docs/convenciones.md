@@ -150,6 +150,36 @@ no cuatro. El arreglo y el test que lo vigila van en el mismo commit, y lo que
 solo mueve código va en uno propio, para que `git log --follow` siga sirviendo.
 La suite queda en verde entre uno y otro.
 
+## Cómo se escribe lo público
+
+El README y `docs/` los lee alguien que llega nuevo.
+
+- **Primero la idea, luego el detalle.** Cada documento abre con dos o tres
+  líneas que dicen qué hay en él; cada apartado, con su conclusión.
+- **Frases cortas.** Una idea por frase. Un párrafo, una idea, cinco líneas
+  como mucho.
+- **Tablas solo para comparar** piezas, herramientas, versiones o medidas.
+  Unos hechos sueltos van en lista; una explicación, en prosa.
+- **Nada de diario.** Ni «por la mañana», ni «antes», ni «se probó», ni la
+  fecha de una sesión. Una fecha, una versión o un equipo solo cuando son el
+  dato, y entonces en su sitio: la fila de condiciones de una medida.
+- **Ni códigos internos ni nombres.** Ni quién mandó un informe, ni «el
+  equipo del autor»: el hardware se nombra por su modelo.
+- **Lenguaje normal.** Rutas, nodos y funciones, solo en los documentos de
+  desarrollo.
+- **De tú, cercano y claro**, sin frases solemnes ni rayas.
+- **Cada cosa en su sitio.** Lo que falta, una línea en `docs/pendientes.md`.
+  Una cifra de validación, en el anexo de cifras de su prueba. Un porqué
+  con lo descartado, en `docs/decisiones/`.
+- **Un tamaño orientativo**: un documento para usuarios, unas 150 líneas;
+  uno de desarrollo, unas 250. Si crece, se parte.
+
+El README y los documentos para usuarios van en los dos idiomas, con las
+mismas secciones y los mismos enlaces (`tests/test_readmes.py`):
+`README.md` (inglés, el de por defecto) y `README.es.md`, `docs/usage.md` y
+`docs/uso.md`, `docs/compatibility.md` y `docs/compatibilidad.md`. Si cambia
+uno, cambia el otro.
+
 ## El CHANGELOG
 
 Silux es rolling release: cada versión se llama por el día en que se publica,
