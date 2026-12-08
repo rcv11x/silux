@@ -63,10 +63,11 @@ class TestOnePageFailing(unittest.TestCase):
                 contextlib.redirect_stderr(stderr):
             window._distribute(self.snapshot)
         cpu.assert_called_once_with(self.snapshot)
-        # In the report, with the innermost of Silux's own frames (this
-        # test's function isn't one); and still to the terminal.
+        # In the report, with the innermost of Silux's own frames: whether
+        # this test's function is one depends on the checkout's folder
+        # (`failures._where`); and still to the terminal.
         (failure,) = window.failures.recent()
-        self.assertEqual(failure.where, "ui._distribute")
+        self.assertIn(failure.where, {"ui.broken", "ui._distribute"})
         self.assertEqual(failure.error, "RuntimeError: a page that breaks")
         self.assertIn("a page that breaks", stderr.getvalue())
 
