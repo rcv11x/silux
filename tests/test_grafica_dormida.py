@@ -216,6 +216,21 @@ class TestAsleepIsNotResting(unittest.TestCase):
                 self.assertNotIn("reposo", in_spanish(key).lower())
                 self.assertIn("dormida", in_spanish(key).lower())
 
+    def test_in_english_resting_is_not_asleep(self):
+        """An all-in-one's page in English said «asleep 87 % of the time» of
+        its integrated's RC6 and «Asleep» of its switched-off Radeon, side
+        by side (December 2026). Spanish already tells «en reposo» from
+        «dormida»; English says «at rest», as for a processor's thread."""
+        from silux import i18n
+        try:
+            i18n.set_language("en")
+            for key in ("gpu.tile.asleep", "gpu.expert.now.asleep"):
+                with self.subTest(key=key):
+                    self.assertNotIn("asleep", i18n._(key).lower())
+                    self.assertIn("at rest", i18n._(key))
+        finally:
+            i18n.set_language("es")
+
     def test_in_a_word_asleep_or_left_alone(self):
         from silux.i18n import in_spanish
         self.assertEqual(render.gpu_rest(Gpu(suspended=True)), in_spanish("gpu.asleep.short"))
