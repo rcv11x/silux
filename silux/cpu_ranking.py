@@ -33,6 +33,9 @@ class Entry:
     # What other programs took of the machine while it ran, on average, in
     # percent (`cputest.RANKED_BUSY_PCT` at most).
     background_pct: Optional[float] = None
+    # Whether the machine is a laptop, by its annex's DMI chassis; None when
+    # the report didn't say.
+    laptop: Optional[bool] = None
 
 
 class Row(NamedTuple):
@@ -41,6 +44,8 @@ class Row(NamedTuple):
     # How many tests its figure is the median of; 0 for this machine's own.
     tests: int
     mine: bool
+    # Whether any of its tests was a laptop's.
+    laptop: bool = False
 
 
 def load(path: Optional[pathlib.Path] = None) -> list[Entry]:
@@ -62,7 +67,9 @@ def load(path: Optional[pathlib.Path] = None) -> list[Entry]:
                                  day=str(item["day"]),
                                  background_pct=(float(item["background_pct"])
                                                  if item.get("background_pct") is not None
-                                                 else None)))
+                                                 else None),
+                                 laptop=(bool(item["laptop"])
+                                         if item.get("laptop") is not None else None)))
         except (KeyError, TypeError, ValueError):
             continue
     return entries
@@ -89,6 +96,7 @@ def rows(entries: Sequence[Entry], threads: str, table: Optional[str],
     if table is None:
         return []
     scores: dict[str, list[float]] = {}
+    laptops = set()
     processors = set()
     for entry in entries:
         if entry.threads != threads or entry.table != table:
@@ -98,9 +106,11 @@ def rows(entries: Sequence[Entry], threads: str, table: Optional[str],
                 and entry.day == mine_day and round(entry.score) == round(mine[1])):
             continue
         scores.setdefault(entry.brand, []).append(entry.score)
+        if entry.laptop:
+            laptops.add(entry.brand)
     if len(processors) < MIN_PROCESSORS:
         return []
-    found = [Row(brand, statistics.median(values), len(values), False)
+    found = [Row(brand, statistics.median(values), len(values), False, brand in laptops)
              for brand, values in scores.items()]
     if mine is not None:
         found.append(Row(mine[0], mine[1], 0, True))

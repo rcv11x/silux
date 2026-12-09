@@ -5,31 +5,34 @@
    "brand": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
    "threads": "all",
    "score": 281.0,
-   "rays_per_s": 14200000.0,
+   "rays_per_s": 14200000,
    "table": "efdf8818",
    "version": "2026.12.8.1",
    "day": "2026-12-08",
-   "background_pct": 1.4
+   "background_pct": 1.4,
+   "laptop": true
   },
   {
    "brand": "AMD Ryzen 7 5700X 8-Core Processor",
    "threads": "all",
    "score": 871.0,
-   "rays_per_s": 44100000.0,
+   "rays_per_s": 44100000,
    "table": "efdf8818",
    "version": "2026.12.7",
    "day": "2026-12-07",
-   "background_pct": 1.8
+   "background_pct": 1.8,
+   "laptop": false
   },
   {
    "brand": "AMD Ryzen 7 5700X 8-Core Processor",
    "threads": "all",
    "score": 868.0,
-   "rays_per_s": 44000000.0,
+   "rays_per_s": 44000000,
    "table": "efdf8818",
    "version": "2026.12.8.1",
    "day": "2026-12-08",
-   "background_pct": 1.8
+   "background_pct": 1.8,
+   "laptop": false
   },
   {
    "brand": "AMD Ryzen 7 5700X 8-Core Processor",
@@ -39,7 +42,8 @@
    "table": "efdf8818",
    "version": "2026.12.8.1",
    "day": "2026-12-08",
-   "background_pct": 1.1
+   "background_pct": 1.1,
+   "laptop": null
   },
   {
    "brand": "AMD Ryzen 7 5800X3D 8-Core Processor",
@@ -49,7 +53,8 @@
    "table": "efdf8818",
    "version": "2026.12.5",
    "day": "2026-12-04",
-   "background_pct": 0.9
+   "background_pct": 0.9,
+   "laptop": null
   },
   {
    "brand": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
@@ -59,17 +64,19 @@
    "table": "efdf8818",
    "version": "2026.12.8.1",
    "day": "2026-12-09",
-   "background_pct": 0.9
+   "background_pct": 0.9,
+   "laptop": false
   },
   {
    "brand": "Intel(R) Core(TM) i5-4590 CPU @ 3.30GHz",
    "threads": "all",
    "score": 206.0,
-   "rays_per_s": 10500000.0,
+   "rays_per_s": 10500000,
    "table": "efdf8818",
    "version": "2026.12.6.1",
    "day": "2026-12-06",
-   "background_pct": 1.5
+   "background_pct": 1.5,
+   "laptop": false
   }
  ]
 }

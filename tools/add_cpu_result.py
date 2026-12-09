@@ -28,6 +28,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from silux import annex, cpu_ranking, cputest  # noqa: E402
+from silux.providers import dmi  # noqa: E402
 
 LANG = ROOT / "silux" / "db" / "lang"
 # How far a score may be from what its rays per second give against the
@@ -36,6 +37,8 @@ RAYS_TOLERANCE = 0.03
 _ROW = re.compile(r"^\|\s*(.*?)\s*\|(.+)\|\s*$")
 _MODEL = re.compile(r"^\|?\s*model name\s*:\s*(.+?)\s*$", re.MULTILINE)
 _DAY = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{4})")
+# The DMI chassis the annex writes, «file chassis_type = 10».
+_CHASSIS = re.compile(r"^file chassis_type = (\d+)\s*$", re.MULTILINE)
 # What the reports up to 2026.12.7 call the other programs' row.
 OLD_BACKGROUND_ROWS = ("Carga de fondo (media · pico)", "Background load (mean · peak)")
 _PERCENT = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*%")
@@ -100,6 +103,8 @@ def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
     except annex.AnnexError:
         return [], ["not a full report: it has no annex"]
     models = set(_MODEL.findall(block))
+    chassis = _CHASSIS.search(block)
+    laptop = (dmi.CHASSIS_TYPES.get(chassis[1]) in dmi.PORTABLE_CHASSIS) if chassis else None
     tables = cputest.reference_tables()
     none = _words("report.cputest.none")
     found = []
@@ -140,7 +145,7 @@ def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
             brand=values["machine"], threads=threads, score=round(score, 1),
             rays_per_s=round(rays), table=values["table"], version=values.get("silux", ""),
             day=datetime.date(int(day[3]), int(day[2]), int(day[1])).isoformat(),
-            background_pct=background))
+            background_pct=background, laptop=laptop))
     if not found and not refused:
         refused.append("no processor test in the report")
     return found, refused
@@ -160,22 +165,38 @@ def main() -> int:
     parser.add_argument("--write", action="store_true", help="add them to the table")
     args = parser.parse_args()
     table = cpu_ranking.load()
-    added = 0
+    added = updated = 0
     for path in args.reports:
         found, refused = entries(path.read_text(encoding="utf-8"))
         for entry in found:
             if entry in table:
                 print(f"{path.name}: {entry.threads} already in the table")
                 continue
+            # The same test, taken before the table kept what this report
+            # now says too (whether it is a laptop's): brought up to date.
+            same = next((i for i, old in enumerate(table) if _same_test(old, entry)), None)
+            if same is not None:
+                table[same] = entry
+                updated += 1
+                print(f"{path.name}: {entry.threads} brought up to date")
+                continue
             table.append(entry)
             added += 1
             print(f"{path.name}: + {entry.brand} · {entry.threads} · {entry.score:.0f}")
         for line in refused:
             print(f"{path.name}: refused, {line}")
-    if args.write and added:
+    if args.write and (added or updated):
         cpu_ranking.save(table)
-        print(f"{added} added to {cpu_ranking.TABLE.relative_to(ROOT)}")
+        print(f"{added} added and {updated} brought up to date in "
+              f"{cpu_ranking.TABLE.relative_to(ROOT)}")
     return 0
+
+
+def _same_test(old: cpu_ranking.Entry, new: cpu_ranking.Entry) -> bool:
+    """Whether two entries are one test: the processor, the threads, the
+    scene, the day and its figures."""
+    return ((old.brand, old.threads, old.table, old.day, old.score, old.rays_per_s)
+            == (new.brand, new.threads, new.table, new.day, new.score, new.rays_per_s))
 
 
 if __name__ == "__main__":

@@ -42,6 +42,13 @@ class TestTheRows(unittest.TestCase):
         mine = [row for row in rows if row.mine]
         self.assertEqual(mine, [cpu_ranking.Row("Mine", 750.0, 0, True)])
 
+    def test_a_laptops_processor_says_so(self):
+        laptop = dataclasses.replace(FIVE[1], laptop=True)
+        rows = cpu_ranking.rows([FIVE[0], laptop, *FIVE[2:]], "all", TABLE)
+        self.assertEqual({row.brand: row.laptop for row in rows},
+                         {"CPU 0": False, "CPU 1": True, "CPU 2": False, "CPU 3": False,
+                          "CPU 4": False})
+
     def test_this_machines_test_in_the_table_is_one_row(self):
         """An i5-10400 showed twice at 505 (December 2026): its own result,
         and the table's entry that came from its report, the same test. The
@@ -106,12 +113,29 @@ class TestAddingAReport(unittest.TestCase):
             brand="AMD Ryzen 7 5800X3D 8-Core Processor", version="2026.12.5", logical=16,
             cpus_allowed=16, background_pct=0.9)
 
-    def report(self, result=None, with_annex=True) -> str:
+    def report(self, result=None, with_annex=True, dump="5800x3d") -> str:
         cputest.save_history([result or self.result])
         text = "# Informe\n" + report._cpu_test()
         if with_annex:
-            text += f"\n```\n{annex.to_text(EQUIPOS / '5800x3d')}```\n"
+            text += f"\n```\n{annex.to_text(EQUIPOS / dump)}```\n"
         return text
+
+    def test_it_says_whether_it_is_a_laptop_by_its_chassis(self):
+        """The author asked for laptops marked in the comparison (December
+        2026): the annex's DMI chassis says it, a desktop's 3 and a T14's
+        10 (SMBIOS 3.x, type 3)."""
+        found, _refused = tool.entries(self.report())
+        self.assertIs(found[0].laptop, False)
+        t14 = dataclasses.replace(self.result, brand="11th Gen Intel(R) Core(TM) i5-1135G7 "
+                                                     "@ 2.40GHz")
+        found, refused = tool.entries(self.report(t14, dump="i5-1135g7"))
+        self.assertEqual(refused, [])
+        self.assertIs(found[0].laptop, True)
+
+    def test_the_shipped_table_says_it_where_its_report_did(self):
+        laptops = {e.brand: e.laptop for e in cpu_ranking.load()}
+        self.assertIs(laptops["11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz"], True)
+        self.assertIs(laptops["Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz"], False)
 
     def test_a_clean_standard_test_goes_in(self):
         found, refused = tool.entries(self.report())
