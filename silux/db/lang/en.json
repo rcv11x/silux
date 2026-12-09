@@ -2113,6 +2113,7 @@
   "sensors.alarm.high": "⚠  Above the high threshold. Not a fault, but worth knowing.",
   "sensors.alarm.sheet": "⚠  It has reached the Tjmax on AMD's sheet: from there the processor lowers its clock so as not to go over. Some models work there under load, and that is no fault.",
   "sensors.board_table": "The name is the one Gigabyte gives this channel ({canal}) on this board, from Frank Crawford's it87 driver's tables: the kernel only numbers it.",
+  "sensors.ppt.apu": "On an APU, amdgpu gives the PPT: what the firmware counts for the whole package, processor and graphics together. The processor's «Package» is another measure, the RAPL energy counter, and needn't match it.",
   "sensors.branch.idle": "{categoria}, idle · {n}",
   "sensors.col.avg": "Average",
   "sensors.col.current": "Now",

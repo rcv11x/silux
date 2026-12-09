@@ -478,6 +478,17 @@ class MonitorPage(ScrollPage):
                     render.temperature_unit(self._prefs.fahrenheit))
         return sensor.value, sensor.unit
 
+    def _apu_ppt(self, sensor: Sensor) -> bool:
+        """Whether a row is an APU's PPT (amdgpu's `power1` on an integrated
+        GPU): the firmware's count for the whole package, beside the
+        processor's own «Package», RAPL's, which it needn't match."""
+        snapshot = getattr(self, "_last", None)
+        if snapshot is None or sensor.chip != "amdgpu" or not sensor.key.endswith("/power1"):
+            return False
+        return any(gpu.integrated and gpu.driver == "amdgpu"
+                   and sensor.device in (gpu.name, render.gpu_name(gpu))
+                   for gpu in snapshot.gpus)
+
     def _tooltip(self, sensor: Sensor, siblings=()) -> str:
         lines = [render.sensor_source(sensor)]
         limits = []
@@ -498,6 +509,8 @@ class MonitorPage(ScrollPage):
         if sensor.placeholder:
             lines.append(render.placeholder_note(
                 sensor.chip, (sensor.value,), self._prefs.fahrenheit))
+        if self._apu_ppt(sensor):
+            lines.append(_("sensors.ppt.apu"))
         if sensor.label_from_board_table:
             lines.append(_("sensors.board_table").format(
                 canal=sensor.key.rpartition("/")[2]))
