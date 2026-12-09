@@ -649,6 +649,10 @@ class TestLasAccionesDelCiCorrenEnNode24(unittest.TestCase):
     Las versiones de abajo son la primera de cada acción que declara
     `using: node24` en su `action.yml`, preguntado a GitHub y no supuesto:
     upload-artifact todavía iba en Node 20 en su v5.
+
+    Each one is pinned by its commit, with the version beside it as a
+    comment: a tag can be moved to other code, a commit can't. Dependabot
+    (`.github/dependabot.yml`) moves both together.
     """
 
     PRIMERA_CON_NODE24 = {
@@ -657,18 +661,36 @@ class TestLasAccionesDelCiCorrenEnNode24(unittest.TestCase):
         "actions/upload-artifact": 6,
     }
 
+    def _uses(self) -> list[tuple[str, str]]:
+        workflows = pathlib.Path(__file__).resolve().parent.parent / ".github" / "workflows"
+        uses = []
+        for path in sorted(workflows.glob("*.yml")):
+            uses += [(path.name, line.strip()) for line in path.read_text().splitlines()
+                     if re.match(r"\s*-?\s*uses:", line)]
+        self.assertTrue(uses)
+        return uses
+
     def test_ninguna_se_queda_en_node_20(self):
-        import pathlib
-        flujo = (pathlib.Path(__file__).resolve().parent.parent
-                 / ".github" / "workflows" / "appimage.yml").read_text()
-        usadas = re.findall(r"^\s*-?\s*uses:\s*([\w.-]+/[\w.-]+)@v(\d+)",
-                            flujo, re.M)
-        self.assertEqual({a for a, _v in usadas}, set(self.PRIMERA_CON_NODE24),
-                         "el flujo usa una acción que este test no conoce")
-        for accion, version in usadas:
-            with self.subTest(accion=accion):
-                self.assertGreaterEqual(int(version),
-                                        self.PRIMERA_CON_NODE24[accion])
+        for workflow, line in self._uses():
+            with self.subTest(workflow=workflow, line=line):
+                found = re.search(r"uses:\s*([\w.-]+/[\w.-]+)@\S+\s+#\s*v(\d+)", line)
+                self.assertIsNotNone(found, "no version comment")
+                accion, version = found.groups()
+                self.assertIn(accion, self.PRIMERA_CON_NODE24,
+                              "el flujo usa una acción que este test no conoce")
+                self.assertGreaterEqual(int(version), self.PRIMERA_CON_NODE24[accion])
+
+    def test_each_is_pinned_by_its_commit(self):
+        for workflow, line in self._uses():
+            with self.subTest(workflow=workflow, line=line):
+                self.assertRegex(line, r"uses:\s*[\w.-]+/[\w.-]+@[0-9a-f]{40}\s+#\s*v\d+\.\d+\.\d+$")
+
+    def test_dependabot_keeps_them_and_the_crate_up_to_date(self):
+        config = (pathlib.Path(__file__).resolve().parent.parent
+                  / ".github" / "dependabot.yml").read_text()
+        ecosystems = dict(re.findall(r"package-ecosystem:\s*(\S+)\s*\n\s*directory:\s*(\S+)",
+                                     config))
+        self.assertEqual(ecosystems, {"github-actions": "/", "cargo": "/native/silux_bench"})
 
 
 class TestTheCiOnlyReads(unittest.TestCase):

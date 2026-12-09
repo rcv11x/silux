@@ -1,0 +1,24 @@
+# Once a month, one pull request per ecosystem with whatever moved: the CI's
+# actions (pinned by commit, with the version as a comment, which Dependabot
+# moves together) and the native module's crates. Nothing merges by itself.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: cargo
+    directory: /native/silux_bench
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: build(native)
+    groups:
+      crates:
+        patterns: ["*"]
