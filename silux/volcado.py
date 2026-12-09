@@ -747,9 +747,35 @@ def _edid_serial_text(data: bytes) -> str | None:
     return None
 
 
+EDID_HEADER = b"\x00\xff\xff\xff\xff\xff\xff\x00"
+# What displays write in the serial's four bytes for «no number»: zero, 1,
+# and 01 01 01 01, which is also every unused standard timing. They identify
+# nobody, and as raw bytes they are in SPD and zoneinfo files by chance.
+EDID_NO_SERIAL = (bytes(4), b"\x01\x00\x00\x00", b"\x01" * 4)
+
+
+def _in_an_edid(content: bytes, serial: bytes) -> bool:
+    """Whether `serial` is the serial of an EDID within `content`, at any
+    offset: a DDC EEPROM's copy, or an EDID inside another blob. Four bytes
+    found anywhere else are chance."""
+    start = content.find(EDID_HEADER)
+    while start != -1:
+        if content[start + 12:start + 16] == serial:
+            return True
+        start = content.find(EDID_HEADER, start + 1)
+    return False
+
+
+def _edid_serial_forms(serial: bytes) -> list[str]:
+    """The EDID's four-byte serial as text says it: its number in decimal
+    and in hex, as `edid-decode` and display logs write it."""
+    number = int.from_bytes(serial, "little")
+    return [str(number), f"{number:08x}", f"{number:08X}", f"0x{number:08x}", f"0x{number:08X}"]
+
+
 def _edid_without_serial(data: bytes) -> bytes:
     """The EDID with its serial number zeroed and its checksum updated."""
-    if len(data) < 128 or data[:8] != b"\x00\xff\xff\xff\xff\xff\xff\x00":
+    if len(data) < 128 or data[:8] != EDID_HEADER:
         return data
     block = bytearray(data[:128])
     block[12:16] = b"\x00\x00\x00\x00"
@@ -942,6 +968,7 @@ QUE = {
     "email": "una dirección de correo", "serial": "un número de serie",
     "disk_serial": "el número de serie de un disco",
     "monitor_serial": "el número de serie de un monitor",
+    "monitor_serial_number": "el número de serie de un monitor",
     "memory_serial": "el número de serie de un módulo de memoria",
     "mac": "una dirección física de red", "router": "la dirección del router",
     "ip": "una dirección IP de este equipo", "ipv6": "una dirección IPv6 de este equipo",
@@ -1134,11 +1161,14 @@ class _Anonymizer:
                 continue
             if name == "edid":
                 # Its number is covered where it is, and looked for anywhere
-                # else. Zero and 01 01 01 01 are the EDID's «no number»: the
-                # second is in every EDID's unused standard timings, and as a
-                # secret it took a TV's whole EDID out of the annex.
-                if len(data) >= 16 and data[12:16] not in (bytes(4), b"\x01" * 4):
+                # else: its four bytes inside any other EDID (`found_in`),
+                # and its number as text. Filler is no number (EDID_NO_SERIAL):
+                # as a secret 01 01 01 01 took a TV's whole EDID out of the
+                # annex, and 01 00 00 00 an all-in-one's SPD and localtime.
+                if len(data) >= 16 and data[12:16] not in EDID_NO_SERIAL:
                     self.raw_secrets[data[12:16]] = "monitor_serial"
+                    for form in _edid_serial_forms(data[12:16]):
+                        self._secret(form, "monitor_serial_number")
                 if text := _edid_serial_text(data):
                     self._secret(text, "monitor_serial")
                 path.write_bytes(_edid_without_serial(data))
@@ -1324,9 +1354,10 @@ class _Anonymizer:
 
 # Looked for as a word and not inside another: a machine's or a
 # connection's name is part of driver names (a «thinkpad» in thinkpad_hwmon),
-# and an IP is the start of a longer one. A serial number is looked for
-# anywhere.
-AS_WORD = frozenset({"machine_name", "interface", "usb", "ip"})
+# and an IP is the start of a longer one, as a monitor's serial written as a
+# number is of a longer number. A serial number is otherwise looked for
+# anywhere; an EDID's raw one only inside an EDID (`_in_an_edid`).
+AS_WORD = frozenset({"machine_name", "interface", "usb", "ip", "monitor_serial_number"})
 _AROUND = rb"[A-Za-z0-9_.-]"
 
 
@@ -1383,9 +1414,11 @@ def found_in(target: pathlib.Path, secrets, raw_secrets=(),
             # after the machine-id hid it from a search in UTF-8.
             wanted.append((value.encode("utf-16-le"),
                            "machine" if kind in AS_WORD else kind))
-    wanted += [(c, kind) for c, kind in by_kind(raw_secrets, "serial") if any(c)]
+    raw_wanted = [(c, kind) for c, kind in by_kind(raw_secrets, "serial") if any(c)]
     patterns = [(re.compile(rb"(?<!" + _AROUND + rb")" + re.escape(b) + rb"(?!" + _AROUND + rb")")
-                 if kind in AS_WORD else None, b, kind) for b, kind in wanted]
+                 if kind in AS_WORD else None, b, kind, False) for b, kind in wanted]
+    # A monitor's four raw bytes are its serial only inside an EDID.
+    patterns += [(None, b, kind, kind == "monitor_serial") for b, kind in raw_wanted]
     findings = []
     for path in sorted(target.rglob("*")):
         if path.is_symlink():
@@ -1400,9 +1433,10 @@ def found_in(target: pathlib.Path, secrets, raw_secrets=(),
             # Its strings as they read: in the JSON a line break is «\n», and
             # a name after it is no word to look for.
             places.append("\n".join(_strings_of(_json_or_none(content))).encode())
-        for pattern, raw, kind in patterns:
+        for pattern, raw, kind, only_in_edids in patterns:
             for where in places:
-                if (pattern.search(where) if pattern is not None else raw in where):
+                if (_in_an_edid(where, raw) if only_in_edids
+                        else pattern.search(where) if pattern is not None else raw in where):
                     findings.append((relative, kind, pattern or raw))
                     break
     return findings
