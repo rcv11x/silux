@@ -1803,7 +1803,7 @@
   "prov.drm.nosysfs": "The system does not show the graphics cards.",
   "prov.drm.nosysfs.hint": "It happens on systems without the kernel's graphics support.",
   "prov.drm.nouveau": "nouveau does not give the card's clocks, power or usage.",
-  "prov.drm.nouveau.hint": "For gaming and every figure, NVIDIA's own driver, if it still supports your card: clocks, watts and throttling come from it. With nouveau you get the temperature, the PCIe link and the memory.",
+  "prov.drm.nouveau.hint": "For gaming and every figure, NVIDIA's own driver, if it still supports your card: clocks, watts and throttling come from it. With nouveau you get the temperature and the PCIe link.",
   "prov.drm.nouveau.hint.nosensor": "For gaming and every figure, NVIDIA's own driver, if it still supports your card: clocks, watts and throttling come from it. On this card nouveau publishes no sensor, not even the temperature.",
   "prov.drm.nouveau.title": "On nouveau, the open driver",
   "prov.drm.nvidia": "NVIDIA's proprietary driver does not give the card's data to the system.",

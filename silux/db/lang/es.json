@@ -1803,7 +1803,7 @@
   "prov.drm.nosysfs": "El sistema no deja ver las tarjetas gráficas.",
   "prov.drm.nosysfs.hint": "Pasa en sistemas sin el soporte de gráficos del kernel.",
   "prov.drm.nouveau": "nouveau no da las frecuencias, el consumo ni el uso de la tarjeta.",
-  "prov.drm.nouveau.hint": "Para jugar y ver todos los datos, el driver propietario de NVIDIA, si tu tarjeta aún lo admite: de él salen los relojes, los vatios y los recortes. Con nouveau quedan la temperatura, el enlace PCIe y la memoria.",
+  "prov.drm.nouveau.hint": "Para jugar y ver todos los datos, el driver propietario de NVIDIA, si tu tarjeta aún lo admite: de él salen los relojes, los vatios y los recortes. Con nouveau quedan la temperatura y el enlace PCIe.",
   "prov.drm.nouveau.hint.nosensor": "Para jugar y ver todos los datos, el driver propietario de NVIDIA, si tu tarjeta aún lo admite: de él salen los relojes, los vatios y los recortes. En esta tarjeta nouveau no publica ningún sensor, ni la temperatura.",
   "prov.drm.nouveau.title": "Con nouveau, el driver libre",
   "prov.drm.nvidia": "El driver propietario de NVIDIA no da los datos de la tarjeta al sistema.",

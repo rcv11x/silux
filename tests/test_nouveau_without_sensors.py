@@ -69,6 +69,32 @@ class TestNouveauWithoutSensors(unittest.TestCase):
             geometry.settle(app)
             self.assertNotIn(_("prov.drm.nouveau"), window.home_page.gpu.pie.text())
 
+    def test_the_notice_promises_only_what_every_card_shows(self):
+        """«With nouveau you get the temperature, the PCIe link and the
+        memory», and four older cards showed no memory: it comes from Vulkan,
+        which NVK doesn't give before Kepler. The notice is written before
+        it's known, so it names only what the driver itself gave."""
+        import json
+        import pathlib
+
+        from tests.test_equipos import volcados
+
+        lang = pathlib.Path(__file__).resolve().parent.parent / "silux" / "db" / "lang"
+        hints = {code: json.loads((lang / f"{code}.json").read_text(encoding="utf-8"))
+                 ["prov.drm.nouveau.hint"] for code in ("es", "en")}
+        self.assertNotIn("memoria", hints["es"])
+        self.assertNotIn("memory", hints["en"])
+        for folder in volcados():
+            snapshot = shared_snapshot(folder)
+            for gpu in snapshot.gpus:
+                notes = [n for n in snapshot.notes if n.key == "prov.drm.nouveau"]
+                if gpu.driver != "nouveau" or not notes:
+                    continue
+                with self.subTest(folder.name):
+                    if notes[0].hint == _("prov.drm.nouveau.hint"):
+                        self.assertIsNotNone(gpu.temp_c)
+                        self.assertIsNotNone(gpu.link.current_width)
+
     def test_an_older_card_keeps_its_temperature(self):
         snapshot, gpu = nouveau_card("core2-p8400")
         self.assertFalse(gpu.temperature_unpublished)
