@@ -1332,7 +1332,7 @@ class TestTheSection(Case):
         self.assertTrue(rows[0][2])
 
     def test_the_comparison_paints_this_machine_in_the_accent(self):
-        from PySide6.QtGui import QColor
+        from PySide6.QtGui import QColor, QFontMetrics
 
         from silux.ui.pages.cputest import RankingBars
 
@@ -1343,11 +1343,39 @@ class TestTheSection(Case):
         bars.show()
         self.app.processEvents()
         image = bars.grab().toImage()
-        line = bars.sizeHint().height() // 2
-        mine = QColor(image.pixel(round(400 * 0.4) + 5, line + line // 2))
-        theirs = QColor(image.pixel(round(400 * 0.4) + 5, line // 2))
+        # Each row is one line, its bar centred on it, between the names'
+        # column and the figures'.
+        step = bars.sizeHint().height() // 2
+        middle = QFontMetrics(bars._font).height() // 2
+        mine = QColor(image.pixel(round(400 * 0.55), step + middle))
+        theirs = QColor(image.pixel(round(400 * 0.55), middle))
         self.assertEqual(mine.rgb(), self.palette.q("accent").rgb())
         self.assertNotEqual(theirs.rgb(), mine.rgb())
+
+    def test_a_laptops_processor_says_so(self):
+        """The author asked for laptops marked (December 2026): a T14 beside
+        desktops is no like with like."""
+        from silux.ui.pages.cputest import RankingBars
+
+        bars = RankingBars(self.palette)
+        self.addCleanup(bars.deleteLater)
+        bars.set_rows([("Ryzen 7 5800X3D", 1003.0, False, False),
+                       ("Core i5-1135G7", 281.0, False, True)])
+        self.assertEqual(bars.report_lines()[1],
+                         f"- Core i5-1135G7 · {_('cputest.ranking.laptop')}: 281")
+
+    def test_ten_processors_fit_where_four_did(self):
+        """A row was two and a half lines, its name over its bar: one line
+        now, the name, the bar and the figure side by side."""
+        from PySide6.QtGui import QFontMetrics
+
+        from silux.ui.pages.cputest import RankingBars
+
+        bars = RankingBars(self.palette)
+        self.addCleanup(bars.deleteLater)
+        bars.set_rows([(f"CPU {n}", 100.0 * n, n == 3, False) for n in range(1, 11)])
+        line = QFontMetrics(bars._font).height()
+        self.assertLessEqual(bars.sizeHint().height(), 10 * 1.6 * line)
 
     def test_the_comparison_says_its_bars_in_the_report(self):
         """With a fifth processor in the table (December 2026) the card

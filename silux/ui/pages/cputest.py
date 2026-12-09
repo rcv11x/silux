@@ -1099,35 +1099,47 @@ class LastResultCard(Card):
 
 
 class RankingBars(QWidget):
-    """Processors one under another: the name and the figure on a line, and
-    under them a bar across the width, as long as the figure, this one's in
-    the accent. Empty until there are measured figures to set beside."""
+    """Processors one under another, each on one line: its name, a bar as
+    long as its figure, this one's in the accent, and the figure. A laptop's
+    says so after its name. Empty until there are measured figures to set
+    beside."""
+
+    # The names' column, at most this share of the width: the bars keep the
+    # rest.
+    NAME_SHARE = 0.5
 
     def __init__(self, palette: Palette, parent=None):
         super().__init__(parent)
         self._p = palette
-        # (name, figure, whether it is this machine's)
-        self._rows: list[tuple[str, float, bool]] = []
+        # (name, figure, whether it is this machine's, whether a laptop's)
+        self._rows: list[tuple[str, float, bool, bool]] = []
         self._font = ui_font(theme.METRICS.base_pt)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
-    def set_rows(self, rows: Sequence[tuple[str, float, bool]]) -> None:
-        self._rows = list(rows)
+    def set_rows(self, rows: Sequence[tuple]) -> None:
+        """Each (name, figure, mine) or (name, figure, mine, laptop)."""
+        self._rows = [(row[0], row[1], row[2], bool(row[3]) if len(row) > 3 else False)
+                      for row in rows]
         self.setFixedHeight(self.sizeHint().height())
         self.update()
+
+    @staticmethod
+    def _label(name: str, laptop: bool) -> str:
+        return f"{name} · {_('cputest.ranking.laptop')}" if laptop else name
 
     def report_lines(self) -> list[str]:
         """Each processor and its figure as its bar writes them, this
         machine's said: painted by hand, the bars said nothing to the
         report."""
         mine = f" ({_('cputest.ranking.this').lower()})"
-        return [f"- {name}: {render.thousands(round(figure))}{mine if is_mine else ''}"
-                for name, figure, is_mine in self._rows]
+        return [f"- {self._label(name, laptop)}: {render.thousands(round(figure))}"
+                f"{mine if is_mine else ''}"
+                for name, figure, is_mine, laptop in self._rows]
 
     def _row_height(self) -> int:
-        """A line of text, the bar under it and the gap to the next."""
+        """A line of text and the gap to the next."""
         line = QFontMetrics(self._font).height()
-        return 2 * line + line // 2
+        return line + line // 2
 
     def _bar_height(self) -> float:
         return QFontMetrics(self._font).height() * 0.55
@@ -1142,25 +1154,35 @@ class RankingBars(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         line, step = QFontMetrics(self._font).height(), self._row_height()
-        top = max(figure for _name, figure, _mine in self._rows) or 1.0
+        top = max(figure for _name, figure, _mine, _laptop in self._rows) or 1.0
         bold = QFont(self._font)
         bold.setWeight(QFont.Weight.DemiBold)
+        bold_metrics = QFontMetrics(bold)
         bar_height = self._bar_height()
-        for row, (name, figure, mine) in enumerate(self._rows):
+        # One column for the names and one for the figures, the same for
+        # every row, so the bars start and end together.
+        names = max(bold_metrics.horizontalAdvance(self._label(name, laptop))
+                    for name, _figure, _mine, laptop in self._rows)
+        names = min(names, round(self.width() * self.NAME_SHARE))
+        figures = max(bold_metrics.horizontalAdvance(render.thousands(round(figure)))
+                      for _name, figure, _mine, _laptop in self._rows)
+        gap = line // 2
+        for row, (name, figure, mine, laptop) in enumerate(self._rows):
             y = row * step
             painter.setFont(bold if mine else self._font)
             painter.setPen(self._p.q("ink") if mine else self._p.q("muted"))
-            figure_text = render.thousands(round(figure))
-            figure_width = painter.fontMetrics().horizontalAdvance(figure_text)
             text_line = QRectF(0, y, self.width(), line)
             painter.drawText(text_line, int(Qt.AlignmentFlag.AlignRight
-                                            | Qt.AlignmentFlag.AlignVCenter), figure_text)
-            room = round(self.width() - figure_width - line)
-            painter.drawText(text_line, int(Qt.AlignmentFlag.AlignLeft
                                             | Qt.AlignmentFlag.AlignVCenter),
-                             painter.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight,
-                                                              room))
-            track = QRectF(0, y + line + 3, self.width(), bar_height)
+                             render.thousands(round(figure)))
+            painter.drawText(QRectF(0, y, names, line),
+                             int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
+                             painter.fontMetrics().elidedText(self._label(name, laptop),
+                                                              Qt.TextElideMode.ElideRight,
+                                                              names))
+            track = QRectF(names + gap, y + (line - bar_height) / 2,
+                           max(bar_height, self.width() - names - figures - 2 * gap),
+                           bar_height)
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(self._p.q("line_soft"))
             painter.drawRoundedRect(track, bar_height / 2, bar_height / 2)
@@ -2079,7 +2101,7 @@ class CpuTestSection(QWidget):
             # The day as a report dates it, to know the table's entry that
             # came from this very test.
             mine_day = time.strftime("%Y-%m-%d", time.localtime(latest.timestamp))
-        rows = [(render.cpu_short_name(row.brand), row.score, row.mine)
+        rows = [(render.cpu_short_name(row.brand), row.score, row.mine, row.laptop)
                 for row in cpu_ranking.rows(cpu_ranking.load(), cputest.ALL, table, mine,
                                             mine_day)]
         self._has_ranking = bool(rows)
