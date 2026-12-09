@@ -127,6 +127,11 @@ class ReportPreviewDialog(QDialog):
         layout.addLayout(buttons)
         # "ready", "sending", "sent" or "failed".
         self.upload_state = "ready"
+        # How many data need permissions, whether the helper is connected,
+        # and whether «Añadir y enviar» waits for the permissions' answer.
+        self._missing = 0
+        self._connected = False
+        self._send_after_permissions = False
         # When a failed one may be sent again (`set_upload_failed`), and what
         # turns «Reintentar» on then.
         self._retry_from: Optional[float] = 0.0
@@ -162,8 +167,48 @@ class ReportPreviewDialog(QDialog):
     # -- sending it -----------------------------------------------------------
 
     def _upload(self) -> None:
-        if self.annex_pending() or self.upload_state in ("sending", "sent"):
+        if (self.annex_pending() or self.upload_state in ("sending", "sent")
+                or self._send_after_permissions):
             return
+        if self._missing and not self._connected:
+            # Without permissions part of it is missing: added first, or sent
+            # as it is, as the person chooses.
+            choice = self._choose_permissions()
+            if choice is None:
+                return
+            if choice == 0:
+                self._send_after_permissions = True
+                self.upload_line.setText(_("report.upload.permissions.waiting"))
+                self.permissions_requested.emit()
+                return
+        self._send()
+
+    def _choose_permissions(self) -> Optional[int]:
+        """0, add the permissions and send; 1, send without them; None, not now."""
+        from .dialogs import ChoiceDialog
+
+        dialog = ChoiceDialog(
+            render.counted("report.upload.permissions.title", self._missing),
+            _("report.upload.permissions.text"),
+            _("report.upload.permissions.add"), _("report.upload.permissions.without"), self)
+        dialog.exec()
+        return dialog.choice()
+
+    def set_privileged(self, connected: bool) -> None:
+        """Whether the helper is connected, after each sample. The first
+        answer after «Añadir y enviar» decides: sent with them, or not sent
+        and why, so nothing goes without the person seeing what."""
+        self._connected = connected
+        if not self._send_after_permissions:
+            return
+        self._send_after_permissions = False
+        if connected:
+            self._send()
+        else:
+            self.upload_line.setText(_("report.upload.permissions.not_added"))
+            self._show_upload()
+
+    def _send(self) -> None:
         self.upload_state = "sending"
         self.upload_line.setText(_("report.upload.privacy"))
         self._show_upload()
@@ -203,6 +248,7 @@ class ReportPreviewDialog(QDialog):
     def set_report(self, text: str, missing: int) -> None:
         """Show this report; `missing` is how many data need permissions."""
         self._report = text
+        self._missing = missing
         self._show()
         self.missing.setText(render.counted("report.preview.missing", missing) if missing else "")
         self.missing.setVisible(bool(missing))

@@ -1290,15 +1290,16 @@ class MainWindow(QMainWindow):
         if dialog is None or not (dialog.isVisible() or self._report_missing is None):
             return
         missing = len(snapshot.permission_notes)
-        if missing == self._report_missing and not self._report_once_more:
-            return
-        from . import full_report
-        self._report_once_more = ((self._report_missing is not None
-                                   and missing != self._report_missing)
-                                  or snapshot.first_reading)
-        self._report_missing = missing
-        dialog.set_report(full_report.build(self.for_the_report(snapshot), anonymous=True,
-                                            inside_app=True, tracker=self._tracker), missing)
+        if missing != self._report_missing or self._report_once_more:
+            from . import full_report
+            self._report_once_more = ((self._report_missing is not None
+                                       and missing != self._report_missing)
+                                      or snapshot.first_reading)
+            self._report_missing = missing
+            dialog.set_report(full_report.build(self.for_the_report(snapshot), anonymous=True,
+                                                inside_app=True, tracker=self._tracker), missing)
+        # After the report, so «Añadir y enviar» sends it with what arrived.
+        dialog.set_privileged(snapshot.privileged.connected or snapshot.privileged.already_root)
 
     def _save_report(self) -> None:
         from PySide6.QtWidgets import QFileDialog, QMessageBox

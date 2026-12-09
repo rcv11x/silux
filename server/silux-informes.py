@@ -71,6 +71,9 @@ ANNEX_MISSING = re.compile(
 SECTIONS = (("## Inicio", "## Diagnóstico"), ("## Home", "## Diagnosis"))
 VERSION = re.compile(r"^# (?:Informe de Silux|Silux report) (\S+)")
 DISTRIBUTION = re.compile(r"^- \*\*(?:Distribución|Distribution):\*\* (.+)$", re.M)
+# «sí», or «no» with how many data needed them; reports before 2026.12.9
+# don't say.
+PERMISSIONS = re.compile(r"^- \*\*(?:Permisos|Permissions):\*\* (.+)$", re.M)
 DAY_FOLDER = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 USER_AGENT = "silux-informes"
@@ -190,8 +193,10 @@ def summary(text: str) -> dict:
     """What the notice says of a report, read from the report itself."""
     version = VERSION.match(text)
     distribution = DISTRIBUTION.search(text)
+    permissions = PERMISSIONS.search(text)
     return {"version": version.group(1) if version else None,
             "distribution": distribution.group(1).strip() if distribution else None,
+            "permissions": permissions.group(1).strip() if permissions else None,
             "cpu": _first_line_under(text, ("Procesador", "Processor")),
             "gpu": _first_line_under(text, ("Gráfica", "Graphics"))}
 
@@ -256,7 +261,8 @@ def notify(webhook: str, ident: str, text: str) -> None:
     says so in the journal: the report is on disk either way."""
     about = summary(text)
     lines = [f"**Informe {ident}** · Silux {about['version'] or '?'}"]
-    for label, key in (("CPU", "cpu"), ("GPU", "gpu"), ("Distribución", "distribution")):
+    for label, key in (("CPU", "cpu"), ("GPU", "gpu"), ("Distribución", "distribution"),
+                       ("Permisos", "permissions")):
         if about[key]:
             lines.append(f"{label}: {about[key]}")
     payload = json.dumps({"content": "\n".join(lines)[:1900], "allowed_mentions": {"parse": []}},

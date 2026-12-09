@@ -242,6 +242,16 @@ class TestAReportArrives(ServiceTest):
         self.assertIn(f'filename="informe-{ident}.md"'.encode(), body)
         self.assertIn(sent, body)
 
+    def test_the_notice_says_whether_it_has_permissions(self):
+        # The 7800X3D's dump was made without them.
+        for language, expected in (("es", "Permisos: no; faltan "),
+                                   ("en", "Permisos: no; ")):
+            with self.subTest(language=language):
+                self.posts.clear()
+                self.post(report(language=language).encode())
+                _content_type, body = self.wait_for_posts()[0]
+                self.assertIn(expected.encode(), body)
+
     def test_a_notice_that_fails_keeps_the_report(self):
         self.server.RequestHandlerClass.webhook = "http://127.0.0.1:9/nobody"
         with mock.patch("sys.stderr", new_callable=io.StringIO) as said:

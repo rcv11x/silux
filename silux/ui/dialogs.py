@@ -301,3 +301,34 @@ def confirm(parent: Optional[QWidget], title: str, text: str, action: str) -> bo
     dialog = ConfirmDialog(title, text, action, parent)
     dialog.exec()
     return dialog.confirmed()
+
+
+class ChoiceDialog(QMessageBox):
+    """A question with two ways on, each a button that says what it does,
+    and Cancel, which Esc presses. The first is the default."""
+
+    def __init__(self, title: str, text: str, first: str, second: str,
+                 parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self.setWindowTitle("Silux")
+        self.setIcon(QMessageBox.Icon.Question)
+        self.setTextFormat(Qt.TextFormat.RichText)
+        self.setText(f"<b>{html.escape(title)}</b>")
+        self.setInformativeText(html.escape(text))
+        explanation = self.findChild(QLabel, "qt_msgbox_informativelabel")
+        if explanation is not None:
+            explanation.setMinimumWidth(
+                QFontMetrics(explanation.font()).averageCharWidth() * EXPLANATION_CHARS)
+        self.first = Button(first)
+        self.second = Button(second)
+        self.cancel = Button(_("confirm.cancel"))
+        self.addButton(self.first, QMessageBox.ButtonRole.AcceptRole)
+        self.addButton(self.second, QMessageBox.ButtonRole.ActionRole)
+        self.addButton(self.cancel, QMessageBox.ButtonRole.RejectRole)
+        self.setDefaultButton(self.first)
+        self.setEscapeButton(self.cancel)
+
+    def choice(self) -> Optional[int]:
+        """0 or 1, the button pressed; None, cancelled."""
+        clicked = self.clickedButton()
+        return 0 if clicked is self.first else 1 if clicked is self.second else None

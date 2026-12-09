@@ -18,6 +18,7 @@ que hace falta.
 
 ### ✨ Mejoras
 
+- Al enviar el informe sin permisos, Silux pregunta si añadirlos antes: «Añadir y enviar» pide la contraseña y lo envía con todo, «Enviar sin ellos» lo envía como está; el informe dice en su cabecera si lleva permisos
 - Los Ryzen AI 300 nombran sus núcleos como AMD, «4 Zen 5 + 8 Zen 5c», y no «de rendimiento» y «de eficiencia» (experimental)
 - En las placas Gigabyte con el driver `it87` de Frank Crawford, las temperaturas y los ventiladores de la placa salen con el nombre que les da Gigabyte («VRM MOS», «SYS_FAN1») y no numerados
 - Sensores avisa, al pasar el ratón, de una temperatura que lleva un minuto sin cambiar mientras otra del mismo dispositivo se mueve: algunas sondas dan una cifra fija

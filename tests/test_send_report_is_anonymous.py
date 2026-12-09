@@ -117,7 +117,9 @@ class TestWhatGoes(unittest.TestCase):
             self.app.processEvents()
             time.sleep(0.02)
         self.assertFalse(dialog.annex_pending())
-        dialog.upload_button.click()
+        # Data need permissions: sent without them, as it was before asking.
+        with mock.patch.object(dialog, "_choose_permissions", return_value=1):
+            dialog.upload_button.click()
         deadline = time.monotonic() + 10
         while dialog.upload_state != "sent" and time.monotonic() < deadline:
             self.app.processEvents()

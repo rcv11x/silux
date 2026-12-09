@@ -99,6 +99,7 @@ def _header(snapshot: Snapshot, anonymous: bool, translate=in_spanish,
         f"- **{t('report.head.sources')}:** "
         f"{', '.join(sorted(snapshot.capabilities)) or t('report.head.sources.none')}",
         f"- **{t('report.head.from')}:** {_provenance(t)}",
+        f"- **{t('report.head.permissions')}:** {_permissions(snapshot, t)}",
     ]
     # In the header, not the processor's section, because it isn't about the
     # processor: it changes how the whole file reads. Without this row, a VM's
@@ -909,6 +910,17 @@ def _gpu_power_answers(snapshot: Snapshot, t) -> list[str]:
             lines.append(f"  - {t('report.diag.gpupower.source')}: {gpu.power_source}")
         lines += [f"  - {way}: {answer}" for way, answer in gpu.power_answers]
     return lines
+
+
+def _permissions(snapshot: Snapshot, translate=in_spanish) -> str:
+    """Whether it was made with administrator rights, and if not, how many
+    data needed them: who reads it knows what it can't say."""
+    if snapshot.privileged.connected or snapshot.privileged.already_root:
+        return translate("report.head.permissions.yes")
+    missing = len(snapshot.permission_notes)
+    if not missing:
+        return translate("report.head.permissions.unneeded")
+    return render.counted("report.head.permissions.no", missing, translate=translate)
 
 
 def _provenance(translate=in_spanish) -> str:

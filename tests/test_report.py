@@ -497,3 +497,31 @@ class TestCacheSizesKeepTheirDecimals(unittest.TestCase):
         text = report.build(shared_snapshot(EQUIPOS / "i7-12700kf"))
         self.assertIn("L2 1.25 MiB ×8", text)
         self.assertNotIn("1.2 MiB", text)
+
+
+class TestItSaysWhetherItHasPermissions(unittest.TestCase):
+    """Whoever reads a report sent without permissions knows what it can't
+    say: the header says so, and the server's notice reads it from there."""
+
+    def _line(self, snapshot) -> str:
+        return next(line for line in report.build(snapshot).splitlines()
+                    if line.startswith("- **Permisos:**"))
+
+    def test_without_them_how_many_data_needed_them(self):
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        snapshot = shared_snapshot(EQUIPOS / "7800x3d")
+        missing = len(snapshot.permission_notes)
+        self.assertGreater(missing, 1)
+        self.assertEqual(self._line(snapshot),
+                         f"- **Permisos:** no; faltan {missing} datos que los necesitan")
+
+    def test_with_them_yes(self):
+        import dataclasses
+
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        snapshot = shared_snapshot(EQUIPOS / "7800x3d")
+        privileged = dataclasses.replace(snapshot.privileged, connected=True)
+        self.assertEqual(self._line(dataclasses.replace(snapshot, privileged=privileged)),
+                         "- **Permisos:** sí")

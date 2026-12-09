@@ -2705,13 +2705,15 @@ def graphics_stack(snapshot) -> Optional[str]:
     return None
 
 
-def counted(key: str, count: int, **values) -> str:
+def counted(key: str, count: int, translate=None, **values) -> str:
     """The text for `count` of something: `key`, or `key.one` for exactly
-    one when the language has it. `n` is the count unless given."""
+    one when the language has it. `n` is the count unless given.
+    `translate`, as in `core_type_label`, for a fixed language."""
+    tr = translate or _
     one = f"{key}.one"
-    chosen = one if count == 1 and _(one) != one else key
+    chosen = one if count == 1 and tr(one) != one else key
     values.setdefault("n", count)
-    return _(chosen).format(**values)
+    return tr(chosen).format(**values)
 
 
 def enumeration(pieces, last: str = "list.and") -> str:

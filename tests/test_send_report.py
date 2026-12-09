@@ -252,6 +252,11 @@ class TestEnviar(unittest.TestCase):
         self.app.processEvents()
         dialog = self.preview(window) if cleanup else window._report_preview
         self.wait_for_the_annex(dialog)
+        # The dump has data that need permissions: sent without them, unless
+        # a test says otherwise (`TestSendingWithoutPermissions`).
+        choice = mock.patch.object(dialog, "_choose_permissions", return_value=1)
+        self.choose = choice.start()
+        self.addCleanup(choice.stop)
         return window, dialog
 
     def wait_until(self, condition):
@@ -402,6 +407,87 @@ class TestEnviar(unittest.TestCase):
         release.set()
         self.wait_until(lambda: window._upload is None)
         self.assertIsNone(window._report_preview)
+
+
+class TestSendingWithoutPermissions(unittest.TestCase):
+    """Most reports came without permissions. «Enviar» with data missing
+    asks: add them and send, or send without them. Added, it goes once the
+    helper answers; refused, nothing goes and the dialog says so."""
+
+    setUpClass = classmethod(TestSendReport.setUpClass.__func__)
+    setUp = TestSendReport.setUp
+    window = TestSendReport.window
+    preview = TestSendReport.preview
+    wait_for_the_annex = TestSendReport.wait_for_the_annex
+    opened = TestEnviar.opened
+    wait_until = TestEnviar.wait_until
+
+    def setUp(self):
+        TestSendReport.setUp(self)
+        # The password window is the sampler's; here only the request counts.
+        asked = mock.patch("silux.ui.app.MainWindow._on_elevation_requested")
+        self.asked = asked.start()
+        self.addCleanup(asked.stop)
+
+    def _sample(self, window, connected: bool) -> None:
+        import dataclasses
+
+        privileged = dataclasses.replace(self.snapshot.privileged, connected=connected)
+        window._on_sample(dataclasses.replace(self.snapshot, privileged=privileged))
+        self.app.processEvents()
+
+    def test_the_dump_misses_some(self):
+        self.assertTrue(self.snapshot.permission_notes)
+
+    def test_cancelled_nothing_goes(self):
+        _window, dialog = self.opened(lambda text: "7F3K")
+        self.choose.return_value = None
+        dialog.upload_button.click()
+        self.app.processEvents()
+        self.assertEqual(self.sent, [])
+        self.assertEqual(dialog.upload_state, "ready")
+        self.assertFalse(self.asked.called)
+
+    def test_without_them_it_goes_as_it_is(self):
+        _window, dialog = self.opened(lambda text: "7F3K")
+        dialog.upload_button.click()
+        self.wait_until(lambda: dialog.upload_state == "sent")
+        self.assertEqual(len(self.sent), 1)
+        self.assertFalse(self.asked.called)
+
+    def test_added_it_goes_when_the_helper_answers(self):
+        window, dialog = self.opened(lambda text: "7F3K")
+        self.choose.return_value = 0
+        dialog.upload_button.click()
+        self.app.processEvents()
+        self.assertTrue(self.asked.called)
+        self.assertEqual(self.sent, [])
+        self.assertEqual(dialog.upload_line.text(), _("report.upload.permissions.waiting"))
+        self._sample(window, connected=True)
+        self.wait_until(lambda: dialog.upload_state == "sent")
+        self.assertEqual(self.sent, [dialog.report()])
+
+    def test_refused_nothing_goes_and_it_says_so(self):
+        window, dialog = self.opened(lambda text: "7F3K")
+        self.choose.return_value = 0
+        dialog.upload_button.click()
+        self.app.processEvents()
+        self._sample(window, connected=False)
+        self.assertEqual(self.sent, [])
+        self.assertEqual(dialog.upload_line.text(), _("report.upload.permissions.not_added"))
+        self.assertTrue(dialog.upload_button.isEnabled())
+        # And «Enviar» asks again.
+        self.choose.return_value = 1
+        dialog.upload_button.click()
+        self.wait_until(lambda: dialog.upload_state == "sent")
+        self.assertEqual(self.choose.call_count, 2)
+
+    def test_with_the_helper_connected_it_doesnt_ask(self):
+        window, dialog = self.opened(lambda text: "7F3K")
+        self._sample(window, connected=True)
+        dialog.upload_button.click()
+        self.wait_until(lambda: dialog.upload_state == "sent")
+        self.assertFalse(self.choose.called)
 
 
 if __name__ == "__main__":
