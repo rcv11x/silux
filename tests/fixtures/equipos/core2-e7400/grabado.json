@@ -113,8 +113,8 @@
   "enp0s4:0x891b": null,
   "lo:0x8915": "127.0.0.1",
   "lo:0x891b": "255.0.0.0",
-  "wlx00005e0053af:0x8915": "192.168.1.120",
-  "wlx00005e0053af:0x891b": "255.255.255.0"
+  "wlx00005e0053b0:0x8915": "192.168.1.120",
+  "wlx00005e0053b0:0x891b": "255.255.255.0"
  },
  "kernel": {
   "diario_legible": true,
@@ -285,7 +285,7 @@
   "/dev/sda3": "/dev/sda3"
  },
  "segunda_lectura": {
-  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo: 49404256   13560    0    0    0     0          0         0 49404256   13560    0    0    0     0       0          0\nenp0s4:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\nwlx00005e0053af: 84446109   62297    0    0    0     0          0         0  4310299   26678    0    0    0     0       0          0\n",
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo: 49404256   13560    0    0    0     0          0         0 49404256   13560    0    0    0     0       0          0\nenp0s4:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\nwlx00005e0053b0: 84446109   62297    0    0    0     0          0         0  4310299   26678    0    0    0     0       0          0\n",
   "/proc/stat": "cpu  97604 230 18418 171662 17727 0 734 0 0 0\ncpu0 48413 149 9258 87358 7922 0 93 0 0 0\ncpu1 49190 80 9159 84304 9805 0 641 0 0 0\nintr 12857252 149 822 0 0 0 0 39 0 1 0 0 0 147728 0 0 0 0 38462 16849 1 2 2 359859 0 0 0 0 181615 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 23319397\nbtime 1796823178\nprocesses 4128\nprocs_running 1\nprocs_blocked 0\nsoftirq 1183417 213478 193327 658 11963 37565 0 147178 365961 0 213287\n",
   "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/PNP0A03:00/device:00/ATK0110:00/hwmon/hwmon1/fan1_input": "2445\n",
   "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/PNP0A03:00/device:00/ATK0110:00/hwmon/hwmon1/fan2_input": "0\n",

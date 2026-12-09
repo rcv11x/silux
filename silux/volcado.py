@@ -1180,6 +1180,14 @@ class _Anonymizer:
 
     def clean_contents(self) -> None:
         self.macs = self._macs()
+        # An adapter named after its MAC carries its own address's
+        # substitute, as the report gives it: the name and the address agree.
+        net_dir = self.target / "sys" / "class" / "net"
+        for entry in list(self.interfaces):
+            address = net_dir / entry / "address"
+            real = address.read_text(errors="replace").strip().lower() if address.is_file() else ""
+            if privacidad.MAC_IN_NAME.fullmatch(entry) and real in self.macs:
+                self.interfaces[entry] = privacidad.name_with_mac(entry, self.macs[real])
         for path in sorted(self.target.rglob("*")):
             if path.is_symlink() or not path.is_file():
                 continue

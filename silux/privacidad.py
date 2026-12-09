@@ -169,10 +169,25 @@ MAC_IN_NAME = re.compile(r"((?:en|wl|ww)x)([0-9a-f]{12})")
 
 def name_without_mac(name: str, index: int) -> str:
     """`enx001122334455` with substitute MAC number `index` in its name."""
+    return name_with_mac(name, fake_mac(index))
+
+
+def name_with_mac(name: str, mac: str) -> str:
+    """`enx001122334455` with `mac` in its name: its address's substitute."""
     match = MAC_IN_NAME.fullmatch(name)
     if match is None:
         return name
-    return match.group(1) + fake_mac(index).replace(":", "")
+    return match.group(1) + mac.replace(":", "").lower()
+
+
+def mac_substitutes(addresses) -> dict[str, str]:
+    """Each distinct real address, lowercase, and its substitute, numbered in
+    the order they come. «No address» (all zeros) and none get none."""
+    macs: dict[str, str] = {}
+    for real in addresses:
+        if real and real != NO_MAC:
+            macs.setdefault(real.lower(), fake_mac(len(macs)))
+    return macs
 
 
 # ZeroTier names its interface after the network it joined: «zt» and ten
@@ -412,9 +427,18 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
     for interface in snapshot.network:
         if not is_system_name(interface.name) and interface.name not in names:
             names[interface.name] = INTERFACE.format(len(names) + 1)
+    # Each distinct physical address gets a distinct fake one: with the same
+    # for all, two cards came out with one address. And the same real one
+    # gives the same fake, as with a bridge and the card under it.
+    macs = mac_substitutes(i.mac for i in snapshot.network)
     with_mac = sorted({i.name for i in snapshot.network if MAC_IN_NAME.fullmatch(i.name)})
     for index, name in enumerate(with_mac):
         names[name] = name_without_mac(name, index)
+    # An adapter named after its MAC carries its own address's substitute,
+    # so the name and the address agree.
+    for interface in snapshot.network:
+        if MAC_IN_NAME.fullmatch(interface.name) and (interface.mac or "").lower() in macs:
+            names[interface.name] = name_with_mac(interface.name, macs[interface.mac.lower()])
     with_network = sorted({i.name for i in snapshot.network if names_a_network(i.name)})
     for index, name in enumerate(with_network):
         names[name] = ZEROTIER.format(index + 1)
@@ -478,15 +502,10 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
             for b in snapshot.batteries)
 
     if snapshot.network:
-        # Each distinct physical address gets a distinct fake one: with the
-        # same for all, two cards came out with one address. And the same
-        # real one gives the same fake, as with a bridge and the card under it.
-        macs: dict[str, str] = {}
-
         def _mac_index(real: Optional[str]) -> Optional[str]:
             if not real or real == NO_MAC:
                 return real
-            return macs.setdefault(real.lower(), fake_mac(len(macs)))
+            return macs[real.lower()]
 
         changes["network"] = tuple(
             dataclasses.replace(

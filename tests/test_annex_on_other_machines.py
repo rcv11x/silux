@@ -441,7 +441,12 @@ class TestNetworkConnections(unittest.TestCase):
             self.assertNotIn("quitados", manifest)
             names = {p.name for p in (folder / "sys/class/net").iterdir()}
             self.assertLessEqual(set(self.SYSTEMS), names)
-            self.assertIn("enx00005e0053af", names)
+            # Its name carries its own substitute address, not the first one
+            # (the machine's Ethernet's): the name and the address agree.
+            adapter = next(n for n in names if n.startswith("enx"))
+            address = (folder / "sys/class/net" / adapter / "address").read_text().strip()
+            self.assertEqual(adapter, "enx" + address.replace(":", ""))
+            self.assertNotEqual(adapter, "enx00005e0053af")
             self.assertIn(privacidad.INTERFACE.format(1), names)
             for gone in (self.HEX, self.MAC, "ana_wg0"):
                 self.assertNotIn(gone.encode(), everything)

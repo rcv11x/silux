@@ -37,7 +37,7 @@ a 49 °C de su límite (80 °C, aviso)
 
 ### Red
 
-wlx00005e0053af · 192.168.1.120
+wlx00005e0053b0 · 192.168.1.120
 TP-Link TL-WN822N Version 4 RTL8192EU
 ↓ 228 B/s ↑ 0 B/s
 
@@ -438,7 +438,7 @@ Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de u
 
 ## Red
 
-wlx00005e0053af · 192.168.1.120
+wlx00005e0053b0 · 192.168.1.120
 TP-Link TL-WN822N Version 4 RTL8192EU
 puerta 192.168.1.1 · 1 de 2 activas
 - Bajando: 228 B/s (8 paquetes descartados)
@@ -452,10 +452,10 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 | INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
 |---|---|---|---|---|---|---|
-| wlx00005e0053af | 228 B/s | 0 B/s | 138 MB | 4.7 MB | 139 220 | 8 |
+| wlx00005e0053b0 | 228 B/s | 0 B/s | 138 MB | 4.7 MB | 139 220 | 8 |
 | enp2s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
 
-### wlx00005e0053af
+### wlx00005e0053b0
 
 - Estado: activa
 - Tipo: Wi-Fi
@@ -653,7 +653,7 @@ SENSORES · 16 en 4 dispositivos
   - Uso
     - RAM usada · 36.7 %
     - Intercambio usado · 0.0 %
-- Red (wlx00005e0053af)
+- Red (wlx00005e0053b0)
   - Tráfico
     - Bajada · 0.2 kB/s
     - Subida · 0.0 kB/s
