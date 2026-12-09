@@ -1304,6 +1304,8 @@
   "mem.chan.3": "triple canal",
   "mem.chan.4": "cuádruple canal",
   "mem.chan.n": "{n} canales",
+  "mem.chan.n.width": "{n} canales de {bits} bits",
+  "mem.chan.n.width.one": "1 canal de {bits} bits",
   "mem.channel.same": "Los {n} módulos están en el mismo canal. Repartidos entre dos, la memoria movería el doble de datos por segundo.",
   "mem.channel.single": "Hay un solo módulo, así que la memoria trabaja a la mitad de ancho de banda. Un segundo módulo igual en el otro canal lo duplica; en un equipo con gráfica integrada se nota en los fotogramas más que casi cualquier otra cosa.",
   "mem.chipset": "En este equipo la memoria la controla el chipset de la placa, no el procesador: hasta qué velocidad llega lo decide la placa.",

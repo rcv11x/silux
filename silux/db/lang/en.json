@@ -1304,6 +1304,8 @@
   "mem.chan.3": "triple channel",
   "mem.chan.4": "quad channel",
   "mem.chan.n": "{n} channels",
+  "mem.chan.n.width": "{n} {bits}-bit channels",
+  "mem.chan.n.width.one": "one {bits}-bit channel",
   "mem.channel.same": "All {n} modules sit on the same channel. Split across two, the memory would move twice as much per second.",
   "mem.channel.single": "There is only one module, so memory runs at half its bandwidth. A matching second module in the other channel doubles it; on a machine with integrated graphics that shows up in the frame rate more than almost anything else.",
   "mem.chipset": "On this machine the memory is controlled by the motherboard chipset, not the processor: the board decides how fast it can go.",

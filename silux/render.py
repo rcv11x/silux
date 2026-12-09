@@ -1961,13 +1961,29 @@ def memory_channels(modules) -> Optional[int]:
     return len(channels) or None
 
 
+def _lpddr_channel_bits(modules) -> Optional[int]:
+    """The width of an LPDDR's channels, from SMBIOS's data width: one for
+    all of them, or None. A DIMM's channel is 64 bits, and not said."""
+    fitted = [m for m in modules if m.populated]
+    if not fitted or not all((m.type or "").upper().startswith("LPDDR") for m in fitted):
+        return None
+    widths = {m.data_width for m in fitted}
+    return widths.pop() if len(widths) == 1 and None not in widths else None
+
+
 def memory_channel_label(modules) -> Optional[str]:
     """«Dual channel», «single channel»… with how many modules make it."""
     count = memory_channels(modules)
     if count is None:
         return None
-    name = (_(CHANNEL_NAMES[count]) if count in CHANNEL_NAMES
-              else _("mem.chan.n").format(n=count))
+    if (bits := _lpddr_channel_bits(modules)):
+        # An LPDDR channel is 16 or 32 bits, not a DIMM's 64: «8 channels»
+        # alone reads as four times the bus.
+        name = counted("mem.chan.n.width", count, bits=bits)
+    elif count in CHANNEL_NAMES:
+        name = _(CHANNEL_NAMES[count])
+    else:
+        name = _("mem.chan.n").format(n=count)
     fitted = sum(1 for m in modules if m.populated)
     modules_text = _("mem.modules.one" if fitted == 1
                     else "mem.modules.many").format(n=fitted)
