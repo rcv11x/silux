@@ -116,7 +116,7 @@ Ryzen 9 (Matisse) · AM4 (PGA-1331) · TSMC N7FF · x86_64
 
 - Frecuencia: 4.22 GHz
 - Base: (necesita permisos)
-- Turbo: —
+- Turbo: activado (deducido)
 
 Sin driver de frecuencia no hay gobernador, preferencia de energía, ni mínima o máxima del kernel. La de cada hilo es la efectiva que mide el propio procesador (APERF/MPERF) mientras trabaja; un hilo en reposo da la nominal.
 

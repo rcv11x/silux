@@ -436,6 +436,8 @@
   "cpu.tip.base.tdp": "The base above is the processor's specification, at its nominal TDP. The machine's maker can configure another TDP, which changes the frequency it guarantees: this one.",
   "cpu.tip.voltage": "What the processor asks for in its current state. With turbo on, the chip's own microcontroller takes over and the real value goes above this; what actually arrives is measured by the board regulator, when its chip labels the channels.",
   "cpu.turbo.none": "none",
+  "cpu.turbo.deduced": "on (deduced)",
+  "cpu.tip.turbo.deduced": "Deduced from the clock: a thread reached {clock}, above the {base} base AMD's specifications give, and only turbo goes there. Without a frequency driver there is no switch to read.",
   "cpu.type.generic": "Processor",
   "cpu.unknown": "Unknown processor",
   "cpu.vcache.yes": "yes, {tam} of L3",

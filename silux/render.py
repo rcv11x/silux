@@ -3644,6 +3644,27 @@ def turbo(clocks: Clocks) -> str:
     return _("board.on") if clocks.turbo_enabled else _("board.off")
 
 
+def turbo_deduction(clocks: Clocks, brand: Optional[str],
+                    reached_hz: Optional[float]) -> Optional[str]:
+    """Why turbo is on, when no driver has a switch to read and the clock
+    says it: a part with turbo whose thread reached `reached_hz`, above the
+    base AMD's specifications give it (amd.com, `db.amd_model`). Only turbo
+    goes there. None when it is read, or nothing can be deduced.
+
+    The margin keeps out a base measured a little high: APERF/MPERF over a
+    short interval wanders by about 1 %.
+    """
+    from . import db
+
+    if clocks.turbo_enabled is not None or not clocks.turbo_supported or clocks.driver:
+        return None
+    row = db.amd_model(brand or "")
+    base_hz = row["base_mhz"] * 1_000_000 if row and row.get("base_mhz") else None
+    if not base_hz or not reached_hz or reached_hz <= base_hz * 1.02:
+        return None
+    return _("cpu.tip.turbo.deduced").format(clock=hz(reached_hz), base=hz(base_hz))
+
+
 def base_clock(clocks: Clocks) -> str:
     """The base with its multiplier, and where it was set in the BIOS, the
     maker's: «4.20 GHz × 42.0 · fijada en la BIOS (de fábrica, 3.80 GHz)»."""

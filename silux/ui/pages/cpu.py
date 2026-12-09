@@ -139,6 +139,8 @@ class TypeSection(QWidget):
 
         clocks_card = self.clocks_card = Card(_("cpu.card.clocks"))
         self.clocks = InfoGrid()
+        # The highest clock seen, for `render.turbo_deduction`.
+        self._reached_hz: Optional[float] = None
         for name in CLOCK_FIELDS:
             self.clocks.add(_(name))
         clocks_card.body.addWidget(self.clocks)
@@ -289,7 +291,14 @@ class TypeSection(QWidget):
         c(_("cpu.clock.maxsilicon"), render.clock_and_multiplier(
             clocks.max_turbo_hz, clocks.max_turbo_multiplier))
         c(_("cpu.clock.bus"), render.hz(clocks.bus_hz, 0))
-        c(_("cpu.clock.turbo"), render.turbo(clocks))
+        # Without a switch to read, the highest clock seen can say turbo is
+        # on: kept, so that the row doesn't come and go with the load.
+        if not clocks.at_rest and clocks.current_hz:
+            self._reached_hz = max(self._reached_hz or 0, clocks.current_hz)
+        if (deduction := render.turbo_deduction(clocks, cpu_type.brand, self._reached_hz)):
+            c(_("cpu.clock.turbo"), _("cpu.turbo.deduced"), tooltip=deduction)
+        else:
+            c(_("cpu.clock.turbo"), render.turbo(clocks))
         c(_("cpu.clock.driver"), clocks.driver or render.DASH)
         c(_("cpu.clock.governor"), clocks.governor or render.DASH)
         c(_("cpu.clock.epp"), clocks.energy_preference or render.DASH)
