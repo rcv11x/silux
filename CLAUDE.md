@@ -466,10 +466,10 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   `benchmarks.json` se queda en el disco de quien lo tenga, sin leerse.
   [docs/benchmark.md](docs/benchmark.md)
 - Qué se ha validado contra qué pieza y qué se escribió a ciegas (NVIDIA sí,
-  ARM no): [docs/equipos-probados.md](docs/equipos-probados.md). Hay cuarenta
-  y ocho equipos volcados para la suite: dos del i5-10400 (en reposo y con
+  ARM no): [docs/equipos-probados.md](docs/equipos-probados.md). Hay cincuenta
+  y tres equipos volcados para la suite: dos del i5-10400 (en reposo y con
   turbo), el Ryzen 7 5800X3D, una máquina QEMU/KVM como la de un probador
-  (`qemu-kvm`, hecha aquí con QEMU), y cuarenta y cuatro importados del anexo de un
+  (`qemu-kvm`, hecha aquí con QEMU), y cuarenta y nueve importados del anexo de un
   informe: un ThinkPad T14 (`i5-1135g7`), un sobremesa con Gentoo,
   OpenRC y una RTX 4060 (`i7-10700f`), un Lenovo LOQ híbrido con una RTX
   4050 (`i5-12450h`), un portátil con un Celeron N4000 (`celeron-n4000`),
@@ -518,9 +518,14 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
   (`celeron-n3060`), un ThinkPad 11e Yoga con un m3-8100Y (`m3-8100y`), una
   Steam Deck LCD (`custom-apu-0405`), un HP OMEN 45L con un i9-12900K y una
   RTX 3080 (`i9-12900k`), un ThinkPad E14 con un Core Ultra 5 225U, los
-  primeros LP-E y DisplayLink (`core-ultra5-225u`), y un Ryzen 7 5700X con
+  primeros LP-E y DisplayLink (`core-ultra5-225u`), un Ryzen 7 5700X con
   una RX 580, la primera GDDR5 de AMD, y la raíz en LUKS
-  (`ryzen7-5700x-rx580`).
+  (`ryzen7-5700x-rx580`), otro con una RX 7900 GRE (`ryzen7-5700x-7900gre`),
+  un Ryzen 9 3900X con una RX 6900 XT, la raíz en ZFS y la segunda X570
+  AORUS ELITE (`ryzen9-3900x`), un mini PC con un Ryzen 7 8745HS, el
+  primer Hawk Point (`ryzen7-8745hs`), un LG gram con un i5-1340P, el
+  primer Raptor Lake (`i5-1340p`), y un todo en uno con un i7-9700T y una
+  Radeon dormida (`i7-9700t`).
 - Lo que enseña cada volcado, página a página, está en
   `tests/fixtures/screens/`: un cambio que lo altera falla en
   `test_screen_references` hasta que se rehace con
@@ -556,7 +561,7 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
 `dispositivo`, `equipo`); el código nuevo, en inglés (ver «Código»). Las claves
 de idioma son símbolos (`cpu.card.clocks`) y `_()` cae al español y luego a la
 clave. La interfaz está entera en los dos idiomas:
-2664 claves, ninguna sin traducir. Tres reglas que no se ven hasta que fallan:
+2700 claves, ninguna sin traducir. Tres reglas que no se ven hasta que fallan:
 
 - **Nada de `_()` en una constante de módulo**: se resuelve al importar, antes
   de saber el idioma.
