@@ -73,6 +73,8 @@ que hace falta.
 - Las particiones de un pool de ZFS ya no cuentan como espacio sin montar: salen aparte, «En un pool ZFS»
 - El ventilador que describe el firmware sale en su propio grupo, «Ventilador del firmware (ACPI)», y no como «acpi_fan»
 - El anexo del informe ya no pierde archivos (los SPD, la zona horaria) por llevar por casualidad los bytes del número de serie de un monitor: esos bytes solo se buscan dentro de un EDID, y fuera, el número
+- Tu prueba de procesador sale una vez en la comparación, aunque la tabla ya la traiga de tu informe
+- El procesador se llama igual en todas las páginas, en el informe y en la comparación: sin «11th Gen» delante, ni «with Radeon … Graphics» o «Eight-Core» detrás
 
 ### ⚠️ Problemas conocidos
 
