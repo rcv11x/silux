@@ -313,7 +313,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 ##### Para expertos
 
 - Escalones del núcleo: ▸200 · 1100 · 1600 MHz
-- Escalones de la memoria: 400 · 600 · ▸687 · ▸687 MHz
+- Escalones de la memoria: 400 · 600 · ▸687 · 687 MHz
 - Infinity Fabric: 400 · 600 · 687 · ▸800 MHz
 - SoC: ▸400 · 600 · 800 · 1000 MHz
 - Video (VCLK): ▸600 · 705 · 800 · 1000 MHz

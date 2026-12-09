@@ -78,6 +78,15 @@ class TestTheDeepSleepLine(unittest.TestCase):
         levels = radeon(photo([0], sclk="S: 0Mhz *\n1: 500Mhz \n2: 2520Mhz \n")).clocks.core_levels
         self.assertIn(_("gpu.expert.now.asleep"), render.dpm_levels(levels))
 
+    def test_one_mark_where_the_table_repeats_the_clock(self):
+        """amdgpu marks with «*» every step equal to the clock now, and an
+        APU's table repeats them: a Hawk Point's memory said «1000 · ▸2800 ·
+        ▸2800 MHz» (December 2026). The first one is marked."""
+        from silux.model import GpuClockLevel
+        levels = (GpuClockLevel(0, 1_000_000_000), GpuClockLevel(1, 2_800_000_000, True),
+                  GpuClockLevel(2, 2_800_000_000, True))
+        self.assertEqual(render.dpm_levels(levels), "1000 · ▸2800 · 2800 MHz")
+
 
 class TestTheClockOverTheInterval(unittest.TestCase):
     def test_the_mean_of_the_readings(self):

@@ -366,11 +366,11 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 ##### Para expertos
 
 - Escalones del núcleo: ▸800 · 1100 · 2600 MHz
-- Escalones de la memoria: 1000 · ▸2800 · ▸2800 MHz
+- Escalones de la memoria: 1000 · ▸2800 · 2800 MHz
 - Infinity Fabric: 500 · ▸1400 · 1960 MHz
-- SoC: 400 · 600 · 720 · 800 · 900 · ▸1028 · ▸1028 · 1200 MHz
-- Video (VCLK): ▸800 · ▸800 · 1200 · 1309 · 1440 · 1600 · 2057 · 2400 MHz
-- Video (DCLK): ▸800 · ▸800 · 900 · 1028 · 1107 · 1200 · 1600 · 2057 MHz
+- SoC: 400 · 600 · 720 · 800 · 900 · ▸1028 · 1028 · 1200 MHz
+- Video (VCLK): ▸800 · 800 · 1200 · 1309 · 1440 · 1600 · 2057 · 2400 MHz
+- Video (DCLK): ▸800 · 800 · 900 · 1028 · 1107 · 1200 · 1600 · 2057 MHz
 - OverDrive: activado: el driver deja cambiar relojes y voltajes
 - Valores de OverDrive: núcleo 800–2600 MHz
 
