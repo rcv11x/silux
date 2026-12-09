@@ -205,9 +205,11 @@ def _texto_de_etiqueta(etiqueta) -> str:
     from PySide6.QtGui import Qt as QtGui
     from PySide6.QtGui import QTextDocument
 
-    from .widgets import ElidingLabel
+    from .widgets import ZERO_WIDTH_SPACE, ElidingLabel
 
     texto = etiqueta.full_text() if isinstance(etiqueta, ElidingLabel) else etiqueta.text()
+    # Where a long word may break on screen (a BIOS version) is not text.
+    texto = texto.replace(ZERO_WIDTH_SPACE, "")
     if etiqueta.textFormat() == Qt.TextFormat.RichText or (
             etiqueta.textFormat() == Qt.TextFormat.AutoText and QtGui.mightBeRichText(texto)):
         documento = QTextDocument()

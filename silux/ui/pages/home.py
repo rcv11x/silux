@@ -26,6 +26,7 @@ from ...settings import Preferences
 from .. import theme
 from ..theme import Palette
 from ..widgets import (
+    ZERO_WIDTH_SPACE,
     Button,
     Card,
     ChipRow,
@@ -804,8 +805,13 @@ class HomePage(ScrollPage):
         if placa is None or not placa.display_name:
             self.placa.poner(_("home.board.none"), "", "")
             return
+        # A BIOS version is one long word («HPT.8xxx.SER8.V035.P8C0M0C15.14.Link»,
+        # a mini PC's): it may break after each dot, or at the largest font it
+        # pushed the page off the edge. The report reads it whole.
+        version = (placa.bios_version.replace(".", "." + ZERO_WIDTH_SPACE)
+                   if placa.bios_version else None)
         bios = " · ".join(p for p in (
-            f"BIOS {placa.bios_version}" if placa.bios_version else None,
+            f"BIOS {version}" if version else None,
             render.bios_date(placa.bios_date)) if p)
         firmware = render.firmware_type(placa)
         rest = (placa.tpm_version, _("board.field.secureboot") if placa.secure_boot else None)
