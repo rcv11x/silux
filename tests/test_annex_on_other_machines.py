@@ -483,7 +483,23 @@ class TestNetworkConnections(unittest.TestCase):
         for real in (first, second):
             self.assertNotIn(real, text)
 
-
+    def test_a_zerotier_interface_goes_without_its_network(self):
+        """ZeroTier names its interface after the network it joined (a
+        laptop's report, December 2026): the name is the system's, but it
+        says which network, as an «enx» name says which adapter."""
+        network = "ztcf" + "wv4v3o"
+        with _machine("5800x3d") as (root, out):
+            self._add(root, network)
+            folder, manifest, everything = _dump(out, propios={
+                network: "una interfaz de red con nombre puesto a mano"})
+            self.assertNotIn("quitados", manifest)
+            names = {p.name for p in (folder / "sys/class/net").iterdir()}
+            self.assertIn(privacidad.ZEROTIER.format(1), names)
+            self.assertNotIn(network.encode(), everything)
+            snapshot = volcado.snapshot_of(folder)
+            self.assertEqual(volcado._what_anonymize_would_cover(snapshot), [])
+            self.assertIn(privacidad.ZEROTIER.format(1),
+                          {i.name for i in privacidad.anonymize(snapshot).network})
 
 
 class TestWhatCannotBeCovered(unittest.TestCase):

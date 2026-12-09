@@ -1007,6 +1007,11 @@ class _Anonymizer:
         for index, entry in enumerate(with_mac):
             if (new := privacidad.name_without_mac(entry, index)) != entry:
                 names[entry] = new
+        # A ZeroTier interface's name carries its network: the report's
+        # substitute, in the same order.
+        with_network = [e for e in entries if privacidad.names_a_network(e)]
+        for index, entry in enumerate(with_network):
+            names[entry] = privacidad.ZEROTIER.format(index + 1)
         return names
 
     def _macs(self) -> dict[str, str]:

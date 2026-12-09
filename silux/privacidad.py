@@ -164,11 +164,24 @@ def name_without_mac(name: str, index: int) -> str:
     return match.group(1) + fake_mac(index).replace(":", "")
 
 
+# ZeroTier names its interface after the network it joined: «zt» and ten
+# characters worked out from the network's ID (osdep/LinuxEthernetTap.cpp).
+# The name is the system's, but it says which network: it goes by its
+# substitute, numbered in name order.
+NETWORK_IN_NAME = re.compile(r"zt[0-9a-z]{8,10}")
+ZEROTIER = "ztinterfaz{}"
+
+
+def names_a_network(name: str) -> bool:
+    """Whether an interface's name is worked out from its network's ID."""
+    return bool(NETWORK_IN_NAME.fullmatch(name)) and not is_substitute(name)
+
+
 # What the anonymizer writes, and so nobody's: finding it in a dump is
 # finding the substitute. A real value may be the same (a 192.168.1.1
 # gateway is the most common), and then it is as covered as the rest.
 _NUMBERED_SUBSTITUTE = re.compile(r"interfaz\d+|/media/unidad\d+|00:00:5e:00:53:[0-9a-f]{2}"
-                                 r"|(?:en|wl|ww)x00005e0053[0-9a-f]{2}")
+                                 r"|(?:en|wl|ww)x00005e0053[0-9a-f]{2}|ztinterfaz\d+")
 
 
 def is_substitute(value: str) -> bool:
@@ -391,6 +404,9 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
     with_mac = sorted({i.name for i in snapshot.network if MAC_IN_NAME.fullmatch(i.name)})
     for index, name in enumerate(with_mac):
         names[name] = name_without_mac(name, index)
+    with_network = sorted({i.name for i in snapshot.network if names_a_network(i.name)})
+    for index, name in enumerate(with_network):
+        names[name] = ZEROTIER.format(index + 1)
 
     # A machine named after its brand («lenovo» on a Lenovo): the brand is in
     # the report a dozen times and hides nothing, and looked for in the texts
@@ -655,7 +671,7 @@ def of_this_machine() -> dict[str, str]:
             # As a USB adapter's name carries it: «enx» and the digits.
             data[mac.replace(":", "").lower()] = f"la dirección física de {path.parent.name}"
         name = path.parent.name
-        if not is_system_name(name) or MAC_IN_NAME.fullmatch(name):
+        if not is_system_name(name) or MAC_IN_NAME.fullmatch(name) or names_a_network(name):
             data[name] = "una interfaz de red con nombre puesto a mano"
     data.update(_own_addresses())
     data.update(_own_serials())
