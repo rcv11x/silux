@@ -30,6 +30,7 @@ que hace falta.
 - Un portátil cuyo firmware no da su nombre ya no sale como «placa suelta»
 - Los núcleos LP-E de Meteor Lake, Arrow Lake-U y Lunar Lake salen como LP-E, por sus cachés, y no como E; si el kernel dice otra cosa, no se afirma (experimental)
 - Con permisos, si el consumo del procesador no llega, se dice por qué en vez de un guion sin más
+- Un hilo parado sale «en reposo» con `amd-pstate-epp` e `intel_pstate`: la cifra que daba era un relleno del kernel, no su frecuencia, y bajaba la media y el mínimo de Sensores
 
 ## 2026.12.8.1 (2026-12-08)
 

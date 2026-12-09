@@ -56,8 +56,10 @@ LIMIT_NAMES = {
 
 def _measures(sensor: Sensor) -> bool:
     """A reading of its own: not a fixed filler, nor another driver's copy,
-    nor what the part can't read (`Sensor.plausible`)."""
-    return not sensor.placeholder and sensor.mirror_of is None and sensor.plausible
+    nor what the part can't read (`Sensor.plausible`), nor an idle thread's
+    clock."""
+    return (not sensor.placeholder and not sensor.at_rest and sensor.mirror_of is None
+            and sensor.plausible)
 
 
 def _is_memory_temperature(sensor: Sensor) -> bool:
@@ -454,8 +456,9 @@ class HomePage(ScrollPage):
             # Room for the percentage that comes next, not for a word shown
             # once: kept for good, it took two lines in half a row.
             moldes.append(_porcentajes())
-        if principal.clocks.current_hz:
-            piezas.append(render.hz(principal.clocks.current_hz))
+        if principal.clocks.current_hz or principal.clocks.at_rest:
+            piezas.append(render.cpu_clock(principal.clocks.current_hz,
+                                           principal.clocks.at_rest))
             moldes.append(_relojes(max(filter(None, (
                 principal.clocks.max_turbo_hz, principal.clocks.max_hz,
                 principal.clocks.current_hz)), default=None)))

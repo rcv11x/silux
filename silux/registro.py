@@ -81,7 +81,8 @@ class SensorLog:
         """One row. Ignored if the log isn't open."""
         if self._csv is None or self._file is None:
             return
-        values = {s.key: s.value for s in snapshot.sensors}
+        # An idle thread's clock is no reading: its cell is left empty too.
+        values = {s.key: s.value for s in snapshot.sensors if not s.at_rest}
         elapsed = (snapshot.monotonic_ns - (self._start_ns or 0)) / 1e9
         self._csv.writerow([
             time.strftime("%H:%M:%S"),

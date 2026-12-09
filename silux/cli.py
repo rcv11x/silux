@@ -84,7 +84,7 @@ def dump(snapshot: Snapshot, style: Style) -> str:
 
         clocks = cpu_type.clocks
         lines.append(style.bold(style.accent("├─ Relojes")))
-        lines.append(_row(style, "Frecuencia", f"{render.hz(clocks.current_hz)}  {render.multiplier(clocks.multiplier)}"))
+        lines.append(_row(style, "Frecuencia", f"{render.cpu_clock(clocks.current_hz, clocks.at_rest)}  {render.multiplier(clocks.multiplier)}"))
         lines.append(_row(style, "Base", render.clock_and_multiplier(clocks.base_hz, clocks.base_multiplier)))
         if configured := render.configured_base(clocks):
             lines.append(_row(style, _("cpu.clock.base.tdp"), configured))
@@ -138,7 +138,7 @@ def dump(snapshot: Snapshot, style: Style) -> str:
         cells = []
         for logical in cpu.logical:
             cells.append(
-                f"  CPU{logical.index:<3} {render.hz(logical.freq_hz):>9}"
+                f"  CPU{logical.index:<3} {render.cpu_clock(logical.freq_hz, logical.clock_at_rest):>9}"
                 f" {render.percent(logical.usage_percent):>7}"
                 f" {render.temperature(logical.temp_c):>8}"
             )
@@ -245,6 +245,7 @@ def dump(snapshot: Snapshot, style: Style) -> str:
                         3 if sensor.kind.value == "voltage" else 1)
                     value = (render.temperature(sensor.value)
                              if sensor.kind is SensorKind.TEMPERATURE
+                             else render.cpu_clock(None, at_rest=True) if sensor.at_rest
                              else f"{sensor.value:.{digits}f} {sensor.unit}".strip())
                     mark = style.warn(" ⚠") if sensor.alarm else ""
                     lines.append(f"      {sensor.label:<22} {value:>13}{mark}")
@@ -285,6 +286,7 @@ def sensors_text(snapshot: Snapshot, style: Style) -> str:
                 # A temperature through its format; the rest as it comes.
                 reading = (f"{render.temperature(sensor.value):>13}"
                            if sensor.kind is SensorKind.TEMPERATURE
+                           else f"{render.cpu_clock(None, at_rest=True):>14}" if sensor.at_rest
                            else f"{sensor.value:>10.{digits}f} {sensor.unit}")
                 lines.append(f"    {sensor.label:<24} {reading}{mark}")
     return "\n".join(lines)

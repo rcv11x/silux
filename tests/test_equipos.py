@@ -75,6 +75,28 @@ def shared_snapshot(carpeta: pathlib.Path):
     return _SHARED[key]
 
 
+def _check_thread_clock(test, thread, cpus: pathlib.Path, read_khz: int) -> None:
+    """The thread's clock is what its source read, unless that is its
+    driver's fill-in for an idle thread (amd-pstate-epp: the policy's
+    minimum; active intel_pstate: the processor's), which is said at rest."""
+    freq = cpus / f"cpu{thread.index}" / "cpufreq"
+
+    def khz(name):
+        path = freq / name
+        return int(path.read_text()) if path.is_file() else None
+
+    driver = (freq / "scaling_driver").read_text().strip() if (
+        freq / "scaling_driver").is_file() else None
+    floor = {"amd-pstate-epp": khz("scaling_min_freq"),
+             "intel_pstate": khz("cpuinfo_min_freq")}.get(driver)
+    if thread.clock_at_rest:
+        test.assertEqual(read_khz, floor, thread.index)
+        test.assertIsNone(thread.freq_hz, thread.index)
+    else:
+        test.assertNotEqual(read_khz, floor, thread.index)
+        test.assertEqual(thread.freq_hz, read_khz * 1000, thread.index)
+
+
 class TestEquiposVolcados(unittest.TestCase):
 
     @classmethod
@@ -181,7 +203,7 @@ class TestEquiposVolcados(unittest.TestCase):
                 if not media.is_file():
                     continue
                 with self.subTest(equipo=nombre, cpu=hilo.index):
-                    self.assertEqual(hilo.freq_hz, int(media.read_text()) * 1000)
+                    _check_thread_clock(self, hilo, cpus, int(media.read_text()))
 
     def test_sin_la_media_del_hardware_sale_la_siguiente_fuente(self):
         # cpuinfo_avg_freq llegó con el kernel 6.14. En uno anterior el mismo
@@ -211,7 +233,7 @@ class TestEquiposVolcados(unittest.TestCase):
                     pedida = cpus / f"cpu{hilo.index}" / "cpufreq" / "scaling_cur_freq"
                     path = "/" + str(pedida.resolve().relative_to(carpeta.resolve()))
                     text = second.get(path) or pedida.read_text()
-                    self.assertEqual(hilo.freq_hz, int(text) * 1000, hilo.index)
+                    _check_thread_clock(self, hilo, cpus, int(text))
                 for tipo in f.cpu.types:
                     c = tipo.clocks
                     # None when nothing publishes a ceiling (acpi-cpufreq

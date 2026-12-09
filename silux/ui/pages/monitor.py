@@ -277,8 +277,9 @@ class MonitorPage(ScrollPage):
         self._contada = snapshot
         # A reading that cannot be of its kind (a raw counter) gets neither in
         # its history nor in its minimum, maximum or mean; nor does a board
-        # chip's lone reading (`lone_readings`).
-        self._tracker.update_sensors(s for s in snapshot.sensors if s.plausible)
+        # chip's lone reading (`lone_readings`), nor an idle thread's clock.
+        self._tracker.update_sensors(s for s in snapshot.sensors
+                                     if s.plausible and not s.at_rest)
         self._registrar(snapshot)
 
     def _apply_absent(self, snapshot: Snapshot) -> None:
@@ -453,6 +454,8 @@ class MonitorPage(ScrollPage):
         elif sensor.gpu_core_clock and sensor.value == 0:
             # Nor a clock.
             current = render.gpu_clock(0)
+        elif sensor.at_rest:
+            current = render.cpu_clock(None, at_rest=True)
 
         extremes = self._tracker.get(sensor.key)
         # With one reading there is no minimum, maximum or mean: it would be

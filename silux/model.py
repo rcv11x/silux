@@ -141,7 +141,10 @@ def stacked_l3(cpu_type) -> Optional[tuple[Cache, ...]]:
 
 @dataclass(frozen=True, slots=True)
 class Clocks:
-    current_hz: Optional[int] = None      # mean of this type's cores
+    current_hz: Optional[int] = None      # mean of this type's working cores
+    # Every thread of this type idle (`LogicalCpu.clock_at_rest`): no
+    # current clock, and none is made up.
+    at_rest: bool = False
     min_hz: Optional[int] = None
     max_hz: Optional[int] = None          # the effective ceiling the kernel applies
     # When the type's CPUs don't share one ceiling (favoured cores: Turbo
@@ -267,6 +270,9 @@ class LogicalCpu:
     package_id: int
     type_key: str = "general"
     freq_hz: Optional[int] = None
+    # True when the thread is idle and the kernel gave its driver's fill-in
+    # (the policy's floor) instead of a measurement: `freq_hz` is then None.
+    clock_at_rest: bool = False
     temp_c: Optional[float] = None
     usage_percent: Optional[float] = None
     # How well this core came out of the wafer, on ACPI CPPC's performance
@@ -2468,6 +2474,10 @@ class Sensor:
     # How many samples in a row a voltage has been beyond its limits, counted
     # by the provider that reads it (`VOLTAGE_ALARM_SAMPLES`).
     out_of_range_samples: int = 0
+    # A thread's clock while it is idle (`LogicalCpu.clock_at_rest`): no
+    # measurement, `value` is 0 and means nothing. Said «at rest», and kept
+    # out of the extremes and the chart.
+    at_rest: bool = False
 
     @property
     def unit(self) -> str:

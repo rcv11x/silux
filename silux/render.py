@@ -214,6 +214,14 @@ def made(year: Optional[int], week: Optional[int], translate=_) -> Optional[str]
     return translate("date.week").format(semana=week, anio=year) if week else str(year)
 
 
+def cpu_clock(value_hz: Optional[float], at_rest: bool) -> str:
+    """A processor's clock, or that it is at rest: the kernel's fill-in for
+    an idle thread is no clock (`LogicalCpu.clock_at_rest`)."""
+    if at_rest:
+        return _("cpu.clock.at_rest")
+    return hz(value_hz)
+
+
 def gpu_clock(value: Optional[float]) -> str:
     """A GPU's engine clock: at 0 it is asleep, and asleep is not a clock."""
     if value == 0:

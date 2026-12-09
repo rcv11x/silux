@@ -51,7 +51,7 @@ def core_cells(snapshot: Snapshot, history: dict[int, deque],
 
     cells = []
     for logical in snapshot.cpu.logical:
-        freq = render.hz(logical.freq_hz)
+        freq = render.cpu_clock(logical.freq_hz, logical.clock_at_rest)
         detail = freq
         if logical.temp_c is not None:
             shown = render.in_temperature_unit(logical.temp_c, fahrenheit)
@@ -196,6 +196,8 @@ class CpuLiveSection(QWidget):
                     self.tile_freq.set_detail(_("cpu.tile.fixed").format(valor=render.hz(techo)))
                 else:
                     self.tile_freq.set_detail(f"{render.hz(suelo)} – {render.hz(techo)}")
+        elif clocks.at_rest:
+            self.tile_freq.update_value(render.cpu_clock(None, at_rest=True), word=True)
 
         if cpu.usage_percent is not None:
             self.tile_usage.update_value(render.figure(cpu.usage_percent))

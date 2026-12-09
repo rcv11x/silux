@@ -316,14 +316,36 @@ class SysfsTopology(Provider):
 #
 # - `cpuinfo_avg_freq`: the average the hardware measures over a few
 #   milliseconds (APERF/MPERF on x86, AMU on ARM). Missing where it can't be
-#   measured; it may fail on a long-idle thread (EAGAIN on ARM), and then the
-#   next source is tried.
+#   measured. On ARM it fails on a long-idle thread (EAGAIN), and then the
+#   next source is tried; on x86 it doesn't fail but gives the same fill-in
+#   as `scaling_cur_freq` (`rest_fill_in_khz`).
 # - `scaling_cur_freq`: «in most cases, the last P-state the driver asked
 #   for», not necessarily what it runs at. On Intel the kernel keeps it close
 #   to the real figure, and the two agree to within a few kHz; on AMD that
 #   hasn't been checked.
 # - `cpuinfo_cur_freq`: the hardware's, but nearly always root-only.
 FREQUENCY_SOURCES = ("cpuinfo_avg_freq", "scaling_cur_freq", "cpuinfo_cur_freq")
+
+
+def rest_fill_in_khz(cpu: int) -> Optional[int]:
+    """What the kernel gives for a thread idle for over 20 ms instead of a
+    measurement, when that is a fixed number.
+
+    On x86 both sources fall back to `cpufreq_quick_get()` for a sample older
+    than `MAX_SAMPLE_AGE` (arch/x86/kernel/cpu/aperfmperf.c), which, for a
+    driver with `setpolicy` and no `.get`, is `policy->cur`. amd-pstate-epp
+    sets it to the policy's minimum, and active intel_pstate to the
+    processor's (drivers/cpufreq/amd-pstate.c, intel_pstate.c; Linux 7.3).
+    APERF/MPERF never lands on that exact kHz. Passive drivers keep the last
+    request there, which has no fixed value: None.
+    """
+    freq = f"{SYS_CPU}/cpu{cpu}/cpufreq"
+    driver = read_text(f"{freq}/scaling_driver")
+    if driver == "amd-pstate-epp":
+        return read_int(f"{freq}/scaling_min_freq")
+    if driver == "intel_pstate":
+        return read_int(f"{freq}/cpuinfo_min_freq")
+    return None
 
 
 CPUINFO = "/proc/cpuinfo"
@@ -376,9 +398,12 @@ class SysfsClocks(Provider):
             for source_file in FREQUENCY_SOURCES:
                 if (khz := read_int(f"{SYS_CPU}/cpu{index}/cpufreq/{source_file}")) is not None:
                     break
-            if khz is not None:
-                cpu["freq_hz"] = khz * 1000
-                any_read = True
+            if khz is None:
+                continue
+            any_read = True
+            at_rest = source_file != "cpuinfo_cur_freq" and khz == rest_fill_in_khz(index)
+            cpu["clock_at_rest"] = at_rest
+            cpu["freq_hz"] = None if at_rest else khz * 1000
         source = "cpufreq" if any_read else None
         # Without a frequency driver /proc/cpuinfo still has it, except in a
         # virtual machine, where it's the host's clock, not the guest's.
@@ -392,7 +417,9 @@ class SysfsClocks(Provider):
         for entry in draft.types.values():
             freqs = [draft.logical[i].get("freq_hz") for i in entry.get("cpus", ())]
             average = mean(freqs)
-            if average is None:
+            at_rest = bool(entry.get("cpus")) and all(
+                draft.logical[i].get("clock_at_rest") for i in entry["cpus"])
+            if average is None and not at_rest:
                 continue
             clocks: Clocks = entry.get("clocks") or Clocks()
             leader = entry["cpus"][0]
@@ -418,7 +445,8 @@ class SysfsClocks(Provider):
             # silently dropped here.
             entry["clocks"] = dataclasses.replace(
                 clocks,
-                current_hz=int(average),
+                current_hz=int(average) if average is not None else None,
+                at_rest=at_rest,
                 current_from=source,
                 max_hz=ceiling * 1000 if ceiling else clocks.max_hz,
                 favoured_cpus=(tuple(sorted(i for i, khz in ceilings.items() if khz == ceiling))

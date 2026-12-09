@@ -354,6 +354,7 @@
   "cpu.clock.base": "Base",
   "cpu.clock.base.set": "{base} · fijada en la BIOS (de fábrica, {factory} según AMD)",
   "cpu.clock.base.tdp": "Base con el TDP actual",
+  "cpu.clock.at_rest": "en reposo",
   "cpu.clock.bus": "Bus (BCLK)",
   "cpu.clock.current": "Frecuencia",
   "cpu.clock.driver": "Driver",

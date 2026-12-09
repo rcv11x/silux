@@ -1,0 +1,158 @@
+"""An idle thread's clock is the kernel's fill-in, not a measurement.
+
+On x86, for a thread idle for over 20 ms, `cpuinfo_avg_freq` and
+`scaling_cur_freq` give `policy->cur`: amd-pstate-epp's policy minimum, or
+active intel_pstate's processor minimum. Shown as a clock, a Ryzen's idle
+threads all read 1755.4 MHz, and that was their minimum in Sensors and
+pulled the average down.
+"""
+
+import unittest
+
+from silux.providers import derived, sysfs_cpu
+from silux.providers.base import Draft
+from tests.arbol import arbol
+from tests.test_equipos import EQUIPOS, foto
+
+CPU = "/sys/devices/system/cpu"
+
+# A Ryzen 7 5800X3D with amd-pstate-epp, as its cpufreq read: three busy
+# threads, and the fourth idle at the policy's minimum, to the kHz.
+RYZEN = {0: 4451270, 1: 4447299, 2: 4449781, 3: 1755355}
+RYZEN_FLOOR = 1755355
+
+
+def _ryzen_files(scaling_min_freq: int = RYZEN_FLOOR) -> dict:
+    files = {f"{CPU}/online": "0-3\n", f"{CPU}/possible": "0-3\n"}
+    for cpu, khz in RYZEN.items():
+        base = f"{CPU}/cpu{cpu}"
+        files |= {
+            f"{base}/topology/core_id": f"{cpu}\n",
+            f"{base}/topology/physical_package_id": "0\n",
+            f"{base}/topology/die_id": "0\n",
+            f"{base}/topology/thread_siblings_list": f"{cpu}\n",
+            f"{base}/topology/core_cpus_list": f"{cpu}\n",
+            f"{base}/cpufreq/scaling_driver": "amd-pstate-epp\n",
+            f"{base}/cpufreq/cpuinfo_avg_freq": f"{khz}\n",
+            f"{base}/cpufreq/scaling_cur_freq": f"{khz}\n",
+            f"{base}/cpufreq/scaling_min_freq": f"{scaling_min_freq}\n",
+            f"{base}/cpufreq/cpuinfo_min_freq": "575976\n",
+            f"{base}/cpufreq/scaling_max_freq": "4552952\n",
+            f"{base}/cpufreq/cpuinfo_max_freq": "4552952\n",
+        }
+    return files
+
+
+def _collect() -> Draft:
+    draft = Draft()
+    sysfs_cpu.SysfsTopology().collect(draft)
+    sysfs_cpu.SysfsClocks().collect(draft)
+    return draft
+
+
+class TestAnAmdPstateEppThread(unittest.TestCase):
+
+    def test_at_the_policys_floor_it_is_at_rest(self):
+        with arbol(_ryzen_files()):
+            draft = _collect()
+        self.assertTrue(draft.logical[3]["clock_at_rest"])
+        self.assertIsNone(draft.logical[3]["freq_hz"])
+        for cpu in (0, 1, 2):
+            with self.subTest(cpu=cpu):
+                self.assertFalse(draft.logical[cpu]["clock_at_rest"])
+                self.assertEqual(draft.logical[cpu]["freq_hz"], RYZEN[cpu] * 1000)
+
+    def test_the_mean_is_of_the_working_threads(self):
+        with arbol(_ryzen_files()):
+            clocks = _collect().freeze().cpu.types[0].clocks
+        self.assertEqual(clocks.current_hz, int(sum(RYZEN[c] for c in (0, 1, 2)) / 3 * 1000))
+        self.assertFalse(clocks.at_rest)
+
+    def test_its_sensor_says_at_rest(self):
+        with arbol(_ryzen_files()):
+            draft = _collect()
+        sensors = {s.key: s for s in derived.DerivedSensors._clocks(draft, "CPU")}
+        self.assertTrue(sensors["clock/cpu3"].at_rest)
+        self.assertFalse(sensors["clock/cpu0"].at_rest)
+        self.assertAlmostEqual(sensors["clock/cpu0"].value, 4451.3)
+
+    def test_another_floor_is_a_measurement(self):
+        # A power profile that lowers the policy's floor: 1755355 is then
+        # what the thread measured.
+        with arbol(_ryzen_files(scaling_min_freq=575976)):
+            draft = _collect()
+        self.assertFalse(draft.logical[3]["clock_at_rest"])
+        self.assertEqual(draft.logical[3]["freq_hz"], 1755355000)
+
+    def test_a_passive_driver_keeps_its_figure(self):
+        # amd-pstate passive (and acpi-cpufreq) leave the last request there,
+        # which has no fixed value.
+        files = {path: ("amd-pstate\n" if path.endswith("scaling_driver") else text)
+                 for path, text in _ryzen_files().items()}
+        with arbol(files):
+            draft = _collect()
+        self.assertFalse(draft.logical[3]["clock_at_rest"])
+
+    def test_all_at_rest_has_no_mean_and_says_so(self):
+        files = _ryzen_files()
+        for cpu in RYZEN:
+            for name in ("cpuinfo_avg_freq", "scaling_cur_freq"):
+                files[f"{CPU}/cpu{cpu}/cpufreq/{name}"] = f"{RYZEN_FLOOR}\n"
+        with arbol(files):
+            clocks = _collect().freeze().cpu.types[0].clocks
+        self.assertIsNone(clocks.current_hz)
+        self.assertTrue(clocks.at_rest)
+
+
+class TestAnActiveIntelPstateThread(unittest.TestCase):
+    """An i7-12700 with intel_pstate: its first thread idle at the
+    processor's minimum, 800000 kHz. The dump has that minimum for the first
+    thread only, so the others can't be told and keep their figure."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.snapshot = foto(EQUIPOS / "i7-12700")[0]
+
+    def test_its_first_thread_is_at_rest(self):
+        first = self.snapshot.cpu.logical[0]
+        self.assertTrue(first.clock_at_rest)
+        self.assertIsNone(first.freq_hz)
+
+    def test_a_working_thread_keeps_its_clock(self):
+        working = [cpu for cpu in self.snapshot.cpu.logical if cpu.freq_hz
+                   and cpu.freq_hz != 800_000_000]
+        self.assertTrue(working)
+        self.assertFalse(any(cpu.clock_at_rest for cpu in working))
+
+
+class TestOnTheSensorsPage(unittest.TestCase):
+    """Over a series: the fourth thread rests, works at 4.4 GHz, rests,
+    works at 4.3 GHz and rests again. Its row says «at rest», and its
+    minimum and maximum are of what it measured."""
+
+    def test_the_rests_stay_out_of_the_extremes(self):
+        from silux.settings import Preferences
+        from silux.tracking import Tracker
+        from silux.ui import theme
+        from silux.ui.pages.monitor import MonitorPage
+        from tests import qt
+
+        app = qt.app()
+        page = MonitorPage(theme.palette_for(app, "dark"), Preferences().normalized(),
+                           Tracker())
+        self.addCleanup(page.deleteLater)
+        for khz in (RYZEN_FLOOR, 4400000, RYZEN_FLOOR, 4300000, RYZEN_FLOOR):
+            files = _ryzen_files()
+            for name in ("cpuinfo_avg_freq", "scaling_cur_freq"):
+                files[f"{CPU}/cpu3/cpufreq/{name}"] = f"{khz}\n"
+            with arbol(files):
+                draft = _collect()
+            draft.sensors.extend(derived.DerivedSensors._clocks(draft, "CPU"))
+            page.apply(draft.freeze())
+        row = page.tree._rows["clock/cpu3"]
+        self.assertEqual(row.text(1).strip(), "en reposo")
+        self.assertEqual((row.text(2), row.text(3)), ("4300.0", "4400.0"))
+
+
+if __name__ == "__main__":
+    unittest.main()
