@@ -52,5 +52,22 @@ class TestTheBar(unittest.TestCase):
                         {unmounted} | {render.space((d,), swaps)[4] for d in others})
 
 
+class TestAnEncryptedSwap(unittest.TestCase):
+    """An LG gram's swap is a LUKS volume, /dev/dm-1 in /proc/swaps, over
+    nvme0n1p2: its 17 GB came out «unmounted» (December 2026). It counts
+    on the partition below, as a mounted device-mapper does."""
+
+    def test_it_counts_as_swap_on_its_partition(self):
+        snapshot = shared_snapshot(EQUIPOS / "i5-1340p")
+        swap = next(s for s in snapshot.system.swaps if s.kind == "partition")
+        self.assertEqual((swap.device, swap.partition), ("/dev/dm-1", "nvme0n1p2"))
+        nvme = next(d for d in snapshot.disks
+                    if any(p.name == "nvme0n1p2" for p in d.partitions))
+        _used, _free, _reserved, in_swap, unmounted = render.space((nvme,), snapshot.system.swaps)
+        partition = next(p for p in nvme.partitions if p.name == "nvme0n1p2")
+        self.assertEqual(in_swap, partition.size_bytes)
+        self.assertEqual(unmounted, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

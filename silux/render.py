@@ -2226,7 +2226,9 @@ def space(disks, swaps=()) -> tuple[int, int, int, int, int]:
     (another system, space outside any partition) is said apart too.
     Without this, ext4's reserve read as unmounted space.
     """
-    in_swap = {s.device.removeprefix("/dev/") for s in swaps
+    # Where each one lives: an encrypted swap is a device-mapper over its
+    # partition (`Swap.partition`).
+    in_swap = {s.partition or s.device.removeprefix("/dev/") for s in swaps
                if s.kind == "partition" and not s.zram}
     used = free = reserved = mounted = swap = 0
     for disk in disks:

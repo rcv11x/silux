@@ -497,9 +497,13 @@ def read_swaps() -> tuple[Swap, ...]:
             size, used, priority = int(campos[2]) * 1024, int(campos[3]) * 1024, int(campos[4])
         except ValueError:
             continue
-        swap = Swap(device=campos[0], kind=campos[1], size_bytes=size, used_bytes=used,
-                    priority=priority)
         name = os.path.basename(campos[0])
+        partition = None
+        if campos[1] == "partition" and campos[0].startswith("/dev/"):
+            from . import storage
+            partition = storage._below_device_mapper(name) or name
+        swap = Swap(device=campos[0], kind=campos[1], size_bytes=size, used_bytes=used,
+                    priority=priority, partition=partition)
         if name.startswith("zram"):
             algorithms = read_text(f"/sys/block/{name}/comp_algorithm") or ""
             chosen = next((a.strip("[]") for a in algorithms.split() if a.startswith("[")), None)

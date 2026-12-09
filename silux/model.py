@@ -670,6 +670,9 @@ class Swap:
     algorithm: Optional[str] = None          # "zstd"
     original_bytes: Optional[int] = None     # what was stored, before compressing
     compressed_bytes: Optional[int] = None   # what it takes compressed
+    # The partition it lives on, below a device-mapper too: an encrypted
+    # swap is «/dev/dm-1», and its space is nvme0n1p2's.
+    partition: Optional[str] = None
 
     @property
     def ratio(self) -> Optional[float]:
