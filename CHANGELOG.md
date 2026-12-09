@@ -16,6 +16,10 @@ que hace falta.
 
 ## Sin publicar
 
+### ✨ Mejoras
+
+- Sensores avisa, al pasar el ratón, de una temperatura que lleva un minuto sin cambiar mientras otra del mismo dispositivo se mueve: algunas sondas dan una cifra fija
+
 ### 🐛 Arreglos
 
 - Dispositivos nombra por su marca a los fabricantes que `usb.ids` escribe con su nombre anterior, como «Microchip Technology» y no «Microchip Technology, Inc. (formerly SMSC)»

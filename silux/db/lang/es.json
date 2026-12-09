@@ -2127,6 +2127,7 @@
   "sensors.reset.button": "Reiniciar mín/máx",
   "sensors.search.placeholder": "Buscar…",
   "sensors.source.rapl": "RAPL del kernel (powercap)",
+  "sensors.still": "No ha cambiado en ninguna de las {n} lecturas, mientras {otro}, del mismo dispositivo, se ha movido {d}. Algunas sondas publican una cifra fija.",
   "sensors.tip.curves": "Muestra u oculta la curva del último minuto de cada sensor.",
   "sensors.tip.record": "Escribe una fila por muestreo con todos los sensores.\nSe abre en cualquier hoja de cálculo, y sirve para ver en qué\nminuto pasó algo cuando ya no estabas mirando.",
   "sensors.tip.reset": "Vuelve a empezar a contar los extremos desde este momento.\nÚtil justo antes de lanzar una prueba de carga.",

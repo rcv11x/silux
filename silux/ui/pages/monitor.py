@@ -392,7 +392,7 @@ class MonitorPage(ScrollPage):
         for sensor in snapshot.sensors:
             seguimiento = self._tracker.get(sensor.key)
             self.tree.update_row(
-                sensor.key, self._values(sensor), self._tooltip(sensor),
+                sensor.key, self._values(sensor), self._tooltip(sensor, snapshot.sensors),
                 sensor.alarm_level,
                 seguimiento.history if seguimiento else None,
                 self._peak_level(sensor, seguimiento),
@@ -478,7 +478,7 @@ class MonitorPage(ScrollPage):
                     render.temperature_unit(self._prefs.fahrenheit))
         return sensor.value, sensor.unit
 
-    def _tooltip(self, sensor: Sensor) -> str:
+    def _tooltip(self, sensor: Sensor, siblings=()) -> str:
         lines = [render.sensor_source(sensor)]
         limits = []
         if sensor.kind is SensorKind.TEMPERATURE:
@@ -505,6 +505,11 @@ class MonitorPage(ScrollPage):
                            else "sensors.alarm.sheet"))
         if discarded := self._tracker.discarded(sensor.key):
             lines.append(render.counted("sensors.lone.discarded", discarded))
+        if still := self._tracker.still_beside(sensor, siblings):
+            other, spread = still
+            lines.append(_("sensors.still").format(
+                n=self._tracker.get(sensor.key).samples, otro=other.label,
+                d=render.temperature_difference(spread, self._prefs.fahrenheit)))
         return "\n\n".join(lines)
 
     def _apply_hints(self, snapshot: Snapshot) -> None:

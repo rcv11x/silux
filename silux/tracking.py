@@ -13,12 +13,14 @@ from dataclasses import dataclass, field
 from typing import Iterable, Optional
 
 from .lone_readings import LoneReadings, applies, siblings_matched
-from .model import Sensor
+from .model import Sensor, SensorKind
 
 # Sixty samples at one second is the last minute, enough to see a trend. A
 # hundred sensors by sixty samples is about 200 KB; more would only flatten
 # the curve.
 HISTORY_LENGTH = 60
+# A minute of readings without a single change, for `Tracker.still_beside`.
+STILL_SAMPLES = 60
 
 
 @dataclass
@@ -119,3 +121,26 @@ class Tracker:
 
     def __len__(self) -> int:
         return len(self._values)
+
+    def still_beside(self, sensor: Sensor, siblings: Iterable[Sensor]) -> Optional[tuple[Sensor, float]]:
+        """A temperature that hasn't changed in `STILL_SAMPLES` readings while
+        another of its device's did: that one and how far it moved, else
+        None. Some probes publish a fixed number; a real one can be still
+        too, so this only says what was seen and hides nothing."""
+        if sensor.kind is not SensorKind.TEMPERATURE:
+            return None
+        own = self._values.get(sensor.key)
+        if own is None or own.samples < STILL_SAMPLES or own.minimum != own.maximum:
+            return None
+        moved = []
+        for other in siblings:
+            if (other.key == sensor.key or other.kind is not SensorKind.TEMPERATURE
+                    or other.device_key != sensor.device_key):
+                continue
+            extremes = self._values.get(other.key)
+            if extremes is not None and extremes.maximum > extremes.minimum:
+                moved.append((extremes.maximum - extremes.minimum, other))
+        if not moved:
+            return None
+        spread, other = max(moved, key=lambda pair: pair[0])
+        return other, spread

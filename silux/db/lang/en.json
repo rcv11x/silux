@@ -2127,6 +2127,7 @@
   "sensors.reset.button": "Reset min/max",
   "sensors.search.placeholder": "Search…",
   "sensors.source.rapl": "The kernel's RAPL (powercap)",
+  "sensors.still": "It hasn't changed in any of the {n} readings, while {otro}, on the same device, moved {d}. Some probes publish a fixed number.",
   "sensors.tip.curves": "Shows or hides each sensor's last-minute curve.",
   "sensors.tip.record": "Writes one row per sample with every sensor.\nIt opens in any spreadsheet, and it is how you find out\nwhat minute something happened when you were not watching.",
   "sensors.tip.reset": "Starts counting the extremes again from this moment.\nUseful right before launching a load test.",
