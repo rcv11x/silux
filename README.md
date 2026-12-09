@@ -37,7 +37,7 @@ It tells you when there is a new version: on opening it asks GitHub for the late
 
 The other thing it sends, only when you press "Send" on the report: the anonymous report you see in that window goes to Silux's author, and is kept on the author's server and in a private Discord channel. Your IP isn't stored.
 
-<sub>The normal one needs glibc 2.34 or later and the compat one glibc 2.30 or later, both with [Linux 5.15](docs/kernel.md) or later. Which processors each one runs on: [compatibility](docs/compatibility.md). The terminal, reports and running from source: [usage](docs/usage.md).</sub>
+<sub>The normal one needs glibc 2.34 or later and the compat one glibc 2.30 or later, both with [Linux 5.15](docs/kernel.md) (in Spanish) or later. Which processors each one runs on: [compatibility](docs/compatibility.md). The terminal, reports and running from source: [usage](docs/usage.md).</sub>
 
 ## Roadmap
 
@@ -84,7 +84,7 @@ If Silux is useful to you, you can [buy the author a coffee on Ko-fi](https://ko
 
 - [Usage](docs/usage.md): the terminal, the report for a bug, running from source and what needs administrator rights.
 - [Compatibility](docs/compatibility.md): which AppImage, and the hardware Silux has been tested on.
-- [What it uses from the system](docs/dependencias.md), [what's still missing](docs/pendientes.md) and [what changed in each release](CHANGELOG.md).
+- [What it uses from the system](docs/dependencias.md) (in Spanish), [what's still missing](docs/pendientes.md) (in Spanish) and [what changed in each release](CHANGELOG.en.md).
 - [A short architecture](ARCHITECTURE.md), [how to contribute](CONTRIBUTING.md) and [how to report a security problem](SECURITY.md). The rest of `docs/` is in Spanish, starting with the [architecture](docs/arquitectura.md).
 
 ## License

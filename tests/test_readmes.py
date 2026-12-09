@@ -32,6 +32,8 @@ def english_target(target: str) -> str:
     pair, or the same capture in English."""
     if "capturas/es/" in target:
         return target.replace("capturas/es/", "capturas/en/")
+    if target == "CHANGELOG.md":
+        return "CHANGELOG.en.md"
     for english, spanish in PAIRS:
         for name_en, name_es in ((english, spanish),
                                  (pathlib.Path(english).name, pathlib.Path(spanish).name)):
@@ -79,6 +81,36 @@ class TestEachPairMatches(unittest.TestCase):
                 with self.subTest(document=path):
                     first = next(l for l in read(path).splitlines() if l.strip())
                     self.assertEqual(first, switcher(english, spanish, language))
+
+
+def _spanish_only() -> set[str]:
+    """The documents docs/README.md lists in Spanish alone."""
+    index = read("docs/README.md")
+    found = set(re.findall(r"(?m)^\| \[[^]]+\]\(([^)]+)\) \| Spanish \|", index))
+    found |= set(re.findall(r"(?m)^\| \| \[[^]]+\]\(([^)]+)\) \|", index))
+    return {"docs/" + name for name in found}
+
+
+class TestTheEnglishReadmeSaysWhatIsInSpanish(unittest.TestCase):
+    """Whoever reads the README in English is told before clicking that a
+    document is in Spanish, and gets the changelog in English."""
+
+    def test_each_link_to_a_spanish_document_says_so(self):
+        spanish = _spanish_only()
+        self.assertIn("docs/pendientes.md", spanish)
+        self.assertIn("docs/dependencias.md", spanish)
+        self.assertNotIn("docs/usage.md", spanish)
+        for line in read("README.md").splitlines():
+            if "is in Spanish" in line:
+                continue
+            for link in re.finditer(r"\]\((docs/[^)#]+)[^)]*\)", line):
+                if link.group(1) in spanish:
+                    with self.subTest(link=link.group(1)):
+                        self.assertTrue(line[link.end():].startswith(" (in Spanish)"), line)
+
+    def test_its_changelog_is_the_english_one(self):
+        self.assertIn("(CHANGELOG.en.md)", read("README.md"))
+        self.assertNotIn("(CHANGELOG.md)", read("README.md"))
 
 
 class TestTheComparisonNoticesADifference(unittest.TestCase):
