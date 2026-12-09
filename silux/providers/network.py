@@ -128,6 +128,12 @@ class NetworkInterfaces(Provider):
         # change it.
         virtual = kind == "virtual"
         speed = None if virtual else read_int(str(base / "speed"))
+        # A bridge reports its fastest port's speed, and a veth always says
+        # 10 Gb/s (br_get_link_ksettings, veth_get_link_ksettings): Docker's
+        # bridges came out at 10 Gb/s. Only a port with hardware behind
+        # gives a bridge a link speed.
+        if (base / "bridge").is_dir() and not _has_wired_port(name):
+            speed = None
 
         return NetworkInterface(
             name=name,
@@ -265,6 +271,21 @@ def _kind(name: str, base: pathlib.Path, arphrd: Optional[int]) -> str:
     if name.startswith(VIRTUAL_PREFIXES) or not (base / "device").exists():
         return "virtual"
     return "ethernet" if arphrd == TYPE_ETHERNET else "otro"
+
+
+def _has_wired_port(bridge: str) -> bool:
+    """Whether an interface with hardware behind it (a `device` link) is a
+    port of `bridge` (its `master` link leads there)."""
+    try:
+        entries = list(pathlib.Path(sysroot.path(SYS_NET)).iterdir())
+    except OSError:
+        return False
+    for entry in entries:
+        master = entry / "master"
+        if (os.path.islink(master) and os.path.basename(os.readlink(master)) == bridge
+                and os.path.lexists(entry / "device")):
+            return True
+    return False
 
 
 def _driver(base: pathlib.Path) -> Optional[str]:
