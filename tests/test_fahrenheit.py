@@ -10,7 +10,7 @@ unit.
 import unittest
 
 from silux import render
-from tests.test_equipos import foto, volcados
+from tests.test_equipos import shared_snapshot, volcados
 
 try:
     from PySide6.QtWidgets import (QApplication, QLabel, QTreeWidget,
@@ -115,7 +115,7 @@ class TestEveryPageInFahrenheit(unittest.TestCase):
 
 def _per_dump(folder):
     def test(self):
-        self._check(foto(folder)[0], folder.name)
+        self._check(shared_snapshot(folder), folder.name)
     return test
 
 

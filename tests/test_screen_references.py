@@ -31,10 +31,16 @@ class TestScreenReferences(unittest.TestCase):
         self.assertEqual({p.stem for p in SCREENS.glob("*.md")}, names)
 
     def _shown_as_its_reference_says(self, dump):
-        from tools.update_screen_references import screen
+        # What `tools.update_screen_references.screen` builds, from the
+        # snapshot the other tests share: the same `foto(dump)[0]`, taken once.
+        from silux.ui import full_report
+        from tests import qt
+        from tests.test_equipos import shared_snapshot
+        from tools.update_screen_references import normalize
 
+        qt.app()
         expected = (SCREENS / f"{dump.name}.md").read_text(encoding="utf-8")
-        actual = screen(dump)
+        actual = normalize(full_report.build(shared_snapshot(dump)))
         if actual != expected:
             diff = "".join(list(difflib.unified_diff(
                 expected.splitlines(True), actual.splitlines(True),
