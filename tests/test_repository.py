@@ -50,5 +50,28 @@ class TestGitAttributes(unittest.TestCase):
         self.assertNotIn("linguist-vendored", _attributes("silux/model.py"))
 
 
+class TestPytestIsStrict(unittest.TestCase):
+    """A marker written wrong is an error, not a test in the wrong run.
+
+    `-m "not a_solas"` runs everything else in parallel: a measuring test
+    marked `a_sola` would be measured with the others beside it. Pytest only
+    warns of an unknown marker unless its configuration is strict.
+    """
+
+    def test_an_unknown_marker_stops_the_run(self):
+        import sys
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as folder:
+            test = pathlib.Path(folder) / "test_misspelt.py"
+            test.write_text("import pytest\n\n\n@pytest.mark.a_sola\n"
+                            "def test_measures():\n    pass\n")
+            run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                                  "-c", str(ROOT / "pyproject.toml"), "--rootdir", folder, str(test)],
+                                 capture_output=True, text=True, timeout=120)
+        self.assertNotEqual(run.returncode, 0, run.stdout)
+        self.assertIn("'a_sola' not found in `markers` configuration option", run.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

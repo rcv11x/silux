@@ -92,6 +92,12 @@ known-first-party = ["silux", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# A marker written wrong is an error and not a warning: `a_sola` would put a
+# measuring test in the parallel run (tests/test_repository.py). Unknown
+# settings and an xfail that passes are errors too.
+strict = true
+# The summary says why each test skipped, not only that one did.
+addopts = "-ra"
 # Los volcados de equipo son árboles de /sys con enlaces que dan la vuelta:
 # si pytest entra a buscar tests ahí, no termina de recogerlos. Dieciséis
 # procesos estuvieron diez minutos al 100 % sin ejecutar ninguno.
