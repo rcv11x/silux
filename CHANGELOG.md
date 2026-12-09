@@ -23,6 +23,7 @@ que hace falta.
 - Los Ryzen AI 300 nombran sus núcleos como AMD, «4 Zen 5 + 8 Zen 5c», y no «de rendimiento» y «de eficiencia» (experimental)
 - En las placas Gigabyte con el driver `it87` de Frank Crawford, las temperaturas y los ventiladores de la placa salen con el nombre que les da Gigabyte («VRM MOS», «SYS_FAN1») y no numerados
 - Sensores avisa, al pasar el ratón, de una temperatura que lleva un minuto sin cambiar mientras otra del mismo dispositivo se mueve: algunas sondas dan una cifra fija
+- Rendimiento compara tu prueba de procesador con la de otros cinco procesadores, sacados de los informes que llegan; también en el informe
 
 ### 🐛 Arreglos
 
@@ -38,9 +39,19 @@ que hace falta.
 - Un portátil cuyo firmware no da su nombre ya no sale como «placa suelta»
 - Los núcleos LP-E de Meteor Lake, Arrow Lake-U y Lunar Lake salen como LP-E, por sus cachés, y no como E; si el kernel dice otra cosa, no se afirma (experimental)
 - Con permisos, si el consumo del procesador no llega, se dice por qué en vez de un guion sin más
-- Un hilo parado sale «en reposo» con `amd-pstate-epp` e `intel_pstate`: la cifra que daba era un relleno del kernel, no su frecuencia, y bajaba la media y el mínimo de Sensores
+- Un hilo parado sale «en reposo» con `amd-pstate-epp` e `intel_pstate`: la cifra que daba era un relleno del kernel, no su frecuencia, y bajaba la media y el mínimo de Sensores; lo que trabajó en el último intervalo, al pasar el ratón
 - En las Radeon RX 5000 y 6000, el reloj medio de la memoria sale en la misma escala que el actual, y no a la mitad
 - Un eMMC o una tarjeta SD ya no pide permisos para un diagnóstico que no tiene: Almacenamiento dice que no guarda SMART
+- En inglés, un procesador soldado a la placa sale «BGA (soldered)» y no en español
+- Los volúmenes de ZFS ya no cuentan como dos discos más
+- Los puentes de Docker y de las máquinas virtuales ya no dicen ir a 10 Gb/s: un puente solo lleva velocidad si tiene detrás una tarjeta de verdad
+- Un intercambio cifrado cuenta como intercambio en su partición, y no como espacio sin montar
+- Un servicio con fallos que se repite sale una vez, con cuántas veces
+- La nota de por qué una Radeon dedicada no tiene TFLOPS ya no dice que su escalón más alto queda por debajo del turbo de AMD: en las RX 6000 queda por encima
+- Una gráfica dormida en un sobremesa o un todo en uno ya no habla de portátiles ni de batería
+- Un lápiz USB de SanDisk sale con su marca y no como «USB»
+- Si el portátil solo dice dónde deja de cargar, Batería ya no enseña «Empieza a cargar por debajo de: —»
+- El informe ya no lleva el nombre de la interfaz de ZeroTier, que sale del de su red; dos volúmenes cifrados ya no salen en él con el mismo nombre, y con una gráfica dormida vuelve a llevar lo que dicen systemd y el diario del kernel
 
 ## 2026.12.8.1 (2026-12-08)
 
