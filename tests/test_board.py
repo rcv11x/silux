@@ -24,7 +24,9 @@ class TestRellenosDeLaBios(unittest.TestCase):
                        "x.x", "Rev X.0x", "X.XX", "...", "0x0000",
                        "Base Board Version", "Type2 - Board Product Name",
                        # Lenovo's board version on its IdeaPads.
-                       "Not Defined"):
+                       "Not Defined",
+                       # AMI's, without its «r», on an ASUS P5SD2-VM's chassis.
+                       "Chassis Manufacture"):
             with self.subTest(valor=basura):
                 self.assertIsNone(clean_dmi(basura))
 

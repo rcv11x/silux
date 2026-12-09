@@ -1194,7 +1194,7 @@ DMI_PLACEHOLDERS = frozenset({
     "default string", "to be filled by o.e.m.", "to be filled by oem",
     "system manufacturer", "system product name", "system version",
     "not specified", "not applicable", "none", "n/a", "unknown",
-    "oem", "o.e.m.", "chassis manufacturer", "chassis version",
+    "oem", "o.e.m.", "chassis manufacturer", "chassis manufacture", "chassis version",
     "0123456789", "xxxxxxxx", "empty", "not set", "not available", "undefined",
     "not defined",
     "unspecified", "null", "bad index", "out of spec",
