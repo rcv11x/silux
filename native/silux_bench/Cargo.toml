@@ -2,7 +2,9 @@
 name = "silux_bench"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.89"
+# The only Rust it is built and tested with: rust-toolchain.toml's
+# (tests/test_empaquetado.py keeps the two together).
+rust-version = "1.100"
 license = "GPL-3.0-or-later"
 description = "Silux's native benchmarks: memory latency and bandwidth, and disk speed"
 publish = false

@@ -673,6 +673,17 @@ class TestOneRustCompilerEverywhere(unittest.TestCase):
         self.assertIsNotNone(channel, "no channel in rust-toolchain.toml")
         self.assertRegex(channel.group(1), r"^\d+\.\d+\.\d+$")
 
+    def test_the_crate_asks_for_the_rust_it_is_built_with(self):
+        """`rust-version` said 1.89 and nothing ever built with it: the
+        oldest Rust it claims is the only one tested, the toolchain's."""
+        crate = self.ROOT / "native" / "silux_bench"
+        channel = re.search(r'^channel\s*=\s*"(\d+\.\d+)\.\d+"',
+                            (crate / "rust-toolchain.toml").read_text(), re.MULTILINE)
+        declared = re.search(r'^rust-version\s*=\s*"([^"]*)"',
+                             (crate / "Cargo.toml").read_text(), re.MULTILINE)
+        self.assertIsNotNone(declared, "Cargo.toml declares no rust-version")
+        self.assertEqual(declared.group(1), channel.group(1))
+
     def test_nothing_picks_another_compiler(self):
         import tools.build_appimage as build
 
