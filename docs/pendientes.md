@@ -342,6 +342,30 @@ lo necesita.
     segunda gráfica salen pegados a la línea de antes.
   - Textos · baja · textos sueltos por revisar: «1 de estas pruebas se
     midieron», «Wifi», «balance_power» sin traducir.
+* **De los informes de la 2026.12.9** (volcados `i5-1135g7-zfs` y
+  `atom-n470`), lo que queda:
+  - Almacenamiento · alta · los datasets de ZFS no salen en «Particiones
+    montadas», y un disco entero en un pool cuenta como «46.6 MB libres» (solo
+    la EFI). Hace falta que el volcador guarde los montajes de ZFS y su
+    espacio, enseñarlos por pool con el nombre del pool y de los datasets
+    tapados en el informe (como `/media/unidadN`), y un volcado nuevo.
+  - Memoria · media · con ZFS, el ARC cuenta como «Aplicaciones»: hace falta
+    `/proc/spl/kstat/zfs/arcstats` (su `size`) en el volcado para contarlo
+    como caché.
+  - Sensores · media · `thinkpad_acpi` publica sondas sin conectar que el EC
+    da a 0 °C toda la sesión (`i5-1135g7`, `i5-1135g7-zfs`, `i5-8350u`,
+    `core-ultra5-225u`). Esconderlas es una decisión: el kernel no las marca.
+  - Gráficos · baja · la GMA 3150 de los Atom Pineview (`8086:a001`, `a011`)
+    sale con el nombre genérico de pci.ids. Mesa 25.2.0 solo la llama
+    «Pineview M»; «GMA 3150» está en la ficha de Intel de cada modelo.
+  - Gráficos · baja · en una integrada sin reloj ni consumo publicados,
+    «Frecuencia», «Consumo» y «En reposo» salen con guion en vez de
+    esconderse y nombrarse al pie (ocho volcados).
+  - Batería · baja · un firmware da el voltaje nominal ×10 (114.54 V en un
+    pack de 41 Wh, `atom-n470`). Sin una cota con fuente para el nominal de
+    un pack, se enseña.
+  - Red · baja · el modelo de un módem WWAN por PCIe: el volcado `i5-1135g7-zfs`
+    no guarda los ids de su tarjeta, que Silux no leía antes.
 
 ## Datos que se leen mal o no se leen
 
@@ -1001,6 +1025,59 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   `argtypes`; `history.save` con un `.tmp` fijo y sin cerrojo.
 
 ## Propuestas sin aplicar
+
+* **ARM de 64 bits (aarch64)** (plan, para más adelante; sin escribir nada
+  aún). Hay una Raspberry Pi 3 B+ para probarlo. Hoy no hay ningún volcado
+  de ARM: lo que hay se escribió a ciegas (`docs/equipos-probados.md`).
+  - **Lo que funciona igual**, porque es Linux: hwmon y las zonas térmicas,
+    cpufreq y cpuidle, la batería, la red, USB, los discos (también la SD y
+    el eMMC), DRM y los monitores, `/proc/meminfo` y el sistema. El informe
+    sin PySide6 ni el módulo nativo ya funciona (`tests/test_cli.py`).
+  - **Lo que no existe en ARM**: CPUID (la identidad sale de MIDR_EL1, que ya
+    lee `providers/armcpu.py`), los MSR (voltaje y límites), RAPL, las
+    banderas de x86, el SPD (casi siempre memoria soldada) y, en las placas
+    pequeñas, DMI y PCI. Cada uno tiene que decir «no aplica a esta
+    plataforma», como ya dicen CPUID y el voltaje, y no «falta».
+  - **Lo que hay que añadir**:
+    - el equipo, la placa y el SoC por el device tree cuando no hay DMI
+      (`model` y `compatible`), con la fuente dicha;
+    - los tipos de núcleo de un big.LITTLE por su MIDR y `cpu_capacity`, y la
+      tabla de núcleos de `arch/arm64/include/asm/cputype.h` del kernel
+      (ya prevista para `gen_cpu_db.py`);
+    - las cachés donde el device tree o la tabla PPTT no las publican en
+      sysfs: decirlo, no inventarlas;
+    - en la Raspberry Pi, el aviso de tensión baja y de frenado que publica
+      `raspberrypi-hwmon` (`in0_lcrit_alarm`), sin lanzar `vcgencmd`;
+    - **privacidad**: el número de serie de la Pi está en `/proc/cpuinfo`
+      («Serial») y en el device tree (`serial-number`). El volcador y el
+      informe lo tienen que tapar antes de nada; hoy no lo buscan.
+  - **El empaquetado de aarch64**:
+    - Python de python-build-standalone para aarch64, y PySide6, cuyas ruedas
+      de Linux aarch64 piden glibc 2.39 (`manylinux_2_39`, en la 6.9.3 y en
+      la 6.12.0). Raspberry Pi OS sobre Debian 12 (glibc 2.36) se queda fuera
+      del AppImage: ahí, desde el código con el PySide6 de la distribución,
+      o solo la terminal;
+    - el módulo nativo, compilado para aarch64 (Rust lo hace; hay que
+      probar sus medidas, que hoy son de x86);
+    - la construcción en un contenedor aarch64 (runners ARM de GitHub o
+      QEMU), con su guarda del procesador: el suelo de la Pi 3 B+ es un
+      Cortex-A53, ARMv8.0, sin las instrucciones atómicas LSE;
+    - la memoria: la Pi 3 B+ tiene 1 GB, y el presupuesto de 300 MB es casi
+      un tercio. Medirlo antes de prometer nada;
+    - el actualizador tiene que elegir el AppImage de su arquitectura.
+  - **Los volcados que harían falta**: la Pi 3 B+ con Raspberry Pi OS de 64
+    bits (Cortex-A53, device tree sin DMI); un big.LITTLE (Pi 5 o un RK3588,
+    para los tipos de núcleo); un portátil ARM con UEFI, ACPI y SMBIOS
+    (Snapdragon X), y un servidor o una máquina virtual ARM con SMBIOS
+    (Ampere, Graviton).
+  - **El orden**: volcar la Pi 3 B+ desde el código (`tools/volcar_equipo.py`,
+    con el número de serie tapado antes), ver qué falla con su volcado en la
+    suite, la identidad por el device tree, y el AppImage al final.
+* **RISC-V** · baja · sin CPUID ni una línea «model name» en `/proc/cpuinfo`,
+  el procesador sale «?» en el informe, y «no está en la tabla de esta
+  versión» va dos veces en su nombre en clave. RISC-V publica `isa`, `mmu`,
+  `uarch` y los `mvendorid`/`marchid`/`mimpid`: hace falta un volcado de
+  uno para decidir qué nombre dar.
 
 * **Una revisión de limpieza del código** (después de la prueba13).
   Objetivo: código profesional, fácil de mantener y de leer, sin parches
