@@ -90,5 +90,25 @@ class TestOnThePage(unittest.TestCase):
         self.assertNotIn(_("bat.status.held"), text)
 
 
+class TestOnlyTheThresholdsItHas(unittest.TestCase):
+    """An LG gram's lg-laptop publishes where charging stops and not where it
+    starts again: the page said «Starts charging below: —», as if there were
+    a threshold it couldn't read. Each row only if the kernel publishes it."""
+
+    def test_the_end_without_the_start(self):
+        battery = shared_snapshot(EQUIPOS / "i5-1340p").batteries[0]
+        self.assertIsNone(battery.charge_start_percent)
+        self.assertEqual(battery.charge_end_percent, 80)
+        from tests.test_interface_language import visible_texts
+
+        qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "i5-1340p")) as window:
+            window.select_section("Batería")
+            texts = visible_texts(window.stack.currentWidget())
+        self.assertIn(_("bat.limit.end"), texts)
+        self.assertIn("80 %", texts)
+        self.assertNotIn(_("bat.limit.start"), texts)
+
+
 if __name__ == "__main__":
     unittest.main()

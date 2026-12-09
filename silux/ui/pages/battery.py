@@ -232,8 +232,12 @@ class _SeccionBateria(QWidget):
         l(_("bat.limit.end"),
           f"{bateria.charge_end_percent} %"
           if bateria.charge_end_percent is not None else d)
-        self.limites.set_visible(_("bat.limit.start"), tiene)
-        self.limites.set_visible(_("bat.limit.end"), tiene)
+        # Each only if the kernel publishes it: lg-laptop has the end, not
+        # the start, and a «—» there read as a threshold it can't tell.
+        self.limites.set_visible(_("bat.limit.start"),
+                                 tiene and bateria.charge_start_percent is not None)
+        self.limites.set_visible(_("bat.limit.end"),
+                                 tiene and bateria.charge_end_percent is not None)
         l(_("bat.limit.conservation"),
           _("bat.conservation.on" if conservation else "bat.conservation.off"))
         self.limites.set_visible(_("bat.limit.conservation"), conservation is not None)
