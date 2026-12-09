@@ -24,9 +24,17 @@ on:
 permissions:
   contents: read
 
+# One at a time: a run by hand while the monthly one goes waits for it,
+# instead of both pushing the same month's branch.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   regenerar:
     runs-on: ubuntu-22.04
+    # The whole suite and the generators, with room; not GitHub's six hours.
+    timeout-minutes: 120
     permissions:
       contents: write
       pull-requests: write

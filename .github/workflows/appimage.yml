@@ -42,6 +42,14 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request makes the run before it pointless, and
+# that one is cancelled. On master and by hand every run finishes, each in
+# a group of its own: a release is made from its commit's run, and in a
+# shared group a run waiting its turn is dropped for the next one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # Cada paquete con el Python y el PySide6 que lleva dentro: el normal, 3.14
   # y la última PySide6; el compat, 3.10 y la 6.9. El 3.10
@@ -62,6 +70,9 @@ jobs:
   rust:
     name: rust (fmt, clippy, tests)
     runs-on: ubuntu-22.04
+    # Each job ends at several times its longest run in December 2026
+    # (rust 3 min, tests 34, build 7), and not at GitHub's six hours.
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: native/silux_bench
@@ -85,6 +96,7 @@ jobs:
   tests:
     name: tests (${{ matrix.paquete }}, Python ${{ matrix.python }}, ${{ matrix.modulo }} módulo${{ matrix.parte != '1/1' && format(', parte {0}', matrix.parte) || '' }})
     runs-on: ubuntu-22.04
+    timeout-minutes: 120
 
     strategy:
       # Que una versión falle no cancela la otra: saber si falla en las dos o
@@ -231,6 +243,7 @@ jobs:
     # Empaquetar tarda y sube artefactos; si los tests no pasan, no hay nada
     # que empaquetar.
     needs: tests
+    timeout-minutes: 60
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -761,6 +761,33 @@ class TestTheCiOnlyReads(unittest.TestCase):
         trigger = self.workflow[self.workflow.index("\non:"):self.workflow.index("\npermissions:")]
         self.assertNotIn("tags:", trigger)
 
+    def test_every_job_has_an_end(self):
+        """A hung step held a runner for GitHub's six hours. The longest job
+        took 34 minutes in December 2026: each limit leaves it room."""
+        workflows = pathlib.Path(__file__).resolve().parent.parent / ".github" / "workflows"
+        for path in sorted(workflows.glob("*.yml")):
+            text = path.read_text()
+            jobs = re.findall(r"(?m)^  ([\w-]+):\n((?:    .*\n|\s*\n)*)", text[text.index("\njobs:"):])
+            self.assertTrue(jobs, path.name)
+            for name, body in jobs:
+                with self.subTest(workflow=path.name, job=name):
+                    minutes = re.search(r"(?m)^    timeout-minutes: (\d+)$", body)
+                    self.assertIsNotNone(minutes)
+                    self.assertGreaterEqual(int(minutes.group(1)), 30)
+
+    def test_only_a_pull_requests_older_run_is_cancelled(self):
+        """A newer push to a pull request makes the run before it pointless.
+        On master and by hand every run finishes: the release is made from
+        its commit's run, so no two of them may share a group, where a
+        waiting run is dropped for the next."""
+        above = self.workflow[:self.workflow.index("\njobs:")]
+        concurrency = re.search(r"(?m)^concurrency:\n((?:  .*\n)+)", above)
+        self.assertIsNotNone(concurrency)
+        self.assertIn("github.event_name == 'pull_request' && github.ref || github.run_id",
+                      concurrency.group(1))
+        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+                      concurrency.group(1))
+
     def test_no_checkout_keeps_the_token(self):
         checkouts = re.findall(r"uses: actions/checkout@.*\n((?:\s+(?:with:|\S+:.*)\n)*)",
                                self.workflow)
