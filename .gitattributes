@@ -1,0 +1,20 @@
+# What git does with each file's bytes (tests/test_repository.py). No file
+# in the repository has CRLF line ends, so nothing stored changes.
+
+# A dump is /sys and /proc as the machine had them, and a reference is what
+# a dump shows: no core.autocrlf may touch a byte of either, text or not.
+tests/fixtures/** -text
+
+# Never converted, never merged line by line, no text diff.
+*.webp binary
+*.png binary
+*.jpg binary
+*.bin binary
+*.gz binary
+*.zst binary
+*.ttf binary
+
+# GitHub's languages: the dumps are copied machines, and the CPU table is
+# made by tools/gen_cpu_db.py. Neither is the project's code.
+tests/fixtures/** linguist-vendored
+silux/db/cpu_ids.json linguist-generated
