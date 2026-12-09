@@ -90,11 +90,16 @@ def is_system_mount(path: str) -> bool:
 
 
 # Kernel parameters whose value names this machine: a disk, an encrypted
-# volume, the machine itself or its address.
+# volume, the machine itself or its address. A ZFS root names its pool and
+# dataset, which its owner chose: `rpool`, `bootfs` and `zfs-bootfs` for
+# OpenZFS's initramfs script (zfs-2.4.5, contrib/initramfs/scripts/zfs), `zfs`
+# for Arch's hook (archzfs, src/zfs-utils/zfs-utils.initcpio.hook), and
+# `root`'s own forms. `spl.spl_hostid` is the host id the pools are tied to.
 _IDENTIFYING_PARAMETERS = {
     "root", "resume", "cryptdevice", "cryptkey", "rd.luks.uuid", "rd.luks.name",
     "luks.uuid", "luks.name", "rd.md.uuid", "rd.lvm.lv", "ip", "hostname",
     "systemd.hostname", "systemd.machine_id", "netroot", "nfsroot",
+    "zfs", "rpool", "bootfs", "zfs-bootfs", "spl.spl_hostid",
 }
 _TAGGED = re.compile(r"\b(UUID|PARTUUID|LABEL|PARTLABEL)=[^\s,:]+")
 # NixOS starts its system from `/nix/store/<hash>-nixos-system-<name>-<label>`,

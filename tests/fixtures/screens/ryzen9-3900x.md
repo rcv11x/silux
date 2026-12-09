@@ -776,7 +776,7 @@ Y 11 tipos más, en el informe.
 - Kernel: 15.8 s
 - Espacio de usuario: 19.9 s
 - Total: 77.5 s
-- Línea de arranque: zfs=zroot/ROOT/default rw loglevel=3 spl.spl_hostid=0x00bab10c
+- Línea de arranque: zfs=… rw loglevel=3 spl.spl_hostid=…
 
 ## Rendimiento
 
