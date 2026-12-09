@@ -37,10 +37,28 @@ class TestTheRows(unittest.TestCase):
         self.assertEqual(len(cpu_ranking.rows(FIVE, "all", TABLE)), 5)
 
     def test_highest_first_with_this_machine_as_a_row_of_its_own(self):
-        rows = cpu_ranking.rows(FIVE + [entry("Mine", 640.0)], "all", TABLE, ("Mine", 750.0))
+        rows = cpu_ranking.rows(FIVE + [entry("Other", 640.0)], "all", TABLE, ("Mine", 750.0))
         self.assertEqual([row.score for row in rows], [900, 800, 750, 700, 640, 600, 500])
         mine = [row for row in rows if row.mine]
         self.assertEqual(mine, [cpu_ranking.Row("Mine", 750.0, 0, True)])
+
+    def test_this_machines_processor_in_the_table_is_its_row(self):
+        """Two 5800X3D showed, 987 and 985 (December 2026): the table's
+        figure for the processor and this machine's own. One row, this
+        machine's, with the table's median and count beside it."""
+        tests = FIVE + [entry("Mine", 640.0), entry("Mine", 660.0)]
+        rows = cpu_ranking.rows(tests, "all", TABLE, ("Mine", 750.0), mine_day="2026-12-09")
+        mine = [row for row in rows if row.brand == "Mine"]
+        self.assertEqual(mine, [cpu_ranking.Row("Mine", 750.0, 0, True, False, 650.0, 2)])
+        self.assertEqual(len(rows), 6)
+
+    def test_the_same_processor_written_another_way_is_the_same_row(self):
+        tests = FIVE + [entry("11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz", 281.0)]
+        rows = cpu_ranking.rows(tests, "all", TABLE,
+                                ("Intel(R) Core(TM) i5-1135G7 CPU @ 2.40GHz", 290.0))
+        i5 = [row for row in rows if "1135G7" in row.brand]
+        self.assertEqual([(row.mine, row.score, row.table_score) for row in i5],
+                         [(True, 290.0, 281.0)])
 
     def test_a_laptops_processor_says_so(self):
         laptop = dataclasses.replace(FIVE[1], laptop=True)
@@ -52,15 +70,17 @@ class TestTheRows(unittest.TestCase):
     def test_this_machines_test_in_the_table_is_one_row(self):
         """An i5-10400 showed twice at 505 (December 2026): its own result,
         and the table's entry that came from its report, the same test. The
-        same brand, day and figure as written are that test; another day's
-        test of the same processor still counts."""
+        same brand, day and figure as written are that test, and the table
+        has nothing else of it; another day's test of the same processor is
+        the table's figure beside this machine's."""
         mine = ("CPU 2", 700.4)
         rows = cpu_ranking.rows(FIVE, "all", TABLE, mine, mine_day="2026-12-06")
-        self.assertEqual([(row.brand, row.mine) for row in rows if row.brand == "CPU 2"],
-                         [("CPU 2", True)])
+        self.assertEqual([(row.brand, row.mine, row.table_score) for row in rows
+                          if row.brand == "CPU 2"], [("CPU 2", True, None)])
         self.assertEqual(len(rows), 5)
         another_day = cpu_ranking.rows(FIVE, "all", TABLE, mine, mine_day="2026-12-09")
-        self.assertEqual(len([row for row in another_day if row.brand == "CPU 2"]), 2)
+        self.assertEqual([(row.mine, row.table_score, row.table_tests) for row in another_day
+                          if row.brand == "CPU 2"], [(True, 700.0, 1)])
 
     def test_and_with_the_shipped_table(self):
         rows = cpu_ranking.rows(cpu_ranking.load(), "all", TABLE,

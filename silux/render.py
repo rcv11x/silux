@@ -1773,6 +1773,15 @@ def cpu_test_figure(result) -> str:
     return rays_per_second(result.rays_per_s)
 
 
+def cpu_ranking_in_table(score: Optional[float], tests: int) -> str:
+    """What the comparison's table has for this machine's processor, from
+    other reports: «In the table: 987, the median of 3 tests». Empty when
+    it has nothing."""
+    if score is None or not tests:
+        return ""
+    return counted("cputest.ranking.intable", tests, score=thousands(round(score)))
+
+
 def cpu_test_secondary(result) -> str:
     """Under a score, its rays per second; nothing under the rays."""
     from . import cputest

@@ -411,6 +411,27 @@ class TestTheComparison(Case):
         self.assertEqual(image.pixelColor(round(top.right()) - 3, round(top.center().y())).name(),
                          line_colour)
 
+    def test_this_machines_processor_in_the_table_is_one_row_its_own(self):
+        """Two 5800X3D showed, 987 from the table and 985 this machine's
+        (December 2026): one row, this machine's in the accent, and the
+        table's figure on hover and in the report."""
+        from tests.test_cpu_ranking import entry
+
+        table = FIVE + [entry("AMD Ryzen 7 5800X3D 8-Core Processor", 987.0)]
+        section = self.mounted(table, [standard(985.0)])
+        bars = section.ranking
+        x3d = [(round(figure), mine) for name, figure, mine, _laptop in bars._rows
+               if "5800X3D" in name]
+        self.assertEqual(x3d, [(985, True)])
+        row = next(row for row, (_n, _f, mine, _l) in enumerate(bars._rows) if mine)
+        tip = bars.tip_at((row + 0.5) * bars._row_height())
+        self.assertEqual(tip, render.cpu_ranking_in_table(987.0, 1))
+        self.assertIn("987", tip)
+        last = len(bars._rows) - 1
+        self.assertNotEqual(last, row)
+        self.assertEqual(bars.tip_at((last + 0.5) * bars._row_height()), "")
+        self.assertIn(tip, "\n".join(bars.report_lines()))
+
     def test_a_test_that_isnt_comparable_isnt_set_beside_them(self):
         quick = standard(750.0, seconds_asked=cputest.QUICK_S)
         section = self.mounted(FIVE, [quick])

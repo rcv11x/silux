@@ -522,6 +522,8 @@
   "cputest.points": "{n} puntos",
   "cputest.ranking.empty": "La comparación aparecerá cuando haya resultados de {n} procesadores.",
   "cputest.ranking.empty.one": "La comparación aparecerá cuando haya resultados de {n} procesador.",
+  "cputest.ranking.intable": "En la tabla, de los informes que llegan: {score}, la mediana de {n} pruebas",
+  "cputest.ranking.intable.one": "En la tabla, de los informes que llegan: {score}, de {n} prueba",
   "cputest.ranking.laptop": "portátil",
   "cputest.ranking.this": "Este equipo",
   "cputest.ranking.title": "Comparación",

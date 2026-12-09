@@ -14,6 +14,8 @@ import statistics
 from dataclasses import dataclass
 from typing import NamedTuple, Optional, Sequence
 
+from .model import short_brand
+
 TABLE = pathlib.Path(__file__).resolve().parent / "db" / "cpu_ranking.json"
 FORMAT = 1
 # Fewer processors than this make a list, not a comparison.
@@ -46,6 +48,10 @@ class Row(NamedTuple):
     mine: bool
     # Whether any of its tests was a laptop's.
     laptop: bool = False
+    # On this machine's row, when the table has its processor too: the
+    # table's figure for it and how many tests that is the median of.
+    table_score: Optional[float] = None
+    table_tests: int = 0
 
 
 def load(path: Optional[pathlib.Path] = None) -> list[Entry]:
@@ -87,31 +93,41 @@ def rows(entries: Sequence[Entry], threads: str, table: Optional[str],
          mine_day: Optional[str] = None) -> list[Row]:
     """One row a processor, the median of its tests with `threads` against
     `table`, highest first, and this machine's own figure, `mine` (its brand
-    and score), as a row of its own. Empty while the table has fewer than
-    `MIN_PROCESSORS` processors.
+    and score). Empty while the table has fewer than `MIN_PROCESSORS`
+    processors. A processor is its short name (`model.short_brand`), however
+    its brand string is written.
 
-    The table's entry that is `mine` itself, sent in this machine's report,
-    isn't counted again: the same brand, the same day (`mine_day`) and the
-    figure as the report writes it, a whole number."""
+    This machine's processor is one row, its own: when the table has it too,
+    the table's figure goes beside it (`table_score`), not in a row of its
+    own. The table's entry that is `mine` itself, sent in this machine's
+    report, isn't counted: the same processor, the same day (`mine_day`) and
+    the figure as the report writes it, a whole number."""
     if table is None:
         return []
     scores: dict[str, list[float]] = {}
+    names: dict[str, str] = {}
     laptops = set()
     processors = set()
+    mine_key = short_brand(mine[0]) if mine is not None else None
     for entry in entries:
         if entry.threads != threads or entry.table != table:
             continue
-        processors.add(entry.brand)
-        if (mine is not None and mine_day is not None and entry.brand == mine[0]
-                and entry.day == mine_day and round(entry.score) == round(mine[1])):
+        key = short_brand(entry.brand)
+        processors.add(key)
+        if (key == mine_key and mine_day is not None and entry.day == mine_day
+                and round(entry.score) == round(mine[1])):
             continue
-        scores.setdefault(entry.brand, []).append(entry.score)
+        scores.setdefault(key, []).append(entry.score)
+        names.setdefault(key, entry.brand)
         if entry.laptop:
-            laptops.add(entry.brand)
+            laptops.add(key)
     if len(processors) < MIN_PROCESSORS:
         return []
-    found = [Row(brand, statistics.median(values), len(values), False, brand in laptops)
-             for brand, values in scores.items()]
+    found = [Row(names[key], statistics.median(values), len(values), False, key in laptops)
+             for key, values in scores.items() if key != mine_key]
     if mine is not None:
-        found.append(Row(mine[0], mine[1], 0, True))
+        table_figures = scores.get(mine_key)
+        found.append(Row(mine[0], mine[1], 0, True,
+                         table_score=statistics.median(table_figures) if table_figures else None,
+                         table_tests=len(table_figures or ())))
     return sorted(found, key=lambda row: (-row.score, not row.mine, row.brand))

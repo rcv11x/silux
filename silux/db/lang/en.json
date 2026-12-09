@@ -522,6 +522,8 @@
   "cputest.points": "{n} points",
   "cputest.ranking.empty": "The comparison will show up once there are results from {n} processors.",
   "cputest.ranking.empty.one": "The comparison will show up once there are results from {n} processor.",
+  "cputest.ranking.intable": "In the table, from the reports that come in: {score}, the median of {n} tests",
+  "cputest.ranking.intable.one": "In the table, from the reports that come in: {score}, from {n} test",
   "cputest.ranking.laptop": "laptop",
   "cputest.ranking.this": "This machine",
   "cputest.ranking.title": "Comparison",

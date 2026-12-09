@@ -1113,15 +1113,35 @@ class RankingBars(QWidget):
         self._p = palette
         # (name, figure, whether it is this machine's, whether a laptop's)
         self._rows: list[tuple[str, float, bool, bool]] = []
+        # What each row says on hover, "" for none.
+        self._tips: list[str] = []
         self._font = ui_font(theme.METRICS.base_pt)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
     def set_rows(self, rows: Sequence[tuple]) -> None:
-        """Each (name, figure, mine) or (name, figure, mine, laptop)."""
+        """Each (name, figure, mine), (name, figure, mine, laptop) or
+        (name, figure, mine, laptop, what it says on hover)."""
         self._rows = [(row[0], row[1], row[2], bool(row[3]) if len(row) > 3 else False)
                       for row in rows]
+        self._tips = [row[4] if len(row) > 4 else "" for row in rows]
         self.setFixedHeight(self.sizeHint().height())
         self.update()
+
+    def tip_at(self, y: float) -> str:
+        """What the row at height `y` says on hover."""
+        row = int(y // self._row_height()) if self._rows else -1
+        return self._tips[row] if 0 <= row < len(self._tips) else ""
+
+    def event(self, event) -> bool:  # noqa: D102
+        if event.type() == QEvent.Type.ToolTip:
+            tip = self.tip_at(event.pos().y())
+            if tip:
+                QToolTip.showText(event.globalPos(), tip, self)
+            else:
+                QToolTip.hideText()
+                event.ignore()
+            return True
+        return super().event(event)
 
     @staticmethod
     def _label(name: str, laptop: bool) -> str:
@@ -1129,12 +1149,15 @@ class RankingBars(QWidget):
 
     def report_lines(self) -> list[str]:
         """Each processor and its figure as its bar writes them, this
-        machine's said: painted by hand, the bars said nothing to the
-        report."""
-        mine = f" ({_('cputest.ranking.this').lower()})"
-        return [f"- {self._label(name, laptop)}: {render.thousands(round(figure))}"
-                f"{mine if is_mine else ''}"
-                for name, figure, is_mine, laptop in self._rows]
+        machine's said, and what a row says on hover: painted by hand, the
+        bars said nothing to the report."""
+        this = _('cputest.ranking.this').lower()
+        lines = []
+        for (name, figure, is_mine, laptop), tip in zip(self._rows, self._tips):
+            notes = "; ".join(note for note in (this if is_mine else "", tip) if note)
+            lines.append(f"- {self._label(name, laptop)}: {render.thousands(round(figure))}"
+                         + (f" ({notes})" if notes else ""))
+        return lines
 
     def _row_height(self) -> int:
         """A line of text and the gap to the next."""
@@ -2115,7 +2138,8 @@ class CpuTestSection(QWidget):
             # The day as a report dates it, to know the table's entry that
             # came from this very test.
             mine_day = time.strftime("%Y-%m-%d", time.localtime(latest.timestamp))
-        rows = [(render.cpu_short_name(row.brand), row.score, row.mine, row.laptop)
+        rows = [(render.cpu_short_name(row.brand), row.score, row.mine, row.laptop,
+                 render.cpu_ranking_in_table(row.table_score, row.table_tests))
                 for row in cpu_ranking.rows(cpu_ranking.load(), cputest.ALL, table, mine,
                                             mine_day)]
         self._has_ranking = bool(rows)
