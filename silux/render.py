@@ -3064,7 +3064,15 @@ def disk_health_text(verdict, virtual: bool = False, mmc: bool = False) -> str:
         return _(_HEALTH_TEXTS.get(verdict.level, "disk.health.no_data.text"))
     lines = [disk_reason(reason) for reason in verdict.reasons]
     if verdict.level == "watch":
-        lines.append(_("disk.health.watch.hint"))
+        # «If the figure goes up» is for a count; the life left only goes
+        # down, and an NVMe at 2 % said it all the same.
+        codes = {reason.code for reason in verdict.reasons}
+        if codes & {"media_errors", "sectors", "cable"}:
+            lines.append(_("disk.health.watch.hint"))
+        elif "life_low" in codes:
+            lines.append(_("disk.health.watch.life"))
+        else:
+            lines.append(_("disk.health.watch.other"))
     return " ".join(lines)
 
 

@@ -642,6 +642,8 @@
   "disk.health.virtual.text": "Un disco virtual no tiene diagnóstico propio: lo tiene el disco del equipo que lo aloja.",
   "disk.health.watch": "Vigilar",
   "disk.health.watch.hint": "Si la cifra sube, haz copia de lo que importe.",
+  "disk.health.watch.life": "Con el uso seguirá bajando: haz copia de lo que importe.",
+  "disk.health.watch.other": "Haz copia de lo que importe.",
   "disk.sectors.pending": "{n} que ahora no se pueden leer (atributo 197)",
   "disk.sectors.pending.one": "{n} que ahora no se puede leer (atributo 197)",
   "disk.sectors.reallocated": "{n} ya sustituidos por otros de reserva (atributo 5)",

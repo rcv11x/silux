@@ -65,6 +65,32 @@ class TestSata(unittest.TestCase):
         self.assertEqual([(r.code, r.count) for r in verdict.reasons], [("cable", 12)])
 
 
+class TestWhatToWatch(unittest.TestCase):
+    """«If the figure goes up» is for a count: an NVMe at 2 % of its life
+    said it, a figure that only goes down (a Ryzen 9 3900X's report,
+    December 2026)."""
+
+    def _text(self, *reasons):
+        from silux import render
+        return render.disk_health_text(disk_health.Verdict(disk_health.WATCH, reasons))
+
+    def test_a_count_says_if_it_goes_up(self):
+        from silux.i18n import _
+        text = self._text(disk_health.Reason("media_errors", 3))
+        self.assertIn(_("disk.health.watch.hint"), text)
+
+    def test_life_left_says_it_goes_down(self):
+        from silux.i18n import _
+        text = self._text(disk_health.Reason("life_low", 2))
+        self.assertNotIn(_("disk.health.watch.hint"), text)
+        self.assertIn(_("disk.health.watch.life"), text)
+
+    def test_a_count_among_others_still_says_it(self):
+        from silux.i18n import _
+        text = self._text(disk_health.Reason("life_low", 2), disk_health.Reason("sectors", 0, (4, 0, 0)))
+        self.assertIn(_("disk.health.watch.hint"), text)
+
+
 class TestNothingToJudge(unittest.TestCase):
     def test_without_the_log_it_is_locked_or_no_data(self):
         self.assertEqual(disk_health.verdict(DiskHealth(), locked=True).level, disk_health.LOCKED)

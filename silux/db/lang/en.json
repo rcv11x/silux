@@ -642,6 +642,8 @@
   "disk.health.virtual.text": "A virtual disk has no diagnosis of its own: the host's drive has it.",
   "disk.health.watch": "Watch",
   "disk.health.watch.hint": "If the figure goes up, back up what matters.",
+  "disk.health.watch.life": "It will keep going down with use: back up what matters.",
+  "disk.health.watch.other": "Back up what matters.",
   "disk.sectors.pending": "{n} that can't be read now (attribute 197)",
   "disk.sectors.pending.one": "{n} that can't be read now (attribute 197)",
   "disk.sectors.reallocated": "{n} already replaced by spares (attribute 5)",
