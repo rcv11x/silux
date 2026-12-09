@@ -408,8 +408,8 @@ class StoragePage(ScrollPage):
         self._apply_avisos(discos)
         self.module_notices.apply(snapshot.driver_hints)
         # La tarjeta solo estorba cuando ya no hace falta.
-        # A virtual disk has no diagnosis to unlock.
-        reales = [x for x in discos if x.kind != "Virtual"]
+        # A virtual disk or an eMMC has no diagnosis to unlock.
+        reales = [x for x in discos if x.keeps_smart]
         leidos = sum(1 for x in reales if x.health.power_on_hours is not None)
         self.elevation_card.setVisible(bool(reales) and leidos < len(reales)
                                        and not self._sin_avisos_de_permisos)
@@ -746,14 +746,15 @@ class StoragePage(ScrollPage):
         if card is None:
             return
         level, why = card.level, card.why
-        locked = self._candado is not None and disco.kind != "Virtual"
+        locked = self._candado is not None and disco.keeps_smart
         verdict = disk_health.verdict(disco.health, locked=locked)
         text = f"● {render.disk_health_level(verdict.level)}"
         if level.text() != text:
             level.setText(text)
         colour = self.HEALTH_COLOURS.get(verdict.level, "muted")
         level.setStyleSheet(f"color: {getattr(self._p, colour)};")
-        sentence = render.disk_health_text(verdict, virtual=disco.kind == "Virtual")
+        sentence = render.disk_health_text(verdict, virtual=disco.kind == "Virtual",
+                                           mmc=disco.transport == "mmc")
         if why.text() != sentence:
             why.setText(sentence)
 
@@ -878,9 +879,11 @@ class StoragePage(ScrollPage):
         # de platos no lleva esa cuenta: ni guion ni candado, no existe.
         de_platos = disco.kind == "HDD"
         # A virtual disk has no diagnosis, temperature or wear: what QEMU
-        # answers is made up.
+        # answers is made up. An eMMC or an SD card keeps no SMART either.
         virtual = disco.kind == "Virtual"
-        grid.set_visible(_("storage.field.life"), not (de_platos or virtual))
+        mmc = disco.transport == "mmc"
+        sin_smart = not disco.keeps_smart
+        grid.set_visible(_("storage.field.life"), not (de_platos or sin_smart))
         # A counter in a unit nobody knows is not shown: it said less was
         # written than the disk holds.
         sin_unidad = salud.counters_unit_unknown
@@ -893,13 +896,13 @@ class StoragePage(ScrollPage):
         flash_sin_smart = (disco.kind == "Flash" and not bloqueados
                            and salud.power_on_hours is None and disco.temp_c is None)
         grid.set_visible(_("storage.field.written"),
-                         not (sin_unidad or virtual or no_lo_cuenta or flash_sin_smart))
+                         not (sin_unidad or sin_smart or no_lo_cuenta or flash_sin_smart))
         for clave in ("gpu.sensor.temp", "storage.field.hours"):
-            grid.set_visible(_(clave), not (virtual or flash_sin_smart))
+            grid.set_visible(_(clave), not (sin_smart or flash_sin_smart))
         # Its diagnosis read and no temperature in it: the disk doesn't give
         # one there, hidden and said below.
         no_temperature = (salud.power_on_hours is not None and disco.temp_c is None
-                          and not (virtual or flash_sin_smart))
+                          and not (sin_smart or flash_sin_smart))
         if no_temperature:
             grid.set_visible(_("gpu.sensor.temp"), False)
         # drivetemp reads a SATA disk by another command that some support.
@@ -907,7 +910,7 @@ class StoragePage(ScrollPage):
         # An SSD whose SMART was read and gives no wear the way the standard
         # counts it (a KIOXIA's 173 at 141 % says nothing): said, not a dash.
         sin_vida = (salud.power_on_hours is not None and salud.life_left_percent is None
-                    and not (de_platos or virtual or flash_sin_smart))
+                    and not (de_platos or sin_smart or flash_sin_smart))
         if flash_sin_smart or sin_vida:
             grid.set_visible(_("storage.field.life"), False)
         texto = " ".join(t for t in (
@@ -920,6 +923,7 @@ class StoragePage(ScrollPage):
                 normalized=salud.life_left_disputed[0], raw=salud.life_left_disputed[1])
              if salud.life_left_disputed else _("storage.na.life")) if sin_vida else "",
             _("storage.na.virtual") if virtual else "",
+            _("storage.na.mmc") if mmc else "",
             _("storage.na.flash") if flash_sin_smart else "",
             _("storage.na.kind.usb") if disco.kind is None and disco.transport == "usb" else "",
             _("storage.na.written.unit") if sin_unidad else "",

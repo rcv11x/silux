@@ -2288,6 +2288,13 @@ class Disk:
         return self.model or self.name
 
     @property
+    def keeps_smart(self) -> bool:
+        """Whether it has a SMART diagnosis to read with permissions. A
+        virtual disk's would be the hypervisor's invention, and an eMMC or
+        an SD card answers none: the MMC bus has no SMART."""
+        return self.kind != "Virtual" and self.transport != "mmc"
+
+    @property
     def temp_level(self) -> str:
         """`thermal.level` of `temp_c`, by the drive's limits."""
         return thermal.level(self.temp_c, self.temp_high_c, self.temp_critical_c)

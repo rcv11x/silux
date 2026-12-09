@@ -394,18 +394,14 @@ Ocupado 16.4 GB · Libre 453 GB · Reservado 34.2 GB · Intercambio 8.9 GB
 
 ### mmcblk0
 
-● Con permisos
-La salud la guarda cada disco y solo la lee el administrador.
+● Sin datos
+Un eMMC o una tarjeta SD no guarda un diagnóstico SMART: no hay nada que leer, tampoco con permisos.
 - Modelo: —
 - Tipo: SSD
 - Conexión: MMC
 - Capacidad: 31.3 GB
-- Temperatura: (necesita permisos)
-- Horas encendido: (necesita permisos)
-- Escrito en total: (necesita permisos)
-- Vida restante: (necesita permisos)
 
-El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.
+El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel. Un eMMC o una tarjeta SD no guarda un diagnóstico SMART: no tiene temperatura, horas ni lo escrito que leer, tampoco con permisos.
 
 #### Firmware y sectores
 

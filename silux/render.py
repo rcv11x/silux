@@ -3023,13 +3023,16 @@ def disk_health_level(level: str) -> str:
     return _(_HEALTH_LEVELS[level])
 
 
-def disk_health_text(verdict, virtual: bool = False) -> str:
+def disk_health_text(verdict, virtual: bool = False, mmc: bool = False) -> str:
     """Why a disk is at its level: its reasons, and what to do when it is
     to be watched; or what there is to say without any. `virtual`: a
-    virtual machine's disk, which has no diagnosis of its own."""
+    virtual machine's disk, which has no diagnosis of its own; `mmc`, an
+    eMMC or an SD card, which keeps none."""
     if not verdict.reasons:
         if virtual and verdict.level == "no_data":
             return _("disk.health.virtual.text")
+        if mmc and verdict.level == "no_data":
+            return _("disk.health.mmc.text")
         return _(_HEALTH_TEXTS.get(verdict.level, "disk.health.no_data.text"))
     lines = [disk_reason(reason) for reason in verdict.reasons]
     if verdict.level == "watch":

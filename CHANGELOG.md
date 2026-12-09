@@ -40,6 +40,7 @@ que hace falta.
 - Con permisos, si el consumo del procesador no llega, se dice por qué en vez de un guion sin más
 - Un hilo parado sale «en reposo» con `amd-pstate-epp` e `intel_pstate`: la cifra que daba era un relleno del kernel, no su frecuencia, y bajaba la media y el mínimo de Sensores
 - En las Radeon RX 5000 y 6000, el reloj medio de la memoria sale en la misma escala que el actual, y no a la mitad
+- Un eMMC o una tarjeta SD ya no pide permisos para un diagnóstico que no tiene: Almacenamiento dice que no guarda SMART
 
 ## 2026.12.8.1 (2026-12-08)
 

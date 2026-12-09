@@ -134,9 +134,9 @@ class Disks(Provider):
         authentication window, and doing it on its own to show some power-on
         hours would be asking a password of someone who did not ask.
         """
-        # A virtual disk's SMART is the hypervisor's invention: nothing to
-        # unlock, nothing to read.
-        if draft.disks and all(d.kind == "Virtual" for d in draft.disks):
+        # Nothing to unlock where no disk keeps a diagnosis (`keeps_smart`):
+        # a virtual one's is the hypervisor's invention, an eMMC has none.
+        if draft.disks and not any(d.keeps_smart for d in draft.disks):
             return
         if not self.client.connected() and self.requested:
             self.requested = False
@@ -157,7 +157,7 @@ class Disks(Provider):
 
         for index, disk in enumerate(draft.disks):
             name = disk.name
-            if name in self._no_health or disk.kind == "Virtual":
+            if name in self._no_health or not disk.keeps_smart:
                 continue
             if self._due_for_reading(name):
                 try:
