@@ -78,7 +78,7 @@ python3 tools/montar_equipo.py NOMBRE ORDEN…   # ejecutar algo con un volcado 
 python3 tools/importar_informe.py INFORME NOMBRE  # el anexo de un informe, a volcado
 python3 tools/comprobar_privacidad.py  # antes de publicar nada
 python3 tools/medir_consumo.py         # lo que gasta, contra sus objetivos
-python3 tools/capturas_readme.py       # las capturas del README, con permisos
+python3 tools/capturas_readme.py       # las capturas del README, cuando cambia lo que enseñan; en reposo
 python3 tools/build_appimage.py --container    # el AppImage que se reparte
 python3 tools/probar_en_minimo.py --container  # la suite en Python 3.10
 python3 tools/agitar_ventana.py --ventanas 6   # la ventana cambiando de forma sin parar

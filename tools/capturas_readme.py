@@ -3,7 +3,8 @@
 
     python3 tools/capturas_readme.py        # to ~/Imágenes/silux-test/capturas-readme/
 
-A step of publishing (`docs/convenciones.md`): run from the published
+Run after publishing a version that changes what these pages show, not
+after every version (`docs/convenciones.md`), and from the published
 commit, so each picture carries its version. The README, Portable Linux
 Apps and the release announcement take them from `master` by fixed URLs,
 so renewing them here renews them everywhere.

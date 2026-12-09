@@ -195,8 +195,12 @@ la versión anterior, y el actualizador, que compara la etiqueta con lo que
 dice la AppImage, ofrecería la release sin parar a quien ya la tiene. Si no
 sale con 0, no se publica.
 
-Después, las capturas: `python3 tools/capturas_readme.py` desde el commit
-publicado, con el equipo en reposo (se niega si no lo está). Saca las de
+Las capturas del README se rehacen cuando cambia lo que se ve en ellas, no
+en cada versión. Una versión que no cambia ninguna de esas páginas deja las
+que hay. Cuando toca, después de publicar: `python3 tools/capturas_readme.py`
+desde el commit publicado, **siempre con el equipo en reposo**. La herramienta
+se niega si no lo está, pero su límite no lo caza todo: una llamada que
+comparte pantalla lo pasa. Por eso se miran también sus cifras. Saca las de
 `capturas/es/` y `capturas/en/` en WebP, anónimas y con la versión nueva al
 pie; se miran y van a `master` en un commit que solo toca `capturas/`. El
 README, Portable Linux Apps y el anuncio las toman de `master` por su URL
