@@ -486,8 +486,10 @@ class TestInAChild(unittest.TestCase):
 
 
 class TestElCiPublicaLasSumas(unittest.TestCase):
-    """Sin `SHA256SUMS` en la release, el programa no se actualiza: lo tiene
-    que subir el CI, con los dos AppImage y con los nombres que se buscan."""
+    """Sin `SHA256SUMS` en la release, el programa no se actualiza. La
+    release se hace a mano con el artefacto del CI, así que el artefacto
+    tiene que llevarlo, con los dos AppImage y con los nombres que se
+    buscan."""
 
     def setUp(self):
         self.flujo = (ROOT / ".github" / "workflows" / "appimage.yml").read_text()
@@ -503,11 +505,12 @@ class TestElCiPublicaLasSumas(unittest.TestCase):
         self.assertIn(updates.COMPAT, orden[0])
         self.assertTrue(orden[0].rstrip().endswith("> " + updates.SUMS), orden[0])
 
-    def test_se_publican_en_la_release(self):
-        publicar = self.flujo[self.flujo.index("action-gh-release"):]
-        self.assertIn(f"dist/{updates.SUMS}", publicar)
+    def test_van_en_el_artefacto(self):
+        artefacto = self.flujo[self.flujo.index("actions/upload-artifact"):]
+        artefacto = artefacto.split("\n      - ", 1)[0]
+        self.assertIn(f"dist/{updates.SUMS}", artefacto)
         for nombre in (updates.NORMAL, updates.COMPAT):
-            self.assertIn(f"dist/{nombre}", publicar)
+            self.assertIn(f"dist/{nombre}", artefacto)
 
 
 @unittest.skipUnless(HAS_SVG, "hace falta el complemento qsvg de Qt")

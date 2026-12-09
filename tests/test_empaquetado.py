@@ -464,7 +464,8 @@ class TestTheCompatAsksForNoNewerGlibc(unittest.TestCase):
     def test_what_is_published_is_what_is_built_and_ends_in_appimage(self):
         """The CI uploads, the packager builds and the updater downloads the
         same two files, each ending in «.AppImage»: file managers and
-        AppImage tools look for that ending."""
+        AppImage tools look for that ending. The release takes them from the
+        CI's artifact."""
         import tools.build_appimage as build
         from silux import updates
 
@@ -473,13 +474,11 @@ class TestTheCompatAsksForNoNewerGlibc(unittest.TestCase):
         self.assertTrue(all(name.endswith(".AppImage") for name in built), built)
         workflow = (pathlib.Path(__file__).resolve().parent.parent
                     / ".github" / "workflows" / "appimage.yml").read_text()
-        for step in ("- uses: actions/upload-artifact", "- name: Publicarlos en la release"):
-            with self.subTest(step=step):
-                parts = workflow.split(step, 1)
-                self.assertEqual(len(parts), 2, "the CI step is gone")
-                files = re.findall(r"dist/(\S+)", parts[1].split("- name:", 1)[0]
-                                   .split("- uses:", 1)[0])
-                self.assertEqual({name for name in files if name != "SHA256SUMS"}, built)
+        parts = workflow.split("- uses: actions/upload-artifact", 1)
+        self.assertEqual(len(parts), 2, "the CI step is gone")
+        files = re.findall(r"dist/(\S+)", parts[1].split("- name:", 1)[0]
+                           .split("- uses:", 1)[0])
+        self.assertEqual({name for name in files if name != "SHA256SUMS"}, built)
 
     def test_the_ci_opens_its_window_on_that_base(self):
         import tools.build_appimage as build
@@ -636,16 +635,13 @@ class TestLasAccionesDelCiCorrenEnNode24(unittest.TestCase):
 
     Las versiones de abajo son la primera de cada acción que declara
     `using: node24` en su `action.yml`, preguntado a GitHub y no supuesto:
-    upload-artifact todavía iba en Node 20 en su v5. La de publicar la
-    release solo corre al etiquetar, así que su aviso no salía en las
-    ejecuciones normales, y es la que no puede fallar el día que toca.
+    upload-artifact todavía iba en Node 20 en su v5.
     """
 
     PRIMERA_CON_NODE24 = {
         "actions/checkout": 5,
         "actions/setup-python": 6,
         "actions/upload-artifact": 6,
-        "softprops/action-gh-release": 3,
     }
 
     def test_ninguna_se_queda_en_node_20(self):
@@ -662,23 +658,36 @@ class TestLasAccionesDelCiCorrenEnNode24(unittest.TestCase):
                                         self.PRIMERA_CON_NODE24[accion])
 
 
-class TestLaEtiquetaNoPisaLasNotas(unittest.TestCase):
-    """Las notas de una release son solo la entrada de su versión.
+class TestTheCiOnlyReads(unittest.TestCase):
+    """The CI builds and checks; it publishes nothing.
 
-    El autor las pone en el borrador. Publicarlo crea la etiqueta, la
-    etiqueta lanza el CI, y su paso de softprops/action-gh-release, con
-    `body_path: CHANGELOG.md`, las sustituía por el CHANGELOG entero, todas
-    las versiones: pasó con la 0.3.0. Sin body ni body_path, la acción deja
-    las de la release que ya existe.
+    A release is made by hand from the CI's artifact, after
+    `tools/comprobar_appimages.py` (docs/convenciones.md). The CI's own
+    publishing step hung from «v*» tags, which no version has carried since
+    the v0.3.0, and kept a token that could write to the repository in every
+    job of every run, pull requests' included.
     """
 
-    def test_el_paso_de_la_release_no_lleva_cuerpo(self):
-        import re
-        flujo = (pathlib.Path(__file__).resolve().parent.parent
-                 / ".github" / "workflows" / "appimage.yml").read_text()
-        paso = flujo[flujo.index("softprops/action-gh-release"):]
-        paso = re.split(r"\n      - ", paso, maxsplit=1)[0]
-        self.assertNotRegex(paso, r"\n\s+body(_path)?:")
+    def setUp(self):
+        self.workflow = (pathlib.Path(__file__).resolve().parent.parent
+                         / ".github" / "workflows" / "appimage.yml").read_text()
+
+    def test_its_token_only_reads(self):
+        above = self.workflow[:self.workflow.index("\njobs:")]
+        self.assertRegex(above, r"\npermissions:\s*\n\s+contents:\s*read\s*\n")
+        self.assertNotIn("write", self.workflow)
+
+    def test_no_tag_starts_it(self):
+        trigger = self.workflow[self.workflow.index("\non:"):self.workflow.index("\npermissions:")]
+        self.assertNotIn("tags:", trigger)
+
+    def test_no_checkout_keeps_the_token(self):
+        checkouts = re.findall(r"uses: actions/checkout@.*\n((?:\s+(?:with:|\S+:.*)\n)*)",
+                               self.workflow)
+        self.assertTrue(checkouts)
+        for options in checkouts:
+            with self.subTest(options=options):
+                self.assertIn("persist-credentials: false", options)
 
 
 class TestElBytecodeVaDentro(unittest.TestCase):

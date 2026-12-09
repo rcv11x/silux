@@ -29,21 +29,18 @@ name: CI
 # Python de quien desarrolla, no en el 3.10 que declara el README y que lleva
 # dentro el paquete. Enterarse el día que se publica es enterarse tarde.
 #
-# Se construye siempre, porque empaquetar es justo lo que se rompe solo; lo que
-# depende del tag es publicar.
+# Se construye siempre, porque empaquetar es justo lo que se rompe solo.
 on:
   push:
     branches: [master]
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
-# Para adjuntar los paquetes a la release. El token de las acciones es de solo
-# lectura por omisión desde que GitHub cambió ese valor, así que sin esto el
-# último paso muere con «Resource not accessible by integration» después de
-# haber construido los dos AppImages, que es el sitio más caro para fallar.
+# It publishes nothing: a release is made by hand from this run's artifact,
+# after `tools/comprobar_appimages.py` (docs/convenciones.md). So its token
+# only reads, and no checkout keeps it for the steps that follow.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   # Cada paquete con el Python y el PySide6 que lleva dentro: el normal, 3.14
@@ -70,6 +67,8 @@ jobs:
         working-directory: native/silux_bench
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       # The `python` feature builds against an interpreter.
       - uses: actions/setup-python@v6
         with:
@@ -119,6 +118,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       # The pip cache keeps PySide6's wheels between runs: downloading them was
       # a minute of each job.
@@ -231,6 +232,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       # Lo que hace falta en el runner es solo lo que pide arrancar el
       # resultado para comprobarlo; lo que pide construirlo va dentro del
@@ -393,8 +396,8 @@ jobs:
           done
 
       # Lo que compara el programa antes de sustituirse al actualizar
-      # (`silux/updates.py`): sin esta lista no se baja nada. Va siempre, no
-      # solo al etiquetar, porque los borradores se montan con el artefacto.
+      # (`silux/updates.py`): sin esta lista no se baja nada. Va en el
+      # artefacto con los dos paquetes, que es de donde sale la release.
       - name: Calcular las sumas
         run: |
           cd dist
@@ -405,18 +408,6 @@ jobs:
         with:
           name: appimages
           path: |
-            dist/silux-x86_64.AppImage
-            dist/silux-x86_64-compat.AppImage
-            dist/SHA256SUMS
-
-      - name: Publicarlos en la release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v3
-        # Sin body ni body_path: las notas las pone el autor en el borrador,
-        # solo con la entrada de esa versión. Con `body_path: CHANGELOG.md`
-        # la etiqueta las pisaba con el CHANGELOG entero, todas las versiones.
-        with:
-          files: |
             dist/silux-x86_64.AppImage
             dist/silux-x86_64-compat.AppImage
             dist/SHA256SUMS
