@@ -28,6 +28,7 @@ python3 tools/gen_memory_limits.py --intel-desde DIR  # el máximo de memoria po
 python3 tools/gen_smart_units.py       # las unidades de cada contador SMART, de smartmontools
 python3 tools/gen_jep106.py            # los fabricantes de memoria (JEP106), de OpenOCD
 python3 tools/gen_intel_gpus.py        # el nombre comercial de cada gráfica de Intel, de Mesa
+python3 tools/gen_amdgpu_ids.py        # el de cada gráfica de AMD por su revisión, de libdrm
 python3 tools/gen_lang.py --write      # poner al día los archivos de idioma
 python3 tools/measure_cpu_reference.py --write  # el equipo de referencia de la prueba de procesador (= 1000), con el PC quieto
 python3 tools/add_cpu_result.py INFORMES  # la Estándar de esos informes, a la tabla de «Comparación» (--write)
@@ -561,7 +562,7 @@ Sensores, Ajustes**. La de Batería solo aparece en los equipos que tienen una.
 `dispositivo`, `equipo`); el código nuevo, en inglés (ver «Código»). Las claves
 de idioma son símbolos (`cpu.card.clocks`) y `_()` cae al español y luego a la
 clave. La interfaz está entera en los dos idiomas:
-2700 claves, ninguna sin traducir. Tres reglas que no se ven hasta que fallan:
+2718 claves, ninguna sin traducir. Tres reglas que no se ven hasta que fallan:
 
 - **Nada de `_()` en una constante de módulo**: se resuelve al importar, antes
   de saber el idioma.
@@ -573,8 +574,10 @@ clave. La interfaz está entera en los dos idiomas:
 **Código (desde el 20 de noviembre de 2026).** Todo lo nuevo, en inglés y con
 el estilo de PEP 8: `snake_case` para funciones, métodos, variables,
 parámetros, atributos, módulos y tests; `CamelCase` solo para clases;
-constantes en `MAYÚSCULAS`. También dentro de un módulo que siga en español,
-y nunca las dos lenguas en el mismo nombre.
+constantes en `MAYÚSCULAS`. También dentro de un módulo o un test que siga
+en español, aunque la función de alrededor use nombres en español, y en los
+marcadores de las claves nuevas (`{reserved}`, no `{reservada}`). Nunca las
+dos lenguas en el mismo nombre.
 
 Los comentarios y docstrings nuevos, en inglés natural, como lo escribiría
 alguien nativo: no se traducen frase a frase, se reescriben. Un comentario se
