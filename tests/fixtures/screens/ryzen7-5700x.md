@@ -110,7 +110,7 @@ Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
 - Base: 3.40 GHz × 34.0
 - Mínima: 562 MHz × 5.6
 - Máxima (kernel): 4.67 GHz × 46.6
-- Máxima (silicio): 4.67 GHz × 46.6
+- Máxima (silicio): 4.60 GHz · según AMD
 - Bus (BCLK): 100 MHz
 - Turbo: activado
 - Driver: amd-pstate-epp

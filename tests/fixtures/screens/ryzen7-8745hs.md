@@ -112,7 +112,7 @@ Ryzen 7 (Hawk Point) · FP7r2, FP8 · TSMC N4 · x86_64
 - Base: 3.80 GHz × 38.0
 - Mínima: 405 MHz × 4.1
 - Máxima (kernel): 4.97 GHz × 49.7
-- Máxima (silicio): 4.97 GHz × 49.7
+- Máxima (silicio): 4.90 GHz · según AMD
 - Bus (BCLK): 100 MHz
 - Turbo: activado
 - Driver: amd-pstate-epp

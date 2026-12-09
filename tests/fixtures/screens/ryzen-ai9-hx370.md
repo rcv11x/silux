@@ -120,7 +120,7 @@ Ryzen AI 9 (Strix Point) · FP8 · TSMC N4P · x86_64
 - Base: 2.00 GHz × 20.0
 - Mínima: 605 MHz × 6.1
 - Máxima (kernel): 5.16 GHz × 51.6
-- Máxima (silicio): 5.16 GHz × 51.6
+- Máxima (silicio): 5.10 GHz · según AMD
 - Bus (BCLK): 100 MHz
 - Turbo: activado
 - Driver: amd-pstate-epp

@@ -108,7 +108,7 @@ Cezanne · AM4 · TSMC 7nm FinFET · x86_64
 - Base: 3.90 GHz × 39.0
 - Mínima: 404 MHz × 4.0
 - Máxima (kernel): 4.47 GHz × 44.6
-- Máxima (silicio): 4.47 GHz × 44.6
+- Máxima (silicio): 4.40 GHz · según AMD
 - Bus (BCLK): 100 MHz
 - Turbo: activado
 - Driver: amd-pstate-epp

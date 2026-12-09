@@ -108,7 +108,7 @@ Ryzen 5 (Granite Ridge) · AM5 (LGA-1718) · TSMC N4 · x86_64
 - Base: 3.90 GHz × 39.0
 - Mínima: 600 MHz × 6.0
 - Máxima (kernel): 5.48 GHz × 54.8
-- Máxima (silicio): 5.48 GHz × 54.8
+- Máxima (silicio): 5.40 GHz · según AMD
 - Bus (BCLK): 100 MHz
 - Turbo: activado
 - Driver: amd-pstate-epp

@@ -288,8 +288,8 @@ class TypeSection(QWidget):
             clocks.min_hz, clocks.min_multiplier))
         c(_("cpu.clock.maxkernel"), render.clock_and_multiplier(
             clocks.max_hz, clocks.max_multiplier))
-        c(_("cpu.clock.maxsilicon"), render.clock_and_multiplier(
-            clocks.max_turbo_hz, clocks.max_turbo_multiplier))
+        ceiling, ceiling_tip = render.silicon_ceiling(cpu_type)
+        c(_("cpu.clock.maxsilicon"), ceiling, tooltip=ceiling_tip)
         c(_("cpu.clock.bus"), render.hz(clocks.bus_hz, 0))
         # Without a switch to read, the highest clock seen can say turbo is
         # on: kept, so that the row doesn't come and go with the load.

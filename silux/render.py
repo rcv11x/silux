@@ -3644,6 +3644,30 @@ def turbo(clocks: Clocks) -> str:
     return _("board.on") if clocks.turbo_enabled else _("board.off")
 
 
+def silicon_ceiling(cpu_type) -> tuple[str, str]:
+    """The «Maximum (silicon)» row and its tooltip.
+
+    An AMD's ceiling is worked out from the firmware's CPPC figures, by the
+    kernel with amd-pstate (`amd_pstate_max_freq`) and by Silux otherwise,
+    and it comes out 1 to 2 % above the boost AMD gives. With the model on
+    amd.com, the row shows AMD's and the tooltip the worked-out one.
+    Elsewhere, the ceiling as it is read, with no tooltip.
+    """
+    from . import db
+
+    clocks = cpu_type.clocks
+    read = clock_and_multiplier(clocks.max_turbo_hz, clocks.max_turbo_multiplier)
+    if not clocks.max_turbo_hz or "AMD" not in (cpu_type.vendor or ""):
+        return read, ""
+    row = db.amd_model(cpu_type.brand or "")
+    if not row or not row.get("boost_mhz"):
+        return read, ""
+    tip = ("cpu.tip.maxsilicon.kernel" if (clocks.driver or "").startswith("amd-pstate")
+           else "cpu.tip.maxsilicon.cppc")
+    return (_("cpu.clock.maxsilicon.sheet").format(clock=hz(row["boost_mhz"] * 1_000_000)),
+            _(tip).format(clock=hz(clocks.max_turbo_hz)))
+
+
 def turbo_deduction(clocks: Clocks, brand: Optional[str],
                     reached_hz: Optional[float]) -> Optional[str]:
     """Why turbo is on, when no driver has a switch to read and the clock
