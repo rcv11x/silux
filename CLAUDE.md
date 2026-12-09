@@ -42,7 +42,7 @@ python3 tools/comprobar_privacidad.py  # antes de publicar nada
 python3 tools/dump_fingerprint.py --save     # el JSON y el informe de cada volcado, antes de un cambio
 python3 tools/dump_fingerprint.py --compare  # y después: tienen que salir idénticos
 python3 tools/medir_consumo.py         # lo que gasta, contra sus objetivos (regla 7)
-python3 tools/capturas_readme.py       # las de capturas/, al publicar y con el equipo en reposo
+python3 tools/capturas_readme.py       # las de capturas/, al publicar si cambia lo que enseñan; siempre en reposo
 python3 tools/build_appimage.py --container   # el AppImage que se reparte
 python3 tools/probar_en_minimo.py --container # la suite en el Python del suelo
 python3 tools/agitar_ventana.py --ventanas 6  # cierres de Qt con la ventana cambiando de forma
