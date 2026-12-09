@@ -301,6 +301,10 @@ class TypeSection(QWidget):
         if sin_driver:
             hidden |= {"cpu.clock.min", "cpu.clock.maxkernel", "cpu.clock.driver",
                        "cpu.clock.governor", "cpu.clock.epp"}
+            # The silicon's ceiling comes from cpufreq or CPPC: a Ryzen 9
+            # 3900X with neither showed it as a dash.
+            if clocks.max_turbo_hz is None:
+                hidden.add("cpu.clock.maxsilicon")
         if clocks.turbo_supported is False:
             hidden |= {"cpu.clock.turbo", "cpu.clock.maxsilicon"}
         # What this machine doesn't publish: its notice on the page says why.
