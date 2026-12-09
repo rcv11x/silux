@@ -136,7 +136,10 @@ class TestTheLoq(unittest.TestCase):
         from tests import pantalla, qt
 
         qt.app()
-        for millidegrees, level in ((50000, ""), (60000, "high"), (86000, "critical")):
+        # 55 °C is the warning a DDR5 module starts with, not a limit (the
+        # author's decision, December 2026, `test_spd5118_limits`): over it
+        # the module isn't «high»; over its 85 °C it is critical.
+        for millidegrees, level in ((50000, ""), (60000, ""), (86000, "critical")):
             with volcado.mounted(EQUIPOS / "i5-12450h") as root:
                 (root / LOQ_MODULE).write_text(f"{millidegrees}\n")
                 collector = Collector()

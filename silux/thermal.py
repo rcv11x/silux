@@ -26,8 +26,12 @@ CEILING_C = 200.0
 # Limits a driver gives every part it drives, not the part's own (Linux
 # 6.18): k10temp's `temp1_max` is 70 °C on every AMD before Zen
 # (k10temp.c), and radeon's `temp1_crit` is R600_TEMP_RANGE_MAX, 120 °C, the
-# range each of its *_dpm.c programs. By hwmon chip name.
-DRIVER_CONSTANTS = {"k10temp": frozenset({"max"}), "radeon": frozenset({"crit"})}
+# range each of its *_dpm.c programs. By hwmon chip name. And a DDR5 module's
+# `temp1_max` (spd5118), 55 °C on every one: the warning the module starts
+# with, not a limit of the part (the author's decision, December 2026); its
+# `temp1_crit` counts.
+DRIVER_CONSTANTS = {"k10temp": frozenset({"max"}), "radeon": frozenset({"crit"}),
+                    "spd5118": frozenset({"max"})}
 
 
 def from_the_driver(chip: str, which: str) -> bool:
