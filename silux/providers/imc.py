@@ -86,6 +86,22 @@ def has_counters() -> bool:
     return False
 
 
+def _controller_in_chipset(cpuinfo: dict) -> bool:
+    """`db.memory_controller_in_chipset` from /proc/cpuinfo's first entry,
+    as this provider reads it."""
+    from types import SimpleNamespace
+
+    from .. import db
+
+    try:
+        family, model = int(cpuinfo.get("cpu family", "")), int(cpuinfo.get("model", ""))
+    except ValueError:
+        return False
+    return db.memory_controller_in_chipset(SimpleNamespace(
+        vendor="Intel", disp_family=family, disp_model=model,
+        in_virtual_machine="hypervisor" in cpuinfo.get("flags", "").split()))
+
+
 class ImcTraffic(Provider):
     """Bytes per second to and from RAM, from the uncore PMU."""
 
@@ -120,11 +136,17 @@ class ImcTraffic(Provider):
         # controller: that it is Intel's isn't why it is missing there. An
         # AMD from Zen 4 on may well publish it (amd_umc), and Silux doesn't
         # read it.
-        vendor = first_cpuinfo().get("vendor_id")
+        cpuinfo = first_cpuinfo()
+        vendor = cpuinfo.get("vendor_id")
         if vendor == "AuthenticAMD":
             return ("memory.traffic", Need.DATABASE, _("prov.imc.amd"))
-        return ("memory.traffic", Need.HARDWARE, _("prov.imc.none"),
-                _("prov.imc.none.intel.hint") if vendor == "GenuineIntel" else "")
+        hint = ""
+        if vendor == "GenuineIntel":
+            # A Core 2's or an older Intel's memory controller is the
+            # chipset's: «this processor's» named one it hasn't.
+            hint = (_("prov.imc.none.chipset.hint") if _controller_in_chipset(cpuinfo)
+                    else _("prov.imc.none.intel.hint"))
+        return ("memory.traffic", Need.HARDWARE, _("prov.imc.none"), hint)
 
     def collect(self, draft: Draft) -> None:
         if not self.available():

@@ -1829,6 +1829,7 @@
   "prov.imc.denied": "The memory controller's traffic counter exists but cannot be read.",
   "prov.imc.denied.hint": "Uncore counters need permissions. The helper opens them without changing any system setting.",
   "prov.imc.none": "This machine does not publish memory controller traffic.",
+  "prov.imc.none.chipset.hint": "On this machine the memory controller is in the chipset, not the processor, and the kernel has no such counter for it.",
   "prov.imc.none.intel.hint": "The kernel has no such counter for this processor's memory controller.",
   "prov.imc.truncated": "This machine has more memory channels than can be read at once.",
   "prov.imc.truncated.hint": "The sum would come out short, so it is not shown. This is a Silux limit: please report it with a report file.",

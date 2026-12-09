@@ -1829,6 +1829,7 @@
   "prov.imc.denied": "El contador de tráfico del controlador de memoria existe pero no se puede leer.",
   "prov.imc.denied.hint": "Los contadores del uncore piden permisos. El ayudante los abre sin cambiar ningún ajuste del sistema.",
   "prov.imc.none": "Este equipo no publica cuánto tráfico mueve el controlador de memoria.",
+  "prov.imc.none.chipset.hint": "En este equipo el controlador de memoria está en el chipset, no en el procesador, y el kernel no tiene ese contador para él.",
   "prov.imc.none.intel.hint": "El kernel no tiene ese contador para el controlador de memoria de este procesador.",
   "prov.imc.truncated": "Este equipo tiene más canales de memoria de los que se pueden leer a la vez.",
   "prov.imc.truncated.hint": "La suma saldría corta, así que no se enseña. Es un límite de Silux: conviene reportarlo con un informe.",
