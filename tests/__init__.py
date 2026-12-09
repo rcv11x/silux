@@ -28,6 +28,14 @@ atexit.register(shutil.rmtree, CAJA, ignore_errors=True)
 # Spanish: this is what a Spanish system says, here and in the CI.
 os.environ["LANGUAGE"] = "es"
 
+# A monitor's maker comes from the system's pnp.ids (hwdata): «LGD» was LG
+# Display on the office's Fedora and stayed «LGD» on the CI's Ubuntu 22.04,
+# and a dump's reference depended on the machine running the suite. It reads
+# one copy, hwdata 0.413's, wherever it runs.
+from silux import edid as _edid  # noqa: E402
+
+_edid.PNP_CANDIDATES = (str(pathlib.Path(__file__).resolve().parent / "fixtures" / "pnp.ids"),)
+
 for _variable, _carpeta in (("XDG_CONFIG_HOME", "config"),
                             ("XDG_DATA_HOME", "data"),
                             ("XDG_CACHE_HOME", "cache")):

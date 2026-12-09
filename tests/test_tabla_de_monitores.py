@@ -104,5 +104,25 @@ class TestLaTabla(unittest.TestCase):
             self.assertEqual(cortadas, [])
 
 
+class TestTheMakersNamesAreTheSuites(unittest.TestCase):
+    """A monitor's maker comes from pnp.ids, the system's hwdata: «LGD» was
+    LG Display on the office's Fedora and stayed «LGD» on the CI's Ubuntu
+    22.04, and a laptop's reference held in one and not in the other. The
+    suite reads one copy (tests/__init__.py)."""
+
+    def test_one_pnp_ids_for_every_machine(self):
+        import pathlib
+
+        from silux import edid
+        fixture = pathlib.Path(__file__).parent / "fixtures" / "pnp.ids"
+        self.assertEqual(edid.PNP_CANDIDATES, (str(fixture),))
+        self.assertTrue(fixture.is_file())
+
+    def test_it_names_lg_display(self):
+        from silux import edid
+        found = edid.resolve_vendors([edid.Edid(manufacturer_id="LGD")])
+        self.assertEqual(found, {"LGD": "LG Display"})
+
+
 if __name__ == "__main__":
     unittest.main()
