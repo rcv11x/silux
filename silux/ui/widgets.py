@@ -2123,6 +2123,13 @@ class _Cifra(QLabel):
             pintor.end()
 
 
+# The points a tile's chart shows. A tile is narrow (249 px at 1440): with 90
+# its curve glided 2.8 px a second, a one-pixel jump every third of a second
+# with smooth motion, on CPU, Graphics, Storage and Network alike; with 45,
+# 5.6, as Home's wider charts.
+TILE_SAMPLES = 45
+
+
 class StatTile(Card):
     """Cifra grande con su unidad, una etiqueta y la serie reciente debajo."""
 
@@ -2171,7 +2178,7 @@ class StatTile(Card):
         self.detail.setFont(ui_font(max(7, theme.METRICS.small_pt - 1)))
         self.detail.hide()
 
-        self.chart = Sparkline(palette)
+        self.chart = Sparkline(palette, TILE_SAMPLES)
         self.chart.read_across(self)
 
         self.body.addLayout(row)
