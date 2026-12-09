@@ -1456,7 +1456,9 @@ def _fila_de_salida(salida, virtual: bool = False, preferred: bool = False) -> t
     monitor = salida.monitor
     if monitor is None:
         # Conectada pero sin EDID legible: pasa con algunos adaptadores y KVM.
-        return (salida.connector, _("gpu.display.unknown"), resolution, d, d, d, d)
+        # The refresh in use is the mode's, which the kernel knows anyway.
+        return (salida.connector, _("gpu.display.unknown"), resolution,
+                render.display_refresh(salida)[0], d, d, d)
     return (
         salida.connector,
         render.monitor_name(monitor),
