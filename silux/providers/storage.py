@@ -404,21 +404,29 @@ UDEV_DATA = "/run/udev/data"
 # The keys read. A dump keeps these and what is on each device
 # (`volcado.UDEV_BLOCK_KEYS`): the record also carries the disk's and the
 # bridge's serial numbers, the WWN and the partition table's UUID.
-UDEV_KEYS = frozenset({"ID_ATA", "ID_MODEL_ENC", "ID_REVISION", "ID_ATA_ROTATION_RATE_RPM"})
+UDEV_KEYS = frozenset({"ID_ATA", "ID_MODEL_ENC", "ID_REVISION", "ID_ATA_ROTATION_RATE_RPM",
+                       "ID_FS_TYPE"})
+
+
+def _udev_record(base: pathlib.Path) -> dict[str, str]:
+    """The keys of `UDEV_KEYS` in udev's record of a block device, {} when
+    there is none."""
+    dev = (read_text(str(base / "dev")) or "").strip()
+    if not re.fullmatch(r"\d+:\d+", dev):
+        return {}
+    values = {}
+    for line in (read_text(f"{UDEV_DATA}/b{dev}") or "").splitlines():
+        key, sep, value = line.removeprefix("E:").partition("=")
+        if line.startswith("E:") and sep and key in UDEV_KEYS:
+            values[key] = value
+    return values
 
 
 def _udev_ata(base: pathlib.Path) -> Optional[dict]:
     """What the disk behind a USB bridge said of itself, through udev: its
     model, firmware and rotation (0 is «doesn't spin»). None when udev has
     no ATA answer for it: no udev, or a bridge that doesn't pass it."""
-    dev = (read_text(str(base / "dev")) or "").strip()
-    if not re.fullmatch(r"\d+:\d+", dev):
-        return None
-    values = {}
-    for line in (read_text(f"{UDEV_DATA}/b{dev}") or "").splitlines():
-        key, sep, value = line.removeprefix("E:").partition("=")
-        if line.startswith("E:") and sep and key in UDEV_KEYS:
-            values[key] = value
+    values = _udev_record(base)
     if values.get("ID_ATA") != "1":
         return None
     # `_ENC` keeps the spaces udev turns into «_» elsewhere, as \x20.
@@ -703,6 +711,9 @@ def _partitions(base: pathlib.Path, disk: str,
         used = free = None
         if mountpoint:
             used, free = usage(mountpoint)
+        # What an unmounted one holds, only to know if a ZFS pool uses it.
+        zfs = (not mountpoint
+               and _udev_record(entry).get("ID_FS_TYPE") == "zfs_member")
         yield Partition(
             name=entry.name,
             size_bytes=sectors * SECTOR,
@@ -710,6 +721,7 @@ def _partitions(base: pathlib.Path, disk: str,
             mountpoint=mountpoint,
             used_bytes=used,
             free_bytes=free,
+            zfs_member=zfs,
         )
 
 

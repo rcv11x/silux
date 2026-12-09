@@ -27,7 +27,7 @@ Aplicaciones 44.2 GiB · Caché 7.1 GiB · Buffers 2.5 MiB · Libre 11.5 GiB
 3.0 TB en 4 unidades
 2 × NVMe · 1 × HDD · 1 × sin tipo conocido
 886 GB libres
-Ocupado 49.6 GB · Libre 886 GB · Reservado 66.9 GB · Sin montar 2.0 TB
+Ocupado 49.6 GB · Libre 886 GB · Reservado 66.9 GB · En un pool ZFS 2.0 TB
 
 ### Temperaturas
 
@@ -397,7 +397,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 3.0 TB en 4 unidades
 49.6 GB ocupados en 3 particiones montadas
 2 × NVMe · 1 × HDD · 1 × sin tipo conocido
-Ocupado 49.6 GB · Libre 886 GB · Reservado 66.9 GB · Sin montar 2.0 TB
+Ocupado 49.6 GB · Libre 886 GB · Reservado 66.9 GB · En un pool ZFS 2.0 TB
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 4 unidades)
 - Escribiendo: 0 B/s (suma de 4 unidades)
@@ -430,7 +430,7 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 
 ● Con permisos
 La salud la guarda cada disco y solo la lee el administrador.
-Ocupado 177 MB · Libre 895 MB · Sin montar 499 GB
+Ocupado 177 MB · Libre 895 MB · En un pool ZFS 499 GB
 - Modelo: Samsung SSD 970 EVO Plus 500GB
 - Fabricante: Samsung
 - Tipo: NVMe
@@ -455,7 +455,7 @@ Ocupado 177 MB · Libre 895 MB · Sin montar 499 GB
 
 ● Con permisos
 La salud la guarda cada disco y solo la lee el administrador.
-Ocupado 177 MB · Libre 895 MB · Sin montar 499 GB
+Ocupado 177 MB · Libre 895 MB · En un pool ZFS 499 GB
 - Modelo: Samsung SSD 970 EVO Plus 500GB
 - Fabricante: Samsung
 - Tipo: NVMe

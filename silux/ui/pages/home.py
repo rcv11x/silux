@@ -619,6 +619,9 @@ class HomePage(ScrollPage):
         if swap:
             segmentos.append(render.Segment("swap", _("storage.bar.swap"), swap,
                                             "accent/0.45", _("storage.bar.swap.tip")))
+        if (zfs := render.in_zfs_pool(discos)):
+            segmentos.append(render.Segment("zfs", _("storage.bar.zfs"), zfs,
+                                            "accent/0.3", _("storage.bar.zfs.tip")))
         if sin_montar:
             segmentos.append(render.Segment("unmounted", _("home.bar.unmounted"), sin_montar,
                                             "muted"))

@@ -2267,6 +2267,13 @@ def sound_card(card) -> str:
     return card.name or _("sound.other")
 
 
+def in_zfs_pool(disks) -> int:
+    """The bytes of these disks' partitions in a ZFS pool: in use, apart
+    from `space`'s unmounted. What the pool has used and free isn't read."""
+    return sum(p.size_bytes or 0 for d in disks for p in d.partitions
+               if p.zfs_member and not p.mountpoint)
+
+
 def space(disks, swaps=()) -> tuple[int, int, int, int, int]:
     """Used, free, reserved, swap and unmounted bytes of these disks.
 
@@ -2293,7 +2300,7 @@ def space(disks, swaps=()) -> tuple[int, int, int, int, int]:
                 reserved += max(0, partition.size_bytes - (partition.used_bytes or 0)
                                  - (partition.free_bytes or 0))
     total = sum(d.size_bytes or 0 for d in disks)
-    unmounted = max(0, total - mounted - swap)
+    unmounted = max(0, total - mounted - swap - in_zfs_pool(disks))
     # Below 1 % of what they are part of it is a vfat's clusters and the
     # partitions' alignment: «Sin montar 1.6 MB» is not space anyone looks for.
     return (used, free, reserved if reserved >= mounted / 100 else 0, swap,

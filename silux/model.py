@@ -2049,6 +2049,9 @@ class Partition:
     mountpoint: Optional[str] = None
     used_bytes: Optional[int] = None
     free_bytes: Optional[int] = None
+    # Part of a ZFS pool (udev's `ID_FS_TYPE=zfs_member`): in use, though
+    # ZFS mounts its datasets and not its partitions.
+    zfs_member: bool = False
 
     @property
     def used_percent(self) -> Optional[float]:
