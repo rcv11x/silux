@@ -332,6 +332,7 @@
   "core.spread.type": "el más flojo (núcleo {n}) se queda en el {pct} % del mejor de su tipo",
   "core.type.amd.efficiency": "Núcleos de eficiencia",
   "core.type.amd.performance": "Núcleos de rendimiento",
+  "core.type.amd.zen": "Núcleos {nombre}",
   "core.type.big": "Núcleos grandes (big)",
   "core.type.e": "Núcleos E (eficiencia)",
   "core.type.little": "Núcleos pequeños (LITTLE)",

@@ -105,15 +105,43 @@ class TestTheDumpWithoutTheLeaf(unittest.TestCase):
 
 
 class TestTheirNames(unittest.TestCase):
-    """AMD calls them neither P nor E."""
+    """AMD calls them neither P nor E, but «Zen 5» and «Zen 5c»."""
 
-    def test_on_an_amd(self):
+    def test_on_a_zen_5(self):
+        # A Ryzen AI 9 HX 370: family 1Ah, model 24h, Zen 5 for the kernel.
+        general = shared_snapshot(EQUIPOS / "ryzen-ai9-hx370").cpu.types[0]
+        self.assertEqual(general.zen_generation, 5)
+        for key, name in (("performance", "Zen 5"), ("efficiency", "Zen 5c")):
+            with self.subTest(key=key):
+                cpu_type = dataclasses.replace(general, key=key)
+                self.assertEqual(render.core_type_label(cpu_type, hybrid=True),
+                                 _("core.type.amd.zen").format(nombre=name))
+
+    def test_the_split_by_their_names(self):
+        snapshot = shared_snapshot(EQUIPOS / "ryzen-ai9-hx370")
+        general = snapshot.cpu.types[0]
+        types = (dataclasses.replace(general, key="performance", cores=4),
+                 dataclasses.replace(general, key="efficiency", cores=8))
+        cpu = dataclasses.replace(snapshot.cpu, types=types, hybrid=True)
+        self.assertEqual(render.cores_by_type(cpu), "12 núcleos (4 Zen 5 + 8 Zen 5c)")
+
+    def test_without_a_known_generation_as_cpuid_says(self):
         general = shared_snapshot(EQUIPOS / "ryzen-ai9-hx370").cpu.types[0]
         for key, label in (("performance", "core.type.amd.performance"),
                            ("efficiency", "core.type.amd.efficiency")):
             with self.subTest(key=key):
-                cpu_type = dataclasses.replace(general, key=key)
+                cpu_type = dataclasses.replace(general, key=key, disp_model=0xF0)
+                self.assertIsNone(cpu_type.zen_generation)
                 self.assertEqual(render.core_type_label(cpu_type, hybrid=True), _(label))
+
+    def test_the_kernels_generations(self):
+        # One of each, from the dumps: Zen 1 to Zen 5.
+        for dump, generation in (("athlon-3000g", 1), ("ryzen3-4100", 2),
+                                 ("5800x3d", 3), ("ryzen9-7900", 4),
+                                 ("ryzen5-9600x", 5)):
+            with self.subTest(dump=dump):
+                cpu_type = shared_snapshot(EQUIPOS / dump).cpu.types[0]
+                self.assertEqual(cpu_type.zen_generation, generation)
 
     def test_an_intel_keeps_p_and_e(self):
         types = shared_snapshot(EQUIPOS / "i7-12700kf").cpu.types

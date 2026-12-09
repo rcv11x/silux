@@ -557,6 +557,16 @@ def from_cpu_table(value: Optional[str], translate_key=None) -> str:
     return value or (translate_key or _)("cpu.notintable")
 
 
+def amd_core_name(cpu_type: CpuType) -> Optional[str]:
+    """«Zen 5» or «Zen 5c», as AMD sells an AMD's two core types: the
+    family's generation, and «c» for the compact ones, which CPUID calls
+    efficiency. None where the generation isn't known."""
+    generation = cpu_type.zen_generation
+    if generation is None or cpu_type.key not in ("performance", "efficiency"):
+        return None
+    return f"Zen {generation}{'c' if cpu_type.key == 'efficiency' else ''}"
+
+
 def core_type_label(cpu_type: CpuType, hybrid: bool, translate_key=None) -> str:
     """`translate_key` lets fixed Spanish be asked for from outside the
     interface.
@@ -574,7 +584,10 @@ def core_type_label(cpu_type: CpuType, hybrid: bool, translate_key=None) -> str:
     if (cpu_type.architecture or "").lower().startswith(("aarch64", "arm")):
         keys = {"performance": "core.type.big", "efficiency": "core.type.little"}
     elif cpu_type.vendor == "AMD":
-        # AMD names neither P nor E: its CPUID says performance and efficiency.
+        # AMD names neither P nor E: «Zen 5» and «Zen 5c», or what its CPUID
+        # says, performance and efficiency.
+        if name := amd_core_name(cpu_type):
+            return tr("core.type.amd.zen").format(nombre=name)
         keys = {"performance": "core.type.amd.performance",
                 "efficiency": "core.type.amd.efficiency"}
     else:
@@ -769,7 +782,7 @@ def cores_by_type(cpu) -> str:
         else:
             family = "amd" if cpu_type.vendor == "AMD" else "intel"
         key = CORE_TYPE_SHORT[family].get(cpu_type.key)
-        name = _(key) if key else cpu_type.key
+        name = (family == "amd" and amd_core_name(cpu_type)) or (_(key) if key else cpu_type.key)
         parts.append(f"{cpu_type.cores} {name}")
     return _("home.cores.split").format(nucleos=total, tipos=" + ".join(parts))
 

@@ -20,10 +20,11 @@ marcadas para pedirlas.
   (EBX bits 31:28: 0 «performance», 1 «efficiency»), como la lee el kernel
   en `topology_amd.c`. Zen 4 no tiene esa hoja: un Phoenix 2 no se puede
   separar desde el sistema.
-- **En AMD nunca sale «P» ni «E»**: son las letras de Intel. Hoy sale «de
-  rendimiento» y «de eficiencia», que es como los llama la hoja de CPUID de
-  AMD. AMD los vende como «Zen 5» y «Zen 5c» (compactos): **propuesta**,
-  llamarlos así, con la arquitectura de la familia y el tipo de la hoja.
+- **En AMD nunca sale «P» ni «E»**: son las letras de Intel. Salen como AMD
+  los vende, «Zen 5» y «Zen 5c» (compactos): la generación, de la tabla del
+  kernel por familia y modelo (`bsp_init_amd`, `amd.c`), y la «c» para el
+  tipo «eficiencia» de la hoja. Sin generación conocida, «de rendimiento» y
+  «de eficiencia», como los llama la hoja.
 
 ## Intel
 
@@ -46,11 +47,11 @@ Un Alder Lake-N (solo E) no es híbrido: «8 núcleos».
 
 Las cifras, de la página de cada modelo en amd.com.
 
-| Familia | Tipos | Ejemplo | Qué enseña Silux hoy | Propuesta | Volcado |
-|---|---|---|---|---|---|
-| Phoenix 2 (Ryzen 5 8540U, Ryzen 3 7440U) | Zen 4 + Zen 4c | 8540U: 2 + 4 | «6 núcleos», sin separar: Zen 4 no tiene la hoja | igual | **pedir** |
-| Strix Point (Ryzen AI 300) | Zen 5 + Zen 5c | Ryzen AI 9 HX 370: 4 + 8 | «12 núcleos (4 de rendimiento + 8 de eficiencia)» | «(4 Zen 5 + 8 Zen 5c)» | `ryzen-ai9-hx370`, sin la hoja grabada: sale «12 núcleos» |
-| Krackan Point (Ryzen AI 300) | Zen 5 + Zen 5c | Ryzen AI 7 350: 4 + 4 | «8 núcleos (4 de rendimiento + 4 de eficiencia)» | «(4 Zen 5 + 4 Zen 5c)» | **pedir** |
+| Familia | Tipos | Ejemplo | Qué enseña Silux | Volcado |
+|---|---|---|---|---|
+| Phoenix 2 (Ryzen 5 8540U, Ryzen 3 7440U) | Zen 4 + Zen 4c | 8540U: 2 + 4 | «6 núcleos», sin separar: Zen 4 no tiene la hoja | **pedir** |
+| Strix Point (Ryzen AI 300) | Zen 5 + Zen 5c | Ryzen AI 9 HX 370: 4 + 8 | «12 núcleos (4 Zen 5 + 8 Zen 5c)» | `ryzen-ai9-hx370`, sin la hoja grabada: sale «12 núcleos» |
+| Krackan Point (Ryzen AI 300) | Zen 5 + Zen 5c | Ryzen AI 7 350: 4 + 4 | «8 núcleos (4 Zen 5 + 4 Zen 5c)» | **pedir** |
 
 ## Para el próximo aviso a todos
 

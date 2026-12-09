@@ -281,6 +281,19 @@ class LogicalCpu:
     quality: Optional[int] = None
 
 
+# AMD's Zen generation by family and model ranges, as the kernel sets
+# X86_FEATURE_ZEN1…ZEN6 in `bsp_init_amd` (arch/x86/kernel/cpu/amd.c, Linux
+# 7.3), copied as is. A model outside them has no generation here.
+AMD_ZEN_GENERATIONS: dict[int, tuple[tuple[int, int, int], ...]] = {
+    0x17: ((0x00, 0x2F, 1), (0x50, 0x5F, 1),
+           (0x30, 0x4F, 2), (0x60, 0x7F, 2), (0x90, 0x91, 2), (0xA0, 0xAF, 2)),
+    0x19: ((0x00, 0x0F, 3), (0x20, 0x5F, 3),
+           (0x10, 0x1F, 4), (0x60, 0xAF, 4)),
+    0x1A: ((0x00, 0x2F, 5), (0x40, 0x4F, 5), (0x60, 0x7F, 5), (0xD0, 0xD7, 5),
+           (0x50, 0x5F, 6), (0x80, 0xAF, 6), (0xC0, 0xCF, 6), (0xD8, 0xEF, 6)),
+}
+
+
 @dataclass(frozen=True, slots=True)
 class CpuType:
     """A core type. A homogeneous CPU has one; a hybrid, two.
@@ -328,6 +341,16 @@ class CpuType:
     temp_c: Optional[float] = None
     voltage_v: Optional[float] = None
     microcode: Optional[str] = None
+
+    @property
+    def zen_generation(self) -> Optional[int]:
+        """An AMD's Zen generation (`AMD_ZEN_GENERATIONS`), or None."""
+        if self.vendor_id != "AuthenticAMD" or self.disp_model is None:
+            return None
+        for low, high, generation in AMD_ZEN_GENERATIONS.get(self.disp_family or -1, ()):
+            if low <= self.disp_model <= high:
+                return generation
+        return None
 
     def cache_at(self, level: int, kind: str | None = None) -> Optional[Cache]:
         for c in self.caches:

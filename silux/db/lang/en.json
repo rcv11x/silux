@@ -332,6 +332,7 @@
   "core.spread.type": "the weakest one (core {n}) tops out at {pct}% of the best of its kind",
   "core.type.amd.efficiency": "Efficiency cores",
   "core.type.amd.performance": "Performance cores",
+  "core.type.amd.zen": "{nombre} cores",
   "core.type.big": "Big cores",
   "core.type.e": "E-cores (efficiency)",
   "core.type.little": "LITTLE cores",
