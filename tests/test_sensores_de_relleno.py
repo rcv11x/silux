@@ -125,13 +125,47 @@ class TestLasZonasQueNoMiden(unittest.TestCase):
                         self.assertEqual({s.label: s.placeholder for s in zonas}, expected)
                     else:
                         self.assertEqual({s.placeholder for s in zonas}, {expected})
-                # Besides the zones, only what a Super I/O or a card gives for
-                # an input with nothing on it: zero or below.
+                # Besides the zones, only what a Super I/O, a card or a
+                # ThinkPad's embedded controller gives for an input with
+                # nothing on it: zero or below.
                 self.assertFalse([s.key for s in f.sensors
-                                  if s.placeholder and s.chip != "acpitz"
+                                  if s.placeholder and s.chip not in ("acpitz", "thinkpad")
                                   and not (SUPERIO_CHIPS.match(s.chip) or GPU_CHIP.match(s.chip))])
                 self.assertFalse([s.key for s in f.sensors
                                   if s.placeholder and s.chip != "acpitz" and s.value > 0])
+
+    def test_a_thinkpads_probes_at_zero_are_fixed_values(self):
+        """thinkpad_acpi publishes every slot of the embedded controller's
+        table, and the ones with no probe behind read 0 °C the whole
+        session: five in an X1 Yoga, six in a T480s. They aren't hidden:
+        they go with the firmware's fixed values. The ones that measure
+        stay as they are."""
+        seen = 0
+        for name in ("i5-1135g7", "i5-1135g7-zfs", "i5-8350u", "core-ultra5-225u"):
+            with self.subTest(equipo=name):
+                probes = [s for s in self.fotos[name].sensors if s.chip == "thinkpad"
+                          and s.kind is SensorKind.TEMPERATURE]
+                self.assertTrue(probes)
+                for sensor in probes:
+                    self.assertEqual(sensor.placeholder, sensor.value <= 0, sensor.label)
+                    seen += sensor.placeholder
+        self.assertEqual(seen, 14)
+
+    def test_a_thinkpads_fixed_probes_are_folded_apart_in_sensors(self):
+        from silux.i18n import _
+        from tests import pantalla
+        from tests.test_equipos import shared_snapshot
+
+        qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "i5-1135g7-zfs")) as window:
+            window.select_section("Sensores")
+            tree = window.monitor_page.tree
+            titles, pending = [], [tree.topLevelItem(i) for i in range(tree.topLevelItemCount())]
+            while pending:
+                item = pending.pop()
+                titles.append(item.text(0))
+                pending.extend(item.child(j) for j in range(item.childCount()))
+        self.assertIn(_("sensors.temps.fixed").format(n=5), titles)
 
     def test_el_informe_lo_dice_al_lado_del_numero(self):
         from silux import report

@@ -174,17 +174,24 @@ def _is_filler(sensor: Sensor) -> Optional[bool]:
     that give no such number.
 
     A Super I/O gives zero or below for an input the board never wired (an
-    AUXTIN at −1 °C, the PCH readings the firmware never passes on at 0), and
-    a GPU's driver gives 0 for a sensor the card lacks. Nothing inside a
-    running computer is at or below freezing.
+    AUXTIN at −1 °C, the PCH readings the firmware never passes on at 0), a
+    GPU's driver gives 0 for a sensor the card lacks, and thinkpad_acpi
+    publishes every slot of the embedded controller's table, at 0 where no
+    probe is behind it. Nothing inside a running computer is at or below
+    freezing.
     """
     if sensor.kind is not SensorKind.TEMPERATURE:
         return None
     if sensor.chip == ACPI_ZONES_CHIP:
         return sensor.value in FILLER_VALUES
-    if SUPERIO_CHIPS.match(sensor.chip) or GPU_CHIP.match(sensor.chip):
+    if (SUPERIO_CHIPS.match(sensor.chip) or GPU_CHIP.match(sensor.chip)
+            or sensor.chip == THINKPAD_EC_CHIP):
         return sensor.value <= 0
     return None
+
+
+# The name thinkpad_acpi gives its hwmon (thinkpad_acpi.c).
+THINKPAD_EC_CHIP = "thinkpad"
 
 
 # The CPU's chips, by preference: the first ones measure the die.

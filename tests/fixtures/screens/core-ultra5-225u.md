@@ -889,11 +889,12 @@ SENSORES · 71 en 11 dispositivos
     - Temperatura 1 · 48.0 °C
     - CPU · 48.0 °C
     - GPU · 46.0 °C
-    - Temperatura 3 · 0.0 °C
     - Temperatura 4 · 49.0 °C
     - Temperatura 5 · 38.0 °C
     - Temperatura 6 · 27.0 °C
-    - Temperatura 7 · 0.0 °C
+  - Valores fijos del firmware · 2
+    - Temperatura 3 · 0.0 °C (fijo, no es una medida)
+    - Temperatura 7 · 0.0 °C (fijo, no es una medida)
   - Ventiladores
     - Ventilador 1 · 1500 RPM
     - Ventilador 2 · 1500 RPM
@@ -939,6 +940,7 @@ SENSORES · 71 en 11 dispositivos
 
 Intel Graphics: no tiene sensor de temperatura propio.
 ThinkPad: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+ThinkPad: un 0.0 °C que no se mueve no es una lectura, sino lo que da el chip en una entrada sin nada conectado.
 
 ## Diagnóstico
 

@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 from ... import registro, render
 from ...i18n import _
 from ...model import Sensor, SensorKind, Snapshot
-from ...providers.hwmon import ACPI_ZONES_CHIP
+from ...providers.hwmon import ACPI_ZONES_CHIP, THINKPAD_EC_CHIP
 from ...settings import Preferences
 from ...tracking import Tracker
 from .. import theme
@@ -414,7 +414,8 @@ class MonitorPage(ScrollPage):
         Un ventilador a 0 RPM —un conector de la placa sin nada enchufado, o
         una gráfica con los suyos parados— y las interfaces de red por las
         que no pasa tráfico y que no son la que da servicio. And an ACPI
-        zone that is a firmware's fixed number, measured by nobody.
+        zone or a ThinkPad's embedded controller slot that is a firmware's
+        fixed number, measured by nobody.
         """
         from .network import main_interface
 
@@ -427,7 +428,7 @@ class MonitorPage(ScrollPage):
             s.key for s in snapshot.sensors
             if (s.kind is SensorKind.FAN and s.value == 0)
             or (s.key.startswith("net/") and s.key.split("/")[1] in calladas)
-            or (s.placeholder and s.chip == ACPI_ZONES_CHIP))
+            or (s.placeholder and s.chip in (ACPI_ZONES_CHIP, THINKPAD_EC_CHIP)))
 
     @staticmethod
     def _peak_level(sensor: Sensor, tracked) -> str:
