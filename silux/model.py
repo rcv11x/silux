@@ -2107,6 +2107,9 @@ class Battery:
     # Always positive: whether it charges or discharges is `status`'s to say,
     # and a sign whose meaning depends on the firmware tells nothing.
     power_w: Optional[float] = None
+    # What the firmware gave as the power when the pack can't move it: dropped
+    # from `power_w`, kept to say so.
+    impossible_power_w: Optional[float] = None
     # Measured from how fast `energy_now` moves, the firmware giving neither
     # `power_now` nor `current_now`.
     power_from_energy: bool = False
@@ -2154,9 +2157,10 @@ class Battery:
     def power_settling(self) -> bool:
         """Charging or discharging at 0 W can't be: after the charger goes in
         or out, the embedded controller takes a few seconds to update
-        `power_now`. Not unread, and not zero: coming."""
+        `power_now`. Not unread, and not zero: coming. A power dropped as
+        impossible isn't coming."""
         return (self.status in ("bat.status.charging", "bat.status.discharging")
-                and not self.power_w)
+                and not self.power_w and not self.impossible_power_w)
 
     @property
     def seconds_left(self) -> Optional[int]:

@@ -495,6 +495,9 @@ def _battery(snapshot: Snapshot) -> str:
         if battery.impossible_voltage_v:
             lines.append(f"- Voltaje descartado: {battery.impossible_voltage_v:.2f} V, "
                          f"imposible con ese nominal")
+        if battery.impossible_power_w:
+            lines.append(f"- Potencia descartada: {battery.impossible_power_w:.2f} W, "
+                         f"imposible para su capacidad")
         if battery.zeroed:
             lines.append("- Voltaje y carga: a cero, sin porcentaje")
         # The thresholds only when set. A laptop without a limit publishes 0

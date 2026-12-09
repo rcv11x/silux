@@ -466,8 +466,8 @@ Sony Corp. · Cargando
 Li-ion · 41.0 Wh
 - Salud: 55 % (22.6 Wh de 41.0 Wh originales)
 - Carga: 92 % (20.8 Wh)
-- Potencia: 769 W (Cargando)
-- Para llenarse: 0 min (a 769.5 W de ahora)
+- Potencia: — (Cargando)
+- Para llenarse: —
 
 ### La celda
 

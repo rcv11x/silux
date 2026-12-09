@@ -173,7 +173,13 @@ class _SeccionBateria(QWidget):
         else:
             self.potencia.update_value(render.power_figure(bateria.power_w))
         self.potencia.set_detail(_(bateria.status or "bat.status.unknown"))
-        self.potencia.set_tooltip(_("bat.power.fromenergy") if bateria.power_from_energy else "")
+        if bateria.impossible_power_w and not bateria.power_w:
+            self.potencia.set_tooltip(_("bat.power.impossible").format(
+                w=render.power_figure(bateria.impossible_power_w),
+                wh=render.watt_hours(bateria.design_wh or bateria.full_wh)))
+        else:
+            self.potencia.set_tooltip(
+                _("bat.power.fromenergy") if bateria.power_from_energy else "")
 
         # La etiqueta cambia según lo que se esté midiendo: lo que queda de
         # autonomía y lo que falta para llenarse no son la misma cifra.

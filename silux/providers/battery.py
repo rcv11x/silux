@@ -46,6 +46,11 @@ STATUSES = {
 # and 4.45 V, a high-voltage cell full; its nominal is 3.6 to 3.85 V. A pack
 # can't read outside these fractions of its nominal voltage.
 VOLTAGE_RANGE = (0.6, 1.25)
+# The most a pack moves in an hour, in times its design energy (its C-rate). A
+# laptop's charges and discharges at one or two; ten would fill or drain it
+# in six minutes, which no laptop pack does. Above it, the firmware gave the
+# figure in the wrong unit.
+MAX_C_RATE = 10
 
 
 def _technology(raw: Optional[str]) -> Optional[str]:
@@ -186,6 +191,10 @@ def _read(entry: pathlib.Path) -> Battery:
     # the firmware filling the field, not an empty battery.
     if now_wh == 0 and not full_wh and not design_wh and percent is None:
         now_wh = None
+    watts, impossible_watts = _watts(entry, volts), None
+    capacity_wh = design_wh or full_wh
+    if watts and capacity_wh and watts > MAX_C_RATE * capacity_wh:
+        impossible_watts, watts = watts, None
 
     return Battery(
         name=entry.name,
@@ -199,7 +208,8 @@ def _read(entry: pathlib.Path) -> Battery:
         design_voltage_v=design_volts,
         impossible_voltage_v=impossible,
         zeroed=zeroed,
-        power_w=_watts(entry, volts),
+        power_w=watts,
+        impossible_power_w=impossible_watts,
         cycles=read_int(str(entry / "cycle_count")) or None,
         manufacturer=_firmware_text(read_text(str(entry / "manufacturer"))),
         model=_firmware_text(read_text(str(entry / "model_name"))),
