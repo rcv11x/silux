@@ -21,8 +21,10 @@ except ImportError:                                    # pragma: no cover
 
 
 def _apartados(informe: str) -> dict[str, str]:
+    """Each section's text, as read: a «|» in a Markdown table cell is
+    written «\\|», and a kernel line can carry one."""
     trozos = re.split(r"^## ", informe, flags=re.M)
-    return {t.split("\n", 1)[0].strip(): t for t in trozos[1:]}
+    return {t.split("\n", 1)[0].strip(): t.replace("\\|", "|") for t in trozos[1:]}
 
 
 def _visibles(pagina) -> list[str]:
