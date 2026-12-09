@@ -14,7 +14,8 @@ PCs it was measured on, goes in a short note at the end). Only Highlights
 start in bold. English first, with "" quotes, and under it, in the
 <details>, the Spanish of the version's CHANGELOG entry. How to write them:
 «How public text is written» in AGENTS.md. Copy this, fill the sections,
-drop an empty one and leave the tables as they are.
+drop an empty one, leave the tables as they are and put the tag in place of
+VERSION in the two links to the whole CHANGELOG.
 -->
 | File | |
 |---|---|
@@ -39,12 +40,16 @@ drop an empty one and leave the tables as they are.
 
 - …
 
+Full list: [CHANGELOG.en.md](https://github.com/rcv11x/silux/blob/VERSION/CHANGELOG.en.md)
+
 <details><summary>Español</summary>
 
 | Archivo | |
 |---|---|
 | `silux-x86_64.AppImage` | Este: casi cualquier PC. Un procesador desde 2008 en Intel o desde 2011 en AMD, y Ubuntu 22.04, Debian 12, RHEL 9 o más nuevo. |
 | `silux-x86_64-compat.AppImage` | Para procesadores más viejos (Core 2, Atom anteriores a 2013, Athlon II, Phenom II, Llano, Bobcat) o sistemas más viejos (Ubuntu 20.04, Debian 11). Con un procesador viejo, el normal te lo dice; con un sistema viejo no, así que baja este directamente. |
+
+<sub>El normal necesita glibc 2.34 o más nueva, y el compat glibc 2.30 o más nueva.</sub>
 
 ### 🚀 Destacado
 
@@ -61,5 +66,7 @@ drop an empty one and leave the tables as they are.
 ### ⚠️ Problemas conocidos
 
 - …
+
+Lista completa: [CHANGELOG.md](https://github.com/rcv11x/silux/blob/VERSION/CHANGELOG.md)
 
 </details>

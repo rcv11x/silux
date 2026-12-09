@@ -112,20 +112,40 @@ RELEASE_NOTES = ".github/release-notes.md"
 GLIBC = re.compile(r"glibc (\d+\.\d+)")
 
 
+def _notes_in(language: str, notes: str = "") -> str:
+    """The template's part in `language`: English above the <details>,
+    Spanish inside it."""
+    notes = notes or (ROOT / RELEASE_NOTES).read_text(encoding="utf-8")
+    english, _, spanish = notes.partition("<details><summary>Español</summary>")
+    return {"en": english, "es": spanish}[language]
+
+
 class TestTheReleaseNotesMatchTheReadme(unittest.TestCase):
-    """The release notes template repeats which glibc each AppImage needs.
-    It said 2.35 for the compat one long after the README said 2.30."""
+    """The release notes template repeats which glibc each AppImage needs,
+    in each language as its README says it. It said 2.35 for the compat one
+    long after the README said 2.30."""
 
     def test_same_glibc_floors_in_the_same_order(self):
-        notes = GLIBC.findall((ROOT / RELEASE_NOTES).read_text(encoding="utf-8"))
         for language, path in READMES.items():
             with self.subTest(readme=path):
-                self.assertEqual(notes, GLIBC.findall(read(path)))
+                self.assertEqual(GLIBC.findall(_notes_in(language)), GLIBC.findall(read(path)))
 
     def test_the_comparison_notices_a_different_floor(self):
         notes = (ROOT / RELEASE_NOTES).read_text(encoding="utf-8")
         changed = notes.replace("glibc 2.34", "glibc 2.36")
-        self.assertNotEqual(GLIBC.findall(changed), GLIBC.findall(read("README.md")))
+        for language, path in READMES.items():
+            with self.subTest(readme=path):
+                self.assertNotEqual(GLIBC.findall(_notes_in(language, changed)),
+                                    GLIBC.findall(read(path)))
+
+    def test_each_language_links_its_whole_changelog_at_the_tag(self):
+        """«Full list» was typed by hand in every release."""
+        for language, line in (("en", "Full list: [CHANGELOG.en.md]"
+                                      "(https://github.com/rcv11x/silux/blob/VERSION/CHANGELOG.en.md)"),
+                               ("es", "Lista completa: [CHANGELOG.md]"
+                                      "(https://github.com/rcv11x/silux/blob/VERSION/CHANGELOG.md)")):
+            with self.subTest(language=language):
+                self.assertIn(line, _notes_in(language))
 
 
 if __name__ == "__main__":
