@@ -30,10 +30,13 @@ class TestEveryDump(unittest.TestCase):
 
 
 def _check(self, folder):
+    from tests.screens import section
+
     snapshot = shared_snapshot(folder)
     if not snapshot.gpus:
         return
-    graphics, home = _pages(snapshot)
+    # The two pages as the dump's reference has them (`tests/screens.py`).
+    graphics, home = section(folder, "Gráficos"), section(folder, "Inicio")
     locked = f"- {_('gpu.tile.power')}: ({_('report.locked')})"
     any_lock = any(snapshot.gpu_power_lock(i) is not None for i in range(len(snapshot.gpus)))
     self.assertIs(locked in graphics, any_lock)

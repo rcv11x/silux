@@ -9,7 +9,6 @@ under a list.
 import pathlib
 import unittest
 
-from silux import volcado
 from tests.per_dump import per_dump
 from tests import qt
 
@@ -33,11 +32,17 @@ class TestNoParagraphGluedToAList(unittest.TestCase):
         cls.app = qt.app()
 
     def _on_any_page(self, folder):
-        from silux.ui import full_report
+        """The report's header as it is built, and its pages as the dump's
+        reference has them (`tests/screens.py`): the same text the report
+        writes, without building it again."""
+        from silux import report
+        from silux.i18n import _
+        from tests.screens import screen
+        from tests.test_equipos import shared_snapshot
 
-        photo = volcado.snapshot_of(folder)
-        text = full_report.build(photo, anonymous=True)
-        self.assertEqual(_glued(text), [])
+        header = report._header(shared_snapshot(folder), anonymous=True, translate=_,
+                                examples=True)
+        self.assertEqual(_glued(header + "\n" + screen(folder)), [])
 
 
 per_dump(TestNoParagraphGluedToAList, "on_any_page_of_any_dump",

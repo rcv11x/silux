@@ -95,10 +95,16 @@ class TestElInformeDiceLoQueEnsenaLaVentana(unittest.TestCase):
         self._comparar(folder.name, shared_snapshot(folder))
 
     def _anonymized(self, folder):
-        from silux.ui import full_report
+        """The report's header as it is built and its pages as the dump's
+        reference has them (`tests/screens.py`): what the report writes,
+        without building it a second time for the same dump."""
+        from silux import report
+        from silux.i18n import _
+        from tests.screens import screen
 
         f = shared_snapshot(folder)
-        informe = full_report.build(f)
+        informe = (report._header(f, anonymous=True, translate=_, examples=True)
+                   + "\n" + screen(folder))
         if f.system.hostname and f.system.hostname not in ("equipo", "silux-pc"):
             self.assertNotIn(f.system.hostname, informe)
         # A dump whose annex lost the hostname has none to cover.

@@ -15,12 +15,14 @@ from tests.per_dump import per_dump
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 
-def _sections(snapshot) -> list[tuple[object, str]]:
-    """Each GPU with its part of the Graphics page, as the full report has it."""
+def _sections(snapshot, text=None) -> list[tuple[object, str]]:
+    """Each GPU with its part of the Graphics page, as the full report has it:
+    built, or `text` if given (a dump's reference, `tests/screens.py`)."""
     from silux.ui import full_report
 
-    qt.app()
-    text = full_report.build(snapshot, sections=["graficos"])
+    if text is None:
+        qt.app()
+        text = full_report.build(snapshot, sections=["graficos"])
     parts = text.split("\n### ")[1:]
     gpus = list(snapshot.gpus)
     if len(parts) != len(gpus):
@@ -37,8 +39,11 @@ class TestOnEveryDump(unittest.TestCase):
 
     def check(self, folder):
         """The maker row and the subtitle's maker go only on an integrated GPU."""
+        from tests.screens import section as reference
+
         row = f"- {_('gpu.field.subsystem')}: "
-        for gpu, section in _sections(shared_snapshot(folder)):
+        snapshot = shared_snapshot(folder)
+        for gpu, section in _sections(snapshot, reference(folder, "Gráficos")):
             maker = render.maker(gpu.subsystem_name)
             with self.subTest(gpu=render.gpu_name(gpu)):
                 if gpu.built_in is not None:
