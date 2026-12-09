@@ -776,6 +776,31 @@ class TestMontarDesdeLaTerminal(unittest.TestCase):
                                     cwd=raiz, capture_output=True, text=True, timeout=60)
             self.assertEqual(salida.returncode, 2, orden)
 
+    def test_the_order_runs_without_this_machines_history(self):
+        """A report of a laptop's dump carried the processor tests of the
+        machine that mounted it (December 2026): the order read this user's
+        history and settings. It gets folders of its own, as the tests'
+        windows do."""
+        import os
+        import subprocess
+        import sys
+
+        raiz = pathlib.Path(__file__).resolve().parent.parent
+        mine = {name: os.environ.get(name, "") for name in
+                ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME")}
+        salida = subprocess.run(
+            [sys.executable, "tools/montar_equipo.py", "i5-10400", sys.executable, "-c",
+             "import os; print('|'.join(os.environ.get(n, '') for n in "
+             "('XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME')))"],
+            cwd=raiz, capture_output=True, text=True, timeout=120)
+        self.assertEqual(salida.returncode, 0, salida.stderr[-400:])
+        theirs = salida.stdout.strip().split("|")
+        for (name, value), other in zip(mine.items(), theirs):
+            with self.subTest(variable=name):
+                self.assertTrue(other)
+                self.assertNotEqual(other, value)
+                self.assertFalse(os.path.exists(other))
+
 
 if __name__ == "__main__":
     unittest.main()

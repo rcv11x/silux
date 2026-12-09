@@ -16,9 +16,11 @@ permiso a lo que no se dejaba leer; esto es su puerta desde la terminal.
 from __future__ import annotations
 
 import argparse
+import os
 import pathlib
 import subprocess
 import sys
+import tempfile
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
@@ -37,9 +39,15 @@ def main(argv=None) -> int:
         parser.error(f"no hay ningún volcado que se llame {args.nombre}")
     if not args.orden:
         parser.error("falta la orden")
-    with volcar_equipo.mounted(carpeta):
-        # La variable ya está puesta en este proceso; la orden la hereda.
-        return subprocess.run(args.orden).returncode
+    # The order gets folders of its own, as the tests' windows do: with this
+    # user's, a dump's report carried this machine's processor tests.
+    with volcar_equipo.mounted(carpeta), tempfile.TemporaryDirectory() as home:
+        own = {name: os.path.join(home, folder) for name, folder in (
+            ("XDG_DATA_HOME", "data"), ("XDG_CONFIG_HOME", "config"),
+            ("XDG_STATE_HOME", "state"), ("XDG_CACHE_HOME", "cache"))}
+        # The dump's variable is already set in this process; the order
+        # inherits it.
+        return subprocess.run(args.orden, env={**os.environ, **own}).returncode
 
 
 if __name__ == "__main__":
