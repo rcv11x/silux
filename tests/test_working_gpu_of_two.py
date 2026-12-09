@@ -50,3 +50,22 @@ class TestTwoDedicatedCards(unittest.TestCase):
         joined = "\n".join(texts)
         self.assertIn(radeon, texts)
         self.assertIn(geforce, joined.split(radeon, 1)[1])
+
+
+class TestGraphicsStartsWithTheWorkingCard(unittest.TestCase):
+    """An all-in-one's Graphics page started with its sleeping Radeon and
+    left the UHD 630 that draws the screen below (December 2026): the
+    working card goes first, as Home summarizes it."""
+
+    def test_on_the_page(self):
+        qt.app()
+        for dump in ("i7-9700t", "i7-6700k"):
+            snapshot = shared_snapshot(EQUIPOS / dump)
+            working = snapshot.working_gpu
+            self.assertNotEqual(working, 0)
+            with self.subTest(dump=dump), pantalla.Ventana(snapshot) as window:
+                window.select_section("Gráficos")
+                qt.app().processEvents()
+                page = window.graphics_page
+                first = page._sections_host.itemAt(0).widget()
+                self.assertIs(first, page._sections[working])

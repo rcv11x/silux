@@ -1547,8 +1547,26 @@ class GraphicsPage(ScrollPage):
             self._sections.append(section)
             self._sections_host.addWidget(section)
 
+    def _put_working_first(self, snapshot: Snapshot) -> None:
+        """The card that draws the screen, first on the page and in the
+        report: an all-in-one's sleeping Radeon came before its UHD 630.
+        The sections keep the cards' order; only where they show moves, and
+        only when it changes."""
+        working = snapshot.working_gpu
+        order = list(range(len(snapshot.gpus)))
+        if working is not None and 0 < working < len(order):
+            order.remove(working)
+            order.insert(0, working)
+        shown = [self._sections[i] for i in order]
+        if [self._sections_host.itemAt(i).widget() for i in range(len(shown))] == shown:
+            return
+        for position, section in enumerate(shown):
+            self._sections_host.removeWidget(section)
+            self._sections_host.insertWidget(position, section)
+
     def apply(self, snapshot: Snapshot) -> None:
         self.record(snapshot)
+        self._put_working_first(snapshot)
         self._empty.setVisible(not snapshot.gpus)
         for sobrante in self._sections[len(snapshot.gpus):]:
             sobrante.hide()

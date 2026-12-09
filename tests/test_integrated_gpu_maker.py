@@ -27,7 +27,14 @@ def _sections(snapshot, text=None) -> list[tuple[object, str]]:
     gpus = list(snapshot.gpus)
     if len(parts) != len(gpus):
         raise AssertionError(f"{len(gpus)} GPUs and {len(parts)} sections")
-    return list(zip(gpus, parts))
+    # By its heading, the card's name: the page puts first the card that
+    # draws the screen, not the first of the list.
+    pairs, left = [], list(parts)
+    for gpu in gpus:
+        part = next(p for p in left if p.split("\n", 1)[0] == render.gpu_name(gpu))
+        left.remove(part)
+        pairs.append((gpu, part))
+    return pairs
 
 
 def _subtitle(section: str) -> list[str]:

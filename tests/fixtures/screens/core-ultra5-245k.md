@@ -341,104 +341,6 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 ## Gráficos
 
-### Intel Graphics
-
-Arrow Lake-S · en el procesador
-i915 · Mesa 26.2.8 · 64 EU · integrada
-- Uso: (necesita permisos)
-- Frecuencia: en reposo
-- Temperatura del paquete: 38 °C (la de la CPU)
-- Consumo: (necesita permisos)
-
-> **Requiere permisos**
-> El uso de la gráfica solo se lee con permisos de administrador.
-> Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
-
-> **Este equipo no lo expone**
-> Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio: se muestra la del paquete, que comparte con la CPU.
-
-#### Ahora mismo
-
-- Render / 3D: (necesita permisos)
-- Cómputo: (necesita permisos)
-- Video (codificar y decodificar): (necesita permisos)
-- Mejora de video: (necesita permisos)
-- Copia: (necesita permisos)
-
-#### Tarjeta
-
-- Fabricante: Intel
-- Nombre en clave: Arrow Lake-S
-- Driver: i915
-- Versión del driver: Mesa 26.2.8
-- Unidades de proceso: 64 unidades de ejecución
-- Cálculo FP32: 1.9 TFLOPS (calculado a 1.90 GHz)
-
-i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de video propia: va dentro del firmware del equipo.
-
-##### Identificadores
-
-- Identificador: 8086:7D67
-- Subsistema: 1458:D000
-- Ranura PCI: 0000:00:02.0
-- Nodo DRM: card1
-
-#### Memoria de video
-
-- Memoria del sistema (GTT): hasta 11.3 GiB
-
-Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
-
-#### Relojes y enlace
-
-- Núcleo: en reposo
-- Máxima (silicio): 1.90 GHz
-- Mínima (silicio): 550 MHz
-
-Sin memoria de video propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
-
-#### Consumo y temperaturas
-
-- Estado: no está limitada
-
-Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. Esta gráfica no tiene sensor de temperatura propio. Una integrada de Intel no publica su voltaje, y no tiene un SoC aparte.
-
-#### Motores gráficos
-
-- En reposo: 100.0 %
-
-| MOTOR | FUNCIÓN | USO | SABE HACER |
-|---|---|---|---|
-| bcs0 | copia | (necesita permisos) |  |
-| ccs0 | cómputo | (necesita permisos) |  |
-| rcs0 | render | (necesita permisos) |  |
-| vcs0 | video | (necesita permisos) | hevc, sfc |
-| vcs1 | video | (necesita permisos) | hevc, sfc |
-| vecs0 | mejora de video | (necesita permisos) | sfc |
-
-#### Códecs de video por hardware
-
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
-|---|---|---|---|---|
-| AV1 | ✓ | ✓ | 10 bits | Profile 0 |
-| HEVC | ✓ | ✓ | 12 bits | Main, Main 10, Main 12, Main 4:2:2 10, Main 4:2:2 12, Main 4:4:4, Main 4:4:4 10, Main 4:4:4 12, SCC Main, SCC Main 10, SCC Main 4:4:4, SCC Main 4:4:4 10 |
-| H.264 | ✓ | ✓ | 8 bits | Main, High, Constrained Baseline |
-| VP9 | ✓ | ✓ | 10 bits | Profile 0, Profile 1, Profile 2, Profile 3 |
-| VP8 | ✓ | ✗ | 8 bits | Version 0.3 |
-| MPEG-2 | ✓ | ✗ | 8 bits | Simple, Main |
-| JPEG | ✓ | ✓ | 8 bits | Baseline |
-
-#### Bibliotecas gráficas
-
-| API | VERSIÓN | DRIVER | DETALLE |
-|---|---|---|---|
-| Vulkan | 1.4.354 | 26.2.8 | — |
-
-#### Monitores y salidas de video
-
-Ningún monitor conectado.
-5 salidas libres: DP-1, DP-2, DP-3, HDMI-A-1, HDMI-A-2
-
 ### HELLHOUND RX 7900 GRE
 
 PowerColor · Navi 31 · PCIe 4.0 × 16
@@ -561,6 +463,104 @@ La Mesa de este sistema viene sin los códecs con patentes (H.264, HEVC y VC-1):
 | HDMI-A-3 | SAMSUNG | 1920 × 1080 | 60 Hz | ≈ 46" | — | 2011 |
 
 2 salidas libres: DP-4, DP-5
+
+### Intel Graphics
+
+Arrow Lake-S · en el procesador
+i915 · Mesa 26.2.8 · 64 EU · integrada
+- Uso: (necesita permisos)
+- Frecuencia: en reposo
+- Temperatura del paquete: 38 °C (la de la CPU)
+- Consumo: (necesita permisos)
+
+> **Requiere permisos**
+> El uso de la gráfica solo se lee con permisos de administrador.
+> Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
+
+> **Este equipo no lo expone**
+> Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio: se muestra la del paquete, que comparte con la CPU.
+
+#### Ahora mismo
+
+- Render / 3D: (necesita permisos)
+- Cómputo: (necesita permisos)
+- Video (codificar y decodificar): (necesita permisos)
+- Mejora de video: (necesita permisos)
+- Copia: (necesita permisos)
+
+#### Tarjeta
+
+- Fabricante: Intel
+- Nombre en clave: Arrow Lake-S
+- Driver: i915
+- Versión del driver: Mesa 26.2.8
+- Unidades de proceso: 64 unidades de ejecución
+- Cálculo FP32: 1.9 TFLOPS (calculado a 1.90 GHz)
+
+i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de video propia: va dentro del firmware del equipo.
+
+##### Identificadores
+
+- Identificador: 8086:7D67
+- Subsistema: 1458:D000
+- Ranura PCI: 0000:00:02.0
+- Nodo DRM: card1
+
+#### Memoria de video
+
+- Memoria del sistema (GTT): hasta 11.3 GiB
+
+Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
+
+#### Relojes y enlace
+
+- Núcleo: en reposo
+- Máxima (silicio): 1.90 GHz
+- Mínima (silicio): 550 MHz
+
+Sin memoria de video propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
+
+#### Consumo y temperaturas
+
+- Estado: no está limitada
+
+Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. Esta gráfica no tiene sensor de temperatura propio. Una integrada de Intel no publica su voltaje, y no tiene un SoC aparte.
+
+#### Motores gráficos
+
+- En reposo: 100.0 %
+
+| MOTOR | FUNCIÓN | USO | SABE HACER |
+|---|---|---|---|
+| bcs0 | copia | (necesita permisos) |  |
+| ccs0 | cómputo | (necesita permisos) |  |
+| rcs0 | render | (necesita permisos) |  |
+| vcs0 | video | (necesita permisos) | hevc, sfc |
+| vcs1 | video | (necesita permisos) | hevc, sfc |
+| vecs0 | mejora de video | (necesita permisos) | sfc |
+
+#### Códecs de video por hardware
+
+| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+|---|---|---|---|---|
+| AV1 | ✓ | ✓ | 10 bits | Profile 0 |
+| HEVC | ✓ | ✓ | 12 bits | Main, Main 10, Main 12, Main 4:2:2 10, Main 4:2:2 12, Main 4:4:4, Main 4:4:4 10, Main 4:4:4 12, SCC Main, SCC Main 10, SCC Main 4:4:4, SCC Main 4:4:4 10 |
+| H.264 | ✓ | ✓ | 8 bits | Main, High, Constrained Baseline |
+| VP9 | ✓ | ✓ | 10 bits | Profile 0, Profile 1, Profile 2, Profile 3 |
+| VP8 | ✓ | ✗ | 8 bits | Version 0.3 |
+| MPEG-2 | ✓ | ✗ | 8 bits | Simple, Main |
+| JPEG | ✓ | ✓ | 8 bits | Baseline |
+
+#### Bibliotecas gráficas
+
+| API | VERSIÓN | DRIVER | DETALLE |
+|---|---|---|---|
+| Vulkan | 1.4.354 | 26.2.8 | — |
+
+#### Monitores y salidas de video
+
+Ningún monitor conectado.
+5 salidas libres: DP-1, DP-2, DP-3, HDMI-A-1, HDMI-A-2
 
 > **Bibliotecas gráficas que no contestaron**
 > Sin OpenCL: no hay ningún driver instalado.
