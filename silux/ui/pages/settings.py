@@ -73,6 +73,8 @@ from ..widgets import (
 
 # The UniversoLinux Discord server, where Silux has its channel.
 COMMUNITY_URL = "https://discord.gg/YEctcwHZCQ"
+# The author's Ko-fi: only opened in the browser, nothing loaded from it.
+COFFEE_URL = "https://ko-fi.com/rcv11x"
 
 # The names in these tables that are said in the interface's language.
 TRANSLATED_NAMES = ("about.claude.name", "about.ctypes.name")
@@ -808,6 +810,8 @@ class SettingsPage(ScrollPage):
         gente = ResponsiveRow(min_item_width=220)
         if nombres := db.thanks():
             gente.add(self._gracias(nombres))
+        if donors := db.donors():
+            gente.add(self._donors(donors))
         gente.add(self._community())
         card.body.addWidget(gente)
         # Folded: a list as long as the rest of the card, which few open.
@@ -886,25 +890,43 @@ class SettingsPage(ScrollPage):
 
     def _gracias(self, nombres: tuple[str, ...]) -> QWidget:
         """Who sends reports, by name, with their permission (db.thanks)."""
+        caja, self.thanks_names = self._names(_("about.thanks"), nombres,
+                                              _("about.thanks.why"))
+        return caja
+
+    def _donors(self, names: tuple[str, ...]) -> QWidget:
+        """Who supports Silux, as each asked to be named (db.donors), and
+        where to join them."""
+        why =(f'{html.escape(_("about.donors.why"))} '
+               f'<a href="{COFFEE_URL}" style="color: {self._p.info};">Ko-fi</a>')
+        box, self.donor_names = self._names(_("about.donors"), names, why, rich=True)
+        return box
+
+    def _names(self, title: str, names: tuple[str, ...], why: str,
+               rich: bool = False) -> tuple[QWidget, ChipRow]:
         m = theme.METRICS
         caja = QWidget()
         columna = QVBoxLayout(caja)
         columna.setContentsMargins(0, m.card_gap, 0, 0)
         columna.setSpacing(3)
-        encabezado = QLabel(_("about.thanks").upper())
+        encabezado = QLabel(title.upper())
         encabezado.setObjectName("ColumnTitle")
         columna.addWidget(encabezado)
         columna.addSpacing(2)
         # Each name in its badge, in the accent, as the chips of a part.
-        self.thanks_names = ChipRow()
-        self.thanks_names.set_chips(nombres, loud=True)
-        columna.addWidget(self.thanks_names)
-        porque = QLabel(_("about.thanks.why"))
+        chips = ChipRow()
+        chips.set_chips(names, loud=True)
+        columna.addWidget(chips)
+        porque = QLabel(why)
         porque.setObjectName("Muted")
         porque.setWordWrap(True)
         porque.setFont(ui_font(max(7, m.small_pt - 1)))
+        if rich:
+            porque.setTextFormat(Qt.TextFormat.RichText)
+            porque.setOpenExternalLinks(False)
+            porque.linkActivated.connect(system_env.open_path)
         columna.addWidget(porque)
-        return caja
+        return caja, chips
 
     def _community(self) -> QWidget:
         """Where people who use Silux talk about it, as a link."""

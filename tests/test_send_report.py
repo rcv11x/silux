@@ -165,6 +165,14 @@ class TestSendReport(unittest.TestCase):
         window.community_button.click()
         self.open_path.assert_called_once_with(COMMUNITY_URL)
 
+    def test_the_coffee_opens_ko_fi_and_nothing_else(self):
+        from silux.ui.pages.settings import COFFEE_URL
+        window = self.window()
+        self.assertEqual(window.coffee_button.text(), _("sidebar.coffee"))
+        self.assertTrue(window.coffee_button.isVisibleTo(window.nav_panel))
+        window.coffee_button.click()
+        self.open_path.assert_called_once_with(COFFEE_URL)
+
     def test_the_foot_in_order_and_apart_open_and_folded(self):
         window = self.window(welcome_shown=True)
         window._note_this_version()
@@ -173,9 +181,11 @@ class TestSendReport(unittest.TestCase):
                 window.set_nav_folded(folded)
                 self.app.processEvents()
                 window.nav_panel.layout().activate()
-                foot = [window.report_notice, window.community_button, window.version_label]
+                foot = [window.coffee_button, window.report_notice, window.community_button,
+                        window.version_label]
                 shown = [w for w in foot if w.isVisibleTo(window.nav_panel)]
-                self.assertEqual(shown[:2], [window.report_notice, window.community_button])
+                self.assertEqual(shown[:3], [window.coffee_button, window.report_notice,
+                                             window.community_button])
                 tops = [w.geometry().top() for w in shown]
                 self.assertEqual(tops, sorted(tops))
                 for upper, lower in zip(shown, shown[1:]):
@@ -185,10 +195,11 @@ class TestSendReport(unittest.TestCase):
                     self.assertGreaterEqual(widget.geometry().left(), 0)
                 self.assertEqual(window.report_icon.isVisibleTo(window.nav_panel), folded)
                 self.assertEqual(window.report_ask.isVisibleTo(window.nav_panel), not folded)
-                self.assertEqual(window.community_button.toolButtonStyle(),
-                                 Qt.ToolButtonStyle.ToolButtonIconOnly if folded
-                                 else Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-                self.assertTrue(window.community_button.toolTip())
+                for button in (window.community_button, window.coffee_button):
+                    self.assertEqual(button.toolButtonStyle(),
+                                     Qt.ToolButtonStyle.ToolButtonIconOnly if folded
+                                     else Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+                    self.assertTrue(button.toolTip())
 
     # -- the welcome ----------------------------------------------------------
 

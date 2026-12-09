@@ -775,6 +775,12 @@ class MainWindow(QMainWindow):
         self.update_button.clicked.connect(self.show_updates)
         column.addWidget(self.update_button)
         lado_pie = max(12, m.small_pt + 5)
+        # Above the report's notice, a line that is always there: it opens
+        # the author's Ko-fi in the browser, and nothing else.
+        self.coffee_button = self._foot_button("coffee", lado_pie)
+        self.coffee_button.setText(_("sidebar.coffee"))
+        self.coffee_button.clicked.connect(self._open_coffee)
+        column.addWidget(self.coffee_button, 0, Qt.AlignmentFlag.AlignLeft)
         self.report_notice = QWidget()
         notice_row = QHBoxLayout(self.report_notice)
         notice_row.setContentsMargins(0, 0, 0, 0)
@@ -796,8 +802,14 @@ class MainWindow(QMainWindow):
         self.report_icon = self._foot_button("report", lado_pie)
         self.report_icon.setToolTip(self.report_ask.toolTip())
         self.report_icon.clicked.connect(self._on_send_report_requested)
+        # In a window too low even for the ask's icon and the coffee's line,
+        # the coffee goes beside that icon, as an icon too: never hidden.
+        self.coffee_icon = self._foot_button("coffee", lado_pie)
+        self.coffee_icon.clicked.connect(self._open_coffee)
+        self.coffee_icon.hide()
         notice_row.addWidget(self.report_ask, 1)
         notice_row.addWidget(self.report_icon, 1, Qt.AlignmentFlag.AlignHCenter)
+        notice_row.addWidget(self.coffee_icon, 1, Qt.AlignmentFlag.AlignHCenter)
         column.addWidget(self.report_notice)
         self.community_button = self._foot_button("community", lado_pie)
         self.community_button.setText(_("sidebar.community"))
@@ -826,6 +838,10 @@ class MainWindow(QMainWindow):
     def _open_community(self) -> None:
         from .pages.settings import COMMUNITY_URL
         system_env.open_path(COMMUNITY_URL)
+
+    def _open_coffee(self) -> None:
+        from .pages.settings import COFFEE_URL
+        system_env.open_path(COFFEE_URL)
 
     def report_answered(self) -> None:
         """Sent or dismissed: not asked again until the next version."""
@@ -894,32 +910,50 @@ class MainWindow(QMainWindow):
         self.community_button.setToolTip(_("sidebar.community.tip"))
         self._nav_column.setAlignment(self.community_button, Qt.AlignmentFlag.AlignHCenter
                                       if folded else Qt.AlignmentFlag.AlignLeft)
+        self.coffee_button.setToolButtonStyle(
+            Qt.ToolButtonStyle.ToolButtonIconOnly if folded
+            else Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.coffee_button.setToolTip(_("sidebar.coffee.tip"))
+        self.coffee_icon.setToolTip(_("sidebar.coffee.tip"))
+        self._nav_column.setAlignment(self.coffee_button, Qt.AlignmentFlag.AlignHCenter
+                                      if folded else Qt.AlignmentFlag.AlignLeft)
+        # Its own line, unless `_fit_report_ask` moves it beside the ask's icon.
+        self.coffee_button.show()
+        self.coffee_icon.hide()
         self._fit_report_ask()
 
-    ASK_STATES = ("full", "title", "icon")
+    # The last, «tight»: the ask's icon with the coffee's beside it.
+    ASK_STATES = ("full", "title", "icon", "tight")
 
     def _set_ask_state(self, state: str) -> None:
-        self.report_ask.setVisible(state != "icon")
-        self.report_icon.setVisible(state == "icon")
+        self.report_ask.setVisible(state not in ("icon", "tight"))
+        self.report_icon.setVisible(state in ("icon", "tight"))
         self.report_ask.show_detail(state == "full")
+        self.coffee_button.setVisible(state != "tight")
+        self.coffee_icon.setVisible(state == "tight")
 
     def _fit_report_ask(self) -> None:
         """The sections come first: in a window too low for all of them and
         the ask's two lines, the ask keeps its title, and lower still, only
-        its icon, as when the bar is folded. Its tooltip says the rest. The
-        list and the ask share a height that doesn't depend on which is
+        its icon, as when the bar is folded; lowest, the coffee's line goes
+        beside that icon. Its tooltip says the rest. The list, the ask and
+        the coffee's line share a height that doesn't depend on which is
         shown, so showing one can't take it away again."""
         if (not hasattr(self, "report_ask") or self._nav_delegate.folded
                 or not self.report_notice.isVisibleTo(self.nav_panel)):
             return
         width = max(1, self.report_notice.width())
-        heights = {"full": self.report_ask.height_for(width, True),
-                   "title": self.report_ask.height_for(width, False),
-                   "icon": self.report_icon.sizeHint().height()}
-        shared = self.nav.viewport().height() + self.report_notice.height()
+        coffee = self.coffee_button.sizeHint().height() + self._nav_column.spacing()
+        icon = self.report_icon.sizeHint().height()
+        heights = {"full": self.report_ask.height_for(width, True) + coffee,
+                   "title": self.report_ask.height_for(width, False) + coffee,
+                   "icon": icon + coffee,
+                   "tight": icon}
+        shared = (self.nav.viewport().height() + self.report_notice.height()
+                  + (coffee if self.coffee_button.isVisibleTo(self.nav_panel) else 0))
         needed = self.nav.closest_height()
         self._set_ask_state(next((state for state in self.ASK_STATES
-                                  if shared - heights[state] >= needed), "icon"))
+                                  if shared - heights[state] >= needed), "tight"))
 
     def _toggle_nav(self) -> None:
         # A bound method, not a lambda: a lambda holding the window, on a

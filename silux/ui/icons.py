@@ -113,6 +113,10 @@ FOOT = {
     "community": ('<path d="M3.5 4.5 H16.5 V12.5 H9.5 L6 15.5 V12.5 H3.5 Z"/>'
                   '<path d="M7 8.5 H7.01 M10 8.5 H10.01 M13 8.5 H13.01"/>'),
     "close": '<path d="M5.5 5.5 L14.5 14.5 M14.5 5.5 L5.5 14.5"/>',
+    # A cup with its handle, and steam over it.
+    "coffee": ('<path d="M4 8.5 H13.5 V12.5 A3.5 3.5 0 0 1 10 16 H7.5 A3.5 3.5 0 0 1 4 12.5 Z"/>'
+               '<path d="M13.5 9.5 H14.5 A2 2 0 0 1 14.5 13.5 H13.5"/>'
+               '<path d="M7 3.5 V6 M10.5 3.5 V6"/>'),
     "report": ('<rect x="3" y="5" width="14" height="10" rx="1.5"/>'
                '<path d="M3.5 5.5 L10 10.5 L16.5 5.5"/>'),
 }

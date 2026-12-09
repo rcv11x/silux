@@ -104,15 +104,21 @@ class TestTheNotice(unittest.TestCase):
         panel = window.nav_panel
         if window.report_icon.isVisibleTo(panel):
             self.assertFalse(window.report_ask.isVisibleTo(panel))
-            return "icon"
+            # The coffee, on its line or beside the ask's icon: never both,
+            # never neither.
+            tight = window.coffee_icon.isVisibleTo(panel)
+            self.assertNotEqual(tight, window.coffee_button.isVisibleTo(panel))
+            return "tight" if tight else "icon"
+        self.assertTrue(window.coffee_button.isVisibleTo(panel))
         self.assertTrue(window.report_ask.label.isVisibleTo(panel))
         return "full" if window.report_ask.detail.isVisibleTo(panel) else "title"
 
     def test_a_low_window_puts_the_sections_first(self):
         """Too low for every section and both lines, the ask keeps its
-        title, and lower still its icon. Its words show only where the
-        sections all fit, the ask grows back as the window does, and what
-        it leaves out is in its tooltip."""
+        title, lower still its icon, and lowest, the coffee's line goes
+        beside that icon. Its words show only where the sections all fit,
+        the ask grows back as the window does, and what it leaves out is in
+        its tooltip."""
         from silux.ui.app import MainWindow
 
         for language in ("es", "en"):
@@ -127,7 +133,7 @@ class TestTheNotice(unittest.TestCase):
                         for _turn in range(4):
                             self.app.processEvents()
                         state = self.state(window)
-                        if state != "icon":
+                        if state != "tight":
                             self.assertEqual(window.nav.verticalScrollBar().maximum(), 0)
                         if seen:
                             # Taller, never less of it.
@@ -136,7 +142,9 @@ class TestTheNotice(unittest.TestCase):
                         seen.append(state)
                 self.assertEqual(seen[-1], "full")
                 if scale == "normal":
-                    self.assertEqual(set(seen), set(MainWindow.ASK_STATES))
+                    # «icon» only where the title takes more than its icon's
+                    # height: here a title that fits leaves room for the icon.
+                    self.assertLessEqual({"full", "title", "tight"}, set(seen))
                 window.close()
 
     def test_folded_it_is_its_icon(self):

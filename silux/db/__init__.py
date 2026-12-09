@@ -27,6 +27,9 @@ _DB_PATH = pathlib.Path(__file__).parent / "cpu_ids.json"
 # and the CHANGELOG's «Con informes de…» lines take theirs from here, and
 # tests/test_thanks.py keeps the last two to it.
 THANKS = pathlib.Path(__file__).parent / "thanks.json"
+# Who supports Silux, as each asked to be named: About and the two READMEs,
+# kept to it by tests/test_donors.py. Never in the CHANGELOG.
+DONORS = pathlib.Path(__file__).parent / "donors.json"
 
 _FIELD_WEIGHTS = (
     ("f", 2), ("m", 2), ("s", 2), ("xf", 2), ("xm", 2),
@@ -102,8 +105,21 @@ def intel_gpu_name(device_id: int, execution_units: Optional[int] = None) -> Opt
 def thanks() -> tuple[str, ...]:
     """The names in thanks.json, as written there, once each, in alphabetical
     order whatever order the file has."""
+    return _names(THANKS)
+
+
+@functools.lru_cache(maxsize=1)
+def donors() -> tuple[str, ...]:
+    """Who supports Silux on Ko-fi and has said how to be named, from
+    donors.json, as `thanks`. Only the author fills it."""
+    return _names(DONORS)
+
+
+def _names(path: pathlib.Path) -> tuple[str, ...]:
+    """A list of names in a JSON file, once each and in alphabetical order.
+    A broken file names nobody."""
     try:
-        names = json.loads(THANKS.read_text(encoding="utf-8"))
+        names = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return ()
     found: list[str] = []

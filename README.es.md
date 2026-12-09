@@ -67,6 +67,13 @@ A quienes mandan informes: con ellos Silux se prueba en equipos que no son los n
 - widecoocaa23_
 <!-- thanks:end -->
 
+## Donadores
+
+Si Silux te sirve, puedes [invitar al autor a un café en Ko-fi](https://ko-fi.com/rcv11x). Quien quiere salir con su nombre sale aquí, y en Ajustes → Acerca de.
+
+<!-- donors:start -->
+<!-- donors:end -->
+
 ## Más
 
 - [Uso](docs/uso.md): la terminal, el informe para avisar de un fallo, cómo ejecutarlo desde el código y lo que necesita permisos de administrador.

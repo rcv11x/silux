@@ -67,6 +67,13 @@ To everyone who sends reports: with them Silux is tested on machines that are no
 - widecoocaa23_
 <!-- thanks:end -->
 
+## Supporters
+
+If Silux is useful to you, you can [buy the author a coffee on Ko-fi](https://ko-fi.com/rcv11x). Whoever wants to be named is named here, and in Settings → About.
+
+<!-- donors:start -->
+<!-- donors:end -->
+
 ## More
 
 - [Usage](docs/usage.md): the terminal, the report for a bug, running from source and what needs administrator rights.
