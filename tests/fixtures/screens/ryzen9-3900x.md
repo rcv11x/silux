@@ -24,10 +24,10 @@ Aplicaciones 44.2 GiB · Caché 7.1 GiB · Buffers 2.5 MiB · Libre 11.5 GiB
 
 ### Almacenamiento
 
-3.1 TB en 6 unidades
-2 × NVMe · 2 × SSD · 1 × HDD · 1 × sin tipo conocido
+3.0 TB en 4 unidades
+2 × NVMe · 1 × HDD · 1 × sin tipo conocido
 886 GB libres
-Ocupado 49.6 GB · Libre 886 GB · Reservado 66.9 GB · Sin montar 2.1 TB
+Ocupado 49.6 GB · Libre 886 GB · Reservado 66.9 GB · Sin montar 2.0 TB
 
 ### Temperaturas
 
@@ -395,13 +395,13 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 ## Almacenamiento
 
-3.1 TB en 6 unidades
+3.0 TB en 4 unidades
 49.6 GB ocupados en 3 particiones montadas
-2 × NVMe · 2 × SSD · 1 × HDD · 1 × sin tipo conocido
-Ocupado 49.6 GB · Libre 886 GB · Reservado 66.9 GB · Sin montar 2.1 TB
+2 × NVMe · 1 × HDD · 1 × sin tipo conocido
+Ocupado 49.6 GB · Libre 886 GB · Reservado 66.9 GB · Sin montar 2.0 TB
 Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 6 unidades)
-- Escribiendo: 0 B/s (suma de 6 unidades)
+- Leyendo: 0 B/s (suma de 4 unidades)
+- Escribiendo: 0 B/s (suma de 4 unidades)
 - Espacio libre: 886 GB (en 3 particiones)
 - Más caliente: 38 °C (nvme0n1)
 
@@ -416,8 +416,6 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | Samsung SSD 970 EVO Plus 500GB | NVMe | 500 GB | 177 MB | 37.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | Samsung SSD 970 EVO Plus 500GB | NVMe | 500 GB | 177 MB | 34.9 °C | 0 B/s | 0 B/s |
-| zd0 | — | SSD | 21.5 GB | — | — | 0 B/s | 0 B/s |
-| zd16 | — | SSD | 85.9 GB | — | — | 0 B/s | 0 B/s |
 | sda | WDC WD10EADS-65L5B1 | HDD | 1.0 TB | — | — | 0 B/s | 0 B/s |
 | sdc | Portable | — | 1.0 TB | 49.2 GB | — | 0 B/s | 0 B/s |
 
@@ -477,52 +475,6 @@ Ocupado 177 MB · Libre 895 MB · Sin montar 499 GB
 - Sector lógico: 512 B
 - Sector físico: 512 B
 - Planificador: none
-- TRIM: lo admite · no se ve que se esté haciendo
-
-### zd0
-
-● Con permisos
-La salud la guarda cada disco y solo la lee el administrador.
-- Modelo: —
-- Tipo: SSD
-- Conexión: —
-- Capacidad: 21.5 GB
-- Temperatura: (necesita permisos)
-- Horas encendido: (necesita permisos)
-- Escrito en total: (necesita permisos)
-- Vida restante: (necesita permisos)
-
-El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.
-
-#### Firmware y sectores
-
-- Firmware: —
-- Sector lógico: 512 B
-- Sector físico: 16384 B
-- Planificador: —
-- TRIM: lo admite · no se ve que se esté haciendo
-
-### zd16
-
-● Con permisos
-La salud la guarda cada disco y solo la lee el administrador.
-- Modelo: —
-- Tipo: SSD
-- Conexión: —
-- Capacidad: 85.9 GB
-- Temperatura: (necesita permisos)
-- Horas encendido: (necesita permisos)
-- Escrito en total: (necesita permisos)
-- Vida restante: (necesita permisos)
-
-El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.
-
-#### Firmware y sectores
-
-- Firmware: —
-- Sector lógico: 512 B
-- Sector físico: 16384 B
-- Planificador: —
 - TRIM: lo admite · no se ve que se esté haciendo
 
 ### sda · WDC WD10EADS-65L5B1

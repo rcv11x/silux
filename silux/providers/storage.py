@@ -124,7 +124,8 @@ class Disks(Provider):
     def _find_disks() -> tuple[bool, dict[str, _Identity]]:
         """Whether there is any drive, and what each one with a medium is."""
         names = [p.name for p in sorted(sysroot.path(SYS_BLOCK).iterdir())
-                 if not NOT_DISKS.match(p.name) and not _area_of_a_disk(p)]
+                 if not NOT_DISKS.match(p.name) and not _area_of_a_disk(p)
+                 and not _virtual(p)]
         return bool(names), {name: _identity(name) for name in names if not _no_medium(name)}
 
     def _diagnosis(self, draft: Draft) -> None:
@@ -548,6 +549,19 @@ def _no_medium(name: str) -> bool:
     drive until something goes in, and then its size is no longer 0."""
     base = sysroot.path(SYS_BLOCK) / name
     return read_int(str(base / "removable")) == 1 and not read_int(str(base / "size"))
+
+
+def _virtual(entry: pathlib.Path) -> bool:
+    """A block device the kernel made without hardware below: it lives in
+    /sys/devices/virtual/block. ZFS's volumes (zd0, zd16) were counted as two
+    more SSDs beside the pool's own disks; loop, zram, device-mapper and RAID
+    are there too, and `NOT_DISKS` names them for machines without a sysfs
+    link."""
+    try:
+        parent = entry.resolve().parent
+    except OSError:
+        return False
+    return parent.name == "block" and parent.parent.name == "virtual"
 
 
 def _area_of_a_disk(entry: pathlib.Path) -> bool:
