@@ -233,6 +233,11 @@ class TestTheTexts(unittest.TestCase):
                          _("sys.access.enforcing").format(name="SELinux"))
         self.assertIsNone(render.failed_units(None))
         self.assertEqual(render.failed_units(()), _("sys.failed.none"))
+        # A template's instances, covered, are one name: a Ryzen 9 3900X's
+        # report listed it 33 times in one line (December 2026).
+        covered = "drkonqi-coredump-processor@….service"
+        self.assertEqual(render.failed_units((covered,) * 33 + ("x.service",)),
+                         _("sys.failed.repeated").format(nombre=covered, n=33) + ", x.service")
         self.assertEqual(render.kernel_errors(system.group_errors(JOURNAL)),
                          _("sys.kerr.kinds").format(n=7, kinds=4))
         self.assertEqual(render.kernel_errors(((JOURNAL[0], 1),)),

@@ -2499,6 +2499,7 @@
   "sys.card.security": "Processor vulnerabilities",
   "sys.card.swap": "Swap",
   "sys.failed.none": "none",
+  "sys.failed.repeated": "{nombre} ({n} times)",
   "sys.field.build": "Build",
   "sys.field.distro": "Distribution",
   "sys.field.hostname": "Hostname",

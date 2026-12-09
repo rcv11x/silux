@@ -3961,11 +3961,18 @@ def access_control(value) -> Optional[str]:
 
 
 def failed_units(units) -> Optional[str]:
+    """The failed units, each name once and how many share it: covered, a
+    template's instances are all «drkonqi-coredump-processor@….service», and
+    33 of them filled a line with one name."""
     if units is None:
         return None
     if not units:
         return _("sys.failed.none")
-    return ", ".join(units)
+    counts: dict[str, int] = {}
+    for unit in units:
+        counts[unit] = counts.get(unit, 0) + 1
+    return ", ".join(name if n == 1 else _("sys.failed.repeated").format(nombre=name, n=n)
+                     for name, n in counts.items())
 
 
 def kernel_errors(groups, readable: Optional[bool] = None) -> Optional[str]:

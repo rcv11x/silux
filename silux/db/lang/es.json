@@ -2499,6 +2499,7 @@
   "sys.card.security": "Vulnerabilidades del procesador",
   "sys.card.swap": "Intercambio",
   "sys.failed.none": "ninguno",
+  "sys.failed.repeated": "{nombre} ({n} veces)",
   "sys.field.build": "Compilación",
   "sys.field.distro": "Distribución",
   "sys.field.hostname": "Nombre del equipo",

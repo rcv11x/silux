@@ -728,7 +728,7 @@ Esta distribución no declara versión ni variante.
 - Procesos: 1 139
 - Hilos: 5 847
 - Archivos abiertos: 41 488
-- Servicios con fallos: drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, drkonqi-coredump-processor@….service, systemd-tmpfiles-clean.service
+- Servicios con fallos: drkonqi-coredump-processor@….service (33 veces), systemd-tmpfiles-clean.service
 - Errores del kernel: 122 desde el arranque, de 23 tipos
 
 ### Errores del kernel desde el arranque
