@@ -324,8 +324,20 @@ class TestWhatIsRefused(ServiceTest):
         self.assertEqual(self.post(huge)[0], 413)
 
     def test_too_big_as_sent(self):
-        noise = bytes(range(256)) * (MAX_AS_SENT // 256 + 1)
-        self.assertEqual(self.post(noise, gzipped=False)[0], 413)
+        """Refused by the length it declares, before a byte of it is read.
+        Sending the body too raced the service's answer and its closing
+        with the client still writing: under load, a broken pipe."""
+        connection = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1],
+                                                timeout=10)
+        connection.putrequest("POST", service.PATH)
+        connection.putheader("Content-Type", "text/markdown; charset=utf-8")
+        connection.putheader("X-Real-IP", "198.51.100.7")
+        connection.putheader("Content-Length", str(MAX_AS_SENT + 1))
+        connection.endheaders()
+        answer = connection.getresponse()
+        answer.read()
+        connection.close()
+        self.assertEqual(answer.status, 413)
 
     def test_other_paths_and_methods(self):
         self.assertEqual(self.post(b"", path="/")[0], 404)
