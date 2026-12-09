@@ -1116,6 +1116,14 @@ class RankingBars(QWidget):
         self.setFixedHeight(self.sizeHint().height())
         self.update()
 
+    def report_lines(self) -> list[str]:
+        """Each processor and its figure as its bar writes them, this
+        machine's said: painted by hand, the bars said nothing to the
+        report."""
+        mine = f" ({_('cputest.ranking.this').lower()})"
+        return [f"- {name}: {render.thousands(round(figure))}{mine if is_mine else ''}"
+                for name, figure, is_mine in self._rows]
+
     def _row_height(self) -> int:
         """A line of text, the bar under it and the gap to the next."""
         line = QFontMetrics(self._font).height()

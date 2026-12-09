@@ -1309,6 +1309,19 @@ class TestTheSection(Case):
         self.assertEqual(mine.rgb(), self.palette.q("accent").rgb())
         self.assertNotEqual(theirs.rgb(), mine.rgb())
 
+    def test_the_comparison_says_its_bars_in_the_report(self):
+        """With a fifth processor in the table (December 2026) the card
+        showed its bars, and the report, an empty «Comparación»: painted by
+        hand, the bars said nothing to it."""
+        from silux.ui.pages.cputest import RankingBars
+
+        bars = RankingBars(self.palette)
+        self.addCleanup(bars.deleteLater)
+        bars.set_rows([("Ryzen 7 5800X3D", 1003.0, False), ("Core i5-10400", 505.0, True)])
+        self.assertEqual(bars.report_lines(),
+                         [f"- Ryzen 7 5800X3D: {render.thousands(1003)}",
+                          f"- Core i5-10400: 505 ({_('cputest.ranking.this').lower()})"])
+
     def test_the_image_to_share_says_what_it_was_under_the_picture(self):
         from PySide6.QtGui import QColor, QImage
 
