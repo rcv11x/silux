@@ -1,0 +1,471 @@
+{
+ "cpuid": {
+  "*:0:0": [
+   32,
+   1970169159,
+   1818588270,
+   1231384169
+  ],
+  "*:2147483648:0": [
+   2147483656,
+   0,
+   0,
+   0
+  ],
+  "0:1:0": [
+   591523,
+   4196352,
+   2147154943,
+   3219913727
+  ],
+  "0:2147483649:0": [
+   0,
+   0,
+   289,
+   739248128
+  ],
+  "0:2147483650:0": [
+   1752445489,
+   1852131104,
+   1953384736,
+   1378380901
+  ],
+  "0:2147483651:0": [
+   1866670121,
+   1411933554,
+   1763715405,
+   842083637
+  ],
+  "0:2147483652:0": [
+   1211118900,
+   0,
+   0,
+   0
+  ],
+  "0:22:0": [
+   2500,
+   4400,
+   100,
+   0
+  ],
+  "0:7:0": [
+   2,
+   597436395,
+   2562721724,
+   4229481488
+  ],
+  "0:7:1": [
+   4196368,
+   0,
+   0,
+   262144
+  ],
+  "8:1:0": [
+   591523,
+   675284992,
+   2147154943,
+   3219913727
+  ],
+  "8:2147483649:0": [
+   0,
+   0,
+   289,
+   739248128
+  ],
+  "8:2147483650:0": [
+   1752445489,
+   1852131104,
+   1953384736,
+   1378380901
+  ],
+  "8:2147483651:0": [
+   1866670121,
+   1411933554,
+   1763715405,
+   842083637
+  ],
+  "8:2147483652:0": [
+   1211118900,
+   0,
+   0,
+   0
+  ],
+  "8:22:0": [
+   2500,
+   3300,
+   100,
+   0
+  ],
+  "8:7:0": [
+   2,
+   597436395,
+   2562721724,
+   4229481488
+  ],
+  "8:7:1": [
+   4196368,
+   0,
+   0,
+   262144
+  ]
+ },
+ "drm_modes": {
+  "card0": {
+   "eDP-1": {
+    "height": 1080,
+    "refresh_hz": 144.02,
+    "width": 1920
+   }
+  }
+ },
+ "gpuapi": {
+  "consultar": {
+   "failed": {
+    "opencl": "platforms",
+    "vaapi": "initialize"
+   },
+   "failed_said": {
+    "vaapi": "libva info: va_openDriver() returns -1 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so | libva info: va_openDriver() returns -1"
+   },
+   "opencl": [],
+   "opengl": {
+    "egl_vendor": "Mesa Project",
+    "egl_version": "1.5",
+    "glsl": "4.60",
+    "renderer": "Mesa Intel(R) Graphics (ADL GT2)",
+    "vendor": "Intel",
+    "version": "4.6 (Compatibility Profile) Mesa 25.0.7-2+deb13u1"
+   },
+   "vaapi": [],
+   "vulkan": [
+    {
+     "api_version": "1.4.305",
+     "device_id": 18083,
+     "device_memory_bytes": 8243130368,
+     "driver_version": 104857607,
+     "instance_version": "1.4.309",
+     "kind": "integrada",
+     "name": "Intel(R) Graphics (ADL GT2)",
+     "vendor_id": 32902
+    },
+    {
+     "api_version": "1.4.305",
+     "device_id": 0,
+     "device_memory_bytes": 16486260736,
+     "driver_version": 1,
+     "instance_version": "1.4.309",
+     "kind": "CPU",
+     "name": "llvmpipe (LLVM 19.1.7, 256 bits)",
+     "vendor_id": 65541
+    }
+   ],
+   "vulkan_icds": [
+    "libvulkan_gfxstream.so",
+    "libvulkan_intel_hasvk.so",
+    "libvulkan_intel.so",
+    "libvulkan_lvp.so",
+    "libvulkan_nouveau.so",
+    "libGLX_nvidia.so.0",
+    "libvulkan_radeon.so",
+    "libvulkan_virtio.so"
+   ],
+   "vulkan_rejected": []
+  }
+ },
+ "i915": {
+  "/dev/dri/renderD128": {
+   "chipset_id": 18083,
+   "eu_total": 48,
+   "subslices": 3
+  }
+ },
+ "ioctl_red": {
+  "enp7s0:0x8915": null,
+  "enp7s0:0x891b": null,
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0",
+  "wlp0s20f3:0x8915": "192.168.1.120",
+  "wlp0s20f3:0x891b": "255.255.255.0"
+ },
+ "kernel": {
+  "diario_legible": false,
+  "errores": []
+ },
+ "nvml": {
+  "abierta": false
+ },
+ "nvml_calls": {
+  "record": {
+   "calls": {
+    "[\"nvmlInit_v2\"]": [
+     {
+      "code": 9,
+      "out": []
+     },
+     {
+      "code": 9,
+      "out": []
+     }
+    ]
+   },
+   "functions": {
+    "nvmlInit_v2": true
+   }
+  }
+ },
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": false,
+  "python3": true,
+  "systemctl": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "10de:22be|10de:28e1|10ec:8168|1c5c:1d59|8086:46a3|8086:51c8|8086:51ed|8086:51f0": {
+   "10de:22be": [
+    "NVIDIA Corporation",
+    "AD107 High Definition Audio Controller"
+   ],
+   "10de:28e1": [
+    "NVIDIA Corporation",
+    "AD107M [GeForce RTX 4050 Max-Q / Mobile]"
+   ],
+   "10ec:8168": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller"
+   ],
+   "1c5c:1d59": [
+    "SK hynix",
+    "BC901 NVMe Solid State Drive (DRAM-less)"
+   ],
+   "8086:46a3": [
+    "Intel Corporation",
+    "Alder Lake-P GT1 [UHD Graphics]"
+   ],
+   "8086:51c8": [
+    "Intel Corporation",
+    "Alder Lake PCH-P High Definition Audio Controller"
+   ],
+   "8086:51ed": [
+    "Intel Corporation",
+    "Alder Lake PCH USB 3.2 xHCI Host Controller"
+   ],
+   "8086:51f0": [
+    "Intel Corporation",
+    "Alder Lake-P PCH CNVi WiFi"
+   ]
+  },
+  "10de:28e1|10de:28e1:17aa:3c90": {
+   "10de:28e1": [
+    "NVIDIA Corporation",
+    "AD107M [GeForce RTX 4050 Max-Q / Mobile]"
+   ]
+  },
+  "10ec:8168": {
+   "10ec:8168": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller"
+   ]
+  },
+  "8086:4629|8086:5182": {
+   "8086:4629": [
+    "Intel Corporation",
+    "12th Gen Core Processor Host Bridge/DRAM Registers"
+   ],
+   "8086:5182": [
+    "Intel Corporation",
+    "Alder Lake PCH eSPI Controller"
+   ]
+  },
+  "8086:46a3|8086:46a3:17aa:3c90": {
+   "8086:46a3": [
+    "Intel Corporation",
+    "Alder Lake-P GT1 [UHD Graphics]"
+   ]
+  },
+  "8086:51f0": {
+   "8086:51f0": [
+    "Intel Corporation",
+    "Alder Lake-P PCH CNVi WiFi"
+   ]
+  }
+ },
+ "pciids_fabricante": {
+  "17aa": "Lenovo"
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "apparmor",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": null,
+   "DISPLAY": ":0",
+   "GDMSESSION": null,
+   "LANG": "es_ES.UTF-8",
+   "SHELL": "/bin/bash",
+   "WAYLAND_DISPLAY": "wayland-0",
+   "XDG_CURRENT_DESKTOP": "LordOS",
+   "XDG_SESSION_TYPE": "wayland"
+  },
+  "kvm": true,
+  "machine": "x86_64",
+  "procesos": 308,
+  "software": {
+   "desktop_version": null,
+   "packages": [
+    [
+     "dpkg",
+     1168
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "x86_64",
+   "node": "silux-pc",
+   "release": "6.12.118+deb13-amd64",
+   "system": "Linux",
+   "version": "#1 SMP PREEMPT_DYNAMIC Debian 6.12.118-1 (2026-11-20)"
+  }
+ },
+ "realpath": {
+  "/dev/nvme0n1p2": "/dev/nvme0n1p2",
+  "/dev/nvme0n1p3": "/dev/nvme0n1p3"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo: 1278740    8625    0    0    0     0          0         0  1278740    8625    0    0    0     0       0          0\nenp7s0: 23952765994 16288984    0   89    0     0          0      1268 205070923 2267873    0   16    0     0       0          0\nwlp0s20f3: 979361486  918826    0    0    0     0          0         0 102293846  341450    0    9    0     0       0          0\n",
+  "/proc/stat": "cpu  1241008 4 250333 27527730 336462 0 6898 0 0 0\ncpu0 114856 0 21345 2257511 22861 0 1877 0 0 0\ncpu1 46695 0 14472 2375797 14972 0 412 0 0 0\ncpu2 141526 0 28514 2216225 27540 0 72 0 0 0\ncpu3 40975 0 15650 2377006 16355 0 3108 0 0 0\ncpu4 137807 2 30733 2223926 22698 0 216 0 0 0\ncpu5 41154 0 13021 2388936 13842 0 272 0 0 0\ncpu6 147567 0 31554 2219802 17373 0 54 0 0 0\ncpu7 34510 0 9835 2399542 14325 0 34 0 0 0\ncpu8 156175 0 25580 2257179 34085 0 71 0 0 0\ncpu9 130016 0 21555 2298537 9352 0 81 0 0 0\ncpu10 126218 1 21455 2251359 71401 0 40 0 0 0\ncpu11 123503 1 16614 2261903 71651 0 657 0 0 0\nintr 61838056 0 68 0 0 0 0 0 0 0 203 0 0 0 0 86321 0 250 1509 0 0 0 0 0 0 0 0 0 2246326 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 86321 48 355271 609 7694 4119 8182 2313 9730 1880 7628 4110 7015 7394 4846 27877 0 0 0 0 0 0 0 6109048 4443 319928 27500 8712 12090 112304 32978 37844 20201 12503 13365 25277 8552 10887 11 5135 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 211591113\nbtime 1796734202\nprocesses 11906\nprocs_running 1\nprocs_blocked 0\nsoftirq 45465315 16057 3515517 120 9595709 1914 11 20014 18542984 558864 13214125\n",
+  "/sys/devices/pci0000:00/0000:00:02.0/drm/card0/gt/gt0/rc6_residency_ms": "13687558\n",
+  "/sys/devices/pci0000:00/0000:00:02.0/drm/card0/gt/gt0/rps_act_freq_mhz": "0\n",
+  "/sys/devices/pci0000:00/0000:00:02.0/drm/card0/power/rc6_residency_ms": "13687559\n",
+  "/sys/devices/pci0000:00/0000:00:1f.4/i2c-0/0-0050/hwmon/hwmon5/temp1_input": "41000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon6/temp10_input": "43000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon6/temp14_input": "43000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon6/temp1_input": "47000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon6/temp22_input": "43000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon6/temp23_input": "45000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon6/temp24_input": "45000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon6/temp25_input": "45000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon6/temp2_input": "43000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon6/temp6_input": "46000\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state0/time": "1102865\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state1/time": "718816935\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state2/time": "171223904\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state3/time": "174738304\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state4/time": "21657454804\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state0/time": "851556\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state1/time": "221738284\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state2/time": "55201952\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state3/time": "61252396\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state4/time": "23529971971\n",
+  "/sys/devices/system/cpu/cpu10/cpuidle/state0/time": "1373126\n",
+  "/sys/devices/system/cpu/cpu10/cpuidle/state1/time": "659725254\n",
+  "/sys/devices/system/cpu/cpu10/cpuidle/state2/time": "162185840\n",
+  "/sys/devices/system/cpu/cpu10/cpuidle/state3/time": "164061478\n",
+  "/sys/devices/system/cpu/cpu10/cpuidle/state4/time": "22179713257\n",
+  "/sys/devices/system/cpu/cpu11/cpuidle/state0/time": "1122290\n",
+  "/sys/devices/system/cpu/cpu11/cpuidle/state1/time": "460421650\n",
+  "/sys/devices/system/cpu/cpu11/cpuidle/state2/time": "139756080\n",
+  "/sys/devices/system/cpu/cpu11/cpuidle/state3/time": "144920804\n",
+  "/sys/devices/system/cpu/cpu11/cpuidle/state4/time": "22535373092\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state0/time": "1459814\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state1/time": "643331423\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state2/time": "215191419\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state3/time": "217497467\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state4/time": "21284429231\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state0/time": "15707815\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state1/time": "391283216\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state2/time": "48582684\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state3/time": "53245400\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state4/time": "23384829508\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state0/time": "1526367\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state1/time": "729932669\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state2/time": "234684635\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state3/time": "231794312\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state4/time": "21191162410\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state0/time": "587140\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state1/time": "164006789\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state2/time": "40760177\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state3/time": "45890696\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state4/time": "23749563944\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state0/time": "1522374\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state1/time": "721162608\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state2/time": "243679106\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state3/time": "238934833\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state4/time": "21087804747\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state0/time": "496540\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state1/time": "156883689\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state2/time": "30862027\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state3/time": "34352805\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state4/time": "23893403768\n",
+  "/sys/devices/system/cpu/cpu8/cpuidle/state0/time": "1372070\n",
+  "/sys/devices/system/cpu/cpu8/cpuidle/state1/time": "651524380\n",
+  "/sys/devices/system/cpu/cpu8/cpuidle/state2/time": "196853488\n",
+  "/sys/devices/system/cpu/cpu8/cpuidle/state3/time": "195786122\n",
+  "/sys/devices/system/cpu/cpu8/cpuidle/state4/time": "21797571969\n",
+  "/sys/devices/system/cpu/cpu9/cpuidle/state0/time": "1906993\n",
+  "/sys/devices/system/cpu/cpu9/cpuidle/state1/time": "919211939\n",
+  "/sys/devices/system/cpu/cpu9/cpuidle/state2/time": "287758728\n",
+  "/sys/devices/system/cpu/cpu9/cpuidle/state3/time": "281175303\n",
+  "/sys/devices/system/cpu/cpu9/cpuidle/state4/time": "21485963461\n",
+  "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "399937\n",
+  "/sys/devices/system/cpu/cpufreq/policy1/scaling_cur_freq": "625404\n",
+  "/sys/devices/system/cpu/cpufreq/policy10/scaling_cur_freq": "400000\n",
+  "/sys/devices/system/cpu/cpufreq/policy11/scaling_cur_freq": "400000\n",
+  "/sys/devices/system/cpu/cpufreq/policy2/scaling_cur_freq": "400000\n",
+  "/sys/devices/system/cpu/cpufreq/policy3/scaling_cur_freq": "835733\n",
+  "/sys/devices/system/cpu/cpufreq/policy4/scaling_cur_freq": "979513\n",
+  "/sys/devices/system/cpu/cpufreq/policy5/scaling_cur_freq": "1153578\n",
+  "/sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq": "961390\n",
+  "/sys/devices/system/cpu/cpufreq/policy7/scaling_cur_freq": "400000\n",
+  "/sys/devices/system/cpu/cpufreq/policy8/scaling_cur_freq": "400000\n",
+  "/sys/devices/system/cpu/cpufreq/policy9/scaling_cur_freq": "841511\n"
+ },
+ "spd_pages": {
+  "/sys/bus/i2c/devices/0-0050/eeprom": [
+   "ok",
+   "ENXIO",
+   "ENXIO",
+   "ENXIO",
+   "ENXIO",
+   "ENXIO",
+   "ENXIO",
+   "ENXIO"
+  ]
+ },
+ "statfs": {
+  "/": [
+   122654271,
+   116463240,
+   110214379,
+   4096
+  ],
+  "/boot/efi": [
+   130812,
+   128725,
+   128725,
+   4096
+  ]
+ },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 6235158,
+   "InitRDTimestampMonotonic": 0,
+   "UserspaceTimestampMonotonic": 3029485
+  },
+  "fallidos": [
+   "nvidia-persistenced.service",
+   "systemd-modules-load.service"
+  ]
+ },
+ "usbids": {
+  "8087:0026": []
+ }
+}
