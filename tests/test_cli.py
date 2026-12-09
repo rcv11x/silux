@@ -254,6 +254,40 @@ class TestReportArguments(unittest.TestCase):
         self.assertNotIn("silux-annex", out)
 
 
+class TestTheReportWithNothingInstalled(unittest.TestCase):
+    """`--report` with only the standard library, as on a machine with no
+    PySide6 nor the native module (someone trying a new architecture): it
+    writes the short report, imports neither, and exits with 0. Run for
+    real, in another Python with no site-packages, on a mounted dump."""
+
+    def test_it_writes_the_short_one(self):
+        import os
+        import pathlib
+        import subprocess
+        import sys
+        import tempfile
+
+        from silux import volcado
+        from tests.test_equipos import EQUIPOS
+
+        root = pathlib.Path(__file__).resolve().parent.parent
+        probe = ("import runpy, sys\n"
+                 "sys.argv = ['silux.cli', '--report', sys.argv[1], '--without-permissions']\n"
+                 "try:\n    runpy.run_module('silux.cli', run_name='__main__')\n"
+                 "except SystemExit as end:\n    code = end.code\n"
+                 "print('loaded:', [m for m in ('PySide6', 'silux_bench') if m in sys.modules])\n"
+                 "print('exit:', code)\n")
+        with volcado.mounted(EQUIPOS / "atom-n470"), tempfile.TemporaryDirectory() as home:
+            out = pathlib.Path(home) / "informe.md"
+            env = {**os.environ, **{name: home for name in (
+                "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME")}}
+            done = subprocess.run([sys.executable, "-S", "-c", probe, str(out)], cwd=root,
+                                  env=env, capture_output=True, text=True, timeout=300)
+            self.assertIn("loaded: []", done.stdout, done.stderr)
+            self.assertIn("exit: 0", done.stdout, done.stderr)
+            self.assertIn("Atom", out.read_text(encoding="utf-8"))
+
+
 class TestTheReportWithoutGraphicsLibraries(unittest.TestCase):
     """On a system without libGL (a server, a minimal container) the full
     report, built from the window's pages, died with a traceback. It writes
