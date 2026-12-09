@@ -1003,3 +1003,17 @@ class TestElTextoDeLaVentanaDeLaContrasena(unittest.TestCase):
         for palabra in ("memoria", "discos", "voltaje", "consumo", "uso de la gráfica",
                         "Solo lee"):
             self.assertIn(palabra, instalar.MESSAGES["es"])
+
+    def test_the_repository_carries_no_other_rule(self):
+        """The client takes an installed helper as its own only if the rule
+        beside it is `instalar.policy()`, byte for byte. A packager who took
+        another rule from the repository would leave Silux asking to
+        reinstall forever: the only rule is the one `policy()` writes."""
+        import pathlib
+        import subprocess
+        root = pathlib.Path(__file__).resolve().parent.parent
+        listed = subprocess.run(["git", "-C", str(root), "ls-files", "*.policy", "*.policy.in"],
+                                capture_output=True, text=True)
+        if listed.returncode != 0:
+            self.skipTest("needs git and the repository")
+        self.assertEqual(listed.stdout.split(), [])

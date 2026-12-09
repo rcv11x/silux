@@ -44,9 +44,20 @@ Tampoco se pide nada al arrancar: la pestaña de Memoria enseña lo que sabe,
 explica qué falta y pone un botón. Un programa de diagnóstico que abre un
 diálogo de contraseña nada más abrirse es un programa que se desinstala.
 
-`data/org.silux.helper.policy.in` es la política de polkit para quien empaquete
-el programa. Es opcional: sin ella pkexec pide la contraseña igual, solo que
-con un mensaje genérico en vez del nuestro.
+Quien empaquete el programa e instale el ayudante tiene que poner la política
+de polkit que escribe `instalar.policy()`, tal cual: el cliente solo da el
+ayudante instalado por suyo si la regla de al lado es esa, byte a byte
+(`client.py`, `up_to_date`), y con otra pide reinstalar. La saca:
+
+```bash
+python3 -c 'from silux.privileged import instalar; print(instalar.policy(), end="")' \
+  > org.silux.helper.policy
+```
+
+Va en `/usr/share/polkit-1/actions/` y nombra el ayudante en
+`/usr/local/libexec/silux/silux-helper` (`instalar.TARGET`). Sin política,
+pkexec pide la contraseña igual, solo que con un mensaje genérico en vez del
+nuestro.
 
 ## Los contadores de energía y de ocupación
 

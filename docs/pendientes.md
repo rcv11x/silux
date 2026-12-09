@@ -891,8 +891,6 @@ lo necesita.
 * `ui/app.py`, `ui/pages/storage.py` · baja · con el ayudante instalado que
   no arranca, Inicio ya lo dice, pero la barra de estado y Almacenamiento
   siguen hablando de «versión anterior». Va con la propuesta de textos.
-* `data/org.silux.helper.policy.in` · baja · diverge de la regla que escribe
-  `instalar.py` y no lo usa nadie.
 * `privacidad.py`, `tools/volcar_equipo.py` · media-baja · `--anonymous` da
   la misma IP a todas las interfaces, y los volcados la misma dirección
   física: dos tarjetas iguales delatan que la captura está tocada.
