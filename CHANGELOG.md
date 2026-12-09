@@ -16,14 +16,17 @@ que hace falta.
 
 ## Sin publicar
 
+### 🚀 Destacado
+
+- **Compara tu prueba de procesador** con la de otros cinco procesadores, sacados de los informes que llegan; también en el informe
+- **Los sensores de las placas Gigabyte, con sus nombres** («VRM MOS», «SYS_FAN1») con el driver `it87` de Frank Crawford; con un `it87` de antes de septiembre, por el nombre de la placa cuando su tabla es una sola
+- **«Enviar» sin permisos pregunta antes** si añadirlos: «Añadir y enviar» pide la contraseña y lo envía con todo, «Enviar sin ellos» lo envía como está; el informe dice en su cabecera si lleva permisos
+
 ### ✨ Mejoras
 
 - «Invítame a un café» en la barra lateral, que abre el Ko-fi del autor en el navegador, y los donadores que quieran salir con su nombre, en Ajustes → Acerca de
-- Al enviar el informe sin permisos, Silux pregunta si añadirlos antes: «Añadir y enviar» pide la contraseña y lo envía con todo, «Enviar sin ellos» lo envía como está; el informe dice en su cabecera si lleva permisos
 - Los Ryzen AI 300 nombran sus núcleos como AMD, «4 Zen 5 + 8 Zen 5c», y no «de rendimiento» y «de eficiencia» (experimental)
-- En las placas Gigabyte con el driver `it87` de Frank Crawford, las temperaturas y los ventiladores de la placa salen con el nombre que les da Gigabyte («VRM MOS», «SYS_FAN1») y no numerados; con un `it87` de antes de septiembre, por el nombre de la placa cuando su tabla es una sola
 - Sensores avisa, al pasar el ratón, de una temperatura que lleva un minuto sin cambiar mientras otra del mismo dispositivo se mueve: algunas sondas dan una cifra fija
-- Rendimiento compara tu prueba de procesador con la de otros cinco procesadores, sacados de los informes que llegan; también en el informe
 - Gráficos empieza por la tarjeta que dibuja la pantalla, la misma que resume Inicio
 - Memoria dice en su cabecera cuánto reserva el firmware para la Radeon integrada («3 GiB para la gráfica integrada»)
 - La memoria LPDDR dice la anchura de sus canales («8 canales de 16 bits»), y una LPDDR4 a 0,6 V sale como LPDDR4X, marcada como deducida y con la norma de JEDEC al pasar el ratón
@@ -66,10 +69,14 @@ que hace falta.
 - En inglés, el reposo de una gráfica integrada sale «at rest» y ya no «asleep», que es la palabra de una tarjeta apagada
 - Lo que aconseja vigilar un disco depende de por qué se vigila: con la vida baja, que hagas copia, y no «si la cifra sube»
 - Placa base explica que el nombre de cada ranura sale con permisos solo si el firmware lo da
-- Una gráfica sin driver ya no dice que no tiene salidas de vídeo, que no publica su uso ni que Vulkan no la acepta: «Falta un driver» ya dice por qué no se lee nada
+- Una gráfica sin driver ya no dice que no tiene salidas de video, que no publica su uso ni que Vulkan no la acepta: «Falta un driver» ya dice por qué no se lee nada
 - Las particiones de un pool de ZFS ya no cuentan como espacio sin montar: salen aparte, «En un pool ZFS»
 - El ventilador que describe el firmware sale en su propio grupo, «Ventilador del firmware (ACPI)», y no como «acpi_fan»
 - El anexo del informe ya no pierde archivos (los SPD, la zona horaria) por llevar por casualidad los bytes del número de serie de un monitor: esos bytes solo se buscan dentro de un EDID, y fuera, el número
+
+### ⚠️ Problemas conocidos
+
+- En las APU Phoenix y Hawk Point (Ryzen 7040 y 8040), el voltaje de la gráfica es el del raíl que comparte con los núcleos, aunque Gráficos y Sensores lo enseñan como suyo
 
 ## 2026.12.8.1 (2026-12-08)
 

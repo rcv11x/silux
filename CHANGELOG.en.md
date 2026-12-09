@@ -6,6 +6,70 @@ versions in Spanish.
 
 ---
 
+## Unreleased
+
+### 🚀 Highlights
+
+- **Compare your CPU test** with five other processors, from the reports that come in; also in the report
+- **Gigabyte boards' sensors, by their names** ("VRM MOS", "SYS_FAN1") with Frank Crawford's `it87` driver; with an `it87` from before September, by the board's name when it has a single table
+- **"Send" without permissions asks first** whether to add them: "Add and send" asks for the password and sends it all, "Send without them" sends it as it is; the report says in its header whether it has them
+
+### ✨ Improved
+
+- "Buy me a coffee" in the sidebar opens the author's Ko-fi in the browser, and donors who want to appear by name are in Settings → About
+- Ryzen AI 300 name their cores as AMD does, "4 Zen 5 + 8 Zen 5c", not "performance" and "efficiency" (experimental)
+- Sensors points out, on hover, a temperature that hasn't moved in a minute while another of the same device does: some probes give a fixed number
+- Graphics starts with the card that draws the screen, the one Home sums up
+- Memory's heading says how much the firmware sets aside for the integrated Radeon ("3 GiB for the integrated graphics")
+- LPDDR memory says how wide its channels are ("8 16-bit channels"), and an LPDDR4 at 0.6 V shows as LPDDR4X, marked as deduced, with the JEDEC standard on hover
+- On an AMD APU, the graphics "Package" says on hover that it's the whole package's PPT, and why it doesn't match the processor's
+- Without a frequency driver, turbo reads "on (deduced)" when a thread goes past AMD's base clock, and says what it's deduced from
+- An AMD processor's "Maximum (silicon)" is the boost on its spec sheet; the kernel's figure, 1 or 2 % higher, shows on hover
+- A Radeon that pci.ids names with several models ("RX 6600/6600 XT/6600M") shows its own, by its revision, from libdrm's table
+
+### 🐛 Fixed
+
+- Devices calls by their brand the makers `usb.ids` writes with an old name: "Microchip Technology", not "Microchip Technology, Inc. (formerly SMSC)"
+- Braswell Celerons and Pentiums show their graphics by name, "HD Graphics 400" or "405", not "HD Graphics XXX"
+- Each disk's model shows in full in the drive list and in the report: a long one was cut off and looked like another
+- An eMMC no longer counts its two boot areas as two more drives
+- A USB disk's adapter shows the enclosure's maker, not the disk's, which many enclosures repeat; if it isn't known, it doesn't show
+- A DisplayLink adapter no longer shows as one or more extra graphics cards: its outputs go on one line under the card that draws
+- On Intel hybrid processors, Sensors numbers P and E cores from 0, P cores first, not by the kernel's internal number
+- A root or `/home` encrypted with LUKS, or on LVM, counts in its partition: it used to show as unmounted space
+- Sensors names the processor like the rest of the window, without "w/ Radeon … Graphics" after it
+- A laptop whose firmware doesn't give its name no longer shows as a "loose board"
+- Meteor Lake, Arrow Lake-U and Lunar Lake LP-E cores show as LP-E, by their caches, not as E; if the kernel says otherwise, nothing is claimed (experimental)
+- With permissions, if the processor's power doesn't come through, it says why instead of a bare dash
+- An idle thread reads "at rest" with `amd-pstate-epp` and `intel_pstate`: the figure it gave was a kernel filler, not its frequency, and it pulled down Sensors' mean and minimum; how busy it was in the last interval shows on hover
+- On Radeon RX 5000 and 6000, the average memory clock is on the same scale as the current one, not half of it
+- An eMMC or an SD card no longer asks for permissions for a diagnosis it doesn't have: Storage says it keeps no SMART
+- In English, a processor soldered to the board reads "BGA (soldered)", no longer in Spanish
+- ZFS volumes no longer count as two more disks
+- Docker's and virtual machines' bridges no longer claim 10 Gb/s: a bridge only has a speed with a real card behind it
+- An encrypted swap counts as swap on its partition, not as unmounted space
+- A failed service that repeats shows once, with how many times
+- The note on why a dedicated Radeon has no TFLOPS no longer says its top step falls short of AMD's boost: on the RX 6000 it's above it
+- A sleeping graphics card on a desktop or an all-in-one no longer talks about laptops or battery
+- A SanDisk USB stick shows its brand, not "USB"
+- If the laptop only says where it stops charging, Battery no longer shows "Starts charging below: —"
+- The report no longer carries the ZeroTier interface's name, which comes from its network's; two encrypted volumes no longer get the same name in it, and with a sleeping card it carries what systemd and the kernel log say again
+- LPDDR's theoretical bandwidth no longer comes out four times too high: each channel counts with its width
+- Without a frequency driver or the data, CPU no longer shows "Maximum (silicon): —"
+- A very long BIOS version no longer pushes Home off the right edge with the larger text
+- A graphics card's clock steps are marked once, even when the driver's table repeats the figure
+- In English, an integrated GPU's idle share reads "at rest", no longer "asleep", which is the word for a powered-off card
+- What a disk tells you to watch depends on why it's being watched: with little life left, to back up, not "if the figure goes up"
+- Motherboard explains that each slot's name comes with permissions only if the firmware gives it
+- A graphics card without a driver no longer says it has no video outputs, doesn't publish its usage, or that Vulkan won't take it: "A driver is missing" already says why nothing is read
+- A ZFS pool's partitions no longer count as unmounted space: they show apart, "In a ZFS pool"
+- The fan the firmware describes shows in its own group, "Firmware fan (ACPI)", not as "acpi_fan"
+- The report's annex no longer loses files for happening to hold a monitor's serial number bytes (the SPDs, the time zone): those bytes are only looked for inside an EDID, and elsewhere, the number
+
+### ⚠️ Known issues
+
+- On Phoenix and Hawk Point APUs (Ryzen 7040 and 8040), the graphics voltage is the rail it shares with the cores, though Graphics and Sensors show it as the GPU's
+
 ## 2026.12.8.1 (2026-12-08)
 
 ### 🐛 Fixed
