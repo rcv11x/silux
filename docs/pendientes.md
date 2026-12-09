@@ -10,6 +10,10 @@ sin los pasos para reproducirlo: este archivo es público.
 ## Lo más importante
 
 
+* **Dos volcados corregidos a mano** · alta · `ryzen7-8745hs` (los dos LUKS
+  con un solo nombre, por el tapado de la 2026.12.8.1) y `ryzen5-5600g` (el
+  consumo de su RTX 4060). Se cambian por los nuevos en cuanto sus testers
+  manden un informe con la 2026.12.9, y se rehacen sus referencias.
 * `tools/medir_consumo.py` · alta · mide solo sin pantalla, y así no vio
   que las curvas de Sensores con movimiento fluido gastaban un tercio de un
   hilo en pantalla (sin pantalla daba un 8 %). Tiene que medir también con
