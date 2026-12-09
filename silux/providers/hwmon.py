@@ -111,9 +111,12 @@ WIFI_CHIP = re.compile(r"^(iwlwifi|mt79|ath\d+k?)")
 GPU_CHIP = re.compile(r"^(amdgpu|radeon|i915|xe|nouveau)")
 
 # Super I/O chips: without any, the board is giving no fans. ASUS's ATK0110
-# (`atk0110`, drivers/hwmon/asus_atk0110.c) is the board's own monitor read
-# through its firmware: its Super I/O's driver would read the same again.
-SUPERIO_CHIPS = re.compile(r"^(nct\d+|it\d+|w836\d+|f71\d+|smsc|nzxt|asus|atk0110)")
+# (`atk0110`, drivers/hwmon/asus_atk0110.c) and `asus_wmi_sensors` are the
+# board's Super I/O read through its firmware: its driver would read the
+# same again. Not `asusec` (asus-ec-sensors), the embedded controller's few
+# readings, nor `asus` (eeepc-wmi).
+SUPERIO_CHIPS = re.compile(
+    r"^(nct\d+|it\d+|w836\d+|f71\d+|smsc|nzxt|asus_wmi_sensors|atk0110)")
 
 _CORE_LABEL = re.compile(r"^Core\s+(\d+)$", re.IGNORECASE)
 _PACKAGE_LABEL = re.compile(r"^(Package id \d+|Tdie|Tctl|CPU Temperature)$", re.IGNORECASE)
