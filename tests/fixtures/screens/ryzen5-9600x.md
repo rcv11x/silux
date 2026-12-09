@@ -213,7 +213,7 @@ El firmware de esta placa no dice el fabricante del chasis. Es una placa suelta:
 | Sonido | Navi 48 HDMI/DP Audio Controller | en la gráfica |  | snd_hda_intel |
 | Sonido | Family 17h/19h/1ah HD Audio Controller | en la placa |  | snd_hda_intel |
 
-El nombre de cada ranura («PCIEX16», «M2A_CPU») está en la tabla del firmware y sale al dar permisos.
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ## Memoria
 

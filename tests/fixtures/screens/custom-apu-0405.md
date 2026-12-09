@@ -208,7 +208,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | USB | VanGogh USB1 | en el procesador |  | xhci_hcd |
 | Sonido | Radeon High Definition Audio Controller | en el procesador |  | snd_hda_intel |
 
-El nombre de cada ranura («PCIEX16», «M2A_CPU») está en la tabla del firmware y sale al dar permisos.
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ## Memoria
 

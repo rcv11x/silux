@@ -201,7 +201,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | USB | Atom/Celeron/Pentium Processor x5-E8000/J3xxx/N3xxx Series USB xHCI Controller | en la placa |  | xhci_hcd |
 | Sonido | Atom/Celeron/Pentium Processor x5-E8000/J3xxx/N3xxx Series High Definition Audio Controller | en la placa |  | snd_hda_intel |
 
-El nombre de cada ranura («PCIEX16», «M2A_CPU») está en la tabla del firmware y sale al dar permisos.
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ## Memoria
 

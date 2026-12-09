@@ -210,7 +210,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | USB | SB7x0/SB8x0/SB9x0 USB EHCI Controller | en la placa |  | ehci-pci |
 | Sonido | SBx00 Azalia (Intel HDA) | en la placa |  | snd_hda_intel |
 
-El nombre de cada ranura («PCIEX16», «M2A_CPU») está en la tabla del firmware y sale al dar permisos.
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ## Memoria
 

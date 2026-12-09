@@ -217,7 +217,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | USB | 82801I (ICH9 Family) USB2 EHCI Controller #1 | en la placa |  | ehci-pci |
 | Sonido | 82801I (ICH9 Family) HD Audio Controller | en la placa |  | snd_hda_intel |
 
-El nombre de cada ranura («PCIEX16», «M2A_CPU») está en la tabla del firmware y sale al dar permisos.
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ## Memoria
 

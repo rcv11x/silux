@@ -274,7 +274,7 @@ La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 | Sonido | Navi 31 HDMI/DP Audio | en la gráfica |  | snd_hda_intel |
 | Sonido | 800 Series Chipset Family Audio Context Engine (ACE) | en la placa |  | snd_hda_intel |
 
-El nombre de cada ranura («PCIEX16», «M2A_CPU») está en la tabla del firmware y sale al dar permisos.
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ## Memoria
 

@@ -213,7 +213,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 | Sonido | GA104 High Definition Audio Controller | en la gráfica |  | snd_hda_intel |
 | Sonido | Starship/Matisse HD Audio Controller | en la placa |  | snd_hda_intel |
 
-El nombre de cada ranura («PCIEX16», «M2A_CPU») está en la tabla del firmware y sale al dar permisos.
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ## Memoria
 

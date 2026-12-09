@@ -340,7 +340,7 @@ La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 | USB | Core Ultra 200H/200V Series Processors Standalone xHCI Controller | en la placa |  | xhci_hcd |
 | Sonido | Core Ultra 200H/200V Series Processors HD Audio | en la placa |  | sof-audio-pci-intel-mtl |
 
-El nombre de cada ranura («PCIEX16», «M2A_CPU») está en la tabla del firmware y sale al dar permisos.
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ## Memoria
 

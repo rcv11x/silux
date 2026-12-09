@@ -198,7 +198,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 | USB | 100 Series/C230 Series Chipset Family USB 3.0 xHCI Controller | en la placa |  | xhci_hcd |
 | Sonido | 100 Series/C230 Series Chipset Family HD Audio Controller | en la placa |  | snd_hda_intel |
 
-El nombre de cada ranura («PCIEX16», «M2A_CPU») está en la tabla del firmware y sale al dar permisos.
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ## Memoria
 
