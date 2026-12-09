@@ -52,6 +52,9 @@ que hace falta.
 - Un lápiz USB de SanDisk sale con su marca y no como «USB»
 - Si el portátil solo dice dónde deja de cargar, Batería ya no enseña «Empieza a cargar por debajo de: —»
 - El informe ya no lleva el nombre de la interfaz de ZeroTier, que sale del de su red; dos volúmenes cifrados ya no salen en él con el mismo nombre, y con una gráfica dormida vuelve a llevar lo que dicen systemd y el diario del kernel
+- El ancho de banda teórico de la memoria LPDDR ya no sale cuatro veces más alto: cada canal cuenta con su anchura
+- Sin driver de frecuencia ni dato, CPU ya no enseña «Máxima (silicio): —»
+- Una versión de BIOS muy larga ya no saca Inicio por la derecha con la letra más grande
 
 ## 2026.12.8.1 (2026-12-08)
 
