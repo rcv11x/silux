@@ -1,0 +1,340 @@
+{
+ "cpuid": {
+  "*:0:0": [
+   13,
+   1970169159,
+   1818588270,
+   1231384169
+  ],
+  "*:2147483648:0": [
+   2147483656,
+   0,
+   0,
+   0
+  ],
+  "0:1:0": [
+   67194,
+   133120,
+   201909149,
+   3219913727
+  ],
+  "0:2147483649:0": [
+   0,
+   0,
+   1,
+   537921536
+  ],
+  "0:2147483650:0": [
+   1702129225,
+   693250156,
+   1919894304,
+   1297360997
+  ],
+  "0:2147483651:0": [
+   1142960681,
+   1126199157,
+   538989904,
+   1159733280
+  ],
+  "0:2147483652:0": [
+   808465463,
+   541073440,
+   808988210,
+   8013895
+  ],
+  "0:7:0": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "0:7:1": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "drm_modes": {
+  "card1": {
+   "DVI-I-1": {
+    "height": 768,
+    "refresh_hz": 60.0,
+    "width": 1024
+   }
+  }
+ },
+ "gpuapi": {
+  "consultar": {
+   "failed": {
+    "opencl": "platforms",
+    "vaapi": "codecs"
+   },
+   "failed_said": {
+    "vaapi": "libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/nouveau_drv_video.so | libva info: Found init function __vaDriverInit_1_20 | libva info: va_openDriver() returns 0"
+   },
+   "opencl": [],
+   "opengl": {
+    "egl_vendor": "Mesa Project",
+    "egl_version": "1.5",
+    "glsl": "3.30",
+    "renderer": "NV96",
+    "vendor": "Mesa",
+    "version": "3.3 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5"
+   },
+   "vaapi": [],
+   "vulkan": [
+    {
+     "api_version": "1.4.318",
+     "device_id": 0,
+     "device_memory_bytes": 4101246976,
+     "driver_version": 104865800,
+     "instance_version": "1.3.275",
+     "kind": "CPU",
+     "name": "llvmpipe (LLVM 20.1.2, 128 bits)",
+     "vendor_id": 65541
+    }
+   ],
+   "vulkan_icds": [
+    "libvulkan_asahi.so",
+    "libvulkan_gfxstream.so",
+    "libvulkan_intel_hasvk.so",
+    "libvulkan_intel.so",
+    "libvulkan_lvp.so",
+    "libvulkan_nouveau.so",
+    "libvulkan_radeon.so",
+    "libvulkan_virtio.so"
+   ],
+   "vulkan_rejected": []
+  }
+ },
+ "ioctl_red": {
+  "enp0s4:0x8915": null,
+  "enp0s4:0x891b": null,
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0",
+  "wlx00005e0053af:0x8915": "192.168.1.120",
+  "wlx00005e0053af:0x891b": "255.255.255.0"
+ },
+ "kernel": {
+  "diario_legible": true,
+  "errores": [
+   "I/O error, dev fd0, sector 0 op 0x0:(READ) flags 0x0 phys_seg 1 prio class 2",
+   "snd_hda_intel 0000:00:0f.0: CORB reset timeout#1, CORBRP = 0",
+   "nouveau 0000:01:00.0: drm: [DRM/00000000:kmsOutp] [LOAD_DETECT data:000001fa] load:07 (ret:7)",
+   "nouveau 0000:01:00.0: drm: DDC responded, but no EDID for DVI-I-2",
+   "nouveau 0000:01:00.0: drm: [DRM/00000000:kmsOutp] [LOAD_DETECT data:000001fa] load:07 (ret:7)",
+   "nouveau 0000:01:00.0: drm: DDC responded, but no EDID for DVI-I-2",
+   "nouveau 0000:01:00.0: drm: [DRM/00000000:kmsOutp] [LOAD_DETECT data:000001fa] load:07 (ret:7)",
+   "nouveau 0000:01:00.0: drm: DDC responded, but no EDID for DVI-I-2",
+   "nouveau 0000:01:00.0: drm: [DRM/00000000:kmsOutp] [LOAD_DETECT data:000001fa] load:07 (ret:7)",
+   "nouveau 0000:01:00.0: drm: DDC responded, but no EDID for DVI-I-2",
+   "nouveau 0000:01:00.0: drm: [DRM/00000000:kmsOutp] [LOAD_DETECT data:000001fa] load:07 (ret:7)",
+   "nouveau 0000:01:00.0: drm: DDC responded, but no EDID for DVI-I-2",
+   "nouveau 0000:01:00.0: drm: [DRM/00000000:kmsOutp] [LOAD_DETECT data:000001fa] load:07 (ret:7)",
+   "nouveau 0000:01:00.0: drm: DDC responded, but no EDID for DVI-I-2",
+   "nouveau 0000:01:00.0: drm: [DRM/00000000:kmsOutp] [LOAD_DETECT data:000001fa] load:07 (ret:7)",
+   "nouveau 0000:01:00.0: drm: DDC responded, but no EDID for DVI-I-2",
+   "nouveau 0000:01:00.0: vp: init failed, -2",
+   "nouveau 0000:01:00.0: bsp: init failed, -2",
+   "nouveau 0000:01:00.0: gr: TRAP_PROP - TP 0 - 00000008 [SURF_HEIGHT_OVERRUN] - Address 0000000000",
+   "nouveau 0000:01:00.0: gr: TRAP_PROP - TP 0 - e0c: 00000000, e18: 00000000, e1c: 00040000, e20: 00003700, e24: 00000000",
+   "nouveau 0000:01:00.0: gr: TRAP_PROP - TP 1 - 00000008 [SURF_HEIGHT_OVERRUN] - Address 0000000000",
+   "nouveau 0000:01:00.0: gr: TRAP_PROP - TP 1 - e0c: 00000000, e18: 00000000, e1c: 00040000, e20: 00003700, e24: 00000000",
+   "nouveau 0000:01:00.0: gr: 00200000 [] ch 5 [003f5fe000 gst-plugin-scan[1705]] subc 3 class 8297 mthd 1b0c data 1000f010",
+   "nouveau 0000:01:00.0: gr: TRAP_PROP - TP 0 - 00000008 [SURF_HEIGHT_OVERRUN] - Address 0000000000",
+   "nouveau 0000:01:00.0: gr: TRAP_PROP - TP 0 - e0c: 00000000, e18: 00000000, e1c: 00040000, e20: 00003700, e24: 00000000",
+   "nouveau 0000:01:00.0: gr: TRAP_PROP - TP 1 - 00000008 [SURF_HEIGHT_OVERRUN] - Address 0000000000",
+   "nouveau 0000:01:00.0: gr: TRAP_PROP - TP 1 - e0c: 00000000, e18: 00000000, e1c: 00040000, e20: 00003700, e24: 00000000",
+   "nouveau 0000:01:00.0: gr: 00200000 [] ch 5 [003f5fe000 gst-plugin-scan[1705]] subc 3 class 8297 mthd 1b0c data 1000f010",
+   "nouveau 0000:01:00.0: gr: TRAP_PROP - TP 0 - 00000008 [SURF_HEIGHT_OVERRUN] - Address 0000000000",
+   "nouveau 0000:01:00.0: gr: TRAP_PROP - TP 0 - e0c: 00000000, e18: 00000000, e1c: 00040000, e20: 00003700, e24: 00000000",
+   "nouveau 0000:01:00.0: gr: TRAP_PROP - TP 1 - 00000008 [SURF_HEIGHT_OVERRUN] - Address 0000000000",
+   "nouveau 0000:01:00.0: gr: TRAP_PROP - TP 1 - e0c: 00000000, e18: 00000000, e1c: 00040000, e20: 00003700, e24: 00000000",
+   "nouveau 0000:01:00.0: gr: 00200000 [] ch 5 [003f5fe000 gst-plugin-scan[1705]] subc 3 class 8297 mthd 1b0c data 1000f010",
+   "nouveau 0000:01:00.0: drm: [DRM/00000000:kmsOutp] [LOAD_DETECT data:000001fa] load:07 (ret:7)",
+   "nouveau 0000:01:00.0: drm: DDC responded, but no EDID for DVI-I-2",
+   "nouveau 0000:01:00.0: vulkaninfo[2629]: channel failed to initialise, -17",
+   "nouveau 0000:01:00.0: vp: init failed, -2",
+   "nouveau 0000:01:00.0: bsp: init failed, -2",
+   "nouveau 0000:01:00.0: vulkaninfo[2684]: channel failed to initialise, -17",
+   "nouveau 0000:01:00.0: python3[3933]: channel failed to initialise, -17",
+   "nouveau 0000:01:00.0: vp: init failed, -2",
+   "nouveau 0000:01:00.0: python3[3983]: channel failed to initialise, -17",
+   "nouveau 0000:01:00.0: bsp: init failed, -2",
+   "nouveau 0000:01:00.0: python3[4008]: channel failed to initialise, -17",
+   "nouveau 0000:01:00.0: vp: init failed, -2",
+   "nouveau 0000:01:00.0: python3[4074]: channel failed to initialise, -17",
+   "nouveau 0000:01:00.0: bsp: init failed, -2",
+   "nouveau 0000:01:00.0: python3[4122]: channel failed to initialise, -17",
+   "nouveau 0000:01:00.0: vp: init failed, -2"
+  ]
+ },
+ "nvml": {
+  "abierta": false
+ },
+ "nvml_calls": {},
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": true,
+  "python3": true,
+  "systemctl": true,
+  "usb.ids": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "1039:0191": {
+   "1039:0191": [
+    "Silicon Integrated Systems [SiS]",
+    "191 Gigabit Ethernet Adapter"
+   ]
+  },
+  "1039:0191|1039:1185|1039:7001|1039:7002|1039:7502|10de:0640": {
+   "1039:0191": [
+    "Silicon Integrated Systems [SiS]",
+    "191 Gigabit Ethernet Adapter"
+   ],
+   "1039:1185": [
+    "Silicon Integrated Systems [SiS]",
+    "AHCI IDE Controller (0106)"
+   ],
+   "1039:7001": [
+    "Silicon Integrated Systems [SiS]",
+    "USB 1.1 Controller"
+   ],
+   "1039:7002": [
+    "Silicon Integrated Systems [SiS]",
+    "USB 2.0 Controller"
+   ],
+   "1039:7502": [
+    "Silicon Integrated Systems [SiS]",
+    "Azalia Audio Controller"
+   ],
+   "10de:0640": [
+    "NVIDIA Corporation",
+    "G96C [GeForce 9500 GT]"
+   ]
+  },
+  "1039:0671|1039:0968": {
+   "1039:0671": [
+    "Silicon Integrated Systems [SiS]",
+    "671MX"
+   ],
+   "1039:0968": [
+    "Silicon Integrated Systems [SiS]",
+    "SiS968 [MuTIOL Media IO]"
+   ]
+  },
+  "10de:0640|10de:0640:1682:400a": {
+   "10de:0640": [
+    "NVIDIA Corporation",
+    "G96C [GeForce 9500 GT]"
+   ]
+  }
+ },
+ "pciids_fabricante": {
+  "1682": "XFX Pine Group Inc."
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "apparmor",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "xfce",
+   "DISPLAY": ":0.0",
+   "GDMSESSION": "xfce",
+   "LANG": "es_AR.UTF-8",
+   "SHELL": "/bin/bash",
+   "WAYLAND_DISPLAY": null,
+   "XDG_CURRENT_DESKTOP": "XFCE",
+   "XDG_SESSION_TYPE": "x11"
+  },
+  "machine": "x86_64",
+  "procesos": 197,
+  "software": {
+   "desktop_version": "4.18.3",
+   "packages": [
+    [
+     "dpkg",
+     1982
+    ],
+    [
+     "flatpak",
+     1
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "x86_64",
+   "node": "silux-pc",
+   "release": "7.0.0-44-generic",
+   "system": "Linux",
+   "version": "#44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2"
+  }
+ },
+ "realpath": {
+  "/dev/sda2": "/dev/sda2",
+  "/dev/sda3": "/dev/sda3"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo: 49404256   13560    0    0    0     0          0         0 49404256   13560    0    0    0     0       0          0\nenp0s4:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\nwlx00005e0053af: 84446109   62297    0    0    0     0          0         0  4310299   26678    0    0    0     0       0          0\n",
+  "/proc/stat": "cpu  97604 230 18418 171662 17727 0 734 0 0 0\ncpu0 48413 149 9258 87358 7922 0 93 0 0 0\ncpu1 49190 80 9159 84304 9805 0 641 0 0 0\nintr 12857252 149 822 0 0 0 0 39 0 1 0 0 0 147728 0 0 0 0 38462 16849 1 2 2 359859 0 0 0 0 181615 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 23319397\nbtime 1796823178\nprocesses 4128\nprocs_running 1\nprocs_blocked 0\nsoftirq 1183417 213478 193327 658 11963 37565 0 147178 365961 0 213287\n",
+  "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/PNP0A03:00/device:00/ATK0110:00/hwmon/hwmon1/fan1_input": "2445\n",
+  "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/PNP0A03:00/device:00/ATK0110:00/hwmon/hwmon1/fan2_input": "0\n",
+  "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/PNP0A03:00/device:00/ATK0110:00/hwmon/hwmon1/in0_input": "1184\n",
+  "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/PNP0A03:00/device:00/ATK0110:00/hwmon/hwmon1/in1_input": "3232\n",
+  "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/PNP0A03:00/device:00/ATK0110:00/hwmon/hwmon1/in2_input": "5043\n",
+  "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/PNP0A03:00/device:00/ATK0110:00/hwmon/hwmon1/in3_input": "12302\n",
+  "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/PNP0A03:00/device:00/ATK0110:00/hwmon/hwmon1/temp1_input": "39000\n",
+  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/hwmon/hwmon2/fan1_input": "0\n",
+  "/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/hwmon/hwmon2/temp1_input": "44000\n",
+  "/sys/devices/pci0000:00/0000:00:05.0/ata3/host3/target3:0:0/3:0:0:0/block/sda/stat": "   29146    13239  3756130   477960     6997     9892  1668242   124601        0   164216   628691        0        0        0        0      917    26129\n",
+  "/sys/devices/pci0000:00/0000:00:05.0/ata3/host3/target3:0:0/3:0:0:0/hwmon/hwmon3/temp1_input": "34000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon0/temp2_input": "39000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon0/temp3_input": "39000\n",
+  "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "1600073\n",
+  "/sys/devices/system/cpu/cpufreq/policy1/scaling_cur_freq": "1600074\n"
+ },
+ "statfs": {
+  "/": [
+   76507894,
+   70329664,
+   66425024,
+   4096
+  ],
+  "/boot/efi": [
+   131063,
+   129491,
+   129491,
+   4096
+  ]
+ },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 51172695,
+   "InitRDTimestampMonotonic": 0,
+   "UserspaceTimestampMonotonic": 18190969
+  },
+  "fallidos": [
+   "casper-md5check.service"
+  ]
+ },
+ "usbids": {
+  "058f:6377": [
+   "Alcor Micro Corp.",
+   "AU6375 4-LUN card reader"
+  ],
+  "0cf3:9271": [
+   "Qualcomm Atheros Communications",
+   "AR9271 802.11n"
+  ]
+ }
+}
