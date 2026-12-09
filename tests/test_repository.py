@@ -1,6 +1,7 @@
 """What git does with the repository's files (`.gitattributes`)."""
 
 import pathlib
+import re
 import shutil
 import subprocess
 import unittest
@@ -48,6 +49,29 @@ class TestGitAttributes(unittest.TestCase):
         self.assertEqual(_attributes("silux/db/cpu_ids.json").get("linguist-generated"),
                          "set")
         self.assertNotIn("linguist-vendored", _attributes("silux/model.py"))
+
+
+class TestEditorConfig(unittest.TestCase):
+    """What an editor writes (`.editorconfig`)."""
+
+    def setUp(self):
+        self.text = (ROOT / ".editorconfig").read_text()
+
+    def _section(self, name: str) -> str:
+        return self.text.split(f"\n[{name}]\n", 1)[1].split("\n[", 1)[0]
+
+    def test_python_lines_as_long_as_ruff_lets_them(self):
+        pyproject = (ROOT / "pyproject.toml").read_text()
+        ruff = re.search(r"(?m)^\[tool\.ruff\]\n(?:.*\n)*?line-length = (\d+)", pyproject)
+        self.assertIn(f"max_line_length = {ruff.group(1)}", self._section("*.py"))
+
+    def test_no_rule_touches_a_dump(self):
+        rules = re.findall(r"(?m)^([a-z_]+) = ", self._section("*"))
+        self.assertTrue(rules)
+        fixtures = self._section("tests/fixtures/**")
+        for rule in rules:
+            with self.subTest(rule=rule):
+                self.assertIn(f"{rule} = unset", fixtures)
 
 
 class TestPreCommit(unittest.TestCase):
