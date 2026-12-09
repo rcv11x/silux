@@ -56,14 +56,22 @@ def core_cells(snapshot: Snapshot, history: dict[int, deque],
         if logical.temp_c is not None:
             shown = render.in_temperature_unit(logical.temp_c, fahrenheit)
             detail = f"{freq}  {shown:.0f}°"
-        cells.append({
+        cell = {
             "name": thread_name(logical.index),
             "detail": detail,
             "detail_short": freq,
             "usage": logical.usage_percent,
             "history": tuple(history[logical.index]),
             "starred": logical.core_id in cabeza,
-        })
+        }
+        # «At rest» is this instant's and the usage the last interval's: true
+        # both, and side by side a contradiction. The thread says it rests;
+        # what it did over the interval goes in its tooltip.
+        if logical.clock_at_rest and logical.usage_percent is not None:
+            cell["usage"] = None
+            cell["tooltip"] = _("cpu.thread.at_rest.tip").format(
+                uso=render.percent(logical.usage_percent))
+        cells.append(cell)
     return cells
 
 

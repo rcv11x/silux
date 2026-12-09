@@ -15,10 +15,11 @@ from __future__ import annotations
 
 from typing import Optional, Sequence
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPixmap
-from PySide6.QtWidgets import QSizePolicy, QWidget
+from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 
+from .. import render
 from . import theme
 from .theme import Palette, value_font
 from .widgets import Deslizador, curva_suave
@@ -107,6 +108,40 @@ class CoreMatrix(QWidget):
         if changed:
             self.setFixedHeight(self.sizeHint().height())
         self.update()
+
+    def cell_rect(self, index: int) -> QRectF:
+        """Where thread `index`'s cell is, as `_pintar_fondo` lays it out."""
+        columns = self._columns()
+        cell_width = (self.width() - (columns - 1) * self.GAP) / columns
+        col, row = index % columns, index // columns
+        return QRectF(col * (cell_width + self.GAP), row * (self._cell_h + self.GAP),
+                      cell_width, self._cell_h)
+
+    def tooltip_at(self, point: QPoint) -> Optional[str]:
+        """The tooltip of the cell under `point`, if it has one."""
+        for index, core in enumerate(self._cores):
+            if self.cell_rect(index).contains(QPointF(point)):
+                return core.get("tooltip")
+        return None
+
+    def event(self, event) -> bool:  # noqa: D102
+        if event.type() == QEvent.Type.ToolTip:
+            text = self.tooltip_at(event.pos())
+            if text:
+                QToolTip.showText(event.globalPos(), text, self)
+            else:
+                QToolTip.hideText()
+                event.ignore()
+            return True
+        return super().event(event)
+
+    def report_lines(self) -> list[str]:
+        """What each thread says, for the report: painted by hand, it comes
+        from its data, with the same `render` the painting uses."""
+        return [f"- {c['name']}: " + " · ".join(
+            x for x in (c.get("detail", ""), render.percent(c.get("usage")))
+            if x and x != render.DASH)
+            for c in self._cores]
 
     def advance(self, phase: float) -> bool:
         """Un fotograma; dice si alguna barra sigue moviéndose (`LevelBar.advance`)."""

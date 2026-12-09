@@ -154,5 +154,62 @@ class TestOnTheSensorsPage(unittest.TestCase):
         self.assertEqual((row.text(2), row.text(3)), ("4300.0", "4400.0"))
 
 
+class TestInTheCoreGrid(unittest.TestCase):
+    """A ThinkPad 11e's first thread said «at rest · 26 %»: the clock is the
+    instant's and the usage the interval's, both true and side by side a
+    contradiction. A thread at rest says only that; its usage goes in the
+    cell's tooltip."""
+
+    @classmethod
+    def setUpClass(cls):
+        from collections import defaultdict, deque
+
+        from silux.ui.pages.cpulive import core_cells
+        from tests import qt
+        from tests.test_equipos import shared_snapshot
+
+        qt.app()
+        cls.snapshot = shared_snapshot(EQUIPOS / "m3-8100y")
+        cls.first = cls.snapshot.cpu.logical[0]
+        cls.cells = core_cells(cls.snapshot, defaultdict(deque))
+
+    def test_its_cell_has_no_usage_bar(self):
+        self.assertTrue(self.first.clock_at_rest)
+        self.assertIsNotNone(self.first.usage_percent)
+        self.assertIsNone(self.cells[0]["usage"])
+        self.assertTrue(self.cells[0]["detail"].startswith("en reposo"))
+
+    def test_its_usage_is_in_the_tooltip(self):
+        from silux import render
+        self.assertIn(render.percent(self.first.usage_percent), self.cells[0]["tooltip"])
+
+    def test_a_working_thread_keeps_its_bar_and_no_tooltip(self):
+        working = [i for i, cpu in enumerate(self.snapshot.cpu.logical) if not cpu.clock_at_rest]
+        self.assertTrue(working)
+        self.assertEqual(self.cells[working[0]]["usage"],
+                         self.snapshot.cpu.logical[working[0]].usage_percent)
+        self.assertNotIn("tooltip", self.cells[working[0]])
+
+    def _grid(self):
+        from silux.ui import theme
+        from silux.ui.corematrix import CoreMatrix
+
+        grid = CoreMatrix(theme.DARK)
+        grid.resize(600, 200)
+        grid.set_cores(self.cells)
+        return grid
+
+    def test_the_grid_shows_the_tooltip_over_that_cell(self):
+        grid = self._grid()
+        self.assertEqual(grid.tooltip_at(grid.cell_rect(0).center().toPoint()),
+                         self.cells[0]["tooltip"])
+        self.assertIsNone(grid.tooltip_at(grid.cell_rect(1).center().toPoint()))
+
+    def test_the_report_line_says_only_at_rest(self):
+        line = self._grid().report_lines()[0]
+        self.assertTrue(line.startswith("- CPU 0: en reposo"), line)
+        self.assertNotIn("%", line)
+
+
 if __name__ == "__main__":
     unittest.main()

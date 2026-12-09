@@ -311,7 +311,6 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
     level down."""
     from PySide6.QtWidgets import QAbstractButton, QComboBox, QLabel, QScrollArea, QTreeWidget
 
-    from .. import render
     from .corematrix import CoreMatrix
     from .widgets import Card, ChipRow, InfoGrid, LockMark, Plegable, Sparkline, StatTile, Table
 
@@ -324,12 +323,7 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
     if isinstance(widget, (QAbstractButton, Sparkline)):
         return []
     if isinstance(widget, CoreMatrix):
-        # Pintada a mano: lo que dice cada hilo sale de sus datos, con el
-        # mismo `render` que usa al pintar.
-        return [f"- {c['name']}: " + " · ".join(
-            x for x in (c.get("detail", ""), render.percent(c.get("usage")))
-            if x and x != render.DASH)
-            for c in widget._cores]
+        return widget.report_lines()
     # Painted by hand: what it shows, in the words it would say.
     if callable(getattr(widget, "report_lines", None)):
         lines = widget.report_lines()
