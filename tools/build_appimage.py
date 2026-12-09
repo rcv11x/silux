@@ -424,13 +424,27 @@ def main() -> int:
     return 0
 
 
-RECETA = """set -eu
+# Ubuntu's security mirror can list a package its pool doesn't serve: on 9
+# December 2026 security.ubuntu.com announced libdbus-1-3 1.12.20-2ubuntu4.3
+# and answered 404 for it for hours. archive.ubuntu.com serves the same pool:
+# an install that fails is tried once more from there.
+APT_INSTALL = """apt_install() {
+    apt-get install -y -qq --no-install-recommends "$@" || {
+        sed -i 's|http://security.ubuntu.com|http://archive.ubuntu.com|' \\
+            "${APT_SOURCES:-/etc/apt/sources.list}"
+        apt-get update -qq
+        apt-get install -y -qq --no-install-recommends "$@"
+    }
+}"""
+
+RECETA = APT_INSTALL + """
+set -eu
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 # Las libxcb-* auxiliares hacen falta *instaladas* aunque luego se empaqueten:
 # `ldd` solo informa de lo que puede resolver, así que una biblioteca que no
 # esté en la imagen no aparece como dependencia y se queda fuera sin ruido.
-apt-get install -y -qq --no-install-recommends \
+apt_install \
     python3 python3-pip python3-venv file binutils desktop-file-utils patchelf \
     ca-certificates curl gcc libc6-dev \
     libgl1 libegl1 libdbus-1-3 libfontconfig1 \
@@ -727,10 +741,11 @@ NATIVE_MODULE = "silux_bench"
 NATIVE_TARGET_CPU = "x86-64"
 NATIVE_WHEELS = DIST / "native"
 
-NATIVE_RECIPE = """set -eu
+NATIVE_RECIPE = APT_INSTALL + """
+set -eu
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends \
+apt_install \
     python3 python3-pip ca-certificates curl gcc libc6-dev >/dev/null
 pip3 install --quiet "uv>=0.13,<0.14"
 uv venv --quiet --managed-python --python "$SILUX_PYTHON" /opt/silux-python

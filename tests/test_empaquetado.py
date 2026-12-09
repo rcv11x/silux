@@ -417,6 +417,35 @@ class TestTheCompatAsksForNoNewerGlibc(unittest.TestCase):
         self.assertNotIn("break-system-packages", build.RECETA)
         self.assertIn('--python "$SILUX_PYTHON"', build.RECETA)
 
+    def test_a_package_the_security_mirror_lacks_comes_from_the_archive(self):
+        """On 9 December 2026 security.ubuntu.com listed libdbus-1-3
+        1.12.20-2ubuntu4.3 and answered 404 for it, for hours; the archive,
+        which serves the same pool, had it. Both recipes try it there."""
+        import subprocess
+        import tempfile
+
+        import tools.build_appimage as build
+
+        for recipe in (build.RECETA, build.NATIVE_RECIPE):
+            self.assertIn("apt_install ", recipe)
+        with tempfile.TemporaryDirectory() as tmp:
+            sources = pathlib.Path(tmp) / "sources.list"
+            sources.write_text("deb http://security.ubuntu.com/ubuntu/ jammy-security main\n")
+            log = pathlib.Path(tmp) / "log"
+            # An apt-get whose first install fails, as the 404 made it.
+            stub = pathlib.Path(tmp) / "apt-get"
+            stub.write_text(f'#!/bin/sh\necho "$1" >> {log}\n'
+                            f'[ "$1" = install ] && [ ! -e {tmp}/again ] && '
+                            f'touch {tmp}/again && exit 100\nexit 0\n')
+            stub.chmod(0o755)
+            script = (f"set -eu\nexport APT_SOURCES={sources}\n{build.APT_INSTALL}\n"
+                      "apt_install libdbus-1-3\n")
+            done = subprocess.run(["sh", "-c", script], capture_output=True, text=True,
+                                  env={"PATH": f"{tmp}:/usr/bin:/bin"})
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn("archive.ubuntu.com", sources.read_text())
+            self.assertEqual(log.read_text().split(), ["install", "update", "install"])
+
     def test_the_compat_is_built_on_an_older_base(self):
         import tools.build_appimage as build
 
