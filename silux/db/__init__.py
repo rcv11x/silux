@@ -82,6 +82,17 @@ def gigabyte_channel_name(chip: str, channel: str, vendor_id: str) -> Optional[s
     return _gigabyte_siv().get(platform, {}).get("chips", {}).get(chip, {}).get(channel)
 
 
+def gigabyte_board_siv(board: str, vendor_id: str) -> Optional[str]:
+    """The SIV of a Gigabyte board by its DMI name, when the it87 driver's
+    configs give it only one on this platform; None with several or none.
+    For an it87 older than the one that names the chip with it."""
+    platform = {"AuthenticAMD": "amd", "GenuineIntel": "intel"}.get(vendor_id)
+    if platform is None:
+        return None
+    sivs = _gigabyte_siv().get(platform, {}).get("boards", {}).get(board) or []
+    return sivs[0] if len(sivs) == 1 else None
+
+
 # Where Mesa's table writes «XXX», the number depends on the fusing: Mesa
 # fills it in from the execution units the kernel reports, and leaves it
 # blank for any other count (`fixup_chv_device_info`,

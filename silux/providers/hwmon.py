@@ -90,6 +90,9 @@ MIRRORS = {"gigabyte_wmi": re.compile(r"^it8\d+")}
 # An it87 chip on a Gigabyte board, as the out-of-tree driver names it: its
 # model and the SIV of the board's layout («it8688_40050607»).
 SIV_CHIP = re.compile(r"^it\d+_[0-9a-f]{8}$")
+# The same chip from an it87 older than September 2026's c8d2038, which
+# added the SIV to the name: «it8688».
+BARE_IT87_CHIP = re.compile(r"^it\d+$")
 # How far apart two readings of the same sensor, one after the other, can be:
 # the chip rounds to degrees and milliseconds pass between them.
 MIRROR_MARGIN = 2.0
@@ -727,12 +730,18 @@ class HwmonSensors(Provider):
         from .. import db
 
         vendor = next(iter(draft.types.values()), {}).get("vendor_id") or ""
+        # An older it87 leaves the SIV out of the chip's name: the board's,
+        # by its DMI name, when the tables give that board only one.
+        board_siv = (db.gigabyte_board_siv(draft.board.name or "", vendor)
+                     if (draft.board.vendor or "").startswith("Gigabyte") else None)
         named = []
         for sensor in sensors:
             name = None
-            if sensor.unnamed and SIV_CHIP.match(sensor.chip):
-                name = db.gigabyte_channel_name(sensor.chip, sensor.key.rpartition("/")[2],
-                                                vendor)
+            chip = sensor.chip
+            if board_siv and BARE_IT87_CHIP.match(chip):
+                chip = f"{chip}_{board_siv}"
+            if sensor.unnamed and SIV_CHIP.match(chip):
+                name = db.gigabyte_channel_name(chip, sensor.key.rpartition("/")[2], vendor)
             named.append(dataclasses.replace(sensor, label=name, unnamed=False,
                                              label_from_board_table=True)
                          if name else sensor)

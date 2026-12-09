@@ -861,23 +861,23 @@ SENSORES · 124 en 11 dispositivos
     - CPU 23 · 4224.1 MHz
 - Gigabyte X570 AORUS ELITE
   - Temperaturas
-    - Temperatura 1 · 30.0 °C
-    - Temperatura 2 · 34.0 °C
-    - Temperatura 3 · 61.0 °C
-    - Temperatura 4 · 35.0 °C
-    - Temperatura 5 · 48.0 °C
-    - Temperatura 6 · 51.0 °C
+    - System 1 · 30.0 °C
+    - System 2 · 34.0 °C
+    - CPU · 61.0 °C
+    - PCIEX16 · 35.0 °C
+    - VRM MOS · 48.0 °C
+    - PCH · 51.0 °C
   - Valores fijos del firmware · 3
     - Temperatura 1 · 16.8 °C (fijo, no es una medida)
     - Temperatura 2 · 16.8 °C (fijo, no es una medida)
     - Temperatura 3 · 16.8 °C (fijo, no es una medida)
   - Ventiladores
-    - Ventilador 1 · 1102 RPM
-    - Ventilador 2 · 706 RPM
-    - Ventilador 3 · 744 RPM
-    - Ventilador 5 · 2265 RPM
+    - CPU_FAN · 1102 RPM
+    - SYS_FAN1 · 706 RPM
+    - SYS_FAN2 · 744 RPM
+    - CPU_OPT · 2265 RPM
   - Ventiladores parados · 1
-    - Ventilador 4 · 0 RPM
+    - PCH_FAN · 0 RPM
   - Voltajes
     - Voltaje 0 · 1.440 V
     - Voltaje 1 · 1.992 V
@@ -963,7 +963,6 @@ SENSORES · 124 en 11 dispositivos
     - Enviado · 5.0 MB
 
 it8688: el driver no dice qué mide cada voltaje numerado. Depende de cómo cableó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-it8688: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 Gigabyte repite las 6 temperaturas de it8688: es el mismo chip leído por otro driver. Se enseñan una vez, las de it8688.
 ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
 
