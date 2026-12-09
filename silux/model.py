@@ -1110,6 +1110,7 @@ VENDOR_ALIASES: dict[str, str] = {
     "biostar": "Biostar",
     "supermicro": "Supermicro",
     "acer": "Acer",
+    "sony corporation": "Sony",
     # Memory makers, as the firmware's table writes them. The SPD gives them
     # by JEDEC code («Crucial», «Micron», «SK Hynix»), and a module can't
     # change name when permissions are given.
@@ -1224,6 +1225,10 @@ _ONLY_THE_BOARD = re.compile(r".*\bMB", re.I)
 # A code as the family, no name: Intel's platform as Acer writes it («BDW»,
 # «SKL»), or a series letter («X» on an ASUS X550JK).
 _ONLY_A_CODE = re.compile(r"[A-Z]{1,4}")
+# A factory part code as the system's version: one word of capitals and
+# digits, both, six or more («C6X02YN2»). A name has a lowercase letter or a
+# space («ThinkPad X1 Yoga Gen 6»), and a model number is shorter («X570»).
+_PART_CODE = re.compile(r"(?=\S*\d)(?=\S*[A-Z])[A-Z0-9]{6,}")
 # A family that starts with a platform code, as HP writes it: its PCI vendor
 # and the board's id, «103C_5335KV HP Notebook». The name is in the system's.
 _PLATFORM_CODE = re.compile(r"[0-9A-F]{4}_[0-9A-Z]+(?:\s.*)?", re.I)
@@ -1235,7 +1240,7 @@ _IN_WORDS = re.compile(r"(?=.*[A-Za-z]{3}).*\S\s+\S.*")
 def _names_a_machine(value: str) -> bool:
     return not (_ONLY_A_VERSION.fullmatch(value) or _ONLY_A_SUFFIX.fullmatch(value)
                 or _ONLY_THE_BOARD.fullmatch(value) or _ONLY_A_CODE.fullmatch(value)
-                or _PLATFORM_CODE.fullmatch(value))
+                or _PLATFORM_CODE.fullmatch(value) or _PART_CODE.fullmatch(value))
 
 
 def clean_dmi(value: Optional[str]) -> Optional[str]:

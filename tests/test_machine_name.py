@@ -38,6 +38,15 @@ class TestTheName(unittest.TestCase):
                       system_name="81HL", system_version="1.0", system_family="BDW")
         self.assertEqual(board.display_name, "Lenovo LNVNB161216")
 
+    def test_a_part_code_as_the_version_is_not_a_name(self):
+        """Some makers write a factory part code as the system's version, in
+        capitals and digits; the name is the board's, under its brand."""
+        board = Board(vendor="Sony Corporation", name="VAIO", version="N/A",
+                      system_vendor="Sony Corporation", system_name="VPCM120AL",
+                      system_version="C6X02YN2", system_family="VAIO")
+        self.assertIsNone(board.system_display_name)
+        self.assertEqual(board.display_name, "Sony VAIO")
+
     def test_hps_fillers_name_nothing(self):
         # Its consumer laptops leave the template's field in the version and
         # a platform code in the family; the name is in the product name.
