@@ -19,7 +19,6 @@ import functools
 import os
 import pathlib
 import re
-import subprocess
 import time
 from typing import Callable, Iterable, Iterator, Optional
 
@@ -37,7 +36,6 @@ from ..model import (
     SensorKind,
     short_brand,
 )
-from ..system_env import system_environment
 from ..uevents import DeviceChanges, Discovery
 from .base import (
     Draft,
@@ -1177,15 +1175,7 @@ class HwmonSensors(Provider):
 
     @staticmethod
     def _module_exists(module: str) -> bool:
-        def ask() -> bool:
-            modinfo = system_deps.program_path("modinfo")
-            if not modinfo:
-                return False
-            result = subprocess.run([modinfo, "-F", "filename", module],
-                                    capture_output=True, text=True,
-                                    env=system_environment())
-            return result.returncode == 0 and bool(result.stdout.strip())
-        return bool(sysroot.recorded("modinfo", module, ask))
+        return system_deps.module_exists(module)
 
     def _module_found(self, module: str) -> bool:
         if module not in self._modules_found:

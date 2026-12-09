@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import subprocess
 from dataclasses import dataclass
 from typing import Optional
 
@@ -255,6 +256,21 @@ def program_path(name: str) -> Optional[str]:
     leave out (Debian's does: modinfo is in /usr/sbin)."""
     search_path = os.pathsep.join([system_environment().get("PATH", ""), *PROGRAM_DIRS])
     return shutil.which(name, path=search_path)
+
+
+def module_exists(module: str) -> bool:
+    """Whether this kernel has `module` to load, as `modinfo` says. A dump
+    answers what the dumped machine's said, and nothing if it wasn't asked:
+    never the modinfo of the machine running the tests."""
+    def ask() -> bool:
+        modinfo = program_path("modinfo")
+        if not modinfo:
+            return False
+        result = subprocess.run([modinfo, "-F", "filename", module],
+                                capture_output=True, text=True,
+                                env=system_environment())
+        return result.returncode == 0 and bool(result.stdout.strip())
+    return bool(sysroot.recorded("modinfo", module, ask))
 
 
 def _in_loader_cache(soname: str) -> Optional[bool]:

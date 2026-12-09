@@ -859,8 +859,10 @@ def spd_chips(buses: Optional[list[str]] = None) -> list[pathlib.Path]:
 
 
 def has_driver(chip: pathlib.Path) -> bool:
-    """Whether a driver is bound: its link, or what only a driver creates."""
-    return ((chip / "driver").exists() or (chip / "eeprom").exists()
+    """Whether a driver is bound: its link, or what only a driver creates.
+    The link itself and not where it leads: a dump doesn't copy the driver's
+    folder, and following the link there found no driver."""
+    return ((chip / "driver").is_symlink() or (chip / "eeprom").exists()
             or (chip / "hwmon").is_dir())
 
 

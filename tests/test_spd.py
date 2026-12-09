@@ -868,3 +868,33 @@ class TestTheWholeJep106List(unittest.TestCase):
         self.assertEqual(revision, "JEP106BP")
         self.assertEqual(makers, {"1": {"2C": "Micron Technology"}, "2": {"18": "Kingston"}})
 
+
+class TestOnADump(unittest.TestCase):
+    """What a dump's SPD chips say, without the machine running the tests.
+
+    An all-in-one's dump (December 2026) told its memory to load spd5118:
+    its chips' driver link was taken for none, because a dump doesn't copy
+    the link's target, and which module to load was asked of the modinfo of
+    the office's Fedora, not of the dumped machine's."""
+
+    EQUIPOS = pathlib.Path(__file__).parent / "fixtures" / "equipos"
+
+    def test_a_driver_link_says_a_driver_is_bound(self):
+        chip = self.EQUIPOS / "i7-9700t" / "sys/bus/i2c/devices/6-0050"
+        self.assertTrue((chip / "driver").is_symlink())
+        self.assertTrue(spd.has_driver(chip))
+
+    def test_the_hint_is_the_dumps_not_this_machines(self):
+        from silux import system_deps
+        from tests.test_equipos import foto
+
+        def hints(answer: bool) -> list:
+            done = mock.Mock(returncode=0 if answer else 1,
+                             stdout="/lib/modules/7.3/spd5118.ko\n" if answer else "")
+            with mock.patch.object(system_deps, "program_path", return_value="/usr/sbin/modinfo"), \
+                    mock.patch("subprocess.run", return_value=done):
+                snapshot = foto(self.EQUIPOS / "custom-apu-0405")[0]
+            return [hint.module for hint in snapshot.driver_hints]
+
+        self.assertEqual(hints(True), hints(False))
+

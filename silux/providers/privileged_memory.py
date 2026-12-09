@@ -13,7 +13,6 @@ uninstalled.
 from __future__ import annotations
 
 import os
-import subprocess
 from typing import Iterator, Optional
 
 from .. import render, spd, sysroot, system_deps
@@ -36,7 +35,6 @@ from ..privileged.client import (
     PrivilegedClient,
     already_root,
 )
-from ..system_env import system_environment
 from .base import Draft, Provider, is_virtual_machine
 from .system import desktop
 
@@ -170,14 +168,8 @@ class PrivilegedMemory(Provider):
         # The chip's own driver when the kernel named it. Otherwise newest
         # first: one that doesn't apply finds nothing and does no harm.
         named = sorted({m for chip in candidates if (m := spd.driver_for(chip))})
-        modinfo = system_deps.program_path("modinfo")
         for module in named or ("spd5118", "ee1004", "at24"):
-            if not modinfo:
-                return
-            result = subprocess.run([modinfo, "-F", "filename", module],
-                                    capture_output=True, text=True,
-                                    env=system_environment())
-            if result.returncode == 0 and result.stdout.strip():
+            if system_deps.module_exists(module):
                 yield DriverHint(
                     module=module,
                     provides=_("prov.hint.spd.one" if len(candidates) == 1

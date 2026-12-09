@@ -246,12 +246,6 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
-> **Falta un driver del kernel**
-> Cargando spd5118 tendrías el SPD de los 4 módulos: perfiles XMP, temporizaciones y a qué velocidad podrían ir. «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
-> Solo lee el chip de identificación del módulo; no cambia ninguna configuración.
-> Para que se cargue siempre:
-> echo spd5118 | sudo tee /etc/modules-load.d/spd5118.conf
-
 ## Gráficos
 
 ### AMD Custom GPU 0405
@@ -752,18 +746,7 @@ SENSORES · 48 en 10 dispositivos
   - Corrientes
     - Corriente · 2.58 A
 
-> **Falta un driver del kernel**
-> Cargando spd5118 tendrías el SPD de los 4 módulos: perfiles XMP, temporizaciones y a qué velocidad podrían ir. «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
-> Solo lee el chip de identificación del módulo; no cambia ninguna configuración.
-> Para que se cargue siempre:
-> echo spd5118 | sudo tee /etc/modules-load.d/spd5118.conf
-
 ## Diagnóstico
-
-**Módulos del kernel que ampliarían lo que se ve:**
-
-- `spd5118`: el SPD de los 4 módulos: perfiles XMP, temporizaciones y a qué velocidad podrían ir
-  `sudo modprobe spd5118`
 
 **Datos que faltan:**
 
