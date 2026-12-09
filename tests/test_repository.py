@@ -64,8 +64,11 @@ class TestPytestIsStrict(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as folder:
             test = pathlib.Path(folder) / "test_misspelt.py"
-            test.write_text("import pytest\n\n\n@pytest.mark.a_sola\n"
-                            "def test_measures():\n    pass\n")
+            # A line each: «…\n@pytest…» reads as an address to the privacy check.
+            test.write_text("\n".join(["import pytest", "", "",
+                                       "@pytest.mark.a_sola",
+                                       "def test_measures():",
+                                       "    pass", ""]))
             run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
                                   "-c", str(ROOT / "pyproject.toml"), "--rootdir", folder, str(test)],
                                  capture_output=True, text=True, timeout=120)
