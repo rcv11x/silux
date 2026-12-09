@@ -829,7 +829,7 @@ class GpuSection(QWidget):
         k(_("gpu.clock.limits"), render.gpu_clock_limits(gpu.clocks) or d,
           tooltip=_("gpu.tip.limits"))
         k(_("gpu.clock.memory"), render.gpu_memory_clock(gpu, gpu.clocks.memory_hz, rate=True))
-        k(_("gpu.clock.memavg"), render.hz(gpu.clocks.memory_average_hz),
+        k(_("gpu.clock.memavg"), render.hz(gpu.memory_average_hz),
           tooltip=_("gpu.tip.memavg"))
         k(_("gpu.clock.memmax"), render.gpu_memory_clock(gpu, gpu.clocks.memory_max_hz, rate=True))
         k("SoC", render.hz(gpu.clocks.soc_hz))
@@ -1278,11 +1278,11 @@ class GpuSection(QWidget):
         if relojes.memory_hz:
             self.tile_clock.set_detail(_("gpu.tile.memclock").format(
                 valor=render.gpu_memory_clock(gpu, relojes.memory_hz)))
-        elif relojes.memory_average_hz:
+        elif gpu.memory_average_hz:
             # Where the instant isn't, the firmware's average of the same clock.
             self.tile_clock.set_detail(
                 _("gpu.tile.memclock").format(
-                    valor=render.hz(relojes.memory_average_hz)))
+                    valor=render.hz(gpu.memory_average_hz)))
         elif gpu.sleep_percent is not None and not dormida:
             # Awake, its clock is the mean of when it ran; how long it slept
             # is told here, not averaged into it as 0 MHz.

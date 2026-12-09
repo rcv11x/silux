@@ -231,7 +231,7 @@ class DerivedSensors(Provider):
                 fields += [
                     ("clk_soc", "SoC", SensorKind.CLOCK, _mhz(clocks.soc_hz), 32),
                     ("clk_mem_avg", _("sensor.mem.average"), SensorKind.CLOCK,
-                     _mhz(clocks.memory_average_hz), 31),
+                     _mhz(frozen_gpu(gpu).memory_average_hz), 31),
                 ]
             if memory is not None:
                 fields += [

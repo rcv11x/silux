@@ -1655,9 +1655,14 @@ RADEON_CHIPSET_IGPS = frozenset({
 
 # How GPU-Z and TechPowerUp's database give a card's memory clock: GDDR6's
 # is its data rate over 8 (an RX 9070 XT's 20.1 Gbps, 2518 MHz). amdgpu gives
-# GDDR6's over 16, half that figure; the other types as they do. The
-# firmware's average (`memory_average_hz`) already comes as GPU-Z's.
+# GDDR6's over 16, half that figure; the other types as they do.
 AMD_MEMORY_CLOCK_SCALE = {"GDDR6": 2}
+# The firmware's average memory clock (`memory_average_hz`) is MEMCLK, as
+# GPU-Z gives it, from SMU 13 on (RDNA 3 and 4: AverageMemclkFrequency in
+# smu_v13_0_*_ppt.c and smu_v14_0_2_ppt.c); on SMU 11 (Navi 1x and 2x,
+# AMDGPU_FAMILY_NV) it is UCLK, in the driver's units like the current one
+# (AverageUclkFrequency in navi10_ppt.c and sienna_cichlid_ppt.c). Linux 6.18.
+AMD_FAMILY_NV = 143
 
 
 @dataclass(frozen=True, slots=True)
@@ -1869,6 +1874,16 @@ class Gpu:
         if self.vendor != "AMD":
             return 1
         return AMD_MEMORY_CLOCK_SCALE.get(self.memory.kind or "", 1)
+
+    @property
+    def memory_average_hz(self) -> Optional[int]:
+        """The firmware's average memory clock as GPU-Z and the current one
+        give it: on Navi 1x and 2x it comes in the driver's units
+        (`AMD_FAMILY_NV`)."""
+        average = self.clocks.memory_average_hz
+        if average is None or self.amd_family != AMD_FAMILY_NV:
+            return average
+        return average * self.memory_clock_scale
 
     @property
     def temp_is_the_chips(self) -> bool:
