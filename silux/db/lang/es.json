@@ -1316,6 +1316,7 @@
   "mem.modules.one": "{n} módulo",
   "mem.title": "{util} utilizables",
   "mem.title.installed": "{instalada} instalados · {util} utilizables",
+  "mem.title.igpu": "{reserved} para la gráfica integrada",
   "mem.underclocked": "La memoria va a {actual} MT/s de los {rated} que declara admitir. Suele ser el perfil rápido (XMP o EXPO) sin activar en la BIOS, aunque también puede ser el límite oficial del procesador.",
   "mem.underclocked.chipset": "La memoria va a {actual} MT/s de los {rated} que declara admitir. Suele ser el perfil rápido (XMP) sin activar en la BIOS, aunque también puede ser el límite del chipset de la placa.",
   "memory.array.upto": "admite hasta {tam} según la BIOS",

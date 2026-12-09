@@ -1316,6 +1316,7 @@
   "mem.modules.one": "{n} module",
   "mem.title": "{util} usable",
   "mem.title.installed": "{instalada} installed · {util} usable",
+  "mem.title.igpu": "{reserved} for the integrated graphics",
   "mem.underclocked": "The memory runs at {actual} MT/s of the {rated} it claims to support. That is usually the fast profile (XMP or EXPO) left off in the BIOS, though it can also be the processor's official limit.",
   "mem.underclocked.chipset": "The memory runs at {actual} MT/s of the {rated} it claims to support. That is usually the fast profile (XMP) left off in the BIOS, though it can also be the motherboard chipset's limit.",
   "memory.array.upto": "takes up to {tam} per the BIOS",

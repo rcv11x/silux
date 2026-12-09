@@ -403,10 +403,18 @@ class MemoryPage(ScrollPage):
 
         instalada = snapshot.installed_memory_bytes
         if instalada:
-            self.title.setText(_("mem.title.installed").format(
-                instalada=render.size(instalada), util=render.size(memory.total_bytes)))
+            heading = _("mem.title.installed").format(
+                instalada=render.size(instalada), util=render.size(memory.total_bytes))
         else:
-            self.title.setText(_("mem.title").format(util=render.size(memory.total_bytes)))
+            heading = _("mem.title").format(util=render.size(memory.total_bytes))
+        # What the firmware reserves of the RAM for an integrated Radeon: amdgpu
+        # publishes it as the card's VRAM. Part of what is installed and not
+        # usable; an Intel's share isn't published, and nothing is said.
+        reserved = sum(g.memory.total_bytes or 0 for g in snapshot.gpus
+                       if g.integrated and g.driver == "amdgpu")
+        if reserved:
+            heading += " · " + _("mem.title.igpu").format(reserved=render.size(reserved))
+        self.title.setText(heading)
         self.subtitle.setText(self._subtitle(snapshot))
         self._limite = self._limite_del_procesador(snapshot)
         self._kernel = kernel.version(snapshot.system.kernel)

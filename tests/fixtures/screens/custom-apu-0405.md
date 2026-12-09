@@ -212,7 +212,7 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ## Memoria
 
-14.5 GiB utilizables
+14.5 GiB utilizables · 1 GiB para la gráfica integrada
 El detalle por módulo necesita permisos de administrador
 Aplicaciones 4.0 GiB · Caché 6.8 GiB · Buffers 14.8 MiB · Libre 3.7 GiB
 Disponible 10.1 GiB · intercambio 724 KiB de 14.5 GiB

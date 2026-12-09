@@ -203,7 +203,7 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ## Memoria
 
-4 GiB instalados · 3.3 GiB utilizables
+4 GiB instalados · 3.3 GiB utilizables · 512 MiB para la gráfica integrada
 1 módulo leído de su chip SPD, catalogado a 2400 MT/s · el zócalo y a cuánto va, con permisos
 DDR4 · 2400 MT/s
 Aplicaciones 1.4 GiB · Caché 1.6 GiB · Buffers 66.2 MiB · Libre 203.6 MiB
