@@ -119,6 +119,9 @@ _VCORE_LABEL = re.compile(r"(vcore|cpu\s*v(core|oltage)|vid)", re.IGNORECASE)
 # written in the table (2900, 3010 and 3030; and 2832, 10.0 °C, an HP's
 # second zone beside its 27.8 with the processor at 49).
 ACPI_ZONES_CHIP = "acpitz"
+# The fan the firmware describes (ACPI PNP0C0B), by its hwmon's name in
+# `drivers/acpi/fan_hwmon.c`.
+ACPI_FAN_CHIP = "acpi_fan"
 FILLER_VALUES = frozenset((10.0, 16.8, 27.8, 29.8))
 # A zone whose critical trip point is below this is no measurement, whatever
 # it reads: no running machine would shut down there. A Gigabyte X570's three
@@ -221,6 +224,11 @@ def device_for(chip: str, entry: pathlib.Path, cpu_name: str, board_name: str,
         return _("sensor.mem"), DeviceKind.MEMORY, "memory"
     if (supply := _power_supply_kind(chip)):
         return _power_supply_name(chip), DeviceKind.POWER, _power_supply_key(*supply)
+    if chip == ACPI_FAN_CHIP:
+        # The fan the firmware describes, apart: under the machine's name a
+        # ThinkPad had two «Fan 1», this one and `thinkpad`'s, which may be
+        # the same fan read twice.
+        return _("sensor.dev.acpi_fan"), DeviceKind.BOARD, "acpi-fan"
     return chip, DeviceKind.BOARD, f"chip:{chip}"
 
 

@@ -2073,6 +2073,7 @@
   "sensor.dell.gpu": "Graphics",
   "sensor.dell.other": "Other temperature",
   "sensor.dell.sodimm": "Memory (SODIMM)",
+  "sensor.dev.acpi_fan": "Firmware fan (ACPI)",
   "sensor.dev.adapter": "Power adapter",
   "sensor.dev.battery": "Battery",
   "sensor.dev.gpu": "Graphics {n}",

@@ -897,7 +897,7 @@ SENSORES · 71 en 11 dispositivos
   - Ventiladores
     - Ventilador 1 · 1500 RPM
     - Ventilador 2 · 1500 RPM
-- acpi_fan
+- Ventilador del firmware (ACPI)
   - Ventiladores
     - Ventilador 1 · 0 RPM
 - Memoria
