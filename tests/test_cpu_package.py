@@ -50,7 +50,7 @@ class TestTheTable(unittest.TestCase):
         self.assertEqual(_ivy_bridge("Intel(R) Core(TM) i5-3330 CPU @ 3.00GHz", 4), "LGA 1155")
         self.assertIsNone(_ivy_bridge("Intel(R) Core(TM) i5-3210M CPU @ 2.50GHz", 2))
         self.assertEqual(_ivy_bridge("Intel(R) Core(TM) i5-3317U CPU @ 1.70GHz", 2),
-                         "BGA (soldado)")
+                         db.SOLDERED)
 
     def test_a_xeon_e3_v2_as_intel_names_it(self):
         self.assertEqual(_ivy_bridge("Intel(R) Xeon(R) CPU E3-1270 V2 @ 3.50GHz", 4), "LGA 1155")
