@@ -360,6 +360,27 @@ class TestQuienInstalaDesdeElCodigo(unittest.TestCase):
                               urls.group(1))
         self.assertRegex(text, r'(?m)^description = "Hardware profiler for Linux')
 
+    def test_one_ruff_and_one_mypy_written_once(self):
+        """The CI and pre-commit check with the versions of the `lint` and
+        `typing` groups: written in pyproject.toml and nowhere else, so they
+        can't drift apart."""
+        import pathlib
+        root = pathlib.Path(__file__).resolve().parent.parent
+        text = (root / "pyproject.toml").read_text()
+        versions = {}
+        for group, tool in (("lint", "ruff"), ("typing", "mypy")):
+            found = re.search(rf'(?m)^{group} = \["{tool}==([\d.]+)"\]', text)
+            self.assertIsNotNone(found, f"no {group} group with its {tool}")
+            versions[tool] = found.group(1)
+        workflow = (root / ".github" / "workflows" / "appimage.yml").read_text()
+        for group, tool in (("lint", "ruff"), ("typing", "mypy")):
+            with self.subTest(tool=tool):
+                self.assertIn(f"pip install --group {group}", workflow)
+                self.assertNotRegex(workflow, rf"install {tool}\b")
+        hooks = (root / ".pre-commit-config.yaml").read_text()
+        rev = re.search(r"ruff-pre-commit\s*\n\s*rev:\s*v([\d.]+)", hooks).group(1)
+        self.assertEqual(rev, versions["ruff"])
+
     def test_the_setuptools_it_asks_for_reads_its_license(self):
         """The license as an SPDX expression and `license-files` are PEP 639,
         which setuptools reads from its 77. With an older one the build

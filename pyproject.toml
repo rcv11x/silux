@@ -62,6 +62,10 @@ dev = [
     # A hung test fails on its own instead of holding the suite (below).
     "pytest-timeout>=2.4,<3",
 ]
+# The checkers the CI runs, at the one version each that is written down:
+# .pre-commit-config.yaml names the same ruff (tests/test_empaquetado.py).
+lint = ["ruff==0.17.6"]
+typing = ["mypy==2.4.1"]
 
 [project.scripts]
 silux = "silux.cli:main"

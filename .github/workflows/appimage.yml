@@ -136,12 +136,14 @@ jobs:
       - name: Comprobar la privacidad
         run: python tools/comprobar_privacidad.py
 
-      # Pyflakes and the import order, as pyproject.toml sets them; the same
-      # version as .pre-commit-config.yaml.
+      # Pyflakes and the import order, as pyproject.toml sets them, with the
+      # `lint` group's ruff: the same as .pre-commit-config.yaml's. Pip
+      # first, because `--group` is pip 25.1.
       - name: Comprobar el código con ruff
         if: matrix.paquete == 'normal' && matrix.parte == '1/2'
         run: |
-          python -m pip install ruff==0.17.6
+          python -m pip install --upgrade pip
+          python -m pip install --group lint
           ruff check silux tools tests
 
       - name: Instalar lo que Qt necesita para arrancar
@@ -186,7 +188,7 @@ jobs:
         if: matrix.paquete == 'normal' && matrix.parte == '1/2'
         continue-on-error: true
         run: |
-          python -m pip install mypy==2.4.1
+          python -m pip install --group typing
           mypy silux --ignore-missing-imports
 
       # Si fallan, cada fallo sale como anotación además de en el registro. El
