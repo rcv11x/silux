@@ -1,5 +1,6 @@
 [build-system]
-requires = ["setuptools>=68"]
+# 77 is the first that reads the license as PEP 639 has it, below.
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]

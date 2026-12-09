@@ -336,6 +336,19 @@ class TestQuienInstalaDesdeElCodigo(unittest.TestCase):
                 self.assertEqual(len(rangos), 1, rangos)
                 self.assertTrue(_admite(rangos[0], "6.12.0"), rangos[0])
 
+    def test_the_setuptools_it_asks_for_reads_its_license(self):
+        """The license as an SPDX expression and `license-files` are PEP 639,
+        which setuptools reads from its 77. With an older one the build
+        fails; it only works today because pip fetches the newest."""
+        import pathlib
+        text = (pathlib.Path(__file__).resolve().parent.parent
+                / "pyproject.toml").read_text()
+        self.assertRegex(text, r'(?m)^license\s*=\s*"')
+        self.assertRegex(text, r"(?m)^license-files\s*=")
+        requires = re.search(r'(?m)^requires\s*=\s*\["setuptools>=([\d.]+)"\]', text)
+        self.assertIsNotNone(requires, "the build-system asks for no setuptools floor")
+        self.assertGreaterEqual(_version(requires.group(1)), (77,), requires.group(0))
+
 
 class TestElCiConstruyeComoSeReparte(unittest.TestCase):
     """El AppImage que se publica tiene que salir del contenedor.
