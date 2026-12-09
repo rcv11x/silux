@@ -190,6 +190,28 @@ def module_type(module) -> Optional[str]:
     return name
 
 
+# LPDDR4X (JEDEC JESD209-4-1) lowers LPDDR4's I/O voltage, VDDQ, from 1.1 V
+# (JESD209-4) to 0.6 V. SMBIOS has no LPDDR4X type (DSP0134 3.7.0, type 17's
+# memory types), and calls it LPDDR4: at 0.6 V it can only be the 4X.
+LPDDR4X_VDDQ_MV = 600
+
+
+def lpddr4x_by_voltage(module) -> bool:
+    """Whether what SMBIOS calls LPDDR4 is an LPDDR4X, by the voltage it
+    says it runs at: deduced, and said so (`module_type_label`)."""
+    return ((module.type or "").upper() == "LPDDR4"
+            and module.voltage_configured_mv is not None
+            and abs(module.voltage_configured_mv - LPDDR4X_VDDQ_MV) <= 50)
+
+
+def module_type_label(module) -> Optional[str]:
+    """`module_type` as the page shows it: an LPDDR4X deduced from its
+    voltage says it is deduced."""
+    if lpddr4x_by_voltage(module):
+        return _("memory.type.deduced").format(type="LPDDR4X")
+    return module_type(module)
+
+
 def voltage_choice(module) -> Optional[str]:
     """«1.35 V o 1.50 V» when the SPD declares several and the firmware's
     table, which says the one in use, isn't read."""

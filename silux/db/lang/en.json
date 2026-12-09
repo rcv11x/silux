@@ -1420,6 +1420,8 @@
   "memory.tip.chips": "Who made the silicon, which is often not who sells the module. The SPD says it, not the SMBIOS table.",
   "memory.tip.cpumax": "It runs at {actual} MT/s of the module's {rated} because {actual} is the official maximum of the {modelo}, according to the manufacturer's page.",
   "memory.tip.ddr3l": "DDR3L: the module declares in its SPD chip that it can run at 1.35 V, besides or instead of DDR3's 1.5 V.",
+  "memory.tip.lpddr4x": "Deduced from its voltage. SMBIOS calls it LPDDR4, having no LPDDR4X type, but at 0.6 V it can only be LPDDR4X: JEDEC lowers the I/O voltage (VDDQ) from LPDDR4's 1.1 V (JESD209-4) to 0.6 V in LPDDR4X (JESD209-4-1).",
+  "memory.type.deduced": "{type} (deduced)",
   "memory.tip.elevate": "Launches a minimal helper through polkit that only knows how to read the SMBIOS table and a few processor registers.\nIt runs no commands and writes nothing.",
   "memory.tip.firmware": "The BIOS writes it as {mts} MT/s; same grade, rounded the other way. That is the number dmidecode shows.",
   "memory.tip.mismatch": "This module's SPD chip couldn't be read, and this is what the BIOS table says. It doesn't match what the other module's chip says: a board doesn't mix generations or form factors, and all its modules run on one clock.",

@@ -585,7 +585,7 @@ class MemoryPage(ScrollPage):
         if modules:
             # What the firmware says against the others' SPD isn't counted.
             contradicted = {id(m): firmware_contradicted(m, modules) for m in modules}
-            tipos = {render.module_type(m) for m in modules
+            tipos = {render.module_type_label(m) for m in modules
                      if render.module_type(m) and "type" not in contradicted[id(m)]}
             wanted.extend(sorted(tipos))
             # The speed it runs at when the firmware says it, and else the one
@@ -974,6 +974,9 @@ class MemoryPage(ScrollPage):
         if "type" in contradicted:
             grid.set(_("memory.field.type"), render.firmware_mismatch(render.module_type(module)),
                      tooltip=mismatch)
+        elif render.lpddr4x_by_voltage(module):
+            grid.set(_("memory.field.type"), render.module_type_label(module),
+                     tooltip=_("memory.tip.lpddr4x"))
         else:
             grid.set(_("memory.field.type"), render.module_type(module) or d,
                      tooltip=_("memory.tip.ddr3l")
