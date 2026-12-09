@@ -537,7 +537,7 @@
  "cpu": "Intel(R) Core(TM) i5-8600K CPU @ 3.60GHz",
  "kernel": "Linux 7.0.0-48-generic",
  "gpus": [
-  "Radeon RX 6600/6600 XT/6600M"
+  "AMD Radeon RX 6600"
  ],
  "fuentes": [
   "cpuid",

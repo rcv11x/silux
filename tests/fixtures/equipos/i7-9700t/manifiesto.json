@@ -627,7 +627,7 @@
  "cpu": "Intel(R) Core(TM) i7-9700T CPU @ 2.00GHz",
  "kernel": "Linux 7.4.0-rc5-1-MANJARO",
  "gpus": [
-  "Radeon 540X/550X/630 / RX 640 / E9171 MCM",
+  "AMD Radeon 540X Series",
   "UHD Graphics 630"
  ],
  "fuentes": [

@@ -358,7 +358,7 @@
  "cpu": "AMD A8-6410 APU with AMD Radeon R5 Graphics",
  "kernel": "Linux 6.18.3-200.fc43.x86_64",
  "gpus": [
-  "Radeon R4/R5 Graphics"
+  "AMD Radeon R5 Graphics"
  ],
  "fuentes": [
   "cpuid",
