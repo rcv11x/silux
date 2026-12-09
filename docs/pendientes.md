@@ -352,9 +352,6 @@ lo necesita.
   - Memoria · media · con ZFS, el ARC cuenta como «Aplicaciones»: hace falta
     `/proc/spl/kstat/zfs/arcstats` (su `size`) en el volcado para contarlo
     como caché.
-  - Sensores · media · `thinkpad_acpi` publica sondas sin conectar que el EC
-    da a 0 °C toda la sesión (`i5-1135g7`, `i5-1135g7-zfs`, `i5-8350u`,
-    `core-ultra5-225u`). Esconderlas es una decisión: el kernel no las marca.
   - Gráficos · baja · la GMA 3150 de los Atom Pineview (`8086:a001`, `a011`)
     sale con el nombre genérico de pci.ids. Mesa 25.2.0 solo la llama
     «Pineview M»; «GMA 3150» está en la ficha de Intel de cada modelo.
