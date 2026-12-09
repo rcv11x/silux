@@ -31,6 +31,14 @@ class TestTheRule(unittest.TestCase):
             with self.subTest(filler=filler):
                 self.assertIsNone(usbids.maker_string(filler))
 
+    def test_usb_is_no_maker(self):
+        """A Ryzen 9 3900X's SanDisk stick writes « USB» as its maker
+        (December 2026): usb.ids has 0781 as SanDisk Corp."""
+        for filler in (" USB", "USB", "usb"):
+            with self.subTest(filler=filler):
+                self.assertIsNone(usbids.maker_string(filler))
+        self.assertIsNotNone(usbids.maker_string("USB Microphone Inc."))
+
     def test_nor_on_the_devices_page(self):
         qt.app()
         with pantalla.Ventana(foto(EQUIPOS / "i5-4590")[0]) as window:

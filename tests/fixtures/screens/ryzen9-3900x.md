@@ -668,7 +668,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
   - USB3.1 Hub · GenesysLogic · concentrador · SuperSpeed · 5 Gb/s
     - USB5734 · Microchip Tech · concentrador · SuperSpeed · 5 Gb/s
 - Portable · Seagate · almacenamiento · SuperSpeed · 5 Gb/s
-- SanDisk 3.2Gen1 · USB · almacenamiento · SuperSpeed · 5 Gb/s
+- SanDisk 3.2Gen1 · SanDisk · almacenamiento · SuperSpeed · 5 Gb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
