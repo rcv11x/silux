@@ -466,6 +466,23 @@ class TestNetworkConnections(unittest.TestCase):
             self.assertTrue(link.exists())
             self.assertTrue((root / "sys/class/net" / privacidad.INTERFACE.format(1)).exists())
 
+    def test_two_volumes_named_after_their_uuids_stay_two(self):
+        """Fedora names each LUKS volume «luks-<UUID>». With one substitute for
+        every UUID, a mini PC's two volumes came out with the same name, and
+        the mounts of both on one partition, bigger than its disk."""
+        first = "3f1c9a52-" + "7d4e-4b8a-9c21-5e6f7a8b9c0d"
+        second = "a0b1c2d3-" + "e4f5-4a6b-8c7d-9e0f1a2b3c4d"
+        with tempfile.TemporaryDirectory() as folder:
+            clean = volcado._Anonymizer(pathlib.Path(folder), {})
+            text = clean._replace_text(f"/dev/mapper/luks-{first} /\n"
+                                       f"/dev/mapper/luks-{second} /data\n"
+                                       f"/dev/mapper/luks-{first} /home\n")
+        lines = [line.split()[0] for line in text.splitlines()]
+        self.assertNotEqual(lines[0], lines[1])
+        self.assertEqual(lines[0], lines[2])
+        for real in (first, second):
+            self.assertNotIn(real, text)
+
 
 
 

@@ -975,6 +975,9 @@ class _Anonymizer:
         # Numbered once the interfaces in series are gone (`clean_contents`),
         # as the snapshot read back lists them.
         self.macs: dict[str, str] = {}
+        # Each distinct UUID its own substitute, numbered as they're found
+        # (`_uuid`).
+        self.uuids: dict[str, str] = {}
         # The name someone gave an interface is theirs: besides replacing it
         # where it's known to appear, it's looked for in every byte at the end.
         for old in self.interfaces:
@@ -1020,6 +1023,14 @@ class _Anonymizer:
                 macs.setdefault(real, privacidad.fake_mac(len(macs)))
         return macs
 
+    def _uuid(self, match: re.Match) -> str:
+        """A UUID's substitute: zeros, and its number in the last digits, the
+        same for every place it appears. With one substitute for all, two LUKS
+        volumes named «luks-<UUID>» came out with the same name, and both
+        volumes' mounts on one partition."""
+        real = match.group(0).lower()
+        return self.uuids.setdefault(real, f"00000000-0000-0000-0000-{len(self.uuids):012x}")
+
     def _mac(self, real: str) -> str:
         if real in ("00:00:00:00:00:00", "ff:ff:ff:ff:ff:ff"):
             return real
@@ -1063,7 +1074,7 @@ class _Anonymizer:
         if len(self.user) >= 3:
             text = re.sub(rf"(?<![\w.-]){re.escape(self.user)}(?![\w.-])", "usuario", text)
         text = MAC.sub(lambda m: self._mac(m.group(0)), text)
-        text = UUID.sub("00000000-0000-0000-0000-000000000000", text)
+        text = UUID.sub(self._uuid, text)
         # An address, wherever it is: /proc/version names whoever built the
         # kernel, and a kernel compiled at home names its owner. The same
         # rule as the checker that runs before publishing.
