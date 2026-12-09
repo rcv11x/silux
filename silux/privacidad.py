@@ -97,6 +97,11 @@ _IDENTIFYING_PARAMETERS = {
     "systemd.hostname", "systemd.machine_id", "netroot", "nfsroot",
 }
 _TAGGED = re.compile(r"\b(UUID|PARTUUID|LABEL|PARTLABEL)=[^\s,:]+")
+# NixOS starts its system from `/nix/store/<hash>-nixos-system-<name>-<label>`,
+# and `<name>` is `system.name`, the host name unless set otherwise
+# (nixpkgs, nixos/modules/system/activation/top-level.nix); the hash is of
+# that machine's configuration. Neither is left.
+_NIXOS_SYSTEM = re.compile(r"/nix/store/[0-9a-z]{32}-nixos-system-[^/\s]*")
 _UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 # A machine-id, or any 128-bit identifier written as 32 hex digits without
 # dashes. systemd-boot names a machine's entries and their folders with its
@@ -141,6 +146,7 @@ def hide_cmdline_identifiers(cmdline: str, token: Optional[str] = None) -> tuple
             parameter = f"{key}=…"
         else:
             parameter = _UUID.sub("…", _TAGGED.sub(lambda m: f"{m.group(1)}=…", parameter))
+            parameter = _NIXOS_SYSTEM.sub("/nix/store/…-nixos-system-…", parameter)
             parameter = hide_boot_identifiers(parameter, token)
         hidden.append(parameter)
     return tuple(hidden)
