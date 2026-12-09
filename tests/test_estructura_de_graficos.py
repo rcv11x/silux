@@ -197,6 +197,26 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
         self.assertTrue(ficha.card_pie.isVisible())
         self.assertIn(_("gpu.na.amd.noboost"), ficha.card_pie.text())
 
+    def test_the_reason_holds_where_the_top_step_is_above_the_boost(self):
+        """An RX 6900 XT tops at 2660 MHz and AMD rates it at 2250; an RX
+        6600 at 2750 against 2491. The foot said the top step «falls short»
+        of AMD's boost: on RDNA 2 it is above (December 2026)."""
+        from silux import i18n
+        for dump, top_mhz in (("ryzen9-3900x", 2660), ("i5-8600k", 2750)):
+            self.fotos[dump] = shared_snapshot(EQUIPOS / dump)
+            ficha = self._ficha(dump)
+            gpu = next(g for g in self.fotos[dump].gpus if not g.integrated)
+            with self.subTest(dump=dump):
+                self.assertEqual(round(gpu.clocks.core_max_hz / 1e6), top_mhz)
+                self.assertIn(_("gpu.na.amd.noboost"), ficha.card_pie.text())
+        for language, wrong in (("es", "por debajo"), ("en", "falls short")):
+            try:
+                i18n.set_language(language)
+                with self.subTest(language=language):
+                    self.assertNotIn(wrong, _("gpu.na.amd.noboost"))
+            finally:
+                i18n.set_language("es")
+
     def test_an_integrated_one_with_its_tflops_does_not(self):
         ficha = self._ficha("ryzen-ai9-hx370")
         self.assertTrue(ficha.card._values[_("gpu.field.fp32")].isVisible())

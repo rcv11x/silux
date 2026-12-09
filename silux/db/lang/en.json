@@ -971,7 +971,7 @@
   "gpu.lefttosleep.short": "unused",
   "gpu.loading": "Reading the graphics card…",
   "gpu.na.amd.caches": "amdgpu gives the caches' size from RDNA 3 (gfx11) on: for this generation it doesn't.",
-  "gpu.na.amd.noboost": "TFLOPS and fill rates aren't worked out: the driver doesn't publish the boost clock AMD gives them at, and its top step falls short of it.",
+  "gpu.na.amd.noboost": "TFLOPS and fill rates aren't worked out: the driver doesn't publish the boost clock AMD gives them at, and its top step isn't that boost.",
   "gpu.na.amd.nomall": "It has no Infinity Cache.",
   "gpu.na.amd.silent": "On this card, amdgpu doesn't publish {campos}.",
   "gpu.na.apu": "On an APU, the power the driver reports is that of the whole processor and its second temperature is the SoC's: neither belongs to the graphics.",

@@ -971,7 +971,7 @@
   "gpu.lefttosleep.short": "sin usar",
   "gpu.loading": "Leyendo la gráfica…",
   "gpu.na.amd.caches": "amdgpu da el tamaño de las cachés desde RDNA 3 (gfx11): de esta generación no lo publica.",
-  "gpu.na.amd.noboost": "Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto se queda por debajo.",
+  "gpu.na.amd.noboost": "Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.",
   "gpu.na.amd.nomall": "No tiene Infinity Cache.",
   "gpu.na.amd.silent": "En esta tarjeta, amdgpu no publica {campos}.",
   "gpu.na.apu": "En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.",

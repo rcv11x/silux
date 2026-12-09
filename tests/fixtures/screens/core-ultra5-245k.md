@@ -471,7 +471,7 @@ amdgpu · Mesa 26.2.8 · 16.0 GiB · 80 CU · principal
 - Unidades de sombreado: 5 120 (calculado)
 - Unidades de texturas: 320 (calculado)
 
-Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto se queda por debajo.
+Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
 
 ##### Identificadores
 
