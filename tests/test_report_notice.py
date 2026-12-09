@@ -54,14 +54,21 @@ class TestTheNotice(unittest.TestCase):
             self.app.setPalette(saved[2])
             self.app.setStyleSheet(saved[1])
 
-        self.addCleanup(restore)
+        # The window before this one was checked already: deleted before the
+        # next theme, which repolished every window left alive
+        # (`qt.close_and_delete`), and the theme put back once per test.
+        qt.close_and_delete(getattr(self, "_window", None))
+        if getattr(self, "_window", None) is None:
+            self.addCleanup(restore)
         i18n.set_language(language)
         theme.set_density("normal", scale)
         prefs = Preferences(language=language, font_scale=scale, welcome_shown=True,
                             last_run_version="2026.11.20").normalized()
         theme.apply(self.app, prefs.theme, prefs.density, prefs.font_scale)
         window = MainWindow(prefs)
-        self.addCleanup(window.close)
+        if getattr(self, "_window", None) is None:
+            self.addCleanup(lambda: qt.close_and_delete(self._window))
+        self._window = window
         window.resize(1100, height)
         window.show()
         window._on_sample(self.snapshot)

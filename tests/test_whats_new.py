@@ -128,11 +128,14 @@ class Window(unittest.TestCase):
     def window(self, **prefs):
         from silux.settings import Preferences
         from silux.ui.app import MainWindow
+        from tests import qt
 
         prefs.setdefault("welcome_shown", True)
         prefs = dataclasses.replace(Preferences(), **prefs).normalized()
         window = MainWindow(prefs)
-        self.addCleanup(window.deleteLater)
+        # Deleted now and only if it still lives: `TestItsSize` deletes its
+        # windows before each theme, and `deleteLater` alone left them alive.
+        self.addCleanup(qt.close_and_delete, window)
         window.resize(1280, 800)
         window.show()
         window._on_sample(self.snapshot)
@@ -235,6 +238,7 @@ class TestItsSize(Window):
 
     def shown(self, entries):
         window = self.window()
+        self._shown = getattr(self, "_shown", []) + [window]
         card = window.show_whats_new(entries)
         for _turn in range(5):
             self.app.processEvents()
@@ -243,11 +247,19 @@ class TestItsSize(Window):
     def each_language_and_letter(self):
         from silux import i18n
         from silux.ui import theme
+        from tests import qt
 
         before = i18n.current()
         self.addCleanup(i18n.set_language, before)
         self.addCleanup(theme.apply, self.app, "dark", "normal")
+        # Run before the theme is put back: cleanups go last first.
+        self.addCleanup(lambda: [qt.close_and_delete(w) for w in getattr(self, "_shown", [])])
         for scale in ("normal", "grande"):
+            # The windows checked already, deleted before the theme changes:
+            # it repolished every window left alive (`qt.close_and_delete`).
+            for window in getattr(self, "_shown", []):
+                qt.close_and_delete(window)
+            self._shown = []
             theme.apply(self.app, "dark", "normal", scale)
             for language in ("es", "en"):
                 i18n.set_language(language)

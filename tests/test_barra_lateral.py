@@ -31,13 +31,21 @@ class TestLaBarraLateral(unittest.TestCase):
         from silux.ui.app import MainWindow
 
         app = qt.app()
-        normales = Preferences().normalized()
-        self.addCleanup(theme.apply, app, normales.theme, normales.density,
-                        normales.font_scale)
+        # The window before this one was checked already: deleted before the
+        # next theme, which repolished every window left alive
+        # (`qt.close_and_delete`), and the theme put back once per test.
+        anterior = getattr(self, "_ventana_abierta", None)
+        qt.close_and_delete(anterior)
+        if anterior is None:
+            normales = Preferences().normalized()
+            self.addCleanup(theme.apply, app, normales.theme, normales.density,
+                            normales.font_scale)
         prefs = Preferences(**preferencias).normalized()
         theme.apply(app, prefs.theme, prefs.density, prefs.font_scale)
         ventana = MainWindow(prefs)
-        self.addCleanup(ventana.close)
+        if anterior is None:
+            self.addCleanup(lambda: qt.close_and_delete(self._ventana_abierta))
+        self._ventana_abierta = ventana
         ventana.resize(900, 680)
         ventana.show()
         for _vez in range(4):

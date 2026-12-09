@@ -339,33 +339,41 @@ class _EveryPageAt:
             self.app.setPalette(saved[2])
             self.app.setStyleSheet(saved[1])
 
-        self.addCleanup(restore)
+        # Put back once per test, to what it found before its first window:
+        # each restore repolished the application again.
+        if not getattr(self, "_restoring", False):
+            self._restoring = True
+            self.addCleanup(restore)
         metrics = theme.set_density(density, scale)
         width = width or metrics.min_window_w
         prefs = Preferences(density=density, font_scale=scale, window_width=width,
                             window_height=ALTO).normalized()
         theme.apply(self.app, prefs.theme, prefs.density, prefs.font_scale)
         window = MainWindow(prefs)
-        self.addCleanup(window.close)
-        window.resize(width, ALTO)
-        window.show()
-        snapshot = snapshot or shared_snapshot(folder)
-        for _vuelta in range(2):
-            window._on_sample(snapshot)
-            _asentar(self.app)
-        probe = TestNadaSeSalePorLaDerecha.__new__(TestNadaSeSalePorLaDerecha)
-        probe.ventana = window
-        self.assertEqual(window.width(), width)
-        for row in range(window.nav.count()):
-            window.nav.setCurrentRow(row)
-            _asentar(self.app)
-            with self.subTest(dump=folder.name, density=density, scale=scale,
-                              section=window.nav.item(row).text()):
-                self.assertEqual(probe._desbordados()[:12], [])
-                self.assertEqual(_cut_values(window.stack.currentWidget()), [])
-                self.assertEqual(_cut_paragraphs(window.stack.currentWidget()), [])
-                self.assertEqual(_short_controls(window.stack.currentWidget()), [])
-                self.assertEqual(_stretched_lists(window.stack.currentWidget()), [])
+        # Deleted once checked, before the next theme is applied
+        # (`qt.close_and_delete`).
+        try:
+            window.resize(width, ALTO)
+            window.show()
+            snapshot = snapshot or shared_snapshot(folder)
+            for _vuelta in range(2):
+                window._on_sample(snapshot)
+                _asentar(self.app)
+            probe = TestNadaSeSalePorLaDerecha.__new__(TestNadaSeSalePorLaDerecha)
+            probe.ventana = window
+            self.assertEqual(window.width(), width)
+            for row in range(window.nav.count()):
+                window.nav.setCurrentRow(row)
+                _asentar(self.app)
+                with self.subTest(dump=folder.name, density=density, scale=scale,
+                                  section=window.nav.item(row).text()):
+                    self.assertEqual(probe._desbordados()[:12], [])
+                    self.assertEqual(_cut_values(window.stack.currentWidget()), [])
+                    self.assertEqual(_cut_paragraphs(window.stack.currentWidget()), [])
+                    self.assertEqual(_short_controls(window.stack.currentWidget()), [])
+                    self.assertEqual(_stretched_lists(window.stack.currentWidget()), [])
+        finally:
+            qt.close_and_delete(window)
 
 
 class TestTheLargestFontInANarrowWindow(_EveryPageAt, unittest.TestCase):

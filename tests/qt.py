@@ -47,6 +47,24 @@ def _cerrar():
     _app = None
 
 
+def close_and_delete(window) -> None:
+    """Close a window and delete it now, if it still lives.
+
+    Closed, a window stays alive until the test ends, and every later
+    `setStyleSheet` (a theme applied, the theme put back) repolishes it with
+    the rest: half of `TestEveryFontAt720`'s time went in that, a test's
+    windows piling up three by three. Its checks are done before this.
+    """
+    import shiboken6
+    from PySide6.QtCore import QCoreApplication, QEvent
+
+    if window is None or not shiboken6.isValid(window):
+        return
+    window.close()
+    window.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
 def app():
     global _app
     from PySide6.QtWidgets import QApplication
