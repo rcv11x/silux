@@ -890,7 +890,14 @@ def bring_up_to_date(folder: pathlib.Path) -> None:
     """Do to a dump already written what the dumper does today, for an annex
     made by an older version: zero the serial numbers it erases by position,
     which the privacy check can't see (they're bytes, not text), drop what is
-    recorded elsewhere, and turn texts it recorded into today's keys."""
+    recorded elsewhere, and turn texts it recorded into today's keys. Its time
+    zone becomes UTC and its kernel line is covered again: an older version
+    kept the owner's zone and covered fewer parameters."""
+    utc_time_zone(folder)
+    cmdline = folder / "proc" / "cmdline"
+    if cmdline.is_file() and not cmdline.is_symlink():
+        cmdline.write_text(" ".join(privacidad.hide_cmdline_identifiers(
+            cmdline.read_text(errors="replace"))) + "\n")
     for path in RECORDED_ELSEWHERE:
         (folder / path.lstrip("/")).unlink(missing_ok=True)
     for prefix in NEVER_COPIED:

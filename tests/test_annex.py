@@ -288,6 +288,40 @@ class TestImportingAReport(unittest.TestCase):
         nvidia = next(g for g in photo.gpus if g.vendor == "NVIDIA")
         self.assertEqual(nvidia.throttle_reasons, ("gpu.throttle.nv.swpower",))
 
+    def test_the_owners_time_zone_from_an_older_version_becomes_utc(self):
+        """Annexes up to 12.9 carry the machine's zoneinfo, which says where
+        its owner lives; a dump of the suite keeps UTC."""
+        import shutil
+
+        from silux import volcado
+
+        copy = self.base / "qemu-kvm"
+        shutil.copytree(EQUIPOS / "qemu-kvm", copy, symlinks=True)
+        zone = copy / "usr/share/zoneinfo/Australia/Melbourne"
+        zone.parent.mkdir(parents=True)
+        zone.write_bytes(b"TZif2 Melbourne")
+        (copy / "etc").mkdir(exist_ok=True)
+        (copy / "etc/localtime").unlink(missing_ok=True)
+        (copy / "etc/localtime").symlink_to("../usr/share/zoneinfo/Australia/Melbourne")
+        target, _photo = self.tool.import_report(
+            self._report(annex.to_text(copy)), "otra-vm", self.base / "equipos")
+        self.assertEqual((target / "etc/localtime").read_bytes(), volcado.UTC_ZONE)
+        self.assertFalse((target / "usr/share/zoneinfo").exists())
+
+    def test_a_zfs_pool_an_older_version_left_in_the_kernel_line_is_covered(self):
+        import shutil
+
+        copy = self.base / "qemu-kvm"
+        shutil.copytree(EQUIPOS / "qemu-kvm", copy, symlinks=True)
+        (copy / "proc/cmdline").write_text(
+            "zfs=tank/ROOT/ana-desktop rw spl.spl_hostid=0x1a2b3c4d quiet\n")
+        target, photo = self.tool.import_report(
+            self._report(annex.to_text(copy)), "otra-vm", self.base / "equipos")
+        written = (target / "proc/cmdline").read_text()
+        self.assertNotIn("tank", written)
+        self.assertNotIn("0x1a2b3c4d", written)
+        self.assertEqual(written, "zfs=… rw spl.spl_hostid=… quiet\n")
+
     def test_the_loader_cache_from_an_older_version_is_left_out(self):
         import shutil
 
