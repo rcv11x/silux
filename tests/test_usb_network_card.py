@@ -47,7 +47,8 @@ class TestTheDatabase(_WithUsbIds):
     def test_the_product_inside_its_vendor(self):
         self.assertEqual(usbids.lookup(0x0BDA, 0x818B),
                          ("Realtek Semiconductor Corp.", "RTL8192EU 802.11b/g/n WLAN Adapter"))
-        self.assertIsNone(usbids.lookup(0x0BDA, 0x0001))
+        # A product its vendor's section lacks: the vendor is still named.
+        self.assertEqual(usbids.lookup(0x0BDA, 0x0001), ("Realtek Semiconductor Corp.", None))
         self.assertIsNone(usbids.lookup(0x1234, 0x818B))
 
 

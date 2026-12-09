@@ -358,10 +358,14 @@ def _usb_identity(device: pathlib.Path) -> dict:
     vendor_id, product_id = hex_field("idVendor"), hex_field("idProduct")
     found = (usbids.lookup(vendor_id, product_id)
              if vendor_id is not None and product_id is not None else None)
-    if found:
+    if found and found[1]:
         data["vendor"], data["model"] = found
     elif product := read_text(str(device / "product")):
-        data["vendor"], data["model"] = read_text(str(device / "manufacturer")) or None, product
+        data["vendor"] = (found[0] if found else None) or read_text(
+            str(device / "manufacturer")) or None
+        data["model"] = product
+    elif found:
+        data["vendor"] = found[0]
     return data
 
 

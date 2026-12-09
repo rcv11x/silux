@@ -61,8 +61,9 @@ def database_path() -> Optional[pathlib.Path]:
 _answered: dict[tuple, Optional[tuple[str, str]]] = {}
 
 
-def lookup(vendor: int, product: int) -> Optional[tuple[str, str]]:
-    """(vendor name, product name), or None if the database lacks either.
+def lookup(vendor: int, product: int) -> Optional[tuple[str, Optional[str]]]:
+    """(vendor name, product name), the product None when the database has
+    the vendor and not it, or None when it lacks the vendor.
 
     A dump answers with what the dumped system's file said, as with pci.ids.
     """
@@ -75,7 +76,7 @@ def lookup(vendor: int, product: int) -> Optional[tuple[str, str]]:
     return tuple(found) if found else None
 
 
-def _lookup(vendor: int, product: int) -> Optional[tuple[str, str]]:
+def _lookup(vendor: int, product: int) -> Optional[tuple[str, Optional[str]]]:
     path = database_path()
     if path is None:
         return None
@@ -89,7 +90,8 @@ def _lookup(vendor: int, product: int) -> Optional[tuple[str, str]]:
     return _answered[key]
 
 
-def _walk(path: pathlib.Path, vendor: int, product: int) -> Optional[tuple[str, str]]:
+def _walk(path: pathlib.Path, vendor: int,
+          product: int) -> Optional[tuple[str, Optional[str]]]:
     vendor_name = None
     try:
         with path.open(encoding="utf-8", errors="replace") as handle:
@@ -104,7 +106,8 @@ def _walk(path: pathlib.Path, vendor: int, product: int) -> Optional[tuple[str, 
                     if int(match.group(1), 16) == product:
                         return vendor_name, match.group(2).strip()
                 elif not line.startswith(("\t", "#")) and line:
-                    return None            # the vendor's section is over
+                    break                  # the vendor's section is over
     except OSError:
         return None
-    return None
+    # The vendor without the product: its name is still known.
+    return (vendor_name, None) if vendor_name else None
