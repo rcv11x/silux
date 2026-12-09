@@ -204,11 +204,11 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
         from silux import i18n
         for dump, top_mhz in (("ryzen9-3900x", 2660), ("i5-8600k", 2750)):
             self.fotos[dump] = shared_snapshot(EQUIPOS / dump)
-            ficha = self._ficha(dump)
+            card = self._ficha(dump)
             gpu = next(g for g in self.fotos[dump].gpus if not g.integrated)
             with self.subTest(dump=dump):
                 self.assertEqual(round(gpu.clocks.core_max_hz / 1e6), top_mhz)
-                self.assertIn(_("gpu.na.amd.noboost"), ficha.card_pie.text())
+                self.assertIn(_("gpu.na.amd.noboost"), card.card_pie.text())
         for language, wrong in (("es", "por debajo"), ("en", "falls short")):
             try:
                 i18n.set_language(language)

@@ -513,7 +513,7 @@ class MonitorPage(ScrollPage):
             lines.append(_("sensors.ppt.apu"))
         if sensor.label_from_board_table:
             lines.append(_("sensors.board_table").format(
-                canal=sensor.key.rpartition("/")[2]))
+                channel=sensor.key.rpartition("/")[2]))
         if sensor.alarm_level == "crítico":
             lines.append(_("sensors.alarm.crit"))
         elif sensor.alarm_level == "alto":
@@ -524,7 +524,7 @@ class MonitorPage(ScrollPage):
         if still := self._tracker.still_beside(sensor, siblings):
             other, spread = still
             lines.append(_("sensors.still").format(
-                n=self._tracker.get(sensor.key).samples, otro=other.label,
+                n=self._tracker.get(sensor.key).samples, other=other.label,
                 d=render.temperature_difference(spread, self._prefs.fahrenheit)))
         return "\n\n".join(lines)
 

@@ -882,8 +882,8 @@ class StoragePage(ScrollPage):
         # answers is made up. An eMMC or an SD card keeps no SMART either.
         virtual = disco.kind == "Virtual"
         mmc = disco.transport == "mmc"
-        sin_smart = not disco.keeps_smart
-        grid.set_visible(_("storage.field.life"), not (de_platos or sin_smart))
+        without_smart = not disco.keeps_smart
+        grid.set_visible(_("storage.field.life"), not (de_platos or without_smart))
         # A counter in a unit nobody knows is not shown: it said less was
         # written than the disk holds.
         sin_unidad = salud.counters_unit_unknown
@@ -896,13 +896,13 @@ class StoragePage(ScrollPage):
         flash_sin_smart = (disco.kind == "Flash" and not bloqueados
                            and salud.power_on_hours is None and disco.temp_c is None)
         grid.set_visible(_("storage.field.written"),
-                         not (sin_unidad or sin_smart or no_lo_cuenta or flash_sin_smart))
+                         not (sin_unidad or without_smart or no_lo_cuenta or flash_sin_smart))
         for clave in ("gpu.sensor.temp", "storage.field.hours"):
-            grid.set_visible(_(clave), not (sin_smart or flash_sin_smart))
+            grid.set_visible(_(clave), not (without_smart or flash_sin_smart))
         # Its diagnosis read and no temperature in it: the disk doesn't give
         # one there, hidden and said below.
         no_temperature = (salud.power_on_hours is not None and disco.temp_c is None
-                          and not (sin_smart or flash_sin_smart))
+                          and not (without_smart or flash_sin_smart))
         if no_temperature:
             grid.set_visible(_("gpu.sensor.temp"), False)
         # drivetemp reads a SATA disk by another command that some support.
@@ -910,7 +910,7 @@ class StoragePage(ScrollPage):
         # An SSD whose SMART was read and gives no wear the way the standard
         # counts it (a KIOXIA's 173 at 141 % says nothing): said, not a dash.
         sin_vida = (salud.power_on_hours is not None and salud.life_left_percent is None
-                    and not (de_platos or sin_smart or flash_sin_smart))
+                    and not (de_platos or without_smart or flash_sin_smart))
         if flash_sin_smart or sin_vida:
             grid.set_visible(_("storage.field.life"), False)
         texto = " ".join(t for t in (

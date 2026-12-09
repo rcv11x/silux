@@ -70,7 +70,7 @@ def core_cells(snapshot: Snapshot, history: dict[int, deque],
         if logical.clock_at_rest and logical.usage_percent is not None:
             cell["usage"] = None
             cell["tooltip"] = _("cpu.thread.at_rest.tip").format(
-                uso=render.percent(logical.usage_percent))
+                usage=render.percent(logical.usage_percent))
         cells.append(cell)
     return cells
 

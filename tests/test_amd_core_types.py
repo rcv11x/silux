@@ -115,7 +115,7 @@ class TestTheirNames(unittest.TestCase):
             with self.subTest(key=key):
                 cpu_type = dataclasses.replace(general, key=key)
                 self.assertEqual(render.core_type_label(cpu_type, hybrid=True),
-                                 _("core.type.amd.zen").format(nombre=name))
+                                 _("core.type.amd.zen").format(name=name))
 
     def test_the_split_by_their_names(self):
         snapshot = shared_snapshot(EQUIPOS / "ryzen-ai9-hx370")

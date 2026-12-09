@@ -34,18 +34,18 @@ class TestLaBarraLateral(unittest.TestCase):
         # The window before this one was checked already: deleted before the
         # next theme, which repolished every window left alive
         # (`qt.close_and_delete`), and the theme put back once per test.
-        anterior = getattr(self, "_ventana_abierta", None)
-        qt.close_and_delete(anterior)
-        if anterior is None:
+        previous = getattr(self, "_open_window", None)
+        qt.close_and_delete(previous)
+        if previous is None:
             normales = Preferences().normalized()
             self.addCleanup(theme.apply, app, normales.theme, normales.density,
                             normales.font_scale)
         prefs = Preferences(**preferencias).normalized()
         theme.apply(app, prefs.theme, prefs.density, prefs.font_scale)
         ventana = MainWindow(prefs)
-        if anterior is None:
-            self.addCleanup(lambda: qt.close_and_delete(self._ventana_abierta))
-        self._ventana_abierta = ventana
+        if previous is None:
+            self.addCleanup(lambda: qt.close_and_delete(self._open_window))
+        self._open_window = ventana
         ventana.resize(900, 680)
         ventana.show()
         for _vez in range(4):

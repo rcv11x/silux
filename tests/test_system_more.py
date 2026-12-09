@@ -237,7 +237,7 @@ class TestTheTexts(unittest.TestCase):
         # report listed it 33 times in one line (December 2026).
         covered = "drkonqi-coredump-processor@….service"
         self.assertEqual(render.failed_units((covered,) * 33 + ("x.service",)),
-                         _("sys.failed.repeated").format(nombre=covered, n=33) + ", x.service")
+                         _("sys.failed.repeated").format(name=covered, n=33) + ", x.service")
         self.assertEqual(render.kernel_errors(system.group_errors(JOURNAL)),
                          _("sys.kerr.kinds").format(n=7, kinds=4))
         self.assertEqual(render.kernel_errors(((JOURNAL[0], 1),)),

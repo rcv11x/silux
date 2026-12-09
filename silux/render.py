@@ -596,7 +596,7 @@ def core_type_label(cpu_type: CpuType, hybrid: bool, translate_key=None) -> str:
         # AMD names neither P nor E: «Zen 5» and «Zen 5c», or what its CPUID
         # says, performance and efficiency.
         if name := amd_core_name(cpu_type):
-            return tr("core.type.amd.zen").format(nombre=name)
+            return tr("core.type.amd.zen").format(name=name)
         keys = {"performance": "core.type.amd.performance",
                 "efficiency": "core.type.amd.efficiency"}
     else:
@@ -3998,7 +3998,7 @@ def failed_units(units) -> Optional[str]:
     counts: dict[str, int] = {}
     for unit in units:
         counts[unit] = counts.get(unit, 0) + 1
-    return ", ".join(name if n == 1 else _("sys.failed.repeated").format(nombre=name, n=n)
+    return ", ".join(name if n == 1 else _("sys.failed.repeated").format(name=name, n=n)
                      for name, n in counts.items())
 
 

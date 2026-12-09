@@ -89,12 +89,12 @@ class TestElArchivo(unittest.TestCase):
         """gigabyte_siv.json, from the it87 driver's configs (GPL-2.0)."""
         import json
 
-        tabla = json.loads((RAIZ / "silux" / "db" / "gigabyte_siv.json").read_text(encoding="utf-8"))
-        texto = _avisos()
-        for nombre, datos in tabla["sources"].items():
-            with self.subTest(fuente=nombre):
-                self.assertRegex(texto, rf"(?im)^## {re.escape(nombre)}\s*$")
-                self.assertIn(datos["repo"], texto)
+        table = json.loads((RAIZ / "silux" / "db" / "gigabyte_siv.json").read_text(encoding="utf-8"))
+        notices = _avisos()
+        for name, source in table["sources"].items():
+            with self.subTest(source=name):
+                self.assertRegex(notices, rf"(?im)^## {re.escape(name)}\s*$")
+                self.assertIn(source["repo"], notices)
 
     def test_every_crate_of_the_native_module_is_named(self):
         """What the native module is built with, from its lock file: a crate

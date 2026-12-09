@@ -785,16 +785,16 @@ class TestMontarDesdeLaTerminal(unittest.TestCase):
         import subprocess
         import sys
 
-        raiz = pathlib.Path(__file__).resolve().parent.parent
+        root = pathlib.Path(__file__).resolve().parent.parent
         mine = {name: os.environ.get(name, "") for name in
                 ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME")}
-        salida = subprocess.run(
+        result = subprocess.run(
             [sys.executable, "tools/montar_equipo.py", "i5-10400", sys.executable, "-c",
              "import os; print('|'.join(os.environ.get(n, '') for n in "
              "('XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME')))"],
-            cwd=raiz, capture_output=True, text=True, timeout=120)
-        self.assertEqual(salida.returncode, 0, salida.stderr[-400:])
-        theirs = salida.stdout.strip().split("|")
+            cwd=root, capture_output=True, text=True, timeout=120)
+        self.assertEqual(result.returncode, 0, result.stderr[-400:])
+        theirs = result.stdout.strip().split("|")
         for (name, value), other in zip(mine.items(), theirs):
             with self.subTest(variable=name):
                 self.assertTrue(other)
