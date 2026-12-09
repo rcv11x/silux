@@ -65,7 +65,7 @@ versions in Spanish.
 - A ZFS pool's partitions no longer count as unmounted space: they show apart, "In a ZFS pool"
 - The fan the firmware describes shows in its own group, "Firmware fan (ACPI)", not as "acpi_fan"
 - The report's annex no longer loses files for happening to hold a monitor's serial number bytes (the SPDs, the time zone): those bytes are only looked for inside an EDID, and elsewhere, the number
-- On NixOS, the report no longer carries the machine's name, which was in the kernel's command line
+- On NixOS, the report no longer carries the machine's name, which was in the kernel's command line, and its annex can be turned into a dump
 - Your CPU test shows once in the comparison, even when the table already has it from your report
 - The processor has the same name on every page, in the report and in the comparison: no "11th Gen" in front, nor "with Radeon … Graphics" or "Eight-Core" after it
 
