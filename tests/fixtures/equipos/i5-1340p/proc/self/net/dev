@@ -1,0 +1,6 @@
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo:  433137    4870    0    0    0     0          0         0   433137    4870    0    0    0     0       0          0
+wlp0s20f3: 611248234  507868    0    0    0     0          0         0 37016891  133104    0   29    0     0       0          0
+ztinterfaz1:     388       4    0    0    0     0          0         0   120615     552    0    0    0     0       0          0
+virbr0:       0       0    0    0    0     0          0         0        0       0    0 3451    0     0       0          0

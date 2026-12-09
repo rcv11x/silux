@@ -1,0 +1,6 @@
+ 0 [Generic        ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xdc5c8000 irq 114
+ 1 [Generic_1      ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xdc5c0000 irq 115
+ 2 [Audio          ]: USB-Audio - HP E34m G4 USB Audio
+                      HP HP E34m G4 USB Audio at usb-0000:67:00.3-1.4, full speed

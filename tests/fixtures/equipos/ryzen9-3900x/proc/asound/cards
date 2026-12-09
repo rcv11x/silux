@@ -1,0 +1,8 @@
+ 0 [HDMI           ]: HDA-Intel - HDA ATI HDMI
+                      HDA ATI HDMI at 0xfcd20000 irq 164
+ 1 [Generic        ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xfcb00000 irq 165
+ 2 [K3             ]: USB-Audio - FiiO K3
+                      GuangZhou FiiO Electronics Co.,Ltd FiiO K3 at usb-0000:0e:00.3-2.3.1, high spee
+ 3 [Snowball       ]: USB-Audio - Blue Snowball
+                      BLUE MICROPHONE Blue Snowball at usb-0000:0e:00.3-2.2.4.3, full speed

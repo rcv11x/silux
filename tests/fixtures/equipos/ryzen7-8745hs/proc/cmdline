@@ -1,0 +1,1 @@
+BOOT_IMAGE=(hd0,gpt2)/vmlinuz-7.3.8-300.fc45.x86_64 root=… ro rootflags=subvol=root rd.luks.uuid=… rd.luks.options=tpm2-device=auto quiet rhgb loglevel=3 video=efifb:off 8250.nr_uarts=0 lp=0

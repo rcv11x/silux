@@ -1,0 +1,612 @@
+{
+ "amdgpu": {
+  "/dev/dri/renderD128": {
+   "arrays_per_engine": 2,
+   "compute_units": 80,
+   "device_id": 29631,
+   "enabled_rb_mask": 65535,
+   "external_rev": 41,
+   "family": 143,
+   "infinity_cache_bytes": 134217728,
+   "is_apu": false,
+   "l2_cache_bytes": null,
+   "max_engine_hz": 2660000000,
+   "max_memory_hz": 1000000000,
+   "render_backends": 16,
+   "shader_engines": 4,
+   "vram_bits": 256,
+   "vram_type": "GDDR6"
+  }
+ },
+ "amdgpu_vbios": {
+  "/dev/dri/renderD128": {
+   "date": "2020-12-02",
+   "version": "020.001.000.047.800216"
+  }
+ },
+ "cpuid": {
+  "*:0:0": [
+   16,
+   1752462657,
+   1145913699,
+   1769238117
+  ],
+  "*:2147483648:0": [
+   2147483680,
+   1752462657,
+   1145913699,
+   1769238117
+  ],
+  "0:1:0": [
+   8851216,
+   1574912,
+   2130194955,
+   395049983
+  ],
+  "0:2147483649:0": [
+   8851216,
+   536870912,
+   1975662591,
+   802421759
+  ],
+  "0:2147483650:0": [
+   541347137,
+   1702525266,
+   540614766,
+   808466739
+  ],
+  "0:2147483651:0": [
+   842080344,
+   1919894317,
+   1917853797,
+   1936024431
+  ],
+  "0:2147483652:0": [
+   544370547,
+   538976288,
+   538976288,
+   2105376
+  ],
+  "0:7:0": [
+   0,
+   563909033,
+   4194308,
+   0
+  ],
+  "0:7:1": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "drm_modes": {
+  "card1": {
+   "DP-1": {
+    "height": 2160,
+    "refresh_hz": 239.99,
+    "width": 3840
+   },
+   "DP-2": {
+    "height": 1600,
+    "refresh_hz": 59.97,
+    "width": 2560
+   },
+   "DP-3": {
+    "height": 2160,
+    "refresh_hz": 60.0,
+    "width": 3840
+   },
+   "HDMI-A-1": {
+    "height": 2160,
+    "refresh_hz": 60.0,
+    "width": 3840
+   }
+  }
+ },
+ "gpuapi": {
+  "consultar": {
+   "failed": {},
+   "failed_said": {},
+   "opencl": [
+    {
+     "compute_units": 40,
+     "driver_version": "3686.0 (HSA1.1,LC)",
+     "global_memory_bytes": 17163091968,
+     "max_clock_mhz": 2660,
+     "name": "gfx1030",
+     "platform": "AMD Accelerated Parallel Processing",
+     "platform_version": "OpenCL 2.1 AMD-APP.dbg (3686.0)",
+     "vendor": "Advanced Micro Devices, Inc.",
+     "version": "OpenCL 2.0 AMD-APP.dbg (3686.0)"
+    }
+   ],
+   "opengl": {
+    "egl_vendor": "Mesa Project",
+    "egl_version": "1.5",
+    "glsl": "4.60",
+    "renderer": "AMD Radeon RX 6900 XT (radeonsi, navi21, ACO, DRM 3.64, 7.3.6-arch1-2)",
+    "vendor": "AMD",
+    "version": "4.6 (Compatibility Profile) Mesa 26.3.1-arch1.3"
+   },
+   "vaapi": [
+    {
+     "codecs": [
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": false,
+       "name": "AV1",
+       "profiles": [
+        "Profile 0"
+       ]
+      },
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": true,
+       "name": "HEVC",
+       "profiles": [
+        "Main",
+        "Main 10"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": true,
+       "name": "H.264",
+       "profiles": [
+        "Constrained Baseline",
+        "Main",
+        "High"
+       ]
+      },
+      {
+       "bits": 10,
+       "decode": true,
+       "encode": false,
+       "name": "VP9",
+       "profiles": [
+        "Profile 0",
+        "Profile 2"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "MPEG-2",
+       "profiles": [
+        "Simple",
+        "Main"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "VC-1",
+       "profiles": [
+        "Simple",
+        "Main",
+        "Advanced"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "JPEG",
+       "profiles": [
+        "Baseline"
+       ]
+      }
+     ],
+     "driver": "Mesa Gallium driver 26.3.1-arch1.3 for AMD Radeon RX 6900 XT (radeonsi, navi21, ACO, DRM 3.64, 7.3.6-arch1-2)",
+     "node": "renderD128",
+     "version": "1.24"
+    }
+   ],
+   "vulkan": [
+    {
+     "api_version": "1.4.363",
+     "device_id": 29631,
+     "device_memory_bytes": 17163091968,
+     "driver_version": 109064193,
+     "instance_version": "1.4.363",
+     "kind": "dedicada",
+     "name": "AMD Radeon RX 6900 XT (RADV NAVI21)",
+     "vendor_id": 4098
+    }
+   ],
+   "vulkan_icds": [
+    "libvulkan_radeon.so",
+    "libvulkan_virtio.so"
+   ],
+   "vulkan_rejected": []
+  }
+ },
+ "ioctl_red": {
+  "br-16e622b4a40d:0x8915": "192.168.1.120",
+  "br-16e622b4a40d:0x891b": "255.255.0.0",
+  "br0:0x8915": "192.168.1.120",
+  "br0:0x891b": "255.255.255.0",
+  "docker0:0x8915": "192.168.1.120",
+  "docker0:0x891b": "255.255.0.0",
+  "enp5s0:0x8915": null,
+  "enp5s0:0x891b": null,
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0",
+  "veth0ee0b9b:0x8915": null,
+  "veth0ee0b9b:0x891b": null,
+  "virbr0:0x8915": "192.168.1.120",
+  "virbr0:0x891b": "255.255.255.0"
+ },
+ "kernel": {
+  "diario_legible": true,
+  "errores": [
+   "virt/tdx: TDX not supported by the host platform",
+   "usb 5-2.2.1: device descriptor read/64, error -32",
+   "usb 5-2.3.4: can't set config #1, error -32",
+   "i2c i2c-0: adapter quirk: msg too long (addr 0x0050, size 256, read)",
+   "i2c i2c-1: adapter quirk: msg too long (addr 0x0050, size 256, read)",
+   "amdgpu 0000:0c:00.0: [drm] *ERROR* dpcd_set_link_settings:1123: core_link_write_dpcd (DP_DOWNSPREAD_CTRL) failed",
+   "amdgpu 0000:0c:00.0: [drm] *ERROR* dpcd_set_link_settings:1128: core_link_write_dpcd (DP_LANE_COUNT_SET) failed",
+   "amdgpu 0000:0c:00.0: [drm] *ERROR* dpcd_set_link_settings:1156: core_link_write_dpcd (DP_LINK_BW_SET) failed",
+   "amdgpu 0000:0c:00.0: [drm] *ERROR* dpcd_set_link_settings:1123: core_link_write_dpcd (DP_DOWNSPREAD_CTRL) failed",
+   "amdgpu 0000:0c:00.0: [drm] *ERROR* dpcd_set_link_settings:1128: core_link_write_dpcd (DP_LANE_COUNT_SET) failed",
+   "amdgpu 0000:0c:00.0: [drm] *ERROR* dpcd_set_link_settings:1156: core_link_write_dpcd (DP_LINK_BW_SET) failed",
+   "amdgpu 0000:0c:00.0: 000000002a645e5d pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 00000000f4cbc618 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 00000000f4cbc618 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 000000002a645e5d pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 00000000b3e732a5 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 00000000f4cbc618 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 000000001018fea7 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 00000000ee7fd6dc pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 00000000cf6fb757 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 00000000f4cbc618 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 000000002a645e5d pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 000000001018fea7 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 00000000a0372f35 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 00000000b3e732a5 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 000000001018fea7 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 000000001018fea7 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 00000000f4cbc618 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 000000001018fea7 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 000000002a645e5d pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 00000000b3e732a5 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 00000000cf6fb757 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 000000001018fea7 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 000000002a645e5d pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 00000000ee7fd6dc pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 000000001018fea7 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 000000001018fea7 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 00000000f4cbc618 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 00000000f4cbc618 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 000000002a645e5d pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 00000000f4cbc618 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 000000001018fea7 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu 0000:0c:00.0: 000000001018fea7 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "amdgpu: Failed to reserve buffers in ttm.",
+   "amdgpu 0000:0c:00.0: 00000000282dadf4 pin failed",
+   "[drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM",
+   "Write-error on swap-device (252:0:11091984)",
+   "Write-error on swap-device (252:0:11092064)",
+   "Write-error on swap-device (252:0:11093288)",
+   "Write-error on swap-device (252:0:11093296)",
+   "Write-error on swap-device (252:0:11093328)",
+   "Write-error on swap-device (252:0:11093336)",
+   "Write-error on swap-device (252:0:11093368)",
+   "Write-error on swap-device (252:0:11093376)",
+   "Write-error on swap-device (252:0:11093408)",
+   "Write-error on swap-device (252:0:11093432)",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "nfs4_schedule_state_manager: kthread_run: -4",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device not accepting address 16, error -71",
+   "xhci_hcd 0000:0e:00.3: ERROR: unexpected setup address command completion code 0x11.",
+   "xhci_hcd 0000:0e:00.3: ERROR: unexpected setup address command completion code 0x11.",
+   "usb 5-2.2.4.4: device not accepting address 16, error -22",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device not accepting address 20, error -71",
+   "usb 5-2.2.4.4: device not accepting address 21, error -71",
+   "usb 5-2.2.4-port4: unable to enumerate USB device",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device not accepting address 22, error -71",
+   "xhci_hcd 0000:0e:00.3: ERROR: unexpected setup address command completion code 0x11.",
+   "xhci_hcd 0000:0e:00.3: ERROR: unexpected setup address command completion code 0x11.",
+   "usb 5-2.2.4.4: device not accepting address 22, error -22",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device descriptor read/64, error -32",
+   "usb 5-2.2.4.4: device not accepting address 25, error -71",
+   "usb 5-2.2.4.4: device not accepting address 26, error -71",
+   "usb 5-2.2.4-port4: unable to enumerate USB device"
+  ]
+ },
+ "modinfo": {
+  "drivetemp": false
+ },
+ "nvml": {
+  "abierta": false
+ },
+ "nvml_calls": {},
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": true,
+  "python3": true,
+  "systemctl": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "1002:73bf|1002:73bf:1849:5212": {
+   "1002:73bf": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Navi 21 [Radeon RX 6800/6800 XT / 6900 XT]"
+   ]
+  },
+  "1002:73bf|1002:ab28|1022:1487|1022:149c|1022:7901|144d:a808|1912:0014|8086:1539": {
+   "1002:73bf": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Navi 21 [Radeon RX 6800/6800 XT / 6900 XT]"
+   ],
+   "1002:ab28": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Navi 21/23 HDMI/DP Audio Controller"
+   ],
+   "1022:1487": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Starship/Matisse HD Audio Controller"
+   ],
+   "1022:149c": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Matisse USB 3.0 Host Controller"
+   ],
+   "1022:7901": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "FCH SATA Controller [AHCI mode]"
+   ],
+   "144d:a808": [
+    "Samsung Electronics Co Ltd",
+    "NVMe SSD Controller SM981/PM981/PM983"
+   ],
+   "1912:0014": [
+    "Renesas Electronics Corp.",
+    "uPD720201 USB 3.0 Host Controller"
+   ],
+   "8086:1539": [
+    "Intel Corporation",
+    "I211 Gigabit Network Connection"
+   ]
+  },
+  "1022:1480|1022:790e": {
+   "1022:1480": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Starship/Matisse Root Complex"
+   ],
+   "1022:790e": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "FCH LPC Bridge"
+   ]
+  },
+  "8086:1539": {
+   "8086:1539": [
+    "Intel Corporation",
+    "I211 Gigabit Network Connection"
+   ]
+  }
+ },
+ "pciids_fabricante": {
+  "1849": "ASRock Incorporation"
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "plasma",
+   "DISPLAY": ":0",
+   "GDMSESSION": null,
+   "LANG": "en_US.UTF-8",
+   "SHELL": "/bin/zsh",
+   "WAYLAND_DISPLAY": "wayland-1",
+   "XDG_CURRENT_DESKTOP": "KDE",
+   "XDG_SESSION_TYPE": "wayland"
+  },
+  "kvm": true,
+  "machine": "x86_64",
+  "procesos": 1139,
+  "software": {
+   "desktop_version": "6.8.4",
+   "packages": [
+    [
+     "pacman",
+     3972
+    ],
+    [
+     "flatpak",
+     7
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "x86_64",
+   "node": "silux-pc",
+   "release": "7.3.6-arch1-2",
+   "system": "Linux",
+   "version": "#1 SMP PREEMPT_DYNAMIC Sat, 28 Nov 2026 21:15:57 +0000"
+  }
+ },
+ "realpath": {
+  "/dev/mapper/luks-00000000-0000-0000-0000-000000000000": "/dev/dm-0",
+  "/dev/nvme0n1p1": "/dev/nvme0n1p1",
+  "/dev/nvme1n1p1": "/dev/nvme1n1p1"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo: 16683470630 54552359    0    0    0     0          0         0 16683470630 54552359    0    0    0     0       0          0\nenp5s0: 769340139175 1385927730    0  633  633     0          0   9621324 479391490703 1200258557    0    0    0     0       0          0\n   br0: 738396767738 1160464709    0  109    0     0          0   9621324 473342465303 1108190091    0    2    0     0       0          0\nvirbr0:       0       0    0    0    0     0          0         0        0       0    0 6399    0     0       0          0\nbr-16e622b4a40d:      84       3    0    0    0     0          0         0 1202422730 7076839    0    8    0     0       0          0\nbr-d820374c0adf: 3784184   20605    0    0    0     0          0         0 1247598204 7107350    0    6    0     0       0          0\nbr-e1e4156a217d:   73136     494    0    0    0     0          0         0 1203174791 7077366    0    5    0     0       0          0\nbr-2c6e74975b8d:    1847      22    0    0    0     0          0         0 1202437726 7076874    0    5    0     0       0          0\nbr-5b62b3da533e:   21361     134    0    0    0     0          0         0 1202674699 7076997    0    5    0     0       0          0\nbr-5b761abd33ae:      84       3    0    0    0     0          0         0 1202427747 7076865    0    4    0     0       0          0\nbr-82708a5624f7: 89534116  410998    0    0    0     0          0         0 1252080496 7487685    0   12    0     0       0          0\ndocker0: 96277872  730716    0    0    0     0          0        16 8829534293 8142897    0   14    0     0       0          0\nveth1953f2b:     126       3    0    0    0     0          0         0 1202496229 7077270    0    0    0     0       0          0\nveth56af34e:     126       3    0    0    0     0          0         0 1202497012 7077276    0    0    0     0       0          0\nvethc1a552b:   80052     494    0    0    0     0          0         0 1203244056 7077777    0    0    0     0       0          0\nveth43096df:   23237     134    0    0    0     0          0         0 1202743894 7077407    0    0    0     0       0          0\nveth2dbfc50: 4072654   20605    0    0    0     0          0         0 1247667314 7107760    0    0    0     0       0          0\nvetha39f0d0:    2029      19    0    0    0     0          0         0 1202505453 7077283    0    0    0     0       0          0\nveth457b7b4:     126       3    0    0    0     0          0         0 1202491925 7077249    0    0    0     0       0          0\nvethace0f76: 95288088  410998    0    0    0     0          0         0 1252149606 7488095    0    0    0     0       0          0\nvethbaceb24:    3132      38    0    0    0     0          0         0 1202596045 7078255    0    0    0     0       0          0\nveth642550a: 18951729   10658    0    0    0     0          0         0 1012973732 5753169    0    0    0     0       0          0\nvethaab5f4f:  642038    5425    0    0    0     0          0         0 982923587 5579784    0    0    0     0       0          0\nveth0ee0b9b:    4211      39    0    0    0     0          0         0  5015936   29694    0    0    0     0       0          0\nveth6ff7e08:     126       3    0    0    0     0          0         0  4945427   29637    0    0    0     0       0          0\nveth863e9c6:    3132      38    0    0    0     0          0         0  5013960   29688    0    0    0     0       0          0\nveth18cf592:     126       3    0    0    0     0          0         0  4944625   29632    0    0    0     0       0          0\nvethce5aad1:     126       3    0    0    0     0          0         0  4944559   29631    0    0    0     0       0          0\nveth1188930:     126       3    0    0    0     0          0         0  4921221   29486    0    0    0     0       0          0\nveth6f12409:    4145      38    0    0    0     0          0         0  4990696   29534    0    0    0     0       0          0\nveth8a0fd86:     126       3    0    0    0     0          0         0  4920471   29481    0    0    0     0       0          0\nveth5c26dcd:     126       3    0    0    0     0          0         0  4920401   29480    0    0    0     0       0          0\nveth4b1c242:    3132      38    0    0    0     0          0         0  4988972   29530    0    0    0     0       0          0\n",
+  "/proc/stat": "cpu  42635219 104184 36711803 942966014 2388478 2138957 2424397 0 0 0\ncpu0 1734724 4341 1536574 38986192 103882 92728 438409 0 0 0\ncpu1 1710880 4581 1700237 39141602 107472 78235 151254 0 0 0\ncpu2 1552514 4353 1500499 39535866 104639 84654 109569 0 0 0\ncpu3 1863109 3996 2046846 38761848 56445 83054 76332 0 0 0\ncpu4 1856431 3931 2014435 38754228 133637 81085 48830 0 0 0\ncpu5 1865709 4214 2015761 38760830 124204 80911 40742 0 0 0\ncpu6 2050116 5726 1073280 39334480 84225 290562 48861 0 0 0\ncpu7 1774526 4682 957524 39954892 83427 74570 40964 0 0 0\ncpu8 1743648 5130 946893 39999941 81710 72738 40181 0 0 0\ncpu9 1847745 4254 1468196 39358514 101066 70114 42399 0 0 0\ncpu10 1652655 4257 1358988 39663910 103696 69179 39599 0 0 0\ncpu11 1625258 3867 1302293 39406060 94398 93945 358828 0 0 0\ncpu12 1842272 4309 1793999 39016275 124481 72095 40279 0 0 0\ncpu13 1646390 3759 1720991 38948285 109174 94441 363459 0 0 0\ncpu14 1831416 5145 1676575 38979044 104387 112575 168151 0 0 0\ncpu15 2083548 3815 2195526 38263133 102933 109539 120730 0 0 0\ncpu16 1878466 3691 2144872 38640527 112017 79316 33919 0 0 0\ncpu17 1924897 3397 2268464 38481158 102347 79234 33708 0 0 0\ncpu18 1706916 5147 969389 40021460 79542 71524 36000 0 0 0\ncpu19 1679354 4789 941869 40073379 84680 70955 35175 0 0 0\ncpu20 1682336 4381 965511 40052786 80010 70105 35002 0 0 0\ncpu21 1697360 4076 1332323 39643327 101534 69184 45482 0 0 0\ncpu22 1657847 4061 1321092 39699338 102453 68503 39701 0 0 0\ncpu23 1727089 4270 1459654 39488926 106106 69701 36813 0 0 0\nintr 11683523030 134 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 626 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 11089 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 511 3236340 0 0 0 0 0 0 0 0 36847801 0 0 0 0 0 0 0 0 1640472 1640138 1640472 1605379 1615315 1596855 1574830 1633606 1584479 1609307 1613006 1634023 1601190 1628242 1607609 1611982 1606037 1658582 1598994 1721019 1636481 1682570 1700516 1741112 1664267 1702371 1722625 1737213 1674243 1710853 1717029 1713103 1693256 1740846 1687795 1723874 1707166 1674009 1709038 1730729 1654538 1617242 1714630 1590367 1586569 1624031 1566510 1638765 1593521 1615815 1400539 0 0 0 0 0 0 0 436575132 0 0 0 1 567096572 572760093 1330817078 827926702 0 0 1650 44365 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 100300695818\nbtime 1796358417\nprocesses 24676629\nprocs_running 6\nprocs_blocked 0\nsoftirq 8674481104 15041152 293792710 2567606 3513466094 3300735 0 49765416 2169756167 1472487 2625318737\n",
+  "/sys/devices/pci0000:00/0000:00:01.2/0000:02:00.0/0000:03:09.0/0000:08:00.0/ata4/host3/target3:0:0/3:0:0:0/block/sda/stat": "    6905        0   168517   273185      495        1     6281     2291        0    69944   277209        0        0        0        0       14     1732\n",
+  "/sys/devices/pci0000:00/0000:00:03.1/0000:0a:00.0/0000:0b:00.0/0000:0c:00.0/gpu_busy_percent": "9\n",
+  "/sys/devices/pci0000:00/0000:00:03.1/0000:0a:00.0/0000:0b:00.0/0000:0c:00.0/hwmon/hwmon3/fan1_input": "0\n",
+  "/sys/devices/pci0000:00/0000:00:03.1/0000:0a:00.0/0000:0b:00.0/0000:0c:00.0/hwmon/hwmon3/freq1_input": "121000000\n",
+  "/sys/devices/pci0000:00/0000:00:03.1/0000:0a:00.0/0000:0b:00.0/0000:0c:00.0/hwmon/hwmon3/freq2_input": "1000000000\n",
+  "/sys/devices/pci0000:00/0000:00:03.1/0000:0a:00.0/0000:0b:00.0/0000:0c:00.0/hwmon/hwmon3/in0_input": "775\n",
+  "/sys/devices/pci0000:00/0000:00:03.1/0000:0a:00.0/0000:0b:00.0/0000:0c:00.0/hwmon/hwmon3/power1_average": "48000000\n",
+  "/sys/devices/pci0000:00/0000:00:03.1/0000:0a:00.0/0000:0b:00.0/0000:0c:00.0/hwmon/hwmon3/temp1_input": "52000\n",
+  "/sys/devices/pci0000:00/0000:00:03.1/0000:0a:00.0/0000:0b:00.0/0000:0c:00.0/hwmon/hwmon3/temp2_input": "58000\n",
+  "/sys/devices/pci0000:00/0000:00:03.1/0000:0a:00.0/0000:0b:00.0/0000:0c:00.0/hwmon/hwmon3/temp3_input": "54000\n",
+  "/sys/devices/pci0000:00/0000:00:08.1/0000:0e:00.3/usb6/6-4/6-4:1.0/host11/target11:0:0/11:0:0:0/block/sdc/stat": "    3869     3850  1336943   120194       58      272     2576     1239        0    26049   122361        0        0        0        0       19      927\n",
+  "/sys/devices/pci0000:00/0000:00:18.3/hwmon/hwmon4/temp1_input": "61000\n",
+  "/sys/devices/pci0000:00/0000:00:18.3/hwmon/hwmon4/temp3_input": "60000\n",
+  "/sys/devices/pci0000:00/0000:00:18.3/hwmon/hwmon4/temp4_input": "50500\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/fan1_input": "1102\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/fan2_input": "706\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/fan3_input": "744\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/fan4_input": "0\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/fan5_input": "2265\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/in0_input": "1440\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/in1_input": "1992\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/in2_input": "2016\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/in3_input": "2028\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/in4_input": "1104\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/in5_input": "924\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/in6_input": "1380\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/in7_input": "3312\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/in8_input": "3264\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/temp1_input": "30000\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/temp2_input": "34000\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/temp3_input": "61000\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/temp4_input": "35000\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/temp5_input": "48000\n",
+  "/sys/devices/platform/it87.2624/hwmon/hwmon6/temp6_input": "51000\n",
+  "/sys/devices/virtual/block/zd0/stat": "      42        0    10496        0        0        0        0        0        0        0        0        0        0        0        0        0        0\n",
+  "/sys/devices/virtual/block/zd16/stat": "      65        0     8706      337        0        0        0        0        0      337      337        0        0        0        0        0        0\n"
+ },
+ "statfs": {
+  "/efi": [
+   261628,
+   218437,
+   218437,
+   4096
+  ],
+  "/media/unidad1": [
+   261628,
+   218437,
+   218437,
+   4096
+  ],
+  "/media/unidad2": [
+   240071742,
+   228052115,
+   215838724,
+   4096
+  ]
+ },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 35657702,
+   "InitRDTimestampMonotonic": 0,
+   "UserspaceTimestampMonotonic": 15751837
+  },
+  "fallidos": [
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "drkonqi-coredump-processor@….service",
+   "systemd-tmpfiles-clean.service"
+  ]
+ },
+ "usbids": {
+  "05e3:0608": [
+   "Genesys Logic, Inc.",
+   "Hub"
+  ],
+  "1997:2433": [
+   "Shenzhen Riitek Technology Co., Ltd",
+   "wireless mini keyboard with touchpad"
+  ]
+ }
+}

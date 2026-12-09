@@ -1,0 +1,14 @@
+/dev/mapper/luks-00000000-0000-0000-0000-000000000000 / btrfs rw,seclabel,noatime,compress-force=zstd:3,ssd,discard=async,space_cache=v2,subvolid=360,subvol=/root 0 0
+/dev/mapper/luks-00000000-0000-0000-0000-000000000000 /home btrfs rw,seclabel,noatime,compress-force=zstd:3,ssd,discard=async,space_cache=v2,subvolid=257,subvol=/home 0 0
+/dev/mapper/luks-00000000-0000-0000-0000-000000000000 /opt btrfs rw,seclabel,noatime,compress-force=zstd:3,ssd,discard=async,space_cache=v2,subvolid=258,subvol=/opt 0 0
+/dev/mapper/luks-00000000-0000-0000-0000-000000000000 /var/cache btrfs rw,seclabel,noatime,compress-force=zstd:3,ssd,discard=async,space_cache=v2,subvolid=259,subvol=/cache 0 0
+/dev/nvme0n1p2 /boot ext4 rw,seclabel,relatime 0 0
+/dev/mapper/luks-00000000-0000-0000-0000-000000000000 /media/unidad1 btrfs rw,seclabel,noatime,compress-force=zstd:3,ssd,discard=async,space_cache=v2,subvolid=262,subvol=/libvirt 0 0
+/dev/mapper/luks-00000000-0000-0000-0000-000000000000 /media/unidad2 btrfs rw,seclabel,noatime,compress-force=zstd:3,ssd,discard=async,space_cache=v2,subvolid=261,subvol=/plm 0 0
+/dev/mapper/luks-00000000-0000-0000-0000-000000000000 /media/unidad3 btrfs rw,seclabel,noatime,compress-force=zstd:3,ssd,discard=async,space_cache=v2,subvolid=260,subvol=/sddm 0 0
+/dev/mapper/luks-00000000-0000-0000-0000-000000000000 /var/log btrfs rw,seclabel,noatime,compress-force=zstd:3,ssd,discard=async,space_cache=v2,subvolid=263,subvol=/log 0 0
+/dev/mapper/luks-00000000-0000-0000-0000-000000000000 /media/unidad4 btrfs rw,seclabel,noatime,compress-force=zstd:3,ssd,discard=async,space_cache=v2,subvolid=264,subvol=/spool 0 0
+/dev/mapper/luks-00000000-0000-0000-0000-000000000000 /media/unidad5 btrfs rw,seclabel,noatime,compress-force=zstd:3,ssd,discard=async,space_cache=v2,subvolid=265,subvol=/tmp 0 0
+/dev/mapper/luks-00000000-0000-0000-0000-000000000000 /media/unidad6 btrfs rw,seclabel,noatime,compress-force=zstd:3,ssd,discard=async,space_cache=v2,subvolid=266,subvol=/ssh 0 0
+/dev/mapper/luks-00000000-0000-0000-0000-000000000001 /media/unidad7 btrfs rw,seclabel,noatime,compress-force=zstd:3,ssd,discard=async,space_cache=v2,subvolid=5,subvol=/ 0 0
+/dev/nvme0n1p1 /boot/efi vfat rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=ascii,shortname=winnt,errors=remount-ro 0 0

@@ -1,0 +1,5 @@
+OD_SCLK:
+0:        800Mhz
+1:       2600Mhz
+OD_RANGE:
+SCLK:     800Mhz       2600Mhz

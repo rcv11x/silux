@@ -1,0 +1,1 @@
+BOOT_IMAGE=/vmlinuz-7.3.7+deb14-amd64 root=… ro rootflags=subvol=@ quiet

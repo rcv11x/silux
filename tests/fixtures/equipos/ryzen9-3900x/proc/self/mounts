@@ -1,0 +1,3 @@
+/dev/nvme1n1p1 /media/unidad1 vfat rw,relatime,fmask=0022,dmask=0022,codepage=437,iocharset=ascii,shortname=mixed,utf8,errors=remount-ro 0 0
+/dev/nvme0n1p1 /efi vfat rw,relatime,fmask=0022,dmask=0022,codepage=437,iocharset=ascii,shortname=mixed,utf8,errors=remount-ro 0 0
+/dev/mapper/luks-00000000-0000-0000-0000-000000000000 /media/unidad2 ext4 rw,nosuid,nodev,relatime,errors=remount-ro 0 0

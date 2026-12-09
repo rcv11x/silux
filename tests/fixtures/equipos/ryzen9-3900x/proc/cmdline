@@ -1,0 +1,1 @@
+zfs=zroot/ROOT/default rw loglevel=3 spl.spl_hostid=0x00bab10c
