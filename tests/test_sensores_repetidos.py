@@ -139,10 +139,11 @@ class TestEnLaPaginaDeSensores(unittest.TestCase):
 
         pie = pagina.absent.text()
         self.assertIn(_("sensors.mirror").format(espejo="Gigabyte", chip="it8688", n=6), pie)
-        # El que se esconde no sale además como «numera sin decir dónde».
+        # El que se esconde no sale además como «numera sin decir dónde», y
+        # las del chip ya tienen los nombres de Gigabyte: ninguna línea así.
         sin_nombre = [l for l in pie.split("\n")
                       if l == _("sensors.unnamed.temps").format(chips="it8688")]
-        self.assertEqual(len(sin_nombre), 1, pie)
+        self.assertEqual(len(sin_nombre), 0, pie)
         self.assertIn(str(sum(1 for s in f.sensors if not s.mirror_of)),
                       pagina._cuenta_completa)
 

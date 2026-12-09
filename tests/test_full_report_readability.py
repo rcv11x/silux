@@ -60,8 +60,11 @@ class TestReadability(unittest.TestCase):
                 self.assertEqual(len(cells), len(set(cells)))
 
     def test_multi_line_notes_keep_their_lines(self):
+        # The foot's notes, each on its line: the chip's numbered voltages and
+        # the ACPI zones' fixed values (its temperatures have Gigabyte's names).
         sensors = self.section(_("nav.sensors"))
-        notes = [line for line in sensors.splitlines() if line.startswith("it8688:")]
+        notes = [line for line in sensors.splitlines()
+                 if line.startswith(("it8688:", "ACPI:"))]
         self.assertGreaterEqual(len(notes), 2)
 
     def test_combo_boxes_say_their_value(self):
