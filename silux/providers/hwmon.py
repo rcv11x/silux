@@ -80,7 +80,7 @@ CPU_CHIP = re.compile(r"^(coretemp|k10temp|k8temp|zenpower|cpu_thermal|fam15h_po
 # firmware (dell_smm, thinkpad, hp) and the chipset's sensors are the
 # machine's too.
 BOARD_CHIP = re.compile(
-    r"^(nct\d+|it\d+|w836\d+|f71\d+|smsc|lm\d+|nzxt|asus|acpitz|thermal"
+    r"^(nct\d+|it\d+|w836\d+|f71\d+|smsc|lm\d+|nzxt|asus|acpitz|thermal|atk0110"
     r"|\w+_wmi|dell_smm|thinkpad|hp$|pch_\w+|prom21_xhci)")
 # Drivers that read not their own chip but another driver's, another way:
 # `gigabyte_wmi` asks the board's firmware for its Super I/O's temperatures,
@@ -110,8 +110,10 @@ MEMORY_CHIP = re.compile(r"^(spd5118|jc42)")
 WIFI_CHIP = re.compile(r"^(iwlwifi|mt79|ath\d+k?)")
 GPU_CHIP = re.compile(r"^(amdgpu|radeon|i915|xe|nouveau)")
 
-# Super I/O chips: without any, the board is giving no fans.
-SUPERIO_CHIPS = re.compile(r"^(nct\d+|it\d+|w836\d+|f71\d+|smsc|nzxt|asus)")
+# Super I/O chips: without any, the board is giving no fans. ASUS's ATK0110
+# (`atk0110`, drivers/hwmon/asus_atk0110.c) is the board's own monitor read
+# through its firmware: its Super I/O's driver would read the same again.
+SUPERIO_CHIPS = re.compile(r"^(nct\d+|it\d+|w836\d+|f71\d+|smsc|nzxt|asus|atk0110)")
 
 _CORE_LABEL = re.compile(r"^Core\s+(\d+)$", re.IGNORECASE)
 _PACKAGE_LABEL = re.compile(r"^(Package id \d+|Tdie|Tctl|CPU Temperature)$", re.IGNORECASE)
