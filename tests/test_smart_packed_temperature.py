@@ -3,8 +3,8 @@ smartctl reads it by default: the office's KIOXIA-EXCERIA S read
 «72 · en crudo 176 094 576 668» where smartctl says «27 (Min/Max 14/41)».
 
 The raw value is Silux's reading of the drive; smartctl's 27 was another
-moment (the lowest and highest agree). The SanDisk SSD PLUS over USB in
-Felix's reports packs the same way: 29 °C, as its temperature said.
+moment (the lowest and highest agree). A SanDisk SSD PLUS over USB in
+another report packs the same way: 29 °C, as its temperature said.
 """
 
 import unittest

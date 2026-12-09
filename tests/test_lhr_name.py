@@ -1,5 +1,5 @@
 """NVIDIA sells its «Lite Hash Rate» revisions as LHR: «GeForce RTX 3070
-Lite Hash Rate», as pci.ids writes it, ate the title of Felix's 5800X's
+Lite Hash Rate», as pci.ids writes it, ate the title of a Ryzen 7 5800X's
 Graphics page. The revision stays in the name, short."""
 
 import unittest

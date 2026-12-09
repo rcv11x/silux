@@ -1,6 +1,6 @@
 """A laptop maker's firmware sensors belong to the machine.
 
-The Vostro A840 and the Latitude E6400 (Felix's prueba13 reports) showed a
+A Vostro A840's and a Latitude E6400's reports showed a
 device called «dell_smm» with «CPU (dell_smm)» twice; the ThinkPads one
 called «thinkpad», HP's «hp», a FX's «fam15h_power». Now they hang from the
 machine (or the processor), two readings of one chip with the same name

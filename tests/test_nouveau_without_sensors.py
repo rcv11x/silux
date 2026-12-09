@@ -1,5 +1,5 @@
 """A GeForce RTX 3070 with nouveau, from Linux Mint run from a USB stick
-(Felix's prueba13 report): nouveau registers no hwmon for it, so there is
+(from a report): nouveau registers no hwmon for it, so there is
 no temperature either. The notice said «with nouveau you're left with the
 temperature», and Graphics showed «Temperature: —». The card has its
 sensor: what is missing is the driver's, and every page says so, never that

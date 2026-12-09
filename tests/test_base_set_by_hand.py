@@ -1,5 +1,5 @@
 """A Ryzen 7 5800X with its base set to 4.2 GHz in the BIOS and Core
-Performance Boost off (Felix's prueba13 report).
+Performance Boost off, from a report.
 
 The firmware took the `cpb` flag away and `cpufreq/boost` reads 0: turbo
 is off, not missing, since AMD lists a 4.7 GHz boost for the model. And

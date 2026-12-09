@@ -79,7 +79,7 @@ class TestAUsbStick(unittest.TestCase):
 
     STICK = "/sys/devices/pci0000:00/0000:00:15.0/usb2/2-2"
     DISK = STICK + "/2-2:1.0/host2/target2:0:0/2:0:0:0"
-    SERIAL = "E0D55EA574F2F3A0B9E30F1B"
+    SERIAL = "E0D55EA5000000000000F00D"
 
     def _add(self, root):
         for name, value in (("idVendor", "0951"), ("idProduct", "1666"), ("speed", "5000"),
@@ -123,9 +123,9 @@ class TestAUsbBridge(unittest.TestCase):
     SERIAL = "A1B2C3D4E5F6"
     # The disk's own serial, its WWN and its partition table's UUID, in the
     # record udev wrote when its ata_id asked the disk through the bridge.
-    DISK_SERIAL = "50026B7785F2A9C1"
-    WWN = "0x50026b7785f2a9c1"
-    TABLE_UUID = "9cf4b6f1-70b8-7962-4582-b467b28d9ac1"
+    DISK_SERIAL = "50026B7700000001"
+    WWN = "0x50026b7700000001"
+    TABLE_UUID = "00000000-0000-4000-8000-000000000001"
     UDEV_RECORD = (
         f"S:disk/by-id/ata-KINGSTON_SA400S37240G_{DISK_SERIAL}\n"
         "S:disk/by-path/pci-0000:0b:00.3-usb-0:3:1.0-scsi-0:0:0:0\n"

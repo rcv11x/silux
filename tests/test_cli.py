@@ -180,8 +180,8 @@ class TestElArbolDeSensoresEnLaTerminal(unittest.TestCase):
             self.assertNotIn("{", texto)
 
     def test_the_plain_dump_neither(self):
-        """The plain dump's Sensors said «cat.temperature» too (Felix's
-        prueba13 5800X), and «Micro-Star International Co., Ltd. [MSI]» for
+        """The plain dump's Sensors said «cat.temperature» too (a Ryzen 7
+        5800X's report), and «Micro-Star International Co., Ltd. [MSI]» for
         who built the card."""
         from silux import cli
         from tests.test_equipos import EQUIPOS, shared_snapshot

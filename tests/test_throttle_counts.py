@@ -1,4 +1,4 @@
-"""The T480s's thermal throttling (Felix's prueba13 report): «128753 on the
+"""A ThinkPad T480s's thermal throttling, from a report: «128753 on the
 cores (0.0 s)». Thousands with their separator, and no time where the
 kernel counted the events without one: 128 753 of them in 0 ms don't add
 up."""

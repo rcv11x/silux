@@ -1,5 +1,5 @@
 """An Atheros AR242x declares the PCI class of an Ethernet controller: in
-the Vostro A840 (Felix's prueba13 report) Placa base listed it as
+a Vostro A840's report, Placa base listed it as
 «Ethernet». Its radio hangs from it (`ieee80211/`), and it is a Wi-Fi."""
 
 import unittest
