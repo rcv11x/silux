@@ -41,7 +41,3 @@ Start with [AGENTS.md](../AGENTS.md) (the rules and how work is done) and
 | [benchmark.md](benchmark.md) | Spanish | The processor test: its score and its comparison |
 | [prueba-de-memoria.md](prueba-de-memoria.md) | Spanish | The memory test, how to repeat it and its validation ([figures](prueba-de-memoria-cifras.md)) |
 | [prueba-de-disco.md](prueba-de-disco.md) | Spanish | The disk test, how to repeat it with fio and its validation |
-
-`capturas/` holds three screenshots made for the Portable Linux Apps page.
-Nothing in the repository uses them; check what that page links to before
-moving or removing them.
