@@ -1588,6 +1588,7 @@
   "net.gateway2": "gateway {ip}",
   "net.kind.ethernet": "Ethernet",
   "net.kind.loopback": "Loopback",
+  "net.kind.mobile": "Mobile broadband",
   "net.kind.otro": "Other",
   "net.kind.puente": "Bridge",
   "net.kind.virtual": "Virtual",

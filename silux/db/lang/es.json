@@ -1588,6 +1588,7 @@
   "net.gateway2": "puerta {ip}",
   "net.kind.ethernet": "Ethernet",
   "net.kind.loopback": "Bucle local",
+  "net.kind.mobile": "Banda ancha móvil",
   "net.kind.otro": "Otro",
   "net.kind.puente": "Puente",
   "net.kind.virtual": "Virtual",

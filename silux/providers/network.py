@@ -38,8 +38,10 @@ SIOCGIFNETMASK = 0x891B
 COUNTERS = ("rx_bytes", "tx_bytes", "rx_packets", "tx_packets",
               "rx_errors", "tx_errors", "rx_dropped", "tx_dropped")
 
-# `type` in sysfs, from the kernel's ARPHRD_* values.
-TYPE_ETHERNET, TYPE_LOOPBACK = 1, 772
+# `type` in sysfs, from the kernel's ARPHRD_* values (include/uapi/linux/if_arp.h).
+# RAWIP is IP with no link layer: what a mobile broadband modem carries.
+TYPE_ETHERNET, TYPE_RAWIP, TYPE_LOOPBACK = 1, 519, 772
+_PCI_ADDRESS = re.compile(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]")
 
 # Interfaces that exist but aren't a card: VM bridges, tunnels, containers.
 # Shown anyway (libvirt users want to see their bridge), marked for what they
@@ -270,7 +272,29 @@ def _kind(name: str, base: pathlib.Path, arphrd: Optional[int]) -> str:
         return "puente"
     if name.startswith(VIRTUAL_PREFIXES) or not (base / "device").exists():
         return "virtual"
+    if arphrd == TYPE_RAWIP or "wwan" in _device_path(base).parts:
+        return "mobile"
     return "ethernet" if arphrd == TYPE_ETHERNET else "otro"
+
+
+def _device_path(base: pathlib.Path) -> pathlib.Path:
+    """Where the interface's device is in sysfs, or an empty path."""
+    try:
+        return (base / "device").resolve()
+    except OSError:
+        return pathlib.Path()
+
+
+def _pci_card(base: pathlib.Path) -> Optional[pathlib.Path]:
+    """The PCI card behind the interface: its own `device`, or for a WWAN
+    modem, the card up its chain (MHI sits between them). Other chains are
+    not climbed: above an SDIO Wi-Fi is the SD controller, another card."""
+    device = _device_path(base)
+    if _PCI_ADDRESS.fullmatch(device.name):
+        return device
+    if "wwan" in device.parts:
+        return next((p for p in device.parents if _PCI_ADDRESS.fullmatch(p.name)), None)
+    return None
 
 
 def _has_wired_port(bridge: str) -> bool:
@@ -289,11 +313,16 @@ def _has_wired_port(bridge: str) -> bool:
 
 
 def _driver(base: pathlib.Path) -> Optional[str]:
-    link = base / "device" / "driver"
-    try:
-        return link.resolve().name if link.exists() else None
-    except OSError:
-        return None
+    """The device's driver; for a WWAN modem, whose own device has none, its
+    card's."""
+    for device in (base / "device", _pci_card(base)):
+        link = device / "driver" if device is not None else None
+        try:
+            if link is not None and link.exists():
+                return link.resolve().name
+        except OSError:
+            pass
+    return None
 
 
 # A USB interface's name: its device («1-3», port 3 of bus 1) and, after the
@@ -338,8 +367,8 @@ def _usb_identity(device: pathlib.Path) -> dict:
 
 def _pci_identity(base: pathlib.Path) -> dict:
     """The card's model, if it sits on the PCI bus."""
-    device = base / "device"
-    if not device.exists():
+    device = _pci_card(base)
+    if device is None:
         return {}
 
     def hex_field(field: str) -> Optional[int]:
@@ -350,11 +379,7 @@ def _pci_identity(base: pathlib.Path) -> dict:
             return None
 
     vendor_id, device_id = hex_field("vendor"), hex_field("device")
-    data: dict = {}
-    try:
-        data["pci_slot"] = device.resolve().name
-    except OSError:
-        pass
+    data: dict = {"pci_slot": device.name}
     if vendor_id is None or device_id is None:
         return data
 

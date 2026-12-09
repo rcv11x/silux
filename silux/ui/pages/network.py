@@ -54,8 +54,8 @@ TRAFFIC_HEADERS = ("net.col.iface", "net.col.down", "net.col.up", "net.col.recei
                    "net.col.sent", "net.col.packets", "net.col.lost")
 
 # En qué orden se enseñan: primero la que da servicio, al final lo virtual.
-PRIORIDAD = {"ethernet": 0, "wifi": 1, "puente": 2, "virtual": 3,
-             "otro": 4, "loopback": 5}
+PRIORIDAD = {"ethernet": 0, "wifi": 1, "mobile": 2, "puente": 3, "virtual": 4,
+             "otro": 5, "loopback": 6}
 
 
 def _orden(interfaz: NetworkInterface) -> tuple:
