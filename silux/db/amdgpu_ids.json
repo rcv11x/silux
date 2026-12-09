@@ -1,0 +1,1183 @@
+{
+ "schema": 1,
+ "sources": {
+  "libdrm": {
+   "repo": "https://gitlab.freedesktop.org/mesa/libdrm",
+   "tag": "libdrm-2.4.134",
+   "files": [
+    "data/amdgpu.ids"
+   ]
+  }
+ },
+ "devices": {
+  "1114": {
+   "c2": "AMD Radeon 860M Graphics",
+   "c3": "AMD Radeon 840M Graphics",
+   "d2": "AMD Radeon 860M Graphics",
+   "d3": "AMD Radeon 840M Graphics",
+   "e2": "AMD Radeon 860M Graphics",
+   "e4": "AMD Radeon 860M Graphics",
+   "e5": "AMD Radeon 840M Graphics",
+   "e9": "AMD Radeon 860M Graphics",
+   "ea": "AMD Radeon 840M Graphics",
+   "ed": "AMD Radeon 860M Graphics",
+   "ee": "AMD Radeon 840M Graphics",
+   "f2": "AMD Radeon 860M Graphics",
+   "f3": "AMD Radeon 840M Graphics",
+   "f9": "AMD Radeon 860M Graphics",
+   "fa": "AMD Radeon 840M Graphics",
+   "fc": "AMD Radeon 860M Graphics",
+   "fd": "AMD Radeon 840M Graphics"
+  },
+  "1309": {
+   "00": "AMD Radeon R7 Graphics"
+  },
+  "130a": {
+   "00": "AMD Radeon R6 Graphics"
+  },
+  "130b": {
+   "00": "AMD Radeon R4 Graphics"
+  },
+  "130c": {
+   "00": "AMD Radeon R7 Graphics"
+  },
+  "130d": {
+   "00": "AMD Radeon R6 Graphics"
+  },
+  "130e": {
+   "00": "AMD Radeon R5 Graphics"
+  },
+  "130f": {
+   "00": "AMD Radeon R7 Graphics",
+   "d4": "AMD Radeon R7 Graphics",
+   "d5": "AMD Radeon R7 Graphics",
+   "d6": "AMD Radeon R7 Graphics",
+   "d7": "AMD Radeon R7 Graphics"
+  },
+  "1313": {
+   "00": "AMD Radeon R7 Graphics",
+   "d4": "AMD Radeon R7 Graphics",
+   "d5": "AMD Radeon R7 Graphics",
+   "d6": "AMD Radeon R7 Graphics"
+  },
+  "1315": {
+   "00": "AMD Radeon R5 Graphics",
+   "d4": "AMD Radeon R5 Graphics",
+   "d5": "AMD Radeon R5 Graphics",
+   "d6": "AMD Radeon R5 Graphics",
+   "d7": "AMD Radeon R5 Graphics"
+  },
+  "1316": {
+   "00": "AMD Radeon R5 Graphics"
+  },
+  "1318": {
+   "00": "AMD Radeon R5 Graphics"
+  },
+  "131b": {
+   "00": "AMD Radeon R4 Graphics"
+  },
+  "131c": {
+   "00": "AMD Radeon R7 Graphics"
+  },
+  "131d": {
+   "00": "AMD Radeon R6 Graphics"
+  },
+  "1435": {
+   "ae": "AMD Custom GPU 0932"
+  },
+  "1506": {
+   "c1": "AMD Radeon 610M",
+   "c2": "AMD Radeon 610M",
+   "c3": "AMD Radeon 610M",
+   "c4": "AMD Radeon 610M"
+  },
+  "150e": {
+   "c1": "AMD Radeon 890M Graphics",
+   "c4": "AMD Radeon 880M Graphics",
+   "c5": "AMD Radeon 890M Graphics",
+   "c6": "AMD Radeon 890M Graphics",
+   "c7": "AMD Radeon 890M Graphics",
+   "d1": "AMD Radeon 890M Graphics",
+   "d2": "AMD Radeon 880M Graphics",
+   "d3": "AMD Radeon 890M Graphics",
+   "e1": "AMD Radeon 890M Graphics",
+   "e3": "AMD Radeon 890M Graphics",
+   "e4": "AMD Radeon 890M Graphics",
+   "f1": "AMD Radeon 890M Graphics",
+   "f3": "AMD Radeon 890M Graphics"
+  },
+  "1586": {
+   "c1": "AMD Radeon 8060S Graphics",
+   "c2": "AMD Radeon 8050S Graphics",
+   "c3": "AMD Radeon 8060S Graphics",
+   "c4": "AMD Radeon 8050S Graphics",
+   "c6": "AMD Radeon 8060S Graphics",
+   "d1": "AMD Radeon 8060S Graphics",
+   "d2": "AMD Radeon 8050S Graphics",
+   "d4": "AMD Radeon 8050S Graphics",
+   "d5": "AMD Radeon 8040S Graphics"
+  },
+  "15bf": {
+   "00": "AMD Radeon 780M Graphics",
+   "01": "AMD Radeon 760M Graphics",
+   "02": "AMD Radeon 780M Graphics",
+   "03": "AMD Radeon 760M Graphics",
+   "05": "AMD Radeon 760M Graphics",
+   "06": "AMD Radeon 780M Graphics",
+   "07": "AMD Radeon 740M Graphics",
+   "08": "AMD Radeon 740M Graphics",
+   "c1": "AMD Radeon 780M Graphics",
+   "c2": "AMD Radeon 780M Graphics",
+   "c3": "AMD Radeon 760M Graphics",
+   "c4": "AMD Radeon 780M Graphics",
+   "c5": "AMD Radeon 740M Graphics",
+   "c6": "AMD Radeon 780M Graphics",
+   "c7": "AMD Radeon 780M Graphics",
+   "c8": "AMD Radeon 760M Graphics",
+   "c9": "AMD Radeon 780M Graphics",
+   "ca": "AMD Radeon 740M Graphics",
+   "cb": "AMD Radeon 760M Graphics",
+   "cc": "AMD Radeon 740M Graphics",
+   "cd": "AMD Radeon 760M Graphics",
+   "ce": "AMD Radeon 740M Graphics",
+   "cf": "AMD Radeon 780M Graphics",
+   "d0": "AMD Radeon 780M Graphics",
+   "d1": "AMD Radeon 780M Graphics",
+   "d2": "AMD Radeon 780M Graphics",
+   "d3": "AMD Radeon 780M Graphics",
+   "d4": "AMD Radeon 780M Graphics",
+   "d5": "AMD Radeon 760M Graphics",
+   "d6": "AMD Radeon 760M Graphics",
+   "d7": "AMD Radeon 780M Graphics",
+   "d8": "AMD Radeon 740M Graphics",
+   "d9": "AMD Radeon 780M Graphics",
+   "da": "AMD Radeon 780M Graphics",
+   "db": "AMD Radeon 760M Graphics",
+   "dc": "AMD Radeon 760M Graphics",
+   "dd": "AMD Radeon 780M Graphics",
+   "de": "AMD Radeon 740M Graphics",
+   "df": "AMD Radeon 760M Graphics",
+   "f0": "AMD Radeon 760M Graphics"
+  },
+  "15c8": {
+   "c1": "AMD Radeon 740M Graphics",
+   "c2": "AMD Radeon 740M Graphics",
+   "c3": "AMD Radeon 740M Graphics",
+   "c4": "AMD Radeon 740M Graphics",
+   "c5": "AMD Radeon 740M Graphics",
+   "c6": "AMD Radeon 740M Graphics",
+   "c7": "AMD Radeon 740M Graphics",
+   "c8": "AMD Radeon 740M Graphics",
+   "d1": "AMD Radeon 740M Graphics",
+   "d2": "AMD Radeon 740M Graphics",
+   "d3": "AMD Radeon 740M Graphics",
+   "d4": "AMD Radeon 740M Graphics",
+   "d5": "AMD Radeon 740M Graphics",
+   "d6": "AMD Radeon 740M Graphics",
+   "d7": "AMD Radeon 740M Graphics",
+   "d8": "AMD Radeon 740M Graphics"
+  },
+  "15d8": {
+   "00": "AMD Radeon RX Vega 8 Graphics WS",
+   "93": "AMD Radeon Vega 1 Graphics",
+   "a1": "AMD Radeon Vega 10 Graphics",
+   "a2": "AMD Radeon Vega 8 Graphics",
+   "a3": "AMD Radeon Vega 6 Graphics",
+   "a4": "AMD Radeon Vega 3 Graphics",
+   "b1": "AMD Radeon Vega 10 Graphics",
+   "b2": "AMD Radeon Vega 8 Graphics",
+   "b3": "AMD Radeon Vega 6 Graphics",
+   "b4": "AMD Radeon Vega 3 Graphics",
+   "c1": "AMD Radeon Vega 10 Graphics",
+   "c2": "AMD Radeon Vega 8 Graphics",
+   "c3": "AMD Radeon Vega 6 Graphics",
+   "c4": "AMD Radeon Vega 3 Graphics",
+   "c5": "AMD Radeon Vega 3 Graphics",
+   "c8": "AMD Radeon Vega 11 Graphics",
+   "c9": "AMD Radeon Vega 8 Graphics",
+   "ca": "AMD Radeon Vega 11 Graphics",
+   "cb": "AMD Radeon Vega 8 Graphics",
+   "cc": "AMD Radeon Vega 3 Graphics",
+   "ce": "AMD Radeon Vega 3 Graphics",
+   "cf": "AMD Ryzen Embedded R1305G with Radeon Vega Gfx",
+   "d1": "AMD Radeon Vega 10 Graphics",
+   "d2": "AMD Radeon Vega 8 Graphics",
+   "d3": "AMD Radeon Vega 6 Graphics",
+   "d4": "AMD Radeon Vega 3 Graphics",
+   "d8": "AMD Radeon Vega 11 Graphics",
+   "d9": "AMD Radeon Vega 8 Graphics",
+   "da": "AMD Radeon Vega 11 Graphics",
+   "dc": "AMD Radeon Vega 3 Graphics",
+   "dd": "AMD Radeon Vega 3 Graphics",
+   "de": "AMD Radeon Vega 3 Graphics",
+   "df": "AMD Radeon Vega 3 Graphics",
+   "e3": "AMD Radeon Vega 3 Graphics",
+   "e4": "AMD Ryzen Embedded R1102G with Radeon Vega Gfx"
+  },
+  "15dd": {
+   "81": "AMD Ryzen Embedded V1807B with Radeon Vega Gfx",
+   "82": "AMD Ryzen Embedded V1756B with Radeon Vega Gfx",
+   "83": "AMD Ryzen Embedded V1605B with Radeon Vega Gfx",
+   "84": "AMD Radeon Vega 6 Graphics",
+   "85": "AMD Ryzen Embedded V1202B with Radeon Vega Gfx",
+   "86": "AMD Radeon Vega 11 Graphics",
+   "88": "AMD Radeon Vega 8 Graphics",
+   "c1": "AMD Radeon Vega 11 Graphics",
+   "c2": "AMD Radeon Vega 8 Graphics",
+   "c3": "AMD Radeon Vega 3 / 10 Graphics",
+   "c4": "AMD Radeon Vega 8 Graphics",
+   "c5": "AMD Radeon Vega 3 Graphics",
+   "c6": "AMD Radeon Vega 11 Graphics",
+   "c8": "AMD Radeon Vega 8 Graphics",
+   "c9": "AMD Radeon Vega 11 Graphics",
+   "ca": "AMD Radeon Vega 8 Graphics",
+   "cb": "AMD Radeon Vega 3 Graphics",
+   "cc": "AMD Radeon Vega 6 Graphics",
+   "ce": "AMD Radeon Vega 3 Graphics",
+   "cf": "AMD Radeon Vega 3 Graphics",
+   "d0": "AMD Radeon Vega 10 Graphics",
+   "d1": "AMD Radeon Vega 8 Graphics",
+   "d3": "AMD Radeon Vega 11 Graphics",
+   "d5": "AMD Radeon Vega 8 Graphics",
+   "d6": "AMD Radeon Vega 11 Graphics",
+   "d7": "AMD Radeon Vega 8 Graphics",
+   "d8": "AMD Radeon Vega 3 Graphics",
+   "d9": "AMD Radeon Vega 6 Graphics",
+   "e1": "AMD Radeon Vega 3 Graphics",
+   "e2": "AMD Radeon Vega 3 Graphics"
+  },
+  "163f": {
+   "ae": "AMD Custom GPU 0405",
+   "e1": "AMD Custom GPU 0405"
+  },
+  "164e": {
+   "d8": "AMD Radeon 610M",
+   "d9": "AMD Radeon 610M",
+   "da": "AMD Radeon 610M",
+   "db": "AMD Radeon 610M",
+   "dc": "AMD Radeon 610M"
+  },
+  "1681": {
+   "06": "AMD Radeon 680M",
+   "07": "AMD Radeon 660M",
+   "0a": "AMD Radeon 680M",
+   "0b": "AMD Radeon 660M",
+   "c7": "AMD Radeon 680M",
+   "c8": "AMD Radeon 680M",
+   "c9": "AMD Radeon 660M"
+  },
+  "1900": {
+   "01": "AMD Radeon 780M Graphics",
+   "02": "AMD Radeon 760M Graphics",
+   "03": "AMD Radeon 780M Graphics",
+   "04": "AMD Radeon 760M Graphics",
+   "05": "AMD Radeon 780M Graphics",
+   "06": "AMD Radeon 780M Graphics",
+   "07": "AMD Radeon 760M Graphics",
+   "b0": "AMD Radeon 780M Graphics",
+   "b1": "AMD Radeon 780M Graphics",
+   "b2": "AMD Radeon 780M Graphics",
+   "b3": "AMD Radeon 780M Graphics",
+   "b4": "AMD Radeon 780M Graphics",
+   "b5": "AMD Radeon 780M Graphics",
+   "b6": "AMD Radeon 780M Graphics",
+   "b7": "AMD Radeon 760M Graphics",
+   "b8": "AMD Radeon 760M Graphics",
+   "b9": "AMD Radeon 780M Graphics",
+   "ba": "AMD Radeon 780M Graphics",
+   "bb": "AMD Radeon 780M Graphics",
+   "c0": "AMD Radeon 780M Graphics",
+   "c1": "AMD Radeon 760M Graphics",
+   "c2": "AMD Radeon 780M Graphics",
+   "c3": "AMD Radeon 760M Graphics",
+   "c4": "AMD Radeon 780M Graphics",
+   "c5": "AMD Radeon 780M Graphics",
+   "c6": "AMD Radeon 760M Graphics",
+   "c7": "AMD Radeon 780M Graphics",
+   "c8": "AMD Radeon 760M Graphics",
+   "c9": "AMD Radeon 780M Graphics",
+   "ca": "AMD Radeon 760M Graphics",
+   "cb": "AMD Radeon 780M Graphics",
+   "cc": "AMD Radeon 780M Graphics",
+   "cd": "AMD Radeon 760M Graphics",
+   "ce": "AMD Radeon 780M Graphics",
+   "cf": "AMD Radeon 760M Graphics",
+   "d0": "AMD Radeon 780M Graphics",
+   "d1": "AMD Radeon 760M Graphics",
+   "d2": "AMD Radeon 780M Graphics",
+   "d3": "AMD Radeon 760M Graphics",
+   "d4": "AMD Radeon 780M Graphics",
+   "d5": "AMD Radeon 780M Graphics",
+   "d6": "AMD Radeon 760M Graphics",
+   "d7": "AMD Radeon 780M Graphics",
+   "d8": "AMD Radeon 760M Graphics",
+   "d9": "AMD Radeon 780M Graphics",
+   "da": "AMD Radeon 760M Graphics",
+   "db": "AMD Radeon 780M Graphics",
+   "dc": "AMD Radeon 780M Graphics",
+   "dd": "AMD Radeon 760M Graphics",
+   "de": "AMD Radeon 780M Graphics",
+   "df": "AMD Radeon 760M Graphics",
+   "f0": "AMD Radeon 780M Graphics",
+   "f1": "AMD Radeon 780M Graphics",
+   "f2": "AMD Radeon 780M Graphics"
+  },
+  "1901": {
+   "c1": "AMD Radeon 740M Graphics",
+   "c2": "AMD Radeon 740M Graphics",
+   "c3": "AMD Radeon 740M Graphics",
+   "c6": "AMD Radeon 740M Graphics",
+   "c7": "AMD Radeon 740M Graphics",
+   "c8": "AMD Radeon 740M Graphics",
+   "c9": "AMD Radeon 740M Graphics",
+   "ca": "AMD Radeon 740M Graphics",
+   "d1": "AMD Radeon 740M Graphics",
+   "d2": "AMD Radeon 740M Graphics",
+   "d3": "AMD Radeon 740M Graphics",
+   "d4": "AMD Radeon 740M Graphics",
+   "d5": "AMD Radeon 740M Graphics",
+   "d6": "AMD Radeon 740M Graphics",
+   "d7": "AMD Radeon 740M Graphics",
+   "d8": "AMD Radeon 740M Graphics"
+  },
+  "1902": {
+   "c0": "AMD Radeon 840M Graphics",
+   "c1": "AMD Radeon 840M Graphics",
+   "c2": "AMD Radeon 820M Graphics",
+   "c3": "AMD Radeon 840M Graphics",
+   "c6": "AMD Radeon 820M Graphics",
+   "c7": "AMD Radeon 840M Graphics",
+   "c8": "AMD Radeon 840M Graphics",
+   "c9": "AMD Radeon 820M Graphics",
+   "ca": "AMD Radeon 840M Graphics",
+   "d1": "AMD Radeon 840M Graphics",
+   "d3": "AMD Radeon 840M Graphics",
+   "d7": "AMD Radeon 840M Graphics",
+   "d8": "AMD Radeon 840M Graphics"
+  },
+  "6600": {
+   "00": "AMD Radeon HD 8600 / 8700M",
+   "81": "AMD Radeon R7 M370"
+  },
+  "6601": {
+   "00": "AMD Radeon HD 8500M / 8700M"
+  },
+  "6604": {
+   "00": "AMD Radeon R7 M265 Series",
+   "81": "AMD Radeon R7 M350"
+  },
+  "6605": {
+   "00": "AMD Radeon R7 M260 Series",
+   "81": "AMD Radeon R7 M340"
+  },
+  "6606": {
+   "00": "AMD Radeon HD 8790M"
+  },
+  "6607": {
+   "00": "AMD Radeon R5 M240"
+  },
+  "6608": {
+   "00": "AMD FirePro W2100"
+  },
+  "6610": {
+   "00": "AMD Radeon R7 200 Series",
+   "81": "AMD Radeon R7 350",
+   "83": "AMD Radeon R5 340",
+   "87": "AMD Radeon R7 200 Series"
+  },
+  "6611": {
+   "00": "AMD Radeon R7 200 Series",
+   "87": "AMD Radeon R7 200 Series"
+  },
+  "6613": {
+   "00": "AMD Radeon R7 200 Series"
+  },
+  "6617": {
+   "00": "AMD Radeon R7 240 Series",
+   "87": "AMD Radeon R7 200 Series",
+   "c7": "AMD Radeon R7 240 Series"
+  },
+  "6640": {
+   "00": "AMD Radeon HD 8950",
+   "80": "AMD Radeon R9 M380"
+  },
+  "6646": {
+   "00": "AMD Radeon R9 M280X"
+  },
+  "6647": {
+   "00": "AMD Radeon R9 M200X Series",
+   "80": "AMD Radeon R9 M380"
+  },
+  "6649": {
+   "00": "AMD FirePro W5100"
+  },
+  "6658": {
+   "00": "AMD Radeon R7 200 Series"
+  },
+  "665c": {
+   "00": "AMD Radeon HD 7700 Series"
+  },
+  "665d": {
+   "00": "AMD Radeon R7 200 Series"
+  },
+  "665f": {
+   "81": "AMD Radeon R7 360 Series"
+  },
+  "6660": {
+   "00": "AMD Radeon HD 8600M Series",
+   "81": "AMD Radeon R5 M335",
+   "83": "AMD Radeon R5 M330"
+  },
+  "6663": {
+   "00": "AMD Radeon HD 8500M Series",
+   "83": "AMD Radeon R5 M320"
+  },
+  "6664": {
+   "00": "AMD Radeon R5 M200 Series"
+  },
+  "6665": {
+   "00": "AMD Radeon R5 M230 Series",
+   "83": "AMD Radeon R5 M320",
+   "c3": "AMD Radeon R5 M435"
+  },
+  "6666": {
+   "00": "AMD Radeon R5 M200 Series"
+  },
+  "6667": {
+   "00": "AMD Radeon R5 M200 Series"
+  },
+  "666f": {
+   "00": "AMD Radeon HD 8500M"
+  },
+  "66a1": {
+   "02": "AMD Instinct MI60 / MI50",
+   "06": "AMD Radeon Pro VII"
+  },
+  "66af": {
+   "c1": "AMD Radeon VII"
+  },
+  "6780": {
+   "00": "AMD FirePro W9000"
+  },
+  "6784": {
+   "00": "ATI FirePro V (FireGL V) Graphics Adapter"
+  },
+  "6788": {
+   "00": "ATI FirePro V (FireGL V) Graphics Adapter"
+  },
+  "678a": {
+   "00": "AMD FirePro W8000"
+  },
+  "6798": {
+   "00": "AMD Radeon R9 200 / HD 7900 Series"
+  },
+  "6799": {
+   "00": "AMD Radeon HD 7900 Series"
+  },
+  "679a": {
+   "00": "AMD Radeon HD 7900 Series"
+  },
+  "679b": {
+   "00": "AMD Radeon HD 7900 Series"
+  },
+  "679e": {
+   "00": "AMD Radeon HD 7800 Series"
+  },
+  "67a0": {
+   "00": "AMD Radeon FirePro W9100"
+  },
+  "67a1": {
+   "00": "AMD Radeon FirePro W8100"
+  },
+  "67b0": {
+   "00": "AMD Radeon R9 200 Series",
+   "80": "AMD Radeon R9 390 Series"
+  },
+  "67b1": {
+   "00": "AMD Radeon R9 200 Series",
+   "80": "AMD Radeon R9 390 Series"
+  },
+  "67b9": {
+   "00": "AMD Radeon R9 200 Series"
+  },
+  "67c0": {
+   "00": "AMD Radeon Pro WX 7100 Graphics",
+   "80": "AMD Radeon E9550"
+  },
+  "67c2": {
+   "01": "AMD Radeon Pro V7350x2",
+   "02": "AMD Radeon Pro V7300X"
+  },
+  "67c4": {
+   "00": "AMD Radeon Pro WX 7100 Graphics",
+   "80": "AMD Radeon E9560 / E9565 Graphics"
+  },
+  "67c7": {
+   "00": "AMD Radeon Pro WX 5100 Graphics",
+   "80": "AMD Radeon E9390 Graphics"
+  },
+  "67d0": {
+   "01": "AMD Radeon Pro V7350x2",
+   "02": "AMD Radeon Pro V7300X"
+  },
+  "67df": {
+   "c0": "AMD Radeon Pro 580X",
+   "c1": "AMD Radeon RX 580 Series",
+   "c2": "AMD Radeon RX 570 Series",
+   "c3": "AMD Radeon RX 580 Series",
+   "c4": "AMD Radeon RX 480 Graphics",
+   "c5": "AMD Radeon RX 470 Graphics",
+   "c6": "AMD Radeon RX 570 Series",
+   "c7": "AMD Radeon RX 480 Graphics",
+   "cf": "AMD Radeon RX 470 Graphics",
+   "d7": "AMD Radeon RX 470 Graphics",
+   "e0": "AMD Radeon RX 470 Series",
+   "e1": "AMD Radeon RX 590 Series",
+   "e3": "AMD Radeon RX Series",
+   "e7": "AMD Radeon RX 580 Series",
+   "eb": "AMD Radeon Pro 580X",
+   "ef": "AMD Radeon RX 570 Series",
+   "f7": "AMD Radeon RX P30PH",
+   "ff": "AMD Radeon RX 470 Series"
+  },
+  "67e0": {
+   "00": "AMD Radeon Pro WX Series"
+  },
+  "67e3": {
+   "00": "AMD Radeon Pro WX 4100"
+  },
+  "67e8": {
+   "00": "AMD Radeon Pro WX Series",
+   "01": "AMD Radeon Pro WX Series",
+   "80": "AMD Radeon E9260 Graphics"
+  },
+  "67eb": {
+   "00": "AMD Radeon Pro V5300X"
+  },
+  "67ef": {
+   "c0": "AMD Radeon RX Graphics",
+   "c1": "AMD Radeon RX 460 Graphics",
+   "c2": "AMD Radeon Pro Series",
+   "c3": "AMD Radeon RX Series",
+   "c5": "AMD Radeon RX 460 Graphics",
+   "c7": "AMD Radeon RX Graphics",
+   "cf": "AMD Radeon RX 460 Graphics",
+   "e0": "AMD Radeon RX 560 Series",
+   "e1": "AMD Radeon RX Series",
+   "e2": "AMD Radeon RX 560X",
+   "e3": "AMD Radeon RX Series",
+   "e5": "AMD Radeon RX 560 Series",
+   "e7": "AMD Radeon RX 560 Series",
+   "ef": "AMD Radeon 550 Series",
+   "ff": "AMD Radeon RX 460 Graphics"
+  },
+  "67ff": {
+   "c0": "AMD Radeon Pro 465",
+   "c1": "AMD Radeon RX 560 Series",
+   "cf": "AMD Radeon RX 560 Series",
+   "ef": "AMD Radeon RX 560 Series",
+   "ff": "AMD Radeon RX 550 Series"
+  },
+  "6800": {
+   "00": "AMD Radeon HD 7970M"
+  },
+  "6801": {
+   "00": "AMD Radeon HD 8970M"
+  },
+  "6806": {
+   "00": "AMD Radeon R9 M290X"
+  },
+  "6809": {
+   "00": "ATI FirePro W5000"
+  },
+  "6810": {
+   "00": "AMD Radeon R9 200 Series",
+   "81": "AMD Radeon R9 370 Series"
+  },
+  "6811": {
+   "00": "AMD Radeon R9 200 Series",
+   "81": "AMD Radeon R7 370 Series"
+  },
+  "6818": {
+   "00": "AMD Radeon HD 7800 Series"
+  },
+  "6819": {
+   "00": "AMD Radeon HD 7800 Series"
+  },
+  "6820": {
+   "00": "AMD Radeon R9 M275X",
+   "81": "AMD Radeon R9 M375",
+   "83": "AMD Radeon R9 M375X"
+  },
+  "6821": {
+   "00": "AMD Radeon R9 M200X Series",
+   "83": "AMD Radeon R9 M370X",
+   "87": "AMD Radeon R7 M380"
+  },
+  "6822": {
+   "00": "AMD Radeon E8860"
+  },
+  "6823": {
+   "00": "AMD Radeon R9 M200X Series"
+  },
+  "6825": {
+   "00": "AMD Radeon HD 7800M Series"
+  },
+  "6826": {
+   "00": "AMD Radeon HD 7700M Series"
+  },
+  "6827": {
+   "00": "AMD Radeon HD 7800M Series"
+  },
+  "6828": {
+   "00": "AMD FirePro W600"
+  },
+  "682b": {
+   "00": "AMD Radeon HD 8800M Series",
+   "87": "AMD Radeon R9 M360"
+  },
+  "682c": {
+   "00": "AMD FirePro W4100"
+  },
+  "682d": {
+   "00": "AMD Radeon HD 7700M Series"
+  },
+  "682f": {
+   "00": "AMD Radeon HD 7700M Series"
+  },
+  "6830": {
+   "00": "AMD Radeon 7800M Series"
+  },
+  "6831": {
+   "00": "AMD Radeon 7700M Series"
+  },
+  "6835": {
+   "00": "AMD Radeon R7 Series / HD 9000 Series"
+  },
+  "6837": {
+   "00": "AMD Radeon HD 7700 Series"
+  },
+  "683d": {
+   "00": "AMD Radeon HD 7700 Series"
+  },
+  "683f": {
+   "00": "AMD Radeon HD 7700 Series"
+  },
+  "684c": {
+   "00": "ATI FirePro V (FireGL V) Graphics Adapter"
+  },
+  "6860": {
+   "00": "AMD Radeon Instinct MI25",
+   "01": "AMD Radeon Instinct MI25",
+   "02": "AMD Radeon Instinct MI25",
+   "03": "AMD Radeon Pro V340",
+   "04": "AMD Radeon Instinct MI25x2",
+   "07": "AMD Radeon Pro V320"
+  },
+  "6861": {
+   "00": "AMD Radeon Pro WX 9100"
+  },
+  "6862": {
+   "00": "AMD Radeon Pro SSG"
+  },
+  "6863": {
+   "00": "AMD Radeon Vega Frontier Edition"
+  },
+  "6864": {
+   "03": "AMD Radeon Pro V340",
+   "04": "AMD Radeon Instinct MI25x2",
+   "05": "AMD Radeon Pro V340"
+  },
+  "6868": {
+   "00": "AMD Radeon Pro WX 8200"
+  },
+  "686c": {
+   "00": "AMD Radeon Instinct MI25 MxGPU",
+   "01": "AMD Radeon Instinct MI25 MxGPU",
+   "02": "AMD Radeon Instinct MI25 MxGPU",
+   "03": "AMD Radeon Pro V340 MxGPU",
+   "04": "AMD Radeon Instinct MI25x2 MxGPU",
+   "05": "AMD Radeon Pro V340L MxGPU",
+   "06": "AMD Radeon Instinct MI25 MxGPU"
+  },
+  "687f": {
+   "01": "AMD Radeon RX Vega",
+   "c0": "AMD Radeon RX Vega",
+   "c1": "AMD Radeon RX Vega",
+   "c3": "AMD Radeon RX Vega",
+   "c7": "AMD Radeon RX Vega"
+  },
+  "6900": {
+   "00": "AMD Radeon R7 M260",
+   "81": "AMD Radeon R7 M360",
+   "83": "AMD Radeon R7 M340",
+   "c1": "AMD Radeon R5 M465 Series",
+   "c3": "AMD Radeon R5 M445 Series",
+   "d1": "AMD Radeon 530 Series",
+   "d3": "AMD Radeon 530 Series"
+  },
+  "6901": {
+   "00": "AMD Radeon R5 M255"
+  },
+  "6902": {
+   "00": "AMD Radeon Series"
+  },
+  "6907": {
+   "00": "AMD Radeon R5 M255",
+   "87": "AMD Radeon R5 M315"
+  },
+  "6920": {
+   "00": "AMD Radeon R9 M395X",
+   "01": "AMD Radeon R9 M390X"
+  },
+  "6921": {
+   "00": "AMD Radeon R9 M390X"
+  },
+  "6929": {
+   "00": "AMD FirePro S7150",
+   "01": "AMD FirePro S7100X"
+  },
+  "692b": {
+   "00": "AMD FirePro W7100"
+  },
+  "6938": {
+   "00": "AMD Radeon R9 200 Series",
+   "f0": "AMD Radeon R9 200 Series",
+   "f1": "AMD Radeon R9 380 Series"
+  },
+  "6939": {
+   "00": "AMD Radeon R9 200 Series",
+   "f0": "AMD Radeon R9 200 Series",
+   "f1": "AMD Radeon R9 380 Series"
+  },
+  "694c": {
+   "c0": "AMD Radeon RX Vega M GH Graphics"
+  },
+  "694e": {
+   "c0": "AMD Radeon RX Vega M GL Graphics"
+  },
+  "6980": {
+   "00": "AMD Radeon Pro WX 3100"
+  },
+  "6981": {
+   "00": "AMD Radeon Pro WX 3200 Series",
+   "01": "AMD Radeon Pro WX 3200 Series",
+   "10": "AMD Radeon Pro WX 3200 Series"
+  },
+  "6985": {
+   "00": "AMD Radeon Pro WX 3100"
+  },
+  "6986": {
+   "00": "AMD Radeon Pro WX 2100"
+  },
+  "6987": {
+   "80": "AMD Embedded Radeon E9171",
+   "c0": "AMD Radeon 550X Series",
+   "c1": "AMD Radeon RX 640",
+   "c3": "AMD Radeon 540X Series",
+   "c7": "AMD Radeon 540"
+  },
+  "6995": {
+   "00": "AMD Radeon Pro WX 2100"
+  },
+  "6997": {
+   "00": "AMD Radeon Pro WX 2100"
+  },
+  "699f": {
+   "81": "AMD Embedded Radeon E9170 Series",
+   "c0": "AMD Radeon 500 Series",
+   "c1": "AMD Radeon 540 Series",
+   "c3": "AMD Radeon 500 Series",
+   "c7": "AMD Radeon RX 550 / 550 Series",
+   "c9": "AMD Radeon 540"
+  },
+  "6fdf": {
+   "e7": "AMD Radeon RX 590 GME",
+   "ef": "AMD Radeon RX 580 2048SP"
+  },
+  "7300": {
+   "c1": "AMD FirePro S9300 x2",
+   "c8": "AMD Radeon R9 Fury Series",
+   "c9": "AMD Radeon Pro Duo",
+   "ca": "AMD Radeon R9 Fury Series",
+   "cb": "AMD Radeon R9 Fury Series"
+  },
+  "7312": {
+   "00": "AMD Radeon Pro W5700"
+  },
+  "731e": {
+   "c6": "AMD Radeon RX 5700XTB",
+   "c7": "AMD Radeon RX 5700B"
+  },
+  "731f": {
+   "c0": "AMD Radeon RX 5700 XT 50th Anniversary",
+   "c1": "AMD Radeon RX 5700 XT",
+   "c2": "AMD Radeon RX 5600M",
+   "c3": "AMD Radeon RX 5700M",
+   "c4": "AMD Radeon RX 5700",
+   "c5": "AMD Radeon RX 5700 XT",
+   "ca": "AMD Radeon RX 5600 XT",
+   "cb": "AMD Radeon RX 5600 OEM"
+  },
+  "7340": {
+   "c1": "AMD Radeon RX 5500M",
+   "c3": "AMD Radeon RX 5300M",
+   "c5": "AMD Radeon RX 5500 XT",
+   "c7": "AMD Radeon RX 5500",
+   "c9": "AMD Radeon RX 5500XTB",
+   "cf": "AMD Radeon RX 5300"
+  },
+  "7341": {
+   "00": "AMD Radeon Pro W5500"
+  },
+  "7347": {
+   "00": "AMD Radeon Pro W5500M"
+  },
+  "7360": {
+   "41": "AMD Radeon Pro 5600M",
+   "c3": "AMD Radeon Pro V520"
+  },
+  "7362": {
+   "c1": "AMD Radeon Pro V540",
+   "c3": "AMD Radeon Pro V520"
+  },
+  "738c": {
+   "01": "AMD Instinct MI100"
+  },
+  "73a1": {
+   "00": "AMD Radeon Pro V620"
+  },
+  "73a3": {
+   "00": "AMD Radeon Pro W6800"
+  },
+  "73a5": {
+   "c0": "AMD Radeon RX 6950 XT"
+  },
+  "73ae": {
+   "00": "AMD Radeon Pro V620 MxGPU"
+  },
+  "73af": {
+   "c0": "AMD Radeon RX 6900 XT"
+  },
+  "73bf": {
+   "c0": "AMD Radeon RX 6900 XT",
+   "c1": "AMD Radeon RX 6800 XT",
+   "c3": "AMD Radeon RX 6800"
+  },
+  "73df": {
+   "c0": "AMD Radeon RX 6750 XT",
+   "c1": "AMD Radeon RX 6700 XT",
+   "c2": "AMD Radeon RX 6800M",
+   "c3": "AMD Radeon RX 6800M",
+   "c5": "AMD Radeon RX 6700 XT",
+   "cf": "AMD Radeon RX 6700M",
+   "d5": "AMD Radeon RX 6750 GRE 12GB",
+   "d7": "AMD TDC-235",
+   "df": "AMD Radeon RX 6700",
+   "e5": "AMD Radeon RX 6750 GRE 12GB",
+   "ff": "AMD Radeon RX 6700"
+  },
+  "73e0": {
+   "00": "AMD Radeon RX 6600M"
+  },
+  "73e1": {
+   "00": "AMD Radeon Pro W6600M"
+  },
+  "73e3": {
+   "00": "AMD Radeon Pro W6600"
+  },
+  "73ef": {
+   "c0": "AMD Radeon RX 6800S",
+   "c1": "AMD Radeon RX 6650 XT",
+   "c2": "AMD Radeon RX 6700S",
+   "c3": "AMD Radeon RX 6650M",
+   "c4": "AMD Radeon RX 6650M XT"
+  },
+  "73ff": {
+   "c1": "AMD Radeon RX 6600 XT",
+   "c3": "AMD Radeon RX 6600M",
+   "c7": "AMD Radeon RX 6600",
+   "cb": "AMD Radeon RX 6600S",
+   "cf": "AMD Radeon RX 6600 LE",
+   "df": "AMD Radeon RX 6750 GRE 10GB"
+  },
+  "7408": {
+   "00": "AMD Instinct MI250X"
+  },
+  "740c": {
+   "01": "AMD Instinct MI250X / MI250"
+  },
+  "740f": {
+   "02": "AMD Instinct MI210"
+  },
+  "7421": {
+   "00": "AMD Radeon Pro W6500M"
+  },
+  "7422": {
+   "00": "AMD Radeon Pro W6400"
+  },
+  "7423": {
+   "00": "AMD Radeon Pro W6300M",
+   "01": "AMD Radeon Pro W6300"
+  },
+  "7424": {
+   "00": "AMD Radeon RX 6300"
+  },
+  "743f": {
+   "c1": "AMD Radeon RX 6500 XT",
+   "c7": "AMD Radeon RX 6400",
+   "c8": "AMD Radeon RX 6500M",
+   "cc": "AMD Radeon 6550S",
+   "ce": "AMD Radeon RX 6450M",
+   "cf": "AMD Radeon RX 6300M",
+   "d3": "AMD Radeon RX 6550M",
+   "d7": "AMD Radeon RX 6400"
+  },
+  "7448": {
+   "00": "AMD Radeon Pro W7900"
+  },
+  "7449": {
+   "00": "AMD Radeon Pro W7800 48GB"
+  },
+  "744a": {
+   "00": "AMD Radeon Pro W7900 Dual Slot"
+  },
+  "744b": {
+   "00": "AMD Radeon Pro W7900D"
+  },
+  "744c": {
+   "c8": "AMD Radeon RX 7900 XTX",
+   "cc": "AMD Radeon RX 7900 XT",
+   "ce": "AMD Radeon RX 7900 GRE",
+   "cf": "AMD Radeon RX 7900M"
+  },
+  "745e": {
+   "cc": "AMD Radeon Pro W7800"
+  },
+  "7460": {
+   "00": "AMD Radeon Pro V710"
+  },
+  "7461": {
+   "00": "AMD Radeon Pro V710 MxGPU"
+  },
+  "7470": {
+   "00": "AMD Radeon Pro W7700"
+  },
+  "747e": {
+   "c8": "AMD Radeon RX 7800 XT",
+   "d8": "AMD Radeon RX 7800M",
+   "db": "AMD Radeon RX 7700",
+   "ff": "AMD Radeon RX 7700 XT"
+  },
+  "7480": {
+   "00": "AMD Radeon Pro W7600",
+   "c0": "AMD Radeon RX 7600 XT",
+   "c1": "AMD Radeon RX 7700S",
+   "c2": "AMD Radeon RX 7650 GRE",
+   "c3": "AMD Radeon RX 7600S",
+   "c7": "AMD Radeon RX 7600M XT",
+   "cf": "AMD Radeon RX 7600"
+  },
+  "7481": {
+   "c7": "AMD Steam Machine"
+  },
+  "7483": {
+   "cf": "AMD Radeon RX 7600M"
+  },
+  "7489": {
+   "00": "AMD Radeon Pro W7500"
+  },
+  "7499": {
+   "00": "AMD Radeon Pro W7400",
+   "c0": "AMD Radeon RX 7400",
+   "c1": "AMD Radeon RX 7300"
+  },
+  "74a0": {
+   "00": "AMD Instinct MI300A"
+  },
+  "74a1": {
+   "00": "AMD Instinct MI300X"
+  },
+  "74a2": {
+   "00": "AMD Instinct MI308X"
+  },
+  "74a5": {
+   "00": "AMD Instinct MI325X"
+  },
+  "74a8": {
+   "00": "AMD Instinct MI308X HF"
+  },
+  "74a9": {
+   "00": "AMD Instinct MI300X HF"
+  },
+  "74b5": {
+   "00": "AMD Instinct MI300X VF"
+  },
+  "74b6": {
+   "00": "AMD Instinct MI308X"
+  },
+  "74bd": {
+   "00": "AMD Instinct MI300X HF"
+  },
+  "7550": {
+   "c0": "AMD Radeon RX 9070 XT",
+   "c2": "AMD Radeon RX 9070 GRE",
+   "c3": "AMD Radeon RX 9070"
+  },
+  "7551": {
+   "c0": "AMD Radeon AI PRO R9700",
+   "c8": "AMD Radeon AI PRO R9600D"
+  },
+  "7590": {
+   "c0": "AMD Radeon RX 9060 XT",
+   "c1": "AMD Radeon RX 9060 XT LP",
+   "c7": "AMD Radeon RX 9060"
+  },
+  "75a0": {
+   "00": "AMD Instinct MI350X"
+  },
+  "75a3": {
+   "00": "AMD Instinct MI355X"
+  },
+  "75b0": {
+   "00": "AMD Instinct MI350X VF"
+  },
+  "75b3": {
+   "00": "AMD Instinct MI355X VF"
+  },
+  "9830": {
+   "00": "AMD Radeon HD 8400 / R3 Series"
+  },
+  "9831": {
+   "00": "AMD Radeon HD 8400E"
+  },
+  "9832": {
+   "00": "AMD Radeon HD 8330"
+  },
+  "9833": {
+   "00": "AMD Radeon HD 8330E"
+  },
+  "9834": {
+   "00": "AMD Radeon HD 8210"
+  },
+  "9835": {
+   "00": "AMD Radeon HD 8210E"
+  },
+  "9836": {
+   "00": "AMD Radeon HD 8200 / R3 Series"
+  },
+  "9837": {
+   "00": "AMD Radeon HD 8280E"
+  },
+  "9838": {
+   "00": "AMD Radeon HD 8200 / R3 series"
+  },
+  "9839": {
+   "00": "AMD Radeon HD 8180"
+  },
+  "983d": {
+   "00": "AMD Radeon HD 8250"
+  },
+  "9850": {
+   "00": "AMD Radeon R3 Graphics",
+   "03": "AMD Radeon R3 Graphics",
+   "40": "AMD Radeon R2 Graphics",
+   "45": "AMD Radeon R3 Graphics"
+  },
+  "9851": {
+   "00": "AMD Radeon R4 Graphics",
+   "01": "AMD Radeon R5E Graphics",
+   "05": "AMD Radeon R5 Graphics",
+   "06": "AMD Radeon R5E Graphics",
+   "40": "AMD Radeon R4 Graphics",
+   "45": "AMD Radeon R5 Graphics"
+  },
+  "9852": {
+   "00": "AMD Radeon R2 Graphics",
+   "40": "AMD Radeon E1 Graphics"
+  },
+  "9853": {
+   "00": "AMD Radeon R2 Graphics",
+   "01": "AMD Radeon R4E Graphics",
+   "03": "AMD Radeon R2 Graphics",
+   "05": "AMD Radeon R1E Graphics",
+   "06": "AMD Radeon R1E Graphics",
+   "07": "AMD Radeon R1E Graphics",
+   "08": "AMD Radeon R1E Graphics",
+   "40": "AMD Radeon R2 Graphics"
+  },
+  "9854": {
+   "00": "AMD Radeon R3 Graphics",
+   "01": "AMD Radeon R3E Graphics",
+   "02": "AMD Radeon R3 Graphics",
+   "05": "AMD Radeon R2 Graphics",
+   "06": "AMD Radeon R4 Graphics",
+   "07": "AMD Radeon R3 Graphics"
+  },
+  "9855": {
+   "02": "AMD Radeon R6 Graphics",
+   "05": "AMD Radeon R4 Graphics"
+  },
+  "9856": {
+   "00": "AMD Radeon R2 Graphics",
+   "01": "AMD Radeon R2E Graphics",
+   "02": "AMD Radeon R2 Graphics",
+   "05": "AMD Radeon R1E Graphics",
+   "06": "AMD Radeon R2 Graphics",
+   "07": "AMD Radeon R1E Graphics",
+   "08": "AMD Radeon R1E Graphics",
+   "13": "AMD Radeon R1E Graphics"
+  },
+  "9874": {
+   "81": "AMD Radeon R6 Graphics",
+   "84": "AMD Radeon R7 Graphics",
+   "85": "AMD Radeon R6 Graphics",
+   "87": "AMD Radeon R5 Graphics",
+   "88": "AMD Radeon R7E Graphics",
+   "89": "AMD Radeon R6E Graphics",
+   "c4": "AMD Radeon R7 Graphics",
+   "c5": "AMD Radeon R6 Graphics",
+   "c6": "AMD Radeon R6 Graphics",
+   "c7": "AMD Radeon R5 Graphics",
+   "c8": "AMD Radeon R7 Graphics",
+   "c9": "AMD Radeon R7 Graphics",
+   "ca": "AMD Radeon R5 Graphics",
+   "cb": "AMD Radeon R5 Graphics",
+   "cc": "AMD Radeon R7 Graphics",
+   "cd": "AMD Radeon R7 Graphics",
+   "ce": "AMD Radeon R5 Graphics",
+   "e1": "AMD Radeon R7 Graphics",
+   "e2": "AMD Radeon R7 Graphics",
+   "e3": "AMD Radeon R7 Graphics",
+   "e4": "AMD Radeon R7 Graphics",
+   "e5": "AMD Radeon R5 Graphics",
+   "e6": "AMD Radeon R5 Graphics"
+  },
+  "98e4": {
+   "80": "AMD Radeon R5E Graphics",
+   "81": "AMD Radeon R4E Graphics",
+   "83": "AMD Radeon R2E Graphics",
+   "84": "AMD Radeon R2E Graphics",
+   "86": "AMD Radeon R1E Graphics",
+   "c0": "AMD Radeon R4 Graphics",
+   "c1": "AMD Radeon R5 Graphics",
+   "c2": "AMD Radeon R4 Graphics",
+   "c4": "AMD Radeon R5 Graphics",
+   "c6": "AMD Radeon R5 Graphics",
+   "c8": "AMD Radeon R4 Graphics",
+   "c9": "AMD Radeon R4 Graphics",
+   "ca": "AMD Radeon R5 Graphics",
+   "d0": "AMD Radeon R2 Graphics",
+   "d1": "AMD Radeon R2 Graphics",
+   "d2": "AMD Radeon R2 Graphics",
+   "d4": "AMD Radeon R2 Graphics",
+   "d9": "AMD Radeon R5 Graphics",
+   "da": "AMD Radeon R5 Graphics",
+   "db": "AMD Radeon R3 Graphics",
+   "e1": "AMD Radeon R3 Graphics",
+   "e2": "AMD Radeon R3 Graphics",
+   "e9": "AMD Radeon R4 Graphics",
+   "ea": "AMD Radeon R4 Graphics"
+  }
+ }
+}

@@ -165,6 +165,23 @@ def _cpu_igpu(draft) -> Optional[str]:
 # function of an old chipset's graphics.
 _ONLY_A_FAMILY = re.compile(r"Graphics Controller|\((?:primary|secondary)\)")
 INTEL = 0x8086
+AMD = 0x1002
+
+
+def _amd_commercial_name(name: Optional[str], vendor_id: int, device_id: int,
+                         revision: Optional[int]) -> Optional[str]:
+    """libdrm's name for an AMD card by device and revision, read without
+    waking it: the one Mesa gives it, where pci.ids lists every product sold
+    under the ID («Radeon 540X/550X/630 / RX 640 / E9171 MCM»). `name`
+    otherwise: one product named already, maybe by the subsystem's line
+    («HELLHOUND RX 7900 GRE»), says more than the table, and the table's
+    own «RX 550 / 550 Series» no less."""
+    if vendor_id != AMD or (name and "/" not in name):
+        return name
+    from .. import db
+
+    libdrm = db.amdgpu_name(device_id, revision)
+    return libdrm if libdrm and "/" not in libdrm else name
 
 
 def _intel_commercial_name(name: Optional[str], vendor_id: int, device_id: int) -> Optional[str]:
@@ -487,6 +504,9 @@ class DrmGpus(Provider):
         # the card is worth more than a dash.
         if not gpu.get("subsystem_name") and sub and sub[0] is not None:
             gpu["subsystem_name"] = pciids.vendor_name(sub[0])
+
+        gpu["name"] = _amd_commercial_name(gpu.get("name"), vendor_id, device_id,
+                                           gpu.get("revision"))
 
         # What pci.ids left without a marketing name. Only what is still called
         # by its codename is touched: one already saying «Radeon» came from

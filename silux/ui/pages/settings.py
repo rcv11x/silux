@@ -101,6 +101,7 @@ DATOS_DE_TERCEROS = (
     ("smartmontools", "about.smartmontools"),
     ("OpenOCD", "about.openocd"),
     ("Mesa", "about.mesa"),
+    ("libdrm", "about.libdrm"),
     ("it87", "about.it87"),
     ("PyO3", "about.pyo3"),
 )

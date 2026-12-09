@@ -96,6 +96,18 @@ class TestElArchivo(unittest.TestCase):
                 self.assertRegex(notices, rf"(?im)^## {re.escape(name)}\s*$")
                 self.assertIn(source["repo"], notices)
 
+    def test_libdrms_names_too(self):
+        """amdgpu_ids.json, from libdrm's amdgpu.ids (its code, MIT)."""
+        import json
+
+        table = json.loads((RAIZ / "silux" / "db" / "amdgpu_ids.json").read_text(encoding="utf-8"))
+        notices = _avisos()
+        for name, source in table["sources"].items():
+            with self.subTest(source=name):
+                self.assertRegex(notices, rf"(?im)^## {re.escape(name)}\s*$")
+                self.assertIn(source["repo"], notices)
+        self.assertIn("Copyright © 2017 Advanced Micro Devices, Inc.", notices)
+
     def test_every_crate_of_the_native_module_is_named(self):
         """What the native module is built with, from its lock file: a crate
         added there without its notice here fails."""

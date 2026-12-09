@@ -63,6 +63,24 @@ def intel_gpus() -> dict[str, str]:
 
 
 @functools.lru_cache(maxsize=1)
+def _amdgpu_ids() -> dict[str, dict[str, str]]:
+    path = pathlib.Path(__file__).parent / "amdgpu_ids.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8")).get("devices", {})
+    except (OSError, ValueError):
+        return {}
+
+
+def amdgpu_name(device_id: int, revision: Optional[int]) -> Optional[str]:
+    """An AMD card's commercial name by its device ID and revision, from
+    libdrm's `amdgpu.ids` (tools/gen_amdgpu_ids.py): the table Mesa names
+    the card from. None without the revision or the pair."""
+    if revision is None:
+        return None
+    return _amdgpu_ids().get(f"{device_id:04x}", {}).get(f"{revision:02x}")
+
+
+@functools.lru_cache(maxsize=1)
 def _gigabyte_siv() -> dict[str, Any]:
     path = pathlib.Path(__file__).parent / "gigabyte_siv.json"
     try:

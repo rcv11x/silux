@@ -186,6 +186,40 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
+## libdrm
+
+<https://gitlab.freedesktop.org/mesa/libdrm>
+
+De su tabla `data/amdgpu.ids`, en la etiqueta que dice
+`silux/db/amdgpu_ids.json` (`sources.libdrm`), sale el nombre comercial de
+una gráfica de AMD por su identificador de dispositivo y su revisión, donde
+pci.ids da todos los productos que se venden con ese identificador. Se toman
+los datos, no el código. La tabla no lleva cabecera de licencia; el código de
+libdrm que la lee (`amdgpu/amdgpu_asic_id.c`) está bajo la licencia MIT:
+
+```
+Copyright © 2017 Advanced Micro Devices, Inc.
+All Rights Reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+THE COPYRIGHT HOLDER(S) OR AUTHOR(S) BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+```
+
 ## it87
 
 <https://github.com/frankcrawford/it87>
