@@ -191,6 +191,25 @@ class TestElTeorico(unittest.TestCase):
         self.assertEqual(render.memory_theoretical_bandwidth(mezcla),
                          2666 * 1_000_000 * 8 * 2)
 
+    def test_a_channel_is_as_wide_as_its_memory(self):
+        """An LG gram's eight LPDDR4X devices (December 2026): 273 GB/s,
+        eight bytes per channel, when an LPDDR4 channel is 16 bits
+        (JESD209-4): 68.3 GB/s. SMBIOS's data width says it; without it, an
+        LPDDR's isn't worked out, and a DIMM's is 64 bits."""
+        import dataclasses
+
+        from silux import render
+        from silux.model import MemoryModule
+        lpddr = tuple(MemoryModule(locator=f"Controller {c} Channel {letter}",
+                                   populated=True, configured_mts=4266, type="LPDDR4")
+                      for c in (0, 1) for letter in "ABCD")
+        wide = tuple(dataclasses.replace(m, data_width=16) for m in lpddr)
+        self.assertEqual(render.memory_theoretical_bandwidth(wide), 4266 * 1_000_000 * 2 * 8)
+        self.assertIsNone(render.memory_theoretical_bandwidth(lpddr))
+        dimm = (dataclasses.replace(self._modulo("ChannelA-DIMM0"), data_width=64),
+                dataclasses.replace(self._modulo("ChannelB-DIMM0"), data_width=64))
+        self.assertEqual(render.memory_theoretical_bandwidth(dimm), 3200 * 1_000_000 * 8 * 2)
+
     def test_la_fraccion_sale_en_tanto_por_ciento(self):
         from silux import render
         self.assertEqual(

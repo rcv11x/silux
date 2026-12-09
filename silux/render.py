@@ -2012,19 +2012,32 @@ def memory_theoretical_bandwidth(modules) -> Optional[int]:
     """What this memory would give if nothing held it back, in bytes per second.
 
     A multiplication, not a measurement: transfers per second times the
-    eight bytes each moves, times the populated channels. It's for setting
+    bytes each moves, times the populated channels. It's for setting
     next to what's measured to see how much is used; alone it says little,
     since no machine reaches its theoretical figure.
 
     Without the channels it isn't computed. Assuming two is the very mistake
     that once gave a wrong warning: in single channel memory performs half,
     and this would show a percentage double the real one.
+
+    A channel is as wide as SMBIOS's data width says: 64 bits a DIMM's, 16
+    an LPDDR4's (JESD209-4). Counted at eight bytes, an LG gram's LPDDR4X
+    came out at 273 GB/s and not 68. Without it, a DIMM's is 64 bits and an
+    LPDDR's isn't guessed.
     """
     parts = memory_theoretical_parts(modules)
     if parts is None:
         return None
     channels, mts = parts
-    return mts * 1_000_000 * 8 * channels
+    fitted = [m for m in modules if m.populated]
+    widths = {m.data_width for m in fitted}
+    if len(widths) == 1 and (width := widths.pop()):
+        channel_bytes = width // 8
+    elif any((m.type or "").upper().startswith("LPDDR") for m in fitted):
+        return None
+    else:
+        channel_bytes = 8
+    return mts * 1_000_000 * channel_bytes * channels
 
 
 def memory_theoretical_parts(modules) -> Optional[tuple[int, int]]:
