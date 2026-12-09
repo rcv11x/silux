@@ -50,6 +50,24 @@ class TestGitAttributes(unittest.TestCase):
         self.assertNotIn("linguist-vendored", _attributes("silux/model.py"))
 
 
+class TestPreCommit(unittest.TestCase):
+    """What `pre-commit install` checks before each commit."""
+
+    def setUp(self):
+        self.config = (ROOT / ".pre-commit-config.yaml").read_text()
+
+    def test_the_privacy_check_runs_on_every_commit(self):
+        """It was a step to remember: a string that read as an e-mail got
+        into a commit, and only the CI would have stopped it."""
+        hook = self.config[self.config.index("- id: comprobar-privacidad"):]
+        self.assertIn("entry: python3 tools/comprobar_privacidad.py", hook)
+        self.assertIn("pass_filenames: false", hook)
+        self.assertIn("always_run: true", hook)
+
+    def test_no_hook_tidies_a_dump(self):
+        self.assertRegex(self.config, r"(?m)^exclude: \^tests/fixtures/$")
+
+
 class TestPytestIsStrict(unittest.TestCase):
     """A marker written wrong is an error, not a test in the wrong run.
 
