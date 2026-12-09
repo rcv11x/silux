@@ -69,6 +69,10 @@ class CppcClocks(Provider):
         # Only an AMD can owe its ceiling to amd-pstate: an Intel without
         # CPUID 0x16 can lack it too, for other reasons.
         ceiling_is_amds = False
+        # Whether the part has turbo, decided as the turbo provider does: it
+        # runs after this one, and its answer wasn't in the draft yet.
+        from .turbo import _turbo_supported, turbo_state
+        has_turbo, _enabled = turbo_state(draft, _turbo_supported())
 
         for entry in draft.types.values():
             clocks: Clocks = entry.get("clocks") or Clocks()
@@ -113,7 +117,7 @@ class CppcClocks(Provider):
             # Said only with a frequency driver: without one, the foot of the
             # clocks card already says what's missing, and turbo may be absent.
             no_ceiling_source = no_ceiling_source or (
-                ceiling is None and is_x86 and clocks.turbo_supported is not False
+                ceiling is None and is_x86 and has_turbo is not False
                 and os.path.isdir(sysroot.path(f"{SYS_CPU}/cpu{leader}/cpufreq")))
 
         _note_quality(draft)

@@ -111,10 +111,6 @@ MMX · SSE · SSE2 · SSE3 · SSE4A · AMD-V
 > Este equipo no publica su reloj de referencia (BCLK).
 
 > **Este equipo no lo expone**
-> Este procesador no publica su frecuencia máxima de fábrica.
-> La máxima que aplica el kernel sí está, en su fila.
-
-> **Este equipo no lo expone**
 > Esta CPU no expone contadores de energía RAPL.
 > Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 
@@ -591,7 +587,6 @@ SENSORES · 12 en 3 dispositivos
 
 - `cpu.clocks.base_hz` (este equipo no lo expone): Esta máquina no publica su reloj base por ninguna vía.
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
-- `cpu.clocks.max_turbo_hz` (este equipo no lo expone): Este procesador no publica su frecuencia máxima de fábrica.
 - `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `gpus.packages.pnpids` (falta un paquete del sistema): Falta pnp.ids: el fabricante de cada monitor sale con su código de tres letras y no con su nombre. Viene en el paquete hwdata.
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.

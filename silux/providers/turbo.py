@@ -38,6 +38,39 @@ def _turbo_supported() -> Optional[bool]:
     return None
 
 
+def turbo_state(draft: Draft, flags: Optional[bool]) -> tuple[Optional[bool], Optional[bool]]:
+    """Whether the part has turbo and whether it is on, each None when not
+    known. `flags`, `_turbo_supported`'s. The one decision for every
+    provider: the clocks' asked before this one had run, and called a part
+    without turbo one that hides its turbo's ceiling."""
+    enabled = None
+    if (value := read_int(INTEL_PSTATE_NO_TURBO)) is not None:
+        enabled = value == 0
+    elif (value := read_int(CPUFREQ_BOOST)) is not None:
+        enabled = value == 1
+    # A virtual CPU's flags come from the hypervisor, not the host's part.
+    supported = None if is_virtual_machine(draft) else flags
+    brands = {entry.get("brand") for entry in draft.types.values() if entry.get("brand")}
+    if supported is False and brands and all(db.amd_turbo(b) is True for b in brands):
+        # AMD lists a boost clock for this model: the firmware takes the
+        # flag away when it switches Core Performance Boost off. Off, not
+        # missing.
+        supported = True
+        enabled = False
+    if enabled is None and supported:
+        # Some parts without turbo set the flag anyway. With no boost
+        # control from the kernel to say otherwise, the maker's
+        # specifications decide.
+        if brands and all(db.amd_turbo(brand) is False for brand in brands):
+            supported = False
+
+    if supported is False:
+        # intel_pstate writes no_turbo=1 on a part without turbo: there is
+        # nothing to have switched off.
+        enabled = None
+    return supported, enabled
+
+
 class TurboState(Provider):
     name = "turbo"
     provides = "cpu.clocks.turbo_enabled"
@@ -56,33 +89,9 @@ class TurboState(Provider):
                 or os.path.exists(sysroot.path(CPUINFO)))
 
     def collect(self, draft: Draft) -> None:
-        enabled = None
-        if (value := read_int(INTEL_PSTATE_NO_TURBO)) is not None:
-            enabled = value == 0
-        elif (value := read_int(CPUFREQ_BOOST)) is not None:
-            enabled = value == 1
         if not self._supported_read:
             self._supported, self._supported_read = _turbo_supported(), True
-        # A virtual CPU's flags come from the hypervisor, not the host's part.
-        supported = None if is_virtual_machine(draft) else self._supported
-        brands = {entry.get("brand") for entry in draft.types.values() if entry.get("brand")}
-        if supported is False and brands and all(db.amd_turbo(b) is True for b in brands):
-            # AMD lists a boost clock for this model: the firmware takes the
-            # flag away when it switches Core Performance Boost off. Off, not
-            # missing.
-            supported = True
-            enabled = False
-        if enabled is None and supported:
-            # Some parts without turbo set the flag anyway. With no boost
-            # control from the kernel to say otherwise, the maker's
-            # specifications decide.
-            if brands and all(db.amd_turbo(brand) is False for brand in brands):
-                supported = False
-
-        if supported is False:
-            # intel_pstate writes no_turbo=1 on a part without turbo: there is
-            # nothing to have switched off.
-            enabled = None
+        supported, enabled = turbo_state(draft, self._supported)
         if enabled is not None or supported is not None:
             for entry in draft.types.values():
                 clocks: Clocks = entry.get("clocks") or Clocks()

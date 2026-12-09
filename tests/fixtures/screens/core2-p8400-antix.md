@@ -113,10 +113,6 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · VT-x
 > **Este equipo no lo expone**
 > Este equipo no publica su reloj de referencia (BCLK).
 
-> **Este equipo no lo expone**
-> Este procesador no publica su frecuencia máxima de fábrica.
-> La máxima que aplica el kernel sí está, en su fila.
-
 > **Hace falta elevar permisos**
 > El encapsulado de «Core 2 Duo (Penryn-3M)» no está en la tabla de esta versión de Silux.
 > Con permisos se lee de la tabla del firmware (SMBIOS), que suele decirlo.
@@ -648,7 +644,6 @@ SENSORES · 19 en 5 dispositivos
 **Datos que faltan:**
 
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
-- `cpu.clocks.max_turbo_hz` (este equipo no lo expone): Este procesador no publica su frecuencia máxima de fábrica.
 - `gpus.0` (con nouveau, el driver libre): nouveau no da las frecuencias, el consumo ni el uso de la tarjeta.
 - `gpus.packages.pnpids` (falta un paquete del sistema): Falta pnp.ids: el fabricante de cada monitor sale con su código de tres letras y no con su nombre. Viene en el paquete hwdata.
 - `privileged.pkexec` (falta un paquete del sistema): Falta pkexec: no hay forma de pedir permisos, y lo que los necesita no sale (los módulos de memoria, el voltaje, el diagnóstico de los discos). Viene en el paquete pkexec. Sin systemd, polkit necesita además libpam-elogind, que trae elogind, y un agente de polkit en la sesión que pida la contraseña, como lxpolkit; después hay que volver a iniciar sesión.
