@@ -569,6 +569,22 @@ def _gpu_extras() -> set[str]:
 
 # -- copying --------------------------------------------------------------------
 
+# What every dump leaves out, as its manifest says it. A USB device's
+# names, a camera's and a USB sound card's stay since f841c7eb: they name
+# the model, and only the serial number goes.
+NOT_RECORDED = (
+    "de NVML, el número de serie de cada tarjeta",
+    "todo lo que lee el ayudante privilegiado",
+    "el consumo (RAPL): su contador de energía solo lo lee root, y el "
+    "volcado guarda lo que se lee sin permisos",
+    "de lo enchufado por USB, su número de serie. Quedan sus identificadores "
+    "(vendor:product), lo que escribe de sí mismo, la clase, la velocidad y de "
+    "qué cuelga cada cosa",
+    "las variables del cargador de arranque que no se leen "
+    "(LoaderDevicePartUUID, LoaderSystemToken)",
+)
+
+
 def link_inside(path: str, target: str) -> str:
     """Where the link at `path` leads, written so that it leads there inside
     the dump too: an absolute target, NixOS's `/etc/localtime ->
@@ -1719,18 +1735,7 @@ def dump(name: str, base: pathlib.Path,
             "energia_de_las_graficas": sleeping.states,
             # The cards the system handed to a virtual machine.
             "de_una_maquina_virtual": sleeping.passed_through,
-            "sin_grabar": [
-                "de NVML, el número de serie de cada tarjeta",
-                "todo lo que lee el ayudante privilegiado",
-                "el consumo (RAPL): su contador de energía solo lo lee root, y el "
-                "volcado guarda lo que se lee sin permisos",
-                "de lo enchufado por USB: la marca y el modelo que escribe el propio "
-                "aparato, y su número de serie; y el nombre de las cámaras y de las "
-                "tarjetas de sonido USB. Quedan sus identificadores (vendor:product), "
-                "la clase, la velocidad y de qué cuelga cada cosa",
-                "las variables del cargador de arranque que no se leen "
-                "(LoaderDevicePartUUID, LoaderSystemToken)",
-            ] + sleeping.not_recorded() + ([f"{dropped} interfaces de red en serie (puentes de Docker y "
+            "sin_grabar": [*NOT_RECORDED] + sleeping.not_recorded() + ([f"{dropped} interfaces de red en serie (puentes de Docker y "
                   "veth): queda una de cada"] if dropped else []),
         }, ensure_ascii=False, indent=1) + "\n")
 
