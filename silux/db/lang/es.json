@@ -415,6 +415,7 @@
   "cpu.load.threads.one": "{carga}  (de {n} hilo)",
   "cpu.loading": "Leyendo el procesador…",
   "cpu.notintable": "no está en la tabla de esta versión",
+  "cpu.socket.soldered": "BGA (soldado)",
   "cpu.power.headline": "{pct} % de {w} W",
   "cpu.sig.tooltip": "EAX de la hoja 1 de CPUID = {eax}\n\nfamilia base {fb}  +  familia extendida {fe}  →  familia {familia}\nmodelo base {mb}  +  modelo extendido {me} << 4  →  modelo {modelo}\nstepping {stepping}",
   "cpu.smt.on": "  (SMT activo)",

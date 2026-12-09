@@ -429,6 +429,10 @@ def identify_arm(implementer: int, part_num: int) -> Identification:
 # socket / package
 # --------------------------------------------------------------------------
 
+# A processor soldered to the board, which no table names a socket for. A
+# symbol, not words: `render.cpu_socket` says it in the interface's language.
+SOLDERED = "BGA (soldered)"
+
 
 def find_socket(vendor_id: str, codename: Optional[str], brand: str) -> Optional[str]:
     """Find the package in three passes, most specific first.
@@ -483,7 +487,7 @@ def find_socket(vendor_id: str, codename: Optional[str], brand: str) -> Optional
     if any(marker in codename for marker in soldered) or any(
             re.search(pattern, spaced)
             for pattern in overlay.get("soldered_brands", {}).get(vendor_id, ())):
-        return "BGA (soldado)"
+        return SOLDERED
 
     return None
 

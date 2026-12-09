@@ -69,7 +69,7 @@ def dump(snapshot: Snapshot, style: Style) -> str:
         lines.append(_row(style, "Especificación", cpu_type.brand or render.DASH))
         lines.append(_row(style, "Nombre en clave", render.from_cpu_table(cpu_type.codename)))
         lines.append(_row(style, "Tecnología", render.from_cpu_table(cpu_type.technology)))
-        lines.append(_row(style, "Encapsulado", render.from_cpu_table(cpu_type.socket)))
+        lines.append(_row(style, "Encapsulado", render.cpu_socket(cpu_type.socket)))
         lines.append(_row(style, "Arquitectura", cpu_type.architecture or render.DASH))
         lines.append(_row(style, "Núcleos / hilos", f"{cpu_type.cores} / {cpu_type.threads}"))
         lines.append(_row(style, "Familia", render.hex_id(cpu_type.disp_family)))

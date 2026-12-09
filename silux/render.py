@@ -557,6 +557,15 @@ def from_cpu_table(value: Optional[str], translate_key=None) -> str:
     return value or (translate_key or _)("cpu.notintable")
 
 
+def cpu_socket(value: Optional[str], translate_key=None) -> str:
+    """A processor's package from the table, a soldered one in words of the
+    interface's language (`db.SOLDERED`)."""
+    from . import db
+    if value == db.SOLDERED:
+        return (translate_key or _)("cpu.socket.soldered")
+    return from_cpu_table(value, translate_key)
+
+
 def amd_core_name(cpu_type: CpuType) -> Optional[str]:
     """«Zen 5» or «Zen 5c», as AMD sells an AMD's two core types: the
     family's generation, and «c» for the compact ones, which CPUID calls

@@ -205,7 +205,7 @@ class TypeSection(QWidget):
         if note is not None and not self._socket:
             self.processor.set_locked(name, color, render.lock_tooltip(note))
         elif self.processor.is_locked(name):
-            self.processor.set(name, render.from_cpu_table(self._socket))
+            self.processor.set(name, render.cpu_socket(self._socket))
 
     def lock_base(self, nota, color: str) -> None:
         """The base clock missing for permissions (`nota`): a Zen states it in
@@ -234,7 +234,8 @@ class TypeSection(QWidget):
             self.processor.set_visible(_(key), not hidden)
             # A padlock stays until the value arrives (`lock_package`).
             if not hidden and (value or not self.processor.is_locked(_(key))):
-                p(_(key), render.from_cpu_table(value))
+                p(_(key), render.cpu_socket(value) if key == "cpu.field.package"
+                  else render.from_cpu_table(value))
         p(_("cpu.field.arch"), cpu_type.architecture or render.DASH)
         p(_("cpu.field.cores"), str(cpu_type.cores))
         p(_("cpu.field.threads"), f"{cpu_type.threads}" + (_("cpu.smt.on") if cpu_type.smt else ""))
@@ -546,7 +547,8 @@ class CpuPage(ScrollPage):
         # y un solo socket) se lee como que el programa cuenta mal, cuando es
         # la topología que le dio el hipervisor.
         wanted = tuple(x for x in (render.virtual_machine(cpu_type),
-                                   cpu_type.codename, cpu_type.socket,
+                                   cpu_type.codename,
+                                   cpu_type.socket and render.cpu_socket(cpu_type.socket),
                                    cpu_type.technology, cpu_type.architecture) if x)
         if wanted == self._badge_signature:
             return

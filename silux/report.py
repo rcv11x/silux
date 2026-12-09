@@ -152,7 +152,7 @@ def _processor(snapshot: Snapshot) -> str:
             "",
             f"- Nombre en clave: {render.from_cpu_table(cpu_type.codename, in_spanish)}"
             f" · {render.from_cpu_table(cpu_type.technology, in_spanish)}",
-            f"- Encapsulado: {render.from_cpu_table(cpu_type.socket, in_spanish)}",
+            f"- Encapsulado: {render.cpu_socket(cpu_type.socket, in_spanish)}",
             f"- Núcleos / hilos: {cpu_type.cores} / {cpu_type.threads}",
             f"- Familia {render.dec(cpu_type.disp_family)} · "
             f"modelo {render.dec(cpu_type.disp_model)} · "
