@@ -6,7 +6,7 @@ silux-pc
 
 ### Procesador
 
-AMD Ryzen AI 9 HX 370 w/ Radeon 890M
+AMD Ryzen AI 9 HX 370
 12 núcleos · 24 hilos · Ryzen AI 9 (Strix Point)
 1.9 % 1.13 GHz 44.8 °C
 
@@ -55,7 +55,7 @@ TPM 2.0
 
 ## CPU
 
-AMD Ryzen AI 9 HX 370 w/ Radeon 890M
+AMD Ryzen AI 9 HX 370
 12 núcleos · 24 hilos · 1 socket
 Ryzen AI 9 (Strix Point) · FP8 · TSMC N4P · x86_64
 - Frecuencia: 1.13 GHz (605 MHz – 5.16 GHz)
@@ -686,7 +686,7 @@ Esta distribución no declara variante.
 
 ## Rendimiento
 
-AMD Ryzen AI 9 HX 370 w/ Radeon 890M · 12 núcleos / 24 hilos
+AMD Ryzen AI 9 HX 370 · 12 núcleos / 24 hilos
 Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
 Prueba: Render · Núcleos: todos (24 hilos) · Duración: Estándar (5 min)
 5 minutos con los 24 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que sirve para comparar con otros equipos.
@@ -700,7 +700,7 @@ Aún no has hecho ninguna prueba.
 - AMD Ryzen 7 5800X3D: 987
 - AMD Ryzen 7 5700X: 871
 - Intel Core i5-10400: 505
-- 11th Gen Intel Core i5-1135G7: 281
+- Intel Core i5-1135G7: 281
 - Intel Core i5-4590: 206
 
 ## Sensores
@@ -709,7 +709,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 
 SENSORES · 76 en 9 dispositivos
 *Sensor · Actual*
-- AMD Ryzen AI 9 HX 370 w/ Radeon 890M
+- AMD Ryzen AI 9 HX 370
   - Temperaturas
     - Tctl · 44.8 °C
   - Uso · 25

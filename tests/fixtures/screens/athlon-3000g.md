@@ -6,7 +6,7 @@ silux-pc
 
 ### Procesador
 
-AMD Athlon 3000G with Radeon Vega Graphics
+AMD Athlon 3000G
 2 núcleos · 4 hilos · Athlon (Picasso)
 5.9 % 2.91 GHz 27.8 °C
 
@@ -55,7 +55,7 @@ UEFI (64 bits)
 
 ## CPU
 
-AMD Athlon 3000G with Radeon Vega Graphics
+AMD Athlon 3000G
 2 núcleos · 4 hilos · 1 socket
 Athlon (Picasso) · AM4 · GF 12LP · x86_64
 - Frecuencia: 2.91 GHz
@@ -589,7 +589,7 @@ Esta distribución no declara versión ni variante.
 
 ## Rendimiento
 
-AMD Athlon 3000G with Radeon Vega Graphics · 2 núcleos / 4 hilos
+AMD Athlon 3000G · 2 núcleos / 4 hilos
 Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
 Prueba: Render · Núcleos: todos (4 hilos) · Duración: Estándar (5 min)
 5 minutos con los 4 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que sirve para comparar con otros equipos.
@@ -603,7 +603,7 @@ Aún no has hecho ninguna prueba.
 - AMD Ryzen 7 5800X3D: 987
 - AMD Ryzen 7 5700X: 871
 - Intel Core i5-10400: 505
-- 11th Gen Intel Core i5-1135G7: 281
+- Intel Core i5-1135G7: 281
 - Intel Core i5-4590: 206
 
 ## Sensores
@@ -612,7 +612,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 
 SENSORES · 21 en 4 dispositivos
 *Sensor · Actual*
-- AMD Athlon 3000G with Radeon Vega Graphics
+- AMD Athlon 3000G
   - Temperaturas
     - Tctl · 27.8 °C
   - Uso

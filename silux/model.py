@@ -1150,12 +1150,16 @@ def short_vendor(name: Optional[str]) -> Optional[str]:
 
 
 # What a processor's brand string carries that tells no model from another:
-# the marks, «8-Core Processor», «@ 2.90GHz» and AMD's integrated GPU
-# («w/ Radeon 740M Graphics»). The one rule for every page.
+# the marks, «8-Core Processor» and «Eight-Core», «@ 2.90GHz», Intel's
+# generation in front («11th Gen», which the model number already says) and
+# AMD's integrated GPU («w/ Radeon 890M», «APU with AMD Radeon R5
+# Graphics»). The one rule for every page, the CPU test's comparison too.
 BRAND_NOISE = re.compile(
     r"\s*(?:\d+-Core\s+Processor|Processor|CPU(?!\s+version)|\(R\)|\(TM\)|™|®"
-    r"|@\s*[\d.]+\s*[GM]Hz|with\s+Radeon\s+Graphics"
-    r"|w/\s+Radeon[\w\s]*Graphics)",
+    r"|\b(?:Dual|Triple|Quad|Six|Eight|Ten|Twelve|Sixteen)-Core\b"
+    r"|@\s*[\d.]+\s*[GM]Hz|^\d+(?:st|nd|rd|th)\s+Gen\b"
+    r"|(?:APU\s+)?with\s+(?:AMD\s+)?Radeon\b.*$"
+    r"|w/\s+Radeon\b.*$)",
     re.IGNORECASE)
 
 

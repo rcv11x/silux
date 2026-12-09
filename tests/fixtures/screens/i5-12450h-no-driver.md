@@ -6,7 +6,7 @@ silux-pc
 
 ### Procesador
 
-12th Gen Intel Core i5-12450H
+Intel Core i5-12450H
 8 núcleos (4 P + 4 E) · 12 hilos · Core i5 (Alder Lake-H)
 3.4 % 719 MHz 47.0 °C
 
@@ -58,7 +58,7 @@ TPM 2.0
 
 ## CPU
 
-12th Gen Intel Core i5-12450H
+Intel Core i5-12450H
 8 núcleos (4 P + 4 E) · 12 hilos · 1 socket
 Core i5 (Alder Lake-H) · BGA (soldado) · Intel 7 · x86_64
 - Frecuencia: 0.72 GHz (400 MHz – 4.40 GHz)
@@ -716,7 +716,7 @@ Falta cuánto tardan el firmware y el cargador: GRUB 2.12-9+deb13u2 no lo public
 
 ## Rendimiento
 
-12th Gen Intel Core i5-12450H · 8 núcleos / 12 hilos
+Intel Core i5-12450H · 8 núcleos / 12 hilos
 Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
 Prueba: Render · Núcleos: todos (12 hilos) · Duración: Estándar (5 min)
 5 minutos con los 12 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que sirve para comparar con otros equipos.
@@ -730,7 +730,7 @@ Aún no has hecho ninguna prueba.
 - AMD Ryzen 7 5800X3D: 987
 - AMD Ryzen 7 5700X: 871
 - Intel Core i5-10400: 505
-- 11th Gen Intel Core i5-1135G7: 281
+- Intel Core i5-1135G7: 281
 - Intel Core i5-4590: 206
 
 ## Sensores
@@ -739,7 +739,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 
 SENSORES · 48 en 7 dispositivos
 *Sensor · Actual*
-- 12th Gen Intel Core i5-12450H
+- Intel Core i5-12450H
   - Temperaturas
     - Paquete · 47.0 °C
     - Núcleo P 0 · 43.0 °C
