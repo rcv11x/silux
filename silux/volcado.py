@@ -1227,13 +1227,16 @@ class _Anonymizer:
         return "\n".join(out) + "\n"
 
     def rename_interfaces(self) -> None:
-        """The interfaces with names of their own, also in folders and links."""
+        """The interfaces with names of their own, also in folders and links.
+        A link's target changes as folders do, only by those names: the final
+        search reads every target, and whatever else is left in one is found
+        there."""
         if not self.interfaces:
             return
         for path in sorted(self.target.rglob("*"), key=lambda r: -len(r.parts)):
             if path.is_symlink():
                 target = os.readlink(path)
-                new = self._replace_text(target)
+                new = self.renamed_path(target)
                 if new != target:
                     path.unlink()
                     os.symlink(new, path)

@@ -447,6 +447,27 @@ class TestNetworkConnections(unittest.TestCase):
                 self.assertNotIn(gone.encode(), everything)
             self.assertEqual(volcado._what_anonymize_would_cover(volcado.snapshot_of(folder)), [])
 
+    def test_renaming_an_interface_leaves_every_other_link_whole(self):
+        """A link's target is renamed as folders are: only the interfaces'
+        names change. Through `_replace_text` it lost its UUID, and the Intel
+        ME's device link of a ThinkPad's dump points nowhere since."""
+        guid = "fbf6fcf1-96cf-4e2e-a6a6-1bab8cbe36b1"
+        devlink = f"mei:0000:00:16.0-{guid}--pci:0000:00:02.0"
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            self._add(root, "ana_wg0")
+            (root / "sys/devices/virtual/devlink" / devlink).mkdir(parents=True)
+            _link(root, f"/sys/devices/pci0000:00/0000:00:02.0/supplier:mei:0000:00:16.0-{guid}",
+                  f"../../virtual/devlink/{devlink}")
+            clean = volcado._Anonymizer(root, {})
+            clean.rename_interfaces()
+            link = root / f"sys/devices/pci0000:00/0000:00:02.0/supplier:mei:0000:00:16.0-{guid}"
+            self.assertEqual(os.readlink(link), f"../../virtual/devlink/{devlink}")
+            self.assertTrue(link.exists())
+            self.assertTrue((root / "sys/class/net" / privacidad.INTERFACE.format(1)).exists())
+
+
+
 
 class TestWhatCannotBeCovered(unittest.TestCase):
     """Something of the person where no rule looks (a name in a sensor's
