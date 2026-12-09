@@ -122,7 +122,10 @@ def to_text(folder: pathlib.Path) -> str:
         entry = _entry(path)
         if not entry:
             continue
-        parent = "/" + path.parent.relative_to(folder).as_posix().lstrip(".")
+        # The root is «.»; a folder named with a dot in front, NixOS's
+        # `/.host-etc`, keeps it.
+        relative = path.parent.relative_to(folder).as_posix()
+        parent = "/" if relative == "." else "/" + relative
         if parent != current:
             lines.append(f"in {_checked(parent)}")
             current = parent

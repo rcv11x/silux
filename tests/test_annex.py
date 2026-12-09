@@ -93,6 +93,45 @@ class TestOddFiles(unittest.TestCase):
         source, back = self._back(lambda text: "\n".join(l.rstrip() for l in text.split("\n")))
         self.assertEqual(back, source)
 
+    def test_a_folder_whose_name_starts_with_a_dot(self):
+        """NixOS's appimage-run keeps the host's /etc in `/.host-etc`: its
+        annex came back with it as `/host-etc` (December 2026)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            source = pathlib.Path(tmp) / "source"
+            (source / ".host-etc").mkdir(parents=True)
+            (source / ".host-etc" / "os-release").write_bytes(b"NAME=NixOS\n")
+            annex.to_folder(annex.to_text(source), pathlib.Path(tmp) / "back")
+            self.assertEqual(tree(pathlib.Path(tmp) / "back"), tree(source))
+
+
+class TestAnAbsoluteLink(unittest.TestCase):
+    """NixOS links `/etc/localtime` to `/etc/zoneinfo/…`, an absolute path,
+    and its annex couldn't be read back (December 2026): the annex writes no
+    link that leaves the dump. Written relative to its folder, it leads to
+    the same place inside the dump."""
+
+    def test_it_is_written_relative_to_its_folder(self):
+        from silux import volcado
+
+        self.assertEqual(volcado.link_inside("/etc/localtime", "/etc/zoneinfo/UTC"),
+                         "zoneinfo/UTC")
+        self.assertEqual(volcado.link_inside("/sys/class/net/eth0",
+                                             "/sys/devices/virtual/net/eth0"),
+                         "../../devices/virtual/net/eth0")
+        self.assertEqual(volcado.link_inside("/proc/mounts", "self/mounts"), "self/mounts")
+
+    def test_and_the_annex_reads_it_back(self):
+        from silux import volcado
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source = pathlib.Path(tmp) / "source"
+            (source / "etc/zoneinfo").mkdir(parents=True)
+            (source / "etc/zoneinfo/UTC").write_bytes(b"TZif2\n")
+            (source / "etc/localtime").symlink_to(
+                volcado.link_inside("/etc/localtime", "/etc/zoneinfo/UTC"))
+            annex.to_folder(annex.to_text(source), pathlib.Path(tmp) / "back")
+            self.assertEqual(tree(pathlib.Path(tmp) / "back"), tree(source))
+
 
 class TestWhatItWillNotWrite(unittest.TestCase):
     """A report comes from someone else: reading it writes nothing outside

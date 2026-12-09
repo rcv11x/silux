@@ -569,6 +569,17 @@ def _gpu_extras() -> set[str]:
 
 # -- copying --------------------------------------------------------------------
 
+def link_inside(path: str, target: str) -> str:
+    """Where the link at `path` leads, written so that it leads there inside
+    the dump too: an absolute target, NixOS's `/etc/localtime ->
+    /etc/zoneinfo/…`, relative to the link's folder. The annex writes no
+    link that leaves the dump, and this one would have led to the machine
+    that reads it."""
+    if not target.startswith("/"):
+        return target
+    return os.path.relpath(target, os.path.dirname(path))
+
+
 class _Copy:
     """Reproduce caminos del sistema dentro del volcado, con sus enlaces.
 
@@ -600,7 +611,7 @@ class _Copy:
             # it gets an error just as on the real machine.
             return
         inside.parent.mkdir(parents=True, exist_ok=True)
-        os.symlink(target, inside)
+        os.symlink(link_inside(path, target), inside)
 
     def resolve(self, path: str) -> str | None:
         """Recreate each link of the path and return where it really is."""
