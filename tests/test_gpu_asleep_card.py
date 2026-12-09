@@ -82,7 +82,11 @@ class TestEveryDump(unittest.TestCase):
                     makers.add(nvidia)
                     texts = next(t for s, t in sections if render.gpu_name(gpu) in t)
                     with self.subTest(dump=name, gpu=gpu.name):
-                        if nvidia:
+                        from silux.providers.dmi import PORTABLE_CHASSIS
+                        if snapshot.board.chassis not in PORTABLE_CHASSIS:
+                            # Not a laptop: no battery, no «laptop», no Optimus.
+                            self.assertIn(_("prov.drm.asleep.desktop"), texts)
+                        elif nvidia:
                             self.assertIn(_("prov.drm.asleep.nvidia"), texts)
                         else:
                             self.assertIn(_("prov.drm.asleep"), texts)

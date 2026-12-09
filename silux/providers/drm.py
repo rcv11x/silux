@@ -52,6 +52,7 @@ from .base import (
     voltages_left_at_zero,
 )
 from .counters import increase, window_s
+from .dmi import PORTABLE_CHASSIS
 from .rapl import Discarded, package_ceiling_w
 
 SYS_DRM = "/sys/class/drm"
@@ -545,10 +546,15 @@ def _is_integrated(gpu: dict) -> Optional[bool]:
 
 def _note_asleep(draft: Draft, index: int, gpu: dict) -> None:
     """Card N sleeps. Optimus is NVIDIA's name for the switching, so only a
-    GeForce's note uses it."""
-    message = (_("prov.drm.asleep.nvidia") if gpu.get("vendor") == "NVIDIA"
-               else _("prov.drm.asleep"))
-    draft.note(f"gpus.{index}", Need.HARDWARE, message, _("prov.drm.asleep.hint"),
+    GeForce's note uses it. A laptop's note speaks of its battery; anything
+    else's (an all-in-one's said «a laptop» and «battery»), of neither."""
+    if draft.board.chassis not in PORTABLE_CHASSIS:
+        message, hint = _("prov.drm.asleep.desktop"), _("prov.drm.asleep.hint.desktop")
+    else:
+        message = (_("prov.drm.asleep.nvidia") if gpu.get("vendor") == "NVIDIA"
+                   else _("prov.drm.asleep"))
+        hint = _("prov.drm.asleep.hint")
+    draft.note(f"gpus.{index}", Need.HARDWARE, message, hint,
                key="prov.drm.asleep", title=_("prov.drm.asleep.title"))
 
 

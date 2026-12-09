@@ -308,3 +308,25 @@ class TestTheBoardPageDoesNotPutItInTheProcessor(unittest.TestCase):
         fila = next(i for i, d in enumerate(sorted(pci, key=lambda d: d.kind != "gpu"))
                     if d.slot == gpu.pci_slot)
         self.assertEqual(pagina.pci._cells[fila][2].full_text(), _("board.pci.asleep"))
+
+
+class TestTheNoteFitsTheMachine(unittest.TestCase):
+    """An all-in-one's sleeping Radeon (December 2026): its note spoke of «a
+    laptop» and of the battery reading it would use, on a machine with no
+    battery. A laptop's note keeps both."""
+
+    @staticmethod
+    def _note(dump: str) -> str:
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+        note = next(n for n in shared_snapshot(EQUIPOS / dump).notes if n.key == "prov.drm.asleep")
+        return f"{note.message} {note.hint}"
+
+    def test_an_all_in_one_speaks_of_neither(self):
+        text = self._note("i7-9700t")
+        self.assertNotIn("batería", text)
+        self.assertNotIn("portátil", text)
+
+    def test_a_laptop_still_does(self):
+        for dump in ("i7-4710hq", "i7-3517u"):
+            with self.subTest(dump=dump):
+                self.assertIn("batería", self._note(dump))

@@ -1761,6 +1761,8 @@
   "prov.drm.asleep": "The driver powers the card down while nothing uses it. On a laptop with two graphics chips, the integrated one draws the screen, and this one powers up when a program asks for it.",
   "prov.drm.asleep.nvidia": "The driver powers the card down while nothing uses it. On a laptop with two graphics chips (Optimus), the integrated one draws the screen, and this one powers up when a program asks for it.",
   "prov.drm.asleep.hint": "Nothing is asked of it so as not to wake it: reading it would use battery. Its memory, clocks and what its driver knows show up when something uses it.",
+  "prov.drm.asleep.desktop": "The driver powers the card off while nothing uses it: the other graphics draws the screen, and this one powers on when a program asks for it.",
+  "prov.drm.asleep.hint.desktop": "Nothing is asked of it so as not to wake it: reading it would power it on. Its memory, clocks and what its driver knows show up when something uses it.",
   "prov.drm.asleep.title": "Asleep",
   "prov.drm.inteldriver": "The system does not give this graphics card's engine usage.",
   "prov.drm.inteldriver.detail": "The {pmu} PMU publishes no busy events (*-busy).",

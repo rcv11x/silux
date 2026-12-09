@@ -1761,6 +1761,8 @@
   "prov.drm.asleep": "El driver apaga la tarjeta mientras nada la usa. En un portátil con dos gráficas, la pantalla la dibuja la integrada, y esta se enciende cuando un programa la pide.",
   "prov.drm.asleep.nvidia": "El driver apaga la tarjeta mientras nada la usa. En un portátil con dos gráficas (Optimus), la pantalla la dibuja la integrada, y esta se enciende cuando un programa la pide.",
   "prov.drm.asleep.hint": "No se le pregunta nada para no despertarla: leerla gastaría batería. Su memoria, sus relojes y lo que sabe su driver salen cuando algo la use.",
+  "prov.drm.asleep.desktop": "El driver apaga la tarjeta mientras nada la usa: la pantalla la dibuja la otra gráfica, y esta se enciende cuando un programa la pide.",
+  "prov.drm.asleep.hint.desktop": "No se le pregunta nada para no despertarla: leerla la encendería. Su memoria, sus relojes y lo que sabe su driver salen cuando algo la use.",
   "prov.drm.asleep.title": "Dormida",
   "prov.drm.inteldriver": "El sistema no da el uso de los motores de esta gráfica.",
   "prov.drm.inteldriver.detail": "El PMU {pmu} no publica eventos de ocupación (*-busy).",
