@@ -626,7 +626,12 @@ desconecta al destruirlo (`tests/test_closed_windows_go.py`).
   concreto: en el CI no está.
 - Un test que recorre los volcados va uno por volcado (`tests/per_dump.py`),
   y la foto de cada uno se comparte en el proceso (`shared_snapshot`) salvo
-  si el test parchea algo.
+  si el test parchea algo. Un test que solo lee lo que dice una página la lee
+  de la referencia del volcado (`tests/screens.py`), y una ventana ya
+  comprobada se borra antes del siguiente tema (`qt.close_and_delete`).
+- Lo que el sistema traduce no depende de quien pasa la suite: lee un
+  `pnp.ids` fijo, el de hwdata 0.413 (`tests/fixtures/pnp.ids`), como pinta
+  con una sola letra.
 - La suite pinta con DejaVu Sans a 9 pt, la letra del CI (`tests/qt.py`): un
   ancho que cabe con la de quien desarrolla no dice nada. Donde el sistema no
   la tiene, se carga la de `tests/fixtures/fonts/`. Con pytest, cada
