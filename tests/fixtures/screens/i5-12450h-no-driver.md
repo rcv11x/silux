@@ -433,10 +433,6 @@ Lenovo · AD107M · PCIe 4.0 × 8
 > No hay ningún driver cargado para GeForce RTX 4050 Max-Q / Mobile: está en el bus PCI, pero nadie le habla.
 > Sin driver no hay relojes, ni temperatura, ni consumo, ni memoria. Pasa con el driver sin instalar, con el del kernel desactivado o con una tarjeta más nueva que el kernel.
 
-#### Ahora mismo
-
-Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de video ni su codificador de video.
-
 #### Tarjeta
 
 - Fabricante: NVIDIA
@@ -461,13 +457,11 @@ Sin driver, el sistema no da más relojes.
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
-|---|---|---|---|
-| Vulkan | — | — | el driver está instalado y no acepta esta gráfica |
+Ni Vulkan ni OpenGL la usan en este equipo.
 
 #### Monitores y salidas de video
 
-Esta tarjeta no tiene salidas de video.
+Sin driver, el kernel no lista sus salidas.
 
 > **Bibliotecas gráficas que no contestaron**
 > Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.

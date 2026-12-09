@@ -906,6 +906,10 @@ class GpuSection(QWidget):
             # Without nvidia-drm's modesetting the kernel lists no connector
             # for the card, though its ports work.
             vacia = _("gpu.displays.unpublished")
+        elif not gpu.driver:
+            # With no driver bound, no connector is listed either: the card
+            # may well have outputs.
+            vacia = _("gpu.displays.nodriver")
         else:
             vacia = _("gpu.displays.none")
         # A card whose running modes couldn't be asked gives each monitor's

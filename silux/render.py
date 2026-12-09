@@ -3205,6 +3205,11 @@ def engine_gaps(gpu) -> list[str]:
     """
     if getattr(gpu, "resting", False):
         return []
+    if not gpu.driver:
+        # With no driver bound nothing is published, and «a driver is
+        # missing» already says why: saying the card doesn't give its
+        # engines would be a conclusion about a card nobody asked.
+        return []
     if gpu.driver == "xe":
         # xe does publish its engines' usage, with a PMU silux doesn't read
         # yet (docs/pendientes.md): saying the card doesn't give it would be

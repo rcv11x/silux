@@ -236,7 +236,9 @@ def _rejections(gpu: dict, gpus: list[dict], primary: int, index: int,
     vendor = gpu.get("vendor") or ""
     installed = {maker for library in icds for word, maker in _ICD_VENDORS
                  if word in library.lower()}
-    if vulkan_works and vendor in installed:
+    # Only with a kernel driver bound: no Vulkan driver can take a card
+    # without its module, and the missing driver is what to say then.
+    if vulkan_works and vendor in installed and gpu.get("driver"):
         return (("Vulkan", ""),)
     return ()
 

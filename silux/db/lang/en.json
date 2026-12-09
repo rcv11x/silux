@@ -921,6 +921,7 @@
   "gpu.displays.usb.plugged": "{n} with a monitor: {monitores}",
   "gpu.displays.usb.plugged.one": "1 with a monitor: {monitores}",
   "gpu.displays.none": "This card has no video outputs.",
+  "gpu.displays.nodriver": "With no driver, the kernel lists none of its outputs.",
   "gpu.displays.nothing": "No monitor connected.",
   "gpu.displays.preferred.only": "The resolution of {salidas} is the monitor's preferred one: the one it runs at couldn't be asked.",
   "gpu.displays.prefers": "{salida} prefers {res}.",
