@@ -59,6 +59,26 @@ def intel_gpus() -> dict[str, str]:
         return {}
 
 
+@functools.lru_cache(maxsize=1)
+def _gigabyte_siv() -> dict[str, Any]:
+    path = pathlib.Path(__file__).parent / "gigabyte_siv.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def gigabyte_channel_name(chip: str, channel: str, vendor_id: str) -> Optional[str]:
+    """Gigabyte's name for a channel («temp3») of an it87 chip named with
+    its SIV («it8688_40050607»), from the it87 driver's configs
+    (tools/gen_gigabyte_siv.py). The same SIV is another board on the other
+    platform, so the processor's vendor picks the table."""
+    platform = {"AuthenticAMD": "amd", "GenuineIntel": "intel"}.get(vendor_id)
+    if platform is None:
+        return None
+    return _gigabyte_siv().get(platform, {}).get("chips", {}).get(chip, {}).get(channel)
+
+
 # Where Mesa's table writes «XXX», the number depends on the fusing: Mesa
 # fills it in from the execution units the kernel reports, and leaves it
 # blank for any other count (`fixup_chv_device_info`,

@@ -89,6 +89,9 @@ BOARD_CHIP = re.compile(
 # which `it87` reads directly. Only what is known goes here, and even so the
 # readings confirm it before they are taken as repeated.
 MIRRORS = {"gigabyte_wmi": re.compile(r"^it8\d+")}
+# An it87 chip on a Gigabyte board, as the out-of-tree driver names it: its
+# model and the SIV of the board's layout («it8688_40050607»).
+SIV_CHIP = re.compile(r"^it\d+_[0-9a-f]{8}$")
 # How far apart two readings of the same sensor, one after the other, can be:
 # the chip rounds to degrees and milliseconds pass between them.
 MIRROR_MARGIN = 2.0
@@ -665,6 +668,7 @@ class HwmonSensors(Provider):
         sensors = self._without_fillers(self._read_hwmon(cpu_name, board_name, gpu_names,
                                                          draft.hwmon_reads))
         sensors = self._without_repeats(sensors)
+        sensors = self._with_gigabytes_names(draft, sensors)
         sensors = self._with_core_types(draft, sensors)
         sensors = self._with_their_modules(draft, sensors)
         sensors = self._with_the_sheet_maximum(draft, sensors)
@@ -708,6 +712,25 @@ class HwmonSensors(Provider):
                 sensor = dataclasses.replace(sensor, critical=None)
             kept.append(sensor)
         return kept
+
+    @staticmethod
+    def _with_gigabytes_names(draft: Draft, sensors: list[Sensor]) -> list[Sensor]:
+        """An it87 chip named with its SIV gets Gigabyte's name for each
+        temperature and fan the driver leaves as a number: it says where the
+        board's maker put them («VRM MOS», «SYS_FAN1»)."""
+        from .. import db
+
+        vendor = next(iter(draft.types.values()), {}).get("vendor_id") or ""
+        named = []
+        for sensor in sensors:
+            name = None
+            if sensor.unnamed and SIV_CHIP.match(sensor.chip):
+                name = db.gigabyte_channel_name(sensor.chip, sensor.key.rpartition("/")[2],
+                                                vendor)
+            named.append(dataclasses.replace(sensor, label=name, unnamed=False,
+                                             label_from_board_table=True)
+                         if name else sensor)
+        return named
 
     @staticmethod
     def _sheet_maximum(draft: Draft) -> Optional[float]:

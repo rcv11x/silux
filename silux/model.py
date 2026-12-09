@@ -2433,6 +2433,9 @@ class Sensor:
     # what reaches each input was decided by the board's designer, and the
     # kernel doesn't know. Said in the window instead of making up a name.
     unnamed: bool = False
+    # True when `label` is the board maker's name for the channel, from its
+    # layout's table (`db.gigabyte_channel_name`), not the driver's.
+    label_from_board_table: bool = False
     # True when what's read isn't a measurement but a fixed number nobody
     # measured: 16.8 or 27.8 °C stuck in many desktop boards' `acpitz`, or 0 °C
     # on a Super I/O input with no probe. The machine publishes it, so it's

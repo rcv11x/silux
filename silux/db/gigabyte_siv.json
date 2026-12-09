@@ -1,0 +1,5845 @@
+{
+ "sources": {
+  "it87": {
+   "repo": "https://github.com/frankcrawford/it87",
+   "commit": "e4acfda0b104f63d92868ec628775923b1ad9da8",
+   "date": "2026-12-06",
+   "files": [
+    "Sensors configs/Gigabyte/configs/gigabyte-it87-amd.conf",
+    "Sensors configs/Gigabyte/configs/gigabyte-it87-intel.conf",
+    "Sensors configs/Gigabyte/configs/gigabyte-it87-intel-kabylakex.conf",
+    "Sensors configs/Gigabyte/configs/gigabyte-it87-intel-skylakex.conf"
+   ]
+  }
+ },
+ "amd": {
+  "chips": {
+   "it8686_10020507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8686_10030507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8686_10040607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8686_10050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3_PUMP",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8686_1008090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_11050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3_PUMP",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8686_12020507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8686_2008090d": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_2108090d": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp4": "PCIEX16_1",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_2208090d": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp4": "PCIEX16_1",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_30020507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8686_30030507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8686_30040607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8686_30050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8686_30080907": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8686_3008090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_31020507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8686_31030507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8686_31040607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8686_31050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8686_3108090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8688_40030407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "PCH_FAN",
+    "temp1": "System",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8688_40050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "PCH_FAN",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "System 2",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8688_4008090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "EC_TEMP1",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8688_4008090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "PCH_FAN",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "EC_TEMP1",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8688_4108090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "EC_TEMP1",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8688_4208090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "PCH_FAN",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "EC_TEMP1",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8688_4308090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "PCH_FAN",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "EC_TEMP1",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8688_5008090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "PCH_FAN",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8688_5108090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "PCH_FAN",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8688_5208090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "MOS_FAN",
+    "fan3": "SYS_FAN2",
+    "fan4": "PCH_FAN",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8688_5308090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8688_60030507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System",
+    "temp2": "VSOCMOS",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8688_60050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "System 2",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8688_6008090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "EC_TEMP1",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8688_6108090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "EC_TEMP1",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8688_70020507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System",
+    "temp2": "VSOCMOS",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8688_70030507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System",
+    "temp2": "VSOCMOS",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8688_70050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "System 2",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8688_80030407": {},
+   "it8688_80060607": {},
+   "it8688_8008090a": {},
+   "it8688_800a090a": {},
+   "it8688_8108090a": {},
+   "it8689_32020507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8689_32030507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8689_32040607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8689_32050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "Chipset",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOC MOS"
+   },
+   "it8689_61020507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System",
+    "temp2": "VSOCMOS",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8689_61030507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System",
+    "temp2": "VSOCMOS",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8689_61050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "System 2",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8689_71020507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System",
+    "temp2": "VSOCMOS",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8689_71030507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System",
+    "temp2": "VSOCMOS",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8689_71050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "System 2",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8689_80030407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8689_80060607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "fan6": "SYS_FAN4_PUMP",
+    "temp1": "System 1",
+    "temp2": "System 2",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8689_8008090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "EC_TEMP1",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8689_800a090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "EC_TEMP1",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8689_8108090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "EC_TEMP1",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "PCH"
+   },
+   "it8689_90030406": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8689_90030506": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS",
+    "temp6": "VSOCMOS"
+   },
+   "it8689_90030606": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOCMOS"
+   },
+   "it8689_90040606": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOCMOS"
+   },
+   "it8689_90050506": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS"
+   },
+   "it8689_90050606": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOCMOS"
+   },
+   "it8689_90060606": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "fan6": "SYS_FAN4_PUMP",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOCMOS"
+   },
+   "it8689_90080909": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_90090909": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_900a0909": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_91040606": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOCMOS"
+   },
+   "it8689_9a0a0908": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_9a0b0908": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "PCH_FAN",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_90040507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "FAN2_PUMP",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS"
+   },
+   "it8696_90060507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "fan6": "SYS_FAN4_PUMP",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS"
+   },
+   "it8696_91030506": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1_PUMP",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS"
+   },
+   "it8696_910a0909": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_92040606": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "FAN2_PUMP",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOCMOS"
+   },
+   "it8696_a0030506": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS"
+   },
+   "it8696_a0030507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS"
+   },
+   "it8696_a0030607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOCMOS"
+   },
+   "it8696_a0040507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "FAN2_PUMP",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS"
+   },
+   "it8696_a0040607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOCMOS"
+   },
+   "it8696_a0050507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS"
+   },
+   "it8696_a0050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOCMOS"
+   },
+   "it8696_a0060507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "fan6": "SYS_FAN4_PUMP",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS"
+   },
+   "it8696_a0060607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "fan6": "SYS_FAN4_PUMP",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "VSOCMOS"
+   },
+   "it8696_a0080908": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "VRM MOS",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "PCH",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a008090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a00a0908": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "VRM MOS",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "PCH",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a00a090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a00b090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "VRM MOS",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "PCH",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a00c0908": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "VRM MOS",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "PCH",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a00c090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "VRM MOS",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "PCH",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a1030507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS"
+   },
+   "it8696_a1040507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "PT_FAN",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS"
+   },
+   "it8696_a1060507": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "fan6": "SYS_FAN4_PUMP",
+    "temp1": "System 1",
+    "temp2": "VRM MOS",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "PCH"
+   },
+   "it8696_a108090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a10a090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a10c0908": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "VRM MOS",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "PCH",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a208090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "VRM MOS",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "PCH",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a20a090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a3080908": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "VRM MOS",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "PCH",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a308090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "VRM MOS",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "PCH",
+    "temp6": "EC_TEMP1"
+   },
+   "it8792_1008090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_2008090d": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_2108090d": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX16_2",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_2208090d": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX16_2",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_30080907": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP1",
+    "temp3": "System 2"
+   },
+   "it8792_3008090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_3108090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP1",
+    "temp3": "System 2"
+   },
+   "it8792_4008090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_4008090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_4108090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_4208090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_4308090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_5008090b": {
+    "fan1": "SYS_FAN5A_PUMP",
+    "fan2": "SYS_FAN6A_PUMP",
+    "fan3": "MOS_FAN",
+    "temp1": "PCIEX16_2",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_5108090b": {
+    "fan1": "SYS_FAN5A_PUMP",
+    "fan2": "SYS_FAN6A_PUMP",
+    "fan3": "MOS_FAN",
+    "temp1": "PCIEX16_2",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_5208090b": {
+    "fan1": "SYS_FAN5A_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX16_2",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_5308090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX16_2",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_6008090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_6108090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_90080909": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_90090909": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_900a0909": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_910a0909": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_8008090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_800a090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_8108090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_9a0a0908": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX16_2",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_9a0b0908": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "MOS_FAN1",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "fan6": "MOS_FAN2",
+    "temp1": "PCIEX16_2",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a0080908": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a008090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a00a0908": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a00a090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a00b090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "fan6": "DDR_FAN",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a00c0908": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "fan6": "DDR_FAN",
+    "fan7": "M2_FAN",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a00c090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "fan6": "DDR_FAN",
+    "fan7": "M2_FAN",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a108090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a10a090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a10c0908": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "fan6": "DDR_FAN",
+    "fan7": "M2_FAN",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a208090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a20a090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a3080908": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a308090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   }
+  },
+  "boards": {
+   "A320M HD3": [
+    "10030507"
+   ],
+   "A520 AORUS ELITE": [
+    "70050607",
+    "71050607"
+   ],
+   "A520I AC": [
+    "70030507"
+   ],
+   "A520I-DASH": [
+    "70020507"
+   ],
+   "A520M AORUS ELITE": [
+    "70030507"
+   ],
+   "A520M DS3H": [
+    "70030507"
+   ],
+   "A520M DS3H AC": [
+    "70030507"
+   ],
+   "A520M DS3H V2": [
+    "71020507"
+   ],
+   "A520M H": [
+    "70030507"
+   ],
+   "A520M H ARGB": [
+    "71030507"
+   ],
+   "A520M K": [
+    "71020507"
+   ],
+   "A520M K V2": [
+    "71020507"
+   ],
+   "A520M S2H": [
+    "70030507"
+   ],
+   "A620I AX": [
+    "90030506"
+   ],
+   "A620M C": [
+    "90030506"
+   ],
+   "A620M DS3H": [
+    "90030506"
+   ],
+   "A620M GAMING X": [
+    "90030506",
+    "a1030507"
+   ],
+   "A620M GAMING X AX": [
+    "90030506"
+   ],
+   "A620M H": [
+    "90030506"
+   ],
+   "A620M S2H": [
+    "90030506"
+   ],
+   "B450 AORUS ELITE": [
+    "31040607"
+   ],
+   "B450 AORUS ELITE V2": [
+    "31040607"
+   ],
+   "B450 AORUS M": [
+    "31030507"
+   ],
+   "B450 AORUS PRO": [
+    "31050607"
+   ],
+   "B450 AORUS PRO WIFI": [
+    "31050607"
+   ],
+   "B450 GAMING X": [
+    "30040607"
+   ],
+   "B450 I AORUS PRO WIFI": [
+    "31020507"
+   ],
+   "B450M AORUS ELITE": [
+    "30040607"
+   ],
+   "B450M DS3H": [
+    "30020507"
+   ],
+   "B450M DS3H V2": [
+    "30020507"
+   ],
+   "B450M DS3H V3": [
+    "32020507"
+   ],
+   "B450M DS3H WIFI": [
+    "30020507",
+    "32020507"
+   ],
+   "B450M GAMING": [
+    "30030507"
+   ],
+   "B450M H": [
+    "30020507"
+   ],
+   "B450M K": [
+    "30020507",
+    "32020507"
+   ],
+   "B450M S2H": [
+    "30020507"
+   ],
+   "B450M S2H V2": [
+    "30020507"
+   ],
+   "B550 AORUS ELITE": [
+    "60050607"
+   ],
+   "B550 AORUS ELITE AX": [
+    "60050607"
+   ],
+   "B550 AORUS ELITE AX V2": [
+    "60050607",
+    "61050607"
+   ],
+   "B550 AORUS ELITE AX V3": [
+    "61050607"
+   ],
+   "B550 AORUS ELITE V2": [
+    "60050607",
+    "61050607"
+   ],
+   "B550 AORUS MASTER": [
+    "6108090b"
+   ],
+   "B550 AORUS PRO": [
+    "6008090b"
+   ],
+   "B550 AORUS PRO AC": [
+    "6008090b"
+   ],
+   "B550 AORUS PRO AX": [
+    "6008090b"
+   ],
+   "B550 AORUS PRO V2": [
+    "6008090b"
+   ],
+   "B550 EAGLE": [
+    "61050607"
+   ],
+   "B550 EAGLE WIFI6": [
+    "61050607"
+   ],
+   "B550 GAMING X": [
+    "60050607"
+   ],
+   "B550 GAMING X V2": [
+    "60050607",
+    "61050607"
+   ],
+   "B550 UD AC(-Y1)": [
+    "61050607"
+   ],
+   "B550 VISION D": [
+    "6008090b"
+   ],
+   "B550 VISION D-P": [
+    "6008090b"
+   ],
+   "B550I AORUS PRO AX": [
+    "60030507",
+    "61030507"
+   ],
+   "B550M AORUS ELITE": [
+    "60030507",
+    "61030507"
+   ],
+   "B550M AORUS ELITE AX": [
+    "61030507"
+   ],
+   "B550M AORUS PRO": [
+    "60050607"
+   ],
+   "B550M AORUS PRO AX": [
+    "60050607"
+   ],
+   "B550M AORUS PRO-P": [
+    "60050607",
+    "61050607"
+   ],
+   "B550M DS3H": [
+    "60030507",
+    "61030507"
+   ],
+   "B550M DS3H AC": [
+    "60030507",
+    "61030507"
+   ],
+   "B550M DS3H AC R2": [
+    "61030507"
+   ],
+   "B550M DS3H R2": [
+    "61030507"
+   ],
+   "B550M GAMING": [
+    "60030507"
+   ],
+   "B550M GAMING X WIFI6": [
+    "61030507"
+   ],
+   "B550M H": [
+    "60030507"
+   ],
+   "B550M H ARGB": [
+    "61030507"
+   ],
+   "B550M K": [
+    "61020507"
+   ],
+   "B550M S2H": [
+    "60030507"
+   ],
+   "B650 AERO G": [
+    "90080909"
+   ],
+   "B650 AORUS ELITE": [
+    "90060606"
+   ],
+   "B650 AORUS ELITE AX": [
+    "90060606"
+   ],
+   "B650 AORUS ELITE AX ICE": [
+    "90060606"
+   ],
+   "B650 AORUS ELITE AX V2": [
+    "90060606"
+   ],
+   "B650 AORUS ELITE V2": [
+    "90060606"
+   ],
+   "B650 AORUS PRO AX": [
+    "90080909"
+   ],
+   "B650 EAGLE": [
+    "90050606"
+   ],
+   "B650 EAGLE AX": [
+    "90050606"
+   ],
+   "B650 GAMING X": [
+    "90050606"
+   ],
+   "B650 GAMING X AX": [
+    "90050606"
+   ],
+   "B650 GAMING X AX V2": [
+    "90050606"
+   ],
+   "B650 UD AC": [
+    "90050606"
+   ],
+   "B650 UD AX": [
+    "90050606"
+   ],
+   "B650E AORUS ELITE X AX ICE": [
+    "90060606"
+   ],
+   "B650E AORUS MASTER": [
+    "900a0909"
+   ],
+   "B650E AORUS PRO X USB4": [
+    "90080909"
+   ],
+   "B650E AORUS STEALTH ICE": [
+    "90060606"
+   ],
+   "B650E AORUS TACHYON": [
+    "90090909"
+   ],
+   "B650E EAGLE WIFI6E": [
+    "90060507"
+   ],
+   "B650EM C": [
+    "90040507"
+   ],
+   "B650EM DS3H WIFI6E": [
+    "90040507"
+   ],
+   "B650EM FORCE WIFI6E": [
+    "90040507"
+   ],
+   "B650I AORUS ULTRA": [
+    "91040606"
+   ],
+   "B650I AX": [
+    "90030506"
+   ],
+   "B650M AORUS ELITE": [
+    "90060606"
+   ],
+   "B650M AORUS ELITE AX": [
+    "90060606"
+   ],
+   "B650M AORUS ELITE AX ICE": [
+    "90060606"
+   ],
+   "B650M AORUS PRO AX": [
+    "90060606"
+   ],
+   "B650M C": [
+    "90040606"
+   ],
+   "B650M C V2": [
+    "90030506"
+   ],
+   "B650M C V3": [
+    "90030506"
+   ],
+   "B650M D2H": [
+    "90030506"
+   ],
+   "B650M D2HP": [
+    "90030506"
+   ],
+   "B650M D3HP": [
+    "90030506"
+   ],
+   "B650M D3HP AX": [
+    "90030506"
+   ],
+   "B650M DS3H": [
+    "90040606"
+   ],
+   "B650M GAMING PLUS WIFI": [
+    "90030506"
+   ],
+   "B650M GAMING WIFI": [
+    "90030506"
+   ],
+   "B650M GAMING WIFI6E": [
+    "90030506"
+   ],
+   "B650M GAMING X AX": [
+    "90040606"
+   ],
+   "B650M H": [
+    "90030406",
+    "90030506"
+   ],
+   "B650M K": [
+    "90030506"
+   ],
+   "B650M S2H": [
+    "90030406",
+    "90030506"
+   ],
+   "B840 EAGLE WIFI6E": [
+    "a0060507"
+   ],
+   "B840 GAMING X WIFI6E": [
+    "a0060507"
+   ],
+   "B840M AORUS ELITE WIFI6E": [
+    "a0060507"
+   ],
+   "B840M D2H": [
+    "a0030507"
+   ],
+   "B840M D3HP": [
+    "a1030507"
+   ],
+   "B840M D3HP WIFI6E": [
+    "a1030507"
+   ],
+   "B840M DS3H": [
+    "a0040507"
+   ],
+   "B840M DS3H WIFI6": [
+    "a0040507"
+   ],
+   "B840M EAGLE WIFI6": [
+    "a0040507"
+   ],
+   "B840M FORCE WIFI6E": [
+    "a0040507"
+   ],
+   "B840M GAMING PLUS WIFI6E": [
+    "a1030507"
+   ],
+   "B840M GAMING X WIFI6E": [
+    "a0040507"
+   ],
+   "B840M H": [
+    "a0030506"
+   ],
+   "B850 AI TOP": [
+    "a108090a"
+   ],
+   "B850 AORUS ELITE WIFI7": [
+    "a0060507"
+   ],
+   "B850 AORUS ELITE WIFI7 ICE": [
+    "a0060507"
+   ],
+   "B850 AORUS ELITE X3D": [
+    "a0080908"
+   ],
+   "B850 AORUS ELITE-P ICE": [
+    "a1060507"
+   ],
+   "B850 AORUS STEALTH": [
+    "a208090a"
+   ],
+   "B850 AORUS STEALTH ICE": [
+    "a208090a"
+   ],
+   "B850 EAGLE ICE": [
+    "a0060507"
+   ],
+   "B850 EAGLE WIFI6E": [
+    "a0060507"
+   ],
+   "B850 EAGLE WIFI7 ICE": [
+    "a0060507"
+   ],
+   "B850 GAMING WIFI6": [
+    "a0060507"
+   ],
+   "B850 GAMING X WIFI6E": [
+    "a0060507"
+   ],
+   "B850I AORUS PRO": [
+    "a1040507"
+   ],
+   "B850M AORUS ELITE": [
+    "a0060507"
+   ],
+   "B850M AORUS ELITE WIFI6E": [
+    "a0060507"
+   ],
+   "B850M AORUS ELITE WIFI6E ICE": [
+    "a0060507"
+   ],
+   "B850M AORUS ELITE WIFI7 ICE-P": [
+    "a0060507"
+   ],
+   "B850M AORUS PRO WIFI7": [
+    "a0060507"
+   ],
+   "B850M AORUS STEALTH": [
+    "a0040507"
+   ],
+   "B850M AORUS STEALTH ICE": [
+    "a0040507"
+   ],
+   "B850M C": [
+    "a0040507"
+   ],
+   "B850M D3HP": [
+    "a0040507"
+   ],
+   "B850M DS3H": [
+    "a0040507"
+   ],
+   "B850M DS3H ICE": [
+    "a0040507"
+   ],
+   "B850M EAGLE WIFI6E": [
+    "a0040507"
+   ],
+   "B850M EAGLE WIFI6E ICE": [
+    "a0040507"
+   ],
+   "B850M EAGLE WIFI7": [
+    "a0040507"
+   ],
+   "B850M FORCE": [
+    "a0040507"
+   ],
+   "B850M FORCE V2": [
+    "a0040507"
+   ],
+   "B850M FORCE WIFI6E": [
+    "a0040507"
+   ],
+   "B850M FORCE WIFI6E V2": [
+    "a0040507"
+   ],
+   "B850M GAMING X WIFI6E": [
+    "a0040507"
+   ],
+   "GA-A320-DS3": [
+    "10040607"
+   ],
+   "GA-A320M-D2P": [
+    "10020507"
+   ],
+   "GA-A320M-DS2": [
+    "10020507"
+   ],
+   "GA-A320M-H": [
+    "10020507"
+   ],
+   "GA-A320M-HD2": [
+    "10030507"
+   ],
+   "GA-A320M-S2H": [
+    "10020507"
+   ],
+   "GA-A320MA-M.2": [
+    "10030507"
+   ],
+   "GA-AB350M-D3H": [
+    "10040607"
+   ],
+   "GA-AB350M-D3V": [
+    "10020507"
+   ],
+   "GA-AB350M-DASH": [
+    "10030507"
+   ],
+   "GA-AB350M-DS2": [
+    "10020507"
+   ],
+   "GA-AB350M-DS3H": [
+    "10020507"
+   ],
+   "GA-AB350M-DS3H V2": [
+    "10020507"
+   ],
+   "GA-AB350M-GAMING 3": [
+    "10030507"
+   ],
+   "GA-AB350M-HD3": [
+    "10020507"
+   ],
+   "GA-AB350N-GAMING WIFI": [
+    "10020507"
+   ],
+   "GA-AX370-GAMING": [
+    "10040607"
+   ],
+   "GA-AX370-GAMING 3": [
+    "10050607"
+   ],
+   "GA-AX370-GAMING 5": [
+    "1008090b"
+   ],
+   "GA-AX370-GAMING K3": [
+    "10050607"
+   ],
+   "GA-AX370-GAMING K5": [
+    "10050607"
+   ],
+   "GA-AX370-GAMING K7": [
+    "1008090b"
+   ],
+   "GA-AX370M-DS3H": [
+    "10020507"
+   ],
+   "GA-AX370M-GAMING 3": [
+    "10030507"
+   ],
+   "TRX40 AORUS MASTER": [
+    "5108090b"
+   ],
+   "TRX40 AORUS PRO WIFI": [
+    "5008090b"
+   ],
+   "TRX40 AORUS XTREME": [
+    "5208090b"
+   ],
+   "TRX40 DESIGNARE": [
+    "5008090b"
+   ],
+   "TRX50 AERO D": [
+    "9a0a0908"
+   ],
+   "TRX50 AI TOP": [
+    "9a0b0908"
+   ],
+   "X399 AORUS GAMING 7": [
+    "2008090d"
+   ],
+   "X399 AORUS PRO": [
+    "2008090d"
+   ],
+   "X399 AORUS XTREME": [
+    "2108090d"
+   ],
+   "X399 DESIGNARE EX": [
+    "2108090d"
+   ],
+   "X470 AORUS GAMING 5 WIFI": [
+    "3108090b"
+   ],
+   "X470 AORUS GAMING 7 WIFI": [
+    "3008090b"
+   ],
+   "X470 AORUS GAMING 7 WIFI-50": [
+    "3008090b"
+   ],
+   "X470 AORUS ULTRA GAMING": [
+    "3108090b"
+   ],
+   "X570 AORUS ELITE": [
+    "40050607"
+   ],
+   "X570 AORUS ELITE WIFI": [
+    "40050607"
+   ],
+   "X570 AORUS MASTER": [
+    "4208090b"
+   ],
+   "X570 AORUS PRO": [
+    "4008090b"
+   ],
+   "X570 AORUS PRO WIFI": [
+    "4008090b"
+   ],
+   "X570 AORUS ULTRA": [
+    "4008090b"
+   ],
+   "X570 AORUS XTREME": [
+    "4008090a",
+    "4108090b"
+   ],
+   "X570 GAMING X": [
+    "40050607"
+   ],
+   "X570 I AORUS PRO WIFI": [
+    "40030407"
+   ],
+   "X570 UD": [
+    "40050607"
+   ],
+   "X570S AERO G": [
+    "8108090a"
+   ],
+   "X570S AORUS ELITE": [
+    "80060607"
+   ],
+   "X570S AORUS ELITE AX": [
+    "80060607"
+   ],
+   "X570S AORUS MASTER": [
+    "800a090a"
+   ],
+   "X570S AORUS PRO AX": [
+    "8008090a"
+   ],
+   "X570S GAMING X": [
+    "80060607"
+   ],
+   "X570S UD": [
+    "80060607"
+   ],
+   "X570SI AORUS PRO AX": [
+    "80030407"
+   ],
+   "X670 AORUS ELITE AX": [
+    "90050506"
+   ],
+   "X670 GAMING X AX": [
+    "90050506"
+   ],
+   "X670 GAMING X AX V2": [
+    "90050506"
+   ],
+   "X670E AORUS MASTER": [
+    "900a0909"
+   ],
+   "X670E AORUS PRO X": [
+    "90080909"
+   ],
+   "X670E AORUS XTREME": [
+    "900a0909"
+   ],
+   "X870 AORUS ELITE WIFI7": [
+    "a008090a"
+   ],
+   "X870 AORUS ELITE WIFI7 ICE": [
+    "a008090a"
+   ],
+   "X870 AORUS ELITE X3D": [
+    "a0080908"
+   ],
+   "X870 AORUS ELITE X3D ICE": [
+    "a0080908"
+   ],
+   "X870 AORUS STEALTH": [
+    "a208090a"
+   ],
+   "X870 AORUS STEALTH ICE": [
+    "a208090a"
+   ],
+   "X870 AORUS TACHYON ICE": [
+    "a108090a"
+   ],
+   "X870 EAGLE WIFI7": [
+    "a0060507"
+   ],
+   "X870 GAMING WIFI6": [
+    "a0060507"
+   ],
+   "X870 GAMING X WIFI7": [
+    "a0060507"
+   ],
+   "X870E AERO X3D DARK WOOD": [
+    "a3080908"
+   ],
+   "X870E AERO X3D WOOD": [
+    "a3080908"
+   ],
+   "X870E AORUS ELITE WIFI7": [
+    "a0060507"
+   ],
+   "X870E AORUS ELITE WIFI7 ICE": [
+    "a0060507"
+   ],
+   "X870E AORUS ELITE X3D": [
+    "a0080908"
+   ],
+   "X870E AORUS ELITE X3D ICE": [
+    "a0080908"
+   ],
+   "X870E AORUS MASTER": [
+    "a008090a"
+   ],
+   "X870E AORUS MASTER X3D": [
+    "a00a0908"
+   ],
+   "X870E AORUS MASTER X3D ICE": [
+    "a00a0908"
+   ],
+   "X870E AORUS PRO": [
+    "a008090a"
+   ],
+   "X870E AORUS PRO ICE": [
+    "a008090a"
+   ],
+   "X870E AORUS PRO X3D": [
+    "a0080908"
+   ],
+   "X870E AORUS PRO X3D ICE": [
+    "a0080908"
+   ],
+   "X870E AORUS XTREME AI TOP": [
+    "a10a090a"
+   ],
+   "X870E AORUS XTREME X3D AI TOP": [
+    "a10c0908"
+   ],
+   "X870E EAGLE WIFI7": [
+    "a0080908"
+   ],
+   "X870E EAGLE X3D WIFI7": [
+    "a0080908"
+   ],
+   "X870I AORUS PRO ICE": [
+    "a1040507"
+   ],
+   "X870M AORUS ELITE WIFI7": [
+    "a0060507"
+   ],
+   "X870M AORUS ELITE WIFI7 ICE": [
+    "a0060507"
+   ]
+  }
+ },
+ "intel": {
+  "chips": {
+   "it8686_10020407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8686_10030407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8686_10040607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8686_10050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3_PUMP",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8686_1005060b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3_PUMP",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8686_1006090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_1008090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_1108090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16_1",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_20050809": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16_1",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_2005080b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16_1",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_2008090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16_1",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_2108090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16_1",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_2208090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16_1",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_2308090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16_1",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_2408090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16_1",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_30020407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8686_30030407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8686_30040607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8686_30050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3_PUMP",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8686_3008090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_31020407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8686_31050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2A",
+    "fan4": "SYS_FAN3_PUMP",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8686_3108090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8686_32050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2A",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8686_40020407": {},
+   "it8686_40030307": {},
+   "it8686_40030407": {},
+   "it8686_40040607": {},
+   "it8686_40050607": {},
+   "it8686_4006090b": {},
+   "it8686_4008090a": {},
+   "it8686_4008090b": {},
+   "it8686_41030607": {},
+   "it8686_4106090b": {},
+   "it8686_42040607": {},
+   "it8688_40020407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8688_40030307": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU"
+   },
+   "it8688_40030407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8688_40040607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8688_40050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3_PUMP",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8688_4006090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8688_4008090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8688_4008090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8688_41030607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8688_4106090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8688_42040607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8688_5008090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8688_5108090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8688_60020407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8688_60030407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8688_60040407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8688_60040607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8688_60050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8688_6008090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8688_61050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "SYS_FAN4",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8688_6108090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8688_6208090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8688_63030607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2A",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8688_6306090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8688_6308090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8688_6406090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8688_6508090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_61020407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8689_70020407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8689_70030407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8689_70030607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_70040407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8689_70040607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_70050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_70060607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "fan6": "SYS_FAN4_PUMP",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_7008090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_7106090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_7108090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_710a090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_710a090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_72050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "SYS_FAN4",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_7208090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_720a090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_7308090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_730a090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_80020406": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8689_80020407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8689_80030406": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8689_80030407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8689_80040606": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_80040607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_80050606": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_80050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_80060606": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "fan6": "SYS_FAN4_PUMP",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_80060607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "fan6": "SYS_FAN4_PUMP",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_8008090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_8008090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_800a0909": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_800a090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_81030407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8689_81040606": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_81040607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_81050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2A",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "fan6": "SYS_FAN4_PUMP",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_8108090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_810a090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_90030406": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8689_90030407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8689_90040606": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_90040607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_90050606": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2A",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_90050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2A",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_90060606": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "fan6": "SYS_FAN4_PUMP",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_90060607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "fan6": "SYS_FAN4_PUMP",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_9008090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_9008090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_900a0909": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_900a090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_91030406": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8689_91030407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8689_91040606": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_91050606": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2A",
+    "fan4": "FAN3_PUMP",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_91060606": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "fan6": "FAN4_PUMP",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_91060607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "fan6": "FAN4_PUMP",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8689_9108090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8689_910a090a": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a0020407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8696_a0030407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8696_a0030607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1_PUMP",
+    "fan3": "SYS_FAN2",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8696_a0040607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2_PUMP",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8696_a0050607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3A",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8696_a0060607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "fan6": "SYS_FAN4_PUMP",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8696_a008090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a009090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a00a080b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a00a090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a00b090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a1020407": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1_PUMP",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp5": "VRM MOS"
+   },
+   "it8696_a1030607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8696_a1060607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "fan6": "SYS_FAN4_PUMP",
+    "temp1": "System 1",
+    "temp2": "VRM MOS",
+    "temp3": "CPU",
+    "temp4": "X16",
+    "temp5": "PCH",
+    "temp6": "System 2"
+   },
+   "it8696_a108090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a10a090b": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2",
+    "fan4": "SYS_FAN3",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "EC_TEMP1"
+   },
+   "it8696_a2030607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN",
+    "fan5": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8698_a1040607": {
+    "fan1": "CPU_FAN",
+    "fan2": "SYS_FAN1",
+    "fan3": "SYS_FAN2_PUMP",
+    "fan6": "CPU_OPT",
+    "temp1": "System 1",
+    "temp2": "PCH",
+    "temp3": "CPU",
+    "temp4": "PCIEX16",
+    "temp5": "VRM MOS",
+    "temp6": "System 2"
+   },
+   "it8792_1005060b": {},
+   "it8792_1006090b": {
+    "fan1": "SYS_FAN4_PUMP",
+    "fan2": "SYS_FAN2",
+    "fan3": "SYS_FAN3",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_1008090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_1108090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX16_2",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_20050809": {
+    "fan1": "HPWR_FAN_PUMP",
+    "temp1": "PCIEX16_2",
+    "temp3": "System 2"
+   },
+   "it8792_2005080b": {
+    "fan1": "HPWR_FAN_PUMP",
+    "temp1": "PCIEX16_2",
+    "temp3": "System 2"
+   },
+   "it8792_2008090b": {
+    "fan1": "HPWR_FAN_PUMP",
+    "fan2": "SYS_FAN5_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX16_2",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_2108090b": {
+    "fan1": "SYS_FAN6_PUMP",
+    "fan2": "SYS_FAN5_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX16_2",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_2208090b": {
+    "fan1": "SYS_FAN6_PUMP",
+    "fan2": "SYS_FAN5_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX16_2",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_2308090b": {
+    "fan1": "SYS_FAN6_PUMP",
+    "fan2": "SYS_FAN5_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX16_2",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_2408090b": {
+    "fan1": "SYS_FAN6_PUMP",
+    "fan2": "SYS_FAN5_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX16_2",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_3008090b": {
+    "fan1": "HPWR_FAN_PUMP",
+    "fan2": "SYS_FAN5_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_3108090b": {
+    "fan1": "HPWR_FAN_PUMP",
+    "fan2": "SYS_FAN5_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_4006090b": {
+    "fan1": "SYS_FAN3_PUMP",
+    "fan2": "SYS_FAN4_PUMP",
+    "fan3": "SYS_FAN2",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_4008090a": {
+    "fan1": "SYS_FAN6_PUMP",
+    "fan2": "SYS_FAN5_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_4008090b": {
+    "fan1": "SYS_FAN6_PUMP",
+    "fan2": "SYS_FAN5_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_4106090b": {
+    "fan1": "SYS_FAN3_PUMP",
+    "fan2": "SYS_FAN4_PUMP",
+    "fan3": "SYS_FAN2",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_5008090a": {
+    "fan1": "SYS_FAN6_PUMP",
+    "fan2": "SYS_FAN5_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX16_2",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_5108090a": {
+    "fan1": "SYS_FAN6_PUMP",
+    "fan2": "SYS_FAN5_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX16_2",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_6008090b": {
+    "fan1": "SYS_FAN6_PUMP",
+    "fan2": "SYS_FAN5_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_6108090a": {
+    "fan1": "SYS_FAN6_PUMP",
+    "fan2": "SYS_FAN5_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_6208090b": {
+    "fan1": "SYS_FAN6_PUMP",
+    "fan2": "SYS_FAN5_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_6306090b": {
+    "fan1": "SYS_FAN3_PUMP",
+    "fan2": "SYS_FAN4_PUMP",
+    "fan3": "SYS_FAN2",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_6308090b": {
+    "fan1": "SYS_FAN6_PUMP",
+    "fan2": "SYS_FAN5_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_6406090b": {
+    "fan1": "SYS_FAN3_PUMP",
+    "fan2": "SYS_FAN4_PUMP",
+    "fan3": "SYS_FAN2",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it8792_6508090b": {
+    "fan1": "SYS_FAN6_PUMP",
+    "fan2": "SYS_FAN5_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_7008090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_7106090b": {
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_7108090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_710a090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_710a090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_7208090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_720a090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_7308090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_730a090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_8008090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_8008090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_800a0909": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_800a090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_8108090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_810a090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_9008090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_9008090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_900a0909": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_900a090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_9108090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_910a090a": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a008090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a009090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a00a080b": {
+    "fan1": "SYS_FAN5",
+    "fan2": "SYS_FAN6",
+    "fan3": "SYS_FAN4",
+    "fan4": "VRM 1",
+    "fan5": "VRM 2",
+    "temp2": "EC_TEMP2",
+    "temp3": "VRM MOS2"
+   },
+   "it87952_a00a090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a00b090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "fan6": "DDR_FAN",
+    "temp1": "PCIEX8",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a108090b": {
+    "fan1": "FAN5_PUMP",
+    "fan2": "FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   },
+   "it87952_a10a090b": {
+    "fan1": "SYS_FAN5_PUMP",
+    "fan2": "SYS_FAN6_PUMP",
+    "fan3": "SYS_FAN4",
+    "fan4": "SYS_FAN7_PUMP",
+    "fan5": "SYS_FAN8_PUMP",
+    "fan6": "DDR_FAN",
+    "temp1": "PCIEX4",
+    "temp2": "EC_TEMP2",
+    "temp3": "System 2"
+   }
+  },
+  "boards": {
+   "B360 AORUS GAMING 3": [
+    "30050607"
+   ],
+   "B360 AORUS GAMING 3 WIFI": [
+    "30050607"
+   ],
+   "B360 HD3": [
+    "30040607"
+   ],
+   "B360 HD3P": [
+    "30040607"
+   ],
+   "B360 M AORUS PRO": [
+    "30040607"
+   ],
+   "B360M AORUS GAMING 3": [
+    "30040607"
+   ],
+   "B360M D2V": [
+    "30020407"
+   ],
+   "B360M D3H": [
+    "30040607"
+   ],
+   "B360M D3P": [
+    "30040607"
+   ],
+   "B360M D3V": [
+    "30020407"
+   ],
+   "B360M DS3H": [
+    "30030407"
+   ],
+   "B360M GAMING HD": [
+    "30020407"
+   ],
+   "B360M H": [
+    "30020407"
+   ],
+   "B360M HD3": [
+    "30020407"
+   ],
+   "B365 HD3": [
+    "30040607"
+   ],
+   "B365 M AORUS ELITE": [
+    "30040607"
+   ],
+   "B365M D2V": [
+    "30020407"
+   ],
+   "B365M D3H": [
+    "30040607"
+   ],
+   "B365M D3V": [
+    "10020407"
+   ],
+   "B365M DS3H": [
+    "30030407"
+   ],
+   "B365M DS3H WIFI": [
+    "30030407"
+   ],
+   "B365M GAMING HD": [
+    "30020407"
+   ],
+   "B365M H": [
+    "30020407"
+   ],
+   "B365M HD3": [
+    "30020407"
+   ],
+   "B365M POWER": [
+    "30020407"
+   ],
+   "B460 AORUS PRO AC": [
+    "60050607"
+   ],
+   "B460 HD3": [
+    "60040607"
+   ],
+   "B460M AORUS ELITE": [
+    "60040607"
+   ],
+   "B460M AORUS PRO": [
+    "60040607"
+   ],
+   "B460M D2V": [
+    "60020407"
+   ],
+   "B460M D3H": [
+    "60040607"
+   ],
+   "B460M DS3H": [
+    "60030407"
+   ],
+   "B460M DS3H AC": [
+    "60030407"
+   ],
+   "B460M DS3H V2": [
+    "60020407"
+   ],
+   "B460M GAMING HD": [
+    "60020407"
+   ],
+   "B460M H": [
+    "60020407"
+   ],
+   "B460M POWER": [
+    "60020407"
+   ],
+   "B560 AORUS PRO AX": [
+    "70050607"
+   ],
+   "B560 DS3H AC": [
+    "70040607"
+   ],
+   "B560 HD3": [
+    "70050607"
+   ],
+   "B560I AORUS PRO AX": [
+    "70030407"
+   ],
+   "B560M AORUS ELITE": [
+    "70050607"
+   ],
+   "B560M AORUS PRO": [
+    "70050607"
+   ],
+   "B560M AORUS PRO AX": [
+    "70050607"
+   ],
+   "B560M D2V": [
+    "70020407"
+   ],
+   "B560M D3H": [
+    "70040607"
+   ],
+   "B560M DS3H": [
+    "70040607"
+   ],
+   "B560M DS3H AC": [
+    "70040607"
+   ],
+   "B560M DS3H PLUS": [
+    "70040607"
+   ],
+   "B560M DS3H V2": [
+    "70040607"
+   ],
+   "B560M GAMING HD": [
+    "70020407"
+   ],
+   "B560M H": [
+    "70020407"
+   ],
+   "B560M POWER": [
+    "70020407"
+   ],
+   "B660 AORUS ELITE AX DDR4": [
+    "80060607"
+   ],
+   "B660 AORUS ELITE DDR4": [
+    "80060607"
+   ],
+   "B660 AORUS MASTER": [
+    "8108090a"
+   ],
+   "B660 AORUS MASTER DDR4": [
+    "8008090b"
+   ],
+   "B660 DS3H AC": [
+    "80050606"
+   ],
+   "B660 DS3H AC DDR4": [
+    "80050607"
+   ],
+   "B660 DS3H AX DDR4": [
+    "80050607"
+   ],
+   "B660 DS3H DDR4": [
+    "80050607"
+   ],
+   "B660 GAMING X": [
+    "80060606"
+   ],
+   "B660 GAMING X AX DDR4": [
+    "80060607"
+   ],
+   "B660 GAMING X DDR4": [
+    "80060607"
+   ],
+   "B660I AORUS PRO DDR4": [
+    "81030407"
+   ],
+   "B660M AORUS ELITE AX DDR4": [
+    "80040607"
+   ],
+   "B660M AORUS ELITE DDR4": [
+    "80040607"
+   ],
+   "B660M AORUS PRO": [
+    "80060606"
+   ],
+   "B660M AORUS PRO AX": [
+    "80060606"
+   ],
+   "B660M AORUS PRO AX DDR4": [
+    "80060607"
+   ],
+   "B660M AORUS PRO DDR4": [
+    "80060607"
+   ],
+   "B660M D2H DDR4": [
+    "80030407"
+   ],
+   "B660M D3H DDR4": [
+    "80040607"
+   ],
+   "B660M DS3H AX DDR4": [
+    "80040607"
+   ],
+   "B660M DS3H DDR4": [
+    "80040607"
+   ],
+   "B660M GAMING AC": [
+    "80040606"
+   ],
+   "B660M GAMING AC DDR4": [
+    "80040607"
+   ],
+   "B660M GAMING DDR4": [
+    "80040607"
+   ],
+   "B660M GAMING X": [
+    "80040606"
+   ],
+   "B660M GAMING X AX": [
+    "80040606"
+   ],
+   "B660M GAMING X AX DDR4": [
+    "80040607"
+   ],
+   "B660M GAMING X DDR4": [
+    "80040607"
+   ],
+   "B660M POWER DDR4": [
+    "80030407"
+   ],
+   "B760 AORUS ELITE": [
+    "90060606"
+   ],
+   "B760 AORUS ELITE AX": [
+    "90060606"
+   ],
+   "B760 AORUS ELITE AX DDR4": [
+    "90060607"
+   ],
+   "B760 AORUS ELITE DDR4": [
+    "90060607"
+   ],
+   "B760 AORUS MASTER DDR4": [
+    "9008090b"
+   ],
+   "B760 DS3H": [
+    "90050606"
+   ],
+   "B760 DS3H AC": [
+    "90050606"
+   ],
+   "B760 DS3H AC DDR4": [
+    "90050607"
+   ],
+   "B760 DS3H AX": [
+    "90050606"
+   ],
+   "B760 DS3H AX DDR4": [
+    "90050607"
+   ],
+   "B760 DS3H AX V2": [
+    "90050606"
+   ],
+   "B760 DS3H DDR4": [
+    "90050607"
+   ],
+   "B760 DS3H GEN5": [
+    "91050606"
+   ],
+   "B760 DS3H WIFI6E GEN5": [
+    "91050606"
+   ],
+   "B760 GAMING X": [
+    "90060606"
+   ],
+   "B760 GAMING X AX": [
+    "90060606"
+   ],
+   "B760 GAMING X AX DDR4": [
+    "90060607"
+   ],
+   "B760 GAMING X DDR4": [
+    "90060607"
+   ],
+   "B760 GAMING X DDR4 GEN5": [
+    "91060607"
+   ],
+   "B760 GAMING X GEN5": [
+    "91060606"
+   ],
+   "B760 GAMING X WIFI6E GEN5": [
+    "91060606"
+   ],
+   "B760I AORUS PRO": [
+    "91030406"
+   ],
+   "B760I AORUS PRO DDR4": [
+    "91030407"
+   ],
+   "B760M AORUS ELITE": [
+    "90040606"
+   ],
+   "B760M AORUS ELITE AX": [
+    "90040606"
+   ],
+   "B760M AORUS ELITE AX DDR4": [
+    "90040607"
+   ],
+   "B760M AORUS ELITE DDR4": [
+    "90040607"
+   ],
+   "B760M AORUS ELITE DDR4 GEN5": [
+    "90040607"
+   ],
+   "B760M AORUS ELITE GEN5": [
+    "90040606"
+   ],
+   "B760M AORUS ELITE WIFI6E DDR4 GEN5": [
+    "90040607"
+   ],
+   "B760M AORUS ELITE WIFI6E GEN5": [
+    "90040606"
+   ],
+   "B760M AORUS ELITE X AX": [
+    "90040606"
+   ],
+   "B760M AORUS PRO": [
+    "90060606"
+   ],
+   "B760M AORUS PRO AX": [
+    "90060606"
+   ],
+   "B760M AORUS PRO AX DDR4": [
+    "90060607"
+   ],
+   "B760M AORUS PRO DDR4": [
+    "90060607"
+   ],
+   "B760M C": [
+    "90040606"
+   ],
+   "B760M C V2": [
+    "90040606"
+   ],
+   "B760M C V3": [
+    "90040606"
+   ],
+   "B760M D": [
+    "90030406"
+   ],
+   "B760M D DDR4": [
+    "90030407"
+   ],
+   "B760M D2H": [
+    "90030406"
+   ],
+   "B760M D2H DDR4": [
+    "90030407"
+   ],
+   "B760M D3H": [
+    "90040606"
+   ],
+   "B760M D3H DDR4": [
+    "90040607"
+   ],
+   "B760M D3HP": [
+    "90040606"
+   ],
+   "B760M D3HP DDR4": [
+    "90040607"
+   ],
+   "B760M D3HP WIFI6": [
+    "90040606"
+   ],
+   "B760M DS3H": [
+    "90040606"
+   ],
+   "B760M DS3H AX": [
+    "90040606"
+   ],
+   "B760M DS3H AX DDR4": [
+    "90040607"
+   ],
+   "B760M DS3H DDR4": [
+    "90040607"
+   ],
+   "B760M DS3H DDR4 GEN5": [
+    "90040607"
+   ],
+   "B760M DS3H GEN5": [
+    "90040606"
+   ],
+   "B760M DS3H WIFI6E DDR4 GEN5": [
+    "90040607"
+   ],
+   "B760M DS3H WIFI6E GEN5": [
+    "90040606"
+   ],
+   "B760M E": [
+    "90030406"
+   ],
+   "B760M G AX": [
+    "90040606"
+   ],
+   "B760M GAMING": [
+    "90040606"
+   ],
+   "B760M GAMING AC": [
+    "90040606"
+   ],
+   "B760M GAMING AC DDR4": [
+    "90040607"
+   ],
+   "B760M GAMING AC DDR4 GEN5": [
+    "90040607"
+   ],
+   "B760M GAMING DDR4": [
+    "90040607"
+   ],
+   "B760M GAMING PLUS WIFI DDR4": [
+    "90040607"
+   ],
+   "B760M GAMING WIFI": [
+    "90040606"
+   ],
+   "B760M GAMING WIFI PLUS": [
+    "90040606"
+   ],
+   "B760M GAMING WIFI6 PLUS GEN5": [
+    "90040606"
+   ],
+   "B760M GAMING WIFI6E GEN5": [
+    "90040606"
+   ],
+   "B760M GAMING X": [
+    "90040606"
+   ],
+   "B760M GAMING X AX": [
+    "90040606"
+   ],
+   "B760M GAMING X AX DDR4": [
+    "90040607"
+   ],
+   "B760M GAMING X DDR4": [
+    "90040607"
+   ],
+   "B760M GAMING X DDR4 GEN5": [
+    "90040607"
+   ],
+   "B760M GAMING X GEN5": [
+    "90040606"
+   ],
+   "B760M GAMING X WIFI6E DDR4 GEN5": [
+    "90040607"
+   ],
+   "B760M GAMING X WIFI6E GEN5": [
+    "90040606"
+   ],
+   "B760M H": [
+    "90030406"
+   ],
+   "B760M H DDR4": [
+    "90030407"
+   ],
+   "B760M H V2": [
+    "90030407"
+   ],
+   "B760M K DDR4": [
+    "80030407",
+    "90030407"
+   ],
+   "B760M K V2 DDR4": [
+    "90030407"
+   ],
+   "B760M POWER": [
+    "90030406"
+   ],
+   "B760M POWER DDR4": [
+    "90030407"
+   ],
+   "B860 AORUS ELITE WIFI7 ICE": [
+    "a0060607"
+   ],
+   "B860 DS3H": [
+    "a0050607"
+   ],
+   "B860 DS3H WIFI6E": [
+    "a0050607"
+   ],
+   "B860 EAGLE WIFI6E": [
+    "a0050607"
+   ],
+   "B860 GAMING X WIFI6E": [
+    "a0060607"
+   ],
+   "B860I AORUS PRO ICE": [
+    "a1030607"
+   ],
+   "B860M AORUS ELITE": [
+    "a0060607"
+   ],
+   "B860M AORUS ELITE WIFI6E": [
+    "a0060607"
+   ],
+   "B860M AORUS ELITE WIFI6E ICE": [
+    "a0060607"
+   ],
+   "B860M AORUS PRO WIFI7": [
+    "a0060607"
+   ],
+   "B860M C": [
+    "a0040607"
+   ],
+   "B860M D": [
+    "a0030607"
+   ],
+   "B860M D2H": [
+    "a2030607"
+   ],
+   "B860M D3HP": [
+    "a0040607"
+   ],
+   "B860M DS3H": [
+    "a0040607"
+   ],
+   "B860M DS3H WIFI6E": [
+    "a0040607"
+   ],
+   "B860M E": [
+    "a0030607"
+   ],
+   "B860M E GEN5": [
+    "a0030607"
+   ],
+   "B860M EAGLE": [
+    "a0040607"
+   ],
+   "B860M EAGLE PLUS WIFI6E": [
+    "a0040607"
+   ],
+   "B860M EAGLE V2": [
+    "a0040607"
+   ],
+   "B860M EAGLE WIFI6": [
+    "a0040607"
+   ],
+   "B860M EAGLE WIFI6 V2": [
+    "a0040607"
+   ],
+   "B860M GAMING WIFI6": [
+    "a0040607"
+   ],
+   "B860M GAMING X": [
+    "a0040607"
+   ],
+   "B860M GAMING X WIFI6E": [
+    "a0040607"
+   ],
+   "B860M H": [
+    "a0030607"
+   ],
+   "B860M K": [
+    "a0030607"
+   ],
+   "B860M K GEN5": [
+    "a0030607"
+   ],
+   "B860M POWER": [
+    "a2030607"
+   ],
+   "C621 AORUS XTREME": [
+    "2408090b"
+   ],
+   "GA-B250-D3A": [
+    "10040607"
+   ],
+   "GA-B250-FinTech": [
+    "10040607"
+   ],
+   "GA-B250-HD3": [
+    "10040607"
+   ],
+   "GA-B250-HD3P": [
+    "10040607"
+   ],
+   "GA-B250M-D2V": [
+    "10020407"
+   ],
+   "GA-B250M-D3H": [
+    "10040607"
+   ],
+   "GA-B250M-D3V": [
+    "10020407"
+   ],
+   "GA-B250M-DS3H": [
+    "10020407"
+   ],
+   "GA-B250M-EVO": [
+    "10020407"
+   ],
+   "GA-B250M-Gaming 3": [
+    "10040607"
+   ],
+   "GA-B250M-Gaming 5": [
+    "10040607"
+   ],
+   "GA-B250M-HD3": [
+    "10020407"
+   ],
+   "GA-B250N Pheonix-WIFI": [
+    "10030407"
+   ],
+   "GA-B560M-D3P": [
+    "70030607"
+   ],
+   "GA-Gaming B8": [
+    "10050607"
+   ],
+   "GA-Q270M-D3H": [
+    "10020407"
+   ],
+   "GA-Z270-Gaming 3": [
+    "10050607"
+   ],
+   "GA-Z270-Gaming K3": [
+    "10050607"
+   ],
+   "GA-Z270-HD3": [
+    "10040607"
+   ],
+   "GA-Z270-HD3P": [
+    "10040607"
+   ],
+   "GA-Z270-Phoenix Gaming": [
+    "10050607"
+   ],
+   "GA-Z270M-D3H": [
+    "10040607"
+   ],
+   "GA-Z270N-Gaming 5": [
+    "10030407"
+   ],
+   "GA-Z270N-WIFI": [
+    "10020407"
+   ],
+   "GA-Z270P-D3": [
+    "10040607"
+   ],
+   "GA-Z270X-DESIGNARE": [
+    "10050607"
+   ],
+   "GA-Z270X-GAMING SOC": [
+    "1005060b"
+   ],
+   "GA-Z270X-Gaming 5": [
+    "1005060b"
+   ],
+   "GA-Z270X-Gaming 7": [
+    "1008090b"
+   ],
+   "GA-Z270X-Gaming 8": [
+    "1008090b"
+   ],
+   "GA-Z270X-Gaming 9": [
+    "1108090b"
+   ],
+   "GA-Z270X-Gaming K5": [
+    "10050607"
+   ],
+   "GA-Z270X-Gaming K7": [
+    "1005060b"
+   ],
+   "GA-Z270X-UD3": [
+    "10040607"
+   ],
+   "GA-Z270X-UD5": [
+    "1006090b"
+   ],
+   "GA-Z270X-Ultra Gaming": [
+    "10050607"
+   ],
+   "GA-Z270XP-SLI": [
+    "10050607"
+   ],
+   "H310 D3": [
+    "30040607"
+   ],
+   "H310 D3 2.0": [
+    "30040607"
+   ],
+   "H310M A": [
+    "30020407"
+   ],
+   "H310M A 2.0": [
+    "30020407"
+   ],
+   "H310M D3H": [
+    "30020407"
+   ],
+   "H310M D3H 2.0": [
+    "30020407"
+   ],
+   "H310M DS2": [
+    "30020407"
+   ],
+   "H310M DS2 2.0": [
+    "30020407"
+   ],
+   "H310M DS2V": [
+    "30020407"
+   ],
+   "H310M DS2V 2.0": [
+    "30020407"
+   ],
+   "H310M DS2V DDR3": [
+    "30020407"
+   ],
+   "H310M H 2.0": [
+    "30020407"
+   ],
+   "H310M HD2": [
+    "30020407"
+   ],
+   "H310M HD2 2.0": [
+    "30020407"
+   ],
+   "H310M HD3 2.0": [
+    "30020407"
+   ],
+   "H310M M.2 2.0": [
+    "30020407"
+   ],
+   "H310M S2": [
+    "30020407"
+   ],
+   "H310M S2 2.0": [
+    "30020407"
+   ],
+   "H310M S2H": [
+    "30020407"
+   ],
+   "H310M S2H 2.0": [
+    "30020407"
+   ],
+   "H310M S2P": [
+    "30020407"
+   ],
+   "H310M S2P 2.0": [
+    "30020407"
+   ],
+   "H310M S2V": [
+    "30020407"
+   ],
+   "H310M S2V 2.0": [
+    "30020407"
+   ],
+   "H370 AORUS GAMING 3": [
+    "30050607"
+   ],
+   "H370 AORUS GAMING 3 WIFI": [
+    "30050607"
+   ],
+   "H370 HD3": [
+    "30040607"
+   ],
+   "H370M D3H": [
+    "30040607"
+   ],
+   "H370M D3H GSM": [
+    "30040607"
+   ],
+   "H370M DS3H": [
+    "30040607"
+   ],
+   "H410M DS2V": [
+    "60020407"
+   ],
+   "H410M H": [
+    "60020407"
+   ],
+   "H410M HD3P": [
+    "60020407"
+   ],
+   "H410M S2": [
+    "60020407"
+   ],
+   "H410M S2H": [
+    "60020407"
+   ],
+   "H470 AORUS PRO AX": [
+    "60050607"
+   ],
+   "H470 HD3": [
+    "60040607"
+   ],
+   "H470I AORUS PRO AX": [
+    "60030407"
+   ],
+   "H470M DS3H": [
+    "60040607"
+   ],
+   "H470M H": [
+    "61020407"
+   ],
+   "H470M K": [
+    "61020407"
+   ],
+   "H510M A": [
+    "70030407"
+   ],
+   "H510M DS2": [
+    "70020407"
+   ],
+   "H510M DS2V": [
+    "70020407"
+   ],
+   "H510M H": [
+    "70020407"
+   ],
+   "H510M HD3P": [
+    "70020407"
+   ],
+   "H510M K": [
+    "70020407"
+   ],
+   "H510M S2": [
+    "70020407"
+   ],
+   "H510M S2H V2": [
+    "70030407"
+   ],
+   "H510M S2P": [
+    "70020407"
+   ],
+   "H610I": [
+    "80020406"
+   ],
+   "H610I DDR4": [
+    "80030407"
+   ],
+   "H610M D3H DDR4": [
+    "80030407"
+   ],
+   "H610M D3H WIFI DDR4": [
+    "80030407"
+   ],
+   "H610M D3W": [
+    "80030407"
+   ],
+   "H610M D3W DDR4": [
+    "80030407"
+   ],
+   "H610M D3W WIFI6": [
+    "80030407"
+   ],
+   "H610M GAMING WIFI DDR4": [
+    "80030407"
+   ],
+   "H610M H": [
+    "80030406"
+   ],
+   "H610M H DDR4": [
+    "80030407"
+   ],
+   "H610M H GEN5": [
+    "80030406"
+   ],
+   "H610M H V2": [
+    "80030406"
+   ],
+   "H610M H V2 DDR4": [
+    "80030407"
+   ],
+   "H610M H V3 DDR4": [
+    "80030407"
+   ],
+   "H610M HD3P": [
+    "80030406"
+   ],
+   "H610M K": [
+    "80020406"
+   ],
+   "H610M K DDR4": [
+    "80020407"
+   ],
+   "H610M K V2": [
+    "80020406"
+   ],
+   "H610M S2": [
+    "80030406"
+   ],
+   "H610M S2 DDR4": [
+    "80030407"
+   ],
+   "H610M S2 V2 DDR4": [
+    "80030407"
+   ],
+   "H610M S2 V3 DDR4": [
+    "80030407"
+   ],
+   "H610M S2H": [
+    "80030406"
+   ],
+   "H610M S2H DDR4": [
+    "80030407"
+   ],
+   "H610M S2H V2": [
+    "80030406"
+   ],
+   "H610M S2H V2 DDR4": [
+    "80030407"
+   ],
+   "H610M S2H V3 DDR4": [
+    "80030407"
+   ],
+   "H810M D2HX SI GEN5": [
+    "a0030407"
+   ],
+   "H810M GAMING WIFI6": [
+    "a0030407"
+   ],
+   "H810M H": [
+    "a0030407"
+   ],
+   "H810M H GEN5": [
+    "a0030407"
+   ],
+   "H810M K": [
+    "a0020407"
+   ],
+   "H810M K GEN5": [
+    "a0020407"
+   ],
+   "H810M S2H": [
+    "a0030407"
+   ],
+   "H810M S2H GEN5": [
+    "a0030407"
+   ],
+   "Q570M D3H": [
+    "70020407"
+   ],
+   "Q670M D3H": [
+    "80040606"
+   ],
+   "Q670M D3H DDR4": [
+    "80040607"
+   ],
+   "Q870M D3H": [
+    "a1040607"
+   ],
+   "W480 VISION D": [
+    "6308090b"
+   ],
+   "W790 AI TOP": [
+    "a00a080b"
+   ],
+   "W880 AI TOP": [
+    "a108090b"
+   ],
+   "X299 AORUS Gaming": [
+    "20050809"
+   ],
+   "X299 AORUS Gaming 3": [
+    "2008090b"
+   ],
+   "X299 AORUS Gaming 3 Pro": [
+    "2008090b"
+   ],
+   "X299 AORUS Gaming 7": [
+    "2008090b"
+   ],
+   "X299 AORUS Gaming 7 Pro": [
+    "2108090b"
+   ],
+   "X299 AORUS Gaming 9": [
+    "2008090b"
+   ],
+   "X299 AORUS MASTER": [
+    "2208090b"
+   ],
+   "X299 AORUS Ultra Gaming": [
+    "2008090b"
+   ],
+   "X299 AORUS Ultra Gaming Pro": [
+    "2008090b"
+   ],
+   "X299 DESIGNARE EX": [
+    "2108090b"
+   ],
+   "X299 UD4": [
+    "2005080b"
+   ],
+   "X299 UD4 EX": [
+    "2005080b"
+   ],
+   "X299 UD4 PRO": [
+    "2005080b"
+   ],
+   "X299-WU8": [
+    "2008090b"
+   ],
+   "X299X AORUS MASTER": [
+    "5008090a"
+   ],
+   "X299X AORUS XTREME WATERFORCE": [
+    "5108090a"
+   ],
+   "X299X DESIGNARE 10G": [
+    "5008090a"
+   ],
+   "Z370 AORUS GAMING 3": [
+    "30050607"
+   ],
+   "Z370 AORUS GAMING 5": [
+    "3008090b"
+   ],
+   "Z370 AORUS GAMING 7": [
+    "3108090b"
+   ],
+   "Z370 AORUS GAMING 7-OP": [
+    "3108090b"
+   ],
+   "Z370 AORUS GAMING K3": [
+    "30050607"
+   ],
+   "Z370 AORUS GAMING WIFI": [
+    "30050607"
+   ],
+   "Z370 AORUS ULTRA GAMING": [
+    "31050607"
+   ],
+   "Z370 AORUS ULTRA GAMING 2.0": [
+    "31050607"
+   ],
+   "Z370 AORUS ULTRA GAMING 2.0-OP": [
+    "31050607"
+   ],
+   "Z370 AORUS ULTRA GAMING WIFI": [
+    "31050607"
+   ],
+   "Z370 AORUS ULTRA GAMING WIFI-OP": [
+    "31050607"
+   ],
+   "Z370 HD3": [
+    "30040607"
+   ],
+   "Z370 HD3-OP": [
+    "30040607"
+   ],
+   "Z370 HD3P": [
+    "30040607"
+   ],
+   "Z370 UD3H": [
+    "30050607"
+   ],
+   "Z370P D3": [
+    "30040607"
+   ],
+   "Z370XP SLI": [
+    "30050607"
+   ],
+   "Z390 AORUS ELITE": [
+    "40050607"
+   ],
+   "Z390 AORUS MASTER": [
+    "4008090b"
+   ],
+   "Z390 AORUS MASTER G2 EDITION": [
+    "4008090b"
+   ],
+   "Z390 AORUS PRO": [
+    "4008090b"
+   ],
+   "Z390 AORUS PRO WIFI": [
+    "4008090b"
+   ],
+   "Z390 AORUS ULTRA": [
+    "4008090b"
+   ],
+   "Z390 AORUS XTREME": [
+    "4008090b"
+   ],
+   "Z390 AORUS XTREME WATERFORCE": [
+    "4008090a"
+   ],
+   "Z390 AORUS XTREME WATERFORCE 5G": [
+    "4008090a"
+   ],
+   "Z390 D": [
+    "40040607"
+   ],
+   "Z390 DESIGNARE": [
+    "40050607"
+   ],
+   "Z390 GAMING SLI": [
+    "40050607"
+   ],
+   "Z390 GAMING X": [
+    "40040607"
+   ],
+   "Z390 I AORUS PRO WIFI": [
+    "40030407"
+   ],
+   "Z390 M": [
+    "40040607"
+   ],
+   "Z390 M GAMING": [
+    "40040607"
+   ],
+   "Z390 UD": [
+    "40040607"
+   ],
+   "Z390 UD V2": [
+    "40040607"
+   ],
+   "Z490 AORUS ELITE": [
+    "60050607"
+   ],
+   "Z490 AORUS ELITE AC": [
+    "60050607"
+   ],
+   "Z490 AORUS MASTER": [
+    "6208090b"
+   ],
+   "Z490 AORUS MASTER WATERFORCE": [
+    "6508090b"
+   ],
+   "Z490 AORUS PRO AX": [
+    "6008090b"
+   ],
+   "Z490 AORUS ULTRA": [
+    "6208090b"
+   ],
+   "Z490 AORUS ULTRA G2": [
+    "6208090b"
+   ],
+   "Z490 AORUS XTREME": [
+    "6208090b"
+   ],
+   "Z490 AORUS XTREME WATERFORCE": [
+    "6108090a"
+   ],
+   "Z490 GAMING X": [
+    "61050607"
+   ],
+   "Z490 GAMING X AX": [
+    "61050607"
+   ],
+   "Z490 UD": [
+    "61050607"
+   ],
+   "Z490 UD AC": [
+    "61050607"
+   ],
+   "Z490 VISION D": [
+    "6008090b"
+   ],
+   "Z490 VISION G": [
+    "60050607"
+   ],
+   "Z490I AORUS ULTRA": [
+    "60040407"
+   ],
+   "Z490M": [
+    "60040607"
+   ],
+   "Z490M GAMING X": [
+    "60040607"
+   ],
+   "Z590 AORUS ELITE": [
+    "70060607"
+   ],
+   "Z590 AORUS ELITE AX": [
+    "70060607"
+   ],
+   "Z590 AORUS MASTER": [
+    "720a090b"
+   ],
+   "Z590 AORUS PRO AX": [
+    "7008090b"
+   ],
+   "Z590 AORUS TACHYON": [
+    "7208090b"
+   ],
+   "Z590 AORUS ULTRA": [
+    "7308090b"
+   ],
+   "Z590 AORUS XTREME": [
+    "710a090b"
+   ],
+   "Z590 AORUS XTREME WATERFORCE": [
+    "710a090a"
+   ],
+   "Z590 D": [
+    "70040607"
+   ],
+   "Z590 GAMING X": [
+    "72050607"
+   ],
+   "Z590 UD": [
+    "72050607"
+   ],
+   "Z590 UD AC": [
+    "72050607"
+   ],
+   "Z590 VISION D": [
+    "7108090b"
+   ],
+   "Z590 VISION G": [
+    "7106090b"
+   ],
+   "Z590I AORUS ULTRA": [
+    "70040407"
+   ],
+   "Z590I VISION D": [
+    "70040407"
+   ],
+   "Z590M": [
+    "70040607"
+   ],
+   "Z590M GAMING X": [
+    "70040607"
+   ],
+   "Z690 AERO D": [
+    "8008090a"
+   ],
+   "Z690 AERO G": [
+    "8108090a"
+   ],
+   "Z690 AERO G DDR4": [
+    "8008090b"
+   ],
+   "Z690 AORUS ELITE": [
+    "80060606"
+   ],
+   "Z690 AORUS ELITE AX": [
+    "80060606"
+   ],
+   "Z690 AORUS ELITE AX DDR4": [
+    "80060607"
+   ],
+   "Z690 AORUS ELITE AX DDR4 V2": [
+    "80060607"
+   ],
+   "Z690 AORUS ELITE DDR4": [
+    "80060607"
+   ],
+   "Z690 AORUS MASTER": [
+    "810a090a"
+   ],
+   "Z690 AORUS PRO": [
+    "8108090a"
+   ],
+   "Z690 AORUS PRO DDR4": [
+    "8008090b"
+   ],
+   "Z690 AORUS TACHYON": [
+    "8008090a"
+   ],
+   "Z690 AORUS ULTRA": [
+    "8108090a"
+   ],
+   "Z690 AORUS XTREME": [
+    "800a090a"
+   ],
+   "Z690 AORUS XTREME WATERFORCE": [
+    "800a0909"
+   ],
+   "Z690 GAMING X": [
+    "80060606"
+   ],
+   "Z690 GAMING X DDR4": [
+    "80060607"
+   ],
+   "Z690 GAMING X DDR4 V2": [
+    "80060607"
+   ],
+   "Z690 UD": [
+    "80050606"
+   ],
+   "Z690 UD AC": [
+    "80050606"
+   ],
+   "Z690 UD AX": [
+    "80050606"
+   ],
+   "Z690 UD AX DDR4": [
+    "80050607"
+   ],
+   "Z690 UD AX DDR4 V2": [
+    "80050607"
+   ],
+   "Z690 UD AX V2": [
+    "80050606"
+   ],
+   "Z690 UD DDR4": [
+    "80050607"
+   ],
+   "Z690 UD DDR4 V2": [
+    "80050607"
+   ],
+   "Z690I AORUS ULTRA": [
+    "81040606"
+   ],
+   "Z690I AORUS ULTRA DDR4": [
+    "81040607"
+   ],
+   "Z690I AORUS ULTRA LITE": [
+    "81040606"
+   ],
+   "Z690I AORUS ULTRA LITE DDR4": [
+    "81040607"
+   ],
+   "Z690I AORUS ULTRA PLUS": [
+    "81040606"
+   ],
+   "Z690I AORUS ULTRA PLUS DDR4": [
+    "81040607"
+   ],
+   "Z690M AORUS ELITE AX DDR4": [
+    "80060607"
+   ],
+   "Z690M AORUS ELITE DDR4": [
+    "80060607"
+   ],
+   "Z690M DS3H DDR4": [
+    "80040607"
+   ],
+   "Z790 AERO G": [
+    "9008090a"
+   ],
+   "Z790 AORUS ELITE": [
+    "90060606"
+   ],
+   "Z790 AORUS ELITE AX": [
+    "90060606"
+   ],
+   "Z790 AORUS ELITE AX DDR4": [
+    "90060607"
+   ],
+   "Z790 AORUS ELITE AX ICE": [
+    "90060606"
+   ],
+   "Z790 AORUS ELITE AX-W": [
+    "90060606"
+   ],
+   "Z790 AORUS ELITE DDR4": [
+    "90060607"
+   ],
+   "Z790 AORUS ELITE X": [
+    "90060606"
+   ],
+   "Z790 AORUS ELITE X AX": [
+    "90060606"
+   ],
+   "Z790 AORUS ELITE X WIFI7": [
+    "90060606"
+   ],
+   "Z790 AORUS MASTER": [
+    "900a090a"
+   ],
+   "Z790 AORUS MASTER X": [
+    "900a090a"
+   ],
+   "Z790 AORUS PRO X": [
+    "9008090a"
+   ],
+   "Z790 AORUS PRO X WIFI7": [
+    "9008090a"
+   ],
+   "Z790 AORUS TACHYON": [
+    "9108090a"
+   ],
+   "Z790 AORUS TACHYON X": [
+    "9108090a"
+   ],
+   "Z790 AORUS XTREME": [
+    "910a090a"
+   ],
+   "Z790 AORUS XTREME X": [
+    "910a090a"
+   ],
+   "Z790 AORUS XTREME X ICE": [
+    "910a090a"
+   ],
+   "Z790 D": [
+    "90050606"
+   ],
+   "Z790 D AC": [
+    "90050606"
+   ],
+   "Z790 D AX": [
+    "90050606"
+   ],
+   "Z790 D DDR4": [
+    "90050607"
+   ],
+   "Z790 D WIFI": [
+    "90050606"
+   ],
+   "Z790 EAGLE": [
+    "90050606"
+   ],
+   "Z790 EAGLE AX": [
+    "90050606"
+   ],
+   "Z790 GAMING PLUS AX": [
+    "90060606"
+   ],
+   "Z790 GAMING X": [
+    "90060606"
+   ],
+   "Z790 GAMING X AX": [
+    "90060606"
+   ],
+   "Z790 S DDR4": [
+    "90060607"
+   ],
+   "Z790 S WIFI DDR4": [
+    "90060607"
+   ],
+   "Z790 UD": [
+    "90050606"
+   ],
+   "Z790 UD AC": [
+    "90050606"
+   ],
+   "Z790 UD AX": [
+    "90050606"
+   ],
+   "Z790I AORUS ULTRA": [
+    "91040606"
+   ],
+   "Z790M AORUS ELITE": [
+    "90060606"
+   ],
+   "Z790M AORUS ELITE AX": [
+    "90060606"
+   ],
+   "Z790M AORUS ELITE AX ICE": [
+    "90060606"
+   ],
+   "Z890 AERO D": [
+    "a108090b"
+   ],
+   "Z890 AERO G": [
+    "a0060607"
+   ],
+   "Z890 AI TOP": [
+    "a108090b"
+   ],
+   "Z890 AORUS ELITE DUO X": [
+    "a1060607"
+   ],
+   "Z890 AORUS ELITE WIFI7": [
+    "a0060607"
+   ],
+   "Z890 AORUS ELITE WIFI7 ICE": [
+    "a0060607"
+   ],
+   "Z890 AORUS ELITE WIFI7 PLUS": [
+    "a1060607"
+   ],
+   "Z890 AORUS ELITE X ICE": [
+    "a008090b"
+   ],
+   "Z890 AORUS MASTER": [
+    "a00a090b"
+   ],
+   "Z890 AORUS MASTER AI TOP": [
+    "a10a090b"
+   ],
+   "Z890 AORUS PRO ICE": [
+    "a008090b"
+   ],
+   "Z890 AORUS TACHYON DUO X ICE": [
+    "a009090b"
+   ],
+   "Z890 AORUS TACHYON ICE": [
+    "a009090b"
+   ],
+   "Z890 AORUS XTREME AI TOP": [
+    "a00b090b"
+   ],
+   "Z890 D PLUS": [
+    "a0060607"
+   ],
+   "Z890 EAGLE": [
+    "a0060607"
+   ],
+   "Z890 EAGLE PLUS": [
+    "a1060607"
+   ],
+   "Z890 EAGLE WIFI7": [
+    "a0060607"
+   ],
+   "Z890 EAGLE WIFI7 PLUS": [
+    "a1060607"
+   ],
+   "Z890 GAMING X WIFI7": [
+    "a0060607"
+   ],
+   "Z890 UD": [
+    "a0050607"
+   ],
+   "Z890 UD WIFI6E": [
+    "a0050607"
+   ],
+   "Z890I AORUS ULTRA": [
+    "a1030607"
+   ],
+   "Z890M AORUS ELITE WIFI7": [
+    "a0060607"
+   ],
+   "Z890M AORUS ELITE WIFI7 ICE": [
+    "a0060607"
+   ],
+   "Z890M FORCE DUO X WIFI7": [
+    "a0060607"
+   ],
+   "Z890M GAMING X": [
+    "a0040607"
+   ],
+   "Z890M?": [
+    "a1040607"
+   ]
+  }
+ }
+}

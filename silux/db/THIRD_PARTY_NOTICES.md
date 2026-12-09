@@ -186,6 +186,22 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
+## it87
+
+<https://github.com/frankcrawford/it87>
+
+De las configuraciones de lm-sensors para las placas Gigabyte que lleva el
+driver `it87` de Frank Crawford (`Sensors configs/Gigabyte/configs/`), en el
+commit que dice `silux/db/gigabyte_siv.json` (`sources.it87`), sale el nombre
+que Gigabyte da a cada temperatura y ventilador de un chip ITE según el SIV
+de la placa, y las placas de cada SIV. Se toman los datos, no el código. Esos
+archivos no llevan cabecera de licencia; el driver lo distribuye bajo la
+GPL-2.0 (su `LICENSE`), y su código lleva:
+
+```
+SPDX-License-Identifier: GPL-2.0-or-later
+```
+
 ## PyO3
 
 <https://github.com/PyO3/pyo3>, y las demás crates de Rust con que se compila

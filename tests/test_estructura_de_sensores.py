@@ -49,7 +49,10 @@ class TestElOrdenDelArbol(unittest.TestCase):
         self.assertTrue(placa[-1].placeholder)
         self.assertFalse(placa[0].placeholder)
         # Y dentro de un chip, en su orden.
-        del_chip = [s.label for s in placa if s.chip.startswith("it8688")]
+        # By channel, not by name: the board's names («System 1», «CPU»)
+        # don't sort as the channels do.
+        del_chip = [int(s.key.rpartition("temp")[2]) for s in placa
+                    if s.chip.startswith("it8688")]
         self.assertEqual(len(del_chip), 6)
         self.assertEqual(del_chip, sorted(del_chip))
 

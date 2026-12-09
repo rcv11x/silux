@@ -85,6 +85,17 @@ class TestElArchivo(unittest.TestCase):
                 self.assertIn(datos["repo"], texto)
         self.assertIn("Permission is hereby granted, free of charge", texto)
 
+    def test_the_gigabyte_names_too(self):
+        """gigabyte_siv.json, from the it87 driver's configs (GPL-2.0)."""
+        import json
+
+        tabla = json.loads((RAIZ / "silux" / "db" / "gigabyte_siv.json").read_text(encoding="utf-8"))
+        texto = _avisos()
+        for nombre, datos in tabla["sources"].items():
+            with self.subTest(fuente=nombre):
+                self.assertRegex(texto, rf"(?im)^## {re.escape(nombre)}\s*$")
+                self.assertIn(datos["repo"], texto)
+
     def test_every_crate_of_the_native_module_is_named(self):
         """What the native module is built with, from its lock file: a crate
         added there without its notice here fails."""

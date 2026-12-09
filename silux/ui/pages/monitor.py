@@ -498,6 +498,9 @@ class MonitorPage(ScrollPage):
         if sensor.placeholder:
             lines.append(render.placeholder_note(
                 sensor.chip, (sensor.value,), self._prefs.fahrenheit))
+        if sensor.label_from_board_table:
+            lines.append(_("sensors.board_table").format(
+                canal=sensor.key.rpartition("/")[2]))
         if sensor.alarm_level == "crítico":
             lines.append(_("sensors.alarm.crit"))
         elif sensor.alarm_level == "alto":
