@@ -9,22 +9,34 @@ name = "silux"
 # aquí también se desincroniza: este archivo se toca al empaquetar y aquel al
 # publicar, y estuvo un tiempo diciendo 0.1.0 con el paquete ya en la 0.2.0.
 dynamic = ["version"]
-description = "Perfilador de hardware para Linux con interfaz Qt"
+description = "Hardware profiler for Linux: what the PC has and what its sensors say, in a Qt window"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE", "silux/db/THIRD_PARTY_NOTICES.md"]
 authors = [{ name = "rcv11x" }]
-keywords = ["hardware", "sensores", "cpu", "gpu", "monitorización", "linux"]
+keywords = ["hardware", "sensors", "cpu", "gpu", "monitoring", "linux"]
+# From the floor above to the newest Python the CI tests
+# (tests/test_empaquetado.py).
 classifiers = [
     "Environment :: X11 Applications :: Qt",
     "Intended Audience :: End Users/Desktop",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: System :: Hardware",
     "Topic :: System :: Monitoring",
 ]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/rcv11x/silux"
+Issues = "https://github.com/rcv11x/silux/issues"
+Changelog = "https://github.com/rcv11x/silux/blob/master/CHANGELOG.en.md"
 
 [project.optional-dependencies]
 gui = [

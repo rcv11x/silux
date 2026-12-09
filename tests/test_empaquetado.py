@@ -336,6 +336,30 @@ class TestQuienInstalaDesdeElCodigo(unittest.TestCase):
                 self.assertEqual(len(rangos), 1, rangos)
                 self.assertTrue(_admite(rangos[0], "6.12.0"), rangos[0])
 
+    def test_its_metadata_says_where_it_lives_and_what_it_runs_on(self):
+        """The package's page lists each Python from the floor it declares to
+        the newest the CI tests, and links to the repository the updater
+        reads."""
+        import pathlib
+        from silux import updates
+
+        root = pathlib.Path(__file__).resolve().parent.parent
+        text = (root / "pyproject.toml").read_text()
+        floor = re.search(r'(?m)^requires-python\s*=\s*">=3\.(\d+)"', text).group(1)
+        workflow = (root / ".github" / "workflows" / "appimage.yml").read_text()
+        newest = max(int(m) for m in re.findall(r'python:\s*"3\.(\d+)"', workflow))
+        listed = sorted(int(m) for m in re.findall(
+            r'"Programming Language :: Python :: 3\.(\d+)"', text))
+        self.assertEqual(listed, list(range(int(floor), newest + 1)))
+        urls = re.search(r"(?ms)^\[project\.urls\]\n(.*?)\n\n", text)
+        self.assertIsNotNone(urls, "no [project.urls]")
+        for name, path in (("Homepage", ""), ("Issues", "/issues"),
+                           ("Changelog", "/blob/master/CHANGELOG.en.md")):
+            with self.subTest(url=name):
+                self.assertIn(f'{name} = "https://github.com/{updates.REPO}{path}"',
+                              urls.group(1))
+        self.assertRegex(text, r'(?m)^description = "Hardware profiler for Linux')
+
     def test_the_setuptools_it_asks_for_reads_its_license(self):
         """The license as an SPDX expression and `license-files` are PEP 639,
         which setuptools reads from its 77. With an older one the build
