@@ -585,6 +585,27 @@ NOT_RECORDED = (
 )
 
 
+# UTC's zoneinfo file (TZif, RFC 8536), as tzdata 2026f writes it: 114 bytes.
+UTC_ZONE = bytes.fromhex(
+    "545a69663200000000000000000000000000000000000000000000000000000000000000"
+    "000000010000000400000000000055544300545a69663200000000000000000000000000"
+    "0000000000000000000000000000000000000000000100000004000000000000555443000a"
+    "555443300a")
+
+
+def utc_time_zone(folder: pathlib.Path) -> None:
+    """The dump's time zone, UTC whatever the machine's: its zoneinfo file
+    says where its owner lives, which the report covers. Each `localtime`
+    becomes UTC's file, and the zones copied with it go."""
+    for name in ("etc/localtime", ".host-etc/localtime"):
+        path = folder / name
+        if path.is_symlink() or path.exists():
+            path.unlink()
+            path.write_bytes(UTC_ZONE)
+    shutil.rmtree(folder / "etc" / "zoneinfo", ignore_errors=True)
+    shutil.rmtree(folder / "usr" / "share" / "zoneinfo", ignore_errors=True)
+
+
 def link_inside(path: str, target: str) -> str:
     """Where the link at `path` leads, written so that it leads there inside
     the dump too: an absolute target, NixOS's `/etc/localtime ->
@@ -1716,6 +1737,7 @@ def dump(name: str, base: pathlib.Path,
         clean = _Anonymizer(work, recording)
         dropped = clean.drop_serial_interfaces()
         clean.clean_contents()
+        utc_time_zone(work)
         clean.rename_interfaces()
         (work / sysroot.RECORDING_FILE).write_text(
             json.dumps(clean.clean_recording(), ensure_ascii=False, indent=1, sort_keys=True)
