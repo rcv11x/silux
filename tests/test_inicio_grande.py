@@ -182,10 +182,14 @@ class TestInicioConLaVentanaGrande(unittest.TestCase):
                 # montado: la tarjeta dice el chipset, que arriba no está.
                 self.assertEqual(inicio.title.text(), f.board.display_name)
                 self.assertEqual(inicio.placa.nombre.text(), f.board.chipset)
-                self.assertIn(f.board.bios_version, inicio.placa.detalle.text())
+                # Read as the report reads it: without where a long version
+                # may break on screen.
+                from silux.ui.widgets import ZERO_WIDTH_SPACE
+                detalle = inicio.placa.detalle.text().replace(ZERO_WIDTH_SPACE, "")
+                self.assertIn(f.board.bios_version, detalle)
                 # La fecha, sin el orden americano del firmware.
-                self.assertIn(render.bios_date(f.board.bios_date), inicio.placa.detalle.text())
-                self.assertNotIn(f.board.bios_date, inicio.placa.detalle.text())
+                self.assertIn(render.bios_date(f.board.bios_date), detalle)
+                self.assertNotIn(f.board.bios_date, detalle)
                 self.assertIn(render.firmware_type(f.board), inicio.placa.cifras.text())
                 self.assertNotIn("TPM TPM", inicio.placa.cifras.text())
 
