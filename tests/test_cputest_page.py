@@ -1312,6 +1312,25 @@ class TestTheSection(Case):
         self.assertFalse(section.ranking_empty.isVisibleTo(section))
         self.assertFalse(section.send_report.isVisibleTo(section))
 
+    def test_this_machines_test_from_the_table_shows_once(self):
+        """An i5-10400 showed twice at 505 (December 2026): as its own result
+        and as the table's entry that came from its report."""
+        brand = "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz"
+        table = cputest.reference_tables()[0]
+        reference = cputest._reference()["tables"][table]["all"]
+        noon = time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1))
+        mine = cputest.Result(timestamp=noon, threads_asked="all",
+                              seconds_asked=cputest.STANDARD_S, rate=reference * 0.505,
+                              rays_per_s=2.56e7, logical=12, table=table, brand=brand,
+                              background_pct=0.9)
+        self.assertEqual(round(cputest.score(mine)), 505)
+        self.assertTrue(cputest.comparable(mine))
+        cputest.append_history(mine)
+        section = self.section()
+        rows = [row for row in section.ranking._rows if row[0] == "Intel Core i5-10400"]
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0][2])
+
     def test_the_comparison_paints_this_machine_in_the_accent(self):
         from PySide6.QtGui import QColor
 

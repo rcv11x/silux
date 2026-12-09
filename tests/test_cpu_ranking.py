@@ -42,6 +42,25 @@ class TestTheRows(unittest.TestCase):
         mine = [row for row in rows if row.mine]
         self.assertEqual(mine, [cpu_ranking.Row("Mine", 750.0, 0, True)])
 
+    def test_this_machines_test_in_the_table_is_one_row(self):
+        """An i5-10400 showed twice at 505 (December 2026): its own result,
+        and the table's entry that came from its report, the same test. The
+        same brand, day and figure as written are that test; another day's
+        test of the same processor still counts."""
+        mine = ("CPU 2", 700.4)
+        rows = cpu_ranking.rows(FIVE, "all", TABLE, mine, mine_day="2026-12-06")
+        self.assertEqual([(row.brand, row.mine) for row in rows if row.brand == "CPU 2"],
+                         [("CPU 2", True)])
+        self.assertEqual(len(rows), 5)
+        another_day = cpu_ranking.rows(FIVE, "all", TABLE, mine, mine_day="2026-12-09")
+        self.assertEqual(len([row for row in another_day if row.brand == "CPU 2"]), 2)
+
+    def test_and_with_the_shipped_table(self):
+        rows = cpu_ranking.rows(cpu_ranking.load(), "all", TABLE,
+                                ("Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz", 505.2),
+                                mine_day="2026-12-09")
+        self.assertEqual([row.mine for row in rows if "i5-10400" in row.brand], [True])
+
     def test_a_processor_is_the_median_of_its_tests(self):
         tests = FIVE + [entry("CPU 0", 560.0), entry("CPU 0", 900.0)]
         row = next(row for row in cpu_ranking.rows(tests, "all", TABLE) if row.brand == "CPU 0")

@@ -76,18 +76,29 @@ def save(entries: Sequence[Entry], path: Optional[pathlib.Path] = None) -> None:
 
 
 def rows(entries: Sequence[Entry], threads: str, table: Optional[str],
-         mine: Optional[tuple[str, float]] = None) -> list[Row]:
+         mine: Optional[tuple[str, float]] = None,
+         mine_day: Optional[str] = None) -> list[Row]:
     """One row a processor, the median of its tests with `threads` against
     `table`, highest first, and this machine's own figure, `mine` (its brand
     and score), as a row of its own. Empty while the table has fewer than
-    `MIN_PROCESSORS` processors."""
+    `MIN_PROCESSORS` processors.
+
+    The table's entry that is `mine` itself, sent in this machine's report,
+    isn't counted again: the same brand, the same day (`mine_day`) and the
+    figure as the report writes it, a whole number."""
     if table is None:
         return []
     scores: dict[str, list[float]] = {}
+    processors = set()
     for entry in entries:
-        if entry.threads == threads and entry.table == table:
-            scores.setdefault(entry.brand, []).append(entry.score)
-    if len(scores) < MIN_PROCESSORS:
+        if entry.threads != threads or entry.table != table:
+            continue
+        processors.add(entry.brand)
+        if (mine is not None and mine_day is not None and entry.brand == mine[0]
+                and entry.day == mine_day and round(entry.score) == round(mine[1])):
+            continue
+        scores.setdefault(entry.brand, []).append(entry.score)
+    if len(processors) < MIN_PROCESSORS:
         return []
     found = [Row(brand, statistics.median(values), len(values), False)
              for brand, values in scores.items()]

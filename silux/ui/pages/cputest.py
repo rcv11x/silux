@@ -2073,11 +2073,15 @@ class CpuTestSection(QWidget):
         table = next((result.table for result in results if result.table in tables),
                      tables[0] if tables else None)
         latest = cputest.latest_comparable(results, cputest.ALL)
-        mine = None
+        mine = mine_day = None
         if latest is not None and latest.table == table:
             mine = (latest.brand or _("cputest.ranking.this"), cputest.score(latest))
+            # The day as a report dates it, to know the table's entry that
+            # came from this very test.
+            mine_day = time.strftime("%Y-%m-%d", time.localtime(latest.timestamp))
         rows = [(render.cpu_short_name(row.brand), row.score, row.mine)
-                for row in cpu_ranking.rows(cpu_ranking.load(), cputest.ALL, table, mine)]
+                for row in cpu_ranking.rows(cpu_ranking.load(), cputest.ALL, table, mine,
+                                            mine_day)]
         self._has_ranking = bool(rows)
         self.ranking.set_rows(rows)
         self.ranking.setVisible(self._has_ranking)
