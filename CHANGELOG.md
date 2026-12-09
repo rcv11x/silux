@@ -18,7 +18,7 @@ que hace falta.
 
 ### 🚀 Destacado
 
-- **Compara tu prueba de procesador** con la de otros cinco procesadores, sacados de los informes que llegan; también en el informe
+- **Compara tu prueba de procesador** con la de otros procesadores, sacados de los informes que llegan; también en el informe
 - **Los sensores de las placas Gigabyte, con sus nombres** («VRM MOS», «SYS_FAN1») con el driver `it87` de Frank Crawford; con un `it87` de antes de septiembre, por el nombre de la placa cuando su tabla es una sola
 - **«Enviar» sin permisos pregunta antes** si añadirlos: «Añadir y enviar» pide la contraseña y lo envía con todo, «Enviar sin ellos» lo envía como está; el informe dice en su cabecera si lleva permisos
 

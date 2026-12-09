@@ -10,7 +10,7 @@ versions in Spanish.
 
 ### 🚀 Highlights
 
-- **Compare your CPU test** with five other processors, from the reports that come in; also in the report
+- **Compare your CPU test** with other processors, from the reports that come in; also in the report
 - **Gigabyte boards' sensors, by their names** ("VRM MOS", "SYS_FAN1") with Frank Crawford's `it87` driver; with an `it87` from before September, by the board's name when it has a single table
 - **"Send" without permissions asks first** whether to add them: "Add and send" asks for the password and sends it all, "Send without them" sends it as it is; the report says in its header whether it has them
 
