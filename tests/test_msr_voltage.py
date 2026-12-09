@@ -236,9 +236,14 @@ class TestTheClientSaysWhichFailure(unittest.TestCase):
 class TestElAviso(unittest.TestCase):
     def test_sin_ayudante_pide_permisos_y_no_culpa_al_hardware(self):
         """Va con ROOT porque lleva botón: con DRIVER se leía como «tu equipo
-        no lo tiene» cuando basta con dar permisos."""
-        ruta, need, *_ = msr_voltage.MsrVoltage(None).unavailable_reason()
-        self.assertEqual((ruta, need), ("cpu.voltage_v", Need.ROOT))
+        no lo tiene» cuando basta con dar permisos. Lo dice `collect`, que
+        ve si otro proveedor ya lo dio (`test_voltage_given_and_missing`)."""
+        draft = _draft(vendor="GenuineIntel", family=6, model=0xA5)
+        with mock.patch.object(msr_voltage, "intel_without_voltage", return_value=False), \
+                mock.patch.object(msr_voltage, "is_virtual_machine", return_value=False):
+            msr_voltage.MsrVoltage(None).collect(draft)
+        self.assertEqual([(n.path, n.need) for n in draft.notes],
+                         [("cpu.voltage_v", Need.ROOT)])
 
     def test_fuera_de_x86_no_promete_nada(self):
         with mock.patch("platform.machine",

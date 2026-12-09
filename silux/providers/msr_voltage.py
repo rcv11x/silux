@@ -191,24 +191,17 @@ class MsrVoltage(Provider):
         self.client = client
 
     def available(self) -> bool:
-        return bool(self.client and self.client.connected())
+        # On x86 it always runs, helper or not: whether the voltage is
+        # missing, and why, depends on what the draft already has
+        # (`collect`). Said from here, a board's sensor giving it was beside
+        # a note saying the processor doesn't publish it.
+        return _is_x86() or bool(self.client and self.client.connected())
 
     def unavailable_reason(self):
-        """Without the helper there is no register to read, and that is fixable.
-
-        `ROOT` on purpose: it carries the button that grants permissions,
-        where `DRIVER` would read as «your machine doesn't have it».
-        """
         if self.available():
             return None
-        if not _is_x86():
-            return ("cpu.voltage_v", Need.PLATFORM,
-                    _("prov.msr.nox86"), _("prov.msr.nox86.hint"))
-        if intel_without_voltage():
-            return ("cpu.voltage_v", Need.HARDWARE,
-                    _("prov.msr.oldintel"), _("prov.msr.oldintel.hint"))
-        return ("cpu.voltage_v", Need.ROOT,
-                _("prov.msr.novolt"), "", _("what.cpu.voltage"))
+        return ("cpu.voltage_v", Need.PLATFORM,
+                _("prov.msr.nox86"), _("prov.msr.nox86.hint"))
 
     def collect(self, draft: Draft) -> None:
         # KVM answers the voltage register with a constant: a virtual machine
@@ -235,6 +228,14 @@ class MsrVoltage(Provider):
             # were others, and zero is the top of the scale.
             draft.note("cpu.voltage_v", Need.DATABASE, _("prov.msr.amdformat"),
                        key="prov.msr.amdformat")
+            return
+        if not (self.client and self.client.connected()):
+            # Without the helper there is no register to read, and that is
+            # fixable. `ROOT` on purpose: it carries the button that grants
+            # permissions, where `DRIVER` would read as «your machine doesn't
+            # have it».
+            draft.note("cpu.voltage_v", Need.ROOT, _("prov.msr.novolt"), "",
+                       _("what.cpu.voltage"))
             return
         registers = ([AMD_PSTATE_STATUS]
                      + [AMD_PSTATE_DEF + n for n in range(AMD_PSTATES)]

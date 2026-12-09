@@ -44,10 +44,9 @@ Ralink RT3090 Wireless 802.11n 1T/1R PCIe
 BIOS heredada
 BIOS 6.04 · 2010-08-20
 
-> **Faltan 3 datos que este equipo sí tiene**
+> **Faltan 2 datos que este equipo sí tiene**
 > Detalle de los módulos de memoria
 > Salud de los discos
-> Voltaje del procesador
 
 ## CPU
 
@@ -74,7 +73,7 @@ Athlon II X2 (Regor) · AM3 (PGA-938) · 45 nm · x86_64
 - Núcleos: 2
 - Hilos: 2
 - Virtualización: AMD-V (soportada)
-- Voltaje: (necesita permisos)
+- Voltaje: —
 
 #### Identificación (CPUID)
 
@@ -119,8 +118,8 @@ MMX · SSE · SSE2 · SSE3 · SSE4A · AMD-V
 > Esta CPU no expone contadores de energía RAPL.
 > Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 
-> **Hace falta elevar permisos**
-> El voltaje del núcleo se lee con permisos de administrador.
+> **Esta versión no lo conoce todavía**
+> Este AMD guarda el voltaje del núcleo en un formato que esta versión no sabe leer.
 
 ## Cachés
 
@@ -600,7 +599,7 @@ SENSORES · 12 en 3 dispositivos
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (este equipo no lo expone): Esta CPU no expone contadores de energía RAPL.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
-- `cpu.voltage_v` (requiere permisos de administrador): El voltaje del núcleo se lee con permisos de administrador.
+- `cpu.voltage_v` (esta versión no lo conoce todavía): Este AMD guarda el voltaje del núcleo en un formato que esta versión no sabe leer.
 
 **Buscar actualizaciones**
 
