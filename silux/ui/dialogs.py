@@ -305,7 +305,8 @@ def confirm(parent: Optional[QWidget], title: str, text: str, action: str) -> bo
 
 class ChoiceDialog(QMessageBox):
     """A question with two ways on, each a button that says what it does,
-    and Cancel, which Esc presses. The first is the default."""
+    and Cancel, which Esc presses. The first is the default, drawn as the
+    main one: the default alone looked like the other two."""
 
     def __init__(self, title: str, text: str, first: str, second: str,
                  parent: Optional[QWidget] = None):
@@ -320,6 +321,7 @@ class ChoiceDialog(QMessageBox):
             explanation.setMinimumWidth(
                 QFontMetrics(explanation.font()).averageCharWidth() * EXPLANATION_CHARS)
         self.first = Button(first)
+        self.first.setObjectName("Primary")
         self.second = Button(second)
         self.cancel = Button(_("confirm.cancel"))
         self.addButton(self.first, QMessageBox.ButtonRole.AcceptRole)
