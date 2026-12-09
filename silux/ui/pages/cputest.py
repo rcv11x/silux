@@ -1148,6 +1148,30 @@ class RankingBars(QWidget):
         line = QFontMetrics(self._font).height()
         return QSize(20 * line, len(self._rows) * self._row_height())
 
+    def _bold_metrics(self) -> QFontMetrics:
+        bold = QFont(self._font)
+        bold.setWeight(QFont.Weight.DemiBold)
+        return QFontMetrics(bold)
+
+    def _names_width(self) -> int:
+        """The names' column: one for every row, so the bars start together."""
+        metrics = self._bold_metrics()
+        names = max(metrics.horizontalAdvance(self._label(name, laptop))
+                    for name, _figure, _mine, laptop in self._rows)
+        return min(names, round(self.width() * self.NAME_SHARE))
+
+    def _track(self, row: int) -> QRectF:
+        """Where `row`'s bar runs, between the names' column and the
+        figures': the same for every row, so they end together too."""
+        line = QFontMetrics(self._font).height()
+        bar_height = self._bar_height()
+        figures = max(self._bold_metrics().horizontalAdvance(render.thousands(round(figure)))
+                      for _name, figure, _mine, _laptop in self._rows)
+        gap = line // 2
+        names = self._names_width()
+        return QRectF(names + gap, row * self._row_height() + (line - bar_height) / 2,
+                      max(bar_height, self.width() - names - figures - 2 * gap), bar_height)
+
     def paintEvent(self, event) -> None:  # noqa: N802
         if not self._rows:
             return
@@ -1157,16 +1181,8 @@ class RankingBars(QWidget):
         top = max(figure for _name, figure, _mine, _laptop in self._rows) or 1.0
         bold = QFont(self._font)
         bold.setWeight(QFont.Weight.DemiBold)
-        bold_metrics = QFontMetrics(bold)
         bar_height = self._bar_height()
-        # One column for the names and one for the figures, the same for
-        # every row, so the bars start and end together.
-        names = max(bold_metrics.horizontalAdvance(self._label(name, laptop))
-                    for name, _figure, _mine, laptop in self._rows)
-        names = min(names, round(self.width() * self.NAME_SHARE))
-        figures = max(bold_metrics.horizontalAdvance(render.thousands(round(figure)))
-                      for _name, figure, _mine, _laptop in self._rows)
-        gap = line // 2
+        names = self._names_width()
         for row, (name, figure, mine, laptop) in enumerate(self._rows):
             y = row * step
             painter.setFont(bold if mine else self._font)
@@ -1180,9 +1196,7 @@ class RankingBars(QWidget):
                              painter.fontMetrics().elidedText(self._label(name, laptop),
                                                               Qt.TextElideMode.ElideRight,
                                                               names))
-            track = QRectF(names + gap, y + (line - bar_height) / 2,
-                           max(bar_height, self.width() - names - figures - 2 * gap),
-                           bar_height)
+            track = self._track(row)
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(self._p.q("line_soft"))
             painter.drawRoundedRect(track, bar_height / 2, bar_height / 2)

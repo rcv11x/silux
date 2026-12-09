@@ -388,34 +388,34 @@ class TestTheComparison(Case):
         self.assertFalse(section.ranking_empty.isVisibleTo(section))
         self.assertFalse(section.send_report.isVisibleTo(section))
         rows = section.ranking._rows
-        self.assertEqual([figure for _name, figure, _mine in rows],
+        self.assertEqual([figure for _name, figure, _mine, _laptop in rows],
                          [900.0, 800.0, 750.0, 700.0, 600.0, 500.0])
-        self.assertEqual([name for name, _figure, mine in rows if mine], ["AMD Ryzen 7 5800X3D"])
+        self.assertEqual([name for name, _figure, mine, _laptop in rows if mine],
+                         ["AMD Ryzen 7 5800X3D"])
 
-    def test_each_bar_goes_under_its_name_and_figure_this_one_in_the_accent(self):
-        from PySide6.QtGui import QFontMetrics
-
+    def test_each_bar_goes_beside_its_name_and_figure_this_one_in_the_accent(self):
+        """One line a processor (December 2026): its bar between the names'
+        column and the figures', all starting and ending together."""
         section = self.mounted(FIVE, [standard(750.0)])
         bars = section.ranking
         image = bars.grab().toImage()
-        step = bars._row_height()
-        line = QFontMetrics(bars._font).height()
-        mine = next(row for row, (_n, _f, is_mine) in enumerate(bars._rows) if is_mine)
+        mine = next(row for row, (_n, _f, is_mine, _l) in enumerate(bars._rows) if is_mine)
         accent, line_colour = self.palette.q("accent").name(), self.palette.q("line").name()
         for row in range(len(bars._rows)):
-            bar_y = round(row * step + line + 3 + bars._bar_height() / 2)
-            colour = image.pixelColor(4, bar_y).name()
+            track = bars._track(row)
+            colour = image.pixelColor(round(track.left()) + 4, round(track.center().y())).name()
             with self.subTest(row=row):
                 self.assertEqual(colour, accent if row == mine else line_colour)
-        # The longest bar goes across the whole width.
-        self.assertEqual(image.pixelColor(bars.width() - 3, round(line + 3 + bars._bar_height() / 2))
-                         .name(), line_colour)
+        # The longest bar goes across the whole track.
+        top = bars._track(0)
+        self.assertEqual(image.pixelColor(round(top.right()) - 3, round(top.center().y())).name(),
+                         line_colour)
 
     def test_a_test_that_isnt_comparable_isnt_set_beside_them(self):
         quick = standard(750.0, seconds_asked=cputest.QUICK_S)
         section = self.mounted(FIVE, [quick])
         self.assertTrue(section.ranking_card.isVisibleTo(section))
-        self.assertFalse(any(mine for _name, _figure, mine in section.ranking._rows))
+        self.assertFalse(any(mine for _name, _figure, mine, _laptop in section.ranking._rows))
 
 
 if __name__ == "__main__":
