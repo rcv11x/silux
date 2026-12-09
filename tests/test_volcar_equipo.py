@@ -541,6 +541,19 @@ class TestWhatPathlibLists(unittest.TestCase):
                                  "0x1002\n")
         self.assertIn(f"{GRAFICA}/vendor", leidos)
 
+    def test_a_program_still_answers_beside_a_sleeping_card(self):
+        """`subprocess` opens its pipes by number, with `io.open`: the guard
+        took the number for a path and raised TypeError, and with a sleeping
+        card the annex lost systemd, the kernel's log and modinfo (an
+        all-in-one's report, December 2026)."""
+        import subprocess
+        import sys
+        with _montado():
+            with volcar._without_waking(volcar._SleepingCards()):
+                run = subprocess.run([sys.executable, "-c", "print('ok')"],
+                                     capture_output=True, text=True, timeout=30)
+        self.assertEqual(run.stdout, "ok\n")
+
 
 class TestAUsbMaker(unittest.TestCase):
     """A USB device's maker and model stay in the dump and aren't looked for

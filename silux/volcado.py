@@ -300,7 +300,8 @@ class _SleepingCards:
                 for slot, state in self.states.items() for name in state}
 
     def forbidden(self, path) -> bool:
-        if not self:
+        # A number is a file already open: `subprocess` opens its pipes so.
+        if not self or isinstance(path, int):
             return False
         text = os.fspath(path)
         if isinstance(text, bytes):
