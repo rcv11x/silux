@@ -35,7 +35,7 @@
    "brand": "AMD Ryzen 7 5700X 8-Core Processor",
    "threads": "all",
    "score": 888.0,
-   "rays_per_s": 45000000,
+   "rays_per_s": 45000000.0,
    "table": "efdf8818",
    "version": "2026.12.8.1",
    "day": "2026-12-08",
@@ -49,6 +49,16 @@
    "table": "efdf8818",
    "version": "2026.12.5",
    "day": "2026-12-04",
+   "background_pct": 0.9
+  },
+  {
+   "brand": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+   "threads": "all",
+   "score": 505.0,
+   "rays_per_s": 25600000,
+   "table": "efdf8818",
+   "version": "2026.12.8.1",
+   "day": "2026-12-09",
    "background_pct": 0.9
   },
   {

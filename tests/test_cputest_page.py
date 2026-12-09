@@ -1279,17 +1279,38 @@ class TestTheSection(Case):
         self.assertFalse(section.focus.isVisibleTo(section))
 
     def test_its_earlier_tests_and_no_comparison_yet(self):
+        from unittest import mock
+
+        from silux import cpu_ranking
+
         cputest.append_history(cputest.Result(timestamp=1.0, threads_asked="all",
                                               seconds_asked=60.0, rate=1.0, rays_per_s=5e7,
                                               logical=16))
-        section = self.section()
+        # One processor short of a comparison, whatever the shipped table has.
+        entries = cpu_ranking.load()
+        brands = sorted({e.brand for e in entries})[:cpu_ranking.MIN_PROCESSORS - 1]
+        with mock.patch.object(cpu_ranking, "load",
+                               return_value=[e for e in entries if e.brand in brands]):
+            section = self.section()
         self.assertTrue(section.history.isVisibleTo(section))
         self.assertFalse(section.history_empty.isVisibleTo(section))
-        # Nothing measured of other processors yet: when the comparison
-        # comes, and the report that fills it.
+        # Too few processors measured yet: when the comparison comes, and
+        # the report that fills it.
         self.assertTrue(section.ranking_card.isVisibleTo(section))
         self.assertFalse(section.ranking.isVisibleTo(section))
         self.assertTrue(section.send_report.isVisibleTo(section))
+
+    def test_with_the_shipped_table_the_comparison_shows(self):
+        """Five processors since 9 December 2026: the bars, and no request
+        for a report under them."""
+        from silux import cpu_ranking
+
+        self.assertGreaterEqual(len({e.brand for e in cpu_ranking.load()}),
+                                cpu_ranking.MIN_PROCESSORS)
+        section = self.section()
+        self.assertTrue(section.ranking.isVisibleTo(section))
+        self.assertFalse(section.ranking_empty.isVisibleTo(section))
+        self.assertFalse(section.send_report.isVisibleTo(section))
 
     def test_the_comparison_paints_this_machine_in_the_accent(self):
         from PySide6.QtGui import QColor

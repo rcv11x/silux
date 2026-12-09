@@ -625,7 +625,11 @@ Aún no has hecho ninguna prueba.
 
 ### Comparación
 
-La comparación aparecerá cuando haya resultados de 5 procesadores.
+- AMD Ryzen 7 5800X3D: 987
+- AMD Ryzen 7 5700X: 871
+- Intel Core i5-10400: 505
+- 11th Gen Intel Core i5-1135G7: 281
+- Intel Core i5-4590: 206
 
 ## Sensores
 
