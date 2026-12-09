@@ -87,7 +87,17 @@ FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True,
           # 16.8 °C on both zones, with Tctl at 30, as on its other dump.
           "ryzen5-5500-nvml": True,
           # 48 °C with the package at 52; from 47 to 52 °C in its report.
-          "core-ultra5-225u": False}
+          "core-ultra5-225u": False,
+          # 16.8 °C on its three zones, with Tctl at 61.
+          "ryzen9-3900x": True,
+          # 27.8 °C, the Intel filler, with the package at 60.
+          "i7-9700t": True,
+          # Not marked, and doubtful: 20.0 °C through its whole report (Tctl
+          # from 33 to 46), and 32.0 °C through the LG gram's (the package at
+          # 50). Neither value is a known filler nor has a low critical: what
+          # they are waits for their testers (propuestas, 9 December).
+          "ryzen7-8745hs": False,
+          "i5-1340p": False}
 
 
 class TestLasZonasQueNoMiden(unittest.TestCase):

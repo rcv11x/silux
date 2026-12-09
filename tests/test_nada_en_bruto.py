@@ -163,7 +163,11 @@ EN_BRUTO = {
     # The address is eight hex digits: a Realtek driver is «rtw88_8821ce».
     "un chip con su dirección": re.compile(
         r"(?<!/)\b[a-z]+\d*_[0-9a-f]{8,}\b|(?<!/)\b\w+_\d+_[0-9a-f]+:\d+"),
-    "una clave de idioma sin traducir": re.compile(r"^[a-z]+(\.[a-z0-9_]+){1,3}$"),
+    # A failed unit or a boot entry alone reads as one («hdcpd.service»,
+    # «zfsbootmenu.conf», two December 2026 dumps); no key ends in «.service»,
+    # «.conf» or «.efi», and several in «.timer» or «.swap».
+    "una clave de idioma sin traducir": re.compile(
+        r"^(?!.*\.(?:service|conf|efi)$)[a-z]+(\.[a-z0-9_]+){1,3}$"),
 }
 
 
