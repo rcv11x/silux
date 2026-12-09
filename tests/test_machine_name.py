@@ -46,6 +46,7 @@ class TestTheName(unittest.TestCase):
                       system_version="C6X02YN2", system_family="VAIO")
         self.assertIsNone(board.system_display_name)
         self.assertEqual(board.display_name, "Sony VAIO")
+        self.assertEqual(foto_name("atom-n470"), "Sony VAIO")
 
     def test_hps_fillers_name_nothing(self):
         # Its consumer laptops leave the template's field in the version and

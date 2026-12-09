@@ -1,0 +1,292 @@
+{
+ "cpuid": {
+  "*:0:0": [
+   10,
+   1970169159,
+   1818588270,
+   1231384169
+  ],
+  "*:2147483648:0": [
+   2147483656,
+   0,
+   0,
+   0
+  ],
+  "0:1:0": [
+   67274,
+   133120,
+   4252573,
+   3219782655
+  ],
+  "0:2147483649:0": [
+   0,
+   0,
+   1,
+   537921536
+  ],
+  "0:2147483650:0": [
+   538976288,
+   538976288,
+   1953384736,
+   1378380901
+  ],
+  "0:2147483651:0": [
+   1950425129,
+   1411935599,
+   1126181197,
+   1310741840
+  ],
+  "0:2147483652:0": [
+   540030772,
+   541073440,
+   859319857,
+   8013895
+  ],
+  "0:7:0": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "0:7:1": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "drm_modes": {
+  "card0": {
+   "LVDS-1": {
+    "height": 600,
+    "refresh_hz": 60.0,
+    "width": 1024
+   }
+  }
+ },
+ "gpuapi": {
+  "consultar": {
+   "failed": {
+    "opencl": "platforms",
+    "vaapi": "initialize"
+   },
+   "failed_said": {
+    "vaapi": "libva info: Found init function __vaDriverInit_1_22 | libva error: /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so init failed | libva info: va_openDriver() returns -1"
+   },
+   "opencl": [],
+   "opengl": {
+    "egl_vendor": "Mesa Project",
+    "egl_version": "1.4",
+    "glsl": "1.20",
+    "renderer": "i915 (chipset: Pineview M)",
+    "vendor": "Mesa Project",
+    "version": "2.1 Mesa 25.0.7-2+deb13u1"
+   },
+   "vaapi": [],
+   "vulkan": [
+    {
+     "api_version": "1.4.305",
+     "device_id": 0,
+     "device_memory_bytes": 2058465280,
+     "driver_version": 1,
+     "instance_version": "1.4.309",
+     "kind": "CPU",
+     "name": "llvmpipe (LLVM 19.1.7, 128 bits)",
+     "vendor_id": 65541
+    }
+   ],
+   "vulkan_icds": [
+    "libvulkan_gfxstream.so",
+    "libvulkan_intel_hasvk.so",
+    "libvulkan_intel.so",
+    "libvulkan_lvp.so",
+    "libvulkan_nouveau.so",
+    "libvulkan_radeon.so",
+    "libvulkan_virtio.so"
+   ],
+   "vulkan_rejected": []
+  }
+ },
+ "i915": {
+  "/dev/dri/renderD128": {
+   "chipset_id": 40977,
+   "eu_total": null,
+   "subslices": null
+  }
+ },
+ "ioctl_red": {
+  "eth0:0x8915": null,
+  "eth0:0x891b": null,
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0",
+  "wlan0:0x8915": "192.168.1.120",
+  "wlan0:0x891b": "255.255.255.0"
+ },
+ "kernel": {
+  "diario_legible": null,
+  "errores": []
+ },
+ "modinfo": {
+  "drivetemp": true
+ },
+ "nvml": {
+  "abierta": false
+ },
+ "nvml_calls": {},
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": false,
+  "python3": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "1814:3090": {
+   "1814:3090": [
+    "Ralink corp.",
+    "RT3090 Wireless 802.11n 1T/1R PCIe"
+   ]
+  },
+  "1814:3090|197b:0260|8086:27c8|8086:27c9|8086:27ca|8086:27cb|8086:27cc|8086:27d8|8086:a011|8086:a012": {
+   "1814:3090": [
+    "Ralink corp.",
+    "RT3090 Wireless 802.11n 1T/1R PCIe"
+   ],
+   "197b:0260": [
+    "JMicron Technology Corp.",
+    "JMC260 PCI Express Fast Ethernet Controller"
+   ],
+   "8086:27c8": [
+    "Intel Corporation",
+    "NM10/ICH7 Family USB UHCI Controller #1"
+   ],
+   "8086:27c9": [
+    "Intel Corporation",
+    "NM10/ICH7 Family USB UHCI Controller #2"
+   ],
+   "8086:27ca": [
+    "Intel Corporation",
+    "NM10/ICH7 Family USB UHCI Controller #3"
+   ],
+   "8086:27cb": [
+    "Intel Corporation",
+    "NM10/ICH7 Family USB UHCI Controller #4"
+   ],
+   "8086:27cc": [
+    "Intel Corporation",
+    "NM10/ICH7 Family USB2 EHCI Controller"
+   ],
+   "8086:27d8": [
+    "Intel Corporation",
+    "NM10/ICH7 Family High Definition Audio Controller"
+   ],
+   "8086:a011": [
+    "Intel Corporation",
+    "Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics Controller"
+   ],
+   "8086:a012": [
+    "Intel Corporation",
+    "Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics Controller"
+   ]
+  },
+  "197b:0260": {
+   "197b:0260": [
+    "JMicron Technology Corp.",
+    "JMC260 PCI Express Fast Ethernet Controller"
+   ]
+  },
+  "8086:27bc|8086:a010": {
+   "8086:27bc": [
+    "Intel Corporation",
+    "NM10 Family LPC Controller"
+   ],
+   "8086:a010": [
+    "Intel Corporation",
+    "Atom Processor D4xx/D5xx/N4xx/N5xx DMI Bridge"
+   ]
+  },
+  "8086:a011|8086:a011:104d:9075": {
+   "8086:a011": [
+    "Intel Corporation",
+    "Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics Controller"
+   ]
+  }
+ },
+ "pciids_fabricante": {
+  "104d": "Sony Corporation"
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "apparmor",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "lightdm-xsession",
+   "DISPLAY": ":0.0",
+   "GDMSESSION": "lightdm-xsession",
+   "LANG": "es_AR.UTF-8",
+   "SHELL": "/bin/bash",
+   "WAYLAND_DISPLAY": null,
+   "XDG_CURRENT_DESKTOP": null,
+   "XDG_SESSION_TYPE": "x11"
+  },
+  "machine": "x86_64",
+  "procesos": 170,
+  "software": {
+   "desktop_version": null,
+   "packages": [
+    [
+     "dpkg",
+     2066
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "x86_64",
+   "node": "silux-pc",
+   "release": "6.12.118+deb13-amd64",
+   "system": "Linux",
+   "version": "#1 SMP PREEMPT_DYNAMIC Debian 6.12.118-1 (2026-11-20)"
+  }
+ },
+ "realpath": {
+  "/dev/sda1": "/dev/sda1"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:    7036      48    0    0    0     0          0         0     7036      48    0    0    0     0       0          0\n  eth0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\n wlan0: 149866903  107238    0    0    0     0          0         0  1986354   21166    0    0    0     0       0          0\n",
+  "/proc/stat": "cpu  129610 165 22129 145086 43712 0 2000 0 0 0\ncpu0 63532 63 10708 68341 27191 0 1065 0 0 0\ncpu1 66078 102 11421 76745 16520 0 935 0 0 0\nintr 1454896 263448 1103 0 0 0 0 0 0 4 17162 0 0 199272 0 0 0 147342 0 0 60633 0 0 0 46 4970 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 1498655\nbtime 1796843251\nprocesses 10959\nprocs_running 1\nprocs_blocked 0\nsoftirq 672730 11 88976 3 603 60609 0 141305 232977 83 148163\n",
+  "/sys/devices/pci0000:00/0000:00:1f.2/ata1/host0/target0:0:0/0:0:0:0/block/sda/stat": "   31691    12578 10768626   474283    27727     5131 11672176   285566        0   456072   806406        0        0        0        0     1096    46557\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon2/temp2_input": "72000\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state0/time": "438319\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state1/time": "1937922\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state2/time": "9948850\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state3/time": "931101962\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state0/time": "335906\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state1/time": "1661826\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state2/time": "10425869\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state3/time": "908207312\n",
+  "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "1828899\n",
+  "/sys/devices/system/cpu/cpufreq/policy1/scaling_cur_freq": "1000000\n"
+ },
+ "statfs": {
+  "/": [
+   76637166,
+   72504409,
+   68593203,
+   4096
+  ]
+ },
+ "systemd": {
+  "arranque": null,
+  "fallidos": null
+ },
+ "usbids": {
+  "0bda:5801": []
+ }
+}
