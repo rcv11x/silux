@@ -88,5 +88,23 @@ class TestEveryFrequencyPolicy(unittest.TestCase):
         self.assertEqual(len(policies), 16)
 
 
+class TestEveryUsbRootHub(unittest.TestCase):
+    """A USB chip's key carries its root hub's version («usbv2», as udev's
+    ID_PATH_WITH_USB_REVISION): a dump without it keys the chip otherwise
+    than the machine does."""
+
+    def test_each_root_hubs_version_and_no_other_hubs(self):
+        controller = ("/sys/devices/pci0000:00/0000:00:02.1/0000:05:00.0/0000:06:08.0"
+                      "/0000:09:00.0/0000:0a:0c.0/0000:0d:00.0")
+        with volcado.mounted(EQUIPOS / "ryzen9-7950x") as root:
+            # Not in this dump, which predates it.
+            for hub, version in (("usb6", " 2.00"), ("usb7", " 3.10"), ("usb6/6-8", " 2.10")):
+                (root / controller.lstrip("/") / hub / "version").write_text(version + "\n")
+            files = volcado._usb_root_extras()
+        self.assertIn(f"{controller}/usb6/version", files)
+        self.assertIn(f"{controller}/usb7/version", files)
+        self.assertNotIn(f"{controller}/usb6/6-8/version", files)
+
+
 if __name__ == "__main__":
     unittest.main()

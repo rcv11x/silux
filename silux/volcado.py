@@ -544,6 +544,37 @@ def _cpufreq_extras() -> set[str]:
     return files
 
 
+SYS_USB = "/sys/bus/usb/devices"
+
+
+def _subsystem(folder: pathlib.Path) -> str:
+    """The bus a device's folder is on, by its `subsystem` link."""
+    return os.path.basename(os.path.realpath(folder / "subsystem"))
+
+
+def _usb_root_extras() -> set[str]:
+    """Each USB root hub's `version`: a chip on USB is keyed by where it's
+    plugged with its root hub's USB version («usbv2», as udev's
+    ID_PATH_WITH_USB_REVISION; `hwmon._usb_path`), and the Collector only
+    reads it for the chips there are. A root hub is the USB device whose
+    parent isn't on USB, by their `subsystem` links, not by its name
+    («usb6»)."""
+    try:
+        names = os.listdir(sysroot.path(SYS_USB))
+    except OSError:
+        return set()
+    files: set[str] = set()
+    for name in names:
+        try:
+            real = pathlib.Path(sysroot.path(f"{SYS_USB}/{name}")).resolve(strict=True)
+        except OSError:
+            continue
+        if (_subsystem(real) == "usb" and _subsystem(real.parent) != "usb"
+                and (real / "version").is_file()):
+            files.add(sysroot.unrooted(str(real / "version")))
+    return files
+
+
 def _gpu_extras() -> set[str]:
     """The paths of `GPU_EXTRAS`, of the bridges and of event_source."""
     import glob
@@ -1728,7 +1759,7 @@ def dump(name: str, base: pathlib.Path,
     block_files, block_folders = _block_extras()
     read_paths |= (_alternatives(read_paths) | sleeping.power_files() | _gpu_extras()
                    | _partition_starts(read_paths | checked) | block_files
-                   | _cpufreq_extras())
+                   | _cpufreq_extras() | _usb_root_extras())
     read_paths = _to_copy(read_paths, sleeping)
     checked = {c for c in checked if not sleeping.forbidden(c) and not never_copied(c)}
     with tempfile.TemporaryDirectory(prefix="silux-volcado-") as tmp:
