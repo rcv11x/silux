@@ -999,7 +999,9 @@ class GpuSection(QWidget):
             # asked: its rows go, and the notice says why, once.
             for nombre, grids, campos, _pie in grupos:
                 escondidos[nombre].update(c for c in campos if grid_of(grids, c).is_blank(_(c)))
-        if not (gpu.resting or gpu.virtual):
+        # An emulated card too: a field its driver gives nothing for (a
+        # Virtio GPU's video BIOS) goes and is named, like on any other.
+        if not gpu.resting:
             for nombre, grids, campos, _pie in grupos:
                 mudos = [c for c in campos if c not in escondidos[nombre]
                          and grid_of(grids, c).is_blank(_(c))]

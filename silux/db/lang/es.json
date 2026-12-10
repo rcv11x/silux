@@ -1749,6 +1749,7 @@
   "prov.cpu.nofreq": "El kernel no publica la frecuencia de este procesador.",
   "prov.cpu.nofreq.vm": "El hipervisor no expone la frecuencia del procesador.",
   "prov.cpu.nofreq.vm.hint": "Quien gobierna el reloj es el anfitrión: dentro de una máquina virtual no hay cpufreq que leer.",
+  "prov.cpu.notemp.vm": "El hipervisor no expone la temperatura del procesador.",
   "prov.cpu.lowpower.disagree": "El kernel y las cachés no coinciden en qué núcleos son LP-E, así que todos salen como E.",
   "prov.cpu.nosysfs": "El sistema no publica la topología del procesador.",
   "prov.cpu.nosysfs.hint": "Solo ocurre en sistemas que no son Linux.",

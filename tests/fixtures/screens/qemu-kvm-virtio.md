@@ -46,9 +46,7 @@ BIOS 4.2025.02-4~bpo12+1 · 2025-07-10
 Intel Core i5-3210M
 2 núcleos · 2 hilos · 1 socket
 Máquina virtual · KVM · x86_64
-- Frecuencia: —
 - Uso: 19 % (carga 0.77)
-- Temperatura: —
 
 ### Núcleos lógicos
 
@@ -88,6 +86,9 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AES-NI · CLMU
 > **Este equipo no lo expone**
 > El hipervisor no expone la frecuencia del procesador.
 > Quien gobierna el reloj es el anfitrión: dentro de una máquina virtual no hay cpufreq que leer.
+
+> **Este equipo no lo expone**
+> El hipervisor no expone la temperatura del procesador.
 
 > **Este equipo no lo expone**
 > Esta CPU no expone contadores de energía RAPL.
@@ -225,7 +226,7 @@ Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de video.
 - Ensamblada por: Red Hat
 - Driver: virtio_gpu
 
-Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades de proceso que contar.
+Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades de proceso que contar. virtio_gpu no da más datos de esta tarjeta.
 
 ##### Identificadores
 
@@ -233,7 +234,6 @@ Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades 
 - Subsistema: 1AF4:1100
 - Ranura PCI: 0000:00:01.0
 - Nodo DRM: card1
-- BIOS de video: —
 
 #### Bibliotecas gráficas
 
@@ -499,6 +499,7 @@ SENSORES · 9 en 3 dispositivos
 
 - `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no da ningún códec. (opencl=platforms, vaapi=codecs)
 - `cpu.clocks.current_hz` (este equipo no lo expone): El hipervisor no expone la frecuencia del procesador.
+- `cpu.temp_c` (este equipo no lo expone): El hipervisor no expone la temperatura del procesador.
 - `cpu.power` (este equipo no lo expone): Esta CPU no expone contadores de energía RAPL.
 
 **Buscar actualizaciones**

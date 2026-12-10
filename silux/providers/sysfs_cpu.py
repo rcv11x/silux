@@ -481,3 +481,6 @@ class SysfsClocks(Provider):
                     "cpu.clocks.current_hz", Need.HARDWARE,
                     _("prov.cpu.nofreq"), _("prov.cpu.nocpufreq.hint"),
                 )
+        # Nor a temperature: there is no sensor under a virtual processor.
+        if virtual:
+            draft.note("cpu.temp_c", Need.HARDWARE, _("prov.cpu.notemp.vm"))

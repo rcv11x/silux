@@ -183,12 +183,25 @@ class CpuLiveSection(QWidget):
     def _temp(self, celsius: float) -> float:
         return render.in_temperature_unit(celsius, self._prefs.fahrenheit)
 
+    @staticmethod
+    def _absent(snapshot: Snapshot, path: str) -> bool:
+        """Whether the datum doesn't exist on this machine, by its notice."""
+        return any(n.path == path and n.need is Need.HARDWARE for n in snapshot.notes)
+
     def _apply_tiles(self, snapshot: Snapshot) -> None:
         cpu = snapshot.cpu
         if not cpu.types:
             return
         primary = cpu.types[0]
         clocks = primary.clocks
+
+        # A clock or a temperature that doesn't exist here (a virtual
+        # machine's) goes with its tile, like the power's: its notice says
+        # why. A missing driver or permission keeps the tile.
+        self.tile_freq.setVisible(not (clocks.current_hz is None and not clocks.at_rest
+                                       and self._absent(snapshot, "cpu.clocks.current_hz")))
+        self.tile_temp.setVisible(not (cpu.temperature_c is None
+                                       and self._absent(snapshot, "cpu.temp_c")))
 
         if clocks.current_hz:
             self.tile_freq.update_value(render.figure(clocks.current_hz / 1e9, 2))

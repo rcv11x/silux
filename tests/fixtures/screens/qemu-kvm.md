@@ -46,9 +46,7 @@ BIOS Arch Linux 1.17.0-2-2 · 2014-04-01
 QEMU Virtual CPU version 2.5+
 4 núcleos · 4 hilos · 1 socket
 Máquina virtual · KVM · x86_64
-- Frecuencia: —
 - Uso: —
-- Temperatura: —
 
 ### Núcleos lógicos
 
@@ -90,6 +88,9 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AES-NI
 > **Este equipo no lo expone**
 > El hipervisor no expone la frecuencia del procesador.
 > Quien gobierna el reloj es el anfitrión: dentro de una máquina virtual no hay cpufreq que leer.
+
+> **Este equipo no lo expone**
+> El hipervisor no expone la temperatura del procesador.
 
 > **Este equipo no lo expone**
 > Esta CPU no expone contadores de energía RAPL.
@@ -217,7 +218,7 @@ Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de video.
 - Ensamblada por: Red Hat
 - Driver: bochs-drm
 
-Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades de proceso que contar.
+Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades de proceso que contar. bochs-drm no da más datos de esta tarjeta.
 
 ##### Identificadores
 
@@ -225,7 +226,6 @@ Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades 
 - Subsistema: 1AF4:1100
 - Ranura PCI: 0000:00:02.0
 - Nodo DRM: card0
-- BIOS de video: —
 
 #### Bibliotecas gráficas
 
@@ -463,6 +463,7 @@ SENSORES · 5 en 2 dispositivos
 **Datos que faltan:**
 
 - `cpu.clocks.current_hz` (este equipo no lo expone): El hipervisor no expone la frecuencia del procesador.
+- `cpu.temp_c` (este equipo no lo expone): El hipervisor no expone la temperatura del procesador.
 - `cpu.power` (este equipo no lo expone): Esta CPU no expone contadores de energía RAPL.
 
 **Buscar actualizaciones**
