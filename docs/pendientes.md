@@ -1007,6 +1007,15 @@ lo necesita.
   el historial de pruebas de quien la abre («Última prueba de memoria»): las
   capturas de revisión lo mezclan con el equipo volcado. Los tests ya lo
   aíslan.
+* `tools/montar_equipo.py` · media · con un volcado montado, el cliente del
+  ayudante (`privileged/client.py`) llama al ayudante instalado en el
+  sistema, y lo que contesta es el hardware de quien desarrolla: el informe
+  del `ryzen3-3100` salió con «Permisos: sí», DDR4-2666 en los canales A y
+  B y el MSR del i5-10400 leído como de AMD. Los tests apuntan el ayudante a
+  una carpeta vacía (`tests/__init__.py`); `montar_equipo.py` debería hacer
+  lo mismo, o el cliente no llamarlo con `SILUX_SYSROOT` puesto (toca
+  `privileged/`: propuesta antes). Hasta entonces, un informe se revisa con
+  su referencia de `tests/fixtures/screens/`, no con `--report` montado.
 
 De la quinta auditoría, sin comprobar uno a uno si siguen igual:
 
