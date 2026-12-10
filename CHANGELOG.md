@@ -14,6 +14,35 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### ✨ Mejoras
+
+- La comparación de la prueba de procesador va en una línea por procesador, y los que salen de un portátil lo dicen tras el nombre, también en el informe
+- Si la comparación tiene tu procesador, sale una sola fila, la tuya, resaltada; la cifra de la tabla y de cuántas pruebas sale, al pasar el ratón y en el informe
+- Las gráficas de las fichas de CPU, Gráficos, Almacenamiento y Red se deslizan sin saltos: enseñan un tramo más corto
+- Un módem 4G de portátil sale como «Banda ancha móvil», con la ranura y el driver de su tarjeta
+- Las sondas de un ThinkPad que marcan 0 °C toda la sesión van plegadas a «Valores fijos del firmware», como las zonas ACPI que no miden
+- Al enviar un informe sin permisos, «Añadir y enviar» se ve como el botón principal
+
+### 🐛 Arreglos
+
+- El anexo del informe guarda la zona horaria en UTC: llevaba la del equipo
+- Arrancando desde ZFS, el informe tapa en la línea de arranque el nombre del pool, el del dataset y el identificador del equipo
+- En el informe, un adaptador de red con la dirección en su nombre (`wlx…`) lleva la misma dirección de ejemplo en el nombre y en su dirección física
+- Batería ya no enseña una potencia que la batería no puede mover, como la de un netbook que decía llenarse en minutos: se descarta y se explica al pasar el ratón
+- Un equipo cuyo firmware da un código de pieza como versión sale por su marca y modelo («Sony VAIO»), no con ese código
+- Las placas ASUS con ATK0110 dan sus sensores bajo el nombre de la placa y ya no piden el driver del Super I/O, que leería el mismo chip
+- Una placa ASUS con `asus-ec-sensors` ya no se da por servida: avisa de que el driver del Super I/O daría los ventiladores del procesador y de la caja
+- Un voltaje del procesador que da la placa ya no sale junto a un aviso de que falta; en los AMD antiguos, el aviso dice que esta versión aún no lo lee, no que pida permisos
+- Un procesador sin turbo ya no dice que esconde su frecuencia máxima de fábrica
+- Con el controlador de memoria en el chipset (Core 2 y anteriores), el aviso del tráfico de memoria lo dice, en vez de culpar al procesador
+- «Chassis Manufacture», el relleno de AMI, ya no sale como fabricante del chasis
+- Un monitor sin EDID enseña la frecuencia de refresco a la que va
+- El aviso de nouveau ya no promete la memoria de la tarjeta, que no llega en las anteriores a Kepler
+- Dispositivos da el fabricante de un aparato USB aunque `usb.ids` no tenga su producto
+- Un módulo DDR5 ya no cuenta como sensor alto al pasar de 55 °C, el aviso con el que arranca: cuenta su temperatura crítica
+
 ## 2026.12.9 (2026-12-09)
 
 ### 🚀 Destacado

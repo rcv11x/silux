@@ -6,6 +6,35 @@ versions in Spanish.
 
 ---
 
+## Unreleased
+
+### ✨ Improved
+
+- The CPU test comparison takes one line per processor, and those from a laptop say so after the name, also in the report
+- If the comparison has your processor, it shows one row, yours, highlighted; the table's figure and how many tests it comes from show on hover and in the report
+- The tile charts on CPU, Graphics, Storage and Network glide without jerks: they show a shorter span
+- A laptop's 4G modem shows as "Mobile broadband", with its card's slot and driver
+- A ThinkPad's probes that read 0 °C the whole session are folded into "Firmware's fixed values", like the ACPI zones that measure nothing
+- When sending a report without permissions, "Add and send" looks like the main button
+
+### 🐛 Fixed
+
+- The report's annex keeps the time zone as UTC: it carried the machine's
+- Booting from ZFS, the report covers the pool's name, the dataset's and the machine's host id in the kernel line
+- In the report, a network adapter with its address in its name (`wlx…`) carries the same example address in its name and as its hardware address
+- Battery no longer shows a power the battery can't move, like a netbook's that claimed to fill in minutes: it's dropped and explained on hover
+- A machine whose firmware gives a part code as its version shows by its brand and model ("Sony VAIO"), not that code
+- ASUS boards with ATK0110 show their sensors under the board's name and no longer ask for the Super I/O driver, which would read the same chip
+- An ASUS board with `asus-ec-sensors` is no longer taken as covered: it says the Super I/O driver would give the CPU and case fans
+- A processor voltage the board gives no longer shows beside a notice that it's missing; on older AMDs, the notice says this version can't read it yet, not that it needs permissions
+- A processor without turbo no longer claims to hide its factory maximum frequency
+- With the memory controller in the chipset (Core 2 and older), the memory traffic notice says so instead of blaming the processor
+- "Chassis Manufacture", AMI's filler, no longer shows as the chassis maker
+- A monitor without an EDID shows the refresh rate it runs at
+- nouveau's notice no longer promises the card's memory, which doesn't come on cards before Kepler
+- Devices shows a USB device's maker even when `usb.ids` lacks its product
+- A DDR5 module no longer counts as a high sensor past 55 °C, the warning it starts with: its critical temperature counts
+
 ## 2026.12.9 (2026-12-09)
 
 ### 🚀 Highlights
