@@ -1241,14 +1241,25 @@ def pcie_link(link: PcieLink, maximum: bool = False) -> str:
 
 def gpu_link(gpu) -> str:
     """The link a card reaches, which names it: the maximum, not the one of
-    the moment, which drops at idle; the current one when that's all. An
-    integrated GPU says where it is: an APU's link is internal, not a slot."""
+    the moment, which drops at idle; the current one when that's all. Fewer
+    lanes at full speed aren't idle but a link trained narrower, so that one
+    is named (see `gpu_link_tip`). An integrated GPU says where it is: an
+    APU's link is internal, not a slot."""
     if gpu.built_in:
         return built_in(gpu.built_in)
     if not gpu.link:
         return DASH
+    if gpu.link.fewer_lanes_at_full_speed:
+        return pcie_link(gpu.link)
     reached = pcie_link(gpu.link, maximum=True)
     return reached if reached != DASH else pcie_link(gpu.link)
+
+
+def gpu_link_tip(gpu) -> Optional[str]:
+    """The maximum, on hover, when the header names a narrower link."""
+    if gpu.built_in or not gpu.link or not gpu.link.fewer_lanes_at_full_speed:
+        return None
+    return pcie_note(gpu.link)
 
 
 def pcie_note(link: PcieLink) -> Optional[str]:

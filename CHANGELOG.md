@@ -38,6 +38,7 @@ que hace falta.
 - Un procesador sin turbo ya no dice que esconde su frecuencia máxima de fábrica
 - Con el controlador de memoria en el chipset (Core 2 y anteriores), el aviso del tráfico de memoria lo dice, en vez de culpar al procesador
 - «Chassis Manufacture», el relleno de AMI, ya no sale como fabricante del chasis
+- Una gráfica que va con menos líneas de las que admiten ella y su ranura (× 4 en una × 16) lo dice en su cabecera, en Inicio y en Gráficos; el máximo, al pasar el ratón
 - Un monitor sin EDID enseña la frecuencia de refresco a la que va
 - El aviso de nouveau ya no promete la memoria de la tarjeta, que no llega en las anteriores a Kepler
 - Dispositivos da el fabricante de un aparato USB aunque `usb.ids` no tenga su producto

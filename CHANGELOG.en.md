@@ -30,6 +30,7 @@ versions in Spanish.
 - A processor without turbo no longer claims to hide its factory maximum frequency
 - With the memory controller in the chipset (Core 2 and older), the memory traffic notice says so instead of blaming the processor
 - "Chassis Manufacture", AMI's filler, no longer shows as the chassis maker
+- A graphics card running with fewer lanes than it and its slot allow (× 4 in a × 16) says so in its header, on Home and in Graphics; the maximum shows on hover
 - A monitor without an EDID shows the refresh rate it runs at
 - nouveau's notice no longer promises the card's memory, which doesn't come on cards before Kepler
 - Devices shows a USB device's maker even when `usb.ids` lacks its product

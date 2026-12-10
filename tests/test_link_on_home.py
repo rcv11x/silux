@@ -3,6 +3,10 @@
 An idle card drops its link to save power: a laptop's RTX 4050 read
 «PCIe 1.0 × 8» on Home, like a fault, while its Graphics header said
 «PCIe 4.0 × 8».
+
+Fewer lanes at full speed aren't idle, though: an RX 570 trained at × 4 of
+the × 16 both ends allow said «PCIe 3.0 × 16» in both headers. That link is
+the one named, and the maximum goes to the tooltip.
 """
 
 import unittest
@@ -17,6 +21,28 @@ class TestTheSameLinkEverywhere(unittest.TestCase):
         gpu = next(g for g in shared_snapshot(EQUIPOS / "i5-12450h").gpus if g.vendor == "NVIDIA")
         self.assertTrue(gpu.link.downgraded)
         self.assertEqual(render.gpu_link(gpu), "PCIe 4.0 × 8")
+        self.assertIsNone(render.gpu_link_tip(gpu))
+
+    def test_fewer_lanes_at_full_speed_are_named(self):
+        gpu = shared_snapshot(EQUIPOS / "ryzen3-3100").gpus[0]
+        self.assertTrue(gpu.link.fewer_lanes_at_full_speed)
+        self.assertEqual(render.gpu_link(gpu), "PCIe 3.0 × 4")
+        self.assertIn("PCIe 3.0 × 16", render.gpu_link_tip(gpu))
+
+    def test_the_maximum_is_on_hover_in_both_headers(self):
+        from tests import pantalla, qt
+        from silux.ui.pages.graphics import GpuSection
+        qt.app()
+        f = shared_snapshot(EQUIPOS / "ryzen3-3100")
+        with pantalla.Ventana(f) as ventana:
+            ventana.select_section("Gráficos")
+            section = ventana.stack.currentWidget().findChildren(GpuSection)[0]
+            self.assertIn("PCIe 3.0 × 4", section.subtitle.text())
+            self.assertIn("PCIe 3.0 × 16", section.subtitle.toolTip())
+            ventana.select_section("Inicio")
+            detail = ventana.stack.currentWidget().gpu.detalle
+            self.assertIn("PCIe 3.0 × 4", detail.text())
+            self.assertIn("PCIe 3.0 × 16", detail.toolTip())
 
     def test_home_and_the_header_agree_on_every_dump(self):
         from tests import pantalla, qt
@@ -34,7 +60,7 @@ class TestTheSameLinkEverywhere(unittest.TestCase):
                     enlace = render.gpu_link(gpu)
                     if enlace != render.DASH:
                         self.assertIn(enlace, cabecera)
-                        if gpu.link.downgraded:
+                        if gpu.link.downgraded and not gpu.link.fewer_lanes_at_full_speed:
                             self.assertNotIn(render.pcie_link(gpu.link) + " ·", inicio)
 
 

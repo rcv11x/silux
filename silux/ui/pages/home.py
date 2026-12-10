@@ -571,6 +571,8 @@ class HomePage(ScrollPage):
         levels = [gpu.temp_level if i == temp_at else thermal.OK for i in range(len(piezas))]
         self.gpu.poner(render.gpu_name(gpu), detalle,
                        self._coloured(list(zip(piezas, levels)), "   "), pie)
+        self.gpu.detalle.setToolTip(
+            "" if gpu.integrated else render.gpu_link_tip(gpu) or "")
 
     def _memoria(self, snapshot: Snapshot) -> None:
         memoria = snapshot.system.memory

@@ -775,6 +775,7 @@ class GpuSection(QWidget):
         self.subtitle.setText(" · ".join(
             p for p in (render.gpu_card_maker(gpu), gpu.codename, enlace)
             if p and p != render.DASH))
+        self.subtitle.setToolTip(render.gpu_link_tip(gpu) or "")
         self._apply_badges(gpu)
         self._apply_tiles(gpu)
 
