@@ -70,7 +70,12 @@ container (`tools/build_appimage.py --container`); why is in
   doesn't require finding something specific.
 - A new datum isn't finished until a test sees it on its page.
 - Tests that go through the dumps run one per dump (`tests/per_dump.py`).
-  The suite paints with DejaVu Sans at 9 pt, the CI's font (`tests/qt.py`).
+  One that only reads what a page says reads it from the dump's reference
+  (`tests/screens.py`), and a window already checked is deleted before the
+  next theme (`qt.close_and_delete`).
+- What the system translates doesn't depend on who runs the suite: it reads
+  a fixed `pnp.ids` (hwdata 0.413, `tests/fixtures/pnp.ids`) and paints
+  with DejaVu Sans at 9 pt, the CI's font (`tests/qt.py`).
 
 **Dumps.** A dump is an anonymised copy of what Silux reads from a machine,
 in `tests/fixtures/equipos/`. Make one with `tools/volcar_equipo.py NAME`,
@@ -93,14 +98,16 @@ QT_QPA_PLATFORM=offscreen python3 -m silux.ui.app --anonymous \
 ```
 
 **Code.** New code is in English and PEP 8 (`snake_case`, `CamelCase` for
-classes, `UPPER_CASE` constants), comments and docstrings too. Older
+classes, `UPPER_CASE` constants), comments and docstrings too, even inside
+a function still in Spanish, and so are the placeholders of new keys
+(`{reserved}`, not `{reservada}`). Never both languages in one name. Older
 modules move to English by areas, with tools that understand the code, never
 by search and replace. A comment explains what the code doesn't say: the
 why, a hardware or kernel trap. ruff (rules F and import order) runs in the
 CI and with `pre-commit`. Never connect a child widget's signal to a
 `lambda` that keeps the window or the page: use a bound method.
 
-**Language.** The interface is in neutral Spanish and English: 2672 keys,
+**Language.** The interface is in neutral Spanish and English: 2718 keys,
 none untranslated. All text goes through `_()` with symbolic keys
 (`cpu.card.clocks`); never in a module constant, and `_` is never a
 throwaway variable. Logic never decides on translated text. Formatting
