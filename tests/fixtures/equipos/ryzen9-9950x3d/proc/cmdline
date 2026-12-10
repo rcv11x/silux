@@ -1,0 +1,1 @@
+BOOT_IMAGE=/@/boot/vmlinuz-linux-cachyos root=… rw rootflags=subvol=@ nowatchdog nvme_load=YES zswap.enabled=0 splash loglevel=3

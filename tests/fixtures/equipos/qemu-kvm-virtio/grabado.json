@@ -1,0 +1,291 @@
+{
+ "cpuid": {
+  "*:0:0": [
+   13,
+   1970169159,
+   1818588270,
+   1231384169
+  ],
+  "*:2147483648:0": [
+   2147483656,
+   1970169159,
+   1818588270,
+   1231384169
+  ],
+  "0:1073741824:0": [
+   1073741825,
+   1263359563,
+   1447775574,
+   77
+  ],
+  "0:1:0": [
+   198313,
+   133120,
+   4290421283,
+   529267711
+  ],
+  "0:2147483649:0": [
+   198313,
+   0,
+   1,
+   672139264
+  ],
+  "0:2147483650:0": [
+   538976288,
+   1226842144,
+   1818588270,
+   539578920
+  ],
+  "0:2147483651:0": [
+   1701998403,
+   692933672,
+   758475040,
+   808530483
+  ],
+  "0:2147483652:0": [
+   1346576461,
+   541073493,
+   808791602,
+   8013895
+  ],
+  "0:7:0": [
+   0,
+   643,
+   4,
+   536870912
+  ],
+  "0:7:1": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "drm_modes": {
+  "card1": {
+   "Virtual-1": {
+    "height": 800,
+    "refresh_hz": 74.99,
+    "width": 1280
+   }
+  }
+ },
+ "gpuapi": {
+  "consultar": {
+   "failed": {
+    "opencl": "platforms",
+    "vaapi": "codecs"
+   },
+   "failed_said": {},
+   "opencl": [],
+   "opengl": {
+    "egl_vendor": "Mesa Project",
+    "egl_version": "1.5",
+    "glsl": "4.20",
+    "renderer": "virgl (Mesa Intel(R) HD Graphics 4000 (IVB GT2))",
+    "vendor": "Mesa",
+    "version": "4.2 (Compatibility Profile) Mesa 26.3.1-arch1.3"
+   },
+   "vaapi": [],
+   "vulkan": [],
+   "vulkan_icds": [],
+   "vulkan_rejected": []
+  }
+ },
+ "ioctl_red": {
+  "ens18:0x8915": "192.168.1.120",
+  "ens18:0x891b": "255.255.255.0",
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0"
+ },
+ "kernel": {
+  "diario_legible": true,
+  "errores": [
+   "virt/tdx: TDX not supported by the host platform",
+   "shpchp 0000:05:01.0: pci_hp_register failed with error -16",
+   "shpchp 0000:05:01.0: Slot initialization failed",
+   "shpchp 0000:05:02.0: pci_hp_register failed with error -16",
+   "shpchp 0000:05:02.0: Slot initialization failed",
+   "shpchp 0000:05:03.0: pci_hp_register failed with error -16",
+   "shpchp 0000:05:03.0: Slot initialization failed",
+   "shpchp 0000:05:04.0: pci_hp_register failed with error -16",
+   "shpchp 0000:05:04.0: Slot initialization failed",
+   "snd_hda_intel 0000:00:1b.0: no codecs found!"
+  ]
+ },
+ "nvml": {
+  "abierta": false
+ },
+ "nvml_calls": {},
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": true,
+  "python3": true,
+  "systemctl": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "1af4:0001": {},
+  "1af4:1000|1af4:1050|8086:2922|8086:2934|8086:2935|8086:2936|8086:2937|8086:2938|8086:2939|8086:293a|8086:293c|8086:293e": {
+   "1af4:1000": [
+    "Red Hat, Inc.",
+    "Virtio network device"
+   ],
+   "1af4:1050": [
+    "Red Hat, Inc.",
+    "Virtio 1.0 GPU"
+   ],
+   "8086:2922": [
+    "Intel Corporation",
+    "82801IR/IO/IH (ICH9R/DO/DH) 6 port SATA Controller [AHCI mode]"
+   ],
+   "8086:2934": [
+    "Intel Corporation",
+    "82801I (ICH9 Family) USB UHCI Controller #1"
+   ],
+   "8086:2935": [
+    "Intel Corporation",
+    "82801I (ICH9 Family) USB UHCI Controller #2"
+   ],
+   "8086:2936": [
+    "Intel Corporation",
+    "82801I (ICH9 Family) USB UHCI Controller #3"
+   ],
+   "8086:2937": [
+    "Intel Corporation",
+    "82801I (ICH9 Family) USB UHCI Controller #4"
+   ],
+   "8086:2938": [
+    "Intel Corporation",
+    "82801I (ICH9 Family) USB UHCI Controller #5"
+   ],
+   "8086:2939": [
+    "Intel Corporation",
+    "82801I (ICH9 Family) USB UHCI Controller #6"
+   ],
+   "8086:293a": [
+    "Intel Corporation",
+    "82801I (ICH9 Family) USB2 EHCI Controller #1"
+   ],
+   "8086:293c": [
+    "Intel Corporation",
+    "82801I (ICH9 Family) USB2 EHCI Controller #2"
+   ],
+   "8086:293e": [
+    "Intel Corporation",
+    "82801I (ICH9 Family) HD Audio Controller"
+   ]
+  },
+  "1af4:1050|1af4:1050:1af4:1100": {
+   "1af4:1050": [
+    "Red Hat, Inc.",
+    "Virtio 1.0 GPU"
+   ],
+   "1af4:1050:1af4:1100": [
+    "Red Hat, Inc.",
+    "QEMU"
+   ]
+  },
+  "8086:2918|8086:29c0": {
+   "8086:2918": [
+    "Intel Corporation",
+    "82801IB (ICH9) LPC Interface Controller"
+   ],
+   "8086:29c0": [
+    "Intel Corporation",
+    "82G33/G31/P35/P31 Express DRAM Controller"
+   ]
+  }
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "hyprland",
+   "DISPLAY": ":1",
+   "GDMSESSION": null,
+   "LANG": "es_CO.UTF-8",
+   "SHELL": "/usr/bin/bash",
+   "WAYLAND_DISPLAY": "wayland-1",
+   "XDG_CURRENT_DESKTOP": "Hyprland",
+   "XDG_SESSION_TYPE": "wayland"
+  },
+  "kvm": true,
+  "machine": "x86_64",
+  "procesos": 184,
+  "software": {
+   "desktop_version": "0.57.2",
+   "packages": [
+    [
+     "pacman",
+     874
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "x86_64",
+   "node": "silux-pc",
+   "release": "7.3.8-arch1-1",
+   "system": "Linux",
+   "version": "#1 SMP PREEMPT_DYNAMIC Sun, 06 Dec 2026 12:15:27 +0000"
+  }
+ },
+ "realpath": {
+  "/dev/sda1": "/dev/sda1",
+  "/dev/sda2": "/dev/sda2"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\n ens18: 122464190   83739    0    0    0     0          0         0  3416481   41670    0    0    0     0       0          0\n",
+  "/proc/stat": "cpu  12658 1 8643 177320 3414 2099 711 124 0 0\ncpu0 6414 0 4182 88645 1693 1065 498 61 0 0\ncpu1 6243 0 4460 88674 1720 1034 213 62 0 0\nintr 1760686 29 1770 0 0 0 0 0 0 0 0 0 0 14118 0 0 0 0 0 0 35 622 0 0 0 0 0 0 0 0 15 0 30 0 0 0 15633 14289 804 0 68679 117 0 81199 40565 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 2247175\nbtime 1796920325\nprocesses 10810\nprocs_running 1\nprocs_blocked 0\nsoftirq 643031 14 71849 11 119532 766 0 1379 319025 2339 128116\n",
+  "/sys/devices/pci0000:00/0000:00:1e.0/0000:05:01.0/0000:06:05.0/virtio2/host0/target0:0:0/0:0:0:0/block/sda/stat": "    7715     7298  2599883    26533    48848     1249  1677579    56305        0    45478   115295       80        0    76752       66     8815    32389\n"
+ },
+ "statfs": {
+  "/": [
+   25951744,
+   24034160,
+   23771036,
+   4096
+  ],
+  "/boot": [
+   261627,
+   249772,
+   249772,
+   4096
+  ],
+  "/home": [
+   25951744,
+   24034160,
+   23771036,
+   4096
+  ],
+  "/media/unidad1": [
+   25951744,
+   24034160,
+   23771036,
+   4096
+  ],
+  "/var/log": [
+   25951744,
+   24034160,
+   23771036,
+   4096
+  ]
+ },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 6253882,
+   "InitRDTimestampMonotonic": 0,
+   "UserspaceTimestampMonotonic": 2042923
+  },
+  "fallidos": []
+ }
+}

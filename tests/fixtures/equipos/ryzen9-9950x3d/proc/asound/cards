@@ -1,0 +1,14 @@
+ 0 [HDMI           ]: HDA-Intel - HDA ATI HDMI
+                      HDA ATI HDMI at 0xdd8a0000 irq 148
+ 1 [Generic        ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xdd788000 irq 149
+ 2 [Generic_1      ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xdd780000 irq 150
+ 3 [U4K            ]: USB-Audio - UGREEN Camera 4K
+                      Image+ UGREEN Camera 4K at usb-0000:16:00.0-1.3, high speed
+ 4 [S              ]: USB-Audio - HyperX QuadCast S
+                      Kingston HyperX QuadCast S at usb-0000:16:00.0-1.2.4, full speed
+ 5 [U0x46d0x81b    ]: USB-Audio - USB Device 0x46d:0x81b
+                      USB Device 0x46d:0x81b at usb-0000:16:00.0-1.4, high speed
+ 6 [DACE10         ]: USB-Audio - FiiO USB DAC-E10
+                      GuangZhou FiiO Electronics Co.,Ltd FiiO USB DAC-E10 at usb-0000:14:00.0-3.3, fu
