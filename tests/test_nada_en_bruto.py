@@ -212,6 +212,14 @@ class TestNingunaPaginaDeNingunEquipo(unittest.TestCase):
                 or any(texto == v.status for v in f.system.vulnerabilities)
                 or any(texto == message for message, _times in f.system.kernel_errors or ()))
 
+    @staticmethod
+    def _a_usb_devices_own_name(f, texto: str) -> bool:
+        # What a USB device writes of itself, which Devices shows on purpose:
+        # a WCH touch controller's maker is «wch.cn» (a December 2026 dump),
+        # and that reads like a language key. Only for that pattern: a
+        # device's «Unknown» is still filler.
+        return any(texto in (device.vendor, device.product) for device in f.usb_devices)
+
     def _hallazgos(self, f) -> list[str]:
         encontrados = []
         with pantalla.Ventana(f) as ventana:
@@ -220,6 +228,9 @@ class TestNingunaPaginaDeNingunEquipo(unittest.TestCase):
                     if self._consentido(f, texto):
                         continue
                     for que, patron in EN_BRUTO.items():
+                        if (que == "una clave de idioma sin traducir"
+                                and self._a_usb_devices_own_name(f, texto)):
+                            continue
                         if patron.search(texto):
                             encontrados.append(f"{seccion}: {que}: {texto[:90]!r}")
         return encontrados
