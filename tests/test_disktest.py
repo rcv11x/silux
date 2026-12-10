@@ -293,6 +293,22 @@ class TestFigures(unittest.TestCase):
         self.assertEqual(disktest.written_estimate(reading, 1e9), disktest.GIB)
 
 
+def _more_than_fits(free: int) -> int:
+    """A file the folder's file system has no room for, in whole MiB: twice
+    its free space, which no other test's files can make up."""
+    return (2 * free // MIB + 1) * MIB
+
+
+class TestMoreThanFits(unittest.TestCase):
+    def test_a_neighbour_freeing_its_file_doesn_t_make_room(self):
+        # The engine measures the free space again in its own process. In
+        # between, another worker of the suite can delete its 64 MiB files:
+        # in the CI the plan fitted, and the engine wrote a file as big as
+        # the runner's whole free space.
+        free, freed = 20 * GIB, 4 * 64 * MIB
+        self.assertGreater(_more_than_fits(free), free + freed + 64 * MIB)
+
+
 @unittest.skipUnless(disktest.native_module(), "silux_bench has no disk benchmark")
 class TestRunning(unittest.TestCase):
     def setUp(self):
@@ -389,7 +405,7 @@ class TestRunning(unittest.TestCase):
 
     def test_the_plan_s_margin_is_the_one_the_engine_leaves(self):
         free = shutil.disk_usage(self.folder).free
-        asked = (free // MIB + 1) * MIB
+        asked = _more_than_fits(free)
         result = disktest.run(self.plan(bytes_=asked, margin=64 * MIB))
         if result.reason == "in_memory":
             self.skipTest(result.detail)
