@@ -54,6 +54,14 @@ class TestWhatABoardChipCantRead(unittest.TestCase):
         cpu = board_sensors()["k10temp/temp1"]
         self.assertIs(dataclasses.replace(cpu, value=127).plausible, True)
 
+    def test_not_a_chip_only_shown_with_the_board(self):
+        # A Corsair power supply's mains input, 230 V: corsair-psu isn't a
+        # board chip, it only hangs there for want of another device.
+        v_in = next(s for s in shared_snapshot(EQUIPOS / "ryzen9-7950x").sensors
+                    if s.chip == "corsairpsu" and s.label == "v_in")
+        self.assertEqual(v_in.value, 230.0)
+        self.assertIs(v_in.plausible, True)
+
     def test_no_dump_has_a_board_reading_it_drops(self):
         for folder in volcados():
             snapshot = shared_snapshot(folder)

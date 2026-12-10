@@ -2553,11 +2553,14 @@ class Sensor:
     @property
     def plausible(self) -> bool:
         """Whether its value can be one of its kind: a raw counter is not,
-        nor what no board part can read (`BOARD_PLAUSIBLE`)."""
+        nor what no board part can read (`BOARD_PLAUSIBLE`). A chip that
+        isn't the board's but only hangs there for want of another device
+        («chip:corsairpsu», a power supply's 230 V input) isn't held to it."""
         unit = SENSOR_UNITS.get(self.kind)
         if unit is not None and not plausible(self.value, unit):
             return False
-        if self.device_kind == DeviceKind.BOARD and self.kind in BOARD_PLAUSIBLE:
+        if (self.device_kind == DeviceKind.BOARD and self.kind in BOARD_PLAUSIBLE
+                and not self.device_key.startswith("chip:")):
             low, high = BOARD_PLAUSIBLE[self.kind]
             return low <= self.value <= high and self.value not in BOARD_SENTINELS.get(
                 self.kind, ())

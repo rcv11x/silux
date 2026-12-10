@@ -946,7 +946,7 @@ SENSORES · 160 en 11 dispositivos
     - power +5v · 59.0 W
     - power +3.3v · 9.5 W
   - Voltajes
-    - v_in · —
+    - v_in · 230.000 V
     - v_out +12v · 12.109 V
     - v_out +5v · 5.031 V
     - v_out +3.3v · 3.359 V
