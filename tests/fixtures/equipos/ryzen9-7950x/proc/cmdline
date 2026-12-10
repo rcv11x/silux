@@ -1,0 +1,1 @@
+initrd=\EFI\nixos\rx5q3364ab4zz38hjglzkp0hbv0b4igz-initrd-linux-cachyos-latest-zen4-7.3.7-initrd.efi init=/nix/store/…-nixos-system-…/init root=… loglevel=4 amdgpu.ppfeaturemask=0xfffd7fff lsm=landlock,yama,bpf

@@ -206,8 +206,11 @@ class TestNingunaPaginaDeNingunEquipo(unittest.TestCase):
         # sitio donde va algo sin tocar, y se dice cuál.
         # And the kernel's own description of each vulnerability, which the
         # System page quotes on purpose: it is what one pastes in a search.
+        # So are its error messages («ACL packet for unknown connection
+        # handle», a Bluetooth adapter's, in a December 2026 dump).
         return (any(texto == tipo.brand for tipo in f.cpu.types)
-                or any(texto == v.status for v in f.system.vulnerabilities))
+                or any(texto == v.status for v in f.system.vulnerabilities)
+                or any(texto == message for message, _times in f.system.kernel_errors or ()))
 
     def _hallazgos(self, f) -> list[str]:
         encontrados = []
