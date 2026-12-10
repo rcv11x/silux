@@ -6,6 +6,24 @@ rule and every module commented, is [docs/arquitectura.md](docs/arquitectura.md)
 
 ## How a reading travels
 
+At a glance:
+
+```mermaid
+flowchart LR
+    sources["kernel and root helper"] --> providers["providers/*"]
+    providers --> collector["Collector"]
+    collector --> snapshot["Snapshot (frozen)"]
+    snapshot --> pages["pages (ui/)"]
+    pages --> report["full report"]
+    sources --> dump["volcado.py"]
+    dump --> annex["annex"]
+    annex --> report
+```
+
+The full report walks the real pages (`ui/full_report.py`), so it says what
+the window shows; its annex is the machine's dump as text (`annex.py`), what
+was read to show it. In detail:
+
 ```
 kernel (/sys, /proc, ioctl, CPUID)      root helper (SMBIOS, MSR, SMART, PMU)
           │                                       │ through a pipe, after pkexec
