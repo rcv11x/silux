@@ -37,6 +37,7 @@ from ..model import (
     short_brand,
 )
 from ..uevents import DeviceChanges, Discovery
+from ..usbids import maker_string
 from .base import (
     Draft,
     Provider,
@@ -496,6 +497,125 @@ def _device_name(entry: pathlib.Path) -> str:
         return entry.name
 
 
+def _usb_name(entry: pathlib.Path) -> Optional[str]:
+    """What the USB device a chip hangs from writes of itself, its maker and
+    product («Corsair Commander PRO»), as Devices names it; None off USB or
+    when it writes no product."""
+    # A HID chip's device is the HID one, under the USB device's interface:
+    # the USB device is a few folders up, the first with an idVendor.
+    folder = entry / "device"
+    for _level in range(4):
+        if read_text(str(folder / "idVendor")) is not None:
+            product = read_text(str(folder / "product"))
+            if not product:
+                return None
+            maker = maker_string(read_text(str(folder / "manufacturer")))
+            return f"{maker} {product}" if maker else product
+        folder = folder / ".."
+    return None
+
+
+# A USB device's folder: its bus, then its chain of ports («6-8.2.3»). The
+# name only gives the ports once the folder is known to be a USB device: an
+# I2C device's («10-0050») has the same shape.
+_USB_PORTS = re.compile(r"^\d+-([\d.]+)$")
+# What a device's folder publishes, by bus, where its `subsystem` link isn't
+# there: a USB device its idVendor and a USB interface its bInterfaceNumber,
+# a HID device its report_descriptor, a PCI device its class.
+_BUS_FILES = {"usb": ("idVendor", "bInterfaceNumber"), "hid": ("report_descriptor",),
+              "pci": ("class",)}
+
+
+def _bus(folder: pathlib.Path) -> Optional[str]:
+    """The bus a device's folder is on («usb», «hid», «pci», «i2c»…): what
+    its `subsystem` link says, or else what it publishes; None if neither."""
+    try:
+        return os.readlink(folder / "subsystem").rsplit("/", 1)[-1]
+    except OSError:
+        pass
+    return next((bus for bus, files in _BUS_FILES.items()
+                 if any((folder / name).is_file() for name in files)), None)
+
+
+def _usb_path(entry: pathlib.Path) -> Optional[str]:
+    """Where the USB device a chip is plugged, as udev names it in
+    ID_PATH_WITH_USB_REVISION (src/udev/udev-builtin-path_id.c, seen on
+    systemd 259): its controller's PCI address, its root hub's USB version,
+    its chain of ports and the interface the chip hangs from
+    («pci-0000:0d:00.0-usbv2-0:8.1:1.0»). None off USB.
+
+    Pins and folded branches are kept by key. A HID device's name
+    («0003:1B1C:0C10.0010») carries a counter dealt on each connection, and
+    the USB bus number («6» in «6-8.1») follows the order the controllers
+    started in: either could hand one board's key to another after a reboot.
+    This stays while the cables stay in their ports. The version tells apart
+    the USB 2 and USB 3 buses every xHCI controller has: port 8 is on both,
+    and plain ID_PATH gives them one path."""
+    try:
+        device = (entry / "device").resolve(strict=True)
+    except OSError:
+        return None
+    folders = iter((device, *device.parents))
+    # Up to its USB device, only one HID device and the USB device's
+    # interface, which goes in the path as udev writes it («…-0:8.1:1.0»):
+    # two chips on two interfaces of one device stay apart. Anything else (a
+    # dock's SCSI disk, an I2C chip behind a USB bridge, a HID device under
+    # another, as a receiver's paired devices) is a device of its own below
+    # it, which this path doesn't tell apart from its siblings.
+    interface = ""
+    hid = False
+    for folder in folders:
+        bus = _bus(folder)
+        if bus == "usb" and (match := _USB_PORTS.match(folder.name)):
+            ports, root = match.group(1), folder
+            break
+        if bus == "hid" and not hid and not interface:
+            hid = True
+        elif bus == "usb" and ":" in folder.name and not interface:
+            interface = ":" + folder.name.split(":", 1)[1]
+        else:
+            return None
+    else:
+        return None
+    # Then hubs up to the root hub, the last USB folder, and its controller.
+    for folder in folders:
+        if _bus(folder) == "usb":
+            root = folder
+            continue
+        # Not on PCI: a platform controller (ARM, or the two behind one PCI
+        # function on a Raspberry Pi 5), which udev names «platform-…». The
+        # device's own name tells it apart until a dump shows one.
+        if _bus(folder) != "pci":
+            return None
+        # « 2.00»: only the major number. Seen on USB 2 only (no USB 3
+        # device was at hand); the root hub's version is what udev reads.
+        # Dumps made before this read don't keep it: there, udev's plain
+        # ID_PATH, without the version.
+        major = (read_text(str(root / "version")) or "").split(".")[0].strip()
+        bus = f"usbv{major}" if major.isdigit() else "usb"
+        return f"pci-{folder.name}-{bus}-0:{ports}{interface}"
+    return None
+
+
+def _numbered_alike(chips: list) -> list:
+    """Two boards told apart by their device but alike in name (two Commander
+    PRO) are numbered by where they're plugged, which a reboot keeps:
+    «… 1», «… 2»."""
+    # By number, not as text: port 10 comes after port 9.
+    apart = sorted((c for c in chips if c.key.startswith("chip:") and "#" in c.key),
+                   key=lambda c: [int(p) if p.isdigit() else p
+                                  for p in re.split(r"(\d+)", c.key)])
+    names = [c.device for c in apart]
+    count: dict[str, int] = {}
+    numbered = {}
+    for chip in apart:
+        if names.count(chip.device) > 1:
+            count[chip.device] = count.get(chip.device, 0) + 1
+            numbered[chip.key] = f"{chip.device} {count[chip.device]}"
+    return [dataclasses.replace(c, device=numbered[c.key]) if c.key in numbered else c
+            for c in chips]
+
+
 def _plausible(reading, kind):
     """Drop a threshold outside what that kind of sensor can give."""
     if reading is None:
@@ -617,7 +737,8 @@ class _Chip:
     # A memory module's chip: its i2c address, in its key.
     address: Optional[str] = None
     # One of several chips of one driver (two NVMe): the device it hangs
-    # from, in its key, and among chipset chips, its number.
+    # from, in its key, and among chipset chips, its number. A chip the
+    # board doesn't claim, on USB, carries where it's plugged even alone.
     repeated_as: Optional[str] = None
     chipset_number: Optional[int] = None
     # Its name and the device it hangs from: what its limits are kept by
@@ -983,25 +1104,36 @@ class HwmonSensors(Provider):
                 if block := _disk_block(entry):
                     device = f"{device} ({block})"
                 key = f"{key}#{_device_name(entry)}"
+            repeated = names.count(chip) > 1
+            # Several boards of one driver the board doesn't claim (two
+            # Commander PRO and a 1000D's controller on corsair-cpro) were one
+            # device, their labels numbered across all of them. One on USB is
+            # keyed by where it's plugged even alone: plugging a second in
+            # would otherwise rekey the first, and lose its pins.
+            usb = _usb_path(entry) if key.startswith("chip:") else None
+            if usb:
+                key = f"{key}#{usb}"
+                device = _usb_name(entry) or device
+            elif repeated and key.startswith("chip:"):
+                key = f"{key}#{_device_name(entry)}"
             files = sorted(entry.glob("*_input"), key=_by_number)
             seen = {path.name.replace("_input", "") for path in files}
             for suffix in ALTERNATIVES:
                 files += [path for path in sorted(entry.glob(f"*{suffix}"), key=_by_number)
                           if path.name.replace(suffix, "") not in seen]
-            repeated = names.count(chip) > 1
             same = [e for e, c in zip(entries, names) if c == chip]
             chips.append(_Chip(
                 chip=chip, device=device, device_kind=device_kind, key=key,
                 channels=tuple(_Channel(str(path), order, hwmon_label(path, chip))
                                for order, path in enumerate(files)),
                 address=_i2c_device(entry) if device_kind == DeviceKind.MEMORY else None,
-                repeated_as=_device_name(entry) if repeated else None,
+                repeated_as=usb or (_device_name(entry) if repeated else None),
                 chipset_number=(same.index(entry) + 1
                                 if repeated and CHIPSET_CHIPS.match(chip) else None),
                 identity=_identity_of(entry, chip),
                 firmware_fixed=(_zones_with_a_filler_critical(chip)
                                 if chip == ACPI_ZONES_CHIP else frozenset())))
-        return chips
+        return _numbered_alike(chips)
 
     @staticmethod
     def _parse(chip: str, device: str, path: pathlib.Path, order: int = 0,

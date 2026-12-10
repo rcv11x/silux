@@ -821,7 +821,7 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 160 en 11 dispositivos
+SENSORES · 160 en 13 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 9 7950X
   - Temperaturas
@@ -907,33 +907,39 @@ SENSORES · 160 en 11 dispositivos
     - Chipset 2 · 71.0 °C
   - Ventiladores
     - CPU_Opt · 0 RPM
-- corsaircpro
+- Corsair 1000D
   - Temperaturas
     - Temperatura 1 · 31.5 °C
     - Temperatura 2 · 33.1 °C
     - Temperatura 3 · 32.7 °C
     - Temperatura 4 · 31.0 °C
   - Ventiladores
-    - fan1 4pin 1 · 877 RPM
-    - fan1 4pin 2 · 849 RPM
     - fan5 4pin · 935 RPM
-    - fan2 4pin 1 · 884 RPM
-    - fan2 4pin 2 · 872 RPM
     - fan6 4pin · 920 RPM
-    - fan3 4pin 1 · 878 RPM
-    - fan3 4pin 2 · 899 RPM
-    - fan4 4pin 1 · 874 RPM
-    - fan4 4pin 2 · 875 RPM
   - Voltajes
-    - Voltaje 0 1 · 11.892 V
-    - Voltaje 1 1 · 4.878 V
-    - Voltaje 0 2 · 11.937 V
-    - Voltaje 0 3 · 11.811 V
-    - Voltaje 2 1 · 3.346 V
-    - Voltaje 1 2 · 4.824 V
-    - Voltaje 1 3 · 4.830 V
-    - Voltaje 2 2 · 3.331 V
-    - Voltaje 2 3 · 3.302 V
+    - Voltaje 0 · 11.892 V
+    - Voltaje 1 · 4.878 V
+    - Voltaje 2 · 3.346 V
+- Corsair Commander PRO 1
+  - Ventiladores
+    - fan1 4pin · 877 RPM
+    - fan2 4pin · 884 RPM
+    - fan3 4pin · 878 RPM
+    - fan4 4pin · 874 RPM
+  - Voltajes
+    - Voltaje 0 · 11.937 V
+    - Voltaje 1 · 4.824 V
+    - Voltaje 2 · 3.331 V
+- Corsair Commander PRO 2
+  - Ventiladores
+    - fan1 4pin · 849 RPM
+    - fan2 4pin · 872 RPM
+    - fan3 4pin · 899 RPM
+    - fan4 4pin · 875 RPM
+  - Voltajes
+    - Voltaje 0 · 11.811 V
+    - Voltaje 1 · 4.830 V
+    - Voltaje 2 · 3.302 V
 - corsairpsu
   - Temperaturas
     - vrm temp · 41.2 °C
