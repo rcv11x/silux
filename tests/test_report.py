@@ -481,10 +481,15 @@ class TestLaTablaDeDecimalesEsUna(unittest.TestCase):
     """
 
     def test_la_pagina_de_sensores_usa_la_de_render(self):
-        from silux import render
+        # Through `render.sensor_decimals`, which also takes a sensor's own
+        # (a power supply's mains input in whole volts), never the table.
+        import inspect
+
         from silux.ui.pages import monitor
 
-        self.assertIs(monitor.DECIMALS, render.SENSOR_DECIMALS)
+        source = inspect.getsource(monitor)
+        self.assertIn("render.sensor_decimals(sensor)", source)
+        self.assertNotIn("SENSOR_DECIMALS", source)
 
 
 class TestCacheSizesKeepTheirDecimals(unittest.TestCase):

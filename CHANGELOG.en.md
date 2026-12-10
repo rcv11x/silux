@@ -32,6 +32,7 @@ versions in Spanish.
 - "Chassis Manufacture", AMI's filler, no longer shows as the chassis maker
 - A graphics card running with fewer lanes than it and its slot allow (× 4 in a × 16) says so in its header, on Home and in Graphics; the maximum shows on hover
 - The mains voltage a Corsair power supply measures (230 V) no longer shows as "—" in Sensors
+- A Corsair power supply's sensors show by name ("Input voltage", "+12 V output", "Total power"…), not the driver's shorthand, and its voltages with the decimals that make sense (230 V, 12.11 V)
 - Several USB boards on one driver (two Corsair Commander PRO) show in Sensors each by its name, no longer together with their labels numbered
 - The sensors of a USB device that isn't the board's (a Corsair board or power supply) are now known by the port it's plugged into: anyone who pinned one will have to pin it again
 - A monitor without an EDID shows the refresh rate it runs at

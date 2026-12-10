@@ -63,7 +63,16 @@ def helper_failure(failure) -> str:
     return _("perm.died").format(code=failure.exit_code)
 
 
-def sensor_value(value: Optional[float], kind: SensorKind) -> str:
+def sensor_decimals(sensor) -> int:
+    """The decimals a sensor's value takes: its own when it has them, or
+    its kind's."""
+    if sensor.decimals is not None:
+        return sensor.decimals
+    return SENSOR_DECIMALS.get(sensor.kind, 1)
+
+
+def sensor_value(value: Optional[float], kind: SensorKind,
+                 decimals: Optional[int] = None) -> str:
     """A sensor's value with the decimals it takes.
 
     No unit: whoever adds it decides first whether to convert, as the screen
@@ -71,7 +80,9 @@ def sensor_value(value: Optional[float], kind: SensorKind) -> str:
     """
     if value is None:
         return DASH
-    return f"{value:.{SENSOR_DECIMALS.get(kind, 1)}f}"
+    if decimals is None:
+        decimals = SENSOR_DECIMALS.get(kind, 1)
+    return f"{value:.{decimals}f}"
 
 
 def _none(value: object) -> bool:

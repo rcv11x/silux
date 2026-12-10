@@ -58,7 +58,7 @@ class TestWhatABoardChipCantRead(unittest.TestCase):
         # A Corsair power supply's mains input, 230 V: corsair-psu isn't a
         # board chip, it only hangs there for want of another device.
         v_in = next(s for s in shared_snapshot(EQUIPOS / "ryzen9-7950x").sensors
-                    if s.chip == "corsairpsu" and s.label == "v_in")
+                    if s.chip == "corsairpsu" and s.chip_label == "v_in")
         self.assertEqual(v_in.value, 230.0)
         self.assertIs(v_in.plausible, True)
 

@@ -942,24 +942,24 @@ SENSORES · 160 en 13 dispositivos
     - Voltaje 2 · 3.302 V
 - corsairpsu
   - Temperaturas
-    - vrm temp · 41.2 °C
-    - case temp · 32.2 °C
+    - Reguladores (VRM) · 41.2 °C
+    - Caja de la fuente · 32.2 °C
   - Ventiladores
-    - psu fan · 504 RPM
+    - Ventilador · 504 RPM
   - Potencias
-    - power total · 272.0 W
-    - power +12v · 204.0 W
-    - power +5v · 59.0 W
-    - power +3.3v · 9.5 W
+    - Potencia total · 272.0 W
+    - Potencia +12 V · 204.0 W
+    - Potencia +5 V · 59.0 W
+    - Potencia +3.3 V · 9.5 W
   - Voltajes
-    - v_in · 230.000 V
-    - v_out +12v · 12.109 V
-    - v_out +5v · 5.031 V
-    - v_out +3.3v · 3.359 V
+    - Voltaje de entrada · 230 V
+    - Salida +12 V · 12.11 V
+    - Salida +5 V · 5.03 V
+    - Salida +3.3 V · 3.36 V
   - Corrientes
-    - curr +12v · 15.75 A
-    - curr +5v · 11.69 A
-    - curr +3.3v · 2.94 A
+    - Corriente +12 V · 15.75 A
+    - Corriente +5 V · 11.69 A
+    - Corriente +3.3 V · 2.94 A
 - Memoria
   - Temperaturas
     - Módulo 1 (0x50) · 54.8 °C

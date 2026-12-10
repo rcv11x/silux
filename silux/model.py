@@ -2492,6 +2492,9 @@ class Sensor:
     high: Optional[float] = None    # the high threshold
     critical: Optional[float] = None
     order: int = 0                  # to keep the natural order within the branch
+    # The decimals its value takes, where its kind's (`render.SENSOR_DECIMALS`)
+    # don't fit what it reads: a power supply's mains input in whole volts.
+    decimals: Optional[int] = None
     # True when the driver doesn't say what this channel measures and the
     # name is a number set here: «Voltage 3». On a Super I/O (it87, nct67xx)
     # what reaches each input was decided by the board's designer, and the

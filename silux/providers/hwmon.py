@@ -436,6 +436,32 @@ DELL_SMM_LABELS = {
     "Other Fan": "sensor.dell.fan.other",
 }
 
+# corsair-psu's labels, fixed in the driver (drivers/hwmon/corsair-psu.c, as
+# the module of Linux 7.3.8 carries them) in its own shorthand: what each
+# reads, and the rail after it («v_out +12v»). And the decimals each takes:
+# the mains input in whole volts (230 V), an output in hundredths (12.13 V);
+# the others keep their kind's.
+CORSAIR_PSU_CHIP = "corsairpsu"
+CORSAIR_PSU_LABELS = {
+    "v_in": "sensor.psu.vin", "v_out": "sensor.psu.vout", "curr in": "sensor.psu.cin",
+    "curr": "sensor.psu.cout", "power total": "sensor.psu.ptotal", "power": "sensor.psu.pout",
+    "vrm temp": "sensor.psu.vrm", "case temp": "sensor.psu.case", "psu fan": "sensor.psu.fan",
+}
+CORSAIR_PSU_DECIMALS = {"v_in": 0, "v_out": 2}
+_CORSAIR_PSU_RAIL = re.compile(r"^(v_out|curr|power) (\+[\d.]+)v$")
+
+
+def _corsair_psu_label(label: str) -> tuple[Optional[str], Optional[int]]:
+    """A corsair-psu label in words («Salida +12 V») and its decimals; the
+    label as it is when the driver writes one this table doesn't know."""
+    if match := _CORSAIR_PSU_RAIL.match(label):
+        what, rail = match.groups()
+        return (_(CORSAIR_PSU_LABELS[what]).format(rail=f"{rail} V"),
+                CORSAIR_PSU_DECIMALS.get(what))
+    if label in CORSAIR_PSU_LABELS:
+        return _(CORSAIR_PSU_LABELS[label]), CORSAIR_PSU_DECIMALS.get(label)
+    return None, None
+
 
 def _friendly(chip: str, prefix: str, index: str, label: Optional[str]) -> str:
     if label:
@@ -443,6 +469,8 @@ def _friendly(chip: str, prefix: str, index: str, label: Optional[str]) -> str:
             return _(GPU_LABELS.get(label, label))
         if chip == "dell_smm" and label in DELL_SMM_LABELS:
             return _(DELL_SMM_LABELS[label])
+        if chip == CORSAIR_PSU_CHIP:
+            return _corsair_psu_label(label)[0] or label
         # NVMe's overall temperature is labelled in English by the kernel.
         if DISK_CHIP.match(chip) and label == "Composite":
             return _("sensor.nvme.composite")
@@ -1178,6 +1206,8 @@ class HwmonSensors(Provider):
             value=round(raw / divisor, 3),
             **_thresholds(kind, threshold("min"), high, critical, chip),
             order=order,
+            decimals=(_corsair_psu_label(label_text)[1]
+                      if chip == CORSAIR_PSU_CHIP and label_text else None),
         )
 
     @staticmethod

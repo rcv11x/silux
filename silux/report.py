@@ -564,7 +564,8 @@ def _sensors(snapshot: Snapshot) -> str:
                 (f"{s.label} {render.temperature(s.value)}"
                  if s.kind is SensorKind.TEMPERATURE
                  else f"{s.label} {in_spanish('cpu.clock.at_rest')}" if s.at_rest
-                 else f"{s.label} {render.sensor_value(s.value, s.kind)} {s.unit}".strip())
+                 else f"{s.label} {render.sensor_value(s.value, s.kind, s.decimals)} {s.unit}"
+                 .strip())
                 # Whoever checks a foreign machine looks at whether the number
                 # is believable: let 16.8 °C say what it is.
                 + (" (relleno del firmware, no es una medida)" if s.placeholder else "")

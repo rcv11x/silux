@@ -44,11 +44,6 @@ from ..widgets import (
     ScrollPage,
 )
 
-# Cuántos decimales tiene sentido enseñar en cada magnitud. La tabla está en
-# `render` porque el informe enseña los mismos sensores y tenerla dos veces es
-# tenerla mal la mitad de las veces.
-DECIMALS = render.SENSOR_DECIMALS
-
 
 class MonitorPage(ScrollPage):
     # Lo emite el árbol cuando el usuario arrastra una columna; la ventana lo
@@ -446,7 +441,7 @@ class MonitorPage(ScrollPage):
         return dataclasses.replace(sensor, value=tracked.maximum).alarm_level
 
     def _values(self, sensor: Sensor) -> list[str]:
-        digits = DECIMALS.get(sensor.kind, 1)
+        digits = render.sensor_decimals(sensor)
         value, unit = self._converted(sensor)
         current = f"{value:.{digits}f} {unit}".strip() if sensor.plausible else render.DASH
         if sensor.gpu_core_rail:
