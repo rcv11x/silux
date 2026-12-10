@@ -100,7 +100,9 @@ FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True,
           # 50). Neither value is a known filler nor has a low critical: what
           # they are waits for their testers (propuestas, 9 December).
           "ryzen7-8745hs": False,
-          "i5-1340p": False}
+          "i5-1340p": False,
+          # Measures: 42 to 43 °C over its report's seven samples.
+          "ryzen3-3100": False}
 
 
 class TestLasZonasQueNoMiden(unittest.TestCase):

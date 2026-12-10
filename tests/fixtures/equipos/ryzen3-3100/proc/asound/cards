@@ -1,0 +1,6 @@
+ 0 [HDMI           ]: HDA-Intel - HDA ATI HDMI
+                      HDA ATI HDMI at 0xfcf60000 irq 64
+ 1 [Generic        ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xfcc00000 irq 66
+ 2 [Headset        ]: USB-Audio - G733 Gaming Headset
+                      Logitech G733 Gaming Headset at usb-0000:01:00.0-10, full speed

@@ -1,0 +1,1 @@
+initrd=\initramfs-linux-cachyos-eac.img root=… rw rootflags=subvol=/@ nowatchdog quiet splash amd_iommu=force_isolation lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1
