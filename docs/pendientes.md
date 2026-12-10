@@ -1057,6 +1057,13 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
     - **privacidad**: el número de serie de la Pi está en `/proc/cpuinfo`
       («Serial») y en el device tree (`serial-number`). El volcador y el
       informe lo tienen que tapar antes de nada; hoy no lo buscan.
+    - **la clave de un chip repetido por USB**: sin PCI, el controlador USB
+      es un dispositivo de plataforma, y la ruta de udev empieza por
+      `platform-…` (algo como `platform-3f980000.usb-usb-0:1.2` en una Pi 3,
+      sin comprobar en una), no por
+      `pci-…`. `hwmon._usb_path` solo sube hasta un PCI: en ARM devuelve
+      nada y la clave se queda con el nombre del dispositivo. Con un volcado
+      de ARM, añadir el caso de plataforma.
   - **El empaquetado de aarch64**:
     - Python de python-build-standalone para aarch64, y PySide6, cuyas ruedas
       de Linux aarch64 piden glibc 2.39 (`manylinux_2_39`, en la 6.9.3 y en
