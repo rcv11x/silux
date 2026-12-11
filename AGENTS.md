@@ -114,7 +114,7 @@ told by what it publishes (its `subsystem` link, `idVendor`, `driver`,
 `class`), never by the shape of its folder's name: an I2C device «10-0050»
 looks like a USB one «6-8.1».
 
-**Language.** The interface is in neutral Spanish and English: 2740 keys,
+**Language.** The interface is in neutral Spanish and English: 2760 keys,
 none untranslated. All text goes through `_()` with symbolic keys
 (`cpu.card.clocks`); never in a module constant, and `_` is never a
 throwaway variable. Logic never decides on translated text. Formatting
