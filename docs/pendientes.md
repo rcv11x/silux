@@ -859,6 +859,12 @@ lo necesita.
 * `ui/` · baja · `disk.pci_slot` está en el modelo y no se pinta.
 * `db/lang/` · baja · claves que ya no usa nadie; `gen_lang.py` las detecta y
   `--podar` las borra.
+* `db/lang/en.json` · baja · los botones en inglés, sin «the», como los de la
+  ventana del informe («Save file…», «Send», «Try again»). Hoy lo llevan
+  siete: «Clear the history», «Install the helper (recommended)…», «Update
+  the helper», «Open the data folder», «Open the settings one», «Remove the
+  helper…» y «View and save the report…». «Open the settings one» necesita
+  además decir qué abre.
 
 ## Línea de órdenes, informe y registro
 
