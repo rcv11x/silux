@@ -116,8 +116,12 @@ def when_input_closes(action: Callable[[], None]) -> None:
     once the parent closes this process's standard input, which is how it
     asks the test to stop and say what it has."""
     def wait() -> None:
+        # The descriptor, not `sys.stdin.buffer`: a thread blocked in the
+        # buffered reader holds its lock, and when the child ended on its
+        # own, closing stdin at the interpreter's exit aborted the process
+        # («_enter_buffered_busy», SIGABRT, a core dump after every test).
         try:
-            while sys.stdin.buffer.read(4096):
+            while os.read(sys.stdin.fileno(), 4096):
                 pass
         except (OSError, ValueError):
             pass

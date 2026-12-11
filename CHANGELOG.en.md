@@ -39,6 +39,7 @@ versions in Spanish.
 - nouveau's notice no longer promises the card's memory, which doesn't come on cards before Kepler
 - Devices shows a USB device's maker even when `usb.ids` lacks its product
 - A DDR5 module no longer counts as a high sensor past 55 °C, the warning it starts with: its critical temperature counts
+- The CPU test no longer aborts as it closes when it ends: its result was right, but on systems that collect crashes, like Fedora, every test left a crash notice and its core dump on disk
 
 ## 2026.12.9 (2026-12-09)
 

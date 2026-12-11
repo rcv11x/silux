@@ -47,6 +47,7 @@ que hace falta.
 - El aviso de nouveau ya no promete la memoria de la tarjeta, que no llega en las anteriores a Kepler
 - Dispositivos da el fabricante de un aparato USB aunque `usb.ids` no tenga su producto
 - Un módulo DDR5 ya no cuenta como sensor alto al pasar de 55 °C, el aviso con el que arranca: cuenta su temperatura crítica
+- La prueba de procesador ya no aborta al cerrarse cuando acaba: su resultado era bueno, pero en los sistemas que recogen los fallos, como Fedora, cada prueba dejaba un aviso de fallo y su volcado en el disco
 
 ## 2026.12.9 (2026-12-09)
 

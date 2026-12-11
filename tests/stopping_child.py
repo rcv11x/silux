@@ -1,11 +1,13 @@
-"""A child for `test_childrun_stop`: `python -m tests.stopping_child PLAN`.
+"""A child for `test_childrun_stop` and `test_child_ends_cleanly`:
+`python -m tests.stopping_child PLAN`.
 
-It counts until it is told to stop, or never listens, or writes to a
-descriptor it was handed, as its plan says.
+It counts until it is told to stop, or up to `counts` by itself, or never
+listens, or writes to a descriptor it was handed, as its plan says.
 """
 
 import json
 import os
+import resource
 import sys
 import threading
 import time
@@ -14,6 +16,9 @@ from silux import childrun
 
 
 def main() -> int:
+    # A child that aborts says so by how it exits, which is what the tests
+    # look at: its core dump would only fill the machine's disk.
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     plan = json.loads(sys.argv[1])
 
     def emit(message: dict) -> None:
@@ -28,7 +33,8 @@ def main() -> int:
     if plan.get("listens"):
         childrun.when_input_closes(asked.set)
     count = 0
-    while not asked.is_set():
+    limit = plan.get("counts")
+    while not asked.is_set() and (limit is None or count < limit):
         count += 1
         emit({"count": count})
         time.sleep(0.02)
