@@ -974,7 +974,9 @@ class GpuSection(QWidget):
             escondidos["sensors"].add("gpu.sensor.powerestimate")
         if render.unique_id(gpu.unique_id) is None:
             escondidos["card"].add("gpu.field.uuid")
-        if gpu.built_in is not None:
+        # «Ensamblada por» repeating «Fabricante» says nothing more (a Virtio
+        # GPU: Red Hat and Red Hat).
+        if gpu.built_in is not None or render.gpu_card_maker(gpu) == gpu.vendor:
             escondidos["card"].add("gpu.field.subsystem")
 
         grupos = (("card", (self.card, self.inventory), CARD_FIELDS + INVENTORY_FIELDS,

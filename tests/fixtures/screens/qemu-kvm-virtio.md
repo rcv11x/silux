@@ -219,7 +219,6 @@ Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de video.
 #### Tarjeta
 
 - Fabricante: Red Hat
-- Ensamblada por: Red Hat
 - Driver: virtio_gpu
 
 Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades de proceso que contar. virtio_gpu no da más datos de esta tarjeta.

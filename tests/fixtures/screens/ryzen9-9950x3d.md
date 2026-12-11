@@ -737,7 +737,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - 8BitDo Retro 18 Numpad · teclado y ratón · Velocidad completa · 12 Mb/s
 - Dispositivo USB 0489:e10a · inalámbrico · Velocidad completa · 12 Mb/s
 - 8BitDo Retro 87 Keyboard X · 8BitDo · teclado y ratón · Velocidad completa · 12 Mb/s
-- 8BitDo Retro R8 Mouse Adapter · 8BitDo Retro R8 Mouse Adapter · ratón · Alta velocidad · 480 Mb/s
+- 8BitDo Retro R8 Mouse Adapter · ratón · Alta velocidad · 480 Mb/s
 - Stream Deck · Elgato · mando o dispositivo de entrada · Alta velocidad · 480 Mb/s
 - USB3.1 Hub · GenesysLogic · concentrador · SuperSpeed · 5 Gb/s
 

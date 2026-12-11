@@ -2281,8 +2281,14 @@ def usb_name(device) -> str:
 def usb_maker(device) -> str:
     """Who makes it: what the device writes, else usb.ids', both as a brand
     (the legal name, «MediaTek Inc.» or «Genesys Logic, Inc.», is not what's
-    on the box)."""
-    return maker(device.vendor) or maker(device.ids_vendor) or ""
+    on the box).
+
+    A device that writes its product's name as its maker too («8BitDo Retro
+    R8 Mouse Adapter» twice) names no maker: usb.ids' then."""
+    own = maker(device.vendor)
+    if own and own == usb_name(device):
+        own = None
+    return own or maker(device.ids_vendor) or ""
 
 
 def sound_card(card) -> str:
