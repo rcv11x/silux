@@ -1,6 +1,6 @@
 """Soldered memory has no SPD chip, which is not «could not be read».
 
-The author's T14 Gen 2i: 8 GB soldered and a Kingston SODIMM in the slot,
+A ThinkPad T14 Gen 2i: 8 GB soldered and a Kingston SODIMM in the slot,
 the only SPD on its bus. With permissions its two modules come from SMBIOS
 (as its report gave them, both with form factor SODIMM); the soldered one
 has no chip, and the foot said its chips, profiles and date «no se ha

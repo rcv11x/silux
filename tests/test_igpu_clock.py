@@ -1,7 +1,7 @@
 """An Intel GPU's clock over the interval, and sleep that is not 0 MHz.
 
-`act_freq` reads 0 whenever the GPU is in RC6. With a 4K60 video on the
-author's T14 (Iris Xe, i915) one reading a second went 0/1050/0/450/1100 MHz.
+`act_freq` reads 0 whenever the GPU is in RC6. With a 4K60 video on a
+ThinkPad T14 (Iris Xe, i915) one reading a second went 0/1050/0/450/1100 MHz.
 The figure is the mean of the readings that found it awake, read between
 samples; asleep the whole interval it says «en reposo», never «0 MHz»; awake
 part of the interval and never caught, the frequency the driver asked for.

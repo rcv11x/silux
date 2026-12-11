@@ -2,8 +2,7 @@
 
 Sensors called it «Memoria prestada al sistema» (memory lent to the system),
 backwards: the GTT is system memory the driver lends the card. Graphics
-already said «Memoria del sistema (GTT)» (the author's Steam Deck, December
-2026).
+already said «Memoria del sistema (GTT)» (a Steam Deck, December 2026).
 """
 
 import unittest

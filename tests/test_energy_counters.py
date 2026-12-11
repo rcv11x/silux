@@ -1,6 +1,6 @@
 """Watts from an energy counter, and the ones that cannot be.
 
-The author's T14 ran glmark2 on battery: its Iris Xe drew 9 W, and its power
+A ThinkPad T14 ran glmark2 on battery: its Iris Xe drew 9 W, and its power
 chart got a point at 1336648637.3 W that flattened the rest. Whatever the
 reading went through (the counter wrapping, a reading from sysfs and the next
 from the helper, the helper's 100 ms pace), a negative watt or one above what

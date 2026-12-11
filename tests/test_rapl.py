@@ -150,7 +150,7 @@ class _InProcessClient(PrivilegedClient):
 
 
 class TestAnIntelsSubzonesThroughTheHelper(unittest.TestCase):
-    """The author's T14 with permissions: «Consumo 3 W» and nothing else. The
+    """A ThinkPad T14 with permissions: «Consumo 3 W» and nothing else. The
     helper took one level of zones, and its test listed `intel-rapl:0:0` as a
     bad name; the provider's test used a fake that gave the sub-zone anyway.
 

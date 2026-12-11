@@ -1,6 +1,6 @@
 """A battery right after the charger goes in or out, and its Wh.
 
-On the author's T14 the embedded controller takes a few seconds to update
+On a ThinkPad T14 the embedded controller takes a few seconds to update
 `power_now` after the charger is plugged or unplugged: charging or
 discharging at 0 W. Potencia and Autonomía say «Calculando…» meanwhile, not
 a dash (it could not be read) nor «0» (nothing flows). With the battery full

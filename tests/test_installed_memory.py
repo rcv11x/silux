@@ -1,7 +1,7 @@
 """Installed memory is never less than the usable.
 
 Without permissions it is the sum of the SPD chips, and memory soldered on the
-board has none: the author's T14 read «8 GB instalados · 15.3 GB utilizables».
+board has none: a ThinkPad T14 read «8 GB instalados · 15.3 GB utilizables».
 Every dump, ours and the testers', is checked; the T14 says what it knows.
 """
 

@@ -504,7 +504,7 @@ class TestRootsReserveIsReserved(unittest.TestCase):
 
 class TestWhatADumpKeepsOfTheUsage(unittest.TestCase):
     """A dump kept the used and free that Silux had worked out, and kept
-    their meaning with them: the author's desktop, dumped on 18 November,
+    their meaning with them: a desktop dumped on 18 November
     still counts root's 5 % as used («Reservado 96.5 GB», only the tables),
     while the same disks live read 407 GB reserved. Now statvfs's own fields
     are recorded, and what they mean is decided when they are read."""

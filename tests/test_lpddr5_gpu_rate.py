@@ -1,7 +1,7 @@
 """An APU's LPDDR5 gets no «effective» rate it can't back.
 
 A Steam Deck's Graphics page read «Memoria (máximo): 687 MHz · 1.4 Gbps
-efectivos» while Memory said 5500 MT/s (the author's Deck, December 2026):
+efectivos» while Memory said 5500 MT/s (December 2026):
 two transfers a cycle is DDR4's and DDR5's, which match SMBIOS on every APU
 dump that has them. Nothing ties amdgpu's clock to LPDDR5's, so its clock goes
 alone, as the driver gives it.

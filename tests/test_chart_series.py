@@ -1,7 +1,7 @@
 """A chart draws one series: nothing else gets in.
 
 Inicio's GPU chart drew megahertz over percentages when a sample came without
-usage, and the author's T14 had a point at 1336648637.3 W in a 9 W chart.
+usage, and a ThinkPad T14 had a point at 1336648637.3 W in a 9 W chart.
 Every chart takes its points through one door (`Sparkline.set_series` and
 `push`): a series is a key and a unit; another key starts it over, and a value
 that cannot be in its unit (a raw counter: millidegrees, microjoules, a byte

@@ -4,8 +4,8 @@ i915 and xe register hwmon only on dedicated cards (`xe_hwmon_register` and
 `i915_hwmon_register` return early unless IS_DGFX). It shares the package
 with the CPU: Gráficos shows the package's, said to be that, and it is never
 taken for the GPU's own, neither in Sensores, nor as its `temp_c`, nor in the
-report. Without a package sensor (coretemp not loaded) it is as before. The
-author's T14 (Iris Xe, i915), mounted; its coretemp says 34 °C.
+report. Without a package sensor (coretemp not loaded) it is as before. A
+ThinkPad T14's dump (Iris Xe, i915), mounted; its coretemp says 34 °C.
 
 And what the screen says is said in plain words: no paths, no hwmon, no
 sysfs. Those go to the report, in a note's `detail`.

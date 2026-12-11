@@ -122,7 +122,7 @@ class TestElCandadoEnLasPaginas(unittest.TestCase):
         pedir.assert_called_once()
 
     def test_the_power_tiles_padlock_asks_too(self):
-        """Where the kernel keeps RAPL for root (most AMD, the author's T14),
+        """Where the kernel keeps RAPL for root (most AMD, a ThinkPad T14),
         the power tile's padlock said «Pulsa el candado» and did nothing: its
         signal went nowhere. The i5-10400 as that kernel leaves it: the zones
         are there and their energy cannot be read."""

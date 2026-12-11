@@ -1,6 +1,6 @@
 """The report carries the virtual interfaces, and the loopback as it is.
 
-The author's T14 has a WireGuard tunnel (`interfaz1`): Red shows it folded,
+A ThinkPad T14 has a WireGuard tunnel (`interfaz1`): Red shows it folded,
 Sensores lists it, and the report said nothing of it. And the anonymized
 loopback read 192.168.1.120, the substitute every address got: 127.0.0.1
 and ::1 are everyone's.

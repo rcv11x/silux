@@ -351,7 +351,7 @@ class TestNamesOfMachines(unittest.TestCase):
 
 
 class TestTheT14NamedThinkpad(unittest.TestCase):
-    """The author's T14, named «thinkpad»: in prueba2 its annex was refused
+    """A ThinkPad T14, named «thinkpad»: in prueba2 its annex was refused
     for «el nombre de este equipo» in thinkpad_hwmon. Its prueba4 annex came
     out whole; here its real dump is dumped again under that name."""
 

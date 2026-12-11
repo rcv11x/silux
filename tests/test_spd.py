@@ -744,7 +744,7 @@ class TestCodigosDeFabricante(unittest.TestCase):
         from silux.spd import _vendor
 
         # (byte de banco, byte de identificador) -> quién es.
-        # Kingston's, from the SODIMM of the author's T14 (its dump): bank 2,
+        # Kingston's, from the SODIMM of a ThinkPad T14 (its dump): bank 2,
         # one continuation code. The table had it in bank 1, and the SPD of
         # every Kingston came out without a maker.
         reales = {

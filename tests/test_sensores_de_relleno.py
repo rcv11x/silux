@@ -38,8 +38,8 @@ def _acpitz(f):
 
 
 # Whether each dump's firmware fills its ACPI zone with a fixed number. Not
-# every acpitz is filler: the author's T14 measures with it (33 °C, with the
-# CPU), and «every acpitz is filler» came from our desktops. A new dump with
+# every acpitz is filler: a ThinkPad T14 measures with it (33 °C, with the
+# CPU), and «every acpitz is filler» came from desktop boards. A new dump with
 # a zone has to say which it is.
 FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True,
           "i5-1135g7": False, "i5-12450h": True, "i5-12450h-no-driver": True,
