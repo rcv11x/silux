@@ -752,7 +752,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | Placa base · Realtek ALC897 | en la placa |
 | UGREEN Camera 4K | por USB |
 | HyperX QuadCast S | por USB |
-| USB Device 0x46d:0x81b | por USB |
+| Webcam C310 | por USB |
 | FiiO USB DAC-E10 | por USB |
 
 ### Cámaras

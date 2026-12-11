@@ -202,8 +202,13 @@ class ConnectedDevices(Provider):
             if driver in VIRTUAL_SOUND_DRIVERS:
                 out.append(SoundCard(name=name or driver, kind="virtual"))
             elif "usb" in driver.lower() or "usb-" in second:
+                device = _usb_device_at(second)
+                if device and USB_AUDIO_FILLER.fullmatch(name):
+                    # The name usb.ids gives it, as the USB list and Cameras
+                    # do: a C310's microphone was «USB Device 0x46d:0x81b».
+                    name = _listed_product(device) or name
                 out.append(SoundCard(name=name or None, kind="usb",
-                                        camera=_is_camera_mic(second)))
+                                        camera=_is_camera_mic(device)))
             elif codecs and all("HDMI" in c for c in codecs):
                 out.append(SoundCard(kind="hdmi", codec=codecs[0]))
             elif codecs:
@@ -284,25 +289,39 @@ VIDEO_CLASS = "0e"
 
 # The UVC driver's name for a camera that writes no product of its own.
 UVC_FILLER = re.compile(r"UVC Camera \([0-9a-f]{4}:[0-9a-f]{4}\)")
+# snd-usb-audio's name for a sound card whose device writes no product of its
+# own: «USB Device %#04x:%#04x» (`usb_audio_make_shortname`, sound/usb/card.c,
+# Linux 7.3).
+USB_AUDIO_FILLER = re.compile(r"USB Device 0x[0-9a-f]+:0x[0-9a-f]+")
 
 
-def _is_camera_mic(line: str) -> bool:
-    """Whether a USB sound card is a camera's microphone.
+def _usb_device_at(line: str) -> Optional[str]:
+    """The USB device a sound card hangs from, unrooted; None off USB.
 
     `/proc/asound/cards` says where it hangs («… at usb-0000:0e:00.3-4.1.4,
-    high speed»): the controller and the port path. The device at that path
-    on that controller's bus is a camera if any of its interfaces is video.
+    high speed»): the controller and the port path, on one of the buses of
+    that controller.
     """
     match = re.search(r"usb-([0-9a-fA-F:.]+)-([\d.]+)", line)
     if not match:
-        return False
+        return None
     controller, ports = match.groups()
     for bus in glob.glob(os.path.join(sysroot.path("/sys/bus/usb/devices"), "usb*")):
         if controller not in os.path.realpath(bus):
             continue
         number = os.path.basename(bus)[3:]
         device_path = os.path.join(os.path.dirname(bus), f"{number}-{ports}")
-        for interface in glob.glob(device_path + ":*"):
-            if (read_text(sysroot.unrooted(os.path.join(interface, "bInterfaceClass"))) or "").strip() == VIDEO_CLASS:
-                return True
+        if glob.glob(device_path + ":*"):
+            return sysroot.unrooted(device_path)
+    return None
+
+
+def _is_camera_mic(device: Optional[str]) -> bool:
+    """Whether the USB device a sound card hangs from is a camera: any of
+    its interfaces is video."""
+    if device is None:
+        return False
+    for interface in glob.glob(sysroot.path(device) + ":*"):
+        if (read_text(sysroot.unrooted(os.path.join(interface, "bInterfaceClass"))) or "").strip() == VIDEO_CLASS:
+            return True
     return False
