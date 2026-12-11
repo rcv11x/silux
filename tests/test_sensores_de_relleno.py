@@ -84,6 +84,12 @@ FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True,
           "m3-8100y": False,
           # 60 °C with Tctl at 60, and from 51 to 74 °C with it in its report.
           "custom-apu-0405": False,
+          # 61 °C with Tctl at 61.2, and from 59 to 63 °C with it (59.8 to
+          # 63.1) in its report.
+          "custom-apu-0405-steamos": False,
+          # 56 °C with the package at 56, and from 47 to 61 °C with it (47 to
+          # 59) in its report.
+          "i5-2450m": False,
           # One of each, zone by zone: 50 °C with the package at 50, and
           # 27.8 °C, the Intel filler.
           "i9-12900k": {"Temperatura 1": False, "Temperatura 2": True},
