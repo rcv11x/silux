@@ -58,7 +58,12 @@ class TestOnEveryDump(unittest.TestCase):
                     if maker:
                         self.assertNotIn(maker, _subtitle(section))
                 elif maker and not gpu.suspended:
-                    self.assertIn(row + maker, section)
+                    # Not when it repeats the chip's maker (a Virtio GPU:
+                    # Red Hat and Red Hat), which already says it.
+                    if maker == gpu.vendor:
+                        self.assertNotIn(row, section)
+                    else:
+                        self.assertIn(row + maker, section)
                     self.assertEqual(_subtitle(section)[0], maker)
 
 
