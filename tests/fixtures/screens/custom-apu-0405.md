@@ -692,18 +692,18 @@ SENSORES · 48 en 10 dispositivos
     - CPU 5 · 2799.6 MHz
     - CPU 6 · 2795.5 MHz
     - CPU 7 · 2877.0 MHz
+- EC de la Steam Deck
+  - Temperaturas
+    - Temperatura de la batería · 28.0 °C
+  - Ventiladores
+    - Ventilador · 2382 RPM
+  - Voltajes
+    - Voltaje negociado (USB-C PD) · 15.000 V
+  - Corrientes
+    - Corriente negociada (USB-C PD) · 3.00 A
 - Valve Aerith
   - Temperaturas
     - Temperatura 1 · 60.0 °C
-- steamdeck_hwmon
-  - Temperaturas
-    - Battery Temp · 28.0 °C
-  - Ventiladores
-    - System Fan · 2382 RPM
-  - Voltajes
-    - PD Contract Voltage · 15.000 V
-  - Corrientes
-    - PD Contract Current · 3.00 A
 - Memoria
   - Uso
     - RAM usada · 30.0 %

@@ -602,7 +602,7 @@ SENSORES · 21 en 5 dispositivos
   - Relojes
     - CPU 0 · 480.0 MHz
     - CPU 1 · 691.6 MHz
-- cros_ec
+- EC de ChromeOS
   - Temperaturas
     - TMP432_Internal · 30.9 °C
     - TMP432_Sensor_1 · 29.9 °C

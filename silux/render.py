@@ -1208,6 +1208,27 @@ def chip_name(chip: str) -> str:
     return _CHIP_NAMES.get(bare, bare)
 
 
+# What an embedded controller publishes, counted by branch: «4 ventiladores».
+_EC_KINDS = {"cat.temperature": "sensors.ec.temperatures", "cat.fan": "sensors.ec.fans",
+             "cat.power": "sensors.ec.powers", "cat.voltage": "sensors.ec.voltages",
+             "cat.current": "sensors.ec.currents", "cat.energy": "sensors.ec.energies"}
+
+
+def ec_tip(categories: dict) -> Optional[str]:
+    """The tooltip of an embedded controller in Sensors, from its device in
+    `Snapshot.sensor_tree`: what an EC is, and what this one publishes here,
+    in its branches' order. Only what it publishes, not what it controls:
+    that depends on each machine. None for a device that isn't one."""
+    from .providers.hwmon import EC_CHIPS
+
+    sensors = [s for group in categories.values() for s in group]
+    if not sensors or any(s.chip not in EC_CHIPS for s in sensors):
+        return None
+    pieces = [counted(_EC_KINDS[category], len(group))
+              for category, group in categories.items() if category in _EC_KINDS]
+    return _("sensors.ec.tip").format(list=enumeration(pieces))
+
+
 def placeholder_note(chip: str, readings, fahrenheit: bool = False) -> str:
     """Why a chip's fixed readings (`Sensor.placeholder`) are no measurement:
     an ACPI zone the firmware wired to no sensor, or an input with nothing

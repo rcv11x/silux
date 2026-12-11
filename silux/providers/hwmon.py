@@ -245,6 +245,8 @@ def device_for(chip: str, entry: pathlib.Path, cpu_name: str, board_name: str,
         # ThinkPad had two «Fan 1», this one and `thinkpad`'s, which may be
         # the same fan read twice.
         return _("sensor.dev.acpi_fan"), DeviceKind.BOARD, "acpi-fan"
+    if chip in DRIVER_DEVICES:
+        return _(DRIVER_DEVICES[chip]), DeviceKind.BOARD, f"chip:{chip}"
     return chip, DeviceKind.BOARD, f"chip:{chip}"
 
 
@@ -449,6 +451,38 @@ CORSAIR_PSU_LABELS = {
 }
 CORSAIR_PSU_DECIMALS = {"v_in": 0, "v_out": 2}
 _CORSAIR_PSU_RAIL = re.compile(r"^(v_out|curr|power) (\+[\d.]+)v$")
+# Its id table (`corsairpsu_idtable` in corsair-psu.c, Linux 7.3): the model
+# behind each of Corsair's (1b1c) USB ids, as the driver names it. These
+# supplies write no product of their own, only spaces.
+CORSAIR_USB_VENDOR = "1b1c"
+CORSAIR_PSU_MODELS = {
+    "1c03": "HX550i", "1c04": "HX650i", "1c05": "HX750i", "1c06": "HX850i",
+    "1c07": "HX1000i Legacy", "1c08": "HX1200i Legacy", "1c09": "RM550i",
+    "1c0a": "RM650i", "1c0b": "RM750i", "1c0c": "RM850i", "1c0d": "RM1000i",
+    "1c1e": "HX1000i Series 2023", "1c1f": "HX1500i Legacy, Series 2023 and 2025",
+    "1c23": "HX1200i Series 2023", "1c27": "HX1200i Series 2025",
+}
+
+# The chips no device names, named by what their driver says it is in its own
+# source (MODULE_DESCRIPTION): a driver's name is no device's. corsair-psu.c
+# and cros_ec_hwmon.c, Linux 7.3. steamdeck-hwmon.c is in Valve's
+# linux-neptune kernel, not upstream: «Steam Deck EC sensors driver», checked
+# with modinfo and sysfs on SteamOS's 6.16.12-valve23.
+CROS_EC_CHIP = "cros_ec"
+STEAMDECK_EC_CHIP = "steamdeck_hwmon"
+DRIVER_DEVICES = {CORSAIR_PSU_CHIP: "sensor.dev.corsairpsu", CROS_EC_CHIP: "sensor.dev.cros_ec",
+                  STEAMDECK_EC_CHIP: "sensor.dev.steamdeck_ec"}
+# The embedded controllers among them: a chip apart from the processor that
+# publishes what the firmware reads (`render.ec_tip`).
+EC_CHIPS = frozenset((CROS_EC_CHIP, STEAMDECK_EC_CHIP))
+# steamdeck-hwmon's labels, written in the driver itself (`*str = "System
+# Fan"` and the other three), not given by the firmware. cros_ec's come from
+# the EC's firmware (EC_CMD_TEMP_SENSOR_GET_INFO) and stay as they are.
+STEAMDECK_EC_LABELS = {
+    "System Fan": "sensor.steamdeck.fan", "Battery Temp": "sensor.steamdeck.battery",
+    "PD Contract Voltage": "sensor.steamdeck.pd_voltage",
+    "PD Contract Current": "sensor.steamdeck.pd_current",
+}
 
 
 def _corsair_psu_label(label: str) -> tuple[Optional[str], Optional[int]]:
@@ -487,6 +521,8 @@ def _friendly(chip: str, prefix: str, index: str, label: Optional[str]) -> str:
             return _corsair_psu_label(label)[0] or label
         if chip == CORSAIR_CPRO_CHIP and (fan := _CORSAIR_CPRO_FAN.match(label)):
             return _(CORSAIR_CPRO_FANS[fan.group(2)]).format(n=fan.group(1))
+        if chip == STEAMDECK_EC_CHIP and label in STEAMDECK_EC_LABELS:
+            return _(STEAMDECK_EC_LABELS[label])
         # NVMe's overall temperature is labelled in English by the kernel.
         if DISK_CHIP.match(chip) and label == "Composite":
             return _("sensor.nvme.composite")
@@ -557,6 +593,21 @@ def _usb_name(entry: pathlib.Path) -> Optional[str]:
                 return None
             maker = maker_string(read_text(str(folder / "manufacturer")))
             return f"{maker} {product}" if maker else product
+        folder = folder / ".."
+    return None
+
+
+def _driver_model(entry: pathlib.Path, chip: str) -> Optional[str]:
+    """The model a driver's own id table gives the USB device a chip hangs
+    from («Corsair RM1000i»), for one that writes no product; None if the
+    table doesn't have it."""
+    if chip != CORSAIR_PSU_CHIP:
+        return None
+    folder = entry / "device"
+    for _level in range(4):
+        if (vendor := read_text(str(folder / "idVendor"))) is not None:
+            model = CORSAIR_PSU_MODELS.get(read_text(str(folder / "idProduct")) or "")
+            return f"Corsair {model}" if vendor == CORSAIR_USB_VENDOR and model else None
         folder = folder / ".."
     return None
 
@@ -1159,7 +1210,7 @@ class HwmonSensors(Provider):
             usb = _usb_path(entry) if key.startswith("chip:") else None
             if usb:
                 key = f"{key}#{usb}"
-                device = _usb_name(entry) or device
+                device = _usb_name(entry) or _driver_model(entry, chip) or device
             elif repeated and key.startswith("chip:"):
                 key = f"{key}#{_device_name(entry)}"
             files = sorted(entry.glob("*_input"), key=_by_number)

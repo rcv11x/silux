@@ -51,10 +51,10 @@ class TestThreeCorsairBoards(unittest.TestCase):
 
     def test_one_alone_on_usb_is_keyed_by_its_port_too(self):
         # Plugging a second power supply in would otherwise rekey this one.
-        # It writes no product name (blanks): the driver's name stays.
+        # It writes no product name (blanks): its driver's id table names it.
         psu = [s for s in shared_snapshot(DUMP).sensors if s.chip == "corsairpsu"]
         self.assertEqual({(s.device, s.device_key) for s in psu},
-                         {("corsairpsu", "chip:corsairpsu#pci-0000:0f:00.0-usb-0:9:1.0")})
+                         {("Corsair RM1000i", "chip:corsairpsu#pci-0000:0f:00.0-usb-0:9:1.0")})
         self.assertTrue(all(s.key.startswith("corsairpsu-pci-0000:0f:00.0-usb-0:9:1.0/")
                             for s in psu))
 

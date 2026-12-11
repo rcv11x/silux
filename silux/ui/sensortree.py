@@ -908,6 +908,8 @@ class SensorTree(QTreeWidget):
             device_item.setFont(0, self._branch_font)
             device_item.setForeground(0, self._p.q("ink"))
             device_item.setFirstColumnSpanned(True)
+            if tip := render.ec_tip(tree[device]):
+                device_item.setToolTip(0, tip)
             self.addTopLevelItem(device_item)
             self._rows[f"::{device}"] = device_item
 

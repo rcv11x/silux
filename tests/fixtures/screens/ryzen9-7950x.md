@@ -940,7 +940,7 @@ SENSORES · 160 en 13 dispositivos
     - SATA 12 V · 11.811 V
     - SATA 5 V · 4.830 V
     - SATA 3.3 V · 3.302 V
-- corsairpsu
+- Corsair RM1000i
   - Temperaturas
     - Reguladores (VRM) · 41.2 °C
     - Caja de la fuente · 32.2 °C

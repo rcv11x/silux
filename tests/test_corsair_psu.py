@@ -19,7 +19,7 @@ DUMP = EQUIPOS / "ryzen9-7950x"
 def psu_lines() -> list[str]:
     """The power supply's branch in Sensors, as the reference has it."""
     sensors = section(DUMP, "Sensores")
-    branch = sensors.split("\n- corsairpsu\n", 1)[1]
+    branch = sensors.split("\n- Corsair RM1000i\n", 1)[1]
     return [line.strip() for line in branch.split("\n- ", 1)[0].splitlines()]
 
 
