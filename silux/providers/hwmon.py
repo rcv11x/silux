@@ -463,6 +463,20 @@ def _corsair_psu_label(label: str) -> tuple[Optional[str], Optional[int]]:
     return None, None
 
 
+# corsair-cpro (Commander PRO, the 1000D's controller). Its fan labels are
+# written by the driver (`get_fan_cnct` in corsair-cpro.c, Linux 7.3.8) from
+# the type the device reports for each connector: «fan5 4pin», «fan5 3pin» or
+# «fan5 other»; an empty connector isn't published at all (`ccp_is_visible`).
+# Its three voltages have no label; Documentation/hwmon/corsair-cpro.rst
+# (7.3.8) says what each reads: in0 SATA 12 V, in1 SATA 5 V, in2 SATA 3.3 V.
+CORSAIR_CPRO_CHIP = "corsaircpro"
+_CORSAIR_CPRO_FAN = re.compile(r"^fan(\d+) (3pin|4pin|other)$")
+CORSAIR_CPRO_FANS = {"3pin": "sensor.cpro.fan.3pin", "4pin": "sensor.cpro.fan.4pin",
+                     "other": "sensor.cpro.fan.other"}
+CORSAIR_CPRO_VOLTAGES = {"0": "sensor.cpro.sata12", "1": "sensor.cpro.sata5",
+                         "2": "sensor.cpro.sata3v3"}
+
+
 def _friendly(chip: str, prefix: str, index: str, label: Optional[str]) -> str:
     if label:
         if GPU_CHIP.match(chip):
@@ -471,12 +485,16 @@ def _friendly(chip: str, prefix: str, index: str, label: Optional[str]) -> str:
             return _(DELL_SMM_LABELS[label])
         if chip == CORSAIR_PSU_CHIP:
             return _corsair_psu_label(label)[0] or label
+        if chip == CORSAIR_CPRO_CHIP and (fan := _CORSAIR_CPRO_FAN.match(label)):
+            return _(CORSAIR_CPRO_FANS[fan.group(2)]).format(n=fan.group(1))
         # NVMe's overall temperature is labelled in English by the kernel.
         if DISK_CHIP.match(chip) and label == "Composite":
             return _("sensor.nvme.composite")
         return label
     if CHIPSET_CHIPS.match(chip) and prefix == "temp":
         return _("sensor.chipset")
+    if chip == CORSAIR_CPRO_CHIP and prefix == "in" and index in CORSAIR_CPRO_VOLTAGES:
+        return _(CORSAIR_CPRO_VOLTAGES[index])
     fallback = {
         "temp": "sensor.temp", "in": "sensor.voltage", "fan": "sensor.fan",
         "power": "sensor.power", "curr": "sensor.current",
@@ -1200,8 +1218,10 @@ class HwmonSensors(Provider):
             device_key=device_key,
             label=_friendly(chip, prefix, index, label_text),
             chip_label=label_text,
-            # A chipset's one temperature is named for what it is.
-            unnamed=not label_text and not CHIPSET_CHIPS.match(chip),
+            # A chipset's one temperature is named for what it is, and a
+            # Commander PRO's voltages by its driver's documentation.
+            unnamed=not label_text and not CHIPSET_CHIPS.match(chip) and not (
+                chip == CORSAIR_CPRO_CHIP and prefix == "in" and index in CORSAIR_CPRO_VOLTAGES),
             kind=kind,
             value=round(raw / divisor, 3),
             **_thresholds(kind, threshold("min"), high, critical, chip),

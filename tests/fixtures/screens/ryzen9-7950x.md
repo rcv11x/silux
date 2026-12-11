@@ -914,32 +914,32 @@ SENSORES · 160 en 13 dispositivos
     - Temperatura 3 · 32.7 °C
     - Temperatura 4 · 31.0 °C
   - Ventiladores
-    - fan5 4pin · 935 RPM
-    - fan6 4pin · 920 RPM
+    - Ventilador 5 · 4 pines · 935 RPM
+    - Ventilador 6 · 4 pines · 920 RPM
   - Voltajes
-    - Voltaje 0 · 11.892 V
-    - Voltaje 1 · 4.878 V
-    - Voltaje 2 · 3.346 V
+    - SATA 12 V · 11.892 V
+    - SATA 5 V · 4.878 V
+    - SATA 3.3 V · 3.346 V
 - Corsair Commander PRO 1
   - Ventiladores
-    - fan1 4pin · 877 RPM
-    - fan2 4pin · 884 RPM
-    - fan3 4pin · 878 RPM
-    - fan4 4pin · 874 RPM
+    - Ventilador 1 · 4 pines · 877 RPM
+    - Ventilador 2 · 4 pines · 884 RPM
+    - Ventilador 3 · 4 pines · 878 RPM
+    - Ventilador 4 · 4 pines · 874 RPM
   - Voltajes
-    - Voltaje 0 · 11.937 V
-    - Voltaje 1 · 4.824 V
-    - Voltaje 2 · 3.331 V
+    - SATA 12 V · 11.937 V
+    - SATA 5 V · 4.824 V
+    - SATA 3.3 V · 3.331 V
 - Corsair Commander PRO 2
   - Ventiladores
-    - fan1 4pin · 849 RPM
-    - fan2 4pin · 872 RPM
-    - fan3 4pin · 899 RPM
-    - fan4 4pin · 875 RPM
+    - Ventilador 1 · 4 pines · 849 RPM
+    - Ventilador 2 · 4 pines · 872 RPM
+    - Ventilador 3 · 4 pines · 899 RPM
+    - Ventilador 4 · 4 pines · 875 RPM
   - Voltajes
-    - Voltaje 0 · 11.811 V
-    - Voltaje 1 · 4.830 V
-    - Voltaje 2 · 3.302 V
+    - SATA 12 V · 11.811 V
+    - SATA 5 V · 4.830 V
+    - SATA 3.3 V · 3.302 V
 - corsairpsu
   - Temperaturas
     - Reguladores (VRM) · 41.2 °C
@@ -1029,7 +1029,6 @@ SENSORES · 160 en 13 dispositivos
     - Recibido · 101780.0 MB
     - Enviado · 9345.0 MB
 
-corsaircpro: el driver no dice qué mide cada voltaje numerado. Depende de cómo cableó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 corsaircpro, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 > **Falta un driver del kernel**
