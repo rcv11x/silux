@@ -61,11 +61,17 @@ VRAM_TYPES = {
 
 # Transfers per cycle of the clock the driver reports, per memory type. This
 # comes from how each memory works, checked against known cards (an RX 9070
-# XT does 20 Gbps at 1258 MHz). A type missing here gets no bandwidth rather
-# than a guessed one.
+# XT does 20 Gbps at 1258 MHz) and, for an APU's DDR4 and DDR5, against the
+# speed SMBIOS gives in the same dump. A type missing here gets no bandwidth
+# rather than a guessed one.
+#
+# Not LPDDR5: a Steam Deck's tops at 687 MHz and runs at 5500 MT/s, eight
+# transfers a cycle (JEDEC's WCK:CK of 4:1), but nothing ties amdgpu's clock
+# to LPDDR5's CK, and at its lower steps the ratio may be 2:1. With 2, its
+# page read «1.4 Gbps efectivos» beside Memory's 5500 MT/s.
 TRANSFERS = {
     "GDDR6": 16, "GDDR5": 4, "GDDR4": 4, "GDDR3": 4,
-    "HBM": 2, "DDR3": 2, "DDR4": 2, "DDR5": 2, "LPDDR4": 2, "LPDDR5": 2,
+    "HBM": 2, "DDR3": 2, "DDR4": 2, "DDR5": 2, "LPDDR4": 2,
 }
 
 

@@ -304,8 +304,8 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 
 - Núcleo: 200 MHz
 - Núcleo (máximo): 1.60 GHz
-- Memoria: 687 MHz · 1.4 Gbps efectivos
-- Memoria (máximo): 687 MHz · 1.4 Gbps efectivos
+- Memoria: 687 MHz
+- Memoria (máximo): 687 MHz
 - Perfil de rendimiento: auto
 
 Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
