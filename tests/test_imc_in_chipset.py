@@ -19,7 +19,7 @@ class TestTheNotice(unittest.TestCase):
         self.assertNotIn(_("prov.imc.none.intel.hint"), memory)
 
     def test_a_core_i5s_is_the_processors(self):
-        """The office's i5-10400 has its traffic: a Core i5 without it says the
+        """The i5-10400 dump has its traffic: a Core i5 without it says the
         processor's."""
         memory = section("i7-4710hq", "Memoria")
         if _("prov.imc.none") in memory:

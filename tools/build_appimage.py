@@ -705,7 +705,8 @@ def copiar_python() -> set[str]:
     # trajera puestas, y en las distribuciones con OpenSSL 1.1 eso es siempre.
     # Desde la escala v4 la compresión pesada usa `_bz2`, así que `libbz2` está
     # en la misma situación: sale sola por aquí mientras nadie meta `_bz2` en
-    # `DYNLOAD_FUERA`, y si alguien lo mete, la carga revienta fuera de casa.
+    # `DYNLOAD_FUERA`, y si alguien lo mete, la carga revienta en otras
+    # máquinas.
     dynload = destino / "lib-dynload"
     bibliotecas = set(dependencias(destino_bin))
     for modulo in sorted(dynload.glob("*.so")) if dynload.is_dir() else ():

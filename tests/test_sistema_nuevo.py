@@ -32,7 +32,7 @@ def efi(texto: str) -> bytes:
     return b"\x06\x00\x00\x00" + texto.encode("utf-16-le") + b"\x00\x00"
 
 
-# Lo que da el i5-10400 de la oficina (MSI H510M, GRUB de Fedora) el 18 de
+# Lo que da un i5-10400 (MSI H510M, GRUB de Fedora) el 18 de
 # noviembre de 2026, sin permisos.
 FPDT_I5_10400 = {
     "/sys/firmware/acpi/fpdt/boot/firmware_start_ns": "182920179\n",

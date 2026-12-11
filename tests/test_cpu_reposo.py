@@ -100,7 +100,7 @@ class TestLaResidencia(unittest.TestCase):
                          "73 % del tiempo, según el hilo.")
 
     def test_sin_la_etiqueta_que_el_kernel_pone_a_lo_que_saca_del_firmware(self):
-        """Así los publica el i5-10400 de la oficina (kernel 7.3).
+        """Así los publica un i5-10400 (kernel 7.3).
 
         `intel_idle` no tiene tabla propia para Comet Lake-S y toma los
         estados de la del firmware (ACPI `_CST`), y a esos les pone

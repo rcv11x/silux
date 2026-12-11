@@ -1,8 +1,8 @@
 """Un equipo de mentira, para los tests que necesitan encontrar algo.
 
 Muchas pruebas de la interfaz montaban sus widgets con
-`Collector().sample()`, o sea con el hardware de quien las ejecuta. En la
-máquina del autor eso son noventa y nueve sensores con nombres largos y
+`Collector().sample()`, o sea con el hardware de quien las ejecuta. En un
+sobremesa grande eso son noventa y nueve sensores con nombres largos y
 siempre hay material; en un equipo sin `hwmon` el árbol sale vacío y entonces
 fallan cosas que no tienen nada que ver con lo que se quería probar:
 

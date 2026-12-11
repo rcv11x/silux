@@ -3,7 +3,7 @@
 
 Que los tests pasen aquí no dice nada de si pasan en el mínimo. Esto se
 descubrió empujando: `self.enterContext` es de 3.11 y se llevó once tests por
-delante en el CI mientras en la máquina del autor —que va con 3.14— estaban
+delante en el CI mientras en la máquina de desarrollo —que va con 3.14— estaban
 todos en verde. Y no es un problema que se resuelva leyendo el código: el otro
 fallo de aquel día fue un traceback que perdía el texto de la línea porque
 hasta 3.12 quien pinta las excepciones no atrapadas es el escritor en C, y ese

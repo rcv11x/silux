@@ -546,7 +546,7 @@ class TestLosZocalosLibresNoOcupanUnaTarjeta(TestElTituloLlegaALaTarjeta):
                          "un zócalo vacío no necesita una tarjeta entera")
 
     def test_no_se_dice_cuantos_hay_libres_ni_el_total(self):
-        """La H510M PRO-E de la oficina tiene dos ranuras y su firmware
+        """Una H510M PRO-E tiene dos ranuras y su firmware
         declara cuatro: con permisos salía «2 de 4 zócalos» y dos libres
         que no existen. Una vacía de verdad y una fantasma son iguales en
         la tabla del firmware, así que no se dice ni lo uno ni lo otro."""
@@ -681,7 +681,7 @@ class TestElBancoNoSeDiceDosVeces(unittest.TestCase):
 class TestElMaximoDelProcesador(unittest.TestCase):
     """Un i5-10400 con módulos de 3200: va a 2666 porque es su máximo.
 
-    En la oficina, con permisos, Memoria decía «por debajo de su velocidad» y
+    Con permisos, Memoria decía «por debajo de su velocidad» y
     mandaba a activar XMP. No hay perfil que activar: 2666 es lo que Intel
     garantiza para ese procesador (tabla oficial de memoria por generación y
     ficha del i5-10400), y los módulos de 3200 no lo cambian.
@@ -777,7 +777,7 @@ class TestModulosSinPerfilesRapidos(unittest.TestCase):
     """Los Crucial del i5-10400 no traen XMP: «Perfiles rápidos —» era un
     guion para un dato que no existe (regla 5), y la nota del SPD hablaba de
     «XMP sin activar» en unos módulos que no lo tienen. Visto con permisos
-    de verdad en la oficina; el volcado lee el mismo SPD sin ellos."""
+    de verdad en ese equipo; el volcado lee el mismo SPD sin ellos."""
 
     @classmethod
     def setUpClass(cls):
@@ -833,7 +833,7 @@ class TestModulosSinPerfilesRapidos(unittest.TestCase):
 class TestElFabricanteNoCambiaAlDarPermisos(unittest.TestCase):
     """Sin permisos la ficha decía «Crucial» (del SPD) y con permisos
     «Crucial Technology» (de la tabla del firmware): la misma pieza con dos
-    nombres según se hubiera metido la contraseña. Visto en la oficina."""
+    nombres según se hubiera metido la contraseña. Visto en un i5-10400."""
 
     def test_con_spd_manda_el_del_spd(self):
         import dataclasses

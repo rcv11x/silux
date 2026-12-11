@@ -47,7 +47,7 @@ jobs:
           python-version: "3.14"
 
       # Sin Git LFS, como en local: los volcados comprimidos de libcpuid van
-      # en LFS, y bajarlos aquí y no en casa haría que cada mes cambiase la
+      # en LFS, y bajarlos aquí y no en local haría que cada mes cambiase la
       # lista de referencias sin que cambiase la tabla.
       - name: Regenerar la tabla y las referencias
         env:

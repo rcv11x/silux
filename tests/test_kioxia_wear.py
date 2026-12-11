@@ -1,4 +1,4 @@
-"""The office's KIOXIA-EXCERIA S, as `smartctl -A` reads it: 9=4181,
+"""A KIOXIA-EXCERIA S, as `smartctl -A` reads it: 9=4181,
 12=1503, 167=0, 168=0, 169=0, 173 at 141 normalized and 0 raw, 192=134,
 194 packed, 241=915316. 192, the shutdowns it wasn't let finish, by its
 name; and it publishes no wear the standard way (173 at 141 % says

@@ -3,7 +3,8 @@
 Es lo que permite probar un arreglo contra el volcado de otro equipo: si un
 proveedor leyera un solo archivo de `/sys` de la máquina que ejecuta la
 suite, o preguntara a su procesador, el test mezclaría dos equipos y podría
-decir que todo cuadra mezclando el i5 de la oficina con el 5800X3D de casa.
+decir que todo cuadra mezclando el i5 que ejecuta la suite con un 5800X3D
+volcado.
 """
 
 import builtins

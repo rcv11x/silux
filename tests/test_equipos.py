@@ -304,7 +304,7 @@ class TestEquiposVolcados(unittest.TestCase):
             with self.subTest(equipo=nombre):
                 self.assertEqual(self.volcar._what_anonymize_would_cover(f), [])
                 # Los de la máquina que ejecuta la suite: en el CI no son los
-                # del volcado, pero aquí, en la del autor, sí pueden serlo.
+                # del volcado, pero en la máquina que se volcó sí pueden serlo.
                 self.assertEqual(self.volcar.check(carpeta, set()), [])
 
     def test_ninguna_pieza_lleva_su_numero_de_serie(self):

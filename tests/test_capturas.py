@@ -1,9 +1,9 @@
-"""Lo que enseñaron las capturas de equipos que no son el del autor.
+"""Lo que enseñaron las capturas de dos equipos con otro hardware.
 
 Un Xeon E5-2650 v2 con una GTX 1660 Ti, y un portátil Ryzen 7445HS con una
 Radeon 740M integrada y una RTX 3050 dedicada. Cada caso de aquí es un dato
-que salía mal en una de las dos máquinas y que desde la del autor no se
-podía ver, porque su equipo no tiene ni dos gráficas, ni DDR3, ni Gentoo.
+que salía mal en una de las dos máquinas y que no se veía en los equipos de
+desarrollo, que no tienen ni dos gráficas, ni DDR3, ni Gentoo.
 """
 
 import unittest

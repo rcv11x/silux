@@ -6,8 +6,8 @@ entero leyendo el equipo volcado: lo que comprueba es que lo que cada
 proveedor abre está en el volcado, y que el volcado no lleva lo que no debe.
 
 Lo que se comprueba de cada volcado es lo que se vio en esa pieza: el
-5800X3D en casa (Limine, zstd, concentradores USB) y el i5-10400 en la
-oficina (GRUB, lzo-rle, solo teclado y ratón).
+5800X3D (Limine, zstd, concentradores USB) y el i5-10400 (GRUB, lzo-rle,
+solo teclado y ratón).
 """
 
 import pathlib

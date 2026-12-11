@@ -190,7 +190,7 @@ class TestEnLaPagina(unittest.TestCase):
             self.assertNotIn(_("board.pci.slot"), pagina.pci._headers)
             self.assertTrue(pagina.pci_pie.isVisible())
             self.assertEqual(pagina.pci_pie.text(), _("board.pci.slots.locked"))
-            # A promise only if the firmware keeps it: the office's MSI has
+            # A promise only if the firmware keeps it: an MSI H510M has
             # seven slot entries and none matches a device (December 2026).
             self.assertTrue(pagina.pci_pie.text().startswith("Si el firmware lo dice"))
             # Llegan los permisos con la página abierta: sale la columna.

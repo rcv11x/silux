@@ -185,7 +185,7 @@ class TestEmparejado(unittest.TestCase):
         self.assertIsNotNone(draft.modules[1].spd)
 
     def _t14(self, reading_part):
-        """The author's ThinkPad T14 Gen 2i: 8 GB soldered on the board and an
+        """A ThinkPad T14 Gen 2i: 8 GB soldered on the board and an
         8 GB SODIMM in the slot, which is the only SPD the bus has."""
         draft = self.Draft()
         draft.modules = [
@@ -759,7 +759,7 @@ class TestCodigosDeFabricante(unittest.TestCase):
 
 
 class TestTheT14sDump(unittest.TestCase):
-    """The author's ThinkPad T14 Gen 2i, from its prueba4 annex: 8 GB soldered
+    """A ThinkPad T14 Gen 2i, from its prueba4 annex: 8 GB soldered
     and a Kingston SODIMM, the only SPD on its bus. Its modules are SMBIOS's,
     which the annex (without permissions) does not carry: as its report with
     permissions gave them."""
@@ -875,7 +875,7 @@ class TestOnADump(unittest.TestCase):
     An all-in-one's dump (December 2026) told its memory to load spd5118:
     its chips' driver link was taken for none, because a dump doesn't copy
     the link's target, and which module to load was asked of the modinfo of
-    the office's Fedora, not of the dumped machine's."""
+    the Fedora running the suite, not of the dumped machine's."""
 
     EQUIPOS = pathlib.Path(__file__).parent / "fixtures" / "equipos"
 

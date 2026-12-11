@@ -5,7 +5,7 @@ Los valores son inventados. Los de documentación (192.0.2.x, 2001:db8::,
 sean de ninguna máquina, que es justo lo que el comprobador vigila.
 
 La auditoría del 19 de noviembre de 2026 encontró lo que el de antes no veía:
-media IPv6 de enlace de la oficina dentro de un test, porque solo buscaba IPv4
+media IPv6 de enlace de un equipo real dentro de un test, porque solo buscaba IPv4
 privadas y las direcciones físicas completas; y que lanzado desde otra carpeta
 daba su visto bueno sin haber mirado nada (F-M30).
 """

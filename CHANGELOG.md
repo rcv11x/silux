@@ -1520,8 +1520,8 @@ la lista de lo que Silux usa del sistema, que ahora se dice cuando falta.
   van al máximo del procesador. La velocidad del perfil se lee bien y vuelve a
   contar.
 - Arreglado: el chip SPD de un módulo Kingston no daba fabricante: la tabla
-  ponía a Kingston en otro banco de códigos JEDEC. Lo enseñó el módulo del
-  ThinkPad del autor.
+  ponía a Kingston en otro banco de códigos JEDEC. Lo enseñó el módulo de
+  un ThinkPad.
 
 ### Gráficos
 

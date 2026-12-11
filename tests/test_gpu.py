@@ -282,7 +282,7 @@ class TestOtrosDrivers(BancoDrm):
         self.assertEqual(gpu.clocks.core_max_hz, 1_150_000_000)
 
     def test_las_frecuencias_del_silicio_de_una_intel(self):
-        """RP0, RP1 y RPn, con los valores de la UHD 630 de la oficina."""
+        """RP0, RP1 y RPn, con los valores de una UHD 630."""
         self.tarjeta(0, ranura="0000:00:02.0", vendor="0x8086", device="0x9bc8",
                      gt_cur_freq_mhz="350", gt_max_freq_mhz="1100", gt_min_freq_mhz="350",
                      gt_RP0_freq_mhz="1100", gt_RP1_freq_mhz="350", gt_RPn_freq_mhz="350")
@@ -948,8 +948,8 @@ class TestMotoresDeLaTarjeta(unittest.TestCase):
 class TestMotivosDeIntel(unittest.TestCase):
     """`gt/gt0/throttle_reason_*` de i915.
 
-    Escrito con la documentación del kernel: la UHD 630 de la oficina no los
-    publica. Los archivos son los que nombra `intel_gt_sysfs_pm.c`, uno por
+    Escrito con la documentación del kernel: la UHD 630 del volcado
+    `i5-10400` no los publica. Los archivos son los que nombra `intel_gt_sysfs_pm.c`, uno por
     motivo con 0 o 1, y `throttle_reason_status` como resumen.
     """
 

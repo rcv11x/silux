@@ -3,7 +3,7 @@
 The installed helper and its polkit rule are files of the machine. Read
 straight, one installed here and older than the code made every dump's
 photo say «outdated», and five tests that open the window with a dump failed
-on the author's machines only: the CI has no helper installed.
+only on machines with the helper installed: the CI has none.
 """
 
 import os

@@ -3,7 +3,7 @@
 La columna de la cifra («4.6 GB de 15.9 GB») es una para todos los renglones
 y medía lo que su texto más ancho de ese momento: al pasar de «97 GB/s de
 644 GB/s» a «116 GB/s de 644 GB/s», el fondo gris de todas las barras
-encogía unos píxeles (en las capturas de casa-18/motores, de x=1195 a 1187).
+encogía unos píxeles (en unas capturas, de x=1195 a 1187).
 Ahora cada renglón reserva el ancho de lo más largo que puede llegar a
 decir, con cifras tabulares.
 """

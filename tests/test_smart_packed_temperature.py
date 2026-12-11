@@ -1,5 +1,5 @@
 """A SMART temperature packed in its raw value (194 and 190), shown as
-smartctl reads it by default: the office's KIOXIA-EXCERIA S read
+smartctl reads it by default: a KIOXIA-EXCERIA S read
 «72 · en crudo 176 094 576 668» where smartctl says «27 (Min/Max 14/41)».
 
 The raw value is Silux's reading of the drive; smartctl's 27 was another

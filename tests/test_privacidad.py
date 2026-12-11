@@ -1,7 +1,7 @@
 """Quitarle a una foto del equipo lo que señala a quien la sacó.
 
 Existe porque las capturas del repositorio llevaban dentro el nombre del
-equipo y el número de serie de la gráfica del autor. Los datos de entrada de
+equipo y el número de serie de su gráfica. Los datos de entrada de
 aquí abajo son inventados, de los rangos de documentación: escribir un caso
 de prueba copiando lo que uno tiene delante es justo como llegaron los otros
 al repositorio. Una captura acaba en un

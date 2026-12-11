@@ -559,8 +559,8 @@ class MemoryPage(ScrollPage):
                         + velocidad + resto)
             return _("memory.detail.needsroot")
         # Cuántos módulos, y no «2 de 4 zócalos»: la tabla del firmware
-        # declara ranuras que la placa no tiene (la H510M PRO-E de la oficina
-        # tiene dos y declara cuatro), y una vacía de verdad y una fantasma
+        # declara ranuras que la placa no tiene (una H510M PRO-E tiene dos y
+        # declara cuatro), y una vacía de verdad y una fantasma
         # son idénticas ahí. Sin permisos se dice lo mismo, del SPD.
         # En canal único la memoria rinde la mitad, y no lo dice nada en todo
         # el sistema. Va en la primera línea, no en la ficha de un módulo; y

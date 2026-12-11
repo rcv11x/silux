@@ -134,7 +134,7 @@ class TestLaOrden(unittest.TestCase):
                 self.assertEqual(installer.parse_exec(installer.exec_line(orden)), orden)
 
     def test_lee_la_que_escribe_otro_gestor(self):
-        # Así las escribe AppManager, el gestor de AppImage de la oficina.
+        # Así las escribe AppManager, un gestor de AppImage.
         self.assertEqual(installer.parse_exec('"/home/ana/AppImages/Silux" --no-sandbox %U'),
                          ("/home/ana/AppImages/Silux", "--no-sandbox"))
 
@@ -215,8 +215,8 @@ class TestInstalacion(_EnCasaFalsa):
 class TestReinstalar(_EnCasaFalsa):
     """Reinstalar tiene que dejar lo mismo que instalar en limpio.
 
-    En casa, con silux ya instalado de antes del cambio de logo, la barra de
-    tareas seguía con el icono viejo; y en la oficina el menú conservaba la
+    En un equipo con silux ya instalado de antes del cambio de logo, la barra
+    de tareas seguía con el icono viejo; y en otro el menú conservaba la
     entrada de cuando el proyecto se llamaba cpuz, que no abre nada.
     """
 
@@ -328,7 +328,7 @@ class TestElEstado(_EnCasaFalsa):
         self.assertEqual((estado.state, estado.target), ("elsewhere", str(otra)))
 
     def test_una_copia_que_ya_no_existe(self):
-        """Lo que se vio en casa: un acceso que no abre nada."""
+        """Lo que se vio en un equipo: un acceso que no abre nada."""
         installer.install(DEL_APPIMAGE)
         self._cambiar_exec("/home/ana/AppImages/Silux-vieja.AppImage")
         self.assertEqual(self._estado(), "broken")
@@ -391,7 +391,7 @@ class TestIconoDeLaVentana(unittest.TestCase):
     def test_el_icono_del_tema_no_gana_al_del_paquete(self):
         """Un icono «silux» instalado en el tema puede ser de una versión vieja.
 
-        En casa la barra de tareas de Plasma enseñaba el logo anterior con la
+        En un equipo, la barra de tareas de Plasma enseñaba el logo anterior con la
         aplicación nueva abierta: la ventana se presentaba con el icono que
         encontraba en el tema, el de la última instalación, mientras la barra
         lateral pintaba el del paquete. El del paquete es siempre el de esta

@@ -321,7 +321,7 @@ class TestQueLlegueALaPantalla(unittest.TestCase):
                              "el voltaje no tiene dónde pintarse en la ficha")
 
     def test_un_voltaje_medido_se_ve(self):
-        """1,1 V es lo que dio el 5800X3D del autor por MSR."""
+        """1,1 V es lo que dio un 5800X3D por MSR."""
         celda = self._celda(self._pagina(1.1), "cpu.field.voltage")
         self.assertIn("1.100", celda.text())
 

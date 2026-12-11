@@ -29,7 +29,7 @@ atexit.register(shutil.rmtree, CAJA, ignore_errors=True)
 os.environ["LANGUAGE"] = "es"
 
 # A monitor's maker comes from the system's pnp.ids (hwdata): «LGD» was LG
-# Display on the office's Fedora and stayed «LGD» on the CI's Ubuntu 22.04,
+# Display on a Fedora and stayed «LGD» on the CI's Ubuntu 22.04,
 # and a dump's reference depended on the machine running the suite. It reads
 # one copy, hwdata 0.413's, wherever it runs.
 from silux import edid as _edid  # noqa: E402

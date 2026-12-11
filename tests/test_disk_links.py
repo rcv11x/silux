@@ -2,7 +2,7 @@
 named in `render`, shown in Storage, and what the disk test measures a
 share of.
 
-The SATA one is this office's i5-10400: its port's `sata_spd` and its SSD's
+The SATA one is an i5-10400's: its port's `sata_spd` and its SSD's
 IDENTIFY (serial words at zero), added to that machine's dump. The USB ones
 are what the dumps of a Celeron N4000 (5 Gb/s) and an Athlon 3000G (480
 Mb/s) already carried.

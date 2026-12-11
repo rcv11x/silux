@@ -106,7 +106,7 @@ class TestLaTabla(unittest.TestCase):
 
 class TestTheMakersNamesAreTheSuites(unittest.TestCase):
     """A monitor's maker comes from pnp.ids, the system's hwdata: «LGD» was
-    LG Display on the office's Fedora and stayed «LGD» on the CI's Ubuntu
+    LG Display on a Fedora and stayed «LGD» on the CI's Ubuntu
     22.04, and a laptop's reference held in one and not in the other. The
     suite reads one copy (tests/__init__.py)."""
 
