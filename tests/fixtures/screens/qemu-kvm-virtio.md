@@ -34,6 +34,7 @@ Sin sensores de temperatura
 ### Red
 
 ens18 · 192.168.1.120
+Red Hat Virtio network device
 ↓ 0 B/s ↑ 0 B/s
 
 ### Placa base
@@ -299,6 +300,7 @@ Es un disco virtual: no tiene temperatura, horas, lo escrito ni desgaste propios
 ## Red
 
 ens18 · 192.168.1.120
+Red Hat Virtio network device
 puerta 192.168.1.1 · 1 de 1 activa
 - Bajando: 0 B/s (ninguno descartado)
 - Subiendo: 0 B/s
@@ -324,8 +326,8 @@ puerta 192.168.1.1 · 1 de 1 activa
 - Dirección física: 00:00:5e:00:53:af
 - MTU: 1500
 - Driver: virtio_net
-
-El kernel no publica modelo ni ranura PCI de esta interfaz.
+- Modelo: Red Hat Virtio network device
+- Ranura PCI: 0000:06:12.0
 
 ### Interfaces virtuales
 

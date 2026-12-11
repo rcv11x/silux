@@ -60,10 +60,12 @@ def lookup(
     if sysroot.active() and not sysroot.did_record("pciids"):
         names = _lookup(pair_list, subs)           # a dump older than this recording
     else:
-        query = "|".join(_key(k) for k in (*pair_list, *subs))
+        wanted = [_key(k) for k in (*pair_list, *subs)]
         flat = sysroot.recorded(
-            "pciids", query,
+            "pciids", "|".join(wanted),
             lambda: {_key(k): list(v) for k, v in _lookup(pair_list, subs).items()})
+        if flat is None and sysroot.active():
+            flat = _from_other_answers(set(wanted))
         names = {tuple(int(n, 16) for n in lookup_key.split(":")): tuple(value_text)
                    for lookup_key, value_text in (flat or {}).items()}
     # A dump's answer without its model: the dumper takes out what it could
@@ -74,6 +76,20 @@ def lookup(
         if pair not in names and pair in NOT_IN_PCI_IDS:
             names[pair] = NOT_IN_PCI_IDS[pair]
     return names
+
+
+def _from_other_answers(wanted: set[str]) -> dict:
+    """A mounted dump's names for ids it was asked about in another question.
+
+    The dump keeps each question whole, with the ids asked together; a newer
+    Silux that asks for one of them alone (a virtio network card's, through
+    its PCI parent) found nothing. An id's name in pci.ids doesn't depend on
+    what it was asked with."""
+    found: dict = {}
+    for question in sysroot.recorded_keys("pciids"):
+        answer = sysroot.recorded("pciids", question, dict) or {}
+        found.update((key, value) for key, value in answer.items() if key in wanted)
+    return found
 
 
 # Answers by question and by file version (path, mtime, size). Scanning

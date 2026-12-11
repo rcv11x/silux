@@ -288,13 +288,27 @@ def _device_path(base: pathlib.Path) -> pathlib.Path:
 def _pci_card(base: pathlib.Path) -> Optional[pathlib.Path]:
     """The PCI card behind the interface: its own `device`, or for a WWAN
     modem, the card up its chain (MHI sits between them). Other chains are
-    not climbed: above an SDIO Wi-Fi is the SD controller, another card."""
+    not climbed: above an SDIO Wi-Fi is the SD controller, another card.
+
+    A virtio network device (`subsystem` → `virtio`, «virtio5») sits on the
+    virtio bus its PCI function creates: the card is its parent. Told by
+    what it publishes, not by its folder's name."""
     device = _device_path(base)
     if _PCI_ADDRESS.fullmatch(device.name):
         return device
     if "wwan" in device.parts:
         return next((p for p in device.parents if _PCI_ADDRESS.fullmatch(p.name)), None)
+    if _subsystem(device) == "virtio" and _PCI_ADDRESS.fullmatch(device.parent.name):
+        return device.parent
     return None
+
+
+def _subsystem(device: pathlib.Path) -> Optional[str]:
+    """The bus a device is on, by its `subsystem` link: «pci», «virtio»…"""
+    try:
+        return os.path.basename(os.readlink(device / "subsystem"))
+    except OSError:
+        return None
 
 
 def _has_wired_port(bridge: str) -> bool:
