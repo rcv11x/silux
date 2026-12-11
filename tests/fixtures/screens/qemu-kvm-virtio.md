@@ -284,7 +284,7 @@ Ocupado 7.9 GB · Libre 98.4 GB · Reservado 1.1 GB
 - Modelo: QEMU HARDDISK
 - Fabricante: QEMU
 - Tipo: Virtual
-- Conexión: —
+- Conexión: virtio-scsi
 - Capacidad: 107 GB
 
 Es un disco virtual: no tiene temperatura, horas, lo escrito ni desgaste propios, y lo que contestaría a un diagnóstico se lo inventa el hipervisor.

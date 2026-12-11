@@ -1223,8 +1223,9 @@ def placeholder_note(chip: str, readings, fahrenheit: bool = False) -> str:
 
 
 # How each bus is written. The kernel gives them in lower case, and putting
-# them all in capitals leaves «NVME» next to a properly written «NVMe».
-_BUSES = {"nvme": "NVMe"}
+# them all in capitals leaves «NVME» next to a properly written «NVMe». The
+# virtio ones as QEMU and the kernel write them.
+_BUSES = {"nvme": "NVMe", "virtio-scsi": "virtio-scsi", "virtio-blk": "virtio-blk"}
 
 
 def disk_bus(transport: Optional[str]) -> str:

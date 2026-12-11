@@ -542,6 +542,24 @@ def _transport(base: pathlib.Path, name: str) -> Optional[str]:
                               ("/nvme", "nvme"), ("/mmc", "mmc")):
         if marker in path:
             return bus
+    return _virtio_transport(pathlib.Path(path))
+
+
+# A hypervisor's disk on the virtio bus, by the driver of the virtio device
+# above it: SCSI over virtio, or virtio's own block device.
+_VIRTIO_DRIVERS = {"virtio_scsi": "virtio-scsi", "virtio_blk": "virtio-blk"}
+
+
+def _virtio_transport(device: pathlib.Path) -> Optional[str]:
+    """«virtio-scsi» or «virtio-blk»: the nearest device up the chain on the
+    virtio bus (its `subsystem` link), and the driver bound to it."""
+    for node in (device, *device.parents):
+        try:
+            if os.path.basename(os.readlink(node / "subsystem")) != "virtio":
+                continue
+            return _VIRTIO_DRIVERS.get(os.path.basename(os.readlink(node / "driver")))
+        except OSError:
+            continue
     return None
 
 
