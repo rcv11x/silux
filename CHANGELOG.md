@@ -41,8 +41,8 @@ que hace falta.
 - Una gráfica que va con menos líneas de las que admiten ella y su ranura (× 4 en una × 16) lo dice en su cabecera, en Inicio y en Gráficos; el máximo, al pasar el ratón
 - El voltaje de la red que mide una fuente Corsair (230 V) ya no sale como «—» en Sensores
 - Los sensores de una fuente Corsair salen con su nombre («Voltaje de entrada», «Salida +12 V», «Potencia total»…) y no con las abreviaturas del driver, y sus voltajes con los decimales que tienen sentido (230 V, 12.11 V)
-- Varias placas USB con el mismo driver (dos Commander PRO de Corsair) salen en Sensores cada una con su nombre, y no juntas con las etiquetas numeradas
-- Los sensores de un aparato USB que no es de la placa (una placa o una fuente Corsair) se reconocen ahora por el puerto donde está enchufado: quien tenga fijado alguno tendrá que volver a fijarlo
+- Varias controladoras Corsair con el mismo driver (dos Commander PRO) salen en Sensores cada una con su nombre, y no juntas con las etiquetas numeradas
+- Los sensores de un aparato USB que no es de la placa (una controladora o una fuente Corsair) se reconocen ahora por el puerto donde está enchufado: quien tenga fijado alguno tendrá que volver a fijarlo
 - Un monitor sin EDID enseña la frecuencia de refresco a la que va
 - El aviso de nouveau ya no promete la memoria de la tarjeta, que no llega en las anteriores a Kepler
 - Dispositivos da el fabricante de un aparato USB aunque `usb.ids` no tenga su producto
