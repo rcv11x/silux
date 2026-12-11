@@ -760,7 +760,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | CÁMARA | TIPO |
 |---|---|
 | UGREEN Camera 4K | conectada |
-| UVC Camera (046d | conectada |
+| Webcam C310 | conectada |
 
 ### Bluetooth
 

@@ -221,7 +221,10 @@ class ConnectedDevices(Provider):
         # device they hang from. A virtual camera hangs from none.
         groups: dict[str, list] = {}
         for path in sorted(glob.glob(os.path.join(sysroot.path("/sys/class/video4linux"), "video*"))):
-            name = (read_text(f"{sysroot.unrooted(path)}/name") or "").split(":")[0].strip()
+            # V4L2 adds what each node is after «: » («Integrated Camera:
+            # Integrated C»). A bare «:» is no separator: the UVC driver's own
+            # name for a camera that writes none is «UVC Camera (046d:081b)».
+            name = (read_text(f"{sysroot.unrooted(path)}/name") or "").split(": ")[0].strip()
             link = pathlib.Path(path, "device")
             try:
                 physical = str(link.resolve()) if link.exists() else None
@@ -229,6 +232,11 @@ class ConnectedDevices(Provider):
                 physical = None
             # A USB device's interfaces («…:1.0», «…:1.2») are the same device.
             key = re.sub(r":\d+\.\d+$", "", physical) if physical else f"virtual:{name}"
+            if physical and UVC_FILLER.fullmatch(name):
+                # That filler (`uvc_probe`, drivers/media/usb/uvc/uvc_driver.c):
+                # the name usb.ids gives it, as the USB list does. The node
+                # hangs from an interface; the device is its parent.
+                name = _listed_product(sysroot.unrooted(os.path.dirname(physical))) or name
             group = groups.setdefault(key, [name, 0, physical is None])
             group[1] += 1
         return [Camera(name=name or None, nodes=nodes, virtual=virtual)
@@ -273,6 +281,9 @@ def _listed_product(node: str) -> Optional[str]:
 
 # The USB video class: a camera.
 VIDEO_CLASS = "0e"
+
+# The UVC driver's name for a camera that writes no product of its own.
+UVC_FILLER = re.compile(r"UVC Camera \([0-9a-f]{4}:[0-9a-f]{4}\)")
 
 
 def _is_camera_mic(line: str) -> bool:
