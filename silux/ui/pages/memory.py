@@ -615,7 +615,11 @@ class MemoryPage(ScrollPage):
         # tarjeta explica otra cosa y se queda.
         apartada = (self._sin_avisos_de_permisos and state.supported
                     and not state.already_root)
-        if snapshot.modules or apartada:
+        # A virtual machine has no modules to read: its subtitle says so, and
+        # asking for permissions to read them contradicted it. Nothing counts
+        # it as missing either (no permission note).
+        virtual = bool(snapshot.cpu.types) and snapshot.cpu.types[0].in_virtual_machine
+        if snapshot.modules or apartada or virtual:
             self.elevation.hide()
             return
 

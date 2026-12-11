@@ -25,6 +25,15 @@ class TestVirtualMachineRows(unittest.TestCase):
                 self.assertNotIn("- Temperatura: —", cpu)
                 self.assertNotIn("- BIOS de video: —", graphics)
 
+    def test_memory_asks_for_no_permissions_for_modules_it_says_do_not_exist(self):
+        # «Memoria de una máquina virtual: no hay módulos que leer» sat above
+        # «Lo que falta necesita permisos» for the SMBIOS table (B5).
+        for dump in VMS:
+            with self.subTest(dump=dump):
+                memory = screens.section(EQUIPOS / dump, "Memoria")
+                self.assertIn("no hay módulos que leer", memory)
+                self.assertNotIn("Lo que falta necesita permisos", memory)
+
     def test_each_one_is_named(self):
         for dump in VMS:
             with self.subTest(dump=dump):

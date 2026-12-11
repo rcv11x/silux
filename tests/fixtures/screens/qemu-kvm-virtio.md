@@ -205,11 +205,6 @@ Disponible 3.7 GiB · intercambio 0 B de 2.9 GiB
 
 Sin medir todavía.
 
-### Lo que falta necesita permisos
-
-El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
-El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
-
 ## Gráficos
 
 ### Virtio 1.0 GPU

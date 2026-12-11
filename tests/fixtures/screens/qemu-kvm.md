@@ -196,11 +196,6 @@ Disponible 3.4 GiB · sin intercambio
 
 Sin medir todavía.
 
-### Lo que falta necesita permisos
-
-El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
-El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
-
 ## Gráficos
 
 ### QEMU Standard VGA
