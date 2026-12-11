@@ -6,6 +6,26 @@ versions in Spanish.
 
 ---
 
+## Unreleased
+
+### ✨ Improved
+
+- Hovering a Chromebook's or a Steam Deck's embedded controller (EC) in Sensors says what it is and what it publishes
+
+### 🐛 Fixed
+
+- In a virtual machine, CPU no longer shows "Frequency: —" or "Temperature: —", nor Graphics "Video BIOS: —": what the hypervisor doesn't give is named at the foot
+- In a virtual machine, Memory no longer asks for permissions to read modules it doesn't have
+- A virtio network card shows its model and its PCI slot
+- A virtio disk says its connection ("virtio-scsi", "virtio-blk")
+- Sensors no longer names a device by its driver: a Corsair power supply shows by its model, and a Chromebook's or a Steam Deck's EC as such, with the Steam Deck's labels in words
+- Corsair Commander PRO controllers give each fan's type ("Fan 5 · 4-pin") and what each voltage measures ("SATA 12 V"), and no longer say the driver doesn't know
+- Sensors names the system memory a graphics card uses (GTT) as Graphics does: it said "memory lent to the system", backwards
+- An integrated GPU's LPDDR5 memory no longer shows an "effective" rate with no source
+- A maker that only repeats what's already said no longer shows twice: "Assembled by" equal to the maker, or an adapter with its name repeated
+- A camera's name is no longer cut at its first colon, and one that writes none shows the name in `usb.ids` ("Webcam C310")
+- The sound card of a USB device that writes no name, like a webcam's microphone, shows the name in `usb.ids`, as the USB list does
+
 ## 2026.12.11 (2026-12-11)
 
 ### ✨ Improved

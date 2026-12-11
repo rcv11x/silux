@@ -14,6 +14,26 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### ✨ Mejoras
+
+- Al pasar el ratón por el controlador embebido (EC) de un Chromebook o de una Steam Deck, Sensores dice qué es y qué publica
+
+### 🐛 Arreglos
+
+- En una máquina virtual, CPU ya no enseña «Frecuencia: —» ni «Temperatura: —», ni Gráficos «BIOS de video: —»: lo que el hipervisor no da se dice al pie
+- En una máquina virtual, Memoria ya no pide permisos para leer unos módulos que no tiene
+- Una tarjeta de red virtio enseña su modelo y su ranura PCI
+- Un disco virtio dice su conexión («virtio-scsi», «virtio-blk»)
+- Sensores ya no nombra un aparato por su driver: una fuente Corsair sale por su modelo, y el EC de un Chromebook o de una Steam Deck como tal, con las etiquetas de la Steam Deck en palabras
+- Las controladoras Commander PRO de Corsair dicen el tipo de cada ventilador («Ventilador 5 · 4 pines») y qué mide cada voltaje («SATA 12 V»), y ya no dicen que el driver no lo sabe
+- Sensores llama a la memoria del sistema que usa una gráfica (GTT) como Gráficos: decía «memoria prestada al sistema», al revés
+- La memoria LPDDR5 de una gráfica integrada ya no enseña unos «Gbps efectivos» que no tienen fuente
+- Un fabricante que solo repite lo ya dicho ya no sale dos veces: «Ensamblada por» igual que el fabricante, o un adaptador con su nombre repetido
+- El nombre de una cámara ya no se corta en sus primeros dos puntos, y la que no escribe el suyo sale con el de `usb.ids` («Webcam C310»)
+- La tarjeta de sonido de un aparato USB que no escribe su nombre, como el micrófono de una webcam, sale con el de `usb.ids`, como en la lista USB
+
 ## 2026.12.11 (2026-12-11)
 
 ### ✨ Mejoras
