@@ -1238,8 +1238,9 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
     así que CPUID con ella y `/proc/cpuinfo` sin ella es «desactivada en la
     BIOS», con cómo activarla. Caso real de Intel: el volcado
     `celeron-g3900-kernel7` (VMX en CPUID, sin `vmx` en `/proc/cpuinfo` y
-    «VMX (outside TXT) disabled by BIOS» en los errores del kernel), y
-    `i5-8600k`, igual; falta uno de AMD.
+    «VMX (outside TXT) disabled by BIOS» en los errores del kernel),
+    `i5-8600k` e `i5-2450m` (un IdeaPad Z470, con el kernel 6.18 LTS),
+    igual; falta uno de AMD.
   - La latencia de caché en ciclos y en curva (latencia según el tamaño de
     los datos), que enseñe dónde acaba cada nivel, como AIDA64.
   - El ancho de banda de la memoria con instrucciones vectoriales: lectura,
