@@ -772,7 +772,7 @@ SENSORES · 64 en 4 dispositivos
     - SoC · 600.0 MHz
   - Ocupación
     - Memoria de video · 1959.0 MiB
-    - Memoria prestada al sistema · 161.0 MiB
+    - Memoria del sistema (GTT) · 161.0 MiB
 - Red (enp1s0f0u8)
   - Tráfico
     - Bajada · 42.9 kB/s

@@ -2111,7 +2111,7 @@
   "sensor.gpu.vrmem": "Memory regulator",
   "sensor.gpu.vrsoc": "SoC regulator",
   "sensor.gpucore": "Core",
-  "sensor.gtt": "Memory lent to the system",
+  "sensor.gtt": "System memory (GTT)",
   "sensor.hotspot": "Hotspot",
   "sensor.igpu": "Integrated graphics",
   "sensor.imc.read": "Memory read",

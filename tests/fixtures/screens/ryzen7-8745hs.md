@@ -751,7 +751,7 @@ SENSORES · 58 en 6 dispositivos
     - Memoria (media) · 2800.0 MHz
   - Ocupación
     - Memoria de video · 1613.0 MiB
-    - Memoria prestada al sistema · 202.0 MiB
+    - Memoria del sistema (GTT) · 202.0 MiB
 - Lexar SSD NM790 1TB
   - Temperaturas
     - Del disco · 33.9 °C

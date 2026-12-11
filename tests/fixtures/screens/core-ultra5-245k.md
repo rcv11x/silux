@@ -978,7 +978,7 @@ SENSORES · 87 en 7 dispositivos
     - SoC · 600.0 MHz
   - Ocupación
     - Memoria de video · 2392.0 MiB
-    - Memoria prestada al sistema · 239.0 MiB
+    - Memoria del sistema (GTT) · 239.0 MiB
 - Vi3000 Internal PCIe NVMe M.2 SSD 1TB
   - Temperaturas
     - Del disco · 39.9 °C

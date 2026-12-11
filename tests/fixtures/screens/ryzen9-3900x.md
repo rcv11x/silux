@@ -920,7 +920,7 @@ SENSORES · 124 en 11 dispositivos
     - SoC · 960.0 MHz
   - Ocupación
     - Memoria de video · 7245.0 MiB
-    - Memoria prestada al sistema · 912.0 MiB
+    - Memoria del sistema (GTT) · 912.0 MiB
 - Samsung SSD 970 EVO Plus 500GB (nvme0n1)
   - Temperaturas
     - Del disco · 37.9 °C

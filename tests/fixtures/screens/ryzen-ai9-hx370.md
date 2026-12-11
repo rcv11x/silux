@@ -789,7 +789,7 @@ SENSORES · 76 en 9 dispositivos
     - SoC · 684.0 MHz
   - Ocupación
     - Memoria de video · 482.0 MiB
-    - Memoria prestada al sistema · 588.0 MiB
+    - Memoria del sistema (GTT) · 588.0 MiB
 - WD Blue SN5100 1TB
   - Temperaturas
     - Del disco · 17.9 °C

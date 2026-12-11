@@ -998,7 +998,7 @@ SENSORES · 160 en 13 dispositivos
     - SoC · 600.0 MHz
   - Ocupación
     - Memoria de video · 4453.0 MiB
-    - Memoria prestada al sistema · 538.0 MiB
+    - Memoria del sistema (GTT) · 538.0 MiB
 - Samsung SSD 980 PRO 2TB (nvme0n1)
   - Temperaturas
     - Del disco · 51.9 °C

@@ -639,7 +639,7 @@ SENSORES · 21 en 4 dispositivos
     - Núcleo · 400.0 MHz
   - Ocupación
     - Memoria de video · 372.0 MiB
-    - Memoria prestada al sistema · 140.0 MiB
+    - Memoria del sistema (GTT) · 140.0 MiB
 - Red (enp37s0)
   - Tráfico
     - Bajada · 0.0 kB/s

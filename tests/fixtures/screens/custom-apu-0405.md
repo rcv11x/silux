@@ -724,7 +724,7 @@ SENSORES · 48 en 10 dispositivos
     - Núcleo · 200.0 MHz
   - Ocupación
     - Memoria de video · 769.0 MiB
-    - Memoria prestada al sistema · 237.0 MiB
+    - Memoria del sistema (GTT) · 237.0 MiB
 - NX-1TB 2230
   - Temperaturas
     - Del disco · 40.9 °C

@@ -686,7 +686,7 @@ SENSORES · 44 en 8 dispositivos
     - Núcleo · 200.0 MHz
   - Ocupación
     - Memoria de video · 386.0 MiB
-    - Memoria prestada al sistema · 179.0 MiB
+    - Memoria del sistema (GTT) · 179.0 MiB
 - WD PC SN740 SDDPTQD-1T00
   - Temperaturas
     - Del disco · 61.9 °C

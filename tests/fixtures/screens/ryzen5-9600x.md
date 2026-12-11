@@ -771,7 +771,7 @@ SENSORES · 61 en 6 dispositivos
     - SoC · 505.0 MHz
   - Ocupación
     - Memoria de video · 1976.0 MiB
-    - Memoria prestada al sistema · 200.0 MiB
+    - Memoria del sistema (GTT) · 200.0 MiB
 - KINGSTON SNV3S500G (nvme0n1)
   - Temperaturas
     - Del disco · 34.9 °C

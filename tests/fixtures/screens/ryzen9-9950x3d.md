@@ -1011,7 +1011,7 @@ SENSORES · 145 en 7 dispositivos
     - SoC · 1280.0 MHz
   - Ocupación
     - Memoria de video · 2870.0 MiB
-    - Memoria prestada al sistema · 265.0 MiB
+    - Memoria del sistema (GTT) · 265.0 MiB
 - Radeon 610M
   - Temperaturas
     - Borde · 47.0 °C
@@ -1029,7 +1029,7 @@ SENSORES · 145 en 7 dispositivos
     - Memoria (media) · 3000.0 MHz
   - Ocupación
     - Memoria de video · 41.0 MiB
-    - Memoria prestada al sistema · 25.0 MiB
+    - Memoria del sistema (GTT) · 25.0 MiB
 - CT2000E100SSD8
   - Temperaturas
     - Del disco · 38.9 °C
