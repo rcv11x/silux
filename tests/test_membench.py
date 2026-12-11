@@ -250,6 +250,31 @@ if __name__ == "__main__":
     unittest.main()
 
 
+# How much faster than the level before it a level may come out. On a shared
+# virtual machine, the CI's, the L3 measured goes almost to RAM, and noise
+# turned the order: 122.6 ns against 119.6 on 11 December 2026. A chain that
+# fits in a cache comes out far below the level it should be.
+NOISE = 0.05
+
+
+def _out_of_order(times: list[float], noise: float = NOISE) -> list[tuple[float, float]]:
+    """Each level that took clearly less than the one before it, with it."""
+    return [(before, after) for before, after in zip(times, times[1:])
+            if after < before * (1 - noise)]
+
+
+class TestTheOrderOfTheLevels(unittest.TestCase):
+    """The rule `TestLatencias` measures with, on figures already measured."""
+
+    def test_the_ci_s_l3_as_slow_as_ram_is_not_a_false_measure(self):
+        # The CI's run of 11 December 2026: L1, L2, L3 and RAM.
+        self.assertEqual(_out_of_order([1.1, 3.8, 122.6, 119.6]), [])
+
+    def test_ram_measured_inside_a_cache_still_is(self):
+        # A RAM chain that fits in the L3 measures the L3 again, or less.
+        self.assertEqual(_out_of_order([0.9, 2.7, 12.3, 10.0]), [(12.3, 10.0)])
+
+
 class TestLatencias(unittest.TestCase):
     """Lo que tarda un acceso que el procesador no puede adelantar.
 
@@ -289,7 +314,7 @@ class TestLatencias(unittest.TestCase):
         donde hay 76.
         """
         tiempos = [l.nanoseconds for l in self.salidas]
-        self.assertEqual(tiempos, sorted(tiempos),
+        self.assertEqual(_out_of_order(tiempos), [],
                          f"los niveles no van de menos a más: {tiempos}")
 
     def test_el_bloque_de_la_ram_no_cabe_en_la_cache(self):
