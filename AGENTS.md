@@ -19,7 +19,9 @@ Spanish, the project's original language.
    never carry the machine's name, user, addresses, serial numbers or
    anything else that identifies a person. `tools/comprobar_privacidad.py`
    must pass before anything is published, and screenshots use
-   `--anonymous`.
+   `--anonymous`. Neither the repository nor a commit message names a
+   report by its code or says whose a machine is, the author's included:
+   check both before every push.
 3. **Every fix comes with its test**, seen failing without the fix, and its
    case in a dump when it comes from hardware.
 4. **No fix breaks another machine.** The whole suite runs against every
@@ -49,7 +51,7 @@ uv sync --extra gui                     # development environment: pytest and Py
 uv pip install ./native/silux_bench     # the native module of the memory and disk tests (needs Rust)
 python3 -m silux.ui.app                 # the interface
 python3 -m silux.cli                    # terminal dump; --json, --sensors, --report FILE
-QT_QPA_PLATFORM=offscreen uv run pytest -n 4 -m "not a_solas"  # the suite
+QT_QPA_PLATFORM=offscreen uv run pytest -n N -m "not a_solas"  # the suite; N: see Tests
 QT_QPA_PLATFORM=offscreen uv run pytest -m a_solas               # the tests that measure, alone
 ```
 
@@ -62,7 +64,9 @@ container (`tools/build_appimage.py --container`); why is in
 ## How work is done here
 
 **Tests.**
-- Run one suite at a time, with `-n 4` at most: each process loads Qt.
+- Run one suite at a time, with as many workers (`-n`) as the machine's
+  memory allows: each one loads Qt. What each machine takes is in
+  `contexto-privado.md`, the private notes `CLAUDE.md` imports.
 - Never pipe test output without `set -o pipefail`, and never commit in the
   same command as the tests: check their exit code first.
 - A check nobody has seen fail isn't a check. No test builds by hand a state
@@ -110,7 +114,7 @@ told by what it publishes (its `subsystem` link, `idVendor`, `driver`,
 `class`), never by the shape of its folder's name: an I2C device «10-0050»
 looks like a USB one «6-8.1».
 
-**Language.** The interface is in neutral Spanish and English: 2733 keys,
+**Language.** The interface is in neutral Spanish and English: 2740 keys,
 none untranslated. All text goes through `_()` with symbolic keys
 (`cpu.card.clocks`); never in a module constant, and `_` is never a
 throwaway variable. Logic never decides on translated text. Formatting
