@@ -1005,6 +1005,11 @@ lo necesita.
   subclase sea la de arranque (la 01, la única en la que el protocolo
   significa algo según HID 1.11), y los volcados no guardan
   `bInterfaceSubClass`: con ella se reconocería el mando.
+* `providers/devices.py` · baja · un adaptador Wi-Fi USB de Realtek
+  (`rtw88_8821au`) sale como «propio del fabricante»: su clase es 0xff, pero
+  su interfaz publica una carpeta `net/`. Un aparato se conoce por lo que
+  publica: una interfaz con `net/` es de red. Se ve en
+  `ryzen3-4100-acpi-cpufreq`.
 * `volcado.py` · baja · el anonimizado cubre como `/media/unidadN` montajes
   del sistema que no están en `_SYSTEM_MOUNTS` (un subvolumen en
   `/var/tmp`), y el anexo numera las unidades en otro orden que el texto del
