@@ -105,7 +105,7 @@ Ryzen 5 (Granite Ridge) · AM5 (LGA-1718) · TSMC N4 · x86_64
 
 - Frecuencia: 3.43 GHz
 - Multiplicador: × 34.3
-- Base: 3.90 GHz × 39.0
+- Base: 3.90 GHz × 39.0 · según el firmware (CPPC)
 - Mínima: 600 MHz × 6.0
 - Máxima (kernel): 5.48 GHz × 54.8
 - Máxima (silicio): 5.40 GHz · según AMD

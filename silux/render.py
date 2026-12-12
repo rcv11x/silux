@@ -3778,7 +3778,13 @@ def base_clock(clocks: Clocks) -> str:
     base = clock_and_multiplier(clocks.base_hz, clocks.base_multiplier)
     if clocks.base_hz and clocks.factory_base_hz:
         return _("cpu.clock.base.set").format(base=base, factory=hz(clocks.factory_base_hz))
+    if clocks.base_hz and clocks.base_from in BASE_SOURCES:
+        return _(BASE_SOURCES[clocks.base_from]).format(base=base)
     return base
+
+
+# Where a base came from, when the screen says it (`Clocks.base_from`).
+BASE_SOURCES = {"cppc": "cpu.clock.base.cppc"}
 
 
 def configured_base(clocks: Clocks) -> Optional[str]:

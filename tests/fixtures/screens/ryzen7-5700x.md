@@ -107,7 +107,7 @@ Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
 
 - Frecuencia: 3.35 GHz
 - Multiplicador: × 33.5
-- Base: 3.40 GHz × 34.0
+- Base: 3.40 GHz × 34.0 · según el firmware (CPPC)
 - Mínima: 562 MHz × 5.6
 - Máxima (kernel): 4.67 GHz × 46.6
 - Máxima (silicio): 4.60 GHz · según AMD

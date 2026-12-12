@@ -153,6 +153,9 @@ class Clocks:
     favoured_cpus: tuple[int, ...] = ()
     others_max_hz: Optional[int] = None
     base_hz: Optional[int] = None
+    # Where the base came from when it says so on screen: "cppc", the
+    # firmware's nominal performance.
+    base_from: Optional[str] = None
     # The base at the TDP the machine is configured to now (intel_pstate's
     # `base_frequency`, HWP's guaranteed performance). A laptop whose maker
     # sets a lower TDP gets a lower base than the specification's.

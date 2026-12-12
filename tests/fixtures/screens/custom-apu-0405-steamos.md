@@ -99,7 +99,7 @@ Van Gogh · BGA (soldado) · TSMC N7FF · x86_64
 
 - Frecuencia: 1.95 GHz
 - Multiplicador: × 19.5
-- Base: 2.80 GHz × 28.0
+- Base: 2.80 GHz × 28.0 · según el firmware (CPPC)
 - Mínima: 412 MHz × 4.1
 - Máxima (kernel): 3.50 GHz × 35.0
 - Máxima (silicio): 3.50 GHz × 35.0

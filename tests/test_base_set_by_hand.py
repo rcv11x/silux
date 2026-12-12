@@ -74,8 +74,9 @@ class TestBaseSetByHand(unittest.TestCase):
         clocks = shared_snapshot(EQUIPOS / "5800x3d").cpu.types[0].clocks
         self.assertEqual(round(clocks.max_turbo_hz / 1e7), 455)
         self.assertIsNone(clocks.factory_base_hz)
-        self.assertEqual(render.base_clock(clocks),
-                         render.clock_and_multiplier(clocks.base_hz, clocks.base_multiplier))
+        # Not «set in the BIOS»: only where it comes from, the firmware's CPPC.
+        self.assertEqual(render.base_clock(clocks), _("cpu.clock.base.cppc").format(
+            base=render.clock_and_multiplier(clocks.base_hz, clocks.base_multiplier)))
 
 
 if __name__ == "__main__":

@@ -98,7 +98,7 @@ Ryzen 3 (Renoir) · AM4 · TSMC N7FF · x86_64
 
 - Frecuencia: 3.78 GHz
 - Multiplicador: × 37.8
-- Base: 3.80 GHz × 38.0
+- Base: 3.80 GHz × 38.0 · según el firmware (CPPC)
 - Mínima: 1.40 GHz × 14.0
 - Máxima (kernel): 3.80 GHz × 38.0
 - Máxima (silicio): 4.00 GHz · según AMD

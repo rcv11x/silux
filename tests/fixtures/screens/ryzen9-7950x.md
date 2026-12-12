@@ -125,7 +125,7 @@ Ryzen 9 (Raphael) · AM5 (LGA-1718) · TSMC N5 · x86_64
 
 - Frecuencia: 5.07 GHz
 - Multiplicador: × 50.7
-- Base: 4.50 GHz × 45.0
+- Base: 4.50 GHz × 45.0 · según el firmware (CPPC)
 - Mínima: 425 MHz × 4.3
 - Máxima (kernel): 5.88 GHz × 58.8
 - Máxima (silicio): 5.70 GHz · según AMD

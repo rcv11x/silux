@@ -117,7 +117,7 @@ Ryzen AI 9 (Strix Point) · FP8 · TSMC N4P · x86_64
 
 - Frecuencia: 1.13 GHz
 - Multiplicador: × 11.3
-- Base: 2.00 GHz × 20.0
+- Base: 2.00 GHz × 20.0 · según el firmware (CPPC)
 - Mínima: 605 MHz × 6.1
 - Máxima (kernel): 5.16 GHz × 51.6
 - Máxima (silicio): 5.10 GHz · según AMD

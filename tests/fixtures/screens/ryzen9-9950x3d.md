@@ -126,7 +126,7 @@ Ryzen 9 (Granite Ridge) · AM5 (LGA-1718) · TSMC N4 · x86_64
 
 - Frecuencia: 4.88 GHz
 - Multiplicador: × 48.8
-- Base: 4.30 GHz × 43.0
+- Base: 4.30 GHz × 43.0 · según el firmware (CPPC)
 - Mínima: 624 MHz × 6.2
 - Máxima (kernel): 5.76 GHz × 57.6
 - Máxima (silicio): 5.70 GHz · según AMD

@@ -109,7 +109,7 @@ Ryzen 7 (Hawk Point) · FP7r2, FP8 · TSMC N4 · x86_64
 
 - Frecuencia: 1.90 GHz
 - Multiplicador: × 19.0
-- Base: 3.80 GHz × 38.0
+- Base: 3.80 GHz × 38.0 · según el firmware (CPPC)
 - Mínima: 405 MHz × 4.1
 - Máxima (kernel): 4.97 GHz × 49.7
 - Máxima (silicio): 4.90 GHz · según AMD

@@ -107,9 +107,13 @@ class CppcClocks(Provider):
             if ceiling and base and ceiling < base:
                 ceiling = None
 
-            if (base, bus, ceiling) != (clocks.base_hz, clocks.bus_hz, clocks.max_turbo_hz):
+            # The firmware's base only where nothing before gave one.
+            base_from = ("cppc" if clocks.base_hz is None and nominal and base == nominal
+                         else clocks.base_from)
+            if (base, bus, ceiling, base_from) != (clocks.base_hz, clocks.bus_hz,
+                                                   clocks.max_turbo_hz, clocks.base_from):
                 entry["clocks"] = dataclasses.replace(
-                    clocks, base_hz=base, bus_hz=bus, max_turbo_hz=ceiling
+                    clocks, base_hz=base, bus_hz=bus, max_turbo_hz=ceiling, base_from=base_from
                 )
 
             no_base = no_base or base is None

@@ -104,7 +104,7 @@ Cezanne · AM4 · TSMC 7nm FinFET · x86_64
 
 - Frecuencia: 3.16 GHz
 - Multiplicador: × 31.6
-- Base: 3.60 GHz × 36.0
+- Base: 3.60 GHz × 36.0 · según el firmware (CPPC)
 - Mínima: 411 MHz × 4.1
 - Máxima (kernel): 4.27 GHz × 42.7
 - Máxima (silicio): 4.20 GHz · según AMD
