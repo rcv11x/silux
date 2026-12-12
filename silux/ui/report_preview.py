@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
     QLabel,
+    QPlainTextEdit,
     QTextBrowser,
     QVBoxLayout,
     QWidget,
@@ -118,8 +119,15 @@ class ReportPreviewDialog(QDialog):
         # about why.
         self.annex_status = QLabel()
         self.annex_status.setObjectName("Muted")
+        # The preview says only the annex's size: this shows it whole, as it
+        # is saved and sent.
+        self.annex_button = Button(_("report.annex.show"))
+        self.annex_button.setObjectName("LinkAction")
+        self.annex_button.clicked.connect(self._show_annex)
+        self.annex_window: Optional[QDialog] = None
         buttons = QHBoxLayout()
         buttons.addWidget(self.annex_status)
+        buttons.addWidget(self.annex_button)
         buttons.addStretch(1)
         buttons.addWidget(close)
         buttons.addWidget(self.save_button)
@@ -269,6 +277,26 @@ class ReportPreviewDialog(QDialog):
             _("report.annex.preparing") if self.annex_pending()
             else _("report.annex.status").format(summary=annex.summary_of(block)) if block
             else _("report.annex.status.none"))
+        self.annex_button.setVisible(bool(block))
+
+    def _show_annex(self) -> None:
+        """The annex whole, as it goes at the end of what is saved and sent."""
+        block, reason = self._annex
+        if not block:
+            return
+        window = QDialog(self)
+        window.setWindowTitle(_("report.annex.show"))
+        layout = QVBoxLayout(window)
+        text = QPlainTextEdit(window)
+        text.setReadOnly(True)
+        text.setFont(theme.mono_font())
+        text.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        text.setPlainText(annex.section(block, reason).lstrip("\n"))
+        layout.addWidget(text)
+        window.resize(900, 650)
+        window.finished.connect(window.deleteLater)
+        self.annex_window = window
+        window.open()
 
     def annex_pending(self) -> bool:
         return self._annex == (None, None)

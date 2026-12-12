@@ -19,7 +19,7 @@ from tests.test_equipos import EQUIPOS, foto
 
 try:
     import shiboken6
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QPlainTextEdit
 except ImportError:                                    # pragma: no cover
     QApplication = None
 
@@ -76,6 +76,25 @@ class TestReportPreview(unittest.TestCase):
         again = self.open_preview()
         self.assertTrue(again.isVisible())
         self.assertIn("## CPU", again.report())
+
+    def test_show_appendix_shows_what_is_saved_and_sent(self):
+        # The preview says only the annex's size; what goes is the whole
+        # block, and it can be read before it goes.
+        from silux import annex
+
+        dialog = self.open_preview()
+        self.assertTrue(dialog.annex_button.isHidden())
+        self.wait_for_the_annex(dialog)
+        self.assertFalse(dialog.annex_button.isHidden())
+        self.assertEqual(dialog.annex_button.text(), _("report.annex.show"))
+        dialog.annex_button.click()
+        self.app.processEvents()
+        window = dialog.annex_window
+        self.addCleanup(lambda: shiboken6.isValid(window) and window.close())
+        shown = window.findChild(QPlainTextEdit).toPlainText()
+        self.assertIn("\nsilux-annex ", "\n" + shown)
+        self.assertTrue(dialog.report().endswith(shown))
+        self.assertTrue(annex.find(dialog.report()).rstrip("\n") in shown)
 
     def test_it_is_the_full_report(self):
         dialog = self.open_preview()
