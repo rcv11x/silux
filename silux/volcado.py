@@ -56,6 +56,16 @@ MAX_BYTES = 512 * 1024
 # which is what the tests' clock moves between two snapshots.
 COUNTER_INTERVAL_S = 1.0
 MANIFEST = "manifiesto.json"
+# The manifest's lists of paths that mounting the dump makes or locks: the
+# folders that were empty, and the files that couldn't be read.
+MANIFEST_FOLDERS = ("vacios", "sin_leer")
+MANIFEST_UNREADABLE = "ilegibles"
+
+
+class DumpError(ValueError):
+    """A dump that isn't mounted: its manifest names something that isn't a
+    path inside it."""
+
 
 # Files whose content identifies one specific part and says nothing about
 # the model: replaced with zeros of the same length.
@@ -1675,17 +1685,48 @@ def _second_reading_of_what_is_left(work: pathlib.Path) -> None:
         path.write_text(json.dumps(recording, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
 
 
+def manifest_paths(copy: pathlib.Path, manifest) -> tuple[list[pathlib.Path], list[pathlib.Path]]:
+    """The folders to make and the files to lock in `copy`, from its manifest.
+
+    The manifest comes with the annex, from someone else's report: each path
+    has to be one Silux reads (`sysroot.PREFIXES`), without «.», «..» or an
+    empty part, and lead to itself inside the copy, with no link on the way.
+    One that doesn't refuses the whole dump: a folder made or a file locked
+    outside it would be the reader's.
+    """
+    if not isinstance(manifest, dict):
+        raise DumpError("the manifest isn't an object")
+    real = os.path.realpath(copy)
+    found: dict[str, list[pathlib.Path]] = {}
+    for key in (*MANIFEST_FOLDERS, MANIFEST_UNREADABLE):
+        entries = manifest.get(key, [])
+        if not isinstance(entries, list):
+            raise DumpError(f"{key}: not a list")
+        found[key] = []
+        for entry in entries:
+            if (not isinstance(entry, str) or not entry.startswith(sysroot.PREFIXES)
+                    or "\x00" in entry
+                    or any(part in ("", ".", "..") for part in entry.split("/")[1:])):
+                raise DumpError(f"{key}: not a path of the dump: {entry!r}")
+            relative = entry.lstrip("/")
+            path = copy / relative
+            if path.is_symlink() or os.path.realpath(path) != os.path.join(real, relative):
+                raise DumpError(f"{key}: a path through a link: {entry}")
+            found[key].append(path)
+    folders = [path for key in MANIFEST_FOLDERS for path in found[key]]
+    return folders, found[MANIFEST_UNREADABLE]
+
+
 @contextlib.contextmanager
 def mounted(folder: pathlib.Path):
     """The dump ready to read: a copy with the unreadable files unreadable."""
     with tempfile.TemporaryDirectory(prefix="silux-equipo-") as tmp:
         copy = pathlib.Path(tmp) / "raiz"
         shutil.copytree(folder, copy, symlinks=True)
-        manifest = json.loads((copy / MANIFEST).read_text())
-        for empty_dir in manifest.get("vacios", []) + manifest.get("sin_leer", []):
-            (copy / empty_dir.lstrip("/")).mkdir(parents=True, exist_ok=True)
-        for unreadable_path in manifest.get("ilegibles", []):
-            path = copy / unreadable_path.lstrip("/")
+        folders, unreadable = manifest_paths(copy, json.loads((copy / MANIFEST).read_text()))
+        for empty_dir in folders:
+            empty_dir.mkdir(parents=True, exist_ok=True)
+        for path in unreadable:
             if path.exists():
                 path.chmod(0)
         previous = os.environ.get(sysroot.VARIABLE)
@@ -1694,8 +1735,7 @@ def mounted(folder: pathlib.Path):
         try:
             yield copy
         finally:
-            for unreadable_path in manifest.get("ilegibles", []):
-                path = copy / unreadable_path.lstrip("/")
+            for path in unreadable:
                 if path.exists():
                     path.chmod(0o600)
             if previous is None:

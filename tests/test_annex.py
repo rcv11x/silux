@@ -378,6 +378,83 @@ class TestImportingAReport(unittest.TestCase):
                 self.tool.import_report(path, "nada", self.base / "equipos")
         self.assertFalse((self.base / "equipos").exists())
 
+    def test_a_manifest_that_leaves_the_dump_leaves_nothing(self):
+        import json
+        import shutil
+
+        # Mounted, the dump is `<temp>/silux-equipo-…/raiz`: three «..» from
+        # its /sys are the temporary folder, where this one is too.
+        outside = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, outside, ignore_errors=True)
+        copy = self.base / "qemu-kvm"
+        shutil.copytree(EQUIPOS / "qemu-kvm", copy, symlinks=True)
+        manifest = json.loads((copy / "manifiesto.json").read_text())
+        manifest["vacios"].append(f"/sys/../../../{outside.name}/made")
+        (copy / "manifiesto.json").write_text(json.dumps(manifest))
+        with self.assertRaises(SystemExit) as caught:
+            self.tool.import_report(self._report(annex.to_text(copy)), "otra-vm",
+                                    self.base / "equipos")
+        self.assertIn("vacios", str(caught.exception))
+        self.assertFalse((outside / "made").exists())
+        self.assertFalse((self.base / "equipos").exists())
+
+
+class TestTheManifestStaysInside(unittest.TestCase):
+    """The manifest comes with the annex, from someone else's report:
+    mounting a dump makes its empty folders and locks its unreadable files,
+    and none of that may happen outside the dump's copy."""
+
+    def setUp(self):
+        import shutil
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dump = pathlib.Path(tmp.name) / "qemu-kvm"
+        shutil.copytree(EQUIPOS / "qemu-kvm", self.dump, symlinks=True)
+        # Where a path that climbs out of the copy lands: the copy is
+        # `<temp>/silux-equipo-…/raiz`, so three «..» from its /sys are the
+        # temporary folder, where this one is too.
+        self.outside = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.outside, ignore_errors=True)
+        (self.outside / "locked").mkdir(mode=0o755)
+        self.up = f"/sys/../../../{self.outside.name}"
+        self.manifest = (self.dump / "manifiesto.json").read_text()
+
+    def _mount_with(self, key: str, entry) -> None:
+        """Mount the dump with `entry` added to the manifest's `key`, or with
+        `entry` as the whole manifest."""
+        import json
+
+        from silux import volcado
+
+        manifest = json.loads(self.manifest)
+        if key == "whole":
+            manifest = entry
+        else:
+            manifest[key] = manifest.get(key, []) + [entry]
+        (self.dump / "manifiesto.json").write_text(json.dumps(manifest))
+        with self.assertRaises(volcado.DumpError), volcado.mounted(self.dump):
+            pass
+
+    def test_a_path_that_climbs_out_touches_nothing(self):
+        import stat
+
+        for key, entry in (("vacios", f"{self.up}/made"), ("sin_leer", f"{self.up}/made"),
+                           ("ilegibles", f"{self.up}/locked")):
+            with self.subTest(key=key):
+                self._mount_with(key, entry)
+                self.assertFalse((self.outside / "made").exists())
+                self.assertEqual(stat.S_IMODE((self.outside / "locked").stat().st_mode), 0o755)
+
+    def test_what_is_not_a_path_of_the_dump(self):
+        (self.dump / "sys" / "link").symlink_to("../proc")
+        for key, entry in (("vacios", "/home/someone/made"), ("vacios", "/sys//made"),
+                           ("sin_leer", "/sys/./made"), ("vacios", 5), ("vacios", "/sys/a\x00b"),
+                           ("ilegibles", "/sys/link"), ("vacios", "/sys/link/made"),
+                           ("whole", ["vacios"])):
+            with self.subTest(key=key, entry=entry):
+                self._mount_with(key, entry)
+
 
 class TestThisMachine(unittest.TestCase):
     """The annex of the machine running the suite, made as the report makes it."""

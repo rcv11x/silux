@@ -15,6 +15,7 @@ nada. Después, como con cualquier volcado nuevo:
 from __future__ import annotations
 
 import argparse
+import json
 import pathlib
 import re
 import shutil
@@ -47,6 +48,10 @@ def import_report(report: pathlib.Path, name: str, base: pathlib.Path = TARGET):
             raise SystemExit(f"{report}: {error}") from None
         if not (work / volcado.MANIFEST).is_file():
             raise SystemExit(f"{report}: el anexo no trae {volcado.MANIFEST}; no es un volcado")
+        try:
+            volcado.manifest_paths(work, json.loads((work / volcado.MANIFEST).read_text()))
+        except ValueError as error:  # DumpError, or a manifest that isn't JSON
+            raise SystemExit(f"{report}: {volcado.MANIFEST}: {error}") from None
         volcado.bring_up_to_date(work)
         # Checked as what it will be: a dump of the suite.
         found = comprobar_privacidad.revisar(
