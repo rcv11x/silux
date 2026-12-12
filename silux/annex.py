@@ -51,6 +51,12 @@ FIRST = ("manifiesto.json", "grabado.json")
 # NixOS's `/.host-etc`).
 TOP = frozenset({p.strip("/").split("/")[0] for p in sysroot.PREFIXES}
                 | set(FIRST) | {"usr", ".host-etc"})
+# The most an annex writes, each well above what a dump holds (December
+# 2026, the largest: 5800 paths, 18 levels, 190 characters and 0.5 MB).
+MAX_PATHS = 50_000
+MAX_DEPTH = 40
+MAX_PATH_CHARS = 1024
+MAX_BYTES = 20_000_000
 _PLAIN = re.compile(r"[^\x00-\x08\x0a-\x1f\x7f]*")
 _FILES = ("file", "file-no-eol", "binary")
 _HEADER = re.compile(re.escape(MARK) + r" \S+")
@@ -142,11 +148,13 @@ def to_text(folder: pathlib.Path) -> str:
 
 # -- reading ---------------------------------------------------------------------
 
-def _inside(folder: pathlib.Path, current: Optional[str], name: str) -> pathlib.Path:
-    """Where an entry goes, refusing what would leave the folder, what a dump
-    doesn't hold at its top, and anything of git's."""
+def _parts(current: Optional[str], name: str) -> list[str]:
+    """An entry's path in the dump, part by part, refusing what would leave
+    the folder, what a dump doesn't hold at its top, and anything of git's."""
     if current is None:
         raise AnnexError(f"{name!r} before any «in»")
+    if "\x00" in current or "\x00" in name:
+        raise AnnexError(f"a name with a NUL in it: {current}/{name}".replace("\x00", "\\0"))
     parts = [p for p in current.split("/")[1:] if p] + [name]
     if not current.startswith("/") or any(p in ("..", ".", "") or "/" in p for p in parts):
         raise AnnexError(f"a path outside the dump: {current}/{name}")
@@ -156,7 +164,49 @@ def _inside(folder: pathlib.Path, current: Optional[str], name: str) -> pathlib.
     # git runs inside the dump, and a `.gitignore` hides files from review.
     if any(p.startswith(".git") for p in parts):
         raise AnnexError(f"git's, not a dump's: {current}/{name}")
-    return folder.joinpath(*parts)
+    return parts
+
+
+def _inside(folder: pathlib.Path, current: Optional[str], name: str) -> pathlib.Path:
+    """Where an entry goes in `folder` (`_parts`)."""
+    return folder.joinpath(*_parts(current, name))
+
+
+def _link(rest: str) -> tuple[str, str]:
+    """The name and the target of a `link` entry: relative, and without a NUL."""
+    name, sep, target = rest.partition(" -> ")
+    if not sep or target.startswith("/") or "\x00" in target:
+        raise AnnexError(f"a link the annex does not write: {rest!r}".replace("\x00", "\\0"))
+    return name, target
+
+
+def _within_limits(text: str) -> None:
+    """Refuse, before anything is written, an annex past what a dump holds:
+    a report reaches the importer from anyone, and its folders and files go
+    to /tmp, which is memory."""
+    paths: set[tuple[str, ...]] = set()
+    size = 0
+    for kind, rest, content, current in _entries(text):
+        if kind == "link":
+            name, target = _link(rest)
+            if len(target) > MAX_PATH_CHARS:
+                raise AnnexError(f"a link target past {MAX_PATH_CHARS} characters")
+        elif kind in _FILES:
+            name, data = _file(kind, rest, content)
+            size += len(data)
+            if size > MAX_BYTES:
+                raise AnnexError(f"past {MAX_BYTES // 1_000_000} MB of files")
+        else:
+            name = rest
+        parts = tuple(_parts(current, name))
+        if len(parts) > MAX_DEPTH:
+            raise AnnexError(f"a path past {MAX_DEPTH} levels")
+        if len("/".join(parts)) + 1 > MAX_PATH_CHARS:
+            raise AnnexError(f"a path past {MAX_PATH_CHARS} characters")
+        # Every folder on the way is made too, and counts.
+        paths.update(parts[:end] for end in range(1, len(parts) + 1))
+        if len(paths) > MAX_PATHS:
+            raise AnnexError(f"past {MAX_PATHS} paths")
 
 
 def _unhex(lines: list[str], name: str) -> bytes:
@@ -258,13 +308,12 @@ def to_folder(text: str, folder: pathlib.Path) -> None:
     exist. Links go last, no folder is made through one, and none may lead
     out of the folder: one that does leaves no link behind."""
     folder = pathlib.Path(folder)
+    _within_limits(text)
     folder.mkdir(parents=True)
     links = []
     for kind, rest, content, current in _entries(text):
         if kind == "link":
-            name, sep, target = rest.partition(" -> ")
-            if not sep or target.startswith("/"):
-                raise AnnexError(f"a link the annex does not write: {rest!r}")
+            name, target = _link(rest)
             links.append((_inside(folder, current, name), target))
         elif kind == "dir":
             _inside(folder, current, rest).mkdir(parents=True, exist_ok=True)

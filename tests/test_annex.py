@@ -196,6 +196,26 @@ class TestWhatItWillNotWrite(unittest.TestCase):
                 self.assertEqual([p.name for p in base.rglob("*") if p.name != "back"
                                   and p.name != "dump"], [])
 
+    def test_a_nul_in_a_name_says_what_it_is(self):
+        for block in ("silux-annex 1\nin /sys\nfile a\x00b = 1\n",
+                      "silux-annex 1\nin /sys/a\x00b\nfile x = 1\n",
+                      "silux-annex 1\nin /sys\nlink a -> b\x00c\n"):
+            with self.subTest(block=block):
+                self._write(block)
+
+    def test_past_what_a_dump_holds_nothing_is_written(self):
+        # A report reaches the importer from anyone: a long «in» line of
+        # one-letter folders made thousands of them in /tmp, which is memory.
+        big = "| " + "x" * 998 + "\n"
+        for what, block in (
+                ("depth", "in /sys/" + "/".join("d" * 40) + "\nfile x = 1\n"),
+                ("length", "in /sys/" + "/".join(["a" * 200] * 6) + "\nfile x = 1\n"),
+                ("paths", "in /sys\n" + "".join(f"dir {n}\n" for n in range(50_001))),
+                ("bytes", "in /sys\nfile big\n" + big * 20_100)):
+            with self.subTest(what=what):
+                base = self._write("silux-annex 1\n" + block)
+                self.assertFalse((base / "dump" / "back").exists())
+
     def _leaves(self, base: pathlib.Path) -> list[str]:
         """The links under `base/dump/back` that resolve outside it."""
         back = base / "dump" / "back"
