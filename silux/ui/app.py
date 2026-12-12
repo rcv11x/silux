@@ -2027,10 +2027,17 @@ class MainWindow(QMainWindow):
         archivos y termina. Pero tampoco se espera aquí: mientras alguien
         escribe la contraseña, la ventana tiene que seguir pintando.
         """
+        from ..privileged.client import PrivilegedClient
         from .background import BackgroundCommand
 
         if self._instalacion is not None:
             return                          # ya hay un diálogo abierto
+        if PrivilegedClient.install_blocked() is not None:
+            # Where /usr can't be written nothing installs, and an outdated
+            # helper hid every other button: «What does this do» offers
+            # this time and says why.
+            self._explicar_permisos()
+            return
         for boton in self._botones_permanentes():
             boton.setEnabled(False)
             boton.setText(_("perm.installing"))
@@ -2060,9 +2067,18 @@ class MainWindow(QMainWindow):
             # 126 y 127 son «el usuario canceló» y «no autorizado»: eso no es
             # un fallo del que haya que informar como si algo se hubiera roto.
             if resultado.returncode not in (126, 127):
-                self._aviso_permanente(
-                    (resultado.stderr or "").strip().splitlines()[-1:]
-                    or [_("perm.failed")])
+                from ..privileged import instalar
+
+                # By its exit code, in the user's language: what the installer
+                # wrote is for whoever runs it by hand, in Spanish, and a
+                # traceback's last line is no message («OSError: [Errno 30]…»).
+                if resultado.returncode == instalar.EXIT_READ_ONLY:
+                    said = _("perm.readonly")
+                elif resultado.returncode == instalar.EXIT_NO_PYTHON:
+                    said = _("perm.install.failed").format(error=_("perm.nopython.install"))
+                else:
+                    said = _("perm.install.notdone")
+                self._aviso_permanente(said)
             self._restaurar_botones_permanentes()
             return
 
@@ -2354,12 +2370,16 @@ class MainWindow(QMainWindow):
         from .dialogs import PermissionsDialog
 
         foto = self._last_snapshot
+        # Installing is what's offered where the helper isn't in place and
+        # up to date; there, a read-only /usr takes it away.
+        permanente = (not PrivilegedClient.installed()
+                      or PrivilegedClient.needs_reinstall())
         dialogo = PermissionsDialog(
-            permanente=(not PrivilegedClient.installed()
-                        or PrivilegedClient.needs_reinstall()),
+            permanente=permanente,
             concedidos=self._permisos_concedidos(),
             failure=foto.privileged.failure if foto is not None else None,
-            parent=self)
+            parent=self,
+            read_only=permanente and PrivilegedClient.install_blocked() is not None)
         dialogo.grant_requested.connect(self._elevar)
         dialogo.permanent_requested.connect(self._on_permanent_requested)
         # `open` y no `exec`: es modal para la ventana pero no para el

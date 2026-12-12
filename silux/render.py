@@ -63,6 +63,25 @@ def helper_failure(failure) -> str:
     return _("perm.died").format(code=failure.exit_code)
 
 
+# What an install left half done, by what is left (`PrivilegedClient.leftover`),
+# and the command that removes it: `rm -r` only for the helper's own folder,
+# which ends in `silux`; the rule is a file.
+HELPER_LEFTOVER = {
+    "helper": ("settings.perm.leftover.helper", "settings.perm.leftover.byhand.helper"),
+    "policy": ("settings.perm.leftover.policy", "settings.perm.leftover.byhand.policy"),
+}
+
+
+def helper_leftover(kind: str, path, by_hand: bool) -> str:
+    """What an install left half done and where, and, where Silux can't ask
+    for the password to remove it, the command that does."""
+    said, command = HELPER_LEFTOVER[kind]
+    text = _(said).format(path=path)
+    if by_hand:
+        text = f"{text} {_(command).format(path=path)}"
+    return text
+
+
 def sensor_decimals(sensor) -> int:
     """The decimals a sensor's value takes: its own when it has them, or
     its kind's."""

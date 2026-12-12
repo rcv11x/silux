@@ -82,3 +82,12 @@ SYSTEM_HELPER = _client.INSTALLED_HELPER
 SYSTEM_POLICY = _client.INSTALLED_POLICY
 _client.INSTALLED_HELPER = pathlib.Path(CAJA, "system", SYSTEM_HELPER.relative_to("/"))
 _client.INSTALLED_POLICY = pathlib.Path(CAJA, "system", SYSTEM_POLICY.relative_to("/"))
+
+# Whether this machine's /usr can be written decides whether installing the
+# helper is offered: a suite run on SteamOS or in a read-only container
+# showed other buttons. Here it always can; a test that needs it otherwise
+# patches it, and the real one stays here for the tests of it.
+from silux.privileged import instalar as _instalar  # noqa: E402
+
+SYSTEM_READ_ONLY_DESTINATION = _instalar.read_only_destination
+_instalar.read_only_destination = lambda: None

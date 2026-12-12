@@ -85,8 +85,11 @@ class PermissionsDialog(QDialog):
     permanent_requested = Signal()
 
     def __init__(self, permanente: bool = True, concedidos: bool = False,
-                 failure=None, parent: Optional[QWidget] = None):
+                 failure=None, parent: Optional[QWidget] = None, read_only: bool = False):
         super().__init__(parent)
+        # Where /usr can't be written the helper can't be installed: only
+        # «this time» is offered, and what installing would do isn't told.
+        permanente = permanente and not read_only
         self.setWindowTitle(_("perm.explain.title"))
         self.setModal(True)
         m = theme.METRICS
@@ -113,6 +116,8 @@ class PermissionsDialog(QDialog):
 
         self.paragraphs: list[QLabel] = []
         for clave in PARRAFOS:
+            if read_only and clave == "perm.explain.always":
+                clave = "perm.readonly"
             parrafo = QLabel(_(clave))
             parrafo.setWordWrap(True)
             parrafo.setTextFormat(Qt.TextFormat.PlainText)
@@ -130,8 +135,10 @@ class PermissionsDialog(QDialog):
         self.window_note.setObjectName("Muted")
         self.window_note.setWordWrap(True)
         self.window_note.setFont(theme.ui_font(theme.METRICS.small_pt))
-        self.window_note.setVisible(permanente)
-        if permanente:
+        # Without the helper installed the window shows the command, and
+        # where it can't be installed it always will.
+        self.window_note.setVisible(permanente or read_only)
+        if permanente or read_only:
             self.grant_button.setToolTip(_("perm.explain.window"))
         # Con los permisos ya concedidos, «Dar permisos esta vez» no hace
         # nada: no se ofrece. Se dice que ya están, y queda «para siempre»

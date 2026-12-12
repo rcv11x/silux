@@ -25,6 +25,8 @@ versions in Spanish.
 - A maker that only repeats what's already said no longer shows twice: "Assembled by" equal to the maker, or an adapter with its name repeated
 - A camera's name is no longer cut at its first colon, and one that writes none shows the name in `usb.ids` ("Webcam C310")
 - The sound card of a USB device that writes no name, like a webcam's microphone, shows the name in `usb.ids`, as the USB list does
+- On SteamOS and other systems whose `/usr` is read-only, installing the helper is no longer offered, since it can't be done: it says so, and permissions are given each time. It used to show a raw error in English
+- Installing the helper no longer leaves anything half done when it fails, and what older versions left (a helper without its polkit rule, on Silverblue) can be removed from Settings
 
 ## 2026.12.11 (2026-12-11)
 

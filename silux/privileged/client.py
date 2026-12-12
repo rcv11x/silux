@@ -267,6 +267,19 @@ def _of_this_machine(*paths: pathlib.Path) -> tuple[pathlib.Path, ...]:
     return tuple(pathlib.Path(f"{base}{path}") for path in paths)
 
 
+def _there(path: pathlib.Path) -> Optional[bool]:
+    """Whether something is at `path`, a broken link included; None where
+    it can't be looked at (a folder of root's this user can't enter): not
+    knowing isn't «missing»."""
+    try:
+        os.lstat(path)
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return None
+    return True
+
+
 class PrivilegedClient:
     # The installed helper that ran and died without answering, by its file's
     # identity: reinstalling replaces the file, and with it this.
@@ -408,6 +421,54 @@ class PrivilegedClient:
         return (helper.is_file()
                 and os.access(helper, os.X_OK)
                 and policy.is_file())
+
+    @staticmethod
+    def leftover() -> Optional[str]:
+        """What an install left half done: «helper», the helper without its
+        rule, or «policy», the rule without its helper; None if neither.
+
+        Up to the 2026.12.11, Silverblue and its kin got a helper without its
+        rule: /usr/local leads to /var, which can be written, and the rule's
+        folder can't. Alone, the helper opens nothing (pkexec falls back on
+        the generic action), but `installed()` wants both, so nothing offered
+        to remove it.
+        """
+        helper, policy = _of_this_machine(INSTALLED_HELPER, INSTALLED_POLICY)
+        has_helper, has_policy = _there(helper), _there(policy)
+        if has_helper is True and has_policy is False:
+            return "helper"
+        if has_policy is True and has_helper is False:
+            return "policy"
+        return None
+
+    @staticmethod
+    def leftover_removable(kind: str) -> bool:
+        """Whether what an install left can be removed: not where its folder
+        is read-only (SteamOS with /usr locked), and on Silverblue a helper
+        in /var can, though its rule's /usr can't."""
+        from . import instalar
+
+        helper, policy = _of_this_machine(INSTALLED_HELPER, INSTALLED_POLICY)
+        where = (helper if kind == "helper" else policy).parent
+        try:
+            return not instalar.read_only(instalar._nearest_folder(where))
+        except OSError:
+            return True
+
+    @staticmethod
+    def install_blocked() -> Optional[pathlib.Path]:
+        """The read-only folder that keeps the helper from being installed
+        here, or None. With a dump mounted, None: a dump doesn't record
+        whether its /usr could be written, and the machine running the
+        suite mustn't show through."""
+        if sysroot.root() is not None:
+            return None
+        from . import instalar
+
+        try:
+            return instalar.read_only_destination()
+        except OSError:
+            return None
 
     @staticmethod
     def _body(text: str) -> str:

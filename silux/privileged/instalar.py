@@ -33,18 +33,39 @@ point, where the rest of the package isn't.
 from __future__ import annotations
 
 import argparse
+import errno
 import os
 import pathlib
 import stat
 import sys
 import tempfile
+from typing import NoReturn, Optional
 
-SOURCE = pathlib.Path(__file__).resolve().parent / "helper.py"
+SOURCE =pathlib.Path(__file__).resolve().parent / "helper.py"
 
 TARGET = pathlib.Path("/usr/local/libexec/silux/silux-helper")
 POLICY = pathlib.Path("/usr/share/polkit-1/actions/org.silux.helper.policy")
 
 ACTION = "org.silux.helper"
+
+# Why the installer stops, as its exit code. The interface says each in the
+# user's language and never shows what the installer wrote, which is for
+# whoever runs it by hand and only in Spanish. 1 is an uncaught error, 2
+# argparse's, and 126 and 127 pkexec's.
+EXIT_READ_ONLY = 3
+EXIT_NOT_WRITABLE = 4
+EXIT_UNSAFE_FOLDER = 5
+EXIT_NO_PYTHON = 6
+EXIT_NO_HELPER = 7
+EXIT_NOT_ROOT = 8
+# Anything else, once what had been written is undone.
+EXIT_FAILED = 9
+
+
+def _refuse(code: int, message: str) -> NoReturn:
+    """Stop with `code`, saying why to whoever runs it by hand."""
+    print(message, file=sys.stderr)
+    raise SystemExit(code)
 
 # What the password window says with the rule in place, in each interface
 # language: everything the permission opens, no more, no less. Copied here
@@ -132,7 +153,7 @@ def _interpreter() -> str:
     for path in INTERPRETERS:
         if os.path.exists(path) and _only_root_changes(path):
             return path
-    raise SystemExit("Ningún Python del sistema es solo de root: no instalo el ayudante.")
+    _refuse(EXIT_NO_PYTHON, "Ningún Python del sistema es solo de root: no instalo el ayudante.")
 
 
 def _only_root_changes(program: str) -> bool:
@@ -187,21 +208,111 @@ def _check_folders(folder: pathlib.Path) -> None:
     """
     info = os.lstat(folder)
     if not stat.S_ISDIR(info.st_mode):
-        raise SystemExit(f"{folder} no es una carpeta: no instalo nada ahí.")
+        _refuse(EXIT_UNSAFE_FOLDER, f"{folder} no es una carpeta: no instalo nada ahí.")
     if info.st_uid != OWNER or info.st_mode & 0o022:
-        raise SystemExit(f"{folder} la puede cambiar alguien que no es root: no instalo nada ahí.")
+        _refuse(EXIT_UNSAFE_FOLDER,
+                f"{folder} la puede cambiar alguien que no es root: no instalo nada ahí.")
     if (part := _unsafe_parent(str(folder))) is not None:
-        raise SystemExit(f"{part} la puede cambiar alguien que no es root: no instalo nada ahí.")
+        _refuse(EXIT_UNSAFE_FOLDER,
+                f"{part} la puede cambiar alguien que no es root: no instalo nada ahí.")
 
 
-def _write(target: pathlib.Path, text: str, mode: int) -> None:
-    """Writes the file whole and atomically, and never through a link.
+# -- whether it can be written at all -------------------------------------------
 
-    A temporary file created new in the same folder (`mkstemp` opens it with
-    O_EXCL and O_NOFOLLOW), owned and moded before it has its name, and then
-    renamed over the old one: a rename replaces a link, it does not follow it.
-    Writing in place followed whatever was at that path.
+def _nearest_folder(path: pathlib.Path) -> pathlib.Path:
+    """The nearest folder on the way to `path` that exists, its links
+    followed: where whatever is made for `path` would be written."""
+    for candidate in (path, *path.parents):
+        if candidate.is_dir():
+            return pathlib.Path(os.path.realpath(candidate))
+    return pathlib.Path("/")
+
+
+def _access_errno(folder: pathlib.Path) -> int:
+    """What `access(folder, W_OK)` answers: 0, or its errno. Python's
+    `os.access` says only yes or no, and which «no» it is tells a read-only
+    system from a folder of someone else's. It only asks; nothing is
+    written."""
+    import ctypes
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.access(os.fsencode(folder), os.W_OK) == 0:
+        return 0
+    return ctypes.get_errno()
+
+
+def read_only(folder: pathlib.Path) -> bool:
+    """Whether nobody, root included, can write in `folder`.
+
+    Two ways, and both are needed (Linux 6.16):
+    - a read-only mount, ostree's /usr or composefs: `statvfs` says so, but a
+      user who isn't root asking `access` gets EACCES, since `do_faccessat`
+      (`fs/open.c`) looks at permissions before the mount;
+    - a read-only btrfs subvolume on a mount that isn't, SteamOS's root:
+      `statvfs` says it can be written, and `access` answers EROFS to any
+      user, since `btrfs_permission` (`fs/btrfs/inode.c`) checks the
+      subvolume before the permissions.
     """
+    if os.statvfs(folder).f_flag & os.ST_RDONLY:
+        return True
+    return _access_errno(folder) == errno.EROFS
+
+
+def read_only_destination() -> Optional[pathlib.Path]:
+    """The first folder the helper or its rule would be written in that is
+    read-only, or None: then the helper can't be installed on this system,
+    and permissions are given each time."""
+    for destination in (TARGET.parent, POLICY.parent):
+        folder = _nearest_folder(destination)
+        if read_only(folder):
+            return folder
+    return None
+
+
+def _check_writable() -> None:
+    """Both destinations can be written, before anything is: on Silverblue
+    /usr/local leads to /var, which can, and the rule's folder can't, and
+    the helper was left without its rule."""
+    for destination in (TARGET.parent, POLICY.parent):
+        folder = _nearest_folder(destination)
+        if read_only(folder):
+            _refuse(EXIT_READ_ONLY, f"{folder} es de solo lectura: el ayudante no se puede "
+                                    "instalar en este sistema.")
+        if _access_errno(folder) != 0:
+            _refuse(EXIT_NOT_WRITABLE, f"{folder} no se puede escribir: no instalo nada.")
+
+
+# -- writing ------------------------------------------------------------------------
+
+def _make_folders(folder: pathlib.Path) -> list[pathlib.Path]:
+    """Make `folder` and those missing above it, root's and 0755 whatever the
+    umask pkexec passed on (with 0750, a user couldn't see the helper is
+    there); the ones made, from the top, to undo them. Failing half way, it
+    undoes them itself."""
+    missing = [part for part in (folder, *folder.parents) if not part.is_dir()]
+    made: list[pathlib.Path] = []
+    try:
+        for part in reversed(missing):
+            part.mkdir(mode=0o755)
+            made.append(part)
+            os.chmod(part, 0o755)
+    except BaseException:
+        _remove_folders(made)
+        raise
+    return made
+
+
+def _remove_folders(made: list[pathlib.Path]) -> None:
+    for folder in reversed(made):
+        try:
+            folder.rmdir()
+        except OSError:
+            pass
+
+
+def _temporary(target: pathlib.Path, text: str, mode: int) -> str:
+    """A new file beside `target` with `text`, owned and moded before it has
+    its name: `mkstemp` opens it with O_EXCL and O_NOFOLLOW."""
     fd, temp_path = tempfile.mkstemp(prefix=f".{target.name}.", dir=target.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
@@ -210,19 +321,63 @@ def _write(target: pathlib.Path, text: str, mode: int) -> None:
             os.fsync(handle.fileno())
             os.fchown(handle.fileno(), OWNER, OWNER)
             os.fchmod(handle.fileno(), mode)
-        os.replace(temp_path, target)
     except BaseException:
-        try:
-            os.unlink(temp_path)
-        except OSError:
-            pass
+        _unlink(temp_path)
         raise
+    return temp_path
+
+
+def _unlink(path) -> None:
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+
+
+def _write_both(helper: str, rule: str) -> None:
+    """The helper and its rule, both or neither, and never through a link.
+
+    Each is written whole as a temporary beside its place, and only with the
+    two ready are they renamed over what was there: a rename replaces a link,
+    it doesn't follow it. If the rule doesn't reach its place, the helper is
+    put back as it was: the old one, kept by a second name in its own folder
+    while this runs, or none.
+    """
+    helper_temp = _temporary(TARGET, helper, 0o755)
+    try:
+        rule_temp = _temporary(POLICY, rule, 0o644)
+    except BaseException:
+        _unlink(helper_temp)
+        raise
+    old = None
+    try:
+        if os.path.lexists(TARGET):
+            # `link` makes the name new or fails: it never writes over one.
+            old = str(TARGET.parent / f".{TARGET.name}.old.{os.urandom(8).hex()}")
+            os.link(TARGET, old, follow_symlinks=False)
+        os.replace(helper_temp, TARGET)
+    except BaseException:
+        for path in (helper_temp, rule_temp, old):
+            if path:
+                _unlink(path)
+        raise
+    try:
+        os.replace(rule_temp, POLICY)
+    except BaseException:
+        _unlink(rule_temp)
+        if old:
+            os.replace(old, TARGET)
+        else:
+            _unlink(TARGET)
+        raise
+    if old:
+        _unlink(old)
 
 
 def from_package() -> str:
     """The helper that comes alongside, for when this is run by hand."""
     if not SOURCE.is_file():
-        raise SystemExit(f"No encuentro el ayudante en {SOURCE}")
+        _refuse(EXIT_NO_HELPER, f"No encuentro el ayudante en {SOURCE}")
     return SOURCE.read_text(encoding="utf-8")
 
 
@@ -235,9 +390,13 @@ def install(body: str) -> None:
     race), and what got installed, owned by root with the polkit action
     pointing at it, would be the attacker's. A text arriving through a pipe
     has no name to swap.
+
+    Both destinations are checked before anything is written, and what fails
+    later leaves nothing half done: no helper without its rule, no
+    temporary, no folder it made.
     """
     if not body.strip():
-        raise SystemExit("No me han pasado ningún ayudante que instalar.")
+        _refuse(EXIT_NO_HELPER, "No me han pasado ningún ayudante que instalar.")
     # The file's shebang is `/usr/bin/env python3`, which resolves against
     # the PATH of whoever runs it. Here root runs it through pkexec, so the
     # interpreter is pinned and the environment stops mattering.
@@ -249,13 +408,17 @@ def install(body: str) -> None:
         body = body.split("\n", 1)[1]
     body = f"#!{_interpreter()} {SHEBANG_FLAGS}\n" + body
 
-    TARGET.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
-    _check_folders(TARGET.parent)
-    _check_folders(POLICY.parent)
-    # 0755 and root's: anyone can run it (pkexec decides whether they may),
-    # nobody but root can change what it does.
-    _write(TARGET, body, 0o755)
-    _write(POLICY, policy(), 0o644)
+    _check_writable()
+    made = _make_folders(TARGET.parent)
+    try:
+        _check_folders(TARGET.parent)
+        _check_folders(POLICY.parent)
+        # The helper 0755 and root's: anyone can run it (pkexec decides
+        # whether they may), nobody but root can change what it does.
+        _write_both(body, policy())
+    except BaseException:
+        _remove_folders(made)
+        raise
 
     print(f"ayudante:  {TARGET}")
     print(f"política:  {POLICY}")
@@ -273,9 +436,18 @@ def uninstall_command() -> str:
     return f"sudo rm {TARGET} {POLICY}"
 
 
+def leftover_path(kind: str) -> pathlib.Path:
+    """What to remove of what an install left half done: the helper's own
+    folder, which ends in `silux`, or the rule. Only ever these two fixed
+    paths, never one worked out from what was found: it goes in a
+    `sudo rm -r` the user may copy."""
+    return TARGET.parent if kind == "helper" else POLICY
+
+
 def uninstall() -> None:
     for path in (POLICY, TARGET):
-        if path.exists():
+        # A broken link too: it is what's left, and what Settings sees.
+        if os.path.lexists(path):
             path.unlink()
             print(f"borrado: {path}")
     if TARGET.parent.is_dir() and not any(TARGET.parent.iterdir()):
@@ -304,16 +476,18 @@ def main(argv=None) -> int:
         return 0 if installed() else 1
 
     if os.geteuid() != 0:
-        raise SystemExit(
-            "Hay que ejecutarlo como root: escribe en /usr/local/libexec y en "
-            "/usr/share/polkit-1/actions.\n"
-            "  sudo python3 -m silux.privileged.instalar"
-        )
+        _refuse(EXIT_NOT_ROOT,
+                "Hay que ejecutarlo como root: escribe en /usr/local/libexec y en "
+                "/usr/share/polkit-1/actions.\n"
+                "  sudo python3 -m silux.privileged.instalar")
 
     if args.uninstall:
         uninstall()
-    else:
+        return 0
+    try:
         install(sys.stdin.read() if args.from_stdin else from_package())
+    except OSError as error:
+        _refuse(EXIT_FAILED, f"No se ha podido instalar ({error}); no ha quedado nada a medias.")
     return 0
 
 

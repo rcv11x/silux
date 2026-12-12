@@ -129,6 +129,24 @@ instalado si es exactamente el suyo), y lo dicen Inicio, los avisos, los
 candados y la barra de abajo: lo que lo arregla es «Actualizar el ayudante»,
 que lo sustituye.
 
+**Donde `/usr` es de solo lectura no se ofrece instalarlo** (SteamOS,
+Silverblue y los demás ostree): los permisos se dan cada vez. Se sabe sin
+root y sin mirar el nombre de la distribución, en la carpeta más cercana que
+existe de cada destino: `statvfs` con `ST_RDONLY` (un montaje de solo
+lectura) o `access(W_OK)` con `EROFS` (un subvolumen de btrfs de solo lectura
+en un montaje que no lo es, el de SteamOS). Hacen falta las dos
+(`instalar.read_only`).
+
+**El instalador no deja nada a medias.** Antes de escribir nada comprueba
+que puede escribir en las dos carpetas. Después escribe el ayudante y la
+regla como temporales y los pone en su sitio solo cuando están los dos. Si
+algo falla, quita lo que escribió y las carpetas que creó. Sale con un código
+por motivo (`instalar.EXIT_*`), y la interfaz lo dice en el idioma de la
+sesión: nunca enseña lo que el instalador escribió. Lo que dejaron a medias
+las versiones de antes (un ayudante sin su regla en Silverblue) lo ve Ajustes,
+y lo ofrece quitar. Sin pkexec, da la orden con la ruta fija del instalador
+(`instalar.leftover_path`).
+
 El texto de la regla va en `instalar.MESSAGES`, en español y en inglés, porque
 la escribe root sin poder leer el AppImage; `tests/test_privileged.py` lo
 compara con `perm.polkit.message` de `es.json` y `en.json`. polkit elige el

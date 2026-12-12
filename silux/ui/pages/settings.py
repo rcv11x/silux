@@ -993,11 +993,15 @@ class SettingsPage(ScrollPage):
     def set_privileges(self, snapshot) -> None:
         """El estado del ayudante y el botón que toca: no se ofrece lo que ya
         está. Con None, antes de la primera foto, como si no hubiera nada."""
+        from ...privileged import instalar
         from ...privileged.client import PrivilegedClient
 
         privilegios = snapshot.privileged if snapshot is not None else None
         faltan = bool(snapshot.permission_notes) if snapshot is not None else True
         instalado = PrivilegedClient.installed()
+        left = PrivilegedClient.leftover()
+        blocked = (None if instalado and not PrivilegedClient.needs_reinstall()
+                   else PrivilegedClient.install_blocked())
         boton, explicar = None, False
         if privilegios is not None and privilegios.already_root:
             estado = "root"
@@ -1033,6 +1037,16 @@ class SettingsPage(ScrollPage):
             if nota is not None:
                 extra = nota.hint if falta == "privileged.pkexec" else f"{nota.message} {nota.hint}"
                 explicacion = " ".join(p for p in (explicacion, extra) if p)
+        # Installing is offered in «What does this do»: where it can't be
+        # done, it says so instead.
+        if blocked is not None and estado in ("none", "connected", "outdated"):
+            explicacion = f"{explicacion} {_('perm.readonly')}"
+        # Without pkexec there's nothing to ask the password with: the
+        # command to remove it, from the installer's own paths.
+        without_pkexec = privilegios is not None and not privilegios.supported
+        if left is not None:
+            explicacion = f"{explicacion} " + render.helper_leftover(
+                left, instalar.leftover_path(left), by_hand=without_pkexec)
         self.permission_row.explicacion.setText(explicacion)
         self.permission_row.explicacion.setVisible(True)
         if boton is None:
@@ -1045,7 +1059,11 @@ class SettingsPage(ScrollPage):
                 self.permission_button.setText(_(boton[1]))
             self.permission_button.show()
         self.explain_button.setVisible(explicar)
-        self.remove_helper_button.setVisible(instalado)
+        # Also with half of it: otherwise nobody reaches the uninstaller,
+        # which removes whichever of the two is there.
+        self.remove_helper_button.setVisible(
+            instalado or (left is not None and not without_pkexec
+                          and PrivilegedClient.leftover_removable(left)))
 
     def _on_permission_button(self) -> None:
         if self._accion_de_permisos == "replace":

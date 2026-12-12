@@ -148,12 +148,17 @@ class TestInstalarElAyudante(unittest.TestCase):
         self.assertTrue(ventana.memory_page.permanent_button.isEnabled())
 
     def test_un_fallo_de_verdad_se_ensena(self):
+        # Said in the user's language, by its exit code: what the installer
+        # wrote is for whoever runs it by hand, and in Spanish.
+        from silux.i18n import _
+
         ventana = self._ventana(orden(0.0, 1, "no hay sitio en /usr/local"))
         with mock.patch.object(QMessageBox, "warning") as aviso:
             ventana._on_permanent_requested()
             self.assertTrue(esperar(self.app, lambda: ventana._instalacion is None))
         aviso.assert_called_once()
-        self.assertIn("no hay sitio", aviso.call_args.args[2])
+        self.assertEqual(aviso.call_args.args[2], _("perm.install.notdone"))
+        self.assertNotIn("no hay sitio", aviso.call_args.args[2])
 
     def test_pulsar_dos_veces_no_abre_dos_dialogos(self):
         ventana = self._ventana(orden(LENTA))
