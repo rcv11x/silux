@@ -26,6 +26,8 @@ versions in Spanish.
 - A maker that only repeats what's already said no longer shows twice: "Assembled by" equal to the maker, or an adapter with its name repeated
 - A camera's name is no longer cut at its first colon, and one that writes none shows the name in `usb.ids` ("Webcam C310")
 - The sound card of a USB device that writes no name, like a webcam's microphone, shows the name in `usb.ids`, as the USB list does
+- When a test or the update check fails, what it wrote goes to the report on one line and without the user's folder, the computer's name or where a pen drive is mounted
+- The report's annex no longer leaves out PCI and network files that identify no one: some digits of the IPv6 address matched hardware addresses
 - The report saved or sent is the one of that moment: it no longer lacks the power that came with permissions after it was opened
 - "Send" follows no redirect, and an odd wait from the server no longer breaks the retry button
 - CPU no longer says "Turbo: on" when turbo is off on every core though the global switch says otherwise; with acpi-cpufreq, the kernel's ceiling shows where it is known, instead of "it isn't known how high it goes"

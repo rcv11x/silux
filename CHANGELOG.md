@@ -34,6 +34,8 @@ que hace falta.
 - Un fabricante que solo repite lo ya dicho ya no sale dos veces: «Ensamblada por» igual que el fabricante, o un adaptador con su nombre repetido
 - El nombre de una cámara ya no se corta en sus primeros dos puntos, y la que no escribe el suyo sale con el de `usb.ids` («Webcam C310»)
 - La tarjeta de sonido de un aparato USB que no escribe su nombre, como el micrófono de una webcam, sale con el de `usb.ids`, como en la lista USB
+- Cuando una prueba o la búsqueda de versiones falla, lo que escribió va al informe en una línea y sin la carpeta de usuario, el nombre del equipo ni dónde está montado un pendrive
+- El anexo del informe ya no deja fuera archivos de PCI ni de red que no identifican a nadie: unas cifras de la dirección IPv6 coincidían con direcciones del hardware
 - El informe que se guarda o se envía es el de ese momento: ya no le falta el consumo que llegó con los permisos después de abrirlo
 - «Enviar» no sigue redirecciones, y una espera rara del servidor ya no rompe el botón de reintentar
 - CPU ya no dice «Turbo: activado» cuando el turbo está apagado en cada núcleo aunque el interruptor general diga que no; con acpi-cpufreq, el techo del kernel sale cuando se sabe, en vez de «no se sabe hasta dónde sube»
