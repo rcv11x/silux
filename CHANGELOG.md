@@ -33,6 +33,7 @@ que hace falta.
 - Un fabricante que solo repite lo ya dicho ya no sale dos veces: «Ensamblada por» igual que el fabricante, o un adaptador con su nombre repetido
 - El nombre de una cámara ya no se corta en sus primeros dos puntos, y la que no escribe el suyo sale con el de `usb.ids` («Webcam C310»)
 - La tarjeta de sonido de un aparato USB que no escribe su nombre, como el micrófono de una webcam, sale con el de `usb.ids`, como en la lista USB
+- CPU ya no dice «Turbo: activado» cuando el turbo está apagado en cada núcleo aunque el interruptor general diga que no; con acpi-cpufreq, el techo del kernel sale cuando se sabe, en vez de «no se sabe hasta dónde sube»
 - En SteamOS y los demás sistemas con `/usr` de solo lectura ya no se ofrece instalar el ayudante, que no se puede: se dice, y los permisos se dan cada vez. Antes salía un error en inglés y en bruto
 - Instalar el ayudante ya no deja nada a medias si falla, y lo que dejaron las versiones de antes (un ayudante sin su regla de polkit, en Silverblue) se puede quitar desde Ajustes
 
