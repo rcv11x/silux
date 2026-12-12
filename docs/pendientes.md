@@ -1251,7 +1251,9 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
     `celeron-g3900-kernel7` (VMX en CPUID, sin `vmx` en `/proc/cpuinfo` y
     «VMX (outside TXT) disabled by BIOS» en los errores del kernel),
     `i5-8600k` e `i5-2450m` (un IdeaPad Z470, con el kernel 6.18 LTS),
-    igual; falta uno de AMD.
+    igual. Caso de AMD: `ryzen3-4100-acpi-cpufreq` (SVM en CPUID, sin `svm`
+    en `/proc/cpuinfo` con el kernel 7.2, y `npt`, `svm_lock` y `avic` sí),
+    que dice «AMD-V (soportada)». Falta el texto.
   - La latencia de caché en ciclos y en curva (latencia según el tamaño de
     los datos), que enseñe dónde acaba cada nivel, como AIDA64.
   - El ancho de banda de la memoria con instrucciones vectoriales: lectura,
