@@ -1,0 +1,510 @@
+{
+ "amdgpu": {
+  "/dev/dri/renderD128": {
+   "arrays_per_engine": 1,
+   "compute_units": 8,
+   "device_id": 27039,
+   "enabled_rb_mask": 15,
+   "external_rev": 100,
+   "family": 130,
+   "infinity_cache_bytes": null,
+   "is_apu": false,
+   "l2_cache_bytes": null,
+   "max_engine_hz": 1183000000,
+   "max_memory_hz": 1500000000,
+   "render_backends": 4,
+   "shader_engines": 2,
+   "vram_bits": 128,
+   "vram_type": "GDDR5"
+  }
+ },
+ "amdgpu_vbios": {
+  "/dev/dri/renderD128": {
+   "date": "2018-03-27",
+   "version": "015.050.002.001.032700"
+  }
+ },
+ "cpuid": {
+  "*:0:0": [
+   16,
+   1752462657,
+   1145913699,
+   1769238117
+  ],
+  "*:2147483648:0": [
+   2147483680,
+   1752462657,
+   1145913699,
+   1769238117
+  ],
+  "0:1:0": [
+   8785665,
+   526336,
+   2130194955,
+   395049983
+  ],
+  "0:2147483649:0": [
+   8785665,
+   536870912,
+   1975662591,
+   802421759
+  ],
+  "0:2147483650:0": [
+   541347137,
+   1702525266,
+   540221550,
+   808464692
+  ],
+  "0:2147483651:0": [
+   1127035936,
+   543519343,
+   1668248144,
+   1869837157
+  ],
+  "0:2147483652:0": [
+   538976370,
+   538976288,
+   538976288,
+   2105376
+  ],
+  "0:7:0": [
+   0,
+   563909033,
+   4194308,
+   0
+  ],
+  "0:7:1": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "drm_modes": {
+  "card1": {
+   "HDMI-A-1": {
+    "height": 768,
+    "refresh_hz": 59.79,
+    "width": 1366
+   }
+  }
+ },
+ "gpuapi": {
+  "consultar": {
+   "failed": {
+    "opencl": "platforms"
+   },
+   "failed_said": {},
+   "opencl": [],
+   "opengl": {
+    "egl_vendor": "Mesa Project",
+    "egl_version": "1.5",
+    "glsl": "4.60",
+    "renderer": "AMD Radeon RX 550 / 550 Series (radeonsi, polaris12, ACO, DRM 3.64, 7.2.15-200.fc44.x86_64)",
+    "vendor": "AMD",
+    "version": "4.6 (Compatibility Profile) Mesa 26.2.6"
+   },
+   "vaapi": [
+    {
+     "codecs": [
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "MPEG-2",
+       "profiles": [
+        "Simple",
+        "Main"
+       ]
+      },
+      {
+       "bits": 8,
+       "decode": true,
+       "encode": false,
+       "name": "JPEG",
+       "profiles": [
+        "Baseline"
+       ]
+      }
+     ],
+     "driver": "Mesa Gallium driver 26.2.6 for AMD Radeon RX 550 / 550 Series (radeonsi, polaris12, ACO, DRM 3.64, 7.2.15-200.fc44.x86_64)",
+     "node": "renderD128",
+     "version": "1.23"
+    }
+   ],
+   "vulkan": [
+    {
+     "api_version": "1.4.354",
+     "device_id": 27039,
+     "device_memory_bytes": 2147483648,
+     "driver_version": 109060102,
+     "instance_version": "1.4.341",
+     "kind": "dedicada",
+     "name": "AMD Radeon RX 550 / 550 Series (RADV POLARIS12)",
+     "vendor_id": 4098
+    },
+    {
+     "api_version": "1.4.354",
+     "device_id": 0,
+     "device_memory_bytes": 16615616512,
+     "driver_version": 109060102,
+     "instance_version": "1.4.341",
+     "kind": "CPU",
+     "name": "llvmpipe (LLVM 22.1.8, 256 bits)",
+     "vendor_id": 65541
+    }
+   ],
+   "vulkan_icds": [
+    "libvulkan_asahi.so",
+    "libvulkan_asahi.so",
+    "libvulkan_broadcom.so",
+    "libvulkan_broadcom.so",
+    "libvulkan_dzn.so",
+    "libvulkan_dzn.so",
+    "libvulkan_freedreno.so",
+    "libvulkan_freedreno.so",
+    "libvulkan_intel_hasvk.so",
+    "libvulkan_intel_hasvk.so",
+    "libvulkan_intel.so",
+    "libvulkan_intel.so",
+    "libvulkan_lvp.so",
+    "libvulkan_lvp.so",
+    "libvulkan_nouveau.so",
+    "libvulkan_nouveau.so",
+    "libvulkan_panfrost.so",
+    "libvulkan_panfrost.so",
+    "libvulkan_powervr_mesa.so",
+    "libvulkan_powervr_mesa.so",
+    "libvulkan_radeon.so",
+    "libvulkan_radeon.so",
+    "libvulkan_virtio.so",
+    "libvulkan_virtio.so"
+   ],
+   "vulkan_rejected": []
+  }
+ },
+ "ioctl_red": {
+  "enp5s0:0x8915": null,
+  "enp5s0:0x891b": null,
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0",
+  "wlp8s0f4u2:0x8915": "192.168.1.120",
+  "wlp8s0f4u2:0x891b": "255.255.255.0"
+ },
+ "kernel": {
+  "diario_legible": true,
+  "errores": [
+   "virt/tdx: TDX not supported by the host platform",
+   "ACPI BIOS Error (bug): Failure creating named object [\\_SB.PCI0.GPP0.VGA], AE_ALREADY_EXISTS (20260408/dswload2-326)",
+   "ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220)",
+   "ACPI BIOS Error (bug): Failure creating named object [\\_SB.PCI0.GPP0.HDAU], AE_ALREADY_EXISTS (20260408/dswload2-326)",
+   "ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220)",
+   "amd_pstate: failed to register with return -19",
+   "integrity: Problem loading X.509 certificate -22",
+   "integrity: Problem loading X.509 certificate -22",
+   "usb 1-6: 3:3: cannot set freq 24000 to ep 0x82",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)",
+   "amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152)"
+  ]
+ },
+ "nvml": {
+  "abierta": false
+ },
+ "nvml_calls": {},
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": true,
+  "python3": true,
+  "systemctl": true,
+  "usb.ids": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "1002:1637|1002:699f|1002:aae0|1022:15e3|1022:1639|1022:43c8|1022:43d5|1022:7901|10ec:8168|15b7:5019": {
+   "1002:1637": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Renoir/Cezanne HDMI/DP Audio Controller"
+   ],
+   "1002:699f": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Lexa PRO [Radeon 540/540X/550/550X / RX 540X/550/550X]"
+   ],
+   "1002:aae0": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Baffin HDMI/DP Audio [Radeon RX 550 640SP / RX 560/560X]"
+   ],
+   "1022:15e3": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Ryzen HD Audio Controller"
+   ],
+   "1022:1639": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Renoir/Cezanne USB 3.1"
+   ],
+   "1022:43c8": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "400 Series Chipset SATA Controller"
+   ],
+   "1022:43d5": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "400 Series Chipset USB 3.1 xHCI Compliant Host Controller"
+   ],
+   "1022:7901": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "FCH SATA Controller [AHCI mode]"
+   ],
+   "10ec:8168": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller"
+   ],
+   "15b7:5019": [
+    "Sandisk Corp",
+    "WD Green SN350 240GB (DRAM-less) / SN560E NVMe SSD"
+   ]
+  },
+  "1002:699f|1002:699f:1849:5001": {
+   "1002:699f": [
+    "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Lexa PRO [Radeon 540/540X/550/550X / RX 540X/550/550X]"
+   ]
+  },
+  "1022:1630|1022:790e": {
+   "1022:1630": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Renoir/Cezanne Root Complex"
+   ],
+   "1022:790e": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "FCH LPC Bridge"
+   ]
+  },
+  "10ec:8168": {
+   "10ec:8168": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller"
+   ]
+  }
+ },
+ "pciids_fabricante": {
+  "1849": "ASRock Incorporation"
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "selinux",
+   "enforcing"
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "/usr/share/wayland-sessions/plasma.desktop",
+   "DISPLAY": ":0",
+   "GDMSESSION": null,
+   "LANG": "es_ES.UTF-8",
+   "SHELL": "/bin/bash",
+   "WAYLAND_DISPLAY": "wayland-1",
+   "XDG_CURRENT_DESKTOP": "KDE",
+   "XDG_SESSION_TYPE": "wayland"
+  },
+  "machine": "x86_64",
+  "procesos": 404,
+  "software": {
+   "desktop_version": "6.8.2",
+   "packages": [
+    [
+     "rpm",
+     2615
+    ],
+    [
+     "flatpak",
+     3
+    ],
+    [
+     "snap",
+     7
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "x86_64",
+   "node": "silux-pc",
+   "release": "7.2.15-200.fc44.x86_64",
+   "system": "Linux",
+   "version": "#1 SMP PREEMPT_DYNAMIC Sun Nov  1 16:10:54 UTC 2026"
+  }
+ },
+ "realpath": {
+  "/dev/nvme0n1p1": "/dev/nvme0n1p1",
+  "/dev/nvme0n1p2": "/dev/nvme0n1p2",
+  "/dev/nvme0n1p3": "/dev/nvme0n1p3"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo: 1467246    8858    0    0    0     0          0         0  1467246    8858    0    0    0     0       0          0\nenp5s0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\nwlp8s0f4u2: 2749433436 1990138    0   32    0     0          0         0 106222062  678950    0    0    0     0       0          0\n",
+  "/proc/stat": "cpu  1295919 1925 320142 13436142 7878 110065 51255 0 0 0\ncpu0 161097 397 36934 1679745 1022 13585 17094 0 0 0\ncpu1 159314 286 41572 1681767 1064 11791 5771 0 0 0\ncpu2 164616 179 37972 1680961 971 12241 4591 0 0 0\ncpu3 160644 292 39221 1681682 904 12628 7669 0 0 0\ncpu4 161416 214 41941 1676473 1009 12573 6372 0 0 0\ncpu5 164499 187 39605 1677789 949 17868 3258 0 0 0\ncpu6 162437 198 41205 1677156 995 17407 3661 0 0 0\ncpu7 161894 169 41689 1680566 961 11969 2836 0 0 0\nintr 187007513 141 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4519 1 2 2 1 0 0 0 0 1 0 0 0 0 0 0 1269471 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3641775 0 0 0 0 0 0 0 0 0 0 1684 70415 56094 68814 67464 64706 63698 68457 75474 0 5052215 0 0 0 3747 3556 92259 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 219191279\nbtime 1796996921\nprocesses 34605\nprocs_running 1\nprocs_blocked 0\nsoftirq 66307167 1182578 9296149 103 58267 4564 7 5798610 25827796 14792 24124301\n",
+  "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/gpu_busy_percent": "41\n",
+  "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/hwmon/hwmon2/fan1_input": "1059\n",
+  "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/hwmon/hwmon2/freq1_input": "1183000000\n",
+  "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/hwmon/hwmon2/freq2_input": "300000000\n",
+  "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/hwmon/hwmon2/in0_input": "925\n",
+  "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/hwmon/hwmon2/power1_input": "7934000\n",
+  "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/hwmon/hwmon2/temp1_input": "43000\n",
+  "/sys/devices/pci0000:00/0000:00:18.3/hwmon/hwmon3/temp1_input": "42375\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state0/time": "967335\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state1/time": "166441586\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state2/time": "3382625267\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state3/time": "12746838909\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state0/time": "790000\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state1/time": "156019341\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state2/time": "2753144585\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state3/time": "13505559123\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state0/time": "786752\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state1/time": "144040384\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state2/time": "2861442815\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state3/time": "13407232239\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state0/time": "853867\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state1/time": "170155200\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state2/time": "3092332345\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state3/time": "13141139961\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state0/time": "792927\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state1/time": "146846252\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state2/time": "2839845999\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state3/time": "13391426862\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state0/time": "857509\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state1/time": "175904941\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state2/time": "3224764590\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state3/time": "12938937801\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state0/time": "879255\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state1/time": "150063308\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state2/time": "3429723420\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state3/time": "12770161817\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state0/time": "827592\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state1/time": "160817482\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state2/time": "3091079162\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state3/time": "13175578231\n",
+  "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "1685544\n",
+  "/sys/devices/system/cpu/cpufreq/policy1/scaling_cur_freq": "2444165\n",
+  "/sys/devices/system/cpu/cpufreq/policy2/scaling_cur_freq": "1623861\n",
+  "/sys/devices/system/cpu/cpufreq/policy3/scaling_cur_freq": "1685643\n",
+  "/sys/devices/system/cpu/cpufreq/policy4/scaling_cur_freq": "3791545\n",
+  "/sys/devices/system/cpu/cpufreq/policy5/scaling_cur_freq": "1684561\n",
+  "/sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq": "1311772\n",
+  "/sys/devices/system/cpu/cpufreq/policy7/scaling_cur_freq": "3793144\n"
+ },
+ "statfs": {
+  "/": [
+   57929472,
+   31509147,
+   30998539,
+   4096
+  ],
+  "/boot": [
+   498138,
+   369425,
+   339115,
+   4096
+  ],
+  "/boot/efi": [
+   153296,
+   148156,
+   148156,
+   4096
+  ],
+  "/home": [
+   57929472,
+   31509147,
+   30998539,
+   4096
+  ]
+ },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 26133216,
+   "InitRDTimestampMonotonic": 4095899,
+   "UserspaceTimestampMonotonic": 10411767
+  },
+  "fallidos": []
+ },
+ "usbids": {
+  "046d:0825": [
+   "Logitech, Inc.",
+   "Webcam C270"
+  ],
+  "04d9:fc4f": [
+   "Holtek Semiconductor, Inc.",
+   null
+  ],
+  "2357:0120": [
+   "TP-Link",
+   "Archer T2U PLUS [RTL8821AU]"
+  ]
+ }
+}
