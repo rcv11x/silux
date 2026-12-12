@@ -2,6 +2,9 @@
 Description=Silux reports: keeps the reports Silux sends and tells Discord
 After=network-online.target
 Wants=network-online.target
+# Restarted however often it falls: five falls in ten seconds left it
+# stopped, and a flood of requests is how it falls.
+StartLimitIntervalSec=0
 
 [Service]
 ExecStart=/usr/bin/python3 -I /usr/local/lib/silux-informes/silux-informes.py
@@ -9,6 +12,7 @@ ExecStart=/usr/bin/python3 -I /usr/local/lib/silux-informes/silux-informes.py
 EnvironmentFile=/etc/silux-informes/env
 Environment=SILUX_INFORMES_DIR=%S/silux-informes
 Restart=on-failure
+RestartSec=2
 
 # A user made at start, which can write only its state directory.
 DynamicUser=yes
@@ -40,6 +44,9 @@ RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @resources
+# Held back from 192M, killed at 256M: four validations at once take about
+# 170M at most.
+MemoryHigh=192M
 MemoryMax=256M
 TasksMax=64
 

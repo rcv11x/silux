@@ -24,7 +24,10 @@ channel goes only in `/etc/silux-informes/env`, which only root reads.
 sudo install -D -m 0644 silux-informes.py /usr/local/lib/silux-informes/silux-informes.py
 sudo install -m 0644 silux-informes.service /etc/systemd/system/
 sudo install -d -m 0700 /etc/silux-informes
-sudo sh -c 'umask 077; echo "DISCORD_WEBHOOK=…" > /etc/silux-informes/env'
+sudo install -m 0600 /dev/null /etc/silux-informes/env
+# One line, DISCORD_WEBHOOK=…, typed in the editor: on the command line it
+# would stay in sudo's log and the shell's history.
+sudoedit /etc/silux-informes/env
 sudo systemctl daemon-reload
 sudo systemctl enable --now silux-informes
 

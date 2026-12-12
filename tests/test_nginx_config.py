@@ -88,10 +88,49 @@ class TestTheReportsSite(unittest.TestCase):
         self.assertTrue(any(d.startswith("limit_req zone=informes ") for d in directives))
         self.assertIn("limit_req_status 429", directives)
 
+    def test_slow_clients_and_many_connections_are_cut(self):
+        https = next(s for s in self.servers if "listen 443 ssl" in _directives(s))
+        for directive in ("client_header_timeout 10s", "client_body_timeout 10s",
+                          "send_timeout 10s", "keepalive_timeout 10s"):
+            self.assertIn(directive, _directives(https))
+        directives = _directives(_blocks(self.text, f"location = {service.PATH}")[0])
+        self.assertIn("limit_conn informes_cada 4", directives)
+        self.assertIn("limit_conn informes_todas 64", directives)
+        self.assertIn("limit_conn_status 429", directives)
+        zones = [d for d in _directives(re.sub(r"#[^\n]*", "", self.text))
+                 if d.startswith("limit_conn_zone ")]
+        self.assertEqual(zones, ["limit_conn_zone $binary_remote_addr zone=informes_cada:1m",
+                                 "limit_conn_zone $server_name zone=informes_todas:1m"])
+
     def test_the_service_listens_where_nginx_passes(self):
         source = (SERVER / "silux-informes.py").read_text()
         self.assertIn('os.environ.get("SILUX_INFORMES_PORT", "8081")', source)
         self.assertIn('os.environ.get("SILUX_INFORMES_ADDRESS", "127.0.0.1")', source)
+
+
+class TestTheUnit(unittest.TestCase):
+    """The service's unit: it comes back however often a flood brings it
+    down, and memory is held back before it is killed."""
+
+    def setUp(self):
+        self.sections: dict[str, list[str]] = {}
+        current = None
+        for line in (SERVER / "silux-informes.service").read_text().splitlines():
+            line = line.strip()
+            if line.startswith("[") and line.endswith("]"):
+                current = self.sections.setdefault(line[1:-1], [])
+            elif line and not line.startswith("#") and current is not None:
+                current.append(line)
+
+    def test_it_comes_back(self):
+        self.assertIn("StartLimitIntervalSec=0", self.sections["Unit"])
+        self.assertIn("Restart=on-failure", self.sections["Service"])
+        self.assertIn("RestartSec=2", self.sections["Service"])
+
+    def test_memory_is_held_back_before_it_is_killed(self):
+        limits = dict(line.split("=", 1) for line in self.sections["Service"]
+                      if line.startswith(("MemoryHigh=", "MemoryMax=")))
+        self.assertEqual(limits, {"MemoryHigh": "192M", "MemoryMax": "256M"})
 
 
 class TestWhatArrivesWithoutTheName(unittest.TestCase):
