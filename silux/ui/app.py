@@ -1335,6 +1335,23 @@ class MainWindow(QMainWindow):
         # After the report, so «Añadir y enviar» sends it with what arrived.
         dialog.set_privileged(snapshot.privileged.connected or snapshot.privileged.already_root)
 
+    def _report_as_it_is_now(self) -> str:
+        """The report rebuilt with the latest snapshot, shown, and its text:
+        what is saved or sent is what the window knows now. The preview is
+        rebuilt only when what needs permissions changes, and the power the
+        helper reads arrives a sample after it connects: a report saved then
+        said «Power: —» while every page showed it."""
+        dialog = self._report_preview
+        snapshot = self._last_snapshot
+        if snapshot is not None:
+            from . import full_report
+
+            self._report_missing = len(snapshot.permission_notes)
+            dialog.set_report(full_report.build(self.for_the_report(snapshot), anonymous=True,
+                                                inside_app=True, tracker=self._tracker),
+                              self._report_missing)
+        return dialog.report()
+
     def _save_report(self) -> None:
         from PySide6.QtWidgets import QFileDialog, QMessageBox
 
@@ -1346,7 +1363,7 @@ class MainWindow(QMainWindow):
         if not destino:
             return
         try:
-            pathlib.Path(destino).write_text(dialog.report(), encoding="utf-8")
+            pathlib.Path(destino).write_text(self._report_as_it_is_now(), encoding="utf-8")
         except OSError as error:
             QMessageBox.warning(dialog, _("app.report.card"),
                                 _("app.report.failed").format(error=render.home_path(error)))
@@ -1368,7 +1385,7 @@ class MainWindow(QMainWindow):
         dialog = self._report_preview
         if dialog is None:
             return
-        text = dialog.report()
+        text = self._report_as_it_is_now()
         task = _TareaDeRed(lambda: self._upload_report_text(text), self)
         task.done.connect(self._report_uploaded)
         self._upload = (task, dialog)
@@ -1398,7 +1415,7 @@ class MainWindow(QMainWindow):
         from .pages.settings import COMMUNITY_URL
 
         dialog = self._report_preview
-        text = dialog.report()
+        text = self._report_as_it_is_now()
         path = history.reports_dir() / self._report_file_name()
         # Sent twice the same day, the first one stays.
         copy = 1

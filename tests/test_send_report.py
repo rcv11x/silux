@@ -277,6 +277,24 @@ class TestEnviar(unittest.TestCase):
             time.sleep(0.01)
         self.assertTrue(condition())
 
+    def test_what_is_sent_is_what_the_window_knows_now(self):
+        # The preview is rebuilt when what needs permissions changes; the
+        # power the helper reads arrives a sample later, and a report sent
+        # then said «Power: —» while every page showed it (a Steam Deck,
+        # December 2026). Here, a later sample with the same notices.
+        import dataclasses
+
+        window, dialog = self.opened(lambda text: "7F3K")
+        later = dataclasses.replace(self.snapshot, system=dataclasses.replace(
+            self.snapshot.system, kernel="7.3.99-silux-later"))
+        window._on_sample(later)
+        self.app.processEvents()
+        dialog.upload_button.click()
+        self.wait_until(lambda: self.sent)
+        self.assertIn("7.3.99-silux-later", self.sent[0])
+        # And it is what the preview shows.
+        self.assertEqual(self.sent[0], dialog.report())
+
     def test_before_it_says_where_it_goes(self):
         _window, dialog = self.opened(lambda text: "7F3K")
         self.assertEqual(dialog.upload_line.text(), _("report.upload.privacy"))
