@@ -32,6 +32,7 @@ versions in Spanish.
 - The report's annex no longer leaves out PCI and network files that identify no one: some digits of the IPv6 address matched hardware addresses
 - The report saved or sent is the one of that moment: it no longer lacks the power that came with permissions after it was opened
 - "Send" follows no redirect, and an odd wait from the server no longer breaks the retry button
+- Board calls "Host bridge" what it called "Memory controller": a "Root Complex" is no memory controller
 - CPU no longer says "Turbo: on" when turbo is off on every core though the global switch says otherwise; with acpi-cpufreq, the kernel's ceiling shows where it is known, instead of "it isn't known how high it goes"
 - On SteamOS and other systems whose `/usr` is read-only, installing the helper is no longer offered, since it can't be done: it says so, and permissions are given each time. It used to show a raw error in English
 - Installing the helper no longer leaves anything half done when it fails, and what older versions left (a helper without its polkit rule, on Silverblue) can be removed from Settings

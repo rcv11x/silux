@@ -40,6 +40,7 @@ que hace falta.
 - El anexo del informe ya no deja fuera archivos de PCI ni de red que no identifican a nadie: unas cifras de la dirección IPv6 coincidían con direcciones del hardware
 - El informe que se guarda o se envía es el de ese momento: ya no le falta el consumo que llegó con los permisos después de abrirlo
 - «Enviar» no sigue redirecciones, y una espera rara del servidor ya no rompe el botón de reintentar
+- Placa base llama «Puente del host» a lo que llamaba «Controlador de memoria»: «Root Complex» no es un controlador de memoria
 - CPU ya no dice «Turbo: activado» cuando el turbo está apagado en cada núcleo aunque el interruptor general diga que no; con acpi-cpufreq, el techo del kernel sale cuando se sabe, en vez de «no se sabe hasta dónde sube»
 - En SteamOS y los demás sistemas con `/usr` de solo lectura ya no se ofrece instalar el ayudante, que no se puede: se dice, y los permisos se dan cada vez. Antes salía un error en inglés y en bruto
 - Instalar el ayudante ya no deja nada a medias si falla, y lo que dejaron las versiones de antes (un ayudante sin su regla de polkit, en Silverblue) se puede quitar desde Ajustes
