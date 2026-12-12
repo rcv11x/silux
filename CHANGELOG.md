@@ -19,6 +19,8 @@ que hace falta.
 ### ✨ Mejoras
 
 - «Ver el anexo», en la vista previa del informe, enseña entero lo que va al final del archivo y del envío
+- La base del procesador dice de dónde sale cuando la da el firmware: «· según el firmware (CPPC)»
+- En una Steam Deck, slowPPT y fastPPT dicen qué miden al pasar el ratón
 - Al pasar el ratón por el controlador embebido (EC) de un Chromebook o de una Steam Deck, Sensores dice qué es y qué publica
 
 ### 🐛 Arreglos

@@ -11,6 +11,8 @@ versions in Spanish.
 ### ✨ Improved
 
 - "Show appendix", in the report's preview, shows whole what goes at the end of the file and of what is sent
+- The processor's base says where it comes from when the firmware gives it: "· per the firmware (CPPC)"
+- On a Steam Deck, slowPPT and fastPPT say what they measure on hover
 - Hovering a Chromebook's or a Steam Deck's embedded controller (EC) in Sensors says what it is and what it publishes
 
 ### 🐛 Fixed
