@@ -60,7 +60,11 @@ class Ventana:
     def __enter__(self):
         from silux.settings import Preferences
         from silux.ui.app import MainWindow
+        from tests import qt
 
+        # Its own application: a test that opened it first, run alone or
+        # first in its process, aborted in QMainWindow (no QApplication).
+        qt.app()
         self._tmp = tempfile.TemporaryDirectory()
         self._entorno = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": self._tmp.name})
         self._entorno.start()
