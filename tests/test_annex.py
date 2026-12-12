@@ -4,6 +4,7 @@ import os
 import pathlib
 import tempfile
 import unittest
+from typing import Optional
 
 from silux import annex
 from tests.per_dump import per_dump
@@ -273,8 +274,20 @@ class TestInTheReport(unittest.TestCase):
 
 
 
-def _report_with(block: str) -> str:
-    return ("# Informe de Silux\n\nLo de siempre.\n\n## Anexo: los datos en crudo\n\n"
+def _build_of_this_copy() -> str:
+    """The build a report from this checkout says it is: a commit that exists
+    here, also in the CI's shallow clone."""
+    import subprocess
+
+    commit = subprocess.run(["git", "-C", str(EQUIPOS.parents[2]), "rev-parse", "--short=8",
+                             "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    return f"20261212.{commit}"
+
+
+def _report_with(block: str, build: Optional[str] = None) -> str:
+    build = _build_of_this_copy() if build is None else build
+    title = "# Informe de Silux 2026.12.12" + (f" ({build})" if build else "")
+    return (f"{title}\n\nLo de siempre.\n\n## Anexo: los datos en crudo\n\n"
             f"<details>\n<summary>…</summary>\n\n```text\n{block}```\n\n</details>\n")
 
 
@@ -413,6 +426,31 @@ class TestImportingAReport(unittest.TestCase):
                 path.write_text(_report_with(block) if block else "# Informe\n", encoding="utf-8")
                 self.tool.import_report(path, "nada", self.base / "equipos")
         self.assertFalse((self.base / "equipos").exists())
+
+    def test_a_build_that_is_no_commit_of_silux(self):
+        # A report's title names the commit its copy was built from; one made
+        # up, or edited by hand, rarely names one that exists.
+        block = annex.to_text(EQUIPOS / "qemu-kvm")
+        for build in ("", "20261212.0000000000", "20261212.0000000000-compat", "20261212",
+                      "20261212.zzzzzzzz"):
+            with self.subTest(build=build):
+                path = self.base / "informe.md"
+                path.write_text(_report_with(block, build), encoding="utf-8")
+                with self.assertRaises(SystemExit) as caught:
+                    self.tool.import_report(path, "otra-vm", self.base / "equipos")
+                self.assertIn("commit", str(caught.exception))
+                self.assertFalse((self.base / "equipos").exists())
+
+    def test_a_build_with_changes_or_the_compatible_one(self):
+        block = annex.to_text(EQUIPOS / "qemu-kvm")
+        for suffix in ("+", "-compat", "+-compat"):
+            with self.subTest(suffix=suffix):
+                path = self.base / "informe.md"
+                path.write_text(_report_with(block, _build_of_this_copy() + suffix),
+                                encoding="utf-8")
+                target, _photo = self.tool.import_report(path, f"vm{len(suffix)}",
+                                                         self.base / "equipos")
+                self.assertTrue(target.is_dir())
 
     def test_a_manifest_that_leaves_the_dump_leaves_nothing(self):
         import json

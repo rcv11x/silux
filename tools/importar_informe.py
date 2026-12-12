@@ -19,6 +19,7 @@ import json
 import pathlib
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -29,6 +30,32 @@ from silux import annex, volcado  # noqa: E402
 from tools import comprobar_privacidad  # noqa: E402
 
 TARGET = ROOT / "tests" / "fixtures" / "equipos"
+# The end of a report's title: the copy's build (`silux.build_id`), its date
+# and commit, with «+» for uncommitted changes and «-compat» for the
+# compatible AppImage. Only hexadecimal reaches git.
+BUILD = re.compile(r"\((\d{8})\.([0-9a-f]{7,40})\+?(?:-compat)?\)\s*$")
+
+
+def _build_commit(text: str) -> str:
+    """The commit a report's title says its copy was built from, if it exists
+    in this repository: a report made up, or edited by hand, rarely names one
+    that does."""
+    title = next((line for line in text.splitlines() if line.startswith("# ")), "")
+    found = BUILD.search(title)
+    if found is None:
+        raise SystemExit("el título del informe no dice de qué commit es su copia: no se "
+                         "puede comprobar que lo haya hecho Silux")
+    commit = found.group(2)
+    try:
+        exists = subprocess.run(
+            ["git", "-C", str(ROOT), "rev-parse", "--quiet", "--verify", f"{commit}^{{commit}}"],
+            capture_output=True, timeout=30).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        exists = False
+    if not exists:
+        raise SystemExit(f"el informe dice ser de la compilación {found.group(0).strip('() ')}, "
+                         f"y {commit} no es un commit de este repositorio")
+    return commit
 
 
 def import_report(report: pathlib.Path, name: str, base: pathlib.Path = TARGET):
@@ -37,9 +64,14 @@ def import_report(report: pathlib.Path, name: str, base: pathlib.Path = TARGET):
     if target.exists():
         raise SystemExit(f"ya existe {target}: bórralo antes para importarlo otra vez")
     try:
-        block = annex.find(pathlib.Path(report).read_text(encoding="utf-8"))
+        text = pathlib.Path(report).read_text(encoding="utf-8")
+        block = annex.find(text)
     except (OSError, UnicodeDecodeError, annex.AnnexError) as error:
         raise SystemExit(f"{report}: {error}") from None
+    try:
+        _build_commit(text)
+    except SystemExit as refused:
+        raise SystemExit(f"{report}: {refused}") from None
     with tempfile.TemporaryDirectory(prefix="silux-importar-") as tmp:
         work = pathlib.Path(tmp) / name
         try:
