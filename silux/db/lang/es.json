@@ -1891,7 +1891,7 @@
   "prov.spd.unsupported.hint": "Están implementados los formatos de DDR4 y DDR5.",
   "prov.sys.nomeminfo": "El sistema no publica el uso de la memoria.",
   "report.annex.failed": "No se han podido añadir: {reason}",
-  "report.annex.intro": "Lo que Silux ha leído de este equipo sin permisos, con lo mismo tapado que arriba. Sirve para reproducir el equipo en las pruebas de Silux: no hace falta leerlo.",
+  "report.annex.intro": "Copia de lo que se puede leer de este equipo sin ser administrador, con lo mismo tapado que arriba. Lo que necesita permisos, si se dieron, está en el informe de arriba. Sirve para que las pruebas de Silux reproduzcan el equipo; no hace falta leerlo.",
   "report.annex.onsave": "Van al final del archivo al guardarlo y en el envío",
   "report.annex.preparing": "Preparando los datos en crudo…",
   "report.annex.refused": "Quedaba sin tapar {que} ({campos}): para no publicarlo, no van los datos en crudo.",
