@@ -18,6 +18,13 @@ from .base import Draft, Provider, is_virtual_machine, read_int, read_text
 
 INTEL_PSTATE_NO_TURBO = "/sys/devices/system/cpu/intel_pstate/no_turbo"
 CPUFREQ_BOOST = "/sys/devices/system/cpu/cpufreq/boost"
+# Each policy's own switch, through its CPU's link. It is the one that rules
+# (Linux v7.2, `drivers/cpufreq/cpufreq.c`): acpi-cpufreq's `set_boost` sets
+# CPB_DIS in the HWCR of the policy's cores, and amd-pstate's policy at 0 is
+# CPB_DIS set at boot (`amd_pstate_init_boost_support`), above which
+# `amd_pstate_update` never goes. The global one can be 1 with every policy
+# at 0.
+POLICY_BOOST = "/sys/devices/system/cpu/cpu{cpu}/cpufreq/boost"
 # The firmware's own lowest frequency, in MHz: not worked out from the base.
 CPPC_LOWEST_FREQ = "/sys/devices/system/cpu/cpu{cpu}/acpi_cppc/lowest_freq"
 CPUINFO = "/proc/cpuinfo"
@@ -71,6 +78,26 @@ def turbo_state(draft: Draft, flags: Optional[bool]) -> tuple[Optional[bool], Op
     return supported, enabled
 
 
+def policies_boost(cpus) -> Optional[bool]:
+    """Whether turbo is on in the policies of these CPUs (`POLICY_BOOST`):
+    True if in all, False if in none, None if they differ or none says."""
+    said = {read_int(POLICY_BOOST.format(cpu=cpu)) for cpu in cpus} - {None}
+    return said.pop() == 1 if len(said) == 1 else None
+
+
+def type_turbo(enabled: Optional[bool], cpus) -> Optional[bool]:
+    """A type's turbo, from the machine's (`turbo_state`) and its policies':
+    on only where every policy of its CPUs has it on. Policies that differ
+    don't make it on or off for the whole type: nothing is said."""
+    if enabled is False or not any(
+            os.path.exists(sysroot.path(POLICY_BOOST.format(cpu=cpu))) for cpu in cpus):
+        return enabled
+    policies = policies_boost(cpus)
+    if policies is False:
+        return False
+    return enabled if policies else None
+
+
 class TurboState(Provider):
     name = "turbo"
     provides = "cpu.clocks.turbo_enabled"
@@ -95,7 +122,9 @@ class TurboState(Provider):
         if enabled is not None or supported is not None:
             for entry in draft.types.values():
                 clocks: Clocks = entry.get("clocks") or Clocks()
-                entry["clocks"] = dataclasses.replace(clocks, turbo_enabled=enabled,
+                own = (type_turbo(enabled, entry.get("cpus") or (0,))
+                       if supported is not False else None)
+                entry["clocks"] = dataclasses.replace(clocks, turbo_enabled=own,
                                                       turbo_supported=supported)
         # No note of turbo's state: it shows next to the clocks, and since it
         # follows the power profile, a footnote would keep coming and going.

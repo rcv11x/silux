@@ -100,12 +100,14 @@ Ryzen 3 (Renoir) · AM4 · TSMC N7FF · x86_64
 - Multiplicador: × 37.8
 - Base: 3.80 GHz × 38.0
 - Mínima: 1.40 GHz × 14.0
+- Máxima (kernel): 3.80 GHz × 38.0
 - Máxima (silicio): 4.00 GHz · según AMD
 - Bus (BCLK): 100 MHz
-- Turbo: activado
+- Turbo: desactivado
 - Driver: acpi-cpufreq
 - Gobernador: schedutil
 
+Turbo desactivado: el silicio llegaría a 4.11 GHz
 acpi-cpufreq no ofrece preferencia de energía: la dan intel_pstate en modo activo con HWP y amd-pstate en modo activo.
 
 ### Jerarquía de caché
@@ -119,10 +121,6 @@ acpi-cpufreq no ofrece preferencia de energía: la dan intel_pstate en modo acti
 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · FMA3 · AES-NI · SHA · CLMUL · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 55 banderas detectadas por CPUID · 34 no destacadas
-
-> **Este equipo no lo expone**
-> El driver acpi-cpufreq no publica los estados de turbo, así que no se sabe hasta dónde sube este procesador.
-> La máxima que publica es la de sin turbo, y con el turbo activo los núcleos pasan de ella: la frecuencia de arriba es la que mide el propio procesador.
 
 > **Hace falta elevar permisos**
 > El consumo del procesador se lee con permisos de administrador.
@@ -601,6 +599,7 @@ AMD Ryzen 3 4100 · 4 núcleos / 8 hilos
 Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
 Prueba: Render · Núcleos: todos (8 hilos) · Duración: Estándar (5 min)
 5 minutos con los 8 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que sirve para comparar con otros equipos.
+⚠ El turbo está apagado. La cifra saldrá más baja que la de serie.
 
 ### Tus pruebas anteriores
 
@@ -707,7 +706,6 @@ ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware po
 - `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): El driver del bus de la placa por el que se leen estos chips (i2c_piix4) está cargado, pero no se ha quedado con su controlador.
-- `cpu.clocks.max_hz` (este equipo no lo expone): El driver acpi-cpufreq no publica los estados de turbo, así que no se sabe hasta dónde sube este procesador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

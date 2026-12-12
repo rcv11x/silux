@@ -16,6 +16,7 @@ from .. import sysroot
 from ..i18n import _
 from ..model import Cache, Clocks, Need
 from .base import Draft, Provider, mean, parse_cpu_list, parse_size, read_int, read_text
+from .turbo import policies_boost
 
 SYS_CPU = "/sys/devices/system/cpu"
 PLATFORM_PROFILE = "/sys/firmware/acpi/platform_profile"
@@ -382,6 +383,18 @@ def _kernel_ceiling_khz(cpu: int) -> Optional[int]:
     return min(filter(None, (hardware, policy)), default=None)
 
 
+def _boosted_maximum(cpu: int) -> bool:
+    """Whether acpi-cpufreq's `cpuinfo_max_freq` is above every state it
+    lists: since Linux 5.12, where CPPC gives the ratio, it is the maximum
+    with boost (`get_max_boost_ratio` in `drivers/cpufreq/acpi-cpufreq.c`),
+    a ceiling; without, it is the top state without boost. Without the list,
+    it can't be told."""
+    listed = read_text(f"{SYS_CPU}/cpu{cpu}/cpufreq/scaling_available_frequencies") or ""
+    top = max((int(khz) for khz in listed.split() if khz.isdigit()), default=None)
+    hardware = read_int(f"{SYS_CPU}/cpu{cpu}/cpufreq/cpuinfo_max_freq")
+    return top is not None and hardware is not None and hardware > top
+
+
 class SysfsClocks(Provider):
     """Each logical CPU's current frequency, and the ceiling in effect."""
 
@@ -430,9 +443,12 @@ class SysfsClocks(Provider):
             lowest = min(ceilings.values(), default=None)
             # acpi-cpufreq doesn't list the boost states: with boost on, the
             # cores run above cpuinfo_max_freq, which is then the top without
-            # boost and not a ceiling.
+            # boost and not a ceiling. Unless boost is off in the type's
+            # policies, or cpuinfo_max_freq is already the boosted maximum.
             if (read_text(f"{SYS_CPU}/cpu{leader}/cpufreq/scaling_driver") == "acpi-cpufreq"
-                    and read_int(f"{SYS_CPU}/cpufreq/boost") == 1):
+                    and read_int(f"{SYS_CPU}/cpufreq/boost") == 1
+                    and policies_boost(entry["cpus"]) is not False
+                    and not _boosted_maximum(leader)):
                 ceiling = lowest = None
                 if not any(n.path == "cpu.clocks.max_hz" for n in draft.notes):
                     draft.note("cpu.clocks.max_hz", Need.HARDWARE,
