@@ -46,8 +46,9 @@ FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True,
           # 44 °C with the package at 44, and moving with it (44 to 46).
           "i5-1135g7-zfs": False,
           "i7-10700f": True,
-          # 16.8 °C on both zones, flat, as on our desktops.
-          "ryzen3-4100": True,
+          # 16.8 °C on both zones, flat, as on our desktops; the same board
+          # after a BIOS update.
+          "ryzen3-4100": True, "ryzen3-4100-acpi-cpufreq": True,
           # 27.8 and 29.8 °C, the Intel firmware's usual pair.
           "i5-3330": True,
           # Each follows its processor: 35.5 °C with the cores at 35, and
