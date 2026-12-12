@@ -437,6 +437,20 @@ lee sin permisos: lo del ayudante está propuesto, no hecho. `manifiesto.json` d
 pudo grabar: NVML, lo que lee el ayudante y lo que sale de restar dos
 lecturas. Qué equipos hay volcados, en [equipos-probados.md](equipos-probados.md).
 
+Un informe lo puede mandar cualquiera, así que el importador desconfía de él:
+- solo lo acepta si el número de compilación de su título es un commit de
+  este repositorio;
+- el anexo no escribe nada fuera del volcado: ninguna carpeta a través de un
+  enlace, y ningún enlace que, seguido a través de los demás, salga;
+- en el primer nivel solo puede haber lo que tiene un volcado, y en ningún
+  nivel nada de git (`.git`, `.gitignore`…);
+- tiene topes, leídos antes de escribir nada: 50 000 rutas, 40 niveles,
+  rutas de 1024 caracteres y 20 MB.
+
+Las rutas del manifiesto (`vacios`, `sin_leer` e `ilegibles`) también se
+quedan dentro: al montar el volcado, una que no sea de Silux o que pase por
+un enlace hace que se rechace entero.
+
 El volcado graba lo que el `Collector` lee y, además, lo que hará falta para
 los discos aunque hoy no se lea: la cadena de cada dispositivo de bloques
 (`holders`, `slaves` y `dm/`), su registro de udev sin identificadores y el
