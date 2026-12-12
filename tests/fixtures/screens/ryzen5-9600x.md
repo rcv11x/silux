@@ -187,7 +187,7 @@ El firmware de esta placa no dice el fabricante del chasis. Es una placa suelta:
 
 - Chipset: AMD B650
 - Identificación PCI: FCH LPC Bridge
-- Controlador de memoria: Raphael/Granite Ridge Root Complex
+- Puente del host: Raphael/Granite Ridge Root Complex
 
 ### Plataforma
 

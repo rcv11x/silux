@@ -288,5 +288,22 @@ class TestAChipsetPciIdsDoesNotKnow(unittest.TestCase):
             self.assertTrue(page.chipset_pie.isVisibleTo(page))
 
 
+class TestTheHostBridge(unittest.TestCase):
+    """00:00.0 by its class is the host bridge, and pci.ids names it as its
+    maker does: «Starship/Matisse Root Complex» under «Memory controller»
+    read as a memory controller called «Root Complex» (a Steam Deck,
+    December 2026)."""
+
+    def test_named_as_what_it_is(self):
+        from silux.i18n import _
+        from tests.screens import section
+
+        for dump, name in (("5800x3d", "Starship/Matisse Root Complex"),
+                           ("i5-10400", "Comet Lake-S 6c Host Bridge/DRAM Controller")):
+            with self.subTest(dump=dump):
+                self.assertIn(f"- {_('board.field.hostbridge')}: {name}",
+                              section(dump, "Placa base"))
+
+
 if __name__ == "__main__":
     unittest.main()

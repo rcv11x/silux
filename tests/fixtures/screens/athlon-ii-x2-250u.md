@@ -171,7 +171,7 @@ Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 ### Chipset
 
 - Identificación PCI: SB7x0/SB8x0/SB9x0 LPC host controller
-- Controlador de memoria: RS880 Host Bridge
+- Puente del host: RS880 Host Bridge
 
 Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 

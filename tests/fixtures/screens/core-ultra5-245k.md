@@ -246,7 +246,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 ### Chipset
 
-- Controlador de memoria: Core Ultra 200S Series Processors with 6 P-Cores 8 E-Cores Host Bridge
+- Puente del host: Core Ultra 200S Series Processors with 6 P-Cores 8 E-Cores Host Bridge
 
 La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 

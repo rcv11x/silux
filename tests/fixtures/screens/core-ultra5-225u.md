@@ -307,7 +307,7 @@ UEFI (64 bits)
 
 ### Chipset
 
-- Controlador de memoria: Core Ultra 200U Series Processors with 2 P-Cores 8 E-Cores Host Bridge
+- Puente del host: Core Ultra 200U Series Processors with 2 P-Cores 8 E-Cores Host Bridge
 
 La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 

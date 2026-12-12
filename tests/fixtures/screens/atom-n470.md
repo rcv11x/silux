@@ -178,7 +178,7 @@ Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 
 - Chipset: Intel NM10
 - Identificación PCI: NM10 Family LPC Controller
-- Controlador de memoria: Atom Processor D4xx/D5xx/N4xx/N5xx DMI Bridge
+- Puente del host: Atom Processor D4xx/D5xx/N4xx/N5xx DMI Bridge
 
 ### Plataforma
 

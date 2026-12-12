@@ -214,7 +214,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 - Chipset: AMD X870E
 - Identificación PCI: FCH LPC Bridge
-- Controlador de memoria: Raphael/Granite Ridge Root Complex
+- Puente del host: Raphael/Granite Ridge Root Complex
 
 ### Plataforma
 

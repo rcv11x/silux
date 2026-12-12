@@ -143,7 +143,7 @@
   "board.field.chassistype": "Chassis",
   "board.field.chipset": "Chipset",
   "board.field.date": "Date",
-  "board.field.memctl": "Memory controller",
+  "board.field.hostbridge": "Host bridge",
   "board.field.pciid": "PCI identification",
   "board.field.revision": "Revision",
   "board.field.secureboot": "Secure Boot",

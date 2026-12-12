@@ -182,7 +182,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 - Chipset: Intel H110
 - Identificación PCI: H110 Chipset LPC/eSPI Controller
-- Controlador de memoria: Xeon E3-1200 v5/E3-1500 v5/6th Gen Core Processor Host Bridge/DRAM Registers
+- Puente del host: Xeon E3-1200 v5/E3-1500 v5/6th Gen Core Processor Host Bridge/DRAM Registers
 
 ### Plataforma
 

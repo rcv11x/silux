@@ -143,7 +143,7 @@
   "board.field.chassistype": "Chasis",
   "board.field.chipset": "Chipset",
   "board.field.date": "Fecha",
-  "board.field.memctl": "Controlador de memoria",
+  "board.field.hostbridge": "Puente del host",
   "board.field.pciid": "Identificación PCI",
   "board.field.revision": "Revisión",
   "board.field.secureboot": "Arranque seguro",

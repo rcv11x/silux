@@ -176,7 +176,7 @@ Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 ### Chipset
 
 - Identificación PCI: 82801HM (ICH8M) LPC Interface Controller
-- Controlador de memoria: Mobile PM965/GM965/GL960 Memory Controller Hub
+- Puente del host: Mobile PM965/GM965/GL960 Memory Controller Hub
 
 Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 

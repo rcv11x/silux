@@ -186,7 +186,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 - Chipset: AMD A520
 - Identificación PCI: FCH LPC Bridge
-- Controlador de memoria: Renoir/Cezanne Root Complex
+- Puente del host: Renoir/Cezanne Root Complex
 
 ### Plataforma
 

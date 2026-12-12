@@ -201,7 +201,7 @@ UEFI (64 bits) · TPM 2.0
 ### Chipset
 
 - Identificación PCI: FCH LPC Bridge
-- Controlador de memoria: Strix/Strix Halo Root Complex
+- Puente del host: Strix/Strix Halo Root Complex
 
 Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 

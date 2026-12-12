@@ -180,7 +180,7 @@ El firmware de esta placa no dice su revisión.
 ### Chipset
 
 - Identificación PCI: FCH LPC Bridge
-- Controlador de memoria: VanGogh Root Complex
+- Puente del host: VanGogh Root Complex
 
 Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 

@@ -183,7 +183,7 @@ El firmware no dice el nombre comercial de este equipo.
 ### Chipset
 
 - Identificación PCI: Atom/Celeron/Pentium Processor x5-E8000/J3xxx/N3xxx Series PCU
-- Controlador de memoria: Atom/Celeron/Pentium Processor x5-E8000/J3xxx/N3xxx Series SoC Transaction Register
+- Puente del host: Atom/Celeron/Pentium Processor x5-E8000/J3xxx/N3xxx Series SoC Transaction Register
 
 Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 

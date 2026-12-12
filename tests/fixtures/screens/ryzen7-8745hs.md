@@ -188,7 +188,7 @@ UEFI (64 bits) · TPM 2.0
 ### Chipset
 
 - Identificación PCI: FCH LPC Bridge
-- Controlador de memoria: Phoenix/Phoenix2 Root Complex
+- Puente del host: Phoenix/Phoenix2 Root Complex
 
 Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 

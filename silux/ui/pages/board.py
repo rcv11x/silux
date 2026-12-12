@@ -41,7 +41,7 @@ FIRMWARE_FIELDS = ("memory.field.type", "memory.field.vendor",
                    "sys.field.version", "board.field.date",
                    "board.field.smbios", "board.field.secureboot", "TPM")
 CHIPSET_FIELDS = ("board.field.chipset", "board.field.pciid",
-                  "board.field.memctl")
+                  "board.field.hostbridge")
 SYSTEM_FIELDS = ("memory.field.vendor", "storage.col.model",
                  "sys.field.version", "cpu.field.family", "SKU")
 
@@ -237,7 +237,10 @@ class BoardPage(ScrollPage):
         c(_("board.field.chipset"), render.board_chipset(board))
         c(_("board.field.pciid"), board.chipset_full or d,
           tooltip=_("board.tip.chipset"))
-        c(_("board.field.memctl"), board.host_bridge or d,
+        # 00:00.0 by its class: a host bridge, which pci.ids names as its
+        # maker does («Root Complex», «Host Bridge/DRAM Registers»), not
+        # always a memory controller.
+        c(_("board.field.hostbridge"), board.host_bridge or d,
           tooltip=_("board.tip.memctl"))
         # pci.ids gives some PCHs only their codename («Wildcat Point-LP»):
         # there's no model to say, and the row below names it.

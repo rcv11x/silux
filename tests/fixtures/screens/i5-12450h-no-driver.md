@@ -246,7 +246,7 @@ UEFI (64 bits) · TPM 2.0
 ### Chipset
 
 - Identificación PCI: Alder Lake PCH eSPI Controller
-- Controlador de memoria: 12th Gen Core Processor Host Bridge/DRAM Registers
+- Puente del host: 12th Gen Core Processor Host Bridge/DRAM Registers
 
 Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 

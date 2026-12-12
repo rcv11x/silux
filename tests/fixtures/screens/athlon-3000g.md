@@ -179,7 +179,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 - Chipset: AMD A320
 - Identificación PCI: FCH LPC Bridge
-- Controlador de memoria: Raven/Raven2 Root Complex
+- Puente del host: Raven/Raven2 Root Complex
 
 ### Plataforma
 

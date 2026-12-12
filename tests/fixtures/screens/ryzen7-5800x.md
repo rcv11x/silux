@@ -190,7 +190,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 - Chipset: AMD X570
 - Identificación PCI: FCH LPC Bridge
-- Controlador de memoria: Starship/Matisse Root Complex
+- Puente del host: Starship/Matisse Root Complex
 
 ### Plataforma
 

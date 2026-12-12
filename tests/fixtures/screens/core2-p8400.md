@@ -180,7 +180,7 @@ Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 ### Chipset
 
 - Identificación PCI: ICH9M-E LPC Interface Controller
-- Controlador de memoria: Mobile 4 Series Chipset Memory Controller Hub
+- Puente del host: Mobile 4 Series Chipset Memory Controller Hub
 
 Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 

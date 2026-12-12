@@ -148,7 +148,7 @@ Es una máquina virtual: no tiene placa base, y lo que se ve es lo que declara e
 ### Chipset
 
 - Identificación PCI: 82801IB (ICH9) LPC Interface Controller
-- Controlador de memoria: 82G33/G31/P35/P31 Express DRAM Controller
+- Puente del host: 82G33/G31/P35/P31 Express DRAM Controller
 
 Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
