@@ -208,9 +208,41 @@ def _file(kind: str, rest: str, content: list[str]) -> tuple[str, bytes]:
     return rest, body.encode("utf-8")
 
 
+def _no_link_on_the_way(folder: pathlib.Path, path: pathlib.Path) -> None:
+    """Refuse a path that goes through a link already made: a folder made
+    there would be wherever that link leads, before anything checks it."""
+    on_the_way = folder
+    for part in path.relative_to(folder).parts[:-1]:
+        on_the_way = on_the_way / part
+        if on_the_way.is_symlink():
+            raise AnnexError(f"a path through a link: {path.relative_to(folder)}")
+
+
+def _is_inside(real: str, path: str) -> bool:
+    return os.path.commonpath([real, path]) == real
+
+
+def leaving_links(folder: pathlib.Path) -> list[str]:
+    """The links in `folder` that, followed, lead out of it.
+
+    Each link is followed as the kernel would, through the others: one that
+    looks inside by its own text can lead out through another, and a link
+    made later changes where the earlier ones lead.
+    """
+    real = os.path.realpath(folder)
+    leaving = []
+    for top, dirs, files in os.walk(folder):
+        for name in dirs + files:
+            path = os.path.join(top, name)
+            if os.path.islink(path) and not _is_inside(real, os.path.realpath(path)):
+                leaving.append(os.path.relpath(path, folder))
+    return sorted(leaving)
+
+
 def to_folder(text: str, folder: pathlib.Path) -> None:
     """Writes the dump an annex block describes into `folder`, which must not
-    exist. Links go last, and none may lead out of the folder."""
+    exist. Links go last, no folder is made through one, and none may lead
+    out of the folder: one that does leaves no link behind."""
     folder = pathlib.Path(folder)
     folder.mkdir(parents=True)
     links = []
@@ -230,12 +262,24 @@ def to_folder(text: str, folder: pathlib.Path) -> None:
         else:
             raise AnnexError(f"an entry this version does not know: {kind!r}")
     real = folder.resolve()
-    for path, target in links:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        where = pathlib.Path(os.path.normpath(path.parent.resolve() / target))
-        if where != real and real not in where.parents:
-            raise AnnexError(f"a link that leaves the dump: {path.name} -> {target}")
-        os.symlink(target, path)
+    made = []
+    try:
+        for path, target in links:
+            _no_link_on_the_way(folder, path)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            where = pathlib.Path(os.path.normpath(path.parent.resolve() / target))
+            if where != real and real not in where.parents:
+                raise AnnexError(f"a link that leaves the dump: {path.name} -> {target}")
+            os.symlink(target, path)
+            made.append(path)
+        # Only now: each link made can change where an earlier one leads.
+        leaving = leaving_links(folder)
+        if leaving:
+            raise AnnexError(f"a link that leaves the dump through another: {leaving[0]}")
+    except BaseException:
+        for path in made:
+            path.unlink()
+        raise
 
 
 def find(report: str) -> str:

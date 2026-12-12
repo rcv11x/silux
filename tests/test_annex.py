@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 from silux import annex
+from tests.per_dump import per_dump
 
 EQUIPOS = pathlib.Path(__file__).resolve().parent / "fixtures" / "equipos"
 
@@ -41,6 +42,19 @@ class TestTheDumpsGoAndComeBack(unittest.TestCase):
     def test_what_the_manifest_says_comes_first(self):
         first = annex.to_text(EQUIPOS / "qemu-kvm").splitlines()[:4]
         self.assertEqual(first, ["silux-annex 1", "in /", "file grabado.json", "| {"])
+
+
+class TestNoLinkLeavesItsDump(unittest.TestCase):
+    """Followed as the kernel follows them, through one another, the links of
+    a dump stay inside it: Silux reads through them, and what it reads ends
+    in `tests/fixtures/screens/`, which is public."""
+
+
+def _no_link_leaves(self, folder: pathlib.Path) -> None:
+    self.assertEqual(annex.leaving_links(folder), [])
+
+
+per_dump(TestNoLinkLeavesItsDump, "no_link_leaves", _no_link_leaves)
 
 
 class TestOddFiles(unittest.TestCase):
@@ -165,6 +179,29 @@ class TestWhatItWillNotWrite(unittest.TestCase):
             with self.assertRaises((annex.AnnexError, FileExistsError)):
                 annex.to_folder(block, pathlib.Path(tmp) / "back")
             self.assertFalse((pathlib.Path(tmp) / "outside").exists())
+
+    def _leaves(self, base: pathlib.Path) -> list[str]:
+        """The links under `base/dump/back` that resolve outside it."""
+        back = base / "dump" / "back"
+        real = os.path.realpath(back)
+        return [p.name for p in back.rglob("*") if p.is_symlink()
+                and os.path.commonpath([real, os.path.realpath(p)]) != real]
+
+    def test_a_link_that_leaves_through_another(self):
+        # Each looks inside on its own: «up» leads to /sys, and «a/up/../..»
+        # from /sys is /sys again, written. Followed, «up» already is /sys,
+        # and the two «..» climb above the dump.
+        base = self._write("silux-annex 1\nin /sys/a\nlink up -> ..\n"
+                           "in /sys\nlink out -> a/up/../..\n")
+        self.assertEqual(self._leaves(base), [])
+
+    def test_no_folder_is_made_through_a_link(self):
+        # «upup» leads above the dump; a later link inside it had its folder
+        # made through it before any check.
+        base = self._write("silux-annex 1\nin /sys/a\nlink up -> ..\nlink upup -> up/../..\n"
+                           "in /sys/a/upup/made\nlink x -> y\n")
+        self.assertFalse((base / "dump" / "made").exists())
+        self.assertEqual(self._leaves(base), [])
 
     def test_another_version_or_a_broken_block(self):
         for block in ("silux-annex 2\n", "nothing here\n", "silux-annex 1\nin /\nsocket x\n",
