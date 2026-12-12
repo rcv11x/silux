@@ -43,8 +43,10 @@ NOW = DAY_START + 72_800       # 20:13:20 that day
 # What was decided, written here and not taken from the service: a test that
 # reads the service's own numbers moves with them.
 MB = 1024 * 1024
-MAX_AS_SENT, MAX_INFLATED = 1 * MB, 2 * MB
-PER_HOUR, PER_DAY, ALL_PER_DAY = 5, 20, 500
+MAX_AS_SENT, MAX_INFLATED = 1 * MB, 1 * MB
+PER_HOUR, PER_DAY, ALL_PER_DAY = 5, 20, 200
+ATTEMPTS_PER_HOUR = 30
+KEEP_DAYS, MAX_FOLDER, MIN_FREE = 90, 2 * 1024 * MB, 2 * 1024 * MB
 
 # The dumper's refusal when a GPU's unique ID is still uncovered, as it
 # printed it on a machine with an NVIDIA card and Silux 2026.12.8.
@@ -83,9 +85,11 @@ def report(dump: str = "7800x3d", language: str = "es", fails: str = "") -> str:
 
 
 def variant(n: int) -> bytes:
-    """The report with a line of its own at the end: a different report
-    each, where the same one sent again would count once."""
-    return report().encode() + f"\n<!-- {n} -->\n".encode()
+    """The report with a line of its own under its title: a different report
+    each, where the same one sent again would count once. Not at its end,
+    where the annex goes last."""
+    title, rest = report().split("\n", 1)
+    return f"{title}\n<!-- {n} -->\n{rest}".encode()
 
 
 class Clock:
@@ -252,6 +256,28 @@ class TestAReportArrives(ServiceTest):
                 _content_type, body = self.wait_for_posts()[0]
                 self.assertIn(expected.encode(), body)
 
+    def test_the_notice_shows_the_report_s_words_as_words(self):
+        # A field of someone's report: a masked link, a heading, a mention,
+        # a character that turns the text around, and far too long.
+        evil = ("[gana](https://discord.gg/x) **gratis** @everyone <@123> # t ‮"
+                + "x" * 300)
+        sent = report().replace("AMD Ryzen 7 7800X3D", evil, 1).encode()
+        ident = self.post(sent)[1]["id"]
+        _content_type, body = self.wait_for_posts()[0]
+        payload = json.loads(body.split(b"\r\n\r\n", 1)[1].split(b"\r\n--", 1)[0])
+        self.assertEqual(payload["allowed_mentions"], {"parse": []})
+        self.assertEqual(payload["flags"], 4)
+        cpu = next(line for line in payload["content"].splitlines() if line.startswith("CPU: "))
+        self.assertIn(r"\[gana\]\(https", cpu)
+        self.assertIn(r"\*\*gratis\*\*", cpu)
+        self.assertIn(r"\@everyone \<\@123\>", cpu)
+        self.assertNotIn("‮", cpu)
+        self.assertLess(len(cpu), 5 + 2 * service.FIELD_CHARS)
+        # And the .json the fetching script prints in a terminal, plain.
+        about = json.loads(next(self.folder.rglob(f"{ident}.json")).read_text())
+        self.assertNotIn("‮", about["cpu"])
+        self.assertLessEqual(len(about["cpu"]), service.FIELD_CHARS)
+
     def test_a_notice_that_fails_keeps_the_report(self):
         self.server.RequestHandlerClass.webhook = "http://127.0.0.1:9/nobody"
         with mock.patch("sys.stderr", new_callable=io.StringIO) as said:
@@ -318,6 +344,41 @@ class TestWhatIsRefused(ServiceTest):
                                    headers={"Content-Encoding": "gzip"})[0], 400)
         self.assertEqual(list(self.folder.rglob("*.md")), [])
 
+    def test_two_lines_are_no_report(self):
+        # A title and the annex's mark passed for one, and were kept 90 days
+        # and announced on Discord.
+        for body in (b"# Informe de Silux x\nsilux-annex 1\n",
+                     report().encode() + b"\n## Otra cosa\n\nalgo\n",
+                     report().replace("\n## Inicio\n", "\n").encode()):
+            with self.subTest(body=body[:40]):
+                self.assertEqual(self.post(body)[0], 400)
+        self.assertEqual(list(self.folder.rglob("*.md")), [])
+
+    def test_a_fence_inside_the_annex(self):
+        text = report()
+        start = text.index("\nsilux-annex ")
+        broken = text[:start] + "\n```\n" + text[start:]
+        self.assertEqual(self.post(broken.encode())[0], 400)
+
+    def test_a_gzip_cut_short_or_with_more_after_it(self):
+        whole = gzip.compress(report().encode())
+        for body in (whole[:-8], whole + b"more"):
+            with self.subTest(size=len(body)):
+                self.assertEqual(self.post(body, gzipped=False,
+                                           headers={"Content-Encoding": "gzip"})[0], 400)
+
+    def test_a_length_that_is_no_number(self):
+        connection = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1],
+                                                timeout=10)
+        connection.putrequest("POST", service.PATH)
+        connection.putheader("X-Real-IP", "198.51.100.7")
+        connection.putheader("Content-Length", "²")
+        connection.endheaders()
+        answer = connection.getresponse()
+        answer.read()
+        connection.close()
+        self.assertEqual(answer.status, 411)
+
     def test_too_big_unpacked(self):
         # Within the size Nginx lets through, and past the limit once inflated.
         huge = report().encode() + b"x" * MAX_INFLATED
@@ -380,14 +441,31 @@ class TestTheCaps(ServiceTest):
         limits.take("198.51.100.7")
         self.assertNotEqual(limits._key, key)
 
-    def test_five_hundred_a_day_in_all(self):
+    def test_two_hundred_a_day_in_all(self):
         limits = service.Limits(self.clock)
-        # Five hundred senders, from the ranges kept for documentation.
-        ranges = ("192.0.2", "198.51.100")
+        # As many senders, from a range kept for documentation.
         for n in range(ALL_PER_DAY):
-            limits.take(f"{ranges[n // 250]}.{n % 250}")
+            limits.take(f"192.0.2.{n}")
         with self.assertRaises(service.Refused):
             limits.take("203.0.113.99")
+
+    def test_an_ipv6_address_is_a_person_by_its_slash_64(self):
+        # One machine is given 2^64 addresses: each wasn't a new person.
+        limits = service.Limits(self.clock)
+        for n in range(PER_HOUR):
+            limits.take(f"2001:db8:1:2::{n + 1:x}")
+        with self.assertRaises(service.Refused):
+            limits.take("2001:db8:1:2:ffff::9")
+        limits.take("2001:db8:1:3::1")
+
+    def test_requests_are_counted_before_they_are_read(self):
+        limits = service.Limits(self.clock)
+        for _n in range(ATTEMPTS_PER_HOUR):
+            limits.attempt("198.51.100.7")
+        with self.assertRaises(service.Refused) as refused:
+            limits.attempt("198.51.100.7")
+        self.assertEqual(refused.exception.status, 429)
+        self.assertLessEqual(refused.exception.retry_after, 3601)
 
 
 class TestWithoutTheAddress(ServiceTest):
@@ -451,6 +529,33 @@ class TestTheDisk(ServiceTest):
                                  return_value=mock.Mock(free=service.MIN_FREE - 1))
         with full:
             self.assertEqual(self.post(report().encode())[0], 503)
+
+    def test_the_folder_has_a_cap_of_its_own(self):
+        # It is on the system's disk: 2 GB of reports and no more.
+        with mock.patch.object(service.Store, "_used", return_value=MAX_FOLDER):
+            self.assertEqual(self.post(report().encode())[0], 503)
+
+    def test_a_number_is_new_on_every_day_kept(self):
+        # «traer informes» goes by the number: one taken on another day
+        # would never be fetched.
+        taken = self.folder / "2026-11-01" / "ABCD.md"
+        taken.parent.mkdir()
+        taken.write_text("x")
+        draws = iter("ABCD" + "EFGH")
+        with mock.patch.object(service.secrets, "choice", lambda _alphabet: next(draws)):
+            self.assertEqual(self.post(report().encode())[1]["id"], "EFGH")
+
+    def test_the_old_days_go_with_no_report_arriving(self):
+        old = self.folder / "2026-08-01"
+        old.mkdir()
+        (old / "ABCD.md").write_text("x")
+        stop = service.threading.Event()
+        stop.set()
+        service.sweeping(self.server.RequestHandlerClass.store, stop)
+        self.assertFalse(old.exists())
+
+    def test_a_request_has_a_time_to_end(self):
+        self.assertEqual(self.server.RequestHandlerClass.timeout, 30)
 
     def test_older_than_ninety_days_go(self):
         old = self.folder / "2026-08-01"

@@ -20,6 +20,7 @@ import datetime as dt
 import hashlib
 import hmac
 import http.server
+import ipaddress
 import json
 import os
 import pathlib
@@ -29,6 +30,7 @@ import shutil
 import sys
 import threading
 import time
+import unicodedata
 import urllib.request
 import uuid
 import zlib
@@ -39,14 +41,28 @@ PATH = "/v1/informes"
 
 # A full report with its annex is about 380 kB, 55 kB gzipped.
 MAX_BODY = 1024 * 1024
-MAX_REPORT = 2 * 1024 * 1024
+MAX_REPORT = 1024 * 1024
 
 PER_HOUR = 5
 PER_DAY = 20
-ALL_PER_DAY = 500
+ALL_PER_DAY = 200
+# Requests a person may make in an hour, counted before anything is
+# inflated: what costs memory is validating, and a refused one counts too.
+ATTEMPTS_PER_HOUR = 30
+# Validations at once: each holds up to MAX_REPORT inflated and its text,
+# and the unit has MemoryMax=256M.
+VALIDATING_AT_ONCE = 4
+# How long a request waits for its turn before it is told to come back.
+VALIDATING_WAIT_S = 10
+# An IPv6 address is a person by its /64: one machine has 2^64 of them.
+IPV6_PERSON_PREFIX = 64
 
-# Below this much free space no report is kept.
-MIN_FREE = 200 * 1024 * 1024
+# Below this much free space no report is kept, and past this much in the
+# folder neither: it is on the system's disk.
+MIN_FREE = 2 * 1024 ** 3
+MAX_FOLDER = 2 * 1024 ** 3
+# How long a request may take, from its first byte to its last.
+REQUEST_TIMEOUT_S = 30
 
 KEEP_DAYS = 90
 
@@ -58,7 +74,11 @@ ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 ID_LENGTH = 4
 
 TITLES = ("# Informe de Silux", "# Silux report")
-ANNEX_MARK = re.compile(r"^silux-annex \S+", re.M)
+# The annex as Silux writes it (`annex.section`): its heading, then its block
+# between fences, last of all. The block's lines are never a bare fence.
+ANNEX_HEADINGS = ("\n## Anexo: los datos en crudo\n", "\n## Appendix: the raw data\n")
+ANNEX_OPENS = "\n```text\nsilux-annex "
+ANNEX_CLOSES = re.compile(r"\n```\n\n</details>\n*\Z")
 # What Silux writes in place of the annex when it couldn't make one
 # (`annex.section`): the annex's heading, last, and one line saying why.
 # Its reason is one line: the dumper's last, or why it refused.
@@ -98,7 +118,35 @@ class Limits:
         self._day: Optional[dt.date] = None
         self._key = b""
         self._times: dict[bytes, deque] = {}
+        self._attempts: dict[bytes, deque] = {}
         self._today = 0
+
+    def _person(self, address: str) -> bytes:
+        """Who sent it, as an HMAC: an IPv6 address by its /64, which is
+        what one machine is given; anything else as it came."""
+        try:
+            ip = ipaddress.ip_address(address)
+        except ValueError:
+            ip = None
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is None:
+            address = str(ipaddress.ip_network(f"{ip}/{IPV6_PERSON_PREFIX}", strict=False))
+        elif isinstance(ip, ipaddress.IPv6Address):
+            address = str(ip.ipv4_mapped)
+        return hmac.new(self._key, address.encode(), hashlib.sha256).digest()
+
+    def attempt(self, address: str) -> None:
+        """Count one request from `address` before anything of it is read,
+        or refuse it: validating is what costs, refused or not."""
+        now = self._clock()
+        with self._lock:
+            self._new_day(now)
+            times = self._attempts.setdefault(self._person(address), deque())
+            while times and now - times[0] >= 3600:
+                times.popleft()
+            if len(times) >= ATTEMPTS_PER_HOUR:
+                raise Refused(429, "too many requests this hour",
+                              int(3600 - (now - times[0])) + 1)
+            times.append(now)
 
     def take(self, address: str) -> None:
         """Count one report from `address`, or refuse it with when to come back."""
@@ -107,7 +155,7 @@ class Limits:
             self._new_day(now)
             if self._today >= ALL_PER_DAY:
                 raise Refused(429, "too many reports today", _until_tomorrow(now))
-            person = hmac.new(self._key, address.encode(), hashlib.sha256).digest()
+            person = self._person(address)
             times = self._times.setdefault(person, deque())
             if len(times) >= PER_DAY:
                 raise Refused(429, "too many reports today", _until_tomorrow(now))
@@ -123,6 +171,7 @@ class Limits:
         if day != self._day:
             self._day, self._key = day, secrets.token_bytes(32)
             self._times.clear()
+            self._attempts.clear()
             self._today = 0
 
 
@@ -165,6 +214,10 @@ def read_report(body: bytes, encoding: str) -> str:
             raise Refused(400, "not gzip") from None
         if len(data) > MAX_REPORT or inflater.unconsumed_tail:
             raise Refused(413, "report too big")
+        # A gzip cut short inflates what it has without a word, and one with
+        # something after it leaves that aside.
+        if not inflater.eof or inflater.unused_data:
+            raise Refused(400, "not gzip")
     elif encoding in ("", "identity"):
         data = body
         if len(data) > MAX_REPORT:
@@ -175,18 +228,45 @@ def read_report(body: bytes, encoding: str) -> str:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         raise Refused(400, "not UTF-8") from None
-    if not text.startswith(TITLES) or not (ANNEX_MARK.search(text) or _says_why_no_annex(text)):
+    if (not text.startswith(TITLES) or not _whole(text)
+            or not (_annex_last(text) or ANNEX_MISSING.search(text))):
         raise Refused(400, "not a Silux report with its annex or why it has none")
     return text
 
 
-def _says_why_no_annex(text: str) -> bool:
-    """A whole report that ends saying why it carries no annex: its first
-    and next-to-last pages, in one language, and the annex's heading last."""
-    if not ANNEX_MISSING.search(text):
+def _whole(text: str) -> bool:
+    """Its first and next-to-last pages, in one language: a title and an
+    annex alone don't make a report."""
+    return any(re.search(rf"^{re.escape(first)}$", text, re.M)
+               and re.search(rf"^{re.escape(last)}$", text, re.M)
+               for first, last in SECTIONS)
+
+
+def _annex_last(text: str) -> bool:
+    """The annex's heading and its block between fences, the last thing in
+    the report, with no bare fence inside it."""
+    opens = text.rfind(ANNEX_OPENS)
+    closes = ANNEX_CLOSES.search(text)
+    if opens == -1 or closes is None or closes.start() < opens:
         return False
-    lines = set(text.splitlines())
-    return any(first in lines and last in lines for first, last in SECTIONS)
+    heading = max(text.rfind(h, 0, opens) for h in ANNEX_HEADINGS)
+    inside = text[opens + len(ANNEX_OPENS):closes.start()]
+    return heading != -1 and "\n```\n" not in f"\n{inside}\n"
+
+
+# The most of a field of the report that its .json and its notice carry.
+FIELD_CHARS = 100
+
+
+def plain(value: Optional[str]) -> Optional[str]:
+    """A field of someone's report as it may be shown: without control or
+    format characters (a terminal runs an escape sequence; U+202E turns text
+    around) and cut at `FIELD_CHARS`."""
+    if value is None:
+        return None
+    kept = "".join(c for c in value.replace("\t", " ")
+                   if unicodedata.category(c) not in ("Cc", "Cf")).strip()
+    return kept[:FIELD_CHARS] or None
 
 
 def summary(text: str) -> dict:
@@ -194,11 +274,11 @@ def summary(text: str) -> dict:
     version = VERSION.match(text)
     distribution = DISTRIBUTION.search(text)
     permissions = PERMISSIONS.search(text)
-    return {"version": version.group(1) if version else None,
-            "distribution": distribution.group(1).strip() if distribution else None,
-            "permissions": permissions.group(1).strip() if permissions else None,
-            "cpu": _first_line_under(text, ("Procesador", "Processor")),
-            "gpu": _first_line_under(text, ("Gráfica", "Graphics"))}
+    return {"version": plain(version.group(1)) if version else None,
+            "distribution": plain(distribution.group(1)) if distribution else None,
+            "permissions": plain(permissions.group(1)) if permissions else None,
+            "cpu": plain(_first_line_under(text, ("Procesador", "Processor"))),
+            "gpu": plain(_first_line_under(text, ("Gráfica", "Graphics")))}
 
 
 def _first_line_under(text: str, titles: tuple) -> Optional[str]:
@@ -221,29 +301,50 @@ class Store:
     def keep(self, text: str) -> str:
         now = dt.datetime.fromtimestamp(self._clock(), dt.timezone.utc)
         self._sweep(now.date())
-        if shutil.disk_usage(self.folder).free < MIN_FREE:
+        data = text.encode("utf-8")
+        if (shutil.disk_usage(self.folder).free < MIN_FREE
+                or self._used() + len(data) > MAX_FOLDER):
             raise Refused(503, "no room for reports")
         day = self.folder / now.date().isoformat()
         day.mkdir(mode=0o700, exist_ok=True)
-        data = text.encode("utf-8")
-        while True:
-            ident = "".join(secrets.choice(ID_ALPHABET) for _n in range(ID_LENGTH))
-            try:
-                with open(day / f"{ident}.md", "xb") as out:
-                    out.write(data)
-                break
-            except FileExistsError:
-                continue
+        with self._lock:
+            while True:
+                ident = "".join(secrets.choice(ID_ALPHABET) for _n in range(ID_LENGTH))
+                # Unique on every day kept, not only today's: «traer
+                # informes» goes by the number, and a new one equal to an
+                # old one would never be fetched.
+                if self._taken(ident):
+                    continue
+                try:
+                    with open(day / f"{ident}.md", "xb") as out:
+                        out.write(data)
+                    break
+                except FileExistsError:
+                    continue
         about = dict(summary(text), size=len(data),
                      received=now.replace(second=0, microsecond=0).isoformat())
         (day / f"{ident}.json").write_text(json.dumps(about, ensure_ascii=False) + "\n")
         return ident
 
-    def _sweep(self, today: dt.date) -> None:
+    def _taken(self, ident: str) -> bool:
+        return any(True for _found in self.folder.glob(f"*/{ident}.md")) or any(
+            True for _found in self.folder.glob(f"traidos/*/{ident}.md"))
+
+    def _used(self) -> int:
+        """What the reports kept take, fetched ones included."""
+        return sum(path.stat().st_size for path in self.folder.rglob("*") if path.is_file())
+
+    def sweep(self) -> None:
+        """The days past `KEEP_DAYS`, now: at start and once a day, whether
+        any report arrives or not (`sweeping`)."""
+        self._sweep(dt.datetime.fromtimestamp(self._clock(), dt.timezone.utc).date(),
+                    again=True)
+
+    def _sweep(self, today: dt.date, again: bool = False) -> None:
         """Once a day, the days older than `KEEP_DAYS`, also those already
         fetched (`traidos/`)."""
         with self._lock:
-            if self._swept == today:
+            if self._swept == today and not again:
                 return
             self._swept = today
         oldest = today - dt.timedelta(days=KEEP_DAYS)
@@ -256,17 +357,30 @@ class Store:
                     shutil.rmtree(day, ignore_errors=True)
 
 
+# Discord's Markdown: each of these, escaped, is shown as itself.
+MARKDOWN = re.compile(r"([\\*_~`|>#\[\]()<@])")
+# Discord's flag for a message without previews: no card for a link.
+SUPPRESS_EMBEDS = 1 << 2
+
+
+def _shown(value: str) -> str:
+    """A field of someone's report as the notice shows it: plain (`plain`),
+    with every Markdown character as itself, so no link is masked, no
+    heading or quote made, and nothing looks like a mention."""
+    return MARKDOWN.sub(r"\\\1", plain(value) or "")
+
+
 def notify(webhook: str, ident: str, text: str) -> None:
     """Tell the private channel, with the report attached. A failure only
     says so in the journal: the report is on disk either way."""
     about = summary(text)
-    lines = [f"**Informe {ident}** · Silux {about['version'] or '?'}"]
+    lines = [f"**Informe {ident}** · Silux {_shown(about['version'] or '?')}"]
     for label, key in (("CPU", "cpu"), ("GPU", "gpu"), ("Distribución", "distribution"),
                        ("Permisos", "permissions")):
         if about[key]:
-            lines.append(f"{label}: {about[key]}")
-    payload = json.dumps({"content": "\n".join(lines)[:1900], "allowed_mentions": {"parse": []}},
-                         ensure_ascii=False)
+            lines.append(f"{label}: {_shown(about[key])}")
+    payload = json.dumps({"content": "\n".join(lines)[:1900], "allowed_mentions": {"parse": []},
+                          "flags": SUPPRESS_EMBEDS}, ensure_ascii=False)
     boundary = uuid.uuid4().hex
     body = b"".join((
         f"--{boundary}\r\nContent-Disposition: form-data; name=\"payload_json\"\r\n"
@@ -291,11 +405,15 @@ def notify(webhook: str, ident: str, text: str) -> None:
 class Handler(http.server.BaseHTTPRequestHandler):
     server_version = "silux-informes"
     sys_version = ""
+    # Each read and write of the socket: a request that sends a byte now and
+    # then held a thread for ever.
+    timeout = REQUEST_TIMEOUT_S
     # Set by `make_server`.
     limits: Limits
     store: Store
     seen: Seen
     webhook: Optional[str]
+    validating: threading.BoundedSemaphore
 
     def log_message(self, format, *args):              # noqa: A002
         # BaseHTTPRequestHandler writes each request with the client's
@@ -331,12 +449,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
                   flush=True)
             raise Refused(500, "server misconfigured")
         length = self.headers.get("Content-Length")
-        if length is None or not length.isdigit():
+        # «²» is a digit to `isdigit` and not to `int`: the request ended
+        # without an answer.
+        if length is None or not (length.isascii() and length.isdecimal()):
             raise Refused(411, "length required")
         if int(length) > MAX_BODY:
             raise Refused(413, "report too big")
-        body = self.rfile.read(int(length))
-        text = read_report(body, (self.headers.get("Content-Encoding") or "").strip().lower())
+        # Counted before anything is read or inflated: what costs is that.
+        self.limits.attempt(address)
+        if not self.validating.acquire(timeout=VALIDATING_WAIT_S):
+            raise Refused(503, "busy", VALIDATING_WAIT_S)
+        try:
+            body = self.rfile.read(int(length))
+            text = read_report(body, (self.headers.get("Content-Encoding") or "").strip().lower())
+        finally:
+            self.validating.release()
         digest = hashlib.sha256(text.encode("utf-8")).digest()
         with self.seen.lock:
             if (ident := self.seen.number(digest)) is not None:
@@ -373,8 +500,20 @@ def make_server(address: str, port: int, folder: pathlib.Path, webhook: Optional
                 clock=time.time) -> Server:
     handler = type("BoundHandler", (Handler,), {
         "limits": Limits(clock), "store": Store(folder, clock), "seen": Seen(clock),
-        "webhook": webhook})
+        "webhook": webhook, "validating": threading.BoundedSemaphore(VALIDATING_AT_ONCE)})
     return Server((address, port), handler)
+
+
+def sweeping(store: Store, stop: threading.Event, every_s: float = 86400) -> None:
+    """Take away the days past `KEEP_DAYS` now and once a day, until `stop`:
+    the 90 days held only when a report arrived."""
+    while True:
+        try:
+            store.sweep()
+        except OSError as error:
+            print(f"sweep failed: {type(error).__name__}", file=sys.stderr, flush=True)
+        if stop.wait(every_s):
+            return
 
 
 def main() -> int:
@@ -386,6 +525,8 @@ def main() -> int:
               file=sys.stderr, flush=True)
     server = make_server(os.environ.get("SILUX_INFORMES_ADDRESS", "127.0.0.1"),
                          int(os.environ.get("SILUX_INFORMES_PORT", "8081")), folder, webhook)
+    threading.Thread(target=sweeping, args=(server.RequestHandlerClass.store, threading.Event()),
+                     daemon=True).start()
     print(f"listening on {server.server_address[0]}:{server.server_address[1]}",
           file=sys.stderr, flush=True)
     server.serve_forever()
