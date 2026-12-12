@@ -63,7 +63,9 @@ def post(url: str, body: bytes, timeout: float) -> BinaryIO:
         "Content-Encoding": "gzip",
         "Accept": "application/json",
     })
-    return updates._opener().open(request, timeout=timeout)
+    # No redirect is followed: one to HTTPS dropped the body and went on to
+    # another address with who was sending.
+    return updates._opener(redirects=False).open(request, timeout=timeout)
 
 
 Poster = Callable[[str, bytes, float], BinaryIO]

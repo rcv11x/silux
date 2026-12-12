@@ -177,5 +177,74 @@ class TestInItsOwnProcess(unittest.TestCase):
                                   "status": 429})
 
 
+class TestWhatTheServerSays(unittest.TestCase):
+    """What comes back is someone else's: a wait that isn't a number, or one
+    of centuries, and a redirect elsewhere."""
+
+    def test_a_wait_is_finite_and_two_days_at_most(self):
+        from silux import updates
+
+        now = time.time()
+        for said in ("nan", "inf", "-inf"):
+            with self.subTest(said=said):
+                self.assertIsNone(updates._reset_at(None, said))
+        for said, expected in (("60", now + 60), ("1e308", now + 2 * 86400), ("-5", now)):
+            with self.subTest(said=said):
+                self.assertAlmostEqual(updates._reset_at(None, said), expected, delta=5)
+        self.assertAlmostEqual(updates._reset_at("1e308", None), now + 2 * 86400, delta=5)
+
+    def test_a_report_follows_no_redirect(self):
+        import http.server
+        import threading
+        import urllib.request
+
+        from silux import updates
+
+        asked = []
+
+        class Elsewhere(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):  # noqa: N802
+                asked.append(self.path)
+                self.send_response(204)
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        elsewhere = http.server.HTTPServer(("127.0.0.1", 0), Elsewhere)
+        port = elsewhere.server_address[1]
+
+        class Redirecting(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):  # noqa: N802
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(302)
+                self.send_header("Location", f"http://127.0.0.1:{port}/elsewhere")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.HTTPServer(("127.0.0.1", 0), Redirecting)
+        for running in (elsewhere, server):
+            threading.Thread(target=running.serve_forever, daemon=True).start()
+            self.addCleanup(running.server_close)
+            self.addCleanup(running.shutdown)
+        opener = urllib.request.build_opener(updates._no_redirects())
+        request = urllib.request.Request(f"http://127.0.0.1:{server.server_address[1]}/v1",
+                                         data=b"report", method="POST")
+        with self.assertRaises(UpdateError) as raised:
+            opener.open(request, timeout=10)
+        self.assertEqual(raised.exception.code, "badreply")
+        self.assertEqual(asked, [])
+
+    def test_sending_asks_for_that_opener(self):
+        from silux import updates
+
+        with mock.patch.object(updates, "_opener") as opener:
+            report_upload.post("https://example.invalid/v1", b"x", 5)
+        opener.assert_called_once_with(redirects=False)
+
+
 if __name__ == "__main__":
     unittest.main()

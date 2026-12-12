@@ -17,6 +17,7 @@ from __future__ import annotations
 import errno
 import hashlib
 import json
+import math
 import os
 import pathlib
 import re
@@ -215,6 +216,18 @@ def _https_only() -> type:
     return HttpsOnly
 
 
+def _no_redirects() -> type:
+    """A redirect handler that follows none: a report goes to one address,
+    and a redirect would take the request, and who makes it, elsewhere."""
+    import urllib.request
+
+    class NoRedirects(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            raise UpdateError("badreply", f"{code} to {newurl}")
+
+    return NoRedirects
+
+
 # Where each family of distributions keeps the certificates it trusts:
 # Debian, Ubuntu and Arch; Fedora and RHEL; openSUSE; and the rest. The
 # OpenSSL inside the AppImage looks only where it was built to look, which
@@ -229,15 +242,19 @@ CA_BUNDLES = (
 )
 
 _opener_built = None
+# The same, following no redirect at all: what sends a report.
+_opener_strict = None
 
 
-def _opener():
+def _opener(redirects: bool = True):
     """What opens the URLs: HTTPS only, verified against the system's
-    certificates. Built on first use, not on import: without the `ssl`
-    module (a Python without OpenSSL) the error must be «no TLS», not a «no
-    connection» that sends people to check their router."""
-    global _opener_built
-    if _opener_built is None:
+    certificates; with `redirects` False, following none. Built on first
+    use, not on import: without the `ssl` module (a Python without OpenSSL)
+    the error must be «no TLS», not a «no connection» that sends people to
+    check their router."""
+    global _opener_built, _opener_strict
+    built = _opener_built if redirects else _opener_strict
+    if built is None:
         import urllib.request
         try:
             import ssl
@@ -250,9 +267,14 @@ def _opener():
             if os.path.isfile(path):
                 context.load_verify_locations(cafile=path)
                 break
-        _opener_built = urllib.request.build_opener(
-            _https_only(), urllib.request.HTTPSHandler(context=context))
-    return _opener_built
+        built = urllib.request.build_opener(
+            _https_only() if redirects else _no_redirects(),
+            urllib.request.HTTPSHandler(context=context))
+        if redirects:
+            _opener_built = built
+        else:
+            _opener_strict = built
+    return built
 
 
 def user_agent() -> str:
@@ -341,15 +363,25 @@ def _http_error(error, missing: Optional[str], detail: str) -> UpdateError:
     return UpdateError("http", detail, status=status)
 
 
+# The longest wait a server's answer is believed. Not a number, or more, and
+# a dialog's timer took it: «nan» broke it, and «1e308» never came back.
+MAX_WAIT_S = 2 * 86400
+
+
 def _reset_at(reset: Optional[str], retry_after: Optional[str]) -> Optional[float]:
     """When questions are taken again: `x-ratelimit-reset` is the moment, in
     seconds since the epoch; `Retry-After`, seconds from now (or a date,
-    which isn't read)."""
-    for value, base in ((reset, 0.0), (retry_after, time.time())):
+    which isn't read). Within the next `MAX_WAIT_S`, and only a finite
+    number."""
+    now = time.time()
+    for value, base, a_wait in ((reset, 0.0, False), (retry_after, now, True)):
         try:
-            return base + float(value)
+            moment = base + float(value)
         except (TypeError, ValueError):
             continue
+        if math.isfinite(moment):
+            # A wait from now is never in the past; a moment may be.
+            return min(max(moment, now) if a_wait else moment, now + MAX_WAIT_S)
     return None
 
 

@@ -64,6 +64,7 @@ class _Offline:
 
 OFFLINE = _Offline()
 _updates._opener_built = OFFLINE
+_updates._opener_strict = OFFLINE
 # And in the child that asks for the window: through a proxy on a port where
 # nothing listens.
 for _variable in ("https_proxy", "HTTPS_PROXY"):
