@@ -44,6 +44,11 @@ from ..widgets import (
     ScrollPage,
 )
 
+# A Van Gogh APU's two power figures (the Steam Deck's), by the names amdgpu
+# writes in their `power1_label` and `power2_label`: what each counts, which
+# «slowPPT» doesn't say.
+PPT_TIPS = {"slowPPT": "sensors.ppt.slow", "fastPPT": "sensors.ppt.fast"}
+
 
 class MonitorPage(ScrollPage):
     # Lo emite el árbol cuando el usuario arrastra una columna; la ventana lo
@@ -505,7 +510,9 @@ class MonitorPage(ScrollPage):
         if sensor.placeholder:
             lines.append(render.placeholder_note(
                 sensor.chip, (sensor.value,), self._prefs.fahrenheit))
-        if self._apu_ppt(sensor):
+        if sensor.chip == "amdgpu" and sensor.label in PPT_TIPS:
+            lines.append(_(PPT_TIPS[sensor.label]))
+        elif self._apu_ppt(sensor):
             lines.append(_("sensors.ppt.apu"))
         if sensor.label_from_board_table:
             lines.append(_("sensors.board_table").format(
