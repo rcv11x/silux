@@ -582,21 +582,33 @@ def _ipv6_parts(address: ipaddress.IPv6Address) -> dict[str, str]:
     """
     parts = {}
     hex_text = address.exploded.replace(":", "")
-    parts[hex_text] = "una dirección IPv6 de este equipo"
-    parts[str(address)] = "una dirección IPv6 de este equipo"
+    parts[hex_text] = IPV6_ADDRESS
+    parts[str(address)] = IPV6_ADDRESS
+    # As the kernel's %pI6 writes it, and a hand-written `ip=`: whole groups.
+    parts[address.exploded] = IPV6_ADDRESS
     groups = address.exploded.split(":")
     interface_id = groups[4:]
     for i in range(3):
         pair = interface_id[i:i + 2]
-        if all(int(g, 16) == 0 for g in pair):
+        # A pair with a group at 0 has 16 bits that mean something, and they
+        # are in any text: «0000e000» is a BAR's address in `resource`. The
+        # whole address is looked for all the same.
+        if any(int(g, 16) == 0 for g in pair):
             continue
-        parts["".join(pair)] = "parte del identificador IPv6 de este equipo"
-        parts[":".join(f"{int(g, 16):x}" for g in pair)] = \
-            "parte del identificador IPv6 de este equipo"
+        parts["".join(pair)] = IPV6_PART
+        parts[":".join(f"{int(g, 16):x}" for g in pair)] = IPV6_PART
     if address.is_global:
         prefix = ":".join(f"{int(g, 16):x}" for g in groups[:3])
-        parts[prefix] = "el prefijo IPv6 de la conexión de este equipo"
+        parts[prefix] = IPV6_PREFIX
     return parts
+
+
+# What each of `_ipv6_parts` is, as the annex says it; `volcado` looks for
+# them as hexadecimal words.
+IPV6_ADDRESS = "una dirección IPv6 de este equipo"
+IPV6_PART = "parte del identificador IPv6 de este equipo"
+IPV6_PREFIX = "el prefijo IPv6 de la conexión de este equipo"
+IPV6_DESCRIPTIONS = frozenset({IPV6_ADDRESS, IPV6_PART, IPV6_PREFIX})
 
 
 def _own_addresses() -> dict[str, str]:

@@ -1463,12 +1463,25 @@ class _Anonymizer:
 # anywhere; an EDID's raw one only inside an EDID (`_in_an_edid`).
 AS_WORD = frozenset({"machine_name", "interface", "usb", "ip", "monitor_serial_number"})
 _AROUND = rb"[A-Za-z0-9_.-]"
+# An IPv6 address or a part of it, as a hexadecimal word: inside a longer run
+# of hexadecimal it is someone else's number. A «:» may be beside it, as the
+# global prefix is inside the whole address.
+_HEX_AROUND = rb"[0-9A-Fa-f]"
+
+
+def _as_word(wanted: bytes, around: bytes, flags: int = 0) -> re.Pattern:
+    """`wanted` with none of `around` on either side."""
+    return re.compile(rb"(?<!" + around + rb")" + re.escape(wanted) + rb"(?!" + around + rb")",
+                      flags)
 
 
 def _own_class(description: str) -> str:
     """The kind of one of `privacidad.of_this_machine`'s identifiers."""
     if description == "el nombre de este equipo":
         return "machine_name"
+    # By the whole description: a card's carries its name, which may say «IPv6».
+    if description in privacidad.IPV6_DESCRIPTIONS:
+        return "ipv6"
     if "interfaz" in description:
         return "interface"
     if "IPv4" in description:
@@ -1509,18 +1522,21 @@ def found_in(target: pathlib.Path, secrets, raw_secrets=(),
         own = privacidad.of_this_machine()
     by_kind = lambda group, kind: (group.items() if isinstance(group, dict)
                                       else ((g, kind) for g in group))
-    wanted: list[tuple[bytes, str]] = []
+    # (what, its kind, whether it is looked for as loose text)
+    wanted: list[tuple[bytes, str, bool]] = []
     for value, kind in [*((d, _own_class(q)) for d, q in own.items()),
                          *by_kind(secrets, "machine")]:
         if value and len(value) >= 4 and not privacidad.is_substitute(value):
-            wanted.append((value.encode(), kind))
+            wanted.append((value.encode(), kind, False))
             # EFI variables keep their text in UTF-16: a boot entry named
             # after the machine-id hid it from a search in UTF-8.
             wanted.append((value.encode("utf-16-le"),
-                           "machine" if kind in AS_WORD else kind))
+                           "machine" if kind in AS_WORD else kind, True))
     raw_wanted = [(c, kind) for c, kind in by_kind(raw_secrets, "serial") if any(c)]
-    patterns = [(re.compile(rb"(?<!" + _AROUND + rb")" + re.escape(b) + rb"(?!" + _AROUND + rb")")
-                 if kind in AS_WORD else None, b, kind, False) for b, kind in wanted]
+    patterns = [(None if loose else _as_word(b, _AROUND) if kind in AS_WORD
+                 else _as_word(b, _HEX_AROUND, re.IGNORECASE) if kind == "ipv6" else None,
+                 b, kind, False)
+                for b, kind, loose in wanted]
     # A monitor's four raw bytes are its serial only inside an EDID.
     patterns += [(None, b, kind, kind == "monitor_serial") for b, kind in raw_wanted]
     findings = []
@@ -1537,10 +1553,16 @@ def found_in(target: pathlib.Path, secrets, raw_secrets=(),
             # Its strings as they read: in the JSON a line break is «\n», and
             # a name after it is no word to look for.
             places.append("\n".join(_strings_of(_json_or_none(content))).encode())
+        lowered = [where.lower() for where in places]
         for pattern, raw, kind, only_in_edids in patterns:
-            for where in places:
+            for where, low in zip(places, lowered):
+                # The bytes first, which is cheap; the word around them only
+                # where they are (a regex starting with a look-behind is
+                # tried at every position).
                 if (_in_an_edid(where, raw) if only_in_edids
-                        else pattern.search(where) if pattern is not None else raw in where):
+                        else raw in where if pattern is None
+                        else ((raw.lower() in low) if pattern.flags & re.IGNORECASE
+                              else (raw in where)) and pattern.search(where)):
                     findings.append((relative, kind, pattern or raw))
                     break
     return findings
