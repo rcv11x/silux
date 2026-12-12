@@ -37,6 +37,8 @@ import sys
 import tempfile
 from typing import Optional
 
+from . import sysroot
+
 MARK = "silux-annex"
 VERSION = 1
 FENCE = "```"
@@ -44,6 +46,11 @@ FENCE = "```"
 TIMEOUT_S = 90
 # What says what the rest is, first.
 FIRST = ("manifiesto.json", "grabado.json")
+# All a dump holds at its top: what Silux reads, its two files, and where the
+# links of /etc lead on the machines dumped so far (`/usr/lib/os-release`,
+# NixOS's `/.host-etc`).
+TOP = frozenset({p.strip("/").split("/")[0] for p in sysroot.PREFIXES}
+                | set(FIRST) | {"usr", ".host-etc"})
 _PLAIN = re.compile(r"[^\x00-\x08\x0a-\x1f\x7f]*")
 _FILES = ("file", "file-no-eol", "binary")
 _HEADER = re.compile(re.escape(MARK) + r" \S+")
@@ -136,12 +143,19 @@ def to_text(folder: pathlib.Path) -> str:
 # -- reading ---------------------------------------------------------------------
 
 def _inside(folder: pathlib.Path, current: Optional[str], name: str) -> pathlib.Path:
-    """Where an entry goes, refusing what would leave the folder."""
+    """Where an entry goes, refusing what would leave the folder, what a dump
+    doesn't hold at its top, and anything of git's."""
     if current is None:
         raise AnnexError(f"{name!r} before any «in»")
     parts = [p for p in current.split("/")[1:] if p] + [name]
     if not current.startswith("/") or any(p in ("..", ".", "") or "/" in p for p in parts):
         raise AnnexError(f"a path outside the dump: {current}/{name}")
+    if parts[0] not in TOP:
+        raise AnnexError(f"not what a dump holds: /{parts[0]}")
+    # A `.git/config` runs a command of its own (`core.fsmonitor`) when any
+    # git runs inside the dump, and a `.gitignore` hides files from review.
+    if any(p.startswith(".git") for p in parts):
+        raise AnnexError(f"git's, not a dump's: {current}/{name}")
     return folder.joinpath(*parts)
 
 

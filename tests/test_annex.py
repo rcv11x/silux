@@ -180,6 +180,22 @@ class TestWhatItWillNotWrite(unittest.TestCase):
                 annex.to_folder(block, pathlib.Path(tmp) / "back")
             self.assertFalse((pathlib.Path(tmp) / "outside").exists())
 
+    def test_nothing_git_and_nothing_a_dump_does_not_hold(self):
+        # A `.git/config` with `fsmonitor` runs a command whenever git runs
+        # in the dump's folder: a shell prompt that shows the branch is enough.
+        for block in ("silux-annex 1\nin /.git\nfile config = [core]\n",
+                      "silux-annex 1\nin /sys/.git\nfile config = [core]\n",
+                      "silux-annex 1\nin /sys\nfile .gitignore = *\n",
+                      "silux-annex 1\nin /\nfile .gitattributes = x\n",
+                      "silux-annex 1\nin /\nlink .git -> sys\n",
+                      "silux-annex 1\nin /sys\ndir .git\n",
+                      "silux-annex 1\nin /home/someone\nfile x = 1\n",
+                      "silux-annex 1\nin /\nfile notes.txt = hi\n"):
+            with self.subTest(block=block):
+                base = self._write(block)
+                self.assertEqual([p.name for p in base.rglob("*") if p.name != "back"
+                                  and p.name != "dump"], [])
+
     def _leaves(self, base: pathlib.Path) -> list[str]:
         """The links under `base/dump/back` that resolve outside it."""
         back = base / "dump" / "back"
