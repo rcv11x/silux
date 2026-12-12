@@ -102,6 +102,7 @@ def build(snapshot, sections: Optional[Iterable[str]] = None,
     snapshot = dataclasses.replace(snapshot, first_reading=False)
     foto = privacidad.anonymize(snapshot) if anonymous else snapshot
     mounts = privacidad.mount_substitutes(snapshot) if anonymous else None
+    host = privacidad.real_host(snapshot) if anonymous else None
     ventana = MainWindow(preferencias)
     if inside_app:
         # Laid out and painted, but never on screen.
@@ -147,7 +148,7 @@ def build(snapshot, sections: Optional[Iterable[str]] = None,
             partes += [section for section in (
                 report._cpu_test(translate=_),
                 report._memory_test(translate=_),
-                report._disk_test(translate=_, mounts=mounts)) if section]
+                report._disk_test(translate=_, mounts=mounts, host=host)) if section]
         partes.append(report._diagnosis(foto, translate=_))
     finally:
         ventana.hide()

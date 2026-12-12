@@ -44,6 +44,7 @@ def build(snapshot: Snapshot, anonymous: bool = True) -> str:
     since they say something was covered instead of showing a fake value.
     """
     mounts = privacidad.mount_substitutes(snapshot) if anonymous else None
+    host = privacidad.real_host(snapshot) if anonymous else None
     if anonymous:
         snapshot = privacidad.anonymize(snapshot)
     parts = [
@@ -58,7 +59,7 @@ def build(snapshot: Snapshot, anonymous: bool = True) -> str:
         _sensors(snapshot),
         _cpu_test(),
         _memory_test(),
-        _disk_test(mounts=mounts),
+        _disk_test(mounts=mounts, host=host),
         _diagnosis(snapshot),
     ]
     return "\n".join(part for part in parts if part).strip() + "\n"
@@ -574,13 +575,17 @@ def _sensors(snapshot: Snapshot) -> str:
     return "\n".join(lines)
 
 
-def _disk_test(translate=in_spanish, mounts: Optional[dict[str, str]] = None) -> str:
+def _disk_test(translate=in_spanish, mounts: Optional[dict[str, str]] = None,
+               host: Optional[str] = None) -> str:
     """The latest disk test, whole: every lap of every test, the engine and
     why, what the checks after each test found, and what went wrong with
     its code, which the screen never shows.
 
     `mounts`, from `privacidad.mount_substitutes`, covers where it ran as the
     rest of the report does: a pen drive's mount carries its owner's name.
+    With them, what went wrong is covered too, and `host` with it
+    (`privacidad.real_host`): a test whose child died left the end of a
+    traceback, which names the user's home when Silux runs from a checkout.
     """
     from . import disktest
 
@@ -653,8 +658,16 @@ def _disk_test(translate=in_spanish, mounts: Optional[dict[str, str]] = None) ->
     lines += ["", " · ".join(facts)]
     if result.reason:
         figures = ", ".join(f"{name}={value}" for name, value in result.figures)
+        if mounts is None:
+            detail = privacidad.one_line(result.detail, privacidad.PROGRAM_TEXT_CHARS_OWN)
+        else:
+            # Where it ran, though no longer mounted, as said above.
+            covered = dict(mounts)
+            if result.mountpoint and mountpoint != result.mountpoint:
+                covered[result.mountpoint] = mountpoint
+            detail = privacidad.program_text(result.detail, host, covered)
         lines += ["", t("report.disktest.unfinished").format(reason=result.reason,
-                                                            detail=result.detail)
+                                                            detail=detail)
                   + (f" ({figures})" if figures else "")]
     return "\n".join(lines) + "\n"
 
@@ -894,7 +907,9 @@ def _update_check(snapshot: Snapshot, t) -> list[str]:
     lines.append("- " + t("report.diag.updates.last").format(when=render.moment(check.at_s),
                                                              result=result))
     if check.found == "error":
-        lines.append(f"  - `{check.code}`: {check.detail}")
+        # One line in the list: anonymous, `privacidad.anonymize` covered it.
+        detail = privacidad.one_line(check.detail or "", privacidad.PROGRAM_TEXT_CHARS_OWN)
+        lines.append(f"  - `{check.code}`: {detail}")
     return lines
 
 

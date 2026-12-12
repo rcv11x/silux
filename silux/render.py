@@ -1932,9 +1932,14 @@ def cpu_test_outcome(result, fahrenheit: bool = False) -> str:
             limit=temperature_whole(result.temperature_critical_c, fahrenheit))
     if result.reason in CPU_TEST_REASONS:
         return _(CPU_TEST_REASONS[result.reason])
-    # A traceback isn't for the window: its last line says what it was.
+    # A traceback isn't for the window: its last line says what it was,
+    # readable and without the user's home, which a checkout's names (a
+    # screenshot is shared as it is).
+    from .privacidad import one_line, without_home
+
     lines = [line for line in (result.detail or "").splitlines() if line.strip()]
-    return _("cputest.reason.failed").format(detail=lines[-1] if lines else result.reason)
+    said = one_line(without_home(lines[-1])) if lines else result.reason
+    return _("cputest.reason.failed").format(detail=said)
 
 
 # How the FP32 figure's tip names the clock it used.

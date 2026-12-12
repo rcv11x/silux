@@ -82,6 +82,16 @@ class TestStoppingAChild(unittest.TestCase):
             os.close(read_end)
             os.close(write_end)
 
+    def test_what_a_child_wrote_is_read_whatever_its_bytes(self):
+        # Bytes that aren't UTF-8 stopped the reading with a UnicodeDecodeError;
+        # an escape sequence went on to the report, which a terminal runs.
+        said = b"before \xff\xfe \x1b[31mred\x1b[0m\x07 after\n"
+        outcome = childrun.run(CHILD, json.dumps({"stderr": said.hex()}))
+        self.assertIsNone(outcome.answer)
+        self.assertIn("before", outcome.detail)
+        self.assertIn("after", outcome.detail)
+        self.assertEqual([c for c in outcome.detail if ord(c) < 0x20 or c == "\x7f"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

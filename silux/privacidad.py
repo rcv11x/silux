@@ -19,6 +19,7 @@ import pathlib
 import pwd
 import re
 import socket
+import unicodedata
 from typing import Optional
 
 from . import sysroot
@@ -365,6 +366,68 @@ def without_home(text: str) -> str:
     return text.replace(home, "~") if len(home) > 1 else text
 
 
+# The most of a program's own words an anonymous report carries: their end,
+# where a traceback says what failed. The other report, more of them.
+PROGRAM_TEXT_CHARS = 300
+PROGRAM_TEXT_CHARS_OWN = 2000
+# An escape sequence whole: CSI («\x1b[31m») and OSC («\x1b]8;;…\x07»).
+# Python 3.13 colours its tracebacks with FORCE_COLOR, into a pipe too.
+ESCAPES = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
+
+
+def readable(text: str) -> str:
+    """Without escape sequences, nor control or format characters but its
+    line breaks: a terminal showing it would run them, and U+202E turns the
+    text around."""
+    text = ESCAPES.sub("", text).replace("\t", " ")
+    return "".join(c for c in text
+                   if c == "\n" or unicodedata.category(c) not in ("Cc", "Cf"))
+
+
+def one_line(text: str, limit: int = PROGRAM_TEXT_CHARS) -> str:
+    """What a program wrote, as one line a report can carry: `readable`, its
+    lines joined, and only its last `limit` characters."""
+    lines = (line.strip() for line in readable(text).splitlines())
+    joined = " | ".join(line for line in lines if line)
+    return joined if len(joined) <= limit else "…" + joined[len(joined) - limit + 1:]
+
+
+def program_text(text: str, host: Optional[str], mounts: dict[str, str]) -> str:
+    """`one_line`, without what points to the machine: the mounts someone
+    chose (`mounts`, each real one to its substitute), the user's home, the
+    machine's name and any MAC. A traceback names where Silux runs from, and
+    an error the folder it was working in.
+
+    In one pass, the longest path first: a mount under the home, or the home
+    under a mount, is covered whole, and nothing is covered twice. Each path
+    also as Python's `repr` writes it in an error, and both sides without
+    format characters, which `readable` takes out of the text.
+    """
+    text = readable(text)
+    covered: dict[str, str] = {}
+    home = str(pathlib.Path.home())
+    for real, new in (*mounts.items(), *(((home, "~"),) if len(home) > 1 else ())):
+        for form in (readable(real), readable(repr(real)[1:-1])):
+            covered.setdefault(form, new)
+    if covered:
+        paths = "|".join(re.escape(p) for p in sorted(covered, key=len, reverse=True))
+        text = re.sub(rf"(?<![\w.-])({paths})(?![0-9A-Za-z])",
+                      lambda found: covered[found.group(1)], text)
+    # What a desktop mounts goes in the user's own media folder: one no
+    # longer mounted is still named there, with its label.
+    if user := _login():
+        text = re.sub(rf"(?<![\w.-])(?:/run)?/media/{re.escape(user)}(?:/[^/'\"\n]*)?",
+                      "/media/…", text)
+    return one_line(_any_mac(_without_host(text, host)) or "")
+
+
+def _login() -> Optional[str]:
+    try:
+        return pwd.getpwuid(os.getuid()).pw_name or None
+    except (KeyError, OSError):
+        return None
+
+
 def _common_words_of(snapshot: Snapshot) -> frozenset[str]:
     """The words of this photo that are everyone's: the makers and the
     machine's family and name as the firmware writes them, the distribution,
@@ -416,10 +479,23 @@ def mount_substitute(path: Optional[str], mounts: dict[str, str]) -> Optional[st
     return mounts.get(path) or MOUNT.format(len(mounts) + 1)
 
 
+def real_host(snapshot: Snapshot) -> Optional[str]:
+    """The machine's name as it is looked for in free text, or None.
+
+    A machine named after its brand («lenovo» on a Lenovo): the brand is in
+    the report a dozen times and hides nothing, and looked for in the texts
+    it broke them («silux-pc LOQ 15IRH8»). Its field is covered all the same.
+    """
+    host = snapshot.system.hostname if snapshot.system else None
+    if host and is_common_host_name(host, _common_words_of(snapshot)):
+        return None
+    return host
+
+
 def anonymize(snapshot: Snapshot) -> Snapshot:
     """The same snapshot without what points to one specific machine."""
     changes: dict = {}
-    host = snapshot.system.hostname if snapshot.system else None
+    host = real_host(snapshot)
     # Interfaces named by someone, numbered in the order they come. The same
     # change is then applied to everything naming them: the network makes a
     # sensor-tree branch per interface, and a notice may cite one by name.
@@ -443,11 +519,6 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
     for index, name in enumerate(with_network):
         names[name] = ZEROTIER.format(index + 1)
 
-    # A machine named after its brand («lenovo» on a Lenovo): the brand is in
-    # the report a dozen times and hides nothing, and looked for in the texts
-    # it broke them («silux-pc LOQ 15IRH8»). The field still goes.
-    if host and is_common_host_name(host, _common_words_of(snapshot)):
-        host = None
     if snapshot.system:
         system = snapshot.system
         covered = dataclasses.replace(
@@ -560,6 +631,13 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
             dataclasses.replace(f, error=without_home(_clean(f.error, host, names) or ""),
                                 trace=without_home(_clean(f.trace, host, names) or ""))
             for f in snapshot.failures)
+
+    # Why looking for a new version failed: what its child wrote, a
+    # traceback when it died.
+    check = snapshot.update_check
+    if check is not None and check.detail:
+        changes["update_check"] = dataclasses.replace(check, detail=program_text(
+            _rename(check.detail, names) or "", host, mount_substitutes(snapshot)))
 
     return dataclasses.replace(snapshot, **changes) if changes else snapshot
 

@@ -29,6 +29,10 @@ def main() -> int:
         os.write(plan["fd"], b"from the child")
         emit({"result": {"wrote": True}})
         return 0
+    if "stderr" in plan:
+        # These bytes on its error output, and no result.
+        os.write(2, bytes.fromhex(plan["stderr"]))
+        return 1
     asked = threading.Event()
     if plan.get("listens"):
         childrun.when_input_closes(asked.set)

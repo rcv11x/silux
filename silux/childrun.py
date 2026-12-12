@@ -48,11 +48,17 @@ def run(module: str, argument: str,
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join(
         [root] + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
+    # Its tracebacks plain: from 3.13 Python colours them with FORCE_COLOR,
+    # into a pipe too.
+    env["PYTHON_COLORS"] = "0"
     try:
         child = subprocess.Popen(
             [sys.executable, "-m", module, argument],
             stdin=subprocess.PIPE if grace_s > 0 else None,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, text=True,
+            # What it writes is read whatever its bytes: one that isn't
+            # UTF-8 stopped the reading, and with it the test's answer.
+            encoding="utf-8", errors="replace",
             pass_fds=tuple(pass_fds))
     except OSError as error:
         return Outcome(not_started=str(error))
@@ -99,7 +105,11 @@ def run(module: str, argument: str,
         # Only a child that was asked has an answer worth anything.
         return Outcome(answer=answer if grace_s > 0 else None, cancelled=True)
     if answer is None:
-        return Outcome(detail=errors.strip()[-2000:] or f"exit {child.returncode}")
+        from .privacidad import readable
+
+        # Saved, and on to a report: a terminal showing it runs an escape
+        # sequence.
+        return Outcome(detail=readable(errors).strip()[-2000:] or f"exit {child.returncode}")
     return Outcome(answer=answer)
 
 
