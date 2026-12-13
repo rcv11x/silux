@@ -48,6 +48,12 @@ sin los pasos para reproducirlo: este archivo es público.
   que cambia de una vez a otra, y eso le quita valor a comparar el recuento
   con el de la última ejecución. Falta encontrar cuál (`-v` en dos
   ejecuciones y comparar los SUBPASSED por test).
+* **Un test de CPU que falló una vez** · baja · el 13 de diciembre, con
+  `-n auto -m "not a_solas" -k "cpu or hybrid or turbo or cppc or frequency"`
+  sobre `version-12-14` (`07b09450`), uno falló y 645 pasaron; su nombre no
+  se guardó (solo se miró la última línea). Las dos veces siguientes, con el
+  mismo código, y tres suites enteras pasaron. Si vuelve: la salida entera a
+  un archivo (`> archivo 2>&1`, nunca solo `tail`), y su nombre aquí.
 
 ## De los informes de las pruebas
 
