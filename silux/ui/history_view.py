@@ -25,7 +25,7 @@ import time
 from typing import Callable, Optional
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QButtonGroup,
     QDialog,
@@ -129,9 +129,12 @@ class HistoryPlot(QWidget):
         return font
 
     def _area(self) -> QRectF:
+        """Where the curve goes: under a line kept for the reading under the
+        pointer, so it never covers the curve, and over the time marks."""
         m = theme.METRICS
-        return QRectF(8, 8, max(1, self.width() - 16),
-                      max(1, self.height() - 16 - 2 * m.small_pt - 6))
+        top = 8 + QFontMetrics(self._small_font()).height() + 4
+        return QRectF(8, top, max(1, self.width() - 16),
+                      max(1, self.height() - top - 8 - 2 * m.small_pt - 6))
 
     def _x(self, at: float, area: QRectF) -> float:
         return area.left() + (at - self._start) / (self._end - self._start) * area.width()
@@ -251,22 +254,30 @@ class HistoryPlot(QWidget):
                                            self._formatter(nearest.high))
         return text
 
-    def _paint_hover(self, painter: QPainter, area: QRectF) -> None:
+    def readout_rect(self) -> Optional[QRectF]:
+        """Where the reading goes: on the line kept above the curve, centred
+        on the pointer's point as far as the edges let it. None when it
+        isn't shown."""
         nearest, text = self._nearest(), self.readout()
         if nearest is None or text is None:
+            return None
+        area = self._area()
+        metrics = QFontMetrics(self._small_font())
+        width = metrics.horizontalAdvance(text)
+        x = self._x(nearest.at, area)
+        left = min(max(x - width / 2, area.left()), area.right() - width)
+        return QRectF(left, 8, width, metrics.height())
+
+    def _paint_hover(self, painter: QPainter, area: QRectF) -> None:
+        nearest, place, text = self._nearest(), self.readout_rect(), self.readout()
+        if nearest is None or place is None or text is None:
             return
         x = self._x(nearest.at, area)
         painter.setPen(QPen(QColor(self._p.ink_dim), 1, Qt.PenStyle.DashLine))
         painter.drawLine(QPointF(x, area.top()), QPointF(x, area.bottom()))
-        metrics = painter.fontMetrics()
-        width = metrics.horizontalAdvance(text) + 12
-        left = min(max(x + 8, area.left()), area.right() - width)
-        box = QRectF(left, area.top() + 4, width, metrics.height() + 6)
-        painter.setPen(QPen(QColor(self._p.line), 1))
-        painter.setBrush(QColor(self._p.surface))
-        painter.drawRoundedRect(box, 4, 4)
+        # Plain text, like the extremes' figures: no box over the curve.
         painter.setPen(QColor(self._p.ink))
-        painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
+        painter.drawText(place, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, text)
 
     # -- the mouse ------------------------------------------------------------
 
