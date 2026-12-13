@@ -1,0 +1,244 @@
+"""The charts' history on disk (`silux.history_store`).
+
+What the design asks of it (notes, «Las gráficas: aspecto e histórico»,
+decided by the author on 3 and 13 December 2026): SQLite in WAL mode, one
+thread writing in batches, a second a point for 24 hours, a minute for 30
+days and an hour for a year, each keeping its minimum, mean and maximum; a
+schema with a version, a copy before migrating, a newer database opened only
+to read, a damaged one set aside; gaps never filled; clocks in Hz.
+"""
+
+import pathlib
+import sqlite3
+import tempfile
+import time
+import unittest
+from unittest import mock
+
+from silux import history_store
+from silux.history_store import FILE_NAME, HistoryStore
+
+# A fixed «now», far from the epoch so a year back is still positive.
+NOW = 1_800_000_000.0
+
+
+class Clock:
+    def __init__(self, now: float = NOW) -> None:
+        self.now = now
+
+    def __call__(self) -> float:
+        return self.now
+
+
+class StoreTest(unittest.TestCase):
+
+    def setUp(self):
+        self.folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-history-"))
+        self.clock = Clock()
+
+    def store(self) -> HistoryStore:
+        store = HistoryStore(self.folder, clock=self.clock)
+        self.addCleanup(store.close)
+        return store
+
+    def rows(self, table: str) -> list[tuple]:
+        with sqlite3.connect(self.folder / FILE_NAME) as connection:
+            return connection.execute(
+                f"SELECT s.key, s.unit, t.t, t.low, t.mean, t.high, t.n FROM {table} t "
+                "JOIN series s ON s.id = t.series ORDER BY s.key, t.t").fetchall()
+
+
+class TestItsFile(StoreTest):
+
+    def test_it_is_made_with_its_version_in_wal(self):
+        store = self.store()
+        self.assertEqual(store.mode, "write")
+        store.close()
+        with sqlite3.connect(self.folder / FILE_NAME) as connection:
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0],
+                             history_store.SCHEMA_VERSION)
+            self.assertEqual(connection.execute("PRAGMA journal_mode").fetchone()[0], "wal")
+
+    def test_a_point_is_written_by_second_with_its_extremes(self):
+        store = self.store()
+        store.record("cpu/usage", "%", 10.0, NOW - 30.2)
+        store.record("cpu/usage", "%", 30.0, NOW - 30.7)
+        store.record("cpu/usage", "%", 50.0, NOW - 29.0)
+        store.close()
+        self.assertEqual(self.rows("seconds"), [
+            ("cpu/usage", "%", int(NOW - 31), 10.0, 20.0, 30.0, 2),
+            ("cpu/usage", "%", int(NOW - 29), 50.0, 50.0, 50.0, 1),
+        ])
+
+    def test_clocks_are_kept_in_hz(self):
+        store = self.store()
+        store.record("clock/cpu0", "MHz", 4066.2, NOW - 5)
+        store.close()
+        [(key, unit, _t, low, _mean, _high, _n)] = self.rows("seconds")
+        self.assertEqual((key, unit), ("clock/cpu0", "Hz"))
+        self.assertAlmostEqual(low, 4_066_200_000.0)
+        self.assertAlmostEqual(store.read("clock/cpu0", "MHz", NOW - 60, NOW, 60).buckets[0].mean,
+                               4_066_200_000.0)
+
+    def test_the_charts_time_is_turned_into_the_epoch(self):
+        store = self.store()
+        store.record_monotonic("cpu/usage", "%", 42.0, time.monotonic_ns())
+        store.close()
+        [(_key, _unit, t, *_rest)] = self.rows("seconds")
+        self.assertLessEqual(abs(t - NOW), 1)
+
+
+class TestReadingBack(StoreTest):
+
+    def test_a_gap_stays_a_gap(self):
+        store = self.store()
+        for second in [*range(0, 10), *range(30, 40)]:
+            store.record("cpu/temp", "°C", 40.0 + second, NOW - 40 + second)
+        store.close()
+        read = HistoryStore(self.folder, clock=self.clock).read(
+            "cpu/temp", "°C", NOW - 40, NOW, 40)
+        self.assertEqual([round(b.at - (NOW - 40)) for b in read.buckets],
+                         [*range(0, 10), *range(30, 40)])
+        self.assertEqual(read.step, 1)
+
+    def test_a_wide_stretch_keeps_its_peak(self):
+        store = self.store()
+        for second in range(600):
+            store.record("cpu/usage", "%", 99.0 if second == 123 else 5.0, NOW - 600 + second)
+        store.close()
+        read = store.read("cpu/usage", "%", NOW - 600, NOW, 10)
+        self.assertEqual(len(read.buckets), 10)
+        self.assertEqual(max(b.high for b in read.buckets), 99.0)
+        self.assertEqual(min(b.low for b in read.buckets), 5.0)
+        self.assertEqual(sum(b.n for b in read.buckets), 600)
+
+    def test_an_unknown_series_has_nothing(self):
+        store = self.store()
+        self.assertEqual(store.read("nothing", "%", NOW - 60, NOW, 60).buckets, [])
+
+
+class TestByAge(StoreTest):
+
+    def test_the_tiers_are_rolled_up_with_a_weighted_mean(self):
+        start = NOW - 2 * 3600
+        store = self.store()
+        # Two hours of a series: 10 for the first 90 s of each minute's
+        # first half, and so on; what matters is the sums.
+        for second in range(2 * 3600):
+            store.record("gpu/power", "W", float(second % 60), start + second)
+        store.close()
+        minutes = self.rows("minutes")
+        self.assertEqual(len(minutes), 120)
+        self.assertTrue(all(row[3:] == (0.0, 29.5, 59.0, 60) for row in minutes))
+        hours = self.rows("hours")
+        self.assertEqual(len(hours), 2)
+        self.assertTrue(all(row[3:] == (0.0, 29.5, 59.0, 3600) for row in hours))
+
+    def test_a_stretch_is_read_from_the_tier_that_still_keeps_it(self):
+        start = NOW - 3 * 3600
+        store = self.store()
+        for second in range(0, 3 * 3600, 10):
+            store.record("cpu/usage", "%", 50.0, start + second)
+        store.close()
+        # A day and a half later, the seconds are gone and the minutes stay.
+        self.clock.now = NOW + 36 * 3600
+        later = HistoryStore(self.folder, clock=self.clock)
+        later.close()
+        self.assertEqual(self.rows("seconds"), [])
+        read = later.read("cpu/usage", "%", start, NOW, 180)
+        self.assertEqual(read.step, 60)
+        self.assertEqual(len(read.buckets), 180)
+
+    def test_old_points_go(self):
+        store = self.store()
+        store.record("cpu/usage", "%", 50.0, NOW - 10)
+        store.close()
+        self.clock.now = NOW + 400 * 24 * 3600
+        HistoryStore(self.folder, clock=self.clock).close()
+        for tier in history_store.TIERS:
+            with self.subTest(tier=tier.table):
+                self.assertEqual(self.rows(tier.table), [])
+
+
+class TestItNeverBreaksSilux(StoreTest):
+
+    def test_a_damaged_file_is_set_aside(self):
+        (self.folder / FILE_NAME).write_bytes(b"not a database, " * 100)
+        store = self.store()
+        self.assertEqual(store.mode, "write")
+        self.assertEqual((self.folder / f"{FILE_NAME}.roto").read_bytes()[:16],
+                         b"not a database, ")
+        store.record("cpu/usage", "%", 1.0, NOW - 5)
+        store.close()
+        self.assertEqual(len(self.rows("seconds")), 1)
+
+    def test_a_newer_file_is_only_read(self):
+        store = self.store()
+        store.record("cpu/usage", "%", 7.0, NOW - 5)
+        store.close()
+        with sqlite3.connect(self.folder / FILE_NAME) as connection:
+            connection.execute(f"PRAGMA user_version = {history_store.SCHEMA_VERSION + 1}")
+        newer = self.store()
+        self.assertEqual(newer.mode, "read")
+        newer.record("cpu/usage", "%", 8.0, NOW - 4)
+        newer.close()
+        self.assertEqual([row[4] for row in self.rows("seconds")], [7.0])
+        self.assertEqual([b.mean for b in newer.read("cpu/usage", "%", NOW - 60, NOW, 60).buckets],
+                         [7.0])
+
+    def test_a_copy_is_made_before_migrating(self):
+        store = self.store()
+        store.record("cpu/usage", "%", 7.0, NOW - 5)
+        store.close()
+        two = {**history_store.MIGRATIONS, 2: ["CREATE TABLE events (t INTEGER)"]}
+        with mock.patch.object(history_store, "SCHEMA_VERSION", 2), \
+                mock.patch.object(history_store, "MIGRATIONS", two):
+            migrated = self.store()
+            self.assertEqual(migrated.mode, "write")
+            migrated.close()
+        copy = self.folder / f"{FILE_NAME}.v1.copia"
+        with sqlite3.connect(copy) as connection:
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 1)
+            self.assertEqual(connection.execute("SELECT count(*) FROM seconds").fetchone()[0], 1)
+        with sqlite3.connect(self.folder / FILE_NAME) as connection:
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 2)
+            connection.execute("SELECT count(*) FROM events").fetchone()
+
+    def test_a_second_silux_only_reads(self):
+        first = self.store()
+        second = self.store()
+        self.assertEqual((first.mode, second.mode), ("write", "read"))
+
+    def test_without_a_folder_it_is_off(self):
+        blocked = self.folder / "a-file"
+        blocked.write_text("")
+        store = HistoryStore(blocked / "silux", clock=self.clock)
+        self.assertEqual(store.mode, "off")
+        store.record("cpu/usage", "%", 1.0)
+        self.assertEqual(store.read("cpu/usage", "%", NOW - 60, NOW, 60).buckets, [])
+        store.close()
+
+
+class TestWhatTheChartsHandOver(unittest.TestCase):
+
+    def test_each_kept_point_once(self):
+        from silux.charts import ChartHistory, Series
+
+        handed = []
+        charts = ChartHistory(sink=lambda *point: handed.append(point))
+        usage = Series("cpu/usage", "%")
+        charts.add("home/cpu", usage, 12.0, at=1_000)
+        # The same sample through CPU's chart: once.
+        charts.add("cpu/usage", usage, 12.0, at=1_000)
+        charts.add("home/cpu", usage, 140.0, at=2_000)    # not a percentage
+        charts.add("home/cpu", usage, None, at=3_000)     # missing
+        charts.record(Series("disk:sda/read", "B/s"), 4096.0, at=4_000)
+        self.assertEqual(handed, [("cpu/usage", "%", 12.0, 1_000),
+                                  ("disk:sda/read", "B/s", 4096.0, 4_000)])
+        charts.set_sink(None)
+        charts.add("home/cpu", usage, 13.0, at=5_000)
+        self.assertEqual(len(handed), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

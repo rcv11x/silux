@@ -54,10 +54,14 @@ class ChartHistory:
     is let go doesn't stay alive through this.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, sink: Optional[Callable[[str, str, float, int], None]] = None) -> None:
         self._points: dict[Series, deque[tuple[int, float]]] = {}
         self._shown: dict[str, Shown] = {}
         self._watchers: dict[str, weakref.WeakMethod] = {}
+        # Where each kept point goes besides memory: the history on disk
+        # (`history_store.HistoryStore.record_monotonic`), as (key, unit,
+        # value, monotonic ns).
+        self._sink = sink
 
     def add(self, chart: str, series: Series, value: Optional[float],
             limits: Optional[tuple] = None, at: Optional[int] = None) -> None:
@@ -93,11 +97,24 @@ class ChartHistory:
                 del self._points[old]
             points = self._points[series] = deque(maxlen=POINTS_KEPT)
         if points and points[-1][0] == at:
-            # The same sample through another chart (Home's and CPU's usage).
+            # The same sample through another chart (Home's and CPU's usage):
+            # already handed to the sink.
             points[-1] = (at, float(value))
-        else:
-            points.append((at, float(value)))
+            return True
+        points.append((at, float(value)))
+        if self._sink is not None:
+            self._sink(series.key, series.unit, float(value), at)
         return True
+
+    def set_sink(self, sink: Optional[Callable[[str, str, float, int], None]]) -> None:
+        """Where each point goes from now on besides memory (see `__init__`)."""
+        self._sink = sink
+
+    def recent(self, series: Series) -> list[tuple[int, float]]:
+        """The points of `series` kept in memory, (monotonic ns, value),
+        oldest first: the last ones, which the history on disk may not have
+        written yet."""
+        return list(self._points.get(series, ()))
 
     def show(self, chart: str, series: Series) -> None:
         """`chart` shows `series` with all the history it has: a series kept

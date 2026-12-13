@@ -413,6 +413,9 @@ class MainWindow(QMainWindow):
         # The charts' points too, for the same reason: rebuilt, a page's
         # charts find their curves there.
         self._charts = ChartHistory()
+        # Their history on disk (`keep_history`): only the program as run
+        # has one, not a screenshot nor a test's window.
+        self._history_store = None
 
         self.setStatusBar(QStatusBar())
         self.statusBar().setSizeGripEnabled(True)
@@ -1108,12 +1111,28 @@ class MainWindow(QMainWindow):
         # El registro se cierra a mano: lo escrito ya está en el disco, pero
         # dejar el descriptor abierto al salir deja la última fila a medias.
         self.monitor_page.cerrar_registro()
+        # What the history's writer still holds goes to the disk.
+        if self._history_store is not None:
+            self._charts.set_sink(None)
+            self._history_store.close()
+            self._history_store = None
         from dataclasses import replace
 
         self._guardar(replace(self.prefs,
                               window_width=self.width(),
                               window_height=self.height()))
         super().closeEvent(event)
+
+    def keep_history(self, store) -> None:
+        """Keeps every point the charts take in `store`
+        (`history_store.HistoryStore`), and lets a chart be looked at back
+        in time from it (`open_history`). Closed with the window."""
+        self._history_store = store
+        self._charts.set_sink(store.record_monotonic)
+
+    @property
+    def history_store(self):
+        return self._history_store
 
     def say(self, text: str, ms: int = 2000) -> None:
         """A message in the status bar for a moment, then the hint again."""
@@ -2825,6 +2844,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(f"captura guardada en {args.screenshot}")
         return 0
 
+    from ..history import data_dir
+    from ..history_store import HistoryStore
+
+    window.keep_history(HistoryStore(data_dir()))
     close_on_signals(app, window)
     window.show()
     window.freeze_after_the_first_sample()
