@@ -377,10 +377,31 @@ def cpuinfo_mhz() -> dict[int, float]:
 def _kernel_ceiling_khz(cpu: int) -> Optional[int]:
     """The ceiling the kernel applies to a CPU: the hardware's
     (`cpuinfo_max_freq`) or, lower, the policy's (`scaling_max_freq`), which
-    TLP, cpupower or the kernel's cooling lower."""
+    TLP, cpupower or the kernel's cooling lower.
+
+    Not with acpi-cpufreq and turbo on, when the policy's maximum is at or
+    above the top state the driver lists: the driver only asks for a
+    listed state, and turbo runs above the top one in the hardware. A BIOS
+    limit (`bios_limit`) at the top state is the usual case; a Ryzen 5
+    4600H laptop ran at 3.99 GHz with its policies held at 3.00."""
     hardware = read_int(f"{SYS_CPU}/cpu{cpu}/cpufreq/cpuinfo_max_freq")
     policy = read_int(f"{SYS_CPU}/cpu{cpu}/cpufreq/scaling_max_freq")
+    if policy is not None and _turbo_above_the_top_state(cpu, policy):
+        policy = None
     return min(filter(None, (hardware, policy)), default=None)
+
+
+def _turbo_above_the_top_state(cpu: int, policy_khz: int) -> bool:
+    """Whether acpi-cpufreq, with turbo on for this CPU, can still turbo
+    under a policy maximum of `policy_khz`: it is at or above the top
+    listed state."""
+    if (read_text(f"{SYS_CPU}/cpu{cpu}/cpufreq/scaling_driver") != "acpi-cpufreq"
+            or read_int(f"{SYS_CPU}/cpufreq/boost") != 1
+            or policies_boost((cpu,)) is False):
+        return False
+    listed = read_text(f"{SYS_CPU}/cpu{cpu}/cpufreq/scaling_available_frequencies") or ""
+    top = max((int(khz) for khz in listed.split() if khz.isdigit()), default=None)
+    return top is not None and policy_khz >= top
 
 
 def _boosted_maximum(cpu: int) -> bool:

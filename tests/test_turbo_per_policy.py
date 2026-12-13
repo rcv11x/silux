@@ -72,6 +72,20 @@ class TestTheCeilingTurboLeaves(unittest.TestCase):
         self.assertEqual(clocks.max_hz, 4_105_376_000)
         self.assertFalse([n for n in snapshot.notes if n.path == "cpu.clocks.max_hz"])
 
+    def test_a_policy_maximum_at_the_top_state_holds_no_turbo_back(self):
+        """A Ryzen 5 4600H laptop on acpi-cpufreq without CPPC (December
+        2026): its BIOS limits each policy to the top listed state (3.00 GHz,
+        `bios_limit`), and with turbo on its cores ran at 3.99 GHz while the
+        CPU page said «Maximum (kernel): 3.00 GHz». The driver only asks for
+        a listed state and turbo runs above the top one, so that limit holds
+        nothing back: the ceiling is `cpuinfo_max_freq`, 4.00 GHz."""
+        clocks = _clocks("ryzen5-4600h")
+        self.assertIs(clocks.turbo_enabled, True)
+        self.assertEqual(clocks.max_hz, 4_000_000_000)
+        cpu = section("ryzen5-4600h", "CPU")
+        self.assertIn(f"- {_('cpu.clock.maxkernel')}: 4.00 GHz", cpu)
+        self.assertIn("(1.40 GHz – 4.00 GHz)", cpu)
+
 
 if __name__ == "__main__":
     unittest.main()

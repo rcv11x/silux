@@ -60,7 +60,7 @@ TPM 2.0
 AMD Ryzen 5 4600H
 6 núcleos · 12 hilos · 1 socket
 Ryzen 5 (Renoir) · FP6 (BGA-1140) · TSMC N7FF · x86_64
-- Frecuencia: 2.23 GHz (1.40 GHz – 3.00 GHz)
+- Frecuencia: 2.23 GHz (1.40 GHz – 4.00 GHz)
 - Uso: 4 % (carga 0.78)
 - Temperatura: 42 °C
 - Consumo: (necesita permisos)
@@ -106,7 +106,7 @@ Ryzen 5 (Renoir) · FP6 (BGA-1140) · TSMC N7FF · x86_64
 - Frecuencia: 2.23 GHz
 - Base: (necesita permisos)
 - Mínima: 1.40 GHz
-- Máxima (kernel): 3.00 GHz
+- Máxima (kernel): 4.00 GHz
 - Turbo: activado
 - Driver: acpi-cpufreq
 - Gobernador: schedutil
