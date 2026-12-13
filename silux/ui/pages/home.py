@@ -603,15 +603,19 @@ class HomePage(ScrollPage):
         total = sum(d.size_bytes or 0 for d in discos)
         usado = sum(d.used_bytes or 0 for d in discos)
         libre = sum(p.free_bytes or 0 for d in discos for p in d.mounted_partitions)
+        # The free space is what the mounted partitions say: with none (a
+        # live system from a USB disk), it isn't known, and it isn't zero.
+        montada = any(d.mounted_partitions for d in discos)
         tipos = render.disk_kinds(discos)
         self.discos.poner(
             _("home.storage.total.one" if len(discos) == 1
               else "home.storage.total").format(tam=render.decimal_size(total),
                                                 n=len(discos)),
             " · ".join(tipos),
-            _("home.storage.free").format(tam=render.decimal_size(libre)))
+            _("home.storage.free").format(tam=render.decimal_size(libre)) if montada
+            else _("home.storage.nomounted"))
         self.discos.nombre.setToolTip(render.size(total))
-        self.discos.cifras.setToolTip(render.size(libre))
+        self.discos.cifras.setToolTip(render.size(libre) if montada else "")
         _usado, _libre, reservado, swap, sin_montar = render.space(discos, snapshot.system.swaps)
         segmentos = [render.Segment("used", _("home.bar.used"), usado, "accent"),
                      render.Segment("free", _("home.bar.free"), libre, "line")]

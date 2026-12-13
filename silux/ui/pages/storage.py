@@ -566,11 +566,15 @@ class StoragePage(ScrollPage):
             tam=render.decimal_size(total), n=len(discos)))
         self.title.setToolTip(render.size(total))
         montadas = sum(len(x.mounted_partitions) for x in discos)
-        self.subtitle.setText(
-            _("storage.subtitle.one" if montadas == 1
-              else "storage.subtitle").format(tam=render.decimal_size(usado), n=montadas)
-        )
-        self.subtitle.setToolTip(render.size(usado))
+        if montadas:
+            self.subtitle.setText(
+                _("storage.subtitle.one" if montadas == 1
+                  else "storage.subtitle").format(tam=render.decimal_size(usado), n=montadas)
+            )
+            self.subtitle.setToolTip(render.size(usado))
+        else:
+            self.subtitle.setText(_("storage.subtitle.none"))
+            self.subtitle.setToolTip("")
 
         chips = []
         chips.extend(render.disk_kinds(discos))

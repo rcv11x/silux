@@ -27,7 +27,7 @@ Aplicaciones 5.3 GiB · Caché 2.3 GiB · Buffers 2.4 MiB · Libre 7.3 GiB
 
 1.2 TB en 2 unidades
 1 × NVMe · 1 × SSD
-0 B libres
+Ninguna partición montada
 Sin montar 1.2 TB
 
 ### Temperaturas
@@ -488,7 +488,7 @@ eDP-1: conectada, pero el sistema no le manda imagen. Su resolución es la prefe
 ## Almacenamiento
 
 1.2 TB en 2 unidades
-0 B ocupados en 0 particiones montadas
+Ninguna partición montada
 1 × NVMe · 1 × SSD
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 2 unidades)
