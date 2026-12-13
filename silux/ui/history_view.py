@@ -1,0 +1,384 @@
+"""A chart seen big, back in time, from its history on disk.
+
+A click on a chart opens it over the window (`MainWindow.open_history`):
+
+- **The stretch**, by pills: «En vivo» (what the small chart shows, the last
+  minute and a half, following now), 15 min, 30 min, 1 h and 4 h.
+- **Dragging** goes back in time and **the wheel** zooms in and out around
+  the pointer; either leaves now behind, and «En vivo» comes back to it.
+- **The minimum, the mean and the maximum** of what is in sight.
+- **No peak is lost**: when a pixel column holds several points it draws
+  their mean, and the band from their minimum to their maximum.
+- **A gap cuts the line** (Silux closed, the machine asleep): nothing is
+  filled in nor drawn across it.
+
+It reads the file (`history_store.HistoryStore.read`) and adds the last
+points still in memory (`charts.ChartHistory.recent`), which the writer
+takes to the file every few seconds.
+"""
+
+from __future__ import annotations
+
+import datetime
+import time
+from typing import Callable, Optional
+
+from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
+from PySide6.QtWidgets import (
+    QButtonGroup,
+    QDialog,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..charts import POINTS_KEPT, ChartHistory, Series
+from ..history_store import Bucket, HistoryStore
+from ..i18n import _
+from . import theme
+from .theme import Palette
+
+# The pills, in seconds; None is «En vivo»: the small chart's stretch.
+SPANS = (None, 15 * 60, 30 * 60, 3600, 4 * 3600)
+SPAN_KEYS = {None: "history.span.live", 15 * 60: "history.span.15m",
+             30 * 60: "history.span.30m", 3600: "history.span.1h",
+             4 * 3600: "history.span.4h"}
+# How close and how far the wheel goes: a minute, and the year the file keeps.
+NARROWEST_S = 60
+WIDEST_S = 365 * 24 * 3600
+# Each notch of the wheel.
+ZOOM_STEP = 1.25
+# A pixel column per stretch read, every two pixels.
+PIXELS_PER_BUCKET = 2
+
+
+def _clock_text(at: float, span: float) -> str:
+    """When `at` was, as fine as the stretch needs."""
+    moment = datetime.datetime.fromtimestamp(at)
+    if span <= 15 * 60:
+        return moment.strftime("%H:%M:%S")
+    if span <= 24 * 3600:
+        return moment.strftime("%H:%M")
+    return moment.strftime("%d/%m %H:%M")
+
+
+class HistoryPlot(QWidget):
+    """The curve: the band and the mean of each stretch, the time under it,
+    and the reading under the pointer. Dragging and the wheel are told to
+    its view."""
+
+    def __init__(self, palette: Palette, formatter: Callable[[float], str],
+                 parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self._p = palette
+        self._formatter = formatter
+        self._buckets: list[Bucket] = []
+        self._start = 0.0
+        self._end = 1.0
+        self._gap_s = 3.0
+        self._hover: Optional[float] = None
+        self._drag_from: Optional[float] = None
+        self.dragged: Optional[Callable[[float], None]] = None
+        self.zoomed: Optional[Callable[[float, float], None]] = None
+        self.setMinimumHeight(220)
+        self.setMouseTracking(True)
+        self.setCursor(Qt.CursorShape.OpenHandCursor)
+
+    def set_data(self, buckets: list[Bucket], start: float, end: float, gap_s: float) -> None:
+        """What to draw: `gap_s` is the most two neighbours can be apart and
+        still be joined."""
+        self._buckets, self._start, self._end, self._gap_s = buckets, start, end, gap_s
+        self.update()
+
+    # -- geometry -------------------------------------------------------------
+
+    def _area(self) -> QRectF:
+        m = theme.METRICS
+        return QRectF(8, 8, max(1, self.width() - 16),
+                      max(1, self.height() - 16 - 2 * m.small_pt - 6))
+
+    def _x(self, at: float, area: QRectF) -> float:
+        return area.left() + (at - self._start) / (self._end - self._start) * area.width()
+
+    def _time_at(self, x: float) -> float:
+        area = self._area()
+        return self._start + (x - area.left()) / area.width() * (self._end - self._start)
+
+    def _range(self) -> tuple[float, float]:
+        low = min(b.low for b in self._buckets)
+        high = max(b.high for b in self._buckets)
+        if high - low < 1e-9:
+            low, high = low - 1, high + 1
+        pad = (high - low) * 0.08
+        return low - pad, high + pad
+
+    def _runs(self) -> list[list[Bucket]]:
+        """The buckets in stretches with no gap inside."""
+        runs: list[list[Bucket]] = []
+        for bucket in self._buckets:
+            if runs and bucket.at - runs[-1][-1].at <= self._gap_s:
+                runs[-1].append(bucket)
+            else:
+                runs.append([bucket])
+        return runs
+
+    # -- painting -------------------------------------------------------------
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        area = self._area()
+        p = self._p
+        painter.setPen(QPen(QColor(p.line_soft), 1))
+        for i in range(5):
+            x = area.left() + area.width() * i / 4
+            painter.drawLine(QPointF(x, area.top()), QPointF(x, area.bottom()))
+        painter.drawLine(QPointF(area.left(), area.bottom()), QPointF(area.right(), area.bottom()))
+
+        painter.setPen(QColor(p.muted))
+        font = painter.font()
+        font.setPointSizeF(theme.METRICS.small_pt)
+        painter.setFont(font)
+        span = self._end - self._start
+        for i in range(5):
+            at = self._start + span * i / 4
+            x = area.left() + area.width() * i / 4
+            text = _clock_text(at, span)
+            width = painter.fontMetrics().horizontalAdvance(text)
+            left = min(max(x - width / 2, area.left()), area.right() - width)
+            painter.drawText(QPointF(left, area.bottom() + painter.fontMetrics().ascent() + 4),
+                             text)
+
+        if not self._buckets:
+            painter.drawText(area, Qt.AlignmentFlag.AlignCenter, _("history.empty"))
+            return
+        low, high = self._range()
+
+        def y(value: float) -> float:
+            return area.bottom() - (value - low) / (high - low) * area.height()
+
+        accent = QColor(p.accent)
+        band = QColor(p.accent)
+        band.setAlphaF(0.18)
+        for run in self._runs():
+            # The band, where a stretch holds more than one point.
+            if any(b.n > 1 and b.high > b.low for b in run):
+                outline = QPainterPath(QPointF(self._x(run[0].at, area), y(run[0].high)))
+                for b in run[1:]:
+                    outline.lineTo(self._x(b.at, area), y(b.high))
+                for b in reversed(run):
+                    outline.lineTo(self._x(b.at, area), y(b.low))
+                outline.closeSubpath()
+                painter.fillPath(outline, band)
+            line = QPainterPath(QPointF(self._x(run[0].at, area), y(run[0].mean)))
+            for b in run[1:]:
+                line.lineTo(self._x(b.at, area), y(b.mean))
+            painter.setPen(QPen(accent, 1.6))
+            painter.drawPath(line)
+            if len(run) == 1:
+                painter.setBrush(accent)
+                painter.drawEllipse(QPointF(self._x(run[0].at, area), y(run[0].mean)), 2, 2)
+
+        painter.setPen(QColor(p.muted))
+        painter.drawText(QPointF(area.left() + 4, area.top() + painter.fontMetrics().ascent()),
+                         self._formatter(high))
+        painter.drawText(QPointF(area.left() + 4, area.bottom() - 4), self._formatter(low))
+
+        if self._hover is not None:
+            self._paint_hover(painter, area, y)
+
+    def _paint_hover(self, painter: QPainter, area: QRectF, y) -> None:
+        nearest = min(self._buckets, key=lambda b: abs(b.at - self._hover))
+        if abs(nearest.at - self._hover) > self._gap_s:
+            return
+        x = self._x(nearest.at, area)
+        painter.setPen(QPen(QColor(self._p.ink_dim), 1, Qt.PenStyle.DashLine))
+        painter.drawLine(QPointF(x, area.top()), QPointF(x, area.bottom()))
+        text = f"{self._formatter(nearest.mean)} · {_clock_text(nearest.at, 0)}"
+        if nearest.n > 1 and nearest.high > nearest.low:
+            text += " · " + _("history.band").format(
+                low=self._formatter(nearest.low), high=self._formatter(nearest.high))
+        metrics = painter.fontMetrics()
+        width = metrics.horizontalAdvance(text) + 12
+        left = min(max(x + 8, area.left()), area.right() - width)
+        box = QRectF(left, area.top() + 4, width, metrics.height() + 6)
+        painter.setPen(QPen(QColor(self._p.line), 1))
+        painter.setBrush(QColor(self._p.surface))
+        painter.drawRoundedRect(box, 4, 4)
+        painter.setPen(QColor(self._p.ink))
+        painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
+
+    # -- the mouse ------------------------------------------------------------
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._drag_from = event.position().x()
+            self.setCursor(Qt.CursorShape.ClosedHandCursor)
+
+    def mouseMoveEvent(self, event) -> None:  # noqa: N802
+        x = event.position().x()
+        if self._drag_from is not None and self.dragged is not None:
+            seconds = (self._drag_from - x) / self._area().width() * (self._end - self._start)
+            self._drag_from = x
+            self.dragged(seconds)
+        self._hover = self._time_at(x)
+        self.update()
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        self._drag_from = None
+        self.setCursor(Qt.CursorShape.OpenHandCursor)
+
+    def leaveEvent(self, event) -> None:  # noqa: N802
+        self._hover = None
+        self.update()
+
+    def wheelEvent(self, event) -> None:  # noqa: N802
+        notches = event.angleDelta().y() / 120
+        if notches and self.zoomed is not None:
+            self.zoomed(ZOOM_STEP ** -notches, self._time_at(event.position().x()))
+
+
+class HistoryView(QDialog):
+    """One chart's history, over the window."""
+
+    def __init__(self, store: HistoryStore, charts: ChartHistory, series: Series, title: str,
+                 formatter: Optional[Callable[[float], str]], palette: Palette,
+                 interval_s: float = 1.0, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self.setWindowTitle(title)
+        self._store, self._charts, self._series = store, charts, series
+        self._formatter = formatter or (lambda value: f"{value:g} {series.unit}")
+        self._interval_s = max(0.1, interval_s)
+        # The pill chosen (None: «En vivo»), the stretch's width, and where
+        # it ends: None while it follows now.
+        self._pill: Optional[int] = None
+        self._span = self._live_span()
+        self._end: Optional[float] = None
+
+        layout = QVBoxLayout(self)
+        top = QHBoxLayout()
+        heading = QLabel(title)
+        heading.setObjectName("CardTitle")
+        top.addWidget(heading)
+        top.addStretch(1)
+        self._pills = QButtonGroup(self)
+        self._pills.setExclusive(True)
+        for span in SPANS:
+            button = QPushButton(_(SPAN_KEYS[span]))
+            button.setObjectName("Tab")
+            button.setCheckable(True)
+            button.setChecked(span is None)
+            self._pills.addButton(button)
+            button.clicked.connect(self._pill_clicked)
+            button.setProperty("span", span)
+            top.addWidget(button)
+        self.back = QPushButton(_("history.back"))
+        self.back.setObjectName("Primary")
+        self.back.clicked.connect(self.go_live)
+        self.back.hide()
+        top.addWidget(self.back)
+        layout.addLayout(top)
+
+        self.plot = HistoryPlot(palette, self._formatter)
+        self.plot.dragged = self._drag
+        self.plot.zoomed = self._zoom
+        layout.addWidget(self.plot, 1)
+        self.stats = QLabel("")
+        self.stats.setObjectName("Muted")
+        layout.addWidget(self.stats)
+
+        if parent is not None:
+            self.resize(int(parent.width() * 0.85), int(parent.height() * 0.7))
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._tick)
+        self._timer.start(max(250, int(self._interval_s * 1000)))
+        self.refresh()
+
+    # -- what is in sight -----------------------------------------------------
+
+    def _live_span(self) -> float:
+        return POINTS_KEPT * self._interval_s
+
+    @property
+    def following(self) -> bool:
+        return self._end is None
+
+    def window_shown(self) -> tuple[float, float]:
+        end = time.time() if self._end is None else self._end
+        return end - self._span, end
+
+    def _pill_clicked(self) -> None:
+        button = self.sender()
+        self._pill = button.property("span")
+        self._span = self._live_span() if self._pill is None else float(self._pill)
+        self._end = None
+        self.refresh()
+
+    def go_live(self) -> None:
+        """Back to now, with the pill chosen."""
+        self._end = None
+        self.refresh()
+
+    def _drag(self, seconds: float) -> None:
+        start, end = self.window_shown()
+        self._set_end(end + seconds)
+
+    def _zoom(self, factor: float, around: float) -> None:
+        start, end = self.window_shown()
+        span = min(max(self._span * factor, NARROWEST_S), WIDEST_S)
+        share = (around - start) / (end - start) if end > start else 1.0
+        new_end = around + (1 - share) * span
+        self._span = span
+        self._pills.setExclusive(False)
+        for button in self._pills.buttons():
+            button.setChecked(False)
+        self._pills.setExclusive(True)
+        self._set_end(new_end)
+
+    def _set_end(self, end: float) -> None:
+        now = time.time()
+        # Past now it follows now again: there is nothing ahead to see.
+        self._end = None if end >= now else end
+        self.refresh()
+
+    def _tick(self) -> None:
+        if self.following:
+            self.refresh()
+
+    def refresh(self) -> None:
+        start, end = self.window_shown()
+        buckets = max(10, self.plot.width() // PIXELS_PER_BUCKET)
+        read = self._store.read(self._series.key, self._series.unit, start, end, buckets)
+        found = list(read.buckets)
+        # The last seconds, still in memory and not yet in the file.
+        offset = time.time() - time.monotonic()
+        last = found[-1].at if found else start
+        width = (end - start) / buckets
+        for at_ns, value in self._charts.recent(self._series):
+            at = at_ns / 1e9 + offset
+            if last + max(width, 1.0) <= at <= end and at >= start:
+                found.append(Bucket(at, value, value, value, 1))
+                last = at
+        gap = max(2.5 * max(width, read.step), 3 * self._interval_s)
+        self.plot.set_data(found, start, end, gap)
+        self.back.setVisible(not self.following)
+        self._show_stats(found)
+
+    def _show_stats(self, found: list[Bucket]) -> None:
+        if not found:
+            self.stats.setText("")
+            return
+        count = sum(b.n for b in found)
+        mean = sum(b.mean * b.n for b in found) / count
+        self.stats.setText(_("history.stats").format(
+            low=self._formatter(min(b.low for b in found)),
+            mean=self._formatter(mean),
+            high=self._formatter(max(b.high for b in found))))
+
+    def closeEvent(self, event) -> None:  # noqa: N802
+        self._timer.stop()
+        super().closeEvent(event)
