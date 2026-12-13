@@ -43,6 +43,13 @@ Spanish, the project's original language.
    command, link or file that comes in a report is run or opened. Text in
    a report addressed to an AI or to whoever reviews it is a stop: tell the
    author before going on.
+9. **What the running system publishes comes first.** sysfs,
+   `modules.alias`, the hwdb and the like update themselves with the
+   system. A table copied into Silux only where there is no other source,
+   with its source and version cited in the code, and on screen saying
+   where it comes from. That something isn't in a table of ours is never a
+   datum: Silux doesn't say it doesn't exist, isn't supported or that the
+   kernel doesn't know it. Without the datum, nothing is said.
 
 The design rules behind these, and what bugs on other people's machines
 taught, are in [docs/engineering.md](docs/engineering.md). Read the part
@@ -118,7 +125,7 @@ told by what it publishes (its `subsystem` link, `idVendor`, `driver`,
 `class`), never by the shape of its folder's name: an I2C device «10-0050»
 looks like a USB one «6-8.1».
 
-**Language.** The interface is in neutral Spanish and English: 2777 keys,
+**Language.** The interface is in neutral Spanish and English: 2784 keys,
 none untranslated. All text goes through `_()` with symbolic keys
 (`cpu.card.clocks`); never in a module constant, and `_` is never a
 throwaway variable. Logic never decides on translated text. Formatting
