@@ -38,6 +38,7 @@ from PySide6.QtWidgets import (
 from ..charts import POINTS_KEPT, ChartHistory, Series
 from ..history_store import Bucket, HistoryStore
 from ..i18n import _
+from ..model import PLAUSIBLE
 from . import theme
 from .theme import Palette
 
@@ -71,10 +72,14 @@ class HistoryPlot(QWidget):
     its view."""
 
     def __init__(self, palette: Palette, formatter: Callable[[float], str],
+                 bounds: Optional[tuple[float, float]] = None,
                  parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._p = palette
         self._formatter = formatter
+        # What the unit can hold (`model.PLAUSIBLE`): the room around the
+        # curve stays inside it, so no edge reads «108 %».
+        self._bounds = bounds
         self._buckets: list[Bucket] = []
         self._start = 0.0
         self._end = 1.0
@@ -83,7 +88,8 @@ class HistoryPlot(QWidget):
         self._drag_from: Optional[float] = None
         self.dragged: Optional[Callable[[float], None]] = None
         self.zoomed: Optional[Callable[[float, float], None]] = None
-        self.setMinimumHeight(220)
+        # Six small charts tall: the density sets it, as everywhere.
+        self.setMinimumHeight(theme.METRICS.chart_height * 6)
         self.setMouseTracking(True)
         self.setCursor(Qt.CursorShape.OpenHandCursor)
 
@@ -107,13 +113,20 @@ class HistoryPlot(QWidget):
         area = self._area()
         return self._start + (x - area.left()) / area.width() * (self._end - self._start)
 
+    def _extremes(self) -> tuple[float, float]:
+        """The lowest and the highest that was, in sight."""
+        return min(b.low for b in self._buckets), max(b.high for b in self._buckets)
+
     def _range(self) -> tuple[float, float]:
-        low = min(b.low for b in self._buckets)
-        high = max(b.high for b in self._buckets)
+        """The height drawn: the extremes with some room, within the unit."""
+        low, high = self._extremes()
         if high - low < 1e-9:
             low, high = low - 1, high + 1
         pad = (high - low) * 0.08
-        return low - pad, high + pad
+        low, high = low - pad, high + pad
+        if self._bounds is not None:
+            low, high = max(low, self._bounds[0]), min(high, self._bounds[1])
+        return low, high
 
     def _runs(self) -> list[list[Bucket]]:
         """The buckets in stretches with no gap inside."""
@@ -182,10 +195,14 @@ class HistoryPlot(QWidget):
                 painter.setBrush(accent)
                 painter.drawEllipse(QPointF(self._x(run[0].at, area), y(run[0].mean)), 2, 2)
 
+        # The real extremes, at their height: never the room around them.
+        lowest, highest = self._extremes()
         painter.setPen(QColor(p.muted))
-        painter.drawText(QPointF(area.left() + 4, area.top() + painter.fontMetrics().ascent()),
-                         self._formatter(high))
-        painter.drawText(QPointF(area.left() + 4, area.bottom() - 4), self._formatter(low))
+        ascent = painter.fontMetrics().ascent()
+        painter.drawText(QPointF(area.left() + 4, max(area.top() + ascent, y(highest) - 3)),
+                         self._formatter(highest))
+        painter.drawText(QPointF(area.left() + 4, min(area.bottom() - 4, y(lowest) + ascent + 3)),
+                         self._formatter(lowest))
 
         if self._hover is not None:
             self._paint_hover(painter, area, y)
@@ -283,7 +300,10 @@ class HistoryView(QDialog):
         top.addWidget(self.back)
         layout.addLayout(top)
 
-        self.plot = HistoryPlot(palette, self._formatter)
+        bounds = PLAUSIBLE.get(series.unit)
+        if bounds is not None and series.ceiling is not None:
+            bounds = (bounds[0], min(bounds[1], series.ceiling))
+        self.plot = HistoryPlot(palette, self._formatter, bounds)
         self.plot.dragged = self._drag
         self.plot.zoomed = self._zoom
         layout.addWidget(self.plot, 1)
