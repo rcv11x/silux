@@ -1498,6 +1498,38 @@ class Sparkline(QWidget):
         if self._host is None or not self._host.underMouse():
             self._set_hover(None)
 
+    # -- the big view ---------------------------------------------------------
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        """A click opens it big, back in time (`MainWindow.open_history`),
+        where the window keeps a history."""
+        if event.button() == Qt.MouseButton.LeftButton:
+            opener = getattr(self.window(), "open_history", None)
+            if opener is not None:
+                opener(self)
+        super().mouseReleaseEvent(event)
+
+    @property
+    def history(self) -> ChartHistory:
+        return self._history
+
+    @property
+    def formatter(self):
+        return self._formatter
+
+    @property
+    def interval_s(self) -> float:
+        return self._interval_s
+
+    def title(self) -> str:
+        """Its card's name: a tile's caption, or a card's title."""
+        host = self._host if self._host is not None else self.parentWidget()
+        for name in ("caption", "_title_label"):
+            label = getattr(host, name, None)
+            if isinstance(label, QLabel) and label.text():
+                return label.text()
+        return ""
+
     def _geometria(self) -> tuple[float, float]:
         """Dónde empieza la serie y cuánto ocupa cada muestra.
 

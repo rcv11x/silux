@@ -1133,6 +1133,21 @@ class MainWindow(QMainWindow):
     def history_store(self):
         return self._history_store
 
+    def open_history(self, chart) -> None:
+        """`chart` (a `widgets.Sparkline`) big, back in time, over the
+        window. Only a chart of the window's history, and with one on disk."""
+        store = self._history_store
+        series = chart.series
+        if store is None or store.mode == "off" or series is None \
+                or chart.history is not self._charts:
+            return
+        from .history_view import HistoryView
+
+        view = HistoryView(store, self._charts, series, chart.title(), chart.formatter,
+                           self._palette, chart.interval_s, parent=self)
+        view.show()
+        self._history_view = view
+
     def say(self, text: str, ms: int = 2000) -> None:
         """A message in the status bar for a moment, then the hint again."""
         self._status.set_full_text(text)
