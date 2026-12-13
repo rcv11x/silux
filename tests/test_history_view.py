@@ -7,6 +7,7 @@ mean and the maximum of what is in sight; a long stretch keeps its peaks in
 a band; a gap cuts the line.
 """
 
+import datetime
 import pathlib
 import tempfile
 import time
@@ -21,7 +22,7 @@ from silux import render
 from silux.charts import ChartHistory, Series
 from silux.history_store import HistoryStore
 from silux.i18n import _
-from silux.ui.history_view import SPAN_KEYS
+from silux.ui.history_view import SPAN_KEYS, time_marks
 from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
@@ -165,6 +166,10 @@ class TestWithTheMouse(_ViewTest):
         # Following now, the curve slides every second: two grabs taken a
         # tick apart differ with or without a reading.
         self.view._timer.stop()
+        # Qt drops a move to where the pointer already is: start each test
+        # away from where the one before may have left it.
+        QTest.mouseMove(self.view.windowHandle(), QPoint(1, 1))
+        self.app.processEvents()
 
     def at(self, fraction: float) -> QPoint:
         plot = self.view.plot
@@ -240,6 +245,50 @@ class TestWithTheMouse(_ViewTest):
         self.assertAlmostEqual(end - start, 3600 / 1.25, delta=1)
         # What was under the pointer stays under it.
         self.assertAlmostEqual(plot._time_at(point.x()), under, delta=5)
+
+
+class TestTheTimeMarks(unittest.TestCase):
+    """The time under the curve, on round times of the clock (the author,
+    13 December 2026): 15 min by five minutes, 1 h by quarters, 4 h by
+    hours, and seconds only in «En vivo»."""
+
+    END = datetime.datetime(2026, 12, 13, 21, 34, 30).timestamp()
+
+    def marks(self, span: float) -> list[str]:
+        return [text for _at, text in time_marks(self.END - span, self.END)]
+
+    def test_15_minutes_by_five(self):
+        self.assertEqual(self.marks(15 * 60), ["21:20", "21:25", "21:30"])
+
+    def test_an_hour_by_quarters(self):
+        self.assertEqual(self.marks(3600), ["20:45", "21:00", "21:15", "21:30"])
+
+    def test_4_hours_by_hours(self):
+        self.assertEqual(self.marks(4 * 3600), ["18:00", "19:00", "20:00", "21:00"])
+
+    def test_a_day_on_round_hours(self):
+        found = time_marks(self.END - 24 * 3600, self.END)
+        self.assertLessEqual(len(found), 8)
+        self.assertTrue(all(datetime.datetime.fromtimestamp(at).minute == 0
+                            and datetime.datetime.fromtimestamp(at).hour % 3 == 0
+                            for at, _text in found))
+
+    def test_a_week_by_days(self):
+        found = time_marks(self.END - 7 * 24 * 3600, self.END)
+        self.assertEqual(len(found), 7)
+        self.assertTrue(all(datetime.datetime.fromtimestamp(at).hour == 0 for at, _text in found))
+        self.assertEqual(found[-1][1], render.time_mark(found[-1][0], 24 * 3600))
+
+    def test_seconds_only_in_live(self):
+        live = self.marks(90)
+        self.assertEqual(live[0], "21:33:00")
+        self.assertTrue(all(text.count(":") == 2 for text in live))
+        self.assertTrue(all(text.count(":") == 1 for text in self.marks(15 * 60)))
+
+    def test_every_mark_is_in_sight(self):
+        for span in (90, 900, 1800, 3600, 4 * 3600, 24 * 3600, 7 * 24 * 3600):
+            for at, _text in time_marks(self.END - span, self.END):
+                self.assertTrue(self.END - span <= at <= self.END)
 
 
 class TestTheReadingsWords(unittest.TestCase):

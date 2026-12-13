@@ -1595,6 +1595,22 @@ def time_of_day(timestamp: float) -> str:
     return time.strftime("%H:%M", time.localtime(timestamp))
 
 
+def instant(timestamp: float) -> str:
+    """«21:28:03»: a moment to the second, in local time."""
+    return time.strftime("%H:%M:%S", time.localtime(timestamp))
+
+
+def time_mark(timestamp: float, step: float) -> str:
+    """A time mark under a curve whose marks go every `step` seconds:
+    «21:33:15» under a minute, «21:30» under a day, «13/12» from a day."""
+    then = time.localtime(timestamp)
+    if step < 60:
+        return time.strftime("%H:%M:%S", then)
+    if step < 24 * 3600:
+        return time.strftime("%H:%M", then)
+    return time.strftime("%d/%m", then)
+
+
 # Why checking for or installing a new version failed, by `UpdateError.code`.
 # «ratelimit» and «http» carry a value of their own (`update_reason`).
 UPDATE_REASONS = {

@@ -20,11 +20,12 @@ takes to the file every few seconds.
 from __future__ import annotations
 
 import datetime
+import math
 import time
 from typing import Callable, Optional
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QButtonGroup,
     QDialog,
@@ -57,14 +58,34 @@ ZOOM_STEP = 1.25
 PIXELS_PER_BUCKET = 2
 
 
-def _clock_text(at: float, span: float) -> str:
-    """When `at` was, as fine as the stretch needs."""
-    moment = datetime.datetime.fromtimestamp(at)
-    if span <= 15 * 60:
-        return moment.strftime("%H:%M:%S")
-    if span <= 24 * 3600:
-        return moment.strftime("%H:%M")
-    return moment.strftime("%d/%m %H:%M")
+# What the time marks under the curve go by, in seconds: round times of the
+# clock (the author: 15 min by five minutes, 1 h by quarters, 4 h by hours).
+MARK_STEPS = (10, 15, 30, 60, 5 * 60, 15 * 60, 3600, 3 * 3600, 6 * 3600, 12 * 3600,
+              24 * 3600, 7 * 24 * 3600)
+# Never more marks than this, so they never crowd.
+MOST_MARKS = 8
+
+
+def time_marks(start: float, end: float, most: int = MOST_MARKS) -> list[tuple[float, str]]:
+    """Where the time marks go between `start` and `end`, on round times of
+    the local clock, and what each says: the finest step that gives no more
+    than `most`."""
+    span = end - start
+    if span <= 0:
+        return []
+    step = next((s for s in MARK_STEPS if span / s <= most), MARK_STEPS[-1])
+    first = datetime.datetime.fromtimestamp(start)
+    midnight = first.replace(hour=0, minute=0, second=0, microsecond=0)
+    if step >= 24 * 3600:
+        moment = midnight if midnight.timestamp() >= start else midnight + datetime.timedelta(days=1)
+    else:
+        since = (first - midnight).total_seconds()
+        moment = midnight + datetime.timedelta(seconds=math.ceil(since / step) * step)
+    marks = []
+    while moment.timestamp() <= end:
+        marks.append((moment.timestamp(), render.time_mark(moment.timestamp(), step)))
+        moment += datetime.timedelta(seconds=step)
+    return marks
 
 
 class HistoryPlot(QWidget):
@@ -101,6 +122,11 @@ class HistoryPlot(QWidget):
         self.update()
 
     # -- geometry -------------------------------------------------------------
+
+    def _small_font(self) -> QFont:
+        font = QFont(self.font())
+        font.setPointSizeF(theme.METRICS.small_pt)
+        return font
 
     def _area(self) -> QRectF:
         m = theme.METRICS
@@ -146,21 +172,18 @@ class HistoryPlot(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         area = self._area()
         p = self._p
+        painter.setFont(self._small_font())
+        marks = time_marks(self._start, self._end,
+                           max(2, min(MOST_MARKS, int(area.width() // 80))))
         painter.setPen(QPen(QColor(p.line_soft), 1))
-        for i in range(5):
-            x = area.left() + area.width() * i / 4
+        for at, _text in marks:
+            x = self._x(at, area)
             painter.drawLine(QPointF(x, area.top()), QPointF(x, area.bottom()))
         painter.drawLine(QPointF(area.left(), area.bottom()), QPointF(area.right(), area.bottom()))
 
         painter.setPen(QColor(p.muted))
-        font = painter.font()
-        font.setPointSizeF(theme.METRICS.small_pt)
-        painter.setFont(font)
-        span = self._end - self._start
-        for i in range(5):
-            at = self._start + span * i / 4
-            x = area.left() + area.width() * i / 4
-            text = _clock_text(at, span)
+        for at, text in marks:
+            x = self._x(at, area)
             width = painter.fontMetrics().horizontalAdvance(text)
             left = min(max(x - width / 2, area.left()), area.right() - width)
             painter.drawText(QPointF(left, area.bottom() + painter.fontMetrics().ascent() + 4),
@@ -216,13 +239,13 @@ class HistoryPlot(QWidget):
         return nearest if abs(nearest.at - self._hover) <= self._gap_s else None
 
     def readout(self) -> Optional[str]:
-        """What the box under the pointer says: the value and when, and the
-        band when its stretch holds several points. None when it isn't
+        """What the reading under the pointer says: the value and when, and
+        the band when its stretch holds several points. None when it isn't
         shown."""
         nearest = self._nearest()
         if nearest is None:
             return None
-        text = f"{self._formatter(nearest.mean)} · {_clock_text(nearest.at, 0)}"
+        text = f"{self._formatter(nearest.mean)} · {render.instant(nearest.at)}"
         if nearest.n > 1 and nearest.high > nearest.low:
             text += " · " + render.between(self._formatter(nearest.low),
                                            self._formatter(nearest.high))
