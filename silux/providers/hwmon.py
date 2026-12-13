@@ -529,6 +529,10 @@ def _friendly(chip: str, prefix: str, index: str, label: Optional[str]) -> str:
         return label
     if CHIPSET_CHIPS.match(chip) and prefix == "temp":
         return _("sensor.chipset")
+    # drivetemp's one temperature is the drive's, «Current drive temperature»
+    # (Documentation/hwmon/drivetemp.rst): named as an NVMe's.
+    if chip == "drivetemp" and prefix == "temp":
+        return _("sensor.nvme.composite")
     if chip == CORSAIR_CPRO_CHIP and prefix == "in" and index in CORSAIR_CPRO_VOLTAGES:
         return _(CORSAIR_CPRO_VOLTAGES[index])
     fallback = {
