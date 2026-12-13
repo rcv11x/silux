@@ -162,7 +162,8 @@ No son preferencias de estilo. Cada una viene de un problema concreto:
    por minuto. `ChipRow` y `Table` reescriben el texto de lo que ya existe;
    hay tests que lo vigilan.
 
-7. **Presupuesto: 300 MB de memoria y unos pocos por ciento de un núcleo.**
+7. **Presupuesto: 200 MB de memoria, con aviso por encima de 180, y unos
+   pocos por ciento de un núcleo.**
    Las cifras, cómo se miden y qué se arregló para llegar, en
    [rendimiento.md](rendimiento.md); las comprueba `tools/medir_consumo.py`.
    Lo que no se ve no se pinta.

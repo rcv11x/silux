@@ -41,8 +41,8 @@ from typing import Optional
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Los objetivos, en % de un núcleo, para la página que más gasta de cada
-# estado. Son los de AGENTS.md (regla 7); si se cambian aquí, se cambian
-# allí. Medido el 18 de noviembre de 2026 en el 5800X3D (CachyOS) con esta
+# estado. Son los de la regla 7 de docs/engineering.md y de
+# docs/rendimiento.md; si se cambian aquí, se cambian allí. Medido el 18 de noviembre de 2026 en el 5800X3D (CachyOS) con esta
 # herramienta: 5,7 sin fluido (Gráficos), 7,2 con él (Gráficos), 4,5
 # escondida; antes de la pasada de rendimiento, 9,4, 22,8 y 8,2. El margen es
 # para el ruido de la medida, que ronda el medio punto.
@@ -52,7 +52,10 @@ OBJETIVOS = {
     ("escondida", False): 5.5,  # minimizada o en otro escritorio
     ("escondida", True): 5.5,
 }
-MEMORIA_MB = 300                # el presupuesto de siempre (regla 7)
+# The memory budget of rule 6 in AGENTS.md: over it fails, past the warning
+# it says so.
+MEMORIA_MB = 200
+AVISO_MB = 180
 ASENTAR_S = 3.0
 
 
@@ -215,7 +218,9 @@ def main(argv=None) -> int:
     memoria = max(f["rss_mb"] for f in filas)
     if memoria > MEMORIA_MB:
         fallos.append(f"memoria: {memoria} MB; el presupuesto es {MEMORIA_MB} MB")
-    print(f"\nmemoria máxima: {memoria} MB (presupuesto {MEMORIA_MB} MB)")
+    print(f"\nmemoria máxima: {memoria} MB (presupuesto {MEMORIA_MB} MB, aviso desde {AVISO_MB})")
+    if AVISO_MB < memoria <= MEMORIA_MB:
+        print(f"AVISO: la memoria pasa de {AVISO_MB} MB")
     for fallo in fallos:
         print(f"PASA DEL OBJETIVO: {fallo}")
     if not fallos:

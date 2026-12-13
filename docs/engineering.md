@@ -31,10 +31,11 @@ They aren't style preferences: each one comes from a concrete problem.
    (`silux/failures.py`).
 6. **Widgets refreshed often are reused.** `ChipRow` and `Table` rewrite
    the text of what already exists; tests watch it.
-7. **Budget: 300 MB of memory, and CPU on the reference machine for the
-   most expensive page: 7 % of a core visible without smooth motion, 9 %
-   with it and 5.5 % hidden** ([rendimiento.md](rendimiento.md)).
-   `tools/medir_consumo.py` checks it and exits with 1 if anything is over.
+7. **Budget: 200 MB of memory, with a warning past 180, and CPU on the
+   reference machine for the most expensive page: 7 % of a core visible
+   without smooth motion, 9 % with it and 5.5 % hidden**
+   ([rendimiento.md](rendimiento.md)). `tools/medir_consumo.py` checks it,
+   warns past 180 MB and exits with 1 if anything is over.
    What isn't seen isn't painted: the full snapshot goes to the open page,
    and the others keep their history (`record`).
 8. **What costs memory permanently goes to another process.** OpenGL,

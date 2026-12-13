@@ -2,8 +2,9 @@
 
 Lo que cuesta tener silux abierto, en % de un núcleo, en el 5800X3D (CachyOS,
 KDE Plasma en Wayland, RX 9070 XT, dos monitores a 240 y 144 Hz). Los
-objetivos están en AGENTS.md, junto a los 300 MB de memoria, y los comprueba
-`tools/medir_consumo.py`.
+objetivos de CPU están aquí y en la regla 7 de
+[engineering.md](engineering.md); la memoria, 200 MB con aviso por encima de
+180, en la regla 6 de AGENTS.md. Los comprueba `tools/medir_consumo.py`.
 
 ## Los objetivos
 
@@ -15,7 +16,7 @@ medidos con `tools/medir_consumo.py` (sin pantalla):
 | A la vista, sin movimiento fluido | 7 % | 5,7 % (Gráficos) |
 | A la vista, con movimiento fluido | 9 % | 7,2 % (Gráficos) |
 | Minimizada o en otro escritorio | 5,5 % | 4,5 % |
-| Memoria (RSS) | 300 MB | 159 MB (176 MB en la pantalla) |
+| Memoria (RSS) | 200 MB, con aviso por encima de 180 | 159 MB (176 MB en la pantalla) |
 
 ```bash
 python3 tools/medir_consumo.py                 # unos 6 minutos; código 1 si algo se pasa

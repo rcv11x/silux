@@ -6,7 +6,7 @@ latency off the curve, whether the curve steps where the processor says its
 caches end, and how much of what the memory could move is being moved.
 
 In a child process because the test maps a gigabyte, and the whole program's
-budget is 300 MB: it is asked for, measured and freed there, and a crash in
+budget is 200 MB: it is asked for, measured and freed there, and a crash in
 native code takes the child and not the window. The child says how far it
 has got on its standard output, one JSON object per line, and killing it is
 how the test is cancelled.

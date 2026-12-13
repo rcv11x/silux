@@ -65,8 +65,8 @@ They are not style: each one comes from something that went wrong.
    What this hardware does not have is hidden and named below; what needs
    permissions carries a padlock.
 6. **Widgets refreshed often reuse what exists.**
-7. **A budget**: 300 MB of memory and a few percent of one core
-   (`tools/medir_consumo.py` checks it).
+7. **A budget**: 200 MB of memory, with a warning past 180, and a few
+   percent of one core (`tools/medir_consumo.py` checks it).
 8. **What costs memory for good runs in another process**: the graphics
    APIs are asked in a child that exits after answering.
 9. **The interface responds at once**: what changes is seen on the open
