@@ -237,7 +237,11 @@ class CpuLiveSection(QWidget):
         paint_level(self.tile_temp.value, cpu.temp_level)
         limits = render.temperature_limits(cpu.temp_high_c, cpu.temp_critical_c,
                                            self._prefs.fahrenheit, fans=cpu.temp_high_is_fans)
-        if limits:
+        if limits and render.limits_name_the_fan_point(
+                cpu.temp_high_c, cpu.temp_critical_c, cpu.temp_high_is_fans):
+            # Amber from the fan point: there's no warning among them.
+            limits_tip = _("temp.limits.declared.fans").format(limits=limits)
+        elif limits:
             limits_tip = _("temp.limits.declared").format(limites=limits)
         elif cpu.temp_sheet_high_c is not None:
             limits_tip = _("temp.limits.sheet").format(

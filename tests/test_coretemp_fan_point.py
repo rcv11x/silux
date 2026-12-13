@@ -58,6 +58,31 @@ class TestCoretempsFanPoint(unittest.TestCase):
         self.assertIn(_("temp.limit.fans").format(v="80 °C"), tip)
         self.assertNotIn(_("sensors.limit.high").format(v="80 °C"), tip)
 
+    def test_cpu_s_tile_says_amber_starts_at_the_fan_point(self):
+        # Its limits once said «from the warning, amber» with no warning
+        # among them: the figure turns amber at the fan point, and says so.
+        from silux import render
+        from tests import geometry, pantalla, qt
+
+        limits = render.temperature_limits(80.0, 100.0, fans=True)
+        app = qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / DUMP)) as window:
+            window.select_section("CPU")
+            geometry.settle(app)
+            tip = window.cpu_page.live.tile_temp._extra_tooltip
+        self.assertEqual(tip, _("temp.limits.declared.fans").format(limits=limits))
+
+    def test_a_fan_point_that_is_the_critical_isn_t_named(self):
+        # The same figure twice is one, the critical: no fan point listed,
+        # and the sentence is the usual one.
+        from silux import render
+
+        self.assertEqual(render.temperature_limits(100.0, 100.0, fans=True),
+                         _("temp.limit.critical").format(v="100 °C"))
+        self.assertFalse(render.limits_name_the_fan_point(100.0, 100.0, fans=True))
+        self.assertTrue(render.limits_name_the_fan_point(80.0, 100.0, fans=True))
+        self.assertFalse(render.limits_name_the_fan_point(80.0, 100.0, fans=False))
+
 
 if __name__ == "__main__":
     unittest.main()

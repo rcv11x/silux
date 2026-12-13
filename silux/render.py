@@ -412,11 +412,19 @@ def temperature_limits(high: Optional[float], critical: Optional[float],
     """
     if high is not None and high == critical:
         high = None
-    high_key = "temp.limit.fans" if fans else "temp.limit.high"
+    high_key = "temp.limit.fans" if limits_name_the_fan_point(high, critical, fans) \
+        else "temp.limit.high"
     parts = [_(key).format(v=temperature_whole(value, fahrenheit))
              for key, value in ((high_key, high), ("temp.limit.critical", critical))
              if value is not None]
     return " · ".join(parts)
+
+
+def limits_name_the_fan_point(high: Optional[float], critical: Optional[float],
+                              fans: bool) -> bool:
+    """Whether `temperature_limits` lists the fan point: there's a high one,
+    it's a fan point, and it isn't the critical (then only that is said)."""
+    return fans and high is not None and high != critical
 
 
 def volts(value: Optional[float]) -> str:
