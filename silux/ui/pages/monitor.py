@@ -46,7 +46,12 @@ from ..widgets import (
 
 # A Van Gogh APU's two power figures (the Steam Deck's), by the names amdgpu
 # writes in their `power1_label` and `power2_label`: what each counts, which
-# «slowPPT» doesn't say.
+# «slowPPT» doesn't say. amdgpu gives those names only to GC 10.3.1, Van
+# Gogh (`amdgpu_hwmon_show_power_label`, amdgpu_pm.c), and both are the
+# whole socket's power: slowPPT is AMDGPU_PP_SENSOR_GPU_AVG_POWER and
+# fastPPT AMDGPU_PP_SENSOR_GPU_INPUT_POWER, which `vangogh_read_sensor`
+# reads as METRICS_AVERAGE_SOCKETPOWER and METRICS_CURR_SOCKETPOWER, the
+# firmware's CurrentSocketPower (vangogh_ppt.c). Linux 7.3.
 PPT_TIPS = {"slowPPT": "sensors.ppt.slow", "fastPPT": "sensors.ppt.fast"}
 
 
