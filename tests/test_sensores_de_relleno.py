@@ -109,7 +109,9 @@ FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True,
           "ryzen7-8745hs": False,
           "i5-1340p": False,
           # Measures: 42 to 43 °C over its report's seven samples.
-          "ryzen3-3100": False}
+          "ryzen3-3100": False,
+          # Measures: 35 to 55 °C over its report's 80 samples.
+          "ryzen5-4600h": False}
 
 
 class TestLasZonasQueNoMiden(unittest.TestCase):
