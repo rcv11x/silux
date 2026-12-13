@@ -219,9 +219,11 @@ class TypeSection(QWidget):
             self.clocks.set(nombre, self._base_texto)
 
     def apply(self, cpu_type: CpuType, explained: frozenset = frozenset(),
-              absent: frozenset = frozenset()) -> None:
+              absent: frozenset = frozenset(), fastest: bool = True) -> None:
         """`explained`: the paths of the notes on the page about the CPU table;
-        `absent`, of those saying this machine doesn't publish a value."""
+        `absent`, of those saying this machine doesn't publish a value;
+        `fastest`, whether this type has the processor's highest ceiling,
+        which AMD's sheet gives (`render.silicon_ceiling`)."""
         p = self.processor.set  # noqa: E741
         p(_("cpu.field.vendor"), cpu_type.vendor or render.DASH)
         p(_("cpu.field.spec"), cpu_type.brand or render.DASH)
@@ -288,7 +290,7 @@ class TypeSection(QWidget):
             clocks.min_hz, clocks.min_multiplier))
         c(_("cpu.clock.maxkernel"), render.clock_and_multiplier(
             clocks.max_hz, clocks.max_multiplier))
-        ceiling, ceiling_tip = render.silicon_ceiling(cpu_type)
+        ceiling, ceiling_tip = render.silicon_ceiling(cpu_type, fastest)
         c(_("cpu.clock.maxsilicon"), ceiling, tooltip=ceiling_tip)
         c(_("cpu.clock.bus"), render.hz(clocks.bus_hz, 0))
         # Without a switch to read, the highest clock seen can say turbo is
@@ -312,7 +314,7 @@ class TypeSection(QWidget):
         # below it (a Ryzen 3 3100 at 4.08 GHz, whose turbo is 3.90), and the
         # note on the kernel's frequencies already says AMD's.
         silicon = clocks.max_turbo_hz or (
-            None if clocks.factory_base_hz else render.sheet_boost_hz(cpu_type))
+            None if clocks.factory_base_hz or not fastest else render.sheet_boost_hz(cpu_type))
         hidden = set()
         if sin_driver:
             hidden |= {"cpu.clock.min", "cpu.clock.maxkernel", "cpu.clock.driver",
@@ -595,9 +597,14 @@ class CpuPage(ScrollPage):
         explained = frozenset(n.path for n in snapshot.notes if n.need == Need.DATABASE)
         absent = frozenset(n.path for n in snapshot.notes
                            if n.need in (Need.HARDWARE, Need.KERNEL))
+        # AMD's sheet gives the boost of the fastest cores: on a hybrid, only
+        # the type with the highest ceiling has it (a Zen 5c's is lower).
+        ceilings = {t.key: t.clocks.max_turbo_hz or t.clocks.max_hz or 0 for t in cpu.types}
+        top = max(ceilings.values(), default=0)
         for cpu_type in cpu.types:
             if section := self._sections.get(cpu_type.key):
-                section.apply(cpu_type, explained, absent)
+                section.apply(cpu_type, explained, absent,
+                              fastest=ceilings[cpu_type.key] >= top)
                 section.lock_voltage(snapshot.permission_note("cpu.voltage_v"), self._p.info)
                 section.lock_base(snapshot.permission_note("cpu.clocks.base_hz"), self._p.info)
                 section.lock_package(snapshot.permission_note("cpu.socket"), self._p.info)

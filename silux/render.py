@@ -3732,8 +3732,10 @@ def turbo(clocks: Clocks) -> str:
     return _("board.on") if clocks.turbo_enabled else _("board.off")
 
 
-def silicon_ceiling(cpu_type) -> tuple[str, str]:
-    """The «Maximum (silicon)» row and its tooltip.
+def silicon_ceiling(cpu_type, fastest: bool = True) -> tuple[str, str]:
+    """The «Maximum (silicon)» row and its tooltip. AMD's sheet gives the
+    processor's boost, its fastest cores': on a hybrid, only the type with
+    the highest ceiling (`fastest`) has it, and the others their own.
 
     An AMD's ceiling is worked out from the firmware's CPPC figures, by the
     kernel with amd-pstate (`amd_pstate_max_freq`) and by Silux otherwise,
@@ -3743,7 +3745,7 @@ def silicon_ceiling(cpu_type) -> tuple[str, str]:
     Elsewhere, the ceiling as it is read, with no tooltip.
     """
     clocks = cpu_type.clocks
-    sheet = sheet_boost_hz(cpu_type)
+    sheet = sheet_boost_hz(cpu_type) if fastest else None
     if sheet is None:
         return clock_and_multiplier(clocks.max_turbo_hz, clocks.max_turbo_multiplier), ""
     row = _("cpu.clock.maxsilicon.sheet").format(clock=hz(sheet))

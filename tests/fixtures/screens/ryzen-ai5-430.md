@@ -152,7 +152,7 @@ SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX �
 - Base: 2.00 GHz × 20.0 · según el firmware (CPPC)
 - Mínima: 605 MHz × 6.0
 - Máxima (kernel): 3.42 GHz × 34.2
-- Máxima (silicio): 4.50 GHz · según AMD
+- Máxima (silicio): 3.42 GHz × 34.2
 - Bus (BCLK): 100 MHz
 - Turbo: activado
 - Driver: amd-pstate-epp
