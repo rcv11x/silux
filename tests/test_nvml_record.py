@@ -24,7 +24,7 @@ UUID = "GPU-8c1f2d3e-4b5a-6978-8a9b-0c1d2e3f4a5b"
 # the list; it only grows with a report made before 2026.12.8. The suite
 # names them when it ends (conftest.py).
 OLD_NVML_DUMPS = {"i5-12450h", "i7-10700f", "i7-12700kf", "i7-4710hq", "ryzen5-5500",
-                  "ryzen5-5600g", "ryzen7-5800x"}
+                  "ryzen5-5600g"}
 
 
 def old_nvml_dumps() -> list[str]:

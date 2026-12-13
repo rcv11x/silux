@@ -3469,10 +3469,10 @@
    "net/docker0/rx_total",
    "net/docker0/tx",
    "net/docker0/tx_total",
-   "net/veth02e3069/rx",
-   "net/veth02e3069/rx_total",
-   "net/veth02e3069/tx",
-   "net/veth02e3069/tx_total",
+   "net/veth183f03b/rx",
+   "net/veth183f03b/rx_total",
+   "net/veth183f03b/tx",
+   "net/veth183f03b/tx_total",
    "net/wlp4s0/rx",
    "net/wlp4s0/rx_total",
    "net/wlp4s0/tx",
@@ -3505,7 +3505,7 @@
    "net-chip:wifi",
    "net:br-1ef30eb41dfc",
    "net:docker0",
-   "net:veth02e3069",
+   "net:veth183f03b",
    "net:wlp4s0"
   ],
   "repeated": []

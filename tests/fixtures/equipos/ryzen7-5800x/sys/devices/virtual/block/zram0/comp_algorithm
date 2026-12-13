@@ -1,1 +1,1 @@
-lzo-rle lzo [lz4] lz4hc zstd deflate 842 
+lzo-rle lzo lz4 lz4hc [zstd] deflate 842 

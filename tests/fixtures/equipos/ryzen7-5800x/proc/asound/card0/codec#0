@@ -37,10 +37,10 @@ Node 0x05 [Pin Complex] wcaps 0x407381: 8-Channels Digital CP
   Pin-ctls: 0x00:
   Unsolicited: tag=05, enabled=1
   Devices: 4
-    *Dev 00: PD = 1, ELDV = 1, IA = 0, Connections [ 0x08* 0x09 0x0a 0x0b ]
+     Dev 00: PD = 0, ELDV = 0, IA = 0, Connections [ 0x08* 0x09 0x0a 0x0b ]
      Dev 01: PD = 0, ELDV = 0, IA = 0, Connections [ 0x08* 0x09 0x0a 0x0b ]
      Dev 02: PD = 0, ELDV = 0, IA = 0, Connections [ 0x08* 0x09 0x0a 0x0b ]
-     Dev 03: PD = 0, ELDV = 0, IA = 0, Connections [ 0x08* 0x09 0x0a 0x0b ]
+    *Dev 03: PD = 0, ELDV = 0, IA = 0, Connections [ 0x08* 0x09 0x0a 0x0b ]
   Connection: 4
      0x08* 0x09 0x0a 0x0b
 Node 0x06 [Pin Complex] wcaps 0x407381: 8-Channels Digital CP
@@ -51,10 +51,10 @@ Node 0x06 [Pin Complex] wcaps 0x407381: 8-Channels Digital CP
   Pin-ctls: 0x00:
   Unsolicited: tag=09, enabled=1
   Devices: 4
-     Dev 00: PD = 0, ELDV = 0, IA = 0, Connections [ 0x08* 0x09 0x0a 0x0b ]
+    *Dev 00: PD = 1, ELDV = 1, IA = 0, Connections [ 0x08* 0x09 0x0a 0x0b ]
      Dev 01: PD = 0, ELDV = 0, IA = 0, Connections [ 0x08* 0x09 0x0a 0x0b ]
      Dev 02: PD = 0, ELDV = 0, IA = 0, Connections [ 0x08* 0x09 0x0a 0x0b ]
-    *Dev 03: PD = 0, ELDV = 0, IA = 0, Connections [ 0x08* 0x09 0x0a 0x0b ]
+     Dev 03: PD = 0, ELDV = 0, IA = 0, Connections [ 0x08* 0x09 0x0a 0x0b ]
   Connection: 4
      0x08* 0x09 0x0a 0x0b
 Node 0x07 [Pin Complex] wcaps 0x407381: 8-Channels Digital CP

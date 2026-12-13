@@ -1,44 +1,44 @@
 ## Inicio
 
 ASUS TUF GAMING X570-PLUS (WI-FI)
-Ubuntu 24.04.5 LTS · Linux 7.0.0-44-generic · bspwm · x11 · encendido 16 min
+Ubuntu 24.04.5 LTS · Linux 7.0.0-44-generic · bspwm · x11 · encendido 2 h 45 min
 silux-pc
 
 ### Procesador
 
 AMD Ryzen 7 5800X
 8 núcleos · 16 hilos · Ryzen 7 (Vermeer)
-4.8 % 3.63 GHz 40.9 °C
+4.3 % 4.20 GHz 43.2 °C
 
 ### Gráfica
 
 GeForce RTX 3070 LHR
 PCIe 4.0 × 16 · 5888 núcleos CUDA
-0.0 % 47.0 °C 44 W
+0.0 % 37.0 °C 15 W
 
 ### Memoria
 
-9.8 GiB de 31.2 GiB
-32 % ocupada
-Aplicaciones 7.8 GiB · Caché 10.9 GiB · Buffers 12.4 MiB · Libre 12.5 GiB
+6.7 GiB de 31.2 GiB
+21 % ocupada
+Aplicaciones 8.0 GiB · Caché 13.6 GiB · Buffers 9.3 MiB · Libre 9.7 GiB
 
 ### Almacenamiento
 
 1.0 TB en 1 unidad
 1 × NVMe
-58.8 GB libres
-Ocupado 169 GB · Libre 58.8 GB · Reservado 12.6 GB · Sin montar 760 GB
+626 GB libres
+Ocupado 364 GB · Libre 626 GB · Reservado 10.2 GB
 
 ### Temperaturas
 
-Disco 38.9 °C
-a 44 °C de su límite (83 °C, aviso)
+Disco 41.9 °C
+a 41 °C de su límite (83 °C, aviso)
 
 ### Red
 
 wlp4s0 · 192.168.1.120
 Intel Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak]
-↓ 2.5 kB/s ↑ 1.2 kB/s
+↓ 0 B/s ↑ 140 B/s
 
 ### Placa base
 
@@ -57,29 +57,29 @@ UEFI (64 bits) · TPM 2.0
 AMD Ryzen 7 5800X
 8 núcleos · 16 hilos · 1 socket
 Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
-- Frecuencia: 3.63 GHz
-- Uso: 5 % (carga 3.45)
-- Temperatura: 41 °C
+- Frecuencia: 4.20 GHz
+- Uso: 4 % (carga 0.94)
+- Temperatura: 43 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
 
-- CPU 0: 4.20 GHz · 10.6 %
-- CPU 1: 1.94 GHz · 1.4 %
-- CPU 2: 4.19 GHz · 24.8 %
-- CPU 3: 4.20 GHz · 1.4 %
-- CPU 4: 4.20 GHz · 25.2 %
-- CPU 5: 4.20 GHz · 2.1 %
-- CPU 6: 4.20 GHz · 4.9 %
-- CPU 7: 4.20 GHz · 0.7 %
-- CPU 8: 4.20 GHz · 0.0 %
-- CPU 9: 4.20 GHz · 1.4 %
-- CPU 10: 4.19 GHz · 1.4 %
+- CPU 0: 4.20 GHz · 1.9 %
+- CPU 1: 4.20 GHz · 0.6 %
+- CPU 2: 4.20 GHz · 21.6 %
+- CPU 3: 4.20 GHz · 0.6 %
+- CPU 4: 4.20 GHz · 13.8 %
+- CPU 5: 4.20 GHz · 0.0 %
+- CPU 6: 4.20 GHz · 4.5 %
+- CPU 7: en reposo
+- CPU 8: 4.20 GHz · 0.6 %
+- CPU 9: 4.19 GHz · 0.0 %
+- CPU 10: en reposo
 - CPU 11: 4.19 GHz · 0.0 %
-- CPU 12: 1.94 GHz · 0.7 %
-- CPU 13: 4.19 GHz · 1.4 %
-- CPU 14: 1.94 GHz · 0.7 %
-- CPU 15: 1.94 GHz · 0.0 %
+- CPU 12: en reposo
+- CPU 13: en reposo
+- CPU 14: 4.20 GHz · 1.9 %
+- CPU 15: en reposo
 
 ★ Núcleo 2 y núcleo 4 (CPU 2, CPU 4, CPU 10 y CPU 12, que son sus hilos): los mejores núcleos de este procesador.
 
@@ -106,8 +106,8 @@ Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
 
 ### Relojes
 
-- Frecuencia: 3.63 GHz
-- Multiplicador: × 36.3
+- Frecuencia: 4.20 GHz
+- Multiplicador: × 42.0
 - Base: 4.20 GHz × 42.0 · fijada en la BIOS (de fábrica, 3.80 GHz según AMD)
 - Bus (BCLK): 100 MHz
 - Turbo: desactivado
@@ -221,21 +221,21 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 32 GiB instalados · 31.2 GiB utilizables
 4 módulos leídos de su chip SPD, catalogados a 3200 MT/s · el zócalo y a cuánto van, con permisos
 DDR4 · 3200 MT/s
-Aplicaciones 7.8 GiB · Caché 10.9 GiB · Buffers 12.4 MiB · Libre 12.5 GiB
-Disponible 21.4 GiB · intercambio 0 B de 46.9 GiB
+Aplicaciones 8.0 GiB · Caché 13.6 GiB · Buffers 9.3 MiB · Libre 9.7 GiB
+Disponible 24.6 GiB · intercambio 96 KiB de 82.9 GiB
 
 #### Desglose del uso
 
 - Total: 31.2 GiB
-- Usada: 9.8 GiB (32 %)
-- Disponible: 21.4 GiB
-- Aplicaciones: 7.8 GiB
-- Caché: 10.9 GiB
-- Buffers: 12.4 MiB
-- Compartida: 205.6 MiB
-- Libre: 12.5 GiB
-- Intercambio: 46.9 GiB
-- Intercambio usado: 0 B (0 %)
+- Usada: 6.7 GiB (21 %)
+- Disponible: 24.6 GiB
+- Aplicaciones: 8.0 GiB
+- Caché: 13.6 GiB
+- Buffers: 9.3 MiB
+- Compartida: 42.8 MiB
+- Libre: 9.7 GiB
+- Intercambio: 82.9 GiB
+- Intercambio usado: 96 KiB (0 %)
 
 ### Módulo 1
 
@@ -334,17 +334,17 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 ### GeForce RTX 3070 LHR
 
 MSI · GA104 · PCIe 4.0 × 16
-nvidia · 595.99.02 · 8 GiB · 5888 CUDA · principal
+nvidia · 595.112.07 · 8 GiB · 5888 CUDA · principal
 - Uso: 0 %
-- Frecuencia: 1245 MHz (memoria 5.00 GHz)
-- Temperatura: 47 °C
-- Consumo: 44 W (de 220 W)
+- Frecuencia: 225 MHz (memoria 405 MHz)
+- Temperatura: 37 °C
+- Consumo: 15 W (de 220 W)
 
 #### Ahora mismo
 
-- Memoria de video: 740.6 MiB de 8 GiB · 9 %
-- Consumo: 44 W de 220 W · 20 %
-- Controlador de memoria: 1 %
+- Memoria de video: 639.8 MiB de 8 GiB · 8 %
+- Consumo: 15 W de 220 W · 7 %
+- Controlador de memoria: 6 %
 - Render / 3D: 0 %
 - Decodificar video: 0 %
 - Codificar video: 0 %
@@ -355,7 +355,7 @@ nvidia · 595.99.02 · 8 GiB · 5888 CUDA · principal
 - Ensamblada por: MSI
 - Nombre en clave: GA104
 - Driver: nvidia
-- Versión del driver: 595.99.02
+- Versión del driver: 595.112.07
 - Unidades de proceso: 5888 núcleos CUDA
 
 NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.
@@ -377,10 +377,11 @@ El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve
 
 #### Relojes y enlace
 
-- Núcleo: 1.25 GHz
+- Núcleo: 225 MHz
 - Núcleo (máximo): 2.10 GHz
-- Memoria: 5.00 GHz
+- Memoria: 405 MHz
 - Memoria (máximo): 7.00 GHz
+- Estado de rendimiento: P8
 - Enlace: PCIe 1.0 × 16
 - Enlace (máximo): PCIe 4.0 × 16
 - Errores del enlace: ninguno desde el arranque
@@ -391,7 +392,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 
 - Estado: no está limitada
 - Límite de potencia: 220 W
-- Ventilador: parado
+- Ventilador: 30.0 %
 
 NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del video está en «Ahora mismo».
 
@@ -399,30 +400,33 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 
 | API | VERSIÓN | DRIVER | DETALLE |
 |---|---|---|---|
-| Vulkan | 1.4.329 | 595.99.02 | — |
-| OpenGL | 4.6.0 | 595.99.02 | GLSL 4.60 NVIDIA |
-| OpenCL | 3.0 | 595.99.02 | 46 unidades de cómputo de OpenCL |
+| Vulkan | 1.4.329 | 595.112.07 | — |
+| OpenGL | 4.6.0 | 595.112.07 | GLSL 4.60 NVIDIA |
+| OpenCL | 3.0 | 595.112.07 | 46 unidades de cómputo de OpenCL |
 
 #### Monitores y salidas de video
 
 | SALIDA | MONITOR | RESOLUCIÓN PREFERIDA | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
-| DP-1 | ASUS VG32VQ1B | 2560 × 1440 | 48–165 Hz (admite) | 31.5" | HDR gamma · HDR10 (PQ) · BT.2020 RGB | semana 43 de 2022 |
+| DP-3 | ASUS VG32VQ1B | 2560 × 1440 | 48–165 Hz (admite) | 31.5" | HDR gamma · HDR10 (PQ) · BT.2020 RGB | semana 43 de 2022 |
 
-3 salidas libres: DP-2, DP-3, HDMI-A-1
-La resolución de DP-1 es la preferida del monitor: no se ha podido preguntar cuál tiene puesta.
+3 salidas libres: DP-1, DP-2, HDMI-A-1
+La resolución de DP-3 es la preferida del monitor: no se ha podido preguntar cuál tiene puesta.
+
+> **Bibliotecas gráficas que no contestaron**
+> VA-API: su driver no arrancó.
 
 ## Almacenamiento
 
 1.0 TB en 1 unidad
-169 GB ocupados en 2 particiones montadas
+364 GB ocupados en 2 particiones montadas
 1 × NVMe
-Ocupado 169 GB · Libre 58.8 GB · Reservado 12.6 GB · Sin montar 760 GB
+Ocupado 364 GB · Libre 626 GB · Reservado 10.2 GB
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
 - Escribiendo: 0 B/s (suma de 1 unidad)
-- Espacio libre: 58.8 GB (en 2 particiones)
-- Más caliente: 39 °C (nvme0n1)
+- Espacio libre: 626 GB (en 2 particiones)
+- Más caliente: 42 °C (nvme0n1)
 
 ### Estado de los discos
 
@@ -433,27 +437,27 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 
 | UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
 |---|---|---|---|---|---|---|---|
-| nvme0n1 | Corsair MP700 ELITE | NVMe | 1.0 TB | 169 GB | 38.9 °C | 0 B/s | 0 B/s |
+| nvme0n1 | Corsair MP700 ELITE | NVMe | 1.0 TB | 364 GB | 41.9 °C | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
 | PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot/efi | 513 MB | 6.4 MB (1 %) | 505 MB |
-| nvme0n1p2 | btrfs | / | 239 GB | 169 GB (70 %) | 58.3 GB |
+| nvme0n1p2 | btrfs | / | 1000 GB | 364 GB (36 %) | 625 GB |
 
 ### nvme0n1 · Corsair MP700 ELITE
 
 ● Con permisos
 La salud la guarda cada disco y solo la lee el administrador.
-Ocupado 169 GB · Libre 58.8 GB · Reservado 12.6 GB · Sin montar 760 GB
+Ocupado 364 GB · Libre 626 GB · Reservado 10.2 GB
 - Modelo: Corsair MP700 ELITE
 - Fabricante: Corsair
 - Tipo: NVMe
 - Conexión: NVMe
 - Enlace: PCIe 4.0 × 4
 - Capacidad: 1.0 TB
-- Temperatura: 38.9 °C
+- Temperatura: 41.9 °C
 - Límites: aviso 83 °C · crítica 85 °C
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
@@ -472,10 +476,10 @@ Ocupado 169 GB · Libre 58.8 GB · Reservado 12.6 GB · Sin montar 760 GB
 wlp4s0 · 192.168.1.120
 Intel Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak]
 puerta 192.168.1.1 · 1 de 2 activas
-- Bajando: 2.5 kB/s (ninguno descartado)
-- Subiendo: 1.2 kB/s
-- Recibido: 134 MB (113 427 paquetes)
-- Enviado: 30.3 MB (26 403 paquetes)
+- Bajando: 0 B/s (ninguno descartado)
+- Subiendo: 140 B/s
+- Recibido: 489 MB (388 404 paquetes)
+- Enviado: 15.7 MB (76 164 paquetes)
 
 ### Tráfico por interfaz
 
@@ -483,7 +487,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 | INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
 |---|---|---|---|---|---|---|
-| wlp4s0 | 2.5 kB/s | 1.2 kB/s | 134 MB | 30.3 MB | 139 830 | 0 |
+| wlp4s0 | 0 B/s | 140 B/s | 489 MB | 15.7 MB | 464 568 | 0 |
 | enp5s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
 
 ### wlp4s0
@@ -514,11 +518,11 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 | INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
 |---|---|---|---|---|---|---|
-| br-1ef30eb41dfc | 0 B/s | 0 B/s | 84 B | 27.2 kB | 162 | 5 |
-| docker0 | 0 B/s | 0 B/s | 84 B | 27.1 kB | 159 | 4 |
-| veth02e3069 | 0 B/s | 0 B/s | 126 B | 33.9 kB | 207 | 0 |
-| lo | 400 B/s | 400 B/s | 2.0 MB | 2.0 MB | 15 730 | 0 |
-| virbr0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 85 |
+| br-1ef30eb41dfc | 0 B/s | 0 B/s | 84 B | 87.1 kB | 458 | 6 |
+| docker0 | 0 B/s | 0 B/s | 84 B | 87.1 kB | 457 | 5 |
+| veth183f03b | 0 B/s | 0 B/s | 126 B | 98.0 kB | 525 | 0 |
+| lo | 500 B/s | 500 B/s | 5.1 MB | 5.1 MB | 130 720 | 0 |
+| virbr0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 179 |
 
 ### br-1ef30eb41dfc
 
@@ -544,7 +548,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
-### veth02e3069
+### veth183f03b
 
 - Estado: activa
 - Tipo: Virtual
@@ -579,16 +583,17 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ## Dispositivos
 
-4 dispositivos USB
+5 dispositivos USB
 2 tarjetas de sonido · 0 cámaras · 1 adaptador Bluetooth
 
 ### USB
 
 *DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- Dispositivo USB 0c45:7697 · teclado y ratón · Velocidad completa · 12 Mb/s
-- Dispositivo USB 4e53:5407 · teclado y ratón · Baja velocidad · 1.5 Mb/s
+- USB DEVICE · SONiX · teclado y ratón · Velocidad completa · 12 Mb/s
+- USB OPTICAL MOUSE · teclado y ratón · Baja velocidad · 1.5 Mb/s
 - Wireless-AC 9260 Bluetooth Adapter · Intel · inalámbrico · Velocidad completa · 12 Mb/s
-- Dispositivo USB 0b05:18f3 · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
+- AURA LED Controller · ASUS · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
+- CP1500PFCLCDa · CPS · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
@@ -612,7 +617,7 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 ## Sistema
 
 Ubuntu 24.04.5 LTS
-silux-pc · encendido 16 min
+silux-pc · encendido 2 h 45 min
 Linux 7.0.0-44-generic · bspwm · x11
 
 ### Sistema operativo
@@ -621,6 +626,8 @@ Linux 7.0.0-44-generic · bspwm · x11
 - Versión: 24.04
 - Identificador: ubuntu
 - Nombre del equipo: silux-pc
+- Paquetes: 3 716 (dpkg) · 36 (Flatpak) · 9 (Snap)
+- Idioma y región: en_US.UTF-8
 
 Esta distribución no declara variante.
 
@@ -633,17 +640,29 @@ Esta distribución no declara variante.
 - Escritorio: bspwm
 - Sesión: x11
 - Shell: zsh
-- Gráficos: NVIDIA 595.99.02
+- Gráficos: NVIDIA 595.112.07
+- Control de acceso: AppArmor
 - Kernel contaminado: un módulo de fuera del kernel (nvidia, nvidia_drm, nvidia_modeset, nvidia_uvm, vboxdrv, vboxnetadp, vboxnetflt) · un módulo sin firmar (vboxdrv, vboxnetadp, vboxnetflt)
 
 ### Actividad
 
 - Encendido desde: (hora de arranque)
-- Tiempo encendido: 16 min
-- Carga media: 3.45 · 5.83 · 3.64 (de 16 hilos)
-- Procesos: 638
-- Hilos: 2 155
-- Archivos abiertos: 13 326
+- Tiempo encendido: 2 h 45 min
+- Carga media: 0.94 · 0.98 · 1.63 (de 16 hilos)
+- Procesos: 612
+- Hilos: 1 551
+- Archivos abiertos: 10 603
+- Servicios con fallos: python3-validity.service
+- Errores del kernel: 6 desde el arranque, de 4 tipos
+
+### Errores del kernel desde el arranque
+
+| MENSAJE | VECES |
+|---|---|
+| kvm_intel: VMX not supported by CPU 12 | 3 |
+| Failed to mount dev-binderfs.mount - /dev/binderfs. | 1 |
+| cpufreq: cpufreq_boost_trigger_state: Cannot enable BOOST | 1 |
+| cpufreq: store_boost: Cannot enable BOOST! | 1 |
 
 ### Vulnerabilidades del procesador
 
@@ -663,17 +682,18 @@ Esta distribución no declara variante.
 
 ### Intercambio
 
-- zram0 (en memoria): 0 B de 46.9 GiB · lz4 · comprime 64.0 a 1 · prioridad 100
+- /swap/swapfile (archivo): 0 B de 36.0 GiB · prioridad 10
+- zram0 (en memoria): 96 KiB de 46.9 GiB · zstd · comprime 59.8 a 1 · prioridad 100
 
 ### Arranque
 
 - Gestor de arranque: GRUB 2.12-1ubuntu7.3
-- Firmware: 12.6 s
-- Cargador: 4.5 s
-- Kernel: 2.4 s
-- Espacio de usuario: 11.9 s
-- Total: 31.4 s
-- Línea de arranque: BOOT_IMAGE=/@/boot/vmlinuz-7.0.0-44-generic root=… ro rootflags=subvol=@ quiet splash thinkpad_acpi.fan_control=1 vt.handoff=7
+- Firmware: 11.3 s
+- Cargador: 6.0 s
+- Kernel: 4.9 s
+- Espacio de usuario: 10.4 s
+- Total: 32.6 s
+- Línea de arranque: BOOT_IMAGE=/@/boot/vmlinuz-7.0.0-44-generic root=… ro rootflags=subvol=@ quiet splash nvidia-drm.modeset=1 resume=… resume_offset=8577599 vt.handoff=7
 
 ## Rendimiento
 
@@ -703,69 +723,69 @@ SENSORES · 65 en 9 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 5800X
   - Temperaturas
-    - Tctl · 40.9 °C
-    - Tccd1 · 41.2 °C
+    - Tctl · 43.2 °C
+    - Tccd1 · 36.2 °C
   - Uso · 17
-    - Total · 4.8 %
-    - CPU 0 · 10.6 %
-    - CPU 1 · 1.4 %
-    - CPU 2 · 24.8 %
-    - CPU 3 · 1.4 %
-    - CPU 4 · 25.2 %
-    - CPU 5 · 2.1 %
-    - CPU 6 · 4.9 %
+    - Total · 4.3 %
+    - CPU 0 · 1.9 %
+    - CPU 1 · 0.6 %
+    - CPU 2 · 21.6 %
+    - CPU 3 · 0.6 %
+    - CPU 4 · 13.8 %
+    - CPU 5 · 0.0 %
+    - CPU 6 · 4.5 %
     - CPU 7 · 0.7 %
-    - CPU 8 · 0.0 %
-    - CPU 9 · 1.4 %
-    - CPU 10 · 1.4 %
+    - CPU 8 · 0.6 %
+    - CPU 9 · 0.0 %
+    - CPU 10 · 13.7 %
     - CPU 11 · 0.0 %
-    - CPU 12 · 0.7 %
-    - CPU 13 · 1.4 %
-    - CPU 14 · 0.7 %
+    - CPU 12 · 9.1 %
+    - CPU 13 · 0.0 %
+    - CPU 14 · 1.9 %
     - CPU 15 · 0.0 %
   - Relojes · 16
-    - CPU 0 · 4201.4 MHz
-    - CPU 1 · 1938.5 MHz
-    - CPU 2 · 4188.6 MHz
-    - CPU 3 · 4200.5 MHz
-    - CPU 4 · 4200.0 MHz
-    - CPU 5 · 4198.8 MHz
-    - CPU 6 · 4200.2 MHz
-    - CPU 7 · 4199.6 MHz
-    - CPU 8 · 4197.4 MHz
-    - CPU 9 · 4196.2 MHz
-    - CPU 10 · 4185.4 MHz
-    - CPU 11 · 4191.8 MHz
-    - CPU 12 · 1938.5 MHz
-    - CPU 13 · 4186.9 MHz
-    - CPU 14 · 1938.5 MHz
-    - CPU 15 · 1938.5 MHz
+    - CPU 0 · 4199.8 MHz
+    - CPU 1 · 4202.0 MHz
+    - CPU 2 · 4200.2 MHz
+    - CPU 3 · 4199.1 MHz
+    - CPU 4 · 4200.1 MHz
+    - CPU 5 · 4197.4 MHz
+    - CPU 6 · 4201.0 MHz
+    - CPU 7 · en reposo
+    - CPU 8 · 4199.2 MHz
+    - CPU 9 · 4194.4 MHz
+    - CPU 10 · en reposo
+    - CPU 11 · 4190.0 MHz
+    - CPU 12 · en reposo
+    - CPU 13 · en reposo
+    - CPU 14 · 4201.7 MHz
+    - CPU 15 · en reposo
 - Memoria
   - Uso
-    - RAM usada · 31.5 %
+    - RAM usada · 21.3 %
     - Intercambio usado · 0.0 %
 - GeForce RTX 3070 LHR
   - Temperaturas
-    - Núcleo · 47.0 °C
+    - Núcleo · 37.0 °C
   - Potencias
-    - Potencia · 43.9 W
+    - Potencia · 15.1 W
   - Uso
     - Uso del núcleo · 0.0 %
-    - Controlador de memoria · 1.0 %
-    - Ventilador · 0.0 %
-    - Memoria de video · 9.0 %
+    - Controlador de memoria · 6.0 %
+    - Ventilador · 30.0 %
+    - Memoria de video · 7.8 %
   - Relojes
-    - Núcleo · 1245.0 MHz
-    - Memoria · 5001.0 MHz
+    - Núcleo · 225.0 MHz
+    - Memoria · 405.0 MHz
   - Ocupación
-    - Memoria de video · 741.0 MiB
+    - Memoria de video · 640.0 MiB
 - Corsair MP700 ELITE
   - Temperaturas
-    - Del disco · 38.9 °C
-    - Sensor 1 · 38.9 °C
+    - Del disco · 41.9 °C
+    - Sensor 1 · 41.9 °C
 - Red (Wi-Fi)
   - Temperaturas
-    - Temperatura 1 · 55.0 °C
+    - Temperatura 1 · 59.0 °C
 - Red (br-1ef30eb41dfc)
   - Tráfico
     - Bajada · 0.0 kB/s
@@ -778,7 +798,7 @@ SENSORES · 65 en 9 dispositivos
     - Subida · 0.0 kB/s
     - Recibido · 0.0 MB
     - Enviado · 0.0 MB
-- Red (veth02e3069)
+- Red (veth183f03b)
   - Tráfico
     - Bajada · 0.0 kB/s
     - Subida · 0.0 kB/s
@@ -786,10 +806,10 @@ SENSORES · 65 en 9 dispositivos
     - Enviado · 0.0 MB
 - Red (wlp4s0)
   - Tráfico
-    - Bajada · 2.5 kB/s
-    - Subida · 1.2 kB/s
-    - Recibido · 134.0 MB
-    - Enviado · 30.0 MB
+    - Bajada · 0.0 kB/s
+    - Subida · 0.1 kB/s
+    - Recibido · 489.0 MB
+    - Enviado · 16.0 MB
 
 > **Falta un driver del kernel**
 > Con el driver del chip Super I/O de la placa tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
@@ -805,6 +825,7 @@ SENSORES · 65 en 9 dispositivos
 
 **Datos que faltan:**
 
+- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): VA-API: su driver no arrancó. (vaapi=initialize; vaapi: libva info: VA-API version 1.20.0 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/nvidia_drv_video.so | libva info: va_openDriver() returns -1)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `cpu.clocks.max_hz` (este equipo no lo expone): La BIOS da 4.20 GHz de base y la de fábrica de este procesador es 3.80 GHz (AMD): está ajustada a mano.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
@@ -817,11 +838,12 @@ SENSORES · 65 en 9 dispositivos
 - GeForce RTX 3070 LHR (0000:09:00.0)
   - runtime_status: active
   - el consumo sale de: nvmlDeviceGetPowerUsage
-  - nvmlDeviceGetPowerUsage: 43888 mW
+  - nvmlDeviceGetPowerUsage: 15079 mW
   - field 185: not asked
   - field 186: not asked
-  - nvmlDeviceGetSamples: NVML_ERROR_NOT_FOUND (6)
-  - nvmlDeviceGetTotalEnergyConsumption: 15583287 mJ
+  - nvmlDeviceGetSamples: 1 samples over 0.20 s, 15.03-15.03 W, mean 15.03 W
+  - nvmlDeviceGetTotalEnergyConsumption: 490696854 mJ
+  - nvmlDeviceGetArchitecture: 7
   - ceiling: 330.0 W, 1.5 x 220.0 W
 
 **Buscar actualizaciones**
