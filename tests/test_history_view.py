@@ -97,6 +97,18 @@ class TestTheBigView(unittest.TestCase):
         else:
             self.fail("no run ends at the gap")
 
+    def test_its_edges_are_never_what_the_unit_cant_hold(self):
+        # The first capture read «108.0 %» and «-7.7 %» at its edges: the
+        # extremes with their room, not what was.
+        self.pill("history.span.4h").click()
+        self.app.processEvents()
+        low, high = self.view.plot._range()
+        self.assertGreaterEqual(low, 0.0)
+        self.assertLessEqual(high, 100.0)
+        self.assertEqual(self.view.plot._extremes(),
+                         (min(b.low for b in self.view.plot._buckets),
+                          max(b.high for b in self.view.plot._buckets)))
+
     def test_dragging_goes_back_and_live_comes_back(self):
         self.pill("history.span.30m").click()
         self.view._drag(-1800)
