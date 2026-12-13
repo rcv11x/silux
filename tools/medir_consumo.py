@@ -53,9 +53,12 @@ MEMORIA_MB = 300                # el presupuesto de siempre (regla 7)
 ASENTAR_S = 3.0
 
 
-def medir(fluido: bool, paginas: list[str], segundos: float) -> list[dict]:
+def medir(fluido: bool, paginas: list[str], segundos: float,
+          historial: bool = False) -> list[dict]:
     """Una ventana nueva por ajuste, en un proceso aparte: así el arranque y
-    lo que deja una medida no se cuelan en la otra."""
+    lo que deja una medida no se cuelan en la otra. With `historial`, the
+    window keeps the charts' history on disk as the program run does, in
+    the temporary folder."""
     with tempfile.TemporaryDirectory(prefix="silux-consumo-") as carpeta:
         # Settings, data (the charts' history) and cache, all its own: with
         # the runner's history the measure read and wrote it.
@@ -71,6 +74,8 @@ def medir(fluido: bool, paginas: list[str], segundos: float) -> list[dict]:
                        "font_scale": "normal", "language": "es",
                        "window_width": 1440, "window_height": 900}, f)
         entorno = dict(os.environ, **homes, QT_QPA_PLATFORM="offscreen")
+        if historial:
+            entorno["SILUX_MEDIR_HISTORIAL"] = "1"
         salida = subprocess.run(
             [sys.executable, os.path.abspath(__file__), "--hijo", json.dumps(paginas),
              str(segundos)], env=entorno, capture_output=True, text=True, cwd=RAIZ)
@@ -123,6 +128,11 @@ def hijo(paginas: list[str], segundos: float) -> None:
                       "rss_mb": round(rss_mb(), 1)})
         siguiente()
 
+    if os.environ.get("SILUX_MEDIR_HISTORIAL"):
+        from silux.history import data_dir
+        from silux.history_store import HistoryStore
+
+        ventana.keep_history(HistoryStore(data_dir()))
     ventana.resize(1440, 900)
     ventana.show()
     ventana.start()
@@ -137,6 +147,8 @@ def main(argv=None) -> int:
     parser.add_argument("--paginas", default="", help="separadas por comas; todas si no")
     parser.add_argument("--segundos", type=float, default=8.0, help="por medida (8)")
     parser.add_argument("--json", metavar="FICHERO", help="guarda las medidas")
+    parser.add_argument("--historial", action="store_true",
+                        help="with the charts' history on disk, as the program run keeps it")
     parser.add_argument("--hijo", nargs=2, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.hijo:
@@ -144,7 +156,8 @@ def main(argv=None) -> int:
         return 0
 
     paginas = [p for p in args.paginas.split(",") if p]
-    filas = medir(False, paginas, args.segundos) + medir(True, paginas, args.segundos)
+    filas = (medir(False, paginas, args.segundos, args.historial)
+             + medir(True, paginas, args.segundos, args.historial))
     if args.json:
         with open(args.json, "w") as f:
             json.dump(filas, f, ensure_ascii=False, indent=1)
