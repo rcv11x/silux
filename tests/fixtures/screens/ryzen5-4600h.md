@@ -739,7 +739,7 @@ Esta distribución no declara versión ni variante.
 
 | MENSAJE | VECES |
 |---|---|
-| Invalid ELF header magic: != ELF | 9 |
+| Invalid ELF header magic: != \x7fELF | 9 |
 | virt/tdx: TDX not supported by the host platform | 1 |
 | ACPI Error: AE_NOT_FOUND, While resolving a named reference package element - \_PR_.P000 (20260408/dspkginit-438) | 1 |
 | ACPI Error: No handler for Region [VRTC] (00000000210df137) [SystemCMOS] (20260408/evregion-131) | 1 |

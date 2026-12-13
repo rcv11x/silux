@@ -719,14 +719,21 @@ _DUMP_LINE = re.compile(
     r"---\[ end trace|-+\[ cut here \]-+)")
 
 
+# Control characters but the tab: a message can carry one, as the ELF magic's
+# 0x7F in «Invalid ELF header magic: != \x7fELF», which a page draws as a box.
+_CONTROL = re.compile(r"[\x00-\x08\x0a-\x1f\x7f-\x9f]")
+
+
 def group_errors(lines) -> tuple[tuple[str, int], ...]:
     """The same fault repeated is one line with how many times: grouped by
-    the message without its numbers, each kept as it first came. A kernel
-    dump's lines are left out (`_DUMP_LINE`)."""
+    the message without its numbers, each kept as it first came, its
+    control characters written as codes (`_CONTROL`). A kernel dump's lines
+    are left out (`_DUMP_LINE`)."""
     groups: dict[str, list] = {}
     for line in lines:
         if _DUMP_LINE.match(line):
             continue
+        line = _CONTROL.sub(lambda m: f"\\x{ord(m.group()):02x}", line)
         key = _VARYING.sub("#", line)
         if key in groups:
             groups[key][1] += 1
