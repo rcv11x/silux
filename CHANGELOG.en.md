@@ -6,6 +6,19 @@ versions in Spanish.
 
 ---
 
+## Unreleased
+
+### ✨ Improved
+
+- On an AMD without the firmware's CPPC figures, CPU shows the maximum frequency from its sheet ("· per AMD") instead of saying the processor doesn't publish it
+
+### 🐛 Fixed
+
+- With acpi-cpufreq and turbo on, CPU no longer takes the BIOS limit, which doesn't hold turbo back, for the kernel's maximum: a laptop with its cores above it said "Maximum (kernel): 3.00 GHz"
+- With no partition mounted (a live system from a USB disk), Home no longer says "0 B free" nor Storage "0 mounted partitions": both say that none is mounted
+
+---
+
 ## 2026.12.12 (2026-12-12)
 
 ### ✨ Improved

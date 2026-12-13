@@ -14,6 +14,19 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### ✨ Mejoras
+
+- En un AMD sin las cifras CPPC del firmware, CPU enseña la frecuencia máxima de su ficha («· según AMD») en vez de decir que el procesador no la publica
+
+### 🐛 Arreglos
+
+- Con acpi-cpufreq y el turbo encendido, CPU ya no toma por máxima del kernel el límite de la BIOS, que no frena el turbo: un portátil con los núcleos por encima decía «Máxima (kernel): 3.00 GHz»
+- Sin ninguna partición montada (un sistema en vivo desde un USB), Inicio ya no dice «0 B libres» ni Almacenamiento «0 particiones montadas»: los dos dicen que no hay ninguna montada
+
+---
+
 ## 2026.12.12 (2026-12-12)
 
 ### ✨ Mejoras
