@@ -12,6 +12,7 @@ versions in Spanish.
 
 - On an AMD with integrated graphics, Sensors says where each "Package" comes from: "Package (RAPL)" for the processor's and "Package (PPT)" for the graphics', two different counts; and the PPT no longer says it counts the whole package, which isn't so on every APU
 - When the processor's temperature comes from one of the firmware's ACPI zones and not its own sensor, the figure says so on hover; and CPU says what the running kernel says: that it doesn't know the processor yet, or that it has k10temp and it isn't loaded
+- The processor test with turbo off no longer promises a score lower than stock: with the frequency set by hand in the BIOS it can come out higher. It says it isn't comparable
 
 - On an Intel, `coretemp`'s 80 °C (or whatever it gives) is no longer called a "maximum": it is where the firmware asks for every fan. The processor test compares with its critical temperature and no longer marks the figure with ⚠ for passing it, and Home measures the room left to the critical one
 - A pen drive or a card in a USB reader no longer asks for permissions for a temperature and a diagnosis it doesn't have
