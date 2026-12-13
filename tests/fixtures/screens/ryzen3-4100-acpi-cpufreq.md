@@ -599,7 +599,7 @@ AMD Ryzen 3 4100 · 4 núcleos / 8 hilos
 Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
 Prueba: Render · Núcleos: todos (8 hilos) · Duración: Estándar (5 min)
 5 minutos con los 8 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que sirve para comparar con otros equipos.
-⚠ El turbo está apagado. La cifra saldrá más baja que la de serie.
+⚠ El turbo está apagado: la cifra no será comparable con la de serie.
 
 ### Tus pruebas anteriores
 

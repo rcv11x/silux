@@ -617,7 +617,7 @@ AMD Ryzen 7 5800X · 8 núcleos / 16 hilos
 Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
 Prueba: Render · Núcleos: todos (16 hilos) · Duración: Estándar (5 min)
 5 minutos con los 16 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que sirve para comparar con otros equipos.
-⚠ El turbo está apagado. La cifra saldrá más baja que la de serie.
+⚠ El turbo está apagado: la cifra no será comparable con la de serie.
 
 ### Tus pruebas anteriores
 

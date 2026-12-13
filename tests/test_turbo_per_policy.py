@@ -112,6 +112,16 @@ class TestTheSheetsMaximumWithoutCppc(unittest.TestCase):
             with self.subTest(dump=dump):
                 self.assertNotIn(f"- {_('cpu.clock.maxsilicon')}:", section(dump, "CPU"))
 
+    def test_turbo_off_promises_no_lower_score(self):
+        """The same 3100 with turbo off runs at its 4.08 GHz, above AMD's
+        3.90 GHz turbo: the processor test once warned that its score
+        «will come out lower than a stock one», which there it won't. It
+        says only that it isn't comparable."""
+        test = section("ryzen3-3100", "Rendimiento")
+        self.assertIn(f"⚠ {_('cputest.warn.turbo_off')}", test)
+        self.assertNotIn("más baja", _("cputest.warn.turbo_off"))
+        self.assertNotIn("más baja", _("cputest.after.turbo_off"))
+
 
 if __name__ == "__main__":
     unittest.main()
