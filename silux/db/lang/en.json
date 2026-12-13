@@ -1730,7 +1730,7 @@
   "prov.apis.none": "There is no OpenGL, Vulkan or OpenCL library to ask.",
   "prov.apis.none.hint": "Usually a machine with no graphical environment installed. The driver brings them: mesa, vulkan-radeon, vulkan-intel or the NVIDIA package.",
   "prov.apis.noopencl": "No OpenCL: no driver for it is installed.",
-  "prov.apis.novulkan": "No Vulkan: no installed driver sees a graphics card of this machine.",
+  "prov.apis.novulkan": "No Vulkan: no installed driver sees any of this machine's graphics cards.",
   "prov.apis.step.codecs": "its driver gives no codec",
   "prov.apis.step.context": "its driver gave no context",
   "prov.apis.step.devices": "its drivers see no card",
