@@ -117,7 +117,9 @@ FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True,
           # 56 has a passive trip point, as a zone that follows the CPU.
           "ryzen-ai5-430": False,
           # 16.8 and 27.8 °C, flat, as on the other desktops.
-          "i5-10400-b560m": True}
+          "i5-10400-b560m": True,
+          # 27.8 and 29.8 °C, the Intel firmware's usual pair.
+          "i5-4570": True}
 
 
 class TestLasZonasQueNoMiden(unittest.TestCase):

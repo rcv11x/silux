@@ -1,0 +1,2 @@
+/dev/loop0 /media/unidad1 squashfs ro,relatime,errors=continue,threads=single 0 0
+/dev/mapper/VentoyPart /media/unidad2 exfat rw,nosuid,nodev,relatime,uid=1000,gid=1000,fmask=0022,dmask=0022,iocharset=utf8,errors=remount-ro 0 0

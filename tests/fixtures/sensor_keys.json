@@ -1586,6 +1586,39 @@
   ],
   "repeated": []
  },
+ "i5-4570": {
+  "sensors": [
+   "acpitz/temp1",
+   "acpitz/temp2",
+   "clock/cpu0",
+   "clock/cpu1",
+   "clock/cpu2",
+   "clock/cpu3",
+   "coretemp/temp1",
+   "coretemp/temp2",
+   "coretemp/temp3",
+   "coretemp/temp4",
+   "coretemp/temp5",
+   "memory/ram",
+   "memory/swap",
+   "net/enp2s0/rx",
+   "net/enp2s0/rx_total",
+   "net/enp2s0/tx",
+   "net/enp2s0/tx_total",
+   "usage/cpu0",
+   "usage/cpu1",
+   "usage/cpu2",
+   "usage/cpu3",
+   "usage/total"
+  ],
+  "devices": [
+   "board",
+   "cpu",
+   "memory",
+   "net:enp2s0"
+  ],
+  "repeated": []
+ },
  "i5-4590": {
   "sensors": [
    "acpitz/temp1",
