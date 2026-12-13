@@ -28,7 +28,6 @@ import fcntl
 import logging
 import os
 import pathlib
-import queue
 import sqlite3
 import threading
 import time
@@ -117,6 +116,20 @@ def _merge_sql(table: str) -> str:
             "n = n + excluded.n")
 
 
+def _join(stretches: dict[int, list[float]], b: int, low: float, mean: float, high: float,
+          n: int) -> None:
+    """Adds to stretch `b` what another source has of it: the lowest, the
+    total for the weighted mean, the highest and the count."""
+    slot = stretches.get(b)
+    if slot is None:
+        stretches[b] = [low, mean * n, high, n]
+    else:
+        slot[0] = min(slot[0], low)
+        slot[1] += mean * n
+        slot[2] = max(slot[2], high)
+        slot[3] += n
+
+
 class HistoryStore:
     """The history file of one data folder. `record` from any thread; `read`
     from the window's; `close` when the window goes."""
@@ -124,7 +137,11 @@ class HistoryStore:
     def __init__(self, folder: pathlib.Path, clock: Callable[[], float] = time.time) -> None:
         self.path = pathlib.Path(folder) / FILE_NAME
         self._clock = clock
-        self._queue: queue.SimpleQueue = queue.SimpleQueue()
+        # What waits for the writer, and what it is writing: a read joins
+        # both to the file, so the view isn't a batch late.
+        self._pending: list[tuple[str, str, float, float]] = []
+        self._inflight: list[tuple[str, str, float, float]] = []
+        self._lock = threading.Lock()
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
         self._lock_file = None
@@ -228,8 +245,9 @@ class HistoryStore:
         if self.mode != "write":
             return
         unit, factor = TO_BASE.get(unit, (unit, 1.0))
-        self._queue.put((key, unit, float(value) * factor,
-                         self._clock() if at is None else at))
+        point = (key, unit, float(value) * factor, self._clock() if at is None else at)
+        with self._lock:
+            self._pending.append(point)
 
     def record_monotonic(self, key: str, unit: str, value: float, at_ns: int) -> None:
         """The same, with the charts' time (`time.monotonic_ns`): turned into
@@ -273,12 +291,11 @@ class HistoryStore:
         """Writes what is queued, one row per series and second, and on a
         sweep rolls the tiers up and lets the old points go. The last one
         (`final`) rolls up to now: nothing more comes from this Silux."""
+        with self._lock:
+            taken, self._pending = self._pending, []
+            self._inflight = taken
         merged: dict[tuple[int, int], list[float]] = {}
-        while True:
-            try:
-                key, unit, value, at = self._queue.get_nowait()
-            except queue.Empty:
-                break
+        for key, unit, value, at in taken:
             series = self._series_id(connection, key, unit)
             slot = merged.setdefault((series, int(at)), [value, 0.0, value, 0])
             slot[0] = min(slot[0], value)
@@ -286,8 +303,10 @@ class HistoryStore:
             slot[2] = max(slot[2], value)
             slot[3] += 1
         if not merged and not sweep:
+            with self._lock:
+                self._inflight = []
             return
-        with connection:
+        try:
             connection.executemany(_merge_sql("seconds"), [
                 (series, t, low, total / n, high, n)
                 for (series, t), (low, total, high, n) in merged.items()])
@@ -296,6 +315,14 @@ class HistoryStore:
                 for tier in TIERS:
                     connection.execute(f"DELETE FROM {tier.table} WHERE t < ?",
                                        (int(now) - tier.keep,))
+            # Committed and let go of in one step: a read sees each point
+            # in memory or in the file, never in both nor in neither.
+            with self._lock:
+                connection.commit()
+                self._inflight = []
+        except BaseException:
+            connection.rollback()
+            raise
 
     def _series_id(self, connection: sqlite3.Connection, key: str, unit: str) -> int:
         found = self._ids.get((key, unit))
@@ -333,33 +360,64 @@ class HistoryStore:
     def read(self, key: str, unit: str, start: float, end: float, buckets: int) -> Read:
         """A series between `start` and `end` (seconds since the epoch), in
         at most `buckets` stretches, from the finest tier that still keeps
-        `start`. Stretches with no point aren't there."""
+        `start`; past what that tier has been rolled up to, from the finer
+        ones; and the points still in memory, up to the last one taken.
+        Stretches with no point aren't there."""
         unit, _factor = TO_BASE.get(unit, (unit, 1.0))
         age = self._clock() - start
         tier = next((t for t in TIERS if age <= t.keep), TIERS[-1])
         if self.mode == "off" or end <= start or buckets <= 0:
             return Read([], tier.step)
-        span = end - start
+        width = max((end - start) / buckets, tier.step)
+        stretches: dict[int, list[float]] = {}
         try:
             connection = self._reading()
-            row = connection.execute("SELECT id FROM series WHERE key = ? AND unit = ?",
-                                     (key, unit)).fetchone()
-            if row is None:
-                return Read([], tier.step)
-            width = max(span / buckets, tier.step)
-            # From `start` itself, fraction and all: from int(start), the
-            # second before the window fell in the first stretch, because
-            # CAST takes its -0.5 to 0.
-            found = connection.execute(
-                f"SELECT CAST((t - ?) / ? AS INTEGER) AS b, min(low), sum(mean * n) / sum(n), "
-                f"max(high), sum(n) FROM {tier.table} WHERE series = ? AND t >= ? AND t < ? "
-                f"GROUP BY b ORDER BY b",
-                (start, width, row[0], start, end)).fetchall()
+            # The file and memory under one lock with the writer's commit:
+            # each point is counted once.
+            with self._lock:
+                row = connection.execute("SELECT id FROM series WHERE key = ? AND unit = ?",
+                                         (key, unit)).fetchone()
+                found = [] if row is None else self._rows(connection, row[0], tier, start,
+                                                          end, width)
+                waiting = [(value, at) for k, u, value, at in (*self._inflight, *self._pending)
+                           if k == key and u == unit and start <= at < end]
         except sqlite3.Error as exc:
             log.warning("history: reading failed (%s)", exc)
             return Read([], tier.step)
-        return Read([Bucket(start + b * width, low, mean, high, n)
-                     for b, low, mean, high, n in found], tier.step)
+        for b, low, mean, high, n in found:
+            _join(stretches, b, low, mean, high, n)
+        for value, at in waiting:
+            _join(stretches, int((at - start) / width), value, value, value, 1)
+        return Read([Bucket(start + b * width, low, total / n, high, n)
+                     for b, (low, total, high, n) in sorted(stretches.items())], tier.step)
+
+    @staticmethod
+    def _rows(connection: sqlite3.Connection, series: int, tier: Tier, start: float,
+              end: float, width: float) -> list[tuple]:
+        """A series' rows by stretch: from `tier` up to where it has been
+        rolled up, and on from each finer one up to its own, the seconds to
+        `end`. Without that, a long stretch read from the minutes stopped
+        short of now."""
+        found: list[tuple] = []
+        boundary = start
+        for each in reversed(TIERS[:TIERS.index(tier) + 1]):
+            if each is TIERS[0]:
+                until = end
+            else:
+                row = connection.execute("SELECT until FROM rolled WHERE tier = ?",
+                                         (each.table,)).fetchone()
+                until = min(end, row[0]) if row else boundary
+            if until <= boundary:
+                continue
+            # From `start` itself, fraction and all: from int(start), the
+            # second before the window fell in the first stretch, because
+            # CAST takes its -0.5 to 0.
+            found += connection.execute(
+                f"SELECT CAST((t - ?) / ? AS INTEGER) AS b, min(low), sum(mean * n) / sum(n), "
+                f"max(high), sum(n) FROM {each.table} WHERE series = ? AND t >= ? AND t < ? "
+                f"GROUP BY b", (start, width, series, boundary, until)).fetchall()
+            boundary = until
+        return found
 
     def _reading(self) -> sqlite3.Connection:
         if self._reader is None:

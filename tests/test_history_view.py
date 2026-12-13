@@ -258,6 +258,29 @@ class TestWithTheMouse(_ViewTest):
         self.assertAlmostEqual(plot._time_at(point.x()), under, delta=5)
 
 
+class TestUpToNow(unittest.TestCase):
+
+    def test_the_line_reaches_now_before_its_batch_is_written(self):
+        # With the batch every minute or every ten, the last points are only
+        # in memory: «15 min» still ends at the last one taken.
+        from silux.ui import theme
+        from silux.ui.history_view import HistoryView
+
+        app = qt.app()
+        store = HistoryStore(pathlib.Path(tempfile.mkdtemp(prefix="silux-history-now-")))
+        self.addCleanup(store.close)
+        now = time.time()
+        for back in range(300, 0, -1):
+            store.record(USAGE.key, USAGE.unit, 20.0, now - back)
+        view = HistoryView(store, ChartHistory(), USAGE, "Uso", render.percent,
+                           theme.palette_for(app, "dark"), 1.0)
+        self.addCleanup(lambda: qt.close_and_delete(view))
+        next(b for b in view._pills.buttons() if b.text() == _("history.span.15m")).click()
+        app.processEvents()
+        self.assertGreaterEqual(view.plot._buckets[-1].at, now - 3)
+        self.assertEqual(sum(b.n for b in view.plot._buckets), 300)
+
+
 class TestTheTimeMarks(unittest.TestCase):
     """The time under the curve, on round times of the clock (the author,
     13 December 2026): 15 min by five minutes, 1 h by quarters, 4 h by

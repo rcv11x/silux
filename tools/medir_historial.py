@@ -43,6 +43,7 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
@@ -164,6 +165,16 @@ def _days(first: int, last: int) -> str:
     return f"day {first}" if first == last else f"days {first}-{last}"
 
 
+def _bare_store(path: pathlib.Path, clock, mode: str) -> HistoryStore:
+    """A store over `path` without its writer's thread or its lock file, so
+    a batch, a sweep or a read is timed alone."""
+    store = HistoryStore.__new__(HistoryStore)
+    store.path, store._clock, store.mode, store._reader = path, clock, mode, None
+    store._pending, store._inflight, store._lock = [], [], threading.Lock()
+    store._ids = {}
+    return store
+
+
 def timed(action, times: int) -> tuple[float, float]:
     """Mean and worst, in ms."""
     found = []
@@ -199,18 +210,14 @@ def size_and_speed(series: int, counted: bool) -> dict:
         writer = sqlite3.connect(path)
         writer.execute("PRAGMA journal_mode = WAL")
         writer.execute("PRAGMA synchronous = NORMAL")
-        live = HistoryStore.__new__(HistoryStore)
-        live._queue = __import__("queue").SimpleQueue()
-        live._ids = {}
-        live._clock = clock
-        live.mode = "write"
+        live = _bare_store(path, clock, "write")
         seconds = int(history_store.FLUSH_S)
         tick = [NOW]
 
         def batch() -> None:
             for s in range(series):
                 for k in range(seconds):
-                    live._queue.put((f"series/{s}", "%", 42.0, tick[0] + k))
+                    live._pending.append((f"series/{s}", "%", 42.0, tick[0] + k))
             tick[0] += seconds
             live._flush(writer, tick[0], sweep=False)
 
@@ -221,8 +228,7 @@ def size_and_speed(series: int, counted: bool) -> dict:
         print(f"a sweep (roll up, let go): {sweep_mean:.1f} ms mean, {sweep_worst:.1f} ms worst")
         writer.close()
 
-        reader = HistoryStore.__new__(HistoryStore)
-        reader.path, reader._clock, reader.mode, reader._reader = path, clock, "read", None
+        reader = _bare_store(path, clock, "read")
         reads = {}
         for name, span in (("4 h", 4 * 3600), ("30 days", 30 * DAY), ("a year", 364 * DAY)):
             mean, worst = timed(lambda: reader.read("series/0", "%", NOW - span, NOW, 450), 10)
