@@ -291,6 +291,82 @@ class TestUpToNow(unittest.TestCase):
         self.assertEqual(sum(b.n for b in view.plot._buckets), 300)
 
 
+class TestThePillsInANarrowWindow(unittest.TestCase):
+    """The title, the pills and «Ahora», in a window at the narrowest it
+    allows, in every density and with the largest font: none on another,
+    none narrower than its text, none out of the view (the author, 13
+    December 2026). The view grows to what they ask rather than cut them."""
+
+    def setUp(self):
+        from PySide6.QtGui import QPalette
+
+        from silux.ui import theme
+
+        self.app = qt.app()
+        saved = (theme.METRICS, self.app.styleSheet(), QPalette(self.app.palette()),
+                 self.app.style().name())
+
+        def restore():
+            theme.METRICS = saved[0]
+            self.app.setStyle(saved[3])
+            self.app.setPalette(saved[2])
+            self.app.setStyleSheet(saved[1])
+
+        self.addCleanup(restore)
+        self.store = HistoryStore(pathlib.Path(tempfile.mkdtemp(prefix="silux-history-pills-")))
+        self.addCleanup(self.store.close)
+
+    def view_at(self, density: str, scale: str):
+        from PySide6.QtWidgets import QWidget
+
+        from silux.settings import Preferences
+        from silux.ui import theme
+        from silux.ui.history_view import HistoryView
+
+        metrics = theme.set_density(density, scale)
+        prefs = Preferences(density=density, font_scale=scale).normalized()
+        theme.apply(self.app, prefs.theme, prefs.density, prefs.font_scale)
+        parent = QWidget()
+        self.addCleanup(lambda: qt.close_and_delete(parent))
+        parent.resize(metrics.min_window_w, metrics.min_window_h)
+        view = HistoryView(self.store, ChartHistory(), USAGE, "Uso", render.percent,
+                           theme.palette_for(self.app, "dark"), 1.0, parent=parent)
+        view.show()
+        view._drag(-600)            # away from now, «Ahora» shows: the widest the row gets
+        for _turn in range(3):
+            self.app.processEvents()
+        self.assertTrue(view.back.isVisible())
+        return view
+
+    @staticmethod
+    def faults(view) -> list[str]:
+        """What is wrong in the row above the curve."""
+        from PySide6.QtWidgets import QLabel, QPushButton
+
+        row = sorted((w for w in (*view.findChildren(QPushButton), *view.findChildren(QLabel))
+                      if w.isVisibleTo(view) and w.y() < view.plot.y()), key=lambda w: w.x())
+        found = [f"«{w.text()}» narrower than its text" for w in row
+                 if isinstance(w, QPushButton) and w.width() < w.sizeHint().width()]
+        found += [f"«{a.text()}» over «{b.text()}»" for a, b in zip(row, row[1:])
+                  if a.geometry().right() >= b.geometry().left()]
+        found += [f"«{w.text()}» out of the view" for w in row
+                  if w.geometry().right() > view.width()]
+        return found
+
+    def test_nothing_overlaps_or_is_cut(self):
+        for density in ("normal", "compact", "spacious"):
+            for scale in ("normal", "máximo"):
+                with self.subTest(density=density, scale=scale):
+                    self.assertEqual(self.faults(self.view_at(density, scale)), [])
+
+    def test_the_check_sees_a_cut(self):
+        view = self.view_at("compact", "normal")
+        view.setFixedWidth(250)
+        for _turn in range(3):
+            self.app.processEvents()
+        self.assertTrue(self.faults(view))
+
+
 class TestTheTimeMarks(unittest.TestCase):
     """The time under the curve, on round times of the clock (the author,
     13 December 2026): 15 min by five minutes, 1 h by quarters, 4 h by
