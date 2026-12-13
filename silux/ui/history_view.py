@@ -24,12 +24,12 @@ import math
 import time
 from typing import Callable, Optional
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QButtonGroup,
     QDialog,
-    QHBoxLayout,
+    QGridLayout,
     QLabel,
     QPushButton,
     QVBoxLayout,
@@ -43,6 +43,7 @@ from ..i18n import _
 from ..model import PLAUSIBLE
 from . import theme
 from .theme import Palette
+from .widgets import FlowLayout
 
 # The pills, in seconds; None is «En vivo»: the small chart's stretch.
 SPANS = (None, 15 * 60, 30 * 60, 3600, 4 * 3600, 24 * 3600, 7 * 24 * 3600)
@@ -315,6 +316,62 @@ class HistoryPlot(QWidget):
             self.zoomed(ZOOM_STEP ** -notches, self._time_at(event.position().x()))
 
 
+class HistoryHeader(QWidget):
+    """The title, the pills and «Ahora»: on one line while they fit. With
+    little room the pills go to a line of their own under the title, where
+    they wrap again if they must, so the big view always fits the window
+    (the author, 13 December 2026); in one line it asked up to 100 px more
+    than the narrowest window had."""
+
+    def __init__(self, title: QLabel, pills: QWidget, back: QPushButton,
+                 parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self._title, self._pills, self._back = title, pills, back
+        self._grid = QGridLayout(self)
+        self._grid.setContentsMargins(0, 0, 0, 0)
+        self._grid.setColumnStretch(1, 1)
+        self._one_line: Optional[bool] = None
+        self._place(True)
+
+    def _gap(self) -> int:
+        return max(0, self._grid.horizontalSpacing())
+
+    def one_line_width(self) -> int:
+        """How wide it has to be for all of it on one line. «Ahora» counts
+        while hidden too: showing it doesn't send the pills down."""
+        return (self._title.sizeHint().width() + self._pills.sizeHint().width()
+                + self._back.sizeHint().width() + 3 * self._gap())
+
+    @property
+    def one_line(self) -> bool:
+        return bool(self._one_line)
+
+    def _place(self, one_line: bool) -> None:
+        if one_line == self._one_line:
+            return
+        self._one_line = one_line
+        for widget in (self._title, self._pills, self._back):
+            self._grid.removeWidget(widget)
+        self._grid.addWidget(self._title, 0, 0)
+        self._grid.addWidget(self._back, 0, 3)
+        if one_line:
+            self._grid.addWidget(self._pills, 0, 2)
+        else:
+            self._grid.addWidget(self._pills, 1, 0, 1, 4)
+        self.updateGeometry()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._place(self.width() >= self.one_line_width())
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        """As narrow as its narrowest arrangement: the window sets the width,
+        not the header."""
+        first = self._title.minimumSizeHint().width() + self._back.sizeHint().width() + self._gap()
+        width = max(first, self._pills.minimumSizeHint().width())
+        return QSize(width, super().minimumSizeHint().height())
+
+
 class HistoryView(QDialog):
     """One chart's history, over the window."""
 
@@ -334,11 +391,11 @@ class HistoryView(QDialog):
         self._end: Optional[float] = None
 
         layout = QVBoxLayout(self)
-        top = QHBoxLayout()
         heading = QLabel(title)
         heading.setObjectName("CardTitle")
-        top.addWidget(heading)
-        top.addStretch(1)
+        pills = QWidget()
+        flow = FlowLayout(pills)
+        flow.setContentsMargins(0, 0, 0, 0)
         self._pills = QButtonGroup(self)
         self._pills.setExclusive(True)
         for span in SPANS:
@@ -349,13 +406,13 @@ class HistoryView(QDialog):
             self._pills.addButton(button)
             button.clicked.connect(self._pill_clicked)
             button.setProperty("span", span)
-            top.addWidget(button)
+            flow.addWidget(button)
         self.back = QPushButton(_("history.back"))
         self.back.setObjectName("Primary")
         self.back.clicked.connect(self.go_live)
         self.back.hide()
-        top.addWidget(self.back)
-        layout.addLayout(top)
+        self.header = HistoryHeader(heading, pills, self.back)
+        layout.addWidget(self.header)
 
         bounds = PLAUSIBLE.get(series.unit)
         if bounds is not None and series.ceiling is not None:
@@ -366,6 +423,8 @@ class HistoryView(QDialog):
         layout.addWidget(self.plot, 1)
         self.stats = QLabel("")
         self.stats.setObjectName("Muted")
+        # In a narrow window it takes two lines rather than widen the view.
+        self.stats.setWordWrap(True)
         layout.addWidget(self.stats)
 
         if parent is not None:

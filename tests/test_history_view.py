@@ -12,6 +12,7 @@ import pathlib
 import tempfile
 import time
 import unittest
+from typing import Optional
 
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QWheelEvent
@@ -320,11 +321,40 @@ class TestALoneStretch(unittest.TestCase):
         self.assertNotEqual(lone.pixel(x, y), banded.pixel(x, y))
 
 
+class TestTheFlowLayout(unittest.TestCase):
+    """`widgets.FlowLayout`: one line while it fits, as many as the width
+    asks when it doesn't, and as tall as that comes."""
+
+    def test_one_line_when_it_fits_more_when_not(self):
+        from PySide6.QtWidgets import QPushButton, QWidget
+
+        from silux.ui.widgets import FlowLayout
+
+        qt.app()
+        box = QWidget()
+        self.addCleanup(lambda: qt.close_and_delete(box))
+        flow = FlowLayout(box)
+        flow.setContentsMargins(0, 0, 0, 0)
+        buttons = [QPushButton(f"Pill {n}") for n in range(6)]
+        for button in buttons:
+            flow.addWidget(button)
+        one_line = flow.sizeHint().width()
+        widest = max(b.sizeHint().width() for b in buttons)
+        self.assertEqual(flow.minimumSize().width(), widest)
+        self.assertGreater(flow.heightForWidth(widest), flow.heightForWidth(one_line))
+        for width, lines in ((one_line, 1), (widest, len(buttons))):
+            box.resize(width, flow.heightForWidth(width))
+            flow.setGeometry(box.rect())
+            self.assertEqual(len({b.y() for b in buttons}), lines, width)
+            self.assertTrue(all(b.geometry().right() < width for b in buttons))
+
+
 class TestThePillsInANarrowWindow(unittest.TestCase):
     """The title, the pills and «Ahora», in a window at the narrowest it
     allows, in every density and with the largest font: none on another,
-    none narrower than its text, none out of the view (the author, 13
-    December 2026). The view grows to what they ask rather than cut them."""
+    none narrower than its text, none out of the view, and the view no
+    wider than the window. With little room the pills go to a line under
+    the title (the author, 13 December 2026); with room, beside it."""
 
     def setUp(self):
         from PySide6.QtGui import QPalette
@@ -345,7 +375,7 @@ class TestThePillsInANarrowWindow(unittest.TestCase):
         self.store = HistoryStore(pathlib.Path(tempfile.mkdtemp(prefix="silux-history-pills-")))
         self.addCleanup(self.store.close)
 
-    def view_at(self, density: str, scale: str):
+    def view_at(self, density: str, scale: str, width: Optional[int] = None):
         from PySide6.QtWidgets import QWidget
 
         from silux.settings import Preferences
@@ -357,7 +387,8 @@ class TestThePillsInANarrowWindow(unittest.TestCase):
         theme.apply(self.app, prefs.theme, prefs.density, prefs.font_scale)
         parent = QWidget()
         self.addCleanup(lambda: qt.close_and_delete(parent))
-        parent.resize(metrics.min_window_w, metrics.min_window_h)
+        parent.resize(width or metrics.min_window_w, metrics.min_window_h)
+        self.parent = parent
         view = HistoryView(self.store, ChartHistory(), USAGE, "Uso", render.percent,
                            theme.palette_for(self.app, "dark"), 1.0, parent=parent)
         view.show()
@@ -368,29 +399,58 @@ class TestThePillsInANarrowWindow(unittest.TestCase):
         return view
 
     @staticmethod
-    def faults(view) -> list[str]:
-        """What is wrong in the row above the curve."""
+    def places(view) -> dict:
+        """The title, the pills and «Ahora», each by its text, where it is
+        in the view."""
+        from PySide6.QtCore import QRect
         from PySide6.QtWidgets import QLabel, QPushButton
 
-        row = sorted((w for w in (*view.findChildren(QPushButton), *view.findChildren(QLabel))
-                      if w.isVisibleTo(view) and w.y() < view.plot.y()), key=lambda w: w.x())
-        found = [f"«{w.text()}» narrower than its text" for w in row
-                 if isinstance(w, QPushButton) and w.width() < w.sizeHint().width()]
-        found += [f"«{a.text()}» over «{b.text()}»" for a, b in zip(row, row[1:])
-                  if a.geometry().right() >= b.geometry().left()]
-        found += [f"«{w.text()}» out of the view" for w in row
-                  if w.geometry().right() > view.width()]
+        return {w.text(): QRect(w.mapTo(view, QPoint(0, 0)), w.size())
+                for w in (*view.findChildren(QPushButton), *view.findChildren(QLabel))
+                if w.isVisibleTo(view) and w.mapTo(view, QPoint(0, 0)).y() < view.plot.y()}
+
+    @classmethod
+    def faults(cls, view) -> list[str]:
+        """What is wrong in the lines above the curve."""
+        from PySide6.QtWidgets import QPushButton
+
+        places = cls.places(view)
+        found = [f"«{b.text()}» narrower than its text" for b in view.findChildren(QPushButton)
+                 if b.isVisibleTo(view) and b.width() < b.sizeHint().width()]
+        texts = sorted(places)
+        found += [f"«{a}» over «{b}»" for i, a in enumerate(texts) for b in texts[i + 1:]
+                  if places[a].intersects(places[b])]
+        found += [f"«{t}» out of the view" for t, rect in places.items()
+                  if rect.left() < 0 or rect.right() >= view.width()
+                  or rect.bottom() >= view.plot.y()]
         return found
 
-    def test_nothing_overlaps_or_is_cut(self):
+    def test_nothing_overlaps_is_cut_or_leaves_the_window(self):
         for density in ("normal", "compact", "spacious"):
             for scale in ("normal", "máximo"):
                 with self.subTest(density=density, scale=scale):
-                    self.assertEqual(self.faults(self.view_at(density, scale)), [])
+                    view = self.view_at(density, scale)
+                    self.assertEqual(self.faults(view), [])
+                    self.assertLessEqual(view.width(), self.parent.width())
+
+    def test_with_little_room_the_pills_go_under_the_title(self):
+        view = self.view_at("compact", "normal")
+        places = self.places(view)
+        title = places["Uso"]
+        for key in SPAN_KEYS.values():
+            self.assertGreater(places[_(key)].top(), title.bottom(), _(key))
+
+    def test_with_room_they_stay_beside_it(self):
+        view = self.view_at("normal", "normal", width=1600)
+        places = self.places(view)
+        title = places["Uso"]
+        for key in SPAN_KEYS.values():
+            self.assertLess(places[_(key)].top(), title.bottom(), _(key))
 
     def test_the_check_sees_a_cut(self):
+        # Narrower than its widest pill: nothing can fit, and it must say so.
         view = self.view_at("compact", "normal")
-        view.setFixedWidth(250)
+        view.setFixedWidth(40)
         for _turn in range(3):
             self.app.processEvents()
         self.assertTrue(self.faults(view))
