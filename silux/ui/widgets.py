@@ -401,6 +401,79 @@ class FoldingRow(QWidget):
         return self._box.direction() == QBoxLayout.Direction.TopToBottom
 
 
+class FlowLayout(QLayout):
+    """Its widgets in a line, and on as many lines as the width asks: a row of
+    pills that a narrow window can't hold in one. It asks for one line
+    (`sizeHint`) and makes do with its widest widget (`minimumSize`); its
+    height follows the width (`heightForWidth`)."""
+
+    def __init__(self, parent: Optional[QWidget] = None, spacing: int = 6) -> None:
+        super().__init__(parent)
+        self._items: list = []
+        self._gap = spacing
+
+    def addItem(self, item) -> None:  # noqa: N802
+        self._items.append(item)
+
+    def count(self) -> int:
+        return len(self._items)
+
+    def itemAt(self, index: int):  # noqa: N802
+        return self._items[index] if 0 <= index < len(self._items) else None
+
+    def takeAt(self, index: int):  # noqa: N802
+        return self._items.pop(index) if 0 <= index < len(self._items) else None
+
+    def expandingDirections(self) -> Qt.Orientation:  # noqa: N802
+        return Qt.Orientation(0)
+
+    def hasHeightForWidth(self) -> bool:  # noqa: N802
+        return True
+
+    def heightForWidth(self, width: int) -> int:  # noqa: N802
+        return self._lay_out(QRect(0, 0, width, 0), place=False)
+
+    def setGeometry(self, rect: QRect) -> None:  # noqa: N802
+        super().setGeometry(rect)
+        self._lay_out(rect, place=True)
+
+    def _shown(self) -> list:
+        return [item for item in self._items
+                if not (item.widget() is not None and item.widget().isHidden())]
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        shown = self._shown()
+        margins = self.contentsMargins()
+        width = (sum(item.sizeHint().width() for item in shown)
+                 + self._gap * max(len(shown) - 1, 0))
+        height = max((item.sizeHint().height() for item in shown), default=0)
+        return QSize(width + margins.left() + margins.right(),
+                     height + margins.top() + margins.bottom())
+
+    def minimumSize(self) -> QSize:  # noqa: N802
+        margins = self.contentsMargins()
+        widest = max((item.sizeHint().width() for item in self._shown()), default=0)
+        return QSize(widest + margins.left() + margins.right(),
+                     self.heightForWidth(widest + margins.left() + margins.right()))
+
+    def _lay_out(self, rect: QRect, place: bool) -> int:
+        """Places the widgets in `rect`, line after line (or only measures,
+        without `place`), and says how tall that comes."""
+        margins = self.contentsMargins()
+        left, top = rect.x() + margins.left(), rect.y() + margins.top()
+        right = rect.right() - margins.right()
+        x, y, line = left, top, 0
+        for item in self._shown():
+            size = item.sizeHint()
+            if x > left and x + size.width() - 1 > right:
+                x, y, line = left, y + line + self._gap, 0
+            if place:
+                item.setGeometry(QRect(QPoint(x, y), size))
+            x += size.width() + self._gap
+            line = max(line, size.height())
+        return y + line - rect.y() + margins.bottom()
+
+
 def same_height(*widgets: QWidget) -> None:
     """Give a row's controls the height of the tallest: a list, a button
     and the rest, each its own, left the row ragged."""
