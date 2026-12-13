@@ -12,8 +12,10 @@ import tempfile
 import time
 import unittest
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
 
 from silux import render
 from silux.charts import ChartHistory, Series
@@ -208,6 +210,21 @@ class TestWithTheMouse(_ViewTest):
         self.assertFalse(self.view.following)
         _new_start, new_end = self.view.window_shown()
         self.assertAlmostEqual(end - new_end, 900, delta=30)
+
+    def test_a_notch_of_the_wheel_zooms_in_where_the_pointer_is(self):
+        self.pill("history.span.1h").click()
+        self.app.processEvents()
+        plot = self.view.plot
+        point = QPointF(plot.width() * 0.5, plot.height() / 2)
+        under = plot._time_at(point.x())
+        QApplication.sendEvent(plot, QWheelEvent(
+            point, plot.mapToGlobal(point), QPoint(), QPoint(0, 120), Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False))
+        self.app.processEvents()
+        start, end = self.view.window_shown()
+        self.assertAlmostEqual(end - start, 3600 / 1.25, delta=1)
+        # What was under the pointer stays under it.
+        self.assertAlmostEqual(plot._time_at(point.x()), under, delta=5)
 
 
 class TestAClickOnAChart(unittest.TestCase):
