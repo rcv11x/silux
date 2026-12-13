@@ -112,6 +112,19 @@ class TestReadingBack(StoreTest):
         self.assertEqual(min(b.low for b in read.buckets), 5.0)
         self.assertEqual(sum(b.n for b in read.buckets), 600)
 
+    def test_a_stretch_from_mid_second_holds_nothing_from_before(self):
+        # The view asks from «now minus its span», fraction and all. The
+        # second before that crept into the first stretch, two points where
+        # there was one: the band drawn at the left edge of «En vivo».
+        store = self.store()
+        for second in range(45):
+            store.record("cpu/usage", "%", float(second), NOW - 45 + second)
+        store.close()
+        read = store.read("cpu/usage", "%", NOW - 40.5, NOW, 40)
+        self.assertEqual(sum(b.n for b in read.buckets), 40)
+        self.assertTrue(all(b.n == 1 for b in read.buckets))
+        self.assertEqual(read.buckets[0].low, 5.0)
+
     def test_an_unknown_series_has_nothing(self):
         store = self.store()
         self.assertEqual(store.read("nothing", "%", NOW - 60, NOW, 60).buckets, [])
