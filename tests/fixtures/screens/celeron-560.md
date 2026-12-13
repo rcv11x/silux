@@ -42,8 +42,9 @@ Ninguna interfaz tiene salida a la red.
 
 ### Placa base
 
-BIOS heredada
+Portátil
 BIOS A03 · 2008-09-18
+BIOS heredada
 
 > **Faltan 3 datos que este equipo sí tiene**
 > Detalle de los módulos de memoria

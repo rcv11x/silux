@@ -42,8 +42,9 @@ Intel WiFi Link 5100
 
 ### Placa base
 
-BIOS heredada
+Portátil
 BIOS A34 · 2013-06-04
+BIOS heredada
 
 > **Faltan 3 datos que este equipo sí tiene**
 > Detalle de los módulos de memoria

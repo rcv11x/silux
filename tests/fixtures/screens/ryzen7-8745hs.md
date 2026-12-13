@@ -43,9 +43,9 @@ Realtek RTL8125 2.5GbE Controller · 1 Gb/s · dúplex completo
 
 ### Placa base
 
-UEFI (64 bits)
+Mini PC
 BIOS HPT.8xxx.SER8.V035.P8C0M0C15.14.Link · 2025-06-26
-TPM 2.0
+UEFI (64 bits) · TPM 2.0
 
 > **Faltan 4 datos que este equipo sí tiene**
 > Detalle de los módulos de memoria

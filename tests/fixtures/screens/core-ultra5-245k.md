@@ -44,8 +44,9 @@ MediaTek MT7925 802.11be 160MHz 2x2 PCIe Wireless Network Adapter [Filogic 360]
 
 ### Placa base
 
-UEFI (64 bits)
+Sobremesa
 BIOS F21 · 2026-06-11
+UEFI (64 bits)
 
 > **Faltan 6 datos que este equipo sí tiene**
 > Detalle de los módulos de memoria

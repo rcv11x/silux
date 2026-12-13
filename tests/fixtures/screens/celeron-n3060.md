@@ -43,9 +43,9 @@ Intel Wireless 7265
 
 ### Placa base
 
-UEFI (64 bits)
+Portátil
 BIOS MrChromebox-2509.4 · 2025-11-30
-TPM 1.2
+UEFI (64 bits) · TPM 1.2
 
 > **Faltan 5 datos que este equipo sí tiene**
 > Detalle de los módulos de memoria

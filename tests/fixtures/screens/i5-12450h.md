@@ -44,9 +44,9 @@ Intel Alder Lake-P PCH CNVi WiFi
 
 ### Placa base
 
-UEFI (64 bits)
+Portátil
 BIOS LZCN44WW · 2025-12-17
-TPM 2.0
+UEFI (64 bits) · TPM 2.0
 
 > **Faltan 6 datos que este equipo sí tiene**
 > Detalle de los módulos de memoria

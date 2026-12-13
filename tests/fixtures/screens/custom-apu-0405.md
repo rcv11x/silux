@@ -43,9 +43,9 @@ Realtek RTL8822CE 802.11ac PCIe Wireless Network Adapter
 
 ### Placa base
 
-UEFI (64 bits)
+Portátil
 BIOS F7A0133 · 2024-08-05
-TPM 2.0
+UEFI (64 bits) · TPM 2.0
 
 > **Faltan 4 datos que este equipo sí tiene**
 > Detalle de los módulos de memoria

@@ -44,9 +44,9 @@ Realtek USB 10/100/1G/2.5G LAN · 1 Gb/s · dúplex completo
 
 ### Placa base
 
-UEFI (64 bits)
+Portátil
 BIOS F.35 · 2024-12-16
-TPM 2.0
+UEFI (64 bits) · TPM 2.0
 
 > **Faltan 5 datos que este equipo sí tiene**
 > Reloj base del procesador

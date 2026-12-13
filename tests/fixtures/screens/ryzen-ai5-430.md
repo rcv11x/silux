@@ -42,9 +42,9 @@ MediaTek MT7922 802.11ax PCI Express Wireless Network Adapter
 
 ### Placa base
 
-UEFI (64 bits)
+Portátil
 BIOS UM3406GA.305 · 2026-03-04
-TPM 2.0
+UEFI (64 bits) · TPM 2.0
 
 > **Faltan 4 datos que este equipo sí tiene**
 > Detalle de los módulos de memoria

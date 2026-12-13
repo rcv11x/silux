@@ -43,9 +43,9 @@ Motorcomm YT6801 Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
 
 ### Placa base
 
-UEFI (64 bits)
+Portátil
 BIOS N.1.22A23 · 2026-07-29
-TPM 2.0
+UEFI (64 bits) · TPM 2.0
 
 > **Faltan 4 datos que este equipo sí tiene**
 > Detalle de los módulos de memoria

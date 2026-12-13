@@ -44,8 +44,9 @@ Intel Arrow Lake CNVi WiFi
 
 ### Placa base
 
-UEFI (64 bits)
+Portátil
 BIOS R30ET60W(1.60) · 2026-09-01
+UEFI (64 bits)
 
 > **Faltan 6 datos que este equipo sí tiene**
 > Detalle de los módulos de memoria

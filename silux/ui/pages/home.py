@@ -47,6 +47,10 @@ from ..widgets import (
 # temperaturas para quitarle el sitio.
 MARGEN_DEL_TITULAR = 2.0
 
+# Chassis types that say nothing as a board card's headline: SMBIOS's «Other»
+# (what QEMU's machines declare) and «Unknown».
+UNSAID_CHASSIS = frozenset({"chassis.other", "chassis.unknown"})
+
 # Which limit a part's room is measured to, as the brackets name it.
 LIMIT_NAMES = {
     thermal.HIGH: "home.temp.limit.high",
@@ -836,6 +840,11 @@ class HomePage(ScrollPage):
         if nombre == self.title.text():
             if placa.chipset:
                 nombre = placa.chipset
+            elif placa.chassis and placa.chassis not in UNSAID_CHASSIS:
+                # What the machine is («Portátil»): a laptop's board model is
+                # an internal code nobody has seen («87B1»), and «UEFI (64
+                # bits)» as a headline read as its name.
+                nombre = _(placa.chassis)
             elif firmware:
                 # The firmware's kind, and its version below: a BIOS version
                 # is one long word («A1CN28WW(V1.16.COMP.01)») that a

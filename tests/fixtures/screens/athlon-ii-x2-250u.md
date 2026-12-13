@@ -41,8 +41,9 @@ Ralink RT3090 Wireless 802.11n 1T/1R PCIe
 
 ### Placa base
 
-BIOS heredada
+Sobremesa
 BIOS 6.04 · 2010-08-20
+BIOS heredada
 
 > **Faltan 2 datos que este equipo sí tiene**
 > Detalle de los módulos de memoria
