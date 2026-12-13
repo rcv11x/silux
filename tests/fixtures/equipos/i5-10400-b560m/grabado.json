@@ -346,6 +346,10 @@
   ]
  },
  "usbids": {
+  "048d:5702": [
+   "Integrated Technology Express, Inc.",
+   "RGB LED Controller"
+  ],
   "05e3:0608": [
    "Genesys Logic, Inc.",
    "Hub"

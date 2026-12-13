@@ -151,7 +151,7 @@ class ConnectedDevices(Provider):
             except ValueError:
                 speed = None
             vendor = maker_string(read_text(f"{node}/manufacturer"))
-            product = read_text(f"{node}/product") or None
+            product = usbids.product_string(read_text(f"{node}/product"))
             listed = None
             if not (vendor and product) and vendor_id and product_id:
                 try:

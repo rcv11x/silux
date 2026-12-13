@@ -39,11 +39,21 @@ def maker_string(text: Optional[str]) -> Optional[str]:
     (a firmware version, «BSW-V06-200512»: one word with more digits than
     letters) or a filler («Generic»). Then usb.ids names it, as for a device
     that writes none."""
-    if not text or text.strip().casefold() in USB_MAKER_FILLERS:
+    if not product_string(text) or text.strip().casefold() in USB_MAKER_FILLERS:
         return None
     digits = sum(c.isdigit() for c in text)
     letters = sum(c.isalpha() for c in text)
     if " " not in text and digits > letters:
+        return None
+    return text
+
+
+def product_string(text: Optional[str]) -> Optional[str]:
+    """The name a USB device writes, or None if it is one character: what is
+    left of its list of languages (string descriptor zero, USB 2.0 § 9.6.7)
+    answered where the name was asked, «Љ» for U+0409, English (US). A
+    lighting controller that failed to configure gave that for both."""
+    if not text or len(text.strip()) < 2:
         return None
     return text
 
