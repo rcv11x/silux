@@ -289,9 +289,9 @@ class DerivedSensors(Provider):
         power = draft.cpu_extra.get("power")
         if power is None:
             return []
-        package = "sensor.package.rapl" if _amd_apu(draft) else "sensor.package"
+        package = _("sensor.package.rapl") if _amd_apu(draft) else _("sensor.package")
         fields = (
-            ("package_w", _(package), 0),
+            ("package_w", package, 0),
             ("core_w", _("sensor.cores"), 1),
             ("uncore_w", "Uncore", 2),
             ("graphics_w", _("sensor.igpu"), 2),
