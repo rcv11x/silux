@@ -100,6 +100,16 @@ class TestTheBigView(_ViewTest):
         # button that goes back to now. They do different things.
         self.assertNotIn(self.view.back.text(), [_(key) for key in SPAN_KEYS.values()])
 
+    def test_in_english_its_footer_says_average(self):
+        # The author: «Mean» reads as a statistics term; the footer says
+        # «Average», as the rest of the English text.
+        from silux import i18n
+
+        self.addCleanup(i18n.set_language, i18n.current())
+        i18n.set_language("en")
+        self.assertIn("Average", _("history.stats"))
+        self.assertNotIn("Mean", _("history.stats"))
+
     def test_it_says_the_minimum_mean_and_maximum_in_sight(self):
         self.pill("history.span.4h").click()
         self.app.processEvents()
