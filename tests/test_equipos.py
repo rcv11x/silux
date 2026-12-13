@@ -78,17 +78,25 @@ def shared_snapshot(carpeta: pathlib.Path):
 def _check_thread_clock(test, thread, cpus: pathlib.Path, read_khz: int) -> None:
     """The thread's clock is what its source read, unless that is its
     driver's fill-in for an idle thread (amd-pstate-epp: the policy's
-    minimum; active intel_pstate: the processor's), which is said at rest."""
+    minimum; active intel_pstate: the processor's; passive amd-pstate: the
+    policy's maximum under performance and its minimum under powersave),
+    which is said at rest."""
     freq = cpus / f"cpu{thread.index}" / "cpufreq"
 
     def khz(name):
         path = freq / name
         return int(path.read_text()) if path.is_file() else None
 
-    driver = (freq / "scaling_driver").read_text().strip() if (
-        freq / "scaling_driver").is_file() else None
+    def text(name):
+        path = freq / name
+        return path.read_text().strip() if path.is_file() else None
+
+    driver = text("scaling_driver")
     floor = {"amd-pstate-epp": khz("scaling_min_freq"),
              "intel_pstate": khz("cpuinfo_min_freq")}.get(driver)
+    if driver == "amd-pstate":
+        floor = {"performance": khz("scaling_max_freq"),
+                 "powersave": khz("scaling_min_freq")}.get(text("scaling_governor"))
     if thread.clock_at_rest:
         test.assertEqual(read_khz, floor, thread.index)
         test.assertIsNone(thread.freq_hz, thread.index)

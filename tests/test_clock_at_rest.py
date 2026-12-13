@@ -211,5 +211,46 @@ class TestInTheCoreGrid(unittest.TestCase):
         self.assertNotIn("%", line)
 
 
+class TestAPassiveDriverUnderAFixedGovernor(unittest.TestCase):
+    """A passive driver keeps the last request in `policy->cur`, and the
+    performance governor always asks for the policy's maximum
+    (cpufreq_performance.c; amd-pstate's `amd_pstate_update_freq` leaves the
+    request there; Linux 7.3). A Ryzen 3 3100 with its base set to 4.08 GHz
+    in the BIOS, amd-pstate passive and that governor (December 2026):
+    an idle thread read 4.57 GHz, the kernel's maximum from that base,
+    which it never runs at. Its dump's second reading has it, thread 6, in
+    `scaling_cur_freq`; it was made by a Silux that read only that one.
+    `cpuinfo_avg_freq`, read first now, comes from the same
+    `arch_freq_get_on_cpu` (cpufreq.c), so it gave the same: copied there."""
+
+    DUMP = "ryzen3-3100-idle"
+    POLICY = "sys/devices/system/cpu/cpufreq/policy6"
+
+    def test_its_idle_thread_is_at_rest(self):
+        import json
+
+        from silux.collector import Collector
+        from tests.interval import fake_clock, next_snapshot
+        from tests.test_volcar_equipo import _herramienta
+
+        second = json.loads((EQUIPOS / self.DUMP / "grabado.json").read_text())[
+            "segunda_lectura"][f"/{self.POLICY}/scaling_cur_freq"]
+        with (_herramienta().mounted(EQUIPOS / self.DUMP) as root, fake_clock() as clock):
+            collector = Collector()
+            try:
+                collector.snapshot()
+                (root / self.POLICY / "cpuinfo_avg_freq").write_text(second)
+                snapshot = next_snapshot(collector, clock)
+            finally:
+                collector.close()
+        threads = {cpu.index: cpu for cpu in snapshot.cpu.logical}
+        self.assertTrue(threads[6].clock_at_rest)
+        self.assertIsNone(threads[6].freq_hz)
+        for index in (0, 1, 2, 3, 4, 5, 7):
+            with self.subTest(thread=index):
+                self.assertFalse(threads[index].clock_at_rest)
+                self.assertLess(threads[index].freq_hz, 4_200_000_000)
+
+
 if __name__ == "__main__":
     unittest.main()

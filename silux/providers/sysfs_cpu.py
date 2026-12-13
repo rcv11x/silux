@@ -338,7 +338,11 @@ def rest_fill_in_khz(cpu: int) -> Optional[int]:
     sets it to the policy's minimum, and active intel_pstate to the
     processor's (drivers/cpufreq/amd-pstate.c, intel_pstate.c; Linux 7.3).
     APERF/MPERF never lands on that exact kHz. Passive drivers keep the last
-    request there, which has no fixed value: None.
+    request there, which has no fixed value, but under two governors: on
+    passive amd-pstate the request stays as asked (`amd_pstate_update_freq`),
+    and performance always asks for the policy's maximum and powersave for
+    its minimum (cpufreq_performance.c, cpufreq_powersave.c). Other passive
+    drivers round the request to their own steps: None.
     """
     freq = f"{SYS_CPU}/cpu{cpu}/cpufreq"
     driver = read_text(f"{freq}/scaling_driver")
@@ -346,6 +350,12 @@ def rest_fill_in_khz(cpu: int) -> Optional[int]:
         return read_int(f"{freq}/scaling_min_freq")
     if driver == "intel_pstate":
         return read_int(f"{freq}/cpuinfo_min_freq")
+    if driver == "amd-pstate":
+        governor = read_text(f"{freq}/scaling_governor")
+        if governor == "performance":
+            return read_int(f"{freq}/scaling_max_freq")
+        if governor == "powersave":
+            return read_int(f"{freq}/scaling_min_freq")
     return None
 
 

@@ -274,7 +274,8 @@ class LogicalCpu:
     type_key: str = "general"
     freq_hz: Optional[int] = None
     # True when the thread is idle and the kernel gave its driver's fill-in
-    # (the policy's floor) instead of a measurement: `freq_hz` is then None.
+    # (`sysfs_cpu.rest_fill_in_khz`: the policy's floor, or a fixed governor's
+    # request) instead of a measurement: `freq_hz` is then None.
     clock_at_rest: bool = False
     temp_c: Optional[float] = None
     usage_percent: Optional[float] = None
