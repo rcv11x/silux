@@ -26,6 +26,15 @@ DECIMALS = {SensorKind.VOLTAGE: 3, SensorKind.TEMPERATURE: 1, SensorKind.CLOCK: 
              SensorKind.DATA: 0}
 
 
+def _amd_apu(draft: Draft) -> bool:
+    """Whether this is an AMD APU: an AMD processor with an integrated GPU
+    on amdgpu. There, RAPL's package and amdgpu's PPT count the same chip
+    two ways, and each «Package» is named by its source."""
+    return (any(entry.get("vendor") == "AMD" for entry in draft.types.values())
+            and any(gpu.get("integrated") and gpu.get("driver") == "amdgpu"
+                    for gpu in draft.gpus))
+
+
 def _mhz(hz: Optional[int]) -> Optional[float]:
     return round(hz / 1e6, 1) if hz else None
 
@@ -51,6 +60,7 @@ class DerivedSensors(Provider):
         self._power_from_rapl(draft)
         self._core_clock_over_the_interval(draft)
         self._memory_clock_as_graphics_shows_it(draft)
+        self._apu_ppt_by_its_source(draft)
         if not draft.types:
             # The GPUs may have data even without an identified processor.
             draft.sensors.extend(self._graphics(draft))
@@ -63,6 +73,22 @@ class DerivedSensors(Provider):
         draft.sensors.extend(self._usage(draft, device))
         draft.sensors.extend(self._graphics(draft))
         draft.sensors.extend(self._network(draft))
+
+    @staticmethod
+    def _apu_ppt_by_its_source(draft: Draft) -> None:
+        """On an AMD APU, the integrated graphics' PPT is «Package (PPT)»:
+        beside it goes the processor's, RAPL's, as «Package (RAPL)», two
+        counts of the same chip that needn't match (`_amd_apu`)."""
+        if not _amd_apu(draft):
+            return
+        integrated = {f"gpu:{gpu['pci_slot']}" for gpu in draft.gpus
+                      if gpu.get("integrated") and gpu.get("pci_slot")}
+        draft.sensors[:] = [
+            dataclasses.replace(sensor, label=_("sensor.package.ppt"))
+            if (sensor.chip == "amdgpu" and sensor.chip_label == "PPT"
+                and sensor.kind is SensorKind.POWER and sensor.device_key in integrated)
+            else sensor
+            for sensor in draft.sensors]
 
     @staticmethod
     def _core_clock_over_the_interval(draft: Draft) -> None:
@@ -263,8 +289,9 @@ class DerivedSensors(Provider):
         power = draft.cpu_extra.get("power")
         if power is None:
             return []
+        package = "sensor.package.rapl" if _amd_apu(draft) else "sensor.package"
         fields = (
-            ("package_w", _("sensor.package"), 0),
+            ("package_w", _(package), 0),
             ("core_w", _("sensor.cores"), 1),
             ("uncore_w", "Uncore", 2),
             ("graphics_w", _("sensor.igpu"), 2),

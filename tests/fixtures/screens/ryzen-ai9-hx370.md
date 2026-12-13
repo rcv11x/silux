@@ -778,7 +778,7 @@ SENSORES · 76 en 9 dispositivos
   - Temperaturas
     - Borde · 35.0 °C
   - Potencias
-    - Paquete · 10.2 W
+    - Paquete (PPT) · 10.2 W
     - Gráfica · 2.1 W
   - Uso
     - Uso del núcleo · 1.0 %

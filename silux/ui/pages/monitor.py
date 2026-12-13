@@ -490,6 +490,15 @@ class MonitorPage(ScrollPage):
                    and sensor.device in (gpu.name, render.gpu_name(gpu))
                    for gpu in snapshot.gpus)
 
+    def _apu_rapl(self, sensor: Sensor) -> bool:
+        """Whether a row is an AMD APU's RAPL package, «Package (RAPL)»:
+        another count than its graphics' PPT, which it needn't match."""
+        snapshot = getattr(self, "_last", None)
+        if snapshot is None or sensor.key != "rapl/package_w":
+            return False
+        return (any("AMD" in (kind.vendor or "") for kind in snapshot.cpu.types)
+                and any(gpu.integrated and gpu.driver == "amdgpu" for gpu in snapshot.gpus))
+
     def _tooltip(self, sensor: Sensor, siblings=()) -> str:
         lines = [render.sensor_source(sensor)]
         limits = []
@@ -518,6 +527,8 @@ class MonitorPage(ScrollPage):
             lines.append(_(PPT_TIPS[sensor.label]))
         elif self._apu_ppt(sensor):
             lines.append(_("sensors.ppt.apu"))
+        elif self._apu_rapl(sensor):
+            lines.append(_("sensors.rapl.apu"))
         if sensor.label_from_board_table:
             lines.append(_("sensors.board_table").format(
                 channel=sensor.key.rpartition("/")[2]))

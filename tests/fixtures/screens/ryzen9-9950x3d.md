@@ -870,7 +870,7 @@ SENSORES · 145 en 7 dispositivos
     - Tccd1 · 41.9 °C
     - Tccd2 · 43.6 °C
   - Potencias
-    - Paquete · 85.0 W
+    - Paquete (RAPL) · 85.0 W
   - Uso · 33
     - Total · 3.4 %
     - CPU 0 · 1.0 %
@@ -1016,7 +1016,7 @@ SENSORES · 145 en 7 dispositivos
   - Temperaturas
     - Borde · 47.0 °C
   - Potencias
-    - Paquete · 0.1 W
+    - Paquete (PPT) · 0.1 W
   - Uso
     - Uso del núcleo · 0.0 %
     - Uso del motor de video · 0.0 %
