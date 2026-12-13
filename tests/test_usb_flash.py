@@ -87,10 +87,12 @@ class TestAPenDrive(unittest.TestCase):
         finally:
             ventana.__exit__(None, None, None)
 
-    def test_without_permissions_the_padlocks_stay(self):
+    def test_without_permissions_it_asks_for_nothing(self):
+        # It keeps no diagnosis to give with them: no padlock, as with them.
         ventana, pagina = _page(_snapshot(removable=True, permissions=False))
         try:
-            self.assertTrue(pagina._cards["sdb"].grid.is_locked(_("storage.field.hours")))
+            self.assertFalse(pagina._cards["sdb"].grid.is_locked(_("storage.field.hours")))
+            self.assertIn(_("storage.na.flash"), pagina._cards["sdb"].pie.text())
         finally:
             ventana.__exit__(None, None, None)
 

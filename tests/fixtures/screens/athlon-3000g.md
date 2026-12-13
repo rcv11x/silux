@@ -418,8 +418,8 @@ Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de u
 
 ### sdb · DataTraveler 3.0
 
-● Con permisos
-La salud la guarda cada disco y solo la lee el administrador.
+● Sin datos
+Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 Ocupado 63.6 GB · Libre 60.1 GB
 - Modelo: DataTraveler 3.0
 - Fabricante: Kingston
@@ -427,12 +427,8 @@ Ocupado 63.6 GB · Libre 60.1 GB
 - Conexión: USB
 - Enlace: USB 480 Mb/s
 - Capacidad: 124 GB
-- Temperatura: (necesita permisos)
-- Horas encendido: (necesita permisos)
-- Escrito en total: (necesita permisos)
-- Vida restante: (necesita permisos)
 
-Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es USB 3, en un puerto USB 3 y con un cable USB 3 iría más rápido.
+Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es USB 3, en un puerto USB 3 y con un cable USB 3 iría más rápido. Una memoria flash por USB no da temperatura ni diagnóstico.
 
 #### Firmware y sectores
 

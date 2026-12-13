@@ -2317,6 +2317,14 @@ class Disk:
         return self.kind != "Virtual" and self.transport != "mmc"
 
     @property
+    def asks_for_smart(self) -> bool:
+        """Whether permissions are asked for its diagnosis. Not a flash
+        drive over USB, which keeps none to answer: a pen drive asked for
+        four values that, with permissions, weren't there. It is still read
+        when permissions were given for another disk."""
+        return self.keeps_smart and self.kind != "Flash"
+
+    @property
     def temp_level(self) -> str:
         """`thermal.level` of `temp_c`, by the drive's limits."""
         return thermal.level(self.temp_c, self.temp_high_c, self.temp_critical_c)

@@ -753,7 +753,7 @@ class StoragePage(ScrollPage):
         if card is None:
             return
         level, why = card.level, card.why
-        locked = self._candado is not None and disco.keeps_smart
+        locked = self._candado is not None and disco.asks_for_smart
         verdict = disk_health.verdict(disco.health, locked=locked)
         text = f"● {render.disk_health_level(verdict.level)}"
         if level.text() != text:
@@ -973,7 +973,8 @@ class StoragePage(ScrollPage):
         Mientras no se haya leído el de este disco: después, lo que siga
         faltando es que el disco no lo cuenta, y se esconde y se dice al pie.
         """
-        if self._candado is None or disco.health.power_on_hours is not None:
+        if (self._candado is None or disco.health.power_on_hours is not None
+                or not disco.asks_for_smart):
             return set()
         salud = disco.health
         faltan = {

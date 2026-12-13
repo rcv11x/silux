@@ -135,9 +135,10 @@ class Disks(Provider):
         authentication window, and doing it on its own to show some power-on
         hours would be asking a password of someone who did not ask.
         """
-        # Nothing to unlock where no disk keeps a diagnosis (`keeps_smart`):
-        # a virtual one's is the hypervisor's invention, an eMMC has none.
-        if draft.disks and not any(d.keeps_smart for d in draft.disks):
+        # Nothing to unlock where no disk keeps a diagnosis worth asking for
+        # (`asks_for_smart`): a virtual one's is the hypervisor's invention,
+        # an eMMC has none, and a USB flash drive answers none.
+        if draft.disks and not any(d.asks_for_smart for d in draft.disks):
             return
         if not self.client.connected() and self.requested:
             self.requested = False

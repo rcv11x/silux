@@ -414,18 +414,16 @@ Ocupado 35.4 GB · Libre 67.4 GB · Reservado 7.2 GB · Intercambio 4.9 GB · Si
 
 ### sdb · DataTraveler 3.0
 
-● Con permisos
-La salud la guarda cada disco y solo la lee el administrador.
+● Sin datos
+Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 - Modelo: DataTraveler 3.0
 - Fabricante: Kingston
 - Tipo: Memoria flash
 - Conexión: USB
 - Enlace: USB 5 Gb/s
 - Capacidad: 124 GB
-- Temperatura: (necesita permisos)
-- Horas encendido: (necesita permisos)
-- Escrito en total: (necesita permisos)
-- Vida restante: (necesita permisos)
+
+Una memoria flash por USB no da temperatura ni diagnóstico.
 
 #### Firmware y sectores
 

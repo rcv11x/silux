@@ -444,20 +444,16 @@ Ocupado 95.7 GB · Libre 105 GB · Reservado 15.3 GB · Sin montar 24.0 GB
 
 ### sda · Cruzer U
 
-● Con permisos
-La salud la guarda cada disco y solo la lee el administrador.
+● Sin datos
+Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 - Modelo: Cruzer U
 - Fabricante: SanDisk
 - Tipo: Memoria flash
 - Conexión: USB
 - Enlace: USB 480 Mb/s
 - Capacidad: 8.0 GB
-- Temperatura: (necesita permisos)
-- Horas encendido: (necesita permisos)
-- Escrito en total: (necesita permisos)
-- Vida restante: (necesita permisos)
 
-El disco o su caja es USB 2 (480 Mb/s): no pasa de unos 40 MB/s, en cualquier puerto.
+El disco o su caja es USB 2 (480 Mb/s): no pasa de unos 40 MB/s, en cualquier puerto. Una memoria flash por USB no da temperatura ni diagnóstico.
 
 #### Firmware y sectores
 
