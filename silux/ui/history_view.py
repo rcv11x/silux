@@ -205,12 +205,15 @@ class HistoryPlot(QWidget):
         accent = QColor(p.accent)
         band = QColor(p.accent)
         band.setAlphaF(0.18)
+        lone_band = QColor(p.accent)
+        lone_band.setAlphaF(0.45)
         for run in self._runs():
             # The band, where a stretch holds more than one point. A lone
-            # stretch has no width to fill: its band is a line up and down.
+            # stretch has no width to fill: its band is a line up and down,
+            # stronger than a band because it is only a few pixels wide.
             if len(run) == 1 and run[0].n > 1 and run[0].high > run[0].low:
                 x = self._x(run[0].at, area)
-                painter.setPen(QPen(band, 3))
+                painter.setPen(QPen(lone_band, 4))
                 painter.drawLine(QPointF(x, y(run[0].high)), QPointF(x, y(run[0].low)))
             elif any(b.n > 1 and b.high > b.low for b in run):
                 outline = QPainterPath(QPointF(self._x(run[0].at, area), y(run[0].high)))
