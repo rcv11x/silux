@@ -21,6 +21,7 @@ que hace falta.
 - En un AMD con gráfica integrada, Sensores dice de dónde sale cada «Paquete»: «Paquete (RAPL)» el del procesador y «Paquete (PPT)» el de la gráfica, que son dos cuentas distintas; y el PPT ya no dice que cuenta el encapsulado entero, que no es así en todas
 - Cuando la temperatura del procesador sale de una zona ACPI del firmware y no de su propio sensor, la cifra lo dice al pasar el ratón; y CPU dice lo que dice el kernel que corre: que aún no conoce el procesador, o que tiene k10temp y falta cargarlo
 - La prueba del procesador con el turbo apagado ya no promete una cifra más baja que la de serie: con la frecuencia fijada a mano en la BIOS puede salir más alta. Dice que no es comparable
+- Con amd-pstate en modo pasivo y el gobernador performance o powersave, un hilo en reposo ya no sale a la frecuencia que se le pidió, que no es una medida: sale «en reposo»
 
 - En un Intel, los 80 °C (o los que sean) de `coretemp` ya no se llaman «máximo»: son el punto en que el firmware pide todos los ventiladores. La prueba del procesador compara con su temperatura crítica y no marca la cifra con ⚠ por pasar de ellos, e Inicio mide lo que le queda hasta la crítica
 - Un pendrive o una tarjeta en un lector USB ya no pide permisos para una temperatura y un diagnóstico que no tiene
