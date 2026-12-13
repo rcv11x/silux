@@ -1,0 +1,17 @@
+OD_SCLK:
+0:        300MHz        750mV
+1:        588MHz        768mV
+2:        962MHz        950mV
+3:       1052MHz        965mV
+4:       1117MHz        985mV
+5:       1180MHz       1000mV
+6:       1220MHz       1015mV
+7:       1256MHz       1039mV
+OD_MCLK:
+0:        300MHz        750mV
+1:       1000MHz        800mV
+2:       1750MHz        900mV
+OD_RANGE:
+SCLK:     300MHz       2000MHz
+MCLK:     300MHz       2250MHz
+VDDC:     750mV        1150mV

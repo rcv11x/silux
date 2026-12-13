@@ -2720,6 +2720,69 @@
    ]
   ]
  },
+ "ryzen3-3100-idle": {
+  "sensors": [
+   "acpitz/temp1",
+   "amdgpu/fan1",
+   "amdgpu/freq1",
+   "amdgpu/freq2",
+   "amdgpu/in0",
+   "amdgpu/power1",
+   "amdgpu/temp1",
+   "clock/cpu0",
+   "clock/cpu1",
+   "clock/cpu2",
+   "clock/cpu3",
+   "clock/cpu4",
+   "clock/cpu5",
+   "clock/cpu6",
+   "clock/cpu7",
+   "drivetemp-4:0:0:0/temp1",
+   "drivetemp-5:0:0:0/temp1",
+   "gpu0/busy",
+   "gpu0/fan_pct",
+   "gpu0/gtt_mb",
+   "gpu0/mem_busy",
+   "gpu0/vram_mb",
+   "gpu0/vram_pct",
+   "k10temp/temp1",
+   "k10temp/temp3",
+   "memory/ram",
+   "memory/swap",
+   "net/enp4s0/rx",
+   "net/enp4s0/rx_total",
+   "net/enp4s0/tx",
+   "net/enp4s0/tx_total",
+   "usage/cpu0",
+   "usage/cpu1",
+   "usage/cpu2",
+   "usage/cpu3",
+   "usage/cpu4",
+   "usage/cpu5",
+   "usage/cpu6",
+   "usage/cpu7",
+   "usage/total"
+  ],
+  "devices": [
+   "board",
+   "cpu",
+   "disk:ST1000LM024 HN-M101MBB",
+   "disk:WDC WDS500G2B0A-00SM50",
+   "gpu:0000:08:00.0",
+   "memory",
+   "net:enp4s0"
+  ],
+  "repeated": [
+   [
+    "drivetemp",
+    "4:0:0:0"
+   ],
+   [
+    "drivetemp",
+    "5:0:0:0"
+   ]
+  ]
+ },
  "ryzen3-4100": {
   "sensors": [
    "acpitz/temp1",

@@ -1,0 +1,1 @@
+initrd=\initramfs-linux-cachyos.img root=… rw rootflags=subvol=/@ nowatchdog quiet splash iommu.passthrough=0 amd_iommu=force_isolation amd_pstate=passive cpufreq.default_governor=performance

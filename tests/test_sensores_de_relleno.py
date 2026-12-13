@@ -110,6 +110,8 @@ FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True,
           "i5-1340p": False,
           # Measures: 42 to 43 °C over its report's seven samples.
           "ryzen3-3100": False,
+          # The same board: 42 to 55 °C over its report's samples.
+          "ryzen3-3100-idle": False,
           # Measures: 35 to 55 °C over its report's 80 samples.
           "ryzen5-4600h": False,
           # 42, 56 and 20 °C in a report of one sample (from the terminal):
