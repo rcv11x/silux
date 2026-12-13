@@ -1302,7 +1302,7 @@
   "history.span.4h": "4 h",
   "history.span.7d": "7 days",
   "history.span.live": "Live",
-  "history.stats": "Minimum {low} · Mean {mean} · Maximum {high}",
+  "history.stats": "Minimum {low} · Average {mean} · Maximum {high}",
   "home.alarm.crit.many": "{n} sensors critical",
   "home.alarm.crit.one": "{n} sensor critical",
   "home.alarm.high.many": "{n} sensors high",
