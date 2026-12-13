@@ -330,6 +330,45 @@ class TestALoneStretch(unittest.TestCase):
         y = round(area.bottom() - (80.0 - low) / (high - low) * area.height())
         self.assertNotEqual(lone.pixel(x, y), banded.pixel(x, y))
 
+    def test_its_line_stands_out_more_than_a_band(self):
+        # The author, on the capture of «7 días»: the line was hard to see.
+        # A band fills an area, so it can be faint; a line a few pixels wide
+        # with the same tint is barely there.
+        from PySide6.QtGui import QColor
+
+        from silux.history_store import Bucket
+        from silux.ui import theme
+        from silux.ui.history_view import HistoryPlot
+
+        app = qt.app()
+        plot = HistoryPlot(theme.palette_for(app, "dark"), render.percent, (0.0, 100.0))
+        self.addCleanup(lambda: qt.close_and_delete(plot))
+        plot.resize(600, 300)
+        plot.show()
+        now = time.time()
+
+        def tint(buckets: list, n: int) -> int:
+            """How far the band moves the pixel at 80 %, over its middle,
+            from what is there with no band."""
+            def grab(points: int):
+                plot.set_data([Bucket(at, 10.0, 50.0, 90.0, points) for at in buckets],
+                              now - 600, now, 600.0)
+                app.processEvents()
+                return plot.grab().toImage()
+            bare, banded = grab(1), grab(n)
+            area = plot._area()
+            low, high = plot._range()
+            x = round(plot._x(sum(buckets) / len(buckets), area))
+            y = round(area.bottom() - (80.0 - low) / (high - low) * area.height())
+            one, other = QColor(bare.pixel(x, y)), QColor(banded.pixel(x, y))
+            return (abs(one.red() - other.red()) + abs(one.green() - other.green())
+                    + abs(one.blue() - other.blue()))
+
+        line = tint([now - 300], 5)
+        band = tint([now - 400, now - 200], 5)
+        self.assertGreater(band, 0)
+        self.assertGreater(line, band * 1.5)
+
 
 class TestTheFlowLayout(unittest.TestCase):
     """`widgets.FlowLayout`: one line while it fits, as many as the width
