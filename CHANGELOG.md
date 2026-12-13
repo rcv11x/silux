@@ -14,6 +14,24 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### 🐛 Arreglos
+
+- En un Intel, los 80 °C (o los que sean) de `coretemp` ya no se llaman «máximo»: son el punto en que el firmware pide todos los ventiladores. La prueba del procesador compara con su temperatura crítica y no marca la cifra con ⚠ por pasar de ellos, e Inicio mide lo que le queda hasta la crítica
+- Un pendrive o una tarjeta en un lector USB ya no pide permisos para una temperatura y un diagnóstico que no tiene
+- En un AMD con dos tipos de núcleo, la frecuencia máxima de la ficha de AMD sale solo en los más rápidos; los otros dicen la suya
+- Placa base pone el audio HDMI de la gráfica integrada «en el procesador» también cuando no comparte dispositivo con ella (Haswell, Broadwell)
+- Un aparato USB que da por nombre su código de idioma («Љ») sale con el nombre de `usb.ids`
+- Sin Vulkan para ninguna gráfica, Gráficos lo dice, como dice lo de OpenCL
+- Los mensajes del kernel con caracteres de control los escriben como código («\x7fELF») en vez de pintar una caja
+- En Inicio, la tarjeta de Placa base de un equipo sin chipset comercial ya no se titula «UEFI (64 bits)»: dice qué es el equipo («Portátil»)
+- Memoria dice en una sola frase lo que no declara el SPD de varios módulos
+- La temperatura de un disco SATA se llama «Del disco», como la de un NVMe
+- El informe y el anexo de un equipo que se llama como su distribución («archlinux») ya no reescriben el `os-release` ni el `/proc/version` de esa distribución
+
+---
+
 ## 2026.12.13 (2026-12-13)
 
 ### ✨ Mejoras

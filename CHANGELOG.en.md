@@ -6,6 +6,24 @@ versions in Spanish.
 
 ---
 
+## Unreleased
+
+### 🐛 Fixed
+
+- On an Intel, `coretemp`'s 80 °C (or whatever it gives) is no longer called a "maximum": it is where the firmware asks for every fan. The processor test compares with its critical temperature and no longer marks the figure with ⚠ for passing it, and Home measures the room left to the critical one
+- A pen drive or a card in a USB reader no longer asks for permissions for a temperature and a diagnosis it doesn't have
+- On an AMD with two core types, the maximum frequency from AMD's sheet shows only on the fastest; the others show their own
+- Board puts the integrated graphics' HDMI audio "in the processor" also when it doesn't share its device (Haswell, Broadwell)
+- A USB device that gives its language code for a name ("Љ") shows usb.ids' name
+- With no Vulkan for any graphics card, Graphics says so, as it does for OpenCL
+- Kernel messages with control characters write them as codes ("\x7fELF") instead of drawing a box
+- On Home, the Board card of a machine without a commercial chipset is no longer titled "UEFI (64 bits)": it says what the machine is ("Laptop")
+- Memory says in one sentence what several modules' SPD don't declare
+- A SATA disk's temperature is called "Composite", as an NVMe's
+- The report and annex of a machine named after its distribution ("archlinux") no longer rewrite that distribution's `os-release` and `/proc/version`
+
+---
+
 ## 2026.12.13 (2026-12-13)
 
 ### ✨ Improved
