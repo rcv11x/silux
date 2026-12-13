@@ -26,15 +26,19 @@ anywhere.
    downloads only when the user presses "Update", and verifies the AppImage
    against the release's checksums before putting it in place.
 2. **A report, only when the user presses "Send".** The user sees the whole
-   report first. It goes over HTTPS to the author's server, the service in
-   [`server/`](server/), which:
-   - keeps it on disk for 90 days and posts a notice to a private Discord
-     channel;
+   report first, and the raw annex with "Show appendix". It goes over HTTPS
+   to the author's server, the service in [`server/`](server/), which:
+   - keeps it for 90 days, then deletes it;
+   - posts it, with a notice, to the author's private Discord channel;
    - writes nothing about who sent it: the client's address is used only to
-     count the per-person cap (5 an hour, 20 a day), as an HMAC with a key
-     kept in memory and changed every day;
-   - accepts only Silux reports, up to 1 MiB, and answers with a short
-     number the user can quote.
+     count the per-person cap (5 an hour, 20 a day; IPv6 by its /64), as an
+     HMAC with a key kept in memory and changed every day;
+   - accepts only Silux reports, up to 1 MiB, at most 200 a day in all, and
+     answers with a short number the user can quote.
+
+   The author keeps anonymous copies of the reports he reviews, in his
+   private notes and in that channel, to turn them into test cases. Those
+   copies are not deleted after 90 days.
 
 ## Reports and privacy
 

@@ -149,5 +149,20 @@ class TestWhatArrivesWithoutTheName(unittest.TestCase):
                 self.assertIn(listen, directives)
 
 
+class TestWhatSecurityMdPromises(unittest.TestCase):
+    """SECURITY.md gives the service's figures to whoever sends a report:
+    each is the service's own, so neither can change alone."""
+
+    def test_its_figures_are_the_services(self):
+        text = " ".join((ROOT / "SECURITY.md").read_text().split())
+        for promise in (
+                f"for {service.KEEP_DAYS} days, then deletes it",
+                f"({service.PER_HOUR} an hour, {service.PER_DAY} a day; IPv6 by its /64)",
+                f"up to {service.MAX_REPORT // 1024 ** 2} MiB",
+                f"at most {service.ALL_PER_DAY} a day in all"):
+            with self.subTest(promise=promise):
+                self.assertIn(promise, text)
+
+
 if __name__ == "__main__":
     unittest.main()
