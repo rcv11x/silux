@@ -107,6 +107,7 @@ Ryzen 5 (Renoir) · FP6 (BGA-1140) · TSMC N7FF · x86_64
 - Base: (necesita permisos)
 - Mínima: 1.40 GHz
 - Máxima (kernel): 4.00 GHz
+- Máxima (silicio): 4.00 GHz · según AMD
 - Turbo: activado
 - Driver: acpi-cpufreq
 - Gobernador: schedutil
@@ -132,10 +133,6 @@ SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX �
 
 > **Este equipo no lo expone**
 > Este equipo no publica su reloj de referencia (BCLK).
-
-> **Este equipo no lo expone**
-> Este procesador no publica su frecuencia máxima de fábrica.
-> La máxima que aplica el kernel sí está, en su fila.
 
 ## Cachés
 
@@ -901,7 +898,6 @@ SENSORES · 57 en 8 dispositivos
 
 - `cpu.clocks.base_hz` (requiere permisos de administrador): El reloj base lo dice el propio procesador, y leerlo pide permisos.
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
-- `cpu.clocks.max_turbo_hz` (este equipo no lo expone): Este procesador no publica su frecuencia máxima de fábrica.
 - `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `gpus.1.metrics` (esta versión no lo conoce todavía): Esta tarjeta publica telemetría en la versión 2.2, que este programa todavía no interpreta.

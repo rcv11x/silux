@@ -280,7 +280,10 @@ class TestTheCpuPage(unittest.TestCase):
         self.assertEqual(hidden - {_only_when_it_differs()},
                          {_(k) for k in ("cpu.clock.min", "cpu.clock.maxkernel",
                                          "cpu.clock.driver", "cpu.clock.governor",
-                                         "cpu.clock.epp", "cpu.clock.maxsilicon")})
+                                         "cpu.clock.epp")})
+        # Nothing publishes the silicon's ceiling here: it is AMD's.
+        self.assertEqual(values[_("cpu.clock.maxsilicon")],
+                         _("cpu.clock.maxsilicon.sheet").format(clock="4.50 GHz"))
         self.assertEqual((foot, shown), (_("cpu.clocks.nodriver.cpuinfo"), True))
 
     def test_a_part_without_turbo_says_so_at_the_foot(self):

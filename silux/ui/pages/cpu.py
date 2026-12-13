@@ -306,13 +306,18 @@ class TypeSection(QWidget):
         # the turbo and a silicon ceiling above the base: the foot says why,
         # and where the frequency above comes from.
         sin_driver = render.without_frequency_driver(clocks) is not None
+        # The silicon's ceiling comes from cpufreq or CPPC, or else from
+        # AMD's sheet: a Ryzen 9 3900X with none showed it as a dash. Not
+        # with a base set by hand above the factory's: AMD's turbo can be
+        # below it (a Ryzen 3 3100 at 4.08 GHz, whose turbo is 3.90), and the
+        # note on the kernel's frequencies already says AMD's.
+        silicon = clocks.max_turbo_hz or (
+            None if clocks.factory_base_hz else render.sheet_boost_hz(cpu_type))
         hidden = set()
         if sin_driver:
             hidden |= {"cpu.clock.min", "cpu.clock.maxkernel", "cpu.clock.driver",
                        "cpu.clock.governor", "cpu.clock.epp"}
-            # The silicon's ceiling comes from cpufreq or CPPC: a Ryzen 9
-            # 3900X with neither showed it as a dash.
-            if clocks.max_turbo_hz is None:
+            if silicon is None:
                 hidden.add("cpu.clock.maxsilicon")
         if clocks.turbo_supported is False:
             hidden |= {"cpu.clock.turbo", "cpu.clock.maxsilicon"}
@@ -321,10 +326,10 @@ class TypeSection(QWidget):
                 ("cpu.clock.base", clocks.base_hz, "cpu.clocks.base_hz"),
                 ("cpu.clock.bus", clocks.bus_hz, "cpu.clocks.bus_hz"),
                 ("cpu.clock.multiplier", clocks.multiplier, "cpu.clocks.bus_hz"),
-                ("cpu.clock.maxsilicon", clocks.max_turbo_hz, "cpu.clocks.max_turbo_hz"),
+                ("cpu.clock.maxsilicon", silicon, "cpu.clocks.max_turbo_hz"),
                 # Both maximums and the minimum go when the kernel's come
                 # from a base set by hand.
-                ("cpu.clock.maxsilicon", clocks.max_turbo_hz, "cpu.clocks.max_hz"),
+                ("cpu.clock.maxsilicon", silicon, "cpu.clocks.max_hz"),
                 ("cpu.clock.maxkernel", clocks.max_hz, "cpu.clocks.max_hz"),
                 ("cpu.clock.min", clocks.min_hz, "cpu.clocks.max_hz")):
             if value is None and note in absent:

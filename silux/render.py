@@ -3734,21 +3734,29 @@ def silicon_ceiling(cpu_type) -> tuple[str, str]:
     kernel with amd-pstate (`amd_pstate_max_freq`) and by Silux otherwise,
     and it comes out 1 to 2 % above the boost AMD gives. With the model on
     amd.com, the row shows AMD's and the tooltip the worked-out one.
+    Without CPPC nothing publishes it, and the row is AMD's, said so.
     Elsewhere, the ceiling as it is read, with no tooltip.
     """
-    from . import db
-
     clocks = cpu_type.clocks
-    read = clock_and_multiplier(clocks.max_turbo_hz, clocks.max_turbo_multiplier)
-    if not clocks.max_turbo_hz or "AMD" not in (cpu_type.vendor or ""):
-        return read, ""
-    row = db.amd_model(cpu_type.brand or "")
-    if not row or not row.get("boost_mhz"):
-        return read, ""
+    sheet = sheet_boost_hz(cpu_type)
+    if sheet is None:
+        return clock_and_multiplier(clocks.max_turbo_hz, clocks.max_turbo_multiplier), ""
+    row = _("cpu.clock.maxsilicon.sheet").format(clock=hz(sheet))
+    if not clocks.max_turbo_hz:
+        return row, _("cpu.tip.maxsilicon.sheetonly")
     tip = ("cpu.tip.maxsilicon.kernel" if (clocks.driver or "").startswith("amd-pstate")
            else "cpu.tip.maxsilicon.cppc")
-    return (_("cpu.clock.maxsilicon.sheet").format(clock=hz(row["boost_mhz"] * 1_000_000)),
-            _(tip).format(clock=hz(clocks.max_turbo_hz)))
+    return row, _(tip).format(clock=hz(clocks.max_turbo_hz))
+
+
+def sheet_boost_hz(cpu_type) -> Optional[int]:
+    """An AMD's boost as amd.com gives it for its exact model, if it does."""
+    from . import db
+
+    if "AMD" not in (cpu_type.vendor or ""):
+        return None
+    row = db.amd_model(cpu_type.brand or "")
+    return row["boost_mhz"] * 1_000_000 if row and row.get("boost_mhz") else None
 
 
 def turbo_deduction(clocks: Clocks, brand: Optional[str],

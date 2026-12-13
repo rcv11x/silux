@@ -87,5 +87,31 @@ class TestTheCeilingTurboLeaves(unittest.TestCase):
         self.assertIn("(1.40 GHz – 4.00 GHz)", cpu)
 
 
+class TestTheSheetsMaximumWithoutCppc(unittest.TestCase):
+    """Without CPPC nothing publishes an AMD's factory maximum, and the CPU
+    page said so while the amd.com table had it (a Ryzen 5 4600H laptop,
+    December 2026). It shows AMD's, said as AMD's, and no note."""
+
+    SHEET = {"ryzen5-4600h": "4.00 GHz", "fx-8150": "4.20 GHz", "a8-6410": "2.40 GHz",
+             # No frequency driver at all.
+             "ryzen9-3900x": "4.60 GHz"}
+
+    def test_the_sheet_gives_the_silicon_s_maximum(self):
+        for dump, clock in self.SHEET.items():
+            with self.subTest(dump=dump):
+                cpu = section(dump, "CPU")
+                row = _("cpu.clock.maxsilicon.sheet").format(clock=clock)
+                self.assertIn(f"- {_('cpu.clock.maxsilicon')}: {row}", cpu)
+                self.assertNotIn(_("prov.cppc.noceiling.source"), cpu)
+
+    def test_not_under_a_base_set_by_hand(self):
+        """A Ryzen 3 3100 with its base set to 4.08 GHz in the BIOS: AMD's
+        3.90 GHz turbo under that base would read as a contradiction, and
+        the note on the kernel's frequencies already gives it."""
+        for dump in ("ryzen3-3100", "ryzen7-5800x"):
+            with self.subTest(dump=dump):
+                self.assertNotIn(f"- {_('cpu.clock.maxsilicon')}:", section(dump, "CPU"))
+
+
 if __name__ == "__main__":
     unittest.main()

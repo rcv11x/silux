@@ -375,6 +375,7 @@
   "cpu.clock.maxsilicon.sheet": "{clock} · per AMD",
   "cpu.tip.maxsilicon.kernel": "The one on AMD's sheet (amd.com). The kernel works out {clock} with amd-pstate, from the firmware's CPPC figures, and its sum comes out a little above the sheet.",
   "cpu.tip.maxsilicon.cppc": "The one on AMD's sheet (amd.com). The firmware's CPPC figures give {clock}, a little above the sheet.",
+  "cpu.tip.maxsilicon.sheetonly": "The one on AMD's sheet (amd.com). The processor doesn't publish it: without the firmware's CPPC figures, this machine doesn't give it.",
   "cpu.clock.min": "Minimum",
   "cpu.clock.multiplier": "Multiplier",
   "cpu.clock.turbo": "Turbo",

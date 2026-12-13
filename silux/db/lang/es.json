@@ -375,6 +375,7 @@
   "cpu.clock.maxsilicon.sheet": "{clock} · según AMD",
   "cpu.tip.maxsilicon.kernel": "La de la ficha de AMD (amd.com). El kernel calcula {clock} con amd-pstate, a partir de las cifras CPPC del firmware, y su cuenta sale un poco por encima de la ficha.",
   "cpu.tip.maxsilicon.cppc": "La de la ficha de AMD (amd.com). De las cifras CPPC del firmware sale {clock}, un poco por encima de la ficha.",
+  "cpu.tip.maxsilicon.sheetonly": "La de la ficha de AMD (amd.com). El procesador no la publica: sin las cifras CPPC del firmware, este equipo no la da.",
   "cpu.clock.min": "Mínima",
   "cpu.clock.multiplier": "Multiplicador",
   "cpu.clock.turbo": "Turbo",

@@ -120,9 +120,11 @@ class CppcClocks(Provider):
             no_bus = no_bus or (bus is None and is_x86)
             # Said only with a frequency driver: without one, the foot of the
             # clocks card already says what's missing, and turbo may be absent.
+            # An AMD on the amd.com table has it there: the page shows AMD's.
             no_ceiling_source = no_ceiling_source or (
                 ceiling is None and is_x86 and has_turbo is not False
-                and os.path.isdir(sysroot.path(f"{SYS_CPU}/cpu{leader}/cpufreq")))
+                and os.path.isdir(sysroot.path(f"{SYS_CPU}/cpu{leader}/cpufreq"))
+                and not _on_amds_sheet(entry))
 
         _note_quality(draft)
 
@@ -255,6 +257,17 @@ def _silicon_ceiling(cpu_index: int, cppc: dict[str, int],
     # Only valid where every core has the same figure; the caller has already
     # ruled out a ranking (`_has_ranking`).
     return int(nominal_hz * highest_perf / nominal_perf)
+
+
+def _on_amds_sheet(entry: dict) -> bool:
+    """Whether amd.com gives this AMD's boost (`db.amd_model`): the CPU page
+    shows it as AMD's when the processor doesn't publish one."""
+    if entry.get("vendor") != "AMD":
+        return False
+    from .. import db
+
+    row = db.amd_model(entry.get("brand") or "")
+    return bool(row and row.get("boost_mhz"))
 
 
 def _base_from_brand(brand: Optional[str]) -> Optional[int]:
