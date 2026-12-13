@@ -488,6 +488,14 @@ class TestTheTimeMarks(unittest.TestCase):
         self.assertTrue(all(datetime.datetime.fromtimestamp(at).hour == 0 for at, _text in found))
         self.assertEqual(found[-1][1], render.time_mark(found[-1][0], 24 * 3600))
 
+    def test_a_week_in_a_narrow_view_by_two_days(self):
+        # 400 px have room for four marks: days are seven, and the next step
+        # was a week, a single mark under the whole curve.
+        found = time_marks(self.END - 7 * 24 * 3600, self.END, most=4)
+        self.assertGreaterEqual(len(found), 3)
+        self.assertTrue(all(datetime.datetime.fromtimestamp(at).hour == 0 for at, _text in found))
+        self.assertEqual({b - a for (a, _x), (b, _y) in zip(found, found[1:])}, {2 * 24 * 3600})
+
     def test_a_week_names_the_month_in_english(self):
         # «07/12» is the 7th of December or the 12th of July, depending on
         # who reads it (the author): in English, «7 Dec».

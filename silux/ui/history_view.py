@@ -63,7 +63,7 @@ PIXELS_PER_BUCKET = 2
 # What the time marks under the curve go by, in seconds: round times of the
 # clock (the author: 15 min by five minutes, 1 h by quarters, 4 h by hours).
 MARK_STEPS = (10, 15, 30, 60, 5 * 60, 15 * 60, 3600, 3 * 3600, 6 * 3600, 12 * 3600,
-              24 * 3600, 7 * 24 * 3600)
+              24 * 3600, 2 * 24 * 3600, 7 * 24 * 3600)
 # Never more marks than this, so they never crowd.
 MOST_MARKS = 8
 
