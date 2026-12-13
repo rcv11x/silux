@@ -87,6 +87,26 @@ class TestTheApusPackages(unittest.TestCase):
         app.processEvents()
         self.assertNotIn(_("sensors.rapl.apu"), page._tooltip(_rapl(self.discrete)))
 
+    def test_the_ppt_row_names_the_rapl_one_as_shown(self):
+        # Its tooltip once said the PPT was the whole package, which a
+        # Raphael desktop's (0.1 W beside RAPL's 85 W) proved false: it now
+        # says only that it's amdgpu's, another count than «Package (RAPL)».
+        from silux.settings import Preferences
+        from silux.tracking import Tracker
+        from silux.ui import theme
+        from silux.ui.pages.monitor import MonitorPage
+
+        app = qt.app()
+        page = MonitorPage(theme.palette_for(app, "dark"), Preferences().normalized(), Tracker())
+        self.addCleanup(lambda: qt.close_and_delete(page))
+        page.apply(self.apu)
+        app.processEvents()
+        ppt = next(s for s in self.apu.sensors if s.chip == "amdgpu" and s.chip_label == "PPT"
+                   and s.kind is SensorKind.POWER)
+        tip = page._tooltip(ppt)
+        self.assertIn(_("sensors.ppt.apu"), tip)
+        self.assertIn(_("sensor.package.rapl"), _("sensors.ppt.apu"))
+
 
 if __name__ == "__main__":
     unittest.main()

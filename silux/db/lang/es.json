@@ -2173,7 +2173,7 @@
   "sensors.ppt.fast": "Consumo de este momento de la APU entera, procesador y gráfica. Es el que el firmware compara con su límite de picos; AMD lo llama fast PPT.",
   "sensors.ppt.slow": "Consumo medio de la APU entera, procesador y gráfica. Es el que el firmware compara con su límite sostenido; AMD lo llama slow PPT.",
   "sensors.rapl.apu": "Lo que mide el contador de energía del procesador (RAPL). En una APU de AMD es otra cuenta, distinta del PPT de la gráfica, y no tiene por qué coincidir con él.",
-  "sensors.ppt.apu":"En una APU, amdgpu da el PPT: lo que el firmware cuenta del encapsulado entero, procesador y gráfica juntos. El «Paquete» del procesador es otra medida, el contador de energía RAPL, y no tiene por qué coincidir.",
+  "sensors.ppt.apu":"El PPT (Package Power Tracking) que da amdgpu, el driver de la gráfica. Es otra cuenta, distinta del «Paquete (RAPL)» del procesador, y no tiene por qué coincidir con él.",
   "sensors.branch.idle": "{categoria} sin actividad · {n}",
   "sensors.col.avg": "Media",
   "sensors.col.current": "Actual",

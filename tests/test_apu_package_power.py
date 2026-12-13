@@ -2,8 +2,9 @@
 
 A Hawk Point's Sensors (December 2026) had «Package 5.2 W» under the
 processor, RAPL's energy counter, and «Package 7.1 W» under its 780M,
-amdgpu's PPT, the firmware's count for the whole package: two measures of
-the same chip, side by side, with nothing to say which is which.
+amdgpu's PPT: two counts of the same chip, side by side, with nothing to
+say which is which. (That the PPT was the whole package, as was once said
+here, a Raphael desktop's proved false: 0.1 W beside RAPL's 85 W.)
 """
 
 import unittest

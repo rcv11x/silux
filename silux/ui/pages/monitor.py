@@ -486,8 +486,9 @@ class MonitorPage(ScrollPage):
 
     def _apu_ppt(self, sensor: Sensor) -> bool:
         """Whether a row is an APU's PPT (amdgpu's `power1` on an integrated
-        GPU): the firmware's count for the whole package, beside the
-        processor's own «Package», RAPL's, which it needn't match."""
+        GPU), another count than the processor's «Package», RAPL's, which it
+        needn't match. What the PPT covers isn't the same on every APU: on a
+        Raphael desktop it read 0.1 W beside RAPL's 85 W."""
         snapshot = getattr(self, "_last", None)
         if snapshot is None or sensor.chip != "amdgpu" or not sensor.key.endswith("/power1"):
             return False

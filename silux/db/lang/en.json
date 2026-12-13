@@ -2173,7 +2173,7 @@
   "sensors.ppt.fast": "Current power of the whole APU, processor and graphics. The firmware compares it with its peak limit; AMD calls it fast PPT.",
   "sensors.ppt.slow": "Average power of the whole APU, processor and graphics. The firmware compares it with its sustained limit; AMD calls it slow PPT.",
   "sensors.rapl.apu": "What the processor's energy counter (RAPL) measures. On an AMD APU it's a different count from the graphics' PPT, and needn't match it.",
-  "sensors.ppt.apu":"On an APU, amdgpu gives the PPT: what the firmware counts for the whole package, processor and graphics together. The processor's «Package» is another measure, the RAPL energy counter, and needn't match it.",
+  "sensors.ppt.apu":"The PPT (Package Power Tracking) amdgpu gives, the graphics' driver. It's a different count from the processor's “Package (RAPL)”, and needn't match it.",
   "sensors.branch.idle": "{categoria}, idle · {n}",
   "sensors.col.avg": "Average",
   "sensors.col.current": "Now",
