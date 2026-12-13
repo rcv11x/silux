@@ -1114,8 +1114,8 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
     - la construcción en un contenedor aarch64 (runners ARM de GitHub o
       QEMU), con su guarda del procesador: el suelo de la Pi 3 B+ es un
       Cortex-A53, ARMv8.0, sin las instrucciones atómicas LSE;
-    - la memoria: la Pi 3 B+ tiene 1 GB, y el presupuesto de 300 MB es casi
-      un tercio. Medirlo antes de prometer nada;
+    - la memoria: la Pi 3 B+ tiene 1 GB, y el presupuesto de 200 MB es un
+      quinto. Medirlo antes de prometer nada;
     - el actualizador tiene que elegir el AppImage de su arquitectura.
   - **Los volcados que harían falta**: la Pi 3 B+ con Raspberry Pi OS de 64
     bits (Cortex-A53, device tree sin DMI); un big.LITTLE (Pi 5 o un RK3588,
@@ -1249,7 +1249,7 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   página, con un selector de tramo (1 min, 10 min, 1 h) y, al pasar el ratón,
   el valor y la hora de ese punto. Se pinta agrupando por píxel (el mínimo y
   el máximo de cada columna), para no perder picos ni gastar CPU, y dentro de
-  los 300 MB de la regla 7.
+  los 200 MB del presupuesto (aviso por encima de 180).
 * **Modo bandeja del sistema** (después de la 0.4): opcional y apagado de
   serie, en Ajustes «Al cerrar la ventana: salir / seguir en la bandeja». En
   la bandeja no se pinta nada: solo se leen los sensores para el historial,

@@ -53,9 +53,10 @@ from silux.history_store import FILE_NAME, TIERS, HistoryStore  # noqa: E402
 
 NOW = float(int(time.time()) // 3600 * 3600)
 DAY = 24 * 3600
-# The ceiling asked for the window with its history (13 December 2026),
-# under the 300 MB of rule 7 (docs/engineering.md).
-CEILING_MB = 190
+# The memory budget of rule 6 in AGENTS.md, as medir_consumo.py checks it:
+# over it fails, past the warning it says so.
+MEMORY_MB = 200
+WARNING_MB = 180
 
 
 def session_keys(samples: int = 6) -> list[tuple[str, str]]:
@@ -386,9 +387,10 @@ def main(argv=None) -> int:
         print(f"memory (RSS, MB), the window over a full file of {len(keys)} series:")
         for found in figures["stages"]:
             print(f"  {found['stage']}: {found['rss_mb']} (highest {found['highest_mb']})")
-        failed = figures["peak_mb"] > CEILING_MB
-        print(f"the most it reached (VmHWM): {figures['peak_mb']} MB; the ceiling, {CEILING_MB} MB"
-              + (": PASSED" if failed else ""))
+        failed = figures["peak_mb"] > MEMORY_MB
+        print(f"the most it reached (VmHWM): {figures['peak_mb']} MB; the budget, {MEMORY_MB} MB, "
+              f"a warning past {WARNING_MB}"
+              + (": OVER" if failed else ": WARNING" if figures["peak_mb"] > WARNING_MB else ""))
     if args.json:
         pathlib.Path(args.json).write_text(json.dumps(figures, indent=1))
     return 1 if failed else 0
