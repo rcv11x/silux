@@ -1364,7 +1364,7 @@
   "help.testers": "For testers",
   "help.window": "Window options (for this run only)",
   "history.back": "Now",
-  "history.band": "{low} to {high}",
+  "history.band": "between {low} and {high}",
   "history.empty": "No history in this stretch.",
   "history.span.15m": "15 min",
   "history.span.1h": "1 h",

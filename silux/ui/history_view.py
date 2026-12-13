@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .. import render
 from ..charts import POINTS_KEPT, ChartHistory, Series
 from ..history_store import Bucket, HistoryStore
 from ..i18n import _
@@ -223,8 +224,8 @@ class HistoryPlot(QWidget):
             return None
         text = f"{self._formatter(nearest.mean)} · {_clock_text(nearest.at, 0)}"
         if nearest.n > 1 and nearest.high > nearest.low:
-            text += " · " + _("history.band").format(
-                low=self._formatter(nearest.low), high=self._formatter(nearest.high))
+            text += " · " + render.between(self._formatter(nearest.low),
+                                           self._formatter(nearest.high))
         return text
 
     def _paint_hover(self, painter: QPainter, area: QRectF) -> None:
