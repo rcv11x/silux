@@ -152,10 +152,11 @@ STDLIB_FUERA = (
 # ninguna URL `https://`, y el actualizador habla con GitHub. Lo comprueba
 # `comprobar_tls` en cada construcción. En el 3.14 casi todos van dentro del
 # intérprete y no se pueden quitar, pero tampoco arrastran nada: van enlazados
-# estáticamente.
+# estáticamente. `_sqlite3` sí va: el historial de las gráficas es una base
+# SQLite (`history_store`), y su `libsqlite3` sale con él por las dependencias.
 DYNLOAD_FUERA = (
     "nis", "ossaudiodev", "audioop", "spwd", "_dbm", "_gdbm", "_tkinter",
-    "_curses", "_curses_panel", "readline", "_sqlite3", "_crypt",
+    "_curses", "_curses_panel", "readline", "_crypt",
     "_test", "_xx", "xx",
 )
 
