@@ -1,0 +1,5 @@
+E:DM_NAME=ventoy
+E:ID_FS_VERSION=Joliet Extension
+E:ID_FS_TYPE=iso9660
+E:ID_FS_USAGE=filesystem
+E:ID_PART_TABLE_TYPE=dos

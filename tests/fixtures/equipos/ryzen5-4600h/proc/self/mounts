@@ -1,0 +1,1 @@
+/dev/loop0 /media/unidad1 squashfs ro,relatime,errors=continue,threads=single 0 0
