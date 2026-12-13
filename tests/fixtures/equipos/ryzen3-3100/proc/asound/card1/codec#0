@@ -21,7 +21,7 @@ Node 0x02 [Audio Output] wcaps 0x41d: Stereo Amp-Out
     ControlAmp: chs=3, dir=Out, idx=0, ofs=0
   Device: name="ALC891 Analog", type="Audio", device=0
   Amp-Out caps: ofs=0x57, nsteps=0x57, stepsize=0x02, mute=0
-  Amp-Out vals:  [0x40 0x40]
+  Amp-Out vals:  [0x1a 0x1a]
   Converter: stream=5, channel=0
   PCM:
     rates [0x560]: 44100 48000 96000 192000
@@ -35,7 +35,7 @@ Node 0x03 [Audio Output] wcaps 0x41d: Stereo Amp-Out
   Control: name="LFE Playback Volume", index=0, device=0
     ControlAmp: chs=2, dir=Out, idx=0, ofs=0
   Amp-Out caps: ofs=0x57, nsteps=0x57, stepsize=0x02, mute=0
-  Amp-Out vals:  [0x40 0x40]
+  Amp-Out vals:  [0x1a 0x1a]
   Converter: stream=5, channel=0
   PCM:
     rates [0x560]: 44100 48000 96000 192000
@@ -47,7 +47,7 @@ Node 0x04 [Audio Output] wcaps 0x41d: Stereo Amp-Out
   Control: name="Surround Playback Volume", index=0, device=0
     ControlAmp: chs=3, dir=Out, idx=0, ofs=0
   Amp-Out caps: ofs=0x57, nsteps=0x57, stepsize=0x02, mute=0
-  Amp-Out vals:  [0x40 0x40]
+  Amp-Out vals:  [0x1a 0x1a]
   Converter: stream=5, channel=0
   PCM:
     rates [0x560]: 44100 48000 96000 192000

@@ -166,9 +166,6 @@
   "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/usb1/1-6/power",
   "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/usb1/ep_00",
   "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/usb1/power",
-  "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/usb2/2-0:1.0",
-  "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/usb2/ep_00",
-  "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/usb2/power",
   "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/wakeup",
   "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.1/aer",
   "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.1/ata1",
@@ -281,9 +278,6 @@
   "/sys/devices/pci0000:00/0000:00:08.1/0000:0a:00.3/usb3/3-4/wakeup",
   "/sys/devices/pci0000:00/0000:00:08.1/0000:0a:00.3/usb3/ep_00",
   "/sys/devices/pci0000:00/0000:00:08.1/0000:0a:00.3/usb3/power",
-  "/sys/devices/pci0000:00/0000:00:08.1/0000:0a:00.3/usb4/4-0:1.0",
-  "/sys/devices/pci0000:00/0000:00:08.1/0000:0a:00.3/usb4/ep_00",
-  "/sys/devices/pci0000:00/0000:00:08.1/0000:0a:00.3/usb4/power",
   "/sys/devices/pci0000:00/0000:00:08.1/0000:0a:00.3/wakeup",
   "/sys/devices/pci0000:00/0000:00:08.1/0000:0a:00.4/aer",
   "/sys/devices/pci0000:00/0000:00:08.1/0000:0a:00.4/hdaudioC1D0",
@@ -389,11 +383,11 @@
   "de NVML, el número de serie de cada tarjeta",
   "todo lo que lee el ayudante privilegiado",
   "el consumo (RAPL): su contador de energía solo lo lee root, y el volcado guarda lo que se lee sin permisos",
-  "de lo enchufado por USB: la marca y el modelo que escribe el propio aparato, y su número de serie; y el nombre de las cámaras y de las tarjetas de sonido USB. Quedan sus identificadores (vendor:product), la clase, la velocidad y de qué cuelga cada cosa",
+  "de lo enchufado por USB, su número de serie. Quedan sus identificadores (vendor:product), lo que escribe de sí mismo, la clase, la velocidad y de qué cuelga cada cosa",
   "las variables del cargador de arranque que no se leen (LoaderDevicePartUUID, LoaderSystemToken)"
  ],
  "cpu": "AMD Ryzen 3 3100 4-Core Processor",
- "kernel": "Linux 7.3.8-1-cachyos-eac",
+ "kernel": "Linux 7.3.8-1-cachyos",
  "gpus": [
   "AMD Radeon RX 570 Series"
  ],

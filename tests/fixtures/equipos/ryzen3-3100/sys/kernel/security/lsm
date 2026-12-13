@@ -1,1 +1,1 @@
-lockdown,capability,landlock,yama,bpf
+capability,landlock,lockdown,yama,bpf

@@ -86,7 +86,8 @@ Node 0x0b [Pin Complex] wcaps 0x400381: Stereo Digital
   Connection: 1
      0x0a
 Node 0x0c [Audio Output] wcaps 0x221: Stereo Digital Stripe
-  Converter: stream=0, channel=0
+  Device: name="HDMI 5", type="HDMI", device=11
+  Converter: stream=1, channel=0
   Digital: Enabled GenLevel
   Digital category: 0x2
   IEC Coding Type: 0x0
