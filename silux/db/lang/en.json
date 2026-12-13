@@ -1363,7 +1363,7 @@
   "help.terminal": "Terminal options",
   "help.testers": "For testers",
   "help.window": "Window options (for this run only)",
-  "history.back": "Live",
+  "history.back": "Now",
   "history.band": "{low} to {high}",
   "history.empty": "No history in this stretch.",
   "history.span.15m": "15 min",
