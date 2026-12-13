@@ -810,10 +810,6 @@ lo necesita.
   sección Batería en el menú y luego desaparece: está desde el principio y
   `_ajustar_bateria` la esconde con la primera lectura. Tiene que no salir
   hasta saber que hay batería (y `seccion_que_falta` cuenta con lo de ahora).
-* `ui/pages/storage.py` · baja · con Silux abierto como root, «Vida
-  restante» de un pendrive se enseña y se esconde entre dos fotos iguales
-  (`test_nada_se_mueve` como root, en el contenedor de
-  `tools/probar_en_minimo.py`).
 * `docs/uso.md` · baja · después de la prueba13. Una lista de todas las
   carpetas y archivos que Silux crea fuera de `~/.config/silux` y
   `~/.cache/silux` (las entradas de menú, los iconos, lo que deja en

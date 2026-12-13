@@ -890,7 +890,6 @@ class StoragePage(ScrollPage):
         virtual = disco.kind == "Virtual"
         mmc = disco.transport == "mmc"
         without_smart = not disco.keeps_smart
-        grid.set_visible(_("storage.field.life"), not (de_platos or without_smart))
         # A counter in a unit nobody knows is not shown: it said less was
         # written than the disk holds.
         sin_unidad = salud.counters_unit_unknown
@@ -918,8 +917,10 @@ class StoragePage(ScrollPage):
         # counts it (a KIOXIA's 173 at 141 % says nothing): said, not a dash.
         sin_vida = (salud.power_on_hours is not None and salud.life_left_percent is None
                     and not (de_platos or without_smart or flash_sin_smart))
-        if flash_sin_smart or sin_vida:
-            grid.set_visible(_("storage.field.life"), False)
+        # Decided once per sample: shown and then hidden, a pen drive's row
+        # moved on every sample.
+        grid.set_visible(_("storage.field.life"),
+                         not (de_platos or without_smart or flash_sin_smart or sin_vida))
         texto = " ".join(t for t in (
             # A slow USB link, said where it is seen, not only on the link.
             (note or "") if disco.transport == "usb" else "",
