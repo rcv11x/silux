@@ -4,6 +4,7 @@
     python3 tools/medir_consumo.py               # todas las páginas, ~6 min
     python3 tools/medir_consumo.py --paginas Inicio,Gráficos --segundos 6
     python3 tools/medir_consumo.py --json consumo.json
+    python3 tools/medir_consumo.py --vueltas 3   # three rounds: the mean and its spread
 
 Abre la ventana sin pantalla (`QT_QPA_PLATFORM=offscreen`) con las
 preferencias, los datos y la caché aislados en una carpeta temporal —no toca
@@ -30,10 +31,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import statistics
 import subprocess
 import sys
 import tempfile
 import time
+from typing import Optional
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -142,6 +145,26 @@ def hijo(paginas: list[str], segundos: float) -> None:
     os._exit(0)
 
 
+def resumen(filas: list[dict]) -> dict[tuple, dict]:
+    """Each measure (state, page, fluid) over its rounds: the mean, the
+    lowest, the highest and the standard deviation (None with one round)."""
+    cifras: dict[tuple, list[float]] = {}
+    for fila in filas:
+        cifras.setdefault((fila["estado"], fila["pagina"], fila["fluido"]), []).append(fila["cpu"])
+    return {clave: {"media": round(statistics.mean(v), 2), "min": min(v), "max": max(v),
+                    "sigma": round(statistics.stdev(v), 2) if len(v) > 1 else None,
+                    "vueltas": len(v)}
+            for clave, v in cifras.items()}
+
+
+def _cifra(medida: Optional[dict]) -> str:
+    if medida is None:
+        return "—"
+    if medida["sigma"] is None:
+        return f"{medida['media']} %"
+    return f"{medida['media']} % ({medida['min']}–{medida['max']}, σ {medida['sigma']})"
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--paginas", default="", help="separadas por comas; todas si no")
@@ -149,6 +172,9 @@ def main(argv=None) -> int:
     parser.add_argument("--json", metavar="FICHERO", help="guarda las medidas")
     parser.add_argument("--historial", action="store_true",
                         help="with the charts' history on disk, as the program run keeps it")
+    parser.add_argument("--vueltas", type=int, default=1,
+                        help="rounds of every measure, each in a new window (1); with more, "
+                             "the mean and its spread")
     parser.add_argument("--hijo", nargs=2, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.hijo:
@@ -156,25 +182,36 @@ def main(argv=None) -> int:
         return 0
 
     paginas = [p for p in args.paginas.split(",") if p]
-    filas = (medir(False, paginas, args.segundos, args.historial)
-             + medir(True, paginas, args.segundos, args.historial))
+    # The rounds take turns, so whatever drifts on the machine meanwhile
+    # falls on both settings alike.
+    filas = []
+    for vuelta in range(1, args.vueltas + 1):
+        for fluido in (False, True):
+            for fila in medir(fluido, paginas, args.segundos, args.historial):
+                fila["vuelta"] = vuelta
+                filas.append(fila)
     if args.json:
         with open(args.json, "w") as f:
             json.dump(filas, f, ensure_ascii=False, indent=1)
 
-    print(f"{'estado':10} {'página':15} {'sin fluido':>10} {'con fluido':>10}")
-    por = {(f["estado"], f["pagina"], f["fluido"]): f for f in filas}
+    medidas = resumen(filas)
+    print(f"{'estado':10} {'página':15} {'sin fluido':>22} {'con fluido':>22}")
     for estado, pagina in dict.fromkeys((f["estado"], f["pagina"]) for f in filas):
-        sin, con = por.get((estado, pagina, False)), por.get((estado, pagina, True))
-        print(f"{estado:10} {pagina:15} {sin['cpu'] if sin else '—':>9} % {con['cpu'] if con else '—':>9} %")
+        print(f"{estado:10} {pagina:15} "
+              + " ".join(f"{_cifra(medidas.get((estado, pagina, fluido))):>22}"
+                         for fluido in (False, True)))
+    if args.vueltas > 1:
+        print(f"\n{args.vueltas} vueltas de {args.segundos:g} s: la media, y entre paréntesis "
+              "la menor y la mayor y la desviación típica")
 
     fallos = []
     for (estado, fluido), objetivo in OBJETIVOS.items():
-        peor = max((f for f in filas if f["estado"] == estado and f["fluido"] == fluido),
-                   key=lambda f: f["cpu"], default=None)
-        if peor and peor["cpu"] > objetivo:
-            fallos.append(f"{estado}, {'con' if fluido else 'sin'} fluido: {peor['pagina']} "
-                          f"gasta {peor['cpu']} % de un núcleo; el objetivo es {objetivo} %")
+        peor = max(((clave[1], medida) for clave, medida in medidas.items()
+                    if clave[0] == estado and clave[2] == fluido),
+                   key=lambda par: par[1]["media"], default=None)
+        if peor and peor[1]["media"] > objetivo:
+            fallos.append(f"{estado}, {'con' if fluido else 'sin'} fluido: {peor[0]} "
+                          f"gasta {peor[1]['media']} % de un núcleo; el objetivo es {objetivo} %")
     memoria = max(f["rss_mb"] for f in filas)
     if memoria > MEMORIA_MB:
         fallos.append(f"memoria: {memoria} MB; el presupuesto es {MEMORIA_MB} MB")
