@@ -722,12 +722,16 @@ def unranked(result: Result) -> tuple[str, ...]:
 def temperature_limits(cpu) -> tuple[Optional[float], Optional[float]]:
     """The high and critical limits of the processor's temperature, as
     `thermal` takes them: the high one from the maker's sheet only where the
-    sensor declares neither."""
+    sensor declares neither. Where the high one is where the firmware asks
+    for every fan (coretemp's), the test's is the critical one: an i5-4570
+    at 83 °C was said to be above its maximum, 80 °C."""
     from . import thermal
 
     high, critical = thermal.limits(cpu.temp_high_c, cpu.temp_critical_c)
     if high is None and critical is None:
         high = thermal.limit(cpu.temp_sheet_high_c)
+    if cpu.temp_high_is_fans and critical is not None:
+        high = critical
     return high, critical
 
 

@@ -393,16 +393,19 @@ def temperature_difference(delta: Optional[float], fahrenheit: bool = False) -> 
 
 
 def temperature_limits(high: Optional[float], critical: Optional[float],
-                       fahrenheit: bool = False) -> str:
+                       fahrenheit: bool = False, fans: bool = False) -> str:
     """«aviso 70 °C · crítica 75 °C», the limits a part declares, or "".
 
     The same figure twice is one: a part whose max is its crit goes straight
-    to red there, and «aviso» would promise a warning before it.
+    to red there, and «aviso» would promise a warning before it. With `fans`,
+    the high one is where the firmware asks for every fan
+    (`thermal.max_is_fan_point`), and it says so.
     """
     if high is not None and high == critical:
         high = None
+    high_key = "temp.limit.fans" if fans else "temp.limit.high"
     parts = [_(key).format(v=temperature_whole(value, fahrenheit))
-             for key, value in (("temp.limit.high", high), ("temp.limit.critical", critical))
+             for key, value in ((high_key, high), ("temp.limit.critical", critical))
              if value is not None]
     return " · ".join(parts)
 
@@ -1805,10 +1808,12 @@ def cpu_test_unranked(result) -> str:
 
 def cpu_test_hot_now(cpu, fahrenheit: bool = False) -> str:
     """While a test runs, that the processor is past the high limit its
-    sensor declares: the test goes on, and it can be cancelled."""
+    sensor declares: the test goes on, and it can be cancelled. Not past
+    coretemp's, where the firmware asks for every fan: that's no limit, and
+    at the critical one the test stops by itself."""
     from . import cputest, thermal
 
-    if cpu.temp_level != thermal.HIGH:
+    if cpu.temp_level != thermal.HIGH or cpu.temp_high_is_fans:
         return ""
     high, _critical = cputest.temperature_limits(cpu)
     if high is None:

@@ -713,8 +713,12 @@ class HomePage(ScrollPage):
         lecturas = []
         cpu = snapshot.cpu
         if (grados := cpu.temperature_c) is not None:
+            # Where its high limit is where the firmware asks for every fan
+            # (coretemp's), its room is measured to the critical one, its
+            # junction's maximum; its colour still turns at the first.
+            high = None if cpu.temp_high_is_fans else cpu.temp_high_c
             lecturas.append(("cpu", _("home.temp.cpu"), grados, cpu.temp_level,
-                             thermal.headroom(grados, cpu.temp_high_c, cpu.temp_critical_c,
+                             thermal.headroom(grados, high, cpu.temp_critical_c,
                                               cpu.temp_sheet_high_c)))
         grafica = (snapshot.gpus[snapshot.working_gpu] if snapshot.gpus else None)
         if grafica is not None and (grados := grafica.temp_c) is not None:

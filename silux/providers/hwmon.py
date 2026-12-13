@@ -1404,6 +1404,7 @@ class HwmonSensors(Provider):
         if declared:
             draft.cpu_extra["temp_high_c"] = declared[0].high
             draft.cpu_extra["temp_critical_c"] = declared[0].critical
+            draft.cpu_extra["temp_high_is_fans"] = thermal.max_is_fan_point(declared[0].chip)
         elif sheet := [s.sheet_high for s in by_role[source if package else "core"]
                        if s.sheet_high is not None]:
             draft.cpu_extra["temp_sheet_high_c"] = sheet[0]

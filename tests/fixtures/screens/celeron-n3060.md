@@ -33,7 +33,7 @@ Ocupado 16.4 GB · Libre 453 GB · Reservado 34.2 GB · Intercambio 8.9 GB · Si
 ### Temperaturas
 
 Procesador 39.5 °C
-a 51 °C de su límite (90 °C, aviso)
+a 51 °C de su límite (90 °C, crítico)
 
 ### Red
 

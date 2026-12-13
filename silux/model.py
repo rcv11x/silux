@@ -401,6 +401,10 @@ class CpuInfo:
     # The limits its sensor declares for `temperature_c`, or None.
     temp_high_c: Optional[float] = None
     temp_critical_c: Optional[float] = None
+    # Whether that high one is where the firmware asks for every fan
+    # (coretemp's, `thermal.max_is_fan_point`), not a limit: the processor's
+    # is the critical one.
+    temp_high_is_fans: bool = False
     # The maximum on the maker's sheet (AMD's Tjmax on amd.com), only where
     # the sensor declares none and the sheet's figure is comparable with it.
     temp_sheet_high_c: Optional[float] = None

@@ -793,10 +793,11 @@ class TestTheSection(Case):
         from silux import thermal
 
         section, _report = self.running()
-        intel = shared_snapshot(EQUIPOS / "i5-10400-turbo")
-        high, _critical = cputest.temperature_limits(intel.cpu)
+        # The 5800X3D's limit is its AMD sheet's Tjmax, a maximum.
+        amd = shared_snapshot(EQUIPOS / "5800x3d")
+        high, _critical = cputest.temperature_limits(amd.cpu)
         self.assertIsNotNone(high)
-        hot = _hotter(intel, high + 2 - intel.cpu.temperature_c)
+        hot = _hotter(amd, high + 2 - amd.cpu.temperature_c)
         self.assertEqual(hot.cpu.temp_level, thermal.HIGH)
         section._run.take(hot)
         section.apply(hot)
@@ -804,8 +805,22 @@ class TestTheSection(Case):
         self.assertEqual(section.hot.full_text(), "⚠ " + render.cpu_test_hot_now(hot.cpu))
         self.assertIn(render.temperature_whole(high), section.hot.full_text())
         self.assertFalse(section._run.cancelling)
-        section.apply(intel)
+        section.apply(amd)
         self.assertEqual(section.hot.full_text(), "")
+
+    def test_past_coretemps_fan_point_it_says_nothing(self):
+        """coretemp's high one is where the firmware asks for every fan, no
+        limit: past it, amber, no warning (test_coretemp_fan_point)."""
+        from silux import thermal
+
+        section, _report = self.running()
+        intel = shared_snapshot(EQUIPOS / "i5-10400-turbo")
+        hot = _hotter(intel, intel.cpu.temp_high_c + 2 - intel.cpu.temperature_c)
+        self.assertEqual(hot.cpu.temp_level, thermal.HIGH)
+        section._run.take(hot)
+        section.apply(hot)
+        self.assertEqual(section.hot.full_text(), "")
+        self.assertFalse(section._run.cancelling)
 
     def test_at_its_critical_temperature_it_stops_and_says_why(self):
         section, _report = self.running()

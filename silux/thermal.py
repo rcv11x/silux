@@ -39,6 +39,19 @@ def from_the_driver(chip: str, which: str) -> bool:
     return which in DRIVER_CONSTANTS.get(chip, ())
 
 
+# A `max` that is where the firmware asks for every fan, not a limit of the
+# part: coretemp's `tempX_max`, «All cooling devices should be turned on»,
+# while its `tempX_crit` is the «Maximum junction temperature»
+# (Documentation/hwmon/coretemp.rst, Linux 7.3). It still colours a reading
+# from there; it isn't called a maximum, and nothing is measured against it.
+FAN_POINT_CHIPS = frozenset({"coretemp"})
+
+
+def max_is_fan_point(chip: Optional[str]) -> bool:
+    """Whether `chip`'s `max` is a fan point (`FAN_POINT_CHIPS`)."""
+    return chip in FAN_POINT_CHIPS
+
+
 def limit(celsius: Optional[float]) -> Optional[float]:
     """A declared limit, or None if it's one nobody filled."""
     if celsius is None or not 0 < celsius <= CEILING_C:

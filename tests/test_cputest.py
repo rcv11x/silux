@@ -1115,22 +1115,27 @@ class TestTheTemperature(unittest.TestCase):
 
         intel = shared_snapshot(EQUIPOS / "i5-10400-turbo")
         conditions = cputest.Watch(intel).conditions()
+        _fans, critical = thermal.limits(intel.cpu.temp_high_c, intel.cpu.temp_critical_c)
+        self.assertIsNotNone(critical)
+        # coretemp's high one is where the firmware asks for every fan: the
+        # test's is the critical one (test_coretemp_fan_point).
+        self.assertTrue(intel.cpu.temp_high_is_fans)
         self.assertEqual((conditions["temperature_high_c"], conditions["temperature_critical_c"]),
-                         thermal.limits(intel.cpu.temp_high_c, intel.cpu.temp_critical_c))
-        self.assertIsNotNone(conditions["temperature_critical_c"])
+                         (critical, critical))
 
     def test_only_the_declared_critical_one_stops_it(self):
         from silux import thermal
         from tests.test_equipos import EQUIPOS, shared_snapshot
 
         intel = shared_snapshot(EQUIPOS / "i5-10400-turbo")
-        high, critical = cputest.temperature_limits(intel.cpu)
+        _high, critical = cputest.temperature_limits(intel.cpu)
         self.assertFalse(cputest.critical(intel))
-        if high is not None:
-            hot = dataclasses.replace(intel, cpu=dataclasses.replace(intel.cpu,
-                                                                     package_temp_c=high + 1))
-            self.assertEqual(hot.cpu.temp_level, thermal.HIGH)
-            self.assertFalse(cputest.critical(hot))
+        # Past where the firmware asks for every fan: amber, and it goes on.
+        fans = intel.cpu.temp_high_c
+        hot = dataclasses.replace(intel, cpu=dataclasses.replace(intel.cpu,
+                                                                 package_temp_c=fans + 1))
+        self.assertEqual(hot.cpu.temp_level, thermal.HIGH)
+        self.assertFalse(cputest.critical(hot))
         burning = dataclasses.replace(intel, cpu=dataclasses.replace(intel.cpu,
                                                                      package_temp_c=critical))
         self.assertTrue(cputest.critical(burning))

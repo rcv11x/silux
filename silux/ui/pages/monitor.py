@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ... import registro, render
+from ... import registro, render, thermal
 from ...i18n import _
 from ...model import Sensor, SensorKind, Snapshot
 from ...providers.hwmon import ACPI_ZONES_CHIP, THINKPAD_EC_CHIP
@@ -499,8 +499,12 @@ class MonitorPage(ScrollPage):
             shown = lambda v: f"{v:g} {sensor.unit}"
         if sensor.low is not None:
             limits.append(_("sensors.limit.low").format(v=shown(sensor.low)))
+        # coretemp's high one is where the firmware asks for every fan, not
+        # a maximum (`thermal.max_is_fan_point`).
+        fan_point = thermal.max_is_fan_point(sensor.chip)
         if sensor.high is not None:
-            limits.append(_("sensors.limit.high").format(v=shown(sensor.high)))
+            limits.append(_("temp.limit.fans" if fan_point
+                            else "sensors.limit.high").format(v=shown(sensor.high)))
         if sensor.critical is not None:
             limits.append(_("sensors.limit.crit").format(v=shown(sensor.critical)))
         if not limits and sensor.sheet_high is not None:
@@ -520,7 +524,8 @@ class MonitorPage(ScrollPage):
         if sensor.alarm_level == "crítico":
             lines.append(_("sensors.alarm.crit"))
         elif sensor.alarm_level == "alto":
-            lines.append(_("sensors.alarm.high" if sensor.high is not None
+            lines.append(_("sensors.alarm.fans" if fan_point and sensor.high is not None
+                           else "sensors.alarm.high" if sensor.high is not None
                            else "sensors.alarm.sheet"))
         if discarded := self._tracker.discarded(sensor.key):
             lines.append(render.counted("sensors.lone.discarded", discarded))

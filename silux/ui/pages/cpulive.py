@@ -236,7 +236,7 @@ class CpuLiveSection(QWidget):
         self.tile_temp.set_unit(unit)
         paint_level(self.tile_temp.value, cpu.temp_level)
         limits = render.temperature_limits(cpu.temp_high_c, cpu.temp_critical_c,
-                                           self._prefs.fahrenheit)
+                                           self._prefs.fahrenheit, fans=cpu.temp_high_is_fans)
         if limits:
             self.tile_temp.set_tooltip(_("temp.limits.declared").format(limites=limits))
         elif cpu.temp_sheet_high_c is not None:
