@@ -18,6 +18,9 @@ que hace falta.
 
 ### 🐛 Arreglos
 
+- En un AMD con gráfica integrada, Sensores dice de dónde sale cada «Paquete»: «Paquete (RAPL)» el del procesador y «Paquete (PPT)» el de la gráfica, que son dos cuentas distintas
+- Cuando la temperatura del procesador sale de una zona ACPI del firmware y no de su propio sensor, la cifra lo dice al pasar el ratón; y CPU dice lo que dice el kernel que corre: que aún no conoce el procesador, o que tiene k10temp y falta cargarlo
+
 - En un Intel, los 80 °C (o los que sean) de `coretemp` ya no se llaman «máximo»: son el punto en que el firmware pide todos los ventiladores. La prueba del procesador compara con su temperatura crítica y no marca la cifra con ⚠ por pasar de ellos, e Inicio mide lo que le queda hasta la crítica
 - Un pendrive o una tarjeta en un lector USB ya no pide permisos para una temperatura y un diagnóstico que no tiene
 - En un AMD con dos tipos de núcleo, la frecuencia máxima de la ficha de AMD sale solo en los más rápidos; los otros dicen la suya
