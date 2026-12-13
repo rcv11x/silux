@@ -176,7 +176,9 @@ def _en_un_volcado(ruta: pathlib.Path, relativa: str) -> list[str]:
         return []
     if nombre in _SERIES_EN_VOLCADOS:
         valor = _read(ruta)
-        if valor.strip("0-: \n"):
+        # A SCSI serial is padded with NUL (a USB card reader's, zeroed, ends
+        # in four), and str.strip() doesn't take NUL for whitespace.
+        if valor.strip("0-: \n\x00"):
             return [f"un {nombre} sin poner a cero"]
     if nombre == "hostname" and relativa.endswith("kernel/hostname"):
         if _read(ruta) not in _NOMBRES_DE_EQUIPO_FALSOS:

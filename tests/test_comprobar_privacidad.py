@@ -178,6 +178,13 @@ class TestLosVolcados(unittest.TestCase):
         self.assertTrue(self._en("serial", b"S5GXNX0R123456\n"))
         self.assertEqual(self._en("serial", b"00000000000000\n"), [])
 
+    def test_a_serial_padded_with_nul(self):
+        """A USB card reader's SCSI serial, zeroed, as a CachyOS machine
+        sent it: twelve zeros, four NULs and a newline. NUL is padding, not
+        a number; a real serial before the NULs is still caught."""
+        self.assertEqual(self._en("serial", b"000000000000\x00\x00\x00\x00\n"), [])
+        self.assertTrue(self._en("serial", b"S5GXNX0R\x00\x00\x00\x00\n"))
+
     def test_un_monitor_con_su_numero(self):
         edid = bytearray(128)
         edid[12:16] = (123456).to_bytes(4, "little")
