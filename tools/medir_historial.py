@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""What the charts' history costs (rule 7): how big its file grows, what
-writing a batch costs, and what reading a long stretch costs.
+"""What the charts' history costs (rule 7): how big its file grows, tier by
+tier, what writing a batch costs, and what reading a long stretch costs.
 
     python3 tools/medir_historial.py                # the series of a real session
     python3 tools/medir_historial.py --series 60    # or as many as said
@@ -11,9 +11,12 @@ temporary folder.
 - **The series**: as many as a real session keeps on this machine, counted
   by opening the window without a screen for a few samples with a history
   (`--series N` to skip that).
-- **Size**: the file at its steady state, written for real: 24 hours of a
-  point a second, 30 days of a point a minute and a year of a point an hour,
-  for every series. Divided by the tiers, what a day of use adds.
+- **Size**: the file at its steady state, written for real tier by tier
+  (24 hours of a point a second, 30 days of a point a minute and a year of a
+  point an hour, for every series), with what each tier weighs. From that,
+  what the file grows by each day until it is full: the first day fills the
+  seconds; each day after adds a day of minutes and one of hours until the
+  30th, and one of hours until a year. Then it stays.
 - **Writing**: a batch of the writer (`FLUSH_S` seconds of every series), on
   that full file, and a sweep (rolling up and letting go), mean and worst.
 - **Reading**: 4 hours from the seconds in 450 stretches (a big view at
@@ -41,14 +44,15 @@ from silux import history_store  # noqa: E402
 from silux.history_store import FILE_NAME, TIERS, HistoryStore  # noqa: E402
 
 NOW = float(int(time.time()) // 3600 * 3600)
+DAY = 24 * 3600
 
 
-def session_series(samples: int = 6) -> int:
-    """How many series a real session hands to the history: the window,
-    without a screen, with a history in a temporary folder."""
+def session_keys(samples: int = 6) -> list[tuple[str, str]]:
+    """The series a real session hands to the history, with their units:
+    the window, without a screen, with a history in a temporary folder."""
     with tempfile.TemporaryDirectory(prefix="silux-medir-historial-") as data:
         code = (
-            "import os, sys, time; sys.path.insert(0, %r)\n"
+            "import json, os, sys, time; sys.path.insert(0, %r)\n"
             "from silux.ui import app as appmod\n"
             "from silux.collector import Collector\n"
             "from silux.history_store import HistoryStore\n"
@@ -60,7 +64,8 @@ def session_series(samples: int = 6) -> int:
             "    window._on_sample(c.snapshot()); app.processEvents(); time.sleep(1.0)\n"
             "store.close()\n"
             "import sqlite3; db = sqlite3.connect(store.path)\n"
-            "print(db.execute('SELECT count(*) FROM series').fetchone()[0], flush=True)\n"
+            "print(json.dumps(db.execute('SELECT key, unit FROM series ORDER BY id')"
+            ".fetchall()), flush=True)\n"
             "os._exit(0)\n") % (str(RAIZ), samples)
         env = dict(os.environ, QT_QPA_PLATFORM="offscreen", XDG_DATA_HOME=data,
                    XDG_CONFIG_HOME=data)
@@ -68,42 +73,83 @@ def session_series(samples: int = 6) -> int:
                              text=True, cwd=RAIZ, timeout=300)
         if out.returncode != 0:
             raise SystemExit(f"counting the series failed:\n{out.stderr[-2000:]}")
-        return int(out.stdout.strip().splitlines()[-1])
+        return [tuple(pair) for pair in json.loads(out.stdout.strip().splitlines()[-1])]
 
 
-def fill(path: pathlib.Path, series: int) -> dict[str, int]:
-    """The steady state, written straight into the tables: every tier full
-    for every series, with values that change as a real series does."""
+def add_series(path: pathlib.Path, keys: list[tuple[str, str]]) -> list[int]:
+    """The series, by key and unit, into an empty file: their ids."""
+    connection = sqlite3.connect(path)
+    with connection:
+        ids = [connection.execute("INSERT INTO series (key, unit) VALUES (?, ?)", pair).lastrowid
+               for pair in keys]
+    connection.close()
+    return ids
+
+
+def _file_bytes(connection: sqlite3.Connection, path: pathlib.Path) -> int:
+    connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    return path.stat().st_size
+
+
+def fill(path: pathlib.Path, ids: list[int], now: float) -> dict[str, dict]:
+    """The steady state, written straight into the tables up to `now`, one
+    tier at a time: every tier full for each of `ids`, with values that
+    change as a real series does. What each tier holds, what the file grew
+    by with it, and how long it keeps."""
     rng = random.Random(13)
     connection = sqlite3.connect(path)
-    counts = {}
-    with connection:
-        for s in range(series):
-            connection.execute("INSERT INTO series (key, unit) VALUES (?, ?)",
-                               (f"series/{s}", "%"))
-        for tier in TIERS:
-            first = int(NOW) - tier.keep
-            rows = 0
-            batch = []
-            for s in range(1, series + 1):
-                value = 50.0
-                for t in range(first, int(NOW), tier.step):
-                    value = min(100.0, max(0.0, value + rng.uniform(-2, 2)))
-                    spread = 0.0 if tier.step == 1 else rng.uniform(0, 10)
-                    batch.append((s, t, value - spread, value, value + spread, tier.step))
-                    if len(batch) >= 50_000:
-                        connection.executemany(
-                            f"INSERT INTO {tier.table} VALUES (?, ?, ?, ?, ?, ?)", batch)
-                        rows += len(batch)
-                        batch.clear()
-            connection.executemany(f"INSERT INTO {tier.table} VALUES (?, ?, ?, ?, ?, ?)", batch)
-            rows += len(batch)
-            counts[tier.table] = rows
-        connection.execute("INSERT OR REPLACE INTO rolled VALUES ('minutes', ?)", (int(NOW),))
-        connection.execute("INSERT OR REPLACE INTO rolled VALUES ('hours', ?)", (int(NOW),))
+    tiers = {}
+    size = _file_bytes(connection, path)
+    for tier in TIERS:
+        first = int(now) - tier.keep
+        rows = 0
+        batch = []
+        for s in ids:
+            value = 50.0
+            for t in range(first, int(now), tier.step):
+                value = min(100.0, max(0.0, value + rng.uniform(-2, 2)))
+                spread = 0.0 if tier.step == 1 else rng.uniform(0, 10)
+                batch.append((s, t, value - spread, value, value + spread, tier.step))
+                if len(batch) >= 50_000:
+                    connection.executemany(
+                        f"INSERT INTO {tier.table} VALUES (?, ?, ?, ?, ?, ?)", batch)
+                    rows += len(batch)
+                    batch.clear()
+        connection.executemany(f"INSERT INTO {tier.table} VALUES (?, ?, ?, ?, ?, ?)", batch)
+        rows += len(batch)
+        connection.commit()
+        grown = _file_bytes(connection, path)
+        tiers[tier.table] = {"rows": rows, "bytes": grown - size, "keep_s": tier.keep}
+        size = grown
+    for tier in TIERS[1:]:
+        connection.execute("INSERT OR REPLACE INTO rolled VALUES (?, ?)", (tier.table, int(now)))
+    connection.commit()
     connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     connection.close()
-    return counts
+    return tiers
+
+
+def growth(tiers: dict[str, dict]) -> list[tuple[int, int, float]]:
+    """What the file grows by each day until it is full, in bytes, as
+    stretches of days that grow alike: (first day, last day, bytes a day).
+    A tier that keeps K days fills over the first K, a K-th of itself a day;
+    the seconds keep one, so the first day fills them."""
+    stretches, first = [], 1
+    for last in sorted({round(t["keep_s"] / DAY) for t in tiers.values()}):
+        per_day = sum(t["bytes"] / (t["keep_s"] / DAY) for t in tiers.values()
+                      if t["keep_s"] / DAY >= last)
+        stretches.append((first, last, per_day))
+        first = last + 1
+    return stretches
+
+
+def _kept(keep_s: int) -> str:
+    days = keep_s / DAY
+    return "24 h" if days == 1 else f"{days:g} days"
+
+
+def _days(first: int, last: int) -> str:
+    return f"day {first}" if first == last else f"days {first}-{last}"
 
 
 def timed(action, times: int) -> tuple[float, float]:
@@ -116,27 +162,27 @@ def timed(action, times: int) -> tuple[float, float]:
     return statistics.mean(found), max(found)
 
 
-def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--series", type=int, help="as many series as this (else counted)")
-    parser.add_argument("--json", help="keeps the figures")
-    args = parser.parse_args(argv)
-    series = args.series or session_series()
-    print(f"series: {series}" + ("" if args.series else " (a real session on this machine)"))
-
+def size_and_speed(series: int, counted: bool) -> dict:
+    """The file at its steady state, a batch, a sweep and the reads."""
+    print(f"series: {series}" + (" (a real session on this machine)" if counted else ""))
     with tempfile.TemporaryDirectory(prefix="silux-medir-historial-") as folder:
         clock = lambda: NOW  # noqa: E731
         store = HistoryStore(pathlib.Path(folder), clock=clock)
         store.close()
         path = pathlib.Path(folder) / FILE_NAME
+        ids = add_series(path, [(f"series/{s}", "%") for s in range(series)])
         started = time.perf_counter()
-        counts = fill(path, series)
-        print(f"filled in {time.perf_counter() - started:.0f} s: "
-              + ", ".join(f"{t} {n:,}" for t, n in counts.items()))
+        tiers = fill(path, ids, NOW)
+        print(f"filled in {time.perf_counter() - started:.0f} s")
         size = path.stat().st_size
-        per_day = size / (1 + 30 + 365 / 24)   # what each tier's day weighs, roughly
-        print(f"steady state: {size / 1e6:.1f} MB "
-              f"(24 h of seconds, 30 days of minutes, a year of hours)")
+        print(f"steady state: {size / 1e6:.1f} MB")
+        for name, tier in tiers.items():
+            print(f"  {name}: {tier['rows']:,} rows, {tier['bytes'] / 1e6:.1f} MB "
+                  f"({_kept(tier['keep_s'])})")
+        stretches = growth(tiers)
+        print("growing until full: " + "; ".join(
+            f"{_days(first, last)}, {per_day / 1e6:.2f} MB a day"
+            for first, last, per_day in stretches))
 
         writer = sqlite3.connect(path)
         writer.execute("PRAGMA journal_mode = WAL")
@@ -166,8 +212,7 @@ def main(argv=None) -> int:
         reader = HistoryStore.__new__(HistoryStore)
         reader.path, reader._clock, reader.mode, reader._reader = path, clock, "read", None
         reads = {}
-        for name, span in (("4 h", 4 * 3600), ("30 days", 30 * 24 * 3600),
-                           ("a year", 364 * 24 * 3600)):
+        for name, span in (("4 h", 4 * 3600), ("30 days", 30 * DAY), ("a year", 364 * DAY)):
             mean, worst = timed(lambda: reader.read("series/0", "%", NOW - span, NOW, 450), 10)
             got = len(reader.read("series/0", "%", NOW - span, NOW, 450).buckets)
             reads[name] = (mean, worst)
@@ -175,11 +220,25 @@ def main(argv=None) -> int:
                   f"{worst:.1f} ms worst")
         reader._reader.close()
 
-    figures = {"series": series, "steady_mb": round(size / 1e6, 1),
-               "batch_ms": round(write_mean, 2), "batch_worst_ms": round(write_worst, 2),
-               "sweep_ms": round(sweep_mean, 1),
-               "read_ms": {k: round(v[0], 1) for k, v in reads.items()},
-               "rows": counts, "per_day_mb_rough": round(per_day / 1e6, 2)}
+    return {"series": series, "steady_mb": round(size / 1e6, 1),
+            "tiers": {name: {"rows": t["rows"], "mb": round(t["bytes"] / 1e6, 2)}
+                      for name, t in tiers.items()},
+            "growth_mb_a_day": [{"days": _days(first, last), "mb": round(per_day / 1e6, 3)}
+                                for first, last, per_day in stretches],
+            "batch_ms": round(write_mean, 2), "batch_worst_ms": round(write_worst, 2),
+            "sweep_ms": round(sweep_mean, 1), "sweep_worst_ms": round(sweep_worst, 1),
+            "read_ms": {k: round(v[0], 1) for k, v in reads.items()}}
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--series", type=int, help="as many series as this (else counted)")
+    parser.add_argument("--json", help="keeps the figures")
+    args = parser.parse_args(argv)
+    if args.series:
+        figures = size_and_speed(args.series, counted=False)
+    else:
+        figures = size_and_speed(len(session_keys()), counted=True)
     if args.json:
         pathlib.Path(args.json).write_text(json.dumps(figures, indent=1))
     return 0
