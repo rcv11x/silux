@@ -74,12 +74,16 @@ class GpuApis(Provider):
         return True
 
     @staticmethod
-    def _note_the_silent(draft: Draft, failed: dict, drivers_said: Optional[dict] = None) -> None:
+    def _note_the_silent(draft: Draft, failed: dict, drivers_said: Optional[dict] = None,
+                         no_vulkan: bool = False) -> None:
         """The libraries that gave no answer, each with the step it stopped
         at, and what their drivers wrote, for the report. An answer recorded
         before this was kept has no steps: nothing is said of it, as nothing
-        is known."""
+        is known. `no_vulkan`: Vulkan's query answered with no device, which
+        it does without a step (`gpuapi.vulkan`): said as OpenCL's absence."""
         said = []
+        if no_vulkan and "vulkan" not in failed:
+            said.append(_("prov.apis.novulkan"))
         for api, step in failed.items():
             if api not in API_NAMES or step not in API_STEPS:
                 continue
@@ -125,7 +129,9 @@ class GpuApis(Provider):
             return
 
         draft.capabilities.add("gpu-apis")
-        self._note_the_silent(draft, data.get("failed") or {}, data.get("failed_said"))
+        # Only where the answer has the list: one recorded before is unknown.
+        self._note_the_silent(draft, data.get("failed") or {}, data.get("failed_said"),
+                              no_vulkan="vulkan" in data and not vulkan)
         primary = _primary_index(draft.gpus)
         processors = frozenset(" ".join((entry.get("brand") or "").split())
                                for entry in draft.types.values())

@@ -243,7 +243,7 @@ Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades 
 | Virtual-1 | Red Hat QEMU Monitor | 1280 × 800 | 75 Hz |  | — |  |
 
 > **Bibliotecas gráficas que no contestaron**
-> Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no da ningún códec.
+> Sin Vulkan: ningún driver instalado ve una gráfica de este equipo. Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no da ningún códec.
 
 ## Almacenamiento
 
@@ -493,7 +493,7 @@ SENSORES · 9 en 3 dispositivos
 
 **Datos que faltan:**
 
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no da ningún códec. (opencl=platforms, vaapi=codecs)
+- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin Vulkan: ningún driver instalado ve una gráfica de este equipo. Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no da ningún códec. (opencl=platforms, vaapi=codecs)
 - `cpu.clocks.current_hz` (este equipo no lo expone): El hipervisor no expone la frecuencia del procesador.
 - `cpu.temp_c` (este equipo no lo expone): El hipervisor no expone la temperatura del procesador.
 - `cpu.power` (este equipo no lo expone): Esta CPU no expone contadores de energía RAPL.

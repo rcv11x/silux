@@ -1728,6 +1728,7 @@
   "prov.apis.none": "No hay ninguna biblioteca de OpenGL, Vulkan ni OpenCL que preguntar.",
   "prov.apis.none.hint": "Suele ser una máquina sin entorno gráfico instalado. Las trae el driver: mesa, vulkan-radeon, vulkan-intel o el paquete de NVIDIA.",
   "prov.apis.noopencl": "Sin OpenCL: no hay ningún driver instalado.",
+  "prov.apis.novulkan": "Sin Vulkan: ningún driver instalado ve una gráfica de este equipo.",
   "prov.apis.step.codecs": "su driver no da ningún códec",
   "prov.apis.step.context": "su driver no dio un contexto",
   "prov.apis.step.devices": "sus drivers no ven ninguna tarjeta",
