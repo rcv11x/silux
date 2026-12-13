@@ -295,10 +295,7 @@ Disponible 29.9 GiB · sin intercambio
 - Formato: UDIMM
 - Banco: (necesita permisos)
 
-El chip SPD del módulo 1 no declara la fecha de fabricación.
-El chip SPD del módulo 2 no declara la fecha de fabricación.
-El chip SPD del módulo 3 no declara la fecha de fabricación.
-El chip SPD del módulo 4 no declara la fecha de fabricación.
+Los chips SPD de los módulos 1, 2, 3 y 4 no declaran la fecha de fabricación.
 
 ### Perfiles y temporizaciones
 

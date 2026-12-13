@@ -264,8 +264,7 @@ Disponible 25.0 GiB · intercambio 37.7 MiB de 8.0 GiB
 - Fabricado: semana 49 de 2022
 - Banco: (necesita permisos)
 
-El chip SPD del módulo 1 no declara la referencia.
-El chip SPD del módulo 2 no declara la referencia.
+Los chips SPD de los módulos 1 y 2 no declaran la referencia.
 
 ### Perfiles y temporizaciones
 

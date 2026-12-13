@@ -1396,6 +1396,7 @@
   "memory.na.soldered": "{campos} salen del chip SPD de cada módulo, y la memoria soldada en la placa no lo lleva.",
   "memory.na.spd.partial": "{campos} están en las páginas del chip SPD que este equipo no deja leer: para pasar de la primera a las demás el driver tiene que escribir en el chip, y el equipo lo impide.",
   "memory.na.undeclared": "El chip SPD del módulo {n} no declara {fields}.",
+  "memory.na.undeclared.many": "Los chips SPD de los módulos {n} no declaran {fields}.",
   "memory.na.vendor": "el fabricante",
   "memory.na.voltage": "el voltaje",
   "memory.na.voltage.overmax": "Van por encima del máximo oficial del {model} ({mts} MT/s), con un perfil rápido o ajustadas a mano: su voltaje real puede ser otro que el que dice la BIOS.",

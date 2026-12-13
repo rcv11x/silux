@@ -855,6 +855,9 @@ class MemoryPage(ScrollPage):
             else:
                 pies.append(not_read)
         no_chips_field = False
+        # Modules missing the same fields go in one sentence: two Corsair
+        # modules said the same twice.
+        by_fields: dict[tuple, list] = {}
         for number, keys in undeclared:
             # DDR2's SPD has no field for the chips' maker: not undeclared.
             if "memory.field.chips" in keys and any(
@@ -862,9 +865,12 @@ class MemoryPage(ScrollPage):
                 keys = [k for k in keys if k != "memory.field.chips"]
                 no_chips_field = True
             if keys:
-                pies.append(_("memory.na.undeclared").format(
-                    n=number, fields=render.enumeration(
-                        [_(SPD_DECLARES[key]) for key in keys], "list.nor")))
+                by_fields.setdefault(tuple(keys), []).append(number)
+        for keys, numbers in by_fields.items():
+            fields = render.enumeration([_(SPD_DECLARES[key]) for key in keys], "list.nor")
+            pies.append(_("memory.na.undeclared" if len(numbers) == 1
+                          else "memory.na.undeclared.many").format(
+                n=render.enumeration([str(n) for n in numbers]), fields=fields))
         if no_chips_field:
             pies.append(_("memory.na.ddr2.chips"))
         if sin_spd_soldada:

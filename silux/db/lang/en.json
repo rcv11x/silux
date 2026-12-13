@@ -1396,6 +1396,7 @@
   "memory.na.soldered": "{campos} come from each module's SPD chip, and memory soldered on the board has none.",
   "memory.na.spd.partial": "{campos} are on the SPD chip's pages this machine doesn't let be read: moving past the first one takes a write to the chip, and the machine blocks it.",
   "memory.na.undeclared": "Module {n}'s SPD chip doesn't declare {fields}.",
+  "memory.na.undeclared.many": "The SPD chips of modules {n} don't declare {fields}.",
   "memory.na.vendor": "the maker",
   "memory.na.voltage": "the voltage",
   "memory.na.voltage.overmax": "They run above the official maximum of the {model} ({mts} MT/s), with a fast profile or set by hand: their real voltage may differ from what the BIOS says.",
