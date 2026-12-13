@@ -21,6 +21,7 @@ from silux import render
 from silux.charts import ChartHistory, Series
 from silux.history_store import HistoryStore
 from silux.i18n import _
+from silux.ui.history_view import SPAN_KEYS
 from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
@@ -69,14 +70,23 @@ class _ViewTest(unittest.TestCase):
 
 class TestTheBigView(_ViewTest):
 
+    def marked(self) -> list[str]:
+        return [b.text() for b in self.view._pills.buttons() if b.isChecked()]
+
     def test_a_pill_shows_its_stretch_following_now(self):
         self.pill("history.span.1h").click()
         self.app.processEvents()
         start, end = self.view.window_shown()
         self.assertAlmostEqual(end - start, 3600)
         self.assertTrue(self.view.following)
+        self.assertEqual(self.marked(), [_("history.span.1h")])
         self.assertFalse(self.view.back.isVisible())
         self.assertTrue(self.view.plot._buckets)
+
+    def test_the_button_back_to_now_isnt_named_as_a_pill(self):
+        # Away from now, «En vivo» was twice: the pill (a stretch) and the
+        # button that goes back to now. They do different things.
+        self.assertNotIn(self.view.back.text(), [_(key) for key in SPAN_KEYS.values()])
 
     def test_it_says_the_minimum_mean_and_maximum_in_sight(self):
         self.pill("history.span.4h").click()
@@ -115,18 +125,23 @@ class TestTheBigView(_ViewTest):
                          (min(b.low for b in self.view.plot._buckets),
                           max(b.high for b in self.view.plot._buckets)))
 
-    def test_dragging_goes_back_and_live_comes_back(self):
+    def test_dragging_goes_back_and_now_comes_back_with_the_same_stretch(self):
         self.pill("history.span.30m").click()
         self.view._drag(-1800)
         self.app.processEvents()
         self.assertFalse(self.view.following)
         self.assertTrue(self.view.back.isVisible())
+        # The pill is a stretch: dragging doesn't change it.
+        self.assertEqual(self.marked(), [_("history.span.30m")])
         _start, end = self.view.window_shown()
         self.assertAlmostEqual(end, time.time() - 1800, delta=5)
         self.view.back.click()
         self.app.processEvents()
         self.assertTrue(self.view.following)
         self.assertFalse(self.view.back.isVisible())
+        start, end = self.view.window_shown()
+        self.assertAlmostEqual(end - start, 1800)
+        self.assertEqual(self.marked(), [_("history.span.30m")])
 
     def test_the_wheel_zooms_around_the_pointer(self):
         self.pill("history.span.1h").click()

@@ -1279,7 +1279,7 @@
   "gui.opt.size": "tamaño de la ventana, por ejemplo 1000x700",
   "gui.opt.tab": "la pestaña de Rendimiento que se abre: cpu, memory o disk",
   "gui.opt.welcome": "con --screenshot: la bienvenida encima de la ventana, en su pantalla N (1 o 2)",
-  "history.back": "En vivo",
+  "history.back": "Ahora",
   "history.band": "de {low} a {high}",
   "history.empty": "Sin historial en este tramo.",
   "history.span.15m": "15 min",
