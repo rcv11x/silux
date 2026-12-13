@@ -291,6 +291,35 @@ class TestUpToNow(unittest.TestCase):
         self.assertEqual(sum(b.n for b in view.plot._buckets), 300)
 
 
+class TestALoneStretch(unittest.TestCase):
+
+    def test_its_band_is_a_vertical_line(self):
+        # «7 días» with ten minutes of data: one stretch, drawn as a dot,
+        # while the edges said 2.7 % and 40.2 %. Its band goes up and down.
+        from silux.history_store import Bucket
+        from silux.ui import theme
+        from silux.ui.history_view import HistoryPlot
+
+        app = qt.app()
+        plot = HistoryPlot(theme.palette_for(app, "dark"), render.percent, (0.0, 100.0))
+        self.addCleanup(lambda: qt.close_and_delete(plot))
+        plot.resize(600, 300)
+        plot.show()
+        now = time.time()
+
+        def grab(n: int):
+            plot.set_data([Bucket(now - 300, 10.0, 50.0, 90.0, n)], now - 600, now, 60.0)
+            app.processEvents()
+            return plot.grab().toImage()
+
+        lone, banded = grab(1), grab(5)
+        area = plot._area()
+        low, high = plot._range()
+        x = round(plot._x(now - 300, area))
+        y = round(area.bottom() - (80.0 - low) / (high - low) * area.height())
+        self.assertNotEqual(lone.pixel(x, y), banded.pixel(x, y))
+
+
 class TestThePillsInANarrowWindow(unittest.TestCase):
     """The title, the pills and «Ahora», in a window at the narrowest it
     allows, in every density and with the largest font: none on another,
