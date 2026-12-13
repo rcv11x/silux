@@ -33,9 +33,10 @@ Spanish, the project's original language.
    from a source of truth (the kernel, Mesa, `pci.ids`, the maker's sheet),
    cited in the code with its version.
 6. **Silux doesn't disturb the machine.** It never wakes sleeping hardware,
-   stays within its CPU and memory budget, and asks for permissions only
-   when a datum on the open page needs them. What runs as root reads and
-   never writes.
+   stays within its budget (200 MB of memory, a warning past 180, and the
+   CPU of [docs/rendimiento.md](docs/rendimiento.md)), and asks for
+   permissions only when a datum on the open page needs them. What runs as
+   root reads and never writes.
 7. **Propose before building** anything big (a page, a provider, another
    architecture) and anything that touches the privileged helper or the
    Rust code.
