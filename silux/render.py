@@ -1602,13 +1602,23 @@ def instant(timestamp: float) -> str:
 
 def time_mark(timestamp: float, step: float) -> str:
     """A time mark under a curve whose marks go every `step` seconds:
-    «21:33:15» under a minute, «21:30» under a day, «13/12» from a day."""
+    «21:33:15» under a minute, «21:30» under a day, and from a day the date
+    as each language writes it without doubt: «13/12», «13 Dec» (an
+    English reader takes «07/12» for the 12th of July). The month's name
+    is Silux's, not the system locale's."""
     then = time.localtime(timestamp)
     if step < 60:
         return time.strftime("%H:%M:%S", then)
     if step < 24 * 3600:
         return time.strftime("%H:%M", then)
-    return time.strftime("%d/%m", then)
+    return _("history.mark.day").format(day=then.tm_mday, month=then.tm_mon,
+                                        month_name=_(MONTH_KEYS[then.tm_mon - 1]))
+
+
+# The months' short names, written out so the language tools see each key.
+MONTH_KEYS = ("history.month.1", "history.month.2", "history.month.3", "history.month.4",
+              "history.month.5", "history.month.6", "history.month.7", "history.month.8",
+              "history.month.9", "history.month.10", "history.month.11", "history.month.12")
 
 
 # Why checking for or installing a new version failed, by `UpdateError.code`.

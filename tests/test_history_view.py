@@ -428,6 +428,18 @@ class TestTheTimeMarks(unittest.TestCase):
         self.assertTrue(all(datetime.datetime.fromtimestamp(at).hour == 0 for at, _text in found))
         self.assertEqual(found[-1][1], render.time_mark(found[-1][0], 24 * 3600))
 
+    def test_a_week_names_the_month_in_english(self):
+        # «07/12» is the 7th of December or the 12th of July, depending on
+        # who reads it (the author): in English, «7 Dec».
+        from silux import i18n
+
+        before = i18n.current()
+        self.addCleanup(i18n.set_language, before)
+        i18n.set_language("en")
+        self.assertEqual(self.marks(7 * 24 * 3600)[-1], "13 Dec")
+        i18n.set_language("es")
+        self.assertEqual(self.marks(7 * 24 * 3600)[-1], "13/12")
+
     def test_seconds_only_in_live(self):
         live = self.marks(90)
         self.assertEqual(live[0], "21:33:00")
