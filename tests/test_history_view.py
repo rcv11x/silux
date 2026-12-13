@@ -197,6 +197,17 @@ class TestWithTheMouse(_ViewTest):
                                          render.percent(nearest.high)), reading)
         self.assertNotEqual(plot.grab().toImage(), before)
 
+    def test_the_reading_goes_above_the_curve(self):
+        # It was a box over the top of the curve, hiding the peak under it.
+        self.pill("history.span.1h").click()
+        self.app.processEvents()
+        self.move_to(self.at(0.8))
+        plot = self.view.plot
+        place = plot.readout_rect()
+        self.assertIsNotNone(place)
+        self.assertLessEqual(place.bottom(), plot._area().top())
+        self.assertGreaterEqual(place.top(), 0)
+
     def test_over_a_gap_it_says_nothing(self):
         self.pill("history.span.1h").click()
         self.app.processEvents()
