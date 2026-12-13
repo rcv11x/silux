@@ -237,6 +237,11 @@ def common_words(*texts: Optional[str]) -> frozenset[str]:
     for text in texts:
         if text:
             words.add(text.strip().lower())
+            # Run together too: «Arch Linux» is the «archlinux» Arch
+            # machines are called, and replacing it rewrote Arch's own
+            # os-release and kernel builder in the annex.
+            if len(together := _run_together(text)) >= 3:
+                words.add(together)
             words.update(p for p in re.split(r"[\s/(),\"]+", text.lower()) if len(p) >= 3)
             if (short := short_vendor(text)):
                 words.add(short.lower())
@@ -271,7 +276,14 @@ def is_common_host_name(name: Optional[str], words: frozenset[str]) -> bool:
     if not name:
         return False
     clean = name.strip().lower()
-    return len(clean) <= SHORT_HOST_NAME or clean in words
+    return len(clean) <= SHORT_HOST_NAME or clean in words or _run_together(clean) in words
+
+
+def _run_together(text: str) -> str:
+    """A name with only its letters and digits, lowercased: «Arch Linux»,
+    «arch-linux» and «archlinux» are the same name, and so are Pop!_OS and
+    the «pop-os» its machines are called."""
+    return re.sub(r"[\W_]+", "", text.strip().lower())
 
 
 def _rename(text: Optional[str], changes: dict[str, str]) -> Optional[str]:

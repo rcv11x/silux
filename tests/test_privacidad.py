@@ -10,6 +10,7 @@ cuidaba de esto desde el principio.
 """
 
 import dataclasses
+import pathlib
 import re
 import unittest
 
@@ -350,7 +351,9 @@ class TestElNombreDelEquipoSeBuscaComoNombre(unittest.TestCase):
         from silux.model import Board
         for equipo, aparato in (("thinkpad", "thinkpad"), ("lenovo", "Lenovo LOQ 15IRH8"),
                                 ("arch", "arch fan"), ("debian", "debian (ACPI)"),
-                                ("pc", "pc (ACPI)"), ("linux", "linux sensor")):
+                                ("pc", "pc (ACPI)"), ("linux", "linux sensor"),
+                                # Arch's usual name: «Arch Linux» run together.
+                                ("archlinux", "archlinux (ACPI)")):
             with self.subTest(equipo=equipo):
                 foto = dataclasses.replace(
                     self._foto(equipo, aparato=aparato),
@@ -361,6 +364,24 @@ class TestElNombreDelEquipoSeBuscaComoNombre(unittest.TestCase):
                 tapada = privacidad.anonymize(foto)
                 self.assertEqual(tapada.system.hostname, privacidad.HOST_NAME)
                 self.assertEqual(tapada.sensors[0].device, aparato)
+
+    def test_the_distribution_s_name_run_together_is_everyones(self):
+        """Five Arch machines were called «archlinux», and the annex and the
+        dumps came with Arch's own os-release rewritten: «silux-pc.org» for
+        archlinux.org, «linux@silux-pc» as the kernel's builder. The name
+        in os-release, run together, is the distribution's."""
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            etc = pathlib.Path(tmp) / "etc"
+            etc.mkdir()
+            (etc / "os-release").write_text('NAME="Arch Linux"\nID=arch\n')
+            words = privacidad.machine_words(tmp)
+        for name in ("archlinux", "ArchLinux", "arch-linux"):
+            with self.subTest(name=name):
+                self.assertTrue(privacidad.is_common_host_name(name, words))
+        # A person's name is still a person's.
+        self.assertFalse(privacidad.is_common_host_name("portatil-de-ana", words))
 
 
 if __name__ == "__main__":

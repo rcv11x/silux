@@ -350,6 +350,40 @@ class TestNamesOfMachines(unittest.TestCase):
             self.assertNotIn("quitados", manifest)
 
 
+class TestTheDistributionsNameRunTogether(unittest.TestCase):
+    """Five Arch machines were called «archlinux», and their dumps came with
+    Arch's os-release rewritten («silux-pc.org» for archlinux.org) and the
+    kernel's builder too («linux@silux-pc»). Pop!_OS calls its machines
+    «pop-os», and its os-release names that too."""
+
+    POP_OS = ('NAME="Pop!_OS"\nID=pop\nID_LIKE="ubuntu debian"\n'
+              'BUG_REPORT_URL="https://github.com/pop-os/pop/issues"\n'
+              'LOGO=distributor-logo-pop-os\n')
+
+    def _dumped(self, name, os_release=None):
+        with _machine("qemu-kvm-virtio") as (root, out):
+            _write(root, "/proc/sys/kernel/hostname", name + "\n")
+            if os_release:
+                (root / "etc/os-release").write_text(os_release)
+            before = {f: (root / f).read_text() for f in ("etc/os-release", "proc/version")}
+            with mock.patch.object(socket, "gethostname", return_value=name):
+                propios = privacidad.of_this_machine()
+            folder, manifest, _everything = _dump(out, propios=propios)
+            return before, {f: (folder / f).read_text() for f in before}, manifest
+
+    def test_arch_and_pop_keep_their_own_files(self):
+        for name, os_release in (("archlinux", None), ("Arch-Linux", None),
+                                 ("pop-os", self.POP_OS)):
+            with self.subTest(name=name):
+                before, after, manifest = self._dumped(name, os_release)
+                self.assertEqual(after, before)
+                self.assertNotIn("quitados", manifest)
+
+    def test_a_persons_name_with_the_distribution_s_still_goes(self):
+        _before, after, _manifest = self._dumped("ana-archlinux")
+        self.assertNotIn("ana-archlinux", "".join(after.values()))
+
+
 class TestTheT14NamedThinkpad(unittest.TestCase):
     """A ThinkPad T14, named «thinkpad»: in prueba2 its annex was refused
     for «el nombre de este equipo» in thinkpad_hwmon. Its prueba4 annex came
