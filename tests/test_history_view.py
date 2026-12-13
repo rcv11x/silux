@@ -84,6 +84,16 @@ class TestTheBigView(_ViewTest):
         self.assertFalse(self.view.back.isVisible())
         self.assertTrue(self.view.plot._buckets)
 
+    def test_the_long_pills_show_a_day_and_a_week(self):
+        # Decided by the author: the minutes and the hours had no pill.
+        for key, span in (("history.span.24h", 24 * 3600), ("history.span.7d", 7 * 24 * 3600)):
+            self.pill(key).click()
+            self.app.processEvents()
+            start, end = self.view.window_shown()
+            self.assertAlmostEqual(end - start, span)
+            self.assertTrue(self.view.following)
+            self.assertTrue(self.view.plot._buckets)
+
     def test_the_button_back_to_now_isnt_named_as_a_pill(self):
         # Away from now, «En vivo» was twice: the pill (a stretch) and the
         # button that goes back to now. They do different things.

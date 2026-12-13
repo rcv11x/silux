@@ -45,10 +45,11 @@ from . import theme
 from .theme import Palette
 
 # The pills, in seconds; None is «En vivo»: the small chart's stretch.
-SPANS = (None, 15 * 60, 30 * 60, 3600, 4 * 3600)
+SPANS = (None, 15 * 60, 30 * 60, 3600, 4 * 3600, 24 * 3600, 7 * 24 * 3600)
 SPAN_KEYS = {None: "history.span.live", 15 * 60: "history.span.15m",
              30 * 60: "history.span.30m", 3600: "history.span.1h",
-             4 * 3600: "history.span.4h"}
+             4 * 3600: "history.span.4h", 24 * 3600: "history.span.24h",
+             7 * 24 * 3600: "history.span.7d"}
 # How close and how far the wheel goes: a minute, and the year the file keeps.
 NARROWEST_S = 60
 WIDEST_S = 365 * 24 * 3600
