@@ -125,6 +125,43 @@ class TestReadingBack(StoreTest):
         self.assertTrue(all(b.n == 1 for b in read.buckets))
         self.assertEqual(read.buckets[0].low, 5.0)
 
+    def test_what_waits_to_be_written_is_read_too(self):
+        # With a batch every minute or every ten, «En vivo» and «15 min»
+        # would come late from the file: the points still in memory count.
+        store = self.store()
+        for second in range(30):
+            store.record("cpu/usage", "%", float(second), NOW - 30 + second)
+        read = store.read("cpu/usage", "%", NOW - 30, NOW, 30)
+        self.assertEqual(sum(b.n for b in read.buckets), 30)
+        self.assertEqual(read.buckets[-1].mean, 29.0)
+
+    def test_the_file_and_memory_together_count_each_point_once(self):
+        first = HistoryStore(self.folder, clock=self.clock)
+        for second in range(15):
+            first.record("cpu/usage", "%", 1.0, NOW - 30 + second)
+        first.close()
+        store = self.store()
+        for second in range(15, 30):
+            store.record("cpu/usage", "%", 2.0, NOW - 30 + second)
+        read = store.read("cpu/usage", "%", NOW - 30, NOW, 30)
+        self.assertEqual(sum(b.n for b in read.buckets), 30)
+        self.assertEqual([b.mean for b in read.buckets], [1.0] * 15 + [2.0] * 15)
+
+    def test_a_long_stretch_reaches_past_what_was_rolled_up(self):
+        # Read from the minutes, the last ones not yet rolled up came from
+        # nowhere: the line stopped short of now.
+        self.clock.now = NOW - 600
+        early = HistoryStore(self.folder, clock=self.clock)
+        early.record("cpu/usage", "%", 10.0, NOW - 25 * 3600 + 30)
+        for second in range(300):
+            early.record("cpu/usage", "%", 50.0, NOW - 600 + second)
+        early.close()
+        self.clock.now = NOW
+        read = self.store().read("cpu/usage", "%", NOW - 25 * 3600, NOW, 100)
+        self.assertEqual(read.step, 60)
+        self.assertEqual(sum(b.n for b in read.buckets), 301)
+        self.assertEqual(read.buckets[-1].mean, 50.0)
+
     def test_an_unknown_series_has_nothing(self):
         store = self.store()
         self.assertEqual(store.read("nothing", "%", NOW - 60, NOW, 60).buckets, [])
