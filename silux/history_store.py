@@ -347,11 +347,14 @@ class HistoryStore:
             if row is None:
                 return Read([], tier.step)
             width = max(span / buckets, tier.step)
+            # From `start` itself, fraction and all: from int(start), the
+            # second before the window fell in the first stretch, because
+            # CAST takes its -0.5 to 0.
             found = connection.execute(
                 f"SELECT CAST((t - ?) / ? AS INTEGER) AS b, min(low), sum(mean * n) / sum(n), "
                 f"max(high), sum(n) FROM {tier.table} WHERE series = ? AND t >= ? AND t < ? "
                 f"GROUP BY b ORDER BY b",
-                (start, width, row[0], int(start), end)).fetchall()
+                (start, width, row[0], start, end)).fetchall()
         except sqlite3.Error as exc:
             log.warning("history: reading failed (%s)", exc)
             return Read([], tier.step)
