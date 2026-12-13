@@ -205,19 +205,35 @@ class HistoryPlot(QWidget):
                          self._formatter(lowest))
 
         if self._hover is not None:
-            self._paint_hover(painter, area, y)
+            self._paint_hover(painter, area)
 
-    def _paint_hover(self, painter: QPainter, area: QRectF, y) -> None:
+    def _nearest(self) -> Optional[Bucket]:
+        """The point under the pointer: the nearest one, and none over a gap."""
+        if self._hover is None or not self._buckets:
+            return None
         nearest = min(self._buckets, key=lambda b: abs(b.at - self._hover))
-        if abs(nearest.at - self._hover) > self._gap_s:
-            return
-        x = self._x(nearest.at, area)
-        painter.setPen(QPen(QColor(self._p.ink_dim), 1, Qt.PenStyle.DashLine))
-        painter.drawLine(QPointF(x, area.top()), QPointF(x, area.bottom()))
+        return nearest if abs(nearest.at - self._hover) <= self._gap_s else None
+
+    def readout(self) -> Optional[str]:
+        """What the box under the pointer says: the value and when, and the
+        band when its stretch holds several points. None when it isn't
+        shown."""
+        nearest = self._nearest()
+        if nearest is None:
+            return None
         text = f"{self._formatter(nearest.mean)} · {_clock_text(nearest.at, 0)}"
         if nearest.n > 1 and nearest.high > nearest.low:
             text += " · " + _("history.band").format(
                 low=self._formatter(nearest.low), high=self._formatter(nearest.high))
+        return text
+
+    def _paint_hover(self, painter: QPainter, area: QRectF) -> None:
+        nearest, text = self._nearest(), self.readout()
+        if nearest is None or text is None:
+            return
+        x = self._x(nearest.at, area)
+        painter.setPen(QPen(QColor(self._p.ink_dim), 1, Qt.PenStyle.DashLine))
+        painter.drawLine(QPointF(x, area.top()), QPointF(x, area.bottom()))
         metrics = painter.fontMetrics()
         width = metrics.horizontalAdvance(text) + 12
         left = min(max(x + 8, area.left()), area.right() - width)
