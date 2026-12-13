@@ -1,0 +1,387 @@
+"""The charts' history on disk: every series the charts draw, kept by age.
+
+What the charts draw (`charts.ChartHistory`) lives a minute and a half in
+memory. This keeps it in an SQLite file in the data folder
+(`history.data_dir()`), so a chart can be looked at hours or days back:
+
+- **Three tiers by age**, each point keeping the minimum, the mean and the
+  maximum of its stretch, so a long view never loses a peak: one a second
+  for 24 hours, one a minute for 30 days, one an hour for a year.
+- **One thread writes**, in batches (`FLUSH_S`), with the database in WAL
+  mode: the window and the sampler only hand points over. A second Silux on
+  the same file doesn't write (`fcntl.flock` on a lock file): it reads.
+- **It never breaks Silux.** The schema has a version (`PRAGMA
+  user_version`); before migrating, a copy of the file is made. A database
+  newer than this Silux is opened only to read. One that is damaged is set
+  aside (`historial.db.roto`) and a new one made: losing the history is
+  acceptable, Silux not starting isn't.
+- **A gap stays a gap**: nothing is filled in or interpolated. A stretch with
+  no point has no row.
+- **Nothing private**: a series is the charts' key ("cpu/usage",
+  "disk:sda/read") and its base unit, never a serial number or an address.
+  The file stays on this machine; the report doesn't carry it.
+"""
+
+from __future__ import annotations
+
+import fcntl
+import logging
+import os
+import pathlib
+import queue
+import sqlite3
+import threading
+import time
+from typing import Callable, NamedTuple, Optional
+
+log = logging.getLogger(__name__)
+
+FILE_NAME = "historial.db"
+SCHEMA_VERSION = 1
+# How often the writer takes what came: a few seconds' points per series in
+# one transaction.
+FLUSH_S = 5.0
+# How often the tiers are rolled up and the old points let go.
+SWEEP_S = 600.0
+
+
+class Tier(NamedTuple):
+    """A table of points, each the summary of `step` seconds, kept `keep`
+    seconds."""
+
+    table: str
+    step: int
+    keep: int
+
+
+TIERS = (
+    Tier("seconds", 1, 24 * 3600),
+    Tier("minutes", 60, 30 * 24 * 3600),
+    Tier("hours", 3600, 365 * 24 * 3600),
+)
+
+# The units a series is kept in: the charts' base units. Sensors keep their
+# clocks in MHz, as `Sensor` has them: stored in Hz like the rest.
+TO_BASE = {"MHz": ("Hz", 1e6)}
+
+
+class Bucket(NamedTuple):
+    """A stretch of a series as read back: when it starts (seconds since the
+    epoch), the minimum, mean and maximum of what it holds, and how many
+    samples that is (to weigh its mean)."""
+
+    at: float
+    low: float
+    mean: float
+    high: float
+    n: int = 1
+
+
+class Read(NamedTuple):
+    """What `HistoryStore.read` gives: the stretches that have points, and
+    the tier's step, below which two neighbours are not a gap."""
+
+    buckets: list[Bucket]
+    step: int
+
+
+_SCHEMA_V1 = [
+    """CREATE TABLE series (
+        id INTEGER PRIMARY KEY,
+        key TEXT NOT NULL,
+        unit TEXT NOT NULL,
+        UNIQUE (key, unit))""",
+    *(f"""CREATE TABLE {tier.table} (
+        series INTEGER NOT NULL,
+        t INTEGER NOT NULL,
+        low REAL NOT NULL,
+        mean REAL NOT NULL,
+        high REAL NOT NULL,
+        n INTEGER NOT NULL,
+        PRIMARY KEY (series, t)) WITHOUT ROWID""" for tier in TIERS),
+    # How far each tier has been rolled up into the next.
+    """CREATE TABLE rolled (tier TEXT PRIMARY KEY, until INTEGER NOT NULL)""",
+]
+
+# Each version's steps, from the one before. A version only ever adds to
+# this: a database is taken through every step after its own.
+MIGRATIONS: dict[int, list[str]] = {1: _SCHEMA_V1}
+
+
+def _merge_sql(table: str) -> str:
+    """Adds a summary to a stretch, weighting each mean by its count."""
+    return (f"INSERT INTO {table} (series, t, low, mean, high, n) VALUES (?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT (series, t) DO UPDATE SET "
+            "low = min(low, excluded.low), high = max(high, excluded.high), "
+            "mean = (mean * n + excluded.mean * excluded.n) / (n + excluded.n), "
+            "n = n + excluded.n")
+
+
+class HistoryStore:
+    """The history file of one data folder. `record` from any thread; `read`
+    from the window's; `close` when the window goes."""
+
+    def __init__(self, folder: pathlib.Path, clock: Callable[[], float] = time.time) -> None:
+        self.path = pathlib.Path(folder) / FILE_NAME
+        self._clock = clock
+        self._queue: queue.SimpleQueue = queue.SimpleQueue()
+        self._stop = threading.Event()
+        self._thread: Optional[threading.Thread] = None
+        self._lock_file = None
+        self._reader: Optional[sqlite3.Connection] = None
+        self._ids: dict[tuple[str, str], int] = {}
+        # "write", "read" (another Silux writes, or a newer database) or
+        # "off" (it couldn't be opened at all).
+        self.mode = "off"
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            self.mode = self._prepare()
+        except (OSError, sqlite3.Error) as exc:
+            log.warning("history: off (%s)", exc)
+            self.mode = "off"
+        if self.mode == "write":
+            self._thread = threading.Thread(target=self._write_loop, name="silux-history",
+                                            daemon=True)
+            self._thread.start()
+
+    # -- opening --------------------------------------------------------------
+
+    def _prepare(self) -> str:
+        """Takes the lock, sets the file aside if it's damaged, creates or
+        migrates it, and says whether this Silux writes or only reads."""
+        self._lock_file = open(self.path.with_name(FILE_NAME + ".lock"), "a+")
+        try:
+            fcntl.flock(self._lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            # Another Silux has it: it writes, this one reads.
+            return "read" if self.path.exists() else "off"
+        try:
+            version = self._version()
+        except sqlite3.DatabaseError as exc:
+            self._set_aside(exc)
+            version = self._version()
+        if version > SCHEMA_VERSION:
+            # A newer Silux made it: read it as it is, never migrate it back.
+            return "read"
+        connection = self._connect()
+        try:
+            connection.execute("PRAGMA journal_mode = WAL")
+        finally:
+            connection.close()
+        if version < SCHEMA_VERSION:
+            self._migrate(version)
+        return "write"
+
+    def _connect(self, read_only: bool = False) -> sqlite3.Connection:
+        if read_only:
+            return sqlite3.connect(f"file:{self.path}?mode=ro", uri=True,
+                                   check_same_thread=False, timeout=1.0)
+        return sqlite3.connect(self.path, timeout=5.0)
+
+    def _version(self) -> int:
+        connection = self._connect()
+        try:
+            # Reading the schema reads the header: a file that isn't a
+            # database fails here.
+            connection.execute("SELECT count(*) FROM sqlite_master").fetchone()
+            return connection.execute("PRAGMA user_version").fetchone()[0]
+        finally:
+            connection.close()
+
+    def _set_aside(self, why: Exception) -> None:
+        """Moves a damaged file out of the way, with its WAL, as
+        `historial.db.roto` (numbered if one is already there)."""
+        log.warning("history: damaged, set aside (%s)", why)
+        target = self.path.with_name(FILE_NAME + ".roto")
+        n = 1
+        while target.exists():
+            n += 1
+            target = self.path.with_name(f"{FILE_NAME}.roto.{n}")
+        os.replace(self.path, target)
+        for suffix in ("-wal", "-shm"):
+            extra = self.path.with_name(FILE_NAME + suffix)
+            if extra.exists():
+                os.replace(extra, target.with_name(target.name + suffix))
+
+    def _migrate(self, version: int) -> None:
+        """Takes the file from `version` to `SCHEMA_VERSION`, after copying
+        it (`historial.db.vN.copia`) if it held anything."""
+        connection = self._connect()
+        try:
+            if version > 0:
+                copy = self.path.with_name(f"{FILE_NAME}.v{version}.copia")
+                with sqlite3.connect(copy) as target:
+                    connection.backup(target)
+            for step in range(version + 1, SCHEMA_VERSION + 1):
+                with connection:
+                    for statement in MIGRATIONS[step]:
+                        connection.execute(statement)
+                    connection.execute(f"PRAGMA user_version = {step}")
+        finally:
+            connection.close()
+
+    # -- writing --------------------------------------------------------------
+
+    def record(self, key: str, unit: str, value: float, at: Optional[float] = None) -> None:
+        """A point of a series, `at` seconds since the epoch (now if None).
+        Only queued: the writer takes it on its next batch."""
+        if self.mode != "write":
+            return
+        unit, factor = TO_BASE.get(unit, (unit, 1.0))
+        self._queue.put((key, unit, float(value) * factor,
+                         self._clock() if at is None else at))
+
+    def record_monotonic(self, key: str, unit: str, value: float, at_ns: int) -> None:
+        """The same, with the charts' time (`time.monotonic_ns`): turned into
+        the epoch's now, so a suspension in between doesn't shift it."""
+        if self.mode != "write":
+            return
+        offset = self._clock() - time.monotonic()
+        self.record(key, unit, value, at_ns / 1e9 + offset)
+
+    def _write_loop(self) -> None:
+        try:
+            connection = self._connect()
+            connection.execute("PRAGMA synchronous = NORMAL")
+        except sqlite3.Error as exc:
+            log.warning("history: the writer couldn't open it (%s)", exc)
+            self.mode = "off"
+            return
+        last_sweep = 0.0
+        try:
+            while True:
+                stopping = self._stop.wait(FLUSH_S)
+                now = self._clock()
+                sweep = stopping or now - last_sweep >= SWEEP_S
+                try:
+                    self._flush(connection, now, sweep, final=stopping)
+                except sqlite3.DatabaseError as exc:
+                    # Damaged under it: stop writing; the next start sets it
+                    # aside. The window goes on without history.
+                    log.warning("history: writing failed, stopped (%s)", exc)
+                    self.mode = "off"
+                    return
+                if sweep:
+                    last_sweep = now
+                if stopping:
+                    return
+        finally:
+            connection.close()
+
+    def _flush(self, connection: sqlite3.Connection, now: float, sweep: bool,
+               final: bool = False) -> None:
+        """Writes what is queued, one row per series and second, and on a
+        sweep rolls the tiers up and lets the old points go. The last one
+        (`final`) rolls up to now: nothing more comes from this Silux."""
+        merged: dict[tuple[int, int], list[float]] = {}
+        while True:
+            try:
+                key, unit, value, at = self._queue.get_nowait()
+            except queue.Empty:
+                break
+            series = self._series_id(connection, key, unit)
+            slot = merged.setdefault((series, int(at)), [value, 0.0, value, 0])
+            slot[0] = min(slot[0], value)
+            slot[1] += value
+            slot[2] = max(slot[2], value)
+            slot[3] += 1
+        if not merged and not sweep:
+            return
+        with connection:
+            connection.executemany(_merge_sql("seconds"), [
+                (series, t, low, total / n, high, n)
+                for (series, t), (low, total, high, n) in merged.items()])
+            if sweep:
+                self._roll_up(connection, now if final else now - 2 * FLUSH_S)
+                for tier in TIERS:
+                    connection.execute(f"DELETE FROM {tier.table} WHERE t < ?",
+                                       (int(now) - tier.keep,))
+
+    def _series_id(self, connection: sqlite3.Connection, key: str, unit: str) -> int:
+        found = self._ids.get((key, unit))
+        if found is None:
+            connection.execute("INSERT OR IGNORE INTO series (key, unit) VALUES (?, ?)",
+                               (key, unit))
+            found = connection.execute("SELECT id FROM series WHERE key = ? AND unit = ?",
+                                       (key, unit)).fetchone()[0]
+            self._ids[(key, unit)] = found
+        return found
+
+    def _roll_up(self, connection: sqlite3.Connection, settled: float) -> None:
+        """Summarises each finished stretch of a tier into the next: the
+        minutes from the seconds, the hours from the minutes. A stretch is
+        finished when it ends by `settled`, a batch behind now while points
+        may still come."""
+        for finer, coarser in zip(TIERS, TIERS[1:]):
+            row = connection.execute("SELECT until FROM rolled WHERE tier = ?",
+                                     (coarser.table,)).fetchone()
+            start = row[0] if row else 0
+            until = int(settled) // coarser.step * coarser.step
+            if until <= start:
+                continue
+            step = coarser.step
+            rows = connection.execute(
+                f"SELECT series, t / {step} * {step}, min(low), sum(mean * n) / sum(n), "
+                f"max(high), sum(n) FROM {finer.table} WHERE t >= ? AND t < ? "
+                f"GROUP BY series, t / {step}", (start, until)).fetchall()
+            connection.executemany(_merge_sql(coarser.table), rows)
+            connection.execute("INSERT OR REPLACE INTO rolled (tier, until) VALUES (?, ?)",
+                               (coarser.table, until))
+
+    # -- reading --------------------------------------------------------------
+
+    def read(self, key: str, unit: str, start: float, end: float, buckets: int) -> Read:
+        """A series between `start` and `end` (seconds since the epoch), in
+        at most `buckets` stretches, from the finest tier that still keeps
+        `start`. Stretches with no point aren't there."""
+        unit, _factor = TO_BASE.get(unit, (unit, 1.0))
+        age = self._clock() - start
+        tier = next((t for t in TIERS if age <= t.keep), TIERS[-1])
+        if self.mode == "off" or end <= start or buckets <= 0:
+            return Read([], tier.step)
+        span = end - start
+        try:
+            connection = self._reading()
+            row = connection.execute("SELECT id FROM series WHERE key = ? AND unit = ?",
+                                     (key, unit)).fetchone()
+            if row is None:
+                return Read([], tier.step)
+            width = max(span / buckets, tier.step)
+            found = connection.execute(
+                f"SELECT CAST((t - ?) / ? AS INTEGER) AS b, min(low), sum(mean * n) / sum(n), "
+                f"max(high), sum(n) FROM {tier.table} WHERE series = ? AND t >= ? AND t < ? "
+                f"GROUP BY b ORDER BY b",
+                (start, width, row[0], int(start), end)).fetchall()
+        except sqlite3.Error as exc:
+            log.warning("history: reading failed (%s)", exc)
+            return Read([], tier.step)
+        return Read([Bucket(start + b * width, low, mean, high, n)
+                     for b, low, mean, high, n in found], tier.step)
+
+    def _reading(self) -> sqlite3.Connection:
+        if self._reader is None:
+            self._reader = self._connect(read_only=True)
+        return self._reader
+
+    def size_bytes(self) -> int:
+        """What the file takes on disk, with its WAL."""
+        total = 0
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                total += self.path.with_name(FILE_NAME + suffix).stat().st_size
+            except OSError:
+                pass
+        return total
+
+    def close(self) -> None:
+        """Writes what is left and lets the file go."""
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=10.0)
+            self._thread = None
+        if self._reader is not None:
+            self._reader.close()
+            self._reader = None
+        if self._lock_file is not None:
+            self._lock_file.close()
+            self._lock_file = None
