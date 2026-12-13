@@ -238,12 +238,16 @@ class CpuLiveSection(QWidget):
         limits = render.temperature_limits(cpu.temp_high_c, cpu.temp_critical_c,
                                            self._prefs.fahrenheit, fans=cpu.temp_high_is_fans)
         if limits:
-            self.tile_temp.set_tooltip(_("temp.limits.declared").format(limites=limits))
+            limits_tip = _("temp.limits.declared").format(limites=limits)
         elif cpu.temp_sheet_high_c is not None:
-            self.tile_temp.set_tooltip(_("temp.limits.sheet").format(
-                v=render.temperature_whole(cpu.temp_sheet_high_c, self._prefs.fahrenheit)))
+            limits_tip = _("temp.limits.sheet").format(
+                v=render.temperature_whole(cpu.temp_sheet_high_c, self._prefs.fahrenheit))
         else:
-            self.tile_temp.set_tooltip("")
+            limits_tip = ""
+        # Where the figure comes from when it isn't the processor's own
+        # sensor, an ACPI zone, first.
+        self.tile_temp.set_tooltip("\n".join(
+            t for t in (render.cpu_temperature_source(cpu), limits_tip) if t))
         if temperature is not None:
             self.tile_temp.update_value(render.figure(self._temp(temperature)))
             # La media de los núcleos, debajo de la del encapsulado, solo si

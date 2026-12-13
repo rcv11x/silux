@@ -405,6 +405,10 @@ class CpuInfo:
     # (coretemp's, `thermal.max_is_fan_point`), not a limit: the processor's
     # is the critical one.
     temp_high_is_fans: bool = False
+    # How many of the firmware's ACPI zones `temperature_c` was taken from,
+    # the hottest of them, where no sensor of the processor's own reads
+    # (`hwmon.CPU_CHIPS`'s last resort); None when its own sensor gives it.
+    temp_acpi_zones: Optional[int] = None
     # The maximum on the maker's sheet (AMD's Tjmax on amd.com), only where
     # the sensor declares none and the sheet's figure is comparable with it.
     temp_sheet_high_c: Optional[float] = None

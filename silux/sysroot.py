@@ -35,6 +35,11 @@ RECORDING_FILE = "grabado.json"
 # one, and a test must not see the machine running it.
 PREFIXES = ("/sys/", "/proc/", "/etc/", "/run/udev/data/",
             "/run/.containerenv", "/.dockerenv")
+# Read inside a mounted dump as the rest, but never copied into one nor taken
+# from an annex (only `PREFIXES` are): the running kernel's module tables, a
+# megabyte that says what that kernel knows. A dump has none and answers
+# nothing, as a machine without them; a test can put them in its copy.
+NOT_DUMPED = ("/lib/modules/",)
 
 T = TypeVar("T")
 
@@ -65,7 +70,7 @@ def path(location):
     text = os.fspath(location)
     if text.startswith(str(base) + os.sep) or text == str(base):
         return location
-    if not (text.startswith(PREFIXES) or text in ("/sys", "/proc", "/etc")):
+    if not (text.startswith(PREFIXES + NOT_DUMPED) or text in ("/sys", "/proc", "/etc")):
         return location
     new_value = str(base) + text
     return pathlib.Path(new_value) if isinstance(location, pathlib.PurePath) else new_value

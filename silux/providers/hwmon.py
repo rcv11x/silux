@@ -198,6 +198,75 @@ THINKPAD_EC_CHIP = "thinkpad"
 # The CPU's chips, by preference: the first ones measure the die.
 CPU_CHIPS = ("coretemp", "k10temp", "zenpower", "cpu_thermal", "k8temp", "acpitz")
 
+# Where an AMD's k10temp reads: the data fabric's function 3, at 00:18.3.
+K10TEMP_NODE = "/sys/devices/pci0000:00/0000:00:18.3"
+_PCI_ALIAS = re.compile(r"pci:v0000([0-9A-Fa-f]{4})d0000([0-9A-Fa-f]{4})")
+PciIds = frozenset[tuple[int, int]]
+
+
+def _pci_ids(aliases: Iterable[str]) -> PciIds:
+    return frozenset((int(m.group(1), 16), int(m.group(2), 16))
+                     for alias in aliases if (m := _PCI_ALIAS.match(alias)))
+
+
+@functools.lru_cache(maxsize=8)
+def _kernel_pci_ids(folder: str, module: str) -> tuple[Optional[PciIds], Optional[PciIds]]:
+    """The (vendor, device) pairs `module` declares in the running kernel's
+    tables at `folder` (/lib/modules/RELEASE): as a module it can load
+    (modules.alias, «alias pci:v…d… k10temp» lines) and built into it
+    (modules.builtin.modinfo, NUL-separated «k10temp.alias=pci:v…d…»
+    entries). Each None if its file can't be read. They come with each
+    kernel: what they hold is what that kernel knows."""
+    def read(name: str) -> Optional[str]:
+        try:
+            return pathlib.Path(folder, name).read_text(errors="replace")
+        except OSError:
+            return None
+
+    loadable, built_in = read("modules.alias"), read("modules.builtin.modinfo")
+    return (
+        None if loadable is None else _pci_ids(
+            parts[1] for line in loadable.splitlines()
+            if len(parts := line.split()) == 3 and parts[0] == "alias" and parts[2] == module),
+        None if built_in is None else _pci_ids(
+            entry.partition("=")[2] for entry in built_in.split("\0")
+            if entry.startswith(f"{module}.alias=")),
+    )
+
+
+def _k10temp_state(draft: Draft) -> Optional[tuple[str, str]]:
+    """What the running kernel says of an AMD processor's 00:18.3, where
+    k10temp would read its temperature, when no driver is bound to it:
+    ("unknown", "1022:114b") when the kernel has k10temp, as a module or
+    built in, and k10temp has no alias for it; ("loadable", id) when k10temp
+    is a module with its alias. None otherwise, and nothing is supposed: a
+    driver bound, not an AMD, k10temp built in and knowing it, or a kernel
+    whose tables can't be read or don't bring k10temp at all."""
+    if not any(entry.get("vendor") == "AMD" for entry in draft.types.values()):
+        return None
+    if (read_text(f"{K10TEMP_NODE}/vendor") or "").lower() != "0x1022":
+        return None
+    if os.path.exists(sysroot.path(f"{K10TEMP_NODE}/driver")):
+        return None
+    try:
+        device = int(read_text(f"{K10TEMP_NODE}/device") or "", 16)
+    except ValueError:
+        return None
+    release = sysroot.uname().get("release")
+    if not release:
+        return None
+    loadable, built_in = _kernel_pci_ids(str(sysroot.path(f"/lib/modules/{release}")),
+                                         "k10temp")
+    pair, name = (0x1022, device), f"1022:{device:04x}"
+    if loadable and pair in loadable:
+        return "loadable", name
+    if built_in and pair in built_in:
+        return None
+    # k10temp is in that kernel, as a module or built in, without this one.
+    if loadable or built_in:
+        return "unknown", name
+    return None
+
 
 def device_for(chip: str, entry: pathlib.Path, cpu_name: str, board_name: str,
                gpu_names: Optional[dict[str, str]] = None) -> tuple[str, str, str]:
@@ -882,6 +951,9 @@ class HwmonSensors(Provider):
         # Whether each kernel module exists, asked to modinfo once: hwmon runs
         # every second, and modinfo is a new process each time.
         self._modules_found: dict[str, bool] = {}
+        # Whether the running kernel has k10temp for this AMD and nothing is
+        # bound to it (`_k10temp_state`): its hint to load it.
+        self._k10temp_loadable = False
         # The chips' limits, kept between samples.
         self._limits = _Limits()
         # Each voltage's samples in a row beyond its limits, by key.
@@ -1358,8 +1430,20 @@ class HwmonSensors(Provider):
                        _("prov.hwmon.nocpu.hint").format(
                            chips=", ".join(sorted(by_chip))))
         else:
-            self._spread_temperatures(
-                draft, [s for s in by_chip[chip] if not s.placeholder])
+            measuring = [s for s in by_chip[chip] if not s.placeholder]
+            self._spread_temperatures(draft, measuring)
+            if chip == ACPI_ZONES_CHIP:
+                draft.cpu_extra["temp_acpi_zones"] = sum(
+                    1 for s in measuring if s.kind is SensorKind.TEMPERATURE)
+        # Without the processor's own sensor, what the running kernel says of
+        # it: it doesn't know the processor yet, or k10temp is there to load.
+        state = _k10temp_state(draft) if chip not in ("k10temp", "zenpower") else None
+        self._k10temp_loadable = state is not None and state[0] == "loadable"
+        if state is not None and state[0] == "unknown":
+            draft.note("cpu.temp_c", Need.KERNEL,
+                       _("prov.hwmon.k10temp.unknown").format(id=state[1]),
+                       key="prov.hwmon.k10temp.unknown",
+                       title=_("prov.hwmon.k10temp.unknown.title"))
 
         self._pick_voltage(draft, sensors)
 
@@ -1459,6 +1543,14 @@ class HwmonSensors(Provider):
                 provides=_("prov.hint.superio"),
                 command="sudo sensors-detect",
                 caution=_("prov.hint.superio.caution"),
+            )
+
+        if self._k10temp_loadable:
+            yield DriverHint(
+                module="k10temp",
+                provides=_("prov.hint.k10temp"),
+                command="sudo modprobe k10temp",
+                caution="",
             )
 
         if ("drivetemp" not in chips and self._ata_disks.get()

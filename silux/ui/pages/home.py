@@ -657,6 +657,9 @@ class HomePage(ScrollPage):
         actual = self._titular_de_temperaturas
         _key, nombre, grados, level, room = por_clave[actual]
         pieces, details = self._other_temperatures(snapshot, por_clave, actual)
+        # The processor's figure from an ACPI zone, not its own sensor: said.
+        if actual == "cpu" and (source := render.cpu_temperature_source(snapshot.cpu)):
+            details.insert(0, source)
         self.temperaturas.poner(
             f"{nombre}  {render.temperature(grados, fahrenheit)}",
             self._room_text(grados, room) if room is not None else _("home.temp.hottest"),

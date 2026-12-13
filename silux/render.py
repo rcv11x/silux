@@ -392,6 +392,15 @@ def temperature_difference(delta: Optional[float], fahrenheit: bool = False) -> 
     return f"{math.floor(shown + 0.5)} {temperature_unit(fahrenheit)}"
 
 
+def cpu_temperature_source(cpu) -> str:
+    """Where the processor's temperature comes from, when it isn't its own
+    sensor: the hottest of the firmware's ACPI zones (`temp_acpi_zones`).
+    "" when its own sensor gives it."""
+    if not cpu.temp_acpi_zones:
+        return ""
+    return _("cpu.tip.temp.acpi").format(n=cpu.temp_acpi_zones)
+
+
 def temperature_limits(high: Optional[float], critical: Optional[float],
                        fahrenheit: bool = False, fans: bool = False) -> str:
     """«aviso 70 °C · crítica 75 °C», the limits a part declares, or "".

@@ -155,6 +155,7 @@ class Draft:
             temp_high_c=self.cpu_extra.get("temp_high_c"),
             temp_critical_c=self.cpu_extra.get("temp_critical_c"),
             temp_high_is_fans=bool(self.cpu_extra.get("temp_high_is_fans")),
+            temp_acpi_zones=self.cpu_extra.get("temp_acpi_zones"),
             temp_sheet_high_c=self.cpu_extra.get("temp_sheet_high_c"),
             power=self.cpu_extra.get("power") or Power(),
             load_average=tuple(self.cpu_extra.get("load_average") or ()),
