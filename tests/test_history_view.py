@@ -12,7 +12,7 @@ import tempfile
 import time
 import unittest
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 
 from silux import render
@@ -39,7 +39,8 @@ def _filled_store(folder: pathlib.Path) -> None:
     store.close()
 
 
-class TestTheBigView(unittest.TestCase):
+class _ViewTest(unittest.TestCase):
+    """A big view of `_filled_store`, 900 × 500."""
 
     @classmethod
     def setUpClass(cls):
@@ -62,6 +63,9 @@ class TestTheBigView(unittest.TestCase):
 
     def pill(self, key: str):
         return next(b for b in self.view._pills.buttons() if b.text() == _(key))
+
+
+class TestTheBigView(_ViewTest):
 
     def test_a_pill_shows_its_stretch_following_now(self):
         self.pill("history.span.1h").click()
@@ -131,6 +135,79 @@ class TestTheBigView(unittest.TestCase):
         self.assertAlmostEqual(new_end - new_start, 1800, delta=1)
         self.assertAlmostEqual((new_start + new_end) / 2, around, delta=2)
         self.assertFalse(any(b.isChecked() for b in self.view._pills.buttons()))
+
+
+class TestWithTheMouse(_ViewTest):
+    """The view as the mouse reaches it: through the dialog's own window, as
+    a compositor sends it. Without a screen, a move sent to the plot lands
+    on whichever window is under that point first, which was the main one
+    behind the dialog: the first captures never showed the reading."""
+
+    def setUp(self):
+        super().setUp()
+        # Following now, the curve slides every second: two grabs taken a
+        # tick apart differ with or without a reading.
+        self.view._timer.stop()
+
+    def at(self, fraction: float) -> QPoint:
+        plot = self.view.plot
+        return plot.mapTo(self.view, QPoint(int(plot.width() * fraction), plot.height() // 2))
+
+    def move_to(self, point: QPoint) -> None:
+        QTest.mouseMove(self.view.windowHandle(), point)
+        self.app.processEvents()
+
+    def test_the_reading_says_the_nearest_point_when_and_its_band(self):
+        self.pill("history.span.1h").click()
+        self.app.processEvents()
+        plot = self.view.plot
+        before = plot.grab().toImage()
+        self.move_to(self.at(0.8))
+        # 80 % of the last hour: twelve minutes ago, where there are points.
+        pointer = plot._time_at(int(plot.width() * 0.8))
+        nearest = min(plot._buckets, key=lambda b: abs(b.at - pointer))
+        reading = plot.readout()
+        self.assertIsNotNone(reading)
+        self.assertTrue(reading.startswith(render.percent(nearest.mean)))
+        self.assertIn(time.strftime("%H:%M:%S", time.localtime(nearest.at)), reading)
+        if nearest.n > 1 and nearest.high > nearest.low:
+            self.assertIn(_("history.band").format(low=render.percent(nearest.low),
+                                                   high=render.percent(nearest.high)), reading)
+        self.assertNotEqual(plot.grab().toImage(), before)
+
+    def test_over_a_gap_it_says_nothing(self):
+        self.pill("history.span.1h").click()
+        self.app.processEvents()
+        plot = self.view.plot
+        before = plot.grab().toImage()
+        # A quarter of the last hour: 45 minutes ago, while Silux was closed.
+        self.move_to(self.at(0.25))
+        self.assertIsNone(plot.readout())
+        self.assertEqual(plot.grab().toImage(), before)
+
+    def test_it_goes_when_the_pointer_leaves_the_curve(self):
+        self.pill("history.span.1h").click()
+        self.app.processEvents()
+        self.move_to(self.at(0.8))
+        self.assertIsNotNone(self.view.plot.readout())
+        self.move_to(self.view.stats.geometry().center())
+        self.assertIsNone(self.view.plot.readout())
+
+    def test_dragging_goes_back_in_time(self):
+        self.pill("history.span.1h").click()
+        self.app.processEvents()
+        window = self.view.windowHandle()
+        _start, end = self.view.window_shown()
+        QTest.mousePress(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                         self.at(0.5))
+        self.move_to(self.at(0.75))
+        QTest.mouseRelease(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                           self.at(0.75))
+        self.app.processEvents()
+        # A quarter of the width to the right: a quarter of the hour back.
+        self.assertFalse(self.view.following)
+        _new_start, new_end = self.view.window_shown()
+        self.assertAlmostEqual(end - new_end, 900, delta=30)
 
 
 class TestAClickOnAChart(unittest.TestCase):
