@@ -488,6 +488,20 @@ def percent(value: Optional[float]) -> str:
     return DASH if _none(value) else f"{float(value):.1f} %"
 
 
+# A formatted figure and its unit: «44.3» and « %», «4.57» and « GHz».
+_FIGURE_AND_UNIT = re.compile(r"^(.*\d)(\s*[^\d\s][^\d]*)$")
+
+
+def between(low: str, high: str) -> str:
+    """«entre 44.3 y 46.2 %»: two figures, already formatted, with their
+    unit said once when it's the same; whole when it isn't («850 MHz»,
+    «1.2 GHz»)."""
+    low_parts, high_parts = _FIGURE_AND_UNIT.match(low), _FIGURE_AND_UNIT.match(high)
+    if low_parts and high_parts and low_parts.group(2) == high_parts.group(2):
+        low = low_parts.group(1)
+    return _("history.band").format(low=low, high=high)
+
+
 def whole_percent(value: Optional[float]) -> str:
     """«32 %»: where a decimal would claim more than the figure knows."""
     return DASH if _none(value) else f"{float(value):.0f} %"

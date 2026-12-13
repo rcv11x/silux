@@ -1280,7 +1280,7 @@
   "gui.opt.tab": "the Performance tab to open: cpu, memory or disk",
   "gui.opt.welcome": "with --screenshot: the welcome over the window, on its screen N (1 or 2)",
   "history.back": "Now",
-  "history.band": "{low} to {high}",
+  "history.band": "between {low} and {high}",
   "history.empty": "No history in this stretch.",
   "history.span.15m": "15 min",
   "history.span.1h": "1 h",

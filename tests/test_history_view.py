@@ -188,8 +188,8 @@ class TestWithTheMouse(_ViewTest):
         self.assertTrue(reading.startswith(render.percent(nearest.mean)))
         self.assertIn(time.strftime("%H:%M:%S", time.localtime(nearest.at)), reading)
         if nearest.n > 1 and nearest.high > nearest.low:
-            self.assertIn(_("history.band").format(low=render.percent(nearest.low),
-                                                   high=render.percent(nearest.high)), reading)
+            self.assertIn(render.between(render.percent(nearest.low),
+                                         render.percent(nearest.high)), reading)
         self.assertNotEqual(plot.grab().toImage(), before)
 
     def test_over_a_gap_it_says_nothing(self):
@@ -240,6 +240,31 @@ class TestWithTheMouse(_ViewTest):
         self.assertAlmostEqual(end - start, 3600 / 1.25, delta=1)
         # What was under the pointer stays under it.
         self.assertAlmostEqual(plot._time_at(point.x()), under, delta=5)
+
+
+class TestTheReadingsWords(unittest.TestCase):
+    """«45.2 % · 21:28:03 · entre 44.3 y 46.2 %»: the band with its unit
+    said once (the author, 13 December 2026)."""
+
+    def test_one_unit_is_said_once(self):
+        self.assertEqual(render.between("44.3 %", "46.2 %"),
+                         _("history.band").format(low="44.3", high="46.2 %"))
+        self.assertEqual(render.between("3.41 GHz", "4.57 GHz"),
+                         _("history.band").format(low="3.41", high="4.57 GHz"))
+
+    def test_two_units_stay_whole(self):
+        self.assertEqual(render.between("850 MHz", "1.2 GHz"),
+                         _("history.band").format(low="850 MHz", high="1.2 GHz"))
+
+    def test_in_spanish_it_reads_entre(self):
+        from silux import i18n
+
+        before = i18n.current()
+        i18n.set_language("es")
+        try:
+            self.assertEqual(render.between("44.3 %", "46.2 %"), "entre 44.3 y 46.2 %")
+        finally:
+            i18n.set_language(before)
 
 
 class TestAClickOnAChart(unittest.TestCase):
