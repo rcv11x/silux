@@ -674,7 +674,7 @@ Aún no has hecho ninguna prueba.
 
 ### Comparación
 
-- AMD Ryzen 7 5800X3D: 987
+- AMD Ryzen 7 5800X3D: 990
 - AMD Ryzen 7 5700X: 871
 - Intel Core i5-10400: 505
 - Intel Core i5-1135G7 · portátil: 281
