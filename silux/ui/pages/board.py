@@ -330,6 +330,11 @@ class BoardPage(ScrollPage):
                 donde = render.built_in(integrated.built_in)
             elif d.slot.rsplit(".", 1)[0] in de_graficas:
                 donde = _("board.pci.ongpu")
+            elif d.hdmi_audio and integrated_by_device:
+                # Sound that is all HDMI, apart from any card's device: the
+                # integrated graphics' (Haswell's at 00:03.0, its GPU at
+                # 00:02.0), as Devices says. Without one, it stays as it was.
+                donde = render.built_in(next(iter(integrated_by_device.values())).built_in)
             else:
                 donde = _("board.pci.onboard")
             nombre = d.name or render.pci_unnamed(d) or render.DASH

@@ -199,7 +199,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | Gráfica | HD Graphics 400 | en el procesador |  | i915 |
 | Wi-Fi | Intel Wireless 7265 | PCIe 1.0 × 1 | PCIe 1.0 × 1 | iwlwifi |
 | USB | Atom/Celeron/Pentium Processor x5-E8000/J3xxx/N3xxx Series USB xHCI Controller | en la placa |  | xhci_hcd |
-| Sonido | Atom/Celeron/Pentium Processor x5-E8000/J3xxx/N3xxx Series High Definition Audio Controller | en la placa |  | snd_hda_intel |
+| Sonido | Atom/Celeron/Pentium Processor x5-E8000/J3xxx/N3xxx Series High Definition Audio Controller | en el procesador |  | snd_hda_intel |
 
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 

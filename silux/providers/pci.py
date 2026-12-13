@@ -57,6 +57,28 @@ def _hex(path: str) -> Optional[int]:
         return None
 
 
+_HDA_CODEC = re.compile(r"hdaudioC(\d+)D\d+")
+
+
+def _hdmi_audio(node: pathlib.Path) -> bool:
+    """Whether this sound controller's codecs are all HDMI or DisplayPort,
+    as Devices tells a graphics card's sound: its ALSA cards are the
+    `hdaudioC<card>D<n>` under its node, their codecs in /proc/asound."""
+    try:
+        cards = {m.group(1) for child in node.iterdir()
+                 if (m := _HDA_CODEC.fullmatch(child.name))}
+    except OSError:
+        return False
+    codecs = []
+    for card in sorted(cards):
+        for path in sorted(glob.glob(os.path.join(
+                sysroot.path(f"/proc/asound/card{card}"), "codec#*"))):
+            line = (read_text(sysroot.unrooted(path)) or "").split("\n", 1)[0]
+            if codec := line.partition(":")[2].strip():
+                codecs.append(codec)
+    return bool(codecs) and all("HDMI" in codec for codec in codecs)
+
+
 def _driver(node: pathlib.Path) -> Optional[str]:
     """The driver bound to a device, by the name its link points to."""
     try:
@@ -107,13 +129,16 @@ class PciDevices(Provider):
             if link is not None and not any((link.current_speed_gts, link.max_speed_gts,
                                                link.current_width, link.max_width)):
                 link = None
+            if fixed["kind"] == "audio" and "hdmi_audio" not in fixed:
+                fixed["hdmi_audio"] = _hdmi_audio(node)
             out.append(PciDevice(
                 slot=fixed["slot"], kind=fixed["kind"],
                 name=own.get(fixed["slot"]) or _bare_name(fixed),
                 vendor=fixed["vendor"], driver=drivers.get(fixed["slot"]),
                 link=link,
                 slot_name=self._slot_name(node, draft.pci_slot_names),
-                vendor_id=fixed["ids"][0], device_id=fixed["ids"][1], pci_class=fixed["class_code"]))
+                vendor_id=fixed["ids"][0], device_id=fixed["ids"][1], pci_class=fixed["class_code"],
+                hdmi_audio=fixed.get("hdmi_audio", False)))
         out.sort(key=lambda d: (ORDER.index(d.kind), d.slot))
         draft.pci_devices = out
 

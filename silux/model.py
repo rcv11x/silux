@@ -553,6 +553,10 @@ class PciDevice:
     vendor_id: Optional[int] = None
     device_id: Optional[int] = None
     pci_class: Optional[str] = None          # class and subclass: "0403"
+    # A sound controller whose codecs are all HDMI or DisplayPort, as
+    # Devices reads them: a graphics card's, wherever it sits (Haswell's
+    # integrated one at 00:03.0, apart from its GPU at 00:02.0).
+    hdmi_audio: bool = False
 
     @property
     def built_in(self) -> Optional[str]:
