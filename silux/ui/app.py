@@ -2007,6 +2007,10 @@ class MainWindow(QMainWindow):
         self._last_snapshot = snapshot
         # Before the freeze below: a test under way keeps its conditions.
         self._cpu_run.take(snapshot)
+        # On battery, the history is written every ten minutes.
+        if self._history_store is not None:
+            self._history_store.set_on_battery(any(
+                battery.status == "bat.status.discharging" for battery in snapshot.batteries))
         transcurrido = (self._desde_la_muestra.restart()
                         if self._desde_la_muestra.isValid()
                         else self._desde_la_muestra.start() or 0)
