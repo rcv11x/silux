@@ -36,6 +36,13 @@ from silux import edid as _edid  # noqa: E402
 
 _edid.PNP_CANDIDATES = (str(pathlib.Path(__file__).resolve().parent / "fixtures" / "pnp.ids"),)
 
+# A SATA disk's family comes from smartmontools' drivedb.h, the system's when
+# it is newer than Silux's: the suite reads only Silux's, wherever it runs.
+# The tests of the system's copy point at their own.
+from silux import drivedb as _drivedb  # noqa: E402
+
+_drivedb.SYSTEM_PATHS = ()
+
 for _variable, _carpeta in (("XDG_CONFIG_HOME", "config"),
                             ("XDG_DATA_HOME", "data"),
                             ("XDG_CACHE_HOME", "cache")):

@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
-"""The unit of each disk's write and read counters, from smartmontools.
+"""What each family of SATA disks keeps in its SMART attributes, from smartmontools.
 
     python3 tools/gen_smart_units.py            # downloads drivedb.h and writes the table
     python3 tools/gen_smart_units.py --offline  # uses the cached copy
 
-SMART attribute 241 is called «LBAs written» and most drives count 512-byte
-sectors, but not all: a Kingston A400 counts GiB, and read as sectors its
-73 TB came out as 33 MB. smartmontools' drive database names each attribute
-per model, and the name says the unit (`Lifetime_Writes_GiB`,
-`Host_Writes_32MiB`, `Total_LBAs_Written`). This keeps, for every entry
-whose names say it, the model and firmware patterns and the bytes per unit
-of 241, 242, 246 and 247, in `silux/db/smart_units.json`.
+smartmontools' drive database names each attribute per family of disks, and
+the name says what it holds. Two things are kept, for every family, in
+`silux/db/smart_units.json`, with its model and firmware patterns:
+
+- the unit of the write and read counters (241, 242, 246 and 247): most
+  disks count 512-byte sectors, but a Kingston A400 counts GiB, and read as
+  sectors its 73 TB came out as 33 MB (`Lifetime_Writes_GiB`,
+  `Host_Writes_32MiB`, `Total_LBAs_Written`);
+- which attributes hold its life: a WD Blue's 233 is the gigabytes its flash
+  wrote, not its life (`silux.drivedb.LIFE_NAMES`).
+
+Every family goes in, also those with neither: a disk of a known family
+without a life attribute is not one whose family is unknown. The file's
+revision goes too: Silux reads the system's drivedb.h instead when that one
+is newer (`silux/drivedb.py`).
 
 drivedb.h is GPL-2.0-or-later; its notice is in THIRD_PARTY_NOTICES.md. A new
 version is a new DRIVEDB_COMMIT and its hash, and running this again.
@@ -27,6 +35,10 @@ import sys
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from silux.drivedb import entries, table, tokens, unit_of, version  # noqa: E402,F401
+
 OUTPUT = ROOT / "silux" / "db" / "smart_units.json"
 DEFAULT_CACHE = pathlib.Path.home() / ".cache" / "silux" / "sources"
 
@@ -39,109 +51,6 @@ DRIVEDB_FILE = "drivedb/drivedb.h"
 DRIVEDB_SHA256 = "285d8c3ce5fd90082bce24b5d09765656d2d935f8adb348c8b2d7c5bcc771242"
 DRIVEDB_URL = (f"https://raw.githubusercontent.com/smartmontools/smartmontools/"
                f"{DRIVEDB_COMMIT}/{DRIVEDB_FILE}")
-
-# The counters Silux reads: written (241, and 246 on Crucial and Micron) and
-# read (242, 247).
-ATTRIBUTES = (241, 242, 246, 247)
-
-MIB = 1024 ** 2
-GIB = 1024 ** 3
-# How the end of an attribute's name says its unit. What counts the flash
-# instead of the host (NAND programs, sectors written to NAND) is not what
-# the computer wrote: `None`, so Silux shows nothing rather than that.
-UNITS = (
-    (re.compile(r"_32MiB$"), 32 * MIB),
-    (re.compile(r"_MiB$"), MIB),
-    (re.compile(r"_GiB$"), GIB),
-    (re.compile(r"_GB$"), 1000 ** 3),
-    (re.compile(r"LBAs?_(Written|Read)$"), 512),
-    (re.compile(r"NAND|Nand", re.I), None),
-)
-PRESET = re.compile(r"-v\s+(\d+),([^,\s]+),(\S+)")
-
-
-def tokens(source: str):
-    """The C tokens that matter: string literals, braces and commas.
-
-    Comments are skipped only outside strings, because the warnings carry
-    URLs with «//» inside.
-    """
-    i, n = 0, len(source)
-    while i < n:
-        c = source[i]
-        if source.startswith("//", i):
-            i = source.find("\n", i)
-            i = n if i < 0 else i
-        elif source.startswith("/*", i):
-            i = source.index("*/", i) + 2
-        elif c == '"':
-            j, out = i + 1, []
-            while source[j] != '"':
-                if source[j] == "\\":
-                    out.append({"n": "\n", "t": "\t", '"': '"', "\\": "\\"}.get(
-                        source[j + 1], source[j + 1]))
-                    j += 2
-                else:
-                    out.append(source[j])
-                    j += 1
-            yield ("str", "".join(out))
-            i = j + 1
-        elif c in "{},":
-            yield (c, c)
-            i += 1
-        else:
-            i += 1
-
-
-def entries(source: str) -> list[list[str]]:
-    """Each `{ family, model, firmware, warning, presets }`, strings joined.
-
-    The innermost braces: the file in smartmontools' drivedb branches is the
-    bare list, without the array declaration that wraps it in its source.
-    """
-    found, current, field = [], None, None
-    for kind, value in tokens(source):
-        if kind == "{":
-            current, field = [], ""
-        elif kind == "}":
-            if current is not None:
-                current.append(field)
-                found.append(current)
-                current = None
-        elif kind == "," and current is not None:
-            current.append(field)
-            field = ""
-        elif kind == "str" and current is not None:
-            field += value
-    return [e for e in found if len(e) == 5]
-
-
-def unit_of(name: str):
-    for pattern, unit in UNITS:
-        if pattern.search(name):
-            return True, unit
-    return False, None
-
-
-def table(source: str) -> list[dict]:
-    rows = []
-    for family, model, firmware, _warning, presets in entries(source):
-        # «$» disables an entry, «USB:» describes a bridge, and DEFAULT and
-        # VERSION are not drives.
-        if (not model or family.startswith(("$", "USB:"))
-                or family in ("DEFAULT", "VERSION")):
-            continue
-        units = {}
-        for attribute, raw_format, name in PRESET.findall(presets):
-            if int(attribute) not in ATTRIBUTES or not raw_format.startswith("raw"):
-                continue
-            known, unit = unit_of(name)
-            if known:
-                units[attribute] = unit
-        if units:
-            rows.append({"family": family, "model": model, "firmware": firmware,
-                         "units": units})
-    return rows
 
 
 def drivedb(cache: pathlib.Path, offline: bool) -> str:
@@ -168,20 +77,33 @@ def main() -> int:
     parser.add_argument("--offline", action="store_true", help="no baja nada")
     parser.add_argument("--cache", type=pathlib.Path, default=DEFAULT_CACHE)
     args = parser.parse_args()
-    rows = table(drivedb(args.cache, args.offline))
-    for row in rows:
-        re.compile(row["model"])
-        re.compile(row["firmware"] or "")
+    source = drivedb(args.cache, args.offline)
+    said = version(source)
+    if said is None:
+        raise SystemExit("drivedb.h sin línea de versión")
+    rows, left_out = [], []
+    for row in table(source):
+        try:
+            re.compile(row["model"])
+            re.compile(row["firmware"] or "")
+        except re.error:
+            # Python's re doesn't take it: Silux couldn't match it either.
+            left_out.append(row["family"])
+            continue
+        rows.append(row)
     salida = {
-        "schema": 1,
+        "schema": 2,
         "sources": {"smartmontools": {
             "repo": REPO, "branch": DRIVEDB_BRANCH, "commit": DRIVEDB_COMMIT,
             "date": DRIVEDB_DATE, "file": DRIVEDB_FILE}},
+        "revision": said[0],
         "drives": rows,
     }
     OUTPUT.write_text(json.dumps(salida, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"  {len(rows)} entradas con la unidad de sus contadores → {OUTPUT.relative_to(ROOT)}",
+    print(f"  {len(rows)} familias de drivedb.h r{said[0]} → {OUTPUT.relative_to(ROOT)}",
           file=sys.stderr)
+    for family in left_out:
+        print(f"  fuera (su expresión no compila en Python): {family}", file=sys.stderr)
     return 0
 
 

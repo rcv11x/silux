@@ -2272,6 +2272,19 @@ def disk_link(disk) -> str:
     return DASH
 
 
+def disk_life(health) -> str:
+    """«95 %», and on a SATA disk, which drivedb.h said where its life is:
+    «95 % · según drivedb.h de Silux, r6293»."""
+    if health.life_left_percent is None:
+        return DASH
+    text = f"{health.life_left_percent} %"
+    if health.life_source is not None and health.life_source[1] is not None:
+        origin, revision = health.life_source
+        key = "storage.life.source.system" if origin == "system" else "storage.life.source.silux"
+        text += " · " + _(key).format(revision=revision)
+    return text
+
+
 def disk_span(first: float, last: float) -> tuple[str, str]:
     """«61», «63»: where a file lay on a disk, as whole percents that
     hold it: the first rounded down and the last up."""

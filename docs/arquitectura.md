@@ -215,6 +215,9 @@ silux/
 ├─ edid.py         la chapa del monitor, con sus extensiones CTA-861
 ├─ spd.py          el chip de identificación de la RAM (DDR4 y DDR5)
 ├─ smart.py        el diagnóstico de los discos
+├─ drivedb.py      la base de discos de smartmontools: qué guarda cada familia
+│                  de SATA en sus atributos (la vida, la unidad de lo escrito);
+│                  la de Silux o la del sistema, la más nueva
 ├─ pciids.py       nombres de dispositivos PCI desde la base del sistema
 ├─ cputest.py      la prueba de procesador: el render en otro proceso, sus
 │                  condiciones y su puntuación frente a la referencia

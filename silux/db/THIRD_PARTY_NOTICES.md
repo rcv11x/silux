@@ -118,9 +118,11 @@ Es la misma licencia que la de Silux, cuyo texto completo está en `LICENSE`.
 
 De su base de datos de discos (`drivedb/drivedb.h`), en el commit que dice
 `silux/db/smart_units.json` (`sources.smartmontools`), salen los patrones del
-modelo de cada disco y la unidad en que cuentan lo escrito y lo leído
-(atributos 241, 242, 246 y 247): la que dice el nombre que smartmontools le
-da a cada uno. Se toman los datos, no el código.
+modelo de cada familia de discos, la unidad en que cuentan lo escrito y lo
+leído (atributos 241, 242, 246 y 247) y qué atributo lleva la vida de un SSD:
+lo que dice el nombre que smartmontools le da a cada uno. Cuando el
+`drivedb.h` que instala smartmontools en el sistema es más nuevo, Silux lee
+ese en su lugar. Se toman los datos, no el código.
 
 ```
 drivedb.h - smartmontools drive database file

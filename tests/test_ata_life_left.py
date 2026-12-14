@@ -58,19 +58,32 @@ class TestLifeLeft(unittest.TestCase):
         self.assertEqual(a400.life_left_percent, 58)
 
     def test_two_figures_that_disagree_give_none(self):
-        netac = health(NETAC, "Netac SSD 240GB", "546")
-        self.assertIsNone(netac.life_left_percent)
-        self.assertEqual(netac.life_left_disputed, (72, 28))
-
-    def test_the_cut_identity_is_not_enough_to_know_the_family(self):
-        # sysfs keeps 16 characters of the model and 4 of the firmware.
-        a400 = health(PHISON_A400, "KINGSTON SA400S3", "B1E1", "Kingston")
+        # The whole model (udev's) and its family, but the firmware as sysfs
+        # cuts it, 4 characters: whether it is Kingston's Phison one isn't
+        # known, and its 231 gives two figures.
+        a400 = health(PHISON_A400, "KINGSTON SA400S37480G", "B1E1", "Kingston")
         self.assertIsNone(a400.life_left_percent)
         self.assertEqual(a400.life_left_disputed, (6, 94))
 
+    def test_the_cut_identity_is_not_enough_to_know_the_family(self):
+        # sysfs keeps 16 characters of the model and 4 of the firmware: no
+        # family of drivedb.h matches, and so no life (S1).
+        a400 = health(PHISON_A400, "KINGSTON SA400S3", "B1E1", "Kingston")
+        self.assertIsNone(a400.life_left_percent)
+        self.assertIsNone(a400.life_left_disputed)
+        self.assertTrue(a400.life_family_unknown)
+
+    def test_a_disk_no_family_knows_has_none(self):
+        # A Netac SSD 240GB: drivedb.h has no family for it, and its 231
+        # gave two figures the other way round.
+        netac = health(NETAC, "Netac SSD 240GB", "546")
+        self.assertIsNone(netac.life_left_percent)
+        self.assertTrue(netac.life_family_unknown)
+
     def test_the_other_wear_attributes_stay_in_the_normalized_value(self):
-        # A Samsung's 233: normalized 98, raw a counter in the millions.
-        samsung = health([(9, 100, 1), (233, 98, 16_539_537)], "SAMSUNG MZ7LN256HAJQ")
+        # A Samsung's 233: normalized 98, raw a counter in the millions. Its
+        # whole model, as udev gives it: sysfs cuts it to «SAMSUNG MZ7LN256».
+        samsung = health([(9, 100, 1), (233, 98, 16_539_537)], "SAMSUNG MZ7LN256HAJQ-000L7")
         self.assertEqual(samsung.life_left_percent, 98)
 
 
@@ -110,7 +123,8 @@ class TestOnTheDump(unittest.TestCase):
 
         app = qt.app()
         disk = a400_of_the_7800x3d()
-        disputed = dataclasses.replace(disk, health=health(NETAC, "Netac SSD 240GB", "SN14546"))
+        disputed = dataclasses.replace(disk, health=health(
+            [(9, 100, 3_000), (231, 72, 28)], "KINGSTON SA400S37480G", "B1E1"))
         page = StoragePage(theme.palette_for(app, "dark"), Preferences())
         self.addCleanup(page.deleteLater)
         page.apply(Snapshot(monotonic_ns=0, cpu=CpuInfo(), disks=(disputed,)))

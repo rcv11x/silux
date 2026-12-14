@@ -1,5 +1,5 @@
 {
- "schema": 1,
+ "schema": 2,
  "sources": {
   "smartmontools": {
    "repo": "https://github.com/smartmontools/smartmontools",
@@ -9,7 +9,40 @@
    "file": "drivedb/drivedb.h"
   }
  },
+ "revision": 6293,
  "drives": [
+  {
+   "family": "Swissbit C440 Industrial CompactFlash Card",
+   "model": "SFCF(2048|4096|8192|16GB|32GB|64GB)H[0-9]BU[24]TO-(C|I)-(MS|QT|NU)-5[0-9]7-STD",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Swissbit X-600m Series Industrial mSATA SSD",
+   "model": "SFSA(008|016|032|064|128)GU[0-9]AA[124]TO-(C|I)-(DB|QC|NC)-2[0-9]6-STD",
+   "firmware": "",
+   "units": {},
+   "life": [
+    248,
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Swissbit X-7x Family SATA SSD",
+   "model": "SFSA....[MQSUV].AK.T[ABO].............",
+   "firmware": "",
+   "units": {},
+   "life": [
+    231,
+    233,
+    177
+   ]
+  },
   {
    "family": "Swissbit X-8x Family SATA SSD",
    "model": "SFSA....M.AO.TO.............",
@@ -17,7 +50,63 @@
    "units": {
     "241": 512,
     "242": 512
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Apacer SDM4 Series SSD Module",
+   "model": "(2|4|8|16|32|64)GB SATA Flash Drive",
+   "firmware": "SF(DDA01C|I2101D)",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Apacer SDM5/5A/5A-M Series SSD Module",
+   "model": "(1|2|4|8|16|32|64)GB SATA Flash Drive",
+   "firmware": "SF(DK004A|DE001A)",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Apacer AS340/350 SSDs",
+   "model": "Apacer AS3[45]0 ((12[08]|240|256|480|512|960)G|1T)B",
+   "firmware": "",
+   "units": {},
+   "life": [
+    231,
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Apacer SSDs",
+   "model": "([1248]|1[056]|20|3[02]|40|60|64|80|12[08]|160|240|256|320|480|512|640|960|1024|1280|1920|2048|3840|4096)(GB|TB) SATA Flash Drive|1TB SATA SSD|S[GHTV]250-(M2[48][02]|25) ([1248]|1[056]|20|3[02]|40|60|64|80|12[08]|160|240|256|320|480|512|640|960|1024|1280|1920|2048|3840|4096)(GB|TB) SSD",
+   "firmware": "AP613PE0|SFM[BCDEGHJ][0-9A-Z][0-9A-Z][1-9A-Z][0-9A-Z]",
+   "units": {},
+   "life": [
+    231,
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Apple SD/SM/TS...E/F/G SSDs",
+   "model": "APPLE SSD (S[DM]|TS)0?(64|128|256|512|768|1024)[EFG]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "ATP SATA III Value Line SSDs",
@@ -25,7 +114,12 @@
    "firmware": "SBFMB1.1|SBFMBB.3|SBFMT1.3",
    "units": {
     "241": 1073741824
-   }
+   },
+   "life": [
+    231,
+    233,
+    177
+   ]
   },
   {
    "family": "ATP SATA III Superior Line SSDs",
@@ -33,7 +127,13 @@
    "firmware": "T0205B|U0316B",
    "units": {
     "241": null
-   }
+   },
+   "life": [
+    202,
+    248,
+    233,
+    177
+   ]
   },
   {
    "family": "ATP SATA III aMLC M.2 2242/80 Embedded SSDs",
@@ -41,7 +141,48 @@
    "firmware": "",
    "units": {
     "241": null
-   }
+   },
+   "life": [
+    202,
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Crucial/Micron RealSSD C300/P300",
+   "model": "C300-CTFDDA[AC](064|128|256)MAG|(C300-)?MTFDBAK(064|128|256)MAG(-1G1)?|P300-MTFDDAC(050|100|200)SAL",
+   "firmware": "",
+   "units": {},
+   "life": [
+    202,
+    173,
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Crucial/Micron RealSSD m4/C400/P400",
+   "model": "C400-MTFDDA[ACK](064|128|256|512)MAM|M4-CT(032|064|128|256|512)M4SSD[123]|MTFDDA[AK](064|128|256|512|050|100|200|400)MA[MNR]-1[JKS]1.*",
+   "firmware": "030[9-Z]|03[1-Z].|0[4-Z]..|[1-Z]....*",
+   "units": {},
+   "life": [
+    202,
+    173,
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Crucial/Micron RealSSD m4/C400",
+   "model": "C400-MTFDDA[ACK](064|128|256|512)MAM|M4-CT(032|064|128|256|512)M4SSD[123]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    202,
+    173,
+    233,
+    177
+   ]
   },
   {
    "family": "Crucial/Micron Client SSDs",
@@ -49,7 +190,22 @@
    "firmware": "",
    "units": {
     "246": 512
-   }
+   },
+   "life": [
+    202,
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxio based SSDs (variant 1)",
+   "model": "ADATA_IM2S3164-(064|128|256|512)G[DP]A|ADATA_IM2S3168-((064|128|256|512)G|001T)[DP]|NT-(128|256|512)|P3-(128|256|512|[124]TB)|ZHITAI SC001 (Active ((256|512)GB|1TB) SSD|XT (250|500|1000)GB)",
+   "firmware": "S180718z|T18[0-9]{4}|ZT[0-9A-Z]{6}",
+   "units": {},
+   "life": [
+    231,
+    177
+   ]
   },
   {
    "family": "Maxio based SSDs (variant 2)",
@@ -58,7 +214,11 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    231,
+    233
+   ]
   },
   {
    "family": "Maxio based SSDs (variant 3)",
@@ -67,7 +227,12 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    231,
+    233,
+    177
+   ]
   },
   {
    "family": "Maxio based SSDs (variant 4)",
@@ -76,7 +241,11 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Hosin Global HG2258 based SSDs",
@@ -85,7 +254,11 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Hosin Global HG2259 based SSDs",
@@ -94,7 +267,11 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Micron 5100 / 52x0 / 5300 / 5400 SSDs",
@@ -102,7 +279,23 @@
    "firmware": "",
    "units": {
     "246": 512
-   }
+   },
+   "life": [
+    202,
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Micron M500DC/M510DC Enterprise SSDs",
+   "model": "Micron_M500DC_(EE|MT)FDDA[AK](120|240|480|800)MBB|MICRON_M510DC_(EE|MT)FDDAK(120|240|480|800|960)MBP",
+   "firmware": "",
+   "units": {},
+   "life": [
+    202,
+    233,
+    177
+   ]
   },
   {
    "family": "SandForce Driven SSDs",
@@ -111,7 +304,12 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    231,
+    233,
+    177
+   ]
   },
   {
    "family": "SandForce Driven SSDs",
@@ -120,7 +318,10 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    177
+   ]
   },
   {
    "family": "SandForce Driven SSDs",
@@ -129,7 +330,10 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    231
+   ]
   },
   {
    "family": "StorFly CFast SATA 6Gbps SSDs",
@@ -138,7 +342,11 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Phison Driven SSDs",
@@ -147,7 +355,11 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    231,
+    177
+   ]
   },
   {
    "family": "Phison Driven OEM SSDs",
@@ -156,7 +368,32 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    231,
+    177
+   ]
+  },
+  {
+   "family": "Indilinx Barefoot based SSDs",
+   "model": "Corsair CSSD-V(32|60|64|128|256)GB2|Corsair CMFSSD-(32|64|128|256)D1|CRUCIAL_CT(64|128|256)M225|G.SKILL FALCON (64|128|256)GB SSD|OCZ[ -](AGILITY|ONYX|VERTEX( 1199|-TURBO| v1\\.10)?)|Patriot[ -]Torqx.*|RENICE Z2|STT_FT[MD](28|32|56|64)GX25H|TS(18|25)M(64|128)MLC(16|32|64|128|256|512)GSSD|FM-25S2I-(64|128)GBFII|TS(60|120)GSSD25D-M",
+   "firmware": "",
+   "units": {},
+   "life": [
+    209,
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Indilinx Barefoot_2/Everest/Martini based SSDs",
+   "model": "OCZ VERTEX[ -]PLUS|OCZ-VERTEX PLUS R2|OCZ-OCTANE|OCZ-PETROL|OCZ-AGILITY4|OCZ-VERTEX4",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Indilinx Barefoot 3 based SSDs",
@@ -165,7 +402,51 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "OCZ Intrepid 3000 SSDs",
+   "model": "OCZ INTREPID 3[678]00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "OCZ/Toshiba Trion SSDs",
+   "model": "OCZ-TRION1[05]0|TOSHIBA-TR150|TOSHIBA Q300( Pro\\.)?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "InnoDisk InnoLite SATADOM D150QV SSDs",
+   "model": "InnoLite SATADOM D150QV.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Innodisk 1ME3/3ME/3SE SSDs",
+   "model": "((1\\.8|2\\.5)\"? SATA SSD|InnoDisk Corp\\. - mSATA|Mini PCIeDOM|SATA Slim) (1ME3|3[MS]E)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Innodisk 3IE2/3ME2/3MG2/3SE2/3TG6 SSDs",
@@ -174,7 +455,11 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    169,
+    177
+   ]
   },
   {
    "family": "Innodisk 1IE3/3IE3/3ME3/3IE4/3ME4 SSDs",
@@ -183,7 +468,12 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    169,
+    233,
+    177
+   ]
   },
   {
    "family": "InnoDisk iCF 9000 / 1SE2 Cards",
@@ -192,7 +482,51 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Intel X25-E SSDs",
+   "model": "(INTEL)?SSDSA2SH(032|064)G1.* (.*IBM|INTEL)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Intel X18-M/X25-M G1 SSDs",
+   "model": "INTEL SSDSA[12]MH(080|160)G1.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Intel X18-M/X25-M/X25-V G2 SSDs",
+   "model": "INTEL SSDSA[12]M(040|080|120|160)G2.*",
+   "firmware": "2CV102(J[89A-Z]|[K-Z].)",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Intel X18-M/X25-M/X25-V G2 SSDs",
+   "model": "INTEL SSDSA[12]M(040|080|120|160)G2.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Intel 311/313 Series SSDs",
@@ -201,7 +535,11 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Intel 320 Series SSDs",
@@ -210,7 +548,11 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Intel 710 Series SSDs",
@@ -219,7 +561,21 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Intel 510 Series SSDs",
+   "model": "INTEL SSDSC2MH(120|250)A2",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Intel 520 Series SSDs",
@@ -228,7 +584,11 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Intel 525 Series SSDs",
@@ -237,7 +597,11 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Intel 53x and Pro 1500/2500 Series SSDs",
@@ -246,7 +610,11 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Intel 330/335 Series SSDs",
@@ -255,7 +623,21 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Intel 540 Series SSDs",
+   "model": "INTEL SSDSC[K2]KW(120H|180H|240H|360H|480H|010X)6",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Intel 545s Series SSDs",
@@ -264,7 +646,11 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Intel 730 and DC S35x0/3610/3700 Series SSDs",
@@ -273,7 +659,12 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    173,
+    233,
+    177
+   ]
   },
   {
    "family": "Intel SSD Pro 5400s Series",
@@ -282,7 +673,11 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Intel DC S3110 Series SSDs",
@@ -291,7 +686,21 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Intel 3710 Series SSDs",
+   "model": "INTEL SSDSC2BA(200G|400G|800G|012T)4.?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Intel S3520 Series SSDs",
@@ -300,7 +709,20 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Dell Certified Intel S3520 Series SSDs",
+   "model": "SSDSC(2|K)(J|B)B(240G|480G|960G|120G|760G|800G|012T|016T)7R.?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    177
+   ]
   },
   {
    "family": "Intel/Solidigm S46x0/S45x0 Series SSDs",
@@ -309,7 +731,20 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Dell Certified Intel S4x00/D3-S4x10 Series SSDs",
+   "model": "SSDSC(2K|KK)(B|G)(240G|480G|960G|019T|038T)(7R|8R).?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    177
+   ]
   },
   {
    "family": "Lenovo OEM Intel D3-S4510 Series SSDs",
@@ -318,7 +753,30 @@
    "units": {
     "241": 512,
     "242": 512
-   }
+   },
+   "life": [
+    233
+   ]
+  },
+  {
+   "family": "Kingston branded X25-V SSDs",
+   "model": "KINGSTON SSDNow 40GB",
+   "firmware": "2CV102(J[89A-Z]|[K-Z].)",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Kingston branded X25-V SSDs",
+   "model": "KINGSTON SSDNow 40GB",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Kingston SSDNow UV400/500",
@@ -327,7 +785,30 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    231,
+    233,
+    177
+   ]
+  },
+  {
+   "family": "JMicron based SSDs",
+   "model": "Kingston SSDNow V Series [0-9]*GB|STT_FTM(8|16|32|64)GL25V|TS(2|4|8|16|32|64|128|192)GSSD(18|25)[MS]?-[MS]",
+   "firmware": "09[0-9]{4}S|[BVv].*",
+   "units": {},
+   "life": [
+    177
+   ]
+  },
+  {
+   "family": "JMicron/Maxiotek based SSDs",
+   "model": "ADATA S596 Turbo|ADATA SP310|ADATA SP600(NS34)?|ADATA SX930|APPLE SSD TS(064|128|256|512)C|IM2S3138E-(128|256)GM-B|KingSpec KDM-SA\\.51-008GMJ|KINGSTON SNV425S2(64|128)GB|KINGSTON SSDNOW 30GB|KINGSTON SS100S2(8|16)G|KINGSTON SNVP325S2(64|128|256|512)GB|KINGSTON SVP?100S2B?(64|96|128|256|512)G|KINGSTON SV200S3(64|128|256)G|[MN]T-(64|128|256|512|[124]TB?)( 22..)?|TOSHIBA THNS128GG4BBAA|TOSHIBA THNSNC128GMLJ|TS(8|16|32|64|128|192|256|512)GSSD25S?-(MD?|S)|TS(32|64|128|256)G(SSD|MSA)[37]40K?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    177
+   ]
   },
   {
    "family": "Plextor M3/M5/M6/M7/S2G Series SSDs",
@@ -336,7 +817,22 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Samsung based SSDs",
+   "model": "SAMSUNG SSD PM800 .*GB|SAMSUNG SSD PM810 .*GB|SAMSUNG SSD SM841N? (2\\.5\"? 7mm |mSATA )?(128|256|512)GB( SED)?|SAMSUNG SSD PM851 (mSATA |M\\.2 )?(2280 )?(128|256|512)GB|SAMSUNG 470 Series SSD|Samsung SSD 750 EVO (120|250|500)GB|SAMSUNG SSD 830 Series|SAMSUNG SSD PM830 .*|MZ7PC(512|256|128|064)HA(GH|FU|DR)-000.*|Samsung SSD 840 (PRO )?Series|Samsung SSD 8[4-7]0 EVO (mSATA |M\\.2 )?((120|250|500|750)G|[124]T)B|Samsung SSD 8[56]0 PRO ((128|256|512)G|[124]T)B|Samsung SSD 8[67]0 QVO [1248]TB|Samsung SSD 883 DCT ((240|480|960)G|(1\\.92|3\\.84)T)B|Samsung SSD 845DC EVO .*|SAMSUNG MZ7PA256HMDR-.*|SAMSUNG MZ[7M]PC(032|064|128|256|512)HBCD-.*|SAMSUNG MZ7[TP]D(128|256|512)H(AFV|CGM)-.*|SAMSUNG MZ[7M]TD(128|256|512)HA[GF][LMV]-.*|SAMSUNG MZ7WD((120|240)H[AC]FV|480H[AC]GM|960H[AC]GP)-.*|SAMSUNG MZ[7N]TE(128|256|512)HM(HP|JH)-.*|SAMSUNG MZMPF(032|064)HCFV-.*|SAMSUNG MZ7GE(240HMGR|(480|960)HMHP)-00003|SAMSUNG MZ7LM(120|240|480|960|1T9|3T8)HC(JM|HP|GR|FD)-.*|(SAMSUNG )?MZ7LM(240|480|960|1T9|3T8)HM(JP|HQ|LP)(-.*|0D3)|(SAMSUNG )?MZ7KM(120|240|480|960|1T9)H[AM](FD|GR|H[PQ]|J[MP])(-.*|0D3)|SAMSUNG MZ[7N]LH(128|256|512|1T0)H[AB](JD|HQ|L[BU])-.*|SAMSUNG MZ7LH(240|480|960|1T9|3T8|7T6)H[AM](HQ|JR|LT|LA)-.*|SAMSUNG MZ7L3(240|480|960|1T9|3T8|7T6)H(B[LN][AT]|CHQ|CJR)-.*|MK000(240|480|960)G(WCEV|ZXR[AB])|SAMSUNG MZ7KH(240|480|960|1T9|3T8)HA(HQ|JR|LS)-.*|SAMSUNG MZ[7N](LF|TY)(128|192|256)H[CD](GS|HP)-.*|SAMSUNG MZ[7NY]LN(128|256|512|1T0)H[ACM](GR|HP|HQ|J[HPQ]|LR)-.*|SAMSUNG SSD PM871 .*|SAMSUNG MZHPV(128|256|512)HDG(L|M)-.*|Samsung Portable SSD T5",
+   "firmware": "",
+   "units": {},
+   "life": [
+    173,
+    233,
+    177
+   ]
   },
   {
    "family": "Marvell based SanDisk SSDs",
@@ -345,7 +841,36 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    177
+   ]
+  },
+  {
+   "family": "SanDisk based SSDs",
+   "model": "SanDisk iSSD P4 [0-9]*GB|SanDisk pSSD|SanDisk SDSSDP[0-9]*G|SanDisk SDSSDRC032G|SanDisk SSD i100 [0-9]*GB|SanDisk SSD U100 ([0-9]*GB|SMG2)|SanDisk SSD U110 (8|16|24|32|64|128)GB|SanDisk SDSA6[DGM]M-[0-9]*G-.*|SanDisk SD7[SU]B[23]Q(064|128|256|512)G.*|SanDisk SD8S[NM]AT-(032|064|128|256|512)G-1006",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Sandisk SATA Cloudspeed Max and GEN2 ESS SSDs",
+   "model": "SD[A-Z0-9]{2}[1-3][A-Z]{3}-?[0-9]{3}[GT]-?1[A-Z0-9]{3}",
+   "firmware": "",
+   "units": {},
+   "life": []
+  },
+  {
+   "family": "Sandisk SATA CS1K GEN1 ESS SSDs",
+   "model": "SD[A-Z0-9]{2}[NO][A-Z0-9]{3}-?[0-9]{3}[GT]-?1[A-Z0-9]{3}",
+   "firmware": "",
+   "units": {},
+   "life": [
+    178
+   ]
   },
   {
    "family": "Silicon Motion based SSDs",
@@ -355,7 +880,13 @@
     "241": 33554432,
     "242": 33554432,
     "246": 33554432
-   }
+   },
+   "life": [
+    231,
+    169,
+    233,
+    177
+   ]
   },
   {
    "family": "Silicon Motion based USB SSDs",
@@ -364,7 +895,12 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    231,
+    169,
+    177
+   ]
   },
   {
    "family": "Supermicro SATA DOM (SuperDOM)",
@@ -373,7 +909,11 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    231,
+    177
+   ]
   },
   {
    "family": "Silicon Motion based OEM SSDs",
@@ -383,7 +923,107 @@
     "241": 33554432,
     "242": 33554432,
     "246": 33554432
-   }
+   },
+   "life": [
+    169,
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SMART Modular Technologies mSATA XL+ SLC SSDs",
+   "model": "SH9MST6D[0-9]*GJSI?[0-9]*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    231,
+    202,
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Smart Storage Systems Xcel-10 SSDs",
+   "model": "SMART A25FD-(32|64|128)GI32N",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Smart Storage Systems XceedSecure2 SSDs",
+   "model": "(SMART|Adtron) ([AIS]25FBS|S35FCS).*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Smart Storage Systems XceedUltraX/Adtron A25FBX SSDs",
+   "model": "(SMART|Adtron) (A|I)25FBX.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Smart Storage Systems Adtron A25FB 2xN SSDs",
+   "model": "(SMART|Adtron) A25FB.*2.N",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Smart Storage Systems Adtron A25FB 3xN SSDs",
+   "model": "(SMART|Adtron) A25FB-.*3.N",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SSSTC ERX GD/CD Series SSDs",
+   "model": "(SSSTC|SATA) ER[2-9]-[CG]D((240|480|960|1920|3840|7680|15360)G?|1T92|3T84)A?|AF[2-9]MA31DT[ED]LT(240|480|960|1920|3840|7680|15360)A?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    231,
+    233,
+    202,
+    177
+   ]
+  },
+  {
+   "family": "STEC Mach2 CompactFlash Cards",
+   "model": "STEC M2P CF 1.0.0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    173,
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Transcend CompactFlash Cards",
+   "model": "TRANSCEND|TS(4|8|16)GCF(133|150)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "XITC SSDs",
@@ -392,7 +1032,10 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    177
+   ]
   },
   {
    "family": "Xmore Industrial SATA SSDs",
@@ -400,7 +1043,922 @@
    "firmware": "",
    "units": {
     "241": 1073741824
-   }
+   },
+   "life": [
+    231,
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Marvell SSD SD88SA024BA0 (SUN branded)",
+   "model": "MARVELL SD88SA024BA0 SUN24G 0902M0054V",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "HP 1TB SATA disk GB1000EAFJL",
+   "model": "GB1000EAFJL",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "HP 500GB SATA disk MM0500EANCR",
+   "model": "MM0500EANCR",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "HP 250GB SATA disk VB0250EAVER",
+   "model": "VB0250EAVER",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM Deskstar 60GXP",
+   "model": "(IBM-|Hitachi )?IC35L0[12346]0AVER07.*",
+   "firmware": "ER60A46A",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM Deskstar 60GXP",
+   "model": "(IBM-|Hitachi )?IC35L0[12346]0AVER07.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM Deskstar 40GV & 75GXP (A5AA/A6AA firmware)",
+   "model": "(IBM-)?DTLA-30[57]0[123467][05].*",
+   "firmware": "T[WX][123468AG][OF]A[56]AA",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM Deskstar 40GV & 75GXP (all other firmware)",
+   "model": "(IBM-)?DTLA-30[57]0[123467][05].*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "ExcelStor Technology J(24|34|36|68|88|816)0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "FUJITSU M1623TAU",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHG",
+   "model": "FUJITSU MHG2...ATU?.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHH",
+   "model": "FUJITSU MHH2...ATU?.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHJ",
+   "model": "FUJITSU MHJ2...ATU?.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHK",
+   "model": "FUJITSU MHK2...ATU?.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "FUJITSU MHL2300AT",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "FUJITSU MHM2(20|15|10|06)0AT",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHN",
+   "model": "FUJITSU MHN2...AT",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "FUJITSU MHR2020AT",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "FUJITSU MHR2040AT",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHS AT",
+   "model": "FUJITSU MHS20[6432]0AT(  .)?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHT",
+   "model": "FUJITSU MHT2...(AC|AH|AS|AT|BH)U?.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHU",
+   "model": "FUJITSU MHU2...ATU?.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHV",
+   "model": "FUJITSU MHV2...(AH|AS|AT|BH|BS|BT).*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MPA..MPG",
+   "model": "FUJITSU MP[A-G]3...A[HTEV]U?.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHY BH",
+   "model": "FUJITSU MHY2(04|06|08|10|12|16|20|25)0BH.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHW AC",
+   "model": "FUJITSU MHW20(40|60)AC",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHW2 BH",
+   "model": "FUJITSU MHW2(02|04|06|08|10|12|16)0BH.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHW BJ",
+   "model": "FUJITSU MHW2(08|12|16)0BJ.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHZ BH",
+   "model": "FUJITSU MHZ2(04|08|12|16|20|25|32)0BH.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHZ2 BJ G1",
+   "model": "FUJITSU MHZ2(08|12|16|20|25|32)0BJ G1",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHZ2 BJ G2",
+   "model": "FUJITSU MHZ2(08|12|16|20|25|32)0BJ G2",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHZ2 BJ FFS G2",
+   "model": "FUJITSU MHZ2(08|12|16|20|25|32)0BJ FFS G2",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHZ BS",
+   "model": "FUJITSU MHZ2(12|25)0BS.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MHZ BK",
+   "model": "FUJITSU MHZ2(08|12|16|25)0BK.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Fujitsu MJA2 BH",
+   "model": "FUJITSU MJA2(08|12|16|25|32|40|50)0BH.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "SAMSUNG SV4012H",
+   "firmware": "RM100-08",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "SAMSUNG SV4012H",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "SAMSUNG SV0412H",
+   "firmware": "SK100-01",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "SAMSUNG SV0412H",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "SAMSUNG SV1204H",
+   "firmware": "RK100-1[3-5]",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "SAMSUNG SV1204H",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "SAMSUNG SV0322A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint V80",
+   "model": "SAMSUNG SV(0211|0401|0612|0802|1203|1604)N",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "SAMSUNG SP40A2H",
+   "firmware": "RR100-07",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "SAMSUNG SP80A4H",
+   "firmware": "RT100-06",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "SAMSUNG SP8004H",
+   "firmware": "QW100-61",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint F1 DT",
+   "model": "SAMSUNG HD(083G|16[12]G|25[12]H|32[12]H|50[12]I|642J|75[23]L|10[23]U)J",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint F1 EG",
+   "model": "SAMSUNG HD(252H|322H|502I|642J|753L|103U)I",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint F1 RE",
+   "model": "SAMSUNG HE(252H|322H|502I|642J|753L|103U)J",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint F2 EG",
+   "model": "SAMSUNG HD(502H|10[23]S|15[34]U)I",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint F3",
+   "model": "SAMSUNG HD(502H|754J|103S)J",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda SpinPoint F3",
+   "model": "ST[0-9DM]* HD(502H|754J|103S)J",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint F3 EG",
+   "model": "SAMSUNG HD(253G|(324|503)H|754J|105S|(153|203)W)I",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint F3 RE",
+   "model": "SAMSUNG HE(502H|754J|103S)J",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Samsung Spinpoint F4",
+   "model": "ST(250|320)DM001 HD(256G|322G|323H)J",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint F4 EG (AF)",
+   "model": "SAMSUNG HD(155|204)UI",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Samsung SpinPoint F4 EG (AF)",
+   "model": "ST2000DL004 HD204UI",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint S250",
+   "model": "SAMSUNG HD(162|200|250)HJ",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint T133",
+   "model": "SAMSUNG HD(250KD|(30[01]|320|40[01])L[DJ])",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint T166",
+   "model": "SAMSUNG HD(080G|160H|252K|32[01]K|403L|50[01]L)J",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint P120",
+   "model": "SAMSUNG SP(16[01]3|2[05][01]4)[CN]",
+   "firmware": "VF100-37",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint P120",
+   "model": "SAMSUNG SP(16[01]3|2[05][01]4)[CN]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint P80 SD",
+   "model": "SAMSUNG HD(080H|120I|160J)J(/P)?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint P80",
+   "model": "SAMSUNG SP(0451|08[0124]2|12[0145]3|16[0145]4)[CN]",
+   "firmware": "BH100-35",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint P80",
+   "model": "SAMSUNG SP(0451|08[0124]2|12[0145]3|16[0145]4)[CN]",
+   "firmware": ".*-3[5-9]",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint P80",
+   "model": "SAMSUNG SP(04[05]1|08[0124]2|12[0145]3|16[0145]4)[CN]",
+   "firmware": ".*-(2[5-9]|3[0-4])",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint P80",
+   "model": "SAMSUNG SP(0451|08[0124]2|12[0145]3|16[0145]4)[CN]",
+   "firmware": ".*-2[34]",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint P80",
+   "model": "SAMSUNG SP(0451|08[0124]2|12[0145]3|16[0145]4)[CN]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint M40/60/80",
+   "model": "SAMSUNG HM(0[468]0H|120I|1[026]0J)[CI]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint M5",
+   "model": "SAMSUNG HM(((061|080)G|(121|160)H|250J)I|160HC)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint M6",
+   "model": "SAMSUNG HM(251J|320[HJ]|[45]00L)I",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint M7",
+   "model": "SAMSUNG HM(250H|320I|[45]00J)I",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint M7E (AF)",
+   "model": "SAMSUNG HM(161G|(251|321)H|501I|641J)I",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Samsung SpinPoint M7E",
+   "model": "ST(160|250|320|500|640)LM00[01] HM[0-9]*[GHIJ]I",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint M7U (USB)",
+   "model": "SAMSUNG HM(162H|252H|322I|502J)X",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint M8 (AF)",
+   "model": "SAMSUNG HN-M(250|320|500|640|750|101)MBB",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Samsung SpinPoint M8 (AF)",
+   "model": "ST(250|320|500|640|750|1000)LM0[012][124] HN-M[0-9]*MBB|APPLE HDD ST500LM012",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint M8U (USB)",
+   "model": "SAMSUNG HN-M(320|500|750|101)XBB",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Samsung SpinPoint M8U (USB)",
+   "model": "ST(250|320|500|640|750|1000)LM0[012][3459] HN-M[0-9]*ABB",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Samsung SpinPoint M9T",
+   "model": "ST(1500|2000)LM0(03|04|06|07|10) HN-M[0-9]*RAD",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Mobile HDD",
+   "model": "ST(2000LM0(07|09|10)|1000LM03[578])-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate FireCuda 2.5 SSHD",
+   "model": "ST(500|1000|2000)LX0(01|15|25)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate FireCuda 3.5 SSHD",
+   "model": "ST[12]000DX002-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate FireCuda 3.5",
+   "model": "ST[48]000DX00[15]-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Samsung SpinPoint M9TU (USB)",
+   "model": "ST(1500|2000)LM00[58] HN-M[0-9]*AAD",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate FreePlay",
+   "model": "ST(1500LM003|1000LM010|1000LM002)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint MP5",
+   "model": "SAMSUNG HM(250H|320H|500J|640J)J",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint MT2",
+   "model": "SAMSUNG HM100UI",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG HM100UX (S2 Portable)",
+   "model": "SAMSUNG HM100UX",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint M",
+   "model": "SAMSUNG MP0(302|402|603|804)H",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "SAMSUNG SpinPoint N3U-3 (USB)",
+   "model": "SAMSUNG HS(122H|2[05]YJ)Z",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "SK hynix SATA SSDs",
@@ -409,7 +1967,14 @@
    "units": {
     "241": 1000000000,
     "242": 1000000000
-   }
+   },
+   "life": [
+    231,
+    173,
+    201,
+    233,
+    177
+   ]
   },
   {
    "family": "SK hynix SATA SSDs",
@@ -418,7 +1983,2002 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    231,
+    245,
+    233
+   ]
+  },
+  {
+   "family": "Maxtor Fireball 541DX",
+   "model": "Maxtor 2B0(0[468]|1[05]|20)H1",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor Fireball 3",
+   "model": "Maxtor 2F0[234]0[JL]0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 1280 ATA",
+   "model": "Maxtor 8(1280A2|2160A4|2560A4|3840A6|4000A6|5120A8)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 2160 Ultra ATA",
+   "model": "Maxtor 8(2160D2|3228D3|3240D3|4320D4|6480D6|8400D8|8455D8)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 2880 Ultra ATA",
+   "model": "Maxtor 9(0510D4|0576D4|0648D5|0720D5|0840D6|0845D6|0864D6|1008D7|1080D8|1152D8)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 3400 Ultra ATA",
+   "model": "Maxtor 9(1(360|350|202)D8|1190D7|10[12]0D6|0840D5|06[48]0D4|0510D3|1(350|202)E8|1010E6|0840E5|0640E4)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax D540X-4G",
+   "model": "Maxtor 4G(120J6|160J[68])",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax D540X-4K",
+   "model": "MAXTOR 4K(020H1|040H2|060H3|080H4)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax Plus D740X",
+   "model": "MAXTOR 6L0(20[JL]1|40[JL]2|60[JL]3|80[JL]4)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax Plus 5120 Ultra ATA 33",
+   "model": "Maxtor 9(0512D2|0680D3|0750D3|0913D4|1024D4|1360D6|1536D6|1792D7|2048D8)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax Plus 6800 Ultra ATA 66",
+   "model": "Maxtor 9(2732U8|2390U7|204[09]U6|1707U5|1366U4|1024U3|0845U3|0683U2)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax D540X-4D",
+   "model": "Maxtor 4D0(20H1|40H2|60H3|80H4)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 16",
+   "model": "Maxtor 4(R0[68]0[JL]0|R1[26]0L0|A160J0|R120L4)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 4320 Ultra ATA",
+   "model": "Maxtor (91728D8|91512D7|91303D6|91080D5|90845D4|90645D3|90648D[34]|90432D2)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 17 VL",
+   "model": "Maxtor 9(0431U1|0641U2|0871U2|1301U3|1741U4)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 20 VL",
+   "model": "Maxtor (94091U8|93071U6|92561U5|92041U4|91731U4|91531U3|91361U3|91021U2|90841U2|90651U2)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax VL 30",
+   "model": "Maxtor (33073U4|32049U3|31536U2|30768U1|33073H4|32305H3|31536H2|30768H1)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 36",
+   "model": "Maxtor (93652U8|92739U6|91826U4|91369U3|90913U2|90845U2|90435U1)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 40 ATA 66",
+   "model": "Maxtor 9(0684U2|1024U2|1362U3|1536U3|2049U4|2562U5|3073U6|4098U8)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax Plus 40 (Ultra ATA 66 and Ultra ATA 100)",
+   "model": "Maxtor (54098[UH]8|53073[UH]6|52732[UH]6|52049[UH]4|51536[UH]3|51369[UH]3|51024[UH]2)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 40 VL Ultra ATA 100",
+   "model": "Maxtor 3(1024H1|1535H2|2049H2|3073H3|4098H4)( B)?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax Plus 45 Ulta ATA 100",
+   "model": "Maxtor 5(4610H6|4098H6|3073H4|2049H3|1536H2|1369H2|1023H2)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 60 ATA 66",
+   "model": "Maxtor 9(1023U2|1536U2|2049U3|2305U3|3073U4|4610U6|6147U8)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 60 ATA 100",
+   "model": "Maxtor 9(1023H2|1536H2|2049H3|2305H3|3073H4|4098H6|4610H6|6147H8)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax Plus 60",
+   "model": "Maxtor 5T0(60H6|40H4|30H3|20H2|10H1)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 80",
+   "model": "Maxtor (98196H8|96147H6)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 536DX",
+   "model": "Maxtor 4W(100H6|080H6|060H4|040H3|030H2)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax Plus 8",
+   "model": "Maxtor 6(E0[234]|K04)0L0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 10 (ATA/133 and SATA/150)",
+   "model": "Maxtor 6(B(30|25|20|16|12|10|08)0[MPRS]|L(080[MLP]|(100|120)[MP]|160[MP]|200[MPRS]|250[RS]|300[RS]))0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 10 (SATA/300)",
+   "model": "Maxtor 6V(080E|160E|200E|250F|300F|320F)0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax Plus 9",
+   "model": "Maxtor 6Y((060|080|120|160)L0|(060|080|120|160|200|250)P0|(060|080|120|160|200|250)M0)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 11",
+   "model": "Maxtor 6H[45]00[FR]0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor DiamondMax 17",
+   "model": "Maxtor 6G(080L|160[PE])0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Maxtor DiamondMax 20",
+   "model": "MAXTOR STM3(40|80|160)[28]1[12]0?AS?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Maxtor DiamondMax 21",
+   "model": "MAXTOR STM3(80[28]15|160215|250310|(250|320)820|320620|500630)AS?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Maxtor DiamondMax 22",
+   "model": "(MAXTOR )?STM3(500320|750330|1000340)AS?",
+   "firmware": "MX1A",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Maxtor DiamondMax 22",
+   "model": "(MAXTOR )?STM3(160813|320614|640323|1000334)AS?",
+   "firmware": "MX1B",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Maxtor DiamondMax 22",
+   "model": "(MAXTOR )?STM3(500320|750330|1000340)AS?",
+   "firmware": "MX15",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Maxtor DiamondMax 22",
+   "model": "(MAXTOR )?STM3(160813|32061[34]|500320|640323|750330|10003(34|40))AS?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Maxtor DiamondMax 23",
+   "model": "STM3((160|250)31|(320|500)41|(750|1000)52)8AS?",
+   "firmware": "CC3[D-Z]",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Maxtor DiamondMax 23",
+   "model": "STM3((160|250)31|(320|500)41|(750|1000)52)8AS?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor MaXLine Plus II",
+   "model": "Maxtor 7Y250[PM]0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor MaXLine II",
+   "model": "Maxtor [45]A(25|30|32)0[JN]0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor MaXLine III (ATA/133 and SATA/150)",
+   "model": "Maxtor 7L(25|30)0[SR]0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor MaXLine III (SATA/300)",
+   "model": "Maxtor 7V(25|30)0F0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Maxtor MaXLine Pro 500",
+   "model": "Maxtor 7H500F0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "HITACHI_DK14FA-20B",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "HITACHI Travelstar DK23XX/DK23XXB",
+   "model": "HITACHI_DK23..-..B?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Endurastar J4K20/N4K20 (formerly DK23FA-20J)",
+   "model": "(HITACHI_DK23FA-20J|HTA422020F9AT[JN]0)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Endurastar J4K30/N4K30",
+   "model": "HE[JN]4230[23]0F9AT00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar C4K60",
+   "model": "HTC4260[23]0G5CE00|HTC4260[56]0G8CE00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM Travelstar 4GT",
+   "model": "IBM-DTCA-2(324|409)0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM Travelstar 6GN",
+   "model": "IBM-DBCA-20(324|486|648)0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM Travelstar 25GS, 18GT, and 12GN",
+   "model": "IBM-DARA-2(25|18|15|12|09|06)000",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM Travelstar 14GS",
+   "model": "IBM-DCYA-214000",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM Travelstar 4LP",
+   "model": "IBM-DTNA-2(180|216)0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM Travelstar 48GH, 30GN, and 15GN",
+   "model": "(IBM-|Hitachi )?IC25(T048ATDA05|N0(30|20|15|12|10|07|06|05)ATDA04)-.",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM Travelstar 32GH, 30GT, and 20GN",
+   "model": "IBM-DJSA-2(32|30|20|10|05)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM Travelstar 4GN",
+   "model": "IBM-DKLA-2(216|324|432)0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM/Hitachi Travelstar 60GH and 40GN",
+   "model": "(IBM-|Hitachi )?IC25(T060ATC[SX]05|N0[4321]0ATC[SX]04)-.",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM/Hitachi Travelstar 40GNX",
+   "model": "(IBM-|Hitachi )?IC25N0[42]0ATC[SX]05-.",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar 80GN",
+   "model": "(Hitachi )?IC25N0[23468]0ATMR04-.",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar 4K40",
+   "model": "(Hitachi )?HTS4240[234]0M9AT00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar 4K120",
+   "model": "(Hitachi )?(HTS4212(60|80|10|12)H9AT00|HTS421260G9AT00)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar 5K80",
+   "model": "(Hitachi )?HTS5480[8642]0M9AT00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar 5K100",
+   "model": "(Hitachi )?HTS5410[1864]0G9(AT|SA)00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar E5K100",
+   "model": "(Hitachi )?HTE541040G9(AT|SA)00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar 5K120",
+   "model": "(Hitachi )?HTS5412(60|80|10|12)H9(AT|SA)00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar 5K160",
+   "model": "(Hitachi |HITACHI )?HTS5416([468]0|1[26])J9(AT|SA)00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar E5K160",
+   "model": "(Hitachi )?HTE5416(12|16|60|80)J9(AT|SA)00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar 5K250",
+   "model": "(Hitachi |HITACHI )?HTS5425(80|12|16|20|25)K9(A3|SA)00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar 5K320",
+   "model": "(Hitachi |HITACHI )?HT(S|E)5432(80|12|16|25|32)L9(A3(00)?|SA0[012])",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi/HGST Travelstar Z5K320",
+   "model": "(Hitachi|HGST) HT[ES]5432(16|25|32)A7A38[145]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar 5K500.B",
+   "model": "(Hitachi )?HT[ES]5450(12|16|25|32|40|50)B9(A30[01]|SA0[02])",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi/HGST Travelstar Z5K500",
+   "model": "(Hitachi|HGST|APPLE HDD) HT[ES]5450(25|32|50)A7E(362|38[01]|680)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi/HGST Travelstar 5K750",
+   "model": "(Hitachi|APPLE HDD) HT[ES]5475(50|64|75)A9E38[14]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "HGST Travelstar 5K1000",
+   "model": "HGST HT[ES]5410(64|75|10)A9E68[01]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "HGST Travelstar Z5K1000",
+   "model": "HGST HTS5410(75|10)[AB]7E6(10|3[015])",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "HGST Travelstar 5K1500",
+   "model": "HGST HT[ES]541515A9E63[015]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar 7K60",
+   "model": "(Hitachi )?HTS726060M9AT00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar E7K60",
+   "model": "(Hitachi )?HTE7260[46]0M9AT00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar 7K100",
+   "model": "(Hitachi )?HTS7210[168]0G9(AT|SA)00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar E7K100",
+   "model": "(Hitachi )?HTE7210[168]0G9(AT|SA)00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar 7K200",
+   "model": "(Hitachi |HITACHI )?HTS7220(80|10|12|16|20)K9(A3|SA)00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar 7K320",
+   "model": "(Hitachi |HITACHI )?HT[ES]7232(80|12|16|25|32)L9(A300|A36[02]|SA6[01])",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar Z7K320",
+   "model": "(HITACHI )?HT[ES]7232(16|25|32)A7A36[145]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Travelstar 7K500",
+   "model": "(Hitachi |HITACHI )?HT[ES]7250(12|16|25|32|50)A9A36[02-5]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi/HGST Travelstar Z7K500",
+   "model": "(HITACHI|HGST) HT[ES]7250(25|32|50)A7E63[015]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi/HGST Travelstar 7K750",
+   "model": "(Hitachi|HGST) HT[ES]7275(50|64|75)A9E36[14]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "HGST Travelstar 7K1000",
+   "model": "HGST HT[ES]7210(10|75)A9E63[01]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM Deskstar 14GXP and 16GP",
+   "model": "IBM-DTTA-3(7101|7129|7144|5032|5043|5064|5084|5101|5129|5168)0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM Deskstar 25GP and 22GXP",
+   "model": "IBM-DJNA-3(5(101|152|203|250)|7(091|135|180|220))0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM Deskstar 37GP and 34GXP",
+   "model": "IBM-DPTA-3(5(375|300|225|150)|7(342|273|205|136))0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM/Hitachi Deskstar 120GXP",
+   "model": "(IBM-)?IC35L((020|040|060|080|120)AVVA|0[24]0AVVN)07-[01]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "IBM/Hitachi Deskstar GXP-180",
+   "model": "(IBM-)?IC35L(030|060|090|120|180)AVV207-[01]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi CinemaStar 5K320",
+   "model": "Hitachi HCS5C32(25|32)SLA380",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi CinemaStar 5K1000",
+   "model": "Hitachi HCS5C10(10|75|50|32|25|16)CLA382",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar 5K3000",
+   "model": "(Hitachi )?HDS5C30(15|20|30)(ALA|BLE)63[02].*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi/HGST Deskstar 5K4000",
+   "model": "(Hitachi |HGST )?HDS5C40(30|40)ALE63[01].*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar 7K80",
+   "model": "(Hitachi )?HDS7280([48]0PLAT20|(40)?PLA320|80PLA380).*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar 7K160",
+   "model": "(Hitachi )?HDS7216(80|16)PLA[3T]80.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar 7K250",
+   "model": "(Hitachi )?HDS7225((40|80|12|16)VLAT20|(12|16|25)VLAT80|(80|12|16|25)VLSA80)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar 7K250 (SUN branded)",
+   "model": "HITACHI HDS7225SBSUN250G.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar T7K250",
+   "model": "(Hitachi )?HDT7225((25|20|16)DLA(T80|380))",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar 7K400",
+   "model": "(Hitachi )?HDS724040KL(AT|SA)80",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar 7K500",
+   "model": "(Hitachi )?HDS725050KLA(360|T80)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar P7K500",
+   "model": "(Hitachi )?HDP7250(16|25|32|40|50)GLA(36|38|T8)0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar T7K500",
+   "model": "(Hitachi )?HDT7250(25|32|40|50)VLA(360|380|T80)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar 7K1000",
+   "model": "(Hitachi )?HDS7210(50|75|10)KLA330",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar 7K1000.B",
+   "model": "(Hitachi )?HDT7210((16|25)SLA380|(32|50|64|75|10)SLA360)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar 7K1000.C",
+   "model": "(Hitachi )?HDS7210((16|25)CLA[36]82|(32|50)CLA[36]62|(64|75|10)CLA[36]3[02])",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar 7K1000.D",
+   "model": "Hitachi HDS7210(25|32|50|75|10)DLE630",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar E7K1000",
+   "model": "Hitachi HDE7210(50|75|10)SLA330",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar 7K2000",
+   "model": "(Hitachi )?HDS722020ALA330( RSD HUA)?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Deskstar 7K3000",
+   "model": "Hitachi HDS7230((15|20)BLA642|30ALA640|30BLE640)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi/HGST Deskstar 7K4000",
+   "model": "(Hitachi|HGST) HDS724040ALE640",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "HGST Deskstar NAS",
+   "model": "HGST HDN72(40[34]|60[456]|808)0ALE6(04|1[04]|40)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi/HGST Ultrastar 5K3000",
+   "model": "(Hitachi |HGST )?HUA5C30(20|30)ALA64[01]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Ultrastar A7K1000",
+   "model": "(Hitachi |HITACHI )?HUA7210(50|75|10)KLA330.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Ultrastar A7K2000",
+   "model": "(Hitachi )?HUA7220(50|10|20)[AC]LA33[01].*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi Ultrastar 7K3000",
+   "model": "(Hitachi )?HUA7230(20|30)ALA64[01]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi/HGST Ultrastar 7K4000",
+   "model": "(Hitachi |HITACHI |HGST )?HUS7240([234]0|45)AL[AE]64[01]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Hitachi/HGST Ultrastar 7K2",
+   "model": "(Hitachi|HGST) HUS722T[12]TALA604",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "HGST Ultrastar 7K6000",
+   "model": "HGST HUS7260[2456]0AL[AEN]61[014]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "HGST Ultrastar HC310/320",
+   "model": "HGST HUS72(6T[46]|8T8)TAL[AE]6L[14]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Ultrastar DC HC330",
+   "model": "(WDC  )?WUS721010ALE6L[14]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "HGST Ultrastar He6",
+   "model": "HGST HUS726060ALA64[01]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "HGST Ultrastar He8",
+   "model": "HGST HUH7280(60|80)AL[EN]60[014]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "HGST Ultrastar He10",
+   "model": "HGST HUH7210(08|10)AL[EN]60[014]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Ultrastar (He10/12)",
+   "model": "WDC WD((8|10|12|14|16)0E([MZ]A|DA|DF|DG)|101EMA)Z-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "HGST Ultrastar DC HC520 (He12)",
+   "model": "HGST HUH721212AL[EN]60[014]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Ultrastar DC HC530",
+   "model": "WDC  ?WUH721414ALE6[0L]4",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Ultrastar DC HC550",
+   "model": "(WDC  ?)?WUH72181[68]AL[EN]6[0L][0146]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Ultrastar DC HC555",
+   "model": "(WDC  ?)?WUH7220(1[2468]|20)CLE6[0L][04]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Ultrastar DC HC560",
+   "model": "(WDC  ?)?WUH722020[AB]L[EN]6[0L][014]|WDC WD200EDGZ-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Ultrastar DC HC570",
+   "model": "(WDC  ?)?WUH722222[AB]L[EN]6[0L]4",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Ultrastar DC HC580",
+   "model": "(WDC  ?)?WUH72242[24]ALE6L[14]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Ultrastar DC HC650",
+   "model": "(WDC  ?)?WSH7220(20|VC)AL[EN]6[0L][0146]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Ultrastar DC HC670",
+   "model": "(WDC  ?)?WSH722222[AB]L[EN]6[0L]4",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "HGST MegaScale 4000",
+   "model": "HGST HMS5C4040[AB]LE64[01]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD (10-20 GB)",
+   "model": "TOSHIBA MK(101[67]GAP|15[67]GAP|20(1[678]GAP|(18|23)GAS))",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD (30-60 GB)",
+   "model": "TOSHIBA MK((6034|4032)GSX|(6034|4032)GAX|(6026|4026|4019|3019)GAXB?|(6025|6021|4025|4021|4018|3025|3021|3018)GAS|(4036|3029)GACE?|(4018|3017)GAP)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD (80 GB and above)",
+   "model": "TOSHIBA MK(80(25GAS|26GAX|32GAX|32GSX)|10(31GAS|32GAX)|12(33GAS|34G[AS]X)|2035GSS)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..37GSX",
+   "model": "TOSHIBA MK(12|16)37GSX",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..46GSX",
+   "model": "TOSHIBA MK(80|12|16|25)46GSX",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..50GACY",
+   "model": "TOSHIBA MK8050GACY",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..34GSX",
+   "model": "TOSHIBA MK(80|12|10)34GSX",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..32GSX",
+   "model": "TOSHIBA MK(10|80|60|40)32GSX",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..51GSY",
+   "model": "TOSHIBA MK(80|12|16|25)51GSY",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..52GSX",
+   "model": "TOSHIBA MK(80|12|16|25|32)52GSX",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..55GSX",
+   "model": "TOSHIBA MK(12|16|25|32|40|50)55GSXF?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..56GSY",
+   "model": "TOSHIBA MK(16|25|32|50)56GSYF?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..59GSXP (AF)",
+   "model": "TOSHIBA MK(32|50|64|75)59GSXP?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..59GSM (AF)",
+   "model": "TOSHIBA MK(75|10)59GSM",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..61GSY[N]",
+   "model": "TOSHIBA MK(16|25|32|50|64)61GSYN?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..61GSYB",
+   "model": "TOSHIBA MK(16|25|32|50|64)61GSYB",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..65GSX",
+   "model": "TOSHIBA MK(16|25|32|50|64)65GSX[FN]?( H)?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..75GSX",
+   "model": "TOSHIBA MK(32|50|64|75)75GSX",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..76GSX/GS001A",
+   "model": "TOSHIBA MK(16|25|32|50|64)76GSX",
+   "firmware": "GS001A",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MK..76GSX",
+   "model": "TOSHIBA MK(16|25|32|50|64)76GSX",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MQ01ABB...",
+   "model": "TOSHIBA MQ01ABB(100|150|200)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MQ01ABC...",
+   "model": "TOSHIBA MQ01ABC(100|150|200)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MQ01ABD...",
+   "model": "TOSHIBA MQ01ABD(025|032|050|064|075|100)V?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MQ01ABF...",
+   "model": "TOSHIBA MQ01ABF(032|050|075|100)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MQ01UBB... (USB 3.0)",
+   "model": "TOSHIBA MQ01UBB200",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MQ01UBD... (USB 3.0)",
+   "model": "TOSHIBA MQ01UBD(050|075|100)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MQ04UBF... (USB 3.0)",
+   "model": "TOSHIBA MQ04UBF100",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MQ04UBD...",
+   "model": "TOSHIBA MQ04UBD200",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MQ03ABB...",
+   "model": "TOSHIBA MQ03ABB[23]00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MQ03UBB...",
+   "model": "TOSHIBA MQ03UBB(300|200|250)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 2.5\" HDD MQ04UBB... (USB, SMR)",
+   "model": "TOSHIBA MQ04UBB[24]00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 3.5\" HDD MK.002TSKB",
+   "model": "TOSHIBA MK(10|20)02TSKB",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 3.5\" MG03ACAxxx(Y) Enterprise HDD",
+   "model": "TOSHIBA MG03ACA[1234]00Y?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba MD04ACA... Enterprise HDD",
+   "model": "TOSHIBA MD04ACA[2-6]00N?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba MG04ACA... Enterprise HDD",
+   "model": "TOSHIBA MG04ACA[1-6]00[AEN]Y?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba MG05ACA... Enterprise Capacity HDD",
+   "model": "TOSHIBA MG05ACA800[AE]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba MG06ACA... Enterprise Capacity HDD",
+   "model": "TOSHIBA MG06ACA([68]00|10T)[AE]Y?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba MG07ACA... Enterprise Capacity HDD",
+   "model": "TOSHIBA MG07ACA1[24]T[AE]Y?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba MG08ACA... Enterprise Capacity HDD",
+   "model": "TOSHIBA MG08ACA1[46]T[AE]Y?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba MG08ADA... Enterprise Capacity HDD",
+   "model": "TOSHIBA MG08ADA[468]00[AEN]Y?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba MG09ACA... Enterprise Capacity HDD",
+   "model": "(TOSHIBA )?MG09ACA1[02468]T[AE]Y?( .*LEN)?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba MG10ACA... Enterprise Capacity HDD",
+   "model": "TOSHIBA MG10ACA20T[AE]Y?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba MG10ADA... Enterprise Capacity HDD",
+   "model": "TOSHIBA MG10ADA([12468]00|10T)[EN]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba MG10AFA... Enterprise Capacity HDD",
+   "model": "TOSHIBA MG10AFA22T[AE]Y?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba MG11 Cloud-scale Capacity HDD",
+   "model": "TOSHIBA MG11AC[AP](1[468]|2[024])TEY?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 3.5\" DT01ABA... Desktop HDD",
+   "model": "TOSHIBA DT01ABA(100|150|200|300)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 3.5\" DT01ACA... Desktop HDD",
+   "model": "TOSHIBA DT01ACA(025|032|050|075|100|150|200|300)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 3.5\" DT02 series Desktop HDD",
+   "model": "TOSHIBA DT02A(BA[246]|CA2)00",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba N300/MN NAS HDD",
+   "model": "TOSHIBA HDW([GNQ]1[468]0|G(4[48]0|7[468]0|11A|21[CE]|31[EG]|51[CEGJ]|62[AC]|71A))([EUX]ZS[TV][AC])?|TOSHIBA MN(04ACA400|06ACA([68]00|10T)|07ACA1[24]T|08ACA1[46]T|10ADA(400E|[68]00|10T)S)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba P300 (CMR)",
+   "model": "TOSHIBA HDWD1(05|10|20|30)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba P300 (SMR)",
+   "model": "TOSHIBA HDWD2[246]0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba S300 (SMR)",
+   "model": "TOSHIBA HDWT(7[24]|8[46])0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba V300",
+   "model": "TOSHIBA HDWU1[123]0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba X300",
+   "model": "TOSHIBA HDW(E1[456]0|[FR]180|R(4[468]0|11A|21[CE]|31[EG]|51J))",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba L200 (CMR)",
+   "model": "TOSHIBA HDW[JK]1(05|10)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba L200 (SMR)",
+   "model": "TOSHIBA HDWL1[12]0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 1.8\" HDD",
+   "model": "TOSHIBA MK[23468]00[4-9]GA[HL]",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba 1.8\" HDD MK..29GSG",
+   "model": "TOSHIBA MK(12|16|25)29GSG",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "TOSHIBA MK6022GAX",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Toshiba HK4R Series SSD",
@@ -427,7 +3987,1271 @@
    "units": {
     "241": 33554432,
     "242": 33554432
-   }
+   },
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba HG6 Series SSD",
+   "model": "TOSHIBA THNS[NF]J(060|128|256|512)G[BCAM8VD][SCN][TU].*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "",
+   "model": "TOSHIBA MK6409MAV",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Toshiba MKx019GAXB (SUN branded)",
+   "model": "TOS MK[34]019GAXB SUN[34]0G",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus",
+   "model": "ST9(20|28|40|48)11A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 42",
+   "model": "ST9(2014|3015|4019)A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 4200.2",
+   "model": "ST9(100822|808210|60812|50212|402113|30219)A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 5400.2",
+   "model": "ST9(808211|6082[12]|408114|308110|120821|10082[34]|8823|6812|4813|3811)AS?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 5400.3",
+   "model": "ST9(4081[45]|6081[35]|8081[15]|100828|120822|160821)AS?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 5400.3 ED",
+   "model": "ST9(4081[45]|6081[35]|8081[15]|100828|120822|160821)AB",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 5400.4",
+   "model": "ST9(120817|(160|200|250)827)AS",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 5400.5",
+   "model": "ST9((80|120|160)310|(250|320)320)AS",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 5400.6",
+   "model": "ST9(80313|160(301|314)|(12|25)0315|250317|(320|500)325|500327|640320)ASG?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 5400.7",
+   "model": "ST9(160316|(250|320)310|(500|640)320)AS",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 5400.7 (AF)",
+   "model": "ST9(320312|400321|640322|750423)AS",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 5400 PSD",
+   "model": "ST9(808212|(120|160)8220)AS",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 7200.1",
+   "model": "ST9(10021|80825|6023|4015)AS?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 7200.2",
+   "model": "ST9(80813|100821|120823|160823|200420)ASG?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 7200.3",
+   "model": "ST9((80|120|160)411|(250|320)421)ASG?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 7200.4",
+   "model": "ST9(160412|250410|320423|500420)ASG?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 7200 FDE.2",
+   "model": "ST9((160413|25041[12]|320426|50042[12])AS|(16041[489]|2504[16]4|32042[67]|500426)ASG)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus 7200.5",
+   "model": "ST9(50042[34]|64042[012]|75042[02])ASG?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus XT",
+   "model": "ST9(2505610|3205620|5005620)AS",
+   "firmware": "SD2[68]",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus XT",
+   "model": "ST9(2505610|3205620|5005620)AS",
+   "firmware": "SD2[45]",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus XT",
+   "model": "ST9(2505610|3205620|5005620)AS",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus XT (AF)",
+   "model": "ST750LX003-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Momentus Thin",
+   "model": "ST(160|250|320)LT0(07|09|11|14)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Laptop HDD",
+   "model": "ST((25|32|50)0LT0(12|15|25)|(32|50)0LM0(10|21)|[34]000LM016)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Laptop SSHD",
+   "model": "ST(500|1000)LM0(00|14)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Medalist 1010, 1720, 1721, 2120, 3230 and 4340",
+   "model": "ST3(1010|1720|1721|2120|3230|4340)A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Medalist 2110, 3221, 4321, 6531, and 8641",
+   "model": "ST3(2110|3221|4321|6531|8641)A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate U4",
+   "model": "ST3(2112|4311|6421|8421)A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate U5",
+   "model": "ST3(40823|30621|20413|15311|10211)A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate U6",
+   "model": "ST3(8002|6002|4081|3061|2041)0A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate U7",
+   "model": "ST3(30012|40012|60012|80022|120020)A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate U8",
+   "model": "ST3(4313|6811|8410|4313|13021|17221)A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate U9",
+   "model": "ST3(80012|120025|160022)A(CE)?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate U10",
+   "model": "ST3(20423|15323|10212)A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate UX",
+   "model": "ST3(10014A(CE)?|20014A)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda ATA",
+   "model": "ST3(2804|2724|2043|1362|1022|681)0A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda ATA II",
+   "model": "ST3(3063|2042|1532|1021)0A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda ATA III",
+   "model": "ST3(40824|30620|20414|15310|10215)A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda ATA IV",
+   "model": "ST3(20011|30011|40016|60021|80021)A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda ATA V",
+   "model": "ST3(12002(3A|4A|9A|3AS)|800(23A|15A|23AS)|60(015A|210A)|40017A)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 5400.1",
+   "model": "ST340015A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.7 and 7200.7 Plus",
+   "model": "ST3(200021A|200822AS?|16002[13]AS?|12002[26]AS?|1[26]082[78]AS|8001[13]AS?|8081[79]AS|60014A|40111AS|40014AS?)( .* IBM)?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.8",
+   "model": "ST3(400[68]32|300[68]31|250[68]23|200826)AS?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.9",
+   "model": "ST3(402111?|80[28]110?|120[28]1[0134]|160[28]1[012]|200827|250[68]24|300[68]22|(320|400)[68]33|500[68](32|41))AS?.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.10",
+   "model": "ST3((80|160)[28]15|200820|250[34]10|(250|300|320|400)[68]20|360320|500[68]30|750[68]40)AS?|GB0160EAFJE",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.11",
+   "model": "ST3(160813|320[68]13|500[368]20|640[36]23|640[35]30|750[36]30|1000(333|[36]40)|1500341)AS?",
+   "firmware": "CC.?.?",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.11",
+   "model": "ST3(500[368]20|750[36]30|1000340)AS?",
+   "firmware": "SD1A",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.11",
+   "model": "ST3(160813|320[68]13|640[36]23|1000333|1500341)AS?",
+   "firmware": "SD[12]B",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.11",
+   "model": "ST3(500[368]20|640[35]30|750[36]30|1000340)AS?",
+   "firmware": "(AD14|SD1[5-9]|SD81)",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.11",
+   "model": "ST3(160813|320[68]13|500[368]20|640[36]23|640[35]30|750[36]30|1000(333|[36]40)|1500341)AS?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.12",
+   "model": "ST3(160318|250318|320418|50041[08]|750528|1000528)AS",
+   "firmware": "CC4[9A-Z]|HP34",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.12",
+   "model": "ST3(160318|250318|320418|50041[08]|750528|1000528)AS",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.12",
+   "model": "ST3(160318|25031[128]|320418|50041[038]|750(518|52[358])|100052[348]|320413|160316)AS",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda XT",
+   "model": "ST(3(2000641|3000651)AS|4000DX000-.*)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.14 (AF)",
+   "model": "ST(1000|1500|2000|2500|3000)DM00[1-3]-9YN16.",
+   "firmware": "CC(4[H-Z]|[5-9A-Z]..*)",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.14 (AF)",
+   "model": "ST(1000|1500|2000|2500|3000)DM00[1-3]-9YN16.",
+   "firmware": "CC4[679CG]",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.14 (AF)",
+   "model": "ST(1000|1500|2000|2500|3000)DM00[1-3]-9YN16.",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.14 (AF)",
+   "model": "ST(1000|1500|2000|2500|3000)DM00[0-3]-.*|APPLE HDD ST([13]000DM00[13])",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda 7200.14 (AF)",
+   "model": "ST(250|320|500|750)DM00[0-3]-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate BarraCuda 3.5 (CMR)",
+   "model": "ST(500DM009|1000DM010|2000DM00[67]|3000DM00[89]|4000DM005)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate BarraCuda 3.5 (SMR)",
+   "model": "ST(2000DM00[58]|3000DM007|[48]000DM004|6000DM003)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Desktop HDD.15",
+   "model": "ST[4568]000DM00[012]-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Desktop SSHD",
+   "model": "ST[124]000DX001-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda LP",
+   "model": "ST3(500412|1000520|1500541|2000542)AS",
+   "firmware": "CC3[5-9A-Z]",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda LP",
+   "model": "ST3(500412|1000520|1500541|2000542)AS",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda Green (AF)",
+   "model": "ST((10|15|20)00DL00[123])-.*",
+   "firmware": "CC(3[2-9A-Z]|[4-9A-Z]..*)",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda Green (AF)",
+   "model": "ST((10|15|20)00DL00[123])-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda ES",
+   "model": "ST3(250[68]2|32062|40062|50063|75064)0NS",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate BarraCuda 2.5",
+   "model": "ST(500LM03[04]|1000LM04[89]|2000LM015|[34]000LM024|5000LM000)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda ES.2",
+   "model": "ST3(25031|50032|75033|100034)0NS",
+   "firmware": "SN[01]6|MA(0[^7]|[^0].)",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda ES.2",
+   "model": "ST3(25031|50032|75033|100034)0NS",
+   "firmware": "MA07",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Barracuda ES.2",
+   "model": "ST3(25031|50032|75033|100034)0NS",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate BarraCuda Pro",
+   "model": "ST(2000DM009|4000DM006|6000DM004|8000DM00(5|04)|10000DM0004|12000DM0007)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate BarraCuda 3.5 (CMR+HAMR)",
+   "model": "ST(16|20|22|24|26|28)000DM00[01]-3Y.103",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Constellation (SATA)",
+   "model": "ST9(160511|500530)NS",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Constellation ES (SATA)",
+   "model": "ST3(50051|100052|200064)4NS|MB0500EAMZD",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Constellation ES (SATA 6Gb/s)",
+   "model": "ST(5|10|20)00NM0011|MB1000GCEEK",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Constellation ES.2 (SATA 6Gb/s)",
+   "model": "ST3(2000645|300065[012])NS( .*IBM)?|MB3000EBKAB",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Constellation ES.3",
+   "model": "ST[1234]000NM00[35]3-.*|MB[14]000GCW(CV|DC)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Constellation CS",
+   "model": "ST[1-4]000NC00[0-3](-.*)?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Constellation.2 (SATA)",
+   "model": "ST9(25061|50062|100064)[012]NS|MM1000GBKAL",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Enterprise Capacity 3.5 HDD",
+   "model": "ST([1234568]|10)000NM0[012][0-68][456]-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Enterprise Capacity 3.5 HDD",
+   "model": "ST[12]000NM0008-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Enterprise Capacity 3.5 HDD v7 SED",
+   "model": "ST12000NM01[12]7",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Exos 5E8",
+   "model": "ST8000AS0003-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Exos 7E8",
+   "model": "ST[123468]000NM0(0[01234689]|1[0236]|2[1256])A-.*|OOS6000G",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Exos 7E10",
+   "model": "ST([2468]|10)000NM0(0[0-9]|1[0123789]|2[0-9])B-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Exos 7E2000",
+   "model": "ST(1000NX0(3[0145]|42)3|2000NX0(2[458]|30|40)3)-.*|ST(1000NX044|2000NX042)3",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Exos X12",
+   "model": "ST12000NM00[01]7-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Exos X14",
+   "model": "ST(14000NM04[24]8|14000NM0(01|25)8|12000NM0(00|24|53)8|10000NM0(47|56)8)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Exos 2X14",
+   "model": "ST14000NM0121",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Exos X16",
+   "model": "ST1[0246]000NM00[13]G-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Exos X18",
+   "model": "ST1(0000NM0(18|20)G|[2468]000NM00[012]J)-.*|OOS14000G",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Exos X20/X22",
+   "model": "ST(16|18|20)000NM00[0347]D-.*|ST(16|2[02])000NM00[014]E-.*|OOS20000G",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Exos X24",
+   "model": "ST(12|16|20|24)000NM00[12]H-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Exos Recertified (HAMR)",
+   "model": "ST(16|20|22|24|26|28)000NM00[02]C-3..103",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Exos M",
+   "model": "ST(24000NM001|28000NM003|30000NM004|32000NM004)K-3..133",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate NAS HDD",
+   "model": "ST([234]000VN000|[468]000VN00(02|21|12|31|3))-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Enterprise NAS HDD",
+   "model": "ST(8000NE|[65432]000VN)00[01]1-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate IronWolf",
+   "model": "ST([123468]|1[0246])000VN00(0?[0234678]|1|22|33|41)-.*|Synology HAT3300-(2|4|6|12)T",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate IronWolf Pro",
+   "model": "ST([24]000NE00([01]|25)|6000NE00(0|23)|8000NE00([01]|0[48]|21))-.*|ST(1[02468]|2[02])000NE(000[478]?)-.*|ST([2468]|1[02468]|2[024])000NT00[12]-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate IronWolf Pro (HAMR)",
+   "model": "ST(24000NT031|28000NT000|30000NT011|32000NT000)-...103",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Archive HDD (SMR)",
+   "model": "ST[568]000AS00[01][12]-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Pipeline HD 5900.1",
+   "model": "ST3(160310|320[34]10|500(321|422))CS",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Pipeline HD 5900.2",
+   "model": "ST3(160316|250[34]12|320(311|413)|500(312|414)|1000(322|424))CS",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Video 3.5 HDD",
+   "model": "ST(10|15|20|30|40)00VM00[023]-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Medalist 17240, 13030, 10231, 8420, and 4310",
+   "model": "ST3(17240|13030|10231|8420|4310)A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Medalist 17242, 13032, 10232, 8422, and 4312",
+   "model": "ST3(1724|1303|1023|842|431)2A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate NL35",
+   "model": "ST3(250623|250823|400632|400832|250824|250624|400633|400833|500641|500841)NS",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate SV35.2",
+   "model": "ST3(160815|250820|320620|500630|750640)[AS]V",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate SV35.3",
+   "model": "ST3(500320|750330|1000340)SV",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate SV35.5",
+   "model": "ST3(250311|500410|1000525)SV",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Surveillance",
+   "model": "ST([1-5]000VX00[01234]1?|31000526SV|3500411SV)(-.*)?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate SkyHawk",
+   "model": "ST(1000VX0(05|13)|2000VX0(08|15|17)|3000VX0(09|10|15)|4000VX0(07|13|15|16)|6000VX00(1|9|23)|8000VX0(04|10|022)|10000VX0004)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate SkyHawk AI",
+   "model": "ST(8000VE00(1|04)|10000VE000[48]|1[24]000VE0008|16000VE000)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate DB35",
+   "model": "ST3(200826|250823|300831|400832)[AS]CE",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate DB35.2",
+   "model": "ST3(802110|120213|160212|200827|250824|300822|400833|500841)[AS]CE",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate DB35.3",
+   "model": "ST3(750640SCE|((80|160)215|(250|320|400)820|500830|750840)[AS]CE)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate EE25.2",
+   "model": "ST9[3468]081[78][AS]M",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate LD25.1",
+   "model": "ST9(20217|402115)AS",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate LD25.2",
+   "model": "ST9(40|80)210AS?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Video 2.5",
+   "model": "ST(320|500)VT000-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate ST1.2 CompactFlash",
+   "model": "ST6[468]022CF",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Seagate BarraCuda series SSD",
@@ -436,7 +5260,10 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    231
+   ]
   },
   {
    "family": "Seagate Nytro XF1230 SATA SSD",
@@ -445,7 +5272,22 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    231,
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Seagate Nytro WarpDrive and Nytro XP6000",
+   "model": "3E128-TS2-550B01",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
   },
   {
    "family": "Seagate IronWolf 110 SATA SSD",
@@ -454,7 +5296,8 @@
    "units": {
     "241": 1000000000,
     "242": 1000000000
-   }
+   },
+   "life": []
   },
   {
    "family": "Seagate IronWolf (Pro) 125 SSDs",
@@ -463,7 +5306,10 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    231
+   ]
   },
   {
    "family": "Seagate Nytro SATA SSD",
@@ -472,7 +5318,8 @@
    "units": {
     "241": 1000000000,
     "242": 1000000000
-   }
+   },
+   "life": []
   },
   {
    "family": "WD Blue / Red / Green SSDs",
@@ -481,7 +5328,750 @@
    "units": {
     "241": 1073741824,
     "242": 1073741824
-   }
+   },
+   "life": [
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Protege",
+   "model": "WDC WD([2468]00E|1[26]00A)B-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar",
+   "model": "WDC WD(2|3|4|6|8|10|12|16|18|20|25)00BB-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar WDxxxAB",
+   "model": "WDC WD(3|4|6|8|25)00AB-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar WDxxxAA",
+   "model": "WDC WD...?AA(-.*)?",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar WDxxxBA",
+   "model": "WDC WD...BA",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar AC",
+   "model": "WDC AC((116|121|125|225|132|232)|([1-4][4-9][0-9])|([1-4][0-9][0-9][0-9]))00[A-Z]?.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar SE",
+   "model": "WDC WD(4|6|8|10|12|16|18|20|25|30|32|40|50)00(JB|PB)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar Blue EIDE",
+   "model": "WDC WD(16|25|32|40|50)00AAJB-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar Blue EIDE",
+   "model": "WDC WD(25|32|40|50)00AAKB-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital RE EIDE",
+   "model": "WDC WD(12|16|25|32)00SB-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital PiDrive Foundation Edition",
+   "model": "WDC WD(3750|2500)LMCW-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar Serial ATA",
+   "model": "WDC WD(4|8|20|32)00BD-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar SE Serial ATA",
+   "model": "WDC WD(4|8|12|16|20|25|30|32|40)00(JD|KD|PD)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar SE Serial ATA",
+   "model": "WDC WD(8|12|16|20|25|30|32|40|50)00JS-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar SE16 Serial ATA",
+   "model": "WDC WD(16|20|25|32|40|50|75)00KS-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar Blue Serial ATA",
+   "model": "WDC WD((8|12|16|25|32)00AABS|(8|12|16|25|32|40|50)00AAJS)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar Blue (SATA)",
+   "model": "WDC WD((16|20|25|32|40|50|64|75)00AAKS|1602ABKS|10EALS)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Blue (CMR)",
+   "model": "(APPLE HDD )?WDC WD((25|32|50)00AAKX|5000AZ(LX|RZ)|7500A(AL|ZE)X|[1-68]0E(ALX|A[ARZ]Z|Z[AE]X|ZRZ))-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Blue (SMR)",
+   "model": "WDC WD[2346]0E(DAZ|ZAZ|ZBX)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital RE Serial ATA",
+   "model": "WDC WD(12|16|25|32)00(SD|YD|YS)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital RE2 Serial ATA",
+   "model": "WDC WD((40|50|75)00(YR|YS|AYYS)|(16|32|40|50)0[01]ABYS)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital RE2-GP",
+   "model": "WDC WD(5000AB|7500AY|1000FY)PS-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital RE3 Serial ATA",
+   "model": "(WDC )?WD((25|32|50|75)02A|(75|10)02F)BYS-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital RE4",
+   "model": "(WDC )?WD((25|50)03ABY[XZ]|1003FBY[XZ]|(15|20)03FYYS)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital RE4-GP",
+   "model": "(WDC )?WD200[23]FYPS-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Re",
+   "model": "WDC WD((1004|2004)FBYZ|([234]000)FDYZ|[234]000FYYZ|2000FYYX)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Re+",
+   "model": "WDC WD[56]005FRPZ-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Se",
+   "model": "WDC WD(1002|2000|3000|4000|5001|6001)F9YZ-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar Green",
+   "model": "WDC WD((50|64|75)00AA[CV]S|(50|64|75)00AADS|10EA[CV]S|(10|15|20)EAD[SX])-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar Green (AF)",
+   "model": "WDC WD(((64|75|80)00AA|(10|15|20)EA|(25|30)EZ)R|20EAC)S-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Green",
+   "model": "WDC WD(5000AZ|7500AA|(10|15|20)EA|(10|20|25|30|40|50|60)EZ)RX-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Caviar Black",
+   "model": "WDC WD((500|640)1AAL|7501AA[EL]|1001FA[EL]|2001FAS)S-.*|WDC WD(2002|7502|1502|5003|1002|5002)(FAE|AAE|AZE|AAL)X-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Black",
+   "model": "WDC WD(102|101|8002|8001|6004|6003|4006|6001|2003|5001|1003|4003|4004|4005|5003|3003|3001)(FZW|FZE|FZB|AZE)X-.*|WDC WD(4001|3001|2002|1002|5003|7500|5000|3200|2500|1600)(FAE|AZE)X-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Black (SMR)",
+   "model": "WDC WD10SPSX-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital AV ATA",
+   "model": "WDC WD(8|16|25|32|50)00AV[BJ]B-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital AV SATA",
+   "model": "WDC WD(16|25|32)00AVJS-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital AV-GP",
+   "model": "WDC WD((16|25|32|50|64|75)00AV[CDV]S|(10|15|20)EV[CDV]S)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital AV-GP (AF)",
+   "model": "WDC WD(5000AUDX|7500AURS|10EUCX|(10|15|20|25|30)EUR[SX])-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital AV",
+   "model": "WDC WD((16|25|32|50)00BU[CD]|5000LUC|10JUC)T-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Raptor",
+   "model": "WDC WD((360|740|800)GD|(360|740|800|1500)ADF[DS])-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Raptor X",
+   "model": "WDC WD1500AHFD-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital VelociRaptor",
+   "model": "WDC WD(((800H|(1500|3000)[BH]|1600H|3000G)LFS)|((1500|3000|4500|6000)[BH]LHX))-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital VelociRaptor (AF)",
+   "model": "WDC WD(2500H|5000B|5000H|1000D)HTZ-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Scorpio EIDE",
+   "model": "WDC WD(4|6|8|10|12|16)00(UE|VE)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Scorpio Blue EIDE",
+   "model": "WDC WD(4|6|8|10|12|16|25|32)00BEVE-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Scorpio Serial ATA",
+   "model": "WDC WD(4|6|8|10|12|16|25)00BEAS-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Scorpio Blue Serial ATA",
+   "model": "WDC WD((4|6|8|10|12|16|25|32)00BEVS|(8|12|16|25|32|40|50|64)00BEVT|7500KEVT|10TEVT)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Scorpio Blue Serial ATA (AF)",
+   "model": "WDC WD((16|25|32|50|64|75)00BPVT|10[JT]PVT)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Scorpio Black",
+   "model": "WDC WD(8|12|16|25|32|50)00B[EJ]KT-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Scorpio Black (AF)",
+   "model": "WDC WD(50|75)00BPKT-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Red (CMR)",
+   "model": "WDC WD(7500BFCX|80EZZX|1[26]0EMFZ)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Red (SMR)",
+   "model": "WDC WD[2346]0EFAX-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Red Plus",
+   "model": "WDC WD(10JFCX|[1-6]0EFRX|[2-8]0EFPX|[23468]0E[FZ](ZX|ZZ)|(80|10[01]|1[24]0|1[68]1)(JFC|EF[ABFRG])X)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Red Pro",
+   "model": "WDC WD([2-68]00[1235]FF[BSW]|1[02][12]KFB|(1[468]|2[02])[12]KFG)X-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Purple (Pro)",
+   "model": "WDC WD([1-68][0234]|8002|1[02]1)PU[RZ][PXZ]-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Gold",
+   "model": "WDC WD([12]005[FV]B|4002FY|4003FR|600[23]FR|800[2-5]FR|([12][02468]1|102)KR)YZ-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Blue Mobile",
+   "model": "WDC WD(3200LPCX|5000[BL]P[CV]X|7500BPVX|10JP[CVZ]X|(15|20)NPVZ)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Blue Mobile (SMR)",
+   "model": "WDC WD[12]0SPZX-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Green Mobile",
+   "model": "WDC WD(15|20)NPV[TX]-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Black Mobile",
+   "model": "WDC WD((16|25|32)00BEK[TX]|(25|32|50|75)00(BPK|LPL)X|10JPLX)-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Elements / My Passport (USB)",
+   "model": "WDC WD(25|32|40|50)00BMV[UVW]-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Western Digital Elements / My Passport (USB, AF)",
+   "model": "WDC WD((5000[LK]|7500[BK]|10[JST]|[234]0N)M|50ND|40ND)[VZ][VWM]-.*",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Quantum Bigfoot",
+   "model": "QUANTUM BIGFOOT TS(10\\.0|12\\.7)A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Quantum Fireball lct15",
+   "model": "QUANTUM FIREBALLlct15 ([123]0|22)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Quantum Fireball lct20",
+   "model": "QUANTUM FIREBALLlct20 [1234]0",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Quantum Fireball CX",
+   "model": "QUANTUM FIREBALL CX10.2A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Quantum Fireball CR",
+   "model": "QUANTUM FIREBALL CR(4.3|6.4|8.4|13.0)A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Quantum Fireball EX",
+   "model": "QUANTUM FIREBALL EX(3\\.2|6\\.4|10\\.2)A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Quantum Fireball ST",
+   "model": "QUANTUM FIREBALL ST(3.2|4.3|4300)A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Quantum Fireball SE",
+   "model": "QUANTUM FIREBALL SE4.3A",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Quantum Fireball Plus LM",
+   "model": "QUANTUM FIREBALLP LM(10.2|15|20.[45]|30)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Quantum Fireball Plus AS",
+   "model": "QUANTUM FIREBALLP AS(10.2|20.5|30.0|40.0|60.0)",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Quantum Fireball Plus KX",
+   "model": "QUANTUM FIREBALLP KX27.3",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
+  },
+  {
+   "family": "Quantum Fireball Plus KA",
+   "model": "QUANTUM FIREBALLP KA(9|10).1",
+   "firmware": "",
+   "units": {},
+   "life": [
+    233,
+    177
+   ]
   }
  ]
 }

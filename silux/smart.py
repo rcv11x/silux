@@ -17,13 +17,11 @@ The two formats have little in common:
 
 from __future__ import annotations
 
-import functools
-import json
-import pathlib
 import re
 import struct
-from typing import Optional
+from typing import NamedTuple, Optional
 
+from . import drivedb
 from .model import DiskHealth
 
 # An NVMe «data unit» is a thousand 512-byte sectors.
@@ -56,26 +54,6 @@ ATA_WRITE_UNIT: dict[str, int] = {
 }
 
 
-DRIVEDB = pathlib.Path(__file__).resolve().parent / "db" / "smart_units.json"
-
-
-@functools.lru_cache(maxsize=1)
-def _drivedb() -> tuple[tuple[re.Pattern, Optional[re.Pattern], dict[int, Optional[int]]], ...]:
-    """smartmontools' units per model (`tools/gen_smart_units.py`), compiled.
-
-    Its patterns are matched against the whole model, as smartctl does, and
-    the first entry that matches is the one that counts.
-    """
-    try:
-        rows = json.loads(DRIVEDB.read_text(encoding="utf-8"))["drives"]
-    except (OSError, ValueError, KeyError):
-        return ()
-    return tuple((re.compile(r["model"]),
-                  re.compile(r["firmware"]) if r.get("firmware") else None,
-                  {int(k): v for k, v in r["units"].items()})
-                 for r in rows)
-
-
 def _write_unit(vendor: Optional[str], model: Optional[str],
                       firmware: Optional[str] = None, attribute: int = 241) -> Optional[int]:
     """What one unit of this counter is worth on this disk.
@@ -94,10 +72,9 @@ def _write_unit(vendor: Optional[str], model: Optional[str],
             if brand in lowered:
                 return unit
     if model:
-        for pattern, firmware_pattern, units in _drivedb():
-            if pattern.fullmatch(model) and (
-                    firmware_pattern is None or (firmware and firmware_pattern.fullmatch(firmware))):
-                return units.get(attribute, ATA_SECTOR)
+        family = drivedb.database().family(model, firmware)
+        if family is not None:
+            return family.units.get(attribute, ATA_SECTOR)
     return ATA_SECTOR if model else None
 
 ABSOLUTE_ZERO = 273.15
@@ -139,34 +116,62 @@ PLAUSIBLE_HOURS = 200 * 365 * 24
 ATA_REALLOCATED = 5
 ATA_PENDING = 197
 ATA_UNCORRECTABLE = 198
-# Makers publish an SSD's wear under three different numbers; all three hold
-# the same thing: how much life is left, from 100 to 0.
-ATA_LIFE_LEFT = (231, 233, 177, 202)
-# 231 holds it in the normalized value on most drives, and in the raw one on
-# others, each 0 to 100: the figures alone can't say which. Kingston's
-# Phison drives keep it in the raw value's bytes 1-0 («SMART Attribute
-# Details», Kingston, SATA Design-In SSD) and the wear used in the
+# Which attribute holds an SSD's life depends on its family: 233 is the life
+# left on an Intel and the gigabytes the flash wrote on a WD Blue, which came
+# out as «100 %» with 112 of its 200 TB written. smartmontools' drive
+# database says it for each family (`silux.drivedb`); a disk whose family it
+# doesn't know has no life figure.
+#
+# Most keep it in the normalized value, which goes from 100 down as the drive
+# wears whatever the name says (left or used): 233, 177, 202, and a Samsung's
+# or an Intel's 173. Two are found with it in either half, each 0 to 100: 231
+# in the normalized value on most drives and in the raw one on others, and 169
+# on Silicon Motion controllers, whose normalized value stays at 100. For those
+# the figures alone can't say which, and two that disagree give none.
+# Kingston's Phison drives keep 231 in the raw value's bytes 1-0 («SMART
+# Attribute Details», Kingston, SATA Design-In SSD) and the wear used in the
 # normalized one. Kingston's Phison firmware starts with «SBFK»: the A400s
 # smartmontools' drivedb tested with a Phison S11.
+LIFE_IN_EITHER_HALF = (231, 169)
 ATA_LIFE_LEFT_231 = 231
 LIFE_IN_THE_RAW_VALUE = ((re.compile(r"KINGSTON\s.*"), re.compile(r"SBFK\w{4}")),)
 
 
+class _Life(NamedTuple):
+    left: Optional[int] = None
+    # (normalized, raw) of an attribute whose two halves disagree.
+    disputed: Optional[tuple[int, int]] = None
+    # The disk's model is known and drivedb.h has no family for it.
+    family_unknown: bool = False
+    # ("silux" or "system", its revision): the drivedb.h the life came from.
+    source: Optional[tuple[str, Optional[int]]] = None
+
+
 def _life_left(table: dict[int, tuple[int, int]], model: Optional[str],
-               firmware: Optional[str]) -> tuple[Optional[int], Optional[tuple[int, int]]]:
-    """The life left, and (normalized, raw) of a 231 whose two halves
-    disagree on a drive whose family isn't known: then there is no figure."""
-    entry = table.get(ATA_LIFE_LEFT_231)
-    if entry is not None:
+               firmware: Optional[str]) -> _Life:
+    """The life left, by the attribute the disk's family keeps it in."""
+    if not model:
+        return _Life()
+    database = drivedb.database()
+    family = database.family(model, firmware)
+    if family is None:
+        return _Life(family_unknown=True)
+    source = (database.origin, database.revision)
+    for attribute in family.life:
+        entry = table.get(attribute)
+        if entry is None:
+            continue
         normalized, raw = entry
-        if model and firmware and any(
+        if attribute not in LIFE_IN_EITHER_HALF:
+            return _Life(left=normalized, source=source)
+        if attribute == ATA_LIFE_LEFT_231 and firmware and any(
                 m.fullmatch(model) and f.fullmatch(firmware) for m, f in LIFE_IN_THE_RAW_VALUE):
             life = raw & 0xFFFF
-            return (life if life <= 100 else None), None
+            return _Life(left=life, source=source) if life <= 100 else _Life()
         if normalized == raw:
-            return normalized, None
-        return None, (normalized, raw)
-    return next((table[i][0] for i in ATA_LIFE_LEFT if i in table), None), None
+            return _Life(left=normalized, source=source)
+        return _Life(disputed=(normalized, raw))
+    return _Life()
 
 
 def parse(data: bytes, kind: str, vendor: Optional[str] = None,
@@ -285,7 +290,7 @@ def _parse_ata(data: bytes, vendor: Optional[str] = None,
                 return entry[1] * unit if entry[1] and unit else None
         return None
 
-    life_left, life_left_disputed = _life_left(table, model, firmware)
+    life = _life_left(table, model, firmware)
     hours = raw(ATA_POWER_ON_HOURS)
     if hours is not None and hours > PLAUSIBLE_HOURS:
         hours = None
@@ -300,8 +305,10 @@ def _parse_ata(data: bytes, vendor: Optional[str] = None,
         counters_unit_unknown=written is None and any(
             table.get(attr_id, (0, 0))[1] for attr_id in ATA_WRITTEN),
         # The attribute keeps the life left; the model keeps it used.
-        percentage_used=100 - life_left if life_left is not None else None,
-        life_left_disputed=life_left_disputed,
+        percentage_used=100 - life.left if life.left is not None else None,
+        life_left_disputed=life.disputed,
+        life_family_unknown=life.family_unknown,
+        life_source=life.source,
         # Each by its own name: a reallocated sector already failed and was
         # replaced by a spare; a pending one can't be read now; an
         # uncorrectable one couldn't be read in the disk's offline scan.
