@@ -3899,8 +3899,9 @@ def turbo_note(clocks: Clocks) -> Optional[str]:
     if clocks.turbo_enabled is False and clocks.max_turbo_hz:
         return _("clock.turbo.off").format(max=hz(clocks.max_turbo_hz))
     if clocks.turbo_headroom_hz:
+        # Without turbo, the silicon's ceiling is its base (`turbo_headroom_hz`).
         return _("clock.turbo.capped").format(
-            actual=hz(clocks.max_hz), max=hz(clocks.max_turbo_hz))
+            actual=hz(clocks.max_hz), max=hz(clocks.max_turbo_hz or clocks.base_hz))
     return None
 
 

@@ -216,9 +216,22 @@ class Clocks:
 
     @property
     def turbo_headroom_hz(self) -> Optional[int]:
-        """How much frequency the current ceiling leaves unused against the silicon's."""
-        if self.max_turbo_hz and self.max_hz and self.max_turbo_hz > self.max_hz:
-            return self.max_turbo_hz - self.max_hz
+        """How much frequency the current ceiling leaves unused against the silicon's.
+
+        Without turbo the silicon's ceiling is its base: a Core 2 Duo T5550
+        held at 1.00 GHz by its policies (TLP, cpupower), with 1.83 GHz in
+        hardware, said nothing. Only when it is known to have none: with
+        turbo unknown, the base is no ceiling. And the base is the name's,
+        which rounds: a Core 2 Duo E7400 is «@ 2.80GHz» and its top state
+        2 793 MHz. Within 1 % of it, nothing is held back."""
+        if self.max_turbo_hz:
+            silicon, rounding = self.max_turbo_hz, 0
+        elif self.turbo_supported is False and self.base_hz:
+            silicon, rounding = self.base_hz, self.base_hz // 100
+        else:
+            return None
+        if self.max_hz and silicon - self.max_hz > rounding:
+            return silicon - self.max_hz
         return None
 
 

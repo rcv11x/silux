@@ -62,7 +62,9 @@ class TestNoTurboIsNotATurboOff(unittest.TestCase):
                     clocks = cpu_type.clocks
                     if clocks.turbo_supported is False:
                         self.assertIsNone(clocks.turbo_enabled)
-                        self.assertIsNone(render.turbo_note(clocks))
+                        # Never «turbo off»; held below its base, it may say
+                        # so (test_capped_without_turbo.py).
+                        self.assertFalse((render.turbo_note(clocks) or "").startswith(off))
                 with pantalla.Ventana(snapshot) as ventana:
                     ventana.select_section("CPU")
                     textos = pantalla.textos_de(ventana.stack.currentWidget())
