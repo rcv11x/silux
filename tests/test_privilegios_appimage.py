@@ -124,10 +124,13 @@ class TestPuntoDeEntrada(unittest.TestCase):
         return build.APPRUN
 
     def test_por_omision_abre_la_interfaz(self):
+        # By default, the interface, through silux.launch: it opens the
+        # window when there is a display and Qt loads (tests/test_launch.py).
         apprun = self._apprun()
-        self.assertIn("silux.ui.app", apprun)
         # la última línea, la que se ejecuta si no casó ningún caso
-        self.assertTrue(apprun.strip().splitlines()[-1].endswith('silux.ui.app "$@"'))
+        self.assertTrue(apprun.strip().splitlines()[-1].endswith('silux.launch "$@"'))
+        from silux import launch
+        self.assertIn("from .ui import app", pathlib.Path(launch.__file__).read_text())
 
     def test_las_banderas_del_terminal_van_al_cli(self):
         apprun = self._apprun()
