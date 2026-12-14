@@ -439,6 +439,18 @@ class MainWindow(QMainWindow):
         self._blocked.hide()
         self.statusBar().addPermanentWidget(self._blocked)
 
+        # The page in sight as text, to paste in a forum or a chat: what a
+        # help thread asks for first. Always as the report is, anonymous.
+        self._copy_page = Button(_("app.copy_page"))
+        self._copy_page.setObjectName("StatusAction")
+        self._copy_page.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._copy_page.setToolTip(_("app.copy_page.tip"))
+        self._copy_page.setFlat(True)
+        self._copy_page.clicked.connect(self.copy_page_as_text)
+        self.statusBar().addPermanentWidget(self._copy_page)
+        copy_shortcut = QShortcut(QKeySequence("Ctrl+Shift+C"), self)
+        copy_shortcut.activated.connect(self.copy_page_as_text)
+
         # A short message in place of the hint, which the next sample would
         # otherwise write over at once.
         self._status_message = QTimer(self)
@@ -633,6 +645,7 @@ class MainWindow(QMainWindow):
         self._atrasadas: set = set()
         self.stack.currentChanged.connect(self._poner_al_dia)
         self.stack.currentChanged.connect(self._glide_the_page_in_sight)
+        self.stack.currentChanged.connect(self._sync_copy_page)
         pages = QVBoxLayout()
         pages.setContentsMargins(0, 0, 0, 0)
         pages.setSpacing(m.card_gap)
@@ -1450,6 +1463,38 @@ class MainWindow(QMainWindow):
         # que alguien la deje marcada sin querer. Quien los necesite tiene el
         # informe con `--with-identifiers`.
         return tarjeta.dibujar(self._last_snapshot, self._palette)
+
+    def page_as_text(self) -> Optional[str]:
+        """The page in sight as the report writes it, always anonymous: the
+        machine's name, the user and the addresses go as in every report.
+        None before the first reading, and on Settings, which holds
+        preferences and no hardware."""
+        from . import full_report
+
+        snapshot = self._last_snapshot
+        index = self.stack.currentIndex()
+        if snapshot is None or not 0 <= index < len(SECTIONS):
+            return None
+        key = SECTIONS[index][0]
+        if key in full_report.FUERA:
+            return None
+        return full_report.build(self.for_the_report(snapshot),
+                                 sections=[key.split(".", 1)[1]], anonymous=True,
+                                 inside_app=True, tracker=self._tracker)
+
+    def copy_page_as_text(self) -> None:
+        """To the clipboard, which is how it ends up in a chat."""
+        text = self.page_as_text()
+        if text is None:
+            return
+        QApplication.clipboard().setText(text)
+        self.say(_("app.copy_page.done"))
+
+    def _sync_copy_page(self, index: int) -> None:
+        from .full_report import FUERA
+
+        self._copy_page.setVisible(0 <= index < len(SECTIONS)
+                                   and SECTIONS[index][0] not in FUERA)
 
     def _on_share_copy(self) -> None:
         """Al portapapeles, que es como acaba en un chat.

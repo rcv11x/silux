@@ -271,6 +271,9 @@ equipo para pegar en un chat, ya anonimizada.
 **Un clic en un valor lo copia**, en las fichas y en las tablas. Se copia el
 texto entero y no el que se ve: la fila que no cabe y sale con puntos
 suspensivos es justo la que hace falta copiar. Un guion no se copia.
+**«Copiar como texto»**, en la barra de estado (y Ctrl+Mayús+C), copia la
+página entera que se ve, como la escribe el informe y siempre anónima: lo
+primero que se pide en un hilo de ayuda.
 
 ## Por qué no hace falta un compilador
 
