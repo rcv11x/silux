@@ -22,6 +22,19 @@ service = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(service)
 
 
+def _socket_unit() -> dict[str, str]:
+    """The [Socket] section of the service's socket unit, as name → value."""
+    section, values = None, {}
+    for line in (SERVER / "silux-informes.socket").read_text().splitlines():
+        line = line.strip()
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+        elif section == "Socket" and line and not line.startswith("#"):
+            name, _, value = line.partition("=")
+            values[name] = value
+    return values
+
+
 def _blocks(text: str, keyword: str) -> list[str]:
     """The body of each `keyword {…}` block in `text`, nested blocks and
     all."""
@@ -74,7 +87,7 @@ class TestTheReportsSite(unittest.TestCase):
         location = _blocks(self.text, f"location = {service.PATH}")
         self.assertEqual(len(location), 1)
         directives = _directives(location[0])
-        self.assertIn("proxy_pass http://127.0.0.1:8081", directives)
+        self.assertIn(f"proxy_pass http://unix:{_socket_unit()['ListenStream']}", directives)
         self.assertIn("proxy_set_header X-Real-IP $remote_addr", directives)
         self.assertIn('proxy_set_header X-Forwarded-For ""', directives)
         self.assertEqual(" ".join(_blocks(location[0], "limit_except POST")[0].split()),
@@ -102,10 +115,18 @@ class TestTheReportsSite(unittest.TestCase):
         self.assertEqual(zones, ["limit_conn_zone $binary_remote_addr zone=informes_cada:1m",
                                  "limit_conn_zone $server_name zone=informes_todas:1m"])
 
-    def test_the_service_listens_where_nginx_passes(self):
-        source = (SERVER / "silux-informes.py").read_text()
-        self.assertIn('os.environ.get("SILUX_INFORMES_PORT", "8081")', source)
-        self.assertIn('os.environ.get("SILUX_INFORMES_ADDRESS", "127.0.0.1")', source)
+    def test_only_nginx_can_connect_to_the_service(self):
+        # S16: no port on 127.0.0.1, which any local process could reach,
+        # but a Unix socket systemd makes for the nginx group alone, and
+        # hands the service already open.
+        unit = _socket_unit()
+        self.assertTrue(unit["ListenStream"].startswith("/run/"))
+        self.assertEqual(unit["SocketMode"], "0660")
+        # Debian's nginx runs its workers as www-data.
+        self.assertEqual(unit["SocketGroup"], "www-data")
+        service_unit = (SERVER / "silux-informes.service").read_text()
+        self.assertIn("Requires=silux-informes.socket", service_unit)
+        self.assertIn("After=silux-informes.socket", service_unit)
 
 
 class TestTheUnit(unittest.TestCase):

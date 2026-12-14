@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """Receives the reports Silux sends, keeps them on disk and tells Discord.
 
-One file, Python's standard library only, behind Nginx. It listens on
-127.0.0.1 and takes one request: POST /v1/informes with a Silux report,
-gzipped or not. Nothing about who sent it is written anywhere: Nginx passes
+One file, Python's standard library only, behind Nginx. It listens on the
+Unix socket systemd makes for it (`silux-informes.socket`, which only the
+nginx group can open), or without one on 127.0.0.1, and takes one request:
+POST /v1/informes with a Silux report, gzipped or not. Nothing about who
+sent it is written anywhere: Nginx passes
 the client's address in X-Real-IP only so the per-person cap can be counted,
 as an HMAC with a key that lives in memory and changes every day.
 
 Settings, from the environment (the unit's EnvironmentFile):
     DISCORD_WEBHOOK          the private channel's webhook; without it, no notice
     SILUX_INFORMES_DIR       where reports are kept (the unit's StateDirectory)
-    SILUX_INFORMES_ADDRESS   default 127.0.0.1
-    SILUX_INFORMES_PORT      default 8081
+    SILUX_INFORMES_ADDRESS   default 127.0.0.1, without systemd's socket
+    SILUX_INFORMES_PORT      default 8081, without systemd's socket
 """
 
 from __future__ import annotations
@@ -27,6 +29,8 @@ import pathlib
 import re
 import secrets
 import shutil
+import socket
+import socketserver
 import sys
 import threading
 import time
@@ -496,11 +500,46 @@ class Server(http.server.ThreadingHTTPServer):
         print(f"request failed: {sys.exc_info()[0].__name__}", file=sys.stderr, flush=True)
 
 
+class UnixServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    """The same service on a Unix socket made by systemd
+    (`silux-informes.socket`), which only the nginx group can open."""
+
+    daemon_threads = True
+    handle_error = Server.handle_error
+
+    def __init__(self, listening: socket.socket, handler):
+        # Already bound and listening: systemd did it, with its owner and
+        # mode. Nothing to bind or activate here.
+        super().__init__(listening.getsockname(), handler, bind_and_activate=False)
+        self.socket.close()
+        self.socket = listening
+
+
+# The first socket systemd passes (SD_LISTEN_FDS_START, sd_listen_fds(3)).
+SYSTEMD_FIRST_FD = 3
+
+
+def systemd_socket(environ=os.environ, first_fd: int = SYSTEMD_FIRST_FD) -> Optional[socket.socket]:
+    """The listening socket systemd passed this process, or None. LISTEN_PID
+    says which process they are for: a child that inherited the environment
+    mustn't take them."""
+    if environ.get("LISTEN_PID") != str(os.getpid()):
+        return None
+    count = environ.get("LISTEN_FDS", "")
+    if not (count.isascii() and count.isdecimal()) or int(count) < 1:
+        return None
+    return socket.socket(fileno=first_fd)
+
+
 def make_server(address: str, port: int, folder: pathlib.Path, webhook: Optional[str],
-                clock=time.time) -> Server:
+                clock=time.time, listening: Optional[socket.socket] = None):
+    """The service on `listening`, the socket systemd passed; without it, on
+    `address` and `port`, as in the suite and by hand."""
     handler = type("BoundHandler", (Handler,), {
         "limits": Limits(clock), "store": Store(folder, clock), "seen": Seen(clock),
         "webhook": webhook, "validating": threading.BoundedSemaphore(VALIDATING_AT_ONCE)})
+    if listening is not None:
+        return UnixServer(listening, handler)
     return Server((address, port), handler)
 
 
@@ -523,12 +562,18 @@ def main() -> int:
     if webhook is None:
         print("DISCORD_WEBHOOK is not set: reports are kept without a notice",
               file=sys.stderr, flush=True)
+    listening = systemd_socket()
     server = make_server(os.environ.get("SILUX_INFORMES_ADDRESS", "127.0.0.1"),
-                         int(os.environ.get("SILUX_INFORMES_PORT", "8081")), folder, webhook)
+                         int(os.environ.get("SILUX_INFORMES_PORT", "8081")), folder, webhook,
+                         listening=listening)
     threading.Thread(target=sweeping, args=(server.RequestHandlerClass.store, threading.Event()),
                      daemon=True).start()
-    print(f"listening on {server.server_address[0]}:{server.server_address[1]}",
-          file=sys.stderr, flush=True)
+    if listening is not None:
+        print(f"listening on the socket systemd passed, {server.server_address}",
+              file=sys.stderr, flush=True)
+    else:
+        print(f"listening on {server.server_address[0]}:{server.server_address[1]}",
+              file=sys.stderr, flush=True)
     server.serve_forever()
     return 0
 

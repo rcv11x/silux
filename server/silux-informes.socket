@@ -1,0 +1,16 @@
+[Unit]
+Description=Silux reports: the socket Nginx passes the reports through
+
+# A Unix socket instead of 127.0.0.1:8081, where any process of the machine
+# could reach the service and give it any X-Real-IP. systemd makes it, owned
+# by root and the nginx group (www-data on Debian), and hands it to
+# silux-informes.service already listening: no other user can open it, and
+# the service, a DynamicUser, needs no rights over it.
+[Socket]
+ListenStream=/run/silux-informes.sock
+SocketUser=root
+SocketGroup=www-data
+SocketMode=0660
+
+[Install]
+WantedBy=sockets.target

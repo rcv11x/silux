@@ -9,7 +9,8 @@ front. What it keeps and what it never writes is in
 
 | File | What it is |
 |---|---|
-| `silux-informes.py` | The service. Listens on 127.0.0.1:8081 and takes only `POST /v1/informes`. |
+| `silux-informes.py` | The service. Listens on the socket systemd passes it and takes only `POST /v1/informes`. |
+| `silux-informes.socket` | That socket, `/run/silux-informes.sock`: only root and the nginx group (`www-data`) can open it. |
 | `silux-informes.service` | Its unit: a user made at start that can write only its state folder. |
 | `nginx-silux-informes.conf` | The site: HTTPS, the cap per address, no logs, the address to the service only in `X-Real-IP`. |
 | `nginx-default.conf` | What arrives without the site's name, or before saying it: closed, and not logged. |
@@ -22,14 +23,14 @@ channel goes only in `/etc/silux-informes/env`, which only root reads.
 ```bash
 # The service
 sudo install -D -m 0644 silux-informes.py /usr/local/lib/silux-informes/silux-informes.py
-sudo install -m 0644 silux-informes.service /etc/systemd/system/
+sudo install -m 0644 silux-informes.service silux-informes.socket /etc/systemd/system/
 sudo install -d -m 0700 /etc/silux-informes
 sudo install -m 0600 /dev/null /etc/silux-informes/env
 # One line, DISCORD_WEBHOOK=…, typed in the editor: on the command line it
 # would stay in sudo's log and the shell's history.
 sudoedit /etc/silux-informes/env
 sudo systemctl daemon-reload
-sudo systemctl enable --now silux-informes
+sudo systemctl enable --now silux-informes.socket silux-informes
 
 # The certificate first: the site names its files
 sudo certbot certonly --nginx -d informes.universolinux.org
@@ -47,6 +48,13 @@ sudo certbot renew --dry-run
 `certonly` leaves the site's file as it is, and so does renewing. The zone
 of the cap per address (`limit_req_zone`) is declared in the site's file:
 it can't be declared a second time anywhere else in `/etc/nginx`.
+
+**From a service on 127.0.0.1:8081** (before the socket): install the new
+`silux-informes.py`, both units and the site's file as above, then
+`sudo systemctl daemon-reload`, `sudo systemctl enable --now silux-informes.socket`,
+`sudo systemctl restart silux-informes` and `sudo nginx -t && sudo systemctl reload nginx`.
+`ss -ltn | grep 8081` must then print nothing, and
+`ls -l /run/silux-informes.sock` must say `srw-rw---- root www-data`.
 
 To check it from another machine: `curl -i https://informes.universolinux.org/`
 answers 404, and `curl -i -X POST --data 'not a report' https://informes.universolinux.org/v1/informes`

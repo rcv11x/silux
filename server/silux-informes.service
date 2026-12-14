@@ -2,6 +2,10 @@
 Description=Silux reports: keeps the reports Silux sends and tells Discord
 After=network-online.target
 Wants=network-online.target
+# The socket Nginx reaches it through (silux-informes.socket): systemd
+# passes it already listening.
+Requires=silux-informes.socket
+After=silux-informes.socket
 # Restarted however often it falls: five falls in ten seconds left it
 # stopped, and a flood of requests is how it falls.
 StartLimitIntervalSec=0
