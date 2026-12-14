@@ -12,7 +12,7 @@ from unittest import mock
 
 from silux import render
 from silux.i18n import _
-from silux.providers import devices
+from silux.providers import hdaudio
 from silux.providers.devices import ConnectedDevices
 from tests import qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
@@ -47,8 +47,9 @@ class TestTheRule(unittest.TestCase):
     def _cards(self, name: str):
         text = (f" 1 [Generic        ]: HDA-Intel - {name}\n"
                 f"                      {name} at 0xfca00000 irq 65\n")
-        # No codec files: not those of whoever runs the suite.
-        with mock.patch.object(devices.glob, "glob", return_value=[]):
+        # No codecs: not those of whoever runs the suite. They come from
+        # sysfs since the codecs are no longer opened (`hdaudio`).
+        with mock.patch.object(hdaudio, "of_card", return_value=[]):
             return ConnectedDevices._read_sound(text)
 
     def test_a_generic_controller(self):
