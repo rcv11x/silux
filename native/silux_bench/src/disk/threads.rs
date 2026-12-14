@@ -21,11 +21,11 @@ use crate::common::cancel::Control;
 use crate::common::error::{panic_message, Error, Result};
 use crate::common::gate::{Gate, Opener};
 use crate::common::rng::Rng;
-use crate::common::timer::now_ns;
+use crate::common::timer::{now_ns, thread_cpu_ns};
 use crate::disk::buffers::{check_read, Buffer};
 use crate::disk::histogram::Histogram;
 use crate::disk::job::{Direction, Job, Pattern};
-use crate::disk::run::{next_sample, Lap, Sample, SAMPLE_NS};
+use crate::disk::run::{next_sample, Lap, Sample, ThreadCpu, SAMPLE_NS};
 use crate::disk::target::Target;
 
 /// How long the timing thread sleeps at most between two looks at whether
@@ -46,6 +46,8 @@ struct Tally {
     latency: Histogram,
     /// When its last request ended.
     last_ns: u64,
+    /// Its processor time over its requests.
+    cpu: Option<ThreadCpu>,
 }
 
 struct Shared<'a> {
@@ -172,6 +174,7 @@ fn measure(
         latency: Histogram::default(),
         samples,
         threads: job.depth,
+        queue_cpu: None,
     };
     let mut ended_ns = began_ns;
     for tally in &tallies {
@@ -180,6 +183,13 @@ fn measure(
         lap.latency.merge(&tally.latency);
         ended_ns = ended_ns.max(tally.last_ns);
     }
+    // Each thread holds one request: the busiest says whether one was at a
+    // whole core. None if any couldn't say.
+    lap.queue_cpu = tallies
+        .iter()
+        .map(|tally| tally.cpu)
+        .collect::<Option<Vec<ThreadCpu>>>()
+        .and_then(|all| all.into_iter().max_by_key(ThreadCpu::total_ns));
     // A lap in which nothing ended lasted what it was asked to.
     lap.elapsed_ns = if lap.requests == 0 {
         lasts_ns
@@ -240,6 +250,7 @@ fn worker(index: usize, shared: &Shared<'_>) -> Tally {
     };
     let deadline_ns = shared.deadline_ns.load(Ordering::Relaxed);
     let moved = shared.moved.get(index);
+    let cpu_before = thread_cpu_ns();
     shared.guarded(|| {
         loop {
             let begin = now_ns();
@@ -275,6 +286,7 @@ fn worker(index: usize, shared: &Shared<'_>) -> Tally {
             }
         }
     });
+    tally.cpu = ThreadCpu::between(cpu_before, thread_cpu_ns());
     tally
 }
 

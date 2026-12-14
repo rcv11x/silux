@@ -13,6 +13,29 @@ pub fn next_sample(due_ns: u64, now_ns: u64) -> u64 {
     due_ns + SAMPLE_NS * ((now_ns.saturating_sub(due_ns)) / SAMPLE_NS + 1)
 }
 
+/// The processor time a thread of the queue had in a lap: with it at a whole
+/// core, the figure is the processor's or the file system's, not the disk's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ThreadCpu {
+    pub user_ns: u64,
+    pub system_ns: u64,
+}
+
+impl ThreadCpu {
+    /// What a thread had between two `timer::thread_cpu_ns` readings.
+    pub fn between(before: Option<(u64, u64)>, after: Option<(u64, u64)>) -> Option<ThreadCpu> {
+        let ((user0, system0), (user1, system1)) = (before?, after?);
+        Some(ThreadCpu {
+            user_ns: user1.checked_sub(user0)?,
+            system_ns: system1.checked_sub(system0)?,
+        })
+    }
+
+    pub fn total_ns(&self) -> u64 {
+        self.user_ns.saturating_add(self.system_ns)
+    }
+}
+
 /// How much had moved in all, this long into the lap.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Sample {
@@ -33,6 +56,10 @@ pub struct Lap {
     pub samples: Vec<Sample>,
     /// The threads the queue was made of.
     pub threads: usize,
+    /// The processor time of the thread that kept the queue: io_uring's one
+    /// thread, or with a thread per request the busiest of them. None if
+    /// the kernel didn't say.
+    pub queue_cpu: Option<ThreadCpu>,
 }
 
 impl Lap {
@@ -65,6 +92,7 @@ mod tests {
             latency: Histogram::default(),
             samples: Vec::new(),
             threads: 1,
+            queue_cpu: None,
         };
         assert_eq!(lap.bytes_per_second(), (5u64 << 29) as f64);
         assert_eq!(lap.requests_per_second(), 2560.0);

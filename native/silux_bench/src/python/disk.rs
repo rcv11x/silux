@@ -122,6 +122,8 @@ impl DiskFile {
         out.set_item("latency_p50_ns", lap.latency.percentile(50.0))?;
         out.set_item("latency_p99_ns", lap.latency.percentile(99.0))?;
         out.set_item("latency_p999_ns", lap.latency.percentile(99.9))?;
+        out.set_item("cpu_user_ns", lap.queue_cpu.map(|cpu| cpu.user_ns))?;
+        out.set_item("cpu_system_ns", lap.queue_cpu.map(|cpu| cpu.system_ns))?;
         out.set_item("samples", samples)?;
         Ok(out)
     }

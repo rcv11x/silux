@@ -24,6 +24,7 @@ import dataclasses
 import json
 import os
 import pathlib
+import re
 import statistics
 import sys
 import threading
@@ -187,9 +188,22 @@ class Lap:
     latency_max_ns: Optional[int] = None
     # How much had moved in all, and how far into the lap: (ns, bytes).
     samples: tuple[tuple[int, int], ...] = ()
+    # How long it lasted, and the processor time of the thread that kept
+    # the queue in it (io_uring's one, or the busiest of one per request).
+    # None in a history from before, or where the kernel didn't say.
+    elapsed_ns: Optional[int] = None
+    cpu_user_ns: Optional[int] = None
+    cpu_system_ns: Optional[int] = None
 
     def __post_init__(self):
         object.__setattr__(self, "samples", tuple((int(a), int(b)) for a, b in self.samples))
+
+    @property
+    def cpu_share(self) -> Optional[float]:
+        """How much of a core the queue's thread took: 1.0 is a whole one."""
+        if not self.elapsed_ns or self.cpu_user_ns is None or self.cpu_system_ns is None:
+            return None
+        return (self.cpu_user_ns + self.cpu_system_ns) / self.elapsed_ns
 
 
 @dataclass(frozen=True)
@@ -310,6 +324,43 @@ class Plan:
 
 
 @dataclass(frozen=True)
+class IoPath:
+    """How the kernel takes a disk's requests, read before the test: each
+    changes the figure (the validation noted «planificador kyber» by hand,
+    docs/prueba-de-disco.md)."""
+
+    disk: str
+    scheduler: Optional[str] = None      # the one in use, of queue/scheduler
+    write_cache: Optional[str] = None    # queue/write_cache: "write back" | "write through"
+    nr_requests: Optional[int] = None    # how many requests the block layer queues
+    # device/queue_depth: the queue the device takes. It is NCQ only on an
+    # ATA disk (libata's SCSI vendor is «ATA»); a USB stick's is 1, and UAS,
+    # virtio-scsi or SAS have their own.
+    queue_depth: Optional[int] = None
+    ata: bool = False
+
+
+def _number(text: str) -> Optional[int]:
+    return int(text) if text.isdigit() else None
+
+
+def io_path(disk: str) -> IoPath:
+    """A disk's `IoPath`, from sysfs; what it doesn't publish stays None
+    (an NVMe has no `device/queue_depth`)."""
+    base = pathlib.Path(sysroot.path(f"{SYS_BLOCK}/{disk}"))
+    chosen = re.search(r"\[([^\]]+)\]", _read(base / "queue" / "scheduler"))
+    return IoPath(disk=disk, scheduler=chosen.group(1) if chosen else None,
+                  write_cache=_read(base / "queue" / "write_cache") or None,
+                  nr_requests=_number(_read(base / "queue" / "nr_requests")),
+                  queue_depth=_number(_read(base / "device" / "queue_depth")),
+                  ata=_read(base / "device" / "vendor") == "ATA")
+
+
+# A queue's thread at this much of a core or more was the limit, not the disk.
+QUEUE_THREAD_BUSY = 0.9
+
+
+@dataclass(frozen=True)
 class Result:
     timestamp: float = 0.0
     profile: str = "standard"
@@ -348,9 +399,11 @@ class Result:
     # Where the file lay on the disk, from its start (the outer part of a
     # platter) to its end, as fractions: where that can be known.
     placement: Optional[tuple[float, float]] = None
+    # How the kernel took each disk's requests; none in a history from before.
+    io_path: tuple[IoPath, ...] = ()
 
     def __post_init__(self):
-        for name in ("measures", "disks", "layers", "warnings"):
+        for name in ("measures", "disks", "layers", "warnings", "io_path"):
             object.__setattr__(self, name, tuple(getattr(self, name)))
         if self.placement is not None:
             object.__setattr__(self, "placement", tuple(self.placement))
@@ -730,8 +783,21 @@ def _result(answer: dict, plan: Plan, started: float) -> Result:
         seconds=round(time.time() - started, 1),
         reason=reason, detail=answer.get("detail", ""),
         figures=tuple((answer.get("figures") or {}).items()),
-        placement=placement_of(plan, answer.get("extents")))
+        placement=placement_of(plan, answer.get("extents")),
+        io_path=tuple(saved.from_dict(IoPath, row, ()) for row in answer.get("io_path", ())))
     return dataclasses.replace(result, warnings=warnings_of(result, plan.warnings))
+
+
+def busy_queue_threads(result: Result) -> list[Measure]:
+    """The tests whose middle lap had the queue's thread at a whole core:
+    there the figure is the processor's or the file system's, not the disk's.
+    Not one that went through the page cache, whose thread was copying
+    memory: that has its own note. Work the kernel handed to io_uring's own
+    workers isn't in it, so no note doesn't mean the processor wasn't the
+    limit; a note is always right."""
+    return [m for m in result.measures
+            if m.median is not None and not m.cached_bytes
+            and (m.median.cpu_share or 0) >= QUEUE_THREAD_BUSY]
 
 
 def warnings_of(result: Result, place: Sequence[str] = ()) -> tuple[str, ...]:
@@ -745,6 +811,8 @@ def warnings_of(result: Result, place: Sequence[str] = ()) -> tuple[str, ...]:
         found.append("through_the_cache")
     if any(m.stands_for for m in result.measures):
         found.append("queue_of_threads")
+    if busy_queue_threads(result):
+        found.append("queue_thread_busy")
     for measure in result.measures:
         if measure.disk_bytes is None or not measure.moved_bytes:
             continue
@@ -829,6 +897,7 @@ def _measure(plan: dict, emit: Callable[[dict], None]) -> dict:
     engine = plan["engine"] or ("uring" if why is None else "threads")
     answer: dict = {"engine": engine, "uring_errno": why, "measures": [], "written_bytes": 0}
     answer["temperature_start_c"] = peak = _temperature(disks)
+    answer["io_path"] = [dataclasses.asdict(io_path(disk)) for disk in disks]
 
     def hottest(now: Optional[float]) -> Optional[float]:
         return now if peak is None else peak if now is None else max(peak, now)
@@ -887,7 +956,10 @@ def _measure(plan: dict, emit: Callable[[dict], None]) -> dict:
                         "requests_per_second": lap["requests_per_second"],
                         "bytes_": lap["bytes"],
                         **{name: lap[name] for name in lap if name.startswith("latency_")},
-                        "samples": lap["samples"]})
+                        "samples": lap["samples"],
+                        "elapsed_ns": lap.get("elapsed_ns"),
+                        "cpu_user_ns": lap.get("cpu_user_ns"),
+                        "cpu_system_ns": lap.get("cpu_system_ns")})
                     if direction == "write":
                         answer["written_bytes"] += lap["bytes"]
                     emit({"phase": "lapped", "lap": number, "done": step / steps,
@@ -951,7 +1023,8 @@ def main() -> int:
 # fields that tell one row of each from another.
 MEASURE_PARTS = (("laps", Lap, ("number",), ()),)
 PARTS = (("measures", Measure, ("pattern", "block", "depth", "threads", "direction"),
-          MEASURE_PARTS),)
+          MEASURE_PARTS),
+         ("io_path", IoPath, ("disk",), ()))
 
 
 def history_path() -> pathlib.Path:

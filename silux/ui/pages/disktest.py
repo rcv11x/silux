@@ -96,7 +96,7 @@ WIDEST_FIGURE = "00 000" + VARIED_MARK
 # The notes that put a figure in doubt; the rest of those that aren't
 # errors are facts to read the figures with.
 DOUBTFUL = frozenset({"copy_on_write", "through_the_cache", "disk_moved_less", "disk_was_busy",
-                      "varied", "varied_many"})
+                      "varied", "varied_many", "queue_thread_busy"})
 # From how many figures that varied the note stops naming them: the marks
 # say which, and the list stays under «Details».
 VARIED_NAMED = 2
@@ -165,6 +165,8 @@ NOTES = {
                          "disktest.note.queue_of_threads.body"),
     "varied": ("disktest.note.varied", "disktest.note.varied.body"),
     "varied_many": ("disktest.note.varied", "disktest.note.varied.many.body"),
+    "queue_thread_busy": ("disktest.note.queue_thread_busy",
+                          "disktest.note.queue_thread_busy.body"),
 }
 DIRECTIONS = {"read": "disktest.dir.read", "write": "disktest.dir.write"}
 COLUMNS = {"read": "disktest.col.read", "write": "disktest.col.write"}
@@ -913,8 +915,9 @@ class DiskTestTab(ScrollPage):
         card.body.addLayout(fold)
         self.laps_table = Table(
             [_("disktest.col.test"), "", _("disktest.col.first"), _("disktest.col.laps"),
-             _("disktest.col.best"), _("disktest.col.worst"), _("disktest.col.spread")],
-            numeric=(False, False, True, True, True, True, True))
+             _("disktest.col.best"), _("disktest.col.worst"), _("disktest.col.spread"),
+             _("disktest.col.queue_cpu")],
+            numeric=(False, False, True, True, True, True, True, True))
         self.laps_note = QLabel(_("disktest.detail.note"))
         self.laps_note.setObjectName("Muted")
         self.laps_note.setWordWrap(True)
@@ -1551,17 +1554,26 @@ class DiskTestTab(ScrollPage):
                 "varied" if len(varied) <= VARIED_NAMED else "varied_many",
                 mark=VARIED_MARK, tests=", ".join(
                     f"{m.name} ({_(DIRECTIONS[m.direction])})" for m in varied)))
+        # The queue's thread at a whole core: the limit was the processor.
+        busy = disktest.busy_queue_threads(result)
+        if busy:
+            self._result_notes.addWidget(self._note("queue_thread_busy", tests=", ".join(
+                f"{m.name} ({_(DIRECTIONS[m.direction])})" for m in busy)))
 
         rows = []
         for measure in result.measures:
             first = next((lap for lap in measure.laps if lap.number == 0), None)
+            shares = [lap.cpu_share for lap in measure.counted]
             rows.append([
                 measure.name, _(DIRECTIONS[measure.direction]),
                 megabytes(first.bytes_per_second) if first else render.DASH,
                 "  ".join(megabytes(lap.bytes_per_second) for lap in measure.counted),
                 megabytes(measure.best.bytes_per_second) if measure.best else render.DASH,
                 megabytes(measure.worst.bytes_per_second) if measure.worst else render.DASH,
-                render.DASH if measure.spread is None else f"{measure.spread * 100:.1f} %"])
+                render.DASH if measure.spread is None else f"{measure.spread * 100:.1f} %",
+                # Each lap's, as the figures beside it.
+                "  ".join(render.whole_percent(share * 100) for share in shares)
+                if shares and None not in shares else render.DASH])
         self.laps_table.set_rows(rows)
         self.method.setText(self._method(result))
         self.detail_button.show()
@@ -1581,6 +1593,21 @@ class DiskTestTab(ScrollPage):
                            pause=f"{result.pause_seconds:g}"),
             _("disktest.method.written").format(size=render.decimal_size(result.written_bytes)),
         ]
+        # How the kernel took the requests, disk by disk: what it publishes.
+        for path in result.io_path:
+            scheduler = (_("disktest.method.path.noscheduler") if path.scheduler == "none"
+                         else path.scheduler and _("disktest.method.path.scheduler").format(
+                             name=path.scheduler))
+            depth = ("disktest.method.path.ncq" if path.ata else "disktest.method.path.depth")
+            said = [part for part in (
+                scheduler,
+                path.write_cache and _("disktest.method.path.cache").format(mode=path.write_cache),
+                path.nr_requests and _("disktest.method.path.requests").format(n=path.nr_requests),
+                path.queue_depth and _(depth).format(n=path.queue_depth))
+                if part]
+            if said:
+                parts.append(_("disktest.method.path").format(disk=path.disk,
+                                                              what=", ".join(said)))
         return _("disktest.method") + " " + "; ".join(parts) + "."
 
     def _toggle_detail(self, shown: bool) -> None:

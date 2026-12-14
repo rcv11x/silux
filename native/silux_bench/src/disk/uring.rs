@@ -15,11 +15,11 @@ use std::os::fd::AsRawFd;
 use crate::common::cancel::Control;
 use crate::common::error::{Error, Result};
 use crate::common::rng::Rng;
-use crate::common::timer::now_ns;
+use crate::common::timer::{now_ns, thread_cpu_ns};
 use crate::disk::buffers::{check_read, Buffer};
 use crate::disk::histogram::Histogram;
 use crate::disk::job::{Direction, Job, Pattern};
-use crate::disk::run::{next_sample, Lap, Sample, SAMPLE_NS};
+use crate::disk::run::{next_sample, Lap, Sample, ThreadCpu, SAMPLE_NS};
 use crate::disk::target::Target;
 
 /// One of the requests the queue holds: its memory, and what it is doing.
@@ -69,8 +69,12 @@ pub fn run(target: &Target, job: &Job, control: &Control) -> Result<Lap> {
         latency: Histogram::default(),
         samples: Vec::new(),
         threads: 1,
+        queue_cpu: None,
     };
     let lasts_ns = (job.seconds * 1e9) as u64;
+    // This thread keeps the whole queue: what it spends is what the
+    // processor gave the lap.
+    let cpu_before = thread_cpu_ns();
     let began_ns = now_ns();
     let deadline_ns = began_ns.saturating_add(lasts_ns);
     let mut next_sample_ns = began_ns + SAMPLE_NS;
@@ -195,6 +199,7 @@ pub fn run(target: &Target, job: &Job, control: &Control) -> Result<Lap> {
         }
     }
 
+    lap.queue_cpu = ThreadCpu::between(cpu_before, thread_cpu_ns());
     if let Some(error) = failure {
         return Err(error);
     }

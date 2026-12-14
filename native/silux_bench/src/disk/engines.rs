@@ -99,6 +99,17 @@ fn each_of_the_four_tests_counts_what_it_moves() {
                     spent >= lap.elapsed_ns as f64 * depth as f64 * 0.5,
                     "{what}"
                 );
+                // The thread that kept the queue had some processor time,
+                // and never more than the lap lasted: a thread is on one
+                // core at a time. getrusage counts in microseconds, and
+                // the requests in flight at the end were waited for.
+                let cpu = lap.queue_cpu.expect("getrusage answers on Linux");
+                assert!(cpu.total_ns() > 0, "{what}");
+                assert!(
+                    cpu.total_ns() <= lap.elapsed_ns + 50_000_000,
+                    "{what}: {cpu:?} in {} ns",
+                    lap.elapsed_ns
+                );
             }
         }
     }

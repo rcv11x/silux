@@ -21,6 +21,24 @@ pub struct Clock {
     pub read_cost_ns: f64,
 }
 
+/// The processor time the calling thread has had so far: (user, system),
+/// in nanoseconds, from `getrusage(RUSAGE_THREAD)` (Linux since 2.6.26).
+/// None if the kernel won't say.
+pub fn thread_cpu_ns() -> Option<(u64, u64)> {
+    // SAFETY: an all-zero rusage is a valid value of a plain C struct.
+    let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
+    // SAFETY: `usage` is a valid, writable rusage for the whole call.
+    if unsafe { libc::getrusage(libc::RUSAGE_THREAD, &mut usage) } != 0 {
+        return None;
+    }
+    let ns = |time: libc::timeval| {
+        (time.tv_sec as u64)
+            .saturating_mul(1_000_000_000)
+            .saturating_add((time.tv_usec as u64).saturating_mul(1000))
+    };
+    Some((ns(usage.ru_utime), ns(usage.ru_stime)))
+}
+
 /// Nanoseconds on `CLOCK_MONOTONIC_RAW`, which NTP doesn't slew: a sample
 /// doesn't stretch or shrink while the system corrects its time. Read through
 /// the vDSO, without a system call. Zero if the clock fails, which
