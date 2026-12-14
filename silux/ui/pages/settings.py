@@ -21,7 +21,7 @@ import html
 import math
 import pathlib
 import platform
-from typing import Callable, Optional
+from typing import Callable, Optional, Sequence
 
 import PySide6
 from PySide6.QtCore import (
@@ -54,6 +54,7 @@ from PySide6.QtWidgets import (
 )
 
 from ... import __version__, db, desktop, i18n, render, system_env, updates
+from ... import settings as settings_module
 from ...i18n import _
 from ...settings import Preferences, config_path
 from .. import theme
@@ -178,6 +179,15 @@ FONT_SCALES = (("opt.density.normal", "normal"), ("opt.font.large", "grande"),
                ("opt.font.larger", "mayor"), ("opt.font.largest", "máximo"))
 NETWORK_UNITS = (("opt.net.bytes", "bytes"),
                  ("opt.net.bits", "bits"))
+# How long the charts' history keeps each tier, as Settings offers it: the
+# choices are `settings.HISTORY_*`, here only their names.
+HOURS_NAMES = {1: "settings.history.h1", 6: "settings.history.h6"}
+DAYS_NAMES = {0: "settings.history.none", 1: "settings.history.d1", 7: "settings.history.d7",
+              30: "settings.history.d30", 90: "settings.history.d90",
+              365: "settings.history.y1"}
+HISTORY_SECONDS = tuple((HOURS_NAMES[n], n) for n in settings_module.HISTORY_SECONDS_HOURS)
+HISTORY_MINUTES = tuple((DAYS_NAMES[n], n) for n in settings_module.HISTORY_MINUTES_DAYS)
+HISTORY_HOURS = tuple((DAYS_NAMES[n], n) for n in settings_module.HISTORY_HOURS_DAYS)
 
 # The number boxes' least width; they all end up as wide as the widest asks
 # (`_igualar_controles`).
@@ -451,6 +461,8 @@ class SettingsPage(ScrollPage):
     # La página de ajustes no tiene la foto del hardware; la pide y ya la
     # guarda la ventana, que sí la tiene.
     report_requested = Signal()
+    # «Borrar» the charts' history, once confirmed.
+    history_clear_requested = Signal()
     send_report_requested = Signal()
     share_copy_requested = Signal()
     share_save_requested = Signal()
@@ -509,6 +521,7 @@ class SettingsPage(ScrollPage):
         layout.addWidget(self._build_general())
         layout.addWidget(self._build_appearance())
         layout.addWidget(self._build_sampling())
+        layout.addWidget(self._build_history())
         layout.addWidget(self._build_permissions())
         layout.addWidget(self._build_desktop())
         layout.addWidget(self._build_share())
@@ -616,6 +629,124 @@ class SettingsPage(ScrollPage):
             _Renglon(_("settings.interval.label"), self.interval, _("settings.interval.help")),
             _Renglon(_("settings.allflags.label"), self.all_features, _("settings.allflags.help")),
         )
+
+    def _build_history(self) -> Card:
+        """How long the charts' history keeps each tier, what it takes and
+        the button that clears it. The spans the author decided are the
+        defaults."""
+        self.history_seconds = self._history_combo(HISTORY_SECONDS,
+                                                   self._prefs.history_seconds_hours)
+        self.history_minutes = self._history_combo(HISTORY_MINUTES,
+                                                   self._prefs.history_minutes_days)
+        self.history_hours = self._history_combo(HISTORY_HOURS, self._prefs.history_hours_days)
+        self.history_size = QLabel(_("settings.history.size.none"))
+        self.history_size.setWordWrap(True)
+        self.history_size.setObjectName("FieldValue")
+        self.history_clear = Button(_("settings.history.clear"))
+        self.history_clear.clicked.connect(self._clear_history)
+        size = QWidget()
+        row = QHBoxLayout(size)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.history_size)
+        row.addWidget(self.history_clear)
+        return self._grupo(
+            _("settings.group.history"),
+            _Renglon(_("settings.history.seconds"), self.history_seconds,
+                     _("settings.history.seconds.help")),
+            _Renglon(_("settings.history.minutes"), self.history_minutes,
+                     _("settings.history.minutes.help")),
+            _Renglon(_("settings.history.hours"), self.history_hours,
+                     _("settings.history.hours.help")),
+            _Renglon(_("settings.history.size"), size, _("settings.history.size.help")),
+        )
+
+    def _history_combo(self, choices, current: int) -> QComboBox:
+        """A span's list. The wheel only moves it with the focus: scrolling
+        the page over it shortened a span, and the sweep deleted the rest.
+        A shorter span is confirmed (`_on_history_span`)."""
+        box = ElidingComboBox()
+        for label, value in choices:
+            box.addItem(_(label), value)
+        values = [value for _label, value in choices]
+        box.setCurrentIndex(values.index(current) if current in values else len(values) - 1)
+        box.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        box.installEventFilter(self)
+        box.currentIndexChanged.connect(self._on_history_span)
+        return box
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802
+        if (event.type() == QEvent.Type.Wheel and isinstance(watched, QComboBox)
+                and watched in self._history_boxes() and not watched.hasFocus()):
+            event.ignore()
+            return True
+        return super().eventFilter(watched, event)
+
+    def _history_boxes(self) -> tuple:
+        return tuple(box for box in (getattr(self, "history_seconds", None),
+                                     getattr(self, "history_minutes", None),
+                                     getattr(self, "history_hours", None)) if box is not None)
+
+    def _on_history_span(self, *_args) -> None:
+        """A span changed: a shorter one lets go of what it no longer keeps
+        at the next sweep, so it is asked first; refused, the list goes back."""
+        if self._loading:
+            return
+        from ..dialogs import confirm
+
+        box = self.sender()
+        field = {self.history_seconds: "history_seconds_hours",
+                 self.history_minutes: "history_minutes_days",
+                 self.history_hours: "history_hours_days"}.get(box)
+        before = getattr(self._prefs, field) if field else None
+        ask = (_("settings.history.shorten.none") if box.currentData() == 0
+               else _("settings.history.shorten.ask").format(span=box.currentText()))
+        if before is not None and box.currentData() < before and not confirm(
+                self, _("settings.history.shorten.confirm"), ask,
+                _("settings.history.shorten.do")):
+            self._loading = True
+            box.setCurrentIndex(box.findData(before))
+            self._loading = False
+            return
+        self._emit()
+
+    def set_history_size(self, used: Optional[int], cap: int, can_clear: bool = True,
+                         cut: Sequence[str] = ()) -> None:
+        """What the history takes, against its cap; None without a history
+        here (it couldn't be opened). `can_clear`: this Silux writes it.
+        `cut`: the tiers the cap has made shorter than their span."""
+        text = (_("settings.history.size.none") if used is None
+                else _("settings.history.size.value").format(size=render.size(used),
+                                                             cap=render.size(cap)))
+        names = {"seconds": "settings.history.cut.seconds",
+                 "minutes": "settings.history.cut.minutes",
+                 "hours": "settings.history.cut.hours"}
+        if used is not None and cut:
+            text += " " + _("settings.history.cut").format(
+                tiers=render.enumeration([_(names[tier]) for tier in cut if tier in names]))
+        self.history_size.setText(text)
+        self.history_clear.setEnabled(used is not None and can_clear)
+
+    def set_history_spans(self, prefs: Preferences) -> None:
+        """The three lists from `prefs`, without asking or sending anything:
+        after «Restablecer», nothing else rebuilds them."""
+        self._loading = True
+        try:
+            for box, value in ((self.history_seconds, prefs.history_seconds_hours),
+                               (self.history_minutes, prefs.history_minutes_days),
+                               (self.history_hours, prefs.history_hours_days)):
+                index = box.findData(value)
+                if index >= 0:
+                    box.setCurrentIndex(index)
+        finally:
+            self._loading = False
+
+    def _clear_history(self) -> None:
+        from ..dialogs import confirm
+
+        # It deletes what can't come back: asked first.
+        if confirm(self, _("settings.history.clear.confirm"), _("settings.history.clear.ask"),
+                   _("settings.history.clear.do")):
+            self.history_clear_requested.emit()
 
     def _build_permissions(self) -> Card:
         self.permission_badge = Insignia(self._p)
@@ -1250,6 +1381,9 @@ class SettingsPage(ScrollPage):
             show_all_features=self.all_features.isChecked(),
             fluid_charts=self.fluid_charts.isChecked(),
             check_updates=self.check_updates.isChecked(),
+            history_seconds_hours=self.history_seconds.currentData(),
+            history_minutes_days=self.history_minutes.currentData(),
+            history_hours_days=self.history_hours.currentData(),
         ).normalized()
 
     def _emit(self, *_args) -> None:
@@ -1286,4 +1420,7 @@ class SettingsPage(ScrollPage):
         self._prefs = replace(defaults,
                               window_width=self._prefs.window_width,
                               window_height=self._prefs.window_height)
+        # The history's lists, in step: otherwise they kept the old spans,
+        # and the next change elsewhere saved those again.
+        self.set_history_spans(self._prefs)
         self.changed.emit(self._prefs)

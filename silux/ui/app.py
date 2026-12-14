@@ -634,6 +634,7 @@ class MainWindow(QMainWindow):
         self.settings_page.permanent_requested.connect(self._on_permanent_requested)
         self.settings_page.remove_helper_requested.connect(self._quitar_ayudante)
         self.settings_page.report_requested.connect(self._on_report_requested)
+        self.settings_page.history_clear_requested.connect(self._clear_history)
         self.settings_page.send_report_requested.connect(self._on_send_report_requested)
         self.settings_page.share_copy_requested.connect(self._on_share_copy)
         self.home_page.share_copy_requested.connect(self._on_share_copy)
@@ -648,6 +649,7 @@ class MainWindow(QMainWindow):
         self.stack.currentChanged.connect(self._poner_al_dia)
         self.stack.currentChanged.connect(self._glide_the_page_in_sight)
         self.stack.currentChanged.connect(self._sync_copy_page)
+        self.stack.currentChanged.connect(self._refresh_history_size)
         pages = QVBoxLayout()
         pages.setContentsMargins(0, 0, 0, 0)
         pages.setSpacing(m.card_gap)
@@ -1127,7 +1129,32 @@ class MainWindow(QMainWindow):
         (`history_store.HistoryStore`), and lets a chart be looked at back
         in time from it (`open_history`). Closed with the window."""
         self._history_store = store
+        store.set_keeps(self.prefs.history_keeps)
         self._charts.set_sink(store.record_monotonic)
+        # Opened on Settings (`--page`), it says so at once.
+        self._refresh_history_size(self.stack.currentIndex())
+
+    def _refresh_history_size(self, index: int) -> None:
+        """What the history takes, said when Settings comes into sight. A
+        second Silux, which only reads it, says it and can't clear it."""
+        if self.stack.widget(index) is not self.settings_page:
+            return
+        from ..history_store import CAP_BYTES
+
+        store = self._history_store
+        if store is None or store.mode == "off":
+            self.settings_page.set_history_size(None, CAP_BYTES)
+            return
+        self.settings_page.set_history_size(store.used_bytes(), CAP_BYTES,
+                                            can_clear=store.mode == "write",
+                                            cut=tuple(store.cut_by_cap))
+
+    def _clear_history(self) -> None:
+        """«Borrar» in Settings, already confirmed there."""
+        store = self._history_store
+        if store is not None and store.clear():
+            self.say(_("app.history.cleared"))
+        self._refresh_history_size(self.stack.currentIndex())
 
     @property
     def history_store(self):
@@ -1731,6 +1758,9 @@ class MainWindow(QMainWindow):
 
         if prefs.fluid_charts != previous.fluid_charts:
             self._aplicar_fluidez()
+
+        if prefs.history_keeps != previous.history_keeps and self._history_store is not None:
+            self._history_store.set_keeps(prefs.history_keeps)
 
         if prefs.language != previous.language:
             # Reconstruir la interfaz entera es lo que ya se hace al cambiar de

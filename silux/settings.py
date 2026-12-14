@@ -97,6 +97,12 @@ class Preferences:
     # for after an update (empty once sent or dismissed).
     last_run_version: str = ""
     report_pending: str = ""
+    # How long the charts' history keeps each tier (`history_store.TIERS`):
+    # decided by the author on 13 December, 6 hours of seconds, 7 days of
+    # minutes and a year of hours. The hours can keep nothing.
+    history_seconds_hours: int = 6
+    history_minutes_days: int = 7
+    history_hours_days: int = 365
 
     # -- validation ---------------------------------------------------------
 
@@ -136,7 +142,17 @@ class Preferences:
             sensor_curves=_yes_or_no(self.sensor_curves, True),
             last_run_version=str(self.last_run_version or "")[:40],
             report_pending=str(self.report_pending or "")[:40],
+            history_seconds_hours=_one_of(self.history_seconds_hours, HISTORY_SECONDS_HOURS, 6),
+            history_minutes_days=_one_of(self.history_minutes_days, HISTORY_MINUTES_DAYS, 7),
+            history_hours_days=_one_of(self.history_hours_days, HISTORY_HOURS_DAYS, 365),
         )
+
+    @property
+    def history_keeps(self) -> dict[str, int]:
+        """What the history keeps of each tier, in seconds, by its table."""
+        return {"seconds": self.history_seconds_hours * 3600,
+                "minutes": self.history_minutes_days * 86400,
+                "hours": self.history_hours_days * 86400}
 
     @property
     def fahrenheit(self) -> bool:
@@ -145,6 +161,29 @@ class Preferences:
     @property
     def interval_ms(self) -> int:
         return int(round(self.interval_s * 1000))
+
+
+# The spans Settings offers for each tier of the charts' history: none longer
+# than the decided ones for seconds and minutes, which for 29 series already
+# take most of the 64 MB cap (24 hours of seconds alone would be 107 MB; 30
+# days of minutes, 54).
+HISTORY_SECONDS_HOURS = (1, 6)
+HISTORY_MINUTES_DAYS = (1, 7)
+HISTORY_HOURS_DAYS = (0, 30, 90, 365)
+
+
+def _one_of(setting_value: Any, allowed: tuple[int, ...], default: int) -> int:
+    """One of the choices offered: the default for what isn't a number, and
+    for a number not offered, the next one up (the longest past them all).
+    A hand-edited 12 hours, or a choice of a later Silux, isn't shortened
+    into deleting what it kept."""
+    if isinstance(setting_value, bool):
+        return default
+    try:
+        value = int(setting_value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+    return next((choice for choice in sorted(allowed) if choice >= value), max(allowed))
 
 
 def _yes_or_no(setting_value: Any, default: bool) -> bool:
