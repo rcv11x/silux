@@ -210,15 +210,21 @@ class TestOnThePage(unittest.TestCase):
             i18n.set_language(language)
             self.assertEqual(_("storage.na.life.family"), said)
 
-    def test_the_source_reads_from_in_english(self):
-        # The glossary (14 December): a row's «según» is «from» in English.
+    def test_the_source_names_the_database_not_its_file(self):
+        # The author's texts (14 December): smartmontools' database, whose
+        # copy, and its revision; «drivedb.h» said nothing to whoever reads
+        # the page. A row's «según» is «from» in English (the glossary).
         from silux import i18n
 
         self.addCleanup(i18n.set_language, i18n.current())
-        i18n.set_language("en")
-        for key, said in (("storage.life.source.silux", "from Silux's drivedb.h, r{revision}"),
-                          ("storage.life.source.system", "from the system's drivedb.h, r{revision}")):
-            self.assertEqual(_(key), said)
+        for language, silux_s, system_s in (
+                ("es", "según la base de datos de smartmontools (copia de Silux, r{revision})",
+                 "según la base de datos de smartmontools (copia del sistema, r{revision})"),
+                ("en", "from smartmontools' drive database (Silux's copy, r{revision})",
+                 "from smartmontools' drive database (the system's copy, r{revision})")):
+            i18n.set_language(language)
+            self.assertEqual(_("storage.life.source.silux"), silux_s)
+            self.assertEqual(_("storage.life.source.system"), system_s)
 
     def test_a_known_family_says_which_drivedb(self):
         grid, _footer = self._footer(health(BX500, "CT240BX500SSD1", "M6CR056"))

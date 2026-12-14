@@ -2275,7 +2275,7 @@ def disk_link(disk) -> str:
 
 def disk_life(health) -> str:
     """«95 %», and on a SATA disk, which drivedb.h said where its life is:
-    «95 % · según drivedb.h de Silux, r6366»."""
+    «95 % · según la base de datos de smartmontools (copia de Silux, r6366)»."""
     if health.life_left_percent is None:
         return DASH
     text = f"{health.life_left_percent} %"
