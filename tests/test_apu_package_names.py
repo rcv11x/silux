@@ -108,5 +108,19 @@ class TestTheApusPackages(unittest.TestCase):
         self.assertIn(_("sensor.package.rapl"), _("sensors.ppt.apu"))
 
 
+class TestTheRaplTip(unittest.TestCase):
+
+    def test_it_says_where_the_ppt_is_shown(self):
+        # The author's text (13 December): the RAPL row says the firmware
+        # keeps another count, the PPT, and where it is: under the graphics.
+        from silux import i18n
+
+        self.addCleanup(i18n.set_language, i18n.current())
+        for language, where in (("es", "(el PPT, en la gráfica)"),
+                                ("en", "(the PPT, shown under the graphics)")):
+            i18n.set_language(language)
+            self.assertIn(where, _("sensors.rapl.apu"))
+
+
 if __name__ == "__main__":
     unittest.main()

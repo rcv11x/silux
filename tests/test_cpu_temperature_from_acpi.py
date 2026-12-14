@@ -100,6 +100,18 @@ class TestWhatTheRunningKernelSays(unittest.TestCase):
         self.assertEqual(notes[0].title, _("prov.hwmon.k10temp.unknown.title"))
         self.assertEqual(notes[0].message, _(UNKNOWN).format(id="1022:114b"))
 
+    def test_it_says_a_newer_kernel_could_add_it(self):
+        # The author's text (13 December): «when it adds it» left unsaid
+        # who would add what. It is a newer kernel, and then the
+        # processor's own sensor shows.
+        from silux import i18n
+
+        self.addCleanup(i18n.set_language, i18n.current())
+        for language, newer in (("es", "Si una versión nueva del kernel lo añade"),
+                                ("en", "If a newer kernel adds it")):
+            i18n.set_language(language)
+            self.assertIn(newer, _(UNKNOWN))
+
     def test_a_kernel_with_its_alias_has_k10temp_to_load(self):
         snapshot = _snapshot(DUMP, KNOWING_IT)
         self.assertFalse(_unknown(snapshot))
