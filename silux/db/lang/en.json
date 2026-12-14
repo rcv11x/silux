@@ -2355,7 +2355,7 @@
   "settings.history.shorten.do": "Keep less",
   "settings.history.shorten.none": "The hours kept will be deleted within minutes, and won't come back.",
   "settings.history.size": "What it takes",
-  "settings.history.size.help": "Past the cap, the oldest goes: the hours first, then the minutes.",
+  "settings.history.size.help": "Past the cap, the oldest goes: the seconds first, then the minutes, and the hours last.",
   "settings.history.size.none": "No history in this window",
   "settings.history.size.value": "{size} of {cap}",
   "settings.history.y1": "A year",

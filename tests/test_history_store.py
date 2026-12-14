@@ -304,11 +304,13 @@ class TestHowOftenItWrites(StoreTest):
 
 
 class TestTheCap(StoreTest):
-    """Past the cap, the oldest go: the hours first, then the minutes, and
-    the seconds never within their last hour (decided on 13 December, at
-    64 MB; a small one here)."""
+    """Past the cap, the oldest go: the oldest seconds first, then the
+    minutes, and the hours last; the seconds never within their last hour
+    (64 MB decided on 13 December, the order on 14 December; a small cap
+    here). Cutting the hours first, a machine with many series went past the
+    cap in its first week and never kept an hour."""
 
-    def test_the_oldest_go_and_the_last_hour_of_seconds_stays(self):
+    def _two_hours_of_ten_series(self):
         store = self.store()
         # Ten series, two hours each, a point a second: minutes and hours
         # rolled up, more than the cap.
@@ -316,12 +318,28 @@ class TestTheCap(StoreTest):
             for back in range(2 * 3600, 0, -1):
                 store.record(f"cpu{series}/usage", "%", float(back % 97), NOW - back)
         store.flush_now()
+        return store
+
+    def test_the_oldest_seconds_go_first(self):
+        store = self._two_hours_of_ten_series()
+        minutes, hours = self.rows("minutes"), self.rows("hours")
         full = store.used_bytes()
-        cap = full // 3
-        with mock.patch.object(history_store, "CAP_BYTES", cap):
+        # The older hour of seconds is about half the file: cutting it is
+        # enough, and the minutes and the hours stay whole.
+        with mock.patch.object(history_store, "CAP_BYTES", int(full * 0.7)):
             store.close()
-        # Settings says what the cap cut.
-        self.assertEqual(set(store.cut_by_cap), {"hours", "minutes", "seconds"})
+        self.assertEqual(list(store.cut_by_cap), ["seconds"])
+        # Closing rolls up what was left (more minutes and hours, none fewer).
+        self.assertLessEqual(set(minutes), set(self.rows("minutes")))
+        self.assertLessEqual({row[:3] for row in hours}, {row[:3] for row in self.rows("hours")})
+
+    def test_then_the_minutes_and_the_hours_last(self):
+        store = self._two_hours_of_ten_series()
+        full = store.used_bytes()
+        with mock.patch.object(history_store, "CAP_BYTES", full // 3):
+            store.close()
+        # Settings says what the cap cut, in the order it cut it.
+        self.assertEqual(list(store.cut_by_cap), ["seconds", "minutes", "hours"])
         last_hour = int(NOW) - history_store.SECONDS_ALWAYS
         oldest_second = min(row[2] for row in self.rows("seconds"))
         # The hours and the minutes went, and the seconds down to their last

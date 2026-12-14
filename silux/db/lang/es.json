@@ -2355,7 +2355,7 @@
   "settings.history.shorten.do": "Guardar menos",
   "settings.history.shorten.none": "Las horas guardadas se borrarán en unos minutos, y no vuelven.",
   "settings.history.size": "Lo que ocupa",
-  "settings.history.size.help": "Pasado el tope, se van los datos más viejos: primero las horas, luego los minutos.",
+  "settings.history.size.help": "Pasado el tope, se van los datos más viejos: primero los segundos, luego los minutos y las horas lo último.",
   "settings.history.size.none": "Sin historial en esta ventana",
   "settings.history.size.value": "{size} de {cap}",
   "settings.history.y1": "Un año",
