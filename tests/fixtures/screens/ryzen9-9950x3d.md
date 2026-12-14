@@ -747,8 +747,8 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 | TARJETA | DÓNDE |
 |---|---|
-| HDMI de la gráfica | en la gráfica |
-| HDMI de la gráfica | en la gráfica |
+| HDMI · AMD Radeon RX 9070 XT | en la gráfica |
+| HDMI · Radeon 610M | en el procesador |
 | Placa base · Realtek ALC897 | en la placa |
 | UGREEN Camera 4K | por USB |
 | HyperX QuadCast S | por USB |

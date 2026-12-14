@@ -24,6 +24,7 @@ from .model import (
     CpuType,
     Display,
     Edid,
+    Gpu,
     GpuApi,
     GpuMemory,
     Need,
@@ -2371,11 +2372,34 @@ def usb_maker(device) -> str:
     return own or maker(device.ids_vendor) or ""
 
 
-def sound_card(card) -> str:
-    """«The graphics card's HDMI», «Board · Realtek ALCS1200A», or the USB
-    device's name. Not ALSA's («HDA ATI HDMI», «HD-Audio Generic»)."""
+def sound_graphics(slot: Optional[str], hdmi_only: bool, gpus) -> Optional[Gpu]:
+    """The graphics card a sound controller at `slot` belongs to: the one
+    on the same PCI device (another function of it), or, for sound that is
+    all HDMI apart from any card's device, the integrated graphics (Haswell
+    puts it at 00:03.0, its GPU at 00:02.0). Devices and Board both ask."""
+    if not slot:
+        return None
+    device = slot.rsplit(".", 1)[0]
+    same = next((g for g in gpus if g.pci_slot and g.pci_slot.rsplit(".", 1)[0] == device), None)
+    if same is not None:
+        return same
+    if hdmi_only:
+        return next((g for g in gpus if g.pci_slot and g.built_in), None)
+    return None
+
+
+def graphics_where(gpu: Gpu) -> str:
+    """Where a graphics card's sound is: «on the graphics card», or for an
+    integrated one, in the processor or the chipset."""
+    return built_in(gpu.built_in) if gpu.built_in else _("board.pci.ongpu")
+
+
+def sound_card(card, gpu: Optional[Gpu] = None) -> str:
+    """«HDMI · Radeon 780M» (`gpu`, the card its sound is), «Board · Realtek
+    ALCS1200A», or the USB device's name. Not ALSA's («HDA ATI HDMI»,
+    «HD-Audio Generic»)."""
     if card.kind == "hdmi":
-        return _("sound.hdmi")
+        return _("sound.hdmi.of").format(gpu=gpu_name(gpu)) if gpu is not None else _("sound.hdmi")
     if card.kind == "board":
         if card.no_codec:
             return _("sound.board.nocodec")

@@ -482,7 +482,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 | TARJETA | DÓNDE |
 |---|---|
-| HDMI de la gráfica | en la gráfica |
+| HDMI · HD Graphics 400 | en el procesador |
 | chtmax98090 | en la placa |
 
 ### Cámaras

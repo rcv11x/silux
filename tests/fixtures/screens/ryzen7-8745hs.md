@@ -566,7 +566,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 | TARJETA | DÓNDE |
 |---|---|
-| HDMI de la gráfica | en la gráfica |
+| HDMI · AMD Radeon 780M Graphics | en el procesador |
 | Placa base · Realtek ALC897 | en la placa |
 | HP E34m G4 USB Audio | por USB |
 

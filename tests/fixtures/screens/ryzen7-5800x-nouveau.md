@@ -533,7 +533,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 | TARJETA | DÓNDE |
 |---|---|
-| HDMI de la gráfica | en la gráfica |
+| HDMI · GeForce RTX 3070 LHR | en la gráfica |
 | Placa base · Realtek ALCS1200A | en la placa |
 
 ### Cámaras

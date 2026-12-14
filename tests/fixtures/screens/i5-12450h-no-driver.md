@@ -605,7 +605,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | TARJETA | DÓNDE |
 |---|---|
 | Placa base · Realtek ALC257 | en la placa |
-| HDMI de la gráfica | en la gráfica |
+| HDMI · GeForce RTX 4050 Max-Q / Mobile | en la gráfica |
 
 ### Cámaras
 

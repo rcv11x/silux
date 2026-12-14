@@ -536,7 +536,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 | TARJETA | DÓNDE |
 |---|---|
-| HDMI de la gráfica | en la gráfica |
+| HDMI · AMD Radeon 840M Graphics | en el procesador |
 | Placa base · Realtek ALC294 | en la placa |
 
 ### Cámaras

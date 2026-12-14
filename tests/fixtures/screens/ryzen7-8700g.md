@@ -709,8 +709,8 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | TARJETA | DÓNDE |
 |---|---|
 | AULA-G7 | por USB |
-| HDMI de la gráfica | en la gráfica |
-| HDMI de la gráfica | en la gráfica |
+| HDMI · AMD Radeon RX 6600 | en la gráfica |
+| HDMI · Radeon 780M | en el procesador |
 | Placa base · Realtek ALC897 | en la placa |
 
 ### Cámaras

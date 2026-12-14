@@ -674,7 +674,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 | TARJETA | DÓNDE |
 |---|---|
-| HDMI de la gráfica | en la gráfica |
+| HDMI · AMD Radeon RX 6900 XT | en la gráfica |
 | Placa base · Realtek ALCS1200A | en la placa |
 | FiiO K3 | por USB |
 | Blue Snowball | por USB |

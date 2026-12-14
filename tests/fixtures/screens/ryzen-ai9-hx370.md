@@ -562,7 +562,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 | TARJETA | DÓNDE |
 |---|---|
-| HDMI de la gráfica | en la gráfica |
+| HDMI · AMD Radeon 890M Graphics | en el procesador |
 | Placa base · sin códec | en la placa |
 
 ### Cámaras

@@ -660,7 +660,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 | TARJETA | DÓNDE |
 |---|---|
-| HDMI de la gráfica | en la gráfica |
+| HDMI · NVIDIA GeForce GTX 1650 | en la gráfica |
 | Placa base · Realtek ALC285 | en la placa |
 
 ### Cámaras

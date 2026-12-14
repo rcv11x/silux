@@ -495,7 +495,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | TARJETA | DÓNDE |
 |---|---|
 | C270 HD WEBCAM | por USB |
-| HDMI de la gráfica | en la gráfica |
+| HDMI · AMD Radeon RX 550 / 550 Series | en la gráfica |
 | HDMI de la gráfica | en la gráfica |
 | Placa base · Realtek ALC897 | en la placa |
 

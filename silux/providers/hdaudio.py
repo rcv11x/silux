@@ -24,6 +24,7 @@ from __future__ import annotations
 import glob
 import os
 import pathlib
+import re
 from typing import Optional
 
 from .. import sysroot
@@ -109,6 +110,41 @@ def of_card(card: str) -> list[str]:
     return [name for codec in codecs
             if (codec.parent == device or codec.parent in device.parents)
             and (name := _name(codec))]
+
+
+PCI_DEVICES = "/sys/bus/pci/devices"
+
+
+def controller(card: str) -> Optional[str]:
+    """The PCI address of an ALSA card's controller («0000:03:00.1»): the
+    device its `device` link leads to, when that one is on the PCI bus (its
+    `subsystem` says so). A card whose device is a machine driver's (SOF,
+    ASoC) or a USB interface has none.
+
+    An old dump keeps no /sys/class/sound: there, the PCI device under which
+    the card's codecs hang, `hdaudioC<card>D<address>` as the kernel names
+    them (`snd_hdac_device_init`, sound/hda/core/device.c, Linux 7.3), the
+    way `pci._hdmi_audio` reads the same dumps."""
+    device = _card_device(card)
+    if device is not None:
+        subsystem = device / "subsystem"
+        if os.path.exists(subsystem) and os.path.basename(os.path.realpath(subsystem)) == "pci":
+            return device.name
+        return None
+    codec = re.compile(rf"hdaudioC{re.escape(card)}D\d+")
+    folder = sysroot.path(PCI_DEVICES)
+    try:
+        slots = sorted(os.listdir(folder))
+    except OSError:
+        return None
+    for slot in slots:
+        try:
+            children = os.listdir(os.path.join(folder, slot))
+        except OSError:
+            continue
+        if any(codec.fullmatch(child) for child in children):
+            return slot
+    return None
 
 
 def all_codecs() -> list[str]:

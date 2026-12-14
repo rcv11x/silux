@@ -582,7 +582,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 | TARJETA | DÓNDE |
 |---|---|
-| HDMI de la gráfica | en la gráfica |
+| HDMI · AMD Radeon RX 7800 XT | en la gráfica |
 | Placa base · sin códec | en la placa |
 | USB Audio Device | por USB |
 

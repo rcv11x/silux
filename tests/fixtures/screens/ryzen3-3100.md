@@ -550,7 +550,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 | TARJETA | DÓNDE |
 |---|---|
-| HDMI de la gráfica | en la gráfica |
+| HDMI · AMD Radeon RX 570 Series | en la gráfica |
 | Placa base · Realtek ALC891 | en la placa |
 | G733 Gaming Headset | por USB |
 

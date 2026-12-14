@@ -506,7 +506,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 | TARJETA | DÓNDE |
 |---|---|
-| HDMI de la gráfica | en la gráfica |
+| HDMI · AMD Radeon Vega 3 Graphics | en el procesador |
 | Placa base · Realtek ALC892 | en la placa |
 
 ### Cámaras

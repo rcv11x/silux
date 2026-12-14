@@ -697,7 +697,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 | TARJETA | DÓNDE |
 |---|---|
-| HDMI de la gráfica | en la gráfica |
+| HDMI · AMD Radeon RX 7900 XTX | en la gráfica |
 | Samson G-Track Pro | por USB |
 
 ### Cámaras

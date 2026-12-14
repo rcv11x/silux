@@ -2435,6 +2435,7 @@
   "sound.board.nocodec": "Placa base · sin códec",
   "sound.board.plain": "Placa base",
   "sound.hdmi": "HDMI de la gráfica",
+  "sound.hdmi.of": "HDMI · {gpu}",
   "sound.other": "Tarjeta de sonido",
   "sound.usb": "Audio USB",
   "sound.usb.camera": "Micrófono de una cámara",

@@ -643,6 +643,9 @@ class SoundCard:
     # The board's audio controller with no codec behind it: no output and no
     # input («no codecs found»).
     no_codec: bool = False
+    # An HDMI card's controller, by its PCI address («0000:03:00.1»): which
+    # graphics card's sound it is (`render.sound_graphics`).
+    pci_slot: Optional[str] = None
 
 
 @dataclass(frozen=True, slots=True)

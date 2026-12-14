@@ -180,8 +180,15 @@ class DevicesPage(ScrollPage):
         self.badges.setVisible(bool(insignias))
 
         self._apply_usb(usb)
-        self.sound.set_rows([(render.sound_card(s), _(DONDE_SUENA.get(s.kind, "dev.sound.where.board")))
-                             for s in snapshot.sound_cards])
+        sound_rows = []
+        for s in snapshot.sound_cards:
+            # An HDMI card says which graphics card it is, and where that one is.
+            gpu = (render.sound_graphics(s.pci_slot, True, snapshot.gpus)
+                   if s.kind == "hdmi" else None)
+            sound_rows.append((render.sound_card(s, gpu),
+                               render.graphics_where(gpu) if gpu is not None
+                               else _(DONDE_SUENA.get(s.kind, "dev.sound.where.board"))))
+        self.sound.set_rows(sound_rows)
         self.sound_card.setVisible(bool(snapshot.sound_cards))
 
         self.cameras.set_rows([

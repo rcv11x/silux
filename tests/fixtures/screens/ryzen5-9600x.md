@@ -605,7 +605,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | TARJETA | DÓNDE |
 |---|---|
 | Audio USB | por USB |
-| HDMI de la gráfica | en la gráfica |
+| HDMI · RX 9060 XT | en la gráfica |
 | Placa base · Realtek ALC897 | en la placa |
 
 ### Cámaras

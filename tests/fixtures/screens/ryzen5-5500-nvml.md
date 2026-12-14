@@ -494,7 +494,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 | TARJETA | DÓNDE |
 |---|---|
-| HDMI de la gráfica | en la gráfica |
+| HDMI · GeForce RTX 3060 Ti | en la gráfica |
 | HDMI de la gráfica | en la gráfica |
 | Placa base · Realtek ALC897 | en la placa |
 | TONOR TD510 Dynamic Mic | por USB |

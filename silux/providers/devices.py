@@ -205,7 +205,8 @@ class ConnectedDevices(Provider):
                 out.append(SoundCard(name=name or None, kind="usb",
                                         camera=_is_camera_mic(device)))
             elif codecs and all("HDMI" in c for c in codecs):
-                out.append(SoundCard(kind="hdmi", codec=codecs[0]))
+                out.append(SoundCard(kind="hdmi", codec=codecs[0],
+                                     pci_slot=hdaudio.controller(index)))
             elif codecs:
                 out.append(SoundCard(kind="board",
                                         codec=next(c for c in codecs if "HDMI" not in c)))

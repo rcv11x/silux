@@ -2435,6 +2435,7 @@
   "sound.board.nocodec": "Motherboard · no codec",
   "sound.board.plain": "Motherboard",
   "sound.hdmi": "Graphics card HDMI",
+  "sound.hdmi.of": "HDMI · {gpu}",
   "sound.other": "Sound card",
   "sound.usb": "USB audio",
   "sound.usb.camera": "Camera microphone",

@@ -769,7 +769,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | TARJETA | DÓNDE |
 |---|---|
 | USB3 Video | por USB |
-| HDMI de la gráfica | en la gráfica |
+| HDMI · HELLHOUND RX 7900 GRE | en la gráfica |
 | Placa base · Realtek ALC897 | en la placa |
 | JBL Quantum Stream Studio | por USB |
 | Creative Live! Cam Sync 4K | por USB |
