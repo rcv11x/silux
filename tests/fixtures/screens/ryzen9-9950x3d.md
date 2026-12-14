@@ -149,7 +149,7 @@ SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX �
 78 banderas detectadas por CPUID · 54 no destacadas
 
 > **Este equipo no lo expone**
-> El consumo de los núcleos no se enseña en este procesador
+> El consumo de los núcleos no se enseña en este procesador.
 > En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
 
 > **Hace falta elevar permisos**
@@ -1061,7 +1061,7 @@ spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. De
 
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
-- `cpu.power.core_w` (este equipo no lo expone): El consumo de los núcleos no se enseña en este procesador
+- `cpu.power.core_w` (este equipo no lo expone): El consumo de los núcleos no se enseña en este procesador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 - `cpu.voltage_v` (requiere permisos de administrador): El voltaje del núcleo se lee con permisos de administrador.
 
