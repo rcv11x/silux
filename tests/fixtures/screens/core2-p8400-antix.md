@@ -269,7 +269,7 @@ nouveau · Mesa 25.0.7 · principal
 
 #### Ahora mismo
 
-Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de video ni su codificador de video.
+Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de vídeo ni su codificador de vídeo.
 
 #### Tarjeta
 
@@ -308,7 +308,7 @@ nouveau no da más sensores.
 |---|---|---|---|
 | OpenGL | 3.3 | 25.0.7-2 | GLSL 3.30 |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|

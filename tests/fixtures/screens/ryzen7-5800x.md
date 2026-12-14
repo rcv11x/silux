@@ -339,12 +339,12 @@ nvidia · 595.112.07 · 8 GiB · 5888 CUDA · principal
 
 #### Ahora mismo
 
-- Memoria de video: 639.8 MiB de 8 GiB · 8 %
+- Memoria de vídeo: 639.8 MiB de 8 GiB · 8 %
 - Consumo: 15 W de 220 W · 7 %
 - Controlador de memoria: 6 %
 - Render / 3D: 0 %
-- Decodificar video: 0 %
-- Codificar video: 0 %
+- Decodificar vídeo: 0 %
+- Codificar vídeo: 0 %
 
 #### Tarjeta
 
@@ -363,9 +363,9 @@ NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcl
 - Subsistema: 1462:3909
 - Ranura PCI: 0000:09:00.0
 - Nodo DRM: card1
-- BIOS de video: 94.04.46.00.F2
+- BIOS de vídeo: 94.04.46.00.F2
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 8 GiB
 - Bus: 256 bits
@@ -391,7 +391,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 - Límite de potencia: 220 W
 - Ventilador: 30.0 %
 
-NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del video está en «Ahora mismo».
+NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».
 
 #### Bibliotecas gráficas
 
@@ -401,7 +401,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 | OpenGL | 4.6.0 | 595.112.07 | GLSL 4.60 NVIDIA |
 | OpenCL | 3.0 | 595.112.07 | 46 unidades de cómputo de OpenCL |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN PREFERIDA | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -770,12 +770,12 @@ SENSORES · 65 en 9 dispositivos
     - Uso del núcleo · 0.0 %
     - Controlador de memoria · 6.0 %
     - Ventilador · 30.0 %
-    - Memoria de video · 7.8 %
+    - Memoria de vídeo · 7.8 %
   - Relojes
     - Núcleo · 225.0 MHz
     - Memoria · 405.0 MHz
   - Ocupación
-    - Memoria de video · 640.0 MiB
+    - Memoria de vídeo · 640.0 MiB
 - Corsair MP700 ELITE
   - Temperaturas
     - Del disco · 41.9 °C

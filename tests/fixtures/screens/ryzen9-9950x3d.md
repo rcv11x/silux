@@ -331,18 +331,18 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 XFX · Navi 48 · PCIe 5.0 × 16
 amdgpu · Mesa 26.3.2 · 15.9 GiB · 64 CU · principal
-- Uso: 8 % (video 0.0 %)
+- Uso: 8 % (vídeo 0.0 %)
 - Frecuencia: 1578 MHz (memoria 2516 MHz)
 - Temperatura: 51 °C (punto caliente 53.0 °C)
 - Consumo: 47 W (de 304 W)
 
 #### Ahora mismo
 
-- Memoria de video: 2.8 GiB de 15.9 GiB · 18 %
+- Memoria de vídeo: 2.8 GiB de 15.9 GiB · 18 %
 - Consumo: 47 W de 304 W · 15 %
 - Controlador de memoria: 0 %
 - Render / 3D: 8 %
-- Video (codificar y decodificar): 0 %
+- Vídeo (codificar y decodificar): 0 %
 
 #### Tarjeta
 
@@ -368,10 +368,10 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - ISA: gfx1201
 - Ranura PCI: 0000:03:00.0
 - Nodo DRM: card1
-- BIOS de video: 113-EXT108832-100
-- Versión de la BIOS de video: 023.008.000.068.000001 · 2024-12-04
+- BIOS de vídeo: 113-EXT108832-100
+- Versión de la BIOS de vídeo: 023.008.000.068.000001 · 2024-12-04
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 15.9 GiB
 - Tipo: GDDR6
@@ -421,7 +421,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Voltaje del SoC: 0.834 V
 - Voltaje de memoria: 1.350 V
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -440,7 +440,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 | OpenCL | 3.1 | rusticl (Mesa 26.3.2) | 64 unidades de cómputo de OpenCL |
 | OpenCL | 3.1 | rusticl (Mesa 26.3.2) | 2 unidades de cómputo de OpenCL |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -455,15 +455,15 @@ HDMI-A-1: conectada, pero el sistema no le manda imagen. Su resolución es la pr
 
 Granite Ridge · en el procesador
 amdgpu · Mesa 26.3.2 · 512 MiB · 2 CU · integrada
-- Uso: 0 % (video 0.0 %)
+- Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 600 MHz (memoria 3000 MHz)
 - Temperatura: 47 °C
 
 #### Ahora mismo
 
-- Memoria de video: 41.4 MiB de 512 MiB · 8 %
+- Memoria de vídeo: 41.4 MiB de 512 MiB · 8 %
 - Render / 3D: 0 %
-- Video (codificar y decodificar): 0 %
+- Vídeo (codificar y decodificar): 0 %
 
 #### Tarjeta
 
@@ -486,10 +486,10 @@ amdgpu · Mesa 26.3.2 · 512 MiB · 2 CU · integrada
 - Subsistema: 1462:7E70
 - Ranura PCI: 0000:7c:00.0
 - Nodo DRM: card0
-- BIOS de video: 102-RAPHAEL-008
-- Versión de la BIOS de video: 032.019.000.008.000000 · 2022-09-26
+- BIOS de vídeo: 102-RAPHAEL-008
+- Versión de la BIOS de vídeo: 032.019.000.008.000000 · 2022-09-26
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 512 MiB
 - Tipo: DDR5
@@ -516,8 +516,8 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Escalones del núcleo: ▸600 · 700 · 2200 MHz
 - Escalones de la memoria: ▸3000 MHz
 - SoC: 400 · ▸1200 MHz
-- Video (VCLK): 400 · 1200 MHz · en reposo
-- Video (DCLK): 300 · 1028 MHz · en reposo
+- Vídeo (VCLK): 400 · 1200 MHz · en reposo
+- Vídeo (DCLK): 300 · 1028 MHz · en reposo
 - OverDrive: activado: el driver deja cambiar relojes y voltajes
 - Valores de OverDrive: núcleo 600–2200 MHz
 
@@ -530,7 +530,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -546,7 +546,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 |---|---|---|---|
 | Vulkan | 1.4.363 | radv (Mesa 26.3.2) | — |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -732,8 +732,8 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
   - USB2.0 HUB · concentrador · Alta velocidad · 480 Mb/s
     - HyperX QuadCast S · Kingston · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
     - HyperX QuadCast S · Kingston · audio · Velocidad completa · 12 Mb/s
-  - UGREEN Camera 4K · Image+ · video · Alta velocidad · 480 Mb/s
-  - Webcam C310 · Logitech · video · Alta velocidad · 480 Mb/s
+  - UGREEN Camera 4K · Image+ · vídeo · Alta velocidad · 480 Mb/s
+  - Webcam C310 · Logitech · vídeo · Alta velocidad · 480 Mb/s
 - 8BitDo Retro 18 Numpad · teclado y ratón · Velocidad completa · 12 Mb/s
 - Dispositivo USB 0489:e10a · inalámbrico · Velocidad completa · 12 Mb/s
 - 8BitDo Retro 87 Keyboard X · 8BitDo · teclado y ratón · Velocidad completa · 12 Mb/s
@@ -997,9 +997,9 @@ SENSORES · 145 en 7 dispositivos
   - Uso
     - Uso del núcleo · 8.0 %
     - Controlador de memoria · 0.0 %
-    - Uso del motor de video · 0.0 %
+    - Uso del motor de vídeo · 0.0 %
     - Ventilador · 0.0 %
-    - Memoria de video · 17.6 %
+    - Memoria de vídeo · 17.6 %
   - Voltajes
     - Núcleo · 0.733 V
     - SoC · 0.834 V
@@ -1010,7 +1010,7 @@ SENSORES · 145 en 7 dispositivos
     - Memoria (media) · 2505.0 MHz
     - SoC · 1280.0 MHz
   - Ocupación
-    - Memoria de video · 2870.0 MiB
+    - Memoria de vídeo · 2870.0 MiB
     - Memoria del sistema (GTT) · 265.0 MiB
 - Radeon 610M
   - Temperaturas
@@ -1019,8 +1019,8 @@ SENSORES · 145 en 7 dispositivos
     - Paquete (PPT) · 0.1 W
   - Uso
     - Uso del núcleo · 0.0 %
-    - Uso del motor de video · 0.0 %
-    - Memoria de video · 8.1 %
+    - Uso del motor de vídeo · 0.0 %
+    - Memoria de vídeo · 8.1 %
   - Voltajes
     - Núcleo · 1.365 V
     - Northbridge · 1.204 V
@@ -1028,7 +1028,7 @@ SENSORES · 145 en 7 dispositivos
     - Núcleo · 600.0 MHz
     - Memoria (media) · 3000.0 MHz
   - Ocupación
-    - Memoria de video · 41.0 MiB
+    - Memoria de vídeo · 41.0 MiB
     - Memoria del sistema (GTT) · 25.0 MiB
 - CT2000E100SSD8
   - Temperaturas

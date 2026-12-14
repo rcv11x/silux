@@ -214,7 +214,7 @@ virtio_gpu · Mesa 26.3.1 · principal
 
 #### Ahora mismo
 
-Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de video.
+Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
 
 #### Tarjeta
 
@@ -236,7 +236,7 @@ Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades 
 |---|---|---|---|
 | OpenGL | 4.2 | 26.3.1-arch1.3 | GLSL 4.20 |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|

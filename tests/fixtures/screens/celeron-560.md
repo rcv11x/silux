@@ -291,7 +291,7 @@ i915 · Mesa 25.0.7 · integrada · principal
 
 - Render / 3D: (necesita permisos)
 
-Esta gráfica no publica cuánto se usa su motor de video.
+Esta gráfica no publica cuánto se usa su motor de vídeo.
 
 #### Tarjeta
 
@@ -299,7 +299,7 @@ Esta gráfica no publica cuánto se usa su motor de video.
 - Driver: i915
 - Versión del driver: Mesa 25.0.7
 
-i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de video propia: va dentro del firmware del equipo. i915 no da más datos de esta tarjeta.
+i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo. i915 no da más datos de esta tarjeta.
 
 ##### Identificadores
 
@@ -324,7 +324,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 |---|---|---|---|
 | OpenGL | 2.1 | 25.0.7-0ubuntu0.24.04.2 | GLSL 1.20 |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|

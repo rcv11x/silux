@@ -260,8 +260,8 @@ i915 · Mesa 25.0.7 · 12 EU · integrada · principal
 #### Ahora mismo
 
 - Render / 3D: (necesita permisos)
-- Video (codificar y decodificar): (necesita permisos)
-- Mejora de video: (necesita permisos)
+- Vídeo (codificar y decodificar): (necesita permisos)
+- Mejora de vídeo: (necesita permisos)
 - Copia: (necesita permisos)
 
 #### Tarjeta
@@ -272,7 +272,7 @@ i915 · Mesa 25.0.7 · 12 EU · integrada · principal
 - Unidades de proceso: 12 unidades de ejecución
 - Cálculo FP32: 115 GFLOPS (calculado a 600 MHz)
 
-i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de video propia: va dentro del firmware del equipo. i915 no da más datos de esta tarjeta.
+i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo. i915 no da más datos de esta tarjeta.
 
 ##### Identificadores
 
@@ -281,7 +281,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 - Ranura PCI: 0000:00:02.0
 - Nodo DRM: card0
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Memoria del sistema (GTT): hasta 1.9 GiB
 
@@ -294,7 +294,7 @@ Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo,
 - Eficiente: 320 MHz
 - Mínima (silicio): 200 MHz
 
-Sin memoria de video propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
+Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria propia. Esta no publica su temperatura, su voltaje ni si se está frenando.
 
 #### Motores gráficos
@@ -305,10 +305,10 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 |---|---|---|---|
 | bcs0 | copia | (necesita permisos) |  |
 | rcs0 | render | (necesita permisos) |  |
-| vcs0 | video | (necesita permisos) |  |
-| vecs0 | mejora de video | (necesita permisos) |  |
+| vcs0 | vídeo | (necesita permisos) |  |
+| vecs0 | mejora de vídeo | (necesita permisos) |  |
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -326,7 +326,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 | Vulkan | 1.2.305 | 25.0.7 | — |
 | OpenGL | 4.6 | 25.0.7-2 | GLSL 4.60 |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|

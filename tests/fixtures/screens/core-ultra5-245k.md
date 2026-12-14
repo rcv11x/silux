@@ -346,18 +346,18 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 PowerColor · Navi 31 · PCIe 4.0 × 16
 amdgpu · Mesa 26.2.8 · 16.0 GiB · 80 CU · principal
-- Uso: 2 % (video 0.0 %)
+- Uso: 2 % (vídeo 0.0 %)
 - Frecuencia: 48 MHz (memoria 912 MHz)
 - Temperatura: 43 °C (punto caliente 51.0 °C)
 - Consumo: 26 W (de 236 W)
 
 #### Ahora mismo
 
-- Memoria de video: 2.3 GiB de 16.0 GiB · 15 %
+- Memoria de vídeo: 2.3 GiB de 16.0 GiB · 15 %
 - Consumo: 26 W de 236 W · 11 %
 - Controlador de memoria: 0 %
 - Render / 3D: 2 %
-- Video (codificar y decodificar): 0 %
+- Vídeo (codificar y decodificar): 0 %
 
 #### Tarjeta
 
@@ -382,10 +382,10 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Subsistema: 148C:2425
 - Ranura PCI: 0000:04:00.0
 - Nodo DRM: card2
-- BIOS de video: 113-EXT91423-001
-- Versión de la BIOS de video: 022.001.002.033.000001 · 2023-09-06
+- BIOS de vídeo: 113-EXT91423-001
+- Versión de la BIOS de vídeo: 022.001.002.033.000001 · 2023-09-06
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 16.0 GiB
 - Tipo: GDDR6
@@ -416,8 +416,8 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Infinity Fabric: 300 · 601 · ▸1000 · 1200 · 1600 · 1801 · 1801 · 1801 MHz
 - SoC: 500 · ▸600 · 1500 MHz
 - Pantalla (DCEFCLK): 145 · ▸637 · 1146 MHz
-- Video (VCLK): 513 · 2934 MHz · en sueño profundo, a 25 MHz
-- Video (DCLK): 513 · 2200 MHz · en sueño profundo, a 25 MHz
+- Vídeo (VCLK): 513 · 2934 MHz · en sueño profundo, a 25 MHz
+- Vídeo (DCLK): 513 · 2200 MHz · en sueño profundo, a 25 MHz
 - Perfil de energía: por defecto (BOOTUP_DEFAULT)
 - OverDrive: desactivado
 
@@ -439,7 +439,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 En esta tarjeta, amdgpu no publica el voltaje de la memoria.
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -456,7 +456,7 @@ La Mesa de este sistema viene sin los códecs con patentes (H.264, HEVC y VC-1):
 | Vulkan | 1.4.354 | radv (Mesa 26.2.8) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.2.8) | GLSL 4.60 |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -485,8 +485,8 @@ i915 · Mesa 26.2.8 · 64 EU · integrada
 
 - Render / 3D: (necesita permisos)
 - Cómputo: (necesita permisos)
-- Video (codificar y decodificar): (necesita permisos)
-- Mejora de video: (necesita permisos)
+- Vídeo (codificar y decodificar): (necesita permisos)
+- Mejora de vídeo: (necesita permisos)
 - Copia: (necesita permisos)
 
 #### Tarjeta
@@ -498,7 +498,7 @@ i915 · Mesa 26.2.8 · 64 EU · integrada
 - Unidades de proceso: 64 unidades de ejecución
 - Cálculo FP32: 1.9 TFLOPS (calculado a 1.90 GHz)
 
-i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de video propia: va dentro del firmware del equipo.
+i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
 
 ##### Identificadores
 
@@ -507,7 +507,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 - Ranura PCI: 0000:00:02.0
 - Nodo DRM: card1
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Memoria del sistema (GTT): hasta 11.3 GiB
 
@@ -519,7 +519,7 @@ Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo,
 - Máxima (silicio): 1.90 GHz
 - Mínima (silicio): 550 MHz
 
-Sin memoria de video propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
+Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
 #### Consumo y temperaturas
 
@@ -536,11 +536,11 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 | bcs0 | copia | (necesita permisos) |  |
 | ccs0 | cómputo | (necesita permisos) |  |
 | rcs0 | render | (necesita permisos) |  |
-| vcs0 | video | (necesita permisos) | hevc, sfc |
-| vcs1 | video | (necesita permisos) | hevc, sfc |
-| vecs0 | mejora de video | (necesita permisos) | sfc |
+| vcs0 | vídeo | (necesita permisos) | hevc, sfc |
+| vcs1 | vídeo | (necesita permisos) | hevc, sfc |
+| vecs0 | mejora de vídeo | (necesita permisos) | sfc |
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -558,7 +558,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 |---|---|---|---|
 | Vulkan | 1.4.354 | 26.2.8 | — |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 Ningún monitor conectado.
 5 salidas libres: DP-1, DP-2, DP-3, HDMI-A-1, HDMI-A-2
@@ -755,11 +755,11 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - CORSAIR SLIPSTREAM WIRELESS USB Receiver · Corsair · teclado y ratón · Velocidad completa · 12 Mb/s
 - USB2.0 Hub · Genesys Logic · concentrador · Alta velocidad · 480 Mb/s
   - Gaming Keyboard · BY Tech · teclado · Velocidad completa · 12 Mb/s
-  - Creative Live! Cam Sync 4K · Creative Technology · video · Alta velocidad · 480 Mb/s
+  - Creative Live! Cam Sync 4K · Creative Technology · vídeo · Alta velocidad · 480 Mb/s
 - USB2.0 Hub · Genesys Logic · concentrador · Alta velocidad · 480 Mb/s
 - GIGABYTE Device · ITE Tech · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
 - Wireless_Device · MediaTek · inalámbrico · Alta velocidad · 480 Mb/s
-- USB3 Video · MACROSILICON · video · SuperSpeed · 5 Gb/s
+- USB3 Video · MACROSILICON · vídeo · SuperSpeed · 5 Gb/s
 - USB2.0 Hub · VIA Labs · concentrador · Alta velocidad · 480 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
@@ -965,9 +965,9 @@ SENSORES · 87 en 7 dispositivos
   - Uso
     - Uso del núcleo · 2.0 %
     - Controlador de memoria · 0.0 %
-    - Uso del motor de video · 0.0 %
+    - Uso del motor de vídeo · 0.0 %
     - Ventilador · 0.0 %
-    - Memoria de video · 14.6 %
+    - Memoria de vídeo · 14.6 %
   - Voltajes
     - Núcleo · 0.545 V
     - SoC · 0.751 V
@@ -978,7 +978,7 @@ SENSORES · 87 en 7 dispositivos
     - Memoria (media) · 909.0 MHz
     - SoC · 600.0 MHz
   - Ocupación
-    - Memoria de video · 2392.0 MiB
+    - Memoria de vídeo · 2392.0 MiB
     - Memoria del sistema (GTT) · 239.0 MiB
 - Vi3000 Internal PCIe NVMe M.2 SSD 1TB
   - Temperaturas

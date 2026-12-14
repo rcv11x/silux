@@ -263,18 +263,18 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 Gigabyte · Navi 23 · PCIe 4.0 × 8
 amdgpu · Mesa 26.3.1 · 8.0 GiB · 28 CU · principal
-- Uso: 15 % (video 0.0 %)
+- Uso: 15 % (vídeo 0.0 %)
 - Frecuencia: 698 MHz (memoria 1750 MHz)
 - Temperatura: 47 °C (punto caliente 48.0 °C)
 - Consumo: 23 W (de 100 W)
 
 #### Ahora mismo
 
-- Memoria de video: 1.2 GiB de 8.0 GiB · 15 %
+- Memoria de vídeo: 1.2 GiB de 8.0 GiB · 15 %
 - Consumo: 23 W de 100 W · 23 %
 - Controlador de memoria: 1 %
 - Render / 3D: 15 %
-- Video (codificar y decodificar): 0 %
+- Vídeo (codificar y decodificar): 0 %
 
 #### Tarjeta
 
@@ -298,10 +298,10 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Subsistema: 1458:2334
 - Ranura PCI: 0000:03:00.0
 - Nodo DRM: card1
-- BIOS de video: 113-D534-R66E
-- Versión de la BIOS de video: 020.003.000.030.000000 · 2021-12-07
+- BIOS de vídeo: 113-D534-R66E
+- Versión de la BIOS de vídeo: 020.003.000.030.000000 · 2021-12-07
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 8.0 GiB
 - Tipo: GDDR6
@@ -350,7 +350,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 En esta tarjeta, amdgpu no publica la temperatura del regulador de la memoria ni los voltajes del SoC y de la memoria.
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -369,7 +369,7 @@ En esta tarjeta, amdgpu no publica la temperatura del regulador de la memoria ni
 | Vulkan | 1.4.363 | radv (Mesa 26.3.1) | — |
 | OpenCL | 3.1 | rusticl (Mesa 26.3.1) | 28 unidades de cómputo de OpenCL |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -381,15 +381,15 @@ En esta tarjeta, amdgpu no publica la temperatura del regulador de la memoria ni
 
 Phoenix1 · en el procesador
 amdgpu · Mesa 26.3.1 · 512 MiB · 12 CU · integrada
-- Uso: 0 % (video 0.0 %)
+- Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 800 MHz (memoria 2800 MHz)
 - Temperatura: 50 °C
 
 #### Ahora mismo
 
-- Memoria de video: 86.8 MiB de 512 MiB · 17 %
+- Memoria de vídeo: 86.8 MiB de 512 MiB · 17 %
 - Render / 3D: 0 %
-- Video (codificar y decodificar): 0 %
+- Vídeo (codificar y decodificar): 0 %
 
 #### Tarjeta
 
@@ -413,10 +413,10 @@ amdgpu · Mesa 26.3.1 · 512 MiB · 12 CU · integrada
 - Subsistema: 1458:D000
 - Ranura PCI: 0000:13:00.0
 - Nodo DRM: card0
-- BIOS de video: 113-PHXGENERIC-001
-- Versión de la BIOS de video: 022.012.000.027.000001 · 2023-09-15
+- BIOS de vídeo: 113-PHXGENERIC-001
+- Versión de la BIOS de vídeo: 022.012.000.027.000001 · 2023-09-15
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 512 MiB
 - Tipo: DDR5
@@ -444,8 +444,8 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Escalones de la memoria: 1000 · ▸2800 MHz
 - Infinity Fabric: 500 · ▸2000 MHz
 - SoC: ▸400 · 600 · 720 · 800 · 900 · 1028 · 1028 · 1200 MHz
-- Video (VCLK): ▸800 · 800 · 1200 · 1309 · 1440 · 1600 · 2057 · 2400 MHz
-- Video (DCLK): ▸800 · 800 · 900 · 1028 · 1107 · 1200 · 1600 · 2057 MHz
+- Vídeo (VCLK): ▸800 · 800 · 1200 · 1309 · 1440 · 1600 · 2057 · 2400 MHz
+- Vídeo (DCLK): ▸800 · 800 · 900 · 1028 · 1107 · 1200 · 1600 · 2057 MHz
 - OverDrive: activado: el driver deja cambiar relojes y voltajes
 - Valores de OverDrive: núcleo 800–2900 MHz
 
@@ -458,7 +458,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -476,7 +476,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 | OpenGL | 4.6 | radeonsi (Mesa 26.3.1) | GLSL 4.60 |
 | OpenCL | 3.1 | rusticl (Mesa 26.3.1) | 12 unidades de cómputo de OpenCL |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 Ningún monitor conectado.
 8 salidas libres: DP-3, DP-4, DP-5, DP-6, DP-7, DP-8, DP-9, HDMI-A-3
@@ -891,9 +891,9 @@ SENSORES · 82 en 8 dispositivos
   - Uso
     - Uso del núcleo · 15.0 %
     - Controlador de memoria · 1.0 %
-    - Uso del motor de video · 0.0 %
+    - Uso del motor de vídeo · 0.0 %
     - Ventilador · 61.6 %
-    - Memoria de video · 15.2 %
+    - Memoria de vídeo · 15.2 %
   - Voltajes
     - Núcleo · 0.743 V
   - Relojes
@@ -902,7 +902,7 @@ SENSORES · 82 en 8 dispositivos
     - Memoria (media) · 1740.0 MHz
     - SoC · 800.0 MHz
   - Ocupación
-    - Memoria de video · 1243.0 MiB
+    - Memoria de vídeo · 1243.0 MiB
     - Memoria del sistema (GTT) · 435.0 MiB
 - Radeon 780M
   - Temperaturas
@@ -911,8 +911,8 @@ SENSORES · 82 en 8 dispositivos
     - Paquete (PPT) · 17.1 W
   - Uso
     - Uso del núcleo · 0.0 %
-    - Uso del motor de video · 0.0 %
-    - Memoria de video · 17.0 %
+    - Uso del motor de vídeo · 0.0 %
+    - Memoria de vídeo · 17.0 %
   - Voltajes
     - Núcleo · 1.089 V
     - Northbridge · 1.218 V
@@ -920,7 +920,7 @@ SENSORES · 82 en 8 dispositivos
     - Núcleo · 800.0 MHz
     - Memoria (media) · 2800.0 MHz
   - Ocupación
-    - Memoria de video · 87.0 MiB
+    - Memoria de vídeo · 87.0 MiB
     - Memoria del sistema (GTT) · 14.0 MiB
 - CT1000T500SSD8
   - Temperaturas

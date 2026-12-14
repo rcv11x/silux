@@ -135,7 +135,7 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
         self.assertIn(_("gpu.clock.idle"), [e.text() for e in ficha.tile_clock.findChildren(QLabel)])
 
     def test_el_uso_del_motor_de_video_se_llama_igual_que_en_sensores(self):
-        self.assertEqual(_("gpu.sensor.videouse"), "Uso del motor de video")
+        self.assertEqual(_("gpu.sensor.videouse"), "Uso del motor de vídeo")
         self.assertEqual(_("gpu.sensor.videouse"), _("sensor.gpu.video"))
 
     def test_el_uso_del_video_sale_una_vez_y_es_una_barra(self):
@@ -324,8 +324,8 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
         for clave in ("gpu.now.vram", "gpu.now.power", "gpu.now.bus"):
             self.assertNotIn(_(clave), ficha.now.visible_rows())
         self.assertEqual(ficha.now.visible_rows(),
-                         ["Render / 3D", "Video (codificar y decodificar)",
-                          "Mejora de video", "Copia"])
+                         ["Render / 3D", "Vídeo (codificar y decodificar)",
+                          "Mejora de vídeo", "Copia"])
         # Its temperature is the package's, named as that.
         self.assertEqual(ficha.tile_temp.caption.text(), _("gpu.tile.temp.package"))
         self.assertTrue(ficha.tile_usage.isVisible())

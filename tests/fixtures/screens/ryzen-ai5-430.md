@@ -315,16 +315,16 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 Krackan2 · en el procesador
 amdgpu · Mesa 26.3.1 · 512 MiB · 4 CU · integrada
-- Uso: 1 % (video 0.0 %)
+- Uso: 1 % (vídeo 0.0 %)
 - Frecuencia: 796 MHz (memoria 937 MHz)
 - Temperatura: 47 °C
 - Consumo: 0.9 W (solo la gráfica)
 
 #### Ahora mismo
 
-- Memoria de video: 434.2 MiB de 512 MiB · 85 %
+- Memoria de vídeo: 434.2 MiB de 512 MiB · 85 %
 - Render / 3D: 1 %
-- Video (codificar y decodificar): 0 %
+- Vídeo (codificar y decodificar): 0 %
 
 #### Tarjeta
 
@@ -349,10 +349,10 @@ amdgpu · Mesa 26.3.1 · 512 MiB · 4 CU · integrada
 - ISA: gfx1153
 - Ranura PCI: 0000:63:00.0
 - Nodo DRM: card1
-- BIOS de video: 113-STRIXEMU-001
-- Versión de la BIOS de video: 023.010.002.001.000001 · 2025-08-14
+- BIOS de vídeo: 113-STRIXEMU-001
+- Versión de la BIOS de vídeo: 023.010.002.001.000001 · 2025-08-14
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 512 MiB
 - Tipo: LPDDR5
@@ -385,7 +385,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 ▸ marca el escalón en uso.
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -402,7 +402,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 | Vulkan | 1.4.363 | radv (Mesa 26.3.1) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.3.1) | GLSL 4.60 |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -527,7 +527,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ### USB
 
 *DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- USB2.0 FHD UVC WebCam · Shinetech · video · Alta velocidad · 480 Mb/s
+- USB2.0 FHD UVC WebCam · Shinetech · vídeo · Alta velocidad · 480 Mb/s
 - Wireless_Device · MediaTek · inalámbrico · Alta velocidad · 480 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
@@ -726,13 +726,13 @@ SENSORES · 46 en 9 dispositivos
     - Gráfica · 0.9 W
   - Uso
     - Uso del núcleo · 1.0 %
-    - Uso del motor de video · 0.0 %
-    - Memoria de video · 84.8 %
+    - Uso del motor de vídeo · 0.0 %
+    - Memoria de vídeo · 84.8 %
   - Relojes
     - Núcleo · 796.0 MHz
     - SoC · 673.0 MHz
   - Ocupación
-    - Memoria de video · 434.0 MiB
+    - Memoria de vídeo · 434.0 MiB
     - Memoria del sistema (GTT) · 398.0 MiB
 - Sandisk PC SN5100S SDFQNSM-512G-1002
   - Temperaturas

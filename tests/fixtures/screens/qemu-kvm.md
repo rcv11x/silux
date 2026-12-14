@@ -205,7 +205,7 @@ bochs-drm · principal
 
 #### Ahora mismo
 
-Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de video.
+Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
 
 #### Tarjeta
 
@@ -226,7 +226,7 @@ Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades 
 
 Este equipo no tiene bibliotecas gráficas.
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN PREFERIDA | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|

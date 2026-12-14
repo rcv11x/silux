@@ -337,7 +337,7 @@ nouveau · Mesa 25.0.7 · 8 GiB · principal
 
 #### Ahora mismo
 
-Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de video ni su codificador de video.
+Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de vídeo ni su codificador de vídeo.
 
 #### Tarjeta
 
@@ -356,7 +356,7 @@ nouveau no da más datos de esta tarjeta.
 - Ranura PCI: 0000:08:00.0
 - Nodo DRM: card1
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 8 GiB
 
@@ -377,7 +377,7 @@ nouveau no da más relojes.
 | Vulkan | 1.4.305 | nvk (Mesa 25.0.7) | — |
 | OpenGL | 4.3 | 25.0.7-0ubuntu0.24.04.2 | GLSL 4.30 |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|

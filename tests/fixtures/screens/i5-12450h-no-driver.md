@@ -352,8 +352,8 @@ i915 · Mesa 25.0.7 · 48 EU · integrada · principal
 #### Ahora mismo
 
 - Render / 3D: (necesita permisos)
-- Video (codificar y decodificar): (necesita permisos)
-- Mejora de video: (necesita permisos)
+- Vídeo (codificar y decodificar): (necesita permisos)
+- Mejora de vídeo: (necesita permisos)
 - Copia: (necesita permisos)
 
 #### Tarjeta
@@ -365,7 +365,7 @@ i915 · Mesa 25.0.7 · 48 EU · integrada · principal
 - Unidades de proceso: 48 unidades de ejecución
 - Cálculo FP32: 922 GFLOPS (calculado a 1.20 GHz)
 
-i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de video propia: va dentro del firmware del equipo.
+i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
 
 ##### Identificadores
 
@@ -374,7 +374,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 - Ranura PCI: 0000:00:02.0
 - Nodo DRM: card0
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Memoria del sistema (GTT): hasta 7.7 GiB
 
@@ -387,7 +387,7 @@ Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo,
 - Eficiente: 300 MHz
 - Mínima (silicio): 100 MHz
 
-Sin memoria de video propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
+Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
 #### Consumo y temperaturas
 
@@ -403,8 +403,8 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 |---|---|---|---|
 | bcs0 | copia | (necesita permisos) |  |
 | rcs0 | render | (necesita permisos) |  |
-| vcs0 | video | (necesita permisos) | hevc, sfc |
-| vecs0 | mejora de video | (necesita permisos) | sfc |
+| vcs0 | vídeo | (necesita permisos) | hevc, sfc |
+| vecs0 | mejora de vídeo | (necesita permisos) | sfc |
 
 #### Bibliotecas gráficas
 
@@ -413,7 +413,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 | Vulkan | 1.4.305 | 25.0.7 | — |
 | OpenGL | 4.6 | 25.0.7-2 | GLSL 4.60 |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -459,7 +459,7 @@ Sin driver, el sistema no da más relojes.
 
 Ni Vulkan ni OpenGL la usan en este equipo.
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 Sin driver, el kernel no lista sus salidas.
 
@@ -594,7 +594,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ### USB
 
 *DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- Integrated Camera · Chicony Electronics · video · Alta velocidad · 480 Mb/s
+- Integrated Camera · Chicony Electronics · vídeo · Alta velocidad · 480 Mb/s
 - ITE Device(8176) · ITE Tech · teclado · Velocidad completa · 12 Mb/s
 - Dispositivo USB 8087:0026 · inalámbrico · Velocidad completa · 12 Mb/s
 

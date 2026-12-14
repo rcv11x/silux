@@ -336,11 +336,11 @@ nvidia · 620.73.04 · 8.0 GiB · 3072 CUDA · principal
 
 #### Ahora mismo
 
-- Memoria de video: 866.5 MiB de 8.0 GiB · 11 %
+- Memoria de vídeo: 866.5 MiB de 8.0 GiB · 11 %
 - Controlador de memoria: 1 %
 - Render / 3D: 0 %
-- Decodificar video: 0 %
-- Codificar video: 0 %
+- Decodificar vídeo: 0 %
+- Codificar vídeo: 0 %
 
 #### Tarjeta
 
@@ -359,9 +359,9 @@ NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcl
 - Subsistema: 1462:5161
 - Ranura PCI: 0000:01:00.0
 - Nodo DRM: card1
-- BIOS de video: 95.07.31.40.F2
+- BIOS de vídeo: 95.07.31.40.F2
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 8.0 GiB
 - Bus: 128 bits
@@ -386,7 +386,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 - Límite de potencia: 115 W
 - Ventilador: parado
 
-NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del video está en «Ahora mismo».
+NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».
 
 #### Bibliotecas gráficas
 
@@ -396,7 +396,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 | OpenGL | 4.6.0 | 620.73.04 | GLSL 4.60 NVIDIA |
 | OpenCL | 3.0 | 620.73.04 | 24 unidades de cómputo de OpenCL |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -689,12 +689,12 @@ SENSORES · 28 en 5 dispositivos
     - Uso del núcleo · 0.0 %
     - Controlador de memoria · 1.0 %
     - Ventilador · 0.0 %
-    - Memoria de video · 10.6 %
+    - Memoria de vídeo · 10.6 %
   - Relojes
     - Núcleo · 1980.0 MHz
     - Memoria · 8501.0 MHz
   - Ocupación
-    - Memoria de video · 866.0 MiB
+    - Memoria de vídeo · 866.0 MiB
 - KINGSTON SNV2S1000G
   - Temperaturas
     - Del disco · 33.9 °C

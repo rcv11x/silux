@@ -306,15 +306,15 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 HawkPoint1 · en el procesador
 amdgpu · Mesa 26.2.8 · 3 GiB · 12 CU · integrada · principal
-- Uso: 0 % (video 0.0 %)
+- Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 800 MHz (memoria 2800 MHz)
 - Temperatura: 32 °C
 
 #### Ahora mismo
 
-- Memoria de video: 1.6 GiB de 3 GiB · 53 %
+- Memoria de vídeo: 1.6 GiB de 3 GiB · 53 %
 - Render / 3D: 0 %
-- Video (codificar y decodificar): 0 %
+- Vídeo (codificar y decodificar): 0 %
 
 #### Tarjeta
 
@@ -338,10 +338,10 @@ amdgpu · Mesa 26.2.8 · 3 GiB · 12 CU · integrada · principal
 - Subsistema: 1F66:0031
 - Ranura PCI: 0000:65:00.0
 - Nodo DRM: card1
-- BIOS de video: 113-PHXGENERIC-001
-- Versión de la BIOS de video: 022.012.000.028.000001 · 2024-12-10
+- BIOS de vídeo: 113-PHXGENERIC-001
+- Versión de la BIOS de vídeo: 022.012.000.028.000001 · 2024-12-10
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 3 GiB
 - Tipo: DDR5
@@ -369,8 +369,8 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Escalones de la memoria: 1000 · ▸2800 · 2800 MHz
 - Infinity Fabric: 500 · ▸1400 · 1960 MHz
 - SoC: 400 · 600 · 720 · 800 · 900 · ▸1028 · 1028 · 1200 MHz
-- Video (VCLK): ▸800 · 800 · 1200 · 1309 · 1440 · 1600 · 2057 · 2400 MHz
-- Video (DCLK): ▸800 · 800 · 900 · 1028 · 1107 · 1200 · 1600 · 2057 MHz
+- Vídeo (VCLK): ▸800 · 800 · 1200 · 1309 · 1440 · 1600 · 2057 · 2400 MHz
+- Vídeo (DCLK): ▸800 · 800 · 900 · 1028 · 1107 · 1200 · 1600 · 2057 MHz
 - OverDrive: activado: el driver deja cambiar relojes y voltajes
 - Valores de OverDrive: núcleo 800–2600 MHz
 
@@ -383,7 +383,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -399,7 +399,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 | Vulkan | 1.4.354 | radv (Mesa 26.2.8) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.2.8) | GLSL 4.60 |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -554,7 +554,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
   - USB2.1 Hub · GenesysLogic · concentrador · Alta velocidad · 480 Mb/s
     - USB Receiver · Logitech · teclado y ratón · Velocidad completa · 12 Mb/s
     - USB Receiver · Logitech · teclado y ratón · Velocidad completa · 12 Mb/s
-  - HP Display Camera · Quanta · video · Alta velocidad · 480 Mb/s
+  - HP Display Camera · Quanta · vídeo · Alta velocidad · 480 Mb/s
   - HP E34m G4 USB Audio · HP · audio · Velocidad completa · 12 Mb/s
 - USB3.2 Hub · GenesysLogic · concentrador · SuperSpeed · 5 Gb/s
   - USB3.2 Hub · GenesysLogic · concentrador · SuperSpeed · 5 Gb/s
@@ -741,8 +741,8 @@ SENSORES · 58 en 6 dispositivos
     - Paquete (PPT) · 5.6 W
   - Uso
     - Uso del núcleo · 0.0 %
-    - Uso del motor de video · 0.0 %
-    - Memoria de video · 52.5 %
+    - Uso del motor de vídeo · 0.0 %
+    - Memoria de vídeo · 52.5 %
   - Voltajes
     - Núcleo · 0.789 V
     - Northbridge · 0.752 V
@@ -750,7 +750,7 @@ SENSORES · 58 en 6 dispositivos
     - Núcleo · 800.0 MHz
     - Memoria (media) · 2800.0 MHz
   - Ocupación
-    - Memoria de video · 1613.0 MiB
+    - Memoria de vídeo · 1613.0 MiB
     - Memoria del sistema (GTT) · 202.0 MiB
 - Lexar SSD NM790 1TB
   - Temperaturas

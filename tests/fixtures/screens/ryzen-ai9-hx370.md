@@ -318,16 +318,16 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 Strix · en el procesador
 amdgpu · Mesa 26.1.6 · 512 MiB · 16 CU · integrada
-- Uso: 1 % (video 0.0 %)
+- Uso: 1 % (vídeo 0.0 %)
 - Frecuencia: 687 MHz
 - Temperatura: 35 °C
 - Consumo: 2.1 W (solo la gráfica)
 
 #### Ahora mismo
 
-- Memoria de video: 482.1 MiB de 512 MiB · 94 %
+- Memoria de vídeo: 482.1 MiB de 512 MiB · 94 %
 - Render / 3D: 1 %
-- Video (codificar y decodificar): 0 %
+- Vídeo (codificar y decodificar): 0 %
 
 #### Tarjeta
 
@@ -351,10 +351,10 @@ amdgpu · Mesa 26.1.6 · 512 MiB · 16 CU · integrada
 - Subsistema: 1D05:5006
 - Ranura PCI: 0000:65:00.0
 - Nodo DRM: card1
-- BIOS de video: 113-STRIXEMU-001
-- Versión de la BIOS de video: 2024-12-19
+- BIOS de vídeo: 113-STRIXEMU-001
+- Versión de la BIOS de vídeo: 2024-12-19
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 512 MiB
 - Tipo: DDR5
@@ -382,14 +382,14 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Escalones de la memoria: 1000 · 2400 · 2800 MHz · en reposo
 - Infinity Fabric: 500 · 1050 · 1100 · 1400 · 1500 · 1600 · 1800 · 1960 MHz · en reposo
 - SoC: 600 · 736 · 883 · 981 · 1104 · 1261 · 1261 · 1472 MHz · en reposo
-- Video (VCLK): ▸800 · 800 · 1605 · 1766 · 1962 · 2208 · 2523 · 2944 MHz
-- Video (DCLK): 800 · 800 · 1104 · 1177 · 1358 · 1472 · 1766 · 2208 MHz · en reposo
+- Vídeo (VCLK): ▸800 · 800 · 1605 · 1766 · 1962 · 2208 · 2523 · 2944 MHz
+- Vídeo (DCLK): 800 · 800 · 1104 · 1177 · 1358 · 1472 · 1766 · 2208 MHz · en reposo
 - OverDrive: activado: el driver deja cambiar relojes y voltajes
 - Valores de OverDrive: núcleo 600–2900 MHz
 
 ▸ marca el escalón en uso.
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -406,7 +406,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 | Vulkan | 1.4.354 | radv (Mesa 26.1.6) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.1.6) | GLSL 4.60 |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -550,7 +550,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ### USB
 
 *DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- FHD WebCam · Kingcome · video · Alta velocidad · 480 Mb/s
+- FHD WebCam · Kingcome · vídeo · Alta velocidad · 480 Mb/s
 - USB2.1 Hub · GenesysLogic · concentrador · Alta velocidad · 480 Mb/s
   - YubiKey OTP+FIDO+CCID · Yubico · llave o lector de tarjetas · Velocidad completa · 12 Mb/s
 - Wireless_Device · MediaTek · inalámbrico · Alta velocidad · 480 Mb/s
@@ -782,13 +782,13 @@ SENSORES · 76 en 9 dispositivos
     - Gráfica · 2.1 W
   - Uso
     - Uso del núcleo · 1.0 %
-    - Uso del motor de video · 0.0 %
-    - Memoria de video · 94.2 %
+    - Uso del motor de vídeo · 0.0 %
+    - Memoria de vídeo · 94.2 %
   - Relojes
     - Núcleo · 687.0 MHz
     - SoC · 684.0 MHz
   - Ocupación
-    - Memoria de video · 482.0 MiB
+    - Memoria de vídeo · 482.0 MiB
     - Memoria del sistema (GTT) · 588.0 MiB
 - WD Blue SN5100 1TB
   - Temperaturas

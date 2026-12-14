@@ -297,12 +297,12 @@ amdgpu · Mesa 26.3.2 · 4 GiB · 32 CU · principal
 
 #### Ahora mismo
 
-- Memoria de video: 538.7 MiB de 4 GiB · 13 %
+- Memoria de vídeo: 538.7 MiB de 4 GiB · 13 %
 - Consumo: 45 W de 108 W · 42 %
 - Controlador de memoria: 23 %
 - Render / 3D: 0 %
 
-Esta gráfica no publica cuánto se usa su motor de video.
+Esta gráfica no publica cuánto se usa su motor de vídeo.
 
 #### Tarjeta
 
@@ -326,10 +326,10 @@ Esta gráfica no publica cuánto se usa su motor de video.
 - Subsistema: 1043:051D
 - Ranura PCI: 0000:08:00.0
 - Nodo DRM: card1
-- BIOS de video: 115-D009PI0-100
-- Versión de la BIOS de video: 015.050.002.001.000000 · 2017-03-22
+- BIOS de vídeo: 115-D009PI0-100
+- Versión de la BIOS de vídeo: 015.050.002.001.000000 · 2017-03-22
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 4 GiB
 - Tipo: GDDR5
@@ -373,7 +373,7 @@ En esta tarjeta, amdgpu no publica el reloj del SoC.
 
 En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -391,7 +391,7 @@ En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la t
 | OpenGL | 4.6 | radeonsi (Mesa 26.3.2) | GLSL 4.60 |
 | OpenCL | 3.1 | rusticl (Mesa 26.3.2) | 32 unidades de cómputo de OpenCL |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -710,14 +710,14 @@ SENSORES · 40 en 7 dispositivos
     - Uso del núcleo · 0.0 %
     - Controlador de memoria · 23.0 %
     - Ventilador · 0.0 %
-    - Memoria de video · 13.2 %
+    - Memoria de vídeo · 13.2 %
   - Voltajes
     - Núcleo · 0.987 V
   - Relojes
     - Núcleo · 1137.0 MHz
     - Memoria · 300.0 MHz
   - Ocupación
-    - Memoria de video · 539.0 MiB
+    - Memoria de vídeo · 539.0 MiB
     - Memoria del sistema (GTT) · 82.0 MiB
 - ST1000LM024 HN-M101MBB
   - Temperaturas

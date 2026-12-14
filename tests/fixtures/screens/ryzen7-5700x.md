@@ -295,18 +295,18 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 XFX · Navi 32 · PCIe 4.0 × 16
 amdgpu · Mesa 26.2.7 · 16.0 GiB · 60 CU · principal
-- Uso: 8 % (video 49.0 %)
+- Uso: 8 % (vídeo 49.0 %)
 - Frecuencia: 174 MHz (memoria 912 MHz)
 - Temperatura: 39 °C (punto caliente 47.0 °C)
 - Consumo: 25 W (de 212 W)
 
 #### Ahora mismo
 
-- Memoria de video: 1.9 GiB de 16.0 GiB · 12 %
+- Memoria de vídeo: 1.9 GiB de 16.0 GiB · 12 %
 - Consumo: 25 W de 212 W · 12 %
 - Controlador de memoria: 0 %
 - Render / 3D: 8 %
-- Video (codificar y decodificar): 49 %
+- Vídeo (codificar y decodificar): 49 %
 
 #### Tarjeta
 
@@ -332,10 +332,10 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - ISA: gfx1101
 - Ranura PCI: 0000:06:00.0
 - Nodo DRM: card1
-- BIOS de video: 113-EXT90440-100
-- Versión de la BIOS de video: 022.002.001.021.000001 · 2023-08-09
+- BIOS de vídeo: 113-EXT90440-100
+- Versión de la BIOS de vídeo: 022.002.001.021.000001 · 2023-08-09
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 16.0 GiB
 - Tipo: GDDR6
@@ -366,8 +366,8 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Infinity Fabric: 601 · ▸1000 · 1200 · 1600 · 1801 · 1950 · 2201 · 2301 MHz
 - SoC: 300 · ▸600 · 1500 MHz
 - Pantalla (DCEFCLK): 145 · ▸277 · 1563 MHz
-- Video (VCLK): 513 · 2934 MHz · en sueño profundo, a 25 MHz
-- Video (DCLK): 513 · 2200 MHz · en sueño profundo, a 25 MHz
+- Vídeo (VCLK): 513 · 2934 MHz · en sueño profundo, a 25 MHz
+- Vídeo (DCLK): 513 · 2200 MHz · en sueño profundo, a 25 MHz
 - Perfil de energía: por defecto (BOOTUP_DEFAULT)
 - OverDrive: desactivado
 
@@ -389,7 +389,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 En esta tarjeta, amdgpu no publica el voltaje de la memoria.
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -407,7 +407,7 @@ La Mesa de Fedora viene sin los códecs con patentes (H.264, HEVC y VC-1): la ta
 | OpenGL | 4.6 | radeonsi (Mesa 26.2.7) | GLSL 4.60 |
 | OpenCL | 2.0 | AMD Accelerated Parallel Processing | 30 unidades de cómputo de OpenCL |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -757,9 +757,9 @@ SENSORES · 64 en 4 dispositivos
   - Uso
     - Uso del núcleo · 8.0 %
     - Controlador de memoria · 0.0 %
-    - Uso del motor de video · 49.0 %
+    - Uso del motor de vídeo · 49.0 %
     - Ventilador · 0.0 %
-    - Memoria de video · 12.0 %
+    - Memoria de vídeo · 12.0 %
   - Voltajes
     - Núcleo · 0.695 V
     - SoC · 0.702 V
@@ -770,7 +770,7 @@ SENSORES · 64 en 4 dispositivos
     - Memoria (media) · 909.0 MHz
     - SoC · 600.0 MHz
   - Ocupación
-    - Memoria de video · 1959.0 MiB
+    - Memoria de vídeo · 1959.0 MiB
     - Memoria del sistema (GTT) · 161.0 MiB
 - Red (enp1s0f0u8)
   - Tráfico

@@ -902,8 +902,8 @@ class TestMotoresDeLaTarjeta(unittest.TestCase):
         # interfaz al pintarla, para que salga en el idioma de quien mira.
         funciones = {m.name: _(m.kind) for m in _intel_engines(self.raiz)}
         self.assertEqual(funciones, {"rcs0": "render", "bcs0": "copia",
-                                     "vcs0": "video",
-                                     "vecs0": "mejora de video"})
+                                     "vcs0": "vídeo",
+                                     "vecs0": "mejora de vídeo"})
 
     def test_las_capacidades_no_salen_por_ningun_otro_sitio(self):
         # «hevc» dice que decodifica H.265 por hardware y «sfc» que trae

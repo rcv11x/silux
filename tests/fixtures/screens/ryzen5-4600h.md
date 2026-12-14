@@ -310,12 +310,12 @@ nvidia · 620.73.04 · 4 GiB · 896 CUDA
 
 #### Ahora mismo
 
-- Memoria de video: 413.4 MiB de 4 GiB · 10 %
+- Memoria de vídeo: 413.4 MiB de 4 GiB · 10 %
 - Consumo: 14 W de 50 W · 29 %
 - Controlador de memoria: 7 %
 - Render / 3D: 3 %
-- Decodificar video: 0 %
-- Codificar video: 0 %
+- Decodificar vídeo: 0 %
+- Codificar vídeo: 0 %
 
 #### Tarjeta
 
@@ -335,9 +335,9 @@ NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcl
 - Subsistema: 103C:87B1
 - Ranura PCI: 0000:01:00.0
 - Nodo DRM: card0
-- BIOS de video: 90.17.46.00.F3
+- BIOS de vídeo: 90.17.46.00.F3
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 4 GiB
 - Bus: 128 bits
@@ -362,7 +362,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 - Estado: no está limitada
 - Límite de potencia: 50 W
 
-NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del video está en «Ahora mismo». En un portátil el ventilador es del equipo y lo lleva su controlador: NVIDIA no lo publica.
+NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo». En un portátil el ventilador es del equipo y lo lleva su controlador: NVIDIA no lo publica.
 
 #### Bibliotecas gráficas
 
@@ -371,7 +371,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 | Vulkan | 1.4.357 | 620.73.04 | — |
 | OpenGL | 4.6.0 | 620.73.04 | GLSL 4.60 NVIDIA |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -381,7 +381,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 
 Renoir · en el procesador
 amdgpu · 512 MiB · 6 CU · integrada · principal
-- Uso: 2 % (video 0.0 %)
+- Uso: 2 % (vídeo 0.0 %)
 - Frecuencia: 400 MHz (memoria 1600 MHz)
 - Temperatura: 31 °C
 
@@ -391,9 +391,9 @@ amdgpu · 512 MiB · 6 CU · integrada · principal
 
 #### Ahora mismo
 
-- Memoria de video: 371.2 MiB de 512 MiB · 73 %
+- Memoria de vídeo: 371.2 MiB de 512 MiB · 73 %
 - Render / 3D: 2 %
-- Video (codificar y decodificar): 0 %
+- Vídeo (codificar y decodificar): 0 %
 
 #### Tarjeta
 
@@ -417,10 +417,10 @@ Ni Vulkan ni OpenGL usan esta tarjeta en este equipo, y de ellos sale la versió
 - Subsistema: 103C:87B1
 - Ranura PCI: 0000:05:00.0
 - Nodo DRM: card1
-- BIOS de video: 113-RENOIR-031
-- Versión de la BIOS de video: 017.010.000.026.000000 · 2020-08-25
+- BIOS de vídeo: 113-RENOIR-031
+- Versión de la BIOS de vídeo: 017.010.000.026.000000 · 2020-08-25
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 512 MiB
 - Tipo: DDR4
@@ -459,7 +459,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -474,7 +474,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 Ni Vulkan ni OpenGL la usan en este equipo.
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN PREFERIDA | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -652,7 +652,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
   - External · JMicron · almacenamiento · Alta velocidad · 480 Mb/s
 - Bluetooth Radio · Realtek · inalámbrico · Velocidad completa · 12 Mb/s
 - USB 10/100/1G/2.5G LAN · Realtek · propio del fabricante · Alta velocidad · 480 Mb/s
-- HP TrueVision HD Camera · Azurewave · video · Alta velocidad · 480 Mb/s
+- HP TrueVision HD Camera · Azurewave · vídeo · Alta velocidad · 480 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
@@ -854,12 +854,12 @@ SENSORES · 57 en 8 dispositivos
   - Uso
     - Uso del núcleo · 3.0 %
     - Controlador de memoria · 7.0 %
-    - Memoria de video · 10.1 %
+    - Memoria de vídeo · 10.1 %
   - Relojes
     - Núcleo · 660.0 MHz
     - Memoria · 810.0 MHz
   - Ocupación
-    - Memoria de video · 413.0 MiB
+    - Memoria de vídeo · 413.0 MiB
 - Radeon Vega Series / Radeon Vega Mobile Series
   - Temperaturas
     - Borde · 31.0 °C
@@ -867,15 +867,15 @@ SENSORES · 57 en 8 dispositivos
     - Paquete (PPT) · 4.0 W
   - Uso
     - Uso del núcleo · 2.0 %
-    - Uso del motor de video · 0.0 %
-    - Memoria de video · 72.5 %
+    - Uso del motor de vídeo · 0.0 %
+    - Memoria de vídeo · 72.5 %
   - Voltajes
     - Núcleo · 0.999 V
     - Northbridge · 0.924 V
   - Relojes
     - Núcleo · 400.0 MHz
   - Ocupación
-    - Memoria de video · 371.0 MiB
+    - Memoria de vídeo · 371.0 MiB
     - Memoria del sistema (GTT) · 114.0 MiB
 - WD_BLACK SN7100 1TB
   - Temperaturas

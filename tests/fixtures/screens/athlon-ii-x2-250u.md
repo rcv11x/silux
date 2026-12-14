@@ -256,7 +256,7 @@ radeon · Mesa 25.0.7 · integrada · principal
 
 #### Ahora mismo
 
-Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de video.
+Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
 
 #### Tarjeta
 
@@ -274,7 +274,7 @@ radeon no da más datos de esta tarjeta.
 - Ranura PCI: 0000:01:05.0
 - Nodo DRM: card0
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -288,7 +288,7 @@ radeon no da más datos de esta tarjeta.
 |---|---|---|---|
 | OpenGL | 3.0 | 25.0.7-2 | GLSL 1.30 |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -428,8 +428,8 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ### USB
 
 *DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- Integrated Camera · IMC Networks · video · Alta velocidad · 480 Mb/s
-- HP WebCam · Chicony Electronics · video · Alta velocidad · 480 Mb/s
+- Integrated Camera · IMC Networks · vídeo · Alta velocidad · 480 Mb/s
+- HP WebCam · Chicony Electronics · vídeo · Alta velocidad · 480 Mb/s
 - MERCUSYS Bluetooth Adapter · inalámbrico · Velocidad completa · 12 Mb/s
 - Wireless Device · YICHIP · teclado y ratón · Velocidad completa · 12 Mb/s
 

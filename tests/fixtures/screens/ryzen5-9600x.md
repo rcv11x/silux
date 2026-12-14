@@ -298,18 +298,18 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 PowerColor · Navi 44 · PCIe 4.0 × 16
 amdgpu · Mesa 25.0.7 · 15.9 GiB · 32 CU · principal
-- Uso: 4 % (video 0.0 %)
+- Uso: 4 % (vídeo 0.0 %)
 - Frecuencia: 52 MHz (memoria 912 MHz)
 - Temperatura: 35 °C (punto caliente 37.0 °C)
 - Consumo: 13 W (de 175 W)
 
 #### Ahora mismo
 
-- Memoria de video: 1.9 GiB de 15.9 GiB · 12 %
+- Memoria de vídeo: 1.9 GiB de 15.9 GiB · 12 %
 - Consumo: 13 W de 175 W · 7 %
 - Controlador de memoria: 0 %
 - Render / 3D: 4 %
-- Video (codificar y decodificar): 0 %
+- Vídeo (codificar y decodificar): 0 %
 
 #### Tarjeta
 
@@ -335,10 +335,10 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - ISA: gfx1200
 - Ranura PCI: 0000:03:00.0
 - Nodo DRM: card0
-- BIOS de video: 113-EXT118704-100
-- Versión de la BIOS de video: 023.004.000.068.000001 · 2025-06-16
+- BIOS de vídeo: 113-EXT118704-100
+- Versión de la BIOS de vídeo: 023.004.000.068.000001 · 2025-06-16
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 15.9 GiB
 - Tipo: GDDR6
@@ -388,7 +388,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Voltaje del SoC: 0.704 V
 - Voltaje de memoria: 1.254 V
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -405,7 +405,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 | Vulkan | 1.4.305 | radv (Mesa 25.0.7) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 25.0.7) | GLSL 4.60 |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -757,9 +757,9 @@ SENSORES · 61 en 6 dispositivos
   - Uso
     - Uso del núcleo · 4.0 %
     - Controlador de memoria · 0.0 %
-    - Uso del motor de video · 0.0 %
+    - Uso del motor de vídeo · 0.0 %
     - Ventilador · 0.0 %
-    - Memoria de video · 12.1 %
+    - Memoria de vídeo · 12.1 %
   - Voltajes
     - Núcleo · 0.324 V
     - SoC · 0.704 V
@@ -770,7 +770,7 @@ SENSORES · 61 en 6 dispositivos
     - Memoria (media) · 908.0 MHz
     - SoC · 505.0 MHz
   - Ocupación
-    - Memoria de video · 1976.0 MiB
+    - Memoria de vídeo · 1976.0 MiB
     - Memoria del sistema (GTT) · 200.0 MiB
 - KINGSTON SNV3S500G (nvme0n1)
   - Temperaturas

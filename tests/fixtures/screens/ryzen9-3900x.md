@@ -271,7 +271,7 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 ASRock · Navi 21 · PCIe 4.0 × 16
 amdgpu · Mesa 26.3.1 · 16.0 GiB · 80 CU · principal
-- Uso: 9 % (video 0.0 %)
+- Uso: 9 % (vídeo 0.0 %)
 - Frecuencia: 121 MHz (memoria 2000 MHz)
 - Temperatura: 52 °C (punto caliente 58.0 °C)
 - Consumo: 48 W (de 281 W)
@@ -281,11 +281,11 @@ amdgpu · Mesa 26.3.1 · 16.0 GiB · 80 CU · principal
 
 #### Ahora mismo
 
-- Memoria de video: 7.1 GiB de 16.0 GiB · 44 %
+- Memoria de vídeo: 7.1 GiB de 16.0 GiB · 44 %
 - Consumo: 48 W de 281 W · 17 %
 - Controlador de memoria: 5 %
 - Render / 3D: 9 %
-- Video (codificar y decodificar): 0 %
+- Vídeo (codificar y decodificar): 0 %
 
 #### Tarjeta
 
@@ -310,10 +310,10 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - ISA: gfx1030
 - Ranura PCI: 0000:0c:00.0
 - Nodo DRM: card1
-- BIOS de video: 113-EXT800216-L05
-- Versión de la BIOS de video: 020.001.000.047.800216 · 2020-12-02
+- BIOS de vídeo: 113-EXT800216-L05
+- Versión de la BIOS de vídeo: 020.001.000.047.800216 · 2020-12-02
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 16.0 GiB
 - Tipo: GDDR6
@@ -344,8 +344,8 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Infinity Fabric: 500 · ▸1385 · 1941 MHz
 - SoC: 480 · ▸960 · 1200 MHz
 - Pantalla (DCEFCLK): 417 · ▸960 · 1200 MHz
-- Video (VCLK): 0 · ▸354 · 0 MHz
-- Video (DCLK): 0 · ▸316 · 0 MHz
+- Vídeo (VCLK): 0 · ▸354 · 0 MHz
+- Vídeo (DCLK): 0 · ▸316 · 0 MHz
 - Perfil de energía: por defecto (BOOTUP_DEFAULT)
 - OverDrive: desactivado
 
@@ -364,7 +364,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Voltaje: 0.775 V
 - Voltaje del SoC: 0.818 V
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -384,7 +384,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 | OpenGL | 4.6 | radeonsi (Mesa 26.3.1) | GLSL 4.60 |
 | OpenCL | 2.0 | AMD Accelerated Parallel Processing | 40 unidades de cómputo de OpenCL |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -656,7 +656,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
       - iWit USB Controller · http://iWit.me · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
   - USB2.1 Hub · GenesysLogic · concentrador · Alta velocidad · 480 Mb/s
     - FiiO K3 · GuangZhou FiiO Electronics · audio · Alta velocidad · 480 Mb/s
-    - Dell Webcam WB3023 · Wistron Tech · video · Alta velocidad · 480 Mb/s
+    - Dell Webcam WB3023 · Wistron Tech · vídeo · Alta velocidad · 480 Mb/s
     - USB2734 · Microchip Tech · concentrador · Alta velocidad · 480 Mb/s
       - Hub Controller · Microchip Tech · mando o dispositivo de entrada · Alta velocidad · 480 Mb/s
     - Corne · foostan · teclado · Velocidad completa · 12 Mb/s
@@ -908,9 +908,9 @@ SENSORES · 124 en 11 dispositivos
   - Uso
     - Uso del núcleo · 9.0 %
     - Controlador de memoria · 5.0 %
-    - Uso del motor de video · 0.0 %
+    - Uso del motor de vídeo · 0.0 %
     - Ventilador · 11.8 %
-    - Memoria de video · 44.3 %
+    - Memoria de vídeo · 44.3 %
   - Voltajes
     - Núcleo · 0.775 V
     - SoC · 0.818 V
@@ -920,7 +920,7 @@ SENSORES · 124 en 11 dispositivos
     - Memoria (media) · 1988.0 MHz
     - SoC · 960.0 MHz
   - Ocupación
-    - Memoria de video · 7245.0 MiB
+    - Memoria de vídeo · 7245.0 MiB
     - Memoria del sistema (GTT) · 912.0 MiB
 - Samsung SSD 970 EVO Plus 500GB (nvme0n1)
   - Temperaturas

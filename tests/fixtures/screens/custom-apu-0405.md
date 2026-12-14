@@ -252,7 +252,7 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 VanGogh · en el procesador
 amdgpu · Mesa 26.2.6 · 1 GiB · 8 CU · integrada · principal
-- Uso: 0 % (video 0.0 %)
+- Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 200 MHz (memoria 687 MHz)
 - Temperatura: 45 °C
 
@@ -262,9 +262,9 @@ amdgpu · Mesa 26.2.6 · 1 GiB · 8 CU · integrada · principal
 
 #### Ahora mismo
 
-- Memoria de video: 769.1 MiB de 1 GiB · 75 %
+- Memoria de vídeo: 769.1 MiB de 1 GiB · 75 %
 - Render / 3D: 0 %
-- Video (codificar y decodificar): 0 %
+- Vídeo (codificar y decodificar): 0 %
 
 #### Tarjeta
 
@@ -287,10 +287,10 @@ amdgpu · Mesa 26.2.6 · 1 GiB · 8 CU · integrada · principal
 - Subsistema: 1002:0123
 - Ranura PCI: 0000:04:00.0
 - Nodo DRM: card1
-- BIOS de video: 113-AMDAerithJ-005
-- Versión de la BIOS de video: 020.010.000.004.000000 · 2023-02-08
+- BIOS de vídeo: 113-AMDAerithJ-005
+- Versión de la BIOS de vídeo: 020.010.000.004.000000 · 2023-02-08
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 1 GiB
 - Tipo: LPDDR5
@@ -316,8 +316,8 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 - Escalones de la memoria: 400 · 600 · ▸687 · 687 MHz
 - Infinity Fabric: 400 · 600 · 687 · ▸800 MHz
 - SoC: ▸400 · 600 · 800 · 1000 MHz
-- Video (VCLK): ▸600 · 705 · 800 · 1000 MHz
-- Video (DCLK): ▸400 · 600 · 666 · 800 MHz
+- Vídeo (VCLK): ▸600 · 705 · 800 · 1000 MHz
+- Vídeo (DCLK): ▸400 · 600 · 666 · 800 MHz
 - OverDrive: activado: el driver deja cambiar relojes y voltajes
 - Valores de OverDrive: núcleo 200–1600 MHz
 
@@ -330,7 +330,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -350,7 +350,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 | OpenGL | 4.6 | radeonsi (Mesa 26.2.6) | GLSL 4.60 |
 | OpenCL | 3.1 | rusticl (Mesa 26.2.6) | 8 unidades de cómputo de OpenCL |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -715,15 +715,15 @@ SENSORES · 48 en 10 dispositivos
     - slowPPT · 2.1 W
   - Uso
     - Uso del núcleo · 0.0 %
-    - Uso del motor de video · 0.0 %
-    - Memoria de video · 75.1 %
+    - Uso del motor de vídeo · 0.0 %
+    - Memoria de vídeo · 75.1 %
   - Voltajes
     - Núcleo · 0.015 V
     - Northbridge · 0.655 V
   - Relojes
     - Núcleo · 200.0 MHz
   - Ocupación
-    - Memoria de video · 769.0 MiB
+    - Memoria de vídeo · 769.0 MiB
     - Memoria del sistema (GTT) · 237.0 MiB
 - NX-1TB 2230
   - Temperaturas

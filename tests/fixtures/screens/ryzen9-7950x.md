@@ -357,18 +357,18 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 Gigabyte · Navi 31 · PCIe 4.0 × 16
 amdgpu · Mesa 26.3.1 · 24.0 GiB · 96 CU · principal
-- Uso: 3 % (video 0.0 %)
+- Uso: 3 % (vídeo 0.0 %)
 - Frecuencia: 72 MHz (memoria 912 MHz)
 - Temperatura: 48 °C (punto caliente 56.0 °C)
 - Consumo: 32 W (de 303 W)
 
 #### Ahora mismo
 
-- Memoria de video: 4.3 GiB de 24.0 GiB · 18 %
+- Memoria de vídeo: 4.3 GiB de 24.0 GiB · 18 %
 - Consumo: 32 W de 303 W · 11 %
 - Controlador de memoria: 0 %
 - Render / 3D: 3 %
-- Video (codificar y decodificar): 0 %
+- Vídeo (codificar y decodificar): 0 %
 
 #### Tarjeta
 
@@ -393,10 +393,10 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Subsistema: 1458:240E
 - Ranura PCI: 0000:03:00.0
 - Nodo DRM: card1
-- BIOS de video: 113-EXT78395-001
-- Versión de la BIOS de video: 022.001.002.011.000001 · 2022-12-01
+- BIOS de vídeo: 113-EXT78395-001
+- Versión de la BIOS de vídeo: 022.001.002.011.000001 · 2022-12-01
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 24.0 GiB
 - Tipo: GDDR6
@@ -427,8 +427,8 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Infinity Fabric: 601 · ▸1000 · 1200 · 1600 · 2000 · 2201 · 2251 · 2301 MHz
 - SoC: 500 · ▸600 · 1500 MHz
 - Pantalla (DCEFCLK): 145 · ▸637 · 1563 MHz
-- Video (VCLK): 513 · 2934 MHz · en sueño profundo, a 25 MHz
-- Video (DCLK): 513 · 2200 MHz · en sueño profundo, a 24 MHz
+- Vídeo (VCLK): 513 · 2934 MHz · en sueño profundo, a 25 MHz
+- Vídeo (DCLK): 513 · 2200 MHz · en sueño profundo, a 24 MHz
 - Perfil de energía: por defecto (BOOTUP_DEFAULT)
 - OverDrive: activado: el driver deja cambiar relojes y voltajes
 - Valores de OverDrive: núcleo 500–2905 MHz · memoria 194–2500 MHz
@@ -451,7 +451,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 En esta tarjeta, amdgpu no publica el voltaje de la memoria.
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -468,7 +468,7 @@ En esta tarjeta, amdgpu no publica el voltaje de la memoria.
 | Vulkan | 1.4.363 | radv (Mesa 26.3.1) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.3.1) | GLSL 4.60 |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -984,9 +984,9 @@ SENSORES · 160 en 13 dispositivos
   - Uso
     - Uso del núcleo · 3.0 %
     - Controlador de memoria · 0.0 %
-    - Uso del motor de video · 0.0 %
+    - Uso del motor de vídeo · 0.0 %
     - Ventilador · 20.0 %
-    - Memoria de video · 18.1 %
+    - Memoria de vídeo · 18.1 %
   - Voltajes
     - Núcleo · 0.689 V
     - SoC · 0.705 V
@@ -997,7 +997,7 @@ SENSORES · 160 en 13 dispositivos
     - Memoria (media) · 909.0 MHz
     - SoC · 600.0 MHz
   - Ocupación
-    - Memoria de video · 4453.0 MiB
+    - Memoria de vídeo · 4453.0 MiB
     - Memoria del sistema (GTT) · 538.0 MiB
 - Samsung SSD 980 PRO 2TB (nvme0n1)
   - Temperaturas

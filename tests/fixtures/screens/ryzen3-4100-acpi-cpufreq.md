@@ -256,12 +256,12 @@ amdgpu · Mesa 26.2.6 · 2 GiB · 8 CU · principal
 
 #### Ahora mismo
 
-- Memoria de video: 626.7 MiB de 2 GiB · 31 %
+- Memoria de vídeo: 626.7 MiB de 2 GiB · 31 %
 - Consumo: 7.9 W de 35 W · 23 %
 - Controlador de memoria: 1 %
 - Render / 3D: 41 %
 
-Esta gráfica no publica cuánto se usa su motor de video.
+Esta gráfica no publica cuánto se usa su motor de vídeo.
 
 #### Tarjeta
 
@@ -285,10 +285,10 @@ Esta gráfica no publica cuánto se usa su motor de video.
 - Subsistema: 1849:5001
 - Ranura PCI: 0000:01:00.0
 - Nodo DRM: card1
-- BIOS de video: 113-TIC32700-100
-- Versión de la BIOS de video: 015.050.002.001.032700 · 2018-03-27
+- BIOS de vídeo: 113-TIC32700-100
+- Versión de la BIOS de vídeo: 015.050.002.001.032700 · 2018-03-27
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 2 GiB
 - Tipo: GDDR5
@@ -331,7 +331,7 @@ En esta tarjeta, amdgpu no publica el reloj del SoC.
 
 En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -347,7 +347,7 @@ La Mesa de Fedora viene sin los códecs con patentes (H.264, HEVC y VC-1): la ta
 | Vulkan | 1.4.354 | radv (Mesa 26.2.6) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.2.6) | GLSL 4.60 |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -484,7 +484,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 *DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
 - USB Gaming Mouse · Holtek Semiconductor · teclado y ratón · Velocidad completa · 12 Mb/s
-- C270 HD WEBCAM · Logitech · video · Alta velocidad · 480 Mb/s
+- C270 HD WEBCAM · Logitech · vídeo · Alta velocidad · 480 Mb/s
 - USB-HID Gaming Keyboard · SEMITEK · teclado · Velocidad completa · 12 Mb/s
 - 802.11ac WLAN Adapter · Realtek · propio del fabricante · Alta velocidad · 480 Mb/s
 
@@ -667,14 +667,14 @@ SENSORES · 45 en 6 dispositivos
     - Uso del núcleo · 41.0 %
     - Controlador de memoria · 1.0 %
     - Ventilador · 19.2 %
-    - Memoria de video · 30.6 %
+    - Memoria de vídeo · 30.6 %
   - Voltajes
     - Núcleo · 0.925 V
   - Relojes
     - Núcleo · 1183.0 MHz
     - Memoria · 300.0 MHz
   - Ocupación
-    - Memoria de video · 627.0 MiB
+    - Memoria de vídeo · 627.0 MiB
     - Memoria del sistema (GTT) · 699.0 MiB
 - WDC WDS240G2G0C-00AJM0
   - Temperaturas

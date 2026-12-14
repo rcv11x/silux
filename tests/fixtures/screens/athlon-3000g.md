@@ -269,10 +269,10 @@ amdgpu · Mesa 26.3.1 · 512 MiB · 3 CU · integrada · principal
 
 #### Ahora mismo
 
-- Memoria de video: 372.4 MiB de 512 MiB · 73 %
+- Memoria de vídeo: 372.4 MiB de 512 MiB · 73 %
 - Render / 3D: 0 %
 
-Esta gráfica no publica cuánto se usa su motor de video.
+Esta gráfica no publica cuánto se usa su motor de vídeo.
 
 #### Tarjeta
 
@@ -295,10 +295,10 @@ Esta gráfica no publica cuánto se usa su motor de video.
 - Subsistema: 1462:7C51
 - Ranura PCI: 0000:29:00.0
 - Nodo DRM: card1
-- BIOS de video: 113-RAVEN2-115
-- Versión de la BIOS de video: 016.002.000.010.000000 · 2019-04-25
+- BIOS de vídeo: 113-RAVEN2-115
+- Versión de la BIOS de vídeo: 016.002.000.010.000000 · 2019-04-25
 
-#### Memoria de video
+#### Memoria de vídeo
 
 - Total: 512 MiB
 - Tipo: DDR4
@@ -330,7 +330,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 ▸ marca el escalón en uso.
 
-#### Códecs de video por hardware
+#### Códecs de vídeo por hardware
 
 | CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
 |---|---|---|---|---|
@@ -348,7 +348,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 | Vulkan | 1.4.363 | radv (Mesa 26.3.1) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.3.1) | GLSL 4.60 |
 
-#### Monitores y salidas de video
+#### Monitores y salidas de vídeo
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
@@ -630,11 +630,11 @@ SENSORES · 21 en 4 dispositivos
     - Borde · 27.0 °C
   - Uso
     - Uso del núcleo · 0.0 %
-    - Memoria de video · 72.7 %
+    - Memoria de vídeo · 72.7 %
   - Relojes
     - Núcleo · 400.0 MHz
   - Ocupación
-    - Memoria de video · 372.0 MiB
+    - Memoria de vídeo · 372.0 MiB
     - Memoria del sistema (GTT) · 140.0 MiB
 - Red (enp37s0)
   - Tráfico

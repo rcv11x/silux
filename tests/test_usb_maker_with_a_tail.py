@@ -28,7 +28,7 @@ class TestTheMaker(unittest.TestCase):
 
     def test_on_the_inspirons_devices_page(self):
         devices = section("core2-t5550", "Dispositivos")
-        self.assertIn("Laptop Integrated Webcam · OmniVision Technologies · video", devices)
+        self.assertIn("Laptop Integrated Webcam · OmniVision Technologies · vídeo", devices)
         self.assertNotIn("Inc.", devices)
 
 
