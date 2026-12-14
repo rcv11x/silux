@@ -1,0 +1,8 @@
+ 0 [AULAG7         ]: USB-Audio - AULA-G7
+                      THI Headphone AULA-G7 at usb-0000:10:00.0-5, full speed
+ 1 [HDMI           ]: HDA-Intel - HDA ATI HDMI
+                      HDA ATI HDMI at 0xf6820000 irq 98
+ 2 [Generic        ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xf6388000 irq 97
+ 3 [Generic_1      ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xf6380000 irq 116
