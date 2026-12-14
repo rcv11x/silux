@@ -13,6 +13,7 @@ versions in Spanish.
 - "Copy as text", in the status bar: the page you're looking at, as the report writes it and always anonymous, to paste in a forum or a chat
 - In Devices → Sound, each graphics card's HDMI says which card it is ("HDMI · Radeon 780M") and where it is, on the card or in the processor: with two graphics cards, the rows no longer look the same
 - If window and terminal options are mixed (`--screenshot` with `--json`), Silux says which ones can't be combined and doesn't start anything
+- `--watch` redraws in place, on a screen of its own, like `htop`, and leaves the terminal as it was when you quit (Ctrl+C). To a file or another program, each turn goes under the last, with its time
 
 ### 🐛 Fixed
 

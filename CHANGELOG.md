@@ -21,6 +21,7 @@ que hace falta.
 - «Copiar como texto», en la barra de estado: la página que se ve, como la escribe el informe y siempre anónima, para pegarla en un foro o en un chat
 - En Dispositivos → Sonido, el HDMI de cada gráfica dice cuál es («HDMI · Radeon 780M») y dónde está, en la gráfica o en el procesador: con dos gráficas, las filas ya no salen iguales
 - Si se mezclan opciones de la ventana y de la terminal (`--screenshot` con `--json`), Silux dice cuáles no van juntas y no empieza nada
+- `--watch` se redibuja en su sitio, en una pantalla aparte, como `htop`, y al salir (Ctrl+C) deja la terminal como estaba. Si va a un archivo o a otro programa, añade cada vuelta debajo, con su hora
 
 ### 🐛 Arreglos
 
