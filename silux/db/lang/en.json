@@ -1384,6 +1384,7 @@
   "history.span.24h": "24 h",
   "history.span.30m": "30 min",
   "history.span.4h": "4 h",
+  "history.span.5m": "5 min",
   "history.span.7d": "7 days",
   "history.span.live": "Live",
   "history.stats": "Minimum {low} · Average {mean} · Maximum {high}",

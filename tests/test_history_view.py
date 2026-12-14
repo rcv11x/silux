@@ -14,7 +14,7 @@ import time
 import unittest
 from typing import Optional
 
-from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
@@ -613,6 +613,67 @@ class TestAClickOnAChart(unittest.TestCase):
             self.assertEqual(view.windowTitle(), chart.title())
             self.assertTrue(chart.title())
             view.close()
+
+
+class TestTheWheelOnASmallChart(unittest.TestCase):
+    """Decided by the author on 13 December: the wheel over a small chart
+    goes from live to 5, 15 and 30 minutes of the history on disk, each
+    point the mean of its stretch and the peak marked with the highest
+    sample; with the pointer away, live again."""
+
+    def wheel(self, chart, down: bool = True):
+        event = QWheelEvent(QPointF(10, 10), chart.mapToGlobal(QPointF(10, 10)), QPoint(0, 0),
+                            QPoint(0, -120 if down else 120), Qt.MouseButton.NoButton,
+                            Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False)
+        QApplication.sendEvent(chart, event)
+        return event.isAccepted()
+
+    def test_its_stretches_and_back_to_live(self):
+        folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-history-wheel-"))
+        _filled_store(folder)
+        app = qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window:
+            window.select_section("CPU")
+            app.processEvents()
+            chart = window.cpu_page.live.tile_usage.chart
+            # Without a history on disk, the wheel is the page's.
+            self.assertFalse(self.wheel(chart))
+            store = HistoryStore(folder)
+            window.keep_history(store)
+            for span in (300, 900, 1800):
+                self.assertTrue(self.wheel(chart))
+                self.assertEqual(chart.span_s, span)
+            # Past the longest, the page scrolls.
+            self.assertFalse(self.wheel(chart))
+            # Half an hour back: the stretch's means, the last run without a
+            # gap (nothing between 60 and 40 minutes ago), never over 90.
+            self.assertTrue(1 < chart.points <= chart.capacity)
+            self.assertTrue(all(19.0 <= value <= 27.0 for value in chart._values))
+            self.assertTrue(self.wheel(chart, down=False))
+            self.assertEqual(chart.span_s, 900)
+            QApplication.sendEvent(chart, QEvent(QEvent.Type.Leave))
+            self.assertIsNone(chart.span_s)
+
+    def test_its_peak_is_the_highest_sample(self):
+        folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-history-wheel-peak-"))
+        now = time.time()
+        store = HistoryStore(folder)
+        # Five minutes at 20 %, with one second at 95 % two minutes ago:
+        # the means hide it, the mark doesn't.
+        for back in range(300, 0, -1):
+            store.record(USAGE.key, USAGE.unit, 95.0 if back == 120 else 20.0, now - back)
+        store.close()
+        app = qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window:
+            window.select_section("CPU")
+            app.processEvents()
+            chart = window.cpu_page.live.tile_usage.chart
+            window.keep_history(HistoryStore(folder))
+            self.assertTrue(self.wheel(chart))
+            self.assertLess(max(chart._values), 95.0)
+            index, value = chart._span_peak
+            self.assertEqual(value, 95.0)
+            self.assertEqual(chart._indice_del_pico(), index)
 
 
 if __name__ == "__main__":

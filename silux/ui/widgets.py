@@ -1471,6 +1471,67 @@ class Sparkline(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMouseTracking(True)
         self.setCursor(Qt.CursorShape.CrossCursor)
+        # The wheel's stretch (`SPANS`), and what it shows: each point the
+        # mean of its stretch of the history on disk, and where the highest
+        # sample of all was, with its value.
+        self._span = 0
+        self._span_peak: Optional[tuple[int, float]] = None
+
+    # The wheel over a small chart (decided by the author on 13 December):
+    # live, then 5, 15 and 30 minutes from the history on disk, each point the
+    # mean of its stretch and the peak marked; with the pointer away, live.
+    SPANS = (None, 5 * 60, 15 * 60, 30 * 60)
+    SPAN_KEYS = {5 * 60: "history.span.5m", 15 * 60: "history.span.15m",
+                 30 * 60: "history.span.30m"}
+
+    def _store(self):
+        """The window's history on disk, if this chart draws the window's
+        charts (`MainWindow.history_store`)."""
+        store = getattr(self.window(), "history_store", None)
+        charts = getattr(self.window(), "_charts", None)
+        if store is None or store.mode == "off" or charts is not self._history:
+            return None
+        return store
+
+    def wheelEvent(self, event) -> None:  # noqa: N802
+        store = self._store()
+        if store is None or self.series is None:
+            event.ignore()
+            return
+        towards = -1 if event.angleDelta().y() > 0 else 1
+        span = max(0, min(len(self.SPANS) - 1, self._span + towards))
+        if span == self._span:
+            event.ignore()
+            return
+        self._span = span
+        self._told(new_point=False)
+        event.accept()
+
+    @property
+    def span_s(self) -> Optional[int]:
+        """The wheel's stretch in seconds; None live."""
+        return self.SPANS[self._span]
+
+    def _read_span(self) -> list[float]:
+        """The stretch's means, from the history on disk: the last run
+        without a gap, at the right as the live curve fills, since a gap
+        can't be drawn here and joining across it would make one up."""
+        store, series, span = self._store(), self.series, self.span_s
+        self._span_peak = None
+        if store is None or series is None or span is None:
+            return []
+        now = time.time()
+        buckets = store.read(series.key, series.unit, now - span, now, self._capacity).buckets
+        width = span / self._capacity
+        run: list = []
+        for bucket in buckets:
+            if run and bucket.at - run[-1].at > 1.5 * width:
+                run = []
+            run.append(bucket)
+        if run:
+            highest = max(range(len(run)), key=lambda i: run[i].high)
+            self._span_peak = (highest, run[highest].high)
+        return [bucket.mean for bucket in run]
 
     def follow(self, history: ChartHistory, chart: str) -> None:
         """Draw what `history` keeps for `chart` from now on: a chart built
@@ -1487,7 +1548,14 @@ class Sparkline(QWidget):
                 (shown.series, shown.since) != (self._shown.series, self._shown.since):
             self._escala = None
         self._shown = shown
-        self._values = self._history.values(self._chart, self._capacity + 1)
+        if self._span:
+            # Back in time with the wheel: still, each point a stretch.
+            self._values = self._read_span()
+            self._escala = None
+            new_point = False
+            self._phase = 1.0
+        else:
+            self._values = self._history.values(self._chart, self._capacity + 1)
         if shown is not None and shown.limits is not None:
             self._floor, self._ceiling = shown.limits
         if new_point:
@@ -1570,6 +1638,10 @@ class Sparkline(QWidget):
         # Into the rest of its card, the card goes on reading.
         if self._host is None or not self._host.underMouse():
             self._set_hover(None)
+        # Gone from it, the wheel's stretch goes back to live.
+        if self._span:
+            self._span = 0
+            self._told(new_point=False)
 
     # -- the big view ---------------------------------------------------------
 
@@ -1635,7 +1707,8 @@ class Sparkline(QWidget):
 
     def _hover_text(self, valor: float, indice: int) -> str:
         cifra = self._formatter(valor) if self._formatter else f"{valor:g}"
-        atras = (len(self._values) - 1 - indice) * self._interval_s
+        interval = self.span_s / self._capacity if self._span else self._interval_s
+        atras = (len(self._values) - 1 - indice) * interval
         if atras < 1:
             return _("chart.now").format(cifra=cifra)
         if atras < 60:
@@ -1672,7 +1745,7 @@ class Sparkline(QWidget):
         drawn once per sample (`_layer`); anything less would be the same
         frame again.
         """
-        target = max(0.0, min(1.0, phase))
+        target = 1.0 if self._span else max(0.0, min(1.0, phase))
         step = self._geometria()[1]
         if target != self._phase and (
                 target >= 1.0 or glide_offset(target, step) != glide_offset(self._phase, step)):
@@ -1801,6 +1874,13 @@ class Sparkline(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         self._dibujar_eje(painter, self._recuadro())
+        if self._span:
+            # The wheel's stretch, small in the corner: it isn't live.
+            painter.setFont(ui_font(max(7, theme.METRICS.small_pt - 2)))
+            painter.setPen(self._p.q("muted"))
+            painter.drawText(QRectF(0, 0, self.width() - 2, self.height()),
+                             int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop),
+                             _(self.SPAN_KEYS[self.span_s]))
 
         base = self._base()
         if base is None:
@@ -1930,7 +2010,10 @@ class Sparkline(QWidget):
         pico = {"indice": indice, "texto": None, "caja": None}
         if self._formatter is None or not self._peak_figure:
             return pico
-        texto = self._formatter(values[indice])
+        # Back in time, each point is a stretch's mean: the figure is the
+        # highest sample there was, not the mean of its stretch.
+        texto = self._formatter(self._span_peak[1] if self._span and self._span_peak
+                                else values[indice])
         letra = ui_font(max(7, theme.METRICS.small_pt - 2))
         # Enteras, como las del pintor: con las de coma flotante la caja
         # quedaba medio píxel corrida.
@@ -2047,6 +2130,12 @@ class Sparkline(QWidget):
         when it doesn't rise `PEAK_RISE` of the height over the median.
         `scale` is the axis it is drawn on; by default, the one of now.
         """
+        if self._span:
+            # The stretch with the highest sample, wherever its mean is;
+            # the last point has its own dot.
+            if self._span_peak is None or self._span_peak[0] >= len(self._values) - 1:
+                return None
+            return self._span_peak[0]
         if scale is None:
             base = self._base()
             if base is None:
