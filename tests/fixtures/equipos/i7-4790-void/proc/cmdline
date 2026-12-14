@@ -1,0 +1,1 @@
+BOOT_IMAGE=/boot/vmlinuz-7.3.7_1 root=… ro loglevel=4 i915.enable_guc=3 i915.fastboot=1 i915.enable_fbc=1 amdgpu.dc=1 amdgpu.ppfeaturemask=0xffffffff amdgpu.freesync_video=1

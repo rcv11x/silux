@@ -1,0 +1,6 @@
+ 0 [PCH            ]: HDA-Intel - HDA Intel PCH
+                      HDA Intel PCH at 0xf7f10000 irq 41
+ 1 [HDMI           ]: HDA-Intel - HDA ATI HDMI
+                      HDA ATI HDMI at 0xf7e60000 irq 40
+ 2 [GM7            ]: USB-Audio - GM7
+                      MUSIC-BOOST GM7 at usb-0000:00:14.0-3, full speed
