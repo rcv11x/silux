@@ -256,12 +256,16 @@ _JEDEC_HEX = re.compile(r"(?:[0-9A-F]{2}){1,8}")
 
 
 def jedec_maker(text: Optional[str]) -> Optional[str]:
-    """The maker's name for a JEDEC code in hex; any other text as it is."""
+    """The maker's name for a JEDEC code in hex; any other text as it is.
+    A code all in zeros is no maker: a BIOS copies the SPD's bytes as they
+    are, and a module that leaves them empty showed «0000000000000000»."""
     if not text or not _JEDEC_HEX.fullmatch(text):
         return text
     from ..spd import _vendor
 
     codes = bytes.fromhex(text)
+    if not any(codes):
+        return None
     if len(codes) >= 2 and codes[0] != 0x7F and codes[0] & 0x7F < 0x10 and codes[1]:
         return _vendor(codes[0], codes[1]) or text
     for bank, code in enumerate(codes):
