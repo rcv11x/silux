@@ -160,6 +160,36 @@ class TestWhatAResultShows(TabCase):
                             ("memtest.method.cpu", {"cpu": 1}), ("memtest.method.cycles", {})):
             self.assertIn(_(key).format(**values), tab.method.text())
 
+    def test_the_method_says_the_samples_the_system_interrupted(self):
+        # P4: a sample interrupted (the thread switched out, or its CPU
+        # called) is taken again, that one alone. On this 5800X3D, two curves
+        # of five points took 6 and 6 samples again of 35, none left
+        # interrupted (14 December 2026).
+        retakes = (2, 1, 1, 2, 0)
+        result = recorded()
+        points = tuple(dataclasses.replace(point, retaken=retakes[i % 5], disturbed=0,
+                                           interrupts_watched=True)
+                       for i, point in enumerate(result.points))
+        tab = self.tab()
+        tab.show_result(dataclasses.replace(result, points=points))
+        method = tab.method.text()
+        self.assertIn(render.counted("memtest.method.retaken", sum(p.retaken for p in points)),
+                      method)
+        for key in ("memtest.method.disturbed.one", "memtest.method.switches_only"):
+            self.assertNotIn(_(key), method)
+        self.assertNotIn(render.counted("memtest.method.disturbed", 2), method)
+        # One left interrupted after its retakes is said too.
+        points = (dataclasses.replace(points[0], disturbed=1),) + points[1:]
+        tab.show_result(dataclasses.replace(result, points=points))
+        self.assertIn(_("memtest.method.disturbed.one"), tab.method.text())
+        # Where its CPU's interrupts couldn't be watched, only the switches.
+        points = tuple(dataclasses.replace(p, interrupts_watched=False) for p in points)
+        tab.show_result(dataclasses.replace(result, points=points))
+        self.assertIn(_("memtest.method.switches_only"), tab.method.text())
+        # A test from before says nothing of it.
+        tab.show_result(recorded())
+        self.assertNotIn(_("memtest.method.retaken.none"), tab.method.text())
+
     def test_the_three_rates_and_every_pass_in_the_table(self):
         """Each cell with every thread, large, and the same kind with one
         under it; the fastest kind, and named when it skips the cache."""

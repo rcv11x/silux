@@ -88,6 +88,14 @@ class Point:
     spread: float = 0.0
     noisy: bool = False
     frequency_hz: Optional[int] = None
+    # Samples taken again because the system interrupted them (the thread
+    # switched out, or its CPU called), and those that stayed interrupted.
+    # None in a history from before.
+    retaken: Optional[int] = None
+    disturbed: Optional[int] = None
+    # Whether its CPU's interrupts were watched too, or only the switches
+    # (not on x86-64, a hidden /proc/interrupts, or too dear to read).
+    interrupts_watched: Optional[bool] = None
 
 
 @dataclass(frozen=True)
@@ -502,7 +510,9 @@ def _measure(plan: dict, emit: Callable[[dict], None]) -> dict:
                 min(1.0, (curve["huge_bytes"] or 0) / curve["rss_bytes"]), 3)
         answer["points"] = [
             {"bytes_": p["bytes"], "nanoseconds": p["median_ns"], "spread": p["spread"],
-             "noisy": p["noisy"], "frequency_hz": _hz(p["mhz"])}
+             "noisy": p["noisy"], "frequency_hz": _hz(p["mhz"]),
+             "retaken": p.get("retaken"), "disturbed": p.get("disturbed"),
+             "interrupts_watched": p.get("interrupts_watched")}
             for p in curve["points"]]
 
     for index, (operation, non_temporal, threads) in enumerate(passes):

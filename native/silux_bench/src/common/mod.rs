@@ -1,6 +1,7 @@
 //! What every benchmark here measures with.
 
 pub mod cancel;
+pub mod disturbance;
 pub mod error;
 pub mod frequency;
 pub mod gate;

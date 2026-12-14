@@ -12,6 +12,7 @@
 use std::hint::black_box;
 
 use crate::common::cancel::Control;
+use crate::common::disturbance;
 use crate::common::error::{Error, Result};
 use crate::common::frequency::{Meter, Source};
 use crate::common::rng::Rng;
@@ -40,6 +41,10 @@ const HOPS_PER_CHECK: u64 = 1 << 19;
 const SETTLE_MIN: usize = 5;
 const SETTLE_MAX: usize = 100;
 const SETTLED_WITHIN: f64 = 0.01;
+/// How many times a sample the system interrupted is taken again. On this
+/// 5800X3D, 88 % of 10 ms samples of a pinned thread had nothing (14
+/// December 2026): three retakes nearly always find a clean one.
+const RETAKES: usize = 3;
 pub const MAX_REPETITIONS: usize = 1000;
 
 #[derive(Debug, Clone, Copy)]
@@ -61,6 +66,13 @@ pub struct Point {
     pub hops: u64,
     /// Times the point was measured again for being noisy.
     pub retries: usize,
+    /// Samples taken again because the system interrupted them, and those
+    /// still interrupted after their retakes (in the attempt kept).
+    pub retaken: usize,
+    pub disturbed: usize,
+    /// Whether its CPU's interrupts were watched, or only the switches
+    /// (`disturbance::Watch`).
+    pub interrupts_watched: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -120,6 +132,9 @@ pub fn curve(
             hz: measured.hz,
             hops: measured.hops,
             retries,
+            retaken: measured.retaken,
+            disturbed: measured.disturbed,
+            interrupts_watched: measured.interrupts_watched,
         });
         control.advance();
     }
@@ -260,6 +275,11 @@ struct Measured {
     ns: Summary,
     hz: Option<Summary>,
     hops: u64,
+    /// Samples taken again for being interrupted, and those that stayed
+    /// interrupted after their retakes.
+    retaken: usize,
+    disturbed: usize,
+    interrupts_watched: bool,
     /// The whole walk, warm-up and calibration included, and where it ended:
     /// what the test that the walk carries on looks at.
     #[cfg_attr(not(test), allow(dead_code))]
@@ -328,12 +348,30 @@ unsafe fn measure(
 
     let mut samples = Vec::with_capacity(settings.repetitions);
     let mut hertz = Vec::with_capacity(settings.repetitions);
+    // A sample the system interrupted (the thread switched out, or its CPU
+    // called by a device or another CPU) is taken again, that one alone, up
+    // to RETAKES times; past them it stays, and is counted.
+    let watch = disturbance::Watch::new(crate::common::topology::current_cpu(), target);
+    let (mut retaken, mut disturbed) = (0usize, 0usize);
     for _ in 0..settings.repetitions {
-        control.check()?;
-        // SAFETY: passed on from the caller.
-        let (ns, hz) = unsafe { walk.timed(hops, meter) };
-        samples.push(ns / hops as f64);
-        hertz.extend(hz);
+        let mut tries = 0;
+        loop {
+            control.check()?;
+            let before = watch.before();
+            // SAFETY: passed on from the caller.
+            let (ns, hz) = unsafe { walk.timed(hops, meter) };
+            let after = watch.after();
+            let hit = matches!((before, after), (Some(b), Some(a)) if b.disturbed_by(&a));
+            if hit && tries < RETAKES {
+                tries += 1;
+                retaken += 1;
+                continue;
+            }
+            disturbed += usize::from(hit);
+            samples.push(ns / hops as f64);
+            hertz.extend(hz);
+            break;
+        }
     }
     let ns = stats::summarize(&samples).ok_or(Error::Clock("a sample came out empty"))?;
     // A frequency for some repetitions and not for others describes none.
@@ -344,6 +382,9 @@ unsafe fn measure(
         ns,
         hz,
         hops,
+        retaken,
+        disturbed,
+        interrupts_watched: watch.interrupts(),
         walked: walk.hops,
         end: walk.position,
     })
@@ -487,9 +528,10 @@ mod tests {
         );
         let live = run(&Meter::open(), true);
         // Calibrating doubles the hops: all its samples add up to less than
-        // two of the final size.
+        // two of the final size. The samples taken again for being
+        // interrupted walk too.
         assert!(
-            samples(&live) <= 2 + SETTLE_MAX as u64 + 3,
+            samples(&live) <= 2 + SETTLE_MAX as u64 + 3 + live.retaken as u64,
             "{}",
             samples(&live)
         );

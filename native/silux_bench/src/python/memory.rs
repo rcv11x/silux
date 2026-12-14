@@ -58,6 +58,9 @@ pub(super) fn latency_curve<'py>(
         entry.set_item("mhz_min", point.hz.map(|hz| hz.min / 1e6))?;
         entry.set_item("hops", point.hops)?;
         entry.set_item("retries", point.retries)?;
+        entry.set_item("retaken", point.retaken)?;
+        entry.set_item("disturbed", point.disturbed)?;
+        entry.set_item("interrupts_watched", point.interrupts_watched)?;
         points.append(entry)?;
     }
     let result = PyDict::new(py);

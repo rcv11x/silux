@@ -902,6 +902,19 @@ class MemoryTestTab(ScrollPage):
         source = {"cycles": "memtest.method.cycles", "cpufreq": "memtest.method.cpufreq"}.get(
             result.frequency_source, "memtest.method.nofrequency")
         sentences.append(_(source))
+        # The samples the system interrupted, taken again one by one: a
+        # scattered point from those isn't the memory's doing.
+        retaken = [p.retaken for p in result.points if p.retaken is not None]
+        if retaken:
+            disturbed = sum(p.disturbed or 0 for p in result.points)
+            sentences.append(render.counted("memtest.method.retaken", sum(retaken))
+                             if sum(retaken) else _("memtest.method.retaken.none"))
+            if disturbed:
+                sentences.append(render.counted("memtest.method.disturbed", disturbed))
+            # Where its CPU's interrupts couldn't be watched, said: then only
+            # the switches the scheduler forced were.
+            if any(p.interrupts_watched is False for p in result.points):
+                sentences.append(_("memtest.method.switches_only"))
         return " ".join(sentences)
 
     def _toggle_detail(self, shown: bool) -> None:
