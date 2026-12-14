@@ -20,6 +20,7 @@ que hace falta.
 
 - «Copiar como texto», en la barra de estado: la página que se ve, como la escribe el informe y siempre anónima, para pegarla en un foro o en un chat
 - En Dispositivos → Sonido, el HDMI de cada gráfica dice cuál es («HDMI · Radeon 780M») y dónde está, en la gráfica o en el procesador: con dos gráficas, las filas ya no salen iguales
+- Si se mezclan opciones de la ventana y de la terminal (`--screenshot` con `--json`), Silux dice cuáles no van juntas y no empieza nada
 
 ### 🐛 Arreglos
 
@@ -32,7 +33,7 @@ que hace falta.
 - Una tarjeta de red sin cable ya no sale con una velocidad de enlace
 - El fabricante de un módulo de memoria que la BIOS da en ceros ya no sale como si fuera un nombre
 - El anexo del informe ya no deja fuera archivos llenos de números en hexadecimal por parecerse a un número de serie: uno hecho solo de cifras se encontraba dentro de cualquier número largo
-- Sin pantalla (un servidor, una sesión por ssh), Silux sale en la terminal en vez de fallar; y si la ventana no se puede abrir, dice qué falta y cómo usar la terminal, sin una traza
+- Sin pantalla (un servidor, una sesión por ssh), Silux funciona en la terminal en vez de fallar, salvo que se pida algo de la ventana, como una captura. Y si la ventana no se puede abrir, explica qué falta y cómo usar la terminal, en vez de soltar una traza de error
 - Acerca de y la ventana de «Enviar» hablan en primera persona, como el README: el informe me llega a mí
 
 ## 2026.12.14 (2026-12-14)
