@@ -23,6 +23,18 @@ THIRD_PERSON = re.compile(r"\b(?:el|al|del) autor\b|\bthe author\b|\bauthor's\b|
 
 class TestThePublicDocuments(unittest.TestCase):
 
+    def test_whole_words_only(self):
+        # «his» isn't «this», «he» isn't «the» or «Hertz», «autor» isn't
+        # «autores» or «autorizado».
+        for text in ("this", "This report", "the", "there", "where", "here", "Hertz",
+                     "autores", "el autorizado", "authors'"):
+            with self.subTest(text=text):
+                self.assertIsNone(THIRD_PERSON.search(text))
+        for text in ("his server", "He keeps", "the author", "the author's server",
+                     "al autor", "del autor de Silux"):
+            with self.subTest(text=text):
+                self.assertIsNotNone(THIRD_PERSON.search(text))
+
     def test_none_speaks_of_the_author_in_the_third_person(self):
         for name in PUBLIC:
             text = (ROOT / name).read_text(encoding="utf-8")
