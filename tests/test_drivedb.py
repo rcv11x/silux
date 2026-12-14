@@ -75,6 +75,13 @@ class TestTheFamilyDecides(unittest.TestCase):
         self.assertIsNone(disk.life_left_percent)
         self.assertFalse(disk.life_family_unknown)
 
+    def test_a_model_the_november_copy_added(self):
+        # drivedb/8.0 of 29 November 2026 (r6366) added this PNY to the
+        # «Silicon Motion based OEM SSDs», model and firmware; the copy of
+        # September didn't know it.
+        pny = health([(9, 100, 120), (169, 100, 100)], "PNY 500GB SATA SSD", "Y0625A0")
+        self.assertFalse(pny.life_family_unknown)
+
     def test_a_family_that_names_none_takes_drivedbs_default(self):
         # A Samsung PM871's family leaves 233 to DEFAULT's name,
         # «Media_Wearout_Indicator»: its life.
@@ -86,7 +93,7 @@ class TestTheTableItComesFrom(unittest.TestCase):
 
     def test_silux_carries_its_revision(self):
         self.assertEqual(drivedb.database().origin, "silux")
-        self.assertEqual(drivedb.database().revision, 6293)
+        self.assertEqual(drivedb.database().revision, 6366)
 
     def test_both_version_lines(self):
         self.assertEqual(drivedb.version(
@@ -158,7 +165,7 @@ class TestTheSystemsCopy(unittest.TestCase):
         disk = health(SMI_1T, "FTM1TN325H", "W0825A0")
         self.assertTrue(disk.life_family_unknown)
         crucial = health(BX500, "CT240BX500SSD1", "M6CR056")
-        self.assertEqual(crucial.life_source, ("silux", 6293))
+        self.assertEqual(crucial.life_source, ("silux", 6366))
 
     def test_one_without_a_version_line_is_not(self):
         self._system(NEWER.replace("VERSION: 8.0/6400 2026-12-01 10:00:00 +0000 0123456789ab",
@@ -216,7 +223,7 @@ class TestOnThePage(unittest.TestCase):
     def test_a_known_family_says_which_drivedb(self):
         grid, _footer = self._footer(health(BX500, "CT240BX500SSD1", "M6CR056"))
         self.assertEqual(grid._values[_("storage.field.life")].text(),
-                         "99 % · " + _("storage.life.source.silux").format(revision=6293))
+                         "99 % · " + _("storage.life.source.silux").format(revision=6366))
 
 
 if __name__ == "__main__":

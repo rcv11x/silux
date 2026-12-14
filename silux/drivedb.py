@@ -68,7 +68,7 @@ UNITS = (
 )
 
 # The names drivedb.h gives an attribute that holds a drive's life, every
-# one it uses in r6293 (the version Silux carries). Whether the name says
+# one it uses in r6366 (the version Silux carries). Whether the name says
 # what is left or what is used, the normalized half goes from 100 down as
 # the drive wears: of Crucial's 202, «Percent_Lifetime_Remain», the file
 # says «norm = max(100-raw,0); raw = percent_lifetime_used». A name not here

@@ -45,10 +45,10 @@ DEFAULT_CACHE = pathlib.Path.home() / ".cache" / "silux" / "sources"
 REPO = "https://github.com/smartmontools/smartmontools"
 # The drivedb/8.0 branch, which smartmontools keeps updating between releases.
 DRIVEDB_BRANCH = "drivedb/8.0"
-DRIVEDB_COMMIT = "a8be76c60557f67b15eca314d56e166764521059"
-DRIVEDB_DATE = "2026-09-09"
+DRIVEDB_COMMIT = "7c784fff5accda88c8fb66c9d678f30dfa04eaf9"
+DRIVEDB_DATE = "2026-11-29"
 DRIVEDB_FILE = "drivedb/drivedb.h"
-DRIVEDB_SHA256 = "285d8c3ce5fd90082bce24b5d09765656d2d935f8adb348c8b2d7c5bcc771242"
+DRIVEDB_SHA256 = "43cbd6cffb1eacaac238f5feca2b530804565e6431eb13990cd1283ba1e57331"
 DRIVEDB_URL = (f"https://raw.githubusercontent.com/smartmontools/smartmontools/"
                f"{DRIVEDB_COMMIT}/{DRIVEDB_FILE}")
 
