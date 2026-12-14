@@ -7,6 +7,7 @@ the refresh. The refresh in use is the mode's, not the monitor's.
 
 import unittest
 
+from silux.i18n import _
 from tests.screens import section
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
@@ -22,7 +23,7 @@ class TestItsRefresh(unittest.TestCase):
         self.assertEqual(round(display.active_refresh_hz), 60)
 
     def test_and_the_table_says_it(self):
-        self.assertIn("| DVI-I-1 | sin identificar | 1024 × 768 | 60 Hz |",
+        self.assertIn(f"| DVI-I-1 | {_('gpu.display.unknown')} | 1024 × 768 | 60 Hz |",
                       section(DUMP, "Gráficos"))
 
 
