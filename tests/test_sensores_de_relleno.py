@@ -125,7 +125,10 @@ FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True,
           # The same pair again, with the package at 42.
           "i7-4790-void": True,
           # 16.8 °C, the desktops' fixed value, with Tctl at 71.5.
-          "ryzen7-8700g": True}
+          "ryzen7-8700g": True,
+          # Measures: 47 to 52 °C over its report's 83 samples, with the
+          # cores at the same.
+          "core2-t5550": False}
 
 
 class TestLasZonasQueNoMiden(unittest.TestCase):
