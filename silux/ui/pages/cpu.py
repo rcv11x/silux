@@ -597,14 +597,10 @@ class CpuPage(ScrollPage):
         explained = frozenset(n.path for n in snapshot.notes if n.need == Need.DATABASE)
         absent = frozenset(n.path for n in snapshot.notes
                            if n.need in (Need.HARDWARE, Need.KERNEL))
-        # AMD's sheet gives the boost of the fastest cores: on a hybrid, only
-        # the type with the highest ceiling has it (a Zen 5c's is lower).
-        ceilings = {t.key: t.clocks.max_turbo_hz or t.clocks.max_hz or 0 for t in cpu.types}
-        top = max(ceilings.values(), default=0)
         for cpu_type in cpu.types:
             if section := self._sections.get(cpu_type.key):
                 section.apply(cpu_type, explained, absent,
-                              fastest=ceilings[cpu_type.key] >= top)
+                              fastest=render.has_top_ceiling(cpu.types, cpu_type))
                 section.lock_voltage(snapshot.permission_note("cpu.voltage_v"), self._p.info)
                 section.lock_base(snapshot.permission_note("cpu.clocks.base_hz"), self._p.info)
                 section.lock_package(snapshot.permission_note("cpu.socket"), self._p.info)

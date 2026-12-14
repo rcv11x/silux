@@ -54,7 +54,12 @@ class Style:
         return self(text, "38;5;179")
 
 
-def _row(style: Style, label: str, value: str, width: int = 20) -> str:
+# The width of a row's label: «Preferencia de energía» and «Base con el TDP
+# actual», the longest, pushed their value out of line at 20.
+LABEL_WIDTH = 22
+
+
+def _row(style: Style, label: str, value: str, width: int = LABEL_WIDTH) -> str:
     return f"  {style.dim(label.ljust(width))} {value}"
 
 
@@ -90,10 +95,16 @@ def dump(snapshot: Snapshot, style: Style) -> str:
             lines.append(_row(style, _("cpu.clock.base.tdp"), configured))
         lines.append(_row(style, "Mínima", f"{render.hz(clocks.min_hz)}  {render.multiplier(clocks.min_multiplier)}"))
         lines.append(_row(style, "Máxima (kernel)", f"{render.hz(clocks.max_hz)}  {render.multiplier(clocks.max_multiplier)}"))
-        lines.append(_row(style, "Máxima (silicio)", f"{render.hz(clocks.max_turbo_hz)}  {render.multiplier(clocks.max_turbo_multiplier)}"))
+        # As the window gives it: AMD's boost where amd.com has the model.
+        ceiling, _tip = render.silicon_ceiling(
+            cpu_type, render.has_top_ceiling(cpu.types, cpu_type))
+        lines.append(_row(style, _("cpu.clock.maxsilicon"), ceiling))
         lines.append(_row(style, "Bus (BCLK)", render.hz(clocks.bus_hz, 0)))
-        lines.append(_row(style, "Driver", f"{clocks.driver or render.DASH} · {clocks.governor or render.DASH}"
-                                            f" · {clocks.energy_preference or render.DASH}"))
+        # One row each, named, as in the window: two «performance» in a row
+        # didn't say which was the governor and which the energy preference.
+        lines.append(_row(style, _("cpu.clock.driver"), clocks.driver or render.DASH))
+        lines.append(_row(style, _("cpu.clock.governor"), clocks.governor or render.DASH))
+        lines.append(_row(style, _("cpu.clock.epp"), clocks.energy_preference or render.DASH))
         if note := render.turbo_note(clocks):
             lines.append(_row(style, "", style.warn(note)))
         if note := render.favoured_note(clocks):

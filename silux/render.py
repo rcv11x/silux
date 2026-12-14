@@ -3810,6 +3810,15 @@ def silicon_ceiling(cpu_type, fastest: bool = True) -> tuple[str, str]:
     return row, _(tip).format(clock=hz(clocks.max_turbo_hz))
 
 
+def has_top_ceiling(cpu_types, cpu_type) -> bool:
+    """Whether `cpu_type` has the processor's highest ceiling, the one
+    AMD's sheet gives: on a hybrid, a Zen 5c's is lower and keeps its own.
+    The window's Clocks and the terminal's both ask here."""
+    ceilings = [t.clocks.max_turbo_hz or t.clocks.max_hz or 0 for t in cpu_types]
+    own = cpu_type.clocks.max_turbo_hz or cpu_type.clocks.max_hz or 0
+    return own >= max(ceilings, default=0)
+
+
 def sheet_boost_hz(cpu_type) -> Optional[int]:
     """An AMD's boost as amd.com gives it for its exact model, if it does."""
     from . import db
