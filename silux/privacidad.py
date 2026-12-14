@@ -415,11 +415,19 @@ def program_text(text: str, host: Optional[str], mounts: dict[str, str]) -> str:
     also as Python's `repr` writes it in an error, and both sides without
     format characters, which `readable` takes out of the text.
     """
-    text = readable(text)
+    return one_line(_any_mac(_without_host(_without_paths(readable(text), mounts), host)) or "")
+
+
+def _without_paths(text: str, mounts: dict[str, str]) -> str:
+    """The mounts someone chose (each real one to its substitute) and the
+    user's home, in one pass, the longest path first: a mount under the
+    home, or the home under a mount, is covered whole, and nothing is
+    covered twice. Each path also as Python's `repr` writes it in an error,
+    and without format characters, which `readable` takes out of a text."""
     covered: dict[str, str] = {}
     home = str(pathlib.Path.home())
     for real, new in (*mounts.items(), *(((home, "~"),) if len(home) > 1 else ())):
-        for form in (readable(real), readable(repr(real)[1:-1])):
+        for form in (real, readable(real), readable(repr(real)[1:-1])):
             covered.setdefault(form, new)
     if covered:
         paths = "|".join(re.escape(p) for p in sorted(covered, key=len, reverse=True))
@@ -430,7 +438,7 @@ def program_text(text: str, host: Optional[str], mounts: dict[str, str]) -> str:
     if user := _login():
         text = re.sub(rf"(?<![\w.-])(?:/run)?/media/{re.escape(user)}(?:/[^/'\"\n]*)?",
                       "/media/…", text)
-    return one_line(_any_mac(_without_host(text, host)) or "")
+    return text
 
 
 def _login() -> Optional[str]:
@@ -629,19 +637,23 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
         if sensors != snapshot.sensors:
             changes["sensors"] = sensors
 
+    # A note says where it looked, and a failure's traceback the folder it
+    # was working in: a mount someone chose goes there as on the disks.
+    paths = mount_substitutes(snapshot)
     if snapshot.notes:
         notes = tuple(
-            dataclasses.replace(n, message=without_home(_clean(n.message, host, names) or ""),
-                                hint=_clean(n.hint, host, names),
-                                detail=without_home(_clean(n.detail, host, names) or ""))
+            dataclasses.replace(
+                n, message=_without_paths(_clean(n.message, host, names) or "", paths),
+                hint=_clean(n.hint, host, names),
+                detail=_without_paths(_clean(n.detail, host, names) or "", paths))
             for n in snapshot.notes)
         if notes != snapshot.notes:
             changes["notes"] = notes
 
     if snapshot.failures:
         changes["failures"] = tuple(
-            dataclasses.replace(f, error=without_home(_clean(f.error, host, names) or ""),
-                                trace=without_home(_clean(f.trace, host, names) or ""))
+            dataclasses.replace(f, error=_without_paths(_clean(f.error, host, names) or "", paths),
+                                trace=_without_paths(_clean(f.trace, host, names) or "", paths))
             for f in snapshot.failures)
 
     # Why looking for a new version failed: what its child wrote, a

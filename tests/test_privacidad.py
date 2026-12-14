@@ -139,6 +139,27 @@ class TestLoQueSeTapa(unittest.TestCase):
             self.assertIn(real, texto)
 
 
+class TestTheMountsInNotesAndFailures(unittest.TestCase):
+    """A mount someone chose, in a note or a failure: the disks covered it,
+    and a note saying where it looked, or the traceback of a test run in a
+    pen drive's folder, still named it (left by a reviewer, 12 December)."""
+
+    def test_they_are_covered_too(self):
+        from silux.model import Failure, Need, Note
+
+        foto = dataclasses.replace(
+            _foto(),
+            notes=(Note(path="storage.free", need=Need.ERROR,
+                        message="No se pudo leer /run/media/ana/USB",
+                        detail="statvfs('/run/media/ana/USB')"),),
+            failures=(Failure(where="disktest", error="OSError: [Errno 5] '/run/media/ana/USB'",
+                              trace='File "/run/media/ana/USB/silux-prueba", line 1'),))
+        limpia = privacidad.anonymize(foto)
+        texto = repr(limpia.notes) + repr(limpia.failures)
+        self.assertNotIn("/run/media/ana", texto)
+        self.assertIn(privacidad.MOUNT.format(1), texto)
+
+
 class TestLoQueNoSeToca(unittest.TestCase):
     def setUp(self):
         self.limpia = privacidad.anonymize(_foto())
