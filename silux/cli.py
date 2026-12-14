@@ -11,8 +11,11 @@ import argparse
 import json
 import pathlib
 import shutil
+import signal
 import sys
+import threading
 import time
+from datetime import datetime
 from typing import Optional
 
 from . import __version__, build_id, db, render, report
@@ -305,23 +308,69 @@ def _reading(sensor) -> str:
     return f"{sensor.value:.{digits}f} {sensor.unit}".strip()
 
 
+# A screen of its own, with the cursor hidden, and the terminal's given back:
+# what `htop` and `watch` do, so that what was on the terminal is still there.
+SCREEN_ON = "\033[?1049h\033[?25l"
+SCREEN_OFF = "\033[?25h\033[?1049l"
+
+
+class _Terminated(Exception):
+    """SIGTERM while watching: it unwinds as Ctrl+C does, through `finally`,
+    so the terminal is given back."""
+
+
+def _terminated(_signum, _frame) -> None:
+    raise _Terminated
+
+
+def _fit(body: str, rows: int, style: Style) -> str:
+    """`body` cut to the terminal's `rows`, the last one saying how many
+    lines are left out: scrolled, the top of the next turn went off."""
+    lines = body.splitlines()
+    if len(lines) <= rows - 1:
+        return body
+    kept = max(rows - 2, 0)
+    return "\n".join(lines[:kept] + [style.dim(_("cli.watch.cut").format(n=len(lines) - kept))])
+
+
 def watch(collector: Collector, style: Style, interval: float,
-          only_sensors: bool = False) -> int:
+          only_sensors: bool = False, out=None) -> int:
     """Repeat every `interval` seconds. With `--sensors`, only the sensor
     tree: the help gives that as an example («the sensors, every second»)
-    and the whole dump came out."""
+    and the whole dump came out.
+
+    On a terminal, on a screen of its own, redrawn from the top each turn
+    and given back however it ends: Ctrl+C, SIGTERM or a failure. To a file
+    or another program, no escape sequence: each turn goes under the last,
+    with its time.
+    """
+    out = sys.stdout if out is None else out
+    on_terminal = out.isatty()
     collector.interval_s = interval
-    print("\033[?25l", end="")            # hide the cursor
+    previous = None
+    if threading.current_thread() is threading.main_thread():
+        previous = signal.signal(signal.SIGTERM, _terminated)
+    if on_terminal:
+        out.write(SCREEN_ON)
+        out.flush()
     try:
         while True:
             snapshot = collector.snapshot()
             body = sensors_text(snapshot, style) if only_sensors else dump(snapshot, style)
-            print("\033[H\033[J" + body, flush=True)
+            if on_terminal:
+                out.write("\033[H\033[2J" + _fit(body, shutil.get_terminal_size().lines, style))
+            else:
+                out.write(f"── {datetime.now():%H:%M:%S}\n{body}\n\n")
+            out.flush()
             time.sleep(interval)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, _Terminated):
         return 0
     finally:
-        print("\033[?25h", end="")        # and bring it back
+        if on_terminal:
+            out.write(SCREEN_OFF)
+            out.flush()
+        if previous is not None:
+            signal.signal(signal.SIGTERM, previous)
 
 
 def _sections() -> list[str]:

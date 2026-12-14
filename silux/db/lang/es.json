@@ -321,6 +321,7 @@
   "cli.report.unknownsection": "No hay ninguna sección que se llame {names}. Las que hay: {known}.",
   "cli.usage": "uso: ",
   "cli.version": "enseña la versión y sale",
+  "cli.watch.cut": "… y {n} líneas más, que no caben en la terminal.",
   "clock.max.favoured": "No todas llegan igual: las CPU {cpus} suben hasta {max} y las demás hasta {others}. Son sus núcleos favoritos.",
   "clock.max.split": "{max} en las CPU {cpus} y {others} en las demás",
   "clock.turbo.capped": "El kernel limita a {actual} de los {max} del silicio",
