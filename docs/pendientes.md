@@ -890,7 +890,7 @@ lo necesita.
 
 ## Privilegios y privacidad
 
-* `privileged/helper.py` · baja · aplazado por el autor: el TDP de fábrica
+* `privileged/helper.py` · baja · aplazado por mí: el TDP de fábrica
   de un Intel está en `MSR_PKG_POWER_INFO` (0x614), que el ayudante no tiene
   en su lista. Con él, un portátil cuya BIOS sube el PL1 por encima del TDP
   (un i5-5200U de 15 W con PL1 y PL2 en 25 W) lo diría al lado del límite.
@@ -1211,9 +1211,9 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   dejan de ser solo de root. Lo que haría falta en el lado de root si algún
   día se hace: un solo ayudante a la vez (cerrojo en `/run`); el mínimo de
   100 ms entre lecturas de energía y contadores ya está. Las sesiones remotas o
-  inactivas seguirían pidiendo la contraseña. El 20 de noviembre de 2026 el
-  autor prefirió pedir la contraseña antes que dar root sin ella a cualquier
-  proceso de la sesión.
+  inactivas seguirían pidiendo la contraseña. El 20 de noviembre de 2026
+  preferí pedir la contraseña antes que dar root sin ella a cualquier proceso
+  de la sesión.
 
 * **Grabar una sesión** (después de la 0.4): empezar, pausar y parar, por
   ejemplo mientras se juega, con un resumen al final: máximos, medias y si

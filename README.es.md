@@ -35,7 +35,7 @@ chmod +x silux-x86_64.AppImage
 
 Avisa cuando hay una versión nueva: al abrirse pregunta a GitHub por la última, sin mandar nada de tu equipo. Se puede apagar en Ajustes, y solo se actualiza cuando pulsas el botón.
 
-Lo otro que manda, solo cuando pulsas «Enviar» en el informe: el informe anónimo que ves en esa ventana va al autor de Silux, y queda en su servidor y en un canal privado de Discord. No se guarda tu IP.
+Lo otro que manda, solo cuando pulsas «Enviar» en el informe: el informe anónimo que ves en esa ventana me llega a mí, y queda en mi servidor y en un canal privado de Discord. No se guarda tu IP.
 
 <sub>El normal pide glibc 2.34 o posterior y el compat glibc 2.30 o posterior, los dos con [Linux 5.15](docs/kernel.md) o posterior. En qué procesadores funciona cada uno: [compatibilidad](docs/compatibilidad.md). La terminal, el informe y cómo ejecutarlo desde el código: [uso](docs/uso.md).</sub>
 
@@ -75,7 +75,7 @@ A quienes mandan informes: con ellos Silux se prueba en equipos que no son los n
 
 ## Donadores
 
-Si Silux te sirve, puedes [invitar al autor a un café en Ko-fi](https://ko-fi.com/rcv11x). Quien quiere salir con su nombre sale aquí, y en Ajustes → Acerca de.
+Si Silux te sirve, puedes [invitarme a un café en Ko-fi](https://ko-fi.com/rcv11x). Quien quiere salir con su nombre sale aquí, y en Ajustes → Acerca de.
 
 <!-- donors:start -->
 <!-- donors:end -->

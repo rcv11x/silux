@@ -35,7 +35,7 @@ chmod +x silux-x86_64.AppImage
 
 It tells you when there is a new version: on opening it asks GitHub for the latest release, sending nothing about your PC. You can turn that off in Settings, and it only updates when you press the button.
 
-The other thing it sends, only when you press "Send" on the report: the anonymous report you see in that window goes to Silux's author, and is kept on the author's server and in a private Discord channel. Your IP isn't stored.
+The other thing it sends, only when you press "Send" on the report: the anonymous report you see in that window comes to me, and is kept on my server and in a private Discord channel. Your IP isn't stored.
 
 <sub>The normal one needs glibc 2.34 or later and the compat one glibc 2.30 or later, both with [Linux 5.15](docs/kernel.md) (in Spanish) or later. Which processors each one runs on: [compatibility](docs/compatibility.md). The terminal, reports and running from source: [usage](docs/usage.md).</sub>
 
@@ -75,7 +75,7 @@ To everyone who sends reports: with them Silux is tested on machines that are no
 
 ## Supporters
 
-If Silux is useful to you, you can [buy the author a coffee on Ko-fi](https://ko-fi.com/rcv11x). Whoever wants to be named is named here, and in Settings → About.
+If Silux is useful to you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/rcv11x). Whoever wants to be named is named here, and in Settings → About.
 
 <!-- donors:start -->
 <!-- donors:end -->

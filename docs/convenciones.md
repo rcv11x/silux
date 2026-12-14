@@ -41,8 +41,9 @@ línea es `type(area): description`: el tipo es uno de los del estándar (`fix`,
 es el módulo o la carpeta que se toca (`spd`, `providers/hwmon`, `ui/widgets`,
 `privileged`, `bench`, `report`, `cli`, `i18n`, `appimage`, `ci`, `tests`,
 `claude`) y la descripción va en minúscula y sin punto final. El cuerpo, solo
-si el título no basta para entender el porqué. El autor es el del
-repositorio, y cuando el commit se escribe con Claude lleva al final la línea
+si el título no basta para entender el porqué. Los commits van con mi nombre
+de autor, el del repositorio, y cuando el commit se escribe con Claude lleva
+al final la línea
 `Co-Authored-By: Claude …` que corresponda al modelo. En inglés porque el
 historial lo lee quien contribuye, como el código; lo que lee quien usa el
 programa (la interfaz, el README, el CHANGELOG y las notas de cada versión)
@@ -55,7 +56,7 @@ Co-Authored-By: <el modelo de la sesión> <noreply@anthropic.com>
 ```
 
 **Una rama se sube cuando la suite pasa entera; `master`, las etiquetas y
-las releases, solo con el OK del autor.** Subir una rama no publica nada y
+las releases, solo con mi OK.** Subir una rama no publica nada y
 deja el trabajo a salvo y con su CI. Pasar a `master` sí: lo prueban los
 probadores y lo encuentra el actualizador.
 
@@ -163,8 +164,8 @@ El README y `docs/` los lee alguien que llega nuevo.
 - **Nada de diario.** Ni «por la mañana», ni «antes», ni «se probó», ni la
   fecha de una sesión. Una fecha, una versión o un equipo solo cuando son el
   dato, y entonces en su sitio: la fila de condiciones de una medida.
-- **Ni códigos internos ni nombres.** Ni quién mandó un informe, ni «el
-  equipo del autor»: el hardware se nombra por su modelo.
+- **Ni códigos internos ni nombres.** Ni quién mandó un informe, ni que un
+  equipo es mío: el hardware se nombra por su modelo.
 - **Lenguaje normal.** Rutas, nodos y funciones, solo en los documentos de
   desarrollo.
 - **De tú, cercano y claro**, sin frases solemnes ni rayas.
@@ -238,8 +239,8 @@ fija, así que con eso se renuevan en todos los sitios.
 
 Debajo del título de cada versión, una línea «Con informes de Ana, Luis y
 Marta.» con quien mandó los informes que la arreglaron, si ha dado permiso
-para salir. Los nombres salen de `silux/db/thanks.json`, que rellena el autor
-con los que cada uno le autoriza, y en ningún sitio se nombra a nadie que no
+para salir. Los nombres salen de `silux/db/thanks.json`, que relleno yo con
+los que cada uno me autoriza, y en ningún sitio se nombra a nadie que no
 esté ahí: la misma lista sale en Ajustes → Acerca de y en el apartado
 «Gracias» de los dos README (`tests/test_thanks.py`). Sin nadie que nombrar,
 la línea no se pone.

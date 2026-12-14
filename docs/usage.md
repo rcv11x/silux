@@ -57,9 +57,9 @@ From source, the same with `uv run python -m silux.cli`.
 
 Or from the window: Settings → "Send my report…" shows you the report
 first. From there you choose:
-- **Send**: it goes, anonymous, to Silux's author, who keeps it on his
-  server and in a private Discord channel. Your IP isn't stored. You get a
-  number to quote if you ask about it.
+- **Send**: sends me the report, anonymous, and I keep it on my server and
+  in a private Discord channel. Your IP isn't stored. You get a number to
+  quote if you ask about it.
 - **Save** it, and attach it to an
   [issue](https://github.com/rcv11x/silux/issues) (with the
   ["Send your report"](https://github.com/rcv11x/silux/issues/new?template=send-your-report.yml)

@@ -27,18 +27,18 @@ anywhere.
    against the release's checksums before putting it in place.
 2. **A report, only when the user presses "Send".** The user sees the whole
    report first, and the raw annex with "Show appendix". It goes over HTTPS
-   to the author's server, the service in [`server/`](server/), which:
+   to my server, the service in [`server/`](server/), which:
    - keeps it for 90 days, then deletes it;
-   - posts it, with a notice, to the author's private Discord channel;
+   - posts it, with a notice, to my private Discord channel;
    - writes nothing about who sent it: the client's address is used only to
      count the per-person cap (5 an hour, 20 a day; IPv6 by its /64), as an
      HMAC with a key kept in memory and changed every day;
    - accepts only Silux reports, up to 1 MiB, at most 200 a day in all, and
      answers with a short number the user can quote.
 
-   The author keeps anonymous copies of the reports he reviews, in his
-   private notes and in that channel, to turn them into test cases. Those
-   copies are not deleted after 90 days.
+   I keep anonymous copies of the reports I review, in my private notes
+   and in that channel, to turn them into test cases. Those copies are not
+   deleted after 90 days.
 
 ## Reports and privacy
 

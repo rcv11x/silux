@@ -233,7 +233,7 @@ silux/
 │                  una versión más nueva ni pisa un archivo que no entiende
 ├─ history.py      dónde se guarda lo de este equipo: pruebas e informes
 ├─ updates.py      buscar una versión nueva y sustituir el AppImage
-├─ report_upload.py  «Enviar»: el informe anónimo, al servidor del autor
+├─ report_upload.py  «Enviar»: el informe anónimo, a mi servidor
 ├─ providers/      una fuente cada uno; ninguno conoce a los demás
 ├─ privileged/     el ayudante root mínimo (que carga los módulos de una
 │                  lista blanca fija), su cliente y el instalador

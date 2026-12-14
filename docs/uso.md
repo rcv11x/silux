@@ -57,8 +57,8 @@ Desde el código, lo mismo con `uv run python -m silux.cli`.
 
 O desde la ventana: Ajustes → «Enviar mi informe…» te lo enseña primero.
 Desde ahí eliges:
-- **Enviar**: va, anónimo, al autor de Silux, que lo guarda en su servidor y
-  en un canal privado de Discord. No se guarda tu IP. Te da un número para
+- **Enviar**: me manda el informe, anónimo, y lo guardo en mi servidor y en
+  un canal privado de Discord. No se guarda tu IP. Te da un número para
   citarlo si preguntas por él.
 - **Guardarlo** y adjuntarlo en un
   [issue](https://github.com/rcv11x/silux/issues) (con la plantilla
