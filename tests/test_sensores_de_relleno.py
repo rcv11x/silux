@@ -121,7 +121,11 @@ FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True,
           # 16.8 and 27.8 °C, flat, as on the other desktops.
           "i5-10400-b560m": True,
           # 27.8 and 29.8 °C, the Intel firmware's usual pair.
-          "i5-4570": True}
+          "i5-4570": True,
+          # The same pair again, with the package at 42.
+          "i7-4790-void": True,
+          # 16.8 °C, the desktops' fixed value, with Tctl at 71.5.
+          "ryzen7-8700g": True}
 
 
 class TestLasZonasQueNoMiden(unittest.TestCase):
