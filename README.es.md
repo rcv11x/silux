@@ -57,9 +57,9 @@ Lo otro que manda, solo cuando pulsas «Enviar» en el informe: el informe anón
 
 ## Cómo se hace Silux
 
-Silux lo crea y lo desarrolla su autor, desarrollador de Python con experiencia. Usa IA para ir más rápido, sobre todo Claude Code, aunque se podría usar cualquier otro asistente: es una herramienta, como el editor o el depurador, y cada cambio pasa por él.
+Soy rcv11x, desarrollador de Python, y Silux es mi proyecto. Lo desarrollo con ayuda de IA, sobre todo Claude Code, que escribe buena parte del código. Yo decido qué se hace y reviso cada cambio antes de que entre.
 
-Todo cambio pasa miles de tests automáticos, contra el hardware grabado de decenas de equipos reales, y cada versión se prueba en hardware de verdad, el del autor y el de los testers, antes de publicarse.
+Cada cambio pasa miles de tests automáticos, contra el hardware grabado de decenas de equipos reales, y cada versión se prueba en hardware de verdad, el mío y el de los testers, antes de publicarla.
 
 ## Gracias
 

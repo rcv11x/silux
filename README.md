@@ -57,9 +57,9 @@ The other thing it sends, only when you press "Send" on the report: the anonymou
 
 ## How Silux is made
 
-Silux is created and developed by its author, an experienced Python developer. He uses AI to work faster, mostly Claude Code, though any assistant could be used: it is a tool, like the editor or the debugger, and every change goes through him.
+I'm rcv11x, a Python developer, and Silux is my project. I develop it with the help of AI, mostly Claude Code, which writes a good part of the code. I decide what gets built and review every change before it goes in.
 
-Every change passes thousands of automated tests, run against the recorded hardware of dozens of real machines, and every version is tried on real hardware, the author's and the testers', before it is published.
+Every change passes thousands of automated tests, run against the recorded hardware of dozens of real machines, and every version is tried on real hardware, mine and the testers', before it's published.
 
 ## Thanks
 
