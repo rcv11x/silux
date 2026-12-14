@@ -71,7 +71,7 @@ typing = ["mypy==2.4.1"]
 silux = "silux.cli:main"
 
 [project.gui-scripts]
-silux-gui = "silux.ui.app:main"
+silux-gui = "silux.launch:main"
 
 [tool.setuptools.dynamic]
 version = { attr = "silux.__version__" }

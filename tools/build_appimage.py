@@ -270,8 +270,9 @@ export QT_QPA_PLATFORM_PLUGIN_PATH="$AQUI/usr/lib/qt/plugins/platforms"
 # Con qué se arranca. La interfaz es lo normal, pero el volcado en terminal
 # tiene que estar a mano: «--report» es lo primero que se le pide a quien dice
 # que algo no le sale, y quien usa el AppImage no tiene otra forma de sacarlo.
-# Las opciones del CLI van también con su alias en español. `--help` es el de
-# la interfaz, que explica cómo usar la terminal y el informe.
+# Las opciones del CLI van también con su alias en español. Lo demás, `--help`
+# incluido, va a `silux.launch`: el de la interfaz si hay pantalla, el de la
+# terminal si no.
 # `-m` mete el directorio desde el que se llama al principio de sys.path, así
 # que un `silux/` en la carpeta actual gana al que va dentro del paquete: el
 # AppImage ejecutaba código ajeno sin decir nada. Se ve lanzándolo desde una
@@ -293,7 +294,10 @@ case "${1:-}" in
         exec "$AQUI/usr/bin/python3" -c "$ARRANQUE" silux.cli "$@" ;;
 esac
 # %%GUARDA%%
-exec "$AQUI/usr/bin/python3" -c "$ARRANQUE" silux.ui.app "$@"
+# Through silux.launch, which loads no Qt: with no display, the terminal; with
+# one, the window once Qt is known to load, and if it can't, why, never a
+# traceback (a server without libGL died on «--help»).
+exec "$AQUI/usr/bin/python3" -c "$ARRANQUE" silux.launch "$@"
 """
 
 def entrada_de_menu() -> str:
