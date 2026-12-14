@@ -686,6 +686,29 @@ class TestUnaGraficaDormidaSeQuedaDormida(unittest.TestCase):
         with _montado("active", "D0"):
             self.assertFalse(volcar._SleepingCards())
 
+    def test_its_hdmi_codec_s_name_is_read_and_nothing_else_of_it(self):
+        # The name is held in the codec's structure (CODEC_ATTR_STR,
+        # sound/hda/core/sysfs.c) and read without waking it; the window
+        # reads it, and the dump has to give the same. A codec is one by its
+        # bus link, not by its folder's name.
+        with _montado() as raiz:
+            codec = raiz / f"{AUDIO}/hdaudioC1D0".lstrip("/")
+            (codec / "widgets/02").mkdir(parents=True)
+            for name, text in (("vendor_name", "ATI\n"), ("chip_name", "R6xx HDMI\n"),
+                               ("widgets/02/pin_cfg", "0x185600f0\n")):
+                (codec / name).write_text(text)
+            (raiz / "sys/bus/hdaudio").mkdir(parents=True)
+            (codec / "subsystem").symlink_to("../../../../../../../bus/hdaudio")
+            # The same names on something that isn't on that bus.
+            other = raiz / f"{AUDIO}/not-a-codec".lstrip("/")
+            other.mkdir()
+            (other / "vendor_name").write_text("ATI\n")
+            dormidas = volcar._SleepingCards()
+            self.assertFalse(dormidas.forbidden(f"{AUDIO}/hdaudioC1D0/vendor_name"))
+            self.assertFalse(dormidas.forbidden(f"{AUDIO}/hdaudioC1D0/chip_name"))
+            self.assertTrue(dormidas.forbidden(f"{AUDIO}/hdaudioC1D0/widgets/02/pin_cfg"))
+            self.assertTrue(dormidas.forbidden(f"{AUDIO}/not-a-codec/vendor_name"))
+
     def test_de_ella_su_ranura_y_sus_puentes_solo_quien_es_y_como_esta(self):
         with _montado():
             dormidas = volcar._SleepingCards()

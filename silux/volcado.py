@@ -104,6 +104,23 @@ IDENTITY_FILES = ("vendor", "device", "subsystem_vendor", "subsystem_device",
              "revision", "class")
 POWER_FILES = ("power/runtime_status", "power_state", "power/control")
 NO_WAKE_FILES = IDENTITY_FILES + POWER_FILES
+# And an HD Audio codec's name, under the card's HDMI function: the codec's
+# structure holds it, and `CODEC_ATTR_STR` (sound/hda/core/sysfs.c) prints it
+# without talking to the codec, which stays asleep (checked on a Radeon's
+# HDMI codec, December 2026). The window reads it (`providers/hdaudio.py`).
+CODEC_NAME_FILES = ("vendor_name", "chip_name")
+
+
+def _codec_name(real_path: str) -> bool:
+    """Whether a path is the name of a codec: a device on the HD Audio bus
+    by its `subsystem` link, never by its folder's name."""
+    folder, _, name = real_path.rpartition("/")
+    if name not in CODEC_NAME_FILES:
+        return False
+    try:
+        return os.path.basename(os.readlink(sysroot.path(f"{folder}/subsystem"))) == "hdaudio"
+    except OSError:
+        return False
 # `runtime_status` and `power_state` while the card sleeps.
 SUSPENDED = ("suspended",)
 POWERED_OFF = ("D3hot", "D3cold")
@@ -324,7 +341,8 @@ class _SleepingCards:
         real_path = sysroot.unrooted(os.path.realpath(sysroot.path(text)))
         for node in self.nodes:
             if real_path.startswith(node + "/"):
-                return real_path[len(node) + 1:] not in NO_WAKE_FILES
+                return (real_path[len(node) + 1:] not in NO_WAKE_FILES
+                        and not _codec_name(real_path))
         return False
 
     def not_recorded(self) -> list[str]:

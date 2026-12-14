@@ -22,6 +22,7 @@ from typing import Optional
 from .. import sysroot, usbids
 from ..model import BluetoothAdapter, Camera, SoundCard, UsbDevice
 from ..usbids import maker_string
+from . import hdaudio
 from .base import Draft, Provider, read_text
 
 USB = "/sys/bus/usb/devices"
@@ -114,9 +115,8 @@ class ConnectedDevices(Provider):
         # a new entry with a new inode. While nothing changes, a sample only
         # lists the folder.
         self._usb_read: dict[tuple[str, int], UsbDevice] = {}
-        # Sound cards, by the text of `/proc/asound/cards`. Reading their
-        # codecs is costly: `codec#N` is the codec's full dump, built by the
-        # kernel when opened.
+        # Sound cards, by the text of `/proc/asound/cards`: read again only
+        # when it changes.
         self._sound_read: tuple[Optional[str], list[SoundCard]] = (None, [])
 
     def available(self) -> bool:
@@ -193,12 +193,7 @@ class ConnectedDevices(Provider):
             if not match:
                 continue
             index, driver, name = match.group(1), match.group(2), match.group(3).strip()
-            codecs = []
-            for path in sorted(glob.glob(os.path.join(
-                    sysroot.path(f"/proc/asound/card{index}"), "codec#*"))):
-                line = (read_text(sysroot.unrooted(path)) or "").split("\n", 1)[0]
-                if (codec := line.partition(":")[2].strip()):
-                    codecs.append(codec)
+            codecs = hdaudio.of_card(index)
             if driver in VIRTUAL_SOUND_DRIVERS:
                 out.append(SoundCard(name=name or driver, kind="virtual"))
             elif "usb" in driver.lower() or "usb-" in second:

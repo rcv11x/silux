@@ -258,6 +258,11 @@ Algunos proveedores, por lo que no es obvio de su nombre:
   el enlace de cada pieza PCIe, que se lee en cada muestra porque cambia solo.
 - `devices.py` lista USB, sonido, cámaras y Bluetooth. No abre nunca un
   número de serie ni una dirección.
+- `hdaudio.py` nombra los códecs de sonido por sysfs (`vendor_name` y
+  `chip_name`) **sin abrir `/proc/asound/cardN/codec#M`**: el kernel construye
+  ese archivo preguntándole al códec y lo despierta, y un códec HDMI despierta
+  con él a su gráfica. Solo un volcado viejo, sin la lista del bus, lee
+  `codec#M` como antes.
 - `cpuidle.py` da el tiempo en cada estado de reposo, restando dos lecturas.
 
 En `ui/`, `widgets.py` son las primitivas que usan varias páginas; el widget

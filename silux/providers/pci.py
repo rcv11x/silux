@@ -20,6 +20,7 @@ from typing import Optional
 from .. import pciids, sysroot
 from ..model import PciDevice, PcieLink, Platform
 from ..uevents import DeviceChanges, Discovery
+from . import hdaudio
 from .base import Draft, Provider, is_suspended, read_text
 from .drm import VENDORS, _link, _pcie_chain
 
@@ -62,20 +63,15 @@ _HDA_CODEC = re.compile(r"hdaudioC(\d+)D\d+")
 
 def _hdmi_audio(node: pathlib.Path) -> bool:
     """Whether this sound controller's codecs are all HDMI or DisplayPort,
-    as Devices tells a graphics card's sound: its ALSA cards are the
-    `hdaudioC<card>D<n>` under its node, their codecs in /proc/asound."""
+    as Devices tells a graphics card's sound. Named without waking them
+    (`hdaudio`); an old dump's, by the ALSA cards of the `hdaudioC<card>D<n>`
+    under its node."""
     try:
-        cards = {m.group(1) for child in node.iterdir()
-                 if (m := _HDA_CODEC.fullmatch(child.name))}
+        cards = sorted({m.group(1) for child in node.iterdir()
+                        if (m := _HDA_CODEC.fullmatch(child.name))})
     except OSError:
         return False
-    codecs = []
-    for card in sorted(cards):
-        for path in sorted(glob.glob(os.path.join(
-                sysroot.path(f"/proc/asound/card{card}"), "codec#*"))):
-            line = (read_text(sysroot.unrooted(path)) or "").split("\n", 1)[0]
-            if codec := line.partition(":")[2].strip():
-                codecs.append(codec)
+    codecs = hdaudio.under(node, cards)
     return bool(codecs) and all("HDMI" in codec for codec in codecs)
 
 
@@ -285,9 +281,4 @@ class PlatformInfo(Provider):
     @staticmethod
     def _codec() -> Optional[str]:
         """The board's sound codec. HDMI codecs belong to the graphics card."""
-        for path in sorted(glob.glob(os.path.join(sysroot.path("/proc/asound"), "card*", "codec#*"))):
-            first = (read_text(sysroot.unrooted(path)) or "").split("\n", 1)[0]
-            name = first.partition(":")[2].strip()
-            if name and "HDMI" not in name:
-                return name
-        return None
+        return next((name for name in hdaudio.all_codecs() if "HDMI" not in name), None)
