@@ -14,15 +14,16 @@ temporary folder.
   by opening the window without a screen for a few samples with a history
   (`--series N` to skip that).
 - **Size**: the file at its steady state, written for real tier by tier
-  (24 hours of a point a second, 30 days of a point a minute and a year of a
-  point an hour, for every series), with what each tier weighs. From that,
-  what the file grows by each day until it is full: the first day fills the
-  seconds; each day after adds a day of minutes and one of hours until the
-  30th, and one of hours until a year. Then it stays.
+  (the spans of `history_store.TIERS`: 6 hours of a point a second, 7 days
+  of a point a minute and a year of a point an hour, for every series), with
+  what each tier weighs. From that, what the file grows by each day until it
+  is full: the first day fills the seconds; each day after adds a day of
+  minutes and one of hours until the 7th, and one of hours until a year.
+  Then it stays.
 - **Writing**: a batch of the writer (`FLUSH_S` seconds of every series), on
   that full file, and a sweep (rolling up and letting go), mean and worst.
 - **Reading**: 4 hours from the seconds in 450 stretches (a big view at
-  900 px), 30 days from the minutes and a year from the hours.
+  900 px), 7 days from the minutes and a year from the hours.
 - **Memory** (`--memoria`): the window as the program runs it, sampling every
   second, over a full file with the series of a real session. Its memory
   (RSS) without the big view; with it open on the processor's usage; at
@@ -35,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import pathlib
 import random
@@ -146,19 +148,23 @@ def growth(tiers: dict[str, dict]) -> list[tuple[int, int, float]]:
     """What the file grows by each day until it is full, in bytes, as
     stretches of days that grow alike: (first day, last day, bytes a day).
     A tier that keeps K days fills over the first K, a K-th of itself a day;
-    the seconds keep one, so the first day fills them."""
+    one that keeps a day or less (the seconds: 6 hours) fills on the first."""
+    def days(tier: dict) -> int:
+        return max(1, math.ceil(tier["keep_s"] / DAY))
+
     stretches, first = [], 1
-    for last in sorted({round(t["keep_s"] / DAY) for t in tiers.values()}):
-        per_day = sum(t["bytes"] / (t["keep_s"] / DAY) for t in tiers.values()
-                      if t["keep_s"] / DAY >= last)
+    for last in sorted({days(t) for t in tiers.values() if t["keep_s"] > 0}):
+        per_day = sum(t["bytes"] / days(t) for t in tiers.values()
+                      if t["keep_s"] > 0 and days(t) >= last)
         stretches.append((first, last, per_day))
         first = last + 1
     return stretches
 
 
 def _kept(keep_s: int) -> str:
-    days = keep_s / DAY
-    return "24 h" if days == 1 else f"{days:g} days"
+    if keep_s <= DAY:
+        return f"{keep_s / 3600:g} h"
+    return f"{keep_s / DAY:g} days"
 
 
 def _days(first: int, last: int) -> str:
@@ -230,7 +236,7 @@ def size_and_speed(series: int, counted: bool) -> dict:
 
         reader = _bare_store(path, clock, "read")
         reads = {}
-        for name, span in (("4 h", 4 * 3600), ("30 days", 30 * DAY), ("a year", 364 * DAY)):
+        for name, span in (("4 h", 4 * 3600), ("7 days", 7 * DAY), ("a year", 364 * DAY)):
             mean, worst = timed(lambda: reader.read("series/0", "%", NOW - span, NOW, 450), 10)
             got = len(reader.read("series/0", "%", NOW - span, NOW, 450).buckets)
             reads[name] = (mean, worst)

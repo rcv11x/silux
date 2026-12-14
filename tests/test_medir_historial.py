@@ -17,14 +17,20 @@ DAY = 24 * 3600
 class TestWhatADayAdds(unittest.TestCase):
 
     def test_each_tier_fills_over_what_it_keeps(self):
-        # A byte a point: 86 400 for a day of seconds, 43 200 for 30 days of
-        # minutes, 8 760 for a year of hours.
+        # A byte a point: 21 600 for the 6 hours of seconds, which fill on
+        # the first day, 10 080 for 7 days of minutes, 8 760 for a year of
+        # hours (the spans decided on 13 December).
         tiers = {t.table: {"bytes": t.keep // t.step, "keep_s": t.keep} for t in TIERS}
         self.assertEqual(medir.growth(tiers), [
-            (1, 1, 86_400 + 1_440 + 24),
-            (2, 30, 1_440 + 24),
-            (31, 365, 24),
+            (1, 1, 21_600 + 1_440 + 24),
+            (2, 7, 1_440 + 24),
+            (8, 365, 24),
         ])
+
+    def test_a_tier_that_keeps_nothing_adds_nothing(self):
+        tiers = {"seconds": {"bytes": 100, "keep_s": DAY},
+                 "hours": {"bytes": 0, "keep_s": 0}}
+        self.assertEqual(medir.growth(tiers), [(1, 1, 100.0)])
 
     def test_the_days_add_up_to_the_full_file(self):
         tiers = {"seconds": {"bytes": 110e6, "keep_s": DAY},
