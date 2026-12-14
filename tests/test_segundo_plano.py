@@ -93,6 +93,83 @@ class TestLaOrden(unittest.TestCase):
         self.assertEqual(resultados, [])
 
 
+# Cancelled before its thread reaches `Popen`: the report's preview closed as
+# its annex starts. `cancel` found no process to kill, waited five seconds and
+# returned; the thread then started the annex anyway, and the dialog, deleted
+# with it still running, took the QThread with it: Qt aborts the whole process
+# («QThread: Destroyed while thread is still running»). It killed suite
+# workers in `test_no_growth` and `test_report_preview` under load. `Popen`
+# waits here until `cancel` has returned, which is that moment every time;
+# in a child process, because what is checked is that it doesn't abort.
+CANCELLED_BEFORE_IT_STARTS = """
+import subprocess, sys, threading
+import shiboken6
+from PySide6.QtCore import QCoreApplication, QObject
+from silux.ui import background
+
+app = QCoreApplication([])
+reached, cancelled = threading.Event(), threading.Event()
+real_popen = subprocess.Popen
+
+def popen_after_cancel(*args, **kwargs):
+    reached.set()
+    cancelled.wait(10)
+    return real_popen(*args, **kwargs)
+
+background.subprocess.Popen = popen_after_cancel
+parent = QObject()
+job = background.BackgroundCommand(
+    [sys.executable, "-c", "import time; time.sleep(30)"], parent=parent)
+job.start()
+reached.wait(10)
+job.cancel()
+cancelled.set()
+shiboken6.delete(parent)
+print("survived", flush=True)
+"""
+
+
+@unittest.skipIf(QApplication is None, "sin PySide6")
+class TestCancelledBeforeItStarts(unittest.TestCase):
+
+    def test_the_window_that_goes_doesnt_take_the_process_with_it(self):
+        import subprocess
+        env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+        done = subprocess.run([sys.executable, "-c", CANCELLED_BEFORE_IT_STARTS],
+                              cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                              env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr[-1500:])
+        self.assertIn("survived", done.stdout)
+
+    def test_nor_does_the_command_run_on_after_it(self):
+        """Cancelled before it started, the command is not left running."""
+        import subprocess
+        import threading
+
+        from silux.ui import background
+
+        reached, cancelled = threading.Event(), threading.Event()
+        started = []
+        real_popen = subprocess.Popen
+
+        def popen_after_cancel(*args, **kwargs):
+            reached.set()
+            cancelled.wait(10)
+            process = real_popen(*args, **kwargs)
+            started.append(process)
+            return process
+
+        job = background.BackgroundCommand([sys.executable, "-c", "import time; time.sleep(30)"])
+        with mock.patch.object(background.subprocess, "Popen", popen_after_cancel):
+            job.start()
+            self.assertTrue(reached.wait(10))
+            job.cancel()
+            cancelled.set()
+            self.assertTrue(job.wait(10000))
+        for process in started:
+            self.assertIsNotNone(process.poll(), "the command was left running")
+
+
 @unittest.skipIf(QApplication is None, "sin PySide6")
 class TestInstalarElAyudante(unittest.TestCase):
 
