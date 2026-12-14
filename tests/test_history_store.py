@@ -242,6 +242,32 @@ class TestHowLongItKeeps(StoreTest):
         # Two hours back: past the seconds kept, read from the minutes.
         self.assertEqual(store.read("cpu/usage", "%", NOW - 2 * 3600, NOW, 100).step, 60)
 
+    def test_a_view_of_its_span_is_read_from_that_tier(self):
+        # «7 días» asks a moment more than seven days back: still the
+        # minutes, not the hours (a reviewer saw it read the hours).
+        store = self.store()
+        self.assertEqual(store.read("cpu/usage", "%", NOW - 7 * 86400 - 1, NOW, 100).step, 60)
+        # With the hours set to keep nothing, the minutes still answer.
+        store.set_keeps({"hours": 0})
+        self.assertEqual(store.read("cpu/usage", "%", NOW - 30 * 86400, NOW, 100).step, 60)
+
+    def test_a_tier_holding_less_than_its_span_is_filled_from_the_next(self):
+        # Two hours of a series, then the seconds lengthened from 1 to 6
+        # hours: the seconds hold one hour, the minutes the other, and a
+        # view of 2 hours has both.
+        store = self.store()
+        store.set_keeps({"seconds": 3600})
+        for back in range(2 * 3600, 0, -1):
+            store.record("cpu/usage", "%", 50.0, NOW - back)
+        store.close()
+        later = HistoryStore(self.folder, clock=self.clock)
+        self.addCleanup(later.close)
+        later.set_keeps({"seconds": 6 * 3600})
+        read = later.read("cpu/usage", "%", NOW - 2 * 3600, NOW, 120)
+        self.assertEqual(read.step, 1)
+        self.assertLess(read.buckets[0].at, NOW - 3600 - 60)
+        self.assertEqual(sum(b.n for b in read.buckets), 2 * 3600)
+
 
 class TestTheCap(StoreTest):
     """Past the cap, the oldest go: the hours first, then the minutes, and
@@ -260,6 +286,8 @@ class TestTheCap(StoreTest):
         cap = full // 3
         with mock.patch.object(history_store, "CAP_BYTES", cap):
             store.close()
+        # Settings says what the cap cut.
+        self.assertEqual(set(store.cut_by_cap), {"hours", "minutes", "seconds"})
         last_hour = int(NOW) - history_store.SECONDS_ALWAYS
         oldest_second = min(row[2] for row in self.rows("seconds"))
         # The hours and the minutes went, and the seconds down to their last
@@ -288,6 +316,15 @@ class TestClearingIt(StoreTest):
         store.record("cpu/usage", "%", 60.0, NOW)
         store.close()
         self.assertEqual([row[4] for row in self.rows("seconds")], [60.0])
+
+    def test_a_clear_that_failed_says_so(self):
+        # The disk full in the middle of it: the window mustn't say it went.
+        store = self.store()
+        with mock.patch.object(HistoryStore, "_clear", side_effect=sqlite3.OperationalError("full")):
+            self.assertFalse(store.clear())
+        self.assertEqual(store.mode, "off")
+        # And with no writer left, nothing waits for one.
+        self.assertFalse(store.flush_now())
 
     def test_what_it_takes_is_said(self):
         store = self.store()
