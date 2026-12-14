@@ -47,12 +47,13 @@ OLD_FILE_NAME = "historial.db"
 # as if nothing happened, so without the mark it would be used again.
 DAMAGED_MARK = FILE_NAME + ".dañada"
 SCHEMA_VERSION = 1
-# How often the writer takes what came, decided by the author on 13 December:
-# every minute, and every ten on battery or with the file on spinning disks,
-# charger or not. Each batch rewrites a page per series and tier: at 5 s,
-# a window wrote 4.6 GB a day for 29 series (measured on 14 December). A
+# How often the writer takes what came: every five minutes (decided by the
+# author on 14 December), and every ten on battery or with the file on
+# spinning disks, charger or not. Each batch rewrites a page per series and
+# tier: at 5 s a window wrote 4.6 GB a day for 29 series, and at 300 s it
+# wrote 3.4 times less than at 60 (20 minutes measured on 14 December). A
 # view reads what still waits in memory too, so it isn't behind.
-FLUSH_S = 60.0
+FLUSH_S = 300.0
 SLOW_FLUSH_S = 600.0
 # How often the tiers are rolled up and the old points let go.
 SWEEP_S = 600.0

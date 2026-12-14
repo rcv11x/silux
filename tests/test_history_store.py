@@ -291,14 +291,15 @@ class TestHowLongItKeeps(StoreTest):
 
 class TestHowOftenItWrites(StoreTest):
     """Decided on 13 December: every minute, and every ten on battery or
-    with the file on spinning disks. At every 5 s a window wrote 4.6 GB a
-    day for 29 series (14 December)."""
+    with the file on spinning disks; on 14 December, every five minutes, as
+    each batch rewrites a page per series (a 20-minute measure wrote 3.4
+    times less). At every 5 s a window wrote 4.6 GB a day for 29 series."""
 
-    def test_every_minute_and_every_ten(self):
-        self.assertEqual((history_store.FLUSH_S, history_store.SLOW_FLUSH_S), (60.0, 600.0))
+    def test_every_five_minutes_and_every_ten(self):
+        self.assertEqual((history_store.FLUSH_S, history_store.SLOW_FLUSH_S), (300.0, 600.0))
         store = self.store()
         store._spinning = False
-        self.assertEqual(store.flush_interval(), 60.0)
+        self.assertEqual(store.flush_interval(), 300.0)
         store.set_on_battery(True)
         self.assertEqual(store.flush_interval(), 600.0)
         store.set_on_battery(False)
