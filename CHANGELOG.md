@@ -28,6 +28,11 @@ que hace falta.
 - Sensores, en una APU de AMD: el contador del procesador (RAPL) dice dónde está la otra cuenta, el PPT, y la nota de `k10temp` dice que es un kernel más nuevo el que lo traería
 - Una salida que el kernel da por conectada sin datos del monitor (un conversor a VGA de la placa, un adaptador, un KVM) dice «sin datos del monitor (EDID)», y al pasar el ratón explica por qué tiene resolución
 - «Ver el anexo» ajusta las frases largas a la ventana
+- CPU avisa cuando el sistema (TLP, cpupower, un perfil de energía) tiene un procesador sin turbo por debajo de su base, como ya hacía con los que tienen turbo
+- Una tarjeta de red sin cable ya no sale con una velocidad de enlace
+- El fabricante de un módulo de memoria que la BIOS da en ceros ya no sale como si fuera un nombre
+- El anexo del informe ya no deja fuera archivos llenos de números en hexadecimal por parecerse a un número de serie: uno hecho solo de cifras se encontraba dentro de cualquier número largo
+- Sin pantalla (un servidor, una sesión por ssh), Silux sale en la terminal en vez de fallar; y si la ventana no se puede abrir, dice qué falta y cómo usar la terminal, sin una traza
 - Acerca de y la ventana de «Enviar» hablan en primera persona, como el README: el informe me llega a mí
 
 ## 2026.12.14 (2026-12-14)

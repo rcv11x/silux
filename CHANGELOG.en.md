@@ -10,7 +10,7 @@ versions in Spanish.
 
 ### ✨ Improved
 
-- "Copy as text", in the status bar: the page in sight, as the report writes it and always anonymous, to paste in a forum or a chat
+- "Copy as text", in the status bar: the page you're looking at, as the report writes it and always anonymous, to paste in a forum or a chat
 - In Devices → Sound, each graphics card's HDMI says which card it is ("HDMI · Radeon 780M") and where it is, on the card or in the processor: with two graphics cards, the rows no longer look the same
 
 ### 🐛 Fixed
@@ -20,6 +20,11 @@ versions in Spanish.
 - Sensors, on an AMD APU: the processor's counter (RAPL) says where the other count is, the PPT, and the `k10temp` note says it's a newer kernel that would bring it
 - An output the kernel considers connected with no monitor data (a board's VGA converter, an adapter, a KVM switch) says "no monitor data (EDID)", and its tooltip explains why it has a resolution
 - "Show appendix" wraps long sentences to the window
+- CPU now warns when the system (TLP, cpupower, a power profile) holds a processor without turbo below its base, as it already did for those with turbo
+- A network card with no cable no longer shows a link speed
+- A memory module whose maker the BIOS gives as zeros no longer shows them as a name
+- The report's appendix no longer leaves out files full of hexadecimal numbers for looking like a serial number: one made only of digits was found inside any long number
+- With no display (a server, an ssh session), Silux runs in the terminal instead of failing; and if the window can't open, it says what's missing and how to use the terminal, with no traceback
 - About and the "Send" window speak in the first person, like the README: the report comes to me
 
 ## 2026.12.14 (2026-12-14)
