@@ -189,6 +189,20 @@ class TestOnThePage(unittest.TestCase):
         self.assertFalse(grid._values[_("storage.field.life")].isVisibleTo(grid))
         self.assertIn(_("storage.na.life.family"), footer)
 
+    def test_the_note_names_smartmontools_database(self):
+        # The author's text (14 December): «drivedb.h» and «family» meant
+        # nothing to whoever reads the page; smartmontools' database does.
+        from silux import i18n
+
+        self.addCleanup(i18n.set_language, i18n.current())
+        for language, said in (
+                ("es", "Este modelo no está en la base de datos de smartmontools: "
+                       "no se sabe qué atributo guarda su vida."),
+                ("en", "This model isn't in smartmontools' drive database, so it's "
+                       "not known which attribute holds its remaining life.")):
+            i18n.set_language(language)
+            self.assertEqual(_("storage.na.life.family"), said)
+
     def test_a_known_family_says_which_drivedb(self):
         grid, _footer = self._footer(health(BX500, "CT240BX500SSD1", "M6CR056"))
         self.assertEqual(grid._values[_("storage.field.life")].text(),
