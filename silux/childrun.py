@@ -79,6 +79,19 @@ def run(module: str, argument: str,
 
     watcher = threading.Thread(target=watch, daemon=True)
     watcher.start()
+    # Its standard error, read meanwhile: read after its standard output,
+    # a child with more than a pipe holds (64 KiB) on it waited for room to
+    # write, and the parent for its result, until the time limit.
+    errors_read: list[str] = []
+
+    def drain() -> None:
+        try:
+            errors_read.append(child.stderr.read())
+        except (OSError, ValueError):
+            pass
+
+    drainer = threading.Thread(target=drain, daemon=True)
+    drainer.start()
     answer = None
     try:
         for line in child.stdout:
@@ -92,11 +105,11 @@ def run(module: str, argument: str,
                 answer = message["result"]
             elif on_message is not None:
                 on_message(message)
-        errors = child.stderr.read()
         child.wait()
     finally:
         finished.set()
         watcher.join(timeout=2)
+        drainer.join(timeout=2)
         child.stdout.close()
         child.stderr.close()
         if child.stdin is not None:
@@ -109,6 +122,7 @@ def run(module: str, argument: str,
 
         # Saved, and on to a report: a terminal showing it runs an escape
         # sequence.
+        errors = "".join(errors_read)
         return Outcome(detail=readable(errors).strip()[-2000:] or f"exit {child.returncode}")
     return Outcome(answer=answer)
 

@@ -33,6 +33,12 @@ def main() -> int:
         # These bytes on its error output, and no result.
         os.write(2, bytes.fromhex(plan["stderr"]))
         return 1
+    if "noisy" in plan:
+        # More on its error output than a pipe holds, before its result.
+        sys.stderr.write("warning\n" * (plan["noisy"] // 8))
+        sys.stderr.flush()
+        emit({"result": {"noisy": True}})
+        return 0
     asked = threading.Event()
     if plan.get("listens"):
         childrun.when_input_closes(asked.set)

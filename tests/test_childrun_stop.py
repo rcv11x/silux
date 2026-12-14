@@ -53,6 +53,15 @@ class TestStoppingAChild(unittest.TestCase):
         self.assertGreater(took, 0.35)
         self.assertLess(took, 3.0)
 
+    def test_a_child_that_writes_much_on_its_error_output_still_answers(self):
+        # Its standard error was read only after its standard output ended:
+        # past the pipe's 64 KiB the child waited for room to write, the
+        # parent for its result, and the test for the time limit.
+        began = time.monotonic()
+        outcome = childrun.run(CHILD, json.dumps({"noisy": 256 * 1024}), timeout_s=8)
+        self.assertEqual(outcome.answer, {"noisy": True})
+        self.assertLess(time.monotonic() - began, 5.0)
+
     def test_without_a_moment_it_is_killed_at_once_and_has_no_answer(self):
         outcome, _messages, took = _run({"listens": False}, 0.1)
         self.assertEqual(outcome, childrun.Outcome(cancelled=True))
