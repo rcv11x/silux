@@ -252,14 +252,8 @@ def dump(snapshot: Snapshot, style: Style) -> str:
                 # A key («cat.temperature»), translated as in the window.
                 lines.append(f"    {style.dim(_(category))}")
                 for sensor in sensors:
-                    digits = 0 if sensor.kind.value in ("fan", "energy") else (
-                        3 if sensor.kind.value == "voltage" else 1)
-                    value = (render.temperature(sensor.value)
-                             if sensor.kind is SensorKind.TEMPERATURE
-                             else render.cpu_clock(None, at_rest=True) if sensor.at_rest
-                             else f"{sensor.value:.{digits}f} {sensor.unit}".strip())
                     mark = style.warn(" ⚠") if sensor.alarm else ""
-                    lines.append(f"      {sensor.label:<22} {value:>13}{mark}")
+                    lines.append(f"      {sensor.label:<22} {_reading(sensor):>13}{mark}")
         lines.append("")
 
     if snapshot.driver_hints:
@@ -292,15 +286,23 @@ def sensors_text(snapshot: Snapshot, style: Style) -> str:
             # window and the report.
             lines.append(f"  {style.dim(_(category))}")
             for sensor in sensors:
-                digits = 3 if sensor.kind.value == "voltage" else 1
                 mark = style.warn(" ⚠") if sensor.alarm else ""
-                # A temperature through its format; the rest as it comes.
-                reading = (f"{render.temperature(sensor.value):>13}"
-                           if sensor.kind is SensorKind.TEMPERATURE
-                           else f"{render.cpu_clock(None, at_rest=True):>14}" if sensor.at_rest
-                           else f"{sensor.value:>10.{digits}f} {sensor.unit}")
-                lines.append(f"    {sensor.label:<24} {reading}{mark}")
+                lines.append(f"    {sensor.label:<24} {_reading(sensor):>14}{mark}")
     return "\n".join(lines)
+
+
+def _reading(sensor) -> str:
+    """A sensor's reading, as the dump and `--sensors` both write it: a
+    temperature through its format, a thread at rest said so, fans and
+    energy whole, voltages to the millivolt, the rest to one decimal.
+    `--sensors` had its own, and its fans came out «882.0 RPM»."""
+    if sensor.kind is SensorKind.TEMPERATURE:
+        return render.temperature(sensor.value)
+    if sensor.at_rest:
+        return render.cpu_clock(None, at_rest=True)
+    digits = 0 if sensor.kind.value in ("fan", "energy") else (
+        3 if sensor.kind.value == "voltage" else 1)
+    return f"{sensor.value:.{digits}f} {sensor.unit}".strip()
 
 
 def watch(collector: Collector, style: Style, interval: float,
