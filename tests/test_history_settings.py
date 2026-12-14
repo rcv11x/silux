@@ -169,5 +169,27 @@ class TestInTheWindow(unittest.TestCase):
             self.assertEqual(store.read("cpu/usage", "%", 0, 4e9, 10).buckets, [])
 
 
+class TestOnBattery(unittest.TestCase):
+
+    def test_the_window_tells_the_store(self):
+        import dataclasses
+
+        from silux.model import Battery
+
+        folder = _folder(self, "silux-history-battery-")
+        qt.app()
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        with pantalla.Ventana(snapshot) as window:
+            store = HistoryStore(folder)
+            store._spinning = False
+            window.keep_history(store)
+            window._on_sample(dataclasses.replace(
+                snapshot, batteries=(Battery(name="BAT0", status="bat.status.discharging"),)))
+            self.assertEqual(store.flush_interval(), history_store.SLOW_FLUSH_S)
+            window._on_sample(dataclasses.replace(
+                snapshot, batteries=(Battery(name="BAT0", status="bat.status.charging"),)))
+            self.assertEqual(store.flush_interval(), history_store.FLUSH_S)
+
+
 if __name__ == "__main__":
     unittest.main()

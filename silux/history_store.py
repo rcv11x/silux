@@ -37,9 +37,13 @@ log = logging.getLogger(__name__)
 
 FILE_NAME = "historial.db"
 SCHEMA_VERSION = 1
-# How often the writer takes what came: a few seconds' points per series in
-# one transaction.
-FLUSH_S = 5.0
+# How often the writer takes what came, decided by the author on 13 December:
+# every minute, and every ten on battery or with the file on spinning disks,
+# charger or not. Each batch rewrites a page per series and tier: at 5 s,
+# a window wrote 4.6 GB a day for 29 series (measured on 14 December). A
+# view reads what still waits in memory too, so it isn't behind.
+FLUSH_S = 60.0
+SLOW_FLUSH_S = 600.0
 # How often the tiers are rolled up and the old points let go.
 SWEEP_S = 600.0
 
@@ -115,6 +119,28 @@ _SCHEMA_V1 = [
 MIGRATIONS: dict[int, list[str]] = {1: _SCHEMA_V1}
 
 
+def on_spinning_disks(folder: pathlib.Path) -> bool:
+    """Whether the file in `folder` lives on spinning disks: any disk under
+    its mount with `queue/rotational` at 1 (a btrfs over several, an LVM or a
+    RAID count each disk). Where the disks can't be told (a network folder,
+    tmpfs, a layer Silux doesn't follow), as if it did: writing less often
+    is the side that can't hurt."""
+    from . import disktest, sysroot
+
+    place = disktest.where(folder)
+    if place is None or not place.disks:
+        return True
+    for disk in place.disks:
+        try:
+            rotational = pathlib.Path(sysroot.path(f"/sys/block/{disk}/queue/rotational")
+                                      ).read_text().strip()
+        except OSError:
+            return True
+        if rotational != "0":
+            return True
+    return False
+
+
 def _merge_sql(table: str) -> str:
     """Adds a summary to a stretch, weighting each mean by its count."""
     return (f"INSERT INTO {table} (series, t, low, mean, high, n) VALUES (?, ?, ?, ?, ?, ?) "
@@ -166,6 +192,10 @@ class HistoryStore:
         # Where the cap cut each tier last (seconds since the epoch), for
         # Settings to say a tier holds less than asked.
         self.cut_by_cap: dict[str, float] = {}
+        # What makes the writer wait ten minutes instead of one: the machine
+        # on battery (the window says), or the file on spinning disks.
+        self._on_battery = False
+        self._spinning = False
         # "write", "read" (another Silux writes, or a newer database) or
         # "off" (it couldn't be opened at all).
         self.mode = "off"
@@ -176,9 +206,22 @@ class HistoryStore:
             log.warning("history: off (%s)", exc)
             self.mode = "off"
         if self.mode == "write":
+            self._spinning = on_spinning_disks(self.path.parent)
             self._thread = threading.Thread(target=self._write_loop, name="silux-history",
                                             daemon=True)
             self._thread.start()
+
+    def flush_interval(self) -> float:
+        """How long the writer waits between batches now."""
+        return SLOW_FLUSH_S if self._on_battery or self._spinning else FLUSH_S
+
+    def set_on_battery(self, on_battery: bool) -> None:
+        """The machine runs on its battery (the window, from each sample):
+        a batch every ten minutes. The writer is woken on a change, to wait
+        the new interval from now."""
+        if on_battery != self._on_battery:
+            self._on_battery = on_battery
+            self._wake.set()
 
     # -- opening --------------------------------------------------------------
 
@@ -287,7 +330,7 @@ class HistoryStore:
         last_sweep = 0.0
         try:
             while True:
-                self._wake.wait(FLUSH_S)
+                self._wake.wait(self.flush_interval())
                 self._wake.clear()
                 stopping = self._stop.is_set()
                 with self._lock:
@@ -388,7 +431,7 @@ class HistoryStore:
                 (series, t, low, total / n, high, n)
                 for (series, t), (low, total, high, n) in merged.items()])
             if sweep:
-                self._roll_up(connection, now if final else now - 2 * FLUSH_S)
+                self._roll_up(connection, now if final else now - 2 * self.flush_interval())
                 for tier in TIERS:
                     connection.execute(f"DELETE FROM {tier.table} WHERE t < ?",
                                        (int(now) - self._keeps[tier.table],))

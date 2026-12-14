@@ -269,6 +269,40 @@ class TestHowLongItKeeps(StoreTest):
         self.assertEqual(sum(b.n for b in read.buckets), 2 * 3600)
 
 
+class TestHowOftenItWrites(StoreTest):
+    """Decided on 13 December: every minute, and every ten on battery or
+    with the file on spinning disks. At every 5 s a window wrote 4.6 GB a
+    day for 29 series (14 December)."""
+
+    def test_every_minute_and_every_ten(self):
+        self.assertEqual((history_store.FLUSH_S, history_store.SLOW_FLUSH_S), (60.0, 600.0))
+        store = self.store()
+        store._spinning = False
+        self.assertEqual(store.flush_interval(), 60.0)
+        store.set_on_battery(True)
+        self.assertEqual(store.flush_interval(), 600.0)
+        store.set_on_battery(False)
+        store._spinning = True
+        self.assertEqual(store.flush_interval(), 600.0)
+
+    def test_which_disks_spin(self):
+        from tests.arbol import arbol
+
+        mounts = ("/dev/nvme0n1p2 / btrfs rw 0 0\n"
+                  "/dev/sda1 /media/platos ext4 rw 0 0\n"
+                  "tmpfs /tmp tmpfs rw 0 0\n")
+        files = {"/proc/mounts": mounts, "/proc/self/mounts": mounts,
+                 "/sys/block/nvme0n1/queue/rotational": "0\n",
+                 "/sys/block/sda/queue/rotational": "1\n"}
+        folders = ["/sys/block/nvme0n1/nvme0n1p2", "/sys/block/sda/sda1",
+                   "/sys/class/block/nvme0n1p2", "/sys/class/block/sda1"]
+        with arbol(files, folders):
+            self.assertFalse(history_store.on_spinning_disks(pathlib.Path("/home/x/.local")))
+            self.assertTrue(history_store.on_spinning_disks(pathlib.Path("/media/platos/d")))
+            # What can't be told, as if it spun.
+            self.assertTrue(history_store.on_spinning_disks(pathlib.Path("/tmp/x")))
+
+
 class TestTheCap(StoreTest):
     """Past the cap, the oldest go: the hours first, then the minutes, and
     the seconds never within their last hour (decided on 13 December, at
