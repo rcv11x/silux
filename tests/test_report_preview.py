@@ -95,6 +95,12 @@ class TestReportPreview(unittest.TestCase):
         self.assertIn("\nsilux-annex ", "\n" + shown)
         self.assertTrue(dialog.report().endswith(shown))
         self.assertTrue(annex.find(dialog.report()).rstrip("\n") in shown)
+        # Its long sentences fit the window (the author, 12 December): read
+        # without scrolling sideways.
+        self.app.processEvents()
+        text = window.findChild(QPlainTextEdit)
+        self.assertGreater(max(len(line) for line in shown.splitlines()), 200)
+        self.assertEqual(text.horizontalScrollBar().maximum(), 0)
 
     def test_it_is_the_full_report(self):
         dialog = self.open_preview()

@@ -290,7 +290,8 @@ class ReportPreviewDialog(QDialog):
         text = QPlainTextEdit(window)
         text.setReadOnly(True)
         text.setFont(theme.mono_font())
-        text.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        # Its sentences, long, fit the window: read without scrolling sideways.
+        text.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         text.setPlainText(annex.section(block, reason).lstrip("\n"))
         layout.addWidget(text)
         window.resize(900, 650)
