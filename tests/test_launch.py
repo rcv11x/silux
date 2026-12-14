@@ -12,11 +12,12 @@ import os
 import pathlib
 import subprocess
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stderr
 from unittest import mock
 
-from silux import launch
+from silux import launch, options
 from silux.i18n import _
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -30,11 +31,137 @@ class TestTheDisplay(unittest.TestCase):
         self.assertFalse(launch.has_display({}))
         self.assertFalse(launch.has_display({"DISPLAY": ""}))
 
+    def test_a_qt_platform_that_needs_no_session(self):
+        """Whoever asks Qt for `offscreen` has somewhere to draw: the CI's
+        screenshot on Ubuntu 20.04, with no DISPLAY, went to the terminal."""
+        for platform in ("offscreen", "minimal", "vnc:size=800x600", "eglfs", "linuxfb",
+                         "wayland;offscreen"):
+            with self.subTest(platform=platform):
+                self.assertTrue(launch.has_display({"QT_QPA_PLATFORM": platform}))
+        for platform in ("xcb", "wayland", "wayland-egl", "wayland;xcb", ""):
+            with self.subTest(platform=platform):
+                self.assertFalse(launch.has_display({"QT_QPA_PLATFORM": platform}))
+
+
+NO_DISPLAY = ("DISPLAY", "WAYLAND_DISPLAY", "QT_QPA_PLATFORM")
+
+
+def _without_a_display():
+    """The environment with no display at all; the suite runs with
+    QT_QPA_PLATFORM=offscreen, which is one."""
+    patch = mock.patch.dict(os.environ)
+    patch.start()
+    for name in NO_DISPLAY:
+        os.environ.pop(name, None)
+    return patch
+
+
+class TestTheOptionsDecideFirst(unittest.TestCase):
+    """What is asked for decides before the display: an option only the
+    window has goes to the window, one only the terminal has to the
+    terminal, and the two together are an error that does nothing."""
+
+    def _main(self, argv, environ=None):
+        patch = _without_a_display()
+        self.addCleanup(patch.stop)
+        os.environ.update(environ or {})
+        err = io.StringIO()
+        with mock.patch("silux.cli.main", return_value=0) as terminal, \
+                mock.patch("silux.ui.app.main", return_value=0) as window, \
+                redirect_stderr(err):
+            code = launch.main(argv)
+        return code, terminal, window, err.getvalue()
+
+    def test_the_window_options_are_the_windows(self):
+        from silux.ui import app
+        parser = app.build_parser()
+        written = {s for a in parser._actions for s in a.option_strings}
+        self.assertEqual(written, options.WINDOW_OPTIONS | options.HELP_OPTIONS)
+
+    def test_a_window_option_with_no_display_is_the_windows(self):
+        """`--page` with no display went to the terminal, which said
+        «unrecognized arguments»; with nowhere to draw, the clear message."""
+        code, terminal, window, said = self._main(["--page", "CPU"])
+        terminal.assert_not_called()
+        window.assert_not_called()
+        self.assertEqual(code, 1)
+        self.assertIn(_("launch.noqt").format(error=_("launch.window.nodisplay")), said)
+        self.assertNotIn("Traceback", said)
+
+    def test_with_offscreen_the_window_opens(self):
+        code, terminal, window, _said = self._main(["--page", "CPU"],
+                                                   {"QT_QPA_PLATFORM": "offscreen"})
+        terminal.assert_not_called()
+        window.assert_called_once_with(["--page", "CPU"])
+
+    def test_a_terminal_option_with_a_display_is_the_terminals(self):
+        code, terminal, window, said = self._main(["--json"], {"DISPLAY": ":0"})
+        window.assert_not_called()
+        terminal.assert_called_once_with(["--json"])
+        self.assertNotIn(_("launch.nodisplay"), said)
+
+    def test_window_and_terminal_together_is_an_error_that_does_nothing(self):
+        for environ in ({}, {"DISPLAY": ":0"}):
+            with self.subTest(environ=environ):
+                code, terminal, window, said = self._main(
+                    ["--screenshot", "/tmp/s.png", "--json"], environ)
+                self.assertEqual(code, 2)
+                terminal.assert_not_called()
+                window.assert_not_called()
+                self.assertIn(_("launch.mixed").format(window="--screenshot",
+                                                       terminal="--json"), said)
+
+    def test_the_terminal_refuses_them_too(self):
+        """The AppImage sends `--report …` straight to the terminal, without
+        going through here: the terminal says the same."""
+        from silux import cli
+        err, out = io.StringIO(), io.StringIO()
+        with redirect_stderr(err), mock.patch("sys.stdout", out):
+            code = cli.main(["--json", "--captura", "s.png", "--compact", "--watch"])
+        self.assertEqual(code, 2)
+        self.assertEqual(out.getvalue(), "")
+        self.assertIn(_("launch.mixed").format(window="--captura, --compact",
+                                               terminal="--json, --watch"), err.getvalue())
+
+    def test_the_window_refuses_them_too(self):
+        """`python3 -m silux.ui.app` doesn't go through here."""
+        from silux.ui import app
+        err = io.StringIO()
+        with redirect_stderr(err), mock.patch.object(app, "build_app") as build:
+            code = app.main(["--page", "CPU", "--report"])
+        self.assertEqual(code, 2)
+        build.assert_not_called()
+        self.assertIn(_("launch.mixed").format(window="--page", terminal="--report"),
+                      err.getvalue())
+
+    def test_as_argparse_reads_them_and_written_as_they_came(self):
+        window, terminal = options.sides(["--scr=a.png", "--page", "--json", "--sections",
+                                          "cpu", "--help", "--", "--dark"])
+        self.assertEqual((window, terminal), (["--scr", "--page"], ["--json", "--sections"]))
+
+
+class TestTheCIScreenshot(unittest.TestCase):
+
+    def test_offscreen_with_no_display_takes_it(self):
+        """The CI's step on Ubuntu 20.04: no DISPLAY, QT_QPA_PLATFORM=offscreen,
+        `--screenshot … --page Inicio`. It went to the terminal and failed."""
+        with tempfile.TemporaryDirectory() as tmp:
+            png = pathlib.Path(tmp) / "s.png"
+            env = {k: v for k, v in os.environ.items() if k not in NO_DISPLAY}
+            env.update(QT_QPA_PLATFORM="offscreen", XDG_CONFIG_HOME=tmp, XDG_DATA_HOME=tmp,
+                       XDG_CACHE_HOME=tmp, XDG_STATE_HOME=tmp)
+            done = subprocess.run([sys.executable, "-m", "silux.launch", "--anonymous",
+                                   "--screenshot", str(png), "--page", "Inicio",
+                                   "--samples", "1"],
+                                  cwd=ROOT, env=env, capture_output=True, text=True, timeout=180)
+            self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+            self.assertGreater(png.stat().st_size if png.exists() else 0, 0, done.stderr[-2000:])
+
 
 class TestWithoutADisplay(unittest.TestCase):
 
     def _run(self, *args):
-        env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+        env = {k: v for k, v in os.environ.items() if k not in NO_DISPLAY}
         code = ("import sys\n"
                 "from silux import launch\n"
                 "try:\n"
@@ -53,8 +180,8 @@ class TestWithoutADisplay(unittest.TestCase):
 
     def test_with_no_option_it_says_so_and_goes_to_the_terminal(self):
         with mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop("DISPLAY", None)
-            os.environ.pop("WAYLAND_DISPLAY", None)
+            for name in NO_DISPLAY:
+                os.environ.pop(name, None)
             with mock.patch("silux.cli.main", return_value=0) as terminal:
                 err = io.StringIO()
                 with redirect_stderr(err):

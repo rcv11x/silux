@@ -15,8 +15,21 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from typing import Iterable, Optional
 
 from .i18n import _
+
+# The window's options, Spanish aliases included. Written here, not read
+# from `ui/app.py`'s parser, because that module loads Qt as it is imported,
+# and choosing between the window and the terminal must not need Qt. A test
+# checks them against the window's parser.
+WINDOW_OPTIONS = frozenset((
+    "--interval", "--dark", "--light", "--compact", "--accent", "--font-scale", "--size",
+    "--anonymous", "--screenshot", "--samples", "--page", "--tab", "--welcome",
+    "--intervalo", "--oscuro", "--claro", "--compacto", "--letra", "--tamano", "--anonimo",
+    "--captura", "--muestras", "--pagina", "--pestana"))
+# What every `Parser` has, the window's and the terminal's.
+HELP_OPTIONS = frozenset(("-h", "--help", "--ayuda"))
 
 
 class _Format(argparse.RawDescriptionHelpFormatter):
@@ -38,6 +51,7 @@ class Parser(argparse.ArgumentParser):
         super().__init__(prog=prog, description=description, epilog=epilog or None,
                          formatter_class=_Format, add_help=False)
         self._optionals.title = _("cli.options")
+        # HELP_OPTIONS.
         self.add_argument("-h", "--help", action="help", help=_("cli.help"))
         self.add_argument("--ayuda", action="help", help=argparse.SUPPRESS)
 
@@ -61,6 +75,51 @@ class Parser(argparse.ArgumentParser):
         stays as argparse wrote it."""
         self.print_usage(sys.stderr)
         self.exit(2, f"{self.prog}: {_('cli.error')}: {message}\n")
+
+
+def terminal_options() -> frozenset[str]:
+    """The terminal's options, Spanish aliases included, from its parser."""
+    from .cli import build_parser
+
+    return frozenset(s for action in build_parser()._actions for s in action.option_strings)
+
+
+def _named(name: str, known: Iterable[str]) -> bool:
+    """Whether `name` is one of `known` as argparse reads it: the whole name,
+    or a prefix only one of them starts with."""
+    known = tuple(known)
+    return name in known or sum(option.startswith(name) for option in known) == 1
+
+
+def sides(argv: Iterable[str]) -> tuple[list[str], list[str]]:
+    """The options in `argv` only the window has and those only the
+    terminal has, each as it was written (without its `=value`). One both
+    have, `--help`, is neither; after `--`, nothing is an option."""
+    terminal = terminal_options() - HELP_OPTIONS
+    window_only, terminal_only = WINDOW_OPTIONS - terminal, terminal - WINDOW_OPTIONS
+    for_window: list[str] = []
+    for_terminal: list[str] = []
+    for token in argv:
+        if token == "--":
+            break
+        if not token.startswith("--"):
+            continue
+        name = token.split("=", 1)[0]
+        in_window, in_terminal = _named(name, window_only), _named(name, terminal_only)
+        if in_window and not in_terminal:
+            for_window.append(name)
+        elif in_terminal and not in_window:
+            for_terminal.append(name)
+    return for_window, for_terminal
+
+
+def mixed(window: list[str], terminal: list[str]) -> Optional[str]:
+    """What to say when the window's options and the terminal's come
+    together, or None. Nothing is run then: neither does half of it."""
+    if not (window and terminal):
+        return None
+    return _("launch.mixed").format(window=", ".join(dict.fromkeys(window)),
+                                    terminal=", ".join(dict.fromkeys(terminal)))
 
 
 def how_to_call() -> tuple[str, str]:

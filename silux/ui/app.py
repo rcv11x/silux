@@ -2754,6 +2754,13 @@ def close_on_signals(app, window) -> None:
 def main(argv: Optional[list[str]] = None) -> int:
     import signal
 
+    from ..options import mixed, sides
+
+    i18n.set_language(prefs_module.load().language)
+    refused = mixed(*sides(sys.argv[1:] if argv is None else argv))
+    if refused:
+        print(refused, file=sys.stderr)
+        return 2
     # Until the window exists, a signal just ends it.
     for number in (signal.SIGINT, signal.SIGTERM):
         signal.signal(number, _exit_before_the_window)

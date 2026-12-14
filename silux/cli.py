@@ -434,7 +434,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     # The interface's language, the one chosen in Settings: the help and the
     # report come out in it.
     from . import i18n, settings
+    from .options import mixed, sides
     i18n.set_language(settings.load().language)
+    # The AppImage sends what starts with a terminal option straight here.
+    refused = mixed(*sides(sys.argv[1:] if argv is None else argv))
+    if refused:
+        print(refused, file=sys.stderr)
+        return 2
     parser = build_parser()
     args = parser.parse_args(argv)
 

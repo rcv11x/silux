@@ -5,9 +5,13 @@ Qt as it is imported. On a server with no graphics libraries (a Proxmox, as
 root, with no desktop) `--help` died with a traceback, `ImportError:
 libGL.so.1`, before it could read the option. So, with no Qt here:
 
-- with no display (neither DISPLAY nor WAYLAND_DISPLAY), the terminal, with
-  a line saying so; `--help` is then the terminal's, with nothing graphic
-  loaded;
+- the options decide first: one only the window has (`--screenshot`,
+  `--page`…) goes to the window, with a display or without; one only the
+  terminal has, to the terminal; the two together, an error that runs
+  neither;
+- with none of them and no display (neither DISPLAY nor WAYLAND_DISPLAY,
+  nor a Qt platform that needs no session), the terminal, with a line
+  saying so; `--help` is then the terminal's, with nothing graphic loaded;
 - with a display, the window, once Qt is known to load; if it can't, what
   is missing and that the terminal works, never a traceback.
 
@@ -25,32 +29,56 @@ from .i18n import _
 
 HELP = ("-h", "--help", "--ayuda")
 
+# The Qt platforms for Linux and the BSDs that draw without an X11 or a
+# Wayland session: the plugins in qtbase's src/plugins/platforms (Qt 6.12.0)
+# other than xcb, wayland and those of other systems. Asked for with
+# QT_QPA_PLATFORM, as the CI and the screenshots do with `offscreen`.
+SESSIONLESS_PLATFORMS = frozenset((
+    "bsdfb", "directfb", "eglfs", "linuxfb", "minimal", "minimalegl", "offscreen",
+    "vkkhrdisplay", "vnc"))
+
 
 def has_display(environ: Optional[Mapping[str, str]] = None) -> bool:
-    """Whether there is a screen to open a window on: an X11 or a Wayland
-    session."""
+    """Whether there is somewhere to open a window: an X11 or a Wayland
+    session, or a Qt platform asked for that needs neither.
+
+    QT_QPA_PLATFORM is a list of fallbacks separated by «;», each with its
+    options after «:» («vnc:size=800x600»): one that needs no session is
+    enough."""
     env = os.environ if environ is None else environ
-    return bool(env.get("DISPLAY") or env.get("WAYLAND_DISPLAY"))
+    if env.get("DISPLAY") or env.get("WAYLAND_DISPLAY"):
+        return True
+    asked = (entry.split(":", 1)[0].strip()
+             for entry in env.get("QT_QPA_PLATFORM", "").split(";"))
+    return any(platform in SESSIONLESS_PLATFORMS for platform in asked)
 
 
 def window_cannot_start() -> Optional[str]:
     """Why the window can't open here, or None. `qt_can_start` first: on a
-    processor without x86-64-v2, loading Qt kills the process."""
+    processor without x86-64-v2, loading Qt kills the process. With nowhere
+    to draw, Qt would abort with a core dump."""
     from .cli import qt_can_start, qt_missing_library
 
     if not qt_can_start():
         return _("launch.qt.unavailable")
+    if not has_display():
+        return _("launch.window.nodisplay")
     return qt_missing_library()
 
 
 def main(argv: Optional[list[str]] = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     from . import cli, i18n, settings
-    from .options import how_to_call
+    from .options import how_to_call, mixed, sides
 
     i18n.set_language(settings.load().language)
-    if not has_display():
-        if not any(arg in HELP for arg in argv):
+    for_window, for_terminal = sides(argv)
+    refused = mixed(for_window, for_terminal)
+    if refused:
+        print(refused, file=sys.stderr)
+        return 2
+    if for_terminal or (not for_window and not has_display()):
+        if not has_display() and not any(arg in HELP for arg in argv):
             print(_("launch.nodisplay"), file=sys.stderr)
         return cli.main(argv)
     missing = window_cannot_start()
