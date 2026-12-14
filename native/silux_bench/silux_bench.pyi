@@ -136,3 +136,7 @@ class DiskFile:
 def uring_error() -> Optional[int]:
     """The errno the kernel answers to making an io_uring ring, or None
     where there is one."""
+
+# A sum of the src/ the module was built from (build.rs): the suite checks
+# it is the tree it runs (tests/test_native_module_is_the_branchs.py).
+SOURCE: str

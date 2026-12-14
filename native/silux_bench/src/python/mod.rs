@@ -151,4 +151,8 @@ mod silux_bench {
     /// The least it can be told to leave.
     #[pymodule_export]
     const LEAST_FREE_MARGIN: u64 = crate::disk::target::LEAST_MARGIN;
+    /// A sum of the `src/` it was built from (`build.rs`): the suite checks
+    /// it is the tree it runs.
+    #[pymodule_export]
+    const SOURCE: &str = env!("SILUX_BENCH_SOURCE");
 }
