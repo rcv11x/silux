@@ -6,6 +6,22 @@ versions in Spanish.
 
 ---
 
+## Unreleased
+
+### ✨ Improved
+
+- "Copy as text", in the status bar: the page in sight, as the report writes it and always anonymous, to paste in a forum or a chat
+- In Devices → Sound, each graphics card's HDMI says which card it is ("HDMI · Radeon 780M") and where it is, on the card or in the processor: with two graphics cards, the rows no longer look the same
+
+### 🐛 Fixed
+
+- A SATA SSD's life comes from the attribute its family keeps it in, from smartmontools' drive database (the system's copy if it's newer than Silux's, and it says which). A WD Blue showed its whole life left after years of writing. A model that database doesn't know shows no "Life left", and says why
+- Silux no longer wakes the sound codecs to learn their names: it reads them from sysfs. On a hybrid laptop, reading them woke the dedicated graphics card too
+- Sensors, on an AMD APU: the processor's counter (RAPL) says where the other count is, the PPT, and the `k10temp` note says it's a newer kernel that would bring it
+- An output the kernel considers connected with no monitor data (a board's VGA converter, an adapter, a KVM switch) says "no monitor data (EDID)", and its tooltip explains why it has a resolution
+- "Show appendix" wraps long sentences to the window
+- About and the "Send" window speak in the first person, like the README: the report comes to me
+
 ## 2026.12.14 (2026-12-14)
 
 ### 🐛 Fixed

@@ -14,6 +14,22 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### ✨ Mejoras
+
+- «Copiar como texto», en la barra de estado: la página que se ve, como la escribe el informe y siempre anónima, para pegarla en un foro o en un chat
+- En Dispositivos → Sonido, el HDMI de cada gráfica dice cuál es («HDMI · Radeon 780M») y dónde está, en la gráfica o en el procesador: con dos gráficas, las filas ya no salen iguales
+
+### 🐛 Arreglos
+
+- La vida de un SSD SATA sale del atributo que su familia usa para ella, según la base de datos de smartmontools (la del sistema si es más nueva que la de Silux, y dice cuál). Un WD Blue salía con la vida entera después de años de escritura. Un modelo que esa base de datos no conoce sale sin «Vida restante», y dice por qué
+- Silux ya no despierta los códecs de sonido para saber su nombre: lo lee de sysfs. En un portátil híbrido, leerlo despertaba también la gráfica dedicada
+- Sensores, en una APU de AMD: el contador del procesador (RAPL) dice dónde está la otra cuenta, el PPT, y la nota de `k10temp` dice que es un kernel más nuevo el que lo traería
+- Una salida que el kernel da por conectada sin datos del monitor (un conversor a VGA de la placa, un adaptador, un KVM) dice «sin datos del monitor (EDID)», y al pasar el ratón explica por qué tiene resolución
+- «Ver el anexo» ajusta las frases largas a la ventana
+- Acerca de y la ventana de «Enviar» hablan en primera persona, como el README: el informe me llega a mí
+
 ## 2026.12.14 (2026-12-14)
 
 ### 🐛 Arreglos
