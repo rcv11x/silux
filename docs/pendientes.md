@@ -372,6 +372,25 @@ lo necesita.
 
 ## Datos que se leen mal o no se leen
 
+* **Un hilo «en reposo» con un 52,8 % de uso** · baja · la terminal de un
+  Ryzen 7 5800X3D (amd-pstate-epp, 14 de diciembre) dio «CPU11 en reposo» con
+  ese uso en la misma foto. Puede ser el momento de la foto (el uso es de la
+  ventana del muestreo y el reposo de la última lectura de la frecuencia),
+  pero «en reposo» con la mitad de un núcleo ocupado no es verdad. Mirar
+  qué decide el reposo de un hilo con amd-pstate activo y si el uso de esa
+  misma ventana tendría que poder quitárselo.
+* **Tres «Temperatura» a 16,8 °C** · baja · en una Gigabyte X570 AORUS ELITE
+  (it87), «Temperatura 1/2/3» dan 16,8 °C las tres, quietas: entradas del
+  chip sin nada conectado. Ver si se pueden reconocer como tales (el mismo
+  valor fijo en varias entradas sin etiqueta, o lo que diga el driver) y no
+  enseñarlas, con la regla general de los sensores de relleno
+  (`test_sensores_de_relleno`), nunca por modelo de placa.
+* **`--sensors --watch`: «Memoria → Uso» vacío** · baja · visto en un
+  5800X3D el 14 de diciembre; el informe sí da «RAM usada» e «Intercambio
+  usado». No se reproduce en la misma máquina (`--sensors --watch 2`, tres
+  vueltas, salen las dos filas): falta saber cómo se lanzó
+  (el tamaño de la terminal, si iba a un archivo, cuántas vueltas). Con 2c
+  de `servidores` (el redibujado en su sitio) puede cambiar.
 * `providers/drm.py` y `hwmon.py` · media · en las APU Phoenix y Hawk Point
   (SMU 13.0.4 y 13.0.11) el voltaje que amdgpu da como de la gráfica
   (`vddgfx`, `in0`) es `Voltage[0]`, el raíl VDD que comparte con los
