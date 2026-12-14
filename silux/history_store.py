@@ -13,8 +13,12 @@ memory. This keeps it in an SQLite file in the data folder
 - **It never breaks Silux.** The schema has a version (`PRAGMA
   user_version`); before migrating, a copy of the file is made. A database
   newer than this Silux is opened only to read. One that is damaged is set
-  aside (`historial.db.roto`) and a new one made: losing the history is
-  acceptable, Silux not starting isn't.
+  aside (`silux.db.roto`) and a new one made, with what could still be read
+  of the old one, table by table: losing the history is acceptable, Silux
+  not starting isn't.
+- **The file is `silux.db`**, the program's database (decided on 14
+  December): the history's tables today, others later; «Borrar» empties
+  only the history's.
 - **A gap stays a gap**: nothing is filled in or interpolated. A stretch with
   no point has no row.
 - **Nothing private**: a series is the charts' key ("cpu/usage",
@@ -35,7 +39,13 @@ from typing import Callable, NamedTuple, Optional
 
 log = logging.getLogger(__name__)
 
-FILE_NAME = "historial.db"
+FILE_NAME = "silux.db"
+# Its name until 14 December, in the branch only: taken over if found.
+OLD_FILE_NAME = "historial.db"
+# Left by the writer when it finds the file damaged: the next start rescues
+# what it can and sets the file aside. A file whose header still reads opens
+# as if nothing happened, so without the mark it would be used again.
+DAMAGED_MARK = FILE_NAME + ".dañada"
 SCHEMA_VERSION = 1
 # How often the writer takes what came, decided by the author on 13 December:
 # every minute, and every ten on battery or with the file on spinning disks,
@@ -121,6 +131,13 @@ _SCHEMA_V1 = [
 MIGRATIONS: dict[int, list[str]] = {1: _SCHEMA_V1}
 
 
+def _damaged(exc: sqlite3.Error) -> bool:
+    """Whether SQLite says the file is damaged (SQLITE_CORRUPT, SQLITE_NOTADB),
+    by its message: `sqlite_errorcode` is Python 3.11, and the floor is 3.10."""
+    text = str(exc).lower()
+    return "malformed" in text or "not a database" in text
+
+
 def on_spinning_disks(folder: pathlib.Path) -> bool:
     """Whether the file in `folder` lives on spinning disks: any disk under
     its mount with `queue/rotational` at 1 (a btrfs over several, an LVM or a
@@ -203,6 +220,7 @@ class HistoryStore:
         self.mode = "off"
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            self._take_over_the_old_file()
             self.mode = self._prepare()
         except (OSError, sqlite3.Error) as exc:
             log.warning("history: off (%s)", exc)
@@ -227,19 +245,36 @@ class HistoryStore:
 
     # -- opening --------------------------------------------------------------
 
+    def _take_over_the_old_file(self) -> None:
+        """The branch's `historial.db`, with its WAL, becomes `silux.db` if
+        there is none yet."""
+        old = self.path.with_name(OLD_FILE_NAME)
+        if old == self.path or not old.exists() or self.path.exists():
+            return
+        for suffix in ("", "-wal", "-shm"):
+            source = old.with_name(OLD_FILE_NAME + suffix)
+            if source.exists():
+                os.replace(source, self.path.with_name(self.path.name + suffix))
+
     def _prepare(self) -> str:
-        """Takes the lock, sets the file aside if it's damaged, creates or
-        migrates it, and says whether this Silux writes or only reads."""
+        """Takes the lock, sets the file aside if it's damaged (rescuing what
+        still reads), creates or migrates it, and says whether this Silux
+        writes or only reads."""
         self._lock_file = open(self.path.with_name(FILE_NAME + ".lock"), "a+")
         try:
             fcntl.flock(self._lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             # Another Silux has it: it writes, this one reads.
             return "read" if self.path.exists() else "off"
+        mark = self.path.with_name(DAMAGED_MARK)
+        if mark.exists():
+            if self.path.exists():
+                self._rescue_and_set_aside("marked damaged by its writer")
+            mark.unlink(missing_ok=True)
         try:
             version = self._version()
         except sqlite3.DatabaseError as exc:
-            self._set_aside(exc)
+            self._rescue_and_set_aside(exc)
             version = self._version()
         if version > SCHEMA_VERSION:
             # A newer Silux made it: read it as it is, never migrate it back.
@@ -269,9 +304,69 @@ class HistoryStore:
         finally:
             connection.close()
 
-    def _set_aside(self, why: Exception) -> None:
+    def _rescue_and_set_aside(self, why) -> None:
+        """Before a damaged file is set aside, what can still be read of it
+        goes into a new one, table by table (decided by the author on 14
+        December): a damaged table loses what it couldn't give, the rest
+        nothing. Only the tables this version knows; rows go in as they are
+        read, so a table damaged half way keeps its first half."""
+        rescue = self.path.with_name(FILE_NAME + ".rescate")
+        for suffix in ("", "-wal", "-shm", "-journal"):
+            rescue.with_name(rescue.name + suffix).unlink(missing_ok=True)
+        saved = 0
+        try:
+            old = sqlite3.connect(self.path, timeout=5.0)
+            new = sqlite3.connect(rescue)
+        except sqlite3.Error as exc:
+            log.warning("history: nothing could be rescued (%s)", exc)
+            old = new = None
+        if old is not None and new is not None:
+            try:
+                for step in range(1, SCHEMA_VERSION + 1):
+                    with new:
+                        for statement in MIGRATIONS[step]:
+                            new.execute(statement)
+                        new.execute(f"PRAGMA user_version = {step}")
+                known = {name for (name,) in new.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'")}
+                try:
+                    tables = [name for (name,) in old.execute(
+                        "SELECT name FROM sqlite_master WHERE type = 'table'")]
+                except sqlite3.DatabaseError as exc:
+                    log.warning("history: its tables can't be listed (%s)", exc)
+                    tables = []
+                for table in tables:
+                    if table not in known:
+                        continue
+                    saved += self._rescue_table(old, new, table)
+            finally:
+                old.close()
+                new.close()
+        self._set_aside(why)
+        if saved:
+            os.replace(rescue, self.path)
+            log.warning("history: %d rows rescued", saved)
+        for suffix in ("", "-wal", "-shm", "-journal"):
+            rescue.with_name(rescue.name + suffix).unlink(missing_ok=True)
+
+    @staticmethod
+    def _rescue_table(old: sqlite3.Connection, new: sqlite3.Connection, table: str) -> int:
+        """The rows of `table` that still read, into `new`; how many."""
+        before = new.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+        try:
+            columns = len(old.execute(f"SELECT * FROM {table} LIMIT 0").description)
+            marks = ", ".join("?" * columns)
+            # Not `with new`: it would undo the rows read before a failure.
+            new.executemany(f"INSERT OR IGNORE INTO {table} VALUES ({marks})",
+                            old.execute(f"SELECT * FROM {table}"))
+        except sqlite3.DatabaseError as exc:
+            log.warning("history: %s rescued only in part (%s)", table, exc)
+        new.commit()
+        return new.execute(f"SELECT count(*) FROM {table}").fetchone()[0] - before
+
+    def _set_aside(self, why) -> None:
         """Moves a damaged file out of the way, with its WAL, as
-        `historial.db.roto` (numbered if one is already there)."""
+        `silux.db.roto` (numbered if one is already there)."""
         log.warning("history: damaged, set aside (%s)", why)
         target = self.path.with_name(FILE_NAME + ".roto")
         n = 1
@@ -286,7 +381,7 @@ class HistoryStore:
 
     def _migrate(self, version: int) -> None:
         """Takes the file from `version` to `SCHEMA_VERSION`, after copying
-        it (`historial.db.vN.copia`) if it held anything."""
+        it (`silux.db.vN.copia`) if it held anything."""
         connection = self._connect()
         try:
             if version > 0:
@@ -346,10 +441,13 @@ class HistoryStore:
                     for _what, _done, ok in asked:
                         ok.append(True)
                 except sqlite3.DatabaseError as exc:
-                    # Damaged under it (or the disk full): stop writing; the
-                    # next start sets it aside. The window goes on without
-                    # history, and what was asked says it failed.
+                    # Damaged under it (or the disk full): stop writing. The
+                    # window goes on without history, and what was asked
+                    # says it failed. Damaged, a mark for the next start to
+                    # rescue and set it aside; a full disk isn't that.
                     log.warning("history: writing failed, stopped (%s)", exc)
+                    if _damaged(exc):
+                        self._mark_damaged()
                     self.mode = "off"
                     return
                 finally:
@@ -361,6 +459,12 @@ class HistoryStore:
                     return
         finally:
             connection.close()
+
+    def _mark_damaged(self) -> None:
+        try:
+            self.path.with_name(DAMAGED_MARK).touch()
+        except OSError as exc:
+            log.warning("history: the damage couldn't be marked (%s)", exc)
 
     def _ask(self, what: str, timeout: float = 10.0) -> bool:
         """Has the writer do `what` now ("flush" or "clear") and waits for

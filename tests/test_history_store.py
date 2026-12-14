@@ -59,6 +59,26 @@ class TestItsFile(StoreTest):
                              history_store.SCHEMA_VERSION)
             self.assertEqual(connection.execute("PRAGMA journal_mode").fetchone()[0], "wal")
 
+    def test_it_is_silux_db(self):
+        """The whole program's database, a table for each thing (decided on
+        14 December, before it ships): not «historial.db»."""
+        self.assertEqual(FILE_NAME, "silux.db")
+        self.assertEqual(self.store().path, self.folder / "silux.db")
+
+    def test_a_history_db_from_before_is_taken_over(self):
+        """A machine that ran the branch before the rename keeps what it
+        had: the old file, with its WAL, becomes silux.db."""
+        with mock.patch.object(history_store, "FILE_NAME", "historial.db"):
+            old = self.store()
+            old.record("cpu/usage", "%", 7.0, NOW - 5)
+            old.close()
+        self.assertTrue((self.folder / "historial.db").exists())
+        store = self.store()
+        self.assertEqual(store.mode, "write")
+        self.assertFalse((self.folder / "historial.db").exists())
+        self.assertEqual([b.mean for b in store.read("cpu/usage", "%", NOW - 60, NOW, 60).buckets],
+                         [7.0])
+
     def test_a_point_is_written_by_second_with_its_extremes(self):
         store = self.store()
         store.record("cpu/usage", "%", 10.0, NOW - 30.2)
@@ -369,6 +389,24 @@ class TestClearingIt(StoreTest):
         store.close()
         self.assertEqual([row[4] for row in self.rows("seconds")], [60.0])
 
+    def test_only_its_own_tables(self):
+        """silux.db will hold more than the history (the tests, the
+        events): «Borrar» in Settings empties only the history's tables.
+        It already did; this keeps it so."""
+        store = self.store()
+        store.close()
+        with sqlite3.connect(self.folder / FILE_NAME) as connection:
+            connection.execute("CREATE TABLE events (t INTEGER, what TEXT)")
+            connection.execute("INSERT INTO events VALUES (1, 'kept')")
+        store = self.store()
+        store.record("cpu/usage", "%", 50.0, NOW - 5)
+        store.flush_now()
+        self.assertTrue(store.clear())
+        store.close()
+        self.assertEqual(self.rows("seconds"), [])
+        with sqlite3.connect(self.folder / FILE_NAME) as connection:
+            self.assertEqual(connection.execute("SELECT what FROM events").fetchall(), [("kept",)])
+
     def test_a_clear_that_failed_says_so(self):
         # The disk full in the middle of it: the window mustn't say it went.
         store = self.store()
@@ -400,6 +438,59 @@ class TestItNeverBreaksSilux(StoreTest):
         store.record("cpu/usage", "%", 1.0, NOW - 5)
         store.close()
         self.assertEqual(len(self.rows("seconds")), 1)
+
+    def _damage(self, table: str) -> None:
+        """Garbage over `table`'s root page, the rest of the file whole: the
+        file still opens, and reading that table fails."""
+        path = self.folder / FILE_NAME
+        with sqlite3.connect(path) as connection:
+            connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            page = connection.execute("PRAGMA page_size").fetchone()[0]
+            root = connection.execute(
+                "SELECT rootpage FROM sqlite_master WHERE name = ?", (table,)).fetchone()[0]
+        with open(path, "r+b") as file:
+            file.seek((root - 1) * page)
+            file.write(b"\xa5" * page)
+
+    def test_the_writer_marks_a_file_it_found_damaged(self):
+        """Damaged under the writer, it stops, and leaves a mark for the
+        next start to rescue it: a file whose header reads well opens as if
+        nothing happened."""
+        store = self.store()
+        malformed = sqlite3.DatabaseError("database disk image is malformed")
+        with mock.patch.object(HistoryStore, "_flush", side_effect=malformed):
+            self.assertFalse(store.flush_now())
+        self.assertEqual(store.mode, "off")
+        self.assertTrue((self.folder / history_store.DAMAGED_MARK).exists())
+
+    def test_a_full_disk_is_not_a_damaged_file(self):
+        store = self.store()
+        full = sqlite3.OperationalError("database or disk is full")
+        with mock.patch.object(HistoryStore, "_flush", side_effect=full):
+            self.assertFalse(store.flush_now())
+        self.assertFalse((self.folder / history_store.DAMAGED_MARK).exists())
+
+    def test_what_still_reads_is_rescued_before_setting_it_aside(self):
+        """Decided on 14 December: before a damaged file is set aside, what
+        can still be read of it is saved, table by table."""
+        store = self.store()
+        for second in range(120):
+            store.record("cpu/usage", "%", float(second), NOW - 120 + second)
+        store.close()
+        before = self.rows("seconds")
+        self.assertEqual(len(before), 120)
+        self._damage("hours")
+        (self.folder / history_store.DAMAGED_MARK).write_text("")
+        rescued = self.store()
+        self.assertEqual(rescued.mode, "write")
+        self.assertTrue((self.folder / f"{FILE_NAME}.roto").exists())
+        self.assertFalse((self.folder / history_store.DAMAGED_MARK).exists())
+        rescued.close()
+        self.assertEqual(self.rows("seconds"), before)
+        with sqlite3.connect(self.folder / FILE_NAME) as connection:
+            self.assertEqual(connection.execute("PRAGMA quick_check").fetchone()[0], "ok")
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0],
+                             history_store.SCHEMA_VERSION)
 
     def test_a_newer_file_is_only_read(self):
         store = self.store()
