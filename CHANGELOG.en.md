@@ -30,6 +30,7 @@ versions in Spanish.
 - About and the "Send" window speak in the first person, like the README: the report comes to me
 - Closing the report preview just as it starts making the appendix can no longer close Silux abruptly
 - In the terminal, "Maximum (silicon)" gives AMD's figure, as the window does; the driver, the governor and the energy preference each come with their name; and with `--sensors` the fans no longer show a decimal
+- Security: opening Silux from a folder holding Python files or libraries (Downloads, say) can no longer make it load them instead of its own
 
 ## 2026.12.14 (2026-12-14)
 

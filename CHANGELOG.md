@@ -38,6 +38,7 @@ que hace falta.
 - Acerca de y la ventana de «Enviar» hablan en primera persona, como el README: el informe me llega a mí
 - Cerrar la vista previa del informe justo cuando empieza a preparar el anexo ya no puede cerrar Silux de golpe
 - En la terminal, «Máxima (silicio)» da el dato de AMD, como la ventana; el driver, el gobernador y la preferencia de energía salen cada uno con su nombre; y con `--sensors` los ventiladores ya no llevan decimal
+- Seguridad: abrir Silux desde una carpeta con archivos de Python o bibliotecas (Descargas, por ejemplo) ya no puede hacer que los cargue en vez de los suyos
 
 ## 2026.12.14 (2026-12-14)
 
