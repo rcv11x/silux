@@ -125,11 +125,22 @@ told by what it publishes (its `subsystem` link, `idVendor`, `driver`,
 `class`), never by the shape of its folder's name: an I2C device «10-0050»
 looks like a USB one «6-8.1».
 
-**Language.** The interface is in neutral Spanish and English: 2793 keys,
+**Language.** The interface is in Spanish and English: 2797 keys,
 none untranslated. All text goes through `_()` with symbolic keys
 (`cpu.card.clocks`); never in a module constant, and `_` is never a
 throwaway variable. Logic never decides on translated text. Formatting
 lives only in `silux/render.py`.
+
+**Public text** (the app, the README, the CHANGELOG, SECURITY.md, the public
+docs and the terminal's messages) must be clear on first reading, get to
+the point and sound natural in both languages, as if a native speaker wrote
+it rather than translated it. Spanish means the Spanish of Spain, written
+naturally, as a good local translator would, yet easy to follow in Latin
+America: it addresses the user as «tú» and avoids words that read badly
+there (never «coger»; «equipo» for the computer). English is what a native
+speaker would actually say, not Spanish with English words. Read every new
+text aloud before showing it to the author: if a sentence sounds odd,
+rewrite it.
 
 **Commits.** Conventional Commits, in English: `type(area): short lowercase
 description`, a body only for the why. One logical change per commit, with
