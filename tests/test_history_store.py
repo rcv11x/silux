@@ -210,6 +210,96 @@ class TestByAge(StoreTest):
                 self.assertEqual(self.rows(tier.table), [])
 
 
+class TestHowLongItKeeps(StoreTest):
+    """Decided by the author on 13 December: 6 hours of seconds and 7 days
+    of minutes (176 MB for 29 series came down to 51), the hours a year;
+    each of the three can be changed in Settings."""
+
+    def test_the_decided_spans(self):
+        self.assertEqual([(t.table, t.keep) for t in history_store.TIERS],
+                         [("seconds", 6 * 3600), ("minutes", 7 * 24 * 3600),
+                          ("hours", 365 * 24 * 3600)])
+
+    def test_a_shorter_span_lets_the_older_points_go(self):
+        store = self.store()
+        for back in (30 * 60, 2 * 3600):
+            store.record("cpu/usage", "%", 50.0, NOW - back)
+        store.set_keeps({"seconds": 3600})
+        store.close()
+        self.assertEqual([row[2] for row in self.rows("seconds")], [int(NOW - 30 * 60)])
+
+    def test_a_span_of_nothing_keeps_nothing(self):
+        store = self.store()
+        store.set_keeps({"hours": 0})
+        store.record("cpu/usage", "%", 50.0, NOW - 2 * 3600)
+        store.close()
+        self.assertEqual(self.rows("hours"), [])
+        self.assertTrue(self.rows("minutes"))
+
+    def test_a_long_stretch_is_read_from_a_tier_that_still_keeps_it(self):
+        store = self.store()
+        store.set_keeps({"seconds": 3600})
+        # Two hours back: past the seconds kept, read from the minutes.
+        self.assertEqual(store.read("cpu/usage", "%", NOW - 2 * 3600, NOW, 100).step, 60)
+
+
+class TestTheCap(StoreTest):
+    """Past the cap, the oldest go: the hours first, then the minutes, and
+    the seconds never within their last hour (decided on 13 December, at
+    64 MB; a small one here)."""
+
+    def test_the_oldest_go_and_the_last_hour_of_seconds_stays(self):
+        store = self.store()
+        # Ten series, two hours each, a point a second: minutes and hours
+        # rolled up, more than the cap.
+        for series in range(10):
+            for back in range(2 * 3600, 0, -1):
+                store.record(f"cpu{series}/usage", "%", float(back % 97), NOW - back)
+        store.flush_now()
+        full = store.used_bytes()
+        cap = full // 3
+        with mock.patch.object(history_store, "CAP_BYTES", cap):
+            store.close()
+        last_hour = int(NOW) - history_store.SECONDS_ALWAYS
+        oldest_second = min(row[2] for row in self.rows("seconds"))
+        # The hours and the minutes went, and the seconds down to their last
+        # hour, which stays whole even past the cap (its quarters close in
+        # on it: within a minute).
+        self.assertEqual(self.rows("hours"), [])
+        self.assertLessEqual(len(self.rows("minutes")), 10)
+        self.assertLessEqual(oldest_second, last_hour)
+        self.assertGreaterEqual(oldest_second, last_hour - 60)
+        with sqlite3.connect(self.folder / FILE_NAME) as connection:
+            self.assertLess(HistoryStore._used(connection), full * 0.6)
+
+
+class TestClearingIt(StoreTest):
+
+    def test_everything_goes_and_it_keeps_writing(self):
+        store = self.store()
+        for second in range(600):
+            store.record("cpu/usage", "%", 50.0, NOW - 600 + second)
+        store.flush_now()
+        self.assertTrue(self.rows("seconds"))
+        store.clear()
+        for tier in history_store.TIERS:
+            self.assertEqual(self.rows(tier.table), [])
+        self.assertEqual(store.read("cpu/usage", "%", NOW - 600, NOW, 60).buckets, [])
+        store.record("cpu/usage", "%", 60.0, NOW)
+        store.close()
+        self.assertEqual([row[4] for row in self.rows("seconds")], [60.0])
+
+    def test_what_it_takes_is_said(self):
+        store = self.store()
+        empty = store.used_bytes()
+        for second in range(3600):
+            store.record("cpu/usage", "%", float(second % 100), NOW - 3600 + second)
+        store.flush_now()
+        self.assertGreater(store.used_bytes(), empty)
+        store.clear()
+        self.assertLessEqual(store.used_bytes(), empty)
+
+
 class TestItNeverBreaksSilux(StoreTest):
 
     def test_a_damaged_file_is_set_aside(self):

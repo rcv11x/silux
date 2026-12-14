@@ -53,11 +53,19 @@ class Tier(NamedTuple):
     keep: int
 
 
+# Decided by the author on 13 December 2026: 6 hours of seconds and 7 days
+# of minutes, which took 29 series from 176 MB to 51; the hours, a year. Each
+# can be changed in Settings (`HistoryStore.set_keeps`).
 TIERS = (
-    Tier("seconds", 1, 24 * 3600),
-    Tier("minutes", 60, 30 * 24 * 3600),
+    Tier("seconds", 1, 6 * 3600),
+    Tier("minutes", 60, 7 * 24 * 3600),
     Tier("hours", 3600, 365 * 24 * 3600),
 )
+# The most the file holds (decided the same night). Past it, a sweep lets the
+# oldest go: the hours first, then the minutes, never the last hour of
+# seconds.
+CAP_BYTES = 64 * 1024 * 1024
+SECONDS_ALWAYS = 3600
 
 # The units a series is kept in: the charts' base units. Sensors keep their
 # clocks in MHz, as `Sensor` has them: stored in Hz like the rest.
@@ -147,6 +155,13 @@ class HistoryStore:
         self._lock_file = None
         self._reader: Optional[sqlite3.Connection] = None
         self._ids: dict[tuple[str, str], int] = {}
+        # How long each tier keeps, by its table: the decided spans, or what
+        # Settings asks.
+        self._keeps = {tier.table: tier.keep for tier in TIERS}
+        # The writer's wake-up, and what it is asked to do now: write what
+        # waits, or clear the file. Each request is answered on `_done`.
+        self._wake = threading.Event()
+        self._asked: list[tuple[str, threading.Event]] = []
         # "write", "read" (another Silux writes, or a newer database) or
         # "off" (it couldn't be opened at all).
         self.mode = "off"
@@ -268,10 +283,16 @@ class HistoryStore:
         last_sweep = 0.0
         try:
             while True:
-                stopping = self._stop.wait(FLUSH_S)
+                self._wake.wait(FLUSH_S)
+                self._wake.clear()
+                stopping = self._stop.is_set()
+                with self._lock:
+                    asked, self._asked = self._asked, []
                 now = self._clock()
                 sweep = stopping or now - last_sweep >= SWEEP_S
                 try:
+                    if any(what == "clear" for what, _done in asked):
+                        self._clear(connection)
                     self._flush(connection, now, sweep, final=stopping)
                 except sqlite3.DatabaseError as exc:
                     # Damaged under it: stop writing; the next start sets it
@@ -279,12 +300,61 @@ class HistoryStore:
                     log.warning("history: writing failed, stopped (%s)", exc)
                     self.mode = "off"
                     return
+                finally:
+                    for _what, done in asked:
+                        done.set()
                 if sweep:
                     last_sweep = now
                 if stopping:
                     return
         finally:
             connection.close()
+
+    def _ask(self, what: str, timeout: float = 10.0) -> bool:
+        """Has the writer do `what` now ("flush" or "clear") and waits for
+        it; False if no writer runs here."""
+        if self.mode != "write" or self._thread is None:
+            return False
+        done = threading.Event()
+        with self._lock:
+            self._asked.append((what, done))
+        self._wake.set()
+        return done.wait(timeout)
+
+    def flush_now(self) -> bool:
+        """Writes what waits, now: what a measure or a test needs."""
+        return self._ask("flush")
+
+    def clear(self) -> bool:
+        """Lets the whole history go, from the file and from memory, and
+        gives the space back («Borrar» in Settings). False when this Silux
+        only reads (another one writes)."""
+        with self._lock:
+            self._pending = []
+        return self._ask("clear")
+
+    def _clear(self, connection: sqlite3.Connection) -> None:
+        with self._lock:
+            self._pending = []
+            with connection:
+                for tier in TIERS:
+                    connection.execute(f"DELETE FROM {tier.table}")
+                connection.execute("DELETE FROM rolled")
+            # Outside a transaction: the file and its WAL, back to their
+            # size.
+            connection.execute("VACUUM")
+            connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+
+    def set_keeps(self, keeps: dict[str, int]) -> None:
+        """How long each tier keeps, in seconds, by its table ("seconds",
+        "minutes", "hours"); 0 keeps nothing. The next sweep lets go of what
+        is older."""
+        for table, seconds in keeps.items():
+            if table in self._keeps:
+                self._keeps[table] = max(0, int(seconds))
+
+    def keeps(self) -> dict[str, int]:
+        return dict(self._keeps)
 
     def _flush(self, connection: sqlite3.Connection, now: float, sweep: bool,
                final: bool = False) -> None:
@@ -314,7 +384,8 @@ class HistoryStore:
                 self._roll_up(connection, now if final else now - 2 * FLUSH_S)
                 for tier in TIERS:
                     connection.execute(f"DELETE FROM {tier.table} WHERE t < ?",
-                                       (int(now) - tier.keep,))
+                                       (int(now) - self._keeps[tier.table],))
+                self._within_the_cap(connection, now)
             # Committed and let go of in one step: a read sees each point
             # in memory or in the file, never in both nor in neither.
             with self._lock:
@@ -323,6 +394,30 @@ class HistoryStore:
         except BaseException:
             connection.rollback()
             raise
+
+    @staticmethod
+    def _used(connection: sqlite3.Connection) -> int:
+        """The bytes the file's pages hold, without the free ones a delete
+        left (the file itself only shrinks with VACUUM)."""
+        pages = connection.execute("PRAGMA page_count").fetchone()[0]
+        free = connection.execute("PRAGMA freelist_count").fetchone()[0]
+        return (pages - free) * connection.execute("PRAGMA page_size").fetchone()[0]
+
+    def _within_the_cap(self, connection: sqlite3.Connection, now: float) -> None:
+        """Past `CAP_BYTES`, the oldest points go, a quarter of what is left
+        of a tier at a time: the hours first, then the minutes, and the
+        seconds never within their last hour."""
+        floors = {"hours": None, "minutes": None, "seconds": int(now) - SECONDS_ALWAYS}
+        for table in ("hours", "minutes", "seconds"):
+            for _turn in range(16):
+                if self._used(connection) <= CAP_BYTES:
+                    return
+                oldest = connection.execute(f"SELECT min(t) FROM {table}").fetchone()[0]
+                newest = int(now) if floors[table] is None else floors[table]
+                if oldest is None or oldest >= newest:
+                    break
+                cut = oldest + max(1, (newest - oldest) // 4)
+                connection.execute(f"DELETE FROM {table} WHERE t < ?", (cut,))
 
     def _series_id(self, connection: sqlite3.Connection, key: str, unit: str) -> int:
         found = self._ids.get((key, unit))
@@ -365,7 +460,7 @@ class HistoryStore:
         Stretches with no point aren't there."""
         unit, _factor = TO_BASE.get(unit, (unit, 1.0))
         age = self._clock() - start
-        tier = next((t for t in TIERS if age <= t.keep), TIERS[-1])
+        tier = next((t for t in TIERS if age <= self._keeps[t.table]), TIERS[-1])
         if self.mode == "off" or end <= start or buckets <= 0:
             return Read([], tier.step)
         width = max((end - start) / buckets, tier.step)
@@ -424,6 +519,31 @@ class HistoryStore:
             self._reader = self._connect(read_only=True)
         return self._reader
 
+    def used_bytes(self) -> int:
+        """What the points take in the file, without the space a delete
+        freed for the next ones; 0 when there is no file."""
+        if self.mode == "off" or not self.path.exists():
+            return 0
+        try:
+            return self._used(self._reading())
+        except sqlite3.Error:
+            return 0
+
+    def oldest(self) -> dict[str, Optional[float]]:
+        """How far back each tier reaches now, by its table: what Settings
+        says it keeps, which the cap can make shorter than asked."""
+        found: dict[str, Optional[float]] = {tier.table: None for tier in TIERS}
+        if self.mode == "off" or not self.path.exists():
+            return found
+        try:
+            connection = self._reading()
+            for tier in TIERS:
+                found[tier.table] = connection.execute(
+                    f"SELECT min(t) FROM {tier.table}").fetchone()[0]
+        except sqlite3.Error:
+            pass
+        return found
+
     def size_bytes(self) -> int:
         """What the file takes on disk, with its WAL."""
         total = 0
@@ -437,6 +557,7 @@ class HistoryStore:
     def close(self) -> None:
         """Writes what is left and lets the file go."""
         self._stop.set()
+        self._wake.set()
         if self._thread is not None:
             self._thread.join(timeout=10.0)
             self._thread = None
