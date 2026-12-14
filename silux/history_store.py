@@ -159,9 +159,13 @@ class HistoryStore:
         # Settings asks.
         self._keeps = {tier.table: tier.keep for tier in TIERS}
         # The writer's wake-up, and what it is asked to do now: write what
-        # waits, or clear the file. Each request is answered on `_done`.
+        # waits, or clear the file. Each request is answered on its Event,
+        # with True in its list when it went well.
         self._wake = threading.Event()
-        self._asked: list[tuple[str, threading.Event]] = []
+        self._asked: list[tuple[str, threading.Event, list]] = []
+        # Where the cap cut each tier last (seconds since the epoch), for
+        # Settings to say a tier holds less than asked.
+        self.cut_by_cap: dict[str, float] = {}
         # "write", "read" (another Silux writes, or a newer database) or
         # "off" (it couldn't be opened at all).
         self.mode = "off"
@@ -291,17 +295,20 @@ class HistoryStore:
                 now = self._clock()
                 sweep = stopping or now - last_sweep >= SWEEP_S
                 try:
-                    if any(what == "clear" for what, _done in asked):
+                    if any(what == "clear" for what, _done, _ok in asked):
                         self._clear(connection)
                     self._flush(connection, now, sweep, final=stopping)
+                    for _what, _done, ok in asked:
+                        ok.append(True)
                 except sqlite3.DatabaseError as exc:
-                    # Damaged under it: stop writing; the next start sets it
-                    # aside. The window goes on without history.
+                    # Damaged under it (or the disk full): stop writing; the
+                    # next start sets it aside. The window goes on without
+                    # history, and what was asked says it failed.
                     log.warning("history: writing failed, stopped (%s)", exc)
                     self.mode = "off"
                     return
                 finally:
-                    for _what, done in asked:
+                    for _what, done, _ok in asked:
                         done.set()
                 if sweep:
                     last_sweep = now
@@ -313,13 +320,13 @@ class HistoryStore:
     def _ask(self, what: str, timeout: float = 10.0) -> bool:
         """Has the writer do `what` now ("flush" or "clear") and waits for
         it; False if no writer runs here."""
-        if self.mode != "write" or self._thread is None:
+        if self.mode != "write" or self._thread is None or not self._thread.is_alive():
             return False
-        done = threading.Event()
+        done, ok = threading.Event(), []
         with self._lock:
-            self._asked.append((what, done))
+            self._asked.append((what, done, ok))
         self._wake.set()
-        return done.wait(timeout)
+        return done.wait(timeout) and bool(ok)
 
     def flush_now(self) -> bool:
         """Writes what waits, now: what a measure or a test needs."""
@@ -418,6 +425,7 @@ class HistoryStore:
                     break
                 cut = oldest + max(1, (newest - oldest) // 4)
                 connection.execute(f"DELETE FROM {table} WHERE t < ?", (cut,))
+                self.cut_by_cap[table] = float(cut)
 
     def _series_id(self, connection: sqlite3.Connection, key: str, unit: str) -> int:
         found = self._ids.get((key, unit))
@@ -460,7 +468,12 @@ class HistoryStore:
         Stretches with no point aren't there."""
         unit, _factor = TO_BASE.get(unit, (unit, 1.0))
         age = self._clock() - start
-        tier = next((t for t in TIERS if age <= self._keeps[t.table]), TIERS[-1])
+        # The finest tier that keeps that far back, a little past its span:
+        # a view of «7 días» asks a moment more than seven days. One set to
+        # keep nothing isn't read.
+        kept = [t for t in TIERS if self._keeps[t.table] > 0] or [TIERS[0]]
+        tier = next((t for t in kept if age <= self._keeps[t.table] * 1.01 + 2 * FLUSH_S),
+                    kept[-1])
         if self.mode == "off" or end <= start or buckets <= 0:
             return Read([], tier.step)
         width = max((end - start) / buckets, tier.step)
@@ -472,8 +485,9 @@ class HistoryStore:
             with self._lock:
                 row = connection.execute("SELECT id FROM series WHERE key = ? AND unit = ?",
                                          (key, unit)).fetchone()
-                found = [] if row is None else self._rows(connection, row[0], tier, start,
-                                                          end, width)
+                found = [] if row is None else (
+                    self._before(connection, row[0], tier, start, end, width)
+                    + self._rows(connection, row[0], tier, start, end, width))
                 waiting = [(value, at) for k, u, value, at in (*self._inflight, *self._pending)
                            if k == key and u == unit and start <= at < end]
         except sqlite3.Error as exc:
@@ -485,6 +499,27 @@ class HistoryStore:
             _join(stretches, int((at - start) / width), value, value, value, 1)
         return Read([Bucket(start + b * width, low, total / n, high, n)
                      for b, (low, total, high, n) in sorted(stretches.items())], tier.step)
+
+    def _before(self, connection: sqlite3.Connection, series: int, tier: Tier, start: float,
+                end: float, width: float) -> list[tuple]:
+        """What the next tier that keeps anything has from `start` to where
+        `tier` begins for the series, its whole stretches only: a tier just
+        lengthened in Settings, or cut by the cap, holds less than its span,
+        and the coarser one has the rest."""
+        index = TIERS.index(tier)
+        coarser = next((t for t in TIERS[index + 1:] if self._keeps[t.table] > 0), None)
+        if coarser is None:
+            return []
+        oldest = connection.execute(f"SELECT min(t) FROM {tier.table} WHERE series = ?",
+                                    (series,)).fetchone()[0]
+        until = end if oldest is None else min(end, oldest)
+        if until <= start:
+            return []
+        return connection.execute(
+            f"SELECT CAST((t - ?) / ? AS INTEGER) AS b, min(low), sum(mean * n) / sum(n), "
+            f"max(high), sum(n) FROM {coarser.table} WHERE series = ? AND t >= ? "
+            f"AND t + ? <= ? GROUP BY b",
+            (start, width, series, start, coarser.step, until)).fetchall()
 
     @staticmethod
     def _rows(connection: sqlite3.Connection, series: int, tier: Tier, start: float,
