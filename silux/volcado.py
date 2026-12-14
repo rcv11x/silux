@@ -1494,6 +1494,13 @@ _AROUND = rb"[A-Za-z0-9_.-]"
 # of hexadecimal it is someone else's number. A «:» may be beside it, as the
 # global prefix is inside the whole address.
 _HEX_AROUND = rb"[0-9A-Fa-f]"
+# A serial number of hexadecimal digits only («00000001»): inside a longer
+# run of hexadecimal it is another number, as an IPv6 address is. A dumper
+# took out a Ryzen AI 9 HX 370's PCI `resource` files, hexadecimal through
+# and through, for holding one. Anywhere not glued to another hexadecimal
+# digit it is still found, also stuck to a «_» or a «-» in a `by-id` name.
+# Its UTF-16 form is still looked for anywhere.
+_ALL_HEX = re.compile(rb"[0-9A-Fa-f]+")
 
 
 def _as_word(wanted: bytes, around: bytes, flags: int = 0) -> re.Pattern:
@@ -1561,7 +1568,8 @@ def found_in(target: pathlib.Path, secrets, raw_secrets=(),
                            "machine" if kind in AS_WORD else kind, True))
     raw_wanted = [(c, kind) for c, kind in by_kind(raw_secrets, "serial") if any(c)]
     patterns = [(None if loose else _as_word(b, _AROUND) if kind in AS_WORD
-                 else _as_word(b, _HEX_AROUND, re.IGNORECASE) if kind == "ipv6" else None,
+                 else _as_word(b, _HEX_AROUND, re.IGNORECASE)
+                 if kind == "ipv6" or _ALL_HEX.fullmatch(b) else None,
                  b, kind, False)
                 for b, kind, loose in wanted]
     # A monitor's four raw bytes are its serial only inside an EDID.

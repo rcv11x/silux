@@ -890,6 +890,14 @@ lo necesita.
 
 ## Privilegios y privacidad
 
+* `volcado.py` · baja · si algún proveedor llega a leer el `subsysnqn` de
+  un NVMe: cuando el controlador no da uno, el kernel lo forma con el serial
+  pegado detrás de dos números hexadecimales
+  (`nqn.2014.08.org.nvmexpress:%04x%04x<serial><modelo>`, `nvme_init_subnqn`).
+  Un serial de solo cifras ya no se encontraría ahí, porque un serial
+  hexadecimal se busca como palabra hexadecimal. Antes de leerlo, ese archivo
+  va a `SERIAL_FILES`, para que el volcador lo vacíe.
+
 * `privileged/helper.py` · baja · aplazado por mí: el TDP de fábrica
   de un Intel está en `MSR_PKG_POWER_INFO` (0x614), que el ayudante no tiene
   en su lista. Con él, un portátil cuya BIOS sube el PL1 por encima del TDP
