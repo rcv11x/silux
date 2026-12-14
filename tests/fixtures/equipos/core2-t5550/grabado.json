@@ -1,0 +1,316 @@
+{
+ "cpuid": {
+  "*:0:0": [
+   10,
+   1970169159,
+   1818588270,
+   1231384169
+  ],
+  "*:2147483648:0": [
+   2147483656,
+   0,
+   0,
+   0
+  ],
+  "0:1:0": [
+   1789,
+   133120,
+   58269,
+   3219913727
+  ],
+  "0:2147483649:0": [
+   0,
+   0,
+   1,
+   537921536
+  ],
+  "0:2147483650:0": [
+   1702129225,
+   693250156,
+   1919894304,
+   1297360997
+  ],
+  "0:2147483651:0": [
+   1142960681,
+   1126199157,
+   538989904,
+   1411391520
+  ],
+  "0:2147483652:0": [
+   808793397,
+   541073440,
+   859319857,
+   8013895
+  ],
+  "0:7:0": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "0:7:1": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "drm_modes": {
+  "card0": {
+   "LVDS-1": {
+    "height": 800,
+    "refresh_hz": 60.02,
+    "width": 1280
+   }
+  }
+ },
+ "gpuapi": {
+  "consultar": {
+   "failed": {
+    "opencl": "platforms",
+    "vaapi": "initialize"
+   },
+   "failed_said": {
+    "vaapi": "libva info: Found init function __vaDriverInit_1_22 | libva error: /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so init failed | libva info: va_openDriver() returns -1"
+   },
+   "opencl": [],
+   "opengl": {
+    "egl_vendor": "Mesa Project",
+    "egl_version": "1.5",
+    "glsl": "1.20",
+    "renderer": "Mesa Intel(R) 965GM (CL)",
+    "vendor": "Intel",
+    "version": "2.1 Mesa 25.0.7-2+deb13u1"
+   },
+   "vaapi": [],
+   "vulkan": [
+    {
+     "api_version": "1.4.305",
+     "device_id": 0,
+     "device_memory_bytes": 4102418432,
+     "driver_version": 1,
+     "instance_version": "1.4.309",
+     "kind": "CPU",
+     "name": "llvmpipe (LLVM 19.1.7, 128 bits)",
+     "vendor_id": 65541
+    }
+   ],
+   "vulkan_icds": [
+    "libvulkan_gfxstream.so",
+    "libvulkan_intel_hasvk.so",
+    "libvulkan_intel.so",
+    "libvulkan_lvp.so",
+    "libvulkan_nouveau.so",
+    "libvulkan_radeon.so",
+    "libvulkan_virtio.so"
+   ],
+   "vulkan_rejected": []
+  }
+ },
+ "i915": {
+  "/dev/dri/renderD128": {
+   "chipset_id": 10754,
+   "eu_total": null,
+   "subslices": null
+  }
+ },
+ "ioctl_red": {
+  "enp9s0:0x8915": null,
+  "enp9s0:0x891b": null,
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0",
+  "wlan0:0x8915": "192.168.1.120",
+  "wlan0:0x891b": "255.255.255.0"
+ },
+ "kernel": {
+  "diario_legible": false,
+  "errores": []
+ },
+ "modinfo": {
+  "drivetemp": true
+ },
+ "nvml": {
+  "abierta": false
+ },
+ "nvml_calls": {},
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": false,
+  "python3": true,
+  "systemctl": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "11ab:4354": {
+   "11ab:4354": [
+    "Marvell Technology Group Ltd.",
+    "88E8040 PCI-E Fast Ethernet Controller"
+   ]
+  },
+  "11ab:4354|14e4:4315|8086:2829|8086:2830|8086:2831|8086:2832|8086:2834|8086:2835|8086:2836|8086:283a|8086:284b|8086:2a02|8086:2a03": {
+   "11ab:4354": [
+    "Marvell Technology Group Ltd.",
+    "88E8040 PCI-E Fast Ethernet Controller"
+   ],
+   "14e4:4315": [
+    "Broadcom Inc. and subsidiaries",
+    "BCM4312 802.11b/g LP-PHY"
+   ],
+   "8086:2829": [
+    "Intel Corporation",
+    "82801HM/HEM (ICH8M/ICH8M-E) SATA Controller [AHCI mode]"
+   ],
+   "8086:2830": [
+    "Intel Corporation",
+    "82801H (ICH8 Family) USB UHCI Controller #1"
+   ],
+   "8086:2831": [
+    "Intel Corporation",
+    "82801H (ICH8 Family) USB UHCI Controller #2"
+   ],
+   "8086:2832": [
+    "Intel Corporation",
+    "82801H (ICH8 Family) USB UHCI Controller #3"
+   ],
+   "8086:2834": [
+    "Intel Corporation",
+    "82801H (ICH8 Family) USB UHCI Controller #4"
+   ],
+   "8086:2835": [
+    "Intel Corporation",
+    "82801H (ICH8 Family) USB UHCI Controller #5"
+   ],
+   "8086:2836": [
+    "Intel Corporation",
+    "82801H (ICH8 Family) USB2 EHCI Controller #1"
+   ],
+   "8086:283a": [
+    "Intel Corporation",
+    "82801H (ICH8 Family) USB2 EHCI Controller #2"
+   ],
+   "8086:284b": [
+    "Intel Corporation",
+    "82801H (ICH8 Family) HD Audio Controller"
+   ],
+   "8086:2a02": [
+    "Intel Corporation",
+    "Mobile GM965/GL960 Integrated Graphics Controller (primary)"
+   ],
+   "8086:2a03": [
+    "Intel Corporation",
+    "Mobile GM965/GL960 Integrated Graphics Controller (secondary)"
+   ]
+  },
+  "8086:2815|8086:2a00": {
+   "8086:2815": [
+    "Intel Corporation",
+    "82801HM (ICH8M) LPC Interface Controller"
+   ],
+   "8086:2a00": [
+    "Intel Corporation",
+    "Mobile PM965/GM965/GL960 Memory Controller Hub"
+   ]
+  },
+  "8086:2a02|8086:2a02:1028:022f": {
+   "8086:2a02": [
+    "Intel Corporation",
+    "Mobile GM965/GL960 Integrated Graphics Controller (primary)"
+   ],
+   "8086:2a02:1028:022f": [
+    "Dell",
+    "Inspiron 1525"
+   ]
+  }
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "apparmor",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "xfce",
+   "DISPLAY": ":0.0",
+   "GDMSESSION": "xfce",
+   "LANG": "es_ES.UTF-8",
+   "SHELL": "/usr/bin/zsh",
+   "WAYLAND_DISPLAY": null,
+   "XDG_CURRENT_DESKTOP": "XFCE",
+   "XDG_SESSION_TYPE": "x11"
+  },
+  "machine": "x86_64",
+  "procesos": 167,
+  "software": {
+   "desktop_version": "4.20.2",
+   "packages": [
+    [
+     "dpkg",
+     2095
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "x86_64",
+   "node": "silux-pc",
+   "release": "6.12.121+deb13-amd64",
+   "system": "Linux",
+   "version": "#1 SMP PREEMPT_DYNAMIC Debian 6.12.121-1 (2026-12-06)"
+  }
+ },
+ "realpath": {
+  "/dev/sda1": "/dev/sda1"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:     240       4    0    0    0     0          0         0      240       4    0    0    0     0       0          0\nenp9s0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\n wlan0:  206431     499    0    0    0     0          0         0   130304     378    0    0    0     0       0          0\n",
+  "/proc/stat": "cpu  8185 36 3685 15475 632 0 131 0 0 0\ncpu0 4187 5 1720 7792 315 0 4 0 0 0\ncpu1 3998 30 1965 7683 316 0 127 0 0 0\nintr 183349 46120 24 0 0 0 0 0 0 1 5 0 0 168 0 268 0 6216 3156 0 0 5079 0 41 0 14074 1 4760 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 310370\nbtime 1797258516\nprocesses 1351\nprocs_running 1\nprocs_blocked 0\nsoftirq 87775 14 14037 5 5 14118 0 227 37862 0 21507\n",
+  "/sys/devices/pci0000:00/0000:00:1f.2/ata1/host0/target0:0:0/0:0:0:0/block/sda/stat": "   12000     5517  1287373    15725     2128      684    41450     2985        0     8184    19106        0        0        0        0      114      394\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon4/temp2_input": "51000\n",
+  "/sys/devices/platform/coretemp.0/hwmon/hwmon4/temp3_input": "51000\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/fan1_input": "0\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/fan2_input": "0\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/fan3_input": "0\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/fan4_input": "0\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/temp10_input": "0\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/temp1_input": "50000\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/temp2_input": "34000\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/temp3_input": "49000\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/temp4_input": "40000\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/temp5_input": "40000\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/temp6_input": "40000\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/temp7_input": "40000\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/temp8_input": "40000\n",
+  "/sys/devices/platform/dell_smm_hwmon/hwmon/hwmon3/temp9_input": "40000\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state0/time": "222641\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state1/time": "66\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state2/time": "2160472\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state3/time": "77882341\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state0/time": "158563\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state1/time": "4384\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state2/time": "2410972\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state3/time": "75993393\n",
+  "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "997511\n",
+  "/sys/devices/system/cpu/cpufreq/policy1/scaling_cur_freq": "997511\n"
+ },
+ "statfs": {
+  "/": [
+   30621436,
+   27759026,
+   26214454,
+   4096
+  ]
+ },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 17607383,
+   "InitRDTimestampMonotonic": 0,
+   "UserspaceTimestampMonotonic": 8208117
+  },
+  "fallidos": []
+ }
+}
