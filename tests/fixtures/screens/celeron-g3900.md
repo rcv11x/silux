@@ -344,7 +344,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
-| HDMI-A-1 | sin identificar | — | — | — | — | — |
+| HDMI-A-1 | sin datos del monitor (EDID) | — | — | — | — | — |
 
 1 salida libre: DP-1
 

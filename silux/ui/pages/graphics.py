@@ -924,6 +924,10 @@ class GpuSection(QWidget):
             refresh = DISPLAY_HEADERS.index("gpu.display.refresh")
             tips = {(row, refresh): tip for row, s in enumerate(conectadas)
                     if s.monitor is not None and (tip := render.display_refresh(s)[1])}
+            # Connected without an EDID: why it has a resolution all the same.
+            monitor_column = DISPLAY_HEADERS.index("gpu.display.monitor")
+            tips.update({(row, monitor_column): _("gpu.tip.noedid")
+                         for row, s in enumerate(conectadas) if s.monitor is None})
             self.displays.set_rows([_fila_de_salida(s, gpu.virtual, preferred)
                                     for s in conectadas], cell_tips=tips)
         self.displays.setVisible(bool(conectadas))
@@ -1461,7 +1465,8 @@ def _fila_de_salida(salida, virtual: bool = False, preferred: bool = False) -> t
     monitor = salida.monitor
     if monitor is None:
         # Conectada pero sin EDID legible: pasa con algunos adaptadores y KVM.
-        # The refresh in use is the mode's, which the kernel knows anyway.
+        # The refresh in use is the mode's, which the kernel knows anyway;
+        # the monitor's cell says why in its tooltip (gpu.tip.noedid).
         return (salida.connector, _("gpu.display.unknown"), resolution,
                 render.display_refresh(salida)[0], d, d, d)
     return (
