@@ -422,14 +422,17 @@ def _collect(sleeping: _SleepingCards | None = None):
         collector = Collector()
         try:
             collector.snapshot()
-            collector.snapshot()
+            snapshot = collector.snapshot()
         finally:
             collector.close()
         # The space of every device's mount, not only of those the Collector
         # measures: a root on a device-mapper is one it doesn't yet.
         for mountpoint in device_mounts(_read(PROC_MOUNTS) or ""):
             usage(mountpoint)
-    return read_paths, listed, checked, sysroot.recorded_data()
+    # The chosen mounts as the report's body numbers them, for the annex to
+    # number them the same (M7).
+    mounts = privacidad.mount_substitutes(snapshot)
+    return read_paths, listed, checked, sysroot.recorded_data(), mounts
 
 
 def _alternatives(read_paths: set[str]) -> set[str]:
@@ -1092,7 +1095,8 @@ QUE = {
 
 
 class _Anonymizer:
-    def __init__(self, target: pathlib.Path, recording: dict):
+    def __init__(self, target: pathlib.Path, recording: dict,
+                 mounts: Optional[dict[str, str]] = None):
         self.target = target
         self.recording = recording
         # What was taken out, by kind (`SECRET_KINDS`), to look for it at the end.
@@ -1125,7 +1129,12 @@ class _Anonymizer:
         for old in self.interfaces:
             self._secret(old, "mac" if privacidad.MAC_IN_NAME.fullmatch(old)
                           else "interface")
-        self.mounts: dict[str, str] = {}
+        # The report's body numbers the disks' partitions
+        # (`privacidad.mount_substitutes`); the annex starts from those
+        # numbers and goes on, by /proc/mounts' order, with the mounts the
+        # body doesn't name (a live system's squashfs). Otherwise one report
+        # called the same folder «unidad1» and «unidad2».
+        self.mounts: dict[str, str] = dict(mounts or {})
 
     def _secret(self, value: Optional[str], kind: str) -> None:
         """What was taken out, to look for later in every byte. Not what's a
@@ -1835,7 +1844,7 @@ def dump(name: str, base: pathlib.Path,
 
     # First, before anything wakes it: how each card is.
     sleeping = _SleepingCards()
-    read_paths, listed, checked, recording = _collect(sleeping)
+    read_paths, listed, checked, recording, mounts = _collect(sleeping)
     block_files, block_folders = _block_extras()
     read_paths |= (_alternatives(read_paths) | sleeping.power_files() | _gpu_extras()
                    | _partition_starts(read_paths | checked) | block_files
@@ -1860,7 +1869,7 @@ def dump(name: str, base: pathlib.Path,
         # from the difference, and one reading has none.
         recording[sysroot.SECOND_READING] = copy.second_reading(COUNTER_INTERVAL_S)
 
-        clean = _Anonymizer(work, recording)
+        clean = _Anonymizer(work, recording, mounts)
         dropped = clean.drop_serial_interfaces()
         clean.clean_contents()
         utc_time_zone(work)
@@ -1926,8 +1935,10 @@ ALREADY_SUBSTITUTED = re.compile(re.escape(privacidad.MOUNT).replace(r"\{\}", r"
 def _unnumbered(disks):
     """The disks with already replaced mounts, without their number.
 
-    `anonymize` numbers by disk order and the dump by `/proc/mounts`': a
-    `/media/unidad3` becoming `/media/unidad1` isn't a datum left to cover.
+    `anonymize` numbers by disk order, and so does the dump since M7, but
+    the dump goes on with the other mounts by `/proc/mounts`' order, and a
+    dump of a dump renumbers: a `/media/unidad3` becoming `/media/unidad1`
+    isn't a datum left to cover.
     """
     return tuple(
         dataclasses.replace(d, partitions=tuple(
@@ -1976,8 +1987,8 @@ def _what_anonymize_would_cover(snapshot) -> list[str]:
                         left.append(f"network[{before.index(i)}].{sub.name}")
             continue
         if field.name == "disks":
-            # The dump numbers mounts by /proc/mounts and anonymize by disk:
-            # only what differs without the number is left.
+            # The numbers may differ (`_unnumbered`): only what differs
+            # without the number is left.
             left += _differences(_unnumbered(before), _unnumbered(after), field.name)
             continue
         if (field.name == "system" and before.hostname in privacidad.OLD_SUBSTITUTES
