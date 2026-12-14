@@ -203,6 +203,16 @@ class TestOnThePage(unittest.TestCase):
             i18n.set_language(language)
             self.assertEqual(_("storage.na.life.family"), said)
 
+    def test_the_source_reads_from_in_english(self):
+        # The glossary (14 December): a row's «según» is «from» in English.
+        from silux import i18n
+
+        self.addCleanup(i18n.set_language, i18n.current())
+        i18n.set_language("en")
+        for key, said in (("storage.life.source.silux", "from Silux's drivedb.h, r{revision}"),
+                          ("storage.life.source.system", "from the system's drivedb.h, r{revision}")):
+            self.assertEqual(_(key), said)
+
     def test_a_known_family_says_which_drivedb(self):
         grid, _footer = self._footer(health(BX500, "CT240BX500SSD1", "M6CR056"))
         self.assertEqual(grid._values[_("storage.field.life")].text(),
