@@ -41,11 +41,20 @@ def maker_string(text: Optional[str]) -> Optional[str]:
     that writes none."""
     if not product_string(text) or text.strip().casefold() in USB_MAKER_FILLERS:
         return None
-    digits = sum(c.isdigit() for c in text)
-    letters = sum(c.isalpha() for c in text)
-    if " " not in text and digits > letters:
+    # A code at the end is no part of the name: a Dell Inspiron 1525's webcam
+    # writes «OmniVision Technologies, Inc. -2640-07.07.20.3».
+    words = text.split()
+    while len(words) > 1 and _is_code(words[-1]):
+        words.pop()
+    if len(words) == 1 and _is_code(words[0]):
         return None
-    return text
+    return " ".join(words) if words != text.split() else text
+
+
+def _is_code(word: str) -> bool:
+    """One word with more digits than letters: a version or a firmware's
+    code, not a name."""
+    return sum(c.isdigit() for c in word) > sum(c.isalpha() for c in word)
 
 
 def product_string(text: Optional[str]) -> Optional[str]:
