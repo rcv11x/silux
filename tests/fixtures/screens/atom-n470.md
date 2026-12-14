@@ -407,7 +407,6 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Estado: sin cable
 - Tipo: Ethernet
 - Dirección física: 00:00:5e:00:53:af
-- Velocidad del enlace: 10 Mb/s · semidúplex
 - MTU: 1500
 - Driver: jme
 - Modelo: JMicron Technology JMC260 PCI Express Fast Ethernet Controller

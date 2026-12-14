@@ -136,12 +136,18 @@ class NetworkInterfaces(Provider):
         # gives a bridge a link speed.
         if (base / "bridge").is_dir() and not _has_wired_port(name):
             speed = None
+        carrier = _flag(base / "carrier")
+        # Without a carrier there is no link to have a speed. sky2, with no
+        # cable, gives 65535: the «unknown» of a 16-bit field, read as Mb/s
+        # it was «65.535 Gb/s» on a Dell Inspiron 1525.
+        if carrier is False:
+            speed = None
 
         return NetworkInterface(
             name=name,
             kind=kind,
             up=_is_up(read_text(str(base / "operstate")), base),
-            carrier=_flag(base / "carrier"),
+            carrier=carrier,
             mac=seen.mac,
             ipv4=addresses.ip(name),
             netmask=addresses.netmask(name),
