@@ -50,7 +50,7 @@ class TestAPageAsText(unittest.TestCase):
         with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window:
             window.select_section(_("nav.settings"))
             self.assertIsNone(window.page_as_text())
-            self.assertFalse(window._copy_page.isVisibleTo(window))
+            self.assertFalse(window._copy_page_button.isVisibleTo(window))
 
 
 if __name__ == "__main__":

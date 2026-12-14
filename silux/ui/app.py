@@ -441,13 +441,13 @@ class MainWindow(QMainWindow):
 
         # The page in sight as text, to paste in a forum or a chat: what a
         # help thread asks for first. Always as the report is, anonymous.
-        self._copy_page = Button(_("app.copy_page"))
-        self._copy_page.setObjectName("StatusAction")
-        self._copy_page.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._copy_page.setToolTip(_("app.copy_page.tip"))
-        self._copy_page.setFlat(True)
-        self._copy_page.clicked.connect(self.copy_page_as_text)
-        self.statusBar().addPermanentWidget(self._copy_page)
+        self._copy_page_button = Button(_("app.copy_page"))
+        self._copy_page_button.setObjectName("StatusAction")
+        self._copy_page_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._copy_page_button.setToolTip(_("app.copy_page.tip"))
+        self._copy_page_button.setFlat(True)
+        self._copy_page_button.clicked.connect(self.copy_page_as_text)
+        self.statusBar().addPermanentWidget(self._copy_page_button)
         copy_shortcut = QShortcut(QKeySequence("Ctrl+Shift+C"), self)
         copy_shortcut.activated.connect(self.copy_page_as_text)
 
@@ -1493,7 +1493,7 @@ class MainWindow(QMainWindow):
     def _sync_copy_page(self, index: int) -> None:
         from .full_report import FUERA
 
-        self._copy_page.setVisible(0 <= index < len(SECTIONS)
+        self._copy_page_button.setVisible(0 <= index < len(SECTIONS)
                                    and SECTIONS[index][0] not in FUERA)
 
     def _on_share_copy(self) -> None:
