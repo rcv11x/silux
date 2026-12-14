@@ -54,6 +54,20 @@ sin los pasos para reproducirlo: este archivo es público.
   se guardó (solo se miró la última línea). Las dos veces siguientes, con el
   mismo código, y tres suites enteras pasaron. Si vuelve: la salida entera a
   un archivo (`> archivo 2>&1`, nunca solo `tail`), y su nombre aquí.
+* **Un aborto de Qt en `test_report_preview.py`** · baja · el 14 de
+  diciembre, la suite entera de `historial` (`4b826bbf`, Python 3.14 +
+  PySide6 6.12.0, `-n auto` con 16 workers) perdió un worker en
+  `TestReportPreview::test_it_is_the_full_report`: SIGABRT por un
+  `QMessageLogger::fatal` de Qt al borrar en diferido un widget
+  (`sendPostedEvents` → `QObject::event` → `~QWidget` →
+  `QObjectPrivate::deleteChildren` → `QtCore.abi3.so` → `qFatal`), desde
+  `processEvents` dentro de un generador. El mensaje del `qFatal` no se
+  guardó: xdist se queda con el stderr del worker y el volcado no tiene
+  símbolos. El archivo solo pasó 5 de 5 veces y la suite repetida pasó
+  entera; los commits de la rama no tocan la vista previa. Parecido al del
+  `QScrollBar` (eventos encolados sobre widgets que se borran), pero no es su
+  pila. Si vuelve: `coredumpctl info` del PID, y el archivo con `-p
+  no:xdist -s` en bucle para ver el mensaje de Qt.
 
 ## De los informes de las pruebas
 
