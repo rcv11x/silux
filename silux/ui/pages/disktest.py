@@ -524,16 +524,23 @@ class TestRows(QWidget):
         self._fit_gaps()
 
     def set_change(self, name: str, direction: str, fraction: Optional[float],
-                   tip: str = "") -> None:
+                   tip: str = "", verdict=None) -> None:
         """How much a figure moved from the test before: nothing without one,
-        or where that is within the noise."""
+        or where that is within the noise. With a `verdict` (P1), whether it
+        is within what the test varies on this machine: said in its tooltip,
+        and in grey when it is."""
         change = self.changes.get((name, direction))
         if change is None:
             return
-        shown = disktest.noticeable(fraction)
+        shown = disktest.shown_change(fraction, verdict)
         if shown:
             change.setText(render.change(fraction))
-            change.setToolTip(tip)
+            change.setToolTip(" ".join(part for part in (tip, render.change_verdict(verdict))
+                                       if part))
+            change.setObjectName("Muted" if verdict is not None and not verdict.beyond
+                                 else "")
+            change.style().unpolish(change)
+            change.style().polish(change)
         if shown != change.isVisibleTo(self):
             change.setVisible(shown)
             self._even_rows()
@@ -1486,7 +1493,8 @@ class DiskTestTab(ScrollPage):
             tip = _("disktest.change.tip").format(when=when(before.timestamp))
             for measure in result.measures:
                 self.rows.set_change(measure.name, measure.direction, disktest.change(
-                    measure, before.measure(measure.name, measure.direction)), tip)
+                    measure, before.measure(measure.name, measure.direction)), tip,
+                    disktest.judged(result, measure.name, measure.direction, self._history))
 
         fastest = {direction: max((m.median.bytes_per_second for m in result.measures
                                    if m.direction == direction and m.pattern == "sequential"
@@ -1652,7 +1660,9 @@ class DiskTestTab(ScrollPage):
                 for name, direction in columns:
                     moved = disktest.change(result.measure(name, direction),
                                             before.measure(name, direction)) if before else None
-                    if disktest.noticeable(moved):
+                    verdict = (disktest.judged(result, name, direction, results)
+                               if before else None)
+                    if disktest.shown_change(moved, verdict):
                         moves[result.timestamp, name, direction] = moved
             # Each in a column of its own, glued to its figure: on its left,
             # the figures stay aligned. In a narrow window those go first.

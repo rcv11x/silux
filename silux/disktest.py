@@ -32,7 +32,7 @@ import time
 from dataclasses import dataclass
 from typing import Callable, Optional, Sequence, Union
 
-from . import childrun, saved, sysroot
+from . import childrun, saved, sysroot, variation
 
 KIB = 1024
 MIB = 1024 * KIB
@@ -164,6 +164,43 @@ def change(now: Optional["Measure"], before: Optional["Measure"]) -> Optional[fl
 def noticeable(fraction: Optional[float]) -> bool:
     """Whether a change (`change`) is more than the noise."""
     return fraction is not None and abs(fraction) >= NOISE
+
+
+def _earlier(result: "Result", history: Sequence["Result"]) -> list["Result"]:
+    """Every test before `result` its figures compare with (`previous`)."""
+    return [older for older in history
+            if older.timestamp < result.timestamp and older.measured
+            and (older.profile, older.engine) == (result.profile, result.engine)
+            and tests_of(older) == tests_of(result)
+            and older.is_of(result.disks, result.model)]
+
+
+def judged(result: "Result", name: str, direction: str,
+           history: Sequence["Result"]) -> Optional[variation.Verdict]:
+    """P1: how a figure moved from the test before, against what the same
+    test varies on this machine: between its earlier runs, or between its
+    laps where those are more scattered. None without two earlier runs."""
+    before = previous(result, history)
+    now = result.measure(name, direction)
+    then = before.measure(name, direction) if before is not None else None
+    if now is None or then is None or now.median is None or then.median is None:
+        return None
+    earlier = [m.median.bytes_per_second for older in _earlier(result, history)
+               if (m := older.measure(name, direction)) is not None and m.median is not None]
+    return variation.judge(now.median.bytes_per_second, then.median.bytes_per_second,
+                           now.spread, len(now.counted), then.spread, len(then.counted),
+                           earlier)
+
+
+def shown_change(fraction: Optional[float], verdict: Optional[variation.Verdict]) -> bool:
+    """Whether a change is shown: past what the test varies here, or over
+    the noise when a change within it is as large; without a verdict, over
+    the noise, as before."""
+    if fraction is None:
+        return False
+    if verdict is not None and verdict.beyond:
+        return True
+    return noticeable(fraction)
 
 
 def headline_test(profile: str) -> str:

@@ -476,6 +476,20 @@ def change(fraction: Optional[float]) -> str:
     return f"{'▲' if fraction >= 0 else '▼'}\u00a0{whole_percent(abs(fraction) * 100)}"
 
 
+def change_verdict(verdict) -> str:
+    """P1, in words: whether a change is within what the test varies on this
+    machine, and by what that is measured (`variation.Verdict`); "" without
+    one."""
+    if verdict is None:
+        return ""
+    margin = f"{verdict.margin * 100:.1f} %"
+    if verdict.basis == "laps":
+        key = "disktest.change.beyond.laps" if verdict.beyond else "disktest.change.within.laps"
+        return _(key).format(margin=margin)
+    key = "disktest.change.beyond.history" if verdict.beyond else "disktest.change.within.history"
+    return _(key).format(margin=margin, runs=verdict.runs)
+
+
 def multiplier(value: Optional[float]) -> str:
     return DASH if _none(value) else f"× {float(value):.1f}"
 
