@@ -376,7 +376,9 @@ def size_of(block: str) -> tuple[int, int]:
 # sampler keeps reading meanwhile.
 
 def command() -> list[str]:
-    return [sys.executable, "-m", "silux.annex"]
+    from . import pychild
+
+    return pychild.command("silux.annex")
 
 
 def child_environment() -> dict[str, str]:

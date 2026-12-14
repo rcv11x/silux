@@ -34,7 +34,7 @@ import sys
 import tempfile
 from typing import Any, Iterator, Optional
 
-from . import system_env
+from . import pychild, system_env
 
 # Generous: loading the three's drivers is the slow part, and when something
 # truly hangs the driver is stuck and will never answer.
@@ -729,7 +729,7 @@ def query() -> dict[str, Any]:
     )
     try:
         completed = subprocess.run(
-            [sys.executable, "-m", "silux.gpuapi"],
+            pychild.command("silux.gpuapi"),
             capture_output=True, timeout=TIMEOUT_S, env=env, check=False,
         )
     except (OSError, subprocess.SubprocessError):

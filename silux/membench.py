@@ -40,7 +40,7 @@ import time
 from dataclasses import asdict, dataclass
 from typing import Optional
 
-from . import rawcpuid
+from . import pychild, rawcpuid
 
 # Below this the call weighs more than the memory, and the figure stops
 # speaking about the machine and speaks about ctypes.
@@ -359,8 +359,8 @@ def query(cache_bytes: Optional[int],
     )
     try:
         completed = subprocess.run(
-            [sys.executable, "-m", "silux.membench", str(cache_bytes or 0),
-             json.dumps(levels or [])],
+            pychild.command("silux.membench", str(cache_bytes or 0),
+                            json.dumps(levels or [])),
             capture_output=True, timeout=TIMEOUT_S, env=env, check=False,
         )
     except (OSError, subprocess.SubprocessError):

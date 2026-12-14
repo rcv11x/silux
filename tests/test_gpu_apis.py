@@ -249,7 +249,9 @@ class TestConsultaEnOtroProceso(unittest.TestCase):
 
         with mock.patch.object(subprocess, "run", espia):
             gpuapi.query()
-        self.assertEqual(capturado["orden"][1:], ["-m", "silux.gpuapi"])
+        from silux import pychild
+        # Not `-m`: that put the current folder first (test_no_current_folder).
+        self.assertEqual(capturado["orden"], pychild.command("silux.gpuapi"))
         self.assertIn("PYTHONPATH", capturado["env"])
 
 

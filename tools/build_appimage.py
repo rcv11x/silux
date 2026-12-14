@@ -259,10 +259,13 @@ AQUI="$(dirname "$(readlink -f "$0")")"
 # AppImage is run extracted.
 export SILUX_APPDIR="$AQUI"
 export PYTHONHOME="$AQUI/usr"
-export PYTHONPATH="$AQUI/usr/lib/python:$PYTHONPATH"
+# What came from outside only if it came: with nothing inherited, «…:» ended
+# in an empty entry, which is the current folder (a json.py or a .so in
+# Descargas, loaded before the standard library and the system's).
+export PYTHONPATH="$AQUI/usr/lib/python${PYTHONPATH:+:$PYTHONPATH}"
 # El segundo directorio es para cuando PySide6 trae su propio Qt: el de PyPI
 # lo guarda junto a sus módulos y no en el sitio de siempre.
-export LD_LIBRARY_PATH="$AQUI/usr/lib:$AQUI/usr/lib/python/PySide6/Qt/lib:$LD_LIBRARY_PATH"
+export LD_LIBRARY_PATH="$AQUI/usr/lib:$AQUI/usr/lib/python/PySide6/Qt/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 # Que Qt encuentre sus plugins dentro y no los del sistema, que pueden ser de
 # otra versión y no cargar.
 export QT_PLUGIN_PATH="$AQUI/usr/lib/qt/plugins"

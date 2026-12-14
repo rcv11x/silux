@@ -19,6 +19,8 @@ import threading
 import time
 from typing import Callable, Optional, Sequence
 
+from . import pychild
+
 
 @dataclasses.dataclass(frozen=True)
 class Outcome:
@@ -53,7 +55,7 @@ def run(module: str, argument: str,
     env["PYTHON_COLORS"] = "0"
     try:
         child = subprocess.Popen(
-            [sys.executable, "-m", module, argument],
+            pychild.command(module, argument),
             stdin=subprocess.PIPE if grace_s > 0 else None,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, text=True,
             # What it writes is read whatever its bytes: one that isn't
