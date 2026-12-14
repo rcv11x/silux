@@ -27,6 +27,7 @@ versions in Spanish.
 - The report's appendix no longer leaves out files full of hexadecimal numbers for looking like a serial number: one made only of digits was found inside any long number
 - With no display (a server, an ssh session), Silux works in the terminal instead of failing, unless you ask for something only the window can do, like a screenshot. And if the window can't open, it explains what's missing and how to use the terminal, instead of dumping a traceback
 - About and the "Send" window speak in the first person, like the README: the report comes to me
+- Closing the report preview just as it starts making the appendix can no longer close Silux abruptly
 
 ## 2026.12.14 (2026-12-14)
 

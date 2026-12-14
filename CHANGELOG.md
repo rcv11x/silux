@@ -35,6 +35,7 @@ que hace falta.
 - El anexo del informe ya no deja fuera archivos llenos de números en hexadecimal por parecerse a un número de serie: uno hecho solo de cifras se encontraba dentro de cualquier número largo
 - Sin pantalla (un servidor, una sesión por ssh), Silux funciona en la terminal en vez de fallar, salvo que se pida algo de la ventana, como una captura. Y si la ventana no se puede abrir, explica qué falta y cómo usar la terminal, en vez de soltar una traza de error
 - Acerca de y la ventana de «Enviar» hablan en primera persona, como el README: el informe me llega a mí
+- Cerrar la vista previa del informe justo cuando empieza a preparar el anexo ya no puede cerrar Silux de golpe
 
 ## 2026.12.14 (2026-12-14)
 
