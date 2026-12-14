@@ -66,8 +66,10 @@ TIERS = (
     Tier("hours", 3600, 365 * 24 * 3600),
 )
 # The most the file holds (decided the same night). Past it, a sweep lets the
-# oldest go: the hours first, then the minutes, never the last hour of
-# seconds.
+# oldest go: the oldest seconds first, never their last hour, then the
+# minutes, and the hours last (the order decided on 14 December: cutting the
+# hours first, a machine with many series passed the cap in its first week
+# and never kept an hour).
 CAP_BYTES = 64 * 1024 * 1024
 SECONDS_ALWAYS = 3600
 
@@ -455,10 +457,10 @@ class HistoryStore:
 
     def _within_the_cap(self, connection: sqlite3.Connection, now: float) -> None:
         """Past `CAP_BYTES`, the oldest points go, a quarter of what is left
-        of a tier at a time: the hours first, then the minutes, and the
-        seconds never within their last hour."""
-        floors = {"hours": None, "minutes": None, "seconds": int(now) - SECONDS_ALWAYS}
-        for table in ("hours", "minutes", "seconds"):
+        of a tier at a time: the oldest seconds first, never within their
+        last hour, then the minutes, and the hours last."""
+        floors = {"seconds": int(now) - SECONDS_ALWAYS, "minutes": None, "hours": None}
+        for table in ("seconds", "minutes", "hours"):
             for _turn in range(16):
                 if self._used(connection) <= CAP_BYTES:
                     return
