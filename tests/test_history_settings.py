@@ -191,5 +191,19 @@ class TestOnBattery(unittest.TestCase):
             self.assertEqual(store.flush_interval(), history_store.FLUSH_S)
 
 
+class TestTheEnglishWords(unittest.TestCase):
+
+    def test_chart_history_and_space_used(self):
+        # Decided by the author on 14 December: «Chart history», not
+        # «Charts' history»; «Space used», not «What it takes».
+        from silux import i18n
+
+        self.addCleanup(i18n.set_language, i18n.current())
+        i18n.set_language("en")
+        self.assertEqual(_("settings.group.history"), "Chart history")
+        self.assertEqual(_("settings.history.size"), "Space used")
+        self.assertEqual(_("app.history.cleared"), "Chart history cleared.")
+
+
 if __name__ == "__main__":
     unittest.main()
