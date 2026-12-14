@@ -6,7 +6,7 @@ versions in Spanish.
 
 ---
 
-## Unreleased
+## 2026.12.15 (2026-12-15)
 
 ### ✨ Improved
 
@@ -17,7 +17,7 @@ versions in Spanish.
 
 ### 🐛 Fixed
 
-- A SATA SSD's life comes from the attribute its family keeps it in, from smartmontools' drive database (the system's copy if it's newer than Silux's, and it says which). A WD Blue showed its whole life left after years of writing. A model that database doesn't know shows no "Life left", and says why
+- A SATA SSD's remaining life now comes from the right attribute for its family, from smartmontools' drive database (the system's copy if it's newer than Silux's, and it says which). A WD Blue showed its whole life left after years of writing. A model that database doesn't know shows no "Life left", and says why
 - Silux no longer wakes the sound codecs to learn their names: it reads them from sysfs. On a hybrid laptop, reading them woke the dedicated graphics card too
 - Sensors, on an AMD APU: the processor's counter (RAPL) says where the other count is, the PPT, and the `k10temp` note says it's a newer kernel that would bring it
 - An output the kernel considers connected with no monitor data (a board's VGA converter, an adapter, a KVM switch) says "no monitor data (EDID)", and its tooltip explains why it has a resolution
