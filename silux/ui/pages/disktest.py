@@ -1562,7 +1562,8 @@ class DiskTestTab(ScrollPage):
                 "varied" if len(varied) <= VARIED_NAMED else "varied_many",
                 mark=VARIED_MARK, tests=", ".join(
                     f"{m.name} ({_(DIRECTIONS[m.direction])})" for m in varied)))
-        # The queue's thread at a whole core: the limit was the processor.
+        # The queue's thread at almost a whole core: the disk may not have
+        # been the limit.
         busy = disktest.busy_queue_threads(result)
         if busy:
             self._result_notes.addWidget(self._note("queue_thread_busy", tests=", ".join(

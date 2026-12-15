@@ -1,13 +1,14 @@
-"""The disk test says when the limit was the processor, and the path the
-requests took (P2).
+"""The disk test says when the disk may not have been the limit, and the
+path the requests took (P2).
 
-With the queue's thread at a whole core, the figure is the processor's or
-the file system's, not the disk's. Measured on this 5800X3D's NVMe with
-btrfs and io_uring, 14 December 2026: RND4K Q32T1 writing had the thread at
-93 % of a core, nearly all of it in the kernel; reading, at 70 %; the
-sequential tests under 20 %. The figures below are those. The I/O path
-(scheduler, write cache, queued requests and SATA's NCQ) changes the figure
-too, and the validation noted it by hand: now the method line says it.
+With the queue's thread at almost a whole core, the figure may be the
+processor's or the file system's rather than the disk's. Measured on this
+5800X3D's NVMe with btrfs and io_uring, 14 December 2026: RND4K Q32T1
+writing had the thread at 93 % of a core, nearly all of it in the kernel;
+reading, at 70 %; the sequential tests under 20 %. The figures below are
+those. The I/O path (scheduler, write cache, queued requests and SATA's NCQ)
+changes the figure too, and the validation noted it by hand: now the method
+line says it.
 """
 
 import dataclasses

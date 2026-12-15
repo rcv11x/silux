@@ -393,7 +393,8 @@ def io_path(disk: str) -> IoPath:
                   ata=_read(base / "device" / "vendor") == "ATA")
 
 
-# A queue's thread at this much of a core or more was the limit, not the disk.
+# A queue's thread at this much of a core or more may be the limit rather than
+# the disk: the processor, or the file system's work in the kernel.
 QUEUE_THREAD_BUSY = 0.9
 
 
@@ -826,12 +827,12 @@ def _result(answer: dict, plan: Plan, started: float) -> Result:
 
 
 def busy_queue_threads(result: Result) -> list[Measure]:
-    """The tests whose middle lap had the queue's thread at a whole core:
-    there the figure is the processor's or the file system's, not the disk's.
-    Not one that went through the page cache, whose thread was copying
-    memory: that has its own note. Work the kernel handed to io_uring's own
-    workers isn't in it, so no note doesn't mean the processor wasn't the
-    limit; a note is always right."""
+    """The tests whose middle lap had the queue's thread at almost a whole
+    core: there the figure may be the processor's or the file system's
+    rather than the disk's. Not one that went through the page cache, whose
+    thread was copying memory: that has its own note. Interrupts and the
+    work the kernel handed to io_uring's own workers aren't counted, so with
+    no note the processor may still have been the limit."""
     return [m for m in result.measures
             if m.median is not None and not m.cached_bytes
             and (m.median.cpu_share or 0) >= QUEUE_THREAD_BUSY]
