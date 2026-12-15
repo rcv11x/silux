@@ -56,6 +56,9 @@ class Card:
     memory: Optional[tuple] = None
     fan_percent: Optional[int] = None
     pstate: Optional[int] = None
+    # Each fan's revolutions (nvmlDeviceGetNumFans and
+    # nvmlDeviceGetFanSpeedRPM), None for a driver that answers neither.
+    fan_rpms: Optional[list] = None
 
 
 def rtx_4060_desktop() -> Card:
@@ -210,6 +213,20 @@ class FakeNvml:
         if self.card.fan_percent is None:
             return NOT_SUPPORTED
         value._obj.value = self.card.fan_percent
+        return 0
+
+    def nvmlDeviceGetNumFans(self, handle, value):
+        if self.card.fan_rpms is None:
+            return NOT_SUPPORTED
+        value._obj.value = len(self.card.fan_rpms)
+        return 0
+
+    def nvmlDeviceGetFanSpeedRPM(self, handle, info):
+        info = info._obj
+        if (self.card.fan_rpms is None or info.version != nvml.FAN_SPEED_INFO_V1
+                or info.fan >= len(self.card.fan_rpms)):
+            return NOT_SUPPORTED
+        info.speed = self.card.fan_rpms[info.fan]
         return 0
 
     def nvmlDeviceGetPerformanceState(self, handle, value):

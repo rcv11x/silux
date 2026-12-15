@@ -26,7 +26,8 @@ SPACE = "nvml_calls"
 VARYING = {"nvmlDeviceGetSamples": {2}}
 
 # Fields the caller fills in before the call: they say what is asked.
-INPUT_FIELDS = {"_Field": ("fieldId",), "_Temperature": ("version", "sensorType")}
+INPUT_FIELDS = {"_Field": ("fieldId",), "_Temperature": ("version", "sensorType"),
+                "_FanSpeedInfo": ("version", "fan")}
 
 # The serial number names the card: recorded blank.
 BLANKED = {"nvmlDeviceGetSerial"}

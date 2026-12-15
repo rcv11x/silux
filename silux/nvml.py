@@ -132,6 +132,16 @@ class _Temperature(ctypes.Structure):
 TEMPERATURE_V1 = ctypes.sizeof(_Temperature) | 1 << 24
 
 
+class _FanSpeedInfo(ctypes.Structure):
+    """nvmlFanSpeedInfo_t v1, for nvmlDeviceGetFanSpeedRPM (R555 and newer),
+    as nvidia-ml-py 13.620.70 defines it: the fan asked, its revolutions."""
+    _fields_ = [("version", ctypes.c_uint), ("fan", ctypes.c_uint), ("speed", ctypes.c_uint)]
+
+
+# 0x100000C, nvmlFanSpeedInfo_v1 in nvidia-ml-py.
+FAN_SPEED_INFO_V1 = ctypes.sizeof(_FanSpeedInfo) | 1 << 24
+
+
 class _Memory(ctypes.Structure):
     _fields_ = [("total", ctypes.c_ulonglong), ("free", ctypes.c_ulonglong),
                 ("used", ctypes.c_ulonglong)]
@@ -203,7 +213,12 @@ class NvidiaGpu:
     power_cap_default_w: Optional[float] = None
     power_cap_min_w: Optional[float] = None
     power_cap_max_w: Optional[float] = None
+    # The speed the driver asks of the first fan, in %: a target, not a measure.
     fan_percent: Optional[float] = None
+    # How many fans, and the first one's measured revolutions, where the driver
+    # answers them.
+    fan_count: Optional[int] = None
+    fan_rpm: Optional[int] = None
     core_hz: Optional[int] = None
     core_max_hz: Optional[int] = None
     # The boost clock the maker declares, the one its spec sheet calculates
@@ -568,6 +583,22 @@ class Nvml:
         value = self._integer("nvmlDeviceGetTemperature", handle, ctypes.c_uint(GPU_TEMPERATURE))
         return float(value) if value is not None else None
 
+    def _fans(self, handle) -> dict:
+        """How many fans, and the first one's revolutions: the one whose
+        speed `nvmlDeviceGetFanSpeed` gives. Older drivers answer neither, or
+        the count alone; `nvmlDeviceGetFanSpeedRPM` came last (R555)."""
+        count = self._integer("nvmlDeviceGetNumFans", handle)
+        function = self._symbol("nvmlDeviceGetFanSpeedRPM")
+        rpm = None
+        if count and function is not None:
+            info = _FanSpeedInfo(version=FAN_SPEED_INFO_V1, fan=0)
+            try:
+                if function(handle, ctypes.byref(info)) == NVML_SUCCESS:
+                    rpm = info.speed
+            except (ctypes.ArgumentError, OSError):
+                pass
+        return {"fan_count": count or None, "fan_rpm": rpm}
+
     def _struct(self, name: str, handle, kind, *fallbacks):
         function = self._symbol(name, *fallbacks)
         if function is None:
@@ -632,6 +663,7 @@ class Nvml:
             **limits,
             fan_percent=(lambda v: float(v) if v is not None else None)(
                 self._integer("nvmlDeviceGetFanSpeed", handle)),
+            **self._fans(handle),
             core_hz=mhz("nvmlDeviceGetClockInfo", handle, ctypes.c_uint(CLOCK_GRAPHICS)),
             core_max_hz=mhz("nvmlDeviceGetMaxClockInfo", handle, ctypes.c_uint(CLOCK_GRAPHICS)),
             core_boost_hz=mhz("nvmlDeviceGetMaxCustomerBoostClock", handle,

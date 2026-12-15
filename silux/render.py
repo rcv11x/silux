@@ -1063,11 +1063,13 @@ def rpm(value: Optional[int]) -> str:
     return DASH if _none(value) else f"{int(value)} RPM"
 
 
-def fan(rpm_value: Optional[int], percent_value: Optional[float]) -> str:
-    """The fan, with both figures or whichever there is.
+def fan(rpm_value: Optional[int], percent_value: Optional[float],
+        fans: Optional[int] = None) -> str:
+    """The fan, with both figures or whichever there is, and how many fans
+    when there are several.
 
-    Each driver gives one thing: amdgpu publishes the revolutions and NVML
-    only the percentage. Putting «—» with «(0.0 %)» looked as if one datum
+    amdgpu publishes the revolutions; NVML the percentage, and since R555
+    the revolutions too. Putting «—» with «(0.0 %)» looked as if one datum
     were missing and another extra, when both say it's stopped.
     """
     if _none(rpm_value) and _none(percent_value):
@@ -1076,15 +1078,30 @@ def fan(rpm_value: Optional[int], percent_value: Optional[float]) -> str:
     # a fan spinning down read as a broken reading, and a fan spinning
     # with its duty read as 0 is not stopped.
     if rpm_value == 0:
-        return _("fan.stopped.rpm")
-    if _none(rpm_value) and percent_value == 0:
-        return _("fan.stopped")
-    parts = []
-    if not _none(rpm_value):
-        parts.append(f"{int(rpm_value)} RPM")
-    if not _none(percent_value) and not (parts and percent_value == 0):
-        parts.append(f"({percent(percent_value)})" if parts else percent(percent_value))
-    return "   ".join(parts)
+        text = _("fan.stopped.rpm")
+    elif _none(rpm_value):
+        # A percentage is what the driver asks, not a measure: 0 % is no
+        # proof the fan has stopped.
+        text = _("fan.at").format(p=percent(percent_value))
+    else:
+        text = f"{int(rpm_value)} RPM"
+        if not _none(percent_value) and percent_value != 0:
+            text += f"   ({percent(percent_value)})"
+    if fans and fans > 1:
+        text += f" · {_('fan.count').format(n=fans)}"
+    return text
+
+
+def fan_tip(gpu) -> str:
+    """What the fan's figures are: a stop by its revolutions, the driver's
+    target when there's only a percentage, the first fan's with several."""
+    if gpu.fan_rpm == 0 and not gpu.integrated:
+        return _("gpu.tip.fan.zerorpm")
+    if _none(gpu.fan_rpm) and not _none(gpu.fan_percent):
+        return _("gpu.tip.fan.target")
+    if not _none(gpu.fan_rpm) and gpu.fan_count and gpu.fan_count > 1:
+        return _("gpu.tip.fan.first")
+    return ""
 
 
 # What a legal name carries after the name, and nobody says.

@@ -1854,6 +1854,8 @@ class Gpu:
     power_answers: tuple[tuple[str, str], ...] = field(default=(), metadata=REPORT_ONLY)
     fan_rpm: Optional[int] = None
     fan_percent: Optional[float] = None
+    # How many fans the card has, when its driver says (NVML).
+    fan_count: Optional[int] = None
     # A laptop's dedicated card: its fans are the machine's, in its embedded
     # controller, and NVML gives none.
     fan_of_the_machine: bool = False

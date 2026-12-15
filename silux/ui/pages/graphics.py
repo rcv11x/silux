@@ -855,8 +855,8 @@ class GpuSection(QWidget):
           tooltip=render.gpu_power_limit_tip(gpu))
         s(_("gpu.sensor.powerestimate"), render.gpu_power_estimate(gpu),
           tooltip=_("gpu.tip.powerestimate"))
-        s(_("gpu.sensor.fan"), render.fan(gpu.fan_rpm, gpu.fan_percent),
-          tooltip=_("gpu.tip.fan.zerorpm") if gpu.fan_rpm == 0 and not gpu.integrated else "")
+        s(_("gpu.sensor.fan"), render.fan(gpu.fan_rpm, gpu.fan_percent, gpu.fan_count),
+          tooltip=render.fan_tip(gpu))
         s(_("gpu.sensor.vrgfx"), render.temperature(gpu.vr_gfx_c, fahrenheit),
           tooltip=_("gpu.tip.vr"))
         s(_("gpu.sensor.vrsoc"), render.temperature(gpu.vr_soc_c, fahrenheit))

@@ -389,7 +389,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 
 - Estado: no está limitada
 - Límite de potencia: 220 W
-- Ventilador: 30.0 %
+- Ventilador: al 30.0 %
 
 NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».
 

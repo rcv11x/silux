@@ -341,6 +341,8 @@ def _fill(gpu: dict, card: nvml.NvidiaGpu) -> None:
         "power_cap_min_w": card.power_cap_min_w,
         "power_cap_max_w": card.power_cap_max_w,
         "fan_percent": card.fan_percent,
+        "fan_rpm": card.fan_rpm,
+        "fan_count": card.fan_count,
         "throttled": card.throttled,
     }
     for field, value in direct.items():

@@ -81,7 +81,9 @@ class TestVentilador(unittest.TestCase):
     """Salía «—   (0.0 %)»: un dato ausente al lado de otro que decía cero."""
 
     def test_parado_se_dice_parado(self):
-        self.assertEqual(render.fan(None, 0.0), "parado")
+        # A percentage alone is what the driver asks: no stop is claimed
+        # (test_nvidia_fans).
+        self.assertEqual(render.fan(None, 0.0), "al 0.0 %")
         # Its revolutions say so, and how: zero.
         self.assertEqual(render.fan(0, None), "parado (0 RPM)")
         self.assertEqual(render.fan(0, 30.0), "parado (0 RPM)")
@@ -96,7 +98,7 @@ class TestVentilador(unittest.TestCase):
 
     def test_con_una_sola_va_esa(self):
         self.assertEqual(render.fan(1200, None), "1200 RPM")
-        self.assertEqual(render.fan(None, 45.0), "45.0 %")
+        self.assertEqual(render.fan(None, 45.0), "al 45.0 %")
 
     def test_sin_ninguna_es_un_dato_que_falta(self):
         self.assertEqual(render.fan(None, None), render.DASH)
