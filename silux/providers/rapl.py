@@ -276,12 +276,20 @@ class RaplPower(Provider):
         # nothing said why.
         self._helper_misses = 0
         self._helper_answer = ""
+        # The first zone's reading `available` made, for `_read`: (zone,
+        # microjoules, when).
+        self._first: Optional[tuple[pathlib.Path, int, float]] = None
 
     def available(self) -> bool:
+        self._first = None
         zones = self._zones.get()
         if not zones:
             return False
-        if read_int(str(zones[0][0] / "energy_uj")) is not None:
+        microjoules = read_int(str(zones[0][0] / "energy_uj"))
+        if microjoules is not None:
+            # `collect` comes right after and uses it: each reading is an MSR
+            # read on a core of the package, an interrupt if it rests.
+            self._first = (zones[0][0], microjoules, time.monotonic())
             return True
         # Readable with the helper connected, even though the kernel refuses
         # this process.
@@ -402,6 +410,9 @@ class RaplPower(Provider):
 
     def _read(self, zone: pathlib.Path) -> tuple[Optional[int], str, float]:
         """The zone's microjoules, their source and when they were read."""
+        if self._first is not None and self._first[0] == zone:
+            first, self._first = self._first, None
+            return first[1], "sysfs", first[2]
         microjoules = read_int(str(zone / "energy_uj"))
         if microjoules is not None:
             return microjoules, "sysfs", time.monotonic()
