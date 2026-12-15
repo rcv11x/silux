@@ -183,6 +183,7 @@ fn measure(
         samples,
         threads: job.depth,
         queue_cpu: None,
+        ring: None,
     };
     let mut ended_ns = began_ns;
     for tally in &tallies {

@@ -144,11 +144,19 @@ def previous(result: "Result", history: Sequence["Result"]) -> Optional["Result"
     """The test before `result` of the same disk, engine, profile and tests,
     the only one its figures compare with; `history` newest first. Two
     custom runs of different tests compare with nothing."""
-    return next((older for older in history
-                 if older.timestamp < result.timestamp and older.measured
-                 and (older.profile, older.engine) == (result.profile, result.engine)
-                 and tests_of(older) == tests_of(result)
-                 and older.is_of(result.disks, result.model)), None)
+    return next((older for older in history if _comparable(older, result)), None)
+
+
+def _comparable(older: "Result", result: "Result") -> bool:
+    """Whether `older`'s figures compare with `result`'s: measured before it,
+    on the same disk, with the same engine run the same way (a new engine
+    version may move the figures, and that's no change of the disk), the
+    same profile and the same tests."""
+    return (older.timestamp < result.timestamp and older.measured
+            and (older.profile, older.engine, older.engine_version)
+            == (result.profile, result.engine, result.engine_version)
+            and tests_of(older) == tests_of(result)
+            and older.is_of(result.disks, result.model))
 
 
 def change(now: Optional["Measure"], before: Optional["Measure"]) -> Optional[float]:
@@ -168,11 +176,7 @@ def noticeable(fraction: Optional[float]) -> bool:
 
 def _earlier(result: "Result", history: Sequence["Result"]) -> list["Result"]:
     """Every test before `result` its figures compare with (`previous`)."""
-    return [older for older in history
-            if older.timestamp < result.timestamp and older.measured
-            and (older.profile, older.engine) == (result.profile, result.engine)
-            and tests_of(older) == tests_of(result)
-            and older.is_of(result.disks, result.model)]
+    return [older for older in history if _comparable(older, result)]
 
 
 def judged(result: "Result", name: str, direction: str,
@@ -406,6 +410,11 @@ class Result:
     engine: Optional[str] = None             # "uring" | "threads"
     # What the kernel answered to making a ring, where there is none.
     uring_errno: Optional[int] = None
+    # The ring's setup the kernel took (fio's, or less on an older kernel),
+    # and the engines' version (`silux_bench.DISK_ENGINE_VERSION`); None in
+    # results from before they were kept.
+    ring: Optional[str] = None
+    engine_version: Optional[int] = None
     bytes_: int = 0
     laps: int = 0
     lap_seconds: float = 0.0
@@ -809,6 +818,7 @@ def _result(answer: dict, plan: Plan, started: float) -> Result:
     result = Result(
         timestamp=started, profile=plan.profile, measures=measures,
         engine=answer.get("engine"), uring_errno=answer.get("uring_errno"),
+        ring=answer.get("ring"), engine_version=answer.get("engine_version"),
         bytes_=plan.bytes_, laps=plan.laps, lap_seconds=plan.lap_seconds,
         pause_seconds=plan.pause_seconds, mountpoint=plan.mountpoint,
         filesystem=plan.filesystem, disks=plan.disks, layers=plan.layers,
@@ -933,7 +943,10 @@ def _measure(plan: dict, emit: Callable[[dict], None]) -> dict:
     disks = plan["disks"]
     why = silux_bench.uring_error()
     engine = plan["engine"] or ("uring" if why is None else "threads")
-    answer: dict = {"engine": engine, "uring_errno": why, "measures": [], "written_bytes": 0}
+    answer: dict = {"engine": engine, "uring_errno": why, "measures": [], "written_bytes": 0,
+                    # How a lap is run: results from different versions
+                    # aren't one test (`P1`).
+                    "engine_version": getattr(silux_bench, "DISK_ENGINE_VERSION", None)}
     answer["temperature_start_c"] = peak = _temperature(disks)
     answer["io_path"] = [dataclasses.asdict(io_path(disk)) for disk in disks]
 
@@ -988,6 +1001,8 @@ def _measure(plan: dict, emit: Callable[[dict], None]) -> dict:
                                    depth=asked.depth * asked.threads,
                                    seconds=plan["lap_seconds"], engine=engine, seed=number + 1)
                     step += 1
+                    # The ring's setup is the kernel's, the same every lap.
+                    answer.setdefault("ring", lap.get("ring"))
                     laps.append({
                         "number": number,
                         "bytes_per_second": int(lap["bytes_per_second"]),

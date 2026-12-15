@@ -60,7 +60,14 @@ pub struct Lap {
     /// thread, or with a thread per request the busiest of them. None if
     /// the kernel didn't say.
     pub queue_cpu: Option<ThreadCpu>,
+    /// io_uring's setup the kernel took (`uring::SETUPS`); None with threads.
+    pub ring: Option<&'static str>,
 }
+
+/// The disk engines' version, kept with each result: a change in how a lap
+/// is run that can move its figures (the ring's setup, 2) raises it, so
+/// results from before and after aren't compared as one.
+pub const ENGINE_VERSION: u32 = 2;
 
 impl Lap {
     pub fn bytes_per_second(&self) -> f64 {
@@ -93,6 +100,7 @@ mod tests {
             samples: Vec::new(),
             threads: 1,
             queue_cpu: None,
+            ring: None,
         };
         assert_eq!(lap.bytes_per_second(), (5u64 << 29) as f64);
         assert_eq!(lap.requests_per_second(), 2560.0);

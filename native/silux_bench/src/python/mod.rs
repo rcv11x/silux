@@ -157,6 +157,9 @@ mod silux_bench {
     /// The least it can be told to leave.
     #[pymodule_export]
     const LEAST_FREE_MARGIN: u64 = crate::disk::target::LEAST_MARGIN;
+    /// How a disk lap is run, kept with each result (`disk::run`).
+    #[pymodule_export]
+    const DISK_ENGINE_VERSION: u32 = crate::disk::run::ENGINE_VERSION;
     /// A sum of the `src/` it was built from (`build.rs`): the suite checks
     /// it is the tree it runs.
     #[pymodule_export]

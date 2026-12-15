@@ -110,6 +110,7 @@ impl DiskFile {
         }
         let out = PyDict::new(py);
         out.set_item("engine", engine)?;
+        out.set_item("ring", lap.ring)?;
         out.set_item("threads", lap.threads)?;
         out.set_item("bytes", lap.bytes)?;
         out.set_item("requests", lap.requests)?;

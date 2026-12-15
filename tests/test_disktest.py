@@ -798,6 +798,8 @@ class TestAgainstTheTestBefore(unittest.TestCase):
     """What each figure is compared with, and how its change is written."""
 
     def test_the_test_before_is_the_last_of_the_same_disk_engine_and_profile(self):
+        # The recorded result is from before the engines' version was kept.
+        self.assertIsNone(recorded("sn850x-btrfs").engine_version)
         newer = recorded("sn850x-btrfs")
         at = newer.timestamp
 
@@ -806,6 +808,9 @@ class TestAgainstTheTestBefore(unittest.TestCase):
 
         same = run(48)
         history = [newer,
+                   # Another version of the engines: its figures may differ
+                   # for that alone.
+                   run(0.5, engine_version=2),
                    run(1, engine="threads"),
                    run(2, profile="real"),
                    run(3, disks=("nvme1n1",)),
