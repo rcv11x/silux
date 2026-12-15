@@ -664,9 +664,22 @@ class GpuState(Provider):
         # with their DRM node (`_intel_clock`).
         self._with_clock: list[tuple[pathlib.Path, pathlib.Path]] = []
         self._with_amd_clock: list[tuple[pathlib.Path, pathlib.Path]] = []
+        # Each card's power profile and when it was read (`_profile`).
+        self._profiles: dict[pathlib.Path, tuple[float, Optional[str]]] = {}
 
     def available(self) -> bool:
         return os.path.isdir(sysroot.path(SYS_DRM))
+
+    def _profile(self, device: pathlib.Path) -> Optional[str]:
+        """The card's power profile, read every `PROFILE_EVERY_S` and when
+        the card wakes: amdgpu asks the SMU for each profile on every read
+        (5.5 ms of CPU), and it changes only by hand or with video."""
+        now = time.monotonic()
+        kept = self._profiles.get(device)
+        if kept is None or now - kept[0] >= PROFILE_EVERY_S:
+            kept = (now, _power_profile(device))
+            self._profiles[device] = kept
+        return kept[1]
 
     def wants_between_samples(self) -> bool:
         return bool(self._with_instants or self._with_clock or self._with_amd_clock)
@@ -730,6 +743,8 @@ class GpuState(Provider):
             if is_suspended(device):
                 self._asleep(gpu, node)
                 say_asleep(draft, index)
+                # Read again when it wakes.
+                self._profiles.pop(device, None)
                 continue
             if gpu.get("suspended"):
                 # The static data was read with it asleep and half the card is missing.
@@ -742,7 +757,7 @@ class GpuState(Provider):
                 with_instants.append(device)
             gpu["memory"] = _used_memory(device, gpu.get("memory") or GpuMemory())
             gpu["link"] = _link(device, gpu.get("link") or PcieLink())
-            gpu["clocks"] = _clocks(device, root, draft.hwmon_reads)
+            gpu["clocks"] = _clocks(device, root, draft.hwmon_reads, self._profile(device))
             if gpu.get("driver") == "amdgpu" and (sclk := _sclk_file(device)) is not None:
                 gpu["clocks"] = self._amd_clock(device, gpu["clocks"])
                 with_amd_clock.append((device, sclk))
@@ -1286,7 +1301,9 @@ def _first(*candidate_list: Optional[int]) -> Optional[int]:
 
 
 def _clocks(device: pathlib.Path,
-             node: Optional[pathlib.Path] = None, reads: Optional[dict] = None) -> GpuClocks:
+             node: Optional[pathlib.Path] = None, reads: Optional[dict] = None,
+             profile: Optional[str] = None) -> GpuClocks:
+    """The card's clocks; `profile`, its power profile as `GpuState` keeps it."""
     core = _levels(device / "pp_dpm_sclk")
     memory = _levels(device / "pp_dpm_mclk")
     hwmon = _hwmon(device)
@@ -1311,11 +1328,14 @@ def _clocks(device: pathlib.Path,
         performance_level=read_text(f"{device}/power_dpm_force_performance_level"),
         other_levels=tuple((name, levels) for name in OTHER_DPM
                            if (levels := _levels(device / f"pp_dpm_{name}"))),
-        power_profile=_power_profile(device),
+        power_profile=profile,
         overdrive=_overdrive(device) if core else None,
         **_overdrive_table(device),
     )
 
+
+# How often a card's power profile is read again (`GpuState._profile`).
+PROFILE_EVERY_S = 10.0
 
 # The DPM tables beyond the core's and memory's, in the order shown.
 OTHER_DPM = ("fclk", "socclk", "dcefclk", "vclk", "dclk")
