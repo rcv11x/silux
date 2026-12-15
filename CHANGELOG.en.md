@@ -11,9 +11,12 @@ versions in Spanish.
 ### ✨ Improved
 
 - Silux uses less while it runs: it no longer reads on every sample what doesn't change (a Radeon's power profile and power cap, the disks' temperature limits, the processor's maker), makes one pass over the network to know which bridges have a cable, and reads each NVMe's temperature once, shared by Storage and Sensors. A profile or cap changed by hand takes a few seconds to show
+- Disk test: io_uring's queue is set up the way fio sets it up. That's why the first test after updating isn't compared with earlier ones: if the figure changed, it would be because of Silux, not the disk
+- Stability test: a test lasting hours no longer uses more memory the longer it runs
 
 ### 🐛 Fixed
 
+- Memory and disk tests: if one of their threads fails, the test says so instead of giving a lower figure, as if that thread had done nothing
 - The report's annex no longer carries the Bluetooth address of a connected PlayStation controller: it was in its battery's name, and now it's covered like any other hardware address
 - Graphics, on an NVIDIA card: the codecs table no longer says the card can't encode. NVIDIA's VA-API driver only decodes; the card encodes with NVENC, and a note under the table explains it
 - Memory: the speed warning no longer takes two identical modules for a slower one when only one's SPD chip could be read. It says what's happening and what to do (turning on XMP in the BIOS, for example), and where each figure comes from when you hover over it

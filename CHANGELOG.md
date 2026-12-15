@@ -19,9 +19,12 @@ que hace falta.
 ### ✨ Mejoras
 
 - Silux gasta menos en marcha: deja de leer en cada muestra lo que no cambia (el perfil de energía y el límite de consumo de una Radeon, los límites de temperatura de los discos, el fabricante del procesador), hace una sola pasada por las redes para saber qué puentes tienen cable y lee una sola vez la temperatura de cada NVMe, que Almacenamiento y Sensores comparten. Un cambio de perfil o de límite hecho a mano tarda unos segundos en verse
+- Prueba de disco: la cola de io_uring se prepara como la de fio. Por eso la primera prueba después de actualizar no se compara con las anteriores: si la cifra cambiara, sería por Silux, no por el disco
+- Prueba de estabilidad: una prueba de horas ya no gasta más memoria cuanto más dura
 
 ### 🐛 Arreglos
 
+- Pruebas de memoria y disco: si uno de sus hilos falla, la prueba lo dice en vez de dar una cifra más baja, como si ese hilo no hubiera hecho nada
 - El anexo del informe ya no lleva la dirección Bluetooth de un mando de PlayStation conectado: iba en el nombre de su batería, y ahora se tapa como cualquier otra dirección física
 - Gráficos, en una NVIDIA: la tabla de códecs ya no dice que la tarjeta no codifica. El driver VA-API de NVIDIA solo decodifica; la tarjeta codifica con NVENC, y una nota debajo de la tabla lo explica
 - Memoria: el aviso de velocidad ya no toma dos módulos iguales por uno más lento cuando solo se ha podido leer el chip SPD de uno. Dice qué pasa y qué hacer (por ejemplo, activar el XMP en la BIOS), y de dónde sale cada cifra al pasar el ratón por encima
