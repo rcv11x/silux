@@ -301,11 +301,6 @@ class TrendCurves(QWidget):
             self.setGeometry(watched.geometry())
         return False
 
-    def update_column(self) -> None:
-        column = self._tree.TREND_COLUMN
-        self.update(QRect(self._tree.columnViewportPosition(column), 0,
-                          self._tree.columnWidth(column), self.height()))
-
     def paintEvent(self, event) -> None:  # noqa: N802
         tree, column = self._tree, self._tree.TREND_COLUMN
         area = event.rect()

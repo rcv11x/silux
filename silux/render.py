@@ -29,7 +29,6 @@ from .model import (
     GpuMemory,
     Need,
     NetworkInterface,
-    NetworkTraffic,
     PcieLink,
     Power,
     SensorKind,
@@ -1005,13 +1004,6 @@ def rate(value: Optional[float], bits: bool = False) -> str:
     return f"{value:.0f} {'b/s' if bits else 'B/s'}"
 
 
-def traffic_summary(traffic: NetworkTraffic) -> str:
-    """«↓ 1.2 GB · ↑ 456 MB», the history since the interface came up."""
-    if not traffic.total_bytes:
-        return DASH
-    return f"↓ {decimal_size(traffic.rx_bytes)}   ↑ {decimal_size(traffic.tx_bytes)}"
-
-
 def interface_state(interface: NetworkInterface) -> str:
     """The link's state, in one word."""
     if not interface.up:
@@ -1157,12 +1149,6 @@ INTERFACE_DEVICE_FIELDS = {
     "storage.col.model": "net.na.model",
     "net.field.slot": "net.na.slot",
 }
-
-
-def lowercase_label(label: str) -> str:
-    """A row's name inside a sentence: «Núcleo» → «núcleo», «SoC» stays."""
-    first = label.split(" ", 1)[0]
-    return label[:1].lower() + label[1:] if first[1:].islower() else label
 
 
 # One sentence per card of a graphics card's page, by its group.

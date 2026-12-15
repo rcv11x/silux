@@ -20,10 +20,6 @@ from ..model import Clocks, Need
 from ..rawcpuid import CpuidError, CpuidReader, is_supported, pinned
 from .base import Draft, Provider
 
-# Leaf 0x1A: the native core type of Intel's hybrid CPUs.
-CORE_TYPE_ATOM = 0x20
-CORE_TYPE_CORE = 0x40
-
 VENDOR_NAMES = {
     "GenuineIntel": "Intel",
     "AuthenticAMD": "AMD",

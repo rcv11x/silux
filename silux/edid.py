@@ -34,7 +34,6 @@ PNP_CANDIDATES = (
 # The four 18-byte descriptors from byte 54 on.
 DESCRIPTORS = range(54, 126, 18)
 TYPE_SERIAL = 0xFF
-TYPE_TEXT = 0xFE
 TYPE_RANGES = 0xFD
 TYPE_NAME = 0xFC
 

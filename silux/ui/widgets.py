@@ -249,9 +249,6 @@ class ElidingLabel(QLabel):
     def full_text(self) -> str:
         return self._full
 
-    def _needs_elide(self) -> bool:
-        return self.fontMetrics().horizontalAdvance(self._full) > max(self.width(), 1)
-
     @staticmethod
     def _breakable(text: str, metrics: QFontMetrics, available: int) -> str:
         """The text with a zero-width space between the characters of each
@@ -486,10 +483,6 @@ class ResponsiveRow(QWidget):
         # El mínimo lo decide `minimumSizeHint`, no la rejilla montada.
         self._grid.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
 
-    def _anchos_minimos(self) -> list[int]:
-        return [self._min_item_width if self._escondido(w) else self._column_width(w)
-                for w in self._items]
-
     def _column_width(self, widget: QWidget) -> int:
         """What a column needs to hold this child. Figures with a width
         reserved so they don't jump (`ReservedLabel`) get it while the
@@ -508,9 +501,6 @@ class ResponsiveRow(QWidget):
         """Choose the columns again: a child's text changed what it asks
         (`column_width`) without anything resizing."""
         self._relayout()
-
-    def _ancho_minimo_de_hijo(self) -> int:
-        return max(self._anchos_minimos(), default=self._min_item_width)
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802
         alto = super().minimumSizeHint().height()
@@ -681,11 +671,6 @@ class Card(QFrame):
         # Sin este muelle, el espacio sobrante se reparte entre el título y el
         # contenido, y el título acaba flotando a media altura.
         outer.addStretch(0)
-
-    def set_title(self, title: str) -> None:
-        """Cambia el título de la tarjeta si la tenía."""
-        if self._title_label is not None:
-            self._title_label.setText(title)
 
     def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
@@ -2186,13 +2171,6 @@ class StatTile(Card):
         self.body.addWidget(self.detail)
         self.body.addWidget(self.chart)
 
-    def add_under_caption(self, widget: QWidget) -> None:
-        """`widget` on a line of its own under the tile's name: what the tile
-        is of. Beside the figure, with the largest letter, the two didn't fit
-        a narrow window."""
-        self.body.insertWidget(self.body.indexOf(self.caption) + 1, widget, 0,
-                               Qt.AlignmentFlag.AlignLeft)
-
     def set_unit(self, unit: str) -> None:
         if self.unit.text() != unit:
             self.unit.setText(unit)
@@ -2252,12 +2230,7 @@ class StatTile(Card):
             self._refresh_tooltip()
 
     def _refresh_tooltip(self) -> None:
-        parts = [getattr(self, "_extra_tooltip", ""), getattr(self, "_series_tooltip", "")]
-        self.setToolTip("\n\n".join(p for p in parts if p))
-
-    def set_series_tooltip(self, text: str) -> None:
-        self._series_tooltip = text
-        self._refresh_tooltip()
+        self.setToolTip(getattr(self, "_extra_tooltip", ""))
 
     def set_locked(self, detalle: str, tooltip: str = "") -> None:
         """La cifra falta por permisos: candado en su sitio, sin unidad.
@@ -2938,69 +2911,6 @@ class _CuerpoDeTabla(QWidget):
         if event.type() == QEvent.Type.LayoutRequest:
             self._colocar()
         return resultado
-
-
-# Characters of the interface's font in a line of prose. A wider page keeps
-# its text to this and leaves the rest of the width to tables and figures.
-READING_CHARACTERS = 100
-
-
-class Paragraph(QLabel):
-    """Prose, wrapped at a comfortable width: across a 2560 px page a line
-    of two hundred characters is lost between one end and the other.
-
-    Its height is the one for that width. A layout asks for the height at
-    the whole width it offers, and a label held narrower lost its last
-    lines."""
-
-    def __init__(self, text: str = "", parent: Optional[QWidget] = None):
-        super().__init__(text, parent)
-        self.setWordWrap(True)
-        character = QFontMetrics(ui_font(theme.METRICS.base_pt)).averageCharWidth()
-        self.setMaximumWidth(character * READING_CHARACTERS)
-
-    def heightForWidth(self, width: int) -> int:  # noqa: N802
-        return super().heightForWidth(min(width, self.maximumWidth()))
-
-
-class SideScroll(QScrollArea):
-    """Content that scrolls sideways on its own where the page is narrower
-    than it, as `Table` does: its minimum width no longer drags the whole
-    page past the window. As tall as the content, and its scroll bar when
-    that shows."""
-
-    def __init__(self, content: QWidget, parent: Optional[QWidget] = None):
-        super().__init__(parent)
-        self.setWidgetResizable(True)
-        self.setFrameShape(QFrame.Shape.NoFrame)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.setWidget(content)
-        content.installEventFilter(self)
-        self._fit()
-
-    def minimumSizeHint(self) -> QSize:  # noqa: N802
-        return QSize(0, self.height())
-
-    def eventFilter(self, watched, event) -> bool:  # noqa: N802
-        if watched is self.widget() and event.type() == QEvent.Type.LayoutRequest:
-            self._fit()
-        return super().eventFilter(watched, event)
-
-    def resizeEvent(self, event) -> None:  # noqa: N802
-        super().resizeEvent(event)
-        self._fit()
-
-    def _fit(self) -> None:
-        content = self.widget()
-        if content is None:
-            return
-        height = content.sizeHint().height()
-        if content.minimumSizeHint().width() > self.viewport().width():
-            height += self.horizontalScrollBar().sizeHint().height()
-        if self.height() != height:
-            self.setFixedHeight(height)
 
 
 class PageRoot(QWidget):
@@ -3889,10 +3799,6 @@ class Table(QScrollArea):
         box = QFontMetricsF(label.font()).boundingRect(
             QRectF(0, 0, inner, 100000), int(Qt.TextFlag.TextWordWrap), label.text())
         return math.ceil(box.height()) + margins.top() + margins.bottom() + 2 * label.margin()
-
-    def _palabra_mas_larga(self, columna: int) -> int:
-        """The narrowest the title can go: its longest word."""
-        return self._title_width(columna, str.split)
 
     def _title_width(self, column: int, pieces, text: Optional[str] = None) -> int:
         """The widest of the `pieces` of the column's title, or of `text`.

@@ -1018,7 +1018,7 @@ class MemoryModule:
 
 # The SMBIOS form factors of a slot, by whether they are small outline: a
 # board takes one or the other, never both.
-SMALL_OUTLINE_FORM = {0x09: False, 0x0D: True}
+SMALL_OUTLINE_FORM = {0x09: False, FORM_FACTOR_SODIMM: True}
 FULL_SIZE_SPD_FORMS = ("RDIMM", "UDIMM", "LRDIMM")
 
 

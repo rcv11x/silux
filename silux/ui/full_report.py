@@ -437,11 +437,6 @@ def _arbol(arbol) -> list[str]:
     return lines
 
 
-def _solo_hijos():
-    from PySide6.QtCore import Qt
-    return Qt.FindChildOption.FindDirectChildrenOnly
-
-
 def _de_layout(disposicion, raiz, saltar=None, level: int = 3) -> list[str]:
     """Un layout: si todo lo que lleva son hojas, en una línea (una fila de
     una rejilla, una por fila); si lleva tarjetas o rejillas, recorrido."""

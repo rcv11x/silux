@@ -122,13 +122,3 @@ def _notify() -> None:
         except RuntimeError:
             # A widget Qt already destroyed; it must not block the change.
             forget(callback)
-
-
-def untranslated(code: str) -> list[str]:
-    """The strings the chosen language doesn't cover yet, for gen_lang.py."""
-    path = FOLDER / f"{code}.json"
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
-    return sorted(k for k, v in data.items() if not v)

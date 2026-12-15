@@ -233,13 +233,6 @@ def _capturas_delatoras(rutas: list[pathlib.Path] | None = None) -> list[str]:
     return avisos
 
 
-def _direcciones_sospechosas(texto: str) -> list[str]:
-    """IP privadas que no sean de los rangos reservados para documentación."""
-    return [d for d in _IPV4_PRIVADA.findall(texto)
-            if d not in _SUSTITUTOS
-            and not any(r.match(d) for r in RANGOS_DE_DOCUMENTACION)]
-
-
 # Authors of other projects, named in their notices (THIRD_PARTY_NOTICES.md):
 # public, even when whoever uses this machine shares a name with one.
 _PUBLIC_NAMES = ("Alex Crichton",)

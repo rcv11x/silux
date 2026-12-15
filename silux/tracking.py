@@ -104,10 +104,6 @@ class Tracker:
         entry.last = value
         entry.history.append(value)
 
-    def update_many(self, items: Iterable[tuple[str, Optional[float]]]) -> None:
-        for key, value in items:
-            self.update(key, value)
-
     def get(self, key: str) -> Optional[Extremes]:
         return self._values.get(key)
 

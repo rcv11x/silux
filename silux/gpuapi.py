@@ -49,10 +49,6 @@ LIB_VA = ("libva.so.2", "libva.so.1", "libva.so")
 LIB_VA_DRM = ("libva-drm.so.2", "libva-drm.so.1", "libva-drm.so")
 
 
-class ApiError(RuntimeError):
-    """Couldn't ask. Never leaves the module: here it becomes None."""
-
-
 # Where each question stopped, as a code the parent translates: an API with
 # no answer is said with its step, not left out in silence.
 _FAILED: dict[str, str] = {}
