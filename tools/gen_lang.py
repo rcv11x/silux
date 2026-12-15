@@ -24,18 +24,25 @@ import argparse
 import ast
 import json
 import pathlib
+import re
 import sys
-from typing import Iterable
+from typing import Iterable, Optional
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 LANG = RAIZ / "silux" / "db" / "lang"
 
-# Dónde puede haber texto de interfaz. `providers/` entra por los avisos: lo
-# que sale de ahí son datos del equipo, sí, pero la frase que explica por qué
-# falta un dato la escribió el autor y se lee en pantalla. Como aquí solo se
-# extrae lo que ya está envuelto en `_()`, los datos no corren peligro.
-FUENTES = ("silux/ui", "silux/render.py", "silux/cli.py", "silux/report.py",
-           "silux/providers", "silux/collector.py", "silux/spd.py", "silux/annex.py")
+# Where interface text can be: the whole package but its tables and language
+# files (`db/`). Only what is already wrapped in `_()` is taken, so the
+# machine's data is never at risk; a list of modules missed those that
+# translate and weren't in it.
+FUENTES = ("silux",)
+NOT_SOURCES = ("silux/db",)
+
+# Keys no code uses, kept on purpose. The polkit rule's message: root writes
+# the rule and can't read the AppImage's language files, so
+# `privileged/instalar.py` carries a copy, and `tests/test_privileged.py` keeps
+# the two equal.
+KEPT = frozenset({"perm.polkit.message"})
 
 
 # Tablas de opciones cuyo texto se traduce al montar el desplegable, con
@@ -109,7 +116,7 @@ def cadenas_del_codigo() -> dict[str, list[str]]:
         ruta = RAIZ / origen
         archivos = sorted(ruta.rglob("*.py")) if ruta.is_dir() else [ruta]
         for archivo in archivos:
-            if not archivo.is_file():
+            if not archivo.is_file() or _not_a_source(archivo):
                 continue
             try:
                 arbol = ast.parse(archivo.read_text(encoding="utf-8"))
@@ -139,52 +146,77 @@ def cadenas_del_codigo() -> dict[str, list[str]]:
     return encontradas
 
 
-# Cuánto se tienen que parecer dos frases para sospechar que una es la otra
-# retocada. Por debajo, emparejarlas daría traducciones que dicen otra cosa:
-# «Frecuencia» y «Frecuencia máxima» se parecen mucho y no significan lo mismo.
-PARECIDO_MINIMO = 0.82
+def _not_a_source(path: pathlib.Path) -> bool:
+    relative = path.relative_to(RAIZ).as_posix()
+    return any(relative == p or relative.startswith(p + "/") for p in NOT_SOURCES)
 
 
-def emparejar(huerfanas: dict[str, str],
-              sin_traducir: list[str]) -> list[tuple[str, str, str, float]]:
-    """Qué traducción huérfana podría ser de qué cadena nueva.
+def _code_files() -> list[pathlib.Path]:
+    return [f for f in sorted((RAIZ / "silux").rglob("*.py")) if not _not_a_source(f)]
 
-    Cambiar una coma en el español deja la traducción colgada de la frase
-    vieja, y en la interfaz en inglés sale el español nuevo. Aquí se dice cuál
-    se parece a cuál para que quien mantiene el idioma lo mueva a mano; se
-    sugiere y no se arrastra, porque «Frecuencia» y «Frecuencia máxima» se
-    parecen mucho y no se pueden traducir igual.
-    """
-    import difflib
 
-    sugerencias = []
-    for nueva in sin_traducir:
-        mejor, parecido = None, 0.0
-        for vieja in huerfanas:
-            ratio = difflib.SequenceMatcher(None, vieja, nueva).ratio()
-            if ratio > parecido:
-                mejor, parecido = vieja, ratio
-        if mejor and parecido >= PARECIDO_MINIMO:
-            sugerencias.append((nueva, mejor, huerfanas[mejor], parecido))
-    return sugerencias
+# A piece of a key: a letter and a dot at least, and no space. Without it an
+# f-string like `f"{a}.{b}"` or `f"{x} MB"` would match every key.
+KEY_PIECE = re.compile(r"^(?=.*[A-Za-z])(?=.*\.)[^\s]+$")
+
+
+def _pattern(parts: list) -> Optional[re.Pattern]:
+    """The keys an f-string or a `+` can build: its literal parts as they are,
+    the rest as anything. None if no literal part looks like a key's."""
+    literal = "".join(p.value for p in parts
+                      if isinstance(p, ast.Constant) and isinstance(p.value, str))
+    if not KEY_PIECE.match(literal):
+        return None
+    return re.compile("".join(
+        re.escape(p.value) if isinstance(p, ast.Constant) and isinstance(p.value, str)
+        else ".+" for p in parts))
+
+
+def written_in_the_code() -> tuple[set[str], list[re.Pattern]]:
+    """Every string literal of the package's code, and the keys its f-strings
+    and `+` can build. Read with `ast`, so a comment names nothing, and a key
+    is whole: `net.active` isn't in `"net.active2"`."""
+    literals: set[str] = set()
+    patterns: list[re.Pattern] = []
+    for path in _code_files():
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                literals.add(node.value)
+                continue
+            if isinstance(node, ast.JoinedStr):
+                parts = list(node.values)
+            elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+                parts = [node.left, node.right]
+            else:
+                continue
+            pattern = _pattern(parts)
+            if pattern is not None:
+                patterns.append(pattern)
+    return literals, patterns
 
 
 def sin_rastro_en_el_codigo(claves: Iterable[str]) -> list[str]:
-    """De las que el extractor no ve, cuáles no están escritas en ninguna parte.
+    """Of the keys the extractor doesn't see, those no code can reach.
 
-    Hay dos motivos para que una clave traducida no aparezca en la extracción,
-    y son opuestos. Uno es que se use con una variable —`_(NEED_TITLES[x])`—,
-    y esa hay que conservarla: borrarla dejaría un aviso en crudo en pantalla.
-    El otro es que ya no la use nadie, y esas se acumulan: al renombrar
-    `mem.slots.used` a `memory.slots.used` la vieja se queda con su traducción
-    puesta, indistinguible de una buena.
+    A translated key can be missing from the extraction for two opposite
+    reasons. It may be used through a variable, `_(NEED_TITLES[x])`, and must
+    stay: deleting it would put a raw key on screen. Or nobody uses it any
+    more, and those pile up: renaming `mem.slots.used` to `memory.slots.used`
+    leaves the old one with its translation, indistinguishable from a good one.
 
-    La diferencia se ve buscando la clave como texto en todo el paquete. Si no
-    está escrita en ningún archivo, no hay forma de que llegue a `_()`.
+    A key lives if the code writes it whole as a string, or builds it: an
+    f-string or a `+` whose literal parts it matches (`f"{key}.one"`,
+    `f"sys.taint.{bit}"`, `"net.kind." + kind`). Or if it is kept on purpose
+    (`KEPT`).
     """
-    fuente = "\n".join(archivo.read_text(encoding="utf-8")
-                       for archivo in (RAIZ / "silux").rglob("*.py"))
-    return sorted(clave for clave in claves if clave not in fuente)
+    literals, patterns = written_in_the_code()
+    return sorted(clave for clave in claves
+                  if clave not in literals and clave not in KEPT
+                  and not any(p.fullmatch(clave) for p in patterns))
 
 
 def actualizar(codigo: str, cadenas: dict[str, list[str]], escribir: bool,

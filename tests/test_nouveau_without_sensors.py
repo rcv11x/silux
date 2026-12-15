@@ -41,10 +41,11 @@ class TestNouveauWithoutSensors(unittest.TestCase):
             section = window.graphics_page.findChildren(GpuSection)[0]
             self.assertFalse(section.tile_temp.isVisibleTo(window.graphics_page))
         # Home says why in the graphics card's own card (the next test), not
-        # again under the temperatures.
-        self.assertNotIn(_("gpu.na.unpublished.temp").format(driver="nouveau"), seen["Inicio"])
-        self.assertIn(_("sensors.absent.gputemp.driver").format(
-            nombre=render.gpu_name(gpu), driver="nouveau"), seen["Sensores"])
+        # again under the temperatures as Sensores does.
+        why = _("sensors.absent.gputemp.driver").format(
+            nombre=render.gpu_name(gpu), driver="nouveau")
+        self.assertNotIn(why, seen["Inicio"])
+        self.assertIn(why, seen["Sensores"])
         self.assertTrue(gpu.temperature_unpublished)
         self.assertFalse(gpu.no_temperature_sensor)
 

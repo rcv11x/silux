@@ -352,46 +352,6 @@ class TestLaHerramientaNoBorraTrabajo(unittest.TestCase):
         self.assertEqual(datos.get("Sensores"), "Sensors")
         self.assertIn("Tema", datos)
 
-    def test_una_poda_de_verdad_no_se_lleva_ninguna_clave_viva(self):
-        """`--podar` borra a conciencia, así que conviene probarlo entero.
-
-        La red que lo sostiene es `sin_rastro_en_el_codigo`, que busca cada
-        clave como texto en todo el paquete: con eso da igual que se traduzca
-        con `_(variable)` desde una constante, porque escrita está. Lo que se
-        vigila aquí es esa red, no el extractor: se ejecuta la poda de verdad
-        sobre una copia y se comprueba que nada de lo que el código nombra
-        acaba fuera. Sin esto, un cambio en esa función se lleva por delante
-        traducciones sin que falle ningún test.
-        """
-        import importlib.util
-
-        raiz = pathlib.Path(__file__).resolve().parent.parent
-        spec = importlib.util.spec_from_file_location(
-            "gen_lang", raiz / "tools" / "gen_lang.py")
-        modulo = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(modulo)
-
-        antes = json.loads((raiz / "silux" / "db" / "lang" / "es.json")
-                           .read_text(encoding="utf-8"))
-        cadenas = dict(modulo.cadenas_del_codigo())
-        for clave, donde in modulo.cadenas_de_tablas().items():
-            cadenas.setdefault(clave, donde)
-        podar = modulo.sin_rastro_en_el_codigo(
-            [k for k in antes if k not in cadenas])
-
-        with tempfile.TemporaryDirectory() as tmp:
-            carpeta = pathlib.Path(tmp)
-            (carpeta / "es.json").write_text(
-                json.dumps(antes, ensure_ascii=False), encoding="utf-8")
-            with mock.patch.object(modulo, "LANG", carpeta):
-                modulo.actualizar("es", cadenas, escribir=True, podar=podar)
-            despues = json.loads((carpeta / "es.json").read_text(encoding="utf-8"))
-
-        fuente = "\n".join(a.read_text(encoding="utf-8")
-                           for a in (raiz / "silux").rglob("*.py"))
-        perdidas = [k for k in antes if k not in despues and k in fuente]
-        self.assertEqual(perdidas, [], "la poda se ha llevado claves que el "
-                                       "código sigue nombrando")
 
     def test_el_menu_esta_entre_lo_que_se_extrae(self):
         """Se traduce con `_(name)` sobre una variable, así que hay que
@@ -406,50 +366,64 @@ class TestLaHerramientaNoBorraTrabajo(unittest.TestCase):
         self.assertIn("nav.sensors", modulo.cadenas_de_tablas())
 
 
-class TestCambiarElEspañol(unittest.TestCase):
-    """Con la clave siendo el texto español, retocar una frase deja su
-    traducción colgada de la versión vieja. No se puede evitar sin reescribir
-    el código entero con claves simbólicas, así que al menos se avisa."""
+def _gen_lang():
+    import importlib.util
 
-    def _modulo(self):
-        import importlib.util
+    root = pathlib.Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location("gen_lang", root / "tools" / "gen_lang.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
-        raiz = pathlib.Path(__file__).resolve().parent.parent
-        spec = importlib.util.spec_from_file_location(
-            "gen_lang", raiz / "tools" / "gen_lang.py")
-        modulo = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(modulo)
-        return modulo
 
-    def test_una_frase_retocada_se_reconoce(self):
-        modulo = self._modulo()
-        sugerencias = modulo.emparejar(
-            {"Movimiento fluido de las gráficas": "Smooth chart motion"},
-            ["Movimiento fluido de las gráficas y barras"])
-        self.assertEqual(len(sugerencias), 1)
-        self.assertEqual(sugerencias[0][2], "Smooth chart motion")
+class TestThePruning(unittest.TestCase):
+    """`gen_lang --podar` deletes translations, so what it takes for dead has
+    to be dead. It looked for each key as a substring of the package's text:
+    a key that begins a live one (`net.active`, `net.active2`) or that a
+    comment names was kept, and one built from pieces (`f"{key}.one"`) was
+    taken for dead, so 99 translations in use would have gone."""
 
-    def test_dos_frases_distintas_no_se_confunden(self):
-        """«Frecuencia» y «Frecuencia máxima» se parecen mucho y no significan
-        lo mismo: emparejarlas daría una traducción que dice otra cosa."""
-        modulo = self._modulo()
-        self.assertEqual(
-            modulo.emparejar({"Frecuencia": "Frequency"}, ["Frecuencia máxima"]),
-            [])
-
-    def test_no_se_arrastra_sola(self):
-        """Se sugiere y decide una persona: una traducción movida a la frase
-        equivocada es peor que un hueco, porque el hueco se ve."""
-        modulo = self._modulo()
+    @staticmethod
+    def _dead(keys, source):
+        """What the pruning takes of `keys`, with `source` as the package."""
+        module = _gen_lang()
         with tempfile.TemporaryDirectory() as tmp:
-            carpeta = pathlib.Path(tmp)
-            (carpeta / "xx.json").write_text(
-                json.dumps({"Tema viejo": "Old theme"}), encoding="utf-8")
-            with mock.patch.object(modulo, "LANG", carpeta):
-                modulo.actualizar("xx", {"Tema viejo retocado": []}, escribir=True)
-            datos = json.loads((carpeta / "xx.json").read_text(encoding="utf-8"))
-        self.assertEqual(datos["Tema viejo retocado"], "")
-        self.assertEqual(datos["Tema viejo"], "Old theme")
+            package = pathlib.Path(tmp) / "silux"
+            package.mkdir()
+            (package / "code.py").write_text(source, encoding="utf-8")
+            with mock.patch.object(module, "RAIZ", pathlib.Path(tmp)):
+                return module.sin_rastro_en_el_codigo(keys)
+
+    def test_a_key_that_begins_a_live_one_is_dead(self):
+        self.assertEqual(self._dead(["net.active", "net.active2"], '_("net.active2")\n'),
+                         ["net.active"])
+
+    def test_a_key_only_a_comment_names_is_dead(self):
+        self.assertEqual(self._dead(["net.gateway"], "# net.gateway\n"), ["net.gateway"])
+
+    def test_a_key_built_from_pieces_lives(self):
+        source = ('one = f"{key}.one"\n'
+                  'taint = f"sys.taint.{bit}"\n'
+                  'kind = "net.kind." + name\n')
+        self.assertEqual(self._dead(["bat.cycles.n.one", "sys.taint.3", "net.kind.wifi",
+                                     "gone.key"], source), ["gone.key"])
+
+    def test_today_nothing_is_dead(self):
+        """Run on the real package and language files: a key the code stopped
+        using fails here until it is taken out."""
+        module = _gen_lang()
+        kept = json.loads((module.LANG / "es.json").read_text(encoding="utf-8"))
+        found = dict(module.cadenas_del_codigo())
+        found.update(module.cadenas_de_tablas())
+        self.assertEqual(module.sin_rastro_en_el_codigo(k for k in kept if k not in found), [])
+
+    def test_every_module_that_translates_is_read(self):
+        """A key new in `launch.py`, `options.py` or `kernel.py` was not added
+        by `--write`: they weren't among the sources."""
+        found = _gen_lang().cadenas_del_codigo()
+        for module in ("silux/launch.py", "silux/options.py", "silux/kernel.py"):
+            with self.subTest(module=module):
+                self.assertTrue(any(module in where for where in found.values()))
 
 
 class TestRenderTraduce(unittest.TestCase):
