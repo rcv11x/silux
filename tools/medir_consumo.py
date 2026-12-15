@@ -5,10 +5,11 @@
     python3 tools/medir_consumo.py --paginas Inicio,Gráficos --segundos 6
     python3 tools/medir_consumo.py --json consumo.json
 
-Abre la ventana sin pantalla (`QT_QPA_PLATFORM=offscreen`) con unas
-preferencias aisladas en una carpeta temporal —no toca las de quien lo
-ejecuta— y lee este equipo de verdad, con el muestreo a un segundo. Para
-cada página mide, en % de un núcleo y con todos los hilos del proceso:
+Abre la ventana sin pantalla (`QT_QPA_PLATFORM=offscreen`) con las
+preferencias, los datos y la caché aislados en una carpeta temporal —no toca
+los de quien lo ejecuta, ni su historial— y lee este equipo de verdad, con
+el muestreo a un segundo. Para cada página mide, en % de un núcleo y con
+todos los hilos del proceso:
 
 - a la vista, sin movimiento fluido y con él;
 - escondida (la ventana se esconde, que es lo que hace el compositor con una
@@ -55,13 +56,21 @@ ASENTAR_S = 3.0
 def medir(fluido: bool, paginas: list[str], segundos: float) -> list[dict]:
     """Una ventana nueva por ajuste, en un proceso aparte: así el arranque y
     lo que deja una medida no se cuelan en la otra."""
-    with tempfile.TemporaryDirectory(prefix="silux-consumo-") as conf:
+    with tempfile.TemporaryDirectory(prefix="silux-consumo-") as carpeta:
+        # Settings, data (the charts' history) and cache, all its own: with
+        # the runner's history the measure read and wrote it.
+        homes = {var: os.path.join(carpeta, sub) for var, sub in (
+            ("XDG_CONFIG_HOME", "config"), ("XDG_DATA_HOME", "data"),
+            ("XDG_CACHE_HOME", "cache"))}
+        for home in homes.values():
+            os.makedirs(home)
+        conf = homes["XDG_CONFIG_HOME"]
         os.makedirs(os.path.join(conf, "silux"))
         with open(os.path.join(conf, "silux", "settings.json"), "w") as f:
             json.dump({"interval_s": 1.0, "fluid_charts": fluido, "theme": "dark",
                        "font_scale": "normal", "language": "es",
                        "window_width": 1440, "window_height": 900}, f)
-        entorno = dict(os.environ, XDG_CONFIG_HOME=conf, QT_QPA_PLATFORM="offscreen")
+        entorno = dict(os.environ, **homes, QT_QPA_PLATFORM="offscreen")
         salida = subprocess.run(
             [sys.executable, os.path.abspath(__file__), "--hijo", json.dumps(paginas),
              str(segundos)], env=entorno, capture_output=True, text=True, cwd=RAIZ)
