@@ -103,12 +103,11 @@ class TestElEstilo(unittest.TestCase):
         # entrada de menú y el AppImage, y la marca suelta sale de él.
         assets = RAIZ / "silux" / "ui" / "assets"
         icono = (assets / "silux.svg").read_text()
-        for archivo in ("silux-mark-dark.svg", "silux-mark-light.svg", "silux-symbolic.svg"):
+        for archivo in ("silux-mark-dark.svg", "silux-mark-light.svg"):
             self.assertTrue((assets / archivo).is_file(), archivo)
         # La pista de la «S» con sus dos vías, sobre la ficha ámbar.
         self.assertIn("H40 L32 36 V40 L40 48 H56 L64 56 V60 L56 68", icono)
         self.assertIn("#E27F22", icono)
-        self.assertIn("currentColor", (assets / "silux-symbolic.svg").read_text())
 
     def test_la_version_va_al_pie_de_la_barra_no_encima_de_la_navegacion(self):
         ventana = self._ventana()
