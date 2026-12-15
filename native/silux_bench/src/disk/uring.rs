@@ -6,10 +6,11 @@
 //! and a mistake there doesn't crash, it gives odd figures now and then.
 //! What is asked of it: single reads and writes with their offset, no
 //! kernel thread polling the queue and no registered buffers or files. The
-//! ring is set up as fio 3.43 sets up its own (engines/io_uring.c):
-//! cooperative task running, a single submitter and deferred task running,
-//! dropped one by one where the kernel refuses them. fio also registers the
-//! ring's descriptor; that isn't done here.
+//! ring is set up as fio 3.43 sets up its own (engines/io_uring.c): the
+//! completion queue as deep as the requests, cooperative task running, a
+//! single submitter and deferred task running, stepping down as fio does
+//! where the kernel refuses them (`SETUPS`). fio also registers the ring's
+//! descriptor; that isn't done here.
 
 use io_uring::{opcode, types, IoUring};
 use std::os::fd::AsRawFd;
@@ -36,14 +37,17 @@ pub fn probe() -> Result<()> {
     ring(1).map(drop)
 }
 
-/// The ring's setups, from fio's down to the plainest, each with the key a
-/// result keeps: COOP_TASKRUN needs Linux 5.19, SINGLE_ISSUER 6.0 and
-/// DEFER_TASKRUN 6.1 (io_uring_setup(2)); an older kernel answers EINVAL.
+/// The ring's setups, fio's first and then the ones it steps down to when
+/// the kernel answers EINVAL, in its order (fio 3.43, engines/io_uring.c,
+/// `fio_ioring_queue_init`): without SINGLE_ISSUER and DEFER_TASKRUN
+/// (Linux 6.0 and 6.1), which go together; without COOP_TASKRUN (5.19);
+/// and without CQSIZE (5.5), the completion queue as deep as the requests.
+/// Each with the key a result keeps.
 const SETUPS: [(&str, bool, bool, bool); 4] = [
-    // (key, coop_taskrun, single_issuer, defer_taskrun)
+    // (key, cqsize, coop_taskrun, single_issuer and defer_taskrun)
     ("fio", true, true, true),
-    ("single", true, true, false),
-    ("coop", true, false, false),
+    ("coop", true, true, false),
+    ("cqsize", true, false, false),
     ("plain", false, false, false),
 ];
 
@@ -52,15 +56,16 @@ fn ring(depth: usize) -> Result<(IoUring, &'static str)> {
     let entries =
         u32::try_from(depth.next_power_of_two()).map_err(|_| Error::BadSetting("depth"))?;
     let mut refused = None;
-    for (key, coop, single, defer) in SETUPS {
+    for (key, cqsize, coop, deferred) in SETUPS {
         let mut builder = IoUring::builder();
+        if cqsize {
+            builder.setup_cqsize(entries);
+        }
         if coop {
             builder.setup_coop_taskrun();
         }
-        if single {
+        if deferred {
             builder.setup_single_issuer();
-        }
-        if defer {
             builder.setup_defer_taskrun();
         }
         match builder.build(entries) {
@@ -251,4 +256,45 @@ pub fn run(target: &Target, job: &Job, control: &Control) -> Result<Lap> {
         ended_ns - began_ns
     };
     Ok(lap)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The running kernel's version, from `uname`: (6, 12) for 6.12.3.
+    fn kernel() -> (u32, u32) {
+        let release = std::fs::read_to_string("/proc/sys/kernel/osrelease").unwrap();
+        let mut numbers = release
+            .split(|c: char| !c.is_ascii_digit())
+            .map(|n| n.parse().unwrap_or(0));
+        (numbers.next().unwrap_or(0), numbers.next().unwrap_or(0))
+    }
+
+    #[test]
+    fn each_setup_asks_for_less_than_the_one_before() {
+        for pair in SETUPS.windows(2) {
+            let (_, a1, b1, c1) = pair[0];
+            let (_, a2, b2, c2) = pair[1];
+            assert!(a2 <= a1 && b2 <= b1 && c2 <= c1, "{pair:?}");
+            assert!((a2, b2, c2) != (a1, b1, c1), "{pair:?}");
+        }
+        assert_eq!(SETUPS[0].0, "fio");
+    }
+
+    #[test]
+    fn a_kernel_with_every_option_gets_fios_ring() {
+        // A kernel or a container without io_uring has nothing to say here.
+        let Ok((ring, setup)) = ring(32) else {
+            return;
+        };
+        if kernel() >= (6, 1) {
+            assert_eq!(setup, "fio");
+        }
+        // As fio: the completion queue as deep as the requests, not the
+        // kernel's twice as deep.
+        if setup != "plain" {
+            assert_eq!(ring.params().cq_entries(), 32);
+        }
+    }
 }

@@ -85,7 +85,7 @@ def allowed_cpus() -> list[int]: ...
 
 class Lap(TypedDict):
     engine: str
-    # io_uring's setup the kernel took ("fio", "single", "coop" or "plain");
+    # io_uring's setup the kernel took ("fio", "coop", "cqsize" or "plain");
     # None with threads.
     ring: Optional[str]
     threads: int
