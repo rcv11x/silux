@@ -15,6 +15,7 @@ versions in Spanish.
 - Memory: the speed warning no longer takes two identical modules for a slower one when only one's SPD chip could be read. It says what's happening and what to do (turning on XMP in the BIOS, for example), and where each figure comes from when you hover over it
 - Memory: two identical DDR3L modules no longer show as "DDR3 · DDR3L" when one's type comes from the BIOS, which can't tell the "L" apart; that type now says it comes from the BIOS
 - Graphics: a monitor that doesn't give its year of manufacture no longer shows as "made in 2245"
+- Graphics, on an NVIDIA card: if the driver fails to give its version, the card is still read (before, none showed up), and a clock running at 0 MHz shows as 0 MHz, not as missing
 - Graphics, on an NVIDIA card: the fan shows its speed in RPM and how many fans there are when the driver gives them (R555 or newer). With only the percentage it says "at 0 %" rather than "stopped": that's what the driver asks for, not a measurement
 
 ## 2026.12.15 (2026-12-15)
