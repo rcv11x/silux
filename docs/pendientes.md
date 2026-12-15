@@ -385,12 +385,6 @@ lo necesita.
   valor fijo en varias entradas sin etiqueta, o lo que diga el driver) y no
   enseñarlas, con la regla general de los sensores de relleno
   (`test_sensores_de_relleno`), nunca por modelo de placa.
-* **`--sensors --watch`: «Memoria → Uso» vacío** · baja · visto en un
-  5800X3D el 14 de diciembre; el informe sí da «RAM usada» e «Intercambio
-  usado». No se reproduce en la misma máquina (`--sensors --watch 2`, tres
-  vueltas, salen las dos filas): falta saber cómo se lanzó
-  (el tamaño de la terminal, si iba a un archivo, cuántas vueltas). Con 2c
-  de `servidores` (el redibujado en su sitio) puede cambiar.
 * `providers/drm.py` y `hwmon.py` · media · en las APU Phoenix y Hawk Point
   (SMU 13.0.4 y 13.0.11) el voltaje que amdgpu da como de la gráfica
   (`vddgfx`, `in0`) es `Voltage[0]`, el raíl VDD que comparte con los
