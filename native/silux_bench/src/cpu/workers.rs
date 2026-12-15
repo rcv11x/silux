@@ -27,6 +27,9 @@ use crate::cpu::render::Kernel;
 
 /// Rows a thread has room for before it has to ask for more memory.
 const ROWS_AT_START: usize = 1 << 14;
+/// Without `keep_rows`, how many wrong units each thread keeps; the rest are
+/// only counted.
+pub const WRONG_KEPT: usize = 64;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stop {
@@ -69,6 +72,11 @@ pub struct Plan<'a> {
     pub wave: usize,
     /// Add every unit into a whole picture, to look at afterwards.
     pub keep_film: bool,
+    /// Keep a `Row` for every unit. Without, each thread counts the units it
+    /// checked and keeps only the wrong ones (the first `WRONG_KEPT`): a test
+    /// of hours would otherwise grow by tens of megabytes an hour. Without
+    /// `check`, no unit can be known wrong, and none is kept.
+    pub keep_rows: bool,
     /// Paint every unit, as it is finished, where someone is looking.
     pub frame: Option<&'a Frame>,
     /// The table each unit is checked against as soon as it is finished, for
@@ -120,8 +128,13 @@ impl Worker {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Outcome {
     pub workers: Vec<Worker>,
-    /// Every unit rendered, in the order of the table and then of time.
+    /// Every unit rendered, in the order of the table and then of time; with
+    /// `keep_rows` off, only the wrong ones kept.
     pub rows: Vec<Row>,
+    /// How many units were rendered and checked, kept as rows or not.
+    pub checked: u64,
+    /// Wrong units beyond those kept, with `keep_rows` off.
+    pub wrong_dropped: u64,
     /// The sum of every sample of every pixel, three floats each, if asked.
     pub film: Option<Vec<f32>>,
     pub wall_ns: u64,
@@ -300,10 +313,13 @@ pub fn run(plan: &Plan, control: &Control) -> Result<Outcome> {
     let mut workers = Vec::new();
     let mut rows = Vec::new();
     let mut interrupted = false;
+    let (mut checked, mut wrong_dropped) = (0, 0);
     for result in results {
         let done = result?;
         workers.push(done.worker);
         rows.extend(done.rows);
+        checked += done.checked;
+        wrong_dropped += done.wrong_dropped;
         interrupted |= done.cancelled;
     }
     rows.sort_by_key(|row| (row.index, row.begin_ns));
@@ -314,6 +330,8 @@ pub fn run(plan: &Plan, control: &Control) -> Result<Outcome> {
     Ok(Outcome {
         workers,
         rows,
+        checked,
+        wrong_dropped,
         film,
         wall_ns,
         interrupted,
@@ -324,6 +342,8 @@ pub fn run(plan: &Plan, control: &Control) -> Result<Outcome> {
 struct Done {
     worker: Worker,
     rows: Vec<Row>,
+    checked: u64,
+    wrong_dropped: u64,
     cancelled: bool,
 }
 
@@ -334,7 +354,8 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<Done> {
     let mut scratch = Scratch::carrying(plan.wave);
     let largest = plan.layout.tile as usize * plan.layout.tile as usize * 3;
     let mut sums = vec![0.0f32; largest];
-    let mut rows = Vec::with_capacity(ROWS_AT_START);
+    let mut rows = Vec::with_capacity(if plan.keep_rows { ROWS_AT_START } else { 0 });
+    let (mut checked, mut wrong_dropped) = (0u64, 0u64);
     let feed = match &plan.reporter {
         Some(_) => shared.feeds.get(index as usize),
         None => None,
@@ -414,16 +435,24 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<Done> {
             worker.counters.add(counters);
             last = end;
         }
-        rows.push(Row {
-            index: at,
-            unit,
-            fingerprint: print,
-            counters,
-            begin_ns: begin.saturating_sub(start),
-            end_ns: end.saturating_sub(start),
-            worker: index,
-            counted,
-        });
+        let wrong = plan
+            .check
+            .is_some_and(|table| table.fingerprint(at) != Some(print));
+        checked += 1;
+        if plan.keep_rows || (wrong && rows.len() < WRONG_KEPT) {
+            rows.push(Row {
+                index: at,
+                unit,
+                fingerprint: print,
+                counters,
+                begin_ns: begin.saturating_sub(start),
+                end_ns: end.saturating_sub(start),
+                worker: index,
+                counted,
+            });
+        } else if wrong {
+            wrong_dropped += 1;
+        }
         if let Some(film) = &shared.film {
             add_to_film(&mut locked(film), plan.layout, unit.tile, sums);
         }
@@ -435,10 +464,7 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<Done> {
             // work it hasn't counted.
             feed.rays.fetch_add(counters.rays, Ordering::Relaxed);
             feed.work.fetch_add(counters.weight(), Ordering::Relaxed);
-            if plan
-                .check
-                .is_some_and(|table| table.fingerprint(at) != Some(print))
-            {
+            if wrong {
                 locked(&feed.wrong).push(unit);
             }
             locked(&feed.done).push(unit);
@@ -454,6 +480,8 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<Done> {
     Ok(Done {
         worker,
         rows,
+        checked,
+        wrong_dropped,
         cancelled,
     })
 }
@@ -566,6 +594,7 @@ mod tests {
             warmup_ns: 0,
             wave: crate::cpu::render::trace::WAVE,
             keep_film: false,
+            keep_rows: true,
             frame: None,
             check: None,
             reporter: None,
@@ -1006,6 +1035,46 @@ mod tests {
         // And the run went on to its end: an unstable overclock is tested
         // for the whole time asked, and counted at the end.
         assert_eq!(outcome.rows.len(), PASSES as usize * SMALL.tiles() as usize);
+    }
+
+    #[test]
+    fn without_every_row_a_run_keeps_the_wrong_units_and_counts_the_rest() {
+        let scene = prototype(0).unwrap();
+        let right = table(Kernel::Portable, &scene, PASSES);
+        let total = right.len() as u64;
+        assert!(
+            total > WRONG_KEPT as u64,
+            "{total} units: too few to drop any"
+        );
+        let written = |wrong: &dyn Fn(usize) -> bool| {
+            let units = right.iter().enumerate().map(|(at, (print, counters))| {
+                (print ^ u64::from(wrong(at)), counters.weight() as u32)
+            });
+            crate::cpu::render::table::write(PASSES, SMALL.tiles(), units)
+        };
+        // One wrong unit: only it is kept, and every unit was checked.
+        let bytes = written(&|at| at == 30);
+        let expected = Table::read(&bytes).unwrap();
+        let mut one = plan(&scene, some_cpus(2), whole_table());
+        one.keep_rows = false;
+        one.check = Some(&expected);
+        let outcome = run(&one, &Control::default()).unwrap();
+        assert_eq!(
+            outcome.rows.iter().map(|row| row.index).collect::<Vec<_>>(),
+            [30]
+        );
+        assert_eq!((outcome.checked, outcome.wrong_dropped), (total, 0));
+        // All of them wrong: one thread keeps the first `WRONG_KEPT` and
+        // counts the others, so none goes unsaid.
+        let bytes = written(&|_| true);
+        let expected = Table::read(&bytes).unwrap();
+        let mut all = plan(&scene, some_cpus(1), whole_table());
+        all.keep_rows = false;
+        all.check = Some(&expected);
+        let outcome = run(&all, &Control::default()).unwrap();
+        assert_eq!(outcome.rows.len(), WRONG_KEPT);
+        assert_eq!(outcome.rows.len() as u64 + outcome.wrong_dropped, total);
+        assert_eq!(outcome.checked, total);
     }
 
     #[test]

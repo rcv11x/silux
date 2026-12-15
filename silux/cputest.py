@@ -984,7 +984,9 @@ def _result(answer: dict, asked: dict, stopped: bool = False,
         units=int(answer.get("units", 0)),
         measured_seconds=answer.get("measured_seconds"), threads=threads,
         table=answer.get("table"), checked=int(answer.get("checked", 0)),
-        wrong=len(wrong), reason=reason, detail=detail, interrupted=interrupted,
+        # The module lists some wrong units and counts the rest (`wrong_more`).
+        wrong=len(wrong) + int(answer.get("wrong_more", 0)), reason=reason, detail=detail,
+        interrupted=interrupted,
         background_pct=answer.get("background_pct"),
         background_peak_pct=answer.get("background_peak_pct"), curve=curve, **asked)
 

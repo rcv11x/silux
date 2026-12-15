@@ -137,6 +137,9 @@ pub(super) fn render_run<'py>(
             warmup_ns: (warmup * 1e9) as u64,
             wave: WAVE,
             keep_film: false,
+            // Python wants how many were checked and which were wrong: a
+            // row per unit would grow without end in a test of hours.
+            keep_rows: false,
             frame: frame.as_ref(),
             check: Some(&expected),
             reporter,
@@ -181,7 +184,9 @@ pub(super) fn render_run<'py>(
     out.set_item("threads", threads)?;
     out.set_item("strays", work.strays)?;
     out.set_item("table", table::key())?;
-    out.set_item("checked", outcome.rows.len())?;
+    out.set_item("checked", outcome.checked)?;
+    // Wrong units beyond those listed, which only counts.
+    out.set_item("wrong_more", outcome.wrong_dropped)?;
     let wrong = PyList::empty(py);
     for row in outcome.wrong(&expected) {
         let unit = PyDict::new(py);

@@ -1053,6 +1053,15 @@ class TestTheRanking(unittest.TestCase):
         self.assertIn("wrong", cputest.unranked(result))
         self.assertIsNone(result.rate)
 
+    def test_the_wrong_units_the_module_only_counted_are_wrong_too(self):
+        """A thread lists its first wrong units and counts the rest: the
+        result says them all."""
+        answer = {"rate": 5.0e8, "units": 900, "checked": 900, "table": "e4fde39f",
+                  "wrong": [{"pass": 3, "tile": 17, "cpu": 2}], "wrong_more": 40}
+        result = cputest._result(answer, {"timestamp": 1.0, "threads_asked": "all",
+                                          "seconds_asked": 1800.0})
+        self.assertEqual((result.wrong, result.reason), (41, "wrong_units"))
+
 
 class TestWhereItRuns(unittest.TestCase):
     """A container and a CPU quota: what this machine gives isn't the
