@@ -98,7 +98,9 @@ turn someone's report into one with `tools/importar_informe.py REPORT NAME`,
 and run anything against one with `tools/montar_equipo.py NAME COMMAND…`
 (never by pointing `SILUX_SYSROOT` at it). After a change, redo what each
 dump shows with `tools/update_screen_references.py` and review the diff.
-The machines covered, and what each validated:
+A report becomes a dump only if it brings something no other dump has (a
+processor, graphics card, driver, kernel or bug not yet covered), and its
+commit says what. The machines covered, and what each validated:
 [docs/equipos-probados.md](docs/equipos-probados.md).
 
 **Screenshots.** Offscreen, outside the repository, only of Silux's own
@@ -141,6 +143,13 @@ there (never «coger»; «equipo» for the computer). English is what a native
 speaker would actually say, not Spanish with English words. Read every new
 text aloud before showing it to the author: if a sentence sounds odd,
 rewrite it.
+
+**Comments** and docstrings say what the code does and why, briefly and in
+good English, and must still be true a year from now. Dates, a
+measurement's figures and the story of how something was reached go in the
+commit message and the notes. A source of truth keeps its version in the
+code (rules 5 and 9). The code never points to the private notes or to
+anything else that isn't public.
 
 **Commits.** Conventional Commits, in English: `type(area): short lowercase
 description`, a body only for the why. One logical change per commit, with
