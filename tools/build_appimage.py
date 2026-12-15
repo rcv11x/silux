@@ -280,10 +280,14 @@ export QT_QPA_PLATFORM_PLUGIN_PATH="$AQUI/usr/lib/qt/plugins/platforms"
 # que un `silux/` en la carpeta actual gana al que va dentro del paquete: el
 # AppImage ejecutaba código ajeno sin decir nada. Se ve lanzándolo desde una
 # copia del repositorio, donde enseñaba la versión del árbol de trabajo en vez
-# de la suya. Python 3.11 trae PYTHONSAFEPATH para esto, pero el `--compat`
-# lleva el 3.10, así que se quita a mano antes de importar nada.
-ARRANQUE='import sys, runpy
-sys.path.pop(0)
+# de la suya.
+# The same start as Silux's own children (`silux.pychild.START`, kept equal
+# by a test): every relative entry out of the path before anything but `sys`
+# is imported. Python 3.10, the compat build's, has no PYTHONSAFEPATH and
+# looks for `runpy` on the path.
+ARRANQUE='import sys
+sys.path[:] = [entry for entry in sys.path if entry.startswith("/")]
+import runpy
 runpy.run_module(sys.argv.pop(1), run_name="__main__", alter_sys=True)'
 
 case "${1:-}" in
