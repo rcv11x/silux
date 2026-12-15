@@ -39,7 +39,7 @@ impl Buffer {
         // SAFETY: the layout's size isn't zero, checked above.
         let start = NonNull::new(unsafe { alloc_zeroed(layout) }).ok_or(Error::NoMemory {
             bytes: len,
-            errno: libc::ENOMEM,
+            errno: Some(libc::ENOMEM),
         })?;
         let mut buffer = Buffer { start, layout };
         for word in buffer.as_mut_slice().chunks_mut(8) {

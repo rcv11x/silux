@@ -160,15 +160,23 @@ fn measure(
             match worker {
                 Ok(handle) => handles.push(handle),
                 Err(error) => shared.fail(Error::NoThread {
-                    errno: error.raw_os_error().unwrap_or(0),
+                    errno: error.raw_os_error(),
                 }),
             }
         }
         shared.gate.open(handles.len() == cpus.len());
         drop(opener);
+        // A thread that died is a failure, not a pass with nothing in it:
+        // `moved` counts every thread, and the rest's spans read faster.
         handles
             .into_iter()
-            .map(|handle| handle.join().unwrap_or_default())
+            .map(|handle| match handle.join() {
+                Ok(measured) => measured,
+                Err(payload) => {
+                    shared.fail(Error::Internal(panic_message(&*payload)));
+                    (Vec::new(), None)
+                }
+            })
             .collect()
     });
 
@@ -309,6 +317,8 @@ fn worker(
             shared.control.advance();
         }
     }
+    #[cfg(test)]
+    crate::common::error::panic_if_marked();
     (spans, meter.source())
 }
 
@@ -388,6 +398,26 @@ mod tests {
             &Control::default(),
         );
         assert!(matches!(result, Err(Error::BadCpu { .. })), "{result:?}");
+    }
+
+    #[test]
+    fn a_thread_that_dies_after_measuring_is_a_failure_not_a_figure() {
+        let cpus: Vec<usize> = allowed_cpus().into_iter().cycle().take(2).collect();
+        let clock = Clock::check().unwrap();
+        let result = measure(
+            &cpus,
+            &settings(Operation::Read, false),
+            &clock,
+            &Control::default(),
+            |index, builder| {
+                if index == 1 {
+                    builder.name(crate::common::error::PANIC_AFTER_MEASURING.to_owned())
+                } else {
+                    builder
+                }
+            },
+        );
+        assert!(matches!(result, Err(Error::Internal(_))), "{result:?}");
     }
 
     #[test]

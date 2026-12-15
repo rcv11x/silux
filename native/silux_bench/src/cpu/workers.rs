@@ -215,7 +215,7 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 fn no_thread(error: std::io::Error) -> Error {
     Error::NoThread {
-        errno: error.raw_os_error().unwrap_or(0),
+        errno: error.raw_os_error(),
     }
 }
 

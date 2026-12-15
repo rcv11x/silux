@@ -2,7 +2,7 @@
 
 use std::mem::size_of;
 
-use crate::common::error::{errno, panic_message, Error, Result};
+use crate::common::error::{os_error, panic_message, Error, Result};
 
 /// Run `work` on a new thread pinned to `cpu` (or wherever the scheduler
 /// puts it, for `None`). A thread of its own, so the caller's affinity is
@@ -22,7 +22,7 @@ where
                 work()
             })
             .map_err(|e| Error::NoThread {
-                errno: e.raw_os_error().unwrap_or(0),
+                errno: e.raw_os_error(),
             })?;
         match worker.join() {
             Ok(result) => result,
@@ -36,7 +36,7 @@ pub fn pin_current_thread(cpu: usize) -> Result<()> {
     if cpu >= libc::CPU_SETSIZE as usize {
         return Err(Error::BadCpu {
             cpu,
-            errno: libc::EINVAL,
+            errno: Some(libc::EINVAL),
         });
     }
     // SAFETY: cpu_set_t is plain bits, and all zeros is the empty set.
@@ -48,7 +48,7 @@ pub fn pin_current_thread(cpu: usize) -> Result<()> {
     if failed {
         return Err(Error::BadCpu {
             cpu,
-            errno: errno(),
+            errno: os_error(),
         });
     }
     Ok(())

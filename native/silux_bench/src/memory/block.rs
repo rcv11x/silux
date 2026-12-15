@@ -1,7 +1,7 @@
 //! The block being measured: mapped at a huge-page boundary, with the page
 //! size asked for, and a way to see which pages the kernel actually gave.
 
-use crate::common::error::{errno, Error, Result};
+use crate::common::error::{os_error, Error, Result};
 
 /// A cache line: the unit a load brings in.
 pub const LINE: usize = 64;
@@ -56,7 +56,7 @@ impl Block {
         if map == libc::MAP_FAILED {
             return Err(Error::NoMemory {
                 bytes: map_len,
-                errno: errno(),
+                errno: os_error(),
             });
         }
         let offset = (HUGE_PAGE - (map as usize) % HUGE_PAGE) % HUGE_PAGE;

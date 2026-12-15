@@ -14,7 +14,7 @@ use std::os::fd::RawFd;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, PoisonError};
 
-use crate::common::error::{errno, Error, Result};
+use crate::common::error::{os_error, Error, Result};
 use crate::cpu::render::film::{to_screen, Layout};
 
 /// After the pixels, a word the watcher counts up to ask for the picture
@@ -64,7 +64,7 @@ impl Frame {
             if libc::fstat(fd, &mut stat) != 0 {
                 return Err(Error::Io {
                     call: "fstat",
-                    errno: errno(),
+                    errno: os_error(),
                 });
             }
             stat.st_size
@@ -88,7 +88,7 @@ impl Frame {
         if map == libc::MAP_FAILED {
             return Err(Error::Io {
                 call: "mmap",
-                errno: errno(),
+                errno: os_error(),
             });
         }
         let mut frame = Frame {

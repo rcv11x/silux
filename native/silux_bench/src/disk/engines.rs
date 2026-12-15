@@ -424,7 +424,7 @@ fn a_failing_request_stops_them_all() {
         let began = now_ns();
         let found = run(&target, &job, &Control::default()).err();
         assert!(
-            matches!(found, Some(Error::Io { errno: 0, .. })),
+            matches!(found, Some(Error::Short { .. })),
             "{engine}: {found:?}"
         );
         assert!(now_ns() - began < 5_000_000_000, "{engine}");

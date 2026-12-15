@@ -12,7 +12,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 use crate::common::cancel::Control;
-use crate::common::error::{errno, Error, Result};
+use crate::common::error::{errno, os_error, Error, Result};
 use crate::common::rng::Rng;
 use crate::common::timer::now_ns;
 use crate::disk::buffers::Buffer;
@@ -130,7 +130,7 @@ impl Target {
             return Err(Error::BadSetting("margin"));
         }
         let c_path = CString::new(path.as_os_str().as_bytes()).map_err(|_| Error::NoFolder {
-            errno: libc::EINVAL,
+            errno: Some(libc::EINVAL),
         })?;
         // `O_DIRECTORY`: a device or a file given as the folder is refused
         // here, before anything could be written to it.
@@ -142,7 +142,7 @@ impl Target {
             )
         };
         if raw < 0 {
-            return Err(Error::NoFolder { errno: errno() });
+            return Err(Error::NoFolder { errno: os_error() });
         }
         // SAFETY: `raw` is a descriptor just opened, that nothing else owns.
         let folder = unsafe { OwnedFd::from_raw_fd(raw) };
@@ -212,7 +212,7 @@ impl Target {
         if flags < 0 {
             return Err(Error::Io {
                 call: "fcntl",
-                errno: errno(),
+                errno: os_error(),
             });
         }
         let wanted = if on {
@@ -225,11 +225,11 @@ impl Target {
             // A file system without direct reads and writes says so here.
             return Err(match errno() {
                 libc::EINVAL => Error::NoDirect {
-                    errno: libc::EINVAL,
+                    errno: Some(libc::EINVAL),
                 },
                 other => Error::Io {
                     call: "fcntl",
-                    errno: other,
+                    errno: Some(other),
                 },
             });
         }
@@ -254,7 +254,7 @@ impl Target {
         if unsafe { libc::fdatasync(self.file.as_raw_fd()) } != 0 {
             return Err(Error::Io {
                 call: "fdatasync",
-                errno: errno(),
+                errno: os_error(),
             });
         }
         Ok(())
@@ -320,12 +320,7 @@ impl Target {
             match moved {
                 moved if moved > 0 => done += moved as usize,
                 // Past the end of the file: it is shorter than it was made.
-                0 => {
-                    return Err(Error::Io {
-                        call: "pread",
-                        errno: 0,
-                    })
-                }
+                0 => return Err(Error::Short { call: "pread" }),
                 _ if errno() == libc::EINTR => {}
                 _ => return Err(self.refused("pread", block.len(), offset)),
             }
@@ -350,12 +345,7 @@ impl Target {
             };
             match moved {
                 moved if moved > 0 => done += moved as usize,
-                0 => {
-                    return Err(Error::Io {
-                        call: "pwrite",
-                        errno: 0,
-                    })
-                }
+                0 => return Err(Error::Short { call: "pwrite" }),
                 _ if errno() == libc::EINTR => {}
                 _ => return Err(self.refused("pwrite", block.len(), offset)),
             }
@@ -389,7 +379,7 @@ impl Target {
         if map == libc::MAP_FAILED {
             return Err(Error::Io {
                 call: "mmap",
-                errno: errno(),
+                errno: os_error(),
             });
         }
         let mut resident = vec![0u8; len.div_ceil(page)];
@@ -402,7 +392,7 @@ impl Target {
         if failed {
             return Err(Error::Io {
                 call: "mincore",
-                errno: why,
+                errno: Some(why),
             });
         }
         let pages = resident.iter().filter(|page| **page & 1 == 1).count();
@@ -437,7 +427,7 @@ fn refused(
         )),
         // It didn't say: what a file system that took `O_DIRECT` and then
         // can't do it answers to the request itself.
-        (libc::EINVAL, _) => Error::NoDirect { errno },
+        (libc::EINVAL, _) => Error::NoDirect { errno: Some(errno) },
         (libc::ENOSPC | libc::EDQUOT, Some(free)) => Error::NoSpace {
             needed: len as u64,
             free,
@@ -446,7 +436,10 @@ fn refused(
         (libc::EFBIG, _) => Error::TooBig {
             bytes: offset + len as u64,
         },
-        _ => Error::Io { call, errno },
+        _ => Error::Io {
+            call,
+            errno: Some(errno),
+        },
     }
 }
 
@@ -465,7 +458,7 @@ fn filesystem_of(fd: &impl AsRawFd) -> Result<(u32, u64)> {
     if unsafe { libc::fstatfs(fd.as_raw_fd(), &mut found) } != 0 {
         return Err(Error::Io {
             call: "fstatfs",
-            errno: errno(),
+            errno: os_error(),
         });
     }
     let block = if found.f_frsize > 0 {
@@ -480,10 +473,10 @@ fn filesystem_of(fd: &impl AsRawFd) -> Result<(u32, u64)> {
 /// A new, empty file in `folder` that isn't in it.
 fn open_without_a_name(folder: &OwnedFd, unnamed: bool) -> Result<(File, Creation)> {
     let cannot = |errno| match errno {
-        libc::EACCES | libc::EPERM | libc::EROFS => Error::NoWrite { errno },
+        libc::EACCES | libc::EPERM | libc::EROFS => Error::NoWrite { errno: Some(errno) },
         errno => Error::Io {
             call: "openat",
-            errno,
+            errno: Some(errno),
         },
     };
     if unnamed {
@@ -542,7 +535,7 @@ fn open_without_a_name(folder: &OwnedFd, unnamed: bool) -> Result<(File, Creatio
                 errno => {
                     return Err(Error::Io {
                         call: "unlinkat",
-                        errno,
+                        errno: Some(errno),
                     })
                 }
             }
@@ -551,7 +544,7 @@ fn open_without_a_name(folder: &OwnedFd, unnamed: bool) -> Result<(File, Creatio
     }
     Err(Error::Io {
         call: "openat",
-        errno: libc::EEXIST,
+        errno: Some(libc::EEXIST),
     })
 }
 
@@ -664,7 +657,10 @@ fn not_reserved(call: &'static str, errno: i32, bytes: u64) -> Error {
     match errno {
         // Past the largest file the file system takes (`s_maxbytes`).
         libc::EFBIG => Error::TooBig { bytes },
-        _ => Error::Io { call, errno },
+        _ => Error::Io {
+            call,
+            errno: Some(errno),
+        },
     }
 }
 
@@ -696,7 +692,7 @@ fn alignment(file: &File) -> Result<Align> {
     }
     // Answered, and with zeros: this file can't be read or written directly.
     if found.dio_mem_align == 0 || found.dio_offset_align == 0 {
-        return Err(Error::NoDirect { errno: 0 });
+        return Err(Error::NoDirect { errno: None });
     }
     Ok(Align {
         // A page is a multiple of whatever smaller it asks for.
@@ -874,14 +870,14 @@ mod tests {
         assert_eq!(
             Target::create(&file, SMALL).err(),
             Some(Error::NoFolder {
-                errno: libc::ENOTDIR
+                errno: Some(libc::ENOTDIR)
             })
         );
         assert_eq!(std::fs::read(&file).unwrap(), b"untouched");
         assert_eq!(
             Target::create(&folder.0.join("missing"), SMALL).err(),
             Some(Error::NoFolder {
-                errno: libc::ENOENT
+                errno: Some(libc::ENOENT)
             })
         );
         // A device is not a folder either: nothing is ever opened to write
@@ -889,7 +885,7 @@ mod tests {
         assert_eq!(
             Target::create(Path::new("/dev/null"), SMALL).err(),
             Some(Error::NoFolder {
-                errno: libc::ENOTDIR
+                errno: Some(libc::ENOTDIR)
             })
         );
     }
@@ -1161,7 +1157,7 @@ mod tests {
                 not_reserved(call, libc::EIO, 4 << 30),
                 Error::Io {
                     call,
-                    errno: libc::EIO
+                    errno: Some(libc::EIO)
                 }
             );
         }
@@ -1195,7 +1191,7 @@ mod tests {
         assert_eq!(
             refused("pread", libc::EINVAL, assumed, 4096, 8192, Some(5)),
             Error::NoDirect {
-                errno: libc::EINVAL
+                errno: Some(libc::EINVAL)
             }
         );
         // No space, with what was asked for and what is left; and without
@@ -1212,7 +1208,7 @@ mod tests {
                 refused("pwrite", errno, assumed, 4096, 0, None),
                 Error::Io {
                     call: "pwrite",
-                    errno
+                    errno: Some(errno)
                 }
             );
         }
@@ -1220,7 +1216,7 @@ mod tests {
             refused("pread", libc::EIO, declared, 4096, 0, Some(5)),
             Error::Io {
                 call: "pread",
-                errno: libc::EIO
+                errno: Some(libc::EIO)
             }
         );
         // Past the largest file the file system takes: the size it would
@@ -1315,10 +1311,7 @@ mod tests {
         assert_eq!(target.read_at(block.as_mut_slice(), 0), Ok(()));
         assert_eq!(
             target.read_at(block.as_mut_slice(), FILL_BLOCK as u64),
-            Err(Error::Io {
-                call: "pread",
-                errno: 0
-            })
+            Err(Error::Short { call: "pread" })
         );
     }
 }

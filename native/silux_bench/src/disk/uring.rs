@@ -38,7 +38,7 @@ fn ring(depth: usize) -> Result<IoUring> {
     let entries =
         u32::try_from(depth.next_power_of_two()).map_err(|_| Error::BadSetting("depth"))?;
     IoUring::new(entries).map_err(|error| Error::NoUring {
-        errno: error.raw_os_error().unwrap_or(0),
+        errno: error.raw_os_error(),
     })
 }
 
@@ -134,8 +134,8 @@ pub fn run(target: &Target, job: &Job, control: &Control) -> Result<Lap> {
     }
     while in_flight > 0 {
         if let Err(error) = ring.submit_and_wait(1) {
-            let errno = error.raw_os_error().unwrap_or(0);
-            if errno == libc::EINTR {
+            let errno = error.raw_os_error();
+            if errno == Some(libc::EINTR) {
                 continue;
             }
             // There is no telling what the kernel still holds: the buffers
@@ -165,7 +165,7 @@ pub fn run(target: &Target, job: &Job, control: &Control) -> Result<Lap> {
                 Err(target.refused_with(call, -result, job.block, slot.offset))
             } else if result as usize != job.block {
                 // Cut short: past the end of a file shorter than it was made.
-                Err(Error::Io { call, errno: 0 })
+                Err(Error::Short { call })
             } else if job.direction == Direction::Read {
                 check_read(slot.buffer.as_slice(), slot.offset)
             } else {

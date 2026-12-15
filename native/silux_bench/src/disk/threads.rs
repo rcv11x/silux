@@ -142,7 +142,7 @@ fn measure(
             match worker {
                 Ok(handle) => handles.push(handle),
                 Err(error) => shared.fail(Error::NoThread {
-                    errno: error.raw_os_error().unwrap_or(0),
+                    errno: error.raw_os_error(),
                 }),
             }
         }
@@ -157,9 +157,17 @@ fn measure(
             shared.barrier.wait();
             samples = watch(&shared, began_ns, deadline_ns, control);
         }
+        // A thread that died is a failure, not a tally of nothing: the lap
+        // would count fewer bytes than moved, or 0 B/s if they all died.
         handles
             .into_iter()
-            .map(|handle| handle.join().unwrap_or_default())
+            .map(|handle| match handle.join() {
+                Ok(tally) => tally,
+                Err(payload) => {
+                    shared.fail(Error::Internal(panic_message(&*payload)));
+                    Tally::default()
+                }
+            })
             .collect()
     });
 
@@ -287,6 +295,8 @@ fn worker(index: usize, shared: &Shared<'_>) -> Tally {
         }
     });
     tally.cpu = ThreadCpu::between(cpu_before, thread_cpu_ns());
+    #[cfg(test)]
+    crate::common::error::panic_if_marked();
     tally
 }
 
@@ -322,5 +332,30 @@ mod tests {
         assert!(matches!(lap, Err(Error::NoThread { .. })), "{lap:?}");
         // And the file is as usable as before.
         assert!(run(&target, &job, &Control::default()).is_ok());
+    }
+
+    #[test]
+    fn a_thread_that_dies_after_measuring_is_a_failure_not_a_figure() {
+        let folder = Folder::new("dies");
+        let Some(target) = folder.target(8 << 20) else {
+            return;
+        };
+        target.fill(1, &Control::default()).unwrap();
+        let job = Job {
+            pattern: Pattern::Random,
+            direction: Direction::Read,
+            block: 4096,
+            depth: 2,
+            seconds: 0.2,
+            seed: 5,
+        };
+        let lap = measure(&target, &job, &Control::default(), |index, builder| {
+            if index == 1 {
+                builder.name(crate::common::error::PANIC_AFTER_MEASURING.to_owned())
+            } else {
+                builder
+            }
+        });
+        assert!(matches!(lap, Err(Error::Internal(_))), "{lap:?}");
     }
 }

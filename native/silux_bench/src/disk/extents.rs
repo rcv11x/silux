@@ -4,7 +4,7 @@
 
 use std::os::fd::RawFd;
 
-use crate::common::error::{errno, Error, Result};
+use crate::common::error::{os_error, Error, Result};
 
 /// `struct fiemap` of linux/fiemap.h, without its array of extents.
 #[repr(C)]
@@ -78,7 +78,7 @@ pub fn extents(fd: RawFd) -> Result<Vec<Extent>> {
         if unsafe { libc::ioctl(fd, FS_IOC_FIEMAP, &mut request) } != 0 {
             return Err(Error::Io {
                 call: "fiemap",
-                errno: errno(),
+                errno: os_error(),
             });
         }
         let mapped = (request.header.mapped_extents as usize).min(BATCH);
@@ -131,7 +131,7 @@ mod tests {
         let found = match extents(file.as_raw_fd()) {
             Ok(found) => found,
             // tmpfs and some others don't say.
-            Err(Error::Io { errno, .. }) if errno == libc::EOPNOTSUPP => return,
+            Err(Error::Io { errno, .. }) if errno == Some(libc::EOPNOTSUPP) => return,
             Err(error) => panic!("{error}"),
         };
         std::fs::remove_file(&path).unwrap();

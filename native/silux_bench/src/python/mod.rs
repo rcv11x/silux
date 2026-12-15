@@ -13,7 +13,7 @@ use pyo3::exceptions::PyException;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
-use crate::common::error::{panic_message, Error, Result};
+use crate::common::error::{one_line, panic_message, Error, Result, MESSAGE_MAX};
 use crate::common::{cancel, topology};
 
 mod cpu;
@@ -54,7 +54,9 @@ impl Control {
 }
 
 fn to_python(error: &Error) -> PyErr {
-    let args = (error.key(), error.to_string());
+    // One short line, whatever a panic's text held: the message goes to the
+    // report.
+    let args = (error.key(), one_line(&error.to_string(), MESSAGE_MAX));
     let raised = match error {
         Error::Cancelled => Cancelled::new_err(args),
         _ => SiluxBenchError::new_err(args),
@@ -96,6 +98,10 @@ fn details<'py>(py: Python<'py>, error: &Error) -> PyResult<Bound<'py, PyDict>> 
         Error::Io { call, errno } => {
             details.set_item("call", call)?;
             details.set_item("errno", errno)?;
+        }
+        Error::Short { call } => {
+            details.set_item("call", call)?;
+            details.set_item("short", true)?;
         }
         Error::NoSizes
         | Error::Clock(_)

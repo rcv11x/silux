@@ -205,7 +205,9 @@ impl DiskFile {
 #[pyfunction]
 pub(super) fn uring_error() -> Option<i32> {
     match uring::probe() {
-        Err(Error::NoUring { errno }) => Some(errno),
+        // No ring, with its errno; one without (io_uring_setup always sets
+        // one) is still no ring, and 0 says so.
+        Err(Error::NoUring { errno }) => Some(errno.unwrap_or(0)),
         _ => None,
     }
 }

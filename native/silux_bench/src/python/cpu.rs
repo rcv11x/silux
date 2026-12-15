@@ -12,7 +12,7 @@ use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList};
 
 use super::{control_of, guarded, to_python, Control};
-use crate::common::error::{errno, Error};
+use crate::common::error::{os_error, Error};
 use crate::cpu::frame::Frame;
 use crate::cpu::render::table;
 use crate::cpu::render::trace::WAVE;
@@ -105,7 +105,7 @@ pub(super) fn render_run<'py>(
             if copy < 0 {
                 return Err(to_python(&Error::Io {
                     call: "dup",
-                    errno: errno(),
+                    errno: os_error(),
                 }));
             }
             // SAFETY: `copy` is open and nobody else has it.
