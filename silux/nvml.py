@@ -316,8 +316,10 @@ class Nvml:
         return None
 
     def _integer(self, name: str, handle, *extra, kind=ctypes.c_uint,
-                reasons: Optional[list] = None) -> Optional[int]:
-        """The value, or None; `reasons` collects why not."""
+                reasons: Optional[list] = None,
+                codes: Optional[dict] = None) -> Optional[int]:
+        """The value, or None; `reasons` collects why not, for the report,
+        and `codes` the return code by function, to decide on."""
         function = self._symbol(name)
         if function is None:
             if reasons is not None:
@@ -331,6 +333,8 @@ class Nvml:
             if reasons is not None:
                 reasons.append(f"{name}: {exc}")
             return None
+        if codes is not None:
+            codes[name] = code
         if code != NVML_SUCCESS:
             if reasons is not None:
                 reasons.append(f"{name}: {nvml_error(code)}")
@@ -429,9 +433,13 @@ class Nvml:
         result: dict = {"power_w": None, "power_source": None, "power_error": None}
         ceiling_w = power_ceiling_w(highest_limit_w)
 
-        milliwatts = self._integer("nvmlDeviceGetPowerUsage", handle, reasons=reasons)
+        codes: dict[str, int] = {}
+        milliwatts = self._integer("nvmlDeviceGetPowerUsage", handle, reasons=reasons,
+                                   codes=codes)
         answers.append(("nvmlDeviceGetPowerUsage", _answer(milliwatts, reasons)))
-        no_sensor = (milliwatts is None and f"nvmlDeviceGetPowerUsage: {nvml_error(NVML_ERROR_NOT_SUPPORTED)}" in reasons)
+        # Decided by its code; the reasons are text for the report.
+        no_sensor = (milliwatts is None
+                     and codes.get("nvmlDeviceGetPowerUsage") == NVML_ERROR_NOT_SUPPORTED)
         result["power_sensor"] = False if no_sensor else (True if milliwatts is not None else None)
         source = "nvmlDeviceGetPowerUsage" if milliwatts is not None else None
         if milliwatts is None:
