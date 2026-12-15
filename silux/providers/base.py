@@ -254,17 +254,37 @@ def read_text(path: str) -> Optional[str]:
     return b"".join(chunks).decode("utf-8", errors="replace").strip()
 
 
+# The first block of each /proc/cpuinfo read, by its path and stat.
+_FIRST_CPUINFO: dict[tuple, dict[str, str]] = {}
+
+
 def first_cpuinfo() -> dict[str, str]:
-    """The first processor's block of /proc/cpuinfo, by field name."""
+    """The first processor's block of /proc/cpuinfo, by field name.
+
+    Read once: the file holds a block per thread, and the kernel works out
+    each one's MHz on reading; what's asked of it (vendor, family, model,
+    flags) doesn't change. Kept by its path and stat, so a dump mounted
+    after another is read anew.
+    """
+    path = sysroot.path("/proc/cpuinfo")
+    try:
+        stat = os.stat(path)
+        key = (str(path), stat.st_dev, stat.st_ino, stat.st_mtime_ns)
+    except OSError:
+        key = None
+    if key is not None and key in _FIRST_CPUINFO:
+        return dict(_FIRST_CPUINFO[key])
     fields: dict[str, str] = {}
     for line in (read_text("/proc/cpuinfo") or "").splitlines():
-        key, sep, value = line.partition(":")
+        key_text, sep, value = line.partition(":")
         if not sep:
             if fields:
                 break
             continue
-        fields.setdefault(key.strip(), value.strip())
-    return fields
+        fields.setdefault(key_text.strip(), value.strip())
+    if key is not None and fields:
+        _FIRST_CPUINFO[key] = fields
+    return dict(fields)
 
 
 def is_suspended(device) -> bool:
