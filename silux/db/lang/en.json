@@ -916,6 +916,7 @@
   "gpu.clock.silmax": "Maximum (silicon)",
   "gpu.clock.silmin": "Minimum (silicon)",
   "gpu.codec.decode": "Decode",
+  "gpu.codec.decode_only.nvdec": "NVIDIA's VA-API driver only decodes. The card encodes with NVENC, which Silux doesn't query.",
   "gpu.codec.depth": "Depth",
   "gpu.codec.encode": "Encode",
   "gpu.codec.name": "Codec",

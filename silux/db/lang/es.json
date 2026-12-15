@@ -916,6 +916,7 @@
   "gpu.clock.silmax": "Máxima (silicio)",
   "gpu.clock.silmin": "Mínima (silicio)",
   "gpu.codec.decode": "Decodifica",
+  "gpu.codec.decode_only.nvdec": "El driver VA-API de NVIDIA solo decodifica. La tarjeta codifica con NVENC, que Silux no consulta.",
   "gpu.codec.depth": "Profundidad",
   "gpu.codec.encode": "Codifica",
   "gpu.codec.name": "Códec",

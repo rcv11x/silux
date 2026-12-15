@@ -1186,16 +1186,22 @@ class GpuSection(QWidget):
             return
         self.codecs_note.setText(note)
         self.codecs_note.setVisible(bool(note))
+        # A driver that only decodes says nothing of encoding: the note says why.
+        encoding_known = not gpu.codecs_decode_only
         self.codecs.set_rows([
             (codec.name,
              SI if codec.decode else NO,
-             SI if codec.encode else NO,
+             (SI if codec.encode else NO) if encoding_known else render.DASH,
              f"{codec.max_bit_depth} bits" if codec.max_bit_depth else render.DASH,
              ", ".join(codec.profiles) or render.DASH)
             for codec in gpu.codecs
         ])
         for fila, codec in enumerate(gpu.codecs):
             for columna, puede in ((1, codec.decode), (2, codec.encode)):
+                if columna == 2 and not encoding_known:
+                    self.codecs.set_cell_tone(fila, columna, "")
+                    self.codecs.set_cell_tooltip(fila, columna, "")
+                    continue
                 self.codecs.set_cell_tone(fila, columna, "yes" if puede else "no")
                 self.codecs.set_cell_tooltip(
                     fila, columna, _("gpu.codec.yes" if puede else "gpu.codec.no"))
@@ -1594,7 +1600,7 @@ class GraphicsPage(ScrollPage):
                 self._recortes.relevant(clave, ahora), ahora) or "",
                 apis_on_this_machine=any(g.apis for g in snapshot.gpus),
                 apis_not_asked=any(n.key == "prov.apis.asleep" for n in snapshot.notes),
-                codecs_note=render.patented_codecs(gpu, snapshot.system),
+                codecs_note=render.codecs_note(gpu, snapshot.system),
                 usb_outputs=(snapshot.usb_display_outputs
                              if gpu.index == snapshot.working_gpu else ()))
 

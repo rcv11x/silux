@@ -3537,6 +3537,14 @@ def gpu_card_maker(gpu) -> Optional[str]:
     return maker(gpu.subsystem_name)
 
 
+def codecs_note(gpu, system) -> str:
+    """Under the codecs: that NVIDIA's VA-API driver only decodes, or that
+    Mesa came without the patented ones. Empty otherwise."""
+    if gpu.codecs_decode_only:
+        return _("gpu.codec.decode_only.nvdec")
+    return patented_codecs(gpu, system)
+
+
 def patented_codecs(gpu, system) -> str:
     """Under the codecs, that Mesa came without the patented ones; on
     Fedora, with the package that adds them. Empty otherwise."""

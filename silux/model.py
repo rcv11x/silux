@@ -1926,6 +1926,16 @@ class Gpu:
         return "chipset"
 
     @property
+    def codecs_decode_only(self) -> bool:
+        """Whether VA-API's answer can't speak of encoding: NVIDIA's VA-API
+        driver, nvidia-vaapi-driver, is NVDEC behind VA-API and does
+        «Hardware decoding only, encoding is not supported» (its README,
+        v0.0.19). It names itself «VA-API NVDEC driver [direct backend]» or
+        «[egl backend]» (src/vabackend.c). The card encodes with NVENC, which
+        VA-API doesn't see."""
+        return (self.codecs_driver or "").startswith("VA-API NVDEC driver")
+
+    @property
     def patented_codecs_left_out(self) -> bool:
         """Whether Mesa was built without the patented codecs (H.264, HEVC,
         VC-1), as Fedora and openSUSE ship it: an AMD's VA-API from Mesa lists
