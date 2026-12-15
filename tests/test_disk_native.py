@@ -17,6 +17,8 @@ import threading
 import time
 import unittest
 
+from tests.test_native_stub import typed_dict_keys
+
 try:
     import silux_bench
 except ImportError:
@@ -124,6 +126,9 @@ class TestDiskFile(unittest.TestCase):
             self.assertLessEqual(lap["latency_p999_ns"], lap["latency_max_ns"])
             self.assertLessEqual(lap["latency_min_ns"], lap["latency_mean_ns"])
             self._samples_hold(lap)
+            # Its keys, the stub's; and io_uring says which ring it got.
+            self.assertEqual(set(lap), typed_dict_keys("Lap"))
+            self.assertEqual(lap["ring"] is None, engine == "threads")
         if file.no_cow is not False:
             self.assertEqual(file.cached_bytes(), 0)
 
