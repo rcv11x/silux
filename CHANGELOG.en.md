@@ -6,6 +6,17 @@ versions in Spanish.
 
 ---
 
+## Unreleased
+
+### 🐛 Fixed
+
+- The report's annex no longer carries the Bluetooth address of a connected PlayStation controller: it was in its battery's name, and now it's covered like any other hardware address
+- Graphics, on an NVIDIA card: the codecs table no longer says the card can't encode. NVIDIA's VA-API driver only decodes; the card encodes with NVENC, and a note under the table explains it
+- Memory: the speed warning no longer takes two identical modules for a slower one when only one's SPD chip could be read. It says what's happening and what to do (turning on XMP in the BIOS, for example), and where each figure comes from when you hover over it
+- Memory: two identical DDR3L modules no longer show as "DDR3 · DDR3L" when one's type comes from the BIOS, which can't tell the "L" apart; that type now says it comes from the BIOS
+- Graphics: a monitor that doesn't give its year of manufacture no longer shows as "made in 2245"
+- Graphics, on an NVIDIA card: the fan shows its speed in RPM and how many fans there are when the driver gives them (R555 or newer). With only the percentage it says "at 0 %" rather than "stopped": that's what the driver asks for, not a measurement
+
 ## 2026.12.15 (2026-12-15)
 
 ### ✨ Improved

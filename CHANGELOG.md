@@ -14,6 +14,17 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### 🐛 Arreglos
+
+- El anexo del informe ya no lleva la dirección Bluetooth de un mando de PlayStation conectado: iba en el nombre de su batería, y ahora se tapa como cualquier otra dirección física
+- Gráficos, en una NVIDIA: la tabla de códecs ya no dice que la tarjeta no codifica. El driver VA-API de NVIDIA solo decodifica; la tarjeta codifica con NVENC, y una nota debajo de la tabla lo explica
+- Memoria: el aviso de velocidad ya no toma dos módulos iguales por uno más lento cuando solo se ha podido leer el chip SPD de uno. Dice qué pasa y qué hacer (por ejemplo, activar el XMP en la BIOS), y de dónde sale cada cifra al pasar el ratón por encima
+- Memoria: dos módulos DDR3L iguales ya no salen como «DDR3 · DDR3L» cuando el tipo de uno lo da la BIOS, que no distingue la «L»; ese tipo dice que es de la BIOS
+- Gráficos: un monitor que no da su año de fabricación ya no sale como «fabricado en 2245»
+- Gráficos, en una NVIDIA: el ventilador dice sus revoluciones y cuántos hay cuando el driver lo da (R555 o más nuevo). Con solo el porcentaje dice «al 0 %» y no «parado»: es lo que pide el driver, no una medida
+
 ## 2026.12.15 (2026-12-15)
 
 ### ✨ Mejoras
