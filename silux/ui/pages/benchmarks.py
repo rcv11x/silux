@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from PySide6.QtCore import QRectF, Signal
+from PySide6.QtCore import QRectF
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -66,9 +66,6 @@ class TabStrip(QWidget):
 
 
 class BenchmarksPage(QWidget):
-    # The tab shown changed, by key.
-    tab_changed = Signal(str)
-
     def __init__(self, palette: Palette, prefs: Preferences, parent=None,
                  memory_run: Optional[MemoryTestRun] = None,
                  disk_run: Optional[DiskTestRun] = None,
@@ -147,7 +144,6 @@ class BenchmarksPage(QWidget):
         self.tab_strip.show_open(self.buttons[key])
         if self.stack.currentWidget() is not self._tabs[key]:
             self.stack.setCurrentWidget(self._tabs[key])
-            self.tab_changed.emit(key)
         return True
 
     def running(self) -> Optional[str]:
