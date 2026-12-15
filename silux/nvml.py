@@ -377,7 +377,10 @@ class Nvml:
         if function is None:
             return None
         buffer = ctypes.create_string_buffer(length)
-        if function(buffer, ctypes.c_uint(length)) != NVML_SUCCESS:
+        try:
+            if function(buffer, ctypes.c_uint(length)) != NVML_SUCCESS:
+                return None
+        except (ctypes.ArgumentError, OSError):
             return None
         return buffer.value.decode("utf-8", "replace").strip() or None
 

@@ -3,7 +3,8 @@
 A clock NVML gives as 0 MHz was read as «no datum»: a current clock at 0 is a
 reading, and only a ceiling of 0 MHz is no ceiling (a maximum, the customer
 boost or the default application clock, which the TFLOPS are worked out
-from).
+from). And the driver's version was the one call made without catching what
+ctypes raises, so a library that failed there took every card with it.
 """
 
 import unittest
@@ -28,6 +29,20 @@ class TestAClockAtZero(unittest.TestCase):
     def test_a_ceiling_at_zero_is_none(self):
         self.assertIsNone(self.gpu.core_max_hz)
         self.assertEqual(self.gpu.memory_max_hz, 8_001_000_000)
+
+
+class TestTheDriversVersion(unittest.TestCase):
+
+    def test_a_library_that_raises_there_still_gives_its_cards(self):
+        class Raising(fake_nvml.FakeNvml):
+            def nvmlSystemGetDriverVersion(self, buffer, length):
+                raise OSError("exception: access violation reading 0x0")
+
+        session = nvml.Nvml()
+        session._lib, session._active = Raising(fake_nvml.rtx_4050_laptop()), True
+        cards = session.devices()
+        self.assertEqual(len(cards), 1)
+        self.assertIsNone(cards[0].driver_version)
 
 
 if __name__ == "__main__":
