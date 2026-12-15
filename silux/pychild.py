@@ -19,12 +19,22 @@ import sys
 # `sys`, which is built in, is imported before: Python 3.10, the compat
 # AppImage's, looks for `runpy` on the path. The AppRun starts Silux with
 # this same text (`ARRANQUE`), so it has no single quotes.
-START = ('import sys\n'
-         'sys.path[:] = [entry for entry in sys.path if entry.startswith("/")]\n'
-         'import runpy\n'
-         'runpy.run_module(sys.argv.pop(1), run_name="__main__", alter_sys=True)')
+_CLEAN = ('import sys\n'
+          'sys.path[:] = [entry for entry in sys.path if entry.startswith("/")]\n')
+START = _CLEAN + ('import runpy\n'
+                  'runpy.run_module(sys.argv.pop(1), run_name="__main__", alter_sys=True)')
 
 
 def command(module: str, *arguments: str) -> list[str]:
     """`python -m module arguments`, without the current folder."""
-    return [sys.executable, "-c", START, module, *arguments]
+    return _python(START, module, *arguments)
+
+
+def code(source: str, *arguments: str) -> list[str]:
+    """`python -c source arguments`, without the current folder."""
+    return _python(_CLEAN + source, *arguments)
+
+
+def _python(source: str, *arguments: str) -> list[str]:
+    # The only place Silux starts its own Python (test_no_current_folder).
+    return [sys.executable, "-c", source, *arguments]

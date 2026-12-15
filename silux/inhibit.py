@@ -46,7 +46,6 @@ def spawn_gnome_inhibit(why: str):
     """`gnome-session-inhibit` holding idle and suspend until it is ended,
     or None if it isn't installed."""
     from .system_deps import program_path
-    from .system_env import system_environment
 
     program = program_path(GNOME_INHIBIT)
     if program is None:
@@ -54,11 +53,18 @@ def spawn_gnome_inhibit(why: str):
     arguments = [program, "--app-id", "silux", "--reason", why,
                  "--inhibit", "idle:suspend", "--inhibit-only"]
     try:
-        return subprocess.Popen([sys.executable, "-c", LAUNCH, json.dumps(system_environment()),
-                                 *arguments], stdin=subprocess.DEVNULL,
+        return subprocess.Popen(launch_command(arguments), stdin=subprocess.DEVNULL,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:
         return None
+
+
+def launch_command(arguments: list[str]) -> list[str]:
+    """The command that becomes `arguments` with the system's environment."""
+    from . import pychild
+    from .system_env import system_environment
+
+    return pychild.code(LAUNCH, json.dumps(system_environment()), *arguments)
 
 
 class Buses:

@@ -121,12 +121,45 @@ class TestTheChildren(unittest.TestCase):
                            capture_output=True, text=True, timeout=30)
             self.assertFalse((pathlib.Path(here) / MARK).exists())
 
+    def test_nor_by_the_inhibitor_s_launcher(self):
+        """It imports json and ctypes before it becomes the program."""
+        import shutil
+
+        from silux import inhibit
+
+        with tempfile.TemporaryDirectory() as here:
+            (pathlib.Path(here) / "json.py").write_text(_marking("json"))
+            subprocess.run(inhibit.launch_command([shutil.which("true")]), cwd=here,
+                           capture_output=True, timeout=30)
+            self.assertFalse((pathlib.Path(here) / MARK).exists())
+
+    # Each `sys.executable` outside silux/pychild.py, and why it starts no
+    # child of Silux's own Python.
+    NOT_A_CHILD = {
+        # The menu launcher a pip install writes, opened by the desktop from
+        # the user's folder: still `-m`, to be proposed apart.
+        "silux/desktop.py": 3,
+        # Tells an AppImage by where its Python is.
+        "silux/report.py": 1,
+        # The helper's interpreter, run with -I -S under pkexec, and telling
+        # an AppImage.
+        "silux/privileged/client.py": 3,
+    }
+
     def test_every_child_starts_so(self):
+        """Looked for in the code: a child added tomorrow is found."""
         self.assertEqual(annex.command(), pychild.command("silux.annex"))
-        for path in ("silux/annex.py", "silux/membench.py", "silux/gpuapi.py",
-                     "silux/childrun.py"):
-            with self.subTest(path=path):
-                self.assertNotIn('[sys.executable, "-m"', (ROOT / path).read_text())
+        found = {}
+        for path in sorted((ROOT / "silux").rglob("*.py")):
+            relative = str(path.relative_to(ROOT))
+            if relative == "silux/pychild.py":
+                continue
+            uses = sum(1 for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+                       if isinstance(node, ast.Attribute) and node.attr == "executable"
+                       and getattr(node.value, "id", None) == "sys")
+            if uses:
+                found[relative] = uses
+        self.assertEqual(found, self.NOT_A_CHILD)
 
     def test_and_a_child_still_finds_silux(self):
         """From a checkout that isn't installed: Silux's folder comes from
