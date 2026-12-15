@@ -242,6 +242,31 @@ def module_type_label(module) -> Optional[str]:
     return module_type(module)
 
 
+def memory_module_type(module) -> Optional[str]:
+    """`module_type`, saying so when only the firmware's table gives it."""
+    text = module_type(module)
+    if text and module.spd is None and module.type:
+        return f"{text} · {_('memory.source.bios')}"
+    return text
+
+
+def memory_types(modules) -> list[str]:
+    """The modules' technologies, each once, as the page labels them.
+
+    A firmware's «DDR3» says nothing against an SPD's «DDR3L»: SMBIOS has no
+    type for the low-voltage DDR3, so a module whose SPD wasn't read is
+    called DDR3 whatever it is. Two of one part, one read and one not, read
+    as a mix. «DDR3» stays only if an SPD says so.
+    """
+    found: dict[str, list] = {}
+    for module in modules:
+        if module_type(module):
+            found.setdefault(module_type_label(module), []).append(module)
+    if "DDR3L" in found and all(m.spd is None for m in found.get("DDR3", ())):
+        found.pop("DDR3", None)
+    return sorted(found)
+
+
 def voltage_choice(module) -> Optional[str]:
     """«1.35 V o 1.50 V» when the SPD declares several and the firmware's
     table, which says the one in use, isn't read."""

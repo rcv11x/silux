@@ -587,9 +587,8 @@ class MemoryPage(ScrollPage):
         if modules:
             # What the firmware says against the others' SPD isn't counted.
             contradicted = {id(m): firmware_contradicted(m, modules) for m in modules}
-            tipos = {render.module_type_label(m) for m in modules
-                     if render.module_type(m) and "type" not in contradicted[id(m)]}
-            wanted.extend(sorted(tipos))
+            wanted.extend(render.memory_types(
+                [m for m in modules if "type" not in contradicted[id(m)]]))
             # The speed it runs at when the firmware says it, and else the one
             # it is rated at: «3200 MT/s · al máximo del procesador» was read
             # of memory running at 2933.
@@ -990,9 +989,10 @@ class MemoryPage(ScrollPage):
             grid.set(_("memory.field.type"), render.module_type_label(module),
                      tooltip=_("memory.tip.lpddr4x"))
         else:
-            grid.set(_("memory.field.type"), render.module_type(module) or d,
+            grid.set(_("memory.field.type"), render.memory_module_type(module) or d,
                      tooltip=_("memory.tip.ddr3l")
-                     if (render.module_type(module) or "").endswith("L") else "")
+                     if (render.module_type(module) or "").endswith("L")
+                     else _("memory.tip.source.bios") if spd is None and module.type else "")
         # La capacidad sale de SMBIOS, que pide permisos, pero el SPD de DDR5
         # la trae en la densidad de sus chips y ese se lee sin pedir nada.
         capacidad = module.size_bytes or (spd.capacity_bytes if spd else None)
