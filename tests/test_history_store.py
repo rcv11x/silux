@@ -16,7 +16,7 @@ import unittest
 from unittest import mock
 
 from silux import history_store
-from silux.history_store import FILE_NAME, HistoryStore
+from silux.history_store import FILE_NAME, HistoryStore, _unpack
 
 # A fixed «now», far from the epoch so a year back is still positive.
 NOW = 1_800_000_000.0
@@ -42,10 +42,20 @@ class StoreTest(unittest.TestCase):
         return store
 
     def rows(self, table: str) -> list[tuple]:
+        """A tier's points, a row each; the seconds unpacked from their
+        minutes' rows."""
         with sqlite3.connect(self.folder / FILE_NAME) as connection:
-            return connection.execute(
-                f"SELECT s.key, s.unit, t.t, t.low, t.mean, t.high, t.n FROM {table} t "
-                "JOIN series s ON s.id = t.series ORDER BY s.key, t.t").fetchall()
+            if table != "seconds":
+                return connection.execute(
+                    f"SELECT s.key, s.unit, t.t, t.low, t.mean, t.high, t.n FROM {table} t "
+                    "JOIN series s ON s.id = t.series ORDER BY s.key, t.t").fetchall()
+            found = []
+            for key, unit, minute, data in connection.execute(
+                    "SELECT s.key, s.unit, t.t, t.data FROM seconds t "
+                    "JOIN series s ON s.id = t.series ORDER BY s.key, t.t"):
+                found += [(key, unit, minute + index, low, mean, high, n)
+                          for index, (low, mean, high, n) in enumerate(_unpack(data)) if n]
+            return found
 
 
 class TestItsFile(StoreTest):
@@ -96,9 +106,10 @@ class TestItsFile(StoreTest):
         store.close()
         [(key, unit, _t, low, _mean, _high, _n)] = self.rows("seconds")
         self.assertEqual((key, unit), ("clock/cpu0", "Hz"))
-        self.assertAlmostEqual(low, 4_066_200_000.0)
-        self.assertAlmostEqual(store.read("clock/cpu0", "MHz", NOW - 60, NOW, 60).buckets[0].mean,
-                               4_066_200_000.0)
+        # A second keeps float32's seven digits: 64 Hz in 4 GHz.
+        self.assertAlmostEqual(low / 4_066_200_000.0, 1.0, places=7)
+        mean = store.read("clock/cpu0", "MHz", NOW - 60, NOW, 60).buckets[0].mean
+        self.assertAlmostEqual(mean / 4_066_200_000.0, 1.0, places=7)
 
     def test_the_charts_time_is_turned_into_the_epoch(self):
         store = self.store()
@@ -511,19 +522,47 @@ class TestItNeverBreaksSilux(StoreTest):
         store = self.store()
         store.record("cpu/usage", "%", 7.0, NOW - 5)
         store.close()
-        two = {**history_store.MIGRATIONS, 2: ["CREATE TABLE events (t INTEGER)"]}
-        with mock.patch.object(history_store, "SCHEMA_VERSION", 2), \
-                mock.patch.object(history_store, "MIGRATIONS", two):
+        three = {**history_store.MIGRATIONS, 3: ["CREATE TABLE events (t INTEGER)"]}
+        with mock.patch.object(history_store, "SCHEMA_VERSION", 3), \
+                mock.patch.object(history_store, "MIGRATIONS", three):
             migrated = self.store()
             self.assertEqual(migrated.mode, "write")
             migrated.close()
-        copy = self.folder / f"{FILE_NAME}.v1.copia"
+        copy = self.folder / f"{FILE_NAME}.v2.copia"
         with sqlite3.connect(copy) as connection:
-            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 1)
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 2)
             self.assertEqual(connection.execute("SELECT count(*) FROM seconds").fetchone()[0], 1)
         with sqlite3.connect(self.folder / FILE_NAME) as connection:
-            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 3)
             connection.execute("SELECT count(*) FROM events").fetchone()
+
+    def test_a_version_1_file_keeps_its_seconds_in_minute_rows(self):
+        """The seconds of version 1, a row each, become version 2's minute
+        rows: none lost, the same figures to float32's digits, and a copy of
+        the file as it was."""
+        path = self.folder / FILE_NAME
+        with sqlite3.connect(path) as connection:
+            for statement in history_store.MIGRATIONS[1]:
+                connection.execute(statement)
+            connection.execute("PRAGMA user_version = 1")
+            connection.execute("INSERT INTO series (id, key, unit) VALUES (1, 'cpu/usage', '%')")
+            connection.executemany(
+                "INSERT INTO seconds VALUES (1, ?, ?, ?, ?, ?)",
+                [(int(NOW) - 125, 1.5, 2.25, 3.0, 1), (int(NOW) - 124, 0.1, 0.2, 0.3, 2),
+                 (int(NOW) - 5, 7.0, 7.0, 7.0, 1)])
+        store = self.store()
+        self.assertEqual(store.mode, "write")
+        store.close()
+        rows = self.rows("seconds")
+        self.assertEqual([row[2] for row in rows], [int(NOW) - 125, int(NOW) - 124, int(NOW) - 5])
+        self.assertEqual(rows[0][3:], ("cpu/usage", "%", int(NOW) - 125, 1.5, 2.25, 3.0, 1)[3:])
+        self.assertAlmostEqual(rows[1][4], 0.2, places=6)
+        self.assertEqual(rows[1][6], 2)
+        with sqlite3.connect(self.folder / f"{FILE_NAME}.v1.copia") as connection:
+            self.assertEqual(connection.execute("SELECT count(*) FROM seconds").fetchone()[0], 3)
+        with sqlite3.connect(path) as connection:
+            # Three seconds, two minutes: a row each.
+            self.assertEqual(connection.execute("SELECT count(*) FROM seconds").fetchone()[0], 2)
 
     def test_a_second_silux_only_reads(self):
         first = self.store()
