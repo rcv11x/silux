@@ -62,7 +62,7 @@ class TestTheEnvironment(unittest.TestCase):
         limpio = system_env.system_environment(self.env)
         self.assertEqual(limpio["LD_LIBRARY_PATH"], "/opt/mine/lib")
         for nombre in ("PYTHONHOME", "PYTHONPATH", "QT_PLUGIN_PATH",
-                       "QT_QPA_PLATFORM_PLUGIN_PATH"):
+                       "QT_QPA_PLATFORM_PLUGIN_PATH", "PYTHONNOUSERSITE", "PYTHONSAFEPATH"):
             with self.subTest(variable=nombre):
                 self.assertNotIn(nombre, limpio)
         self.assertEqual(limpio["PATH"], self.env["PATH"])
@@ -73,7 +73,7 @@ class TestTheEnvironment(unittest.TestCase):
         self.assertNotIn("LD_LIBRARY_PATH", system_env.system_environment(env))
 
     def test_outside_an_appimage_nothing_changes(self):
-        env = {"LD_LIBRARY_PATH": "/opt/mine/lib", "PATH": "/usr/bin"}
+        env = {"LD_LIBRARY_PATH": "/opt/mine/lib", "PATH": "/usr/bin", "PYTHONNOUSERSITE": "1"}
         self.assertEqual(system_env.system_environment(env), env)
 
 

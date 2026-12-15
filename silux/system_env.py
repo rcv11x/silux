@@ -20,6 +20,9 @@ from typing import Mapping, Optional
 PATH_LISTS = ("LD_LIBRARY_PATH", "PYTHONPATH", "QT_PLUGIN_PATH",
               "QT_QPA_PLATFORM_PLUGIN_PATH")
 SINGLE_PATHS = ("PYTHONHOME",)
+# Flags the AppRun sets for its own Python: a system program written in
+# Python would lose the user's site-packages with them.
+APPRUN_FLAGS = ("PYTHONNOUSERSITE", "PYTHONSAFEPATH")
 # The AppRun's own (set even when the AppImage is run extracted), and the
 # runtime's.
 APPDIR_VARIABLES = ("SILUX_APPDIR", "APPDIR")
@@ -55,6 +58,8 @@ def system_environment(base: Optional[Mapping[str, str]] = None) -> dict[str, st
     for name in SINGLE_PATHS:
         if name in env and _inside(env[name], root):
             del env[name]
+    for name in APPRUN_FLAGS:
+        env.pop(name, None)
     return env
 
 

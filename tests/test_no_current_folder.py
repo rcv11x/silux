@@ -41,22 +41,43 @@ def _marking(name: str) -> str:
     return f"import pathlib\npathlib.Path({MARK!r}).write_text({name!r})\n"
 
 
+def _apprun_environment(inherited: dict[str, str]) -> tuple[str, dict[str, str]]:
+    """The AppDir and the environment the AppRun's exports leave, started
+    with `inherited` and a PATH."""
+    exports = _builder().APPRUN.split("ARRANQUE=")[0]
+    with tempfile.TemporaryDirectory(prefix=".mount_silux") as appdir:
+        script = pathlib.Path(appdir) / "AppRun"
+        script.write_text(exports + "\nenv -0\n")
+        done = subprocess.run(["sh", str(script)], capture_output=True, check=True,
+                              env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), **inherited})
+        appdir = str(pathlib.Path(appdir).resolve())
+    env = dict(line.split("=", 1) for line in done.stdout.decode().split("\0") if "=" in line)
+    return appdir, env
+
+
 class TestTheAppRun(unittest.TestCase):
 
     def test_silux_starts_as_its_children_do(self):
         self.assertIn(f"ARRANQUE='{pychild.START}'\n", _builder().APPRUN)
 
     def test_no_empty_entry_with_nothing_inherited(self):
-        exports = _builder().APPRUN.split("ARRANQUE=")[0]
-        with tempfile.TemporaryDirectory(prefix=".mount_silux") as appdir:
-            script = pathlib.Path(appdir) / "AppRun"
-            script.write_text(exports + "\nenv -0\n")
-            done = subprocess.run(["sh", str(script)], capture_output=True, check=True,
-                                  env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
-        env = dict(line.split("=", 1) for line in done.stdout.decode().split("\0") if "=" in line)
+        _, env = _apprun_environment({})
         for name in ("PYTHONPATH", "LD_LIBRARY_PATH"):
             with self.subTest(variable=name):
                 self.assertNotIn("", env[name].split(":"), env[name])
+
+    def test_the_user_s_pythonpath_is_not_inherited(self):
+        """The AppImage brings all its Python needs; what the user had could
+        hold an empty entry, which is the current folder."""
+        appdir, env = _apprun_environment({"PYTHONPATH": "/somewhere/else:"})
+        self.assertEqual(env["PYTHONPATH"], f"{appdir}/usr/lib/python")
+
+    def test_no_user_site_and_no_current_folder_first(self):
+        """The user's site-packages runs its .pth files at start; and from
+        3.11 on, Python itself leaves the current folder out."""
+        _, env = _apprun_environment({})
+        self.assertEqual(env.get("PYTHONNOUSERSITE"), "1")
+        self.assertEqual(env.get("PYTHONSAFEPATH"), "1")
 
 
 class TestTheStart(unittest.TestCase):

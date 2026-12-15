@@ -259,10 +259,15 @@ AQUI="$(dirname "$(readlink -f "$0")")"
 # AppImage is run extracted.
 export SILUX_APPDIR="$AQUI"
 export PYTHONHOME="$AQUI/usr"
-# What came from outside only if it came: with nothing inherited, «…:» ended
-# in an empty entry, which is the current folder (a json.py or a .so in
-# Descargas, loaded before the standard library and the system's).
-export PYTHONPATH="$AQUI/usr/lib/python${PYTHONPATH:+:$PYTHONPATH}"
+# Only its own: the AppImage brings all its Python needs, and an empty entry
+# is the current folder (a json.py in Descargas, loaded before the standard
+# library). «…:$PYTHONPATH» made one with nothing inherited.
+export PYTHONPATH="$AQUI/usr/lib/python"
+# Not the user's site-packages, whose .pth files run code at start; and from
+# Python 3.11 on, no current folder first. `silux.system_env` takes both out
+# of what the programs of the system inherit.
+export PYTHONNOUSERSITE=1
+export PYTHONSAFEPATH=1
 # El segundo directorio es para cuando PySide6 trae su propio Qt: el de PyPI
 # lo guarda junto a sus módulos y no en el sitio de siempre.
 export LD_LIBRARY_PATH="$AQUI/usr/lib:$AQUI/usr/lib/python/PySide6/Qt/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
