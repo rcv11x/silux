@@ -510,6 +510,8 @@ class MemoryPage(ScrollPage):
             lineas.append(_("mem.chipset"))
         self.avisos.setText("  ".join(lineas))
         self.avisos.setVisible(bool(lineas))
+        # Where the speed warning's figures come from: the SPD or the BIOS.
+        self.avisos.setToolTip(render.memory_speed_tip(modulos, self._limite, chipset))
 
     @staticmethod
     def _limite_del_procesador(snapshot: Snapshot):

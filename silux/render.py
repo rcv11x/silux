@@ -3088,7 +3088,39 @@ def memory_limit_label(limit) -> str:
 
 
 def memory_speed_warning(modules, limit=None, chipset: bool = False) -> Optional[str]:
-    """Why the memory doesn't run faster, when there's something to say.
+    """Why the memory doesn't run faster, when there's something to say."""
+    said = _memory_speed(modules, limit, chipset)
+    return said[0] if said else None
+
+
+def memory_speed_tip(modules, limit=None, chipset: bool = False) -> str:
+    """Where the warning's figures come from, for its tooltip; empty if it
+    says none or has nothing to add."""
+    said = _memory_speed(modules, limit, chipset)
+    return said[1] if said else ""
+
+
+def _fast_profile(module) -> Optional[str]:
+    """«XMP» or «EXPO» when a module's rating is its SPD's fast profile
+    rather than JEDEC's speed; None otherwise."""
+    info = module.spd
+    if info is None or not info.rated_mts:
+        return None
+    jedec = info.jedec.speed_mts if info.jedec else None
+    if jedec and info.rated_mts <= jedec * (1 + ROUNDING_MARGIN):
+        return None
+    if info.rated_mts in info.xmp_speeds_mts:
+        return "XMP"
+    for profile in info.profiles:
+        if profile.speed_mts == info.rated_mts:
+            for name in ("XMP", "EXPO"):
+                if profile.name.startswith(name):
+                    return name
+    return None
+
+
+def _memory_speed(modules, limit, chipset: bool) -> Optional[tuple[str, str]]:
+    """The warning and its tooltip.
 
     The set's ceiling isn't the fastest module's: it's the slowest's, since
     all run on the same clock. With one 3200 module and one 2667 the machine
@@ -3103,8 +3135,14 @@ def memory_speed_warning(modules, limit=None, chipset: bool = False) -> Optional
     fitted = [m for m in modules if m.populated and m.rated_mts]
     if not fitted:
         return None
-    ceiling = min(m.rated_mts for m in fitted)
-    highest = max(m.rated_mts for m in fitted)
+    # A rating from the SPD and one from the firmware's table aren't the same
+    # figure: the SPD gives the module's fast profile, the table often JEDEC's
+    # speed. Compared, one kit with an unread SPD read as a slower module.
+    # Where any SPD was read, only those rate the set.
+    from_spd = [m for m in fitted if not m.rated_from_firmware]
+    rated = from_spd or fitted
+    ceiling = min(m.rated_mts for m in rated)
+    highest = max(m.rated_mts for m in rated)
     # One clock for all: where the firmware writes a different speed for
     # each module, the slowest is the one the set can run at.
     running = [m.running_mts for m in fitted if m.running_mts]
@@ -3113,7 +3151,7 @@ def memory_speed_warning(modules, limit=None, chipset: bool = False) -> Optional
         # Without the firmware's table the speed in use isn't known, but all
         # modules run on one clock: the slowest's rating is the ceiling.
         if highest > ceiling * (1 + ROUNDING_MARGIN):
-            return _("mem.mixed.rated").format(lento=ceiling, rapido=highest)
+            return _("mem.mixed.rated").format(lento=ceiling, rapido=highest), ""
         return None
 
     if current < ceiling * (1 - ROUNDING_MARGIN):
@@ -3121,13 +3159,21 @@ def memory_speed_warning(modules, limit=None, chipset: bool = False) -> Optional
         # its maker guarantees, and fast modules don't change it.
         if limit and current >= limit.mts * (1 - ROUNDING_MARGIN):
             return _("mem.cpumax").format(actual=current, rated=ceiling,
-                                          modelo=memory_limit_label(limit))
+                                          modelo=memory_limit_label(limit)), ""
+        slowest = min(rated, key=lambda m: m.rated_mts)
+        if profile := _fast_profile(slowest):
+            return (_("mem.slow.xmp" if profile == "XMP" else "mem.slow.expo").format(
+                        rated=ceiling, actual=current),
+                    _("mem.slow.tip.profile").format(rated=ceiling, actual=current,
+                                                     profile=profile))
         # With the controller in the chipset, the limit is the board's, not
         # the processor's.
-        return _("mem.underclocked.chipset" if chipset else "mem.underclocked").format(
-            actual=current, rated=ceiling)
+        return (_("mem.slow.chipset" if chipset else "mem.slow").format(
+                    rated=ceiling, actual=current),
+                _("mem.slow.tip.spd" if from_spd else "mem.slow.tip.bios").format(
+                    rated=ceiling, actual=current))
     if highest > ceiling * (1 + ROUNDING_MARGIN):
-        return _("mem.mixed").format(actual=current, lento=ceiling, rapido=highest)
+        return _("mem.mixed").format(actual=current, lento=ceiling, rapido=highest), ""
     return None
 
 

@@ -9,6 +9,7 @@ import pathlib
 import unittest
 
 from silux import render
+from silux.i18n import _
 from tests import pantalla, qt
 
 
@@ -198,9 +199,10 @@ class TestElTechoDelConjuntoEsElDelMasLento(unittest.TestCase):
                          "prometer 3200 manda a pelearse con la BIOS para nada")
 
     def test_con_modulos_iguales_sigue_el_consejo_de_siempre(self):
+        # Only the firmware's figures: no profile is named, the advice is
+        # to look at the BIOS (test_memory_speed_sources).
         aviso = self._aviso((3200, 2666), (3200, 2666))
-        self.assertIn("3200", aviso)
-        self.assertIn("XMP", aviso)
+        self.assertEqual(aviso, _("mem.slow").format(rated=3200, actual=2666))
 
     def test_todo_en_orden_no_dice_nada(self):
         self.assertIsNone(self._aviso((3200, 3200), (3200, 3200)))
@@ -718,13 +720,14 @@ class TestElMaximoDelProcesador(unittest.TestCase):
         from silux import render
 
         aviso = render.memory_speed_warning([_modulo(3200, 2133)], self.LIMITE)
-        self.assertIn("XMP", aviso)
+        self.assertEqual(aviso, _("mem.slow").format(rated=3200, actual=2133))
         self.assertEqual(render.memory_module_verdict(_modulo(3200, 2133), self.LIMITE), "slow")
 
     def test_sin_saber_el_maximo_sigue_como_antes(self):
         from silux import render
 
-        self.assertIn("XMP", render.memory_speed_warning([_modulo(3200, 2667)]))
+        self.assertEqual(render.memory_speed_warning([_modulo(3200, 2667)]),
+                         _("mem.slow").format(rated=3200, actual=2666))
         self.assertEqual(render.memory_module_verdict(_modulo(3200, 2667), None), "slow")
         self.assertIsNone(render.memory_module_verdict(_modulo(3200, 3200), None))
 
