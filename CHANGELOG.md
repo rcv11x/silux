@@ -16,6 +16,10 @@ que hace falta.
 
 ## Sin publicar
 
+### ✨ Mejoras
+
+- Silux gasta menos en marcha: deja de leer en cada muestra lo que no cambia (el perfil de energía y el límite de consumo de una Radeon, los límites de temperatura de los discos, el fabricante del procesador), hace una sola pasada por las redes para saber qué puentes tienen cable y lee una sola vez la temperatura de cada NVMe, que Almacenamiento y Sensores comparten. Un cambio de perfil o de límite hecho a mano tarda unos segundos en verse
+
 ### 🐛 Arreglos
 
 - El anexo del informe ya no lleva la dirección Bluetooth de un mando de PlayStation conectado: iba en el nombre de su batería, y ahora se tapa como cualquier otra dirección física

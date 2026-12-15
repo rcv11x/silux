@@ -8,6 +8,10 @@ versions in Spanish.
 
 ## Unreleased
 
+### ✨ Improved
+
+- Silux uses less while it runs: it no longer reads on every sample what doesn't change (a Radeon's power profile and power cap, the disks' temperature limits, the processor's maker), makes one pass over the network to know which bridges have a cable, and reads each NVMe's temperature once, shared by Storage and Sensors. A profile or cap changed by hand takes a few seconds to show
+
 ### 🐛 Fixed
 
 - The report's annex no longer carries the Bluetooth address of a connected PlayStation controller: it was in its battery's name, and now it's covered like any other hardware address
