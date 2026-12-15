@@ -41,7 +41,7 @@ def _acpitz(f):
 # every acpitz is filler: a ThinkPad T14 measures with it (33 °C, with the
 # CPU), and «every acpitz is filler» came from desktop boards. A new dump with
 # a zone has to say which it is.
-FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True,
+FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True, "i5-10400-rapl": True,
           "i5-1135g7": False, "i5-12450h": True, "i5-12450h-no-driver": True,
           # 44 °C with the package at 44, and moving with it (44 to 46).
           "i5-1135g7-zfs": False,
