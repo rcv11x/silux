@@ -274,8 +274,8 @@ NA_APU_AMD = {
 NA_APU_AMD_OWN_POWER = dict(
     NA_APU_AMD, sensors=(("gpu.sensor.hotspot",), "gpu.na.apu.ownpower"))
 
-# Una Arc: su enlace no se lee con seguridad (`_arc_tras_su_conmutador` en
-# el proveedor), así que no hay enlace que enseñar.
+# An Arc's link can't be read safely (`_arc_behind_its_switch` in the
+# provider), so there is no link to show.
 NA_ARC_ENLACE = {
     "clocks": (("gpu.clock.link", "gpu.clock.linkmax"), "gpu.na.arc.link"),
 }
