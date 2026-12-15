@@ -17,6 +17,7 @@ hwdata package `pci.ids` comes from.
 
 from __future__ import annotations
 
+import datetime
 import pathlib
 import re
 from dataclasses import dataclass
@@ -147,6 +148,16 @@ class Edid:
         return not self.refresh_range and bool(self.native_refresh_hz)
 
 
+def _year(value: int) -> Optional[int]:
+    """Byte 17: the year counted from 1990, or none. A year still to come is
+    no date: some monitors write 0xFF, which would be 2245. Next year passes,
+    since with week 0xFF it is the model's year, and a model can carry it."""
+    if not value:
+        return None
+    year = value + 1990
+    return year if year <= datetime.date.today().year + 1 else None
+
+
 def parse(raw: bytes) -> Optional[Edid]:
     """None if this isn't an EDID; never crashes on garbage."""
     if len(raw) < BLOCK or not raw.startswith(HEADER):
@@ -176,7 +187,7 @@ def parse(raw: bytes) -> Optional[Edid]:
         # fallback, and 0 or 0x01010101 mean «no number».
         serial=serial_text or (str(serial_number)
                                if serial_number not in (0, 0x01010101) else None),
-        year=raw[17] + 1990 if raw[17] else None,
+        year=_year(raw[17]),
         week=raw[16] if 1 <= raw[16] <= 53 else None,
         version=f"{raw[18]}.{raw[19]}",
         width_mm=width_mm,
