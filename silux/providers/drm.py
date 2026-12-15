@@ -93,11 +93,11 @@ BLIND_DRIVERS = {
     # A static provider reads this table, once.
 }
 
-# What an Intel GPU gives by no path: its DRM node has no hwmon and its PMU
-# publishes no energy event, so neither temperature nor watts. RAPL's
-# «uncore» domain looked like the graphics plane on desktop Intel and is not:
-# it stays at 3.2 W while the engine clock goes from 350 to 1050 MHz, a
-# believable, false figure.
+# An Intel GPU has no hwmon on its DRM node and its PMU publishes no
+# energy event, so it reports neither temperature nor watts by itself.
+# Its power comes from RAPL's «uncore» domain (PP1, providers/rapl.py),
+# which follows the GPU's actual clock, not the requested one
+# (measured on a UHD 630 with glmark2).
 
 # Usage and power do exist, but only as kernel counters, read by the
 # privileged helper. The user is NOT told to lower
