@@ -94,9 +94,22 @@ class TestTheStart(unittest.TestCase):
     def test_a_runpy_in_the_current_folder_is_not_run(self):
         with tempfile.TemporaryDirectory() as here:
             (pathlib.Path(here) / "runpy.py").write_text(_marking("runpy"))
-            subprocess.run(pychild.command("json.tool"), cwd=here, input="{}",
-                           capture_output=True, text=True, timeout=30)
+            done = subprocess.run(pychild.command("json.tool"), cwd=here, input="{}",
+                                  capture_output=True, text=True, timeout=30)
             self.assertFalse((pathlib.Path(here) / MARK).exists())
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_nor_a_linecache_before_the_code_runs(self):
+        """From 3.13 on, `-c` hands its text to linecache, which is looked
+        for on the path, before the first line runs: outside the AppImage,
+        with no PYTHONSAFEPATH, only `-P` keeps the folder out."""
+        with tempfile.TemporaryDirectory() as here:
+            (pathlib.Path(here) / "linecache.py").write_text(_marking("linecache"))
+            env = {k: v for k, v in os.environ.items() if k != "PYTHONSAFEPATH"}
+            done = subprocess.run(pychild.command("json.tool"), cwd=here, input="{}",
+                                  capture_output=True, text=True, timeout=30, env=env)
+            self.assertFalse((pathlib.Path(here) / MARK).exists())
+        self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_with_a_safe_path_what_pythonpath_gives_stays(self):
         """With PYTHONSAFEPATH (the AppRun sets it) there is no current
@@ -117,9 +130,10 @@ class TestTheChildren(unittest.TestCase):
         mark: the child imports the real one."""
         with tempfile.TemporaryDirectory() as here:
             (pathlib.Path(here) / "json.py").write_text(_marking("json"))
-            subprocess.run(pychild.command("json.tool"), cwd=here, input="{}",
-                           capture_output=True, text=True, timeout=30)
+            done = subprocess.run(pychild.command("json.tool"), cwd=here, input="{}",
+                                  capture_output=True, text=True, timeout=30)
             self.assertFalse((pathlib.Path(here) / MARK).exists())
+        self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_nor_by_the_inhibitor_s_launcher(self):
         """It imports json and ctypes before it becomes the program."""
@@ -129,9 +143,11 @@ class TestTheChildren(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as here:
             (pathlib.Path(here) / "json.py").write_text(_marking("json"))
-            subprocess.run(inhibit.launch_command([shutil.which("true")]), cwd=here,
-                           capture_output=True, timeout=30)
+            done = subprocess.run(inhibit.launch_command([shutil.which("true")]), cwd=here,
+                                  capture_output=True, text=True, timeout=30)
             self.assertFalse((pathlib.Path(here) / MARK).exists())
+        # It ran the program: `true` ends with 0, a launcher that died with 1.
+        self.assertEqual(done.returncode, 0, done.stderr)
 
     # Each `sys.executable` outside silux/pychild.py, and why it starts no
     # child of Silux's own Python.

@@ -15,7 +15,8 @@ import sys
 
 # Every relative entry goes, not only the first: with PYTHONSAFEPATH (the
 # AppRun sets it) there is no current folder first, and the first is Silux's
-# own; an empty entry in PYTHONPATH is the current folder too. Nothing but
+# own. An empty entry in an inherited PYTHONPATH is not caught here: Python
+# turns it into the current folder's absolute path. Nothing but
 # `sys`, which is built in, is imported before: Python 3.10, the compat
 # AppImage's, looks for `runpy` on the path. The AppRun starts Silux with
 # this same text (`ARRANQUE`), so it has no single quotes.
@@ -37,4 +38,8 @@ def code(source: str, *arguments: str) -> list[str]:
 
 def _python(source: str, *arguments: str) -> list[str]:
     # The only place Silux starts its own Python (test_no_current_folder).
-    return [sys.executable, "-c", source, *arguments]
+    # `-P` (3.11 on): from 3.13, `-c` hands its text to linecache, looked for
+    # on the path, before the first line runs and cleans it. The AppImage's
+    # children already have PYTHONSAFEPATH; a pip install's don't.
+    safe = ["-P"] if sys.version_info >= (3, 11) else []
+    return [sys.executable, *safe, "-c", source, *arguments]
