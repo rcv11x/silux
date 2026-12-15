@@ -870,7 +870,7 @@ def _temperature(disks: Sequence[str]) -> Optional[float]:
     """The hottest of the disks, where they say."""
     from .providers import storage
 
-    found = [storage._temperature(pathlib.Path(sysroot.path(SYS_BLOCK)) / name)[0]
+    found = [storage.disk_temperature(pathlib.Path(sysroot.path(SYS_BLOCK)) / name)
              for name in disks]
     return max((t for t in found if t is not None), default=None)
 

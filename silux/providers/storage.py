@@ -29,12 +29,24 @@ from ..i18n import _
 from ..model import DISK_VENDOR_FILLERS, Disk, DiskHealth, DiskIo, Need, Partition, PcieLink
 from ..privileged.client import HelperError, PrivilegedClient
 from ..uevents import DeviceChanges, Discovery
-from .base import Draft, Provider, ata_identify, ata_identity, ata_port, read_int, read_text
+from .base import (
+    Draft,
+    Provider,
+    ata_identify,
+    ata_identity,
+    ata_port,
+    read_hwmon_once,
+    read_int,
+    read_text,
+)
 from .counters import rate
 
 # How often a disk's diagnosis is asked again, in seconds. Hours and writes
 # change slowly; temperature does not.
 HEALTH_INTERVAL_S = 30.0
+# How often a disk's temperature limits are read again, as Sensores reads its
+# own (`hwmon.LIMITS_REFRESH_S`): on an NVMe, `temp1_max` is a command too.
+LIMITS_REFRESH_S = 60.0
 
 SYS_BLOCK = pathlib.Path("/sys/block")
 PROC_MOUNTS = "/proc/mounts"
@@ -88,6 +100,11 @@ class Disks(Provider):
         # The drives and what each is, looked for again when a block device
         # comes, goes or changes (a card in a reader).
         self._disks = Discovery(changes, ("block",), self._find_disks)
+        # Each disk's hwmon folder: looked for again when a block or hwmon
+        # device changes (loading drivetemp adds one).
+        self._folders = Discovery(changes, ("block", "hwmon"), self._find_temperature_folders)
+        # Each folder's limits, and when they were read: (when, max, crit).
+        self._limits: dict[pathlib.Path, tuple[float, Optional[float], Optional[float]]] = {}
         # The previous pass's counters, to subtract for the rate.
         self._previous: dict[str, tuple[float, int, int]] = {}
         self._interval_s = 1.0
@@ -117,7 +134,8 @@ class Disks(Provider):
 
         draft.capabilities.add("storage")
         mounted = _mounted()
-        draft.disks = [self._read(name, identity, mounted) for name, identity in identities.items()]
+        draft.disks = [self._read(name, identity, mounted, draft.hwmon_reads)
+                       for name, identity in identities.items()]
         self._diagnosis(draft)
 
     @staticmethod
@@ -217,10 +235,42 @@ class Disks(Provider):
 
     # -- internals ----------------------------------------------------------
 
-    def _read(self, name: str, identity: _Identity, mounted: _Mounted) -> Disk:
+    def _find_temperature_folders(self) -> dict[str, Optional[pathlib.Path]]:
+        _any_drive, identities = self._disks.get()
+        return {name: _temperature_folder(sysroot.path(SYS_BLOCK) / name)
+                for name in identities}
+
+    def _temperature(self, name: str, reads: dict) -> tuple[
+            Optional[float], Optional[float], Optional[float]]:
+        """The disk's temperature and the limits it declares: (°C, max, crit).
+
+        The temperature is the sample's hwmon reading, shared with Sensores:
+        on an NVMe each one is a command to the disk. The limits (an NVMe's
+        WCTEMP and CCTEMP, a SATA disk's SCT ones, checked by
+        `thermal.limits`) are read at the start and every LIMITS_REFRESH_S.
+        """
+        folder = self._folders.get().get(name)
+        if folder is None:
+            return None, None, None
+        millidegrees = read_hwmon_once(reads, str(folder / "temp1_input"))
+        if millidegrees is None:
+            return None, None, None
+        now = time.monotonic()
+        kept = self._limits.get(folder)
+        if kept is None or now - kept[0] >= LIMITS_REFRESH_S:
+            celsius = lambda file: (lambda v: v / 1000 if v is not None else None)(
+                read_int(str(folder / file)))
+            kept = (now, *thermal.limits(celsius("temp1_max"), celsius("temp1_crit")))
+            self._limits[folder] = kept
+        # Three decimals, as the sensors: an NVMe's come from kelvin (358 K
+        # is 84.85 °C) and one decimal put it under its own crit.
+        return round(millidegrees / 1000, 3), kept[1], kept[2]
+
+    def _read(self, name: str, identity: _Identity, mounted: _Mounted,
+              reads: Optional[dict] = None) -> Disk:
         base = sysroot.path(SYS_BLOCK) / name
         sectors = read_int(str(base / "size")) or 0
-        temp_c, temp_high_c, temp_critical_c = _temperature(base)
+        temp_c, temp_high_c, temp_critical_c = self._temperature(name, reads)
         return Disk(
             name=name,
             size_bytes=sectors * SECTOR,
@@ -690,34 +740,34 @@ def _link(slot: Optional[str]) -> Optional[PcieLink]:
     )
 
 
-def _temperature(base: pathlib.Path) -> tuple[Optional[float], Optional[float], Optional[float]]:
-    """The disk's temperature and the limits it declares, if a driver
-    publishes them: (°C, max, crit).
+def disk_temperature(base: pathlib.Path) -> Optional[float]:
+    """The disk's temperature now, found and read on the spot: for the disk
+    test's child, which reads a few times and keeps nothing."""
+    folder = _temperature_folder(base)
+    millidegrees = read_int(str(folder / "temp1_input")) if folder is not None else None
+    return round(millidegrees / 1000, 3) if millidegrees is not None else None
+
+
+def _temperature_folder(base: pathlib.Path) -> Optional[pathlib.Path]:
+    """The hwmon folder with the disk's temperature, if a driver publishes it.
 
     Each kind hangs it somewhere else: NVMe disks carry it under their own
     controller, and SATA ones only with `drivetemp` loaded, which almost no
     distribution does by default. So the tree is searched rather than
-    assuming a path. The limits are the drive's own (an NVMe's WCTEMP and
-    CCTEMP, a SATA disk's SCT ones), checked by `thermal.limits`.
+    assuming a path.
     """
     try:
         root = (base / "device").resolve()
     except OSError:
-        return None, None, None
-    celsius = lambda name: (lambda v: v / 1000 if v is not None else None)(
-        read_int(str(hwmon / name)))
+        return None
     for _step in range(4):
         for hwmon in sorted(root.glob("hwmon*")) + sorted(root.glob("hwmon/hwmon*")):
-            millidegrees = read_int(str(hwmon / "temp1_input"))
-            if millidegrees is not None:
-                high, critical = thermal.limits(celsius("temp1_max"), celsius("temp1_crit"))
-                # Three decimals, as the sensors: an NVMe's come from kelvin
-                # (358 K is 84.85 °C) and one decimal put it under its own crit.
-                return round(millidegrees / 1000, 3), high, critical
+            if read_int(str(hwmon / "temp1_input")) is not None:
+                return hwmon
         if root.parent == root:
             break
         root = root.parent
-    return None, None, None
+    return None
 
 
 def _partitions(base: pathlib.Path, disk: str,
