@@ -146,7 +146,8 @@ impl Meter {
     /// The counter counts while the thread runs, so its cycles go over the
     /// time it ran: over the sample's `elapsed_ns`, a thread that waited for
     /// its CPU part of it, on a busy machine, read that much less than its
-    /// clock. `elapsed_ns` is what's left where that time can't be read.
+    /// clock. Where that time can't be read there is no frequency: over
+    /// `elapsed_ns` it would read low, unsaid.
     pub fn end(&self, mark: Mark, elapsed_ns: f64) -> Option<f64> {
         let hz = match &self.kind {
             Kind::Cycles(counter) => {
@@ -158,7 +159,7 @@ impl Meter {
                 if elapsed_ns <= 0.0 {
                     return None;
                 }
-                cycles as f64 / ran.filter(|ns| *ns > 0.0).unwrap_or(elapsed_ns) * 1e9
+                cycles as f64 / ran.filter(|ns| *ns > 0.0)? * 1e9
             }
             Kind::Cpufreq(path) => read_khz(path)? * 1e3,
             Kind::Off => return None,
@@ -335,6 +336,23 @@ mod tests {
         };
         let kept = waited / alone;
         assert!(kept > 0.8, "{waited} Hz waiting, {alone} Hz alone");
+    }
+
+    #[test]
+    fn without_the_threads_time_no_frequency() {
+        // Cycles over the stretch's time would read lower if the thread
+        // waited, and nothing would say so.
+        let meter = Meter::open();
+        if meter.source() != Some(Source::Cycles) {
+            return;
+        }
+        let Mark(cycles, _) = meter.begin();
+        let begin = now_ns();
+        spin(10_000_000);
+        assert_eq!(
+            meter.end(Mark(cycles, None), (now_ns() - begin) as f64),
+            None
+        );
     }
 
     #[test]
