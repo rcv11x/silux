@@ -162,12 +162,6 @@ VERSIONS = {
     (3, 0): _V3_0,
 }
 
-# The versions whose temperatures come in centidegrees rather than degrees.
-# The driver copies what the firmware gives without converting it, while the
-# usual sensor functions divide by a hundred, so on 2.x a 44.1 arrives as
-# 4410.
-CENTIDEGREES = {(2, 1), (3, 0)}
-
 # A field of all ones is «this chip doesn't measure it». It must be dropped
 # before showing 65 535 degrees or a four-billion clock.
 NO_DATA = {"H": 0xFFFF, "I": 0xFFFFFFFF, "Q": 0xFFFFFFFFFFFFFFFF}
@@ -231,11 +225,10 @@ def parse(raw: bytes) -> Optional[Metrics]:
     def temperature(name: str) -> Optional[float]:
         """A temperature, whether in degrees or centidegrees.
 
-        The version says which to expect, but the range is checked too,
-        because a mistake here would go unnoticed. A GPU runs between 0 and
-        125 degrees, so 4410 can't be degrees and 44 can't be centidegrees:
-        the two cases are told apart without ambiguity and without relying on
-        the version.
+        Told apart by the range, not the version: a GPU runs between 0 and
+        125 degrees, so 4410 can't be degrees and 44 can't be centidegrees.
+        Centidegrees come in versions 2.1 and 3.0, where the driver copies
+        the firmware's value without dividing it by a hundred.
 
         Zero is no reading: the firmware writes it for the sensors the card
         doesn't have (the memory and the regulators on some Navi 14).
