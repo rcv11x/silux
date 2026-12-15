@@ -71,6 +71,8 @@ class NetworkInterfaces(Provider):
         # The previous pass's counters, to subtract from.
         self._previous: dict[str, tuple[float, int, int]] = {}
         self._interval_s = 1.0
+        # The bridges with a wired port, this sample's (`_wired_bridges`).
+        self._wired: Optional[set[str]] = None
         # What doesn't change while an interface exists (its kind, driver and
         # card), by name and `ifindex`, since one deleted and recreated under
         # the same name gets a new index. Docker adds a bridge and a `veth` per
@@ -88,6 +90,7 @@ class NetworkInterfaces(Provider):
             return
 
         draft.capabilities.add("network")
+        self._wired = None
         routes = _default_routes()
         addresses = _Addresses()
         ipv6 = _ipv6_by_interface()
@@ -134,8 +137,12 @@ class NetworkInterfaces(Provider):
         # 10 Gb/s (br_get_link_ksettings, veth_get_link_ksettings): Docker's
         # bridges came out at 10 Gb/s. Only a port with hardware behind
         # gives a bridge a link speed.
-        if (base / "bridge").is_dir() and not _has_wired_port(name):
-            speed = None
+        if (base / "bridge").is_dir():
+            # Worked out once a sample, for every bridge.
+            if self._wired is None:
+                self._wired = _wired_bridges()
+            if name not in self._wired:
+                speed = None
         carrier = _flag(base / "carrier")
         # Without a carrier there is no link to have a speed. sky2, with no
         # cable, gives 65535: the «unknown» of a 16-bit field, read as Mb/s
@@ -317,19 +324,20 @@ def _subsystem(device: pathlib.Path) -> Optional[str]:
         return None
 
 
-def _has_wired_port(bridge: str) -> bool:
-    """Whether an interface with hardware behind it (a `device` link) is a
-    port of `bridge` (its `master` link leads there)."""
+def _wired_bridges() -> set[str]:
+    """The bridges with a port that has hardware behind it (a `device`
+    link): one pass over the interfaces, each port's `master` link naming
+    its bridge. Not the bridge's `brif/`: a dump doesn't hold it."""
+    found: set[str] = set()
     try:
         entries = list(pathlib.Path(sysroot.path(SYS_NET)).iterdir())
     except OSError:
-        return False
+        return found
     for entry in entries:
         master = entry / "master"
-        if (os.path.islink(master) and os.path.basename(os.readlink(master)) == bridge
-                and os.path.lexists(entry / "device")):
-            return True
-    return False
+        if os.path.islink(master) and os.path.lexists(entry / "device"):
+            found.add(os.path.basename(os.readlink(master)))
+    return found
 
 
 def _driver(base: pathlib.Path) -> Optional[str]:
