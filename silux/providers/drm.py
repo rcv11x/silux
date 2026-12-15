@@ -666,6 +666,8 @@ class GpuState(Provider):
         self._with_amd_clock: list[tuple[pathlib.Path, pathlib.Path]] = []
         # Each card's power profile and when it was read (`_profile`).
         self._profiles: dict[pathlib.Path, tuple[float, Optional[str]]] = {}
+        # Each card's power caps and PWM scale, by hwmon folder (`_caps`).
+        self._caps: dict[pathlib.Path, tuple[float, dict]] = {}
 
     def available(self) -> bool:
         return os.path.isdir(sysroot.path(SYS_DRM))
@@ -761,7 +763,7 @@ class GpuState(Provider):
             if gpu.get("driver") == "amdgpu" and (sclk := _sclk_file(device)) is not None:
                 gpu["clocks"] = self._amd_clock(device, gpu["clocks"])
                 with_amd_clock.append((device, sclk))
-            _sensors(gpu, device, draft.hwmon_reads)
+            _sensors(gpu, device, draft.hwmon_reads, self._caps)
             _telemetry(gpu, device, draft, index)
             if gpu.get("vendor") == "AMD" and gpu.get("integrated"):
                 # On an APU, hwmon's `power1` is the package's PPT: processor
@@ -1336,6 +1338,8 @@ def _clocks(device: pathlib.Path,
 
 # How often a card's power profile is read again (`GpuState._profile`).
 PROFILE_EVERY_S = 10.0
+# How often its power caps are (`_caps`), as hwmon's limits are.
+CAPS_EVERY_S = 60.0
 
 # The DPM tables beyond the core's and memory's, in the order shown.
 OTHER_DPM = ("fclk", "socclk", "dcefclk", "vclk", "dclk")
@@ -1524,9 +1528,31 @@ def _temperature_limits(hwmon: pathlib.Path) -> tuple[Optional[float], Optional[
     return thermal.limits(celsius("max"), celsius("crit"))
 
 
-def _sensors(gpu: dict, device: pathlib.Path, reads: Optional[dict] = None) -> None:
+def _caps(hwmon: pathlib.Path, kept: Optional[dict]) -> dict:
+    """The power cap, its default and range, and the fan's PWM scale, read at
+    the start and every CAPS_EVERY_S. `power1_cap` is another question to
+    amdgpu's SMU; the range and the scale never change, the cap only when set
+    by hand. `kept`: `GpuState`'s, by hwmon folder; without it, read now."""
+    now = time.monotonic()
+    if kept is not None and (known := kept.get(hwmon)) and now - known[0] < CAPS_EVERY_S:
+        return known[1]
+    watts = lambda name: (lambda v: round(v / 1_000_000, 1) if v is not None else None)(
+        read_int(f"{hwmon}/{name}"))
+    caps = {"power_cap_w": watts("power1_cap"),
+            "power_cap_default_w": watts("power1_cap_default"),
+            "power_cap_min_w": watts("power1_cap_min"),
+            "power_cap_max_w": watts("power1_cap_max"),
+            "pwm_max": read_int(f"{hwmon}/pwm1_max") or 255}
+    if kept is not None:
+        kept[hwmon] = (now, caps)
+    return caps
+
+
+def _sensors(gpu: dict, device: pathlib.Path, reads: Optional[dict] = None,
+             caps: Optional[dict] = None) -> None:
     """What the card's hwmon measures. `reads`: the sample's, so the sensor
-    tree shows these same readings (`read_hwmon_once`)."""
+    tree shows these same readings (`read_hwmon_once`); `caps`: the kept
+    power caps (`_caps`)."""
     hwmon = _hwmon(device)
     if hwmon is None:
         return
@@ -1551,16 +1577,13 @@ def _sensors(gpu: dict, device: pathlib.Path, reads: Optional[dict] = None) -> N
 
     micro = _first(once("power1_average"), once("power1_input"))
     gpu["power_w"] = round(micro / 1_000_000, 1) if micro is not None else None
-    cap = read_int(f"{hwmon}/power1_cap")
-    gpu["power_cap_w"] = round(cap / 1_000_000, 1) if cap is not None else None
-    for key, name in (("power_cap_default_w", "power1_cap_default"),
-                      ("power_cap_min_w", "power1_cap_min"), ("power_cap_max_w", "power1_cap_max")):
-        micro = read_int(f"{hwmon}/{name}")
-        gpu[key] = round(micro / 1_000_000, 1) if micro is not None else None
+    limits = _caps(hwmon, caps)
+    for key in ("power_cap_w", "power_cap_default_w", "power_cap_min_w", "power_cap_max_w"):
+        gpu[key] = limits[key]
 
     gpu["fan_rpm"] = once("fan1_input")
     pwm = read_int(f"{hwmon}/pwm1")
-    maximum = read_int(f"{hwmon}/pwm1_max") or 255
+    maximum = limits["pwm_max"]
     gpu["fan_percent"] = round(pwm / maximum * 100, 1) if pwm is not None else None
 
     voltages = {} if voltages_left_at_zero(hwmon, reads) else _labelled(hwmon, "in", reads)
