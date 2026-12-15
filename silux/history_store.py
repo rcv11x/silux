@@ -198,12 +198,18 @@ def _second_rows(connection: sqlite3.Connection, series: int, start: float, widt
 
 
 def _apply(connection: sqlite3.Connection, step: int) -> None:
-    """A version's steps: SQL, or a function for what SQL can't do."""
-    for statement in MIGRATIONS[step]:
-        if callable(statement):
-            statement(connection)
-        else:
-            connection.execute(statement)
+    """A version's steps, SQL or a function for what SQL can't do, and its
+    number, in one transaction: begun by hand, because sqlite3 commits a
+    CREATE at once otherwise, and a step that failed half way (a full disk)
+    would leave its new table behind for the next start to trip on."""
+    with connection:
+        connection.execute("BEGIN")
+        for statement in MIGRATIONS[step]:
+            if callable(statement):
+                statement(connection)
+            else:
+                connection.execute(statement)
+        connection.execute(f"PRAGMA user_version = {step}")
 
 
 _SCHEMA_V1 = [
@@ -421,9 +427,7 @@ class HistoryStore:
         if old is not None and new is not None:
             try:
                 for step in range(1, SCHEMA_VERSION + 1):
-                    with new:
-                        _apply(new, step)
-                        new.execute(f"PRAGMA user_version = {step}")
+                    _apply(new, step)
                 known = {name for (name,) in new.execute(
                     "SELECT name FROM sqlite_master WHERE type = 'table'")}
                 try:
@@ -486,9 +490,7 @@ class HistoryStore:
                 with sqlite3.connect(copy) as target:
                     connection.backup(target)
             for step in range(version + 1, SCHEMA_VERSION + 1):
-                with connection:
-                    _apply(connection, step)
-                    connection.execute(f"PRAGMA user_version = {step}")
+                _apply(connection, step)
         finally:
             connection.close()
 

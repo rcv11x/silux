@@ -564,6 +564,29 @@ class TestItNeverBreaksSilux(StoreTest):
             # Three seconds, two minutes: a row each.
             self.assertEqual(connection.execute("SELECT count(*) FROM seconds").fetchone()[0], 2)
 
+    def test_a_migration_that_fails_half_way_is_tried_again_whole(self):
+        """A full disk in the middle of the step: nothing of it stays (the
+        new table included), so the next start migrates as if it hadn't
+        begun."""
+        path = self.folder / FILE_NAME
+        with sqlite3.connect(path) as connection:
+            for statement in history_store.MIGRATIONS[1]:
+                connection.execute(statement)
+            connection.execute("PRAGMA user_version = 1")
+            connection.execute("INSERT INTO series (id, key, unit) VALUES (1, 'cpu/usage', '%')")
+            connection.execute("INSERT INTO seconds VALUES (1, ?, 7.0, 7.0, 7.0, 1)",
+                               (int(NOW) - 5,))
+        full = sqlite3.OperationalError("database or disk is full")
+        with mock.patch.object(history_store, "_pack", side_effect=full):
+            self.store().close()
+        with sqlite3.connect(path) as connection:
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 1)
+        store = self.store()
+        self.assertEqual(store.mode, "write")
+        store.close()
+        self.assertEqual([row[2:] for row in self.rows("seconds")],
+                         [(int(NOW) - 5, 7.0, 7.0, 7.0, 1)])
+
     def test_a_second_silux_only_reads(self):
         first = self.store()
         second = self.store()
