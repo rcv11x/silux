@@ -59,6 +59,10 @@ class Card:
     # Each fan's revolutions (nvmlDeviceGetNumFans and
     # nvmlDeviceGetFanSpeedRPM), None for a driver that answers neither.
     fan_rpms: Optional[list] = None
+    # nvmlDeviceGetClockInfo and nvmlDeviceGetMaxClockInfo, in MHz by clock
+    # type (NVML_CLOCK_*); a type that isn't here answers NOT_SUPPORTED.
+    clocks: dict = dataclasses.field(default_factory=dict)
+    max_clocks: dict = dataclasses.field(default_factory=dict)
 
 
 def rtx_4060_desktop() -> Card:
@@ -213,6 +217,18 @@ class FakeNvml:
         if self.card.fan_percent is None:
             return NOT_SUPPORTED
         value._obj.value = self.card.fan_percent
+        return 0
+
+    def nvmlDeviceGetClockInfo(self, handle, kind, value):
+        if kind.value not in self.card.clocks:
+            return NOT_SUPPORTED
+        value._obj.value = self.card.clocks[kind.value]
+        return 0
+
+    def nvmlDeviceGetMaxClockInfo(self, handle, kind, value):
+        if kind.value not in self.card.max_clocks:
+            return NOT_SUPPORTED
+        value._obj.value = self.card.max_clocks[kind.value]
         return 0
 
     def nvmlDeviceGetNumFans(self, handle, value):

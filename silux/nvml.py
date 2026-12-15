@@ -617,7 +617,13 @@ class Nvml:
         pci = self._struct("nvmlDeviceGetPciInfo_v3", handle, _Pci,
                                "nvmlDeviceGetPciInfo_v2", "nvmlDeviceGetPciInfo")
 
-        mhz = lambda *args: (lambda v: v * 1_000_000 if v else None)(self._integer(*args))
+        # A current clock at 0 MHz is a reading. A ceiling at 0 (a maximum, the
+        # customer boost, the default application clock) is no ceiling, and the
+        # TFLOPS are worked out from it.
+        mhz = lambda *args: (lambda v: v * 1_000_000 if v is not None else None)(
+            self._integer(*args))
+        ceiling_mhz = lambda *args: (lambda v: v * 1_000_000 if v else None)(
+            self._integer(*args))
         watts = lambda *args: (lambda v: round(v / 1000, 1) if v is not None else None)(
             self._integer(*args))
 
@@ -665,13 +671,15 @@ class Nvml:
                 self._integer("nvmlDeviceGetFanSpeed", handle)),
             **self._fans(handle),
             core_hz=mhz("nvmlDeviceGetClockInfo", handle, ctypes.c_uint(CLOCK_GRAPHICS)),
-            core_max_hz=mhz("nvmlDeviceGetMaxClockInfo", handle, ctypes.c_uint(CLOCK_GRAPHICS)),
-            core_boost_hz=mhz("nvmlDeviceGetMaxCustomerBoostClock", handle,
-                              ctypes.c_uint(CLOCK_GRAPHICS)),
-            core_default_app_hz=mhz("nvmlDeviceGetDefaultApplicationsClock", handle,
+            core_max_hz=ceiling_mhz("nvmlDeviceGetMaxClockInfo", handle,
                                     ctypes.c_uint(CLOCK_GRAPHICS)),
+            core_boost_hz=ceiling_mhz("nvmlDeviceGetMaxCustomerBoostClock", handle,
+                                      ctypes.c_uint(CLOCK_GRAPHICS)),
+            core_default_app_hz=ceiling_mhz("nvmlDeviceGetDefaultApplicationsClock", handle,
+                                            ctypes.c_uint(CLOCK_GRAPHICS)),
             memory_hz=mhz("nvmlDeviceGetClockInfo", handle, ctypes.c_uint(CLOCK_MEMORY)),
-            memory_max_hz=mhz("nvmlDeviceGetMaxClockInfo", handle, ctypes.c_uint(CLOCK_MEMORY)),
+            memory_max_hz=ceiling_mhz("nvmlDeviceGetMaxClockInfo", handle,
+                                      ctypes.c_uint(CLOCK_MEMORY)),
             video_hz=mhz("nvmlDeviceGetClockInfo", handle, ctypes.c_uint(CLOCK_VIDEO)),
             link_generation=self._integer("nvmlDeviceGetCurrPcieLinkGeneration", handle),
             link_width=self._integer("nvmlDeviceGetCurrPcieLinkWidth", handle),
