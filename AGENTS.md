@@ -127,7 +127,7 @@ told by what it publishes (its `subsystem` link, `idVendor`, `driver`,
 `class`), never by the shape of its folder's name: an I2C device «10-0050»
 looks like a USB one «6-8.1».
 
-**Language.** The interface is in Spanish and English: 2801 keys,
+**Language.** The interface is in Spanish and English: 2810 keys,
 none untranslated. All text goes through `_()` with symbolic keys
 (`cpu.card.clocks`); never in a module constant, and `_` is never a
 throwaway variable. Logic never decides on translated text. Formatting
@@ -140,9 +140,12 @@ it rather than translated it. Spanish means the Spanish of Spain, written
 naturally, as a good local translator would, yet easy to follow in Latin
 America: it addresses the user as «tú» and avoids words that read badly
 there (never «coger»; «equipo» for the computer). English is what a native
-speaker would actually say, not Spanish with English words. Read every new
-text aloud before showing it to the author: if a sentence sounds odd,
-rewrite it.
+speaker would actually say, not Spanish with English words. A notice first
+says what is happening and then what to do about it, and explains it well
+without rambling: written for someone who knows their computer, neither
+more technical than needed nor childish. Where each figure comes from goes
+in its tooltip. Read every new text aloud before showing it to the author:
+if a sentence sounds odd, rewrite it.
 
 **Comments** and docstrings say what the code does and why, briefly and in
 good English, and must still be true a year from now. Dates, a
