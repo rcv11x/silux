@@ -892,6 +892,24 @@ lo necesita.
 * **F-M32 · `cli.py`** · media · el valor de un sensor se formatea de tres
   maneras: `--sensors`, el volcado y `render.sensor_value`.
 * `report.py` · baja · `_placa` recibe `anonymous` y no lo usa.
+* **`cli.py` y `report.py`: «BIOS de video» sin tilde** · baja · visto en la
+  terminal sin pantalla de un i5-10400 el 15 de diciembre. El arreglo de
+  «vídeo» de la 12.15 miró los idiomas y las referencias de las páginas; estas
+  dos filas están escritas a mano en español (`cli.py:175`, `report.py:304`) y
+  no pasan por `_()`. Se arreglan con el paso 1 de `servidores` (la terminal y
+  el informe corto, a claves), y `test_spelling` tiene que mirar también lo
+  que escriben la terminal y el informe corto.
+* **`cli.py`: los motores de la gráfica con su clave sin traducir** · media ·
+  la terminal escribe «bcs0 — engine.copy», «rcs0 — engine.render», «vcs0 —
+  engine.video · hevc, sfc», «vecs0 — engine.videoenhance» (i5-10400, 15 de
+  diciembre): `cli.py:205` pone `engine.kind` tal cual, y la ventana lo
+  traduce (`ui/pages/graphics.py:1169`, `_(motor.kind)`). Un test que pase el
+  volcado de la terminal por cada referencia y no encuentre ninguna clave.
+* **`cli.py`: la integrada con filas que no tiene** · baja · «Reloj de memoria
+  — de —», «Enlace —», «VRAM —» en una UHD 630 (i5-10400, 15 de diciembre): la
+  terminal escribe cada fila aunque la gráfica no la tenga, como el informe
+  corto (F-M31). Va con el informe corto en `servidores`: lo que una
+  integrada no tiene no se escribe, como en la ventana.
 * **El informe con permisos, sin probar con los AppImage de la prueba1** ·
   media · sin permisos se generó con los dos AppImage del CI, en este equipo
   y con los tres volcados, y con entradas raras. Con permisos no: polkit
