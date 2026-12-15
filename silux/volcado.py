@@ -76,7 +76,9 @@ ADDRESS_FILES = {"address", "perm_address"}
 # The boot loader's variables that name an entry: with systemd-boot, after
 # the machine-id or the entry token.
 _BOOT_ENTRY_VARIABLE = re.compile(r"/sys/firmware/efi/efivars/LoaderEntr\w*-[0-9a-f-]{36}")
-MAC = re.compile(r"\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b", re.I)
+# Not bounded by \b: after «_» there is no word boundary, and hid-playstation
+# writes «ps_controller_battery_<MAC>».
+MAC = re.compile(r"(?<![0-9a-f:])(?:[0-9a-f]{2}:){5}[0-9a-f]{2}(?![0-9a-f:])", re.I)
 EMAIL_SUBSTITUTE = "usuario@example.org"
 UUID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I)
 
@@ -1188,8 +1190,12 @@ class _Anonymizer:
         return self.uuids.setdefault(real, f"00000000-0000-0000-0000-{len(self.uuids):012x}")
 
     def _mac(self, real: str) -> str:
-        if real in ("00:00:00:00:00:00", "ff:ff:ff:ff:ff:ff"):
+        if real.lower() in ("00:00:00:00:00:00", "ff:ff:ff:ff:ff:ff"):
             return real
+        # Looked for at the end like any secret, in both cases: wherever it
+        # was missed, a name or a file no rule reaches, it's found.
+        for form in (real.lower(), real.upper()):
+            self._secret(form, "mac")
         return self.macs.setdefault(real.lower(), privacidad.fake_mac(len(self.macs)))
 
     def drop_serial_interfaces(self) -> int:
@@ -1405,12 +1411,11 @@ class _Anonymizer:
         return "\n".join(out) + "\n"
 
     def rename_interfaces(self) -> None:
-        """The interfaces with names of their own, also in folders and links.
-        A link's target changes as folders do, only by those names: the final
-        search reads every target, and whatever else is left in one is found
-        there."""
-        if not self.interfaces:
-            return
+        """The interfaces with names of their own, and any name with a MAC in
+        it, also in folders and links: hid-playstation names a Bluetooth
+        controller's battery «ps-controller-battery-<MAC>». A link's target
+        changes as folders do, only by those names: the final search reads
+        every target, and whatever else is left in one is found there."""
         for path in sorted(self.target.rglob("*"), key=lambda r: -len(r.parts)):
             if path.is_symlink():
                 target = os.readlink(path)
@@ -1418,13 +1423,18 @@ class _Anonymizer:
                 if new != target:
                     path.unlink()
                     os.symlink(new, path)
-            if path.name in self.interfaces:
-                path.rename(path.with_name(self.interfaces[path.name]))
+            if (name := self._renamed(path.name)) != path.name:
+                path.rename(path.with_name(name))
+
+    def _renamed(self, part: str) -> str:
+        """A folder's or file's name, with its interface's substitute and
+        each MAC's, the same one its contents got."""
+        return MAC.sub(lambda m: self._mac(m.group(0)), self.interfaces.get(part, part))
 
     def renamed_path(self, path: str) -> str:
         """`path` as `rename_interfaces` leaves it in the tree. Not
         `_replace_text`: that zeroes a UUID, and folders keep theirs."""
-        return "/".join(self.interfaces.get(part, part) for part in path.split("/"))
+        return "/".join(self._renamed(part) for part in path.split("/"))
 
     def _replace_in(self, value):
         """`_replace_text` on every string, keys too, as it is and not as JSON
