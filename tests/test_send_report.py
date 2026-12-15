@@ -444,7 +444,6 @@ class TestSendingWithoutPermissions(unittest.TestCase):
     helper answers; refused, nothing goes and the dialog says so."""
 
     setUpClass = classmethod(TestSendReport.setUpClass.__func__)
-    setUp = TestSendReport.setUp
     window = TestSendReport.window
     preview = TestSendReport.preview
     wait_for_the_annex = TestSendReport.wait_for_the_annex

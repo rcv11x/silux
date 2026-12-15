@@ -16,8 +16,6 @@ from tests.test_cpu_ranking import FIVE, TABLE
 from tests.test_cputest_page import Case
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
-RATE = json.loads(cputest.REFERENCE.read_text())["tables"][TABLE]["all"]
-
 
 def standard(score: float = 987.0, threads: str = "all", **changes) -> cputest.Result:
     """A clean standard test that scores `score`, made at rest."""

@@ -115,7 +115,6 @@ class TestTheModel(unittest.TestCase):
 
 
 LOQ_MODULE = "sys/devices/pci0000:00/0000:00:1f.4/i2c-0/0-0050/hwmon/hwmon5/temp1_input"
-LOQ_NVME = "sys/devices/pci0000:00/0000:00:06.0/0000:06:00.0/nvme/nvme0/hwmon2"
 
 
 @unittest.skipIf(QApplication is None, "no PySide6")

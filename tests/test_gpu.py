@@ -1168,7 +1168,7 @@ class TestCodecsDeVideo(unittest.TestCase):
     @staticmethod
     def _perfiles(perfiles):
         def relleno(display, lista, cuantos):
-            for i, (perfil, _) in enumerate(perfiles):
+            for i, (perfil, _entrypoints) in enumerate(perfiles):
                 lista[i] = perfil
             cuantos._obj.value = len(perfiles)
             return 0

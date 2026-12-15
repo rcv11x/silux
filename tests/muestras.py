@@ -87,7 +87,3 @@ def foto_real():
 def arbol_de_sensores() -> dict:
     """Lo que devolvería `Snapshot.sensor_tree()` en un equipo con sensores."""
     return {aparato: dict(categorias) for aparato, categorias in SENSORES.items()}
-
-
-def cuantos_sensores() -> int:
-    return sum(len(s) for cat in SENSORES.values() for s in cat.values())

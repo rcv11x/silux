@@ -333,14 +333,7 @@ class TestLaHerramientaNoBorraTrabajo(unittest.TestCase):
     lo peor que puede hacer esta herramienta."""
 
     def test_una_traduccion_que_el_extractor_no_ve_se_conserva(self):
-        import importlib.util
-
-        raiz = pathlib.Path(__file__).resolve().parent.parent
-        spec = importlib.util.spec_from_file_location(
-            "gen_lang", raiz / "tools" / "gen_lang.py")
-        modulo = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(modulo)
-
+        modulo = _gen_lang()
         with tempfile.TemporaryDirectory() as tmp:
             carpeta = pathlib.Path(tmp)
             (carpeta / "xx.json").write_text(
@@ -356,14 +349,7 @@ class TestLaHerramientaNoBorraTrabajo(unittest.TestCase):
     def test_el_menu_esta_entre_lo_que_se_extrae(self):
         """Se traduce con `_(name)` sobre una variable, así que hay que
         declararlo: sin eso desapareció del archivo en la primera pasada."""
-        import importlib.util
-
-        raiz = pathlib.Path(__file__).resolve().parent.parent
-        spec = importlib.util.spec_from_file_location(
-            "gen_lang", raiz / "tools" / "gen_lang.py")
-        modulo = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(modulo)
-        self.assertIn("nav.sensors", modulo.cadenas_de_tablas())
+        self.assertIn("nav.sensors", _gen_lang().cadenas_de_tablas())
 
 
 def _gen_lang():
