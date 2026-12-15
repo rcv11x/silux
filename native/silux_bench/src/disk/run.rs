@@ -14,7 +14,8 @@ pub fn next_sample(due_ns: u64, now_ns: u64) -> u64 {
 }
 
 /// The processor time a thread of the queue had in a lap: with it at a whole
-/// core, the figure is the processor's or the file system's, not the disk's.
+/// core, the figure may come from the processor or the file system, and the
+/// disk may be able to do more.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ThreadCpu {
     pub user_ns: u64,
