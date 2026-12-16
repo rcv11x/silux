@@ -241,6 +241,59 @@ class TestByAge(StoreTest):
                 self.assertEqual(self.rows(tier.table), [])
 
 
+class TestAClockThatIsSet(StoreTest):
+    """A wall clock set ahead deleted the history, and once set back the
+    tiers were never rolled up again: their mark stayed where the clock had
+    been (reproduced by the review of 16 December 2026)."""
+
+    def test_the_tiers_are_rolled_up_again_once_the_clock_is_set_back(self):
+        store = self.store()
+        for second in range(1200):
+            store.record("cpu/usage", "%", 50.0, NOW - 1200 + second)
+        store.close()
+        # A session with the clock two years ahead.
+        self.clock.now = NOW + 2 * 365 * 86400
+        ahead = self.store()
+        ahead.record("cpu/usage", "%", 60.0, self.clock.now - 5)
+        ahead.close()
+        # Set right: what comes is rolled up into minutes again.
+        self.clock.now = NOW + 3600
+        right = self.store()
+        for second in range(1200):
+            right.record("cpu/usage", "%", 70.0, NOW + 2400 + second)
+        right.close()
+        minutes = [row for row in self.rows("minutes") if NOW + 2400 <= row[2] < NOW + 3600]
+        self.assertEqual(len(minutes), 20)
+        self.assertTrue(all(row[4] == 70.0 and row[6] == 60 for row in minutes))
+
+    def test_a_clock_set_ahead_while_it_runs_deletes_nothing(self):
+        boot = [1000.0]
+        store = HistoryStore(self.folder, clock=self.clock, boot_clock=lambda: boot[0])
+        self.addCleanup(store.close)
+        for second in range(600):
+            store.record("cpu/usage", "%", 50.0, NOW - 600 + second)
+        self.assertTrue(store.flush_now())
+        # Ten minutes go by, and the clock is set two years ahead.
+        boot[0] += 600
+        self.clock.now = NOW + 600 + 2 * 365 * 86400
+        self.assertTrue(store.flush_now())
+        self.assertEqual(len(self.rows("seconds")), 600)
+        self.assertEqual(len(self.rows("minutes")), 10)
+
+    def test_time_that_passes_is_not_a_clock_set(self):
+        boot = [1000.0]
+        store = HistoryStore(self.folder, clock=self.clock, boot_clock=lambda: boot[0])
+        self.addCleanup(store.close)
+        store.record("cpu/usage", "%", 50.0, NOW - 5)
+        self.assertTrue(store.flush_now())
+        # Seven hours of a machine that runs, suspended or not: the seconds
+        # go, as always.
+        boot[0] += 7 * 3600
+        self.clock.now = NOW + 7 * 3600
+        self.assertTrue(store.flush_now())
+        self.assertEqual(self.rows("seconds"), [])
+
+
 class TestHowLongItKeeps(StoreTest):
     """Decided by the author on 13 December: 6 hours of seconds and 7 days
     of minutes (176 MB for 29 series came down to 51), the hours a year;
