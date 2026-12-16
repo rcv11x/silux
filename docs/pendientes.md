@@ -1067,8 +1067,7 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   precisión con `{v:g}`; un fallo al cargar un driver se titula «Se ha parado
   la grabación».
 * Cancelar no interrumpe una medida en curso (`time.sleep` de hasta 1800 s);
-  dos analizadores de `/proc/stat` con distinto «inactivo»; `mprotect` sin
-  `argtypes`; `history.save` con un `.tmp` fijo y sin cerrojo.
+  `mprotect` sin `argtypes`; `history.save` con un `.tmp` fijo y sin cerrojo.
 
 ## Propuestas sin aplicar
 

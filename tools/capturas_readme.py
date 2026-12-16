@@ -61,16 +61,13 @@ def pictures() -> pathlib.Path:
 
 
 def cpu_busy(seconds: float = 5.0) -> float:
-    """The whole machine's busy share over `seconds`, from /proc/stat."""
-    def read() -> tuple[int, int]:
-        fields = [int(v) for v in pathlib.Path("/proc/stat").read_text().split("\n")[0]
-                  .split()[1:]]
-        idle = fields[3] + (fields[4] if len(fields) > 4 else 0)
-        return sum(fields), idle
+    """The whole machine's busy share over `seconds`, from /proc/stat as the
+    program reads it (`procfs.times`: a virtual machine's time not twice)."""
+    from silux.providers.procfs import times
 
-    total0, idle0 = read()
+    total0, idle0 = times().get("cpu", (0, 0))
     time.sleep(seconds)
-    total1, idle1 = read()
+    total1, idle1 = times().get("cpu", (0, 0))
     total = total1 - total0
     return 100.0 * (total - (idle1 - idle0)) / total if total else 0.0
 
