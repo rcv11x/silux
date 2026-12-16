@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import shutil
 import signal
@@ -435,6 +436,8 @@ def build_parser() -> argparse.ArgumentParser:
                     epilog=epilog_for_cli())
     parser.add_argument("--report", nargs="?", const="-", metavar=_("cli.metavar.file"),
                         help=_("cli.opt.report"))
+    parser.add_argument("--send", nargs="?", const="", metavar=_("cli.metavar.file"),
+                        help=_("cli.opt.send"))
     parser.add_argument("--short", action="store_true", help=_("cli.opt.short"))
     parser.add_argument("--sections", metavar=_("cli.metavar.sections"),
                         help=_("cli.opt.sections").format(
@@ -492,6 +495,147 @@ def _comma_list(text: Optional[str]) -> Optional[list[str]]:
     return [s.strip() for s in text.split(",") if s.strip()]
 
 
+def report_text(snapshot: Snapshot, short: bool, sections: Optional[list[str]],
+                anonymous: bool, annexed: bool = False) -> tuple[str, bool]:
+    """The report and whether it is the full one: with Qt, unless `short`
+    is asked; without it, the short one, saying why. The full one, whole,
+    carries its annex; the short one only if `annexed` (the one sent)."""
+    full = not short and qt_can_start()
+    missing = qt_missing_library() if full else None
+    if missing:
+        full = False
+        print(_("cli.report.nolibs").format(error=missing), file=sys.stderr)
+    elif not short and not full:
+        print(_("cli.report.noqt"), file=sys.stderr)
+    if full:
+        from .ui import full_report
+        text = full_report.build(snapshot, sections=sections, anonymous=anonymous)
+    else:
+        text = report.build(snapshot, anonymous=anonymous)
+    # What it read to show all that, to reproduce it in the tests; a chosen
+    # part of the report is not for that.
+    if (full or annexed) and not sections:
+        from . import annex
+        block, reason = annex.of_this_machine()
+        text = text.rstrip("\n") + "\n" + annex.section(block, reason)
+    return text, full
+
+
+# What `--send` doesn't go with: it makes its own report, anonymous, whole.
+SEND_CLASHES = (("report", "--report"), ("json", "--json"), ("sensors", "--sensors"),
+                ("watch", "--watch"), ("with_identifiers", "--with-identifiers"),
+                ("sections", "--sections"), ("db_info", "--db-info"),
+                ("cpu_test", "--cpu-test"))
+
+# Why a report wasn't sent, by `report_send.SendError`'s code.
+SEND_ERRORS = {"toolarge": "cli.send.err.toolarge", "notutf8": "cli.send.err.notutf8",
+               "notreport": "cli.send.err.notreport",
+               "notanonymous": "cli.send.err.notanonymous",
+               "identifiers": "cli.send.err.identifiers", "folder": "cli.send.err.folder",
+               "write": "cli.send.err.write", "unreadable": "cli.send.err.unreadable"}
+
+
+def send(args, collector_factory=None, upload=None) -> int:
+    """`--send`: the anonymous report, whole, written to a private file,
+    shown where, and sent only if the person says yes at a terminal and
+    the file is still what was written. `--send FILE`: that file, checked
+    whole before anything of it is shown or sent."""
+    from . import render, report_send
+    from .privacidad import readable
+    from .report_send import SendError
+    from .updates import UpdateError
+
+    clashes = [option for dest, option in SEND_CLASHES if getattr(args, dest, None)]
+    if clashes:
+        print(_("cli.send.alone").format(options=", ".join(clashes)), file=sys.stderr)
+        return 2
+    # As root it would write and read where the environment says: not until
+    # Silux runs as root as a whole (mejorar-cli.md, step 3).
+    if os.geteuid() == 0:
+        print(_("cli.send.root"), file=sys.stderr)
+        return 1
+    # Before reading anything or asking for a password: without a terminal
+    # no one can say yes.
+    if not sys.stdin.isatty():
+        print(_("cli.send.noterminal"), file=sys.stderr)
+        return 1
+    try:
+        if args.send:
+            path = pathlib.Path(args.send)
+            data = report_send.read(path)
+            report_send.check(data)
+        else:
+            collector = (collector_factory or Collector)()
+            if not args.short and not args.without_permissions:
+                from .privileged.client import already_root
+                if not already_root():
+                    print(_("cli.report.asking"), file=sys.stderr)
+                    collector.request_elevation()
+            text, _full = report_text(collector.sample(), args.short, None,
+                                      anonymous=True, annexed=True)
+            path, data = report_send.write(text, report_send.private_folder())
+            try:
+                report_send.check(data)
+            except SendError as error:
+                # Silux's own report, and not one it may send: nothing goes,
+                # and the file doesn't stay. Not «that file»: they gave none.
+                path.unlink(missing_ok=True)
+                print(_("cli.send.err.leak" if error.code in ("identifiers", "notanonymous")
+                        else "cli.send.err.own").format(code=error.code), file=sys.stderr)
+                return 1
+    except SendError as error:
+        print(_(SEND_ERRORS[error.code]).format(
+            detail=render.home_path(readable(str(error)))), file=sys.stderr)
+        return 1
+    shown = _shown_path(path)
+    print(_("cli.send.written").format(path=shown), file=sys.stderr)
+    if not report_send.ask(_("cli.send.question"), sys.stdin, sys.stderr):
+        print(_("cli.send.declined").format(path=shown), file=sys.stderr)
+        return 1
+    # What goes is what was shown: if the file changed meanwhile, nothing.
+    if not report_send.unchanged(path, data):
+        print(_("cli.send.changed").format(path=shown), file=sys.stderr)
+        return 1
+    try:
+        number = report_send.send(data, upload)
+    except KeyboardInterrupt:
+        # It may have arrived: the same bytes again get the same number
+        # within a day.
+        print("\n" + _("cli.send.interrupted").format(path=shown), file=sys.stderr)
+        return 130
+    except UpdateError as error:
+        from .report_upload import retry_from
+
+        # Only the reason, by its code: nothing the server wrote. Sending
+        # again is offered only where it may go.
+        print(_("cli.send.failed" if retry_from(error.code, error.reset_at) is not None
+                else "cli.send.failed.final").format(
+            reason=render.upload_cause(error.code, error.reset_at, error.status),
+            path=shown), file=sys.stderr)
+        return 1
+    if args.send:
+        print(_("cli.send.sent.file").format(id=number))
+    else:
+        # Silux's own copy, sent: the person's file stays where it was.
+        path.unlink(missing_ok=True)
+        print(_("cli.send.sent").format(id=number))
+    return 0
+
+
+def _shown_path(path: pathlib.Path) -> str:
+    """A path as the person reads it and copies it into a command: the home
+    folder as «~», without control characters, quoted if it needs it."""
+    import shlex
+
+    from . import render
+    from .privacidad import readable
+
+    shown = readable(render.home_path(path))
+    if shown.startswith("~/"):
+        return "~/" + shlex.quote(shown[2:])
+    return shlex.quote(shown)
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     # The interface's language, the one chosen in Settings: the help and the
     # report come out in it.
@@ -507,6 +651,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     style = Style(enabled=not args.no_color and sys.stdout.isatty())
+
+    if args.send is not None:
+        return send(args)
 
     if args.db_info:
         if not db.available():
@@ -553,25 +700,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 0
 
     if args.report:
-        full = not args.short and qt_can_start()
-        missing = qt_missing_library() if full else None
-        if missing:
-            full = False
-            print(_("cli.report.nolibs").format(error=missing), file=sys.stderr)
-        elif not args.short and not full:
-            print(_("cli.report.noqt"), file=sys.stderr)
-        if full:
-            from .ui import full_report
-            text = full_report.build(snapshot, sections=_comma_list(args.sections),
-                                      anonymous=not args.with_identifiers)
-            if not args.sections:
-                # What it read to show all that, to reproduce it in the
-                # tests; a chosen part of the report is not for that.
-                from . import annex
-                block, reason = annex.of_this_machine()
-                text = text.rstrip("\n") + "\n" + annex.section(block, reason)
-        else:
-            text = report.build(snapshot, anonymous=not args.with_identifiers)
+        text, full = report_text(snapshot, args.short, _comma_list(args.sections),
+                                 anonymous=not args.with_identifiers)
         if args.report == "-":
             sys.stdout.write(text)
         else:

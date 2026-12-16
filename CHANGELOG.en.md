@@ -10,6 +10,7 @@ versions in Spanish.
 
 ### ✨ Improved
 
+- Terminal: `--send` sends the anonymous report without opening the window, for servers with no screen. It first writes it to a file only you can read, tells you where it is and asks you; with no terminal to answer, it sends nothing. `--send FILE` sends one saved before, if it's a whole, anonymous Silux report
 - Silux uses less while it runs: it no longer reads on every sample what doesn't change (a Radeon's power profile and power cap, the disks' temperature limits, the processor's maker), makes one pass over the network to know which bridges have a cable, and reads each NVMe's temperature once, shared by Storage and Sensors. A profile or cap changed by hand takes a few seconds to show
 - Disk test: io_uring's queue is set up the way fio sets it up. That's why the first test after updating isn't compared with earlier ones: if the figure changed, it would be because of Silux, not the disk
 - Stability test: a test lasting hours no longer uses more memory the longer it runs

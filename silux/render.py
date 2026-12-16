@@ -1627,17 +1627,22 @@ def upload_reason(code: str, reset_at: Optional[float] = None,
     already says from when."""
     from .report_upload import retry_from
 
-    if code == "ratelimit":
-        reason = (_("report.upload.err.ratelimit.later") if reset_at is None
-                  else _("report.upload.err.ratelimit").format(time=time_of_day(reset_at)))
-    elif code == "http":
-        reason = _("report.upload.err.http").format(status=status if status is not None else "?")
-    else:
-        reason = _(UPLOAD_REASONS.get(code, "report.upload.err.unreachable"))
     again = code != "ratelimit" and retry_from(code, reset_at) == 0.0
     return _("report.upload.failed").format(
-        reason=reason, what=_("report.upload.failed.retry" if again
-                              else "report.upload.failed.keep"))
+        reason=upload_cause(code, reset_at, status),
+        what=_("report.upload.failed.retry" if again else "report.upload.failed.keep"))
+
+
+def upload_cause(code: str, reset_at: Optional[float] = None,
+                 status: Optional[int] = None) -> str:
+    """Only why the report couldn't be sent, by its code: the terminal's
+    report is already a file, and says itself how to send it again."""
+    if code == "ratelimit":
+        return (_("report.upload.err.ratelimit.later") if reset_at is None
+                else _("report.upload.err.ratelimit").format(time=time_of_day(reset_at)))
+    if code == "http":
+        return _("report.upload.err.http").format(status=status if status is not None else "?")
+    return _(UPLOAD_REASONS.get(code, "report.upload.err.unreachable"))
 
 
 def cpu_test_length(seconds: float) -> str:

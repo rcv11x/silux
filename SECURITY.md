@@ -26,8 +26,18 @@ anywhere.
    downloads only when the user presses "Update", and verifies the AppImage
    against the release's checksums before putting it in place.
 2. **A report, only when the user presses "Send".** The user sees the whole
-   report first, and the raw annex with "Show appendix". It goes over HTTPS
-   to my server, the service in [`server/`](server/), which:
+   report first, and the raw annex with "Show appendix". From a terminal,
+   `--send` writes the anonymous report to a file only the user can read
+   (`~/.cache/silux/send/`), says where it is, and sends it only if they
+   answer "y" at that terminal and the file hasn't changed since; without a
+   terminal it sends nothing, and there is no option to skip the question.
+   Once sent, that copy is deleted; if it isn't sent, it stays there and
+   Silux says so.
+   `--send FILE` sends a report saved before, only if it is a whole,
+   anonymous Silux report with nothing in it that identifies the machine;
+   otherwise nothing of it is shown or sent. As root, `--send` refuses for
+   now. Either way it goes over HTTPS to my server, the service in
+   [`server/`](server/), which:
    - keeps it for 90 days, then deletes it;
    - posts it, with a notice, to my private Discord channel;
    - writes nothing about who sent it: the client's address is used only to

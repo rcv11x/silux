@@ -109,8 +109,11 @@ def upload_in_child(text: str) -> str:
     fd = os.memfd_create("silux-report")
     try:
         os.write(fd, data)
+        # From `/` and with a clean environment: it opens the network, and
+        # nothing of the folder it was called from nor of the caller's
+        # environment goes with it (seguridad-servidores.md 3.7).
         outcome = childrun.run(__name__, json.dumps({"fd": fd, "size": len(data)}),
-                               timeout_s=UPLOAD_CHILD_S, pass_fds=(fd,))
+                               timeout_s=UPLOAD_CHILD_S, pass_fds=(fd,), clean=True)
     finally:
         os.close(fd)
     answer = outcome.answer

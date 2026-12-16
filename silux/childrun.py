@@ -34,10 +34,21 @@ class Outcome:
     detail: str = ""
 
 
+# What a child run `clean` keeps of the environment: where programs and the
+# home folder are, the language, what the AppImage's own Python needs to
+# start (its AppRun sets these), the certificates a system points to and the
+# proxy a network needs. Nothing else of the caller's: a PYTHONPATH,
+# LD_PRELOAD or SSLKEYLOGFILE of theirs would load or log in the child.
+CLEAN_KEEPS = ("PATH", "HOME", "LANG", "LC_ALL", "LC_CTYPE", "LC_MESSAGES",
+               "PYTHONHOME", "PYTHONNOUSERSITE", "PYTHONSAFEPATH", "LD_LIBRARY_PATH",
+               "APPDIR", "APPIMAGE", "SILUX_APPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR",
+               "HTTPS_PROXY", "https_proxy", "NO_PROXY", "no_proxy")
+
+
 def run(module: str, argument: str,
         on_message: Optional[Callable[[dict], None]] = None,
         stop: Optional[threading.Event] = None, timeout_s: float = 180, *,
-        pass_fds: Sequence[int] = (), grace_s: float = 0.0) -> Outcome:
+        pass_fds: Sequence[int] = (), grace_s: float = 0.0, clean: bool = False) -> Outcome:
     """Run `python -m module argument` and wait for it. Call from a thread.
 
     `on_message` gets every message that isn't the result; setting `stop`,
@@ -45,11 +56,21 @@ def run(module: str, argument: str,
     closes the child's standard input first and gives it that long to end
     by itself (`when_input_closes`, on its side) before killing it. The
     child keeps the descriptors in `pass_fds` open, under the same numbers.
+    `clean`: the child starts in `/`, with only `CLEAN_KEEPS` of this
+    environment (the report's upload).
     """
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    env = dict(os.environ)
-    env["PYTHONPATH"] = os.pathsep.join(
-        [root] + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
+    if clean:
+        env = {key: os.environ[key] for key in CLEAN_KEEPS if key in os.environ}
+        # The AppImage's own libraries, which its AppRun points to: outside
+        # one, a LD_LIBRARY_PATH is all the caller's, and loads theirs.
+        if "SILUX_APPDIR" not in env:
+            env.pop("LD_LIBRARY_PATH", None)
+        env["PYTHONPATH"] = root
+    else:
+        env = dict(os.environ)
+        env["PYTHONPATH"] = os.pathsep.join(
+            [root] + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
     # Its tracebacks plain: from 3.13 Python colours them with FORCE_COLOR,
     # into a pipe too.
     env["PYTHON_COLORS"] = "0"
@@ -61,7 +82,7 @@ def run(module: str, argument: str,
             # What it writes is read whatever its bytes: one that isn't
             # UTF-8 stopped the reading, and with it the test's answer.
             encoding="utf-8", errors="replace",
-            pass_fds=tuple(pass_fds))
+            pass_fds=tuple(pass_fds), cwd="/" if clean else None)
     except OSError as error:
         return Outcome(not_started=str(error))
 
