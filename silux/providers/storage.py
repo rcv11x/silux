@@ -144,7 +144,7 @@ class Disks(Provider):
         names = [p.name for p in sorted(sysroot.path(SYS_BLOCK).iterdir())
                  if not NOT_DISKS.match(p.name) and not _area_of_a_disk(p)
                  and not _virtual(p)]
-        return bool(names), {name: _identity(name) for name in names if not _no_medium(name)}
+        return bool(names), {name: _identity(name) for name in names if not no_medium(name)}
 
     def _diagnosis(self, draft: Draft) -> None:
         """Ask each disk's SMART, if there are permissions for it.
@@ -620,7 +620,7 @@ def _virtio_transport(device: pathlib.Path) -> Optional[str]:
 _VIRTUAL_MODELS = re.compile(r"^(QEMU |VBOX |VMware|Virtual (disk|HD)|Msft Virtual)", re.I)
 
 
-def _no_medium(name: str) -> bool:
+def no_medium(name: str) -> bool:
     """A removable device with nothing in it: a card reader's empty slot
     (the kernel lists one per slot) or a drive without its disk. It is no
     drive until something goes in, and then its size is no longer 0."""
@@ -872,14 +872,14 @@ def _mounts(table: str) -> dict[str, tuple[str, str]]:
             continue
         mountpoint = sysroot.unescape_mount(mountpoint)
         name = sysroot.block_device(source, mountpoint)
-        name = _below_device_mapper(name) or name
+        name = below_device_mapper(name) or name
         # The first mount wins: with btrfs subvolumes the same partition
         # shows many times, and the root is the one that matters.
         found.setdefault(name, (filesystem, mountpoint))
     return found
 
 
-def _below_device_mapper(name: str) -> Optional[str]:
+def below_device_mapper(name: str) -> Optional[str]:
     """The partition under a device-mapper (LUKS, LVM, or LVM on LUKS), by
     each one's `slaves`: what is mounted from /dev/mapper lives there. None
     where it isn't one, or where it spans more than one device (a volume

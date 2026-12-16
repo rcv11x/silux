@@ -12,7 +12,7 @@ from tests.test_equipos import shared_snapshot
 
 
 def distro_line(snapshot) -> str:
-    header = report._header(snapshot, anonymous=True)
+    header = report.header(snapshot, anonymous=True)
     return next(line for line in header.splitlines() if line.startswith("- **Distribución:**"))
 
 

@@ -201,9 +201,9 @@ class TestMountedThroughADeviceMapper(unittest.TestCase):
                 for part in below:
                     (block / name / "slaves" / part).mkdir(parents=True)
             with mock.patch.object(storage, "SYS_BLOCK", block):
-                self.assertEqual(storage._below_device_mapper("dm-1"), "sda2")
-                self.assertIsNone(storage._below_device_mapper("dm-2"))
-                self.assertIsNone(storage._below_device_mapper("sda1"))
+                self.assertEqual(storage.below_device_mapper("dm-1"), "sda2")
+                self.assertIsNone(storage.below_device_mapper("dm-2"))
+                self.assertIsNone(storage.below_device_mapper("sda1"))
 
 
 class TestTheUsbAdaptersMaker(unittest.TestCase):

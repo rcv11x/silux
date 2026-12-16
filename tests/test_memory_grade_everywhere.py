@@ -65,7 +65,7 @@ class TestTheGradeEverywhere(unittest.TestCase):
         self.assertIn(f"{render.memory_speed(2667)} MT/s", seen)
         self.assertNotIn("2667", seen)
         with mock.patch.object(memtest, "load_history", return_value=[result]):
-            text = report._memory_test()
+            text = report.memory_test()
         self.assertIn(f"× {render.memory_speed(2667)} MT/s × 8 B", text)
         self.assertNotIn("2667", text)
 

@@ -501,7 +501,7 @@ def read_swaps() -> tuple[Swap, ...]:
         partition = None
         if campos[1] == "partition" and campos[0].startswith("/dev/"):
             from . import storage
-            partition = storage._below_device_mapper(name) or name
+            partition = storage.below_device_mapper(name) or name
         swap = Swap(device=campos[0], kind=campos[1], size_bytes=size, used_bytes=used,
                     priority=priority, partition=partition)
         if name.startswith("zram"):

@@ -48,7 +48,7 @@ def build(snapshot: Snapshot, anonymous: bool = True) -> str:
     if anonymous:
         snapshot = privacidad.anonymize(snapshot)
     parts = [
-        _header(snapshot, anonymous),
+        header(snapshot, anonymous),
         _processor(snapshot),
         _memory(snapshot),
         _board(snapshot, anonymous),
@@ -57,17 +57,17 @@ def build(snapshot: Snapshot, anonymous: bool = True) -> str:
         _battery(snapshot),
         _network(snapshot, anonymous),
         _sensors(snapshot),
-        _cpu_test(),
-        _memory_test(),
-        _disk_test(mounts=mounts, host=host),
-        _diagnosis(snapshot),
+        cpu_test(),
+        memory_test(),
+        disk_test(mounts=mounts, host=host),
+        diagnosis(snapshot),
     ]
     return "\n".join(part for part in parts if part).strip() + "\n"
 
 
 # -- sections ----------------------------------------------------------------
 
-def _header(snapshot: Snapshot, anonymous: bool, translate=in_spanish,
+def header(snapshot: Snapshot, anonymous: bool, translate=in_spanish,
             examples: bool = False) -> str:
     """The report's first lines. `translate` is the language: Spanish for
     the short report, the interface's for the full one. `examples`: the
@@ -575,7 +575,7 @@ def _sensors(snapshot: Snapshot) -> str:
     return "\n".join(lines)
 
 
-def _disk_test(translate=in_spanish, mounts: Optional[dict[str, str]] = None,
+def disk_test(translate=in_spanish, mounts: Optional[dict[str, str]] = None,
                host: Optional[str] = None) -> str:
     """The latest disk test, whole: every lap of every test, the engine and
     why, what the checks after each test found, and what went wrong with
@@ -672,7 +672,7 @@ def _disk_test(translate=in_spanish, mounts: Optional[dict[str, str]] = None,
     return "\n".join(lines) + "\n"
 
 
-def _memory_test(translate=in_spanish) -> str:
+def memory_test(translate=in_spanish) -> str:
     """The latest memory test, whole: each level, each pass and the curve.
 
     The curve goes here and not on the page: it is what lets a figure from
@@ -740,7 +740,7 @@ def _memory_test(translate=in_spanish) -> str:
     return "\n".join(lines)
 
 
-def _cpu_test(translate=in_spanish) -> str:
+def cpu_test(translate=in_spanish) -> str:
     """The latest comparable processor test with every thread and with one
     (`cputest.latest_comparable`), side by side: what it scored, on what and
     what it ran in. That is what lets a figure from a machine not at hand be
@@ -833,7 +833,7 @@ CPU_TEST_ROWS = (
 CPU_TEST_THREADS = {"all": "report.cputest.threads.all", "one": "report.cputest.threads.one"}
 
 
-def _diagnosis(snapshot: Snapshot, translate=in_spanish) -> str:
+def diagnosis(snapshot: Snapshot, translate=in_spanish) -> str:
     """What couldn't be read and why. The useful part of a bug report."""
     t = translate
     lines = ["", f"## {t('report.diag.title')}", ""]

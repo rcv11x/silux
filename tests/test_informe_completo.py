@@ -103,7 +103,7 @@ class TestElInformeDiceLoQueEnsenaLaVentana(unittest.TestCase):
         from tests.screens import screen
 
         f = shared_snapshot(folder)
-        informe = (report._header(f, anonymous=True, translate=_, examples=True)
+        informe = (report.header(f, anonymous=True, translate=_, examples=True)
                    + "\n" + screen(folder))
         if f.system.hostname and f.system.hostname not in ("equipo", "silux-pc"):
             self.assertNotIn(f.system.hostname, informe)

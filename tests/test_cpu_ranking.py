@@ -135,7 +135,7 @@ class TestAddingAReport(unittest.TestCase):
 
     def report(self, result=None, with_annex=True, dump="5800x3d") -> str:
         cputest.save_history([result or self.result])
-        text = "# Informe\n" + report._cpu_test()
+        text = "# Informe\n" + report.cpu_test()
         if with_annex:
             text += f"\n```\n{annex.to_text(EQUIPOS / dump)}```\n"
         return text

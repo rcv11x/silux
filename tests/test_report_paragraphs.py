@@ -40,8 +40,8 @@ class TestNoParagraphGluedToAList(unittest.TestCase):
         from tests.screens import screen
         from tests.test_equipos import shared_snapshot
 
-        header = report._header(shared_snapshot(folder), anonymous=True, translate=_,
-                                examples=True)
+        header = report.header(shared_snapshot(folder), anonymous=True, translate=_,
+                               examples=True)
         self.assertEqual(_glued(header + "\n" + screen(folder)), [])
 
 

@@ -102,7 +102,7 @@ class TestOnTheMemoryPage(unittest.TestCase):
                         return_value=False):
             page.set_privileges(snapshot)
         self.assertIn("hyprpolkitagent", page.permission_row.explicacion.text())
-        self.assertIn("hyprpolkitagent", report._diagnosis(snapshot))
+        self.assertIn("hyprpolkitagent", report.diagnosis(snapshot))
 
 
 if __name__ == "__main__":

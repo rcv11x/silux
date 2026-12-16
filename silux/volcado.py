@@ -1217,7 +1217,7 @@ class _Anonymizer:
     def _replace_text(self, text: str) -> str:
         for old, new in self.interfaces.items():
             text = re.sub(rf"(?<![\w.-]){re.escape(old)}(?![\w.-])", new, text)
-        text = privacidad._without_host(text, self.host) or text
+        text = privacidad.without_host(text, self.host) or text
         text = text.replace(self.home, "/home/usuario")
         if len(self.user) >= 3:
             text = re.sub(rf"(?<![\w.-]){re.escape(self.user)}(?![\w.-])", "usuario", text)
@@ -1455,7 +1455,7 @@ class _Anonymizer:
         clean = self._replace_in(self.recording)
         for card in (clean.get("nvml") or {}).get("tarjetas") or ():
             if isinstance(card, dict) and card.get("uuid"):
-                card["uuid"] = privacidad._mask(card["uuid"])
+                card["uuid"] = privacidad.mask(card["uuid"])
         for key in list(clean.get("ioctl_red", {})):
             value = clean["ioctl_red"][key]
             name, _sep, code = key.partition(":")
@@ -1473,7 +1473,7 @@ class _Anonymizer:
         clean.get("plataforma", {}).pop("zona_horaria", None)
         lines = clean.get("kernel", {}).get("errores")
         if isinstance(lines, list):
-            clean["kernel"]["errores"] = [privacidad._any_mac(line) for line in lines]
+            clean["kernel"]["errores"] = [privacidad.any_mac(line) for line in lines]
         return clean
 
 

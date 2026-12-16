@@ -298,7 +298,7 @@ def _rename(text: Optional[str], changes: dict[str, str]) -> Optional[str]:
 _A_MAC = re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])")
 
 
-def _any_mac(text: Optional[str]) -> Optional[str]:
+def any_mac(text: Optional[str]) -> Optional[str]:
     """Every MAC in a free text, the documentation one: a kernel message can
     name the router a card joined, which places the machine."""
     return _A_MAC.sub(MAC, text) if text else text
@@ -338,14 +338,14 @@ def version_without_serial(text: Optional[str]) -> Optional[str]:
     return SERIAL_IN_VERSION.sub(lambda match: "0" * len(match.group()), text)
 
 
-def _mask(value: Optional[str], fill: str = "0") -> Optional[str]:
+def mask(value: Optional[str], fill: str = "0") -> Optional[str]:
     """Keep the length so nothing shifts when it's covered."""
     if not value:
         return value
     return fill * len(value)
 
 
-def _without_host(text: Optional[str], host: Optional[str]) -> Optional[str]:
+def without_host(text: Optional[str], host: Optional[str]) -> Optional[str]:
     """Take the machine's name out of wherever it slipped in.
 
     Needed because the name doesn't live only in its field: a Tailscale or
@@ -368,7 +368,7 @@ def _without_host(text: Optional[str], host: Optional[str]) -> Optional[str]:
 
 def _clean(text: Optional[str], host: Optional[str],
              names: dict[str, str]) -> Optional[str]:
-    return _without_host(_rename(text, names), host)
+    return without_host(_rename(text, names), host)
 
 
 def without_home(text: str) -> str:
@@ -415,7 +415,7 @@ def program_text(text: str, host: Optional[str], mounts: dict[str, str]) -> str:
     also as Python's `repr` writes it in an error, and both sides without
     format characters, which `readable` takes out of the text.
     """
-    return one_line(_any_mac(_without_host(_without_paths(readable(text), mounts), host)) or "")
+    return one_line(any_mac(without_host(_without_paths(readable(text), mounts), host)) or "")
 
 
 def _without_paths(text: str, mounts: dict[str, str]) -> str:
@@ -548,7 +548,7 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
             # An instance can carry a name: a network, a VPN, a user.
             failed_units=(tuple(unit_without_instance(u) for u in system.failed_units)
                           if system.failed_units is not None else None),
-            kernel_errors=(tuple((_any_mac(_clean(text, host, names)), times)
+            kernel_errors=(tuple((any_mac(_clean(text, host, names)), times)
                                  for text, times in system.kernel_errors)
                            if system.kernel_errors is not None else None),
             # Hidden when read already; again here, as what goes out (a
@@ -573,10 +573,10 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
         # on each display's card.
         changes["gpus"] = tuple(
             dataclasses.replace(
-                g, unique_id=_mask(g.unique_id),
+                g, unique_id=mask(g.unique_id),
                 displays=tuple(
                     dataclasses.replace(d, monitor=dataclasses.replace(
-                        d.monitor, serial=_mask(d.monitor.serial)))
+                        d.monitor, serial=mask(d.monitor.serial)))
                     if d.monitor else d
                     for d in g.displays))
             for g in snapshot.gpus
@@ -589,7 +589,7 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
 
     if snapshot.batteries:
         changes["batteries"] = tuple(
-            dataclasses.replace(b, serial=_mask(b.serial))
+            dataclasses.replace(b, serial=mask(b.serial))
             for b in snapshot.batteries)
 
     if snapshot.network:
@@ -619,7 +619,7 @@ def anonymize(snapshot: Snapshot) -> Snapshot:
         mounts = mount_substitutes(snapshot)
         changes["disks"] = tuple(
             dataclasses.replace(
-                d, serial=_mask(d.serial),
+                d, serial=mask(d.serial),
                 partitions=tuple(dataclasses.replace(p, mountpoint=mount_substitute(
                     p.mountpoint, mounts)) for p in d.partitions))
             for d in snapshot.disks

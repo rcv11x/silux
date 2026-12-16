@@ -123,8 +123,8 @@ def build(snapshot, sections: Optional[Iterable[str]] = None,
         # medias) solo sale con la segunda.
         ventana._on_sample(foto)
         ventana._on_sample(foto)
-        partes = [report._header(foto, anonymous=anonymous, translate=_,
-                                    examples=True)]
+        partes = [report.header(foto, anonymous=anonymous, translate=_,
+                                examples=True)]
         for clave, activa in SECTIONS:
             if not activa or clave in FUERA or not wanted(clave, sections):
                 continue
@@ -146,10 +146,10 @@ def build(snapshot, sections: Optional[Iterable[str]] = None,
         # be checked.
         if not sections:
             partes += [section for section in (
-                report._cpu_test(translate=_),
-                report._memory_test(translate=_),
-                report._disk_test(translate=_, mounts=mounts, host=host)) if section]
-        partes.append(report._diagnosis(foto, translate=_))
+                report.cpu_test(translate=_),
+                report.memory_test(translate=_),
+                report.disk_test(translate=_, mounts=mounts, host=host)) if section]
+        partes.append(report.diagnosis(foto, translate=_))
     finally:
         ventana.hide()
         ventana.deleteLater()

@@ -797,7 +797,7 @@ def _disconnected(disks: Sequence[str]) -> bool:
     card taken out of its reader, whose slot stays with nothing in it."""
     from .providers import storage
 
-    return any(not os.path.exists(sysroot.path(f"{SYS_BLOCK}/{disk}")) or storage._no_medium(disk)
+    return any(not os.path.exists(sysroot.path(f"{SYS_BLOCK}/{disk}")) or storage.no_medium(disk)
                for disk in disks)
 
 
