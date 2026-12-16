@@ -45,6 +45,9 @@ class Style:
     def dim(self, text: str) -> str:
         return self(text, "2")
 
+    def reverse(self, text: str) -> str:
+        return self(text, "7")
+
     def accent(self, text: str) -> str:
         return self(text, "38;5;173")
 
@@ -400,6 +403,16 @@ def watch_keys(data: bytes) -> list[str]:
     return found
 
 
+def help_bar(keys: str, where: str, width: int) -> str:
+    """The last line of `--watch`, as htop's and nano's: the keys on the
+    left, which lines are seen on the right when not all fit, the whole
+    width filled, so that its background reads as a bar. Cut, never
+    wrapped: a wrapped last line would scroll the whole screen."""
+    gap = width - len(keys) - len(where)
+    line = f"{keys}{' ' * gap}{where}" if where and gap >= 2 else keys
+    return line[:width].ljust(width)
+
+
 def _visible(line: str) -> int:
     return len(_ANSI.sub("", line))
 
@@ -546,15 +559,12 @@ class _Screen:
         lines = in_columns(self.text, size.columns).splitlines()
         room = max(size.lines - 1, 1)
         self.top = max(0, min(self.top, len(lines) - room))
+        where = ""
         if len(lines) > room:
-            status = _("cli.watch.scroll").format(first=self.top + 1, total=len(lines),
-                                                  last=min(self.top + room, len(lines)))
-        else:
-            status = _("cli.watch.quit")
-        # Never wider than the terminal: a wrapped last line scrolls it all.
-        status = status[:max(size.columns - 1, 0)]
+            where = _("cli.watch.lines").format(first=self.top + 1, total=len(lines),
+                                                last=min(self.top + room, len(lines)))
         self.out.write("\033[H\033[2J" + "\n".join(lines[self.top:self.top + room] + [""])
-                       + self.style.dim(status))
+                       + self.style.reverse(help_bar(_("cli.watch.bar"), where, size.columns)))
         self.out.flush()
 
     def wait(self, seconds: float) -> bool:

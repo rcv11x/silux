@@ -114,8 +114,10 @@ class TestWatch(unittest.TestCase):
         self.assertLessEqual(len(frame.replace("\033[2J", "").splitlines()), 12)
         whole = len(cli.in_columns(cli.sensors_text(_snapshot(), cli.Style(enabled=False)),
                                    120).splitlines())
-        status = _("cli.watch.scroll").format(first=1, last=11, total=whole)
-        self.assertIn(status[:119], frame)
+        # The screen given back follows the bar.
+        last = frame.splitlines()[-1].removesuffix(SHOW + SCREEN_OFF)
+        self.assertTrue(last.startswith(_("cli.watch.bar")), last)
+        self.assertTrue(last.endswith(_("cli.watch.lines").format(first=1, last=11, total=whole)))
 
     def test_to_a_file_no_escape_and_each_turn_added(self):
         out = io.StringIO()
@@ -123,6 +125,8 @@ class TestWatch(unittest.TestCase):
             self._run(out)
         text = out.getvalue()
         self.assertNotIn("\033", text)
+        # Nor the keys' bar: there are no keys to press.
+        self.assertNotIn(_("cli.watch.bar"), text)
         first = cli.sensors_text(_snapshot(), cli.Style(enabled=False)).splitlines()[0]
         self.assertEqual(text.count(first), 2)
 

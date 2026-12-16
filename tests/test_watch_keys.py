@@ -77,6 +77,50 @@ class TestColumns(unittest.TestCase):
             self.assertLessEqual(len(cli._ANSI.sub("", line)), 60)
 
 
+class TestTheBar(unittest.TestCase):
+    """The keys on the last line, as htop's and nano's: one line, the whole
+    width, its background reversed, plain without colors, and cut, not
+    wrapped, in a narrow terminal."""
+
+    def _last_line(self, style, columns=80, rows=10, text=None):
+        import io
+        import types
+        from unittest import mock
+
+        class Terminal(io.StringIO):
+            def isatty(self):
+                return True
+
+        out = Terminal()
+        screen = cli._Screen(out, None, style)
+        screen.text = BODY if text is None else text
+        size = types.SimpleNamespace(columns=columns, lines=rows)
+        with mock.patch.object(cli.shutil, "get_terminal_size", return_value=size):
+            screen.draw()
+        return out.getvalue().split("\n")[-1]
+
+    def test_one_line_the_whole_width_reversed(self):
+        last = self._last_line(cli.Style(enabled=True))
+        self.assertTrue(last.startswith("\033[7m") and last.endswith("\033[0m"), repr(last))
+        bar = cli._ANSI.sub("", last)
+        self.assertEqual(len(bar), 80)
+        self.assertTrue(bar.startswith(_("cli.watch.bar")))
+        self.assertTrue(bar.endswith(_("cli.watch.lines").format(first=1, last=9, total=60)))
+
+    def test_plain_without_colors(self):
+        last = self._last_line(cli.Style(enabled=False))
+        self.assertNotIn("\033", last)
+        self.assertTrue(last.startswith(_("cli.watch.bar")))
+
+    def test_cut_in_a_narrow_terminal(self):
+        last = self._last_line(cli.Style(enabled=False), columns=20)
+        self.assertEqual(last, _("cli.watch.bar")[:20])
+
+    def test_when_all_fits_only_the_keys(self):
+        last = self._last_line(cli.Style(enabled=False), text="a\nb")
+        self.assertEqual(last.rstrip(), _("cli.watch.bar"))
+
+
 class _Collector:
     interval_s = 1.0
 
@@ -151,7 +195,7 @@ class TestOnATerminal(unittest.TestCase):
         return thread
 
     def _status(self, first, last):
-        return _("cli.watch.scroll").format(first=first, last=last, total=ROWS)[:79]
+        return _("cli.watch.lines").format(first=first, last=last, total=ROWS)
 
     def test_no_echo_and_q_ends_it_with_the_terminal_as_it_was(self):
         thread = self._in_a_thread()
@@ -243,7 +287,7 @@ class TestCtrlZ(unittest.TestCase):
                                  stderr=subprocess.PIPE, preexec_fn=os.setpgrp)
         self.addCleanup(child.kill)
         with i18n.speaking("en"):
-            status = _("cli.watch.scroll").format(first=1, last=19, total=ROWS)[:79]
+            status = _("cli.watch.lines").format(first=1, last=19, total=ROWS)
         terminal.until(status)
         self.assertFalse(termios.tcgetattr(terminal.child)[3] & termios.ECHO)
 

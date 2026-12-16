@@ -17,7 +17,7 @@ versions in Spanish.
 - Terminal: `--cpu-test` no longer needs `render`, and its options are now `--threads` and `--duration`. `--watch` repeats at most once a second
 - Terminal: a single, clearer `--help` that works even without the graphics libraries
 - Terminal: with `NO_COLOR` set, the output has no colors
-- Terminal: `--watch` like `htop`: arrows, PgUp/PgDn and the wheel to scroll, q to quit; it redraws on resize and puts long lists in columns when they fit
+- Terminal: `--watch` works like `htop`: scroll with the arrows or the wheel, and quit with q
 - Silux uses less while it runs: it no longer reads on every sample what doesn't change (a Radeon's power profile and power cap, the disks' temperature limits, the processor's maker), makes one pass over the network to know which bridges have a cable, and reads each NVMe's temperature once, shared by Storage and Sensors. A profile or cap changed by hand takes a few seconds to show
 - Disk test: io_uring's queue is set up the way fio sets it up. That's why the first test after updating isn't compared with earlier ones: if the figure changed, it would be because of Silux, not the disk
 - Stability test: a test lasting hours no longer uses more memory the longer it runs
