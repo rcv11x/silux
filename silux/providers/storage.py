@@ -870,11 +870,12 @@ def _mounts(table: str) -> dict[str, tuple[str, str]]:
         source, mountpoint, filesystem = fields[0], fields[1], fields[2]
         if filesystem in VIRTUAL_FILESYSTEMS or not source.startswith("/dev/"):
             continue
-        name = sysroot.block_device(source, _unescape(mountpoint))
+        mountpoint = sysroot.unescape_mount(mountpoint)
+        name = sysroot.block_device(source, mountpoint)
         name = _below_device_mapper(name) or name
         # The first mount wins: with btrfs subvolumes the same partition
         # shows many times, and the root is the one that matters.
-        found.setdefault(name, (filesystem, _unescape(mountpoint)))
+        found.setdefault(name, (filesystem, mountpoint))
     return found
 
 
@@ -906,10 +907,5 @@ def device_mounts(table: str) -> list[str]:
         fields = line.split()
         if len(fields) >= 3 and fields[0].startswith("/dev/") \
                 and fields[2] not in VIRTUAL_FILESYSTEMS:
-            points.append(_unescape(fields[1]))
+            points.append(sysroot.unescape_mount(fields[1]))
     return points
-
-
-def _unescape(mountpoint: str) -> str:
-    """`/proc/mounts` escapes spaces as \\040."""
-    return mountpoint.replace("\\040", " ").replace("\\011", "\t")

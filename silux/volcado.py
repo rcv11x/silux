@@ -1403,7 +1403,7 @@ class _Anonymizer:
             if not fields[0].startswith("/dev/"):
                 continue
             if len(fields) > 1:
-                mount_point = fields[1].replace("\\040", " ")
+                mount_point = sysroot.unescape_mount(fields[1])
                 new = self._mount(mount_point)
                 if new != mount_point:
                     fields[1] = new

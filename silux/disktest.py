@@ -474,13 +474,6 @@ class Result:
 
 # -- what a folder sits on ---------------------------------------------------
 
-def _unescape(text: str) -> str:
-    """`/proc/mounts` writes a space as \\040, and so on, in octal."""
-    for code in ("040", "011", "012", "134"):
-        text = text.replace("\\" + code, chr(int(code, 8)))
-    return text
-
-
 def _mounts() -> list[tuple[str, str, str, tuple[str, ...]]]:
     """Every mount: its source, where, its type and its options."""
     found = []
@@ -489,7 +482,8 @@ def _mounts() -> list[tuple[str, str, str, tuple[str, ...]]]:
             for line in handle:
                 fields = line.split()
                 if len(fields) >= 4:
-                    found.append((_unescape(fields[0]), _unescape(fields[1]), fields[2],
+                    found.append((sysroot.unescape_mount(fields[0]),
+                                  sysroot.unescape_mount(fields[1]), fields[2],
                                   tuple(fields[3].split(","))))
     except OSError:
         pass

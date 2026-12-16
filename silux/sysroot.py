@@ -151,6 +151,16 @@ def recorded(space: str, key: Any, function: Callable[..., T], *args,
 # file has that name.
 KERNEL_ROOT = "/dev/root"
 
+# The characters /proc/mounts writes in octal (\040 for a space): Linux
+# 6.18, fs/proc_namespace.c, mangle(): seq_escape(m, s, " \t\n\\#").
+_MOUNT_ESCAPES = re.compile(r"\\(040|011|012|134|043)")
+
+
+def unescape_mount(text: str) -> str:
+    """A path or a source as /proc/mounts writes it, unescaped. In one pass:
+    a backslash it wrote as \\134 followed by digits stays a backslash."""
+    return _MOUNT_ESCAPES.sub(lambda found: chr(int(found.group(1), 8)), text)
+
 
 def block_device(source: str, mountpoint: str) -> str:
     """The block device a mount's `source` names: dm-0 for a /dev/mapper
