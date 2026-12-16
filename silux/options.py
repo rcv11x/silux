@@ -91,6 +91,16 @@ def sides(argv: Iterable[str]) -> tuple[list[str], list[str]]:
     return for_window, for_terminal
 
 
+def window_clash(args) -> Optional[str]:
+    """Why the window's options given don't go together, or None."""
+    if args.dark and args.light:
+        return _("gui.clash.theme")
+    for dest, name in (("samples", "--samples"), ("welcome", "--welcome")):
+        if getattr(args, dest) is not None and not args.screenshot:
+            return _("cli.clash.needs").format(option=name, needed="--screenshot")
+    return None
+
+
 def mixed(window: list[str], terminal: list[str]) -> Optional[str]:
     """What to say when the window's options and the terminal's come
     together, or None. Nothing is run then: neither does half of it."""

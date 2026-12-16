@@ -356,16 +356,16 @@ def _fit(body: str, rows: int, style: Style) -> str:
 
 
 def watch(collector: Collector, style: Style, interval: float,
-          only_sensors: bool = False, out=None, body=None) -> int:
+          only_sensors: bool = False, out=None, body=None, plain: bool = False) -> int:
     """Repeat every `interval` seconds. With `--sensors`, only the sensor
     tree: the help gives that as an example («the sensors, every second»)
     and the whole dump came out. `body`, what each turn shows of a snapshot,
-    when it is something else (`--only`, `--get`).
+    when it is something else (`--only`, `--get`, `--json`).
 
     On a terminal, on a screen of its own, redrawn from the top each turn
     and given back however it ends: Ctrl+C, SIGTERM or a failure. To a file
     or another program, no escape sequence: each turn goes under the last,
-    with its time.
+    with its time; `plain`, each turn a line and nothing else (JSON Lines).
     """
     out = sys.stdout if out is None else out
     on_terminal = out.isatty()
@@ -383,6 +383,8 @@ def watch(collector: Collector, style: Style, interval: float,
                     if only_sensors else dump(snapshot, style))
             if on_terminal:
                 out.write("\033[H\033[2J" + _fit(text, shutil.get_terminal_size().lines, style))
+            elif plain:
+                out.write(f"{text}\n")
             else:
                 out.write(f"── {datetime.now():%H:%M:%S}\n{text}\n\n")
             out.flush()
@@ -496,9 +498,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--with-identifiers", action="store_true", help=_("cli.opt.ids"))
     parser.add_argument("--db-info", action="store_true", help=_("cli.opt.dbinfo"))
     parser.add_argument("--cpu-test", choices=("render",), help=_("cli.opt.cputest"))
-    parser.add_argument("--cpu-test-threads", choices=("all", "one"), default="all",
+    parser.add_argument("--cpu-test-threads", choices=("all", "one"),
                         help=_("cli.opt.cputest.threads"))
-    parser.add_argument("--cpu-test-seconds", type=float, default=60.0,
+    parser.add_argument("--cpu-test-seconds", type=float,
                         metavar=_("cli.metavar.seconds"), help=_("cli.opt.cputest.seconds"))
     parser.add_argument("--version", action="version", help=_("cli.version"),
                         version=f"silux {__version__}"
@@ -568,6 +570,61 @@ def report_text(snapshot: Snapshot, short: bool, sections: Optional[list[str]],
             block, reason = annex.of_this_machine()
             text = text.rstrip("\n") + "\n" + annex.section(block, reason)
     return text, full
+
+
+# The options that each make an output of their own: two of them don't go
+# together, but for those that repeat another (`--watch`).
+MODES = (("report", "--report"), ("json", "--json"), ("sensors", "--sensors"),
+         ("watch", "--watch"), ("get", "--get"), ("cpu_test", "--cpu-test"),
+         ("db_info", "--db-info"))
+TOGETHER = (frozenset(("watch", "sensors")), frozenset(("watch", "json")),
+            frozenset(("watch", "get")))
+# The options that change another's output, and the outputs they change;
+# None is the plain dump. `--watch` repeats an output and changes nothing.
+MODIFIERS = (("short", "--short", ("report",)),
+             ("without_permissions", "--without-permissions", ("report",)),
+             ("with_identifiers", "--with-identifiers", ("report", "get")),
+             ("only", "--only", (None, "json", "report", "watch")),
+             ("cpu_test_threads", "--cpu-test-threads", ("cpu_test",)),
+             ("cpu_test_seconds", "--cpu-test-seconds", ("cpu_test",)))
+
+
+def _on_terminal() -> bool:
+    return sys.stdout.isatty()
+
+
+def clashing(args) -> Optional[str]:
+    """Why the options given don't go together, or None: said before
+    anything is read or asked for. `--send` says its own."""
+    modes = [(dest, name) for dest, name in MODES if getattr(args, dest, None) not in (None, False)]
+    for index, (first, first_name) in enumerate(modes):
+        for second, second_name in modes[index + 1:]:
+            if frozenset((first, second)) not in TOGETHER:
+                return _("cli.clash.pair").format(first=first_name, second=second_name)
+    if args.watch is not None and args.json and _on_terminal():
+        return _("cli.clash.watchjson")
+    outputs = [dest for dest, _name in modes if dest != "watch"] or [None]
+    for dest, name, changes in MODIFIERS:
+        if getattr(args, dest, None) in (None, False):
+            continue
+        other = next((output for output in outputs if output not in changes), "")
+        if other == "":
+            continue
+        needed = [_("cli.clash.dump") if output is None else dict(MODES)[output]
+                  for output in changes]
+        listed = (needed[0] if len(needed) == 1 else
+                  f"{', '.join(needed[:-1])} {_('cli.clash.or')} {needed[-1]}")
+        if other is None:
+            return _("cli.clash.needs").format(option=name, needed=listed)
+        return _("cli.clash.needs.with").format(option=name, other=dict(MODES)[other],
+                                                needed=listed)
+    return None
+
+
+def json_line(snapshot: Snapshot) -> str:
+    """A snapshot as one line of JSON: `--watch --json` to another program
+    writes one a turn (JSON Lines)."""
+    return json.dumps(to_jsonable(snapshot), ensure_ascii=False)
 
 
 # What `--send` doesn't go with: it makes its own report, anonymous, whole.
@@ -706,6 +763,11 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     if args.send is not None:
         return send(args)
+    # Before reading anything or asking for a password.
+    clash = clashing(args)
+    if clash:
+        print(clash, file=sys.stderr)
+        return 2
 
     if args.db_info:
         if not db.available():
@@ -734,12 +796,15 @@ def main(argv: Optional[list[str]] = None) -> int:
     collector = Collector()
 
     if args.cpu_test:
-        return cpu_test(collector, args.cpu_test_threads, args.cpu_test_seconds)
+        return cpu_test(collector, args.cpu_test_threads or "all",
+                        args.cpu_test_seconds or 60.0)
 
     if args.watch is not None:
         collector.snapshot()
 
         def turn(snapshot: Snapshot) -> str:
+            if args.json:
+                return json_line(snapshot)
             if args.get:
                 values, error = got(snapshot, args.get, args.with_identifiers)
                 return error or "\n".join(values)
@@ -747,7 +812,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 return sensors_text(snapshot, style)
             return dump(snapshot, style, only)
 
-        return watch(collector, style, max(0.1, args.watch), body=turn)
+        return watch(collector, style, max(0.1, args.watch), body=turn, plain=args.json)
 
     if args.report == "":
         parser.error(_("cli.report.empty"))

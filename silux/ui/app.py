@@ -2578,7 +2578,7 @@ def build_parser():
     parser.add_argument("--anonymous", action="store_true", help=_("gui.opt.anonymous"))
     parser.add_argument("--screenshot", metavar=_("cli.metavar.file"),
                         help=_("gui.opt.screenshot"))
-    parser.add_argument("--samples", type=int, metavar="N", default=MUESTRAS_DE_CAPTURA,
+    parser.add_argument("--samples", type=int, metavar="N",
                         help=_("gui.opt.samples"))
     parser.add_argument("--page", metavar=_("gui.metavar.page"), help=_("gui.opt.page"))
     parser.add_argument("--tab", choices=[key for key, _name in BENCHMARK_TABS],
@@ -2594,6 +2594,9 @@ def build_app(argv: Optional[list[str]] = None) -> tuple[QApplication, MainWindo
     i18n.set_language(i18n.TERMINAL)
     parser = build_parser()
     args = parser.parse_args(argv)
+    from ..options import window_clash
+    if clash := window_clash(args):
+        parser.exit(2, clash + "\n")
     i18n.set_language(prefs_module.load().language)
 
     from dataclasses import replace
@@ -2784,13 +2787,13 @@ def main(argv: Optional[list[str]] = None) -> int:
         # Las justas para que haya cifras derivadas, o las que se pidan: con
         # diez seguidas las gráficas de las fichas salen en una esquina, que
         # está bien para ver una página y mal para enseñar cómo queda.
-        pausa = args.interval if args.interval and args.samples != MUESTRAS_DE_CAPTURA else 0.08
+        pausa = args.interval if args.interval and args.samples is not None else 0.08
         # The rates check their window against the collector's interval: at
         # its default second, every pause of 0.08 s was too short, and disk
         # and network rates never came out.
         collector.interval_s = pausa
         # The first one is shown too: `--samples 1` is the first reading.
-        for paso in range(max(1, args.samples)):
+        for paso in range(max(1, args.samples or MUESTRAS_DE_CAPTURA)):
             if paso:
                 time.sleep(pausa)
             window._on_sample(preparar(collector.snapshot()))
