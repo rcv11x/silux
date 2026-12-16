@@ -426,6 +426,10 @@ SECTIONLESS_KEYS = ("monotonic_ns", "privileged", "capabilities", "notes", "fail
 # What the terminal dump shows.
 DUMP_SECTIONS = ("cpu", "caches", "graphics", "sensors")
 
+# `--watch`'s shortest turn: each one reads and prints the whole machine,
+# and more often than once a second costs more than it shows.
+WATCH_MIN_S = 1.0
+
 
 def qt_can_start() -> bool:
     """Whether Qt can start here, for the full report, which builds the
@@ -497,7 +501,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-color", action="store_true", help=_("cli.opt.nocolor"))
     parser.add_argument("--with-identifiers", action="store_true", help=_("cli.opt.ids"))
     parser.add_argument("--db-info", action="store_true", help=_("cli.opt.dbinfo"))
-    parser.add_argument("--cpu-test", choices=("render",), help=_("cli.opt.cputest"))
+    # One test for now: a value only when there are more to choose from.
+    parser.add_argument("--cpu-test", nargs="?", const="render", choices=("render",),
+                        help=_("cli.opt.cputest"))
     parser.add_argument("--cpu-test-threads", choices=("all", "one"),
                         help=_("cli.opt.cputest.threads"))
     parser.add_argument("--cpu-test-seconds", type=float,
@@ -749,7 +755,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     # The terminal speaks English; the report comes out in the language
     # chosen in Settings (`report_text`).
     from . import i18n
-    from .options import mixed, sides
+    from .options import how_to_call, mixed, sides
     i18n.set_language(i18n.TERMINAL)
     # The AppImage sends what starts with a terminal option straight here.
     refused = mixed(*sides(sys.argv[1:] if argv is None else argv))
@@ -771,7 +777,10 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     if args.db_info:
         if not db.available():
-            print(_("cli.dbinfo.missing"), file=sys.stderr)
+            # From the source it can be made; a package came without it.
+            from_source = how_to_call()[1] == "python3 -m silux.cli"
+            print(_("cli.dbinfo.missing" if from_source else "cli.dbinfo.missing.package"),
+                  file=sys.stderr)
             return 1
         data = db.load()
         print(json.dumps({"sources": data["sources"], "counts": data["counts"]},
@@ -812,7 +821,12 @@ def main(argv: Optional[list[str]] = None) -> int:
                 return sensors_text(snapshot, style)
             return dump(snapshot, style, only)
 
-        return watch(collector, style, max(0.1, args.watch), body=turn, plain=args.json)
+        # More often than a second costs more than Silux allows itself.
+        interval = args.watch
+        if interval < WATCH_MIN_S:
+            print(_("cli.watch.min").format(seconds=f"{WATCH_MIN_S:g}"), file=sys.stderr)
+            interval = WATCH_MIN_S
+        return watch(collector, style, interval, body=turn, plain=args.json)
 
     if args.report == "":
         parser.error(_("cli.report.empty"))
