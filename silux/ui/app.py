@@ -375,6 +375,10 @@ class _TareaDeRed(QObject):
 
 
 class MainWindow(QMainWindow):
+    # The history's writer, from its thread, once a batch is written or the
+    # file cleared: Qt hands it over to the window's thread.
+    history_written = Signal()
+
     def __init__(self, prefs: Preferences,
                  forzadas: Optional[dict[str, tuple]] = None):
         super().__init__()
@@ -654,6 +658,7 @@ class MainWindow(QMainWindow):
         self.stack.currentChanged.connect(self._glide_the_page_in_sight)
         self.stack.currentChanged.connect(self._sync_copy_page)
         self.stack.currentChanged.connect(self._refresh_history_size)
+        self.history_written.connect(self._on_history_written)
         pages = QVBoxLayout()
         pages.setContentsMargins(0, 0, 0, 0)
         pages.setSpacing(m.card_gap)
@@ -1154,6 +1159,8 @@ class MainWindow(QMainWindow):
         disk."""
         if self._history_store is not None:
             self._charts.set_sink(None)
+            # Its last batch, on closing, tells no window going away.
+            self._history_store.on_written = None
             self._history_store.close()
             self._history_store = None
 
@@ -1164,7 +1171,14 @@ class MainWindow(QMainWindow):
         self._history_store = store
         store.set_keeps(self.prefs.history_keeps)
         self._charts.set_sink(store.record_monotonic)
+        store.on_written = self.history_written.emit
         # Opened on Settings (`--page`), it says so at once.
+        self._refresh_history_size(self.stack.currentIndex())
+
+    def _on_history_written(self) -> None:
+        """A batch written or the file cleared: what it takes, said again
+        if Settings is in sight (`_refresh_history_size` says nothing
+        otherwise). Once a batch, never every second."""
         self._refresh_history_size(self.stack.currentIndex())
 
     def _refresh_history_size(self, index: int) -> None:

@@ -481,6 +481,9 @@ class HistoryStore:
         # Where the cap cut each tier last (seconds since the epoch), for
         # Settings to say a tier holds less than asked.
         self.cut_by_cap: dict[str, float] = {}
+        # Called from the writer's thread once a batch is written or the file
+        # cleared: what it takes has changed (`MainWindow.keep_history`).
+        self.on_written: Optional[Callable[[], None]] = None
         # What makes the writer wait ten minutes instead of one: the machine
         # on battery (the window says), or the file on spinning disks.
         self._on_battery = False
@@ -726,10 +729,11 @@ class HistoryStore:
                 now = self._clock()
                 sweep = stopping or now - last_sweep >= SWEEP_S
                 cleared = any(what == "clear" for what, _done, _ok in asked)
+                wrote = False
                 try:
                     if cleared:
                         self._clear(connection)
-                    self._flush(connection, now, sweep, final=stopping)
+                    wrote = self._flush(connection, now, sweep, final=stopping)
                     for _what, _done, ok in asked:
                         ok.append(True)
                 except sqlite3.DatabaseError as exc:
@@ -755,6 +759,11 @@ class HistoryStore:
                 # After answering: «Borrar» is done once the points are
                 # gone, and giving the space back can take a while.
                 self._checkpoint(connection, compact=cleared)
+                # What the file takes has changed: Settings says it again,
+                # if it is in sight. From this thread: the window's side has
+                # to take it to its own.
+                if (wrote or cleared) and self.on_written is not None:
+                    self.on_written()
                 if sweep:
                     last_sweep = now
                 if stopping:
@@ -848,12 +857,12 @@ class HistoryStore:
         return dict(self._keeps)
 
     def _flush(self, connection: sqlite3.Connection, now: float, sweep: bool,
-               final: bool = False) -> None:
+               final: bool = False) -> bool:
         """Writes the minutes finished since the last batch, made from the
         seconds in memory, and on a sweep rolls the minutes up into hours and
         lets the old points go. The last one (`final`) writes the minute
         under way too: nothing more comes from this Silux, and the next one
-        adds its seconds to that same row."""
+        adds its seconds to that same row. Whether it wrote anything."""
         if final:
             until = (math.floor(now) // 60 + 1) * 60
         else:
@@ -869,7 +878,7 @@ class HistoryStore:
         if not rows and not sweep:
             with self._lock:
                 self._minutes_until = max(since, until)
-            return
+            return False
         try:
             connection.executemany(_merge_sql(MINUTES.table), [
                 (self._series_id(connection, key, unit), *summary) for key, unit, summary in rows])
@@ -888,6 +897,7 @@ class HistoryStore:
             with self._lock:
                 connection.commit()
                 self._minutes_until = max(since, until)
+            return True
         except BaseException:
             connection.rollback()
             raise
