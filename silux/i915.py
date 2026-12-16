@@ -16,11 +16,10 @@ from __future__ import annotations
 import ctypes
 import fcntl
 import os
-import pathlib
 from dataclasses import dataclass
 from typing import Optional
 
-from . import sysroot
+from .drmmode import iowr, render_node  # noqa: F401  render_node: drm asks it here
 
 # DRM_IOCTL_I915_GETPARAM = DRM_IOWR(DRM_COMMAND_BASE + DRM_I915_GETPARAM, …)
 DRM_COMMAND_BASE = 0x40
@@ -73,18 +72,6 @@ def query(node: str, expected_device_id: Optional[int] = None) -> Optional[Devic
         os.close(descriptor)
 
 
-def render_node(device: pathlib.Path | str) -> Optional[str]:
-    """A card's `/dev/dri/renderD*`, from its PCI node."""
-    folder = pathlib.Path(sysroot.path(device), "drm")
-    if not folder.is_dir():
-        return None
-    for entry in sorted(folder.glob("renderD*")):
-        path = f"/dev/dri/{entry.name}"
-        if sysroot.active() or os.path.exists(path):
-            return path
-    return None
-
-
 def _param(descriptor: int, which: int) -> Optional[int]:
     """A single GETPARAM; unknown parameters answer with an error."""
     value = ctypes.c_int32(0)
@@ -99,10 +86,4 @@ def _param(descriptor: int, which: int) -> Optional[int]:
     return value.value or None
 
 
-def _iowr(letter: str, number: int, size: int) -> int:
-    """`_IOWR` from <asm/ioctl.h>, which Python doesn't provide."""
-    READ_WRITE = 3
-    return (READ_WRITE << 30) | (size << 16) | (ord(letter) << 8) | number
-
-
-_ORDER = _iowr("d", DRM_COMMAND_BASE + DRM_I915_GETPARAM, ctypes.sizeof(_Request))
+_ORDER = iowr("d", DRM_COMMAND_BASE + DRM_I915_GETPARAM, ctypes.sizeof(_Request))

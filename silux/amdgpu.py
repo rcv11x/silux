@@ -15,12 +15,11 @@ from __future__ import annotations
 import ctypes
 import fcntl
 import os
-import pathlib
 import struct
 from dataclasses import dataclass
 from typing import Optional
 
-from . import sysroot
+from .drmmode import iowr, render_node  # noqa: F401  render_node: drm and tests ask it here
 
 # DRM_IOCTL_AMDGPU_INFO = DRM_IOWR(DRM_COMMAND_BASE + DRM_AMDGPU_INFO, …)
 DRM_COMMAND_BASE = 0x40
@@ -177,18 +176,6 @@ class DeviceInfo:
         return int(self.memory_data_rate_hz * self.vram_bits / 8)
 
 
-def render_node(device: pathlib.Path | str) -> Optional[str]:
-    """A card's `/dev/dri/renderD*`, from its PCI node."""
-    folder = pathlib.Path(sysroot.path(device), "drm")
-    if not folder.is_dir():
-        return None
-    for entry in sorted(folder.glob("renderD*")):
-        path = f"/dev/dri/{entry.name}"
-        if sysroot.active() or os.path.exists(path):
-            return path
-    return None
-
-
 def query(node: str, expected_device_id: Optional[int] = None) -> Optional[DeviceInfo]:
     """Ask the driver. None on any doubt, without complaining."""
     try:
@@ -200,7 +187,7 @@ def query(node: str, expected_device_id: Optional[int] = None) -> Optional[Devic
         buffer = ctypes.create_string_buffer(REPLY_SIZE)
         request = _Request(ctypes.addressof(buffer), REPLY_SIZE,
                              AMDGPU_INFO_DEV_INFO, (ctypes.c_uint32 * 4)())
-        order = _iowr("d", DRM_COMMAND_BASE + DRM_AMDGPU_INFO, ctypes.sizeof(_Request))
+        order = iowr("d", DRM_COMMAND_BASE + DRM_AMDGPU_INFO, ctypes.sizeof(_Request))
         if fcntl.ioctl(descriptor, order, request) != 0:
             return None
     except (OSError, ValueError):
@@ -256,7 +243,7 @@ def vbios(node: str) -> Optional[VbiosInfo]:
         buffer = ctypes.create_string_buffer(VBIOS_REPLY)
         request = _Request(ctypes.addressof(buffer), VBIOS_REPLY, AMDGPU_INFO_VBIOS,
                            (ctypes.c_uint32 * 4)(AMDGPU_INFO_VBIOS_INFO, 0, 0, 0))
-        order = _iowr("d", DRM_COMMAND_BASE + DRM_AMDGPU_INFO, ctypes.sizeof(_Request))
+        order = iowr("d", DRM_COMMAND_BASE + DRM_AMDGPU_INFO, ctypes.sizeof(_Request))
         if fcntl.ioctl(descriptor, order, request) != 0:
             return None
     except (OSError, ValueError):
@@ -271,9 +258,3 @@ def vbios(node: str) -> Optional[VbiosInfo]:
     raw_date = text(168, 200) or ""
     date = raw_date[:10].replace("/", "-") if len(raw_date) >= 10 else None
     return VbiosInfo(version=text(136, 168), date=date)
-
-
-def _iowr(letter: str, number: int, size: int) -> int:
-    """`_IOWR` from <asm/ioctl.h>, which Python doesn't provide."""
-    READ_WRITE = 3
-    return (READ_WRITE << 30) | (size << 16) | (ord(letter) << 8) | number

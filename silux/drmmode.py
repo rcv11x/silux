@@ -16,6 +16,7 @@ from __future__ import annotations
 import ctypes
 import fcntl
 import os
+import pathlib
 from typing import Optional
 
 from . import sysroot
@@ -56,15 +57,31 @@ class _Connector(ctypes.Structure):
                 ("mm_width", _U32), ("mm_height", _U32), ("subpixel", _U32), ("pad", _U32)]
 
 
-def _iowr(number: int, structure) -> int:
-    # _IOWR('d', number, structure): read and write, the size, DRM's type.
-    return (3 << 30) | (ctypes.sizeof(structure) << 16) | (ord("d") << 8) | number
+def iowr(letter: str, number: int, size: int) -> int:
+    """`_IOWR` from <asm/ioctl.h>, which Python doesn't provide: a request
+    that reads and writes `size` bytes. Also amdgpu's and i915's."""
+    read_write = 3
+    return (read_write << 30) | (size << 16) | (ord(letter) << 8) | number
 
 
-GETRESOURCES = _iowr(0xA0, _CardResources)
-GETCRTC = _iowr(0xA1, _Crtc)
-GETENCODER = _iowr(0xA6, _Encoder)
-GETCONNECTOR = _iowr(0xA7, _Connector)
+def render_node(device: pathlib.Path | str) -> Optional[str]:
+    """A card's `/dev/dri/renderD*`, from its PCI node: what amdgpu and i915
+    are asked through."""
+    folder = pathlib.Path(sysroot.path(device), "drm")
+    if not folder.is_dir():
+        return None
+    for entry in sorted(folder.glob("renderD*")):
+        path = f"/dev/dri/{entry.name}"
+        if sysroot.active() or os.path.exists(path):
+            return path
+    return None
+
+
+# DRM's own requests, letter «d».
+GETRESOURCES = iowr("d", 0xA0, ctypes.sizeof(_CardResources))
+GETCRTC = iowr("d", 0xA1, ctypes.sizeof(_Crtc))
+GETENCODER = iowr("d", 0xA6, ctypes.sizeof(_Encoder))
+GETCONNECTOR = iowr("d", 0xA7, ctypes.sizeof(_Connector))
 
 # The connector types as the kernel names them in sysfs («card1-HDMI-A-1»),
 # from drm_connector_enum_list in drm_connector.c.
