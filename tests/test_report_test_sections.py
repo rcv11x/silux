@@ -149,7 +149,7 @@ class TestWhereTheDiskTestRan(Case):
             at_start=True, runs="source", at_s=NOW, found="error", code="nochild",
             detail=said))
         # The pen drive is in the media folder of whoever runs Silux.
-        login = mock.patch.object(privacidad, "_login", return_value=OWNER)
+        login = mock.patch.object(privacidad, "person_login", return_value=OWNER)
         login.start()
         self.addCleanup(login.stop)
         for name, text in self.reports(snapshot).items():
@@ -201,7 +201,7 @@ class TestWhatAProgramWrote(unittest.TestCase):
         self.assertEqual(self.covered("/srv/data/x", {"/data": "/media/unidad1"}), "/srv/data/x")
 
     def test_a_label_no_longer_mounted_in_the_user_s_media_folder(self):
-        user = privacidad._login()
+        user = privacidad.person_login()
         if user is None:
             self.skipTest("no login name")
         shown = self.covered(f"OSError: '/run/media/{user}/VIAJE 2026/x'", {})

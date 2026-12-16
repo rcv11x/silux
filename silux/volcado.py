@@ -31,7 +31,6 @@ import builtins
 import contextlib
 import dataclasses
 import errno
-import getpass
 import io
 import itertools
 import json
@@ -1107,8 +1106,10 @@ class _Anonymizer:
         # neither replaced in the texts nor looked for.
         if privacidad.is_common_host_name(self.host, privacidad.machine_words(str(target))):
             self.host = ""
-        self.user = getpass.getuser()
-        self.home = str(pathlib.Path.home())
+        # The person behind the dump, root's too (`privacidad.person`): root
+        # itself is nobody, and «root» was being replaced by «usuario».
+        self.user = privacidad.person_login() or ""
+        self.home = privacidad.person_home() or ""
         self.interfaces = self._interfaces()
         # Numbered once the interfaces in series are gone (`clean_contents`),
         # as the snapshot read back lists them.
@@ -1222,7 +1223,8 @@ class _Anonymizer:
         for old, new in self.interfaces.items():
             text = re.sub(rf"(?<![\w.-]){re.escape(old)}(?![\w.-])", new, text)
         text = privacidad.without_host(text, self.host) or text
-        text = text.replace(self.home, "/home/usuario")
+        if self.home:
+            text = text.replace(self.home, "/home/usuario")
         if len(self.user) >= 3:
             text = re.sub(rf"(?<![\w.-]){re.escape(self.user)}(?![\w.-])", "usuario", text)
         text = MAC.sub(lambda m: self._mac(m.group(0)), text)

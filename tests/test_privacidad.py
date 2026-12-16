@@ -423,5 +423,66 @@ class TestElNombreDelEquipoSeBuscaComoNombre(unittest.TestCase):
         self.assertFalse(privacidad.is_common_host_name("portatil-de-ana", words))
 
 
+class TestThePersonBehindRoot(unittest.TestCase):
+    """With `sudo silux --report` everything pointed at root: /root was the
+    home it covered and «root» the name, and the person's own folder,
+    login and real name went in the report as they were."""
+
+    ANA = ("ana", "x", 1000, 1000, "Ana García,,,", "/home/ana", "/bin/bash")
+    ROOT = ("root", "x", 0, 0, "root", "/root", "/bin/bash")
+
+    def _as_root(self, loginuid="1000", environ=None):
+        import os
+        import pwd
+        from unittest import mock
+
+        users = {0: pwd.struct_passwd(self.ROOT), 1000: pwd.struct_passwd(self.ANA)}
+
+        def by_uid(uid):
+            if uid not in users:
+                raise KeyError(uid)
+            return users[uid]
+
+        def read_text(path, *args, **kwargs):
+            if str(path) == "/proc/self/loginuid":
+                return f"{loginuid}\n"
+            return original(path, *args, **kwargs)
+
+        original = pathlib.Path.read_text
+        for patch in (mock.patch.object(os, "geteuid", return_value=0),
+                      mock.patch.object(os, "getuid", return_value=0),
+                      mock.patch.dict(os.environ, {"HOME": "/root", **(environ or {})}),
+                      mock.patch.object(pwd, "getpwuid", side_effect=by_uid),
+                      mock.patch.object(pwd, "getpwnam",
+                                        side_effect=lambda n: by_uid(1000 if n == "ana" else -1)),
+                      mock.patch.object(pathlib.Path, "read_text", read_text)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def test_its_folder_media_and_name_are_covered_not_root(self):
+        self._as_root()
+        text = ("Traceback: /home/ana/silux/cli.py, OSError: '/media/ana/FOTOS 2025/x' "
+                "and /root/.cache with a root hub")
+        shown = privacidad.program_text(text, None, {})
+        self.assertNotIn("/home/ana", shown)
+        self.assertNotIn("FOTOS", shown)
+        self.assertIn("/root/.cache", shown)
+        self.assertIn("root hub", shown)
+        self.assertEqual(privacidad.person_login(), "ana")
+        self.assertEqual(privacidad.without_home("/home/ana/x"), "~/x")
+
+    def test_without_a_login_uid_from_sudo_or_doas(self):
+        for environ in ({"SUDO_UID": "1000"}, {"PKEXEC_UID": "1000"}, {"DOAS_USER": "ana"}):
+            with self.subTest(environ=environ):
+                self._as_root(loginuid=str(privacidad.NO_LOGINUID), environ=environ)
+                self.assertEqual(privacidad.person_home(), "/home/ana")
+
+    def test_a_login_as_root_has_no_one_to_cover(self):
+        # The console or `ssh root@` of a server: root is nobody's name.
+        self._as_root(loginuid="0")
+        self.assertIsNone(privacidad.person())
+        self.assertEqual(privacidad.without_home("/root/x"), "/root/x")
+
+
 if __name__ == "__main__":
     unittest.main()

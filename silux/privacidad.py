@@ -393,8 +393,8 @@ def _clean(text: Optional[str], host: Optional[str],
 def without_home(text: str) -> str:
     """A traceback names where Silux runs from, and from a checkout that is
     inside the user's home folder."""
-    home = str(pathlib.Path.home())
-    return text.replace(home, "~") if len(home) > 1 else text
+    home = person_home()
+    return text.replace(home, "~") if home else text
 
 
 # The most of a program's own words an anonymous report carries: their end,
@@ -444,8 +444,8 @@ def _without_paths(text: str, mounts: dict[str, str]) -> str:
     covered twice. Each path also as Python's `repr` writes it in an error,
     and without format characters, which `readable` takes out of a text."""
     covered: dict[str, str] = {}
-    home = str(pathlib.Path.home())
-    for real, new in (*mounts.items(), *(((home, "~"),) if len(home) > 1 else ())):
+    home = person_home()
+    for real, new in (*mounts.items(), *(((home, "~"),) if home else ())):
         for form in (real, readable(real), readable(repr(real)[1:-1])):
             covered.setdefault(form, new)
     if covered:
@@ -454,17 +454,67 @@ def _without_paths(text: str, mounts: dict[str, str]) -> str:
                       lambda found: covered[found.group(1)], text)
     # What a desktop mounts goes in the user's own media folder: one no
     # longer mounted is still named there, with its label.
-    if user := _login():
+    if user := person_login():
         text = re.sub(rf"(?<![\w.-])(?:/run)?/media/{re.escape(user)}(?:/[^/'\"\n]*)?",
                       "/media/…", text)
     return text
 
 
-def _login() -> Optional[str]:
+# /proc/self/loginuid when no one logged in: (uid_t)-1.
+NO_LOGINUID = 4294967295
+
+
+def _uid_behind_root() -> Optional[int]:
+    """Who became root to run this: the uid the login was made with, which
+    `sudo` and `su` keep (`/proc/self/loginuid`); without one, what `sudo`,
+    `pkexec` or `doas` leave in the environment."""
     try:
-        return pwd.getpwuid(os.getuid()).pw_name or None
-    except (KeyError, OSError):
+        text = pathlib.Path("/proc/self/loginuid").read_text().strip()
+    except OSError:
+        text = ""
+    if text.isdigit() and int(text) != NO_LOGINUID:
+        return int(text)
+    for variable in ("SUDO_UID", "PKEXEC_UID"):
+        if (value := os.environ.get(variable, "")).isdigit():
+            return int(value)
+    if doas := os.environ.get("DOAS_USER"):
+        try:
+            return pwd.getpwnam(doas).pw_uid
+        except KeyError:
+            return None
+    return None
+
+
+def person() -> Optional[pwd.struct_passwd]:
+    """The person behind this process, whose name, folder and real name a
+    report must not carry. As root it is whoever became root, not root:
+    with `sudo silux --report` everything pointed at «root» and the
+    person's own folder went untouched. Root itself is nobody's name: a
+    login as root (a server's console) has no one to cover."""
+    uid: Optional[int] = os.getuid()
+    if uid == 0 or os.geteuid() == 0:
+        uid = _uid_behind_root()
+    if not uid:
         return None
+    try:
+        return pwd.getpwuid(uid)
+    except KeyError:
+        return None
+
+
+def person_home() -> Optional[str]:
+    """The person's home folder: $HOME as the user, where `~` is; as root,
+    the person's own, not /root."""
+    if os.geteuid() != 0:
+        home = str(pathlib.Path.home())
+        return home if len(home) > 1 else None
+    found = person()
+    return found.pw_dir if found and len(found.pw_dir) > 1 else None
+
+
+def person_login() -> Optional[str]:
+    found = person()
+    return found.pw_name if found and found.pw_name else None
 
 
 def _common_words_of(snapshot: Snapshot) -> frozenset[str]:
@@ -840,13 +890,11 @@ def of_this_machine() -> dict[str, str]:
     data.update(_own_serials())
     if token := custom_entry_token():
         data[token] = "la ficha de arranque de este equipo"
-    if (home := pathlib.Path.home()).name:
-        data[str(home)] = "la carpeta personal"
-    try:
-        real_name = pwd.getpwuid(os.getuid()).pw_gecos.split(",")[0].strip()
-    except KeyError:
-        real_name = ""
-    if len(real_name) >= 4 and real_name != pwd.getpwuid(os.getuid()).pw_name:
+    if home := person_home():
+        data[home] = "la carpeta personal"
+    found = person()
+    real_name = found.pw_gecos.split(",")[0].strip() if found else ""
+    if found and len(real_name) >= 4 and real_name != found.pw_name:
         data[real_name] = "el nombre de quien usa este equipo"
     # What is a substitute is not this machine's, though it may be its value
     # (a real 192.168.1.120 is the report's IPv4).
