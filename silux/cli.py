@@ -1214,7 +1214,9 @@ def cpu_test(collector: Collector, threads: str, seconds: float) -> int:
         print(_("cli.cputest.nomodule"), file=sys.stderr)
         return 1
     result = cputest.run_watched(collector, module.allowed_cpus(), threads, seconds)
-    if result.measured:
+    # Not saved as root: what runs as root reads and never writes. The
+    # result is printed all the same.
+    if result.measured and os.geteuid() != 0:
         cputest.append_history(result)
     json.dump(dataclasses.asdict(result), sys.stdout, indent=2, ensure_ascii=False)
     sys.stdout.write("\n")

@@ -138,6 +138,27 @@ class TestNoGitAsRoot(unittest.TestCase):
         run.assert_not_called()
 
 
+class TestNothingSavedAsRoot(unittest.TestCase):
+
+    def test_the_processor_test_is_printed_not_saved(self):
+        import dataclasses
+
+        from silux import cli, cputest
+
+        @dataclasses.dataclass
+        class Measured:
+            measured: bool = True
+
+        out = io.StringIO()
+        with _as_root(), mock.patch.object(cputest, "native_module"), \
+                mock.patch.object(cputest, "run_watched", return_value=Measured()), \
+                mock.patch.object(cputest, "append_history") as saved, \
+                mock.patch.object(sys, "stdout", out):
+            self.assertEqual(cli.cpu_test(mock.Mock(), "all", 1.0), 0)
+        saved.assert_not_called()
+        self.assertIn('"measured": true', out.getvalue())
+
+
 class TestTheSentReportAsRoot(unittest.TestCase):
 
     def test_its_path_whole_and_read_with_sudo(self):
