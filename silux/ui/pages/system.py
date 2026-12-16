@@ -55,17 +55,8 @@ BOOT_FIELDS = ("sys.boot.loader", "sys.boot.entry") + tuple(
     clave for clave, _campo in render.BOOT_PHASES) + ("sys.boot.cmdline",)
 
 
-def format_uptime(seconds: float) -> str:
-    """«2 d 14 h 07 min», que se lee mejor que un número de segundos."""
-    total = int(seconds)
-    days, rest = divmod(total, 86400)
-    hours, rest = divmod(rest, 3600)
-    minutes = rest // 60
-    if days:
-        return _("sys.uptime.dhm").format(d=days, h=hours, m=f"{minutes:02d}")
-    if hours:
-        return _("sys.uptime.hm").format(h=hours, m=f"{minutes:02d}")
-    return _("sys.uptime.m").format(m=minutes)
+# In `render`, where formatting lives: the terminal writes it too.
+format_uptime = render.uptime
 
 
 class SystemPage(ScrollPage):

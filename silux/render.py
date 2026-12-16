@@ -3371,6 +3371,20 @@ def disk_health_text(verdict, virtual: bool = False, mmc: bool = False) -> str:
     return " ".join(lines)
 
 
+def uptime(seconds: float) -> str:
+    """How long the machine has been on: «2 d 14 h 07 min», which reads
+    better than a number of seconds."""
+    total = int(seconds)
+    days, rest = divmod(total, 86400)
+    hours, rest = divmod(rest, 3600)
+    minutes = rest // 60
+    if days:
+        return _("sys.uptime.dhm").format(d=days, h=hours, m=f"{minutes:02d}")
+    if hours:
+        return _("sys.uptime.hm").format(h=hours, m=f"{minutes:02d}")
+    return _("sys.uptime.m").format(m=minutes)
+
+
 def duration(seconds: float) -> str:
     """«40 s», «2 min 10 s». No decimals: nobody measures throttling in tenths."""
     if seconds < 60:
