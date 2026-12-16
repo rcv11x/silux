@@ -13,9 +13,10 @@
 # antes de pintar nada. El `-compat` lleva la última serie de Qt que se compila
 # para x86-64 a secas.
 
-# Se llama CI y no AppImage porque hace más que empaquetar: primero pasa la
-# suite en las dos puntas del rango declarado y solo después construye. Ese
-# nombre es el que sale en el badge del README.
+# It is called CI and not AppImage because it does more than package: it
+# runs the suite at both ends of the declared range while it builds, and
+# hands out the packages only if both pass. That name is the one on the
+# README's badge.
 #
 # El archivo, en cambio, sigue siendo `appimage.yml` a propósito. La URL del
 # badge y el historial de ejecuciones van por el nombre del archivo, no por el
@@ -108,8 +109,10 @@ jobs:
         # on the floor's Python.
         #
         # The width tests (every page of every dump at every font size, the
-        # longest) run with the normal pair only, and that job goes in two
-        # halves that together run every test once (`tests/reparto.py`).
+        # longest) run with the normal pair only. Every job goes in two
+        # halves that together run every test once, shared out by what each
+        # test took (`tests/reparto.py`): whole, a compat job was the longest
+        # road, past half an hour.
         include:
           - paquete: normal
             python: "3.14"
@@ -122,11 +125,19 @@ jobs:
           - paquete: compat
             python: "3.10"
             modulo: con
-            parte: "1/1"
+            parte: "1/2"
+          - paquete: compat
+            python: "3.10"
+            modulo: con
+            parte: "2/2"
           - paquete: compat
             python: "3.10"
             modulo: sin
-            parte: "1/1"
+            parte: "1/2"
+          - paquete: compat
+            python: "3.10"
+            modulo: sin
+            parte: "2/2"
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -194,6 +205,12 @@ jobs:
           pip install ./native/silux_bench
           python -c 'import silux_bench; print("silux_bench", silux_bench.instruction_sets())'
 
+      # The same job, with the same tests, took from 20 to 49 minutes: the
+      # runner's processor, in the log, to tell a slow machine from a slow
+      # test.
+      - name: El procesador del runner
+        run: lscpu
+
       # Informative only: the code is not typed through yet. Its count says
       # whether a change made it better or worse.
       - name: mypy (informativo)
@@ -213,18 +230,19 @@ jobs:
       # En dos pasadas: todo repartido entre los procesadores del runner, y
       # después, solos, los tres tests que comparan dos medidas de rendimiento
       # (`tests/conftest.py`). Repartidos con los demás miden cuánto les dejan
-      # los otros procesos, no el equipo. Those three, once per pair: in the
-      # normal pair's first half.
+      # los otros procesos, no el equipo. Those three, once per job pair: in
+      # its first half.
       #
       # `worksteal`: a worker left without tests takes them from a busy one,
-      # instead of the run waiting on one process with a long queue.
+      # instead of the run waiting on one process with a long queue. The 30
+      # longest tests, in the log: which one grew when a job does.
       - name: Pasar los tests
         run: |
           set -o pipefail
           export QT_QPA_PLATFORM=offscreen
           marcas="not a_solas"
           if [ "${{ matrix.paquete }}" = compat ]; then marcas="not a_solas and not anchura"; fi
-          { python -m pytest -n auto --dist worksteal -q -m "$marcas" --parte "${{ matrix.parte }}" \
+          { python -m pytest -n auto --dist worksteal -q --durations=30 -m "$marcas" --parte "${{ matrix.parte }}" \
               && { [ "${{ matrix.parte }}" = "2/2" ] || python -m pytest -q -m a_solas; }; } \
               2>&1 | tee /tmp/tests.log && exit 0
           echo "::error::Los tests no pasan en $(python -V)"
@@ -240,9 +258,9 @@ jobs:
     # A propósito la más antigua con soporte: lo compilado contra una glibc
     # vieja funciona en las nuevas, pero no al revés.
     runs-on: ubuntu-22.04
-    # Empaquetar tarda y sube artefactos; si los tests no pasan, no hay nada
-    # que empaquetar.
-    needs: tests
+    # Beside the tests, not after them: its five minutes no longer go at the
+    # end, and a packaging failure shows in minutes. What it builds is handed
+    # out only by `appimages`, which waits for the tests.
     timeout-minutes: 60
 
     steps:
@@ -418,6 +436,32 @@ jobs:
           cd dist
           sha256sum silux-x86_64.AppImage silux-x86_64-compat.AppImage > SHA256SUMS
           cat SHA256SUMS
+
+      # For `appimages` only: a day, and not a name a release is made from.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: built
+          retention-days: 1
+          path: |
+            dist/silux-x86_64.AppImage
+            dist/silux-x86_64-compat.AppImage
+            dist/SHA256SUMS
+
+  # The artifact a release is made from: only when every test, the native
+  # module's included, and the build passed, so a red run never leaves one
+  # behind.
+  appimages:
+    runs-on: ubuntu-22.04
+    needs: [rust, tests, build]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: built
+          path: dist
+
+      - name: Comprobar las sumas
+        run: cd dist && sha256sum -c SHA256SUMS
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

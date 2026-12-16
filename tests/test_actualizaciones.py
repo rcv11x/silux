@@ -496,9 +496,10 @@ class TestElCiPublicaLasSumas(unittest.TestCase):
 
     def test_las_sumas_cubren_los_dos_appimage(self):
         # The line that writes the sums: the CI uses `sha256sum` elsewhere
-        # too, to compare the native module inside the two packages.
+        # too, to compare the native module inside the two packages and to
+        # check the sums where the artifact is handed out.
         orden = [linea for linea in self.flujo.splitlines()
-                 if "sha256sum" in linea and updates.SUMS in linea
+                 if "sha256sum" in linea and f"> {updates.SUMS}" in linea
                  and not linea.lstrip().startswith("#")]
         self.assertEqual(len(orden), 1, orden)
         self.assertIn(updates.NORMAL, orden[0])
@@ -506,8 +507,11 @@ class TestElCiPublicaLasSumas(unittest.TestCase):
         self.assertTrue(orden[0].rstrip().endswith("> " + updates.SUMS), orden[0])
 
     def test_van_en_el_artefacto(self):
-        artefacto = self.flujo[self.flujo.index("actions/upload-artifact"):]
+        # The last upload: the one a release is made from, once the tests
+        # and the build passed. The build's own is only for it.
+        artefacto = self.flujo[self.flujo.rindex("actions/upload-artifact"):]
         artefacto = artefacto.split("\n      - ", 1)[0]
+        self.assertIn("name: appimages", artefacto)
         self.assertIn(f"dist/{updates.SUMS}", artefacto)
         for nombre in (updates.NORMAL, updates.COMPAT):
             self.assertIn(f"dist/{nombre}", artefacto)

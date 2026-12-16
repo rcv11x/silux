@@ -1,15 +1,18 @@
-"""How the CI shares the suite out: the normal pair in two halves that run
-every test once between them, the width tests with that pair only, and the
-three that measure, once per pair (`tests/reparto.py`)."""
+"""How the CI shares the suite out: every job in two halves that run every
+test once between them, shared out by what each test took; the width tests
+with the normal pair only; and the three that measure, once per pair
+(`tests/reparto.py`)."""
 
 import pathlib
 import re
+import subprocess
+import sys
 import unittest
 
 from tests import reparto
 
-FLOW = (pathlib.Path(__file__).resolve().parent.parent / ".github" / "workflows"
-        / "appimage.yml").read_text()
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+FLOW = (ROOT / ".github" / "workflows" / "appimage.yml").read_text()
 
 
 class TestTheParts(unittest.TestCase):
@@ -34,6 +37,72 @@ class TestTheParts(unittest.TestCase):
                 reparto.part_of(self.NODES, spec)
 
 
+class TestThePartsByTime(unittest.TestCase):
+    """By name, the slower half took up to 2.2 times the other: a few long
+    tests fell on the same side."""
+
+    NODES = [f"tests/test_{n % 7}.py::Test{n % 5}::test_{n}" for n in range(101)]
+    # Ten long tests, all on the even side by name, and the rest quick.
+    SECONDS = {node: (60.0 if n % 2 == 0 and n < 20 else 0.5) for n, node in enumerate(NODES)}
+
+    def _halves(self, seconds):
+        return [reparto.part_of(self.NODES, f"{n}/2", seconds) for n in (1, 2)]
+
+    def _time(self, part):
+        return sum(self.SECONDS[node] for node in part)
+
+    def test_the_halves_last_about_the_same(self):
+        first, second = self._halves(self.SECONDS)
+        self.assertEqual(first | second, set(self.NODES))
+        self.assertFalse(first & second)
+        self.assertLessEqual(abs(self._time(first) - self._time(second)), 1.0)
+        # By name the same ten would fall on one side.
+        by_name = self._halves(None)
+        self.assertGreater(abs(self._time(by_name[0]) - self._time(by_name[1])), 100)
+
+    def test_the_same_whatever_the_order(self):
+        self.assertEqual(reparto.part_of(self.NODES, "2/2", self.SECONDS),
+                         reparto.part_of(list(reversed(self.NODES)), "2/2", self.SECONDS))
+
+    def test_a_test_it_does_not_know_still_runs_once(self):
+        known = {node: s for node, s in self.SECONDS.items() if not node.endswith("_3")}
+        first, second = self._halves(known)
+        self.assertEqual(first | second, set(self.NODES))
+        self.assertFalse(first & second)
+
+    def test_the_table_is_the_suite_s(self):
+        table = reparto.durations()
+        self.assertGreater(len(table), 500)
+        self.assertTrue(all(isinstance(s, (int, float)) and s > 0 for s in table.values()))
+        self.assertTrue(all(node.startswith("tests/") for node in table))
+        # The longest of the suite are in it.
+        self.assertTrue(any(reparto.is_width_test(node) for node in table))
+
+    def test_pytest_keeps_a_half_and_the_halves_make_the_whole(self):
+        """Through pytest, as the CI runs it: the part is taken from what
+        `-m` leaves, and the two halves are the whole."""
+        def collected(*extra):
+            out = subprocess.run(
+                [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider",
+                 "-m", "not a_solas", *extra, "tests/test_reparto_ci.py"],
+                capture_output=True, text=True, cwd=ROOT, check=True).stdout
+            return {line for line in out.splitlines() if "::" in line}
+
+        whole = collected()
+        first, second = collected("--parte", "1/2"), collected("--parte", "2/2")
+        self.assertTrue(first and second)
+        self.assertEqual(first | second, whole)
+        self.assertFalse(first & second)
+
+    def test_the_part_is_taken_after_the_marks(self):
+        # Marked first, since `-m` reads the marks; the part last, from what
+        # `-m` left: the compat jobs leave the width tests out.
+        from tests import conftest
+
+        self.assertTrue(conftest.pytest_collection_modifyitems.pytest_impl.get("tryfirst"))
+        self.assertTrue(conftest._Parts.pytest_collection_modifyitems.pytest_impl.get("trylast"))
+
+
 class TestTheWidthTests(unittest.TestCase):
     def test_the_classes_it_names_exist(self):
         # Renamed, they would run everywhere again without anyone noticing.
@@ -46,11 +115,34 @@ class TestTheWidthTests(unittest.TestCase):
 
 
 class TestTheWorkflow(unittest.TestCase):
-    def test_the_normal_pair_in_two_halves_and_compat_whole(self):
-        parts = re.findall(r'paquete: (\w+)\n\s+python: "[\d.]+"\n\s+modulo: \w+\n\s+parte: "([\d/]+)"',
+    def test_every_job_in_two_halves(self):
+        # Whole, a compat job was the longest road, past half an hour.
+        parts = re.findall(r'paquete: (\w+)\n\s+python: "[\d.]+"\n\s+modulo: (\w+)\n\s+parte: "([\d/]+)"',
                            FLOW)
-        self.assertEqual(sorted(p for k, p in parts if k == "normal"), ["1/2", "2/2"])
-        self.assertEqual([p for k, p in parts if k == "compat"], ["1/1", "1/1"])
+        jobs: dict = {}
+        for package, module, part in parts:
+            jobs.setdefault((package, module), []).append(part)
+        self.assertEqual(jobs, {("normal", "con"): ["1/2", "2/2"],
+                                ("compat", "con"): ["1/2", "2/2"],
+                                ("compat", "sin"): ["1/2", "2/2"]})
+
+    def _job(self, name):
+        start = FLOW.index(f"\n  {name}:\n")
+        following = re.search(r"\n  [\w-]+:\n", FLOW[start + 1:])
+        return FLOW[start:start + 1 + following.start()] if following else FLOW[start:]
+
+    def test_the_build_beside_the_tests_and_the_artifact_after_both(self):
+        self.assertNotIn("needs:", self._job("build"))
+        self.assertIn("name: built", self._job("build"))
+        self.assertNotIn("name: appimages", self._job("build"))
+        handed_out = self._job("appimages")
+        self.assertIn("needs: [rust, tests, build]", handed_out)
+        self.assertIn("name: appimages", handed_out)
+        self.assertIn("sha256sum -c SHA256SUMS", handed_out)
+
+    def test_the_log_says_the_runner_and_the_longest_tests(self):
+        self.assertIn("run: lscpu", self._job("tests"))
+        self.assertIn("--durations=30", self._job("tests"))
 
     def test_compat_leaves_the_width_tests_out_and_both_steal_work(self):
         step = FLOW[FLOW.index("- name: Pasar los tests"):FLOW.index("build:")]

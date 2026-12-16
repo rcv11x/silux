@@ -715,6 +715,8 @@ class TestLasAccionesDelCiCorrenEnNode24(unittest.TestCase):
         "actions/checkout": 5,
         "actions/setup-python": 6,
         "actions/upload-artifact": 6,
+        # Its v6.0.0 still declared node20.
+        "actions/download-artifact": 7,
     }
 
     def _uses(self) -> list[tuple[str, str]]:
