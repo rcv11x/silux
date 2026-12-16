@@ -550,7 +550,14 @@ class HistoryStore:
                     log.warning("history: writing failed, stopped (%s)", exc)
                     if _damaged(exc):
                         self._mark_damaged()
-                    self.mode = "off"
+                    self._stop_writing()
+                    return
+                except Exception:
+                    # Anything else (a value float32 can't hold, no memory)
+                    # would end the thread with the mode still «write», and
+                    # `record` would queue without end.
+                    log.exception("history: the writer failed, stopped")
+                    self._stop_writing()
                     return
                 finally:
                     for _what, done, _ok in asked:
@@ -561,6 +568,13 @@ class HistoryStore:
                     return
         finally:
             connection.close()
+
+    def _stop_writing(self) -> None:
+        """No more writing: `record` stops queueing, and what waits goes."""
+        self.mode = "off"
+        with self._lock:
+            self._pending = []
+            self._inflight = []
 
     def _mark_damaged(self) -> None:
         try:

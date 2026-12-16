@@ -500,6 +500,18 @@ class TestItNeverBreaksSilux(StoreTest):
             self.assertFalse(store.flush_now())
         self.assertFalse((self.folder / history_store.DAMAGED_MARK).exists())
 
+    def test_a_writer_that_fails_stops_the_queue(self):
+        """Only DatabaseError was caught: anything else ended the writer's
+        thread with the mode still «write», and `record` queued without
+        end, some 2.5 million points a day."""
+        store = self.store()
+        # Past what float32 holds: packing the minute fails.
+        store.record("cpu/usage", "%", 1e300, NOW - 5)
+        self.assertFalse(store.flush_now())
+        self.assertEqual(store.mode, "off")
+        store.record("cpu/usage", "%", 1.0, NOW - 4)
+        self.assertEqual((store._pending, store._inflight), ([], []))
+
     def test_a_locked_file_is_not_a_damaged_one(self):
         """Any error at the start was taken for damage: a backup holding the
         file, or a network folder's I/O error, set the whole history aside,
