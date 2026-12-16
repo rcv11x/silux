@@ -171,14 +171,19 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
 
     if cpu.logical:
         lines.append(style.bold(style.accent(f"├─ {_('cli.dump.percore')}")))
-        columns = max(1, (shutil.get_terminal_size((100, 24)).columns - 4) // 34)
+        # A column none of them has (each thread's temperature, on most
+        # processors) is left out, not a row of dashes.
+        temperatures = any(logical.temp_c is not None for logical in cpu.logical)
         cells = []
         for logical in cpu.logical:
             cells.append(
-                f"  CPU{logical.index:<3} {render.cpu_clock(logical.freq_hz, logical.clock_at_rest):>9}"
+                f"  CPU{logical.index:<3} {_per_core_clock(logical):>9}"
                 f" {render.percent(logical.usage_percent):>7}"
-                f" {render.temperature(logical.temp_c):>8}"
+                + (f" {render.temperature(logical.temp_c):>8}" if temperatures else "")
             )
+        # As many cells a line as fit, by the widest one.
+        widest = max(len(cell) for cell in cells)
+        columns = max(1, (shutil.get_terminal_size((100, 24)).columns - 4) // widest)
         for i in range(0, len(cells), columns):
             lines.append("".join(cells[i : i + columns]))
         lines.append("")
@@ -307,6 +312,17 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
             if note.hint:
                 lines.append(f"    {style.dim(note.hint)}")
     return lines.text(only)
+
+
+# As wide as «3.60 GHz»: what a thread's clock takes in «Per core».
+CLOCK_WIDTH = 8
+
+
+def _per_core_clock(logical) -> str:
+    """A thread's clock for «Per core», right-aligned in its column: at
+    rest, said where the figures start, not pushed to their end."""
+    text = render.cpu_clock(logical.freq_hz, logical.clock_at_rest)
+    return text.ljust(CLOCK_WIDTH) if logical.clock_at_rest else text
 
 
 def sensors_text(snapshot: Snapshot, style: Style) -> str:
