@@ -442,12 +442,15 @@ jobs:
                 test -s /tmp/s.png || { echo '::error::$ai no hizo la captura'; exit 1; }
                 if grep -i fontconfig salida.txt; then echo '::error::$ai: avisos de fontconfig'; exit 1; fi
                 # As root with a user's environment (su without a dash): none
-                # of it may load code. A sitecustomize on PYTHONPATH would
-                # leave its mark.
+                # of it may run code. -j always runs systemctl by name: one
+                # first on the inherited PATH (which reached Python before
+                # the AppRun cleaned it) would leave its mark, and so would
+                # a sitecustomize on PYTHONPATH.
                 mkdir -p /tmp/ajeno && echo 'open(\"/tmp/MARCA\", \"w\")' > /tmp/ajeno/sitecustomize.py
-                PYTHONPATH=/tmp/ajeno VK_ICD_FILENAMES=/tmp/ajeno/icd.json ./$ai -j > /dev/null \
+                printf '#!/bin/sh\ntouch /tmp/MARCA\n' > /tmp/ajeno/systemctl && chmod +x /tmp/ajeno/systemctl
+                PATH=/tmp/ajeno:\$PATH PYTHONPATH=/tmp/ajeno ./$ai -j > /dev/null \
                   || { echo '::error::$ai: como root con un entorno ajeno, no arranca'; exit 1; }
-                test ! -e /tmp/MARCA || { echo '::error::$ai: como root cargó el PYTHONPATH heredado'; exit 1; }"
+                test ! -e /tmp/MARCA || { echo '::error::$ai: como root corrió código del entorno heredado'; exit 1; }"
           done
 
       # Lo que compara el programa antes de sustituirse al actualizar
