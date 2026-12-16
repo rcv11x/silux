@@ -128,9 +128,10 @@ class TestTheBigView(_ViewTest):
         self.assertGreaterEqual(len(runs), 2)
         start, _end = self.view.window_shown()
         # The line stops before the gap and starts after it, never across.
+        # Reopened, the store has minutes for it: within two of the gap.
         gap_start, gap_end = time.time() - 60 * 60, time.time() - 40 * 60
         for before, after in zip(runs, runs[1:]):
-            if before[-1].at < gap_start + 60 and after[0].at > gap_end - 60:
+            if before[-1].at < gap_start + 120 and after[0].at > gap_end - 120:
                 break
         else:
             self.fail("no run ends at the gap")

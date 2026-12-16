@@ -1521,10 +1521,12 @@ class Sparkline(QWidget):
         if store is None or series is None or span is None:
             return []
         now = time.time()
-        buckets = store.read(series.key, series.unit, now - span, now, self._capacity).buckets
-        width = span / self._capacity
+        read = store.read(series.key, series.unit, now - span, now, self._capacity)
+        # Read from a coarser tier (the minutes, before Silux last opened),
+        # neighbours are its step apart: not a gap.
+        width = max(span / self._capacity, read.step)
         run: list = []
-        for bucket in buckets:
+        for bucket in read.buckets:
             if run and bucket.at - run[-1].at > 1.5 * width:
                 run = []
             run.append(bucket)

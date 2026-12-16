@@ -14,16 +14,17 @@ temporary folder.
   by opening the window without a screen for a few samples with a history
   (`--series N` to skip that).
 - **Size**: the file at its steady state, written for real tier by tier
-  (the spans of `history_store.TIERS`: 6 hours of a point a second, 7 days
-  of a point a minute and a year of a point an hour, for every series), with
-  what each tier weighs. From that, what the file grows by each day until it
-  is full: the first day fills the seconds; each day after adds a day of
-  minutes and one of hours until the 7th, and one of hours until a year.
-  Then it stays.
-- **Writing**: a batch of the writer (`FLUSH_S` seconds of every series), on
-  that full file, and a sweep (rolling up and letting go), mean and worst.
-- **Reading**: 4 hours from the seconds in 450 stretches (a big view at
-  900 px), 7 days from the minutes and a year from the hours.
+  (the spans of `history_store.FILE_TIERS`: 7 days of a point a minute and
+  a year of a point an hour, for every series; the seconds live in memory),
+  with what each tier weighs. From that, what the file grows by each day
+  until it is full: a day of minutes and one of hours until the 7th, and
+  one of hours until a year. Then it stays.
+- **Writing**: a batch of the writer (the minutes of `FLUSH_S` seconds of
+  every series), on that full file, and a sweep (rolling up and letting
+  go), mean and worst.
+- **Reading**: 4 hours in 450 stretches (a big view at 900 px; a second
+  Silux has no seconds, so from the minutes), 7 days from the minutes and a
+  year from the hours.
 - **Memory** (`--memoria`): the window as the program runs it, sampling every
   second, over a full file with the series of a real session. Its memory
   (RSS) without the big view; with it open on the processor's usage; at
@@ -52,7 +53,7 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
 from silux import history_store  # noqa: E402
-from silux.history_store import FILE_NAME, TIERS, HistoryStore  # noqa: E402
+from silux.history_store import FILE_NAME, FILE_TIERS, TIERS, HistoryStore  # noqa: E402
 
 NOW = float(int(time.time()) // 3600 * 3600)
 DAY = 24 * 3600
@@ -115,7 +116,7 @@ def fill(path: pathlib.Path, ids: list[int], now: float) -> dict[str, dict]:
     connection = sqlite3.connect(path)
     tiers = {}
     size = _file_bytes(connection, path)
-    for tier in TIERS:
+    for tier in FILE_TIERS:
         first = int(now) - tier.keep
         rows = 0
         batch = []
@@ -136,8 +137,8 @@ def fill(path: pathlib.Path, ids: list[int], now: float) -> dict[str, dict]:
         grown = _file_bytes(connection, path)
         tiers[tier.table] = {"rows": rows, "bytes": grown - size, "keep_s": tier.keep}
         size = grown
-    for tier in TIERS[1:]:
-        connection.execute("INSERT OR REPLACE INTO rolled VALUES (?, ?)", (tier.table, int(now)))
+    connection.execute("INSERT OR REPLACE INTO rolled VALUES (?, ?)",
+                       (history_store.HOURS.table, int(now)))
     connection.commit()
     connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     connection.close()
@@ -176,10 +177,13 @@ def _bare_store(path: pathlib.Path, clock, mode: str) -> HistoryStore:
     a batch, a sweep or a read is timed alone."""
     store = HistoryStore.__new__(HistoryStore)
     store.path, store._clock, store.mode, store._reader = path, clock, mode, None
-    store._pending, store._inflight, store._lock = [], [], threading.Lock()
+    store._seconds, store._minutes_until, store._lock = {}, None, threading.Lock()
     store._queue_lock = threading.Lock()
-    # Its clock is the measure's: never taken as set.
+    store._keeps = {tier.table: tier.keep for tier in TIERS}
+    store._on_battery, store._spinning, store.cut_by_cap = False, False, {}
+    # Its clock is the measure's, moved by hand: never taken as set.
     store._boot_clock, store._boot_offset, store._clock_jumped = clock, 0.0, False
+    store._jumped = lambda _now: False
     store._ids = {}
     return store
 
@@ -226,9 +230,9 @@ def size_and_speed(series: int, counted: bool) -> dict:
         def batch() -> None:
             for s in range(series):
                 for k in range(seconds):
-                    live._pending.append((f"series/{s}", "%", 42.0, tick[0] + k))
+                    live.record(f"series/{s}", "%", 42.0, tick[0] + k)
             tick[0] += seconds
-            live._flush(writer, tick[0], sweep=False)
+            live._flush(writer, tick[0] + history_store.LATE_S, sweep=False)
 
         write_mean, write_worst = timed(batch, 60)
         print(f"a batch ({seconds} s of {series} series): {write_mean:.2f} ms mean, "
