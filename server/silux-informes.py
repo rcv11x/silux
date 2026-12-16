@@ -91,8 +91,12 @@ ANNEX_MISSING = re.compile(
     r"(?:No se han podido añadir|They could not be added): [^\n]{1,2000}\n*\Z")
 # A report's first and next-to-last pages, in each language: with the
 # heading above, what tells a report without its annex from text that only
-# borrowed the title.
-SECTIONS = (("## Inicio", "## Diagnóstico"), ("## Home", "## Diagnosis"))
+# borrowed the title. The short one, the terminal's without Qt
+# (`report.build`), begins with the processor, in Spanish whatever the
+# language until its text becomes translation keys; its English pair comes
+# with them. Its annex is asked of it as of the full one.
+SECTIONS = (("## Inicio", "## Diagnóstico"), ("## Home", "## Diagnosis"),
+            ("## Procesador", "## Diagnóstico"))
 VERSION = re.compile(r"^# (?:Informe de Silux|Silux report) (\S+)")
 DISTRIBUTION = re.compile(r"^- \*\*(?:Distribución|Distribution):\*\* (.+)$", re.M)
 # «sí», or «no» with how many data needed them; reports before 2026.12.9

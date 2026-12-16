@@ -25,6 +25,7 @@ from unittest import mock
 
 from silux import annex, i18n
 from tests import qt
+from tests.per_dump import per_dump
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 try:
@@ -332,6 +333,52 @@ class TestWithoutItsAnnex(ServiceTest):
             with self.subTest(case=name):
                 self.assertEqual(self.post(body.encode())[0], 400)
         self.assertEqual(list(self.folder.rglob("*.md")), [])
+
+
+def short_report(folder: pathlib.Path, language: str = "es", block: bool = True) -> str:
+    """The short report the terminal makes without Qt (`report.build`), with
+    the annex of `folder` at its end, as `--send` will send it."""
+    from silux import report as short
+
+    before = i18n.current()
+    i18n.set_language(language)
+    try:
+        text = short.build(shared_snapshot(folder), anonymous=True)
+        annexed = annex.section(annex.to_text(folder) if block else None,
+                                None if block else "took more than 90 s")
+        return text.rstrip("\n") + "\n" + annexed
+    finally:
+        i18n.set_language(before)
+
+
+class TestTheShortOne(unittest.TestCase):
+    """Without Qt the terminal makes the short report, with its annex: the
+    server took a report only by the full one's first and last pages, and
+    refused it (seguridad-servidores.md 3.5). It takes it now by its own,
+    with the annex still asked of it, and nothing less."""
+
+    def test_its_annex_or_why_and_nothing_less(self):
+        folder = EQUIPOS / "7800x3d"
+        self.assertTrue(service.read_report(short_report(folder, block=False).encode(), ""))
+        text = short_report(folder)
+        head = text.split("\n## Anexo: los datos en crudo\n")[0]
+        for name, body in {"without its annex": head,
+                           "without Diagnosis": text.replace("\n## Diagnóstico\n", "\n"),
+                           "without the processor": text.replace("\n## Procesador\n", "\n")
+                           }.items():
+            with self.subTest(case=name), self.assertRaises(service.Refused):
+                service.read_report(body.encode(), "")
+
+
+def _a_short_report_is_taken(self, folder):
+    """The short report of every dump, in both languages, with its annex."""
+    for language in ("es", "en"):
+        with self.subTest(language=language):
+            text = short_report(folder, language)
+            self.assertEqual(service.read_report(gzip.compress(text.encode()), "gzip"), text)
+
+
+per_dump(TestTheShortOne, "a_short_report_is_taken", _a_short_report_is_taken)
 
 
 class TestWhatIsRefused(ServiceTest):
