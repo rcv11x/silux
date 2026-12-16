@@ -8,14 +8,19 @@ text already), and proof that the data layer doesn't depend on Qt at all.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import pathlib
+import re
+import select
 import shutil
 import signal
 import sys
+import termios
 import threading
 import time
+import tty
 from datetime import datetime
 from typing import Optional
 
@@ -345,56 +350,271 @@ def _terminated(_signum, _frame) -> None:
     raise _Terminated
 
 
-def _fit(body: str, rows: int, style: Style) -> str:
-    """`body` cut to the terminal's `rows`, the last one saying how many
-    lines are left out: scrolled, the top of the next turn went off."""
-    lines = body.splitlines()
-    if len(lines) <= rows - 1:
-        return body
-    kept = max(rows - 2, 0)
-    return "\n".join(lines[:kept] + [style.dim(_("cli.watch.cut").format(n=len(lines) - kept))])
+# The mouse's wheel, reported as SGR sequences (1006) rather than bytes a
+# wide terminal can't fit: what htop turns on, and off when it leaves.
+MOUSE_ON = "\033[?1000h\033[?1006h"
+MOUSE_OFF = "\033[?1006l\033[?1000l"
+# The keys `--watch` answers, as xterm sends them; VTE, Konsole, kitty,
+# Alacritty and the Linux console send the same. Each cursor key has two
+# forms: the second is the one sent in the cursor's application mode.
+WATCH_KEYS = (
+    (b"\033[A", "up"), (b"\033OA", "up"), (b"\033[B", "down"), (b"\033OB", "down"),
+    (b"\033[5~", "page_up"), (b"\033[6~", "page_down"),
+    (b"\033[H", "home"), (b"\033OH", "home"), (b"\033[1~", "home"), (b"\033[7~", "home"),
+    (b"\033[F", "end"), (b"\033OF", "end"), (b"\033[4~", "end"), (b"\033[8~", "end"),
+    (b"q", "quit"), (b"Q", "quit"))
+_MOUSE = re.compile(rb"\033\[<(\d+);\d+;\d+[Mm]")
+# Any other sequence, skipped whole so none of its bytes reads as a key.
+_SEQUENCE = re.compile(rb"\033(?:\[[0-?]*[ -/]*[@-~]|O.)?")
+# How many lines a turn of the wheel moves, as in most terminals.
+WHEEL_LINES = 3
+_ANSI = re.compile(r"\033\[[0-9;]*m")
+# Alike lines in a row (each CPU's use, each core's temperature) before they
+# are worth columns, the fewest lines a column keeps, and the gap between.
+COLUMN_RUN = 8
+COLUMN_ROWS = 4
+COLUMN_GAP = 4
+
+
+def watch_keys(data: bytes) -> list[str]:
+    """What was pressed, in order, of the keys `--watch` answers: the rest
+    is skipped. A wheel turn with Shift, Alt or Ctrl held is still one."""
+    found = []
+    at = 0
+    while at < len(data):
+        mouse = _MOUSE.match(data, at)
+        if mouse:
+            button = int(mouse.group(1)) & ~(4 | 8 | 16)
+            if button in (64, 65):
+                found.append("wheel_up" if button == 64 else "wheel_down")
+            at = mouse.end()
+            continue
+        for sequence, name in WATCH_KEYS:
+            if data.startswith(sequence, at):
+                found.append(name)
+                at += len(sequence)
+                break
+        else:
+            other = _SEQUENCE.match(data, at)
+            at = other.end() if other else at + 1
+    return found
+
+
+def _visible(line: str) -> int:
+    return len(_ANSI.sub("", line))
+
+
+def _alike(line: str) -> Optional[tuple[int, str]]:
+    """A numbered row's indent and its label with the numbers out, or None:
+    «CPU 3   12 %» and «CPU 11   4 %» are alike, «Total   13 %» isn't."""
+    plain = _ANSI.sub("", line)
+    label = re.split(r"\s{2,}", plain.strip(), maxsplit=1)[0]
+    if not re.search(r"\d", label):
+        return None
+    return len(plain) - len(plain.lstrip(" ")), re.sub(r"\d+", "#", label)
+
+
+def in_columns(text: str, width: int) -> str:
+    """`text` with each long run of alike rows in as many columns as fit in
+    `width`, read down each column; with no room for two, as it was."""
+    lines = text.splitlines()
+    result: list[str] = []
+    at = 0
+    while at < len(lines):
+        kind = _alike(lines[at])
+        end = at + 1
+        while kind is not None and end < len(lines) and _alike(lines[end]) == kind:
+            end += 1
+        run = lines[at:end]
+        result.extend(_columned(run, kind[0], width) if kind and len(run) >= COLUMN_RUN else run)
+        at = end
+    return "\n".join(result)
+
+
+def _columned(run: list[str], indent: int, width: int) -> list[str]:
+    cell = max(_visible(line) for line in run) - indent
+    count = min((width - indent + COLUMN_GAP) // (cell + COLUMN_GAP), len(run) // COLUMN_ROWS)
+    if count < 2:
+        return run
+    rows = -(-len(run) // count)
+    columned = []
+    for row in range(rows):
+        cells = [run[column * rows + row][indent:] for column in range(count)
+                 if column * rows + row < len(run)]
+        padded = [part + " " * (cell - _visible(part)) for part in cells[:-1]]
+        columned.append(" " * indent + (" " * COLUMN_GAP).join(padded + cells[-1:]))
+    return columned
+
+
+def _terminal_size(out) -> os.terminal_size:
+    """The size of the terminal `out` writes to; of the program's own one if
+    it can't be asked (a file object without a descriptor)."""
+    try:
+        return os.get_terminal_size(out.fileno())
+    except (OSError, ValueError, AttributeError, io.UnsupportedOperation):
+        return shutil.get_terminal_size()
+
+
+def _pause(sources: list[int], seconds: float) -> list[int]:
+    """Wait `seconds`, or until one of `sources` can be read: those that
+    can. With nothing to listen to, just the wait."""
+    if not sources:
+        time.sleep(seconds)
+        return []
+    try:
+        return select.select(sources, [], [], seconds)[0]
+    except InterruptedError:                        # pragma: no cover
+        return []
+
+
+class _Screen:
+    """`--watch` on a terminal, as `htop`: a screen of its own, the cursor
+    hidden, no echo of what is typed, and the keys and the mouse's wheel to
+    move through what doesn't fit; `q` ends it. It redraws as soon as the
+    terminal changes size, with what it already read, and gives everything
+    back as it was however it ends.
+
+    `keys` is the terminal's input, or None when there is none to read
+    (the input is a file or another program): then it only redraws."""
+
+    def __init__(self, out, keys, style: Style) -> None:
+        self.out, self.style = out, style
+        self.keys = keys.fileno() if keys is not None else None
+        self.text = ""
+        self.top = 0
+        self._saved = None
+        self._woken = None
+        self._previous_winch = None
+
+    def __enter__(self) -> "_Screen":
+        self.out.write(SCREEN_ON + (MOUSE_ON if self.keys is not None else ""))
+        self.out.flush()
+        if self.keys is not None:
+            # Without echo and a key at a time; Ctrl+C still interrupts.
+            self._saved = termios.tcgetattr(self.keys)
+            tty.setcbreak(self.keys, termios.TCSANOW)
+        if threading.current_thread() is threading.main_thread():
+            # The signal only writes a byte: the wait wakes and redraws.
+            self._woken = os.pipe()
+            for end in self._woken:
+                os.set_blocking(end, False)
+            self._previous_winch = signal.signal(signal.SIGWINCH, self._resized)
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        if self._woken is not None:
+            signal.signal(signal.SIGWINCH, self._previous_winch)
+            for end in self._woken:
+                os.close(end)
+        if self._saved is not None:
+            termios.tcsetattr(self.keys, termios.TCSADRAIN, self._saved)
+        self.out.write((MOUSE_OFF if self.keys is not None else "") + SCREEN_OFF)
+        self.out.flush()
+
+    def _resized(self, _signum, _frame) -> None:
+        try:
+            os.write(self._woken[1], b"r")
+        except OSError:                             # pragma: no cover
+            pass
+
+    def show(self, text: str) -> None:
+        self.text = text
+        self.draw()
+
+    def draw(self) -> None:
+        size = _terminal_size(self.out)
+        lines = in_columns(self.text, size.columns).splitlines()
+        room = max(size.lines - 1, 1)
+        self.top = max(0, min(self.top, len(lines) - room))
+        if len(lines) > room:
+            status = _("cli.watch.scroll").format(first=self.top + 1, total=len(lines),
+                                                  last=min(self.top + room, len(lines)))
+        else:
+            status = _("cli.watch.quit")
+        # Never wider than the terminal: a wrapped last line scrolls it all.
+        status = status[:max(size.columns - 1, 0)]
+        self.out.write("\033[H\033[2J" + "\n".join(lines[self.top:self.top + room] + [""])
+                       + self.style.dim(status))
+        self.out.flush()
+
+    def wait(self, seconds: float) -> bool:
+        """Answer keys and resizes for `seconds`; False when `q` ends it."""
+        deadline = time.monotonic() + seconds
+        sources = [fd for fd in (self.keys, self._woken and self._woken[0]) if fd is not None]
+        while True:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                return True
+            ready = _pause(sources, left)
+            if self._woken is not None and self._woken[0] in ready:
+                while _read_some(self._woken[0]):
+                    pass
+                self.draw()
+            if self.keys is not None and self.keys in ready:
+                pressed = watch_keys(_read_some(self.keys))
+                if "quit" in pressed:
+                    return False
+                if pressed:
+                    self._move(pressed)
+                    self.draw()
+
+    def _move(self, pressed: list[str]) -> None:
+        page = max(_terminal_size(self.out).lines - 2, 1)
+        steps = {"up": -1, "down": 1, "wheel_up": -WHEEL_LINES, "wheel_down": WHEEL_LINES,
+                 "page_up": -page, "page_down": page}
+        for key in pressed:
+            if key == "home":
+                self.top = 0
+            elif key == "end":
+                self.top = len(self.text.splitlines()) * 2   # clamped when drawn
+            else:
+                self.top = max(0, self.top + steps.get(key, 0))
+
+
+def _read_some(fd: int) -> bytes:
+    try:
+        return os.read(fd, 1024)
+    except (BlockingIOError, InterruptedError):
+        return b""
 
 
 def watch(collector: Collector, style: Style, interval: float,
-          only_sensors: bool = False, out=None, body=None, plain: bool = False) -> int:
+          only_sensors: bool = False, out=None, body=None, plain: bool = False,
+          keys=None) -> int:
     """Repeat every `interval` seconds. With `--sensors`, only the sensor
     tree: the help gives that as an example («the sensors, every second»)
     and the whole dump came out. `body`, what each turn shows of a snapshot,
     when it is something else (`--only`, `--get`, `--json`).
 
-    On a terminal, on a screen of its own, redrawn from the top each turn
-    and given back however it ends: Ctrl+C, SIGTERM or a failure. To a file
-    or another program, no escape sequence: each turn goes under the last,
-    with its time; `plain`, each turn a line and nothing else (JSON Lines).
+    On a terminal, on a screen of its own (`_Screen`), with `keys` the
+    terminal's input when there is one. To a file or another program, no
+    escape sequence: each turn goes under the last, with its time; `plain`,
+    each turn a line and nothing else (JSON Lines).
     """
     out = sys.stdout if out is None else out
-    on_terminal = out.isatty()
     collector.interval_s = interval
     previous = None
     if threading.current_thread() is threading.main_thread():
         previous = signal.signal(signal.SIGTERM, _terminated)
-    if on_terminal:
-        out.write(SCREEN_ON)
-        out.flush()
     try:
+        if out.isatty():
+            with _Screen(out, keys, style) as screen:
+                while True:
+                    snapshot = collector.snapshot()
+                    screen.show(body(snapshot) if body else sensors_text(snapshot, style)
+                                if only_sensors else dump(snapshot, style))
+                    if not screen.wait(interval):
+                        return 0
         while True:
             snapshot = collector.snapshot()
             text = (body(snapshot) if body else sensors_text(snapshot, style)
                     if only_sensors else dump(snapshot, style))
-            if on_terminal:
-                out.write("\033[H\033[2J" + _fit(text, shutil.get_terminal_size().lines, style))
-            elif plain:
-                out.write(f"{text}\n")
-            else:
-                out.write(f"── {datetime.now():%H:%M:%S}\n{text}\n\n")
+            out.write(f"{text}\n" if plain else f"── {datetime.now():%H:%M:%S}\n{text}\n\n")
             out.flush()
             time.sleep(interval)
     except (KeyboardInterrupt, _Terminated):
         return 0
     finally:
-        if on_terminal:
-            out.write(SCREEN_OFF)
-            out.flush()
         if previous is not None:
             signal.signal(signal.SIGTERM, previous)
 
@@ -838,7 +1058,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         if interval < WATCH_MIN_S:
             print(_("cli.watch.min").format(seconds=f"{WATCH_MIN_S:g}"), file=sys.stderr)
             interval = WATCH_MIN_S
-        return watch(collector, style, interval, body=turn, plain=args.json)
+        return watch(collector, style, interval, body=turn, plain=args.json,
+                     keys=sys.stdin if sys.stdin is not None and sys.stdin.isatty() else None)
 
     if args.report == "":
         parser.error(_("cli.report.empty"))

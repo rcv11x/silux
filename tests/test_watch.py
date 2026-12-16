@@ -55,19 +55,26 @@ def _snapshot():
 class TestWatch(unittest.TestCase):
 
     def _run(self, out, turns=2, end=_Stop, lines=80, on_sleep=None):
-        """`watch` for `turns` turns, ended by `end` from its sleep."""
+        """`watch` for `turns` turns, ended by `end` from its wait, on a
+        clock of its own."""
         slept = []
+        now = [0.0]
 
         def sleep(seconds):
             slept.append(seconds)
+            now[0] += seconds
             if on_sleep is not None:
                 on_sleep()
             if len(slept) >= turns:
                 raise end()
 
-        clock = types.SimpleNamespace(sleep=sleep)
+        def pause(_sources, seconds):
+            sleep(seconds)
+            return []
+
+        clock = types.SimpleNamespace(sleep=sleep, monotonic=lambda: now[0])
         size = types.SimpleNamespace(columns=120, lines=lines)
-        with mock.patch.object(cli, "time", clock), \
+        with mock.patch.object(cli, "time", clock), mock.patch.object(cli, "_pause", pause), \
                 mock.patch.object(cli.shutil, "get_terminal_size", return_value=size):
             return cli.watch(_Collector(_snapshot()), cli.Style(enabled=False), 1.0,
                              only_sensors=True, out=out)
@@ -99,14 +106,16 @@ class TestWatch(unittest.TestCase):
         self.assertTrue(out.getvalue().endswith(SHOW + SCREEN_OFF))
         self.assertEqual(signal.getsignal(signal.SIGTERM), before)
 
-    def test_what_doesnt_fit_is_cut_and_said(self):
+    def test_what_doesnt_fit_says_which_lines_are_seen(self):
         out = _Terminal()
         with self.assertRaises(_Stop):
             self._run(out, turns=1, lines=12)
         frame = out.getvalue().split("\033[H")[1]
-        self.assertLessEqual(len(frame.replace("\033[2J", "").splitlines()), 11)
-        whole = len(cli.sensors_text(_snapshot(), cli.Style(enabled=False)).splitlines())
-        self.assertIn(_("cli.watch.cut").format(n=whole - 10), frame)
+        self.assertLessEqual(len(frame.replace("\033[2J", "").splitlines()), 12)
+        whole = len(cli.in_columns(cli.sensors_text(_snapshot(), cli.Style(enabled=False)),
+                                   120).splitlines())
+        status = _("cli.watch.scroll").format(first=1, last=11, total=whole)
+        self.assertIn(status[:119], frame)
 
     def test_to_a_file_no_escape_and_each_turn_added(self):
         out = io.StringIO()
