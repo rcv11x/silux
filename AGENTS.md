@@ -84,6 +84,9 @@ container (`tools/build_appimage.py --container`); why is in
   the real program can't produce. A test that reads the runner's hardware
   doesn't require finding something specific.
 - A new datum isn't finished until a test sees it on its page.
+- A new datum goes in the window, in the terminal's view, in the JSON and
+  in the report, or the commit says why not: the terminal is where a server
+  without a display is read, and it must not fall behind the window.
 - Tests that go through the dumps run one per dump (`tests/per_dump.py`).
   One that only reads what a page says reads it from the dump's reference
   (`tests/screens.py`), and a window already checked is deleted before the
@@ -127,7 +130,7 @@ told by what it publishes (its `subsystem` link, `idVendor`, `driver`,
 `class`), never by the shape of its folder's name: an I2C device «10-0050»
 looks like a USB one «6-8.1».
 
-**Language.** The interface is in Spanish and English: 2897 keys,
+**Language.** The interface is in Spanish and English: 2904 keys,
 none untranslated. All text goes through `_()` with symbolic keys
 (`cpu.card.clocks`); never in a module constant, and `_` is never a
 throwaway variable. Logic never decides on translated text. Formatting
