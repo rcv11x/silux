@@ -384,7 +384,7 @@ class TestLoQueSeFuerzaNoSeGuarda(unittest.TestCase):
                 [sys.executable, "-m", "silux.ui.app", "--screenshot",
                  str(pathlib.Path(config) / "x.png"), "--page", "CPU",
                  "--dark", "--compact",
-                 "--font-scale", "grande", "--size", "700x500"],
+                 "--font-scale", "large", "--size", "700x500"],
                 cwd=str(RAIZ), capture_output=True, text=True, timeout=180,
                 env=dict(os.environ, QT_QPA_PLATFORM="offscreen",
                          XDG_CONFIG_HOME=config))
