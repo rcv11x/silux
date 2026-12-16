@@ -57,9 +57,9 @@ class TestOnly(unittest.TestCase):
         self.assertIn("graphics", err)
 
     def test_a_section_the_dump_does_not_show(self):
-        # The plain dump shows the processor, the graphics and the sensors:
-        # asked for another, it says where to find it rather than nothing.
-        code, out, err = _run(["--only", "storage"])
+        # The plain dump has every page but Home and the benchmarks: asked
+        # for one of those, it says where to find it rather than nothing.
+        code, out, err = _run(["--only", "benchmark"])
         self.assertEqual(code, 2)
         self.assertEqual(out, "")
         self.assertIn("--json", err)

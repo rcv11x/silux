@@ -17,7 +17,7 @@ import sys
 import unittest
 from unittest import mock
 
-from silux import cli, i18n, launch, options
+from silux import cli, i18n, launch, options, render
 from silux.i18n import _
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
@@ -71,16 +71,17 @@ class TestOneHelp(unittest.TestCase):
         self.assertEqual((args.report, args.json, args.sensors, args.watch), ("-", True, True, 2.0))
 
     def test_it_promises_on_screen_only_what_the_screen_shows(self):
-        # It said «all the hardware», and the dump has four sections: what
-        # is shown is named from the list the dump keeps, and each of those
-        # does come out.
+        # It said «all the hardware» when the dump had four sections: what
+        # the screen lacks is named from the lists themselves, and each
+        # section it has does come out.
         flat = " ".join(options.help_text().split())
-        shown = ", ".join(cli.DUMP_SECTIONS)
-        self.assertIn(" ".join(_("cli.opt.cli").format(shown=shown).split()), flat)
+        missing = [s for s in cli.SECTIONS if s not in cli.DUMP_SECTIONS]
+        self.assertEqual(missing, ["home", "benchmark"])
         self.assertIn(" ".join(_("cli.opt.only").format(
-            sections=", ".join(cli.SECTIONS), shown=shown).split()), flat)
-        self.assertNotIn("all the hardware", flat)
-        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+            sections=", ".join(cli.SECTIONS),
+            missing=render.enumeration(missing)).split()), flat)
+        # A laptop, which has a battery.
+        snapshot = shared_snapshot(EQUIPOS / "i5-8350u")
         for section in cli.DUMP_SECTIONS:
             with self.subTest(section=section):
                 self.assertTrue(cli.dump(snapshot, cli.Style(enabled=False), [section]).strip())

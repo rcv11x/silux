@@ -188,6 +188,11 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
             lines.append("".join(cells[i : i + columns]))
         lines.append("")
 
+    lines.sections = ("board",)
+    _board(lines, snapshot, style)
+    lines.sections = ("memory",)
+    _memory(lines, snapshot, style)
+
     lines.sections = ("graphics",)
     for gpu in snapshot.gpus:
         lines.append(style.bold(style.accent(f"├─ {render.gpu_name(gpu)}")))
@@ -279,6 +284,11 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
                                   style.dim(render.display_summary(output))))
         lines.append("")
 
+    for section, write in (("storage", _storage), ("network", _network),
+                           ("devices", _devices), ("battery", _battery), ("system", _system)):
+        lines.sections = (section,)
+        write(lines, snapshot, style)
+
     lines.sections = ("sensors",)
     if snapshot.sensors:
         lines.append(style.bold(style.accent(f"├─ {_('nav.sensors')}")))
@@ -312,6 +322,319 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
             if note.hint:
                 lines.append(f"    {style.dim(note.hint)}")
     return lines.text(only)
+
+
+def _heading(lines: "_Marked", style: Style, title: str) -> None:
+    lines.append(style.bold(style.accent(f"├─ {title}")))
+
+
+def _rows(lines: "_Marked", style: Style, rows) -> None:
+    """The rows that have a value. What the machine doesn't have isn't a
+    row of dashes, as in the window: its row goes."""
+    for label, value in rows:
+        if value:
+            lines.append(_row(style, label, value))
+
+
+def _board(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
+    """The board, as its page: the board, its firmware, the chipset, the
+    machine when a maker built it, and what the platform has on."""
+    board = snapshot.board
+    _heading(lines, style, render.board_name(board))
+    _rows(lines, style, (
+        (_("memory.field.vendor"), render.maker(board.vendor)),
+        (_("storage.col.model"), board.name),
+        (_("board.field.revision"), board.version),
+        (_("board.field.chassistype"), _(board.chassis) if board.chassis else None),
+        (_("board.field.chassis"), render.maker(board.chassis_vendor))))
+    if snapshot.cpu.in_virtual_machine:
+        lines.append(_row(style, "", style.dim(_("board.virtual"))))
+    lines.append("")
+
+    _heading(lines, style, _("storage.field.firmware"))
+    # SeaBIOS writes «0.0»: a field left at zero, not a release.
+    revision = board.bios_release if board.bios_release not in (None, "", "0.0") else None
+    # Secure Boot is UEFI's: with a legacy BIOS there is none to read.
+    legacy = board.secure_boot is None and not board.firmware_uefi
+    secure = {True: _("board.on"), False: _("board.off"),
+              None: _("board.unreadable")}[board.secure_boot]
+    _rows(lines, style, (
+        (_("memory.field.type"), render.firmware_type(board)),
+        (_("memory.field.vendor"), render.maker(board.bios_vendor)),
+        (_("sys.field.version"), board.bios_version),
+        (_("board.field.date"), render.bios_date(board.bios_date)),
+        (_("board.field.smbios"), revision),
+        (_("board.field.secureboot"), None if legacy else secure),
+        ("TPM", board.tpm_version or _("board.notdetected"))))
+    if legacy:
+        lines.append(_row(style, "", style.dim(_("board.na.secureboot.legacy"))))
+    lines.append("")
+
+    _heading(lines, style, _("board.field.chipset"))
+    # pci.ids gives some PCHs only their codename, and doesn't know the
+    # newest: the row that has nothing to say goes, and a line says why.
+    codename_only = not board.chipset and bool(board.chipset_full)
+    unknown = not board.chipset and not board.chipset_full
+    _rows(lines, style, (
+        (_("board.field.chipset"),
+         None if codename_only or unknown else render.board_chipset(board)),
+        (_("board.field.pciid"), board.chipset_full),
+        (_("board.field.hostbridge"), board.host_bridge)))
+    if codename_only or unknown:
+        lines.append(_row(style, "", style.dim(_(
+            "board.na.chipset.codename" if codename_only else "board.na.chipset.unknown"))))
+    lines.append("")
+
+    # «System» is for machines a maker built («ThinkCentre M80q»); on a
+    # board bought apart those fields are factory codes.
+    if board.system_display_name:
+        _heading(lines, style, _("board.card.system"))
+        _rows(lines, style, (
+            (_("memory.field.vendor"), render.maker(board.system_vendor)),
+            (_("storage.col.model"), board.system_name),
+            (_("sys.field.version"), board.system_version),
+            (_("cpu.field.family"), board.system_family),
+            ("SKU", board.system_sku)))
+        lines.append("")
+
+    platform = snapshot.platform
+    rows = ((_("board.plat.iommu"), render.iommu(platform)),
+            (_("board.plat.virt"), render.virtualization(platform)),
+            (_("board.plat.above4g"), render.above_4g(platform)),
+            (_("board.plat.sensors"),
+             render.chip_name(platform.sensor_chip).upper() if platform.sensor_chip else None),
+            (_("board.plat.codec"), platform.audio_codec))
+    if any(value for _label, value in rows):
+        _heading(lines, style, _("board.card.platform"))
+        _rows(lines, style, rows)
+        lines.append("")
+
+
+def _memory(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
+    """The memory, as its page: how much there is and how it's used, each
+    module, the controller's traffic and the warnings."""
+    memory = snapshot.system.memory
+    installed = snapshot.installed_memory_bytes
+    heading = (_("mem.title.installed").format(instalada=render.size(installed),
+                                               util=render.size(memory.total_bytes))
+               if installed else _("mem.title").format(util=render.size(memory.total_bytes)))
+    _heading(lines, style, heading)
+    swap = bool(memory.swap_total_bytes)
+    _rows(lines, style, (
+        (_("sys.mem.used"), _("sys.value.pct").format(valor=render.size(memory.used_bytes),
+                                                      pct=f"{memory.used_percent:.0f}")
+         if memory.used_bytes is not None and memory.used_percent is not None else None),
+        (_("sys.mem.available"), render.size(memory.available_bytes)),
+        (_("sys.mem.apps"), render.size(memory.apps_bytes)),
+        (_("sys.mem.cache"), render.size(memory.cache_bytes)),
+        (_("sys.mem.swap"), render.size(memory.swap_total_bytes) if swap else _("sys.noswap")),
+        (_("sys.mem.swapused"), _("sys.value.pct").format(
+            valor=render.size(memory.swap_used_bytes), pct=f"{memory.swap_used_percent:.0f}")
+         if swap and memory.swap_used_percent is not None else None)))
+    if (traffic := snapshot.memory_traffic) is not None:
+        _rows(lines, style, (
+            (_("memory.traffic.read"), render.rate(traffic.read_bytes_s)),
+            (_("memory.traffic.write"), render.rate(traffic.write_bytes_s)),
+            (_("memory.traffic.cpu"), render.rate(traffic.cpu_bytes_s)
+             if traffic.cpu_bytes_s is not None else None)))
+    for warning in (render.memory_channel_warning(snapshot.modules),
+                    render.memory_speed_warning(snapshot.modules)):
+        if warning:
+            lines.append(_row(style, "", style.warn(warning)))
+    lines.append("")
+
+    modules = [m for m in snapshot.modules if m.populated]
+    for number, module in enumerate(modules, 1):
+        _heading(lines, style, _("memory.module.n").format(n=number))
+        size = module.size_bytes or (module.spd.capacity_bytes if module.spd else None)
+        running = render.memory_speed(module.running_mts)
+        _rows(lines, style, (
+            (_("memory.field.slot"), module.locator),
+            (_("memory.field.vendor"), render.memory_module_maker(module)),
+            (_("memory.field.part"), render.memory_module_part(module)),
+            (_("memory.field.type"), render.memory_module_type(module)),
+            (_("memory.field.size"), render.size(size) if size else None),
+            (_("memory.field.rated"), render.memory_rated(module)),
+            (_("memory.field.running"), f"{running} MT/s" if running else None),
+            (_("memory.field.voltage"), render.memory_voltage(module)),
+            (_("memory.field.form"), render.module_form(module)),
+            (_("memory.field.bank"), render.memory_bank(module.bank))))
+        lines.append("")
+    if not modules:
+        # Without permissions the modules come from their SPD chips, read
+        # without asking: fewer fields, but who made them and their speed.
+        for number, spd in enumerate(snapshot.spd, 1):
+            _heading(lines, style, _("memory.module.n").format(n=number))
+            _rows(lines, style, (
+                (_("memory.field.vendor"), render.maker(spd.manufacturer)),
+                (_("memory.field.chips"), render.maker(spd.dram_manufacturer)),
+                (_("memory.field.part"), spd.part_number),
+                (_("memory.field.type"), spd.dram_type or spd.module_type),
+                (_("memory.field.size"), render.size(spd.capacity_bytes)
+                 if spd.capacity_bytes else None),
+                (_("memory.field.profiles"), ", ".join(spd.overclock_profiles)),
+                (_("memory.field.made"), render.made(spd.manufactured_year,
+                                                     spd.manufactured_week))))
+            lines.append("")
+        # Why there are none, as the page says it; a virtual machine has none
+        # to read, and its board section says it's virtual.
+        if not snapshot.spd and not snapshot.cpu.in_virtual_machine:
+            why = ("memory.elev.alreadyroot" if snapshot.privileged.already_root
+                   else "memory.elev.smbios")
+            lines.append(_row(style, "", style.dim(_(why))))
+            lines.append("")
+
+
+def _storage(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
+    """Each disk, as its card on Storage: what it is, its link, its
+    temperature and the counters of its diagnosis."""
+    for disk in snapshot.disks:
+        _heading(lines, style, render.disk_label(disk))
+        health = disk.health
+        link = render.disk_link(disk)
+        smart = disk.keeps_smart
+        _rows(lines, style, (
+            (_("storage.col.model"), disk.model),
+            (_("gpu.field.vendor"), disk.vendor),
+            (_("gpu.vram.type"), render.disk_kind(disk.kind) if disk.kind else None),
+            (_("storage.field.rpm"), render.rpm(disk.rotation_rpm) if disk.rotation_rpm else None),
+            (_("storage.field.bus"), render.disk_bus(disk.transport) if disk.transport else None),
+            (_("storage.field.bridge"), render.maker(disk.usb_bridge) if disk.usb_bridge else None),
+            (_("storage.col.size"), render.decimal_size(disk.size_bytes)
+             if disk.size_bytes else None),
+            (_("gpu.clock.link"), link if link != render.DASH else None),
+            (_("gpu.sensor.temp"), render.temperature(disk.temp_c)
+             if disk.temp_c is not None else None),
+            (_("storage.field.templimits"),
+             render.temperature_limits(disk.temp_high_c, disk.temp_critical_c)),
+            (_("storage.field.hours"), f"{render.thousands(health.power_on_hours)} h"
+             if smart and health.power_on_hours else None),
+            (_("storage.field.written"), render.decimal_size(health.written_bytes)
+             if smart and health.written_bytes and not health.counters_unit_unknown else None),
+            (_("storage.field.life"), render.disk_life(health)
+             if smart and disk.kind != "HDD" and render.disk_life(health) != render.DASH
+             else None),
+            (_("storage.field.firmware"), disk.firmware),
+            (_("storage.field.logical"), f"{disk.logical_sector} B"
+             if disk.logical_sector else None),
+            (_("storage.field.physical"), f"{disk.physical_sector} B"
+             if disk.physical_sector else None),
+            (_("storage.field.scheduler"), disk.scheduler),
+            (_("storage.field.trim"), render.trim(disk))))
+        lines.append("")
+
+
+def _network(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
+    """Each card as its own on Network; what a program created (Docker's
+    bridges, a VPN's tunnel) apart, a line each, as the page does."""
+    cards = [i for i in snapshot.network if i.kind in ("ethernet", "wifi") or i.pci_slot]
+    virtual = [i for i in snapshot.network if i not in cards and i.kind != "loopback"]
+    for interface in cards:
+        _heading(lines, style, render.network_name(interface))
+        _rows(lines, style, (
+            (_("gpu.sensor.state"), render.interface_state(interface)),
+            (_("net.field.speed"), render.link_summary(interface)),
+            (_("storage.col.model"), render.with_maker(interface.vendor, interface.model)),
+            (_("gpu.field.driver"), interface.driver),
+            (_("net.field.ipv4"), interface.ipv4),
+            (_("net.field.mask"), interface.netmask),
+            (_("net.field.ipv6"), ", ".join(interface.ipv6)),
+            (_("net.field.gateway"), interface.gateway),
+            (_("net.field.mac"), interface.mac),
+            (_("net.field.slot"), interface.pci_slot),
+            (_("net.field.usbport"), render.usb_port(interface.usb_port))))
+        lines.append("")
+    if virtual:
+        _heading(lines, style, _("net.card.virtual"))
+        width = max(len(i.name) for i in virtual)
+        for interface in virtual:
+            lines.append(_row(style, interface.name, " · ".join(part for part in (
+                render.interface_state(interface), interface.ipv4) if part), width))
+        lines.append("")
+
+
+def _devices(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
+    """What hangs off USB, the sound cards, the cameras and the Bluetooth
+    adapters, as on Devices."""
+    if snapshot.usb_devices:
+        _heading(lines, style, _("dev.card.usb"))
+        # The names are long and of any length: the column as wide as the
+        # longest, not cut at the usual width.
+        width = max(len(render.usb_name(device)) for device in snapshot.usb_devices)
+        for device in snapshot.usb_devices:
+            lines.append(_row(style, render.usb_name(device), " · ".join(part for part in (
+                render.usb_maker(device), render.usb_speed(device.speed_mbps)
+                if device.speed_mbps else None) if part and part != render.DASH), width))
+        lines.append("")
+    if snapshot.sound_cards:
+        _heading(lines, style, _("dev.card.sound"))
+        for card in snapshot.sound_cards:
+            # An HDMI card says which graphics card it is, as on Devices.
+            gpu = (render.sound_graphics(card.pci_slot, True, snapshot.gpus)
+                   if card.kind == "hdmi" else None)
+            lines.append(f"  {render.sound_card(card, gpu)}")
+        lines.append("")
+    if snapshot.cameras:
+        _heading(lines, style, _("dev.card.cameras"))
+        for camera in snapshot.cameras:
+            lines.append(_row(style, camera.name or _("dev.camera.generic"),
+                              _("dev.camera.virtual" if camera.virtual else "dev.camera.real")))
+        lines.append("")
+    if snapshot.bluetooth:
+        _heading(lines, style, _("dev.card.bluetooth"))
+        for adapter in snapshot.bluetooth:
+            lines.append(_row(style, adapter.product or adapter.name or _("dev.bt.generic"),
+                              adapter.bus or ""))
+        lines.append("")
+
+
+def _battery(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
+    """Each battery, as Battery: its health, charge and cell."""
+    for battery in snapshot.batteries:
+        title = " ".join(x for x in (battery.manufacturer, battery.model) if x)
+        _heading(lines, style, title or _("bat.unnamed"))
+        health = battery.health_percent
+        _rows(lines, style, (
+            (_("bat.health"), f"{render.percent(health)}   " + style.dim(_("bat.health.of").format(
+                full=render.watt_hours(battery.full_wh),
+                design=render.watt_hours(battery.design_wh))) if health is not None else None),
+            (_("bat.charge"), " · ".join(part for part in (
+                render.percent(battery.percent) if battery.percent is not None else None,
+                _(battery.status).lower() if battery.status else None) if part)),
+            (_("bat.power"), render.watts(battery.power_w) if battery.power_w is not None
+             else None),
+            ("", render.counted("bat.cycles.n", battery.cycles) if battery.cycles else None),
+            (_("bat.tech"), battery.technology),
+            (_("bat.voltage"), render.volts(battery.voltage_v) if battery.voltage_v else None),
+            (_("bat.voltage.design"), render.volts(battery.design_voltage_v)
+             if battery.design_voltage_v else None)))
+        lines.append("")
+
+
+def _system(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
+    """The system, as its page: the distribution, the kernel, the session
+    and how long it's been up."""
+    system = snapshot.system
+    _heading(lines, style, system.distribution or _("sys.unknown"))
+    _rows(lines, style, (
+        (_("sys.field.version"), system.version_id),
+        (_("sys.os.variant"), system.variant),
+        (_("sys.kernel.name"), system.kernel),
+        (_("sys.kernel.arch"), system.architecture),
+        (_("sys.kernel.init"), system.init),
+        (_("sys.kernel.desktop"), " ".join(x for x in (system.desktop, system.desktop_version)
+                                           if x)),
+        (_("sys.field.session"), system.session_type),
+        (_("sys.kernel.shell"), system.shell),
+        (_("sys.field.hostname"), system.hostname),
+        (_("sys.field.uptime"), render.uptime(system.uptime_seconds)
+         if system.uptime_seconds else None),
+        (_("sys.act.processes"), render.thousands(system.processes)
+         if system.processes else None),
+        (_("sys.act.threads"), render.thousands(system.threads) if system.threads else None),
+        (_("sys.kernel.tainted"), render.tainted(system.tainted, system.tainting_modules)
+         if system.tainted is not None else None)))
+    lines.append("")
 
 
 # As wide as «3.60 GHz»: what a thread's clock takes in «Per core».
@@ -690,7 +1013,8 @@ JSON_SECTIONS = {
 SECTIONLESS_KEYS = ("monotonic_ns", "privileged", "capabilities", "notes", "failures",
                     "update_check", "first_reading")
 # What the terminal dump shows.
-DUMP_SECTIONS = ("cpu", "caches", "graphics", "sensors")
+DUMP_SECTIONS = ("cpu", "caches", "board", "memory", "graphics", "storage", "network",
+                 "devices", "battery", "system", "sensors")
 
 # `--watch`'s shortest turn: each one reads and prints the whole machine,
 # and more often than once a second costs more than it shows.
@@ -739,10 +1063,7 @@ def add_terminal_options(everyday, testers) -> None:
     use in `testers`. Both are the parser itself, or two groups of the help
     (`options.help_text`). The one-letter forms are for what is used most.
     """
-    # What the screen shows is said from the list itself: the help promised
-    # «all the hardware» and the dump has four sections.
-    everyday.add_argument("--cli", action="store_true",
-                          help=_("cli.opt.cli").format(shown=", ".join(DUMP_SECTIONS)))
+    everyday.add_argument("--cli", action="store_true", help=_("cli.opt.cli"))
     everyday.add_argument("-r", "--report", nargs="?", const="-",
                           metavar=_("cli.metavar.file"), help=_("cli.opt.report"))
     everyday.add_argument("--send", nargs="?", const="", metavar=_("cli.metavar.file"),
@@ -756,8 +1077,13 @@ def add_terminal_options(everyday, testers) -> None:
     everyday.add_argument("-w", "--watch", nargs="?", type=float, const=1.0,
                           metavar=_("cli.metavar.seconds"), help=_("cli.opt.watch"))
     everyday.add_argument("--only", metavar=_("cli.metavar.sections"),
-                          help=_("cli.opt.only").format(sections=", ".join(SECTIONS),
-                                                        shown=", ".join(DUMP_SECTIONS)))
+                          help=_("cli.opt.only").format(
+                              sections=", ".join(SECTIONS),
+                              # What the screen lacks, from the lists
+                              # themselves: the help once promised what the
+                              # dump didn't have.
+                              missing=render.enumeration(
+                                  [s for s in SECTIONS if s not in DUMP_SECTIONS])))
     everyday.add_argument("--get", action="append", metavar=_("cli.metavar.key"),
                           help=_("cli.opt.get"))
     everyday.add_argument("--no-color", action="store_true", help=_("cli.opt.nocolor"))
