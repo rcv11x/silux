@@ -551,6 +551,20 @@ class TestClearingIt(StoreTest):
         store.close()
         self.assertFalse((self.folder / (FILE_NAME + "-wal")).exists())
 
+    def test_the_series_names_go_too(self):
+        """«Borrar» kept the series' names: what each chart was called,
+        an interface's name among them, stayed in the file for good."""
+        store = self.store()
+        store.record("net:enp6s0/down", "B/s", 1e6, NOW - 5)
+        self.assertTrue(store.flush_now())
+        self.assertTrue(store.clear())
+        with sqlite3.connect(self.folder / FILE_NAME) as connection:
+            self.assertEqual(connection.execute("SELECT count(*) FROM series").fetchone()[0], 0)
+        # And it keeps writing, under a new name row.
+        store.record("cpu/usage", "%", 50.0, NOW - 4)
+        store.close()
+        self.assertEqual([row[:2] for row in self.rows("seconds")], [("cpu/usage", "%")])
+
     def test_the_copy_from_before_a_migration_goes_too(self):
         """«Borrar» left `silux.db.v1.copia`, up to 64 MB of the same
         history, that nothing ever deleted."""
