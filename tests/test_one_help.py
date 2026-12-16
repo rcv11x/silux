@@ -70,6 +70,21 @@ class TestOneHelp(unittest.TestCase):
         args = cli.build_parser().parse_args(["-r", "-", "-j", "-s", "-w", "2"])
         self.assertEqual((args.report, args.json, args.sensors, args.watch), ("-", True, True, 2.0))
 
+    def test_it_promises_on_screen_only_what_the_screen_shows(self):
+        # It said «all the hardware», and the dump has four sections: what
+        # is shown is named from the list the dump keeps, and each of those
+        # does come out.
+        flat = " ".join(options.help_text().split())
+        shown = ", ".join(cli.DUMP_SECTIONS)
+        self.assertIn(" ".join(_("cli.opt.cli").format(shown=shown).split()), flat)
+        self.assertIn(" ".join(_("cli.opt.only").format(
+            sections=", ".join(cli.SECTIONS), shown=shown).split()), flat)
+        self.assertNotIn("all the hardware", flat)
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        for section in cli.DUMP_SECTIONS:
+            with self.subTest(section=section):
+                self.assertTrue(cli.dump(snapshot, cli.Style(enabled=False), [section]).strip())
+
     def test_the_exit_codes_and_the_report_on_screen(self):
         flat = " ".join(options.help_text().split())
         self.assertIn(" ".join(_("help.exit").split()), flat)
@@ -83,7 +98,9 @@ class TestOneHelp(unittest.TestCase):
         with mock.patch.dict(os.environ, APPIMAGE):
             text = options.help_text()
         examples = text.split(_("cli.epilog.title") + "\n", 1)[1].split("\n\n", 1)[0]
-        rows = [line.split("   ")[0].split()[1:] for line in examples.splitlines()]
+        # A wrapped description goes on under its own, further in.
+        rows = [line.split("   ")[0].split()[1:] for line in examples.splitlines()
+                if not line.startswith("   ")]
         self.assertEqual(rows[0], [])
         for argv in rows[1:]:
             with self.subTest(argv=argv):

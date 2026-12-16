@@ -739,7 +739,10 @@ def add_terminal_options(everyday, testers) -> None:
     use in `testers`. Both are the parser itself, or two groups of the help
     (`options.help_text`). The one-letter forms are for what is used most.
     """
-    everyday.add_argument("--cli", action="store_true", help=_("cli.opt.cli"))
+    # What the screen shows is said from the list itself: the help promised
+    # «all the hardware» and the dump has four sections.
+    everyday.add_argument("--cli", action="store_true",
+                          help=_("cli.opt.cli").format(shown=", ".join(DUMP_SECTIONS)))
     everyday.add_argument("-r", "--report", nargs="?", const="-",
                           metavar=_("cli.metavar.file"), help=_("cli.opt.report"))
     everyday.add_argument("--send", nargs="?", const="", metavar=_("cli.metavar.file"),
@@ -753,7 +756,8 @@ def add_terminal_options(everyday, testers) -> None:
     everyday.add_argument("-w", "--watch", nargs="?", type=float, const=1.0,
                           metavar=_("cli.metavar.seconds"), help=_("cli.opt.watch"))
     everyday.add_argument("--only", metavar=_("cli.metavar.sections"),
-                          help=_("cli.opt.only").format(sections=", ".join(SECTIONS)))
+                          help=_("cli.opt.only").format(sections=", ".join(SECTIONS),
+                                                        shown=", ".join(DUMP_SECTIONS)))
     everyday.add_argument("--get", action="append", metavar=_("cli.metavar.key"),
                           help=_("cli.opt.get"))
     everyday.add_argument("--no-color", action="store_true", help=_("cli.opt.nocolor"))
