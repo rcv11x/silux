@@ -30,6 +30,7 @@ que hace falta.
 - Memoria: el aviso de velocidad ya no toma dos módulos iguales por uno más lento cuando solo se ha podido leer el chip SPD de uno. Dice qué pasa y qué hacer (por ejemplo, activar el XMP en la BIOS), y de dónde sale cada cifra al pasar el ratón por encima
 - Memoria: dos módulos DDR3L iguales ya no salen como «DDR3 · DDR3L» cuando el tipo de uno lo da la BIOS, que no distingue la «L»; ese tipo dice que es de la BIOS
 - Gráficos: un monitor que no da su año de fabricación ya no sale como «fabricado en 2245»
+- Almacenamiento y prueba de disco: una carpeta montada con «#» o «\» en el nombre ya no sale con códigos como «\043»
 - Gráficos, en una NVIDIA: si el driver falla al dar su versión, la tarjeta se sigue leyendo (antes no salía ninguna), y un reloj que va a 0 MHz sale como 0 MHz, no como un dato que falta
 - Gráficos, en una NVIDIA: el ventilador dice sus revoluciones y cuántos hay cuando el driver lo da (R555 o más nuevo). Con solo el porcentaje dice «al 0 %» y no «parado»: es lo que pide el driver, no una medida
 
