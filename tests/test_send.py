@@ -331,12 +331,14 @@ class TestSendFromTheTerminal(unittest.TestCase):
                             lambda: made.append(1), self._upload)
         self.assertEqual((code, made, self.sent), (1, [], []))
 
-    def test_as_root_it_refuses(self):
+    def test_as_root_only_from_a_folder_of_root_s(self):
+        # It refused as root until the environment was Silux's own. Now it
+        # goes as for the user, and the folder the report is written to must
+        # be root's: this one, the test's user's, isn't.
         with mock.patch("os.geteuid", return_value=0):
             code, _out, errors = self._run(["--send", "--short"])
         self.assertEqual((code, self.sent), (1, []))
-        self.assertIn(_("cli.send.root"), errors)
-        self.assertFalse((pathlib.Path(self.cache) / "silux").exists())
+        self.assertIn(_("cli.send.err.folder").split("(")[0], errors)
 
     def test_with_a_pipe_for_input_nothing_is_made(self):
         reading, writing = os.pipe()

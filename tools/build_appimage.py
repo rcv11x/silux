@@ -259,11 +259,19 @@ APPRUN = """#!/bin/sh
 # runs as root. Anything else there and it starts again with nothing but
 # that list, a fixed PATH and root's own HOME. Its own variables, set
 # below, come after this.
+# Where /bin/sh is bash, it imports exported functions, and `command`,
+# `env` or `[` could be the user's: undone first. `unset` is a special
+# builtin no function can stand in for.
+unset -f command env sed grep getent cut id tr test '[' readlink dirname 2>/dev/null
 # Not even `id` from the PATH it came with: that would choose it too.
 if [ "$(command -p id -u)" = 0 ]; then
     HEREDADO="${PATH:-}"
     PATH=/usr/sbin:/usr/bin:/sbin:/bin
-    SOBRA="$(env | sed -n 's/=.*//p' | grep -v -x -E 'TERM|LANG|LANGUAGE|LC_[A-Z_]+|NO_COLOR|COLUMNS|LINES|APPIMAGE|APPDIR|ARGV0|OWD|PWD|OLDPWD|SHLVL|_|PATH|HOME')"
+    # The names as the kernel keeps them, one a variable: through `env`, a
+    # value with a newline in it read as two, and the second half as a name
+    # that never went away, so it started again forever. An imported
+    # function («BASH_FUNC_…») is a name here too, and it starts again.
+    SOBRA="$(tr '\\n\\0' '?\\n' < /proc/$$/environ | sed -n 's/=.*//p' | grep -v -x -E 'TERM|LANG|LANGUAGE|LC_[A-Z_]+|NO_COLOR|COLUMNS|LINES|APPIMAGE|APPDIR|ARGV0|OWD|PWD|OLDPWD|SHLVL|_|PATH|HOME|SUDO_UID|SUDO_GID|SUDO_USER|PKEXEC_UID|DOAS_USER|SILUX_SYSROOT')"
     HOGAR="$(getent passwd 0 | cut -d: -f6)"
     if [ -n "$SOBRA" ] || [ "$HEREDADO" != /usr/sbin:/usr/bin:/sbin:/bin ] \\
             || [ "${HOME:-}" != "${HOGAR:-/root}" ]; then
@@ -279,6 +287,9 @@ if [ "$(command -p id -u)" = 0 ]; then
             ${NO_COLOR+"NO_COLOR=$NO_COLOR"} ${COLUMNS+"COLUMNS=$COLUMNS"} \\
             ${LINES+"LINES=$LINES"} ${APPIMAGE+"APPIMAGE=$APPIMAGE"} \\
             ${APPDIR+"APPDIR=$APPDIR"} ${ARGV0+"ARGV0=$ARGV0"} ${OWD+"OWD=$OWD"} \\
+            ${SUDO_UID+"SUDO_UID=$SUDO_UID"} ${SUDO_GID+"SUDO_GID=$SUDO_GID"} \\
+            ${SUDO_USER+"SUDO_USER=$SUDO_USER"} ${PKEXEC_UID+"PKEXEC_UID=$PKEXEC_UID"} \\
+            ${DOAS_USER+"DOAS_USER=$DOAS_USER"} ${SILUX_SYSROOT+"SILUX_SYSROOT=$SILUX_SYSROOT"} \\
             "$0" "$@"
     fi
 fi

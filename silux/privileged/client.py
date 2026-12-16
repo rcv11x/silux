@@ -20,6 +20,7 @@ import select
 import subprocess
 import sys
 import tempfile
+import threading
 from typing import NamedTuple, Optional
 
 from .. import sysroot
@@ -288,6 +289,8 @@ class PrivilegedClient:
     def __init__(self) -> None:
         self._process: Optional[subprocess.Popen] = None
         self._last_error: Optional[str] = None
+        # As root, whether reading through `_in_process` was asked for.
+        self._root_open = False
         # Set when the installed helper turns out to be an older version: from
         # then on the one travelling by argv is used, which is always this
         # program's. It costs a password per start, better than a feature that
@@ -309,6 +312,12 @@ class PrivilegedClient:
         return bool(os.environ.get("APPIMAGE")) or "/.mount_" in sys.executable
 
     def connected(self) -> bool:
+        # As root the helper's own functions answer in this process
+        # (`_in_process`): nothing to start, but only once asked for, as
+        # for the user. Asked on its own, every disk's diagnosis would be
+        # read each time, and that wakes a sleeping one.
+        if already_root():
+            return self._root_open
         return self._process is not None and self._process.poll() is None
 
     @property
@@ -323,6 +332,9 @@ class PrivilegedClient:
 
     def connect(self) -> None:
         """Ask for authorization and leave the helper listening. Blocks."""
+        if already_root():
+            self._root_open = True
+            return
         if self.connected():
             return
         if self._failure is not None:
@@ -590,6 +602,8 @@ class PrivilegedClient:
     # -- requests -----------------------------------------------------------
 
     def request(self, payload: dict, timeout: float = DEFAULT_TIMEOUT) -> dict:
+        if already_root():
+            return _in_process(payload, timeout)
         process = self._process
         if process is None or process.poll() is not None:
             raise HelperError("el ayudante no está en marcha")
@@ -776,3 +790,65 @@ class ImcReading(NamedTuple):
 def already_root() -> bool:
     """If the program already runs as root, no helper is needed."""
     return os.geteuid() == 0
+
+
+# One request at a time, as the helper answers them: its state (the PMU's
+# open counters, the last read of each) is the module's, and the sampler
+# and a report could ask at once.
+_IN_PROCESS = threading.Lock()
+
+
+def _in_process(payload: dict, timeout: float = DEFAULT_TIMEOUT) -> dict:
+    """As root, the helper's own functions answer here: the same closed
+    lists, the same caps and pacing, read only. Asked and answered as JSON,
+    as through pkexec, so nothing gets a shape the helper wouldn't give.
+
+    In a thread of its own, waited for as the helper was: a disk that hangs
+    its diagnosis fails the request in `timeout`, as the helper's silence
+    did, and an error in it is a HelperError, as its death was.
+
+    Loading a module is refused: as root only the window asks for one, and
+    the window doesn't run as root. Inside a container, modprobe would load
+    it into the host's kernel."""
+    from ..as_root import in_container
+    from . import helper
+
+    request = json.loads(json.dumps(payload))
+    if request.get("action") == protocol.ACTION_LOAD_MODULE:
+        return {"ok": False, "error": "refused",
+                "message": "as root Silux loads no kernel module"}
+    # In a container the disks a privileged one sees are the host's: their
+    # diagnosis is not this container's to ask for.
+    if request.get("action") == protocol.ACTION_SMART and in_container():
+        return {"ok": False, "error": "refused",
+                "message": "in a container Silux asks no disk for its diagnosis"}
+    # One at a time, and one that never ends holds the rest only so long.
+    if not _IN_PROCESS.acquire(timeout=timeout):
+        raise HelperError("an earlier reading still hasn't answered")
+    answer: dict = {}
+
+    def read() -> None:
+        try:
+            answer["reply"] = helper.handle(request)
+            # The PMU's counters stay open between reads: in this process,
+            # whatever it starts must not inherit them.
+            for events in helper._PMU_FDS.values():
+                for descriptors in events.values():
+                    for descriptor in descriptors.values():
+                        try:
+                            os.set_inheritable(descriptor, False)
+                        except OSError:
+                            pass
+        except Exception as error:  # noqa: BLE001 - whatever it was, a failed reading
+            answer["error"] = error
+        finally:
+            _IN_PROCESS.release()
+
+    worker = threading.Thread(target=read, name="silux-helper", daemon=True)
+    worker.start()
+    worker.join(timeout)
+    if worker.is_alive():
+        raise HelperError("the reading did not answer in time")
+    if "error" in answer:
+        raise HelperError(f"the reading failed: {answer['error']}")
+    return json.loads(json.dumps(answer["reply"]))

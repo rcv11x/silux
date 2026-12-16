@@ -1211,6 +1211,26 @@ def cpu_test(collector: Collector, threads: str, seconds: float) -> int:
     return 0 if result.measured else 1
 
 
+def _write_report(path: str, text: str) -> None:
+    """The report where it was asked for. As root, never through a link
+    and only into a plain file: `sudo silux --report informe.md` runs in
+    the user's folder, and a link left there by anything the user runs
+    would have root write over whatever it points at."""
+    if os.geteuid() != 0:
+        pathlib.Path(path).write_text(text, encoding="utf-8")
+        return
+    import stat
+
+    # Not blocking either: a FIFO left there would hang it before the check.
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC
+                         | os.O_NONBLOCK, 0o644)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            raise OSError(f"{path}: not a plain file")
+        handle.truncate()
+        handle.write(text)
+
+
 def _comma_list(text: Optional[str]) -> Optional[list[str]]:
     if not text:
         return None
@@ -1342,11 +1362,8 @@ def send(args, collector_factory=None, upload=None) -> int:
     if clashes:
         print(_("cli.send.alone").format(options=", ".join(clashes)), file=sys.stderr)
         return 2
-    # As root it would write and read where the environment says: not until
-    # Silux runs as root as a whole (mejorar-cli.md, step 3).
-    if os.geteuid() == 0:
-        print(_("cli.send.root"), file=sys.stderr)
-        return 1
+    # As root the environment is already Silux's own (`as_root`): the report
+    # goes in a folder of root's, which `report_send.private_folder` checks.
     # Before reading anything or asking for a password: without a terminal
     # no one can say yes.
     if not sys.stdin.isatty():
@@ -1361,9 +1378,10 @@ def send(args, collector_factory=None, upload=None) -> int:
             collector = (collector_factory or Collector)()
             if not args.short and not args.without_permissions:
                 from .privileged.client import already_root
+                # As root nothing is asked: the reading is opened all the same.
                 if not already_root():
                     print(_("cli.report.asking"), file=sys.stderr)
-                    collector.request_elevation()
+                collector.request_elevation()
             from . import i18n
             with i18n.speaking(_report_language()):
                 snapshot = collector.sample()
@@ -1526,9 +1544,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         # administrator sees (the memory, the disks' health) is often what's
         # needed. Asked for at the start, as in the window.
         from .privileged.client import already_root
+        # As root nothing is asked: the reading is opened all the same.
         if not already_root():
             print(_("cli.report.asking"), file=sys.stderr)
-            collector.request_elevation()
+        collector.request_elevation()
     # The sensors' names and the notes come translated from the reading: a
     # report's, in its language.
     with i18n.speaking(_report_language() if args.report else i18n.TERMINAL):
@@ -1556,7 +1575,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             sys.stdout.write(text)
         else:
             try:
-                pathlib.Path(args.report).write_text(text, encoding="utf-8")
+                _write_report(args.report, text)
             except OSError as error:
                 print(_("cli.report.writefail").format(error=error), file=sys.stderr)
                 return 1

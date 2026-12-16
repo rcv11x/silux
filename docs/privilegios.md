@@ -219,6 +219,34 @@ gravedad.
   kernel cierra con el proceso: al cerrar la ventana y también si Silux se
   mata con `SIGKILL` (`tests/test_helper_lifecycle.py`).
 
+## Silux entero como root
+
+En un servidor muchas veces solo está root (la consola de un Proxmox). Como
+root no hay `pkexec` que lanzar, y antes las lecturas que pasan por el
+ayudante salían como «requiere permisos». Ahora:
+
+- **Una sola puerta.** El cliente (`privileged/client.py`) contesta él mismo
+  cada petición con las funciones del propio ayudante (`helper.handle`), en
+  el proceso de Silux, de una en una y pasando la petición y la respuesta
+  por JSON, en un hilo aparte con el mismo límite de tiempo que el ayudante
+  (un disco que se cuelga falla la petición, no la lectura entera). Las
+  listas cerradas, los topes y el ritmo son los suyos, porque son su código.
+  Los proveedores preguntan igual que con el ayudante.
+- **Solo cuando se pide**, como para el usuario: `--report` y `--send` la
+  abren (no con `--without-permissions`); la vista y `--watch`, no, porque
+  leerían el SMART de cada disco una y otra vez y despertarían uno dormido.
+- **Nada de módulos** del kernel como root, y en un contenedor (sus marcas,
+  `/run/systemd/container` o un `uid_map` que no es el del sistema) ningún
+  disco se pregunta por su SMART: en un contenedor con privilegios, los
+  discos son los del anfitrión.
+- **Los contadores del PMU** abiertos se marcan para no heredarse, sin tocar
+  el ayudante (su `VERSION` no cambia).
+- **El entorno**, de lista blanca (`silux/as_root.py` y el AppRun): lo que
+  llega con `sudo -E` o `su` se tira antes de que corra nada.
+- **Solo la terminal**: la ventana se niega como root.
+- **La tabla DMI** se sigue leyendo directamente como root, con el tope del
+  ayudante (2 MiB).
+
 ## Lo que este modelo no cierra
 
 Desde el código fuente, el guion que viaja por `argv` a `pkexec` se lee del

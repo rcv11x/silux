@@ -35,8 +35,8 @@ anywhere.
    Silux says so.
    `--send FILE` sends a report saved before, only if it is a whole,
    anonymous Silux report with nothing in it that identifies the machine;
-   otherwise nothing of it is shown or sent. As root, `--send` refuses for
-   now. Either way it goes over HTTPS to my server, the service in
+   otherwise nothing of it is shown or sent. As root it works the same,
+   from a folder of root's. Either way it goes over HTTPS to my server, the service in
    [`server/`](server/), which:
    - keeps it for 90 days, then deletes it;
    - posts it, with a notice, to my private Discord channel;
@@ -79,3 +79,39 @@ goes through a small helper started with `pkexec`:
 
 How it works and why: [docs/privilegios.md](docs/privilegios.md) (in
 Spanish).
+
+## Running Silux as root
+
+On a server there is often no one but root (the console of a Proxmox, say).
+Silux runs as root too, under these rules:
+
+- Only in the terminal. The window refuses, and says to open it as the
+  user: in X11 any program of the session can click a window, and as root
+  that window could load modules or write a test file.
+- Only with an environment Silux chose. Whatever comes with `sudo -E`, `su`
+  without a dash or `doas` with keepenv is dropped: the AppImage's launcher
+  starts again, before Python, with the terminal's and the language's
+  variables, a fixed `PATH` and root's own `HOME`, and Silux does the same
+  for everything it starts. From pip or the source, Python itself starts
+  with what it was given, so run it with root's own environment (`sudo`
+  without `-E`, or `su -`). The AppImage's runtime reads
+  `APPIMAGE_EXTRACT_AND_RUN` before the launcher runs: don't carry it into
+  root. `SILUX_SYSROOT` is refused.
+- What the helper reads, it reads in Silux's own process, with the helper's
+  own functions and the same closed lists and limits, and only when asked,
+  as for the user: with `--report` or `--send`, not with
+  `--without-permissions`, and not in the plain view or `--watch`, which
+  would read every disk's diagnosis again and again and wake a sleeping
+  one. Nothing loads a kernel module, and inside a container no disk is
+  asked for its diagnosis: a privileged container's disks are the host's.
+- `--report FILE` as root never writes through a link, and only into a
+  plain file.
+- The report covers the person behind root (who logged in and became root),
+  not root itself.
+- Never use `--appimage-extract-and-run` as root: it extracts to a folder in
+  `/tmp` that another user could have prepared. Extract it once in root's
+  own folder (`--appimage-extract`) and run `squashfs-root/AppRun --cli`.
+
+Everything Silux parses as root (the SMBIOS table, the monitors' EDID, the
+disks' SMART pages) is parsed in Python; the graphics drivers it asks are C,
+and run as root then. Prefer running it as your user when you can.

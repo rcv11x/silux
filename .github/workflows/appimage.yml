@@ -403,7 +403,10 @@ jobs:
               apt-get install -y -qq --no-install-recommends libgl1 libegl1 libdbus-1-3 \
                 libfontconfig1 libfreetype6 libx11-6 libx11-xcb1 libxcb1 fonts-dejavu-core > /dev/null
               cp /ai/silux-x86_64-compat.AppImage /tmp/ && cd /tmp
-              ./silux-x86_64-compat.AppImage --screenshot /tmp/s.png --page Inicio > salida.txt 2>&1 || { cat salida.txt; exit 1; }
+              # The window as a user: as root, Silux runs in the terminal only.
+              setpriv --reuid=65534 --regid=65534 --clear-groups env HOME=/tmp \
+                QT_QPA_PLATFORM=offscreen APPIMAGE_EXTRACT_AND_RUN=1 \
+                ./silux-x86_64-compat.AppImage --screenshot /tmp/s.png --page Inicio > salida.txt 2>&1 || { cat salida.txt; exit 1; }
               test -s /tmp/s.png || { echo '::error::el compatible no hizo la captura en su suelo'; exit 1; }"
 
       # The file's own icon: file managers read `.DirIcon` (KDE's kio-extras
@@ -432,9 +435,19 @@ jobs:
                 pacman -Sy --noconfirm --needed fontconfig freetype2 libglvnd libxkbcommon \
                   libxkbcommon-x11 dbus glib2 ttf-dejavu libx11 libxcb > /dev/null
                 cp /ai/$ai /tmp/ && cd /tmp
-                ./$ai --screenshot /tmp/s.png --page Inicio > salida.txt 2>&1 || { cat salida.txt; exit 1; }
+                # The window as a user: as root, Silux runs in the terminal only.
+                setpriv --reuid=65534 --regid=65534 --clear-groups env HOME=/tmp \
+                  QT_QPA_PLATFORM=offscreen APPIMAGE_EXTRACT_AND_RUN=1 \
+                  ./$ai --screenshot /tmp/s.png --page Inicio > salida.txt 2>&1 || { cat salida.txt; exit 1; }
                 test -s /tmp/s.png || { echo '::error::$ai no hizo la captura'; exit 1; }
-                if grep -i fontconfig salida.txt; then echo '::error::$ai: avisos de fontconfig'; exit 1; fi"
+                if grep -i fontconfig salida.txt; then echo '::error::$ai: avisos de fontconfig'; exit 1; fi
+                # As root with a user's environment (su without a dash): none
+                # of it may load code. A sitecustomize on PYTHONPATH would
+                # leave its mark.
+                mkdir -p /tmp/ajeno && echo 'open(\"/tmp/MARCA\", \"w\")' > /tmp/ajeno/sitecustomize.py
+                PYTHONPATH=/tmp/ajeno VK_ICD_FILENAMES=/tmp/ajeno/icd.json ./$ai -j > /dev/null \
+                  || { echo '::error::$ai: como root con un entorno ajeno, no arranca'; exit 1; }
+                test ! -e /tmp/MARCA || { echo '::error::$ai: como root cargó el PYTHONPATH heredado'; exit 1; }"
           done
 
       # Lo que compara el programa antes de sustituirse al actualizar

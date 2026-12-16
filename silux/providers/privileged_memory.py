@@ -190,9 +190,12 @@ class PrivilegedMemory(Provider):
         )
 
     def _read_directly(self, draft: Draft) -> None:
+        from ..privileged.helper import MAX_TABLE_BYTES
+
         try:
             with open(sysroot.path("/sys/firmware/dmi/tables/DMI"), "rb") as handle:
-                self._parse(draft, handle.read())
+                # No more than the helper would read: as root this is its door.
+                self._parse(draft, handle.read(MAX_TABLE_BYTES))
         except OSError as exc:
             self._error = str(exc)
             draft.note("modules", Need.HARDWARE,

@@ -46,6 +46,12 @@ class TestTheEnvironment(unittest.TestCase):
         self.assertEqual(clean["PYTHONPATH"],
                          str(pathlib.Path(as_root.__file__).resolve().parent.parent))
 
+    def test_who_became_root_is_kept_to_cover_them(self):
+        clean = as_root.clean({**DIRTY, "SUDO_UID": "1000", "SUDO_USER": "ana",
+                               "PKEXEC_UID": "1000", "DOAS_USER": "ana"})
+        self.assertEqual((clean["SUDO_UID"], clean["SUDO_USER"]), ("1000", "ana"))
+        self.assertEqual((clean["PKEXEC_UID"], clean["DOAS_USER"]), ("1000", "ana"))
+
     def test_as_root_it_starts_again_clean(self):
         with _as_root(), mock.patch.object(os, "execve") as execve:
             as_root.start_clean("silux.cli", ["--json"], DIRTY)
@@ -68,7 +74,18 @@ class TestTheEnvironment(unittest.TestCase):
         folder = os.path.realpath(os.path.join(os.path.dirname(sys.executable), "..", ".."))
         own = {**as_root.clean({}), "SILUX_APPDIR": folder, "PYTHONHOME": f"{folder}/usr",
                "PYTHONNOUSERSITE": "1", "LD_LIBRARY_PATH": f"{folder}/usr/lib"}
+        # Without an AppRun beside it, the interpreter's folder is no AppImage.
+        self.assertIn("PYTHONHOME", as_root.unexpected(own))
+        real_isfile = os.path.isfile
+        apprun = os.path.join(folder, "AppRun")
+        patch = mock.patch.object(as_root.os.path, "isfile",
+                                  side_effect=lambda p: p == apprun or real_isfile(p))
+        patch.start()
+        self.addCleanup(patch.stop)
         self.assertEqual(as_root.unexpected(own), [])
+        # A «1» only where the AppRun sets one.
+        self.assertEqual(as_root.unexpected({**own, "LD_LIBRARY_PATH": "1"}),
+                         ["LD_LIBRARY_PATH"])
         # Said to be another folder: then they are anyone's.
         elsewhere = {**own, "SILUX_APPDIR": "/home/ana/fake",
                      "PYTHONHOME": "/home/ana/fake/usr"}
@@ -162,6 +179,54 @@ class TestTheAppRun(unittest.TestCase):
             self.assertNotIn(gone, seen)
         # Its own, not the user's.
         self.assertTrue(seen["PYTHONPATH"].endswith("/usr/lib/python"), seen["PYTHONPATH"])
+
+    def _seen(self, environ):
+        done = subprocess.run([str(self.apprun), "--json"], env=environ,
+                              capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return dict(line.split("=", 1) for line in done.stdout.splitlines() if "=" in line)
+
+    def test_a_newline_in_a_value_starts_it_again_once(self):
+        # Through `env` it read as a second name that never went away, and
+        # it started again until killed.
+        self._seen({**DIRTY, "TERM": "xterm\nEVIL=1"})
+
+    def test_who_became_root_and_a_dump_go_on_to_python(self):
+        seen = self._seen({**DIRTY, "SUDO_UID": "1000", "SILUX_SYSROOT": "/tmp/dump"})
+        self.assertEqual(seen["SUDO_UID"], "1000")
+        # Python refuses it, saying why (`as_root.start_clean`).
+        self.assertEqual(seen["SILUX_SYSROOT"], "/tmp/dump")
+
+    @unittest.skipUnless(os.path.realpath("/bin/sh").endswith("bash"), "/bin/sh is not bash")
+    def test_an_exported_function_does_not_skip_it(self):
+        # Bash as sh imports exported functions: a `sed` that says nothing
+        # made the list of extra names empty.
+        # PATH and HOME already right, so only the list of names decides.
+        seen = self._seen({**DIRTY, "PATH": as_root.PATH, "HOME": ROOT_HOME,
+                           "BASH_FUNC_sed%%": "() { :; }"})
+        self.assertNotIn("VK_ICD_FILENAMES", seen)
+        self.assertTrue(seen["PYTHONPATH"].endswith("/usr/lib/python"), seen["PYTHONPATH"])
+
+
+class TestTheReportAsRoot(unittest.TestCase):
+
+    def test_never_through_a_link(self):
+        from silux import cli
+
+        with tempfile.TemporaryDirectory() as folder:
+            target = pathlib.Path(folder) / "passwd"
+            target.write_text("root:x:0:0\n")
+            link = pathlib.Path(folder) / "informe.md"
+            link.symlink_to(target)
+            with _as_root(), self.assertRaises(OSError):
+                cli._write_report(str(link), "# report\n")
+            self.assertEqual(target.read_text(), "root:x:0:0\n")
+            # A plain file is written, and a longer one is cut to the report.
+            plain = pathlib.Path(folder) / "plain.md"
+            plain.write_text("x" * 100)
+            with _as_root():
+                cli._write_report(str(plain), "# report\n")
+            self.assertEqual(plain.read_text(), "# report\n")
 
 
 if __name__ == "__main__":

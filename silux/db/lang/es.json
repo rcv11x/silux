@@ -388,7 +388,6 @@
   "cli.send.interrupted": "Envío interrumpido: puede que haya llegado o no. El informe sigue en {path}; para enviarlo otra vez: --send {path}. Si ya había llegado, el servidor te dará el mismo número.",
   "cli.send.noterminal": "--send pregunta antes de enviar, y aquí no hay una terminal para contestar. No se ha enviado nada.",
   "cli.send.question": "¿Enviarlo al autor de Silux? [y/N] ",
-  "cli.send.root": "Como administrador, --send todavía no envía nada. Ejecútalo con tu usuario.",
   "cli.send.sent": "Enviado. Su número es {id}. La copia que hizo Silux para enviarlo se ha borrado.",
   "cli.send.sent.file": "Enviado. Su número es {id}.",
   "cli.send.written": "El informe está en {path}. Léelo antes de enviarlo, por ejemplo con: less {path}",
