@@ -113,6 +113,29 @@ class TestTheBigView(_ViewTest):
         checked = sheet.split("QPushButton#Pill:checked")[1].split("}")[0]
         self.assertIn(palette.accent_wash, checked)
 
+    def test_the_pills_are_as_small_as_the_title(self):
+        """Decided by the author on 16 December: beside the title the pills
+        looked big; less tall, in the title's letter."""
+        heading = self.view.header._title
+        for pill in self.view._pills.buttons():
+            with self.subTest(pill=pill.text()):
+                self.assertEqual(pill.fontMetrics().height(), heading.fontMetrics().height())
+                self.assertLessEqual(pill.height(), heading.sizeHint().height() + 6)
+
+    def test_the_figures_drawn_are_the_scale_s_alone(self):
+        """Decided by the author on 16 December: the lowest and the highest
+        at the left went, as the line under the curve says them."""
+        from silux.ui.history_view import value_marks
+
+        drawn = []
+        formatter = self.view.plot._formatter
+        self.view.plot._formatter = lambda value: drawn.append(value) or formatter(value)
+        self.pill("history.span.4h").click()
+        self.view.plot.grab()
+        low, high = self.view.plot._range()
+        self.assertEqual(sorted(set(drawn)),
+                         [value for value in value_marks(low, high) if low <= value <= high])
+
     def test_a_scale_says_what_the_height_is(self):
         """A rise of 0.3 GHz looked like a huge peak with no scale to read
         it by: three or four round values, with their lines."""

@@ -266,7 +266,8 @@ class HistoryPlot(QWidget):
 
         # The scale: a few round values with their lines, so a rise of a few
         # tenths isn't read as a peak for want of knowing what the height is.
-        # Their figures at the right; the real extremes go at the left.
+        # Their figures at the right; the real extremes are in the line
+        # under the curve.
         scale = [value for value in value_marks(low, high) if low <= value <= high]
         painter.setPen(QPen(QColor(p.line_soft), 1))
         for value in scale:
@@ -318,15 +319,6 @@ class HistoryPlot(QWidget):
             if len(run) == 1:
                 painter.setBrush(accent)
                 painter.drawEllipse(QPointF(self._x(run[0].at, area), y(run[0].mean)), 2, 2)
-
-        # The real extremes, at their height: never the room around them.
-        lowest, highest = self._extremes()
-        painter.setPen(QColor(p.muted))
-        ascent = painter.fontMetrics().ascent()
-        painter.drawText(QPointF(area.left() + 4, max(area.top() + ascent, y(highest) - 3)),
-                         self._formatter(highest))
-        painter.drawText(QPointF(area.left() + 4, min(area.bottom() - 4, y(lowest) + ascent + 3)),
-                         self._formatter(lowest))
 
         if self._hover is not None:
             self._paint_hover(painter, area)
@@ -491,6 +483,10 @@ class HistoryView(QDialog):
         for span in SPANS:
             button = QPushButton(_(SPAN_KEYS[span]))
             button.setObjectName("Pill")
+            # As tall as its letter and a little air: Qt's button keeps a
+            # height of its own whatever the style sheet's padding.
+            button.ensurePolished()
+            button.setFixedHeight(button.fontMetrics().height() + 6)
             button.setCheckable(True)
             button.setChecked(span is None)
             self._pills.addButton(button)
