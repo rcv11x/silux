@@ -562,6 +562,44 @@ class TestTheCap(StoreTest):
         self.assertLessEqual(len(self.rows("minutes")), 20)
 
 
+class TestKeyedByTime(StoreTest):
+    """Decided by the author on 16 December, after measuring it: keyed by
+    series, each batch rewrote a page per series; by time, 38 MB a day for
+    60 series where it was 161, reads of a week at 30 ms."""
+
+    def keys(self, table: str) -> list[str]:
+        with sqlite3.connect(self.folder / FILE_NAME) as connection:
+            info = connection.execute(f"PRAGMA table_info({table})").fetchall()
+        return [name for _cid, name, *_rest, pk in sorted(info, key=lambda row: row[-1]) if pk]
+
+    def test_the_minutes_and_the_hours(self):
+        self.store().close()
+        for table in ("minutes", "hours"):
+            with self.subTest(table=table):
+                self.assertEqual(self.keys(table), ["t", "series"])
+
+    def test_a_version_3_file_keeps_its_rows(self):
+        store = self.store()
+        for second in range(180):
+            store.record("cpu/usage", "%", float(second % 60), NOW - 180 + second)
+        store.close()
+        before = self.rows("minutes")
+        # The same rows as version 3 kept them, keyed by series.
+        with sqlite3.connect(self.folder / FILE_NAME) as connection:
+            for table in ("minutes", "hours"):
+                connection.execute(f"ALTER TABLE {table} RENAME TO {table}_new")
+                connection.execute(f"""CREATE TABLE {table} (series INTEGER NOT NULL,
+                    t INTEGER NOT NULL, low REAL NOT NULL, mean REAL NOT NULL,
+                    high REAL NOT NULL, n INTEGER NOT NULL,
+                    PRIMARY KEY (series, t)) WITHOUT ROWID""")
+                connection.execute(f"INSERT INTO {table} SELECT * FROM {table}_new")
+                connection.execute(f"DROP TABLE {table}_new")
+            connection.execute("PRAGMA user_version = 3")
+        self.store().close()
+        self.assertEqual(self.keys("minutes"), ["t", "series"])
+        self.assertEqual(self.rows("minutes"), before)
+
+
 class TestClearingIt(StoreTest):
 
     def test_everything_goes_and_it_keeps_writing(self):
