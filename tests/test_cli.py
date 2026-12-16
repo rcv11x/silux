@@ -75,14 +75,11 @@ class TestLaAyudaDeLaVentana(unittest.TestCase):
         self.assertIn("issues", texto)
 
     def test_options_in_english_only(self):
-        try:
-            from silux.ui import app
-        except ImportError:                              # pragma: no cover
-            self.skipTest("sin PySide6")
-        parser = app.build_parser()
+        from silux import options
+        parser = options.window_parser()
         english = parser.parse_args(["--anonymous", "--font-scale", "large", "--page", "CPU"])
         self.assertTrue(english.anonymous)
-        self.assertEqual(app.TAMANOS_DE_LETRA[english.font_scale], "grande")
+        self.assertEqual(options.FONT_SCALES[english.font_scale], "grande")
         for spanish in (["--anonimo"], ["--letra", "large"], ["--pagina", "CPU"],
                         ["--captura", "a.png"], ["--font-scale", "grande"], ["--ayuda"]):
             with self.subTest(argv=spanish), mock.patch("sys.stdout", io.StringIO()), \

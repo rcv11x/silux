@@ -86,7 +86,6 @@ from ..settings import Preferences
 from ..tracking import Tracker
 from . import icons, qt_translations, theme
 from .pages.battery import BatteryPage
-from .pages.benchmarks import TABS as BENCHMARK_TABS
 from .pages.benchmarks import BenchmarksPage
 from .pages.board import BoardPage
 from .pages.caches import CachesPage
@@ -2554,45 +2553,12 @@ def _callar_el_portal() -> None:
     qInstallMessageHandler(filtro)
 
 
-def build_parser():
-    """The window's options, in English only.
-
-    Aparte de `build_app` para poder leerlas sin crear la aplicación. Los
-    textos salen del idioma que haya puesto quien llama.
-    """
-    from ..options import Parser, epilog_for_terminal, how_to_call
-
-    ventana, _terminal = how_to_call()
-    parser = Parser(prog=ventana, description=_("gui.description"),
-                    epilog=epilog_for_terminal())
-    parser.add_argument("--interval", type=float, metavar=_("cli.metavar.seconds"),
-                        help=_("gui.opt.interval"))
-    parser.add_argument("--dark", action="store_true", help=_("gui.opt.dark"))
-    parser.add_argument("--light", action="store_true", help=_("gui.opt.light"))
-    parser.add_argument("--compact", action="store_true", help=_("gui.opt.compact"))
-    parser.add_argument("--accent", choices=prefs_module.ACCENTS, help=_("gui.opt.accent"))
-    parser.add_argument("--font-scale", metavar=_("gui.metavar.size"),
-                        choices=tuple(TAMANOS_DE_LETRA),
-                        help=_("gui.opt.fontscale"))
-    parser.add_argument("--size", metavar=_("gui.metavar.window"), help=_("gui.opt.size"))
-    parser.add_argument("--anonymous", action="store_true", help=_("gui.opt.anonymous"))
-    parser.add_argument("--screenshot", metavar=_("cli.metavar.file"),
-                        help=_("gui.opt.screenshot"))
-    parser.add_argument("--samples", type=int, metavar="N",
-                        help=_("gui.opt.samples"))
-    parser.add_argument("--page", metavar=_("gui.metavar.page"), help=_("gui.opt.page"))
-    parser.add_argument("--tab", choices=[key for key, _name in BENCHMARK_TABS],
-                        help=_("gui.opt.tab"))
-    parser.add_argument("--welcome", type=int, choices=(1, 2, 3), metavar="N",
-                        help=_("gui.opt.welcome"))
-    return parser
-
-
 def build_app(argv: Optional[list[str]] = None) -> tuple[QApplication, MainWindow, argparse.Namespace]:
     # The help and the options' errors are read in a terminal: in its
     # language. The window, in the one chosen.
     i18n.set_language(i18n.TERMINAL)
-    parser = build_parser()
+    from ..options import FONT_SCALES, window_parser
+    parser = window_parser()
     args = parser.parse_args(argv)
     from ..options import window_clash
     if clash := window_clash(args):
@@ -2613,7 +2579,7 @@ def build_app(argv: Optional[list[str]] = None) -> tuple[QApplication, MainWindo
     if args.accent:
         prefs = replace(prefs, accent=args.accent)
     if args.font_scale:
-        prefs = replace(prefs, font_scale=TAMANOS_DE_LETRA[args.font_scale])
+        prefs = replace(prefs, font_scale=FONT_SCALES[args.font_scale])
     if args.size and "x" in args.size:
         width, _sep, height = args.size.partition("x")
         if width.isdigit() and height.isdigit():
@@ -2658,11 +2624,6 @@ def build_app(argv: Optional[list[str]] = None) -> tuple[QApplication, MainWindo
 
 # Cuántas muestras se toman antes de una captura si no se dice otra cosa.
 MUESTRAS_DE_CAPTURA = 10
-
-# The font sizes `--font-scale` takes, in English like the options, and the
-# value the preferences keep for each.
-TAMANOS_DE_LETRA = {"normal": "normal", "large": "grande", "larger": "mayor",
-                    "largest": "máximo"}
 
 
 def _anonimizador(activo: bool):

@@ -28,9 +28,9 @@ def shown(parser) -> set[str]:
 class TestOptionNamesInTexts(unittest.TestCase):
 
     def test_every_option_named_is_in_the_help(self):
-        from silux.ui import app
+        from silux import options
 
-        known = shown(cli.build_parser()) | shown(app.build_parser()) | APPIMAGE_OPTIONS
+        known = shown(cli.build_parser()) | shown(options.window_parser()) | APPIMAGE_OPTIONS
         for language in ("es", "en"):
             texts = json.loads((LANG / f"{language}.json").read_text(encoding="utf-8"))
             for key, text in texts.items():

@@ -942,10 +942,10 @@ class TestTheRestOfTheWindow(unittest.TestCase):
             self.assertIn(_("memory.lasttest.open"), texts(window.memory_page))
 
     def test_the_tab_can_be_asked_for_from_the_command_line(self):
-        from silux.ui.app import build_parser
+        from silux.options import window_parser
 
-        self.assertEqual(build_parser().parse_args(["--tab", "memory"]).tab, "memory")
-        self.assertEqual(build_parser().parse_args(["--tab", "cpu"]).tab, "cpu")
+        self.assertEqual(window_parser().parse_args(["--tab", "memory"]).tab, "memory")
+        self.assertEqual(window_parser().parse_args(["--tab", "cpu"]).tab, "cpu")
 
 
 if __name__ == "__main__":

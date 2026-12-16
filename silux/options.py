@@ -28,6 +28,12 @@ WINDOW_OPTIONS = frozenset((
     "--anonymous", "--screenshot", "--samples", "--page", "--tab", "--welcome"))
 # What every `Parser` has, the window's and the terminal's.
 HELP_OPTIONS = frozenset(("-h", "--help"))
+# The font sizes `--font-scale` takes, in English like the options, and the
+# value the preferences keep for each.
+FONT_SCALES = {"normal": "normal", "large": "grande", "larger": "mayor", "largest": "máximo"}
+# The Performance tabs `--tab` opens: the keys of `ui.pages.benchmarks.TABS`,
+# written here because that module loads Qt. A test keeps them equal.
+BENCHMARK_TABS = ("cpu", "memory", "disk")
 
 
 class _Format(argparse.RawDescriptionHelpFormatter):
@@ -53,6 +59,37 @@ class Parser(argparse.ArgumentParser):
         stays as argparse wrote it."""
         self.print_usage(sys.stderr)
         self.exit(2, f"{self.prog}: {_('cli.error')}: {message}\n")
+
+
+def window_parser() -> Parser:
+    """The window's options, in English only.
+
+    Here and not in `ui/app.py` so they can be read without Qt. The texts
+    are in the language the caller set.
+    """
+    from .settings import ACCENTS
+
+    window, _terminal = how_to_call()
+    parser = Parser(prog=window, description=_("gui.description"),
+                    epilog=epilog_for_terminal())
+    parser.add_argument("--interval", type=float, metavar=_("cli.metavar.seconds"),
+                        help=_("gui.opt.interval"))
+    parser.add_argument("--dark", action="store_true", help=_("gui.opt.dark"))
+    parser.add_argument("--light", action="store_true", help=_("gui.opt.light"))
+    parser.add_argument("--compact", action="store_true", help=_("gui.opt.compact"))
+    parser.add_argument("--accent", choices=ACCENTS, help=_("gui.opt.accent"))
+    parser.add_argument("--font-scale", metavar=_("gui.metavar.size"),
+                        choices=tuple(FONT_SCALES), help=_("gui.opt.fontscale"))
+    parser.add_argument("--size", metavar=_("gui.metavar.window"), help=_("gui.opt.size"))
+    parser.add_argument("--anonymous", action="store_true", help=_("gui.opt.anonymous"))
+    parser.add_argument("--screenshot", metavar=_("cli.metavar.file"),
+                        help=_("gui.opt.screenshot"))
+    parser.add_argument("--samples", type=int, metavar="N", help=_("gui.opt.samples"))
+    parser.add_argument("--page", metavar=_("gui.metavar.page"), help=_("gui.opt.page"))
+    parser.add_argument("--tab", choices=BENCHMARK_TABS, help=_("gui.opt.tab"))
+    parser.add_argument("--welcome", type=int, choices=(1, 2, 3), metavar="N",
+                        help=_("gui.opt.welcome"))
+    return parser
 
 
 def terminal_options() -> frozenset[str]:

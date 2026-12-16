@@ -93,11 +93,8 @@ class TestTheTerminalsCombinations(unittest.TestCase):
 class TestTheWindowsCombinations(unittest.TestCase):
 
     def _parsed(self, argv):
-        try:
-            from silux.ui import app
-        except ImportError:                              # pragma: no cover
-            self.skipTest("without PySide6")
-        return app.build_parser().parse_args(argv)
+        from silux import options
+        return options.window_parser().parse_args(argv)
 
     def test_what_doesnt_go_together(self):
         for argv, named in ((["--dark", "--light"], "--light"),

@@ -73,10 +73,25 @@ class TestTheOptionsDecideFirst(unittest.TestCase):
         return code, terminal, window, err.getvalue()
 
     def test_the_window_options_are_the_windows(self):
-        from silux.ui import app
-        parser = app.build_parser()
+        parser = options.window_parser()
         written = {s for a in parser._actions for s in a.option_strings}
         self.assertEqual(written, options.WINDOW_OPTIONS | options.HELP_OPTIONS)
+
+    def test_the_tabs_are_the_performance_pages(self):
+        try:
+            from silux.ui.pages import benchmarks
+        except ImportError:                              # pragma: no cover
+            self.skipTest("without PySide6")
+        self.assertEqual(options.BENCHMARK_TABS, tuple(key for key, _name in benchmarks.TABS))
+
+    def test_the_window_parser_loads_no_qt(self):
+        code = ("import sys\n"
+                "from silux import options\n"
+                "options.window_parser().parse_args(['--dark', '--tab', 'disk'])\n"
+                "print('QT' if any(m.startswith('PySide6') for m in sys.modules) else 'NOQT')\n")
+        done = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True,
+                              text=True, timeout=60)
+        self.assertEqual(done.stdout.strip(), "NOQT", done.stderr)
 
     def test_a_window_option_with_no_display_is_the_windows(self):
         """`--page` with no display went to the terminal, which said
