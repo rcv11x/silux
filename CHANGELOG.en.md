@@ -8,8 +8,13 @@ versions in Spanish.
 
 ## Unreleased
 
+### 🚀 Highlights
+
+- Chart history: Silux keeps what the charts show so you can look back, up to a year. Click a chart to open a larger view, with ranges from 15 minutes to 7 days: drag to go back, and use the scroll wheel to zoom in or out. Scrolling over a small chart shows the last 5, 15 or 30 minutes. It keeps every second while Silux is open, every minute for a week and every hour for a year. It takes little space, never more than its cap: 64 MiB, or up to 128 on machines with many series. Settings can shorten it, clear it or turn it off
+
 ### ✨ Improved
 
+- CPU: «Show all (N)», beside the instruction list, shows every one the processor reports. It used to be in Settings
 - Terminal: `--send` sends the anonymous report without opening the window, for servers with no screen. It tells you where it saved it and asks before sending
 - Terminal: now always in English; the Spanish options (`--informe`, `--captura`…) no longer work. The report still follows the language in Settings
 - Terminal: `--only` to show just some sections, and `--get` to print a single value for scripts
