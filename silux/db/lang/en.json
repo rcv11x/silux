@@ -344,7 +344,7 @@
   "cli.opt.cputest.seconds": "with --cpu-test, how long it runs (a minute by default)",
   "cli.opt.cputest.threads": "with --cpu-test, on every thread (\"all\") or on one (\"one\")",
   "cli.opt.dbinfo": "show where the CPU database comes from",
-  "cli.opt.get": "print one value by its JSON path (board.name, gpus.0.name), as is, for scripts; can be repeated",
+  "cli.opt.get": "print one value by its JSON path (board.name, gpus.0.name), as is, for scripts; can be repeated. A path that isn't a value lists what's inside it",
   "cli.opt.ids": "keep in the report what identifies the computer: name, addresses and serial numbers",
   "cli.opt.json": "everything as JSON, for other programs",
   "cli.opt.nocolor": "no colors; NO_COLOR set in the environment does the same",

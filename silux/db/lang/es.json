@@ -344,7 +344,7 @@
   "cli.opt.cputest.seconds": "con --cpu-test, cuánto dura (de serie, un minuto)",
   "cli.opt.cputest.threads": "con --cpu-test, en todos los hilos («all») o en uno («one»)",
   "cli.opt.dbinfo": "dice de dónde sale la base de datos de procesadores",
-  "cli.opt.get": "escribe un solo dato por su ruta en el JSON (board.name, gpus.0.name), tal cual, para guiones; se puede repetir",
+  "cli.opt.get": "escribe un solo dato por su ruta en el JSON (board.name, gpus.0.name), tal cual, para guiones; se puede repetir. Una ruta que no es un dato lista lo que tiene dentro",
   "cli.opt.ids": "deja en el informe lo que identifica al equipo: nombre, direcciones y números de serie",
   "cli.opt.json": "todo en JSON, para otros programas",
   "cli.opt.nocolor": "sin colores; NO_COLOR en el entorno hace lo mismo",

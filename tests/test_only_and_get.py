@@ -83,10 +83,14 @@ class TestGet(unittest.TestCase):
         self.assertIn("7900 XTX", name)
         self.assertEqual(cores, "8")
 
-    def test_an_object_as_json(self):
+    def test_a_path_that_is_not_a_value_lists_what_is_inside(self):
+        # Each by the path to ask for, so the next --get is a copy away.
         code, out, _err = _run(["--get", "board"])
         self.assertEqual(code, 0)
-        self.assertEqual(json.loads(out)["name"], "B650M AORUS ELITE AX")
+        self.assertIn("board.name", out.splitlines())
+        self.assertIn("board.vendor", out.splitlines())
+        code, out, _err = _run(["--get", "gpus"])
+        self.assertEqual((code, out.splitlines()[0]), (0, "gpus.0"))
 
     def test_a_key_that_does_not_exist(self):
         code, out, err = _run(["--get", "board.model"])

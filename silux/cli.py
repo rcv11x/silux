@@ -1190,13 +1190,18 @@ def got(snapshot: Snapshot, paths: list[str], identifiers: bool) -> tuple[list[s
                 return [], _("cli.get.missing" if walked else "cli.get.missing.top").format(
                     part=part, path=".".join(walked), there=", ".join(there) or render.DASH)
             walked.append(part)
-        values.append(_shown_value(current))
+        if isinstance(current, (dict, list)):
+            # Not a value: what is inside it, each by the path to ask for.
+            keys = current if isinstance(current, dict) else range(len(current))
+            values.append("\n".join(f"{path}.{key}" for key in keys))
+        else:
+            values.append(_shown_value(current))
     return values, ""
 
 
 def _shown_value(value) -> str:
     """A datum as a script reads it: a text as it is, nothing as an empty
-    line, a number as a number, the rest as JSON."""
+    line, a number or a truth as JSON writes it."""
     if value is None:
         return ""
     if isinstance(value, str):
