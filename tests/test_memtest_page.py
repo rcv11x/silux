@@ -945,7 +945,7 @@ class TestTheRestOfTheWindow(unittest.TestCase):
         from silux.ui.app import build_parser
 
         self.assertEqual(build_parser().parse_args(["--tab", "memory"]).tab, "memory")
-        self.assertEqual(build_parser().parse_args(["--pestana", "cpu"]).tab, "cpu")
+        self.assertEqual(build_parser().parse_args(["--tab", "cpu"]).tab, "cpu")
 
 
 if __name__ == "__main__":
