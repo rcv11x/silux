@@ -2,10 +2,11 @@
 
 «BIOS de video», «Memoria de video», «Uso del motor de video»: the
 interface is in the Spanish of Spain that reads well in Latin America
-(AGENTS.md, «Language»), and there it is «vídeo». The English says
-«color», as the terminal's help does («Accent colour» and «Colour and
-HDR» were left in the window). A word added here is looked for whole, in
-every text of its language, in any case.
+(AGENTS.md, «Language»), and there it is «vídeo». The English is
+American, as the terminal's help is: «color», «virtualization»
+(«Accent colour» and «Virtualisation» were left in the window). A word
+added here is looked for whole, in every text of its language, in any
+case.
 """
 
 import json
@@ -16,7 +17,12 @@ import unittest
 LANG = pathlib.Path(__file__).resolve().parent.parent / "silux" / "db" / "lang"
 # For each language, the word as it must not be written, and as it is.
 SPELLING = {"es": {"video": "vídeo", "videos": "vídeos"},
-            "en": {"colour": "color", "colours": "colors"}}
+            "en": {"colour": "color", "colours": "colors", "recognise": "recognize",
+                   "virtualisation": "virtualization", "authorisation": "authorization",
+                   "authorised": "authorized", "summarising": "summarizing",
+                   "cancelled": "canceled", "cancelling": "canceling",
+                   "licence": "license", "licences": "licenses", "favoured": "favored",
+                   "grey": "gray"}}
 
 
 class TestTheSpelling(unittest.TestCase):
