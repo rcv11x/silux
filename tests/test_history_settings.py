@@ -55,6 +55,14 @@ class TestThePreferences(unittest.TestCase):
                          .history_hours_days, 365)
         self.assertEqual(Preferences(history_hours_days=0).normalized().history_keeps["hours"], 0)
 
+    def test_a_damaged_span_below_zero_is_the_default(self):
+        """A hand-edited or damaged -1 was taken for «none», and the next
+        sweep deleted a year of hours."""
+        prefs = Preferences(history_seconds_hours=-6, history_minutes_days="-1",
+                            history_hours_days=-365).normalized()
+        self.assertEqual((prefs.history_seconds_hours, prefs.history_minutes_days,
+                          prefs.history_hours_days), (6, 7, 365))
+
     def test_none_offered_overflows_the_cap_alone(self):
         # 29 series (this machine's): 24 h of seconds took 107 MB, 30 days
         # of minutes 54, against a cap of 64 (the reviewer's measure).

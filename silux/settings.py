@@ -173,15 +173,18 @@ HISTORY_HOURS_DAYS = (0, 30, 90, 365)
 
 
 def _one_of(setting_value: Any, allowed: tuple[int, ...], default: int) -> int:
-    """One of the choices offered: the default for what isn't a number, and
-    for a number not offered, the next one up (the longest past them all).
-    A hand-edited 12 hours, or a choice of a later Silux, isn't shortened
-    into deleting what it kept."""
+    """One of the choices offered: the default for what isn't a number or
+    is below zero, and for a number not offered, the next one up (the
+    longest past them all). A hand-edited 12 hours, or a choice of a later
+    Silux, isn't shortened into deleting what it kept; a damaged -1 isn't
+    taken for «none», which deleted a year of hours."""
     if isinstance(setting_value, bool):
         return default
     try:
         value = int(setting_value)
     except (TypeError, ValueError, OverflowError):
+        return default
+    if value < 0:
         return default
     return next((choice for choice in sorted(allowed) if choice >= value), max(allowed))
 
