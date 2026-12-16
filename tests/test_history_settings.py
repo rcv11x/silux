@@ -375,13 +375,38 @@ class TestTheEnglishWords(unittest.TestCase):
                          "año. Si lo apagas, solo verás lo que pasa en vivo; lo ya guardado se "
                          "queda hasta que lo borres.")
         self.assertEqual(_("settings.history.seconds.help"),
-                         "Solo mientras Silux está abierto: al cerrarlo, lo de antes se ve "
-                         "minuto a minuto.")
+                         "Lo que ves en «En vivo» y en los tramos cortos. Solo mientras Silux "
+                         "está abierto: al cerrarlo, lo de antes se ve minuto a minuto.")
         for language in ("es", "en"):
             i18n.set_language(language)
             with self.subTest(language=language):
                 self.assertNotIn(_("settings.history.cut.seconds"),
                                  _("settings.history.size.help"))
+
+    def test_each_tier_names_the_ranges_it_shows(self):
+        """Asked by the author on 16 December: titles ending in «durante»
+        read cut short, and «con la rueda» didn't say which wheel nor
+        where. Each tier's help names the big view's ranges it shows, as
+        their buttons read; English quotes them as the rest of the English
+        texts do."""
+        from silux import i18n
+
+        self.addCleanup(i18n.set_language, i18n.current())
+        i18n.set_language("es")
+        self.assertEqual([_(f"settings.history.{tier}") for tier in ("seconds", "minutes", "hours")],
+                         ["Detalle por segundo", "Detalle por minuto", "Detalle por hora"])
+        for language, (open_quote, close_quote) in (("es", "«»"), ("en", "“”")):
+            i18n.set_language(language)
+            with self.subTest(language=language):
+                def quoted(key):
+                    return f"{open_quote}{_(key)}{close_quote}"
+
+                self.assertIn(quoted("history.span.live"), _("settings.history.seconds.help"))
+                for span in ("history.span.24h", "history.span.7d"):
+                    self.assertIn(quoted(span), _("settings.history.minutes.help"))
+                if language == "en":
+                    for tier in ("seconds", "minutes", "hours"):
+                        self.assertNotIn("«", _(f"settings.history.{tier}.help"))
 
 
 if __name__ == "__main__":
