@@ -341,11 +341,10 @@ class HistoryStore:
 
     def set_on_battery(self, on_battery: bool) -> None:
         """The machine runs on its battery (the window, from each sample):
-        a batch every ten minutes. The writer is woken on a change, to wait
-        the new interval from now."""
-        if on_battery != self._on_battery:
-            self._on_battery = on_battery
-            self._wake.set()
+        a batch every ten minutes, from the next wait on. Never a batch of
+        its own: a charger that comes and goes would make one every few
+        seconds."""
+        self._on_battery = on_battery
 
     # -- opening --------------------------------------------------------------
 
