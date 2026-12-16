@@ -36,6 +36,26 @@ class TestTheIoctls(unittest.TestCase):
         self.assertEqual(drmmode.CONNECTOR_TYPES[11], "HDMI-A")
         self.assertEqual(drmmode.CONNECTOR_TYPES[14], "eDP")
 
+    def test_the_monitor_is_not_probed_again(self):
+        # count_modes 0 is the kernel's «probe it now» (drm_mode_getconnector):
+        # the monitor's EDID read again, by the display's master or by
+        # anyone before Linux 5.18. Room for one mode is a plain question.
+        asked = []
+
+        def ioctl(_descriptor, request, structure):
+            if request == drmmode.GETRESOURCES:
+                structure.count_connectors = 2
+            elif request == drmmode.GETCONNECTOR:
+                asked.append((structure.count_modes, structure.modes_ptr))
+            return 0
+
+        with mock.patch.object(drmmode.fcntl, "ioctl", side_effect=ioctl):
+            drmmode._modes(3)
+        self.assertEqual(len(asked), 2)
+        for count_modes, modes_ptr in asked:
+            self.assertEqual(count_modes, 1)
+            self.assertNotEqual(modes_ptr, 0)
+
     def test_the_refresh_from_the_pixel_clock(self):
         mode = drmmode._ModeInfo(clock=148500, htotal=2200, vtotal=1125, vrefresh=60)
         self.assertEqual(drmmode._refresh(mode), 60.0)
