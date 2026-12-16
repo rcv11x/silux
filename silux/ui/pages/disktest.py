@@ -415,8 +415,9 @@ class TestRows(QWidget):
 
     BAR = 20
     # The air between columns, and with no room for the bars: they go, and
-    # their empty columns would still take it.
-    GAP, NARROW_GAP = 14, 6
+    # their empty columns would still take it, twice between a name and its
+    # figure (8 px with the narrow one).
+    GAP, NARROW_GAP = 14, 4
 
     def __init__(self, palette: Palette, parent=None):
         super().__init__(parent)
