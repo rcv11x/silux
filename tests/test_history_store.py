@@ -500,6 +500,23 @@ class TestItNeverBreaksSilux(StoreTest):
             self.assertFalse(store.flush_now())
         self.assertFalse((self.folder / history_store.DAMAGED_MARK).exists())
 
+    def test_a_locked_file_is_not_a_damaged_one(self):
+        """Any error at the start was taken for damage: a backup holding the
+        file, or a network folder's I/O error, set the whole history aside,
+        a new copy at each start."""
+        store = self.store()
+        store.record("cpu/usage", "%", 1.0, NOW - 5)
+        store.close()
+        for error in ("database is locked", "disk I/O error"):
+            with self.subTest(error=error), mock.patch.object(
+                    HistoryStore, "_version", side_effect=sqlite3.OperationalError(error)):
+                failed = HistoryStore(self.folder, clock=self.clock)
+                failed.close()
+                self.assertEqual(failed.mode, "off")
+        self.assertEqual([path.name for path in self.folder.iterdir()
+                          if ".roto" in path.name], [])
+        self.assertEqual(len(self.rows("seconds")), 1)
+
     def test_what_still_reads_is_rescued_before_setting_it_aside(self):
         """Decided on 14 December: before a damaged file is set aside, what
         can still be read of it is saved, table by table."""
