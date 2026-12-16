@@ -23,7 +23,9 @@ memory. This keeps it in an SQLite file in the data folder
 - **A gap stays a gap**: nothing is filled in or interpolated. A stretch with
   no point has no row.
 - **Nothing private**: a series is the charts' key ("cpu/usage",
-  "disk:sda/read") and its base unit, never a serial number or an address.
+  "disk:sda/read") and its base unit, never a serial number or an address:
+  a network adapter named after its MAC goes by its USB port
+  (`pages.network.series_name`).
   The file stays on this machine; the report doesn't carry it.
 """
 

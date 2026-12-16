@@ -377,12 +377,12 @@ class HomePage(ScrollPage):
             # over.
             self.temperaturas.grafica.add(Series(f"temp/{headline}", "°C"), degrees,
                                           (20.0, 100.0), at)
-        from .network import link_ceiling, main_interface
+        from .network import link_ceiling, main_interface, series_name
 
         main, _every = main_interface(snapshot.network)
         if main is not None and main.traffic.total_rate_bps is not None:
             link = link_ceiling(main)
-            self.red.grafica.add(Series(f"net:{main.name}/total", "B/s",
+            self.red.grafica.add(Series(f"net:{series_name(main)}/total", "B/s",
                                         2 * link if link else None),
                                  main.traffic.total_rate_bps, at=at)
 

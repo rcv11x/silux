@@ -18,7 +18,7 @@ from typing import Optional
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from ... import render
+from ... import privacidad, render
 from ...charts import ChartHistory, Series
 from ...i18n import _
 from ...model import NetworkInterface, Snapshot
@@ -79,6 +79,22 @@ def link_ceiling(interfaz) -> Optional[float]:
     if interfaz is None or not interfaz.speed_mbps or interfaz.speed_mbps <= 0:
         return None
     return interfaz.speed_mbps * 1e6 / 8 * 1.1
+
+
+def series_name(interface) -> str:
+    """The interface as its charts are keyed, which their history keeps on
+    disk: never an address nor the network it joined. systemd names a USB
+    adapter after its MAC («enx001122334455»): it goes by the USB port it
+    is plugged into («usb1-3»), which tells two adapters apart and says
+    nothing of them. ZeroTier names its interface after its network: «zt».
+    Any other name as it is."""
+    name = interface.name
+    mac_named = privacidad.MAC_IN_NAME.fullmatch(name)
+    if mac_named:
+        return f"usb{interface.usb_port}" if interface.usb_port else mac_named.group(1)
+    if privacidad.NETWORK_IN_NAME.fullmatch(name):
+        return "zt"
+    return name
 
 
 def main_interface(interfaces) -> tuple:
@@ -285,7 +301,7 @@ class NetworkPage(ScrollPage):
         main, _interfaces = main_interface(snapshot.network)
         traffic = main.traffic if main else None
         # The main interface's: when another one becomes it, they start over.
-        name = main.name if main else ""
+        name = series_name(main) if main else ""
         # Faster than its link, a rate is a raw byte counter.
         link = link_ceiling(main)
         for tile, kind, rate in ((self.tile_down, "down", traffic.rx_rate_bps if traffic else None),

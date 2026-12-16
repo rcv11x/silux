@@ -112,6 +112,25 @@ class TestItsFile(StoreTest):
         mean = store.read("clock/cpu0", "MHz", NOW - 60, NOW, 60).buckets[0].mean
         self.assertAlmostEqual(mean / 4_066_200_000.0, 1.0, places=7)
 
+    def test_a_network_chart_is_keyed_by_no_address(self):
+        """systemd names a USB adapter after its MAC, and ZeroTier its
+        interface after the network it joined: the charts' keys carried
+        them into the file, which the docstring says never holds an
+        address. Decided on 16 December: a USB adapter by its port, so two
+        are never one curve; ZeroTier as «zt»."""
+        from silux.model import NetworkInterface
+        from silux.ui.pages.network import series_name
+
+        cases = ((NetworkInterface(name="enx001122334455", usb_port="1-3"), "usb1-3"),
+                 (NetworkInterface(name="wlx0a1b2c3d4e5f", kind="wifi", usb_port="2-1.4"),
+                  "usb2-1.4"),
+                 (NetworkInterface(name="enx001122334455"), "enx"),
+                 (NetworkInterface(name="ztabcdef1234", kind="virtual"), "zt"),
+                 (NetworkInterface(name="enp6s0"), "enp6s0"))
+        for interface, expected in cases:
+            with self.subTest(name=interface.name):
+                self.assertEqual(series_name(interface), expected)
+
     def test_the_charts_time_is_turned_into_the_epoch(self):
         store = self.store()
         store.record_monotonic("cpu/usage", "%", 42.0, time.monotonic_ns())
