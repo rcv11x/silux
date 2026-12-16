@@ -422,6 +422,9 @@ class MainWindow(QMainWindow):
         # (`history_in`), to open it again when Settings turns it on.
         self._history_store = None
         self._history_folder = None
+        # The big views open, one a chart by its series; the last one
+        # opened or brought to the front.
+        self._history_views: dict[tuple[str, str], QWidget] = {}
         self._history_view = None
 
         self.setStatusBar(QStatusBar())
@@ -1146,8 +1149,9 @@ class MainWindow(QMainWindow):
         written: what was kept stays in its file, and the charts have only
         the points they hold in memory."""
         if not on:
-            if self._history_view is not None:
-                self._history_view.close()
+            self._forget_history_view()
+            for view in list(self._history_views.values()):
+                view.close()
             self._let_history_go()
             self._refresh_history_size(self.stack.currentIndex())
         elif self._history_store is None and self._history_folder is not None:
@@ -1230,6 +1234,15 @@ class MainWindow(QMainWindow):
             return
         from .history_view import HistoryView, device_name, view_title
 
+        # One view a chart: a click on one already open brings it to the
+        # front; another chart's opens beside it.
+        self._forget_history_view()
+        open_view = self._history_views.get((series.key, series.unit))
+        if open_view is not None and open_view.isVisible():
+            open_view.raise_()
+            open_view.activateWindow()
+            self._history_view = open_view
+            return
         # «Procesador · Frecuencia»: the chart's own title says only what it
         # measures, and the view is seen apart from its page.
         title = view_title(chart.title(), device_name(series.key, self._last_snapshot))
@@ -1237,12 +1250,22 @@ class MainWindow(QMainWindow):
                            self._palette, chart.interval_s, parent=self)
         view.show()
         self._history_view = view
+        self._history_views[(series.key, series.unit)] = view
         # It deletes itself on closing: forgotten then, or turning the
         # history off would close a view that is already gone.
         view.destroyed.connect(self._forget_history_view)
 
     def _forget_history_view(self, *_args) -> None:
-        self._history_view = None
+        """A view deleted itself on closing: it isn't brought to the front
+        nor closed again. By whether Qt still has it: what `destroyed`
+        passes isn't the same Python object."""
+        import shiboken6
+
+        self._history_views = {key: view for key, view in self._history_views.items()
+                               if shiboken6.isValid(view) and view.isVisible()}
+        if self._history_view is not None and not (
+                shiboken6.isValid(self._history_view) and self._history_view.isVisible()):
+            self._history_view = None
 
     def say(self, text: str, ms: int = 2000) -> None:
         """A message in the status bar for a moment, then the hint again."""

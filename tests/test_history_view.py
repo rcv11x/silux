@@ -685,6 +685,41 @@ class TestAClickOnAChart(unittest.TestCase):
             self.assertTrue(chart.title())
             view.close()
 
+    def test_a_chart_open_already_comes_to_the_front(self):
+        """Asked by the author on 16 December: the same chart opened twice
+        gave two views. Another chart's still opens beside it."""
+        from silux.ui.history_view import HistoryView
+
+        folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-history-once-"))
+        app = qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window:
+            window.select_section("CPU")
+            app.processEvents()
+            window.keep_history(HistoryStore(folder))
+            usage = window.cpu_page.live.tile_usage.chart
+            clock = window.cpu_page.live.tile_freq.chart
+
+            def views():
+                return [v for v in window.findChildren(HistoryView) if v.isVisible()]
+
+            window.open_history(usage)
+            first = window._history_view
+            window.open_history(usage)
+            app.processEvents()
+            self.assertEqual(views(), [first])
+            self.assertIs(window._history_view, first)
+            window.open_history(clock)
+            app.processEvents()
+            self.assertEqual(len(views()), 2)
+            # Closed, it opens anew.
+            first.close()
+            app.processEvents()
+            window.open_history(usage)
+            app.processEvents()
+            self.assertEqual(len(views()), 2)
+            for view in views():
+                view.close()
+
 
 class TestASmallChartSaysItOpens(unittest.TestCase):
     """Asked by the author on 16 December, after trying it: nothing said a
