@@ -223,17 +223,22 @@ class TestReportArguments(unittest.TestCase):
 
     def test_an_unknown_section_is_an_error_that_lists_the_real_ones(self):
         code, out, err = self.run_cli("--report", "-", "--without-permissions",
-                                      "--sections", "cpu,made-up")
+                                      "--only", "cpu,made-up")
         self.assertEqual(code, 2)
         self.assertEqual(out, "")
         self.assertIn("made-up", err)
         self.assertIn("memory", err)
 
     def test_known_sections_still_work(self):
+        # By their English names, one list for everything: «Placa base» is
+        # the page's name in one language, not the section's.
         code, out, _err = self.run_cli("--report", "-", "--without-permissions",
-                                       "--sections", "cpu,Placa base")
+                                       "--only", "cpu,board")
         self.assertEqual(code, 0)
         self.assertIn("## CPU", out)
+        code, _out, _err = self.run_cli("--report", "-", "--without-permissions",
+                                        "--only", "Placa base")
+        self.assertEqual(code, 2)
         # A chosen part of the report is not for reproducing the machine.
         self.assertNotIn("silux-annex", out)
 

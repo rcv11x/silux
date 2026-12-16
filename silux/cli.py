@@ -56,13 +56,31 @@ def _row(style: Style, label: str, value: str, width: int = LABEL_WIDTH) -> str:
     return f"  {style.dim(label.ljust(width))} {value}"
 
 
-def dump(snapshot: Snapshot, style: Style) -> str:
-    lines: list[str] = []
+class _Marked(list):
+    """The dump's lines, each with the sections it belongs to, so `--only`
+    keeps some of them in their order."""
+
+    sections: tuple = ()
+
+    def append(self, line: str) -> None:
+        super().append((self.sections, line))
+
+    def text(self, only: Optional[list[str]]) -> str:
+        return "\n".join(line for sections, line in self
+                         if not only or set(sections) & set(only))
+
+
+def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> str:
+    """The terminal's view of the machine; with `only`, those of its
+    sections (`DUMP_SECTIONS`)."""
+    lines = _Marked()
     cpu = snapshot.cpu
 
     for cpu_type in cpu.types:
         title = render.core_type_label(cpu_type, cpu.hybrid)
+        lines.sections = ("cpu", "caches")
         lines.append(style.bold(style.accent(f"┌─ {title}")))
+        lines.sections = ("cpu",)
         lines.append(_row(style, _("cpu.field.vendor"), cpu_type.vendor or render.DASH))
         lines.append(_row(style, _("cpu.field.spec"), cpu_type.brand or render.DASH))
         lines.append(_row(style, _("cpu.field.codename"),
@@ -110,6 +128,7 @@ def dump(snapshot: Snapshot, style: Style) -> str:
                               f"{render.best_cores(snapshot.cpu.logical)} · {spread}"))
         lines.append("")
 
+        lines.sections = ("caches",)
         lines.append(style.bold(style.accent(f"├─ {_('nav.caches')}")))
         for cache in cpu_type.caches:
             detail = render.cache_summary(cache)
@@ -117,6 +136,7 @@ def dump(snapshot: Snapshot, style: Style) -> str:
                                                    threads=cache.shared_by)
             lines.append(_row(style, render.cache_label(cache), f"{detail}   {style.dim(extra)}"))
         lines.append("")
+        lines.sections = ("cpu",)
 
         lines.append(style.bold(style.accent(f"├─ {_('cli.dump.state')}")))
         lines.append(_row(style, _("cli.dump.usage"), render.percent(cpu.usage_percent)))
@@ -155,6 +175,7 @@ def dump(snapshot: Snapshot, style: Style) -> str:
             lines.append("".join(cells[i : i + columns]))
         lines.append("")
 
+    lines.sections = ("graphics",)
     for gpu in snapshot.gpus:
         lines.append(style.bold(style.accent(f"├─ {render.gpu_name(gpu)}")))
         lines.append(_row(style, _("gpu.field.vendor"), gpu.vendor or render.DASH))
@@ -245,6 +266,7 @@ def dump(snapshot: Snapshot, style: Style) -> str:
                                   style.dim(render.display_summary(output))))
         lines.append("")
 
+    lines.sections = ("sensors",)
     if snapshot.sensors:
         lines.append(style.bold(style.accent(f"├─ {_('nav.sensors')}")))
         for categories in snapshot.sensor_tree().values():
@@ -266,6 +288,8 @@ def dump(snapshot: Snapshot, style: Style) -> str:
                 lines.append(f"    {style.dim(hint.caution)}")
         lines.append("")
 
+    # Of the whole machine: shown only with all of it.
+    lines.sections = ("notes",)
     if snapshot.notes:
         lines.append(style.bold(style.accent(f"└─ {_('cli.dump.missing')}")))
         for note in snapshot.notes:
@@ -274,7 +298,7 @@ def dump(snapshot: Snapshot, style: Style) -> str:
             lines.append(f"    {note.message}")
             if note.hint:
                 lines.append(f"    {style.dim(note.hint)}")
-    return "\n".join(lines)
+    return lines.text(only)
 
 
 def sensors_text(snapshot: Snapshot, style: Style) -> str:
@@ -332,10 +356,11 @@ def _fit(body: str, rows: int, style: Style) -> str:
 
 
 def watch(collector: Collector, style: Style, interval: float,
-          only_sensors: bool = False, out=None) -> int:
+          only_sensors: bool = False, out=None, body=None) -> int:
     """Repeat every `interval` seconds. With `--sensors`, only the sensor
     tree: the help gives that as an example («the sensors, every second»)
-    and the whole dump came out.
+    and the whole dump came out. `body`, what each turn shows of a snapshot,
+    when it is something else (`--only`, `--get`).
 
     On a terminal, on a screen of its own, redrawn from the top each turn
     and given back however it ends: Ctrl+C, SIGTERM or a failure. To a file
@@ -354,11 +379,12 @@ def watch(collector: Collector, style: Style, interval: float,
     try:
         while True:
             snapshot = collector.snapshot()
-            body = sensors_text(snapshot, style) if only_sensors else dump(snapshot, style)
+            text = (body(snapshot) if body else sensors_text(snapshot, style)
+                    if only_sensors else dump(snapshot, style))
             if on_terminal:
-                out.write("\033[H\033[2J" + _fit(body, shutil.get_terminal_size().lines, style))
+                out.write("\033[H\033[2J" + _fit(text, shutil.get_terminal_size().lines, style))
             else:
-                out.write(f"── {datetime.now():%H:%M:%S}\n{body}\n\n")
+                out.write(f"── {datetime.now():%H:%M:%S}\n{text}\n\n")
             out.flush()
             time.sleep(interval)
     except (KeyboardInterrupt, _Terminated):
@@ -371,11 +397,32 @@ def watch(collector: Collector, style: Style, interval: float,
             signal.signal(signal.SIGTERM, previous)
 
 
-def _sections() -> list[str]:
-    """The sections the full report can be asked for. Written here rather than
-    imported from the interface, so the help comes out without Qt."""
-    return ["home", "cpu", "caches", "board", "memory", "graphics", "storage",
-            "network", "devices", "battery", "system", "benchmark", "sensors"]
+# The sections `--only` takes: the full report's, by their English names.
+# Written here rather than imported from the interface, so the help comes out
+# without Qt; a test checks them against the report's.
+SECTIONS = ("home", "cpu", "caches", "board", "memory", "graphics", "storage",
+            "network", "devices", "battery", "system", "benchmark", "sensors")
+
+# What each section is in `--json`: its keys at the top. Home sums up the
+# others and the benchmarks are not in a snapshot, so they have none there.
+JSON_SECTIONS = {
+    "cpu": ("cpu",),
+    "caches": ("cpu",),
+    "board": ("board", "platform"),
+    "memory": ("modules", "spd", "memory_array", "memory_traffic"),
+    "graphics": ("gpus", "usb_display_outputs"),
+    "storage": ("disks",),
+    "network": ("network",),
+    "devices": ("pci_devices", "usb_devices", "sound_cards", "cameras", "bluetooth"),
+    "battery": ("batteries",),
+    "system": ("system",),
+    "sensors": ("sensors", "driver_hints"),
+}
+# The keys that belong to no section: how the reading went.
+SECTIONLESS_KEYS = ("monotonic_ns", "privileged", "capabilities", "notes", "failures",
+                    "update_check", "first_reading")
+# What the terminal dump shows.
+DUMP_SECTIONS = ("cpu", "caches", "graphics", "sensors")
 
 
 def qt_can_start() -> bool:
@@ -435,9 +482,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--send", nargs="?", const="", metavar=_("cli.metavar.file"),
                         help=_("cli.opt.send"))
     parser.add_argument("--short", action="store_true", help=_("cli.opt.short"))
-    parser.add_argument("--sections", metavar=_("cli.metavar.sections"),
-                        help=_("cli.opt.sections").format(
-                            lista=", ".join(_sections())))
+    parser.add_argument("--only", metavar=_("cli.metavar.sections"),
+                        help=_("cli.opt.only").format(sections=", ".join(SECTIONS)))
+    parser.add_argument("--get", action="append", metavar=_("cli.metavar.key"),
+                        help=_("cli.opt.get"))
     parser.add_argument("--without-permissions", action="store_true",
                         help=_("cli.opt.withoutperms"))
     parser.add_argument("--json", action="store_true", help=_("cli.opt.json"))
@@ -525,7 +573,7 @@ def report_text(snapshot: Snapshot, short: bool, sections: Optional[list[str]],
 # What `--send` doesn't go with: it makes its own report, anonymous, whole.
 SEND_CLASHES = (("report", "--report"), ("json", "--json"), ("sensors", "--sensors"),
                 ("watch", "--watch"), ("with_identifiers", "--with-identifiers"),
-                ("sections", "--sections"), ("db_info", "--db-info"),
+                ("only", "--only"), ("get", "--get"), ("db_info", "--db-info"),
                 ("cpu_test", "--cpu-test"))
 
 # Why a report wasn't sent, by `report_send.SendError`'s code.
@@ -668,6 +716,21 @@ def main(argv: Optional[list[str]] = None) -> int:
                          indent=2, ensure_ascii=False))
         return 0
 
+    # Before reading anything or asking for a password: a typo shouldn't
+    # cost it.
+    only = _comma_list(args.only)
+    if only:
+        unknown = [name for name in only if name not in SECTIONS]
+        if unknown:
+            print(_("cli.only.unknown").format(names=", ".join(unknown),
+                                               known=", ".join(SECTIONS)), file=sys.stderr)
+            return 2
+        outside = [name for name in only if name not in DUMP_SECTIONS]
+        if outside and not (args.report or args.json):
+            print(_("cli.only.notindump").format(names=", ".join(outside),
+                                                 shown=", ".join(DUMP_SECTIONS)), file=sys.stderr)
+            return 2
+
     collector = Collector()
 
     if args.cpu_test:
@@ -675,22 +738,19 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     if args.watch is not None:
         collector.snapshot()
-        return watch(collector, style, max(0.1, args.watch), only_sensors=args.sensors)
+
+        def turn(snapshot: Snapshot) -> str:
+            if args.get:
+                values, error = got(snapshot, args.get, args.with_identifiers)
+                return error or "\n".join(values)
+            if args.sensors:
+                return sensors_text(snapshot, style)
+            return dump(snapshot, style, only)
+
+        return watch(collector, style, max(0.1, args.watch), body=turn)
 
     if args.report == "":
         parser.error(_("cli.report.empty"))
-    if args.report and args.sections and not args.short and qt_can_start():
-        # Before asking for the password: a typo shouldn't cost it.
-        from .ui import full_report
-        # A section goes by its name too, in the report's language: checked
-        # in it, as the report will choose them.
-        with i18n.speaking(_report_language()):
-            unknown = full_report.unknown_sections(_comma_list(args.sections))
-        if unknown:
-            print(_("cli.report.unknownsection").format(
-                names=", ".join(unknown), known=", ".join(full_report.section_ids())),
-                file=sys.stderr)
-            return 2
 
     if args.report and not args.short and not args.without_permissions:
         # The report is for understanding a failure, and what only the
@@ -705,12 +765,20 @@ def main(argv: Optional[list[str]] = None) -> int:
     with i18n.speaking(_report_language() if args.report else i18n.TERMINAL):
         snapshot = collector.sample()
 
+    if args.get:
+        values, error = got(snapshot, args.get, args.with_identifiers)
+        if error:
+            print(error, file=sys.stderr)
+            return 1
+        print("\n".join(values))
+        return 0
+
     if args.sensors:
         print(sensors_text(snapshot, style))
         return 0
 
     if args.report:
-        text, full = report_text(snapshot, args.short, _comma_list(args.sections),
+        text, full = report_text(snapshot, args.short, only,
                                  anonymous=not args.with_identifiers)
         if args.report == "-":
             sys.stdout.write(text)
@@ -729,12 +797,53 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 0
 
     if args.json:
-        json.dump(to_jsonable(snapshot), sys.stdout, indent=2, ensure_ascii=False)
+        data = to_jsonable(snapshot)
+        if only:
+            kept = {key for name in only for key in JSON_SECTIONS.get(name, ())}
+            data = {key: value for key, value in data.items() if key in kept}
+        json.dump(data, sys.stdout, indent=2, ensure_ascii=False)
         sys.stdout.write("\n")
         return 0
 
-    print(dump(snapshot, style))
+    print(dump(snapshot, style, only))
     return 0
+
+
+def got(snapshot: Snapshot, paths: list[str], identifiers: bool) -> tuple[list[str], str]:
+    """`--get`: each datum by its path in the JSON, as a script reads it,
+    and what to say if one isn't there. What identifies the machine is
+    covered as in the report, unless `identifiers`."""
+    from . import privacidad
+
+    data = to_jsonable(snapshot if identifiers else privacidad.anonymize(snapshot))
+    values = []
+    for path in paths:
+        current, walked = data, []
+        for part in path.split("."):
+            if isinstance(current, dict) and part in current:
+                current = current[part]
+            elif (isinstance(current, list) and part.isdigit()
+                  and int(part) < len(current)):
+                current = current[int(part)]
+            else:
+                there = (list(current) if isinstance(current, dict)
+                         else [str(n) for n in range(len(current))]
+                         if isinstance(current, list) else [])
+                return [], _("cli.get.missing" if walked else "cli.get.missing.top").format(
+                    part=part, path=".".join(walked), there=", ".join(there) or render.DASH)
+            walked.append(part)
+        values.append(_shown_value(current))
+    return values, ""
+
+
+def _shown_value(value) -> str:
+    """A datum as a script reads it: a text as it is, nothing as an empty
+    line, a number as a number, the rest as JSON."""
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value
+    return json.dumps(value, ensure_ascii=False)
 
 
 if __name__ == "__main__":

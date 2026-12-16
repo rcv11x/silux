@@ -298,7 +298,7 @@ runpy.run_module(sys.argv.pop(1), run_name="__main__", alter_sys=True)'
 case "${1:-}" in
     --cli) shift; exec "$AQUI/usr/bin/python3" -c "$ARRANQUE" silux.cli "$@" ;;
     --report|--report=*|--json|--sensors|--watch|--db-info|--no-color|--with-identifiers|--version|\
-    --send|--send=*|--short|--sections|--sections=*|--without-permissions|\
+    --send|--send=*|--short|--only|--only=*|--get|--get=*|--without-permissions|\
     --cpu-test|--cpu-test=*|--cpu-test-threads|--cpu-test-threads=*|\
     --cpu-test-seconds|--cpu-test-seconds=*)
         exec "$AQUI/usr/bin/python3" -c "$ARRANQUE" silux.cli "$@" ;;

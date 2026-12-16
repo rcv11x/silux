@@ -485,8 +485,9 @@ al empezar (salvo con `--without-permissions`) y monta las páginas sin
 pantalla para copiar de ellas lo que se ve, sección a sección: el informe dice
 lo mismo que la ventana, y un test lo compara. Al final van las fuentes que
 respondieron, los drivers que faltan y los datos que no se pudieron leer.
-`--sections` elige secciones y `--short` saca el informe corto, que no monta
-las páginas.
+`--only` elige secciones (las mismas para el volcado, `--json` y `--watch`),
+`--get` saca un solo dato por su ruta en el JSON y `--short` saca el informe
+corto, que no monta las páginas.
 
 Si hay una Estándar de la prueba de procesador que se pueda comparar, lleva
 también su puntuación y las condiciones en que se tomó: así se juntan medidas

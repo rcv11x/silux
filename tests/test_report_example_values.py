@@ -72,7 +72,7 @@ class TestWhatTheyAreToldBeforehand(unittest.TestCase):
             out = io.StringIO()
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
                 cli.main(["--report", str(pathlib.Path(folder) / "informe.md"),
-                          "--without-permissions", "--sections", "home"])
+                          "--without-permissions", "--only", "home"])
         said = out.getvalue()
         self.assertNotIn("omitido", said)
         # The terminal's words, in English.

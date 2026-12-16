@@ -135,9 +135,9 @@ class TestTheOptionsDecideFirst(unittest.TestCase):
                       err.getvalue())
 
     def test_as_argparse_reads_them_and_written_as_they_came(self):
-        window, terminal = options.sides(["--scr=a.png", "--page", "--json", "--sections",
+        window, terminal = options.sides(["--scr=a.png", "--page", "--json", "--only",
                                           "cpu", "--help", "--", "--dark"])
-        self.assertEqual((window, terminal), (["--scr", "--page"], ["--json", "--sections"]))
+        self.assertEqual((window, terminal), (["--scr", "--page"], ["--json", "--only"]))
 
 
 class TestTheCIScreenshot(unittest.TestCase):
