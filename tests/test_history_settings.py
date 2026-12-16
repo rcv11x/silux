@@ -371,9 +371,9 @@ class TestTheEnglishWords(unittest.TestCase):
         self.addCleanup(i18n.set_language, i18n.current())
         i18n.set_language("es")
         self.assertEqual(_("settings.history.on.help"),
-                         "Guarda lo que enseñan las gráficas para poder mirar atrás, hasta un "
-                         "año. Si lo apagas, solo verás lo que pasa en vivo; lo ya guardado se "
-                         "queda hasta que lo borres.")
+                         "Guarda lo que enseñan las gráficas para mirar atrás, hasta un año. Si "
+                         "lo apagas, solo verás lo que pasa en vivo; lo ya guardado se queda "
+                         "hasta que lo borres.")
         self.assertEqual(_("settings.history.seconds.help"),
                          "Lo que ves en «En vivo» y en los tramos cortos. Solo mientras Silux "
                          "está abierto: al cerrarlo, lo de antes se ve minuto a minuto.")

@@ -2443,7 +2443,7 @@
   "settings.history.minutes.help": "What you see in “24 h” and “7 days”.",
   "settings.history.none": "Nothing",
   "settings.history.on": "Keep the history",
-  "settings.history.on.help": "Keeps what the charts show so you can look back, up to a year. If you turn it off, you'll only see what's happening live; what's already saved stays until you clear it.",
+  "settings.history.on.help": "Keeps what the charts show so you can look back, up to a year. If you turn it off, you'll only see live data; what's already saved stays until you clear it.",
   "settings.history.seconds": "Second-by-second detail",
   "settings.history.seconds.help": "What you see in “Live” and the short ranges. Only while Silux is open: once you close it, what came before shows minute by minute.",
   "settings.history.shorten.ask": "What is older than {span} will be deleted within minutes, and won't come back.",
