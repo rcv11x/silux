@@ -152,7 +152,8 @@ class _TarjetaResumen(Card):
             self.grafica.set_marked()
         self.barra = StackedBar(palette) if cuerpo == "barra" else None
         if self.grafica is not None:
-            self.grafica.read_across(self)
+            # The ⤢ level with the card's title: its first line.
+            self.grafica.read_across(self, level_with=self._title_label)
         if (debajo := self.grafica or self.barra) is not None:
             self.body.addWidget(debajo)
 
