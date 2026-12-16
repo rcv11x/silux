@@ -369,6 +369,22 @@ class TestTheShortOne(unittest.TestCase):
             with self.subTest(case=name), self.assertRaises(service.Refused):
                 service.read_report(body.encode(), "")
 
+    def test_its_notice_says_its_processor_and_graphics_too(self):
+        # Its notice said only the distribution and the permissions: the
+        # short report writes the processor in bold and each card as a
+        # heading of its own, not the full one's «### Procesador».
+        for dump, cpu, gpu in (("7800x3d", "AMD Ryzen 7 7800X3D 8-Core Processor",
+                                "Radeon RX 7900 XTX"),
+                               ("i7-12700", "12th Gen Intel(R) Core(TM) i7-12700", None)):
+            with self.subTest(dump=dump):
+                about = service.summary(short_report(EQUIPOS / dump))
+                self.assertEqual(about["cpu"], cpu)
+                if gpu:
+                    self.assertEqual(about["gpu"], gpu)
+                else:
+                    self.assertTrue(about["gpu"])
+                self.assertTrue(about["distribution"] and about["permissions"])
+
 
 def _a_short_report_is_taken(self, folder):
     """The short report of every dump, in both languages, with its annex."""

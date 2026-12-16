@@ -102,6 +102,11 @@ DISTRIBUTION = re.compile(r"^- \*\*(?:Distribución|Distribution):\*\* (.+)$", r
 # «sí», or «no» with how many data needed them; reports before 2026.12.9
 # don't say.
 PERMISSIONS = re.compile(r"^- \*\*(?:Permisos|Permissions):\*\* (.+)$", re.M)
+# The short report names the processor in bold under its heading (on a
+# hybrid, followed by its cores and threads), and each card as a heading
+# under «Gráficos»: the first of each.
+SHORT_CPU = re.compile(r"^## (?:Procesador|Processor)\n\n\*\*(.+?)\*\*", re.M)
+SHORT_GPU = re.compile(r"^## (?:Gráficos|Graphics)\n\n### (.+)$", re.M)
 DAY_FOLDER = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 USER_AGENT = "silux-informes"
@@ -285,8 +290,10 @@ def summary(text: str) -> dict:
     return {"version": plain(version.group(1)) if version else None,
             "distribution": plain(distribution.group(1)) if distribution else None,
             "permissions": plain(permissions.group(1)) if permissions else None,
-            "cpu": plain(_first_line_under(text, ("Procesador", "Processor"))),
-            "gpu": plain(_first_line_under(text, ("Gráfica", "Graphics")))}
+            "cpu": plain(_first_line_under(text, ("Procesador", "Processor"))
+                         or _short_one(SHORT_CPU, text)),
+            "gpu": plain(_first_line_under(text, ("Gráfica", "Graphics"))
+                         or _short_one(SHORT_GPU, text))}
 
 
 def _first_line_under(text: str, titles: tuple) -> Optional[str]:
@@ -295,6 +302,11 @@ def _first_line_under(text: str, titles: tuple) -> Optional[str]:
         if match:
             return match.group(1).strip()
     return None
+
+
+def _short_one(pattern: re.Pattern, text: str) -> Optional[str]:
+    match = pattern.search(text)
+    return match.group(1).strip() if match else None
 
 
 class Store:
