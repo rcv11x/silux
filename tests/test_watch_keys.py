@@ -116,6 +116,29 @@ class TestTheBar(unittest.TestCase):
         last = self._last_line(cli.Style(enabled=False), columns=20)
         self.assertEqual(last, _("cli.watch.bar")[:20])
 
+    def test_a_line_wider_than_the_terminal_is_cut_not_wrapped(self):
+        # Wrapped, it pushed the whole screen down a line.
+        coloured = cli.Style(enabled=True)
+        long_line = "  " + coloured.dim("Kernel tainted") + " " + "x" * 200
+        import io
+        import types
+        from unittest import mock
+
+        class Terminal(io.StringIO):
+            def isatty(self):
+                return True
+
+        out = Terminal()
+        screen = cli._Screen(out, None, coloured)
+        screen.text = f"short\n{long_line}\nshort"
+        size = types.SimpleNamespace(columns=40, lines=10)
+        with mock.patch.object(cli.shutil, "get_terminal_size", return_value=size):
+            screen.draw()
+        frame = out.getvalue().split("\033[2J", 1)[1].split("\n")
+        self.assertEqual(len(cli._ANSI.sub("", frame[1])), 40)
+        self.assertTrue(frame[1].endswith("\033[0m"))
+        self.assertEqual(frame[2], "short")
+
     def test_when_all_fits_only_the_keys(self):
         last = self._last_line(cli.Style(enabled=False), text="a\nb")
         self.assertEqual(last.rstrip(), _("cli.watch.bar"))

@@ -756,6 +756,24 @@ def _visible(line: str) -> int:
     return len(_ANSI.sub("", line))
 
 
+def cut_to(line: str, width: int) -> str:
+    """`line` no wider than `width` on screen: what is past it goes, its
+    colors don't count, and a color left open is closed. A line wider than
+    the terminal wraps, and the screen below it moves down a line."""
+    if _visible(line) <= width:
+        return line
+    kept, seen, at = [], 0, 0
+    while at < len(line) and seen < width:
+        if escape := _ANSI.match(line, at):
+            kept.append(escape.group())
+            at = escape.end()
+            continue
+        kept.append(line[at])
+        seen += 1
+        at += 1
+    return "".join(kept) + ("\033[0m" if "\033[" in line else "")
+
+
 def _alike(line: str) -> Optional[tuple[int, str]]:
     """A numbered row's indent and its label with the numbers out, or None:
     «CPU 3   12 %» and «CPU 11   4 %» are alike, «Total   13 %» isn't."""
@@ -895,7 +913,8 @@ class _Screen:
 
     def draw(self) -> None:
         size = _terminal_size(self.out)
-        lines = in_columns(self.text, size.columns).splitlines()
+        lines = [cut_to(line, size.columns)
+                 for line in in_columns(self.text, size.columns).splitlines()]
         room = max(size.lines - 1, 1)
         self.top = max(0, min(self.top, len(lines) - room))
         where = ""
