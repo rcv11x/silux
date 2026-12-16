@@ -55,6 +55,13 @@ INTERFACE = "interfaz{}"
 # `<user>_wg0` interface, and no hostname substitute knows that is a person.
 # So what's allowed is listed, not what's forbidden, and the patterns are
 # strict: with a bare `en*`, `enrique-vpn` would pass for a network card.
+# Proxmox VE's, numbers only, as pve-common 9.2.16 recognises and builds
+# them (src/PVE/Network.pm): each guest's tap or veth (`tap<vmid>i<n>`,
+# `veth<vmid>i<n>`), its firewall's bridge and veth pair (`fwbr…i…`,
+# `fwln…i…`, `fwpr…p…`) or, on Open vSwitch, its internal port (`fwln…o…`),
+# and a bridge's VLAN (`<bridge>v<tag>`); and `vmbr<n>`, the bridge's name
+# its web interface proposes (proxmox-widget-toolkit 5.2.24,
+# src/node/NetworkView.js). ASCII digits only, as the kernel writes them.
 _SYSTEM_NAME = re.compile(r"""
     lo
   | (?:en|wl|ww|ib|sl)(?:x[0-9a-f]{12}|[oPpscvabui]\d+(?:[fdnsupcvi]\d+)*)
@@ -64,11 +71,15 @@ _SYSTEM_NAME = re.compile(r"""
   | interfaz\d+
   | br-[0-9a-f]{12}
   | veth[0-9a-f]+
+  | vmbr\d+(?:v\d+)?
+  | (?:tap|veth|fwbr|fwln)\d+i\d+
+  | fwln\d+o\d+
+  | fwpr\d+p\d+
   | zt[0-9a-z]{8,10}
   | flannel\.\d+
   | cali[0-9a-f]{11}
   | nordlynx
-""", re.VERBOSE)
+""", re.VERBOSE | re.ASCII)
 
 
 # The mount points the system sets, which say nothing about anyone. The rest

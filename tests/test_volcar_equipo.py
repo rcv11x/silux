@@ -319,6 +319,21 @@ class TestLasInterfacesEnSerie(unittest.TestCase):
         self.assertEqual(volcar._extra_in_series(nombres),
                          {"br-ba9876543210", "veth4d5e6f7", "veth8091a2b"})
 
+    def test_proxmox_one_of_each_family_too(self):
+        # On a Linux bridge, two VMs with the firewall on (a tap, a bridge and
+        # a veth pair per card) and a container with two cards; on an Open
+        # vSwitch bridge, two VMs with the firewall on (a tap, a bridge and an
+        # internal port). And a Docker container beside them.
+        nombres = ["lo", "enp2s0", "vmbr0", "vmbr0v20", "vmbr1", "docker0", "veth1a2b3c4",
+                   "tap100i0", "fwbr100i0", "fwln100i0", "fwpr100p0",
+                   "tap101i0", "fwbr101i0", "fwln101i0", "fwpr101p0",
+                   "veth102i0", "veth102i1",
+                   "tap103i0", "fwbr103i0", "fwln103o0",
+                   "tap104i0", "fwbr104i0", "fwln104o0"]
+        self.assertEqual(volcar._extra_in_series(nombres),
+                         {"tap101i0", "tap103i0", "tap104i0", "fwbr101i0", "fwbr103i0",
+                          "fwbr104i0", "fwln101i0", "fwln104o0", "fwpr101p0", "veth102i1"})
+
     def test_lo_que_sobra_desaparece_de_todas_partes(self):
         with tempfile.TemporaryDirectory() as tmp:
             raiz = pathlib.Path(tmp)

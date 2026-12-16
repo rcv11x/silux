@@ -984,9 +984,13 @@ def bring_up_to_date(folder: pathlib.Path) -> None:
 
 
 # The interfaces a tool creates in series: Docker, a bridge per network and a
-# `veth` per running container. They say how much runs on the machine and add
-# nothing to the dump: one of each family stays.
-IN_SERIES = (re.compile(r"br-[0-9a-f]{12}"), re.compile(r"veth[0-9a-f]+"))
+# `veth` per running container; Proxmox VE, a tap or a veth per guest's card
+# and, with its firewall, a bridge and a veth pair more, or an Open vSwitch
+# internal port (`privacidad`, the names). They say how much runs on the
+# machine and add nothing to the dump: one of each family stays.
+IN_SERIES = tuple(re.compile(pattern, re.ASCII) for pattern in (
+    r"br-[0-9a-f]{12}", r"veth[0-9a-f]+", r"tap\d+i\d+", r"veth\d+i\d+", r"fwbr\d+i\d+",
+    r"fwln\d+i\d+", r"fwln\d+o\d+", r"fwpr\d+p\d+"))
 
 
 # An ATA IDENTIFY's words that identify the piece: serial number, WWN and
@@ -1899,8 +1903,8 @@ def dump(name: str, base: pathlib.Path,
             "energia_de_las_graficas": sleeping.states,
             # The cards the system handed to a virtual machine.
             "de_una_maquina_virtual": sleeping.passed_through,
-            "sin_grabar": [*NOT_RECORDED] + sleeping.not_recorded() + ([f"{dropped} interfaces de red en serie (puentes de Docker y "
-                  "veth): queda una de cada"] if dropped else []),
+            "sin_grabar": [*NOT_RECORDED] + sleeping.not_recorded() + ([f"{dropped} interfaces de red en serie (de Docker o de "
+                  "Proxmox): queda una de cada"] if dropped else []),
         }, ensure_ascii=False, indent=1) + "\n")
 
         # What wasn't covered goes, file by file, and the annex says so: a

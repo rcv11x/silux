@@ -290,6 +290,24 @@ class TestElNombreDelEquipoSeColabaPorLaRed(unittest.TestCase):
             self._foto(interfaz="br-alex_portatil-0"))
         self.assertNotIn("alex_portatil", tapada.network[0].name)
 
+    def test_proxmox_names_are_the_systems(self):
+        # The bridge, a VM's tap, a container's veth and the firewall's
+        # bridge and veth pair, as pve-common names them: covered, nobody
+        # could tell which is which.
+        for name in ("vmbr0", "vmbr1v20", "tap100i0", "veth101i1", "fwbr100i0",
+                     "fwln100i0", "fwln100o0", "fwpr100p0"):
+            with self.subTest(name=name):
+                self.assertTrue(privacidad.is_system_name(name))
+                tapada = privacidad.anonymize(self._foto(interfaz=name))
+                self.assertEqual(tapada.network[0].name, name)
+
+    def test_with_a_name_inside_they_are_still_covered(self):
+        for name in ("vmbrana", "vmbr0ana", "tap100iana", "fwbr100i0x", "fwpr100i0",
+                     "vethana1i0", "fwln100p0", "vmbr0v", "vmbr0v20x", "tap100i",
+                     "vmbr٣", "tap１i0"):
+            with self.subTest(name=name):
+                self.assertFalse(privacidad.is_system_name(name))
+
     def test_un_nombre_de_equipo_muy_corto_no_arrasa_con_todo(self):
         """Con un equipo llamado «pc», tapar esas dos letras destrozaría
         «enp5s0» y media lista sin motivo."""
