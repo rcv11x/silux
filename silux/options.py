@@ -50,6 +50,14 @@ class _Format(argparse.RawDescriptionHelpFormatter):
     def add_usage(self, usage, actions, groups, prefix=None):  # noqa: D401
         return super().add_usage(usage, actions, groups, prefix=_("cli.usage"))
 
+    def _format_action_invocation(self, action):
+        # «-r, --report [FILE]», as Python 3.13 writes it; up to 3.12 it was
+        # «-r [FILE], --report [FILE]», and the compat AppImage runs 3.10.
+        if not action.option_strings or action.nargs == 0:
+            return super()._format_action_invocation(action)
+        value = self._format_args(action, self._get_default_metavar_for_optional(action))
+        return f"{', '.join(action.option_strings)} {value}"
+
 
 class Parser(argparse.ArgumentParser):
     """An `ArgumentParser` that speaks the interface language, and whose
