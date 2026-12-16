@@ -313,12 +313,20 @@ class PrivilegedClient:
 
     def connected(self) -> bool:
         # As root the helper's own functions answer in this process
-        # (`_in_process`): nothing to start, but only once asked for, as
-        # for the user. Asked on its own, every disk's diagnosis would be
-        # read each time, and that wakes a sleeping one.
+        # (`_in_process`): nothing to start or to ask for. But the disks'
+        # diagnosis only once asked for (`reads_disks`).
+        if already_root():
+            return True
+        return self._process is not None and self._process.poll() is None
+
+    def reads_disks(self) -> bool:
+        """Whether each disk's diagnosis may be asked for. As root, only
+        once asked (--report, --send): read on every sample, as the plain
+        view and --watch do, it wakes a sleeping disk (rule 6). What else
+        needs permissions wakes nothing, and as root it is read."""
         if already_root():
             return self._root_open
-        return self._process is not None and self._process.poll() is None
+        return self.connected()
 
     @property
     def last_error(self) -> Optional[str]:
@@ -661,6 +669,8 @@ class PrivilegedClient:
         The bytes are returned untouched: interpreting them is `silux.smart`'s
         job, which runs without privileges.
         """
+        if not self.reads_disks():
+            raise HelperError("as root, the disks' diagnosis is read when asked for (--report)")
         reply = self.request({"action": ACTION_SMART, "device": device})
         if not reply.get("ok"):
             self._last_error = reply.get("message")

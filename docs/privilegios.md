@@ -232,9 +232,13 @@ ayudante salían como «requiere permisos». Ahora:
   (un disco que se cuelga falla la petición, no la lectura entera). Las
   listas cerradas, los topes y el ritmo son los suyos, porque son su código.
   Los proveedores preguntan igual que con el ayudante.
-- **Solo cuando se pide**, como para el usuario: `--report` y `--send` la
-  abren (no con `--without-permissions`); la vista y `--watch`, no, porque
-  leerían el SMART de cada disco una y otra vez y despertarían uno dormido.
+- **El SMART, solo cuando se pide**: `--report` y `--send` lo leen (no con
+  `--without-permissions`); la vista y `--watch`, no, porque lo leerían una
+  y otra vez y despertarían un disco dormido. La vista dice, en cada disco,
+  que su salud sale con `--report`. Lo demás que pide permisos (voltaje,
+  RAPL, la memoria por SMBIOS, el uso de la gráfica) no despierta nada, y
+  como root la vista lo lee: si no, `sudo silux` enseñaría lo mismo que sin
+  `sudo` (`client.reads_disks`).
 - **Nada de módulos** del kernel como root, y en un contenedor (sus marcas,
   `/run/systemd/container` o un `uid_map` que no es el del sistema) ningún
   disco se pregunta por su SMART: en un contenedor con privilegios, los

@@ -229,5 +229,39 @@ class TestTheReportAsRoot(unittest.TestCase):
             self.assertEqual(plain.read_text(), "# report\n")
 
 
+class TestTheDisksAsRoot(unittest.TestCase):
+    """As root the view reads what needs permissions and wakes nothing, and
+    leaves each disk's diagnosis to --report: read on every sample, it
+    would wake a sleeping disk (rule 6)."""
+
+    def test_the_view_says_where_the_health_is(self):
+        import dataclasses
+
+        from silux import cli, i18n
+        from silux.model import PrivilegedState
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        self.addCleanup(i18n.set_language, i18n.current())
+        i18n.set_language(i18n.TERMINAL)
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        as_root = dataclasses.replace(snapshot, privileged=PrivilegedState(already_root=True))
+        plain = cli.Style(enabled=False)
+        self.assertIn(_("cli.dump.health.report"), cli.dump(as_root, plain, ["storage"]))
+        self.assertNotIn(_("cli.dump.health.report"), cli.dump(snapshot, plain, ["storage"]))
+
+    def test_no_note_that_permissions_are_missing(self):
+        from silux.providers import storage
+
+        from silux.privileged import client
+
+        with mock.patch.object(client, "already_root", return_value=True), \
+                mock.patch.object(storage, "already_root", return_value=True):
+            provider = storage.Disks(client=client.PrivilegedClient())
+            draft = mock.MagicMock()
+            draft.disks = [mock.Mock(asks_for_smart=True)]
+            provider._diagnosis(draft)
+        draft.note.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

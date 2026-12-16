@@ -308,6 +308,7 @@
   "cli.dump.drivers": "Drivers de sensores que faltan",
   "cli.dump.engines": "{n} motores",
   "cli.dump.gputemps": "punto caliente {hotspot} · memoria {memory}",
+  "cli.dump.health.report": "se lee con --report (aquí despertaría un disco dormido)",
   "cli.dump.instructions": "Instrucciones",
   "cli.dump.limits": "Límites",
   "cli.dump.limits.value": "{sustained} sostenido · {peak} de pico",

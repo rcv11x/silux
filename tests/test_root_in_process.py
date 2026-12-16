@@ -23,15 +23,26 @@ def _as_root():
 
 class TestInProcess(unittest.TestCase):
 
-    def test_connected_once_asked_with_nothing_started(self):
-        # Not before: on its own every disk's diagnosis would be read each
-        # time, and that wakes a sleeping disk.
-        with _as_root(), mock.patch.object(client.subprocess, "Popen") as popen:
+    def test_connected_with_nothing_started_and_the_disks_once_asked(self):
+        # What needs permissions and wakes nothing is read at once; each
+        # disk's diagnosis only once asked for (--report): read on every
+        # sample it would wake a sleeping disk.
+        with _as_root(), mock.patch.object(client.subprocess, "Popen") as popen, \
+                mock.patch.object(helper, "read_smart") as smart:
             asked = client.PrivilegedClient()
-            self.assertFalse(asked.connected())
-            asked.connect()
             self.assertTrue(asked.connected())
+            self.assertFalse(asked.reads_disks())
+            with self.assertRaises(client.HelperError):
+                asked.read_smart("sda")
+            smart.assert_not_called()
+            asked.connect()
+            self.assertTrue(asked.reads_disks())
         popen.assert_not_called()
+
+    def test_as_the_user_the_disks_with_the_rest(self):
+        with mock.patch.object(client, "already_root", return_value=False):
+            asked = client.PrivilegedClient()
+            self.assertEqual(asked.reads_disks(), asked.connected())
 
     def test_a_reading_that_hangs_fails_in_time(self):
         def hang(_request):

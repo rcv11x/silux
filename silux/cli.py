@@ -547,6 +547,12 @@ def _storage(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
              if disk.physical_sector else None),
             (_("storage.field.scheduler"), disk.scheduler),
             (_("storage.field.trim"), render.trim(disk))))
+        # As root its diagnosis is read with --report only: here, on every
+        # reading, it would wake a sleeping disk. Said, not left blank.
+        if (snapshot.privileged.already_root and disk.asks_for_smart
+                and health.power_on_hours is None):
+            lines.append(_row(style, _("storage.card.health"),
+                              style.dim(_("cli.dump.health.report"))))
         lines.append("")
 
 

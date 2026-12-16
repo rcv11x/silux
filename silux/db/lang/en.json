@@ -308,6 +308,7 @@
   "cli.dump.drivers": "Missing sensor drivers",
   "cli.dump.engines": "{n} engines",
   "cli.dump.gputemps": "hotspot {hotspot} · memory {memory}",
+  "cli.dump.health.report": "read with --report (here it would wake a sleeping disk)",
   "cli.dump.instructions": "Instructions",
   "cli.dump.limits": "Limits",
   "cli.dump.limits.value": "{sustained} sustained · {peak} peak",

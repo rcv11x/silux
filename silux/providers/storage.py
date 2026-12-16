@@ -27,7 +27,7 @@ from .. import smart as smart_module
 from .. import sysroot, thermal, usbids
 from ..i18n import _
 from ..model import DISK_VENDOR_FILLERS, Disk, DiskHealth, DiskIo, Need, Partition, PcieLink
-from ..privileged.client import HelperError, PrivilegedClient
+from ..privileged.client import HelperError, PrivilegedClient, already_root
 from ..uevents import DeviceChanges, Discovery
 from .base import (
     Draft,
@@ -158,13 +158,17 @@ class Disks(Provider):
         # an eMMC has none, and a USB flash drive answers none.
         if draft.disks and not any(d.asks_for_smart for d in draft.disks):
             return
-        if not self.client.connected() and self.requested:
+        if not self.client.reads_disks() and self.requested:
             self.requested = False
             try:
                 self.client.connect()
             except Exception:                          # noqa: BLE001
                 pass
-        if not self.client.connected():
+        if not self.client.reads_disks():
+            # As root nothing is missing for want of permissions: it is read
+            # when asked (--report), and the terminal's view says so.
+            if already_root():
+                return
             # Without this note the status bar counted one value needing
             # permissions where there were two: the memory detail and the
             # disks' diagnosis. A cancelled window keeps it too.
