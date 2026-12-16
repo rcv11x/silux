@@ -2348,6 +2348,8 @@
   "settings.history.minutes": "Minute by minute, for",
   "settings.history.minutes.help": "What «24 h» and «7 days» show.",
   "settings.history.none": "Nothing",
+  "settings.history.on": "Keep the history",
+  "settings.history.on.help": "When it's off, Silux stops saving the charts: neither the wheel nor a click on a chart looks back further than what it shows live. What's already saved stays until you clear it.",
   "settings.history.seconds": "Second by second, for",
   "settings.history.seconds.help": "What «Live» and the short views show, in full detail.",
   "settings.history.shorten.ask": "What is older than {span} will be deleted within minutes, and won't come back.",

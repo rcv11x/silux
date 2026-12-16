@@ -631,9 +631,11 @@ class SettingsPage(ScrollPage):
         )
 
     def _build_history(self) -> Card:
-        """How long the charts' history keeps each tier, what it takes and
-        the button that clears it. The spans the author decided are the
-        defaults."""
+        """Whether the charts' history is kept, how long each tier keeps,
+        what it takes and the button that clears it. The spans the author
+        decided are the defaults."""
+        self.history_on = self._interruptor(self._prefs.history_on)
+        self.history_on.toggled.connect(self._show_history_on)
         self.history_seconds = self._history_combo(HISTORY_SECONDS,
                                                    self._prefs.history_seconds_hours)
         self.history_minutes = self._history_combo(HISTORY_MINUTES,
@@ -649,8 +651,10 @@ class SettingsPage(ScrollPage):
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.history_size)
         row.addWidget(self.history_clear)
+        self._show_history_on(self._prefs.history_on)
         return self._grupo(
             _("settings.group.history"),
+            _Renglon(_("settings.history.on"), self.history_on, _("settings.history.on.help")),
             _Renglon(_("settings.history.seconds"), self.history_seconds,
                      _("settings.history.seconds.help")),
             _Renglon(_("settings.history.minutes"), self.history_minutes,
@@ -659,6 +663,11 @@ class SettingsPage(ScrollPage):
                      _("settings.history.hours.help")),
             _Renglon(_("settings.history.size"), size, _("settings.history.size.help")),
         )
+
+    def _show_history_on(self, on: bool) -> None:
+        """With the history off, its spans have nothing to say."""
+        for box in self._history_boxes():
+            box.setEnabled(on)
 
     def _history_combo(self, choices, current: int) -> QComboBox:
         """A span's list. The wheel only moves it with the focus: scrolling
@@ -727,10 +736,11 @@ class SettingsPage(ScrollPage):
         self.history_clear.setEnabled(used is not None and can_clear)
 
     def set_history_spans(self, prefs: Preferences) -> None:
-        """The three lists from `prefs`, without asking or sending anything:
-        after «Restablecer», nothing else rebuilds them."""
+        """The switch and the three lists from `prefs`, without asking or
+        sending anything: after «Restablecer», nothing else rebuilds them."""
         self._loading = True
         try:
+            self.history_on.setChecked(prefs.history_on)
             for box, value in ((self.history_seconds, prefs.history_seconds_hours),
                                (self.history_minutes, prefs.history_minutes_days),
                                (self.history_hours, prefs.history_hours_days)):
@@ -1381,6 +1391,7 @@ class SettingsPage(ScrollPage):
             show_all_features=self.all_features.isChecked(),
             fluid_charts=self.fluid_charts.isChecked(),
             check_updates=self.check_updates.isChecked(),
+            history_on=self.history_on.isChecked(),
             history_seconds_hours=self.history_seconds.currentData(),
             history_minutes_days=self.history_minutes.currentData(),
             history_hours_days=self.history_hours.currentData(),

@@ -55,6 +55,18 @@ class TestThePreferences(unittest.TestCase):
                          .history_hours_days, 365)
         self.assertEqual(Preferences(history_hours_days=0).normalized().history_keeps["hours"], 0)
 
+    def test_it_is_on_by_default_and_off_is_kept(self):
+        """Decided by the author on 16 December: a switch to turn the
+        history off altogether, on by default."""
+        self.assertTrue(Preferences().normalized().history_on)
+        self.assertTrue(Preferences(history_on="no").normalized().history_on)
+        folder = _folder(self, "silux-prefs-on-")
+        with mock.patch.object(settings, "config_path", return_value=folder / "settings.json"):
+            self.assertTrue(settings.save(Preferences(history_on=False).normalized()))
+            self.assertIs(json.loads((folder / "settings.json").read_text())["history_on"],
+                          False)
+            self.assertFalse(settings.load().history_on)
+
     def test_a_damaged_span_below_zero_is_the_default(self):
         """A hand-edited or damaged -1 was taken for «none», and the next
         sweep deleted a year of hours."""
@@ -144,6 +156,26 @@ class TestThePage(unittest.TestCase):
         page.set_history_size(None, history_store.CAP_BYTES)
         self.assertEqual(page.history_size.text(), _("settings.history.size.none"))
 
+    def test_the_switch_turns_it_off_and_its_spans_with_it(self):
+        page = self.page()
+        self.assertTrue(page.history_on.isChecked())
+        self.assertTrue(page.history_hours.isEnabled())
+        sent = []
+        page.changed.connect(sent.append)
+        page.history_on.setChecked(False)
+        self.assertFalse(sent[-1].history_on)
+        self.assertFalse(any(box.isEnabled() for box in (
+            page.history_seconds, page.history_minutes, page.history_hours)))
+        with mock.patch("silux.ui.dialogs.confirm", return_value=True):
+            page._reset()
+        self.assertTrue(page.history_on.isChecked())
+        self.assertTrue(page.history_hours.isEnabled())
+
+    def test_off_it_opens_with_its_spans_off(self):
+        page = self.page(history_on=False)
+        self.assertFalse(page.history_on.isChecked())
+        self.assertFalse(page.history_seconds.isEnabled())
+
     def test_clearing_is_asked_first(self):
         page = self.page()
         asked = []
@@ -175,6 +207,81 @@ class TestInTheWindow(unittest.TestCase):
             self.assertTrue(store.flush_now())
             window._clear_history()
             self.assertEqual(store.read("cpu/usage", "%", 0, 4e9, 10).buckets, [])
+
+
+class TestTurnedOff(unittest.TestCase):
+    """Off, nothing is written to disk and the charts keep only their minute
+    and a half, as before the history; on again, it opens where it was."""
+
+    def test_off_it_writes_nothing_and_on_it_opens_again(self):
+        import dataclasses
+
+        folder = _folder(self, "silux-history-off-")
+        qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window:
+            off = dataclasses.replace(window.prefs, history_on=False)
+            window._on_preferences(off)
+            window.history_in(folder)
+            self.assertIsNone(window.history_store)
+            self.assertEqual(list(folder.iterdir()), [])
+            window._on_preferences(dataclasses.replace(off, history_on=True))
+            store = window.history_store
+            self.assertEqual(store.mode, "write")
+            store.record("cpu/usage", "%", 50.0)
+            window._on_preferences(off)
+            self.assertIsNone(window.history_store)
+            self.assertIsNone(window._charts._sink)
+            # What it held went to its file on closing, and nothing after:
+            # the charts hand nothing over.
+            self.assertTrue((folder / history_store.FILE_NAME).exists())
+            self.assertEqual(store.read("cpu/usage", "%", 0, 4e9, 10).buckets[0].mean, 50.0)
+
+    def test_off_after_a_view_was_closed(self):
+        """A view closed before deletes itself: turning the history off
+        closed it again, a C++ object already gone, and the store went on
+        writing (the review of 16 December 2026)."""
+        import dataclasses
+
+        from PySide6.QtCore import QCoreApplication, QEvent
+
+        folder = _folder(self, "silux-history-off-view-")
+        app = qt.app()
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        with pantalla.Ventana(snapshot) as window:
+            window.history_in(folder)
+            window._on_sample(snapshot)
+            window.open_history(window.cpu_page.live.tile_usage.chart)
+            self.assertIsNotNone(window._history_view)
+            window._history_view.close()
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            app.processEvents()
+            window._on_preferences(dataclasses.replace(window.prefs, history_on=False))
+            self.assertIsNone(window.history_store)
+
+    def test_off_it_still_says_what_it_takes_and_clears_it(self):
+        """With the history off, Settings said there was none and «Borrar»
+        was greyed out, while its file was still there (the review of 16
+        December 2026)."""
+        import dataclasses
+
+        folder = _folder(self, "silux-history-off-clear-")
+        kept = HistoryStore(folder)
+        kept.record("cpu/usage", "%", 50.0)
+        kept.close()
+        qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window:
+            window._on_preferences(dataclasses.replace(window.prefs, history_on=False))
+            window.history_in(folder)
+            window.select_section(_("nav.settings"))
+            page = window.settings_page
+            self.assertNotEqual(page.history_size.text(), _("settings.history.size.none"))
+            self.assertTrue(page.history_clear.isEnabled())
+            window._clear_history()
+            self.assertIsNone(window.history_store)
+        with mock.patch.object(HistoryStore, "_write_loop"):
+            reopened = HistoryStore(folder)
+        self.addCleanup(reopened.close)
+        self.assertEqual(reopened.read("cpu/usage", "%", 0, 4e9, 10).buckets, [])
 
 
 class TestOnBattery(unittest.TestCase):

@@ -273,6 +273,34 @@ def on_spinning_disks(folder: pathlib.Path) -> bool:
     return False
 
 
+def used_in(folder: pathlib.Path) -> Optional[int]:
+    """What the history in `folder` takes, read only: what Settings says
+    with the history off. None without a file, or one that can't be read."""
+    path = pathlib.Path(folder) / FILE_NAME
+    if not path.exists():
+        return None
+    try:
+        connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=1.0)
+        try:
+            return HistoryStore._used(connection)
+        finally:
+            connection.close()
+    except sqlite3.Error:
+        return None
+
+
+def clear_in(folder: pathlib.Path) -> bool:
+    """«Borrar» with the history off: the file opened for that alone and let
+    go again. False when another Silux writes it, or it couldn't be done."""
+    if not (pathlib.Path(folder) / FILE_NAME).exists():
+        return False
+    store = HistoryStore(folder)
+    try:
+        return store.clear()
+    finally:
+        store.close()
+
+
 def _merge_sql(table: str) -> str:
     """Adds a summary to a stretch, weighting each mean by its count."""
     return (f"INSERT INTO {table} (series, t, low, mean, high, n) VALUES (?, ?, ?, ?, ?, ?) "
