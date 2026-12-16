@@ -11,6 +11,7 @@ versions in Spanish.
 ### ✨ Improved
 
 - Terminal: `--send` sends the anonymous report without opening the window, for servers with no screen. It tells you where it saved it and asks before sending
+- Terminal: it speaks English, like its options: the help, its messages, the dump and `--json`. The report (`--report`, `--send`) comes out in the language you choose in Settings
 - Terminal and window: options are in English only, and their Spanish names (`--informe`, `--captura`, `--anonimo`…) no longer work. If a script of yours uses one, change it to the name in the help (`--report`, `--screenshot`, `--anonymous`…)
 - Silux uses less while it runs: it no longer reads on every sample what doesn't change (a Radeon's power profile and power cap, the disks' temperature limits, the processor's maker), makes one pass over the network to know which bridges have a cable, and reads each NVMe's temperature once, shared by Storage and Sensors. A profile or cap changed by hand takes a few seconds to show
 - Disk test: io_uring's queue is set up the way fio sets it up. That's why the first test after updating isn't compared with earlier ones: if the figure changed, it would be because of Silux, not the disk

@@ -243,7 +243,11 @@ class TestReportArguments(unittest.TestCase):
         code, out, _err = self.run_cli("--report", "-", "--without-permissions")
         self.assertEqual(code, 0)
         last = out.rsplit("\n## ", 1)[-1]
-        self.assertTrue(last.startswith(_("report.annex.title")), last[:80])
+        # In the report's language, the one chosen in Settings.
+        from silux import i18n, settings
+        with i18n.speaking(settings.load().language):
+            title = _("report.annex.title")
+        self.assertTrue(last.startswith(title), last[:80])
         with tempfile.TemporaryDirectory() as tmp:
             annex.to_folder(annex.find(out), pathlib.Path(tmp) / "back")
             from silux import volcado

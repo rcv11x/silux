@@ -18,9 +18,10 @@ labels, chip codes) is data and is never translated.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import pathlib
-from typing import Callable, Optional
+from typing import Callable, Iterator, Optional
 
 # ISO code to the language's own name for itself, so people find theirs the
 # way they would write it.
@@ -82,6 +83,22 @@ def set_language(code: Optional[str]) -> str:
         _current, _table = (code, loaded) if loaded else ("es", {})
     _notify()
     return _current
+
+
+@contextlib.contextmanager
+def speaking(code: Optional[str]) -> Iterator[str]:
+    """For a while, another language, and the one before after it: the
+    terminal speaks English and writes the report in the chosen one."""
+    before = _current
+    try:
+        yield set_language(code)
+    finally:
+        set_language(before)
+
+
+# The terminal's own language: its options, help and messages. What it
+# writes of the machine as a report is in the chosen one (`speaking`).
+TERMINAL = "en"
 
 
 def _(key: str) -> str:

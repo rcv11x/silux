@@ -2589,10 +2589,12 @@ def build_parser():
 
 
 def build_app(argv: Optional[list[str]] = None) -> tuple[QApplication, MainWindow, argparse.Namespace]:
-    # El idioma antes de las opciones: la ayuda sale en el de la interfaz.
-    i18n.set_language(prefs_module.load().language)
+    # The help and the options' errors are read in a terminal: in its
+    # language. The window, in the one chosen.
+    i18n.set_language(i18n.TERMINAL)
     parser = build_parser()
     args = parser.parse_args(argv)
+    i18n.set_language(prefs_module.load().language)
 
     from dataclasses import replace
 

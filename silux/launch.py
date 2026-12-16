@@ -68,10 +68,11 @@ def window_cannot_start() -> Optional[str]:
 
 def main(argv: Optional[list[str]] = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    from . import cli, i18n, settings
+    from . import cli, i18n
     from .options import how_to_call, mixed, sides
 
-    i18n.set_language(settings.load().language)
+    # What this says is the terminal's; the window sets its own language.
+    i18n.set_language(i18n.TERMINAL)
     for_window, for_terminal = sides(argv)
     refused = mixed(for_window, for_terminal)
     if refused:

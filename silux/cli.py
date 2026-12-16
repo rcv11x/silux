@@ -22,18 +22,7 @@ from typing import Optional
 from . import __version__, build_id, db, render, report
 from .collector import Collector
 from .i18n import _
-from .model import Need, SensorKind, Snapshot, to_jsonable
-
-NEED_LABELS = {
-    Need.ROOT: "requiere root",
-    Need.DATABASE: "esta versión no lo conoce todavía",
-    Need.HARDWARE: "no lo expone este hardware",
-    Need.DRIVER: "falta un driver",
-    Need.PLATFORM: "no aplica aquí",
-    Need.ERROR: "falló al leerse",
-    Need.KERNEL: "kernel anterior al dato",
-    Need.PACKAGE: "falta un paquete",
-}
+from .model import SensorKind, Snapshot, to_jsonable
 
 
 class Style:
@@ -74,36 +63,39 @@ def dump(snapshot: Snapshot, style: Style) -> str:
     for cpu_type in cpu.types:
         title = render.core_type_label(cpu_type, cpu.hybrid)
         lines.append(style.bold(style.accent(f"┌─ {title}")))
-        lines.append(_row(style, "Fabricante", cpu_type.vendor or render.DASH))
-        lines.append(_row(style, "Especificación", cpu_type.brand or render.DASH))
-        lines.append(_row(style, "Nombre en clave", render.from_cpu_table(cpu_type.codename)))
-        lines.append(_row(style, "Tecnología", render.from_cpu_table(cpu_type.technology)))
-        lines.append(_row(style, "Encapsulado", render.cpu_socket(cpu_type.socket)))
-        lines.append(_row(style, "Arquitectura", cpu_type.architecture or render.DASH))
-        lines.append(_row(style, "Núcleos / hilos", f"{cpu_type.cores} / {cpu_type.threads}"))
-        lines.append(_row(style, "Familia", render.hex_id(cpu_type.disp_family)))
-        lines.append(_row(style, "Modelo", render.hex_id(cpu_type.disp_model)))
-        lines.append(_row(style, "Stepping", render.dec(cpu_type.stepping)))
-        lines.append(_row(style, "Firma CPUID", render.signature(cpu_type.signature)))
-        lines.append(_row(style, "Microcódigo", cpu_type.microcode or render.DASH))
-        lines.append(_row(style, "Virtualización",
-                          cpu_type.virtualization or "no soportada"))
-        lines.append(_row(style, "Instrucciones", render.instructions(cpu_type)))
+        lines.append(_row(style, _("cpu.field.vendor"), cpu_type.vendor or render.DASH))
+        lines.append(_row(style, _("cpu.field.spec"), cpu_type.brand or render.DASH))
+        lines.append(_row(style, _("cpu.field.codename"),
+                          render.from_cpu_table(cpu_type.codename)))
+        lines.append(_row(style, _("cpu.field.process"),
+                          render.from_cpu_table(cpu_type.technology)))
+        lines.append(_row(style, _("cpu.field.package"), render.cpu_socket(cpu_type.socket)))
+        lines.append(_row(style, _("cpu.field.arch"), cpu_type.architecture or render.DASH))
+        lines.append(_row(style, _("cli.dump.corethreads"),
+                          f"{cpu_type.cores} / {cpu_type.threads}"))
+        lines.append(_row(style, _("cpu.field.family"), render.hex_id(cpu_type.disp_family)))
+        lines.append(_row(style, _("cpu.field.model"), render.hex_id(cpu_type.disp_model)))
+        lines.append(_row(style, _("cpu.field.stepping"), render.dec(cpu_type.stepping)))
+        lines.append(_row(style, _("cpu.field.signature"), render.signature(cpu_type.signature)))
+        lines.append(_row(style, _("cpu.field.microcode"), cpu_type.microcode or render.DASH))
+        lines.append(_row(style, _("cpu.field.virt"),
+                          cpu_type.virtualization or _("cli.dump.virt.none")))
+        lines.append(_row(style, _("cli.dump.instructions"), render.instructions(cpu_type)))
         lines.append("")
 
         clocks = cpu_type.clocks
-        lines.append(style.bold(style.accent("├─ Relojes")))
-        lines.append(_row(style, "Frecuencia", f"{render.cpu_clock(clocks.current_hz, clocks.at_rest)}  {render.multiplier(clocks.multiplier)}"))
-        lines.append(_row(style, "Base", render.clock_and_multiplier(clocks.base_hz, clocks.base_multiplier)))
+        lines.append(style.bold(style.accent(f"├─ {_('cpu.card.clocks')}")))
+        lines.append(_row(style, _("cpu.clock.current"), f"{render.cpu_clock(clocks.current_hz, clocks.at_rest)}  {render.multiplier(clocks.multiplier)}"))
+        lines.append(_row(style, _("cpu.clock.base"), render.clock_and_multiplier(clocks.base_hz, clocks.base_multiplier)))
         if configured := render.configured_base(clocks):
             lines.append(_row(style, _("cpu.clock.base.tdp"), configured))
-        lines.append(_row(style, "Mínima", f"{render.hz(clocks.min_hz)}  {render.multiplier(clocks.min_multiplier)}"))
-        lines.append(_row(style, "Máxima (kernel)", f"{render.hz(clocks.max_hz)}  {render.multiplier(clocks.max_multiplier)}"))
+        lines.append(_row(style, _("cpu.clock.min"), f"{render.hz(clocks.min_hz)}  {render.multiplier(clocks.min_multiplier)}"))
+        lines.append(_row(style, _("cpu.clock.maxkernel"), f"{render.hz(clocks.max_hz)}  {render.multiplier(clocks.max_multiplier)}"))
         # As the window gives it: AMD's boost where amd.com has the model.
         ceiling, _tip = render.silicon_ceiling(
             cpu_type, render.has_top_ceiling(cpu.types, cpu_type))
         lines.append(_row(style, _("cpu.clock.maxsilicon"), ceiling))
-        lines.append(_row(style, "Bus (BCLK)", render.hz(clocks.bus_hz, 0)))
+        lines.append(_row(style, _("cpu.clock.bus"), render.hz(clocks.bus_hz, 0)))
         # One row each, named, as in the window: two «performance» in a row
         # didn't say which was the governor and which the energy preference.
         lines.append(_row(style, _("cpu.clock.driver"), clocks.driver or render.DASH))
@@ -114,41 +106,43 @@ def dump(snapshot: Snapshot, style: Style) -> str:
         if note := render.favoured_note(clocks):
             lines.append(_row(style, "", style.dim(note)))
         if spread := render.core_quality_spread(snapshot.cpu.logical):
-            lines.append(_row(style, "Mejores núcleos",
+            lines.append(_row(style, _("cli.dump.bestcores"),
                               f"{render.best_cores(snapshot.cpu.logical)} · {spread}"))
         lines.append("")
 
-        lines.append(style.bold(style.accent("├─ Cachés")))
+        lines.append(style.bold(style.accent(f"├─ {_('nav.caches')}")))
         for cache in cpu_type.caches:
             detail = render.cache_summary(cache)
-            extra = f"línea {cache.line_bytes} B · compartida por {cache.shared_by} hilos"
+            extra = _("cli.dump.cacheline").format(line=cache.line_bytes,
+                                                   threads=cache.shared_by)
             lines.append(_row(style, render.cache_label(cache), f"{detail}   {style.dim(extra)}"))
         lines.append("")
 
-        lines.append(style.bold(style.accent("├─ Estado")))
-        lines.append(_row(style, "Uso total", render.percent(cpu.usage_percent)))
-        lines.append(_row(style, "Carga media",
+        lines.append(style.bold(style.accent(f"├─ {_('cli.dump.state')}")))
+        lines.append(_row(style, _("cli.dump.usage"), render.percent(cpu.usage_percent)))
+        lines.append(_row(style, _("sys.act.load"),
                           render.load_average(cpu.load_average, cpu.total_threads)))
-        lines.append(_row(style, "Temperatura", render.temperature(cpu_type.temp_c)))
-        lines.append(_row(style, "Temp. paquete", render.temperature(cpu.package_temp_c)))
+        lines.append(_row(style, _("cli.dump.temp"), render.temperature(cpu_type.temp_c)))
+        lines.append(_row(style, _("cli.dump.pkgtemp"), render.temperature(cpu.package_temp_c)))
         power = cpu.power
         consumption = render.watts(power.package_w)
         if headline := render.power_headline(power):
             consumption += style.dim(f"   {headline}")
-        lines.append(_row(style, "Consumo", consumption))
+        lines.append(_row(style, _("cli.dump.power"), consumption))
         if breakdown := render.power_breakdown(power):
             lines.append(_row(style, "", style.dim(breakdown)))
         if power.limit_long_w or power.limit_long_unlimited:
             def limit(watts, unlimited):
                 return render.power_limit(None, None, True) if unlimited else render.watts(watts)
-            lines.append(_row(style, "Límites", style.dim(
-                f"{limit(power.limit_long_w, power.limit_long_unlimited)} sostenido · "
-                f"{limit(power.limit_short_w, power.limit_short_unlimited)} de pico")))
-        lines.append(_row(style, "Voltaje", render.volts(cpu_type.voltage_v)))
+            lines.append(_row(style, _("cli.dump.limits"), style.dim(
+                _("cli.dump.limits.value").format(
+                    sustained=limit(power.limit_long_w, power.limit_long_unlimited),
+                    peak=limit(power.limit_short_w, power.limit_short_unlimited)))))
+        lines.append(_row(style, _("cpu.field.voltage"), render.volts(cpu_type.voltage_v)))
         lines.append("")
 
     if cpu.logical:
-        lines.append(style.bold(style.accent("├─ Por núcleo")))
+        lines.append(style.bold(style.accent(f"├─ {_('cli.dump.percore')}")))
         columns = max(1, (shutil.get_terminal_size((100, 24)).columns - 4) // 34)
         cells = []
         for logical in cpu.logical:
@@ -163,18 +157,18 @@ def dump(snapshot: Snapshot, style: Style) -> str:
 
     for gpu in snapshot.gpus:
         lines.append(style.bold(style.accent(f"├─ {render.gpu_name(gpu)}")))
-        lines.append(_row(style, "Fabricante", gpu.vendor or render.DASH))
+        lines.append(_row(style, _("gpu.field.vendor"), gpu.vendor or render.DASH))
         if gpu.built_in is None:
-            lines.append(_row(style, "Ensamblada por",
+            lines.append(_row(style, _("gpu.field.subsystem"),
                               render.gpu_card_maker(gpu) or render.DASH))
-        lines.append(_row(style, "Nombre en clave", gpu.codename or render.DASH))
-        lines.append(_row(style, "Driver", f"{gpu.driver or render.DASH}"
+        lines.append(_row(style, _("gpu.field.codename"), gpu.codename or render.DASH))
+        lines.append(_row(style, _("gpu.field.driver"), f"{gpu.driver or render.DASH}"
                           + (f" · {gpu.driver_version}" if gpu.driver_version else "")))
-        lines.append(_row(style, "Identificador", gpu.pci_id or render.DASH))
-        lines.append(_row(style, "Subsistema", gpu.subsystem_id or render.DASH))
-        lines.append(_row(style, "Ranura", gpu.pci_slot or render.DASH))
-        lines.append(_row(style, "BIOS de video", gpu.vbios or render.DASH))
-        lines.append(_row(style, "Enlace", render.pcie_link(gpu.link)))
+        lines.append(_row(style, _("gpu.field.id"), gpu.pci_id or render.DASH))
+        lines.append(_row(style, _("gpu.field.subid"), gpu.subsystem_id or render.DASH))
+        lines.append(_row(style, _("gpu.field.slot"), gpu.pci_slot or render.DASH))
+        lines.append(_row(style, _("gpu.field.vbios"), gpu.vbios or render.DASH))
+        lines.append(_row(style, _("gpu.clock.link"), render.pcie_link(gpu.link)))
         if link_note := render.pcie_note(gpu.link):
             lines.append(_row(style, "", style.dim(link_note)))
 
@@ -182,23 +176,24 @@ def dump(snapshot: Snapshot, style: Style) -> str:
         summary = render.gpu_memory_summary(gpu.memory)
         if summary == render.DASH and gpu.memory.total_bytes:
             summary = render.size(gpu.memory.total_bytes)
-        lines.append(_row(style, "VRAM", summary))
+        lines.append(_row(style, _("cli.dump.vram"), summary))
         detail_text = " · ".join(p for p in (
             f"{render.vram_kind(gpu.memory)} · {render.vram_bus(gpu.memory)}"
             if gpu.memory.kind else None,
             render.bandwidth(gpu.memory.bandwidth_bytes)
             if gpu.memory.bandwidth_bytes else None,
-            f"chips de {render.vram_maker(gpu.memory.vendor)}" if gpu.memory.vendor else None) if p)
+            _("cli.dump.vramchips").format(maker=render.vram_maker(gpu.memory.vendor))
+            if gpu.memory.vendor else None) if p)
         if detail_text:
             lines.append(_row(style, "", style.dim(detail_text)))
-        lines.append(_row(style, "Núcleo", f"{render.gpu_clock(gpu.clocks.core_hz)}"
-                          f"  de {render.hz(gpu.clocks.core_max_hz)}"))
-        lines.append(_row(style, "Reloj de memoria",
-                          f"{render.gpu_memory_clock(gpu, gpu.clocks.memory_hz)}"
-                          f"  de {render.gpu_memory_clock(gpu, gpu.clocks.memory_max_hz)}"))
-        lines.append(_row(style, "Uso", render.percent(gpu.busy_percent)))
+        lines.append(_row(style, _("gpu.clock.core"), _("cli.dump.of").format(
+            value=render.gpu_clock(gpu.clocks.core_hz), max=render.hz(gpu.clocks.core_max_hz))))
+        lines.append(_row(style, _("cli.dump.memclock"), _("cli.dump.of").format(
+            value=render.gpu_memory_clock(gpu, gpu.clocks.memory_hz),
+            max=render.gpu_memory_clock(gpu, gpu.clocks.memory_max_hz))))
+        lines.append(_row(style, _("gpu.tile.usage"), render.percent(gpu.busy_percent)))
         if gpu.sleep_percent is not None:
-            lines.append(_row(style, "En reposo", render.percent(gpu.sleep_percent)))
+            lines.append(_row(style, _("gpu.engines.idle"), render.percent(gpu.sleep_percent)))
         for engine in gpu.engines:
             # The per-engine detail is what tells «the card can't give more»
             # from «only the video decoder is busy».
@@ -208,31 +203,33 @@ def dump(snapshot: Snapshot, style: Style) -> str:
                               f"{render.percent(engine.busy_percent)}"
                               + (f"  {style.dim(detail_text)}" if detail_text else "")))
         if gpu.codecs:
-            lines.append(_row(style, "Códecs", ""))
+            lines.append(_row(style, _("cli.dump.codecs"), ""))
             for codec in gpu.codecs:
-                flags = ("decodifica" if codec.decode else "") + \
-                         (" y codifica" if codec.encode and codec.decode
-                          else "codifica" if codec.encode else "")
+                flags = (_("cli.dump.codec.both") if codec.decode and codec.encode
+                         else _("cli.dump.codec.decode") if codec.decode
+                         else _("cli.dump.codec.encode") if codec.encode else "")
                 if codec.max_bit_depth:
                     flags += f" · {codec.max_bit_depth} bits"
                 lines.append(_row(style, f"  {codec.name}", style.dim(flags)))
-        lines.append(_row(style, "Temperatura", render.temperature(gpu.temp_c)))
+        lines.append(_row(style, _("gpu.tile.temp"), render.temperature(gpu.temp_c)))
         if gpu.hotspot_c is not None:
-            lines.append(_row(style, "", style.dim(
-                f"punto caliente {render.temperature(gpu.hotspot_c)}"
-                f" · memoria {render.temperature(gpu.memory_temp_c)}")))
+            lines.append(_row(style, "", style.dim(_("cli.dump.gputemps").format(
+                hotspot=render.temperature(gpu.hotspot_c),
+                memory=render.temperature(gpu.memory_temp_c)))))
         power_text = render.watts(gpu.power_w)
         if gpu.power_cap_w:
-            power_text += f"  de {render.watts(gpu.power_cap_w)}"
-        lines.append(_row(style, "Consumo", power_text))
-        lines.append(_row(style, "Ventilador", f"{render.rpm(gpu.fan_rpm)}"
+            power_text = _("cli.dump.of").format(value=power_text,
+                                                 max=render.watts(gpu.power_cap_w))
+        lines.append(_row(style, _("gpu.tile.power"), power_text))
+        lines.append(_row(style, _("gpu.sensor.fan"), f"{render.rpm(gpu.fan_rpm)}"
                           + (f"  ({render.percent(gpu.fan_percent)})"
                              if gpu.fan_percent is not None else "")))
         units = " · ".join(p for p in (
             render.compute_units(gpu) if gpu.compute_units else None,
             f"{gpu.rops} ROP" if gpu.rops else None,
-            f"{gpu.shader_engines} motores" if gpu.shader_engines else None) if p)
-        lines.append(_row(style, "Unidades", units or render.DASH))
+            _("cli.dump.engines").format(n=gpu.shader_engines)
+            if gpu.shader_engines else None) if p)
+        lines.append(_row(style, _("cli.dump.units"), units or render.DASH))
 
         for api in gpu.apis:
             lines.append(_row(style, api.name, render.gpu_api_summary(api)))
@@ -249,7 +246,7 @@ def dump(snapshot: Snapshot, style: Style) -> str:
         lines.append("")
 
     if snapshot.sensors:
-        lines.append(style.bold(style.accent("├─ Sensores")))
+        lines.append(style.bold(style.accent(f"├─ {_('nav.sensors')}")))
         for categories in snapshot.sensor_tree().values():
             lines.append(f"  {style.bold(Snapshot.device_name(categories))}")
             for category, sensors in categories.items():
@@ -261,7 +258,7 @@ def dump(snapshot: Snapshot, style: Style) -> str:
         lines.append("")
 
     if snapshot.driver_hints:
-        lines.append(style.bold(style.accent("├─ Drivers de sensores que faltan")))
+        lines.append(style.bold(style.accent(f"├─ {_('cli.dump.drivers')}")))
         for hint in snapshot.driver_hints:
             lines.append(f"  {style.warn('•')} {style.bold(hint.module)}: {hint.provides}")
             lines.append(f"    {hint.command}")
@@ -270,9 +267,9 @@ def dump(snapshot: Snapshot, style: Style) -> str:
         lines.append("")
 
     if snapshot.notes:
-        lines.append(style.bold(style.accent("└─ Datos que faltan y por qué")))
+        lines.append(style.bold(style.accent(f"└─ {_('cli.dump.missing')}")))
         for note in snapshot.notes:
-            tag = NEED_LABELS.get(note.need, note.need.value)
+            tag = _(report.NEED_REASONS.get(note.need, note.need.value))
             lines.append(f"  {style.warn('•')} {style.bold(note.path)} {style.dim('(' + tag + ')')}")
             lines.append(f"    {note.message}")
             if note.hint:
@@ -487,6 +484,13 @@ def _comma_list(text: Optional[str]) -> Optional[list[str]]:
     return [s.strip() for s in text.split(",") if s.strip()]
 
 
+def _report_language() -> str:
+    """The language a report is written in: the one chosen in Settings."""
+    from . import settings
+
+    return settings.load().language
+
+
 def report_text(snapshot: Snapshot, short: bool, sections: Optional[list[str]],
                 anonymous: bool, annexed: bool = False) -> tuple[str, bool]:
     """The report and whether it is the full one: with Qt, unless `short`
@@ -499,17 +503,22 @@ def report_text(snapshot: Snapshot, short: bool, sections: Optional[list[str]],
         print(_("cli.report.nolibs").format(error=missing), file=sys.stderr)
     elif not short and not full:
         print(_("cli.report.noqt"), file=sys.stderr)
-    if full:
-        from .ui import full_report
-        text = full_report.build(snapshot, sections=sections, anonymous=anonymous)
-    else:
-        text = report.build(snapshot, anonymous=anonymous)
-    # What it read to show all that, to reproduce it in the tests; a chosen
-    # part of the report is not for that.
-    if (full or annexed) and not sections:
-        from . import annex
-        block, reason = annex.of_this_machine()
-        text = text.rstrip("\n") + "\n" + annex.section(block, reason)
+    from . import i18n
+
+    # Content, like the window's pages: in the language chosen in Settings,
+    # and the terminal speaks its own again after it.
+    with i18n.speaking(_report_language()):
+        if full:
+            from .ui import full_report
+            text = full_report.build(snapshot, sections=sections, anonymous=anonymous)
+        else:
+            text = report.build(snapshot, anonymous=anonymous)
+        # What it read to show all that, to reproduce it in the tests; a
+        # chosen part of the report is not for that.
+        if (full or annexed) and not sections:
+            from . import annex
+            block, reason = annex.of_this_machine()
+            text = text.rstrip("\n") + "\n" + annex.section(block, reason)
     return text, full
 
 
@@ -563,7 +572,10 @@ def send(args, collector_factory=None, upload=None) -> int:
                 if not already_root():
                     print(_("cli.report.asking"), file=sys.stderr)
                     collector.request_elevation()
-            text, _full = report_text(collector.sample(), args.short, None,
+            from . import i18n
+            with i18n.speaking(_report_language()):
+                snapshot = collector.sample()
+            text, _full = report_text(snapshot, args.short, None,
                                       anonymous=True, annexed=True)
             path, data = report_send.write(text, report_send.private_folder())
             try:
@@ -629,11 +641,11 @@ def _shown_path(path: pathlib.Path) -> str:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    # The interface's language, the one chosen in Settings: the help and the
-    # report come out in it.
-    from . import i18n, settings
+    # The terminal speaks English; the report comes out in the language
+    # chosen in Settings (`report_text`).
+    from . import i18n
     from .options import mixed, sides
-    i18n.set_language(settings.load().language)
+    i18n.set_language(i18n.TERMINAL)
     # The AppImage sends what starts with a terminal option straight here.
     refused = mixed(*sides(sys.argv[1:] if argv is None else argv))
     if refused:
@@ -649,7 +661,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     if args.db_info:
         if not db.available():
-            print("No hay base de datos. Genérala con: python3 tools/gen_cpu_db.py", file=sys.stderr)
+            print(_("cli.dbinfo.missing"), file=sys.stderr)
             return 1
         data = db.load()
         print(json.dumps({"sources": data["sources"], "counts": data["counts"]},
@@ -670,7 +682,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.report and args.sections and not args.short and qt_can_start():
         # Before asking for the password: a typo shouldn't cost it.
         from .ui import full_report
-        unknown = full_report.unknown_sections(_comma_list(args.sections))
+        # A section goes by its name too, in the report's language: checked
+        # in it, as the report will choose them.
+        with i18n.speaking(_report_language()):
+            unknown = full_report.unknown_sections(_comma_list(args.sections))
         if unknown:
             print(_("cli.report.unknownsection").format(
                 names=", ".join(unknown), known=", ".join(full_report.section_ids())),
@@ -685,7 +700,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         if not already_root():
             print(_("cli.report.asking"), file=sys.stderr)
             collector.request_elevation()
-    snapshot = collector.sample()
+    # The sensors' names and the notes come translated from the reading: a
+    # report's, in its language.
+    with i18n.speaking(_report_language() if args.report else i18n.TERMINAL):
+        snapshot = collector.sample()
 
     if args.sensors:
         print(sensors_text(snapshot, style))
@@ -700,18 +718,14 @@ def main(argv: Optional[list[str]] = None) -> int:
             try:
                 pathlib.Path(args.report).write_text(text, encoding="utf-8")
             except OSError as error:
-                print(f"No se pudo escribir el informe: {error}", file=sys.stderr)
+                print(_("cli.report.writefail").format(error=error), file=sys.stderr)
                 return 1
-            print(f"Informe guardado en {args.report}")
+            print(_("cli.report.saved").format(path=args.report))
             if not args.with_identifiers:
                 # Replaced, not left out: the full report carries values that
                 # look real, and its header says which.
-                print("El nombre del equipo, sus direcciones y las carpetas de sus discos "
-                      "llevan valores de ejemplo, y los números de serie van en ceros."
-                      if full else
-                      "Se han tapado el nombre del equipo, las direcciones IP y MAC y los "
-                      "números de serie.")
-                print("Para poner los de verdad:  --report ARCHIVO --with-identifiers")
+                print(_("cli.report.covered.full" if full else "cli.report.covered.short"))
+                print(_("cli.report.real"))
         return 0
 
     if args.json:

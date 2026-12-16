@@ -75,4 +75,5 @@ class TestWhatTheyAreToldBeforehand(unittest.TestCase):
                           "--without-permissions", "--sections", "home"])
         said = out.getvalue()
         self.assertNotIn("omitido", said)
-        self.assertIn("de ejemplo", said)
+        # The terminal's words, in English.
+        self.assertIn("example values", said)
