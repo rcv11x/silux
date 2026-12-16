@@ -177,6 +177,8 @@ def _bare_store(path: pathlib.Path, clock, mode: str) -> HistoryStore:
     store = HistoryStore.__new__(HistoryStore)
     store.path, store._clock, store.mode, store._reader = path, clock, mode, None
     store._pending, store._inflight, store._lock = [], [], threading.Lock()
+    # Its clock is the measure's: never taken as set.
+    store._boot_clock, store._boot_offset, store._clock_jumped = clock, 0.0, False
     store._ids = {}
     return store
 

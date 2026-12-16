@@ -85,6 +85,10 @@ TIERS = (
 # and never kept an hour).
 CAP_BYTES = 64 * 1024 * 1024
 SECONDS_ALWAYS = 3600
+# How far the wall clock may move against the time since boot before it
+# counts as set by hand or by a sync: past it, nothing goes by age until
+# the next start. A clock set two years ahead deleted the whole history.
+CLOCK_JUMP_S = 600.0
 
 # The units a series is kept in: the charts' base units. Sensors keep their
 # clocks in MHz, as `Sensor` has them: stored in Hz like the rest.
@@ -291,9 +295,19 @@ class HistoryStore:
     """The history file of one data folder. `record` from any thread; `read`
     from the window's; `close` when the window goes."""
 
-    def __init__(self, folder: pathlib.Path, clock: Callable[[], float] = time.time) -> None:
+    def __init__(self, folder: pathlib.Path, clock: Callable[[], float] = time.time,
+                 boot_clock: Optional[Callable[[], float]] = None) -> None:
         self.path = pathlib.Path(folder) / FILE_NAME
         self._clock = clock
+        # The time since boot, suspensions included: what the wall clock is
+        # checked against (`_jumped`). A clock given without it (a test's, a
+        # measure's) moves with itself: it is never taken as set.
+        if boot_clock is None:
+            boot_clock = ((lambda: time.clock_gettime(time.CLOCK_BOOTTIME))
+                          if clock is time.time else clock)
+        self._boot_clock = boot_clock
+        self._boot_offset = clock() - self._boot_clock()
+        self._clock_jumped = False
         # What waits for the writer, and what it is writing: a read joins
         # both to the file, so the view isn't a batch late.
         self._pending: list[tuple[str, str, float, float]] = []
@@ -658,10 +672,11 @@ class HistoryStore:
         try:
             self._write_seconds(connection, merged)
             if sweep:
-                self._roll_up(connection, now if final else now - 2 * self.flush_interval())
-                for tier in TIERS:
-                    connection.execute(f"DELETE FROM {tier.table} WHERE t < ?",
-                                       (int(now) - self._keeps[tier.table],))
+                self._roll_up(connection, now if final else now - 2 * self.flush_interval(), now)
+                if not self._jumped(now):
+                    for tier in TIERS:
+                        connection.execute(f"DELETE FROM {tier.table} WHERE t < ?",
+                                           (int(now) - self._keeps[tier.table],))
                 self._within_the_cap(connection, now)
             # Committed and let go of in one step: a read sees each point
             # in memory or in the file, never in both nor in neither.
@@ -724,7 +739,17 @@ class HistoryStore:
             self._ids[(key, unit)] = found
         return found
 
-    def _roll_up(self, connection: sqlite3.Connection, settled: float) -> None:
+    def _jumped(self, now: float) -> bool:
+        """Whether the wall clock has been set since the file was opened,
+        by its distance to the time since boot. Once it has, until the next
+        start: a clock set ahead and back would delete twice."""
+        if not self._clock_jumped and abs(
+                now - self._boot_clock() - self._boot_offset) > CLOCK_JUMP_S:
+            log.warning("history: the clock was set; nothing goes by age until the next start")
+            self._clock_jumped = True
+        return self._clock_jumped
+
+    def _roll_up(self, connection: sqlite3.Connection, settled: float, now: float) -> None:
         """Summarises each finished stretch of a tier into the next: the
         minutes from the seconds, the hours from the minutes. A stretch is
         finished when it ends by `settled`, a batch behind now while points
@@ -734,6 +759,19 @@ class HistoryStore:
                                      (coarser.table,)).fetchone()
             start = row[0] if row else 0
             until = int(settled) // coarser.step * coarser.step
+            if start > now:
+                # Rolled up past now: the clock was ahead then, or is behind
+                # now. Left there, nothing would be rolled up again until
+                # the clock got there. It goes back to just after the last
+                # stretch rolled up before now, and what the coarser tier
+                # has from there is made again from the finer one, which
+                # still has it.
+                newest = connection.execute(f"SELECT max(t) FROM {coarser.table} WHERE t <= ?",
+                                            (now,)).fetchone()[0]
+                start = 0 if newest is None else newest + coarser.step
+                connection.execute(f"DELETE FROM {coarser.table} WHERE t >= ?", (start,))
+                connection.execute("INSERT OR REPLACE INTO rolled (tier, until) VALUES (?, ?)",
+                                   (coarser.table, start))
             if until <= start:
                 continue
             step = coarser.step
