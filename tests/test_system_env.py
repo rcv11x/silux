@@ -24,8 +24,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OWN_PYTHON = {"silux/gpuapi.py", "silux/membench.py", "silux/childrun.py", "silux/annex.py",
               "silux/inhibit.py"}
 # The helper runs as root under pkexec, which cleans the environment, and
-# gives modprobe a fixed one of its own (`MODPROBE_ENV`).
-OWN_ENVIRONMENT = {"silux/privileged/helper.py"}
+# gives modprobe a fixed one of its own (`MODPROBE_ENV`). Silux as root
+# starts itself again with the list it keeps (`as_root.clean`).
+OWN_ENVIRONMENT = {"silux/privileged/helper.py", "silux/as_root.py"}
 LAUNCHERS = {"run", "Popen", "call", "check_call", "check_output"}
 
 
