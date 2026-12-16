@@ -30,12 +30,6 @@ IDIOMAS = pathlib.Path(i18n.__file__).parent / "db" / "lang"
 
 class TestLasFrases(unittest.TestCase):
 
-    def test_la_ayuda_de_las_banderas_no_lleva_una_cuenta_escrita(self):
-        for archivo in sorted(IDIOMAS.glob("*.json")):
-            with self.subTest(idioma=archivo.stem):
-                frase = json.loads(archivo.read_text())["settings.allflags.help"]
-                self.assertIsNone(re.search(r"\d", frase), frase)
-
     def test_python_no_presume_de_no_depender_de_nada(self):
         es = json.loads((IDIOMAS / "es.json").read_text())
         self.assertNotIn("sin dependencias", es["about.python"])
@@ -64,7 +58,6 @@ class TestEnPantalla(unittest.TestCase):
             for _vez in range(3):
                 app.processEvents()
             ajustes = pantalla.textos_de(ventana.settings_page)
-            self.assertIn(_("settings.allflags.help"), ajustes)
             self.assertIn(_("about.python"), ajustes)
             con_cifra = [t for t in ajustes if "CPUID" in t and re.search(r"\d", t)]
             self.assertEqual(con_cifra, [])
@@ -74,6 +67,8 @@ class TestEnPantalla(unittest.TestCase):
             cpu = pantalla.textos_de(ventana.stack.currentWidget())
             self.assertTrue([t for t in cpu
                              if t.startswith(_("cpu.flags.count").format(n=cuantas))], cuantas)
+            # «Ver todas (N)», beside it, with the same count.
+            self.assertIn(_("cpu.flags.all").format(n=cuantas), cpu)
 
     def test_network_speed_says_what_the_network_page_says(self):
         """The same sentence in both places, not two explanations of bits

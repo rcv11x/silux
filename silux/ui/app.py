@@ -575,6 +575,7 @@ class MainWindow(QMainWindow):
         aviso.dismissed.connect(self._quitar_aviso)
         self.cpu_page = CpuPage(self._palette, self.prefs, self._charts)
         self.cpu_page.elevation_requested.connect(self._on_elevation_requested)
+        self.cpu_page.features_asked.connect(self._show_all_features)
         self.monitor_page = MonitorPage(self._palette, self.prefs, self._tracker)
         self.monitor_page.columns_resized.connect(self._on_columns_resized)
         self.monitor_page.branches_changed.connect(self._on_branches_changed)
@@ -2139,6 +2140,15 @@ class MainWindow(QMainWindow):
     def _on_module_loaded(self, module: str, error) -> None:
         for page in self._module_pages():
             page.module_notices.finished(module, error)
+
+    def _show_all_features(self, everything: bool) -> None:
+        """«Ver todas» or «Solo las que importan» on the CPU page: kept with
+        the preferences, and the list redone."""
+        from dataclasses import replace
+
+        prefs = replace(self.prefs, show_all_features=everything)
+        self.settings_page.kept_from_elsewhere(prefs)
+        self._on_preferences(prefs)
 
     def _on_elevation_requested(self) -> None:
         """El usuario ha pedido los datos que exigen privilegios.

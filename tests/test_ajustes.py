@@ -68,16 +68,18 @@ class TestLaMaqueta(unittest.TestCase):
         pagina = _pagina(self.app)
         self.addCleanup(pagina.deleteLater)
         self.assertEqual(pagina.findChildren(QCheckBox), [])
-        self.assertIsInstance(pagina.all_features, Interruptor)
+        self.assertIsInstance(pagina.check_updates, Interruptor)
         self.assertIsInstance(pagina.fluid_charts, Interruptor)
         recibidas = []
         pagina.changed.connect(recibidas.append)
-        pagina.all_features.click()
-        self.assertTrue(recibidas[-1].show_all_features)
+        before = pagina.check_updates.isChecked()
+        pagina.check_updates.click()
+        self.assertEqual(recibidas[-1].check_updates, not before)
 
     def test_cada_interruptor_en_su_grupo(self):
-        """Las gráficas fluidas son apariencia; las instrucciones de la CPU
-        van con el muestreo, no con el idioma y las unidades."""
+        """Las gráficas fluidas son apariencia. Las instrucciones de la CPU
+        se eligen en la página CPU, junto a la lista (decidido por el autor
+        el 16 de diciembre): Ajustes ya no las tiene."""
         from silux.ui.widgets import Card
 
         pagina = _pagina(self.app)
@@ -90,7 +92,7 @@ class TestLaMaqueta(unittest.TestCase):
             return padre._title_label.text()
 
         self.assertEqual(grupo(pagina.fluid_charts), _("settings.card.appearance"))
-        self.assertEqual(grupo(pagina.all_features), _("settings.card.sampling"))
+        self.assertFalse(hasattr(pagina, "all_features"))
 
     def test_el_intervalo_con_punto_aunque_el_sistema_vaya_en_español(self):
         anterior = QLocale()
