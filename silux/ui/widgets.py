@@ -23,6 +23,7 @@ from typing import Iterable, Optional, Sequence
 from PySide6.QtCore import (
     QEasingCurve,
     QEvent,
+    QMargins,
     QObject,
     QPoint,
     QPointF,
@@ -1422,6 +1423,56 @@ def follow_charts(history: Optional[ChartHistory], charts: dict) -> None:
             chart.follow(history, name)
 
 
+class _OpenMark(QWidget):
+    """⤢ at the top right of a chart's card, level with its big figure,
+    while the pointer is over the card: a click opens the chart big. On the
+    chart it covered the end of the curve, what is happening now. Drawn in
+    lines, not a glyph: not every font has it. Clicks go through it to the
+    card."""
+
+    SIDE = 10
+
+    def __init__(self, palette: Palette, parent: QWidget,
+                 level_with: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self._p = palette
+        self._level_with = level_with
+        self.setFixedSize(self.SIDE + 2, self.SIDE + 2)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.hide()
+
+    def place(self) -> None:
+        """At the card's right edge, inside its padding, and level with
+        `level_with` (a tile's big figure, a card's title); with the card's
+        top when there is none to see."""
+        host = self.parentWidget()
+        layout = host.layout()
+        margins = layout.contentsMargins() if layout is not None else QMargins()
+        top = margins.top()
+        beside = self._level_with
+        if beside is not None and beside.isVisibleTo(host):
+            middle = beside.mapTo(host, beside.rect().center()).y()
+            top = max(0, middle - self.height() // 2)
+        self.move(host.width() - margins.right() - self.width(), top)
+        self.raise_()
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pen = QPen(self._p.q("muted"), 1.2)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
+        rect = QRectF(1, 1, self.SIDE, self.SIDE)
+        low, high = rect.bottomLeft(), rect.topRight()
+        head = self.SIDE * 0.4
+        painter.drawLine(low, high)
+        painter.drawLine(high, high + QPointF(-head, 0))
+        painter.drawLine(high, high + QPointF(0, head))
+        painter.drawLine(low, low + QPointF(head, 0))
+        painter.drawLine(low, low + QPointF(0, -head))
+        painter.end()
+
+
 class Sparkline(QWidget):
     """Serie temporal compacta: relleno de área, línea y punto en el extremo.
 
@@ -1599,18 +1650,22 @@ class Sparkline(QWidget):
 
     # -- lectura con el ratón ----------------------------------------------
 
-    def read_across(self, host: QWidget) -> None:
+    def read_across(self, host: QWidget, level_with: Optional[QWidget] = None) -> None:
         """Read the curve anywhere over `host`, the card it is in, by the
         pointer's horizontal position: the curve is a thin strip at the
         bottom of the card, and only over it was hard to find.
 
         While the pointer is inside the card, moves are heard from the
         application: a label under the pointer doesn't pass them on to the
-        card."""
+        card. The ⤢ that says a click opens it big goes on the card, level
+        with `level_with`."""
         self._host = host
         host.installEventFilter(self)
+        self._mark = _OpenMark(self._p, host, level_with)
 
     _host: Optional[QWidget] = None
+    # The ⤢ on its card while the pointer is over it (`_OpenMark`).
+    _mark: Optional[_OpenMark] = None
 
     def eventFilter(self, watched, event) -> bool:  # noqa: N802
         kind = event.type()
@@ -1631,6 +1686,10 @@ class Sparkline(QWidget):
         elif watched is host and kind == QEvent.Type.Leave:
             QApplication.instance().removeEventFilter(self)
             self._set_hover(None)
+            if self._mark is not None:
+                self._mark.hide()
+        elif watched is host and kind == QEvent.Type.Resize and self._mark is not None:
+            self._mark.place()
         elif (kind == QEvent.Type.MouseMove and watched is not self
               and isinstance(watched, QWidget)
               and (watched is host or host.isAncestorOf(watched))):
@@ -1657,41 +1716,14 @@ class Sparkline(QWidget):
 
     # -- the big view ---------------------------------------------------------
 
-    # The side of the corner mark that says a click opens the chart big.
-    OPEN_MARK = 9
-
     def opens_history(self) -> bool:
         """Whether a click opens it big: a chart of the window's history,
         with one on disk."""
         return self._store() is not None and self.series is not None
 
-    def open_mark(self) -> Optional[QRectF]:
-        """Where the ⤢ goes, at the top right; None when a click opens
-        nothing, or while the wheel's stretch is written there."""
-        if self._span or not self.opens_history():
-            return None
-        side = self.OPEN_MARK
-        return QRectF(self.width() - side - 3, 3, side, side)
-
-    def _draw_open_mark(self, painter: QPainter, rect: QRectF) -> None:
-        """⤢ in lines: an arrow each way along the diagonal. Drawn, not a
-        glyph: not every font has it."""
-        painter.save()
-        pen = QPen(self._p.q("muted"), 1.2)
-        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-        painter.setPen(pen)
-        low, high = rect.bottomLeft(), rect.topRight()
-        painter.drawLine(low, high)
-        head = rect.width() * 0.4
-        painter.drawLine(high, high + QPointF(-head, 0))
-        painter.drawLine(high, high + QPointF(0, head))
-        painter.drawLine(low, low + QPointF(head, 0))
-        painter.drawLine(low, low + QPointF(0, -head))
-        painter.restore()
-
     def _show_it_opens(self) -> None:
-        """The hand, and what a click and the wheel do, over the chart and
-        its card while a click opens it; the crosshair otherwise."""
+        """The hand, the ⤢ and what a click and the wheel do, over the chart
+        and its card while a click opens it; the crosshair otherwise."""
         opens = self.opens_history()
         self.setCursor(Qt.CursorShape.PointingHandCursor if opens
                        else Qt.CursorShape.CrossCursor)
@@ -1705,7 +1737,13 @@ class Sparkline(QWidget):
             # The card's own tip, if it has one, stays.
             if not host.toolTip() or host.toolTip() == _("history.chart.tip"):
                 host.setToolTip(_("history.chart.tip") if opens else "")
-        self.update()
+        # Called as the pointer comes in: the card's Leave hides it.
+        if self._mark is not None:
+            if opens:
+                self._mark.place()
+                self._mark.show()
+            else:
+                self._mark.hide()
 
     def enterEvent(self, event) -> None:  # noqa: N802
         self._show_it_opens()
@@ -1949,9 +1987,6 @@ class Sparkline(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         self._dibujar_eje(painter, self._recuadro())
-        mark = self.open_mark()
-        if mark is not None:
-            self._draw_open_mark(painter, mark)
         if self._span:
             # The wheel's stretch, small in the corner: it isn't live.
             painter.setFont(ui_font(max(7, theme.METRICS.small_pt - 2)))
@@ -2437,7 +2472,7 @@ class StatTile(Card):
         self.detail.hide()
 
         self.chart = Sparkline(palette, TILE_SAMPLES)
-        self.chart.read_across(self)
+        self.chart.read_across(self, level_with=self.value)
 
         self.body.addLayout(row)
         self.body.addWidget(self.caption)

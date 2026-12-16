@@ -14,10 +14,10 @@ import time
 import unittest
 from typing import Optional
 
-from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
 
 from silux import render
 from silux.charts import ChartHistory, Series
@@ -28,6 +28,11 @@ from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 USAGE = Series("cpu/usage", "%")
+
+
+def _in(card: QWidget, widget: QWidget) -> QRect:
+    """Where `widget` is, in `card`'s coordinates."""
+    return QRect(widget.mapTo(card, QPoint(0, 0)), widget.size())
 
 
 def _filled_store(folder: pathlib.Path) -> None:
@@ -736,12 +741,18 @@ class TestASmallChartSaysItOpens(unittest.TestCase):
             app.processEvents()
             tile = window.cpu_page.live.tile_freq
             chart = tile.chart
+            mark = chart._mark
             # Without a history on disk a click opens nothing, and nothing
             # says it does.
-            self.assertIsNone(chart.open_mark())
-            window.keep_history(HistoryStore(folder))
-            self.assertIsNotNone(chart.open_mark())
             QApplication.sendEvent(tile, QEvent(QEvent.Type.Enter))
+            self.assertFalse(mark.isVisible())
+            QApplication.sendEvent(tile, QEvent(QEvent.Type.Leave))
+            window.keep_history(HistoryStore(folder))
+            # Only with the pointer over the card.
+            self.assertFalse(mark.isVisible())
+            QApplication.sendEvent(tile, QEvent(QEvent.Type.Enter))
+            self.assertTrue(mark.isVisible())
+            self._the_mark_is_at_the_corner(tile, mark, chart)
             self.assertEqual(tile.cursor().shape(), Qt.CursorShape.PointingHandCursor)
             self.assertEqual(chart.cursor().shape(), Qt.CursorShape.PointingHandCursor)
             self.assertEqual(chart.toolTip(), _("history.chart.tip"))
@@ -756,6 +767,39 @@ class TestASmallChartSaysItOpens(unittest.TestCase):
             self.assertEqual(view.windowTitle(), _("history.view.title").format(
                 device=_("history.device.cpu"), measure=_("gpu.tile.clock")))
             view.close()
+            QApplication.sendEvent(tile, QEvent(QEvent.Type.Leave))
+            self.assertFalse(mark.isVisible())
+
+    def _the_mark_is_at_the_corner(self, card, mark, chart):
+        """Asked by the author on 16 December: on the chart it covered the
+        end of the curve, what is happening now. At the card's top right,
+        level with its big figure, and off the curve."""
+        where = _in(card, mark)
+        figure = _in(card, card.value)
+        self.assertLessEqual(abs(where.center().y() - figure.center().y()), 1)
+        right = card.width() - card.layout().contentsMargins().right()
+        self.assertEqual(where.right() + 1, right)
+        self.assertFalse(where.intersects(_in(card, chart)))
+
+    def test_home_puts_it_level_with_the_title(self):
+        folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-history-home-mark-"))
+        app = qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window:
+            window.select_section(_("nav.home"))
+            app.processEvents()
+            window.keep_history(HistoryStore(folder))
+            card = next(c for c in window.home_page.findChildren(QWidget)
+                        if getattr(c, "grafica", None) is not None
+                        and c.grafica.series is not None)
+            QApplication.sendEvent(card, QEvent(QEvent.Type.Enter))
+            mark = card.grafica._mark
+            self.assertTrue(mark.isVisible())
+            where = _in(card, mark)
+            title = _in(card, card._title_label)
+            self.assertLessEqual(abs(where.center().y() - title.center().y()), 1)
+            self.assertFalse(where.intersects(_in(card, card.grafica)))
+            QApplication.sendEvent(card, QEvent(QEvent.Type.Leave))
+            self.assertFalse(mark.isVisible())
 
     def test_a_title_names_the_device_once(self):
         from types import SimpleNamespace
