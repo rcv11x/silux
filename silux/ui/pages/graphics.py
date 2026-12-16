@@ -48,16 +48,11 @@ from ..widgets import (
 SI = "✓"
 NO = "✗"
 
-NEED_TITLES = {
-    Need.ROOT: "note.needsperm",
-    Need.DRIVER: "note.needsdriver",
-    Need.HARDWARE: "note.hardware",
-    Need.PACKAGE: "note.package",
-    Need.DATABASE: "note.database",
-    Need.PLATFORM: "note.platform",
-    Need.ERROR: "note.failed",
-    Need.KERNEL: "note.kernel",
-}
+# A card's notices say two kinds their own way: permissions, not root, and
+# the card's driver, not a kernel module.
+NEED_TITLES = {**render.NEED_TITLES,
+               Need.ROOT: "note.needsperm",
+               Need.DRIVER: "note.needsdriver"}
 
 # Qué tarjeta es y con qué driver va: lo que se mira.
 CARD_FIELDS = (

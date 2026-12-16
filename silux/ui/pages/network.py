@@ -41,7 +41,6 @@ from ..widgets import (
     once_per_snapshot,
     tone_for,
 )
-from .board import NEED_TITLES
 
 INTERFACE_FIELDS = (
     "gpu.sensor.state", "memory.field.type", "net.field.ipv4",
@@ -324,7 +323,7 @@ class NetworkPage(ScrollPage):
         clear_layout(self._notices_host)
         for note in notes:
             self._notices_host.addWidget(
-                Notice(render.note_title(note, NEED_TITLES),
+                Notice(render.note_title(note),
                        note.message, note.hint, tone=tone_for(note.need)))
 
     def _apply_header(self, principal, interfaces) -> None:

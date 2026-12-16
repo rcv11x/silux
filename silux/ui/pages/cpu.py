@@ -43,17 +43,6 @@ from ..widgets import (
 )
 from .cpulive import CpuLiveSection
 
-NEED_TITLES = {
-    Need.ROOT: "note.needsroot",
-    Need.DATABASE: "note.database",
-    Need.HARDWARE: "note.hardware",
-    Need.PACKAGE: "note.package",
-    Need.DRIVER: "note.needsmodule",
-    Need.PLATFORM: "note.platform",
-    Need.ERROR: "note.failed",
-    Need.KERNEL: "note.kernel",
-}
-
 # El orden va de lo que identifica al procesador a lo que solo interesa
 # para depurar. Antes había cuatro filas de familia y modelo (dos de ellas
 # con los bits en crudo, que por sí solos no significan nada) y ahora se
@@ -676,7 +665,7 @@ class CpuPage(ScrollPage):
             # vatios en blanco: el aviso lo tenía delante y la salida en otra
             # sección.
             aviso = Notice(
-                render.permission_title(note, render.note_title(note, NEED_TITLES)),
+                render.permission_title(note, render.note_title(note)),
                 note.message, note.hint,
                 action=(render.permission_action(note)
                         if note.need is Need.ROOT else None),

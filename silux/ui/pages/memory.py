@@ -56,17 +56,6 @@ from ..widgets import (
     tone_for,
 )
 
-NEED_TITLES = {
-    Need.ROOT: "note.needsroot",
-    Need.DATABASE: "note.database",
-    Need.HARDWARE: "note.hardware",
-    Need.PACKAGE: "note.package",
-    Need.DRIVER: "note.needsmodule",
-    Need.PLATFORM: "note.platform",
-    Need.ERROR: "note.failed",
-    Need.KERNEL: "note.kernel",
-}
-
 MODULE_FIELDS = ("memory.field.slot", "memory.field.vendor", "memory.field.chips", "memory.field.part", "memory.field.type", "memory.field.size",
                  "memory.field.rated", "memory.field.running", "memory.field.ranks", "memory.field.voltage",
                  "memory.field.form", "memory.field.profiles", "memory.field.made", "memory.field.bank",
@@ -489,7 +478,7 @@ class MemoryPage(ScrollPage):
         clear_layout(self._notices_host)
         for note in notes:
             self._notices_host.addWidget(
-                Notice(render.note_title(note, NEED_TITLES),
+                Notice(render.note_title(note),
                        note.message, note.hint, tone=tone_for(note.need))
             )
 
@@ -850,7 +839,7 @@ class MemoryPage(ScrollPage):
                 else:
                     why = _("memory.na.nospd.why.many").format(
                         campos=campos, n=numbers, motivo=motivo)
-                reason = (render.note_title(nota_spd, NEED_TITLES), why, nota_spd.hint,
+                reason = (render.note_title(nota_spd), why, nota_spd.hint,
                           tone_for(nota_spd.need))
                 spd_reason_told = True
             else:

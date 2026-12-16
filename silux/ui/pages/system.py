@@ -33,7 +33,6 @@ from ..widgets import (
     let_go,
     tone_for,
 )
-from .board import NEED_TITLES
 
 # Claves, no texto ni `_()`: estas tuplas se evalúan al importar el módulo,
 # cuando todavía no se sabe qué idioma quiere el usuario. La traducción ocurre
@@ -315,7 +314,7 @@ class SystemPage(ScrollPage):
         clear_layout(self._notices_host)
         for note in notes:
             self._notices_host.addWidget(
-                Notice(render.note_title(note, NEED_TITLES),
+                Notice(render.note_title(note),
                        note.message, note.hint, tone=tone_for(note.need)))
 
     def _apply_security(self, system: System) -> None:

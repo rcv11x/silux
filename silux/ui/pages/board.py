@@ -17,7 +17,7 @@ from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from ... import render
 from ...i18n import _
-from ...model import Board, Need, Snapshot
+from ...model import Board, Snapshot
 from ...settings import Preferences
 from .. import theme
 from ..theme import Palette, ui_font
@@ -44,17 +44,6 @@ CHIPSET_FIELDS = ("board.field.chipset", "board.field.pciid",
                   "board.field.hostbridge")
 SYSTEM_FIELDS = ("memory.field.vendor", "storage.col.model",
                  "sys.field.version", "cpu.field.family", "SKU")
-
-NEED_TITLES = {
-    Need.ROOT: "note.needsroot",
-    Need.DATABASE: "note.database",
-    Need.HARDWARE: "note.hardware",
-    Need.PACKAGE: "note.package",
-    Need.DRIVER: "note.needsmodule",
-    Need.PLATFORM: "note.platform",
-    Need.ERROR: "note.failed",
-    Need.KERNEL: "note.kernel",
-}
 
 
 PCI_HEADERS = ("board.pci.kind", "board.pci.device", "gpu.clock.link", "board.pci.max",
@@ -416,6 +405,6 @@ class BoardPage(ScrollPage):
         clear_layout(self._notices_host)
         for note in notes:
             self._notices_host.addWidget(
-                Notice(render.note_title(note, NEED_TITLES),
+                Notice(render.note_title(note),
                        note.message, note.hint, tone=tone_for(note.need))
             )

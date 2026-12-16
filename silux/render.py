@@ -965,7 +965,21 @@ def permission_action(note) -> str:
     return _("perm.replace.button") if note.helper_outdated else _("perm.button.read")
 
 
-def note_title(note, titles: dict) -> str:
+# A notice's heading by what it needs, where the note brings none. Graphics
+# says two of them its own way (`pages/graphics.py`).
+NEED_TITLES = {
+    Need.ROOT: "note.needsroot",
+    Need.DATABASE: "note.database",
+    Need.HARDWARE: "note.hardware",
+    Need.PACKAGE: "note.package",
+    Need.DRIVER: "note.needsmodule",
+    Need.PLATFORM: "note.platform",
+    Need.ERROR: "note.failed",
+    Need.KERNEL: "note.kernel",
+}
+
+
+def note_title(note, titles: dict = NEED_TITLES) -> str:
     """A notice's heading: the note's own, else the one of its kind."""
     return note.title or _(titles.get(note.need, note.need.value))
 
