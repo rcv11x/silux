@@ -284,6 +284,49 @@ class TestTurnedOff(unittest.TestCase):
         self.assertEqual(reopened.read("cpu/usage", "%", 0, 4e9, 10).buckets, [])
 
 
+class TestWhatItTakesKeepsUp(unittest.TestCase):
+    """Asked by the author on 16 December: «Lo que ocupa» kept the figure of
+    when Settings opened. Said again after each batch the writer writes, and
+    after «Borrar», while Settings is in sight; never every second, and
+    nothing with the page out of sight."""
+
+    def test_after_each_batch_and_only_in_sight(self):
+        import time
+
+        folder = _folder(self, "silux-history-keeps-up-")
+        app = qt.app()
+
+        def batch(store):
+            now = time.time()
+            for series in range(30):
+                for back in range(600, 120, -1):
+                    store.record(f"cpu{series}/usage", "%", float(back % 90), now - back)
+            self.assertTrue(store.flush_now())
+
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window:
+            store = HistoryStore(folder)
+            window.keep_history(store)
+            window.select_section(_("nav.settings"))
+            app.processEvents()
+            label = window.settings_page.history_size
+            before = label.text()
+            batch(store)
+            # Told from the writer's thread: it arrives in the window's.
+            deadline = time.monotonic() + 3
+            while label.text() == before and time.monotonic() < deadline:
+                app.processEvents()
+                time.sleep(0.02)
+            self.assertNotEqual(label.text(), before)
+            window.select_section("CPU")
+            app.processEvents()
+            with mock.patch.object(window.settings_page, "set_history_size") as said:
+                batch(store)
+                for _turn in range(20):
+                    app.processEvents()
+                    time.sleep(0.01)
+                said.assert_not_called()
+
+
 class TestOnBattery(unittest.TestCase):
 
     def test_the_window_tells_the_store(self):
