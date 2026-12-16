@@ -73,10 +73,16 @@ def _ask_git() -> str:
     edited by hand matches no commit, and knowing it saves searching the
     history for something that isn't there.
     """
+    import os
     import subprocess
 
     from .system_env import system_environment
 
+    # Not as root: the repository is the user's, and so is its config
+    # (core.fsmonitor runs a program on `git status`), which git trusts as
+    # root when the folder is SUDO_UID's.
+    if os.geteuid() == 0:
+        return ""
     root = __file__.rsplit("/", 2)[0]
     try:
         commit = subprocess.run(

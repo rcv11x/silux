@@ -126,6 +126,18 @@ class TestTheEnvironment(unittest.TestCase):
         self.assertIn(_("launch.root.sysroot"), err.getvalue())
 
 
+class TestNoGitAsRoot(unittest.TestCase):
+
+    def test_the_user_s_repository_is_not_asked(self):
+        # Its config is the user's: core.fsmonitor runs a program on
+        # `git status`, and git trusts it as root in SUDO_UID's folder.
+        import silux
+
+        with _as_root(), mock.patch.object(subprocess, "run") as run:
+            self.assertEqual(silux._ask_git(), "")
+        run.assert_not_called()
+
+
 class TestTheTerminalOnly(unittest.TestCase):
 
     def _main(self, argv):
