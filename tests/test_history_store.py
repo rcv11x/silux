@@ -551,6 +551,23 @@ class TestItNeverBreaksSilux(StoreTest):
             self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0],
                              history_store.SCHEMA_VERSION)
 
+    def test_a_rescue_never_gives_a_series_another_s_past(self):
+        """With the series table damaged and the points whole, the points
+        kept ids no series had, and a new series could take one of them: a
+        curve in °C with the B/s of another."""
+        store = self.store()
+        for second in range(60):
+            store.record("net:eth0/rx", "B/s", 5e6, NOW - 120 + second)
+        store.close()
+        self._damage("series")
+        (self.folder / history_store.DAMAGED_MARK).write_text("")
+        rescued = self.store()
+        self.assertEqual(rescued.mode, "write")
+        rescued.record("temp/cpu", "°C", 40.0, NOW - 5)
+        self.assertTrue(rescued.flush_now())
+        read = rescued.read("temp/cpu", "°C", NOW - 300, NOW, 300)
+        self.assertEqual([bucket.mean for bucket in read.buckets], [40.0])
+
     def test_a_newer_file_is_only_read(self):
         store = self.store()
         store.record("cpu/usage", "%", 7.0, NOW - 5)

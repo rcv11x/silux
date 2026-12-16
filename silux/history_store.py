@@ -444,6 +444,13 @@ class HistoryStore:
                     if table not in known:
                         continue
                     saved += self._rescue_table(old, new, table)
+                # Points whose series wasn't rescued go too: a new series
+                # takes the next free id, and could take one of theirs, a
+                # curve in °C with another's B/s.
+                with new:
+                    for tier in TIERS:
+                        saved -= new.execute(f"DELETE FROM {tier.table} WHERE series NOT IN "
+                                             "(SELECT id FROM series)").rowcount
             finally:
                 old.close()
                 new.close()
