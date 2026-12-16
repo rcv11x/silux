@@ -319,6 +319,27 @@ class TestTheEnglishWords(unittest.TestCase):
         self.assertEqual(_("settings.history.size"), "Space used")
         self.assertEqual(_("app.history.cleared"), "Chart history cleared.")
 
+    def test_what_each_says_since_the_seconds_live_in_memory(self):
+        """Asked by the author on 16 December: the switch says first what it
+        does; the seconds, that they last while Silux is open; the cap no
+        longer names them."""
+        from silux import i18n
+
+        self.addCleanup(i18n.set_language, i18n.current())
+        i18n.set_language("es")
+        self.assertEqual(_("settings.history.on.help"),
+                         "Guarda lo que enseñan las gráficas para poder mirar atrás, hasta un "
+                         "año. Si lo apagas, solo verás lo que pasa en vivo; lo ya guardado se "
+                         "queda hasta que lo borres.")
+        self.assertEqual(_("settings.history.seconds.help"),
+                         "Solo mientras Silux está abierto: al cerrarlo, lo de antes se ve "
+                         "minuto a minuto.")
+        for language in ("es", "en"):
+            i18n.set_language(language)
+            with self.subTest(language=language):
+                self.assertNotIn(_("settings.history.cut.seconds"),
+                                 _("settings.history.size.help"))
+
 
 if __name__ == "__main__":
     unittest.main()
