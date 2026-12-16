@@ -649,6 +649,10 @@ class HistoryStore:
                 for tier in TIERS:
                     connection.execute(f"DELETE FROM {tier.table}")
                 connection.execute("DELETE FROM rolled")
+                # The series' names too: what a chart was called is part of
+                # what was kept.
+                connection.execute("DELETE FROM series")
+            self._ids.clear()
         # The copies made before a migration hold the same history (up to
         # the cap each): «Borrar» is all of it.
         for copy in self.path.parent.glob(f"{FILE_NAME}.v*.copia"):
