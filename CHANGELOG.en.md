@@ -10,7 +10,7 @@ versions in Spanish.
 
 ### 🚀 Highlights
 
-- Chart history: Silux keeps what the charts show so you can look back, up to a year. Click a chart to open a larger view, with ranges from 15 minutes to 7 days: drag to go back, and use the scroll wheel to zoom in or out. Scrolling over a small chart shows the last 5, 15 or 30 minutes. It keeps every second while Silux is open, every minute for a week and every hour for a year. It takes little space, never more than its cap: 64 MiB, or up to 128 on machines with many series. Settings can shorten it, clear it or turn it off
+- Chart history: Silux keeps what the charts on Home, CPU, Graphics, Storage and Network show so you can look back, up to a year; Sensors' charts aren't kept yet. Click a chart to open a larger view, with ranges from 15 minutes to 7 days: drag to go back, and use the scroll wheel to zoom in or out. Scrolling over a small chart shows the last 5, 15 or 30 minutes. It keeps every second while Silux is open, every minute for a week and every hour for a year. It takes little space, never more than its cap: 64 MiB, or up to 128 on machines with many series. Settings can shorten it, clear it or turn it off
 
 ### ✨ Improved
 

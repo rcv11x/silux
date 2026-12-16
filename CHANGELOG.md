@@ -18,7 +18,7 @@ que hace falta.
 
 ### 🚀 Destacado
 
-- Historial de las gráficas: Silux guarda lo que enseñan las gráficas para que puedas mirar atrás, hasta un año. Un clic en una gráfica la abre en grande, con tramos de 15 minutos a 7 días: arrastrando vas hacia atrás y con la rueda acercas o alejas. La rueda sobre una gráfica pequeña enseña los últimos 5, 15 o 30 minutos. Guarda segundo a segundo mientras Silux está abierto, minuto a minuto una semana y hora a hora un año. Ocupa poco, y nunca más de su tope: 64 MiB, o hasta 128 en equipos con muchas series. En Ajustes se puede acortar, borrar o apagar
+- Historial de las gráficas: Silux guarda lo que enseñan las gráficas de Inicio, CPU, Gráficos, Almacenamiento y Red para que puedas mirar atrás, hasta un año; las de Sensores, todavía no. Un clic en una gráfica la abre en grande, con tramos de 15 minutos a 7 días: arrastrando vas hacia atrás y con la rueda acercas o alejas. La rueda sobre una gráfica pequeña enseña los últimos 5, 15 o 30 minutos. Guarda segundo a segundo mientras Silux está abierto, minuto a minuto una semana y hora a hora un año. Ocupa poco, y nunca más de su tope: 64 MiB, o hasta 128 en equipos con muchas series. En Ajustes se puede acortar, borrar o apagar
 
 ### ✨ Mejoras
 
