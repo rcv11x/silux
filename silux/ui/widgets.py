@@ -45,6 +45,7 @@ from PySide6.QtGui import (
     QPainterPath,
     QPen,
     QPixmap,
+    QTextLayout,
 )
 from PySide6.QtWidgets import (
     QApplication,
@@ -3255,6 +3256,17 @@ class ScrollPage(QScrollArea):
         return super().focusNextPrevChild(next_)
 
 
+def _laid_out_width(font: QFont, text: str) -> float:
+    """How wide `text` is on one line as a label lays it out: with letter
+    spacing, up to a pixel more than its advance."""
+    layout = QTextLayout(text, font)
+    layout.beginLayout()
+    line = layout.createLine()
+    line.setLineWidth(1_000_000)
+    layout.endLayout()
+    return line.naturalTextWidth()
+
+
 class Table(QScrollArea):
     """Tabla ligera de cabecera y filas, sin el peso de un QTableWidget.
 
@@ -3765,9 +3777,9 @@ class Table(QScrollArea):
         # Every title is in the same letter.
         title = self._grid.itemAtPosition(0, 0).widget()
         title.ensurePolished()
-        metrics = QFontMetricsF(title.font())
+        font = title.font()
         return min(([" ".join(words[:at]), " ".join(words[at:])] for at in range(1, len(words))),
-                   key=lambda lines: max(metrics.horizontalAdvance(line) for line in lines))
+                   key=lambda lines: max(_laid_out_width(font, line) for line in lines))
 
     def _shorten(self, shortened: bool) -> None:
         """The short titles, or the full ones back."""
@@ -3802,17 +3814,19 @@ class Table(QScrollArea):
 
     def _title_width(self, column: int, pieces, text: Optional[str] = None) -> int:
         """The widest of the `pieces` of the column's title, or of `text`.
-        In whole pixels rounded up: with the titles' letter spacing a piece
-        measures fractions of one, and rounded to the nearest it got a
-        column it doesn't fit in."""
+        Each piece laid out as the label breaks its lines (`QTextLayout`):
+        with the titles' letter spacing its advance fell up to a pixel short
+        («SEQUENTIAL, HEAVY», 133.5 against 134.5), and the title broke into
+        a third line. In whole pixels rounded up, as a fraction rounded to
+        the nearest got a column it didn't fit in."""
         item = self._grid.itemAtPosition(0, column)
         label = item.widget() if item else None
         if label is None:
             return 0
         label.ensurePolished()
-        metrics = QFontMetricsF(label.font())
+        font = label.font()
         margins = label.contentsMargins()
-        widest = math.ceil(max((metrics.horizontalAdvance(piece)
+        widest = math.ceil(max((_laid_out_width(font, piece)
                                 for piece in pieces(label.text() if text is None else text)),
                                default=0))
         return widest + margins.left() + margins.right() + 2 * label.margin()

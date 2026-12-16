@@ -88,5 +88,45 @@ class TestTitlesBreakOnlyWhenNeeded(unittest.TestCase):
                                         max(title.fontMetrics().horizontalAdvance(w) for w in words))
 
 
+class TestATitleIsMeasuredAsItIsLaidOut(unittest.TestCase):
+    """«SEQUENTIAL, HEAVY» measured 133.5 px by its advance and 134.5 laid
+    out, with the titles' letter spacing: its column got 134 px, and the
+    title broke into a third line."""
+
+    @classmethod
+    def setUpClass(cls):
+        from silux.ui import theme
+
+        cls.app = app()
+        theme.apply(cls.app, "dark", "normal")
+
+    def test_each_piece_as_wide_as_qt_lays_it_out(self):
+        import math
+
+        from PySide6.QtGui import QTextLayout
+
+        from silux.ui.widgets import Table
+
+        table = Table(["Date", "Sequential, heavy load (write)", "Random, everyday use (read)"],
+                      numeric=(False, True, True))
+        self.addCleanup(table.deleteLater)
+        table.set_rows([["25/11/2026 10:41", "3 946", "63.3"]])
+        table.show()
+        self.app.processEvents()
+        for column in (1, 2):
+            title = table._grid.itemAtPosition(0, column).widget()
+            with self.subTest(title=title.text()):
+                laid_out = 0.0
+                for piece in table._two_lines(title.text()):
+                    layout = QTextLayout(piece, title.font())
+                    layout.beginLayout()
+                    line = layout.createLine()
+                    line.setLineWidth(10_000)
+                    layout.endLayout()
+                    laid_out = max(laid_out, line.naturalTextWidth())
+                self.assertGreaterEqual(table._title_width(column, table._two_lines),
+                                        math.ceil(laid_out))
+
+
 if __name__ == "__main__":
     unittest.main()
