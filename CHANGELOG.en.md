@@ -13,6 +13,7 @@ versions in Spanish.
 - Silux uses less while it runs: it no longer reads on every sample what doesn't change (a Radeon's power profile and power cap, the disks' temperature limits, the processor's maker), makes one pass over the network to know which bridges have a cable, and reads each NVMe's temperature once, shared by Storage and Sensors. A profile or cap changed by hand takes a few seconds to show
 - Disk test: io_uring's queue is set up the way fio sets it up. That's why the first test after updating isn't compared with earlier ones: if the figure changed, it would be because of Silux, not the disk
 - Stability test: a test lasting hours no longer uses more memory the longer it runs
+- Disk test: each test says how it reads and under how much load ("Random, heavy load", "Sequential, everyday use"), with its code underneath as before. Hovering over it, a sentence tells you what it does and what its figure is good for
 
 ### 🐛 Fixed
 

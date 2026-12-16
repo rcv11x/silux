@@ -307,16 +307,56 @@ class TestWhatAResultShows(TabCase):
 
     def test_each_test_is_said_in_words_with_its_code(self):
         text = visible_texts(self.tab())
-        for words, code in ((_("disktest.kind.sequential"), "SEQ1M Q8T1"),
-                            (_("disktest.kind.single").format(
-                                kind=_("disktest.kind.sequential")), "SEQ1M Q1T1"),
-                            (_("disktest.kind.random").format(block="4K"), "RND4K Q32T1"),
-                            (_("disktest.kind.single").format(
-                                kind=_("disktest.kind.random").format(block="4K")),
-                             "RND4K Q1T1")):
+        sequential, random = _("disktest.kind.sequential"), _("disktest.kind.random")
+        for words, code in ((_("disktest.load.heavy").format(kind=sequential), "SEQ1M Q8T1"),
+                            (_("disktest.load.everyday").format(kind=sequential), "SEQ1M Q1T1"),
+                            (_("disktest.load.heavy").format(kind=random), "RND4K Q32T1"),
+                            (_("disktest.load.everyday").format(kind=random), "RND4K Q1T1")):
             self.assertIn(words, text.splitlines())
             self.assertIn(code, text.splitlines())
         self.assertIn(_(disktest_page().COLUMNS["read"]).upper(), text.splitlines())
+
+    def test_each_name_says_how_it_reads_and_how_much_load(self):
+        """Approved on 16 December 2026: the usual four with their load, the
+        block only when it isn't the usual one, a run through threads named
+        for the test it stands for, and a custom queue by its depth."""
+        from silux.disktest import KIB, MIB, Test
+        from silux.ui.pages.disktest import test_tip, test_words
+
+        sequential, random = _("disktest.kind.sequential"), _("disktest.kind.random")
+        cases = {
+            Test("sequential", MIB, 8): (_("disktest.load.heavy").format(kind=sequential),
+                                         "disktest.tip.sequential.heavy"),
+            Test("sequential", MIB, 1): (_("disktest.load.everyday").format(kind=sequential),
+                                         "disktest.tip.sequential.everyday"),
+            Test("random", 4 * KIB, 32): (_("disktest.load.heavy").format(kind=random),
+                                          "disktest.tip.random.heavy"),
+            Test("random", 4 * KIB, 1): (_("disktest.load.everyday").format(kind=random),
+                                         "disktest.tip.random.everyday"),
+        }
+        for test, (words, tip) in cases.items():
+            with self.subTest(test=test.name):
+                self.assertEqual(test_words(test), words)
+                lines = test_tip(test).splitlines()
+                self.assertEqual(lines[0], _(tip))
+                # What the code's letters mean stays, under it.
+                self.assertTrue(lines[-1].startswith(test.name + ":"), lines)
+                self.assertEqual(len(lines), 2)
+        through = Test("random", 4 * KIB, 1, threads=32)
+        self.assertEqual(test_words(through), _("disktest.kind.threads").format(
+            kind=_("disktest.load.heavy").format(kind=random), n=32))
+        self.assertEqual(test_tip(through).splitlines()[:2], [
+            _("disktest.tip.random.heavy"), _("disktest.tip.threads").format(n=32)])
+        custom = Test("random", 64 * KIB, 4)
+        self.assertEqual(test_words(custom), _("disktest.load.depth").format(
+            kind=random + " 64K", n=4))
+        self.assertEqual(test_tip(custom).splitlines()[0], _("disktest.tip.custom").format(
+            block=render.size(64 * KIB), where=_("disktest.tip.where.random"), depth=4))
+        single = Test("sequential", 128 * KIB, 1)
+        self.assertEqual(test_words(single), _("disktest.load.everyday").format(
+            kind=sequential + " 128K"))
+        self.assertEqual(test_tip(single).splitlines()[0], _("disktest.tip.custom.single").format(
+            block=render.size(128 * KIB), where=_("disktest.tip.where.sequential")))
 
     def test_a_test_s_tip_covers_neither_its_name_nor_the_rows_below(self):
         """By the mouse, the tip of «SEQ1M Q8T1» covered the row below."""
@@ -514,18 +554,21 @@ class TestWhatAResultShows(TabCase):
         self.assertTrue(tips[0][0].startswith("SEQ1M Q1T8"), tips)
         self.assertTrue(all("Q8T1" not in tip for tip in tips[0]), tips)
         self.assertTrue(tips[1][0].startswith("SEQ1M Q8T1"), tips)
-        # Named in words, as the table above: «Sequential, 8 threads, read».
+        # Named in words, as the table above: «Sequential, heavy load, 8
+        # threads (read)».
         self.assertIn(_("disktest.kind.threads").format(
-            kind=_("disktest.kind.sequential"), n=8).upper(), visible_texts(through))
+            kind=_("disktest.load.heavy").format(kind=_("disktest.kind.sequential")),
+            n=8).upper(), visible_texts(through))
         ring = visible_texts(ring)
         sequential = threads.measure("SEQ1M Q1T8", "read").median.bytes_per_second
         self.assertNotIn(disktest_page().megabytes(sequential), ring)
 
     def test_a_narrow_window_shows_the_history_whole(self):
         """It was cut at the right, behind a scroll bar. With its titles in
-        words, on two lines at most, it fits from 530 px; narrower, down to
-        the narrowest window, it leaves out the hottest temperature, and
-        takes it back. Its titles took four lines."""
+        words, on two lines at most, it fits from 515 px (from 530 before
+        every test had a short title); narrower, down to the narrowest
+        window, it leaves out the hottest temperature, and takes it back.
+        Its titles took four lines."""
         from PySide6.QtWidgets import QLabel
 
         from silux.ui import theme
@@ -549,10 +592,10 @@ class TestWhatAResultShows(TabCase):
                             (width, title.text()))
             return visible_texts(tab)
 
-        for width in (900, 530):
+        for width in (900, 515):
             self.assertIn(hottest, at(width))
             self.assertIn("62.9", at(width))
-        for width in (520, 500, 480, 400):
+        for width in (510, 500, 480, 400):
             text = at(width)
             self.assertNotIn(hottest, text)
             self.assertNotIn("62.9", text.split(_("memtest.card.history"))[-1])
@@ -742,7 +785,7 @@ class TestWhatAResultShows(TabCase):
         self.assertNotIn("RND4K Q32T1\n", text + "\n")
         self.assertIn(_("disktest.note.queue_of_threads"), visible_texts(tab.result_card))
         self.assertIn(_("disktest.kind.threads").format(
-            kind=_("disktest.kind.random").format(block="4K"), n=32), text)
+            kind=_("disktest.load.heavy").format(kind=_("disktest.kind.random")), n=32), text)
         # It only read: no writing column, and nothing said of writing.
         self.assertNotIn(_(disktest_page().COLUMNS["write"]), text.splitlines())
 
@@ -816,7 +859,7 @@ class TestWhatAResultShows(TabCase):
         for spanish in ("Vueltas", "Lectura", "escritura", "Detalles", "Dónde"):
             self.assertNotIn(spanish, text)
         self.assertIn("Of the link's maximum", text)
-        self.assertIn(_("disktest.kind.single").format(kind="Sequential"), text)
+        self.assertIn("Sequential, everyday use", text)
 
 
 class TestRunningAndFailing(TabCase):
@@ -838,7 +881,7 @@ class TestRunningAndFailing(TabCase):
             self.assertIn(_("disktest.conditions.running"), text)
             self.assertIn("6 500", text)
             self.assertIn("3 900", text)
-            words = _("disktest.kind.random").format(block="4K")
+            words = _("disktest.load.heavy").format(kind=_("disktest.kind.random"))
             self.assertEqual(tab.progress.label.text(), _("disktest.step").format(
                 what=_("disktest.step.test").format(
                     test=words[:1].lower() + words[1:], direction=_("disktest.dir.write")),

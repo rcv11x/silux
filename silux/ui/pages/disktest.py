@@ -32,7 +32,7 @@ from PySide6.QtWidgets import (
 )
 
 from ... import disktest, render, thermal
-from ...disktest import GIB, MIB
+from ...disktest import GIB, KIB, MIB
 from ...i18n import _
 from ...settings import Preferences
 from .. import tarjeta, theme
@@ -205,22 +205,39 @@ def microseconds(nanoseconds: Optional[float]) -> str:
     return unbroken(render.microseconds(nanoseconds))
 
 
+# Each pattern's usual block, left out of its name: the code still says it.
+USUAL_BLOCKS = {"sequential": MIB, "random": 4 * KIB}
+
+
 def kind_words(test: disktest.Test) -> str:
-    """What a test reads or writes, in words: «Sequential», «Random 4K»."""
-    if test.pattern == "sequential":
-        kind = _("disktest.kind.sequential")
-        return kind if test.block == MIB else f"{kind} {block_name(test.block)}"
-    return _("disktest.kind.random").format(block=block_name(test.block))
+    """How a test reads or writes, in words: «Sequential», «Random 64K»."""
+    kind = _("disktest.kind.sequential" if test.pattern == "sequential"
+             else "disktest.kind.random")
+    if test.block == USUAL_BLOCKS[test.pattern]:
+        return kind
+    return f"{kind} {block_name(test.block)}"
+
+
+def as_asked(test: disktest.Test) -> disktest.Test:
+    """The test a run through threads stands for: one ring with all the
+    requests at once («RND4K Q1T32» is «RND4K Q32T1»)."""
+    return dataclasses.replace(test, depth=test.depth * test.threads, threads=1)
 
 
 def test_words(test: disktest.Test) -> str:
-    """What a test is, in words: «Sequential», «Random 4K, one at a time»."""
+    """What a test is, in words: how it reads and how much load, «Random,
+    heavy load»; through threads, how many besides."""
+    asked = as_asked(test)
     kind = kind_words(test)
+    if asked.depth == 1:
+        words = _("disktest.load.everyday").format(kind=kind)
+    elif asked in disktest.PROFILES["standard"]:
+        words = _("disktest.load.heavy").format(kind=kind)
+    else:
+        words = _("disktest.load.depth").format(kind=kind, n=asked.depth)
     if test.threads > 1:
-        return _("disktest.kind.threads").format(kind=kind, n=test.threads)
-    if test.depth == 1:
-        return _("disktest.kind.single").format(kind=kind)
-    return kind
+        return _("disktest.kind.threads").format(kind=words, n=test.threads)
+    return words
 
 
 def history_title(test: disktest.Test, direction: str, words=test_words) -> str:
@@ -233,10 +250,31 @@ def block_name(block: int) -> str:
                  if block % unit == 0), f"{block} B")
 
 
+# What each of the usual tests does and what its figure is good for.
+TEST_TIPS = {"SEQ1M Q8T1": "disktest.tip.sequential.heavy",
+             "SEQ1M Q1T1": "disktest.tip.sequential.everyday",
+             "RND4K Q32T1": "disktest.tip.random.heavy",
+             "RND4K Q1T1": "disktest.tip.random.everyday"}
+TIP_WHERE = {"sequential": "disktest.tip.where.sequential",
+             "random": "disktest.tip.where.random"}
+
+
 def test_tip(test: disktest.Test) -> str:
-    """What the letters of a test's code stand for."""
-    return _("disktest.tip.test").format(
-        code=test.name, block=render.size(test.block), depth=test.depth, threads=test.threads)
+    """What a test does and what its figure is good for; through threads,
+    how; and under it what the letters of its code stand for."""
+    asked = as_asked(test)
+    key = TEST_TIPS.get(asked.name)
+    if key is not None:
+        lines = [_(key)]
+    else:
+        where = _(TIP_WHERE[asked.pattern])
+        lines = [_("disktest.tip.custom.single" if asked.depth == 1 else "disktest.tip.custom")
+                 .format(block=render.size(asked.block), where=where, depth=asked.depth)]
+    if test.threads > 1:
+        lines.append(_("disktest.tip.threads").format(n=test.threads))
+    lines.append(_("disktest.tip.test").format(
+        code=test.name, block=render.size(test.block), depth=test.depth, threads=test.threads))
+    return "\n".join(lines)
 
 
 class FactsRow(QWidget):
