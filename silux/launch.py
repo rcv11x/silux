@@ -27,7 +27,7 @@ from typing import Mapping, Optional
 
 from .i18n import _
 
-HELP = ("-h", "--help", "--ayuda")
+HELP = ("-h", "--help")
 
 # The Qt platforms for Linux and the BSDs that draw without an X11 or a
 # Wayland session: the plugins in qtbase's src/plugins/platforms (Qt 6.12.0)

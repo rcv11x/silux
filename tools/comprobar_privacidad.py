@@ -204,7 +204,7 @@ def screenshots(paths: list[pathlib.Path]) -> list[pathlib.Path]:
 
 
 def _capturas_delatoras(rutas: list[pathlib.Path] | None = None) -> list[str]:
-    """Imágenes publicadas que no se hicieron con `--anonimo`.
+    """Imágenes publicadas que no se hicieron con `--anonymous`.
 
     Lo de arriba busca texto, y una captura es un mapa de píxeles: la MAC que
     se ve en pantalla no está escrita en ninguna parte del archivo. Así que
@@ -225,11 +225,11 @@ def _capturas_delatoras(rutas: list[pathlib.Path] | None = None) -> list[str]:
         if ANONIMA in crudo:
             continue
         if MARCA in crudo:
-            avisos.append(f"{nombre}: hecha sin --anonimo")
+            avisos.append(f"{nombre}: hecha sin --anonymous")
         else:
             # Las de antes de que se escribiera la marca. No se puede afirmar
             # que lleven nada, pero tampoco que no: hay que rehacerlas.
-            avisos.append(f"{nombre}: no dice cómo se hizo; rehacerla con --anonimo")
+            avisos.append(f"{nombre}: no dice cómo se hizo; rehacerla con --anonymous")
     return avisos
 
 

@@ -117,10 +117,10 @@ class TestTheOptionsDecideFirst(unittest.TestCase):
         from silux import cli
         err, out = io.StringIO(), io.StringIO()
         with redirect_stderr(err), mock.patch("sys.stdout", out):
-            code = cli.main(["--json", "--captura", "s.png", "--compact", "--watch"])
+            code = cli.main(["--json", "--screenshot", "s.png", "--compact", "--watch"])
         self.assertEqual(code, 2)
         self.assertEqual(out.getvalue(), "")
-        self.assertIn(_("launch.mixed").format(window="--captura, --compact",
+        self.assertIn(_("launch.mixed").format(window="--screenshot, --compact",
                                                terminal="--json, --watch"), err.getvalue())
 
     def test_the_window_refuses_them_too(self):

@@ -19,6 +19,7 @@ que hace falta.
 ### ✨ Mejoras
 
 - Terminal: `--send` manda el informe anónimo sin abrir la ventana, pensado para servidores sin pantalla. Te dice dónde lo ha guardado y te pregunta antes de mandarlo
+- Terminal y ventana: las opciones van solo en inglés, y sus nombres en español (`--informe`, `--captura`, `--anonimo`…) ya no valen. Si usas alguno en un guion, cámbialo por el de la ayuda (`--report`, `--screenshot`, `--anonymous`…)
 - Silux gasta menos en marcha: deja de leer en cada muestra lo que no cambia (el perfil de energía y el límite de consumo de una Radeon, los límites de temperatura de los discos, el fabricante del procesador), hace una sola pasada por las redes para saber qué puentes tienen cable y lee una sola vez la temperatura de cada NVMe, que Almacenamiento y Sensores comparten. Un cambio de perfil o de límite hecho a mano tarda unos segundos en verse
 - Prueba de disco: la cola de io_uring se prepara como la de fio. Por eso la primera prueba después de actualizar no se compara con las anteriores: si la cifra cambiara, sería por Silux, no por el disco
 - Prueba de estabilidad: una prueba de horas ya no gasta más memoria cuanto más dura

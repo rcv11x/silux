@@ -233,7 +233,7 @@ class TestLaMarcaDeLasCapturas(unittest.TestCase):
     def test_las_capturas_publicadas_estan_marcadas(self):
         """Las del repositorio van al README, o sea a un sitio público."""
         avisos = self._comprobador()._capturas_delatoras()
-        self.assertEqual(avisos, [], "hay capturas sin hacer con --anonimo")
+        self.assertEqual(avisos, [], "hay capturas sin hacer con --anonymous")
 
     def test_a_webp_screenshot_is_checked_too(self):
         """Some sites take WebP only; the marker goes in its XMP chunk."""

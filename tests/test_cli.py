@@ -1,15 +1,16 @@
-"""La línea de órdenes: su ayuda y sus alias."""
+"""La línea de órdenes: su ayuda y sus opciones."""
 
+import io
 import pathlib
 import tempfile
 import unittest
+from unittest import mock
 
 from silux.i18n import _
 
 
 class TestLaAyuda(unittest.TestCase):
-    """`--help` en el idioma de la interfaz, opciones en inglés y alias en
-    español que funcionan sin salir en la ayuda.
+    """`--help` en el idioma de la interfaz, y las opciones solo en inglés.
 
     Salía mitad en inglés («usage:», «options:», «show this help message and
     exit») y mitad en español, y las opciones de la ventana eran una mezcla
@@ -43,19 +44,18 @@ class TestLaAyuda(unittest.TestCase):
         for espanol in ("informe", "sensores", "opciones", "enseña"):
             self.assertNotIn(espanol, texto)
 
-    def test_los_alias_en_espanol_funcionan_y_no_salen(self):
+    def test_the_spanish_aliases_are_gone(self):
+        # One way to say each thing: the options are in English only.
         from silux import cli
         parser = cli.build_parser()
-        for espanol, campo, valor in (("--informe", "report", "x.md"),
-                                      ("--sensores", "sensors", True),
-                                      ("--sin-color", "no_color", True),
-                                      ("--con-identificadores", "with_identifiers", True)):
-            with self.subTest(alias=espanol):
-                argumentos = [espanol, valor] if isinstance(valor, str) else [espanol]
-                self.assertEqual(getattr(parser.parse_args(argumentos), campo), valor)
-        texto = self._ayuda("es", cli.build_parser)
-        self.assertNotIn("--informe", texto)
-        self.assertNotIn("--sensores", texto)
+        for spanish in (["--informe", "x.md"], ["--sensores"], ["--vigilar"], ["--sin-color"],
+                        ["--con-identificadores"], ["--base-de-datos"], ["--corto"],
+                        ["--secciones", "cpu"], ["--sin-permisos"], ["--ayuda"]):
+            with self.subTest(alias=spanish), mock.patch("sys.stdout", io.StringIO()), \
+                    mock.patch("sys.stderr", io.StringIO()), \
+                    self.assertRaises(SystemExit) as refused:
+                parser.parse_args(spanish)
+            self.assertEqual(refused.exception.code, 2)
 
 
 class TestLaAyudaDeLaVentana(unittest.TestCase):
@@ -74,18 +74,22 @@ class TestLaAyudaDeLaVentana(unittest.TestCase):
         self.assertIn("./silux-x86_64.AppImage --cli --help", texto)
         self.assertIn("issues", texto)
 
-    def test_opciones_en_ingles_y_sus_alias(self):
+    def test_options_in_english_only(self):
         try:
             from silux.ui import app
         except ImportError:                              # pragma: no cover
             self.skipTest("sin PySide6")
         parser = app.build_parser()
-        ingles = parser.parse_args(["--anonymous", "--font-scale", "large", "--page", "CPU"])
-        espanol = parser.parse_args(["--anonimo", "--letra", "grande", "--pagina", "CPU"])
-        self.assertTrue(ingles.anonymous and espanol.anonymous)
-        self.assertEqual(app.TAMANOS_DE_LETRA[ingles.font_scale], "grande")
-        self.assertEqual(espanol.font_scale, "grande")
-        self.assertEqual(ingles.page, espanol.page)
+        english = parser.parse_args(["--anonymous", "--font-scale", "large", "--page", "CPU"])
+        self.assertTrue(english.anonymous)
+        self.assertEqual(app.TAMANOS_DE_LETRA[english.font_scale], "grande")
+        for spanish in (["--anonimo"], ["--letra", "large"], ["--pagina", "CPU"],
+                        ["--captura", "a.png"], ["--font-scale", "grande"], ["--ayuda"]):
+            with self.subTest(argv=spanish), mock.patch("sys.stdout", io.StringIO()), \
+                    mock.patch("sys.stderr", io.StringIO()), \
+                    self.assertRaises(SystemExit) as refused:
+                parser.parse_args(spanish)
+            self.assertEqual(refused.exception.code, 2)
 
 
 class TestElInformePidePermisosAlEmpezar(unittest.TestCase):
@@ -115,7 +119,6 @@ class TestElInformePidePermisosAlEmpezar(unittest.TestCase):
 
     def test_no_los_pide_si_se_dice(self):
         self._lanzar("--without-permissions").request_elevation.assert_not_called()
-        self._lanzar("--sin-permisos").request_elevation.assert_not_called()
         self._lanzar("--short").request_elevation.assert_not_called()
 
 

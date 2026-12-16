@@ -423,8 +423,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     Kept apart so they can be listed without running anything: the AppImage
     dispatches between the interface and this by how it is called, and a
-    test checks against this list that none is left out. Nor the Spanish
-    aliases.
+    test checks against this list that none is left out.
 
     The texts are in the interface's language: the caller sets it first
     (`main`, with the saved preferences).
@@ -459,13 +458,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", help=_("cli.version"),
                         version=f"silux {__version__}"
                                 + (f" ({build_id()})" if build_id() else ""))
-    for spanish, english in (("--informe", "--report"), ("--sensores", "--sensors"),
-                            ("--vigilar", "--watch"), ("--sin-color", "--no-color"),
-                            ("--con-identificadores", "--with-identifiers"),
-                            ("--base-de-datos", "--db-info"), ("--corto", "--short"),
-                            ("--secciones", "--sections"),
-                            ("--sin-permisos", "--without-permissions")):
-        parser.alias(spanish, of=english)
     return parser
 
 

@@ -2555,7 +2555,7 @@ def _callar_el_portal() -> None:
 
 
 def build_parser():
-    """Las opciones de la ventana, en inglés y con su alias en español.
+    """The window's options, in English only.
 
     Aparte de `build_app` para poder leerlas sin crear la aplicación. Los
     textos salen del idioma que haya puesto quien llama.
@@ -2572,7 +2572,7 @@ def build_parser():
     parser.add_argument("--compact", action="store_true", help=_("gui.opt.compact"))
     parser.add_argument("--accent", choices=prefs_module.ACCENTS, help=_("gui.opt.accent"))
     parser.add_argument("--font-scale", metavar=_("gui.metavar.size"),
-                        choices=(*TAMANOS_DE_LETRA, *TAMANOS_DE_LETRA.values()),
+                        choices=tuple(TAMANOS_DE_LETRA),
                         help=_("gui.opt.fontscale"))
     parser.add_argument("--size", metavar=_("gui.metavar.window"), help=_("gui.opt.size"))
     parser.add_argument("--anonymous", action="store_true", help=_("gui.opt.anonymous"))
@@ -2585,13 +2585,6 @@ def build_parser():
                         help=_("gui.opt.tab"))
     parser.add_argument("--welcome", type=int, choices=(1, 2, 3), metavar="N",
                         help=_("gui.opt.welcome"))
-    for espanol, ingles in (("--intervalo", "--interval"), ("--oscuro", "--dark"),
-                            ("--claro", "--light"), ("--compacto", "--compact"),
-                            ("--letra", "--font-scale"), ("--tamano", "--size"),
-                            ("--anonimo", "--anonymous"), ("--captura", "--screenshot"),
-                            ("--muestras", "--samples"), ("--pagina", "--page"),
-                            ("--pestana", "--tab")):
-        parser.alias(espanol, of=ingles)
     return parser
 
 
@@ -2615,8 +2608,7 @@ def build_app(argv: Optional[list[str]] = None) -> tuple[QApplication, MainWindo
     if args.accent:
         prefs = replace(prefs, accent=args.accent)
     if args.font_scale:
-        prefs = replace(prefs, font_scale=TAMANOS_DE_LETRA.get(args.font_scale,
-                                                              args.font_scale))
+        prefs = replace(prefs, font_scale=TAMANOS_DE_LETRA[args.font_scale])
     if args.size and "x" in args.size:
         width, _sep, height = args.size.partition("x")
         if width.isdigit() and height.isdigit():
@@ -2662,8 +2654,8 @@ def build_app(argv: Optional[list[str]] = None) -> tuple[QApplication, MainWindo
 # Cuántas muestras se toman antes de una captura si no se dice otra cosa.
 MUESTRAS_DE_CAPTURA = 10
 
-# Los tamaños de letra de `--font-scale`, en inglés como las opciones, y el
-# valor que guardan las preferencias. Los de las preferencias valen también.
+# The font sizes `--font-scale` takes, in English like the options, and the
+# value the preferences keep for each.
 TAMANOS_DE_LETRA = {"normal": "normal", "large": "grande", "larger": "mayor",
                     "largest": "máximo"}
 

@@ -278,7 +278,7 @@ export QT_QPA_PLATFORM_PLUGIN_PATH="$AQUI/usr/lib/qt/plugins/platforms"
 # Con qué se arranca. La interfaz es lo normal, pero el volcado en terminal
 # tiene que estar a mano: «--report» es lo primero que se le pide a quien dice
 # que algo no le sale, y quien usa el AppImage no tiene otra forma de sacarlo.
-# Las opciones del CLI van también con su alias en español. Lo demás, `--help`
+# Lo demás, `--help`
 # incluido, va a `silux.launch`: el de la interfaz si hay pantalla, el de la
 # terminal si no.
 # `-m` mete el directorio desde el que se llama al principio de sys.path, así
@@ -300,9 +300,7 @@ case "${1:-}" in
     --report|--report=*|--json|--sensors|--watch|--db-info|--no-color|--with-identifiers|--version|\
     --send|--send=*|--short|--sections|--sections=*|--without-permissions|\
     --cpu-test|--cpu-test=*|--cpu-test-threads|--cpu-test-threads=*|\
-    --cpu-test-seconds|--cpu-test-seconds=*|\
-    --informe|--informe=*|--sensores|--vigilar|--base-de-datos|--sin-color|--con-identificadores|\
-    --corto|--secciones|--secciones=*|--sin-permisos)
+    --cpu-test-seconds|--cpu-test-seconds=*)
         exec "$AQUI/usr/bin/python3" -c "$ARRANQUE" silux.cli "$@" ;;
 esac
 # %%GUARDA%%
