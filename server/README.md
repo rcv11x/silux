@@ -51,8 +51,12 @@ it can't be declared a second time anywhere else in `/etc/nginx`.
 
 **From a service on 127.0.0.1:8081** (before the socket): install the new
 `silux-informes.py`, both units and the site's file as above, then
-`sudo systemctl daemon-reload`, `sudo systemctl enable --now silux-informes.socket`,
-`sudo systemctl restart silux-informes` and `sudo nginx -t && sudo systemctl reload nginx`.
+`sudo systemctl daemon-reload` and `sudo systemctl enable silux-informes.socket`.
+The socket starts only with the service stopped (with it running, systemd
+refuses: «Socket service silux-informes.service already active»), so, one
+after the other: `sudo systemctl stop silux-informes`,
+`sudo systemctl start silux-informes.socket`, `sudo systemctl start silux-informes`
+and `sudo nginx -t && sudo systemctl reload nginx`.
 `ss -ltn | grep 8081` must then print nothing, and
 `ls -l /run/silux-informes.sock` must say `srw-rw---- root www-data`.
 
