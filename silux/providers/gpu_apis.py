@@ -160,7 +160,7 @@ class GpuApis(Provider):
             # the primary, a Radeon's card ended with «GLSL 4.60 NVIDIA».
             if opengl and opengl.get("version") and _answers_for(
                     f"{opengl.get('renderer') or ''} {opengl.get('vendor') or ''}",
-                    gpu, draft.gpus, primary, index):
+                    draft.gpus, primary, index):
                 # llvmpipe is the processor drawing: in a virtual machine
                 # Mesa's version showed as that of its emulated VGA.
                 by_software = _vendor_of(opengl.get("renderer") or "") == "software"
@@ -180,8 +180,8 @@ class GpuApis(Provider):
                     not_the_cards_driver.add(len(apis) - 1)
             for device in opencl:
                 if not _answers_for(f"{device.get('name') or ''} "
-                              f"{device.get('vendor') or ''}",
-                              gpu, draft.gpus, primary, index):
+                                    f"{device.get('vendor') or ''}",
+                                    draft.gpus, primary, index):
                     continue
                 apis.append(GpuApi(
                     name="OpenCL",
@@ -237,7 +237,7 @@ def _rejections(gpu: dict, gpus: list[dict], primary: int, index: int,
     empty reason: it is there and does not accept the card.
     """
     for item in rejected:
-        if _answers_for(item.get("device") or "", gpu, gpus, primary, index):
+        if _answers_for(item.get("device") or "", gpus, primary, index):
             return (("Vulkan", item.get("reason") or ""),)
     vendor = gpu.get("vendor") or ""
     installed = {maker for library in icds for word, maker in _ICD_VENDORS
@@ -343,8 +343,7 @@ def _vendor_of(text: str) -> Optional[str]:
     return None
 
 
-def _answers_for(text: str, gpu: dict, gpus: list[dict],
-           primary: int, index: int) -> bool:
+def _answers_for(text: str, gpus: list[dict], primary: int, index: int) -> bool:
     """Whether this card answers this API and not another installed one.
 
     With one card there is nothing to decide. With several, who it says it is
