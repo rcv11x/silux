@@ -109,19 +109,28 @@ jobs:
         # on the floor's Python.
         #
         # The width tests (every page of every dump at every font size, the
-        # longest) run with the normal pair only. Every job goes in two
-        # halves that together run every test once, shared out by what each
-        # test took (`tests/reparto.py`): whole, a compat job was the longest
-        # road, past half an hour.
+        # longest) run with the normal pair only. Every job goes in parts
+        # that together run every test once, shared out by what each test
+        # took (`tests/reparto.py`): whole, a compat job was the longest
+        # road, past half an hour. The normal pair, with the width tests, in
+        # four; the compat ones in two.
         include:
           - paquete: normal
             python: "3.14"
             modulo: con
-            parte: "1/2"
+            parte: "1/4"
           - paquete: normal
             python: "3.14"
             modulo: con
-            parte: "2/2"
+            parte: "2/4"
+          - paquete: normal
+            python: "3.14"
+            modulo: con
+            parte: "3/4"
+          - paquete: normal
+            python: "3.14"
+            modulo: con
+            parte: "4/4"
           - paquete: compat
             python: "3.10"
             modulo: con
@@ -163,7 +172,7 @@ jobs:
       # `lint` group's ruff: the same as .pre-commit-config.yaml's. Pip
       # first, because `--group` is pip 25.1.
       - name: Comprobar el código con ruff
-        if: matrix.paquete == 'normal' && matrix.parte == '1/2'
+        if: matrix.paquete == 'normal' && startsWith(matrix.parte, '1/')
         run: |
           python -m pip install --upgrade pip
           python -m pip install --group lint
@@ -214,7 +223,7 @@ jobs:
       # Informative only: the code is not typed through yet. Its count says
       # whether a change made it better or worse.
       - name: mypy (informativo)
-        if: matrix.paquete == 'normal' && matrix.parte == '1/2'
+        if: matrix.paquete == 'normal' && startsWith(matrix.parte, '1/')
         continue-on-error: true
         run: |
           python -m pip install --group typing
@@ -231,7 +240,7 @@ jobs:
       # después, solos, los tres tests que comparan dos medidas de rendimiento
       # (`tests/conftest.py`). Repartidos con los demás miden cuánto les dejan
       # los otros procesos, no el equipo. Those three, once per job pair: in
-      # its first half.
+      # its first part.
       #
       # `worksteal`: a worker left without tests takes them from a busy one,
       # instead of the run waiting on one process with a long queue. The 30
@@ -243,7 +252,7 @@ jobs:
           marcas="not a_solas"
           if [ "${{ matrix.paquete }}" = compat ]; then marcas="not a_solas and not anchura"; fi
           { python -m pytest -n auto --dist worksteal -q --durations=30 -m "$marcas" --parte "${{ matrix.parte }}" \
-              && { [ "${{ matrix.parte }}" = "2/2" ] || python -m pytest -q -m a_solas; }; } \
+              && case "${{ matrix.parte }}" in 1/*) python -m pytest -q -m a_solas ;; esac; } \
               2>&1 | tee /tmp/tests.log && exit 0
           echo "::error::Los tests no pasan en $(python -V)"
           grep -E "^(FAILED|ERROR) |crashed while running" /tmp/tests.log | while read -r linea; do

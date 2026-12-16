@@ -1,7 +1,7 @@
-"""How the CI shares the suite out: every job in two halves that run every
-test once between them, shared out by what each test took; the width tests
-with the normal pair only; and the three that measure, once per pair
-(`tests/reparto.py`)."""
+"""How the CI shares the suite out: every job in parts that run every test
+once between them, shared out by what each test took (the normal pair in
+four, the compat ones in two); the width tests with the normal pair only;
+and the three that measure, once per pair (`tests/reparto.py`)."""
 
 import pathlib
 import re
@@ -23,6 +23,11 @@ class TestTheParts(unittest.TestCase):
         self.assertEqual(first | second, set(self.NODES))
         self.assertFalse(first & second)
         self.assertLessEqual(abs(len(first) - len(second)), 1)
+
+    def test_four_quarters_run_every_test_once(self):
+        quarters = [reparto.part_of(self.NODES, f"{n}/4") for n in range(1, 5)]
+        self.assertEqual(set().union(*quarters), set(self.NODES))
+        self.assertEqual(sum(len(q) for q in quarters), len(self.NODES))
 
     def test_whole_is_everything(self):
         self.assertEqual(reparto.part_of(self.NODES, "1/1"), set(self.NODES))
@@ -93,6 +98,10 @@ class TestThePartsByTime(unittest.TestCase):
         self.assertTrue(first and second)
         self.assertEqual(first | second, whole)
         self.assertFalse(first & second)
+        quarters = [collected("--parte", f"{n}/4") for n in range(1, 5)]
+        self.assertTrue(all(quarters))
+        self.assertEqual(set().union(*quarters), whole)
+        self.assertEqual(sum(len(q) for q in quarters), len(whole))
 
     def test_the_part_is_taken_after_the_marks(self):
         # Marked first, since `-m` reads the marks; the part last, from what
@@ -115,16 +124,24 @@ class TestTheWidthTests(unittest.TestCase):
 
 
 class TestTheWorkflow(unittest.TestCase):
-    def test_every_job_in_two_halves(self):
-        # Whole, a compat job was the longest road, past half an hour.
+    def test_every_job_in_parts(self):
+        # Whole, a compat job was the longest road, past half an hour; in
+        # halves, the normal pair's took 35 minutes and the compat's 19.
         parts = re.findall(r'paquete: (\w+)\n\s+python: "[\d.]+"\n\s+modulo: (\w+)\n\s+parte: "([\d/]+)"',
                            FLOW)
         jobs: dict = {}
         for package, module, part in parts:
             jobs.setdefault((package, module), []).append(part)
-        self.assertEqual(jobs, {("normal", "con"): ["1/2", "2/2"],
+        self.assertEqual(jobs, {("normal", "con"): ["1/4", "2/4", "3/4", "4/4"],
                                 ("compat", "con"): ["1/2", "2/2"],
                                 ("compat", "sin"): ["1/2", "2/2"]})
+
+    def test_ruff_and_mypy_once_in_the_normal_pair(self):
+        for step in ("- name: Comprobar el código con ruff", "- name: mypy (informativo)"):
+            with self.subTest(step=step):
+                start = FLOW.index(step)
+                self.assertIn("if: matrix.paquete == 'normal' && startsWith(matrix.parte, '1/')",
+                              FLOW[start:FLOW.index("run:", start)])
 
     def _job(self, name):
         start = FLOW.index(f"\n  {name}:\n")
@@ -149,9 +166,9 @@ class TestTheWorkflow(unittest.TestCase):
         self.assertIn('marcas="not a_solas and not anchura"', step)
         self.assertIn('--parte "${{ matrix.parte }}"', step)
         self.assertIn("--dist worksteal", step)
-        # The three that measure: not in the second half, which would run
-        # them twice for the same pair.
-        self.assertIn('[ "${{ matrix.parte }}" = "2/2" ] || python -m pytest -q -m a_solas', step)
+        # The three that measure: in the first part only, or they would run
+        # more than once for the same pair.
+        self.assertIn('case "${{ matrix.parte }}" in 1/*) python -m pytest -q -m a_solas ;; esac', step)
 
     def test_pip_keeps_its_cache(self):
         self.assertIn("cache: pip", FLOW)
