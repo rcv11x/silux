@@ -59,6 +59,9 @@ FLUSH_S = 300.0
 SLOW_FLUSH_S = 600.0
 # How often the tiers are rolled up and the old points let go.
 SWEEP_S = 600.0
+# The WAL is moved into the file once it holds this much: SQLite's own
+# threshold, 1000 pages of 4 KiB.
+CHECKPOINT_BYTES = 1000 * 4096
 
 
 class Tier(NamedTuple):
@@ -312,7 +315,11 @@ class HistoryStore:
         # both to the file, so the view isn't a batch late.
         self._pending: list[tuple[str, str, float, float]] = []
         self._inflight: list[tuple[str, str, float, float]] = []
+        # `_lock` keeps a commit and a read apart; `_queue_lock`, only what
+        # waits (`_pending`, `_asked`), so `record` in the window's thread
+        # never waits for a commit. Taken in that order when both are.
         self._lock = threading.Lock()
+        self._queue_lock = threading.Lock()
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
         self._lock_file = None
@@ -528,7 +535,7 @@ class HistoryStore:
             return
         unit, factor = TO_BASE.get(unit, (unit, 1.0))
         point = (key, unit, float(value) * factor, self._clock() if at is None else at)
-        with self._lock:
+        with self._queue_lock:
             self._pending.append(point)
 
     def record_monotonic(self, key: str, unit: str, value: float, at_ns: int) -> None:
@@ -543,6 +550,10 @@ class HistoryStore:
         try:
             connection = self._connect()
             connection.execute("PRAGMA synchronous = NORMAL")
+            # The checkpoint is done by hand, out of `_lock`
+            # (`_checkpoint`): the automatic one runs inside a commit, and
+            # its fsync kept the window waiting.
+            connection.execute("PRAGMA wal_autocheckpoint = 0")
         except sqlite3.Error as exc:
             log.warning("history: the writer couldn't open it (%s)", exc)
             self.mode = "off"
@@ -553,12 +564,13 @@ class HistoryStore:
                 self._wake.wait(self.flush_interval())
                 self._wake.clear()
                 stopping = self._stop.is_set()
-                with self._lock:
+                with self._queue_lock:
                     asked, self._asked = self._asked, []
                 now = self._clock()
                 sweep = stopping or now - last_sweep >= SWEEP_S
+                cleared = any(what == "clear" for what, _done, _ok in asked)
                 try:
-                    if any(what == "clear" for what, _done, _ok in asked):
+                    if cleared:
                         self._clear(connection)
                     self._flush(connection, now, sweep, final=stopping)
                     for _what, _done, ok in asked:
@@ -583,6 +595,9 @@ class HistoryStore:
                 finally:
                     for _what, done, _ok in asked:
                         done.set()
+                # After answering: «Borrar» is done once the points are
+                # gone, and giving the space back can take a while.
+                self._checkpoint(connection, compact=cleared)
                 if sweep:
                     last_sweep = now
                 if stopping:
@@ -593,7 +608,7 @@ class HistoryStore:
     def _stop_writing(self) -> None:
         """No more writing: `record` stops queueing, and what waits goes."""
         self.mode = "off"
-        with self._lock:
+        with self._lock, self._queue_lock:
             self._pending = []
             self._inflight = []
 
@@ -609,7 +624,7 @@ class HistoryStore:
         if self.mode != "write" or self._thread is None or not self._thread.is_alive():
             return False
         done, ok = threading.Event(), []
-        with self._lock:
+        with self._queue_lock:
             self._asked.append((what, done, ok))
         self._wake.set()
         return done.wait(timeout) and bool(ok)
@@ -622,21 +637,33 @@ class HistoryStore:
         """Lets the whole history go, from the file and from memory, and
         gives the space back («Borrar» in Settings). False when this Silux
         only reads (another one writes)."""
-        with self._lock:
+        with self._queue_lock:
             self._pending = []
         return self._ask("clear")
 
     def _clear(self, connection: sqlite3.Connection) -> None:
         with self._lock:
-            self._pending = []
+            with self._queue_lock:
+                self._pending = []
             with connection:
                 for tier in TIERS:
                     connection.execute(f"DELETE FROM {tier.table}")
                 connection.execute("DELETE FROM rolled")
-            # Outside a transaction: the file and its WAL, back to their
-            # size.
-            connection.execute("VACUUM")
+
+    def _checkpoint(self, connection: sqlite3.Connection, compact: bool = False) -> None:
+        """Moves the WAL into the file once it holds `CHECKPOINT_BYTES`, as
+        SQLite's own checkpoint would, but out of `_lock`: its fsync can
+        take a while on a busy disk. `compact`: after «Borrar», the file and
+        its WAL back to their size. A failure only waits for the next try."""
+        try:
+            if compact:
+                # Outside a transaction, as VACUUM needs.
+                connection.execute("VACUUM")
+            elif self.path.with_name(FILE_NAME + "-wal").stat().st_size < CHECKPOINT_BYTES:
+                return
             connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        except (OSError, sqlite3.Error) as exc:
+            log.warning("history: checkpoint left for later (%s)", exc)
 
     def set_keeps(self, keeps: dict[str, int]) -> None:
         """How long each tier keeps, in seconds, by its table ("seconds",
@@ -654,7 +681,7 @@ class HistoryStore:
         """Writes what is queued, a second per series in its minute's row, and on a
         sweep rolls the tiers up and lets the old points go. The last one
         (`final`) rolls up to now: nothing more comes from this Silux."""
-        with self._lock:
+        with self._lock, self._queue_lock:
             taken, self._pending = self._pending, []
             self._inflight = taken
         merged: dict[tuple[int, int], list[float]] = {}
@@ -819,7 +846,9 @@ class HistoryStore:
                 found = [] if row is None else (
                     self._before(connection, row[0], tier, start, end, width)
                     + self._rows(connection, row[0], tier, start, end, width))
-                waiting = [(value, at) for k, u, value, at in (*self._inflight, *self._pending)
+                with self._queue_lock:
+                    queued = (*self._inflight, *self._pending)
+                waiting = [(value, at) for k, u, value, at in queued
                            if k == key and u == unit and start <= at < end]
         except sqlite3.Error as exc:
             log.warning("history: reading failed (%s)", exc)

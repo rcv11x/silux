@@ -11,6 +11,7 @@ to read, a damaged one set aside; gaps never filled; clocks in Hz.
 import pathlib
 import sqlite3
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -353,6 +354,55 @@ class TestHowLongItKeeps(StoreTest):
         self.assertEqual(sum(b.n for b in read.buckets), 2 * 3600)
 
 
+def traced(seen):
+    """A `HistoryStore._connect` that tells `seen` each statement its
+    connections run, and whether the store's `_lock` is held meanwhile."""
+    connect = HistoryStore._connect
+
+    def connected(store, read_only=False):
+        connection = connect(store, read_only)
+        connection.set_trace_callback(lambda sql: seen(sql, store._lock.locked()))
+        return connection
+
+    return connected
+
+
+class TestTheWindowNeverWaitsForTheDisk(StoreTest):
+    """`record` comes from the window's thread every sample, and waited for
+    the lock a commit held: the commit that triggered SQLite's checkpoint
+    did an fsync with it held, a stutter on a busy disk (the review of 16
+    December 2026)."""
+
+    def test_a_point_is_queued_while_a_commit_runs(self):
+        store = self.store()
+        with store._lock:
+            recording = threading.Thread(target=store.record,
+                                         args=("cpu/usage", "%", 1.0, NOW - 5))
+            recording.start()
+            recording.join(1.0)
+            self.assertFalse(recording.is_alive())
+
+    def test_the_checkpoint_runs_without_the_lock(self):
+        statements = []
+        with mock.patch.object(history_store, "CHECKPOINT_BYTES", 1), \
+                mock.patch.object(HistoryStore, "_connect", autospec=True,
+                                  side_effect=traced(lambda *seen: statements.append(seen))):
+            store = self.store()
+            store.record("cpu/usage", "%", 1.0, NOW - 5)
+            self.assertTrue(store.flush_now())
+            # The checkpoint comes after the answer: once the writer is done.
+            store._stop.set()
+            store._wake.set()
+            store._thread.join(10.0)
+            checkpoints = [locked for sql, locked in statements if "wal_checkpoint" in sql]
+            self.assertTrue(checkpoints, statements)
+            self.assertFalse(any(checkpoints))
+            # Moved into the file, the WAL starts again from nothing (or is
+            # gone, with the last connection closed).
+            wal = self.folder / (FILE_NAME + "-wal")
+            self.assertEqual(wal.stat().st_size if wal.exists() else 0, 0)
+
+
 class TestHowOftenItWrites(StoreTest):
     """Decided on 13 December: every minute, and every ten on battery or
     with the file on spinning disks; on 14 December, every five minutes, as
@@ -489,6 +539,17 @@ class TestClearingIt(StoreTest):
         self.assertEqual(self.rows("seconds"), [])
         with sqlite3.connect(self.folder / FILE_NAME) as connection:
             self.assertEqual(connection.execute("SELECT what FROM events").fetchall(), [("kept",)])
+
+    def test_it_is_done_before_the_space_is_given_back(self):
+        """VACUUM ran before answering, with the window waiting: past ten
+        seconds «Borrar» said it failed although it hadn't."""
+        slow = traced(lambda sql, _locked: time.sleep(1.5) if sql == "VACUUM" else None)
+        with mock.patch.object(HistoryStore, "_connect", autospec=True, side_effect=slow):
+            store = self.store()
+            store.record("cpu/usage", "%", 50.0, NOW - 5)
+            self.assertTrue(store.flush_now())
+            self.assertTrue(store._ask("clear", timeout=1.0))
+        self.assertEqual(self.rows("seconds"), [])
 
     def test_a_clear_that_failed_says_so(self):
         # The disk full in the middle of it: the window mustn't say it went.
