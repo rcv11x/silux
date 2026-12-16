@@ -3820,6 +3820,8 @@ ANNEX_WHAT = {
     "serial": "annex.what.serial",
     "disk_serial": "annex.what.disk_serial",
     "monitor_serial": "annex.what.monitor_serial",
+    # The serial a monitor's EDID writes as text, beside its four bytes.
+    "monitor_serial_number": "annex.what.monitor_serial",
     "memory_serial": "annex.what.memory_serial",
     "battery_serial": "annex.what.battery_serial",
     "mac": "annex.what.mac",

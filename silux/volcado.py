@@ -1081,27 +1081,13 @@ HEX_SUBSTITUTES = frozenset(s.lower() for s in (
     "20010db8" + "0" * 20 + "0011", EMAIL_SUBSTITUTE))
 
 
-# What kind of thing each looked-for value is: the annex says it in words
-# (`render.annex_what`), never the value.
-QUE = {
-    "email": "una dirección de correo", "serial": "un número de serie",
-    "disk_serial": "el número de serie de un disco",
-    "monitor_serial": "el número de serie de un monitor",
-    "monitor_serial_number": "el número de serie de un monitor",
-    "memory_serial": "el número de serie de un módulo de memoria",
-    "mac": "una dirección física de red", "router": "la dirección del router",
-    "ip": "una dirección IP de este equipo", "ipv6": "una dirección IPv6 de este equipo",
-    "gpu_id": "el identificador de una gráfica", "interface": "el nombre de una conexión de red",
-    "machine": "un dato de este equipo",
-}
-
-
 class _Anonymizer:
     def __init__(self, target: pathlib.Path, recording: dict,
                  mounts: Optional[dict[str, str]] = None):
         self.target = target
         self.recording = recording
-        # What was taken out, by kind (`SECRET_KINDS`), to look for it at the end.
+        # What was taken out, by kind (`render.ANNEX_WHAT`), to look for it at
+        # the end.
         self.secrets: dict[str, str] = {}
         # What was taken out of a binary file, not looked for as text.
         self.raw_secrets: dict[bytes, str] = {}
@@ -1556,7 +1542,7 @@ def _strings_of(value):
 def found_in(target: pathlib.Path, secrets, raw_secrets=(),
                 own: dict[str, str] | None = None) -> list[tuple[str, str]]:
     """Where something of this machine is in the dump: (path, kind), the
-    kinds of `SECRET_KINDS`. Empty if nothing.
+    kinds of `render.ANNEX_WHAT`. Empty if nothing.
 
     `secrets` and `raw_secrets`, what the dumper took away (a dict by kind,
     or any collection); `own`, what identifies this machine, without which
@@ -1615,8 +1601,11 @@ def found_in(target: pathlib.Path, secrets, raw_secrets=(),
 
 def check(target: pathlib.Path, secrets, raw_secrets=(),
               own: dict[str, str] | None = None) -> list[str]:
-    """What gives this machine away in the dump, in words. Empty if nothing."""
-    return [f"{path}: {QUE.get(kind, kind)}"
+    """What gives this machine away in the dump, in words: the annex's, so
+    every kind has them. Empty if nothing."""
+    from .render import annex_what
+
+    return [f"{path}: {annex_what(kind)}"
             for path, kind, _wanted in found_in(target, secrets, raw_secrets, own)]
 
 
