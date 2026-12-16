@@ -480,8 +480,8 @@ class Watch:
             "driver": first("driver"),
             "energy_preference": first("energy_preference"),
             "turbo": first("turbo_enabled"),
-            "on_battery": (any(battery.status == "bat.status.discharging"
-                               for battery in batteries) if batteries else None),
+            "on_battery": (any(battery.discharging for battery in batteries)
+                           if batteries else None),
             "temperature_start_c": _temperature(before),
             "temperature_peak_c": self._peak,
             "temperature_end_c": _temperature(after),
@@ -574,7 +574,7 @@ def warnings_before(snapshot, others: Optional[float] = None) -> tuple[str, ...]
     if snapshot is None:
         return ()
     found = []
-    if any(battery.status == "bat.status.discharging" for battery in snapshot.batteries):
+    if any(battery.discharging for battery in snapshot.batteries):
         found.append("battery")
     clocks = [kind.clocks for kind in snapshot.cpu.types]
     if (snapshot.cpu.platform_profile in SAVING_PROFILES

@@ -2192,6 +2192,11 @@ class Battery:
                 and not self.now_wh and not self.voltage_v)
 
     @property
+    def discharging(self) -> bool:
+        """The machine runs on this battery."""
+        return self.status == "bat.status.discharging"
+
+    @property
     def on_charger(self) -> bool:
         """Full or held at its charge limit: it does not run on itself."""
         return self.status in ("bat.status.full", "bat.status.held", "bat.status.paused",
@@ -2219,7 +2224,7 @@ class Battery:
         if self.status == "bat.status.charging":
             remaining = (self.full_wh or self.design_wh or 0) - self.now_wh
             return int(remaining / self.power_w * 3600) if remaining > 0 else None
-        if self.status == "bat.status.discharging":
+        if self.discharging:
             return int(self.now_wh / self.power_w * 3600)
         return None
 
