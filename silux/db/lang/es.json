@@ -1904,6 +1904,7 @@
   "prov.denied": "El sistema no deja leer este dato con este usuario.",
   "prov.denied.detail": "Sin permiso para leer {ruta}.",
   "prov.disk.health": "El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.",
+  "prov.disk.health.container": "En un contenedor, Silux no pide a los discos su diagnóstico: son del anfitrión. Ejecútalo en el anfitrión para verlo.",
   "prov.disk.health.hint": "Con permisos se ven las horas de encendido, los terabytes escritos y el desgaste de cada uno.",
   "prov.dmi.noboard": "La BIOS no publica el modelo de la placa.",
   "prov.dmi.noboard.hint": "Algunos fabricantes dejan el campo sin rellenar a propósito.",

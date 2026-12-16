@@ -232,8 +232,9 @@ ayudante salían como «requiere permisos». Ahora:
   (un disco que se cuelga falla la petición, no la lectura entera). Las
   listas cerradas, los topes y el ritmo son los suyos, porque son su código.
   Los proveedores preguntan igual que con el ayudante.
-- **El SMART, solo cuando se pide**: `--report` y `--send` lo leen (no con
-  `--without-permissions`); la vista y `--watch`, no, porque lo leerían una
+- **El SMART, solo cuando se pide**: `--report` y `--send` lo leen (también
+  con `--without-permissions`, que es «sin pedir la contraseña», y como root
+  no se pide); la vista y `--watch`, no, porque lo leerían una
   y otra vez y despertarían un disco dormido. La vista dice, en cada disco,
   que su salud sale con `--report`. Lo demás que pide permisos (voltaje,
   RAPL, la memoria por SMBIOS, el uso de la gráfica) no despierta nada, y

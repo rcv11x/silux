@@ -25,6 +25,7 @@ from typing import Iterator, NamedTuple, Optional
 
 from .. import smart as smart_module
 from .. import sysroot, thermal, usbids
+from ..as_root import in_container
 from ..i18n import _
 from ..model import DISK_VENDOR_FILLERS, Disk, DiskHealth, DiskIo, Need, Partition, PcieLink
 from ..privileged.client import HelperError, PrivilegedClient, already_root
@@ -157,6 +158,12 @@ class Disks(Provider):
         # (`asks_for_smart`): a virtual one's is the hypervisor's invention,
         # an eMMC has none, and a USB flash drive answers none.
         if draft.disks and not any(d.asks_for_smart for d in draft.disks):
+            return
+        if already_root() and in_container():
+            # Its disks are the host's: the door won't ask them (`client`).
+            # Said once, not promised to --report.
+            draft.note("disks.health", Need.PLATFORM, _("prov.disk.health.container"), "",
+                       _("what.disks.health"))
             return
         if not self.client.reads_disks() and self.requested:
             self.requested = False

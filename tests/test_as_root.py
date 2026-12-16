@@ -365,6 +365,50 @@ class TestTheDisksAsRoot(unittest.TestCase):
         self.assertIn(_("cli.dump.health.report"), cli.dump(as_root, plain, ["storage"]))
         self.assertNotIn(_("cli.dump.health.report"), cli.dump(snapshot, plain, ["storage"]))
 
+    def test_in_a_container_a_note_says_why_and_nothing_is_promised(self):
+        import dataclasses
+
+        from silux import cli, i18n
+        from silux.model import Need, Note, PrivilegedState
+        from silux.providers import storage
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        with mock.patch.object(storage, "already_root", return_value=True), \
+                mock.patch.object(storage, "in_container", return_value=True):
+            provider = storage.Disks(client=mock.Mock())
+            draft = mock.MagicMock()
+            draft.disks = [mock.Mock(asks_for_smart=True)]
+            provider._diagnosis(draft)
+        self.assertEqual(draft.note.call_args.args[:3], (
+            "disks.health", Need.PLATFORM, _("prov.disk.health.container")))
+        provider.client.read_smart.assert_not_called()
+        # And the view doesn't say --report would read it.
+        self.addCleanup(i18n.set_language, i18n.current())
+        i18n.set_language(i18n.TERMINAL)
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        noted = dataclasses.replace(
+            snapshot, privileged=PrivilegedState(already_root=True),
+            notes=snapshot.notes + (Note(path="disks.health", need=Need.PLATFORM,
+                                         message=_("prov.disk.health.container")),))
+        self.assertNotIn(_("cli.dump.health.report"),
+                         cli.dump(noted, cli.Style(enabled=False), ["storage"]))
+
+    def test_the_report_reads_it_without_permissions_too(self):
+        # As root no password is asked: «only what can be read without it»
+        # is all of it, the disks' diagnosis included.
+        from silux import cli
+
+        class Asked(Exception):
+            pass
+
+        collector = mock.Mock()
+        collector.request_elevation.side_effect = Asked
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch("silux.privileged.client.already_root", return_value=True), \
+                mock.patch.object(cli, "Collector", return_value=collector), \
+                self.assertRaises(Asked):
+            cli.main(["--report", f"{folder}/r.md", "--without-permissions"])
+
     def test_no_note_that_permissions_are_missing(self):
         from silux.providers import storage
 

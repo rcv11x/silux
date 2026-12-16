@@ -104,11 +104,11 @@ Silux runs as root too, under these rules:
   starts with what it was given. `SILUX_SYSROOT` is refused.
 - What the helper reads, it reads in Silux's own process, with the helper's
   own functions and the same closed lists and limits. The disks' diagnosis
-  only with `--report` or `--send` (not with `--without-permissions`): in
-  the plain view or `--watch` it would be read again and again and wake a
-  sleeping disk, and the view says where it is. Nothing loads a kernel
-  module, and inside a container no disk is asked for its diagnosis: a
-  privileged container's disks are the host's.
+  only with `--report` or `--send`: in the plain view or `--watch` it
+  would be read again and again and wake a sleeping disk, and the view
+  says where it is. Nothing loads a kernel module, and inside a container
+  no disk is asked for its diagnosis, and a note says why: a privileged
+  container's disks are the host's.
 - `--report FILE` as root is written as the person who became root, with
   their permissions: a link in the way can't take it anywhere they can't
   write, and the file is theirs. Logged in as root, with nobody behind,

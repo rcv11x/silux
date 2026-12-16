@@ -1904,6 +1904,7 @@
   "prov.denied": "The system does not let this user read this data.",
   "prov.denied.detail": "No permission to read {ruta}.",
   "prov.disk.health": "Drive diagnostics are kept by each drive in its own counters.",
+  "prov.disk.health.container": "In a container Silux doesn't ask the drives for their diagnostics: they belong to the host. Run it on the host to see them.",
   "prov.disk.health.hint": "With permissions you see power-on hours, terabytes written and the wear on each one.",
   "prov.dmi.noboard": "The BIOS does not publish the board model.",
   "prov.dmi.noboard.hint": "Some manufacturers leave the field blank on purpose.",

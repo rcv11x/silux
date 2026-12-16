@@ -28,7 +28,7 @@ from typing import Optional
 from . import __version__, build_id, db, privacidad, render, report
 from .collector import Collector
 from .i18n import _
-from .model import SensorKind, Snapshot, to_jsonable
+from .model import Need, SensorKind, Snapshot, to_jsonable
 
 
 class Style:
@@ -549,9 +549,12 @@ def _storage(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
             (_("storage.field.scheduler"), disk.scheduler),
             (_("storage.field.trim"), render.trim(disk))))
         # As root its diagnosis is read with --report only: here, on every
-        # reading, it would wake a sleeping disk. Said, not left blank.
+        # reading, it would wake a sleeping disk. Said, not left blank; where
+        # a note already says why there is none (a container), not promised.
         if (snapshot.privileged.already_root and disk.asks_for_smart
-                and health.power_on_hours is None):
+                and health.power_on_hours is None
+                and not any(note.path == "disks.health" and note.need is Need.PLATFORM
+                            for note in snapshot.notes)):
             lines.append(_row(style, _("storage.card.health"),
                               style.dim(_("cli.dump.health.report"))))
         lines.append("")
@@ -1426,9 +1429,10 @@ def send(args, collector_factory=None, upload=None) -> int:
             report_send.check(data)
         else:
             collector = (collector_factory or Collector)()
-            if not args.short and not args.without_permissions:
-                from .privileged.client import already_root
-                # As root nothing is asked: the reading is opened all the same.
+            from .privileged.client import already_root
+            # As root nothing is asked, --without-permissions or not: the
+            # reading is opened all the same, the disks' diagnosis with it.
+            if not args.short and (already_root() or not args.without_permissions):
                 if not already_root():
                     print(_("cli.report.asking"), file=sys.stderr)
                 collector.request_elevation()
@@ -1593,12 +1597,14 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.report == "":
         parser.error(_("cli.report.empty"))
 
-    if args.report and not args.short and not args.without_permissions:
+    from .privileged.client import already_root
+
+    if args.report and not args.short and (already_root() or not args.without_permissions):
         # The report is for understanding a failure, and what only the
         # administrator sees (the memory, the disks' health) is often what's
-        # needed. Asked for at the start, as in the window.
-        from .privileged.client import already_root
-        # As root nothing is asked: the reading is opened all the same.
+        # needed. Asked for at the start, as in the window. As root nothing
+        # is asked, --without-permissions or not: the reading is opened all
+        # the same, the disks' diagnosis with it.
         if not already_root():
             print(_("cli.report.asking"), file=sys.stderr)
         collector.request_elevation()
