@@ -138,6 +138,21 @@ class TestNoGitAsRoot(unittest.TestCase):
         run.assert_not_called()
 
 
+class TestTheSentReportAsRoot(unittest.TestCase):
+
+    def test_its_path_whole_and_read_with_sudo(self):
+        # In the person's shell «~» is their own folder, and only root can
+        # read root's.
+        from silux import cli
+
+        path = pathlib.Path(ROOT_HOME, ".cache", "silux", "send", "report.md")
+        with _as_root(), mock.patch.dict(os.environ, {"HOME": ROOT_HOME}):
+            shown = cli._shown_path(path)
+        self.assertEqual(shown, str(path))
+        self.assertIn("sudo less", _("cli.send.written.root"))
+        self.assertNotIn("sudo", _("cli.send.written"))
+
+
 class TestTheTerminalOnly(unittest.TestCase):
 
     def _main(self, argv):

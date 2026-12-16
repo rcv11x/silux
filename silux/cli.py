@@ -1452,7 +1452,10 @@ def send(args, collector_factory=None, upload=None) -> int:
             detail=render.home_path(readable(str(error)))), file=sys.stderr)
         return 1
     shown = _shown_path(path)
-    print(_("cli.send.written").format(path=shown), file=sys.stderr)
+    # As root it is in root's folder: in the person's shell «~» is theirs,
+    # and only root can read it.
+    written = "cli.send.written.root" if os.geteuid() == 0 else "cli.send.written"
+    print(_(written).format(path=shown), file=sys.stderr)
     if not report_send.ask(_("cli.send.question"), sys.stdin, sys.stderr):
         print(_("cli.send.declined").format(path=shown), file=sys.stderr)
         return 1
@@ -1494,7 +1497,8 @@ def _shown_path(path: pathlib.Path) -> str:
     from . import render
     from .privacidad import readable
 
-    shown = readable(render.home_path(path))
+    # As root, whole: «~» in the person's shell is their folder, not root's.
+    shown = readable(str(path) if os.geteuid() == 0 else render.home_path(path))
     if shown.startswith("~/"):
         return "~/" + shlex.quote(shown[2:])
     return shlex.quote(shown)

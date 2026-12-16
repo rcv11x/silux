@@ -392,6 +392,7 @@
   "cli.send.sent": "Enviado. Su número es {id}. La copia que hizo Silux para enviarlo se ha borrado.",
   "cli.send.sent.file": "Enviado. Su número es {id}.",
   "cli.send.written": "El informe está en {path}. Léelo antes de enviarlo, por ejemplo con: less {path}",
+  "cli.send.written.root": "El informe está en {path}. Léelo antes de enviarlo, por ejemplo con: sudo less {path}",
   "cli.usage": "uso: ",
   "cli.version": "enseña la versión y sale",
   "cli.watch.bar": "↑↓ moverse · RePág/AvPág página · Inicio/Fin · q salir",

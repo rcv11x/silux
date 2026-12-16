@@ -392,6 +392,7 @@
   "cli.send.sent": "Sent. Your report number is {id}; mention it on Discord if you want to comment on it. The temporary copy has been deleted.",
   "cli.send.sent.file": "Sent. Your report number is {id}; mention it on Discord if you want to comment on it.",
   "cli.send.written": "The report is in {path}. Read it before sending it, for example with: less {path}",
+  "cli.send.written.root": "The report is in {path}. Read it before sending it, for example with: sudo less {path}",
   "cli.usage": "usage: ",
   "cli.version": "show the version and exit",
   "cli.watch.bar": "↑↓ scroll · PgUp/PgDn page · Home/End · q quit",
