@@ -427,9 +427,9 @@ class HomePage(ScrollPage):
         # Lo que está fuera de umbral se dice en la portada, que es donde se
         # entra. Enterarse de que la GPU va a 100 grados solo si se abre la
         # pestaña de sensores y se despliega su rama es enterarse tarde.
-        niveles = [s.alarm_level for s in snapshot.sensors if s.alarm_level != "ok"]
+        niveles = [s.alarm_level for s in snapshot.sensors if s.alarm_level != thermal.OK]
         if niveles:
-            criticos = niveles.count("crítico")
+            criticos = niveles.count(thermal.CRITICAL)
             chips.append(
                 "⚠ " + (_("home.alarm.crit.one" if criticos == 1
                           else "home.alarm.crit.many").format(n=criticos)

@@ -3307,10 +3307,11 @@ def disk_warnings(health) -> list[tuple[str, str]]:
     health's reasons (`disk_health`), «crítico» those that mean «back it up
     now». Unsafe shutdowns aren't one: they count power cuts and reset
     buttons, normal on a desktop."""
-    from . import disk_health
+    from . import disk_health, thermal
 
     verdict = disk_health.verdict(health)
-    return [("crítico" if disk_health.backup_reason(reason) else "alto", disk_reason(reason))
+    return [(thermal.CRITICAL if disk_health.backup_reason(reason) else thermal.HIGH,
+             disk_reason(reason))
             for reason in verdict.reasons]
 
 

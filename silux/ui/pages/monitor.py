@@ -403,14 +403,14 @@ class MonitorPage(ScrollPage):
                 self._peak_level(sensor, seguimiento),
                 apagada=sensor.placeholder,
             )
-            if sensor.alarm_level != "ok":
+            if sensor.alarm_level != thermal.OK:
                 avisos.setdefault(sensor.group, []).append(sensor.alarm_level)
 
         # El aviso tiene que llegar a la rama cerrada: con ocho aparatos y cien
         # sensores, uno en rojo dentro de una rama plegada no lo ve nadie.
         for device in tree:
             niveles = avisos.get(device, [])
-            self.tree.marcar_aviso(device, len(niveles), "crítico" in niveles)
+            self.tree.marcar_aviso(device, len(niveles), thermal.CRITICAL in niveles)
 
     @staticmethod
     def _inactivos(snapshot: Snapshot) -> frozenset:
@@ -538,9 +538,9 @@ class MonitorPage(ScrollPage):
         if sensor.label_from_board_table:
             lines.append(_("sensors.board_table").format(
                 channel=sensor.key.rpartition("/")[2]))
-        if sensor.alarm_level == "crítico":
+        if sensor.alarm_level == thermal.CRITICAL:
             lines.append(_("sensors.alarm.crit"))
-        elif sensor.alarm_level == "alto":
+        elif sensor.alarm_level == thermal.HIGH:
             lines.append(_("sensors.alarm.fans" if fan_point and sensor.high is not None
                            else "sensors.alarm.high" if sensor.high is not None
                            else "sensors.alarm.sheet"))

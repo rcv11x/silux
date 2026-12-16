@@ -1007,7 +1007,7 @@ class HwmonSensors(Provider):
         counted = []
         for sensor in sensors:
             if sensor.kind is SensorKind.VOLTAGE:
-                beyond = sensor.limits_level != "ok"
+                beyond = sensor.limits_level != thermal.OK
                 counts[sensor.key] = self._out_of_range.get(sensor.key, 0) + 1 if beyond else 0
                 sensor = dataclasses.replace(sensor, out_of_range_samples=counts[sensor.key])
             counted.append(sensor)

@@ -2660,7 +2660,7 @@ class Sensor:
     @property
     def alarm(self) -> bool:
         """Whether the reading crossed a threshold the hardware itself declares."""
-        return self.alarm_level != "ok"
+        return self.alarm_level != thermal.OK
 
     @property
     def alarm_level(self) -> str:
@@ -2678,9 +2678,9 @@ class Sensor:
         # beyond its limits for VOLTAGE_ALARM_SAMPLES samples: «Voltage 3» on a
         # Super I/O measures what the board's designer wired there, which no
         # one can say is wrong, and one odd reading is not a fault.
-        if level != "ok" and self.kind is SensorKind.VOLTAGE and (
+        if level != thermal.OK and self.kind is SensorKind.VOLTAGE and (
                 self.unnamed or self.out_of_range_samples < VOLTAGE_ALARM_SAMPLES):
-            return "ok"
+            return thermal.OK
         return level
 
     @property
@@ -2688,14 +2688,14 @@ class Sensor:
         """Where this reading alone stands against the limits the chip
         declares, without waiting for it to last (`alarm_level`)."""
         if self.value is None:
-            return "ok"
+            return thermal.OK
         if self.critical is not None and self.value >= self.critical:
-            return "crítico"
+            return thermal.CRITICAL
         if self.high is not None and self.value > self.high:
-            return "alto"
+            return thermal.HIGH
         if self.low is not None and self.value < self.low:
-            return "alto"
-        return "ok"
+            return thermal.HIGH
+        return thermal.OK
 
 
 @dataclass(frozen=True, slots=True)
