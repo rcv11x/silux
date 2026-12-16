@@ -8,6 +8,7 @@ text already), and proof that the data layer doesn't depend on Qt at all.
 from __future__ import annotations
 
 import argparse
+import errno
 import io
 import json
 import os
@@ -1218,23 +1219,66 @@ def cpu_test(collector: Collector, threads: str, seconds: float) -> int:
 
 
 def _write_report(path: str, text: str) -> None:
-    """The report where it was asked for. As root, never through a link
-    and only into a plain file: `sudo silux --report informe.md` runs in
-    the user's folder, and a link left there by anything the user runs
-    would have root write over whatever it points at."""
+    """The report where it was asked for. As root, as the person who became
+    root: `sudo silux --report informe.md` writes in that person's folder,
+    and a link left there by anything they run (to a file, or a folder on
+    the way) would have root write wherever it points. Written with their
+    permissions, the kernel stops it, and the file is theirs."""
+    data = text.encode("utf-8")
     if os.geteuid() != 0:
-        pathlib.Path(path).write_text(text, encoding="utf-8")
+        pathlib.Path(path).write_bytes(data)
         return
+    who = privacidad.person()
+    if who is not None:
+        _write_as(who, path, data)
+    else:
+        _write_as_root(path, data)
+
+
+def _write_as(who, path: str, data: bytes) -> None:
+    """Write `data` to `path` as `who`, no longer root: the system's `tee`,
+    started with their uid, group and groups (dropped in the child before
+    it runs, not by a fork of this process, whose threads could hold a
+    lock the child would wait on forever)."""
+    import subprocess
+
+    from .system_env import system_environment
+
+    try:
+        groups = os.getgrouplist(who.pw_name, who.pw_gid)
+    except OSError:
+        groups = [who.pw_gid]
+    done = subprocess.run(["tee", "--", path], input=data, stdout=subprocess.DEVNULL,
+                          stderr=subprocess.PIPE, user=who.pw_uid, group=who.pw_gid,
+                          extra_groups=groups, env=system_environment(), check=False)
+    if done.returncode != 0:
+        said = done.stderr.decode("utf-8", "replace").strip()
+        raise OSError(said or f"{path}: {os.strerror(errno.EACCES)}")
+
+
+def _write_as_root(path: str, data: bytes) -> None:
+    """Logged in as root, with nobody behind: only into a plain file of its
+    own name, looked at before it is opened to write. Not a link, not a
+    second name of another file (a hard link), not a device or a FIFO,
+    which opening alone can set going."""
     import stat
 
-    # Not blocking either: a FIFO left there would hang it before the check.
-    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC
-                         | os.O_NONBLOCK, 0o644)
-    with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
-            raise OSError(f"{path}: not a plain file")
-        handle.truncate()
-        handle.write(text)
+    try:
+        probe = os.open(path, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except FileNotFoundError:
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+                             | os.O_CLOEXEC, 0o644)
+    else:
+        try:
+            found = os.fstat(probe)
+            if not stat.S_ISREG(found.st_mode) or found.st_nlink != 1:
+                raise OSError(errno.EPERM, "not a plain file of its own", path)
+            descriptor = os.open(f"/proc/self/fd/{probe}",
+                                 os.O_WRONLY | os.O_TRUNC | os.O_CLOEXEC)
+        finally:
+            os.close(probe)
+    with os.fdopen(descriptor, "wb") as handle:
+        handle.write(data)
 
 
 def _comma_list(text: Optional[str]) -> Optional[list[str]]:

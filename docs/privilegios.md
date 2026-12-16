@@ -246,7 +246,19 @@ ayudante salían como «requiere permisos». Ahora:
 - **Los contadores del PMU** abiertos se marcan para no heredarse, sin tocar
   el ayudante (su `VERSION` no cambia).
 - **El entorno**, de lista blanca (`silux/as_root.py` y el AppRun): lo que
-  llega con `sudo -E` o `su` se tira antes de que corra nada.
+  llega con `sudo -E` o `su` se tira en el AppRun, antes de Python, y en
+  Python para todo lo que Silux lanza. Los nombres del idioma y del
+  terminal, solo sin `/` ni `%`, como los guarda `sudo` (`LANGUAGE=/carpeta`
+  hacía que gettext cargara un catálogo de ahí). No se deshace lo que actúa
+  antes: el runtime del AppImage lee `TARGET_APPIMAGE` y
+  `APPIMAGE_EXTRACT_AND_RUN`, y desde pip o el código fuente Python arranca
+  con lo que le dieron. Tampoco el archivo: si el AppImage es del usuario,
+  lo que corre como él lo puede cambiar. Por eso `SECURITY.md` pide el
+  entorno de root y un archivo que solo root puede escribir.
+- **El informe** (`--report ARCHIVO`) lo escribe, con el `tee` del sistema,
+  la persona que se hizo root, con sus permisos: un enlace a un archivo o a
+  una carpeta del camino no lleva a root a ningún sitio. Entrando como root
+  directamente, solo en un archivo normal sin otro nombre.
 - **Solo la terminal**: la ventana se niega como root.
 - **La tabla DMI** se sigue leyendo directamente como root, con el tope del
   ayudante (2 MiB).

@@ -88,15 +88,20 @@ Silux runs as root too, under these rules:
 - Only in the terminal. The window refuses, and says to open it as the
   user: in X11 any program of the session can click a window, and as root
   that window could load modules or write a test file.
-- Only with an environment Silux chose. Whatever comes with `sudo -E`, `su`
-  without a dash or `doas` with keepenv is dropped: the AppImage's launcher
-  starts again, before Python, with the terminal's and the language's
-  variables, a fixed `PATH` and root's own `HOME`, and Silux does the same
-  for everything it starts. From pip or the source, Python itself starts
-  with what it was given, so run it with root's own environment (`sudo`
-  without `-E`, or `su -`). The AppImage's runtime reads
-  `APPIMAGE_EXTRACT_AND_RUN` before the launcher runs: don't carry it into
-  root. `SILUX_SYSROOT` is refused.
+- Start it with root's own environment (`sudo` without `-E`, or `su -`),
+  from a file only root can write (the AppImage owned by root in
+  `/usr/local/bin`, say, not the copy in your Downloads folder). Whatever
+  runs as your user can change a file of yours, and root would then run
+  it: no cleaning of the environment helps with that.
+- Past that, Silux keeps only an environment it chose. What comes with
+  `sudo -E`, `su` without a dash or `doas` with keepenv is dropped: the
+  AppImage's launcher starts again, before Python, with the terminal's and
+  the language's variables (only without a path in them, as `sudo` keeps
+  them), a fixed `PATH` and root's own `HOME`, and Silux does the same for
+  everything it starts. What acts before the launcher can't be undone by
+  it: the AppImage's runtime reads `TARGET_APPIMAGE` and
+  `APPIMAGE_EXTRACT_AND_RUN`, and from pip or the source Python itself
+  starts with what it was given. `SILUX_SYSROOT` is refused.
 - What the helper reads, it reads in Silux's own process, with the helper's
   own functions and the same closed lists and limits. The disks' diagnosis
   only with `--report` or `--send` (not with `--without-permissions`): in
@@ -104,8 +109,11 @@ Silux runs as root too, under these rules:
   sleeping disk, and the view says where it is. Nothing loads a kernel
   module, and inside a container no disk is asked for its diagnosis: a
   privileged container's disks are the host's.
-- `--report FILE` as root never writes through a link, and only into a
-  plain file.
+- `--report FILE` as root is written as the person who became root, with
+  their permissions: a link in the way can't take it anywhere they can't
+  write, and the file is theirs. Logged in as root, with nobody behind,
+  only into a plain file with no other name (not a link, a hard link, a
+  device or a FIFO).
 - The report covers the person behind root (who logged in and became root),
   not root itself.
 - Never use `--appimage-extract-and-run` as root: it extracts to a folder in

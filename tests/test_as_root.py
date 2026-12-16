@@ -250,23 +250,72 @@ class TestTheAppRun(unittest.TestCase):
 
 class TestTheReportAsRoot(unittest.TestCase):
 
-    def test_never_through_a_link(self):
+    """`sudo silux --report FILE` writes in the person's folder, where a
+    link to a file or to a folder on the way would have root write wherever
+    it points."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.folder = pathlib.Path(self._tmp.name)
+
+    def test_written_as_the_person_who_became_root(self):
         from silux import cli
 
-        with tempfile.TemporaryDirectory() as folder:
-            target = pathlib.Path(folder) / "passwd"
-            target.write_text("root:x:0:0\n")
-            link = pathlib.Path(folder) / "informe.md"
-            link.symlink_to(target)
-            with _as_root(), self.assertRaises(OSError):
-                cli._write_report(str(link), "# report\n")
-            self.assertEqual(target.read_text(), "root:x:0:0\n")
-            # A plain file is written, and a longer one is cut to the report.
-            plain = pathlib.Path(folder) / "plain.md"
-            plain.write_text("x" * 100)
-            with _as_root():
-                cli._write_report(str(plain), "# report\n")
-            self.assertEqual(plain.read_text(), "# report\n")
+        # Root can't be a test: the child is started as the person (the
+        # kernel then decides, link or not), and what it writes is real.
+        me = os.getuid()
+        who = mock.Mock(pw_name="ana", pw_uid=me, pw_gid=os.getgid())
+        report = self.folder / "informe.md"
+        real_run = subprocess.run
+
+        def as_the_test(argv, **kwargs):
+            asked.append({k: kwargs.pop(k) for k in ("user", "group", "extra_groups")})
+            return real_run(argv, **kwargs)
+
+        asked = []
+        with _as_root(), mock.patch.object(cli.privacidad, "person", return_value=who), \
+                mock.patch.object(os, "getgrouplist", return_value=[os.getgid(), 27]), \
+                mock.patch.object(subprocess, "run", side_effect=as_the_test):
+            cli._write_report(str(report), "# report\n")
+            self.assertEqual(report.read_text(), "# report\n")
+            self.assertEqual(asked, [{"user": me, "group": os.getgid(),
+                                      "extra_groups": [os.getgid(), 27]}])
+            # What the person can't do comes back as an error.
+            with self.assertRaises(OSError):
+                cli._write_report(str(self.folder / "no" / "informe.md"), "# report\n")
+
+    def _as_root_alone(self):
+        from silux import cli
+
+        patches = (_as_root(), mock.patch.object(cli.privacidad, "person", return_value=None))
+        for patch in patches:
+            patch.start()
+            self.addCleanup(patch.stop)
+        return cli
+
+    def test_logged_in_as_root_only_a_plain_file_of_its_own(self):
+        cli = self._as_root_alone()
+        target = self.folder / "passwd"
+        target.write_text("root:x:0:0\n")
+        link = self.folder / "link.md"
+        link.symlink_to(target)
+        second_name = self.folder / "hard.md"
+        os.link(target, second_name)
+        fifo = self.folder / "fifo.md"
+        os.mkfifo(fifo)
+        for refused in (link, second_name, fifo):
+            with self.subTest(refused.name), self.assertRaises(OSError):
+                cli._write_report(str(refused), "# report\n")
+        self.assertEqual(target.read_text(), "root:x:0:0\n")
+        # A plain file is written, a longer one cut to the report, and a new
+        # one made.
+        plain = self.folder / "plain.md"
+        plain.write_text("x" * 100)
+        cli._write_report(str(plain), "# report\n")
+        self.assertEqual(plain.read_text(), "# report\n")
+        cli._write_report(str(self.folder / "new.md"), "# new\n")
+        self.assertEqual((self.folder / "new.md").read_text(), "# new\n")
 
 
 class TestTheDisksAsRoot(unittest.TestCase):
