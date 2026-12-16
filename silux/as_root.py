@@ -40,6 +40,10 @@ KEPT = frozenset((
     # only point the covering at another account.
     "SUDO_UID", "SUDO_GID", "SUDO_USER", "PKEXEC_UID", "DOAS_USER"))
 KEPT_PREFIXES = ("LC_",)
+# Kept only without a path or a format in them, as sudo's env_check keeps
+# them (sudoers(5)): LANGUAGE=/folder makes gettext load its catalogue from
+# there, and LC_ALL=/folder makes glibc load locale data it trusts.
+CHECKED = frozenset(("TERM", "LANG", "LANGUAGE"))
 # What the AppRun sets after it cleaned the environment, kept only when it
 # points into the AppImage that is running (`_appimage`): the folder itself,
 # paths inside it, or a «1» where that is what it sets.
@@ -66,11 +70,17 @@ def clean(environ: Mapping[str, str]) -> dict[str, str]:
     """The environment Silux runs with as root: what it keeps of `environ`,
     a fixed PATH and root's own HOME."""
     kept = {name: value for name, value in environ.items()
-            if name in KEPT or name.startswith(KEPT_PREFIXES)}
+            if (name in KEPT or name.startswith(KEPT_PREFIXES)) and _harmless(name, value)}
     # And the folder Silux runs from, already the one its code comes from:
     # from a checkout it is found nowhere else, as its children find it.
     kept.update(PATH=PATH, HOME=root_home(), PYTHONPATH=_own_folder())
     return kept
+
+
+def _harmless(name: str, value: str) -> bool:
+    if name in CHECKED or name.startswith(KEPT_PREFIXES):
+        return "/" not in value and "%" not in value
+    return True
 
 
 def _own_folder() -> str:
@@ -102,20 +112,24 @@ def _inside(value: str, folder: str) -> bool:
                for entry in entries)
 
 
+def _apprun_own(environ: Mapping[str, str]) -> dict[str, str]:
+    """What the AppRun set for itself, when it is this AppImage's."""
+    appimage = _appimage(environ)
+    if not appimage:
+        return {}
+    return {name: value for name, value in environ.items()
+            if (name == APPRUN_FOLDER and value == appimage)
+            or (name in APPRUN_FLAGS and value == "1")
+            or (name in APPRUN_PATHS and _inside(value, appimage))}
+
+
 def unexpected(environ: Mapping[str, str]) -> list[str]:
     """The variables `environ` has that Silux as root wouldn't: besides
     what it keeps, the AppRun's own when they are this AppImage's."""
-    appimage = _appimage(environ)
     wanted = clean(environ)
-    extra = []
-    for name, value in environ.items():
-        if name in wanted and value == wanted[name]:
-            continue
-        if appimage and ((name == APPRUN_FOLDER and value == appimage)
-                         or (name in APPRUN_FLAGS and value == "1")
-                         or (name in APPRUN_PATHS and _inside(value, appimage))):
-            continue
-        extra.append(name)
+    own = _apprun_own(environ)
+    extra = [name for name, value in environ.items()
+             if wanted.get(name) != value and own.get(name) != value]
     return sorted(extra + [name for name in ("PATH", "HOME") if name not in environ])
 
 
@@ -166,5 +180,6 @@ def start_clean(module: str, argv: list[str], environ=None) -> Optional[str]:
     from .pychild import command
 
     arguments = command(module, *argv)
-    os.execve(arguments[0], arguments, clean(environ))
+    # The AppImage's own carried over: its Python finds nothing without them.
+    os.execve(arguments[0], arguments, {**clean(environ), **_apprun_own(environ)})
     return None  # pragma: no cover

@@ -46,6 +46,18 @@ class TestTheEnvironment(unittest.TestCase):
         self.assertEqual(clean["PYTHONPATH"],
                          str(pathlib.Path(as_root.__file__).resolve().parent.parent))
 
+    def test_a_path_in_the_language_is_not_kept(self):
+        # LANGUAGE=/folder made gettext load a catalogue from there, which
+        # put the user's words in argparse's help; sudo drops them too.
+        tainted = {**DIRTY, "LANGUAGE": "/home/ana/x", "LC_ALL": "/home/ana/loc",
+                   "LC_TIME": "es_ES%", "TERM": "../../home/ana/t"}
+        clean = as_root.clean(tainted)
+        for gone in ("LANGUAGE", "LC_ALL", "LC_TIME", "TERM"):
+            self.assertNotIn(gone, clean)
+        self.assertEqual(clean["LANG"], "es_ES.UTF-8")
+        self.assertIn("LANGUAGE", as_root.unexpected({**as_root.clean(DIRTY),
+                                                      "LANGUAGE": "/home/ana/x"}))
+
     def test_who_became_root_is_kept_to_cover_them(self):
         clean = as_root.clean({**DIRTY, "SUDO_UID": "1000", "SUDO_USER": "ana",
                                "PKEXEC_UID": "1000", "DOAS_USER": "ana"})
@@ -93,6 +105,14 @@ class TestTheEnvironment(unittest.TestCase):
         # And one entry outside it is enough.
         outside = {**own, "LD_LIBRARY_PATH": f"{folder}/usr/lib:/home/ana/lib"}
         self.assertEqual(as_root.unexpected(outside), ["LD_LIBRARY_PATH"])
+        # Started again for something else, its own go with it: its Python
+        # finds nothing without them.
+        with _as_root(), mock.patch.object(os, "execve") as execve:
+            as_root.start_clean("silux.cli", [], {**own, "VK_ICD_FILENAMES": "/x"})
+        environment = execve.call_args.args[2]
+        self.assertEqual(environment["PYTHONHOME"], f"{folder}/usr")
+        self.assertEqual(environment["LD_LIBRARY_PATH"], f"{folder}/usr/lib")
+        self.assertNotIn("VK_ICD_FILENAMES", environment)
 
     def test_a_dump_is_refused_as_root(self):
         with _as_root(), mock.patch.object(os, "execve") as execve:
@@ -190,6 +210,26 @@ class TestTheAppRun(unittest.TestCase):
         # Through `env` it read as a second name that never went away, and
         # it started again until killed.
         self._seen({**DIRTY, "TERM": "xterm\nEVIL=1"})
+
+    def test_without_the_names_it_does_not_go_on(self):
+        # It couldn't tell what came: the list of extra names would be empty
+        # and only PATH and HOME would decide.
+        self.apprun.write_text(self.apprun.read_text().replace(
+            "/proc/$$/environ", "/nonexistent/environ"))
+        done = subprocess.run([str(self.apprun), "--json"], env=DIRTY,
+                              capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("/proc is not readable", done.stderr)
+        self.assertNotIn("PYTHONPATH", done.stdout)
+
+    def test_a_path_in_the_language_does_not_reach_python(self):
+        # Nothing else to clean: only the language's own values decide.
+        seen = self._seen({"PATH": as_root.PATH, "HOME": ROOT_HOME, "LANG": "es_ES.UTF-8",
+                           "LANGUAGE": "/home/ana/x", "LC_ADDRESS": "x%n",
+                           "LC_ALL": "en_US.UTF-8\nLANG=/home/ana/y"})
+        for gone in ("LANGUAGE", "LC_ADDRESS", "LC_ALL"):
+            self.assertNotIn(gone, seen)
+        self.assertEqual(seen["LANG"], "es_ES.UTF-8")
 
     def test_who_became_root_and_a_dump_go_on_to_python(self):
         seen = self._seen({**DIRTY, "SUDO_UID": "1000", "SILUX_SYSROOT": "/tmp/dump"})

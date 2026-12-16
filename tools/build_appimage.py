@@ -267,6 +267,19 @@ unset -f command env sed grep getent cut id tr test '[' readlink dirname 2>/dev/
 if [ "$(command -p id -u)" = 0 ]; then
     HEREDADO="${PATH:-}"
     PATH=/usr/sbin:/usr/bin:/sbin:/bin
+    # Without the names it can't tell what came: it doesn't go on blind.
+    if [ ! -r /proc/$$/environ ]; then
+        echo "silux: /proc is not readable; as root, Silux needs it" >&2
+        exit 1
+    fi
+    # The terminal's and the language's, only without a path or a format,
+    # as sudo keeps them: LANGUAGE=/folder makes gettext load its catalogue
+    # from there, LC_ALL=/folder glibc its locale data (silux/as_root.py).
+    for NOMBRE in $(tr '\\n\\0' '?\\n' < /proc/$$/environ \\
+            | grep -E '^(TERM|LANG|LANGUAGE|LC_[A-Z_]+)=.*[/%]' | sed 's/=.*//'); do
+        unset "$NOMBRE"
+        HEREDADO=sucio
+    done
     # The names as the kernel keeps them, one a variable: through `env`, a
     # value with a newline in it read as two, and the second half as a name
     # that never went away, so it started again forever. An imported
