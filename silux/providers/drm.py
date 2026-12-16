@@ -46,6 +46,7 @@ from .base import (
     Provider,
     hwmon_label,
     is_suspended,
+    read_hex,
     read_hwmon_once,
     read_int,
     read_text,
@@ -458,13 +459,13 @@ class DrmGpus(Provider):
                    asleep: bool = False) -> None:
         # `draft` is needed at the end, to ask the processor's brand how its
         # integrated GPU is called.
-        vendor_id = _hex(device / "vendor")
-        device_id = _hex(device / "device")
+        vendor_id = read_hex(device / "vendor")
+        device_id = read_hex(device / "device")
         gpu["vendor_id"] = vendor_id
         gpu["device_id"] = device_id
-        gpu["subsystem_vendor_id"] = _hex(device / "subsystem_vendor")
-        gpu["subsystem_device_id"] = _hex(device / "subsystem_device")
-        gpu["revision"] = _hex(device / "revision")
+        gpu["subsystem_vendor_id"] = read_hex(device / "subsystem_vendor")
+        gpu["subsystem_device_id"] = read_hex(device / "subsystem_device")
+        gpu["revision"] = read_hex(device / "revision")
         # The above is the PCI core's, stored at enumeration
         # (drivers/pci/pci-sysfs.c). This is the driver's, and may wake it:
         # with the card asleep, better no value than waking it.
@@ -1064,16 +1065,6 @@ def _intel_usage(gpu: dict, busy: Optional[dict]) -> None:
 
 # -- reading fields ---------------------------------------------------------
 
-def _hex(path: pathlib.Path) -> Optional[int]:
-    raw = read_text(str(path))
-    if not raw:
-        return None
-    try:
-        return int(raw, 16)
-    except ValueError:
-        return None
-
-
 # amdgpu's usage counters, which give an instant and not a mean: the model's
 # field and its file in the PCI node.
 INSTANT_USAGE = (("busy_percent", "gpu_busy_percent"),
@@ -1117,7 +1108,7 @@ def _gpus_on_bus() -> list[pathlib.Path]:
     root = pathlib.Path(sysroot.path(SYS_PCI))
     found = []
     for device in sorted(root.glob("*")) if root.is_dir() else ():
-        pci_class = _hex(device / "class")
+        pci_class = read_hex(device / "class")
         if pci_class is not None and (pci_class & 0xFFFF00) in (
                 c & 0xFFFF00 for c in GRAPHICS_CLASSES):
             found.append(device)

@@ -21,7 +21,7 @@ from .. import pciids, sysroot
 from ..model import PciDevice, PcieLink, Platform
 from ..uevents import DeviceChanges, Discovery
 from . import hdaudio
-from .base import Draft, Provider, is_suspended, read_text
+from .base import Draft, Provider, is_suspended, read_hex, read_text
 from .drm import VENDORS, _link, _pcie_chain
 
 DEVICES = "/sys/bus/pci/devices"
@@ -48,14 +48,6 @@ SENSOR_CHIP = re.compile(r"^(nct\d+|it\d+|w836\d+|f71\d+|smsc|lm\d+|nzxt)")
 # that driver. Broadcom's `wl` (broadcom-sta) lists the BCM43142, for which
 # the kernel has none.
 OUT_OF_TREE_DRIVERS = {(0x14E4, 0x4365): "wl"}
-
-
-def _hex(path: str) -> Optional[int]:
-    raw = read_text(path)
-    try:
-        return int(raw, 16) if raw else None
-    except ValueError:
-        return None
 
 
 _HDA_CODEC = re.compile(r"hdaudioC(\d+)D\d+")
@@ -159,7 +151,7 @@ class PciDevices(Provider):
                 # AR242x): the wireless stack hangs its radio from them.
                 kind = "wifi"
             raws.append({"slot": slot, "kind": kind, "class_code": code,
-                           "ids": (_hex(f"{base}/vendor"), _hex(f"{base}/device"))})
+                           "ids": (read_hex(f"{base}/vendor"), read_hex(f"{base}/device"))})
         pairs = [c["ids"] for c in raws if None not in c["ids"]]
         names = pciids.lookup(pairs) if pairs else {}
         for raw in raws:

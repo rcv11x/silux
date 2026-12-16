@@ -23,7 +23,7 @@ from typing import NamedTuple, Optional
 from .. import pciids, sysroot, usbids
 from ..model import NetworkInterface, NetworkTraffic
 from ..uevents import DeviceChanges, Discovery
-from .base import Draft, Provider, read_int, read_text
+from .base import Draft, Provider, read_hex, read_int, read_text
 from .counters import rate
 
 SYS_NET = "/sys/class/net"
@@ -375,15 +375,7 @@ def _usb_identity(device: pathlib.Path) -> dict:
     descriptor gives («802.11n NIC»), which are often the chip maker's
     generic ones."""
     data: dict = {"usb_port": device.name}
-
-    def hex_field(field: str) -> Optional[int]:
-        raw = read_text(str(device / field))
-        try:
-            return int(raw, 16) if raw else None
-        except ValueError:
-            return None
-
-    vendor_id, product_id = hex_field("idVendor"), hex_field("idProduct")
+    vendor_id, product_id = read_hex(device / "idVendor"), read_hex(device / "idProduct")
     found = (usbids.lookup(vendor_id, product_id)
              if vendor_id is not None and product_id is not None else None)
     if found and found[1]:
@@ -402,15 +394,7 @@ def _pci_identity(base: pathlib.Path) -> dict:
     device = _pci_card(base)
     if device is None:
         return {}
-
-    def hex_field(field: str) -> Optional[int]:
-        raw = read_text(str(device / field))
-        try:
-            return int(raw, 16) if raw else None
-        except ValueError:
-            return None
-
-    vendor_id, device_id = hex_field("vendor"), hex_field("device")
+    vendor_id, device_id = read_hex(device / "vendor"), read_hex(device / "device")
     data: dict = {"pci_slot": device.name}
     if vendor_id is None or device_id is None:
         return data

@@ -326,6 +326,18 @@ def read_int(path: str) -> Optional[int]:
         return None
 
 
+def read_hex(path) -> Optional[int]:
+    """A sysfs file holding a number in hexadecimal (a PCI or USB id, a
+    class), with or without its 0x; None where it can't be read."""
+    raw = read_text(str(path))
+    if not raw:
+        return None
+    try:
+        return int(raw, 16)
+    except ValueError:
+        return None
+
+
 def read_hwmon_once(reads: Optional[dict[str, Optional[int]]], path: str) -> Optional[int]:
     """A hwmon file, read once per sample when given the sample's `reads`.
 
