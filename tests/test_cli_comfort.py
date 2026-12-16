@@ -25,9 +25,25 @@ class TestTheProcessorTest(unittest.TestCase):
 
     def test_render_still_goes(self):
         with mock.patch.object(cli, "cpu_test", return_value=0) as test:
-            code, _out, _err = _run(["--cpu-test", "render", "--cpu-test-threads", "one"])
+            code, _out, _err = _run(["--cpu-test", "render", "--threads", "one"])
         self.assertEqual(code, 0)
         self.assertEqual(test.call_args.args[1], "one")
+
+    def test_threads_and_duration(self):
+        with mock.patch.object(cli, "cpu_test", return_value=0) as test:
+            code, _out, _err = _run(["--cpu-test", "--threads", "one", "--duration", "30"])
+        self.assertEqual(code, 0)
+        self.assertEqual(test.call_args.args[1:], ("one", 30.0))
+
+    def test_the_old_long_names_are_gone(self):
+        # One way to say each thing; and no one-letter forms, which are kept
+        # for what everyone uses.
+        for old in (["--cpu-test-threads", "one"], ["--cpu-test-seconds", "5"],
+                    ["-t", "one"], ["-d", "5"]):
+            with self.subTest(old=old), mock.patch.object(cli, "cpu_test", return_value=0):
+                code, _out, err = _run(["--cpu-test", *old])
+            self.assertEqual(code, 2)
+            self.assertIn("unrecognized arguments", err)
 
 
 class TestWatchEverySecondAtLeast(unittest.TestCase):

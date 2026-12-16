@@ -42,7 +42,7 @@ uv run --extra gui python -m silux.ui.app
 ./silux-x86_64.AppImage --cli                 # all the hardware, on screen
 ./silux-x86_64.AppImage --sensors --watch     # the sensors, every second
 ./silux-x86_64.AppImage --json                # everything as JSON
-./silux-x86_64.AppImage --cpu-test render --cpu-test-seconds 300
+./silux-x86_64.AppImage --cpu-test --duration 300
                                               # the processor test, the Standard one
 ./silux-x86_64.AppImage --cli --help          # every option
 ```

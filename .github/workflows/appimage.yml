@@ -364,7 +364,7 @@ jobs:
             done
             cd "$GITHUB_WORKSPACE"
             XDG_DATA_HOME=/tmp/paquete/datos APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=offscreen \
-              "./dist/$ai" --cpu-test render --cpu-test-threads one --cpu-test-seconds 5 \
+              "./dist/$ai" --cpu-test --threads one --duration 5 \
               > /tmp/paquete/cpu.json \
               || { echo "::error::$ai no acaba la prueba de procesador"; exit 1; }
             python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); assert r["rays_per_s"] > 0, r' \

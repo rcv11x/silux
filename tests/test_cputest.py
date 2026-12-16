@@ -1180,7 +1180,7 @@ class TestFromTheTerminal(unittest.TestCase):
         result = cputest.Result(timestamp=300.0, seconds_asked=5.0, isa="avx2", rate=1.5e9,
                                 units=10, table="5f0c21ab",
                                 threads=(cputest.Thread(0, 10, 1.5e9, 4000.0),))
-        code, out, _err, run = self._main(["--cpu-test-seconds", "5"], module, result)
+        code, out, _err, run = self._main(["--duration", "5"], module, result)
         self.assertEqual(code, 0)
         plan = run.call_args.args[0]
         self.assertEqual((plan.seconds, plan.cpus, plan.threads), (5.0, (0, 1, 2, 3), "all"))
@@ -1215,7 +1215,7 @@ class TestFromTheTerminal(unittest.TestCase):
     def test_one_thread_runs_on_one_cpu(self):
         module = mock.Mock(allowed_cpus=lambda: [0, 1, 2, 3])
         result = cputest.Result(timestamp=300.0, rate=1.0)
-        _code, _out, _err, run = self._main(["--cpu-test-threads", "one"], module, result)
+        _code, _out, _err, run = self._main(["--threads", "one"], module, result)
         plan = run.call_args.args[0]
         self.assertEqual((len(plan.cpus), plan.threads, plan.seconds), (1, "one", 60.0))
         self.assertIn(plan.cpus[0], (0, 1, 2, 3))

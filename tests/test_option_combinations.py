@@ -29,8 +29,8 @@ REFUSED = (
     (["--json", "--with-identifiers"], "--get"),
     (["--sensors", "--only", "cpu"], "--sensors"),
     (["--get", "board.name", "--only", "cpu"], "--get"),
-    (["--cpu-test-threads", "one"], "--cpu-test"),
-    (["--cpu-test-seconds", "5"], "--cpu-test"),
+    (["--threads", "one"], "--cpu-test"),
+    (["--duration", "5"], "--cpu-test"),
 )
 
 

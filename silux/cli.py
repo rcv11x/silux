@@ -504,9 +504,9 @@ def build_parser() -> argparse.ArgumentParser:
     # One test for now: a value only when there are more to choose from.
     parser.add_argument("--cpu-test", nargs="?", const="render", choices=("render",),
                         help=_("cli.opt.cputest"))
-    parser.add_argument("--cpu-test-threads", choices=("all", "one"),
+    parser.add_argument("--threads", choices=("all", "one"),
                         help=_("cli.opt.cputest.threads"))
-    parser.add_argument("--cpu-test-seconds", type=float,
+    parser.add_argument("--duration", type=float,
                         metavar=_("cli.metavar.seconds"), help=_("cli.opt.cputest.seconds"))
     parser.add_argument("--version", action="version", help=_("cli.version"),
                         version=f"silux {__version__}"
@@ -591,8 +591,8 @@ MODIFIERS = (("short", "--short", ("report",)),
              ("without_permissions", "--without-permissions", ("report",)),
              ("with_identifiers", "--with-identifiers", ("report", "get")),
              ("only", "--only", (None, "json", "report", "watch")),
-             ("cpu_test_threads", "--cpu-test-threads", ("cpu_test",)),
-             ("cpu_test_seconds", "--cpu-test-seconds", ("cpu_test",)))
+             ("threads", "--threads", ("cpu_test",)),
+             ("duration", "--duration", ("cpu_test",)))
 
 
 def _on_terminal() -> bool:
@@ -805,8 +805,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     collector = Collector()
 
     if args.cpu_test:
-        return cpu_test(collector, args.cpu_test_threads or "all",
-                        args.cpu_test_seconds or 60.0)
+        return cpu_test(collector, args.threads or "all", args.duration or 60.0)
 
     if args.watch is not None:
         collector.snapshot()
