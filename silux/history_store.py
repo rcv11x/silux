@@ -4,13 +4,16 @@ What the charts draw (`charts.ChartHistory`) lives a minute and a half in
 memory. This keeps it in an SQLite file in the data folder
 (`history.data_dir()`), so a chart can be looked at hours or days back:
 
-- **Three tiers by age**, each point keeping the minimum, the mean and the
-  maximum of its stretch, so a long view never loses a peak: one a second,
-  kept a row per minute (`_SLOT`), one a minute and one an hour, each for
-  its span (`TIERS`).
+- **Three tiers by age**, each for its span (`TIERS`). The seconds live in
+  memory only, one number a second (`_Seconds`): never written, they go
+  when Silux closes. The minutes and the hours go to the file, each point
+  keeping the minimum, the mean and the maximum of its stretch, so a long
+  view never loses a peak. On disk the seconds were most of what was
+  written.
 - **One thread writes**, in batches (`FLUSH_S`), with the database in WAL
-  mode: the window and the sampler only hand points over. A second Silux on
-  the same file doesn't write (`fcntl.flock` on a lock file): it reads.
+  mode: each batch the minutes finished since the last one. A second Silux
+  on the same file doesn't write (`fcntl.flock` on a lock file): it reads
+  the file, without the other's seconds.
 - **It never breaks Silux.** The schema has a version (`PRAGMA
   user_version`); before migrating, a copy of the file is made. A database
   newer than this Silux is opened only to read. One that is damaged is set
@@ -33,13 +36,15 @@ from __future__ import annotations
 
 import fcntl
 import logging
+import math
 import os
 import pathlib
 import sqlite3
 import struct
 import threading
 import time
-from typing import Callable, NamedTuple, Optional
+from array import array
+from typing import Callable, Iterator, NamedTuple, Optional
 
 log = logging.getLogger(__name__)
 
@@ -50,15 +55,23 @@ OLD_FILE_NAME = "historial.db"
 # what it can and sets the file aside. A file whose header still reads opens
 # as if nothing happened, so without the mark it would be used again.
 DAMAGED_MARK = FILE_NAME + ".dañada"
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 # How often the writer takes what came: every five minutes (decided by the
 # author on 14 December), and every ten on battery or with the file on
 # spinning disks, charger or not. Each batch rewrites a page per series and
 # tier: at 5 s a window wrote 4.6 GB a day for 29 series, and at 300 s it
 # wrote 3.4 times less than at 60 (20 minutes measured on 14 December). A
-# view reads what still waits in memory too, so it isn't behind.
+# view reads what is still in memory too, so it isn't behind. A power cut
+# loses at most a batch of minutes.
 FLUSH_S = 300.0
 SLOW_FLUSH_S = 600.0
+# A minute is written once it ended this long ago: a sample's point comes
+# a moment after its time.
+LATE_S = 15.0
+# The seconds kept in memory never go below this, whatever their span: the
+# minutes are made from them, a batch or two later.
+SECONDS_AT_LEAST = 3600
+FLOAT32_MAX = 3.4028234663852886e38
 # How often the tiers are rolled up and the old points let go.
 SWEEP_S = 600.0
 # The WAL is moved into the file once it holds this much: SQLite's own
@@ -77,19 +90,20 @@ class Tier(NamedTuple):
 
 # Decided by the author on 13 December 2026: 6 hours of seconds and 7 days
 # of minutes, which took 29 series from 176 MB to 51; the hours, a year. Each
-# can be changed in Settings (`HistoryStore.set_keeps`).
+# can be changed in Settings (`HistoryStore.set_keeps`). The seconds are in
+# memory (`_Seconds`); the others, tables of the file (`FILE_TIERS`).
 TIERS = (
     Tier("seconds", 1, 6 * 3600),
     Tier("minutes", 60, 7 * 24 * 3600),
     Tier("hours", 3600, 365 * 24 * 3600),
 )
+SECONDS, MINUTES, HOURS = TIERS
+FILE_TIERS = TIERS[1:]
 # The most the file holds (decided the same night). Past it, a sweep lets the
-# oldest go: the oldest seconds first, never their last hour, then the
-# minutes, and the hours last (the order decided on 14 December: cutting the
-# hours first, a machine with many series passed the cap in its first week
-# and never kept an hour).
+# oldest go: the minutes first, and the hours last (the order decided on 14
+# December: cutting the hours first, a machine with many series passed the
+# cap in its first week and never kept an hour).
 CAP_BYTES = 64 * 1024 * 1024
-SECONDS_ALWAYS = 3600
 # How far the wall clock may move against the time since boot before it
 # counts as set by hand or by a sync: past it, nothing goes by age until
 # the next start. A clock set two years ahead deleted the whole history.
@@ -120,11 +134,103 @@ class Read(NamedTuple):
     step: int
 
 
-# The seconds' tier keeps a row per series and minute: its 60 seconds in a
-# blob, each the low, mean and high in float32 and how many samples in a
-# byte (up to 255). 780 bytes a minute against ~2100 in a row per second:
-# what a day of 29 series writes went from ~88 MB to ~30 before the WAL.
-# float32 keeps 7 digits, more than a chart draws. An empty second has n 0.
+class _Seconds:
+    """A series' seconds in memory, for `span` seconds: one number a second,
+    the mean of what came in it (the seconds keep no band), in a ring of
+    float32 that keeps 7 digits, more than a chart draws. A second with
+    nothing is NaN. Four bytes a second and one of count: six hours, about
+    130 KB a series."""
+
+    __slots__ = ("span", "values", "counts", "first", "newest")
+
+    def __init__(self, span: int) -> None:
+        self.span = span
+        self.values = array("f", [math.nan]) * span
+        self.counts = bytearray(span)
+        self.first: Optional[int] = None
+        self.newest: Optional[int] = None
+
+    def add(self, second: int, value: float) -> None:
+        """`value` for `second`. One older than the span is let go."""
+        if self.newest is None:
+            self.first = self.newest = second
+        elif second > self.newest:
+            # The seconds between are a gap: what the ring held there is
+            # older than the span.
+            if second - self.newest >= self.span:
+                self.values = array("f", [math.nan]) * self.span
+                self.counts = bytearray(self.span)
+            else:
+                for gap in range(self.newest + 1, second):
+                    self.values[gap % self.span] = math.nan
+                    self.counts[gap % self.span] = 0
+                index = second % self.span
+                self.values[index] = math.nan
+                self.counts[index] = 0
+            self.newest = second
+        elif second <= self.newest - self.span or second < self.first:
+            return
+        index = second % self.span
+        n = self.counts[index]
+        if n == 0:
+            self.values[index] = value
+            self.counts[index] = 1
+        else:
+            self.values[index] += (value - self.values[index]) / (n + 1)
+            self.counts[index] = min(n + 1, 255)
+
+    def oldest(self) -> Optional[int]:
+        """The first second it still holds, or None."""
+        if self.newest is None:
+            return None
+        return max(self.first, self.newest - self.span + 1)
+
+    def items(self, since: float, until: float) -> Iterator[tuple[int, float, int]]:
+        """(second, value, count) of each second with a point, from `since`
+        to `until`."""
+        oldest = self.oldest()
+        if oldest is None:
+            return
+        for second in range(max(math.ceil(since), oldest), min(math.ceil(until), self.newest + 1)):
+            n = self.counts[second % self.span]
+            if n:
+                yield second, self.values[second % self.span], n
+
+    def resized(self, span: int) -> "_Seconds":
+        """The same seconds in a ring of `span`, the newest kept."""
+        other = _Seconds(span)
+        oldest = self.oldest()
+        if oldest is None:
+            return other
+        since = max(oldest, self.newest - span + 1)
+        for second, value, n in self.items(since, self.newest + 1):
+            other.values[second % span] = value
+            other.counts[second % span] = n
+        other.first, other.newest = since, self.newest
+        return other
+
+
+def _minute_summaries(seconds: _Seconds, since: int,
+                      until: int) -> list[tuple[int, float, float, float, int]]:
+    """The minutes from `since` to `until` with a second in them, each as
+    (minute, low, mean, high, n): the mean weighed by each second's count."""
+    minutes: dict[int, list[float]] = {}
+    for second, value, n in seconds.items(since, until):
+        slot = minutes.get(second - second % 60)
+        if slot is None:
+            minutes[second - second % 60] = [value, value * n, value, n]
+        else:
+            slot[0] = min(slot[0], value)
+            slot[1] += value * n
+            slot[2] = max(slot[2], value)
+            slot[3] += n
+    return [(minute, low, total / n, high, n) for minute, (low, total, high, n)
+            in sorted(minutes.items())]
+
+
+# Version 2 kept the seconds in the file, a row per series and minute: its
+# 60 seconds in a blob, each the low, mean and high in float32 and how many
+# samples in a byte. Only its migration from version 1 still writes it.
 _SLOT = struct.Struct("<fffB")
 SLOTS = 60
 _NO_SECOND = (0.0, 0.0, 0.0, 0)
@@ -139,28 +245,6 @@ def _unpack(data: bytes) -> list[tuple[float, float, float, int]]:
 
 def _pack(seconds: list[tuple[float, float, float, int]]) -> bytes:
     return b"".join(_SLOT.pack(*second) for second in seconds)
-
-
-def _joined(second: tuple[float, float, float, int], low: float, mean: float, high: float,
-            n: int) -> tuple[float, float, float, int]:
-    """A second with what came for it besides, the mean weighed by count."""
-    if not second[3]:
-        return (low, mean, high, min(n, 255))
-    old_low, old_mean, old_high, old_n = second
-    total = old_n + n
-    return (min(old_low, low), (old_mean * old_n + mean * n) / total, max(old_high, high),
-            min(total, 255))
-
-
-def _summary(seconds: list[tuple[float, float, float, int]]) -> Optional[tuple]:
-    """A minute's seconds as one point: (low, mean, high, n), or None."""
-    kept = [second for second in seconds if second[3]]
-    if not kept:
-        return None
-    n = sum(second[3] for second in kept)
-    return (min(second[0] for second in kept),
-            sum(second[1] * second[3] for second in kept) / n,
-            max(second[2] for second in kept), n)
 
 
 def _pack_seconds(connection: sqlite3.Connection) -> None:
@@ -189,21 +273,22 @@ def _pack_seconds(connection: sqlite3.Connection) -> None:
     connection.execute("ALTER TABLE seconds_by_minute RENAME TO seconds")
 
 
-def _second_rows(connection: sqlite3.Connection, series: int, start: float, width: float,
-                 since: float, until: float) -> list[tuple]:
-    """A series' seconds from `since` to `until`, by stretch of `width` from
-    `start`: (stretch, low, mean, high, n), as the other tiers' SQL gives
-    them. The minutes' rows are unpacked here: SQL can't."""
-    stretches: dict[int, list[float]] = {}
-    first = int(since // SLOTS * SLOTS)
-    for t, data in connection.execute(
-            "SELECT t, data FROM seconds WHERE series = ? AND t >= ? AND t < ?",
-            (series, first, until)):
-        for index, (low, mean, high, n) in enumerate(_unpack(data)):
-            second = t + index
-            if n and since <= second < until:
-                _join(stretches, int((second - start) / width), low, mean, high, n)
-    return [(b, low, total / n, high, n) for b, (low, total, high, n) in stretches.items()]
+def _seconds_out_of_the_file(connection: sqlite3.Connection) -> None:
+    """Version 3: the seconds leave the file. Each close rolled them up into
+    minutes; what a crash left without its minute is rolled up first."""
+    row = connection.execute("SELECT until FROM rolled WHERE tier = 'minutes'").fetchone()
+    rows = []
+    for series, t, data in connection.execute("SELECT series, t, data FROM seconds WHERE t >= ?",
+                                              (row[0] if row else 0,)):
+        kept = [second for second in _unpack(data) if second[3]]
+        if kept:
+            n = sum(second[3] for second in kept)
+            rows.append((series, t, min(second[0] for second in kept),
+                         sum(second[1] * second[3] for second in kept) / n,
+                         max(second[2] for second in kept), n))
+    connection.executemany(_merge_sql(MINUTES.table), rows)
+    connection.execute("DROP TABLE seconds")
+    connection.execute("DELETE FROM rolled WHERE tier = 'minutes'")
 
 
 def _apply(connection: sqlite3.Connection, step: int) -> None:
@@ -241,7 +326,7 @@ _SCHEMA_V1 = [
 
 # Each version's steps, from the one before. A version only ever adds to
 # this: a database is taken through every step after its own.
-MIGRATIONS: dict[int, list] = {1: _SCHEMA_V1, 2: [_pack_seconds]}
+MIGRATIONS: dict[int, list] = {1: _SCHEMA_V1, 2: [_pack_seconds], 3: [_seconds_out_of_the_file]}
 
 
 def _damaged(exc: sqlite3.Error) -> bool:
@@ -341,13 +426,16 @@ class HistoryStore:
         self._boot_clock = boot_clock
         self._boot_offset = clock() - self._boot_clock()
         self._clock_jumped = False
-        # What waits for the writer, and what it is writing: a read joins
-        # both to the file, so the view isn't a batch late.
-        self._pending: list[tuple[str, str, float, float]] = []
-        self._inflight: list[tuple[str, str, float, float]] = []
+        # Each series' seconds, by (key, unit): the seconds' tier, in memory
+        # only. The minutes are in the file up to `_minutes_until` (seconds
+        # since the epoch, a minute's start), and from there on still only
+        # here: a read takes each side from its own, so nothing is counted
+        # twice nor missed.
+        self._seconds: dict[tuple[str, str], _Seconds] = {}
+        self._minutes_until: Optional[int] = None
         # `_lock` keeps a commit and a read apart; `_queue_lock`, only what
-        # waits (`_pending`, `_asked`), so `record` in the window's thread
-        # never waits for a commit. Taken in that order when both are.
+        # is in memory (`_seconds`, `_asked`), so `record` in the window's
+        # thread never waits for a commit. Taken in that order when both are.
         self._lock = threading.Lock()
         self._queue_lock = threading.Lock()
         self._stop = threading.Event()
@@ -499,7 +587,7 @@ class HistoryStore:
                 # takes the next free id, and could take one of theirs, a
                 # curve in °C with another's B/s.
                 with new:
-                    for tier in TIERS:
+                    for tier in FILE_TIERS:
                         saved -= new.execute(f"DELETE FROM {tier.table} WHERE series NOT IN "
                                              "(SELECT id FROM series)").rowcount
             finally:
@@ -559,14 +647,26 @@ class HistoryStore:
     # -- writing --------------------------------------------------------------
 
     def record(self, key: str, unit: str, value: float, at: Optional[float] = None) -> None:
-        """A point of a series, `at` seconds since the epoch (now if None).
-        Only queued: the writer takes it on its next batch."""
+        """A point of a series, `at` seconds since the epoch (now if None),
+        into its seconds in memory; the writer makes the minutes from them.
+        What isn't a finite number, or doesn't fit in float32 (the ring
+        would keep it as infinite), isn't a point."""
         if self.mode != "write":
             return
         unit, factor = TO_BASE.get(unit, (unit, 1.0))
-        point = (key, unit, float(value) * factor, self._clock() if at is None else at)
+        value = float(value) * factor
+        if not math.isfinite(value) or abs(value) > FLOAT32_MAX:
+            return
+        second = math.floor(self._clock() if at is None else at)
         with self._queue_lock:
-            self._pending.append(point)
+            seconds = self._seconds.get((key, unit))
+            if seconds is None:
+                seconds = self._seconds[(key, unit)] = _Seconds(self._seconds_span())
+            seconds.add(second, value)
+
+    def _seconds_span(self) -> int:
+        """How many seconds each series keeps in memory."""
+        return max(self._keeps[SECONDS.table], SECONDS_AT_LEAST)
 
     def record_monotonic(self, key: str, unit: str, value: float, at_ns: int) -> None:
         """The same, with the charts' time (`time.monotonic_ns`): turned into
@@ -636,11 +736,10 @@ class HistoryStore:
             connection.close()
 
     def _stop_writing(self) -> None:
-        """No more writing: `record` stops queueing, and what waits goes."""
+        """No more writing: `record` stops, and the seconds in memory go."""
         self.mode = "off"
         with self._lock, self._queue_lock:
-            self._pending = []
-            self._inflight = []
+            self._seconds.clear()
 
     def _mark_damaged(self) -> None:
         try:
@@ -667,16 +766,15 @@ class HistoryStore:
         """Lets the whole history go, from the file and from memory, and
         gives the space back («Borrar» in Settings). False when this Silux
         only reads (another one writes)."""
-        with self._queue_lock:
-            self._pending = []
         return self._ask("clear")
 
     def _clear(self, connection: sqlite3.Connection) -> None:
         with self._lock:
             with self._queue_lock:
-                self._pending = []
+                self._seconds.clear()
+                self._minutes_until = None
             with connection:
-                for tier in TIERS:
+                for tier in FILE_TIERS:
                     connection.execute(f"DELETE FROM {tier.table}")
                 connection.execute("DELETE FROM rolled")
                 # The series' names too: what a chart was called is part of
@@ -709,68 +807,72 @@ class HistoryStore:
     def set_keeps(self, keeps: dict[str, int]) -> None:
         """How long each tier keeps, in seconds, by its table ("seconds",
         "minutes", "hours"); 0 keeps nothing. The next sweep lets go of what
-        is older."""
+        is older; the seconds in memory, at once."""
         for table, seconds in keeps.items():
             if table in self._keeps:
                 self._keeps[table] = max(0, int(seconds))
+        span = self._seconds_span()
+        with self._queue_lock:
+            for key, kept in self._seconds.items():
+                if kept.span != span:
+                    self._seconds[key] = kept.resized(span)
 
     def keeps(self) -> dict[str, int]:
         return dict(self._keeps)
 
     def _flush(self, connection: sqlite3.Connection, now: float, sweep: bool,
                final: bool = False) -> None:
-        """Writes what is queued, a second per series in its minute's row, and on a
-        sweep rolls the tiers up and lets the old points go. The last one
-        (`final`) rolls up to now: nothing more comes from this Silux."""
-        with self._lock, self._queue_lock:
-            taken, self._pending = self._pending, []
-            self._inflight = taken
-        merged: dict[tuple[int, int], list[float]] = {}
-        for key, unit, value, at in taken:
-            series = self._series_id(connection, key, unit)
-            slot = merged.setdefault((series, int(at)), [value, 0.0, value, 0])
-            slot[0] = min(slot[0], value)
-            slot[1] += value
-            slot[2] = max(slot[2], value)
-            slot[3] += 1
-        if not merged and not sweep:
+        """Writes the minutes finished since the last batch, made from the
+        seconds in memory, and on a sweep rolls the minutes up into hours and
+        lets the old points go. The last one (`final`) writes the minute
+        under way too: nothing more comes from this Silux, and the next one
+        adds its seconds to that same row."""
+        if final:
+            until = (math.floor(now) // 60 + 1) * 60
+        else:
+            until = math.floor(now - LATE_S) // 60 * 60
+        with self._queue_lock:
+            since = self._minutes_until
+            if since is None:
+                oldest = [first for first in (kept.oldest() for kept in self._seconds.values())
+                          if first is not None]
+                since = min(oldest) // 60 * 60 if oldest else until
+            rows = [(key, unit, summary) for (key, unit), kept in self._seconds.items()
+                    for summary in _minute_summaries(kept, since, until)]
+        if not rows and not sweep:
             with self._lock:
-                self._inflight = []
+                self._minutes_until = max(since, until)
             return
         try:
-            self._write_seconds(connection, merged)
+            connection.executemany(_merge_sql(MINUTES.table), [
+                (self._series_id(connection, key, unit), *summary) for key, unit, summary in rows])
             if sweep:
-                self._roll_up(connection, now if final else now - 2 * self.flush_interval(), now)
+                self._let_old_seconds_go(now)
+                settled = now if final else now - 2 * self.flush_interval()
+                self._roll_up(connection, min(settled, max(since, until)), now)
                 if not self._jumped(now):
-                    for tier in TIERS:
+                    for tier in FILE_TIERS:
                         connection.execute(f"DELETE FROM {tier.table} WHERE t < ?",
                                            (int(now) - self._keeps[tier.table],))
                 self._within_the_cap(connection, now)
-            # Committed and let go of in one step: a read sees each point
-            # in memory or in the file, never in both nor in neither.
+            # Committed and its mark moved in one step: a read takes each
+            # minute from the file or from memory, never from both nor from
+            # neither.
             with self._lock:
                 connection.commit()
-                self._inflight = []
+                self._minutes_until = max(since, until)
         except BaseException:
             connection.rollback()
             raise
 
-    @staticmethod
-    def _write_seconds(connection: sqlite3.Connection,
-                       merged: dict[tuple[int, int], list[float]]) -> None:
-        """The batch's seconds into their minutes' rows, joined to what each
-        minute already held: a batch can end and the next begin within one."""
-        minutes: dict[tuple[int, int], dict[int, tuple]] = {}
-        for (series, t), (low, total, high, n) in merged.items():
-            minutes.setdefault((series, t - t % SLOTS), {})[t % SLOTS] = (low, total / n, high, n)
-        for (series, minute), seconds in minutes.items():
-            row = connection.execute("SELECT data FROM seconds WHERE series = ? AND t = ?",
-                                     (series, minute)).fetchone()
-            kept = _unpack(row[0]) if row else [_NO_SECOND] * SLOTS
-            for index, (low, mean, high, n) in seconds.items():
-                kept[index] = _joined(kept[index], low, mean, high, int(n))
-            connection.execute("INSERT OR REPLACE INTO seconds (series, t, data) VALUES (?, ?, ?)",
-                               (series, minute, _pack(kept)))
+    def _let_old_seconds_go(self, now: float) -> None:
+        """A series no chart hands points to any more (a disk unplugged)
+        leaves memory once its last second is older than its span: its
+        minutes are in the file by then."""
+        with self._queue_lock:
+            for key in [key for key, kept in self._seconds.items()
+                        if kept.newest is not None and kept.newest < now - kept.span]:
+                del self._seconds[key]
 
     @staticmethod
     def _used(connection: sqlite3.Connection) -> int:
@@ -782,15 +884,13 @@ class HistoryStore:
 
     def _within_the_cap(self, connection: sqlite3.Connection, now: float) -> None:
         """Past `CAP_BYTES`, the oldest points go, a quarter of what is left
-        of a tier at a time: the oldest seconds first, never within their
-        last hour, then the minutes, and the hours last."""
-        floors = {"seconds": int(now) - SECONDS_ALWAYS, "minutes": None, "hours": None}
-        for table in ("seconds", "minutes", "hours"):
+        of a tier at a time: the minutes first, and the hours last."""
+        for table in (MINUTES.table, HOURS.table):
             for _turn in range(16):
                 if self._used(connection) <= CAP_BYTES:
                     return
                 oldest = connection.execute(f"SELECT min(t) FROM {table}").fetchone()[0]
-                newest = int(now) if floors[table] is None else floors[table]
+                newest = int(now)
                 if oldest is None or oldest >= newest:
                     break
                 cut = oldest + max(1, (newest - oldest) // 4)
@@ -818,11 +918,10 @@ class HistoryStore:
         return self._clock_jumped
 
     def _roll_up(self, connection: sqlite3.Connection, settled: float, now: float) -> None:
-        """Summarises each finished stretch of a tier into the next: the
-        minutes from the seconds, the hours from the minutes. A stretch is
-        finished when it ends by `settled`, a batch behind now while points
-        may still come."""
-        for finer, coarser in zip(TIERS, TIERS[1:]):
+        """Summarises each finished hour of the minutes into the hours (the
+        minutes come from memory, `_flush`). An hour is finished when it ends
+        by `settled`, a batch behind now while minutes may still come."""
+        for finer, coarser in ((MINUTES, HOURS),):
             row = connection.execute("SELECT until FROM rolled WHERE tier = ?",
                                      (coarser.table,)).fetchone()
             start = row[0] if row else 0
@@ -843,16 +942,10 @@ class HistoryStore:
             if until <= start:
                 continue
             step = coarser.step
-            if finer is TIERS[0]:
-                # A row of the seconds is already a minute: its summary.
-                rows = [(series, t, *summary) for series, t, data in connection.execute(
-                    "SELECT series, t, data FROM seconds WHERE t >= ? AND t < ?",
-                    (start, until)) if (summary := _summary(_unpack(data)))]
-            else:
-                rows = connection.execute(
-                    f"SELECT series, t / {step} * {step}, min(low), sum(mean * n) / sum(n), "
-                    f"max(high), sum(n) FROM {finer.table} WHERE t >= ? AND t < ? "
-                    f"GROUP BY series, t / {step}", (start, until)).fetchall()
+            rows = connection.execute(
+                f"SELECT series, t / {step} * {step}, min(low), sum(mean * n) / sum(n), "
+                f"max(high), sum(n) FROM {finer.table} WHERE t >= ? AND t < ? "
+                f"GROUP BY series, t / {step}", (start, until)).fetchall()
             connection.executemany(_merge_sql(coarser.table), rows)
             connection.execute("INSERT OR REPLACE INTO rolled (tier, until) VALUES (?, ?)",
                                (coarser.table, until))
@@ -863,8 +956,8 @@ class HistoryStore:
         """A series between `start` and `end` (seconds since the epoch), in
         at most `buckets` stretches, from the finest tier that still keeps
         `start`; past what that tier has been rolled up to, from the finer
-        ones; and the points still in memory, up to the last one taken.
-        Stretches with no point aren't there."""
+        ones; and the seconds in memory, up to the last one. Stretches with
+        no point aren't there."""
         unit, _factor = TO_BASE.get(unit, (unit, 1.0))
         age = self._clock() - start
         # The finest tier that keeps that far back, a little past its span:
@@ -880,39 +973,56 @@ class HistoryStore:
         try:
             connection = self._reading()
             # The file and memory under one lock with the writer's commit:
-            # each point is counted once.
+            # each minute is taken from one of them only.
             with self._lock:
                 row = connection.execute("SELECT id FROM series WHERE key = ? AND unit = ?",
                                          (key, unit)).fetchone()
-                found = [] if row is None else (
-                    self._before(connection, row[0], tier, start, end, width)
-                    + self._rows(connection, row[0], tier, start, end, width))
                 with self._queue_lock:
-                    queued = (*self._inflight, *self._pending)
-                waiting = [(value, at) for k, u, value, at in queued
-                           if k == key and u == unit and start <= at < end]
+                    mark = self._minutes_until
+                    kept = self._seconds.get((key, unit))
+                    # The seconds' tier reads every second in memory; the
+                    # others, those whose minute isn't in the file yet.
+                    since = start if tier is SECONDS or mark is None else max(start, mark)
+                    memory = list(kept.items(since, end)) if kept else []
+                    oldest = kept.oldest() if kept else None
+                before = [] if row is None else self._before(
+                    connection, row[0], tier, start, end, width, oldest)
+                found = before + ([] if row is None else self._rows(
+                    connection, row[0], tier, start, end, width, mark))
         except sqlite3.Error as exc:
             log.warning("history: reading failed (%s)", exc)
             return Read([], tier.step)
+        # Filled from a coarser tier, its stretches are that far apart: with
+        # the tier's own step, every one of them looked like a gap.
+        step = self._coarser(tier).step if before else tier.step
         for b, low, mean, high, n in found:
             _join(stretches, b, low, mean, high, n)
-        for value, at in waiting:
-            _join(stretches, int((at - start) / width), value, value, value, 1)
+        for second, value, n in memory:
+            _join(stretches, int((second - start) / width), value, value, value, n)
         return Read([Bucket(start + b * width, low, total / n, high, n)
-                     for b, (low, total, high, n) in sorted(stretches.items())], tier.step)
+                     for b, (low, total, high, n) in sorted(stretches.items())], step)
+
+    def _coarser(self, tier: Tier) -> Optional[Tier]:
+        """The next tier after `tier` that keeps anything."""
+        index = TIERS.index(tier)
+        return next((t for t in TIERS[index + 1:] if self._keeps[t.table] > 0), None)
 
     def _before(self, connection: sqlite3.Connection, series: int, tier: Tier, start: float,
-                end: float, width: float) -> list[tuple]:
+                end: float, width: float, oldest_second: Optional[int]) -> list[tuple]:
         """What the next tier that keeps anything has from `start` to where
         `tier` begins for the series, its whole stretches only: a tier just
         lengthened in Settings, or cut by the cap, holds less than its span,
-        and the coarser one has the rest."""
-        index = TIERS.index(tier)
-        coarser = next((t for t in TIERS[index + 1:] if self._keeps[t.table] > 0), None)
+        and the coarser one has the rest. The seconds begin where memory
+        does (`oldest_second`): before Silux last opened, a view of seconds
+        shows minutes."""
+        coarser = self._coarser(tier)
         if coarser is None:
             return []
-        oldest = connection.execute(f"SELECT min(t) FROM {tier.table} WHERE series = ?",
-                                    (series,)).fetchone()[0]
+        if tier is SECONDS:
+            oldest = oldest_second
+        else:
+            oldest = connection.execute(f"SELECT min(t) FROM {tier.table} WHERE series = ?",
+                                        (series,)).fetchone()[0]
         until = end if oldest is None else min(end, oldest)
         if until <= start:
             return []
@@ -924,25 +1034,21 @@ class HistoryStore:
 
     @staticmethod
     def _rows(connection: sqlite3.Connection, series: int, tier: Tier, start: float,
-              end: float, width: float) -> list[tuple]:
-        """A series' rows by stretch: from `tier` up to where it has been
-        rolled up, and on from each finer one up to its own, the seconds to
-        `end`. Without that, a long stretch read from the minutes stopped
-        short of now."""
+              end: float, width: float, mark: Optional[int]) -> list[tuple]:
+        """A series' rows in the file by stretch: from `tier` up to where it
+        has been rolled up, and on from the minutes up to `mark`, where the
+        minutes still in memory begin (`read` takes those). Without that, a
+        long stretch read from the hours stopped short of now."""
         found: list[tuple] = []
         boundary = start
-        for each in reversed(TIERS[:TIERS.index(tier) + 1]):
-            if each is TIERS[0]:
-                until = end
+        for each in reversed(FILE_TIERS[:TIERS.index(tier)]):
+            if each is MINUTES:
+                until = end if mark is None else min(end, mark)
             else:
                 row = connection.execute("SELECT until FROM rolled WHERE tier = ?",
                                          (each.table,)).fetchone()
                 until = min(end, row[0]) if row else boundary
             if until <= boundary:
-                continue
-            if each is TIERS[0]:
-                found += _second_rows(connection, series, start, width, boundary, until)
-                boundary = until
                 continue
             # From `start` itself, fraction and all: from int(start), the
             # second before the window fell in the first stretch, because
@@ -975,9 +1081,13 @@ class HistoryStore:
         found: dict[str, Optional[float]] = {tier.table: None for tier in TIERS}
         if self.mode == "off" or not self.path.exists():
             return found
+        with self._queue_lock:
+            firsts = [first for first in (kept.oldest() for kept in self._seconds.values())
+                      if first is not None]
+        found[SECONDS.table] = float(min(firsts)) if firsts else None
         try:
             connection = self._reading()
-            for tier in TIERS:
+            for tier in FILE_TIERS:
                 found[tier.table] = connection.execute(
                     f"SELECT min(t) FROM {tier.table}").fetchone()[0]
         except sqlite3.Error:

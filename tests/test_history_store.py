@@ -8,6 +8,7 @@ schema with a version, a copy before migrating, a newer database opened only
 to read, a damaged one set aside; gaps never filled; clocks in Hz.
 """
 
+import math
 import pathlib
 import sqlite3
 import tempfile
@@ -17,7 +18,7 @@ import unittest
 from unittest import mock
 
 from silux import history_store
-from silux.history_store import FILE_NAME, HistoryStore, _unpack
+from silux.history_store import FILE_NAME, HistoryStore
 
 # A fixed «now», far from the epoch so a year back is still positive.
 NOW = 1_800_000_000.0
@@ -43,20 +44,20 @@ class StoreTest(unittest.TestCase):
         return store
 
     def rows(self, table: str) -> list[tuple]:
-        """A tier's points, a row each; the seconds unpacked from their
-        minutes' rows."""
+        """A tier of the file, a row each."""
         with sqlite3.connect(self.folder / FILE_NAME) as connection:
-            if table != "seconds":
-                return connection.execute(
-                    f"SELECT s.key, s.unit, t.t, t.low, t.mean, t.high, t.n FROM {table} t "
-                    "JOIN series s ON s.id = t.series ORDER BY s.key, t.t").fetchall()
-            found = []
-            for key, unit, minute, data in connection.execute(
-                    "SELECT s.key, s.unit, t.t, t.data FROM seconds t "
-                    "JOIN series s ON s.id = t.series ORDER BY s.key, t.t"):
-                found += [(key, unit, minute + index, low, mean, high, n)
-                          for index, (low, mean, high, n) in enumerate(_unpack(data)) if n]
-            return found
+            return connection.execute(
+                f"SELECT s.key, s.unit, t.t, t.low, t.mean, t.high, t.n FROM {table} t "
+                "JOIN series s ON s.id = t.series ORDER BY s.key, t.t").fetchall()
+
+    @staticmethod
+    def seconds(store: HistoryStore) -> list[tuple]:
+        """The seconds a store holds in memory, as (key, unit, t, value, n)."""
+        with store._queue_lock:
+            return sorted((key, unit, second, value, n)
+                          for (key, unit), kept in store._seconds.items()
+                          if kept.newest is not None
+                          for second, value, n in kept.items(kept.oldest(), kept.newest + 1))
 
 
 class TestItsFile(StoreTest):
@@ -90,22 +91,43 @@ class TestItsFile(StoreTest):
         self.assertEqual([b.mean for b in store.read("cpu/usage", "%", NOW - 60, NOW, 60).buckets],
                          [7.0])
 
-    def test_a_point_is_written_by_second_with_its_extremes(self):
+    def test_a_second_keeps_one_number_and_its_minute_the_band(self):
+        """The seconds without a band (decided on 16 December): the mean of
+        what came in it. Its minute in the file keeps the lowest, the mean
+        and the highest of its seconds."""
         store = self.store()
         store.record("cpu/usage", "%", 10.0, NOW - 30.2)
         store.record("cpu/usage", "%", 30.0, NOW - 30.7)
         store.record("cpu/usage", "%", 50.0, NOW - 29.0)
-        store.close()
-        self.assertEqual(self.rows("seconds"), [
-            ("cpu/usage", "%", int(NOW - 31), 10.0, 20.0, 30.0, 2),
-            ("cpu/usage", "%", int(NOW - 29), 50.0, 50.0, 50.0, 1),
+        self.assertEqual(self.seconds(store), [
+            ("cpu/usage", "%", int(NOW - 31), 20.0, 2),
+            ("cpu/usage", "%", int(NOW - 29), 50.0, 1),
         ])
+        store.close()
+        self.assertEqual(self.rows("minutes"), [("cpu/usage", "%", int(NOW - 60), 20.0, 30.0,
+                                                 50.0, 3)])
+
+    def test_the_seconds_are_never_written(self):
+        """Decided on 16 December: the seconds live in memory only; on disk
+        they were most of what the history wrote."""
+        store = self.store()
+        store.record("cpu/usage", "%", 10.0, NOW - 5)
+        store.close()
+        with sqlite3.connect(self.folder / FILE_NAME) as connection:
+            tables = {name for (name,) in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'")}
+        self.assertNotIn("seconds", tables)
+
+    def test_what_is_not_a_float32_is_not_a_point(self):
+        store = self.store()
+        for value in (math.inf, math.nan, 1e300):
+            store.record("cpu/usage", "%", value, NOW - 5)
+        self.assertEqual(self.seconds(store), [])
 
     def test_clocks_are_kept_in_hz(self):
         store = self.store()
         store.record("clock/cpu0", "MHz", 4066.2, NOW - 5)
-        store.close()
-        [(key, unit, _t, low, _mean, _high, _n)] = self.rows("seconds")
+        [(key, unit, _t, low, _n)] = self.seconds(store)
         self.assertEqual((key, unit), ("clock/cpu0", "Hz"))
         # A second keeps float32's seven digits: 64 Hz in 4 GHz.
         self.assertAlmostEqual(low / 4_066_200_000.0, 1.0, places=7)
@@ -134,8 +156,7 @@ class TestItsFile(StoreTest):
     def test_the_charts_time_is_turned_into_the_epoch(self):
         store = self.store()
         store.record_monotonic("cpu/usage", "%", 42.0, time.monotonic_ns())
-        store.close()
-        [(_key, _unit, t, *_rest)] = self.rows("seconds")
+        [(_key, _unit, t, *_rest)] = self.seconds(store)
         self.assertLessEqual(abs(t - NOW), 1)
 
 
@@ -145,9 +166,7 @@ class TestReadingBack(StoreTest):
         store = self.store()
         for second in [*range(0, 10), *range(30, 40)]:
             store.record("cpu/temp", "°C", 40.0 + second, NOW - 40 + second)
-        store.close()
-        read = HistoryStore(self.folder, clock=self.clock).read(
-            "cpu/temp", "°C", NOW - 40, NOW, 40)
+        read = store.read("cpu/temp", "°C", NOW - 40, NOW, 40)
         self.assertEqual([round(b.at - (NOW - 40)) for b in read.buckets],
                          [*range(0, 10), *range(30, 40)])
         self.assertEqual(read.step, 1)
@@ -187,26 +206,51 @@ class TestReadingBack(StoreTest):
         self.assertEqual(read.buckets[-1].mean, 29.0)
 
     def test_the_file_and_memory_together_count_each_point_once(self):
+        """The minutes a batch wrote come from the file, the ones after it
+        from memory: none twice, none missing."""
+        self.clock.now = NOW - 3 * 3600
+        store = self.store()
+        for second in range(3 * 3600):
+            store.record("cpu/usage", "%", 1.0, NOW - 3 * 3600 + second)
+            if second % 1800 == 0:
+                self.clock.now = NOW - 3 * 3600 + second
+                self.assertTrue(store.flush_now())
+        self.clock.now = NOW
+        # Eight hours back: read from the minutes, file and memory.
+        read = store.read("cpu/usage", "%", NOW - 8 * 3600, NOW, 480)
+        self.assertEqual(read.step, 60)
+        self.assertEqual(sum(b.n for b in read.buckets), 3 * 3600)
+
+    def test_reopened_its_seconds_from_before_are_gone(self):
+        """What a close loses: the seconds. A short view shows the new ones,
+        and the minutes, whole, before them."""
         first = HistoryStore(self.folder, clock=self.clock)
-        for second in range(15):
-            first.record("cpu/usage", "%", 1.0, NOW - 30 + second)
+        for second in range(120):
+            first.record("cpu/usage", "%", 1.0, NOW - 180 + second)
         first.close()
         store = self.store()
-        for second in range(15, 30):
-            store.record("cpu/usage", "%", 2.0, NOW - 30 + second)
-        read = store.read("cpu/usage", "%", NOW - 30, NOW, 30)
-        self.assertEqual(sum(b.n for b in read.buckets), 30)
-        self.assertEqual([b.mean for b in read.buckets], [1.0] * 15 + [2.0] * 15)
+        for second in range(120, 180):
+            store.record("cpu/usage", "%", 2.0, NOW - 180 + second)
+        read = store.read("cpu/usage", "%", NOW - 180, NOW, 180)
+        # Filled from the minutes: neighbours a minute apart aren't a gap.
+        self.assertEqual(read.step, 60)
+        # Two minutes of the first, a stretch of a minute each; a second
+        # each of the new one.
+        self.assertEqual([b.n for b in read.buckets], [60, 60] + [1] * 60)
+        self.assertEqual({b.mean for b in read.buckets[2:]}, {2.0})
 
     def test_a_long_stretch_reaches_past_what_was_rolled_up(self):
         # Read from the minutes, the last ones not yet rolled up came from
         # nowhere: the line stopped short of now.
-        self.clock.now = NOW - 600
+        self.clock.now = NOW - 25 * 3600 + 60
         early = HistoryStore(self.folder, clock=self.clock)
         early.record("cpu/usage", "%", 10.0, NOW - 25 * 3600 + 30)
-        for second in range(300):
-            early.record("cpu/usage", "%", 50.0, NOW - 600 + second)
         early.close()
+        self.clock.now = NOW - 300
+        later = HistoryStore(self.folder, clock=self.clock)
+        for second in range(300):
+            later.record("cpu/usage", "%", 50.0, NOW - 600 + second)
+        later.close()
         self.clock.now = NOW
         read = self.store().read("cpu/usage", "%", NOW - 25 * 3600, NOW, 100)
         self.assertEqual(read.step, 60)
@@ -245,7 +289,6 @@ class TestByAge(StoreTest):
         self.clock.now = NOW + 36 * 3600
         later = HistoryStore(self.folder, clock=self.clock)
         later.close()
-        self.assertEqual(self.rows("seconds"), [])
         read = later.read("cpu/usage", "%", start, NOW, 180)
         self.assertEqual(read.step, 60)
         self.assertEqual(len(read.buckets), 180)
@@ -256,7 +299,7 @@ class TestByAge(StoreTest):
         store.close()
         self.clock.now = NOW + 400 * 24 * 3600
         HistoryStore(self.folder, clock=self.clock).close()
-        for tier in history_store.TIERS:
+        for tier in history_store.FILE_TIERS:
             with self.subTest(tier=tier.table):
                 self.assertEqual(self.rows(tier.table), [])
 
@@ -297,21 +340,21 @@ class TestAClockThatIsSet(StoreTest):
         boot[0] += 600
         self.clock.now = NOW + 600 + 2 * 365 * 86400
         self.assertTrue(store.flush_now())
-        self.assertEqual(len(self.rows("seconds")), 600)
         self.assertEqual(len(self.rows("minutes")), 10)
 
     def test_time_that_passes_is_not_a_clock_set(self):
         boot = [1000.0]
         store = HistoryStore(self.folder, clock=self.clock, boot_clock=lambda: boot[0])
         self.addCleanup(store.close)
-        store.record("cpu/usage", "%", 50.0, NOW - 5)
+        store.record("cpu/usage", "%", 50.0, NOW - 120)
         self.assertTrue(store.flush_now())
-        # Seven hours of a machine that runs, suspended or not: the seconds
+        self.assertEqual(len(self.rows("minutes")), 1)
+        # Eight days of a machine that runs, suspended or not: the minutes
         # go, as always.
-        boot[0] += 7 * 3600
-        self.clock.now = NOW + 7 * 3600
+        boot[0] += 8 * 86400
+        self.clock.now = NOW + 8 * 86400
         self.assertTrue(store.flush_now())
-        self.assertEqual(self.rows("seconds"), [])
+        self.assertEqual(self.rows("minutes"), [])
 
 
 class TestHowLongItKeeps(StoreTest):
@@ -326,11 +369,11 @@ class TestHowLongItKeeps(StoreTest):
 
     def test_a_shorter_span_lets_the_older_points_go(self):
         store = self.store()
-        for back in (30 * 60, 2 * 3600):
+        for back in (2 * 3600, 30 * 60):
             store.record("cpu/usage", "%", 50.0, NOW - back)
+        # The seconds in memory, at once.
         store.set_keeps({"seconds": 3600})
-        store.close()
-        self.assertEqual([row[2] for row in self.rows("seconds")], [int(NOW - 30 * 60)])
+        self.assertEqual([row[2] for row in self.seconds(store)], [int(NOW - 30 * 60)])
 
     def test_a_span_of_nothing_keeps_nothing(self):
         store = self.store()
@@ -363,12 +406,17 @@ class TestHowLongItKeeps(StoreTest):
         store.set_keeps({"seconds": 3600})
         for back in range(2 * 3600, 0, -1):
             store.record("cpu/usage", "%", 50.0, NOW - back)
+            if back % 1800 == 0:
+                # A batch every half hour, as a window has them.
+                self.clock.now = NOW - back
+                self.assertTrue(store.flush_now())
+        self.clock.now = NOW
         store.close()
         later = HistoryStore(self.folder, clock=self.clock)
         self.addCleanup(later.close)
         later.set_keeps({"seconds": 6 * 3600})
         read = later.read("cpu/usage", "%", NOW - 2 * 3600, NOW, 120)
-        self.assertEqual(read.step, 1)
+        self.assertEqual(read.step, 60)
         self.assertLess(read.buckets[0].at, NOW - 3600 - 60)
         self.assertEqual(sum(b.n for b in read.buckets), 2 * 3600)
 
@@ -444,7 +492,7 @@ class TestHowOftenItWrites(StoreTest):
         or firmware flipping between «Discharging» and «Not charging», made
         one every few seconds, each rewriting a page per series."""
         store = self.store()
-        store.record("cpu/usage", "%", 1.0, NOW - 5)
+        store.record("cpu/usage", "%", 1.0, NOW - 120)
         flush = HistoryStore._flush
         with mock.patch.object(HistoryStore, "_flush", autospec=True,
                                side_effect=flush) as batches:
@@ -455,7 +503,7 @@ class TestHowOftenItWrites(StoreTest):
             self.assertEqual(batches.call_count, 0)
         # What waits is still written, at its time.
         self.assertTrue(store.flush_now())
-        self.assertEqual(len(self.rows("seconds")), 1)
+        self.assertEqual(len(self.rows("minutes")), 1)
 
     def test_which_disks_spin(self):
         from tests.arbol import arbol
@@ -476,53 +524,42 @@ class TestHowOftenItWrites(StoreTest):
 
 
 class TestTheCap(StoreTest):
-    """Past the cap, the oldest go: the oldest seconds first, then the
-    minutes, and the hours last; the seconds never within their last hour
+    """Past the cap, the oldest go: the minutes first, and the hours last
     (64 MB decided on 13 December, the order on 14 December; a small cap
     here). Cutting the hours first, a machine with many series went past the
-    cap in its first week and never kept an hour."""
+    cap in its first week and never kept an hour. The seconds are in
+    memory: the cap doesn't count them."""
 
     def _two_hours_of_ten_series(self):
         store = self.store()
         # Ten series, two hours each, a point a second: minutes and hours
-        # rolled up, more than the cap.
+        # rolled up.
         for series in range(10):
             for back in range(2 * 3600, 0, -1):
                 store.record(f"cpu{series}/usage", "%", float(back % 97), NOW - back)
         store.flush_now()
         return store
 
-    def test_the_oldest_seconds_go_first(self):
+    def test_the_oldest_minutes_go_first(self):
         store = self._two_hours_of_ten_series()
-        minutes, hours = self.rows("minutes"), self.rows("hours")
+        hours = self.rows("hours")
         full = store.used_bytes()
-        # The older hour of seconds is about half the file: cutting it is
-        # enough, and the minutes and the hours stay whole.
-        with mock.patch.object(history_store, "CAP_BYTES", int(full * 0.7)):
+        with mock.patch.object(history_store, "CAP_BYTES", int(full * 0.8)):
             store.close()
-        self.assertEqual(list(store.cut_by_cap), ["seconds"])
-        # Closing rolls up what was left (more minutes and hours, none fewer).
-        self.assertLessEqual(set(minutes), set(self.rows("minutes")))
+        self.assertEqual(list(store.cut_by_cap), ["minutes"])
+        # Closing rolls up what was left: more hours, none fewer.
         self.assertLessEqual({row[:3] for row in hours}, {row[:3] for row in self.rows("hours")})
+        self.assertGreater(min(row[2] for row in self.rows("minutes")), NOW - 2 * 3600)
 
-    def test_then_the_minutes_and_the_hours_last(self):
+    def test_then_the_hours_last(self):
         store = self._two_hours_of_ten_series()
-        full = store.used_bytes()
-        with mock.patch.object(history_store, "CAP_BYTES", full // 3):
+        with mock.patch.object(history_store, "CAP_BYTES", 1):
             store.close()
         # Settings says what the cap cut, in the order it cut it.
-        self.assertEqual(list(store.cut_by_cap), ["seconds", "minutes", "hours"])
-        last_hour = int(NOW) - history_store.SECONDS_ALWAYS
-        oldest_second = min(row[2] for row in self.rows("seconds"))
-        # The hours and the minutes went, and the seconds down to their last
-        # hour, which stays whole even past the cap (its quarters close in
-        # on it: within a minute).
+        self.assertEqual(list(store.cut_by_cap), ["minutes", "hours"])
         self.assertEqual(self.rows("hours"), [])
-        self.assertLessEqual(len(self.rows("minutes")), 10)
-        self.assertLessEqual(oldest_second, last_hour)
-        self.assertGreaterEqual(oldest_second, last_hour - 60)
-        with sqlite3.connect(self.folder / FILE_NAME) as connection:
-            self.assertLess(HistoryStore._used(connection), full * 0.6)
+        # Its quarters close in on now: the last minute or two of each.
+        self.assertLessEqual(len(self.rows("minutes")), 20)
 
 
 class TestClearingIt(StoreTest):
@@ -532,14 +569,16 @@ class TestClearingIt(StoreTest):
         for second in range(600):
             store.record("cpu/usage", "%", 50.0, NOW - 600 + second)
         store.flush_now()
-        self.assertTrue(self.rows("seconds"))
+        self.assertTrue(self.rows("minutes"))
         store.clear()
-        for tier in history_store.TIERS:
+        for tier in history_store.FILE_TIERS:
             self.assertEqual(self.rows(tier.table), [])
+        # From memory too.
+        self.assertEqual(self.seconds(store), [])
         self.assertEqual(store.read("cpu/usage", "%", NOW - 600, NOW, 60).buckets, [])
         store.record("cpu/usage", "%", 60.0, NOW)
         store.close()
-        self.assertEqual([row[4] for row in self.rows("seconds")], [60.0])
+        self.assertEqual([row[4] for row in self.rows("minutes")], [60.0])
 
     def test_only_its_own_tables(self):
         """silux.db will hold more than the history (the tests, the
@@ -555,7 +594,7 @@ class TestClearingIt(StoreTest):
         store.flush_now()
         self.assertTrue(store.clear())
         store.close()
-        self.assertEqual(self.rows("seconds"), [])
+        self.assertEqual(self.rows("minutes"), [])
         with sqlite3.connect(self.folder / FILE_NAME) as connection:
             self.assertEqual(connection.execute("SELECT what FROM events").fetchall(), [("kept",)])
 
@@ -574,7 +613,7 @@ class TestClearingIt(StoreTest):
         """«Borrar» kept the series' names: what each chart was called,
         an interface's name among them, stayed in the file for good."""
         store = self.store()
-        store.record("net:enp6s0/down", "B/s", 1e6, NOW - 5)
+        store.record("net:enp6s0/down", "B/s", 1e6, NOW - 120)
         self.assertTrue(store.flush_now())
         self.assertTrue(store.clear())
         with sqlite3.connect(self.folder / FILE_NAME) as connection:
@@ -582,7 +621,7 @@ class TestClearingIt(StoreTest):
         # And it keeps writing, under a new name row.
         store.record("cpu/usage", "%", 50.0, NOW - 4)
         store.close()
-        self.assertEqual([row[:2] for row in self.rows("seconds")], [("cpu/usage", "%")])
+        self.assertEqual([row[:2] for row in self.rows("minutes")], [("cpu/usage", "%")])
 
     def test_the_copy_from_before_a_migration_goes_too(self):
         """«Borrar» left `silux.db.v1.copia`, up to 64 MB of the same
@@ -605,7 +644,7 @@ class TestClearingIt(StoreTest):
             store.record("cpu/usage", "%", 50.0, NOW - 5)
             self.assertTrue(store.flush_now())
             self.assertTrue(store._ask("clear", timeout=1.0))
-        self.assertEqual(self.rows("seconds"), [])
+        self.assertEqual(self.rows("minutes"), [])
 
     def test_a_clear_that_failed_says_so(self):
         # The disk full in the middle of it: the window mustn't say it went.
@@ -619,8 +658,10 @@ class TestClearingIt(StoreTest):
     def test_what_it_takes_is_said(self):
         store = self.store()
         empty = store.used_bytes()
-        for second in range(3600):
-            store.record("cpu/usage", "%", float(second % 100), NOW - 3600 + second)
+        for series in range(30):
+            for second in range(3600):
+                store.record(f"cpu{series}/usage", "%", float(second % 100),
+                             NOW - 3600 + second)
         store.flush_now()
         self.assertGreater(store.used_bytes(), empty)
         store.clear()
@@ -637,7 +678,7 @@ class TestItNeverBreaksSilux(StoreTest):
                          b"not a database, ")
         store.record("cpu/usage", "%", 1.0, NOW - 5)
         store.close()
-        self.assertEqual(len(self.rows("seconds")), 1)
+        self.assertEqual(len(self.rows("minutes")), 1)
 
     def _damage(self, table: str) -> None:
         """Garbage over `table`'s root page, the rest of the file whole: the
@@ -675,12 +716,12 @@ class TestItNeverBreaksSilux(StoreTest):
         thread with the mode still «write», and `record` queued without
         end, some 2.5 million points a day."""
         store = self.store()
-        # Past what float32 holds: packing the minute fails.
-        store.record("cpu/usage", "%", 1e300, NOW - 5)
-        self.assertFalse(store.flush_now())
+        store.record("cpu/usage", "%", 1.0, NOW - 5)
+        with mock.patch.object(HistoryStore, "_flush", side_effect=MemoryError()):
+            self.assertFalse(store.flush_now())
         self.assertEqual(store.mode, "off")
         store.record("cpu/usage", "%", 1.0, NOW - 4)
-        self.assertEqual((store._pending, store._inflight), ([], []))
+        self.assertEqual(self.seconds(store), [])
 
     def test_a_locked_file_is_not_a_damaged_one(self):
         """Any error at the start was taken for damage: a backup holding the
@@ -697,7 +738,7 @@ class TestItNeverBreaksSilux(StoreTest):
                 self.assertEqual(failed.mode, "off")
         self.assertEqual([path.name for path in self.folder.iterdir()
                           if ".roto" in path.name], [])
-        self.assertEqual(len(self.rows("seconds")), 1)
+        self.assertEqual(len(self.rows("minutes")), 1)
 
     def test_what_still_reads_is_rescued_before_setting_it_aside(self):
         """Decided on 14 December: before a damaged file is set aside, what
@@ -706,8 +747,8 @@ class TestItNeverBreaksSilux(StoreTest):
         for second in range(120):
             store.record("cpu/usage", "%", float(second), NOW - 120 + second)
         store.close()
-        before = self.rows("seconds")
-        self.assertEqual(len(before), 120)
+        before = self.rows("minutes")
+        self.assertEqual(len(before), 2)
         self._damage("hours")
         (self.folder / history_store.DAMAGED_MARK).write_text("")
         rescued = self.store()
@@ -715,7 +756,7 @@ class TestItNeverBreaksSilux(StoreTest):
         self.assertTrue((self.folder / f"{FILE_NAME}.roto").exists())
         self.assertFalse((self.folder / history_store.DAMAGED_MARK).exists())
         rescued.close()
-        self.assertEqual(self.rows("seconds"), before)
+        self.assertEqual(self.rows("minutes"), before)
         with sqlite3.connect(self.folder / FILE_NAME) as connection:
             self.assertEqual(connection.execute("PRAGMA quick_check").fetchone()[0], "ok")
             self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0],
@@ -748,7 +789,7 @@ class TestItNeverBreaksSilux(StoreTest):
         self.assertEqual(newer.mode, "read")
         newer.record("cpu/usage", "%", 8.0, NOW - 4)
         newer.close()
-        self.assertEqual([row[4] for row in self.rows("seconds")], [7.0])
+        self.assertEqual([row[4] for row in self.rows("minutes")], [7.0])
         self.assertEqual([b.mean for b in newer.read("cpu/usage", "%", NOW - 60, NOW, 60).buckets],
                          [7.0])
 
@@ -756,24 +797,25 @@ class TestItNeverBreaksSilux(StoreTest):
         store = self.store()
         store.record("cpu/usage", "%", 7.0, NOW - 5)
         store.close()
-        three = {**history_store.MIGRATIONS, 3: ["CREATE TABLE events (t INTEGER)"]}
-        with mock.patch.object(history_store, "SCHEMA_VERSION", 3), \
-                mock.patch.object(history_store, "MIGRATIONS", three):
+        version = history_store.SCHEMA_VERSION
+        later = {**history_store.MIGRATIONS, version + 1: ["CREATE TABLE events (t INTEGER)"]}
+        with mock.patch.object(history_store, "SCHEMA_VERSION", version + 1), \
+                mock.patch.object(history_store, "MIGRATIONS", later):
             migrated = self.store()
             self.assertEqual(migrated.mode, "write")
             migrated.close()
-        copy = self.folder / f"{FILE_NAME}.v2.copia"
+        copy = self.folder / f"{FILE_NAME}.v{version}.copia"
         with sqlite3.connect(copy) as connection:
-            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 2)
-            self.assertEqual(connection.execute("SELECT count(*) FROM seconds").fetchone()[0], 1)
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], version)
+            self.assertEqual(connection.execute("SELECT count(*) FROM minutes").fetchone()[0], 1)
         with sqlite3.connect(self.folder / FILE_NAME) as connection:
-            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 3)
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], version + 1)
             connection.execute("SELECT count(*) FROM events").fetchone()
 
-    def test_a_version_1_file_keeps_its_seconds_in_minute_rows(self):
-        """The seconds of version 1, a row each, become version 2's minute
-        rows: none lost, the same figures to float32's digits, and a copy of
-        the file as it was."""
+    def test_a_version_1_file_keeps_its_seconds_as_minutes(self):
+        """The seconds of version 1, a row each, through version 2's minute
+        rows, become version 3's minutes when they leave the file: none
+        lost, and a copy of the file as it was."""
         path = self.folder / FILE_NAME
         with sqlite3.connect(path) as connection:
             for statement in history_store.MIGRATIONS[1]:
@@ -787,16 +829,20 @@ class TestItNeverBreaksSilux(StoreTest):
         store = self.store()
         self.assertEqual(store.mode, "write")
         store.close()
-        rows = self.rows("seconds")
-        self.assertEqual([row[2] for row in rows], [int(NOW) - 125, int(NOW) - 124, int(NOW) - 5])
-        self.assertEqual(rows[0][3:], ("cpu/usage", "%", int(NOW) - 125, 1.5, 2.25, 3.0, 1)[3:])
-        self.assertAlmostEqual(rows[1][4], 0.2, places=6)
-        self.assertEqual(rows[1][6], 2)
+        # Three seconds, two minutes: the weighted mean, and the lowest and
+        # highest of each.
+        [early, late] = self.rows("minutes")
+        self.assertEqual(early[2], int(NOW) - 180)
+        self.assertAlmostEqual(early[3], 0.1, places=6)
+        self.assertAlmostEqual(early[4], (2.25 + 0.2 * 2) / 3, places=6)
+        self.assertEqual(early[5:], (3.0, 3))
+        self.assertEqual(late[2:], (int(NOW) - 60, 7.0, 7.0, 7.0, 1))
         with sqlite3.connect(self.folder / f"{FILE_NAME}.v1.copia") as connection:
             self.assertEqual(connection.execute("SELECT count(*) FROM seconds").fetchone()[0], 3)
         with sqlite3.connect(path) as connection:
-            # Three seconds, two minutes: a row each.
-            self.assertEqual(connection.execute("SELECT count(*) FROM seconds").fetchone()[0], 2)
+            tables = {name for (name,) in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'")}
+        self.assertNotIn("seconds", tables)
 
     def test_a_migration_that_fails_half_way_is_tried_again_whole(self):
         """A full disk in the middle of the step: nothing of it stays (the
@@ -818,8 +864,8 @@ class TestItNeverBreaksSilux(StoreTest):
         store = self.store()
         self.assertEqual(store.mode, "write")
         store.close()
-        self.assertEqual([row[2:] for row in self.rows("seconds")],
-                         [(int(NOW) - 5, 7.0, 7.0, 7.0, 1)])
+        self.assertEqual([row[2:] for row in self.rows("minutes")],
+                         [(int(NOW) - 60, 7.0, 7.0, 7.0, 1)])
 
     def test_a_second_silux_only_reads(self):
         first = self.store()
