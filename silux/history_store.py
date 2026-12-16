@@ -55,7 +55,7 @@ OLD_FILE_NAME = "historial.db"
 # what it can and sets the file aside. A file whose header still reads opens
 # as if nothing happened, so without the mark it would be used again.
 DAMAGED_MARK = FILE_NAME + ".dañada"
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 # How often the writer takes what came: every five minutes (decided by the
 # author on 14 December), and every ten on battery or with the file on
 # spinning disks, charger or not. Each batch rewrites a page per series and
@@ -324,9 +324,32 @@ _SCHEMA_V1 = [
     """CREATE TABLE rolled (tier TEXT PRIMARY KEY, until INTEGER NOT NULL)""",
 ]
 
+def _keyed_by_time(connection: sqlite3.Connection) -> None:
+    """Version 4: the minutes and the hours keyed by time first, `(t,
+    series)`. Keyed by series, each batch rewrote a page per series to add
+    its rows and another to let the oldest go; by time, the new rows go
+    together at one end and the old leave together from the other. A read
+    of one series goes through the others' rows of its stretch, which costs
+    little: the views of the last hours are read from memory."""
+    for tier in FILE_TIERS:
+        connection.execute(f"""CREATE TABLE {tier.table}_by_time (
+            series INTEGER NOT NULL,
+            t INTEGER NOT NULL,
+            low REAL NOT NULL,
+            mean REAL NOT NULL,
+            high REAL NOT NULL,
+            n INTEGER NOT NULL,
+            PRIMARY KEY (t, series)) WITHOUT ROWID""")
+        connection.execute(f"INSERT INTO {tier.table}_by_time SELECT series, t, low, mean, "
+                           f"high, n FROM {tier.table} ORDER BY t, series")
+        connection.execute(f"DROP TABLE {tier.table}")
+        connection.execute(f"ALTER TABLE {tier.table}_by_time RENAME TO {tier.table}")
+
+
 # Each version's steps, from the one before. A version only ever adds to
 # this: a database is taken through every step after its own.
-MIGRATIONS: dict[int, list] = {1: _SCHEMA_V1, 2: [_pack_seconds], 3: [_seconds_out_of_the_file]}
+MIGRATIONS: dict[int, list] = {1: _SCHEMA_V1, 2: [_pack_seconds], 3: [_seconds_out_of_the_file],
+                               4: [_keyed_by_time]}
 
 
 def _damaged(exc: sqlite3.Error) -> bool:
