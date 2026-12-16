@@ -540,6 +540,18 @@ class TestClearingIt(StoreTest):
         with sqlite3.connect(self.folder / FILE_NAME) as connection:
             self.assertEqual(connection.execute("SELECT what FROM events").fetchall(), [("kept",)])
 
+    def test_the_copy_from_before_a_migration_goes_too(self):
+        """«Borrar» left `silux.db.v1.copia`, up to 64 MB of the same
+        history, that nothing ever deleted."""
+        store = self.store()
+        copy = self.folder / f"{FILE_NAME}.v1.copia"
+        copy.write_bytes(b"x" * 4096)
+        unrelated = self.folder / "events.copia"
+        unrelated.write_bytes(b"x")
+        self.assertTrue(store.clear())
+        self.assertFalse(copy.exists())
+        self.assertTrue(unrelated.exists())
+
     def test_it_is_done_before_the_space_is_given_back(self):
         """VACUUM ran before answering, with the window waiting: past ten
         seconds «Borrar» said it failed although it hadn't."""

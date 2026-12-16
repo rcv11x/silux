@@ -649,6 +649,13 @@ class HistoryStore:
                 for tier in TIERS:
                     connection.execute(f"DELETE FROM {tier.table}")
                 connection.execute("DELETE FROM rolled")
+        # The copies made before a migration hold the same history (up to
+        # the cap each): «Borrar» is all of it.
+        for copy in self.path.parent.glob(f"{FILE_NAME}.v*.copia"):
+            try:
+                copy.unlink()
+            except OSError as exc:
+                log.warning("history: %s stays (%s)", copy.name, exc)
 
     def _checkpoint(self, connection: sqlite3.Connection, compact: bool = False) -> None:
         """Moves the WAL into the file once it holds `CHECKPOINT_BYTES`, as
