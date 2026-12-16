@@ -29,8 +29,18 @@ WINDOW_OPTIONS = frozenset((
     "--anonymous", "--screenshot", "--samples", "--page", "--tab", "--welcome"))
 # What every `Parser` has, the window's and the terminal's.
 HELP_OPTIONS = frozenset(("-h", "--help"))
-# Where the help's paragraphs break: they read in an 80-column terminal.
-HELP_WIDTH = 79
+# The widest the help gets, however wide the terminal: longer lines read
+# badly.
+HELP_MAX_WIDTH = 100
+
+
+def help_width() -> int:
+    """Where all of the help breaks, its options and its paragraphs alike:
+    the terminal's width, up to `HELP_MAX_WIDTH`, one column short of it
+    as argparse leaves."""
+    import shutil
+
+    return min(shutil.get_terminal_size().columns, HELP_MAX_WIDTH) - 1
 # The font sizes `--font-scale` takes, in English like the options, and the
 # value the preferences keep for each.
 FONT_SCALES = {"normal": "normal", "large": "grande", "larger": "mayor", "largest": "máximo"}
@@ -44,8 +54,12 @@ PAGES = ("home", "cpu", "caches", "board", "memory", "graphics", "storage", "net
 
 
 class _Format(argparse.RawDescriptionHelpFormatter):
-    """argparse's formatter, with «usage:» translated and the epilog kept as
-    written."""
+    """argparse's formatter, with «usage:» translated, the epilog kept as
+    written, and the help's width (`help_width`) for the options too."""
+
+    def __init__(self, prog, *args, **kwargs):
+        kwargs["width"] = help_width()
+        super().__init__(prog, *args, **kwargs)
 
     def add_usage(self, usage, actions, groups, prefix=None):  # noqa: D401
         return super().add_usage(usage, actions, groups, prefix=_("cli.usage"))
@@ -94,7 +108,6 @@ def add_window_options(everyday, testers) -> None:
     everyday.add_argument("--font-scale", metavar=_("gui.metavar.size"),
                           choices=tuple(FONT_SCALES), help=_("gui.opt.fontscale"))
     everyday.add_argument("--size", metavar=_("gui.metavar.window"), help=_("gui.opt.size"))
-    everyday.add_argument("--anonymous", action="store_true", help=_("gui.opt.anonymous"))
     everyday.add_argument("--screenshot", metavar=_("cli.metavar.file"),
                           help=_("gui.opt.screenshot"))
     everyday.add_argument("--page", metavar=_("gui.metavar.page"),
@@ -103,6 +116,11 @@ def add_window_options(everyday, testers) -> None:
     testers.add_argument("--samples", type=int, metavar="N", help=_("gui.opt.samples"))
     testers.add_argument("--welcome", type=int, choices=(1, 2, 3), metavar="N",
                          help=_("gui.opt.welcome"))
+
+
+def add_both_options(target) -> None:
+    """What the window and the terminal both take."""
+    target.add_argument("--anonymous", action="store_true", help=_("gui.opt.anonymous"))
 
 
 def window_parser() -> Parser:
@@ -114,6 +132,7 @@ def window_parser() -> Parser:
     window, _terminal = how_to_call()
     parser = Parser(prog=window)
     add_window_options(parser, parser)
+    add_both_options(parser)
     return parser
 
 
@@ -139,11 +158,13 @@ def help_text() -> str:
                                      epilog=_help_epilog(), formatter_class=_Format)
     window_group = parser.add_argument_group(_("help.window"))
     everyday = parser.add_argument_group(_("help.terminal"))
+    both = parser.add_argument_group(_("help.both"))
     testers = parser.add_argument_group(_("help.testers"))
     add_terminal_options(everyday, testers)
-    add_window_options(window_group, testers)
-    everyday.add_argument("-h", "--help", action="store_true", help=_("cli.help"))
     add_version(everyday)
+    add_window_options(window_group, testers)
+    add_both_options(both)
+    both.add_argument("-h", "--help", action="store_true", help=_("cli.help"))
     return parser.format_help()
 
 
@@ -229,13 +250,14 @@ def _examples(rows: list[tuple[str, str]]) -> str:
     command's length (`python3 -m silux.cli` or an AppImage renamed to
     something long), what they do wrapped within the help's width."""
     width = max(len(order) for order, _text in rows) + 3
-    if HELP_WIDTH - 2 - width < 24:
+    total = help_width()
+    if total - 2 - width < 24:
         # Too long a command for a column beside it: what it does, below.
-        return "\n".join(f"  {order}\n" + textwrap.fill(text, HELP_WIDTH, initial_indent=" " * 6,
+        return "\n".join(f"  {order}\n" + textwrap.fill(text, total, initial_indent=" " * 6,
                                                         subsequent_indent=" " * 6)
                          for order, text in rows)
     indent = " " * (2 + width)
-    room = HELP_WIDTH - len(indent)
+    room = total - len(indent)
     lines = []
     for order, text in rows:
         wrapped = textwrap.wrap(text, room) or [""]
@@ -246,7 +268,7 @@ def _examples(rows: list[tuple[str, str]]) -> str:
 
 def _paragraph(text: str) -> str:
     """A paragraph of the help within its width, a link never cut."""
-    return textwrap.fill(text, HELP_WIDTH, break_long_words=False, break_on_hyphens=False)
+    return textwrap.fill(text, help_width(), break_long_words=False, break_on_hyphens=False)
 
 
 def _help_epilog() -> str:

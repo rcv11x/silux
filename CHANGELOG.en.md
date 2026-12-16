@@ -19,6 +19,7 @@ versions in Spanish.
 - Terminal: with `NO_COLOR` set, the output has no colors
 - Terminal: `--watch` works like `htop`: scroll with the arrows or the wheel, and quit with q
 - Terminal: the view now shows all the hardware, as the window does: board, memory, disks, network, devices, battery and system
+- Terminal: `--anonymous` works in the terminal too: it covers the computer's name, addresses and serial numbers
 - Silux uses less while it runs: it no longer reads on every sample what doesn't change (a Radeon's power profile and power cap, the disks' temperature limits, the processor's maker), makes one pass over the network to know which bridges have a cable, and reads each NVMe's temperature once, shared by Storage and Sensors. A profile or cap changed by hand takes a few seconds to show
 - Disk test: io_uring's queue is set up the way fio sets it up. That's why the first test after updating isn't compared with earlier ones: if the figure changed, it would be because of Silux, not the disk
 - Stability test: a test lasting hours no longer uses more memory the longer it runs

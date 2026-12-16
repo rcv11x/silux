@@ -40,7 +40,9 @@ class TestTheSensorsAsTheDump(unittest.TestCase):
     def _same(self, folder):
         snapshot = shared_snapshot(folder)
         style = cli.Style(enabled=False)
-        whole = readings(sensor_section(cli.dump(snapshot, style)), 6)
+        # The sensors alone: the whole dump leaves each thread's use and
+        # clock to «Per core».
+        whole = readings(sensor_section(cli.dump(snapshot, style, ["sensors"])), 6)
         alone = readings(cli.sensors_text(snapshot, style), 4)
         self.assertEqual(alone, whole)
 

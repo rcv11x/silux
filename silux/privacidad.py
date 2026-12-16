@@ -174,6 +174,14 @@ def is_system_name(name: str) -> bool:
     return bool(_SYSTEM_NAME.fullmatch(name))
 
 
+# The bridge Docker makes for each network: «br-» and the network's id.
+DOCKER_BRIDGE = re.compile(r"br-[0-9a-f]{12}")
+
+
+def is_docker_bridge(name: str) -> bool:
+    return bool(DOCKER_BRIDGE.fullmatch(name))
+
+
 # A USB network adapter is named after its MAC: «enx» and twelve digits.
 # The name is the system's, but it carries the address.
 MAC_IN_NAME = re.compile(r"((?:en|wl|ww)x)([0-9a-f]{12})")

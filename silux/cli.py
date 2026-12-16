@@ -24,7 +24,7 @@ import tty
 from datetime import datetime
 from typing import Optional
 
-from . import __version__, build_id, db, render, report
+from . import __version__, build_id, db, privacidad, render, report
 from .collector import Collector
 from .i18n import _
 from .model import SensorKind, Snapshot, to_jsonable
@@ -290,11 +290,23 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         write(lines, snapshot, style)
 
     lines.sections = ("sensors",)
+    # Each thread's use and clock are in «Per core» when that shows: not a
+    # second time here. `--sensors`, -j and -r keep them.
+    per_core = not only or "cpu" in only
     if snapshot.sensors:
         lines.append(style.bold(style.accent(f"├─ {_('nav.sensors')}")))
         for categories in snapshot.sensor_tree().values():
+            # A number nobody measures (a thermal zone the firmware never
+            # wired, an input with nothing connected) isn't shown here: the
+            # window greys it, -j and -r say what it is. Nor a device left
+            # with nothing.
+            shown = {category: kept for category, sensors in categories.items()
+                     if (kept := [s for s in sensors if not s.placeholder
+                                  and not (per_core and PER_THREAD.fullmatch(s.key))])}
+            if not shown:
+                continue
             lines.append(f"  {style.bold(Snapshot.device_name(categories))}")
-            for category, sensors in categories.items():
+            for category, sensors in shown.items():
                 # A key («cat.temperature»), translated as in the window.
                 lines.append(f"    {style.dim(_(category))}")
                 for sensor in sensors:
@@ -317,11 +329,19 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(style.bold(style.accent(f"└─ {_('cli.dump.missing')}")))
         for note in snapshot.notes:
             tag = _(report.NEED_REASONS.get(note.need, note.need.value))
-            lines.append(f"  {style.warn('•')} {style.bold(note.path)} {style.dim('(' + tag + ')')}")
+            # The datum's name, as the window says it, never its key
+            # («cpu.voltage_v»); without one, its kind's title.
+            heading = (f"{style.bold(note.what)} {style.dim('(' + tag + ')')}" if note.what
+                       else style.bold(render.note_title(note)))
+            lines.append(f"  {style.warn('•')} {heading}")
             lines.append(f"    {note.message}")
             if note.hint:
                 lines.append(f"    {style.dim(note.hint)}")
     return lines.text(only)
+
+
+# A thread's own sensor, by its key: its use or its clock.
+PER_THREAD = re.compile(r"(?:usage|clock)/cpu\d+")
 
 
 def _heading(lines: "_Marked", style: Style, title: str) -> None:
@@ -476,12 +496,12 @@ def _memory(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
                 (_("memory.field.made"), render.made(spd.manufactured_year,
                                                      spd.manufactured_week))))
             lines.append("")
-        # Why there are none, as the page says it; a virtual machine has none
-        # to read, and its board section says it's virtual.
+        # Why there are none, in a row: the long why is in «Missing data».
+        # A virtual machine has none to read, and Board says it's virtual.
         if not snapshot.spd and not snapshot.cpu.in_virtual_machine:
             why = ("memory.elev.alreadyroot" if snapshot.privileged.already_root
-                   else "memory.elev.smbios")
-            lines.append(_row(style, "", style.dim(_(why))))
+                   else "report.need.root")
+            lines.append(_row(style, _("cli.dump.modules"), style.dim(_(why))))
             lines.append("")
 
 
@@ -489,16 +509,22 @@ def _storage(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
     """Each disk, as its card on Storage: what it is, its link, its
     temperature and the counters of its diagnosis."""
     for disk in snapshot.disks:
-        _heading(lines, style, render.disk_label(disk))
+        title = render.disk_label(disk)
+        _heading(lines, style, title)
         health = disk.health
         link = render.disk_link(disk)
         smart = disk.keeps_smart
+        kind = render.disk_kind(disk.kind) if disk.kind else None
+        bus = render.disk_bus(disk.transport) if disk.transport else None
         _rows(lines, style, (
-            (_("storage.col.model"), disk.model),
+            # The model is in the title; the bus, when it says no more than
+            # the kind (NVMe and NVMe).
+            (_("storage.col.model"), disk.model if disk.model and disk.model not in title
+             else None),
             (_("gpu.field.vendor"), disk.vendor),
-            (_("gpu.vram.type"), render.disk_kind(disk.kind) if disk.kind else None),
+            (_("gpu.vram.type"), kind),
             (_("storage.field.rpm"), render.rpm(disk.rotation_rpm) if disk.rotation_rpm else None),
-            (_("storage.field.bus"), render.disk_bus(disk.transport) if disk.transport else None),
+            (_("storage.field.bus"), bus if bus != kind else None),
             (_("storage.field.bridge"), render.maker(disk.usb_bridge) if disk.usb_bridge else None),
             (_("storage.col.size"), render.decimal_size(disk.size_bytes)
              if disk.size_bytes else None),
@@ -546,11 +572,25 @@ def _network(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         lines.append("")
     if virtual:
         _heading(lines, style, _("net.card.virtual"))
-        width = max(len(i.name) for i in virtual)
-        for interface in virtual:
+        # Docker makes a bridge per network, and one with no container
+        # running has no link: twenty of those, a line between them.
+        idle = [i for i in virtual if privacidad.is_docker_bridge(i.name)
+                and (not i.up or i.carrier is False)]
+        shown = [i for i in virtual if i not in idle]
+        width = max(len(i.name) for i in shown) if shown else 0
+        for interface in shown:
             lines.append(_row(style, interface.name, " · ".join(part for part in (
                 render.interface_state(interface), interface.ipv4) if part), width))
+        if idle:
+            every = len(idle) == sum(privacidad.is_docker_bridge(i.name) for i in virtual)
+            lines.append(_row(style, "Docker", render.counted(
+                "cli.dump.bridges.alldown" if every else "cli.dump.bridges.down", len(idle)),
+                max(width, len("Docker"))))
         lines.append("")
+
+
+# The widest a USB device's name gets in Devices: past it, it is cut.
+USB_NAME_WIDTH = 40
 
 
 def _devices(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
@@ -559,10 +599,14 @@ def _devices(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
     if snapshot.usb_devices:
         _heading(lines, style, _("dev.card.usb"))
         # The names are long and of any length: the column as wide as the
-        # longest, not cut at the usual width.
-        width = max(len(render.usb_name(device)) for device in snapshot.usb_devices)
-        for device in snapshot.usb_devices:
-            lines.append(_row(style, render.usb_name(device), " · ".join(part for part in (
+        # longest, up to a limit past which a name is cut, and always a gap
+        # before the maker.
+        names = [render.usb_name(device) for device in snapshot.usb_devices]
+        width = min(max(len(name) for name in names), USB_NAME_WIDTH) + 2
+        for name, device in zip(names, snapshot.usb_devices):
+            if len(name) > USB_NAME_WIDTH:
+                name = name[:USB_NAME_WIDTH - 1] + "…"
+            lines.append(_row(style, name, " · ".join(part for part in (
                 render.usb_maker(device), render.usb_speed(device.speed_mbps)
                 if device.speed_mbps else None) if part and part != render.DASH), width))
         lines.append("")
@@ -652,8 +696,13 @@ def sensors_text(snapshot: Snapshot, style: Style) -> str:
     """The sensor tree, as `--sensors` shows it."""
     lines = []
     for categories in snapshot.sensor_tree().values():
+        # What nobody measures isn't shown (`dump`), nor a device left empty.
+        measured = {category: kept for category, sensors in categories.items()
+                    if (kept := [s for s in sensors if not s.placeholder])}
+        if not measured:
+            continue
         lines.append(style.bold(Snapshot.device_name(categories)))
-        for category, sensors in categories.items():
+        for category, sensors in measured.items():
             # The category is a key («cat.temperature»): translated, as in the
             # window and the report.
             lines.append(f"  {style.dim(_(category))}")
@@ -1133,8 +1182,11 @@ def build_parser() -> argparse.ArgumentParser:
     from .options import Parser, how_to_call
 
     _window, terminal = how_to_call()
+    from .options import add_both_options
+
     parser = Parser(prog=terminal)
     add_terminal_options(parser, parser)
+    add_both_options(parser)
     add_version(parser)
     return parser
 
@@ -1215,6 +1267,7 @@ TOGETHER = (frozenset(("watch", "sensors")), frozenset(("watch", "json")),
 MODIFIERS = (("short", "--short", ("report",)),
              ("without_permissions", "--without-permissions", ("report",)),
              ("with_identifiers", "--with-identifiers", ("report", "get")),
+             ("anonymous", "--anonymous", (None, "json", "sensors", "get", "report", "watch")),
              ("only", "--only", (None, "json", "report", "watch")),
              ("threads", "--threads", ("cpu_test",)),
              ("duration", "--duration", ("cpu_test",)))
@@ -1232,6 +1285,9 @@ def clashing(args) -> Optional[str]:
         for second, second_name in modes[index + 1:]:
             if frozenset((first, second)) not in TOGETHER:
                 return _("cli.clash.pair").format(first=first_name, second=second_name)
+    # One covers what identifies the machine, the other keeps it.
+    if getattr(args, "anonymous", False) and getattr(args, "with_identifiers", False):
+        return _("cli.clash.identifiers")
     if args.watch is not None and args.json and _on_terminal():
         return _("cli.clash.watchjson")
     outputs = [dest for dest, _name in modes if dest != "watch"] or [None]
@@ -1439,6 +1495,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         collector.snapshot()
 
         def turn(snapshot: Snapshot) -> str:
+            if args.anonymous:
+                snapshot = privacidad.anonymize(snapshot)
             if args.json:
                 return json_line(snapshot)
             if args.get:
@@ -1471,6 +1529,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     # report's, in its language.
     with i18n.speaking(_report_language() if args.report else i18n.TERMINAL):
         snapshot = collector.sample()
+    # As the window's and the report's: what identifies the machine, covered.
+    if args.anonymous:
+        snapshot = privacidad.anonymize(snapshot)
 
     if args.get:
         values, error = got(snapshot, args.get, args.with_identifiers)

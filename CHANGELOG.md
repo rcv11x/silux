@@ -27,6 +27,7 @@ que hace falta.
 - Terminal: con `NO_COLOR` puesta, la salida va sin colores
 - Terminal: `--watch` funciona como `htop`: te mueves con las flechas o la rueda, y sales con q
 - Terminal: la vista enseña ya todo el hardware, como la ventana: placa, memoria, discos, red, dispositivos, batería y sistema
+- Terminal: `--anonymous` también vale en la terminal: tapa el nombre del equipo, las direcciones y los números de serie
 - Silux gasta menos en marcha: deja de leer en cada muestra lo que no cambia (el perfil de energía y el límite de consumo de una Radeon, los límites de temperatura de los discos, el fabricante del procesador), hace una sola pasada por las redes para saber qué puentes tienen cable y lee una sola vez la temperatura de cada NVMe, que Almacenamiento y Sensores comparten. Un cambio de perfil o de límite hecho a mano tarda unos segundos en verse
 - Prueba de disco: la cola de io_uring se prepara como la de fio. Por eso la primera prueba después de actualizar no se compara con las anteriores: si la cifra cambiara, sería por Silux, no por el disco
 - Prueba de estabilidad: una prueba de horas ya no gasta más memoria cuanto más dura

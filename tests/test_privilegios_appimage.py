@@ -140,11 +140,14 @@ class TestPuntoDeEntrada(unittest.TestCase):
 
     def test_no_se_deja_ninguna_bandera_del_cli(self):
         """Si el CLI gana una opción nueva, aquí hay que añadirla."""
-        from silux import cli
+        from silux import cli, options
         apprun = self._apprun()
         parser = cli.build_parser()
+        # One the window has too (--anonymous) isn't the terminal's to
+        # claim: silux.launch decides by the rest.
         propias = {a for accion in parser._actions for a in accion.option_strings
-                   if a.startswith("--") and a not in ("--help", "--version")}
+                   if a.startswith("--") and a not in ("--help", "--version")
+                   and a not in options.WINDOW_OPTIONS}
         # En el `case` van separadas por barras, no por espacios.
         faltan = {b for b in propias if b not in apprun}
         self.assertFalse(faltan, f"el AppRun no reparte: {sorted(faltan)}")
