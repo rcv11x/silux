@@ -377,6 +377,11 @@ class HistoryStore:
         try:
             version = self._version()
         except sqlite3.DatabaseError as exc:
+            # Only a damaged file is set aside: «database is locked» (a
+            # backup holding it) or «disk I/O error» (a network folder) would
+            # set the whole history aside, a new copy at each start.
+            if not _damaged(exc):
+                raise
             self._rescue_and_set_aside(exc)
             version = self._version()
         if version > SCHEMA_VERSION:
