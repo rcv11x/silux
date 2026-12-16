@@ -157,6 +157,9 @@ class TestTheChildren(unittest.TestCase):
         "silux/desktop.py": 3,
         # Tells an AppImage by where its Python is.
         "silux/report.py": 1,
+        # The same, to know which AppRun's variables are the running one's;
+        # it starts Silux again through pychild.
+        "silux/as_root.py": 1,
         # The helper's interpreter, run with -I -S under pkexec, and telling
         # an AppImage.
         "silux/privileged/client.py": 3,

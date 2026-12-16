@@ -1424,6 +1424,8 @@
   "launch.noqt": "La ventana de Silux no se puede abrir: {error}",
   "launch.noqt.hint": "En la terminal funciona sin ella: {command} (con --help, todo lo que hace).",
   "launch.qt.unavailable": "Qt (PySide6) no está instalado o no puede arrancar en este procesador.",
+  "launch.root.sysroot": "Como root, Silux solo lee este equipo. Para leer un volcado (SILUX_SYSROOT), ábrelo con tu usuario.",
+  "launch.root.window": "Como root, Silux solo funciona en la terminal. Abre la ventana con tu usuario.",
   "launch.window.nodisplay": "no hay pantalla (ni DISPLAY ni WAYLAND_DISPLAY). Para hacer capturas sin pantalla, usa QT_QPA_PLATFORM=offscreen.",
   "list.and": "y",
   "list.nor": "ni",

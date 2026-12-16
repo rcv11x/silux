@@ -1435,9 +1435,13 @@ def _shown_path(path: pathlib.Path) -> str:
 def main(argv: Optional[list[str]] = None) -> int:
     # The terminal speaks English; the report comes out in the language
     # chosen in Settings (`report_text`).
-    from . import i18n
+    from . import as_root, i18n
     from .options import how_to_call, mixed, sides
     i18n.set_language(i18n.TERMINAL)
+    # As root, before anything else: only an environment Silux chose.
+    if as_root.start_clean("silux.cli", list(sys.argv[1:] if argv is None else argv)):
+        print(_("launch.root.sysroot"), file=sys.stderr)
+        return 2
     # The AppImage sends what starts with a terminal option straight here.
     refused = mixed(*sides(sys.argv[1:] if argv is None else argv))
     if refused:

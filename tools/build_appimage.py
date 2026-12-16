@@ -253,6 +253,35 @@ fi
 
 APPRUN = """#!/bin/sh
 # Punto de entrada del AppImage.
+# As root, only an environment Silux chose (silux/as_root.py, the same
+# list), before anything else runs: with `sudo -E` or `su` without a dash
+# the user's PYTHONPATH, the drivers' variables or PATH would choose what
+# runs as root. Anything else there and it starts again with nothing but
+# that list, a fixed PATH and root's own HOME. Its own variables, set
+# below, come after this.
+# Not even `id` from the PATH it came with: that would choose it too.
+if [ "$(command -p id -u)" = 0 ]; then
+    HEREDADO="${PATH:-}"
+    PATH=/usr/sbin:/usr/bin:/sbin:/bin
+    SOBRA="$(env | sed -n 's/=.*//p' | grep -v -x -E 'TERM|LANG|LANGUAGE|LC_[A-Z_]+|NO_COLOR|COLUMNS|LINES|APPIMAGE|APPDIR|ARGV0|OWD|PWD|OLDPWD|SHLVL|_|PATH|HOME')"
+    HOGAR="$(getent passwd 0 | cut -d: -f6)"
+    if [ -n "$SOBRA" ] || [ "$HEREDADO" != /usr/sbin:/usr/bin:/sbin:/bin ] \\
+            || [ "${HOME:-}" != "${HOGAR:-/root}" ]; then
+        # Each one whole, spaces and all, and only if it is set: the
+        # locale's as glibc names them.
+        exec env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME="${HOGAR:-/root}" \\
+            ${TERM+"TERM=$TERM"} ${LANG+"LANG=$LANG"} ${LANGUAGE+"LANGUAGE=$LANGUAGE"} \\
+            ${LC_ALL+"LC_ALL=$LC_ALL"} ${LC_CTYPE+"LC_CTYPE=$LC_CTYPE"} \\
+            ${LC_MESSAGES+"LC_MESSAGES=$LC_MESSAGES"} ${LC_NUMERIC+"LC_NUMERIC=$LC_NUMERIC"} \\
+            ${LC_TIME+"LC_TIME=$LC_TIME"} ${LC_COLLATE+"LC_COLLATE=$LC_COLLATE"} \\
+            ${LC_MONETARY+"LC_MONETARY=$LC_MONETARY"} ${LC_PAPER+"LC_PAPER=$LC_PAPER"} \\
+            ${LC_MEASUREMENT+"LC_MEASUREMENT=$LC_MEASUREMENT"} \\
+            ${NO_COLOR+"NO_COLOR=$NO_COLOR"} ${COLUMNS+"COLUMNS=$COLUMNS"} \\
+            ${LINES+"LINES=$LINES"} ${APPIMAGE+"APPIMAGE=$APPIMAGE"} \\
+            ${APPDIR+"APPDIR=$APPDIR"} ${ARGV0+"ARGV0=$ARGV0"} ${OWD+"OWD=$OWD"} \\
+            "$0" "$@"
+    fi
+fi
 AQUI="$(dirname "$(readlink -f "$0")")"
 # Where all of this lives, for `silux.system_env` to take it out of what the
 # programs of the system inherit. The runtime's APPDIR is not there when the

@@ -1,0 +1,168 @@
+"""Silux as root runs only with an environment it chose, and only in the
+terminal.
+
+With `sudo -E`, `su` without a dash or `doas` with keepenv, root inherited
+the user's environment, and what runs as the user could choose what Silux
+ran as root: PYTHONPATH, the drivers' VK_ICD_FILENAMES, SSL_CERT_FILE,
+PATH. And in X11 any program of the session can click a root window.
+"""
+
+import io
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr
+from unittest import mock
+
+from silux import as_root, launch, pychild
+from silux.i18n import _
+
+ROOT_HOME = as_root.root_home()
+DIRTY = {"TERM": "xterm-256color", "LANG": "es_ES.UTF-8", "LC_TIME": "C",
+         "PATH": "/home/ana/bin:/usr/bin", "HOME": "/home/ana",
+         "PYTHONPATH": "/home/ana/.evil", "VK_ICD_FILENAMES": "/home/ana/icd.json",
+         "SSL_CERT_FILE": "/home/ana/ca.pem", "XDG_CONFIG_HOME": "/home/ana/.config",
+         "APPIMAGE": "/home/ana/Mis descargas/silux-x86_64.AppImage"}
+
+
+def _as_root():
+    return mock.patch.object(os, "geteuid", return_value=0)
+
+
+class TestTheEnvironment(unittest.TestCase):
+
+    def test_only_what_it_keeps_a_fixed_path_and_root_s_home(self):
+        clean = as_root.clean(DIRTY)
+        self.assertEqual(clean["PATH"], as_root.PATH)
+        self.assertEqual(clean["HOME"], ROOT_HOME)
+        for kept in ("TERM", "LANG", "LC_TIME", "APPIMAGE"):
+            self.assertEqual(clean[kept], DIRTY[kept])
+        for gone in ("VK_ICD_FILENAMES", "SSL_CERT_FILE", "XDG_CONFIG_HOME"):
+            self.assertNotIn(gone, clean)
+        # Only Silux's own folder, the one its code already comes from.
+        self.assertEqual(clean["PYTHONPATH"],
+                         str(pathlib.Path(as_root.__file__).resolve().parent.parent))
+
+    def test_as_root_it_starts_again_clean(self):
+        with _as_root(), mock.patch.object(os, "execve") as execve:
+            as_root.start_clean("silux.cli", ["--json"], DIRTY)
+        program, arguments, environment = execve.call_args.args
+        self.assertEqual(arguments, pychild.command("silux.cli", "--json"))
+        self.assertEqual(environment, as_root.clean(DIRTY))
+
+    def test_once_clean_it_goes_on_never_again(self):
+        with _as_root(), mock.patch.object(os, "execve") as execve:
+            self.assertIsNone(as_root.start_clean("silux.cli", [], as_root.clean(DIRTY)))
+        execve.assert_not_called()
+
+    def test_as_the_user_nothing_changes(self):
+        with mock.patch.object(os, "geteuid", return_value=1000), \
+                mock.patch.object(os, "execve") as execve:
+            self.assertIsNone(as_root.start_clean("silux.cli", [], DIRTY))
+        execve.assert_not_called()
+
+    def test_the_apprun_s_own_only_when_they_are_that_appimage_s(self):
+        folder = os.path.realpath(os.path.join(os.path.dirname(sys.executable), "..", ".."))
+        own = {**as_root.clean({}), "SILUX_APPDIR": folder, "PYTHONHOME": f"{folder}/usr",
+               "PYTHONNOUSERSITE": "1", "LD_LIBRARY_PATH": f"{folder}/usr/lib"}
+        self.assertEqual(as_root.unexpected(own), [])
+        # Said to be another folder: then they are anyone's.
+        elsewhere = {**own, "SILUX_APPDIR": "/home/ana/fake",
+                     "PYTHONHOME": "/home/ana/fake/usr"}
+        self.assertIn("PYTHONHOME", as_root.unexpected(elsewhere))
+        # And one entry outside it is enough.
+        outside = {**own, "LD_LIBRARY_PATH": f"{folder}/usr/lib:/home/ana/lib"}
+        self.assertEqual(as_root.unexpected(outside), ["LD_LIBRARY_PATH"])
+
+    def test_a_dump_is_refused_as_root(self):
+        with _as_root(), mock.patch.object(os, "execve") as execve:
+            self.assertEqual(as_root.start_clean("silux.cli", [], {
+                **as_root.clean({}), "SILUX_SYSROOT": "/tmp/dump"}), "sysroot")
+        execve.assert_not_called()
+        err = io.StringIO()
+        with _as_root(), mock.patch.dict(os.environ, {"SILUX_SYSROOT": "/tmp/dump"}), \
+                redirect_stderr(err):
+            self.assertEqual(launch.main(["--json"]), 2)
+        self.assertIn(_("launch.root.sysroot"), err.getvalue())
+
+
+class TestTheTerminalOnly(unittest.TestCase):
+
+    def _main(self, argv):
+        err = io.StringIO()
+        with _as_root(), mock.patch.object(as_root, "start_clean", return_value=None), \
+                mock.patch.dict(os.environ, {"DISPLAY": ":0"}), \
+                mock.patch("silux.cli.main", return_value=0) as terminal, \
+                mock.patch("silux.ui.app.main", return_value=0) as window, \
+                redirect_stderr(err):
+            code = launch.main(argv)
+        return code, terminal, window, err.getvalue()
+
+    def test_with_a_display_and_no_option_the_terminal(self):
+        code, terminal, window, _err = self._main([])
+        self.assertEqual(code, 0)
+        terminal.assert_called_once_with([])
+        window.assert_not_called()
+
+    def test_a_window_option_says_to_open_it_as_the_user(self):
+        code, terminal, window, err = self._main(["--page", "cpu"])
+        self.assertEqual(code, 2)
+        terminal.assert_not_called()
+        window.assert_not_called()
+        self.assertIn(_("launch.root.window"), err)
+
+    def test_nor_by_the_window_s_own_module(self):
+        try:
+            from silux.ui import app
+        except ImportError:                              # pragma: no cover
+            self.skipTest("without PySide6")
+        err = io.StringIO()
+        with _as_root(), redirect_stderr(err):
+            self.assertEqual(app.main([]), 2)
+        self.assertIn(_("launch.root.window"), err.getvalue())
+
+
+class TestTheAppRun(unittest.TestCase):
+    """The AppRun cleans the environment in shell, before Python starts:
+    PYTHONPATH and the rest act as the interpreter starts, too early for
+    Python to undo."""
+
+    def setUp(self):
+        import tools.build_appimage as build
+
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        appdir = pathlib.Path(self._tmp.name) / "silux.AppDir"
+        (appdir / "usr" / "bin").mkdir(parents=True)
+        python = appdir / "usr" / "bin" / "python3"
+        python.write_text("#!/bin/sh\nenv\n")
+        python.chmod(0o755)
+        # As root: `id` is the only thing a test can't be, so it says 0.
+        script = build.APPRUN.replace("# %%GUARDA%%\n", "").replace(
+            "$(command -p id -u)", "0")
+        self.assertNotEqual(script, build.APPRUN.replace("# %%GUARDA%%\n", ""))
+        self.apprun = appdir / "AppRun"
+        self.apprun.write_text(script)
+        self.apprun.chmod(0o755)
+
+    def test_it_starts_again_with_only_its_list(self):
+        done = subprocess.run([str(self.apprun), "--json"], env=DIRTY,
+                              capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        seen = dict(line.split("=", 1) for line in done.stdout.splitlines() if "=" in line)
+        self.assertEqual(seen["PATH"], as_root.PATH)
+        self.assertEqual(seen["HOME"], ROOT_HOME)
+        self.assertEqual(seen["LANG"], "es_ES.UTF-8")
+        # Spaces and all.
+        self.assertEqual(seen["APPIMAGE"], DIRTY["APPIMAGE"])
+        for gone in ("VK_ICD_FILENAMES", "SSL_CERT_FILE", "XDG_CONFIG_HOME"):
+            self.assertNotIn(gone, seen)
+        # Its own, not the user's.
+        self.assertTrue(seen["PYTHONPATH"].endswith("/usr/lib/python"), seen["PYTHONPATH"])
+
+
+if __name__ == "__main__":
+    unittest.main()

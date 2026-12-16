@@ -2714,8 +2714,15 @@ def close_on_signals(app, window) -> None:
 def main(argv: Optional[list[str]] = None) -> int:
     import signal
 
+    from .. import as_root
     from ..options import mixed, sides
 
+    # As root, the terminal only (`silux.launch`), also when the window is
+    # started by its module.
+    if as_root.is_root():
+        i18n.set_language(i18n.TERMINAL)
+        print(_("launch.root.window"), file=sys.stderr)
+        return 2
     i18n.set_language(prefs_module.load().language)
     refused = mixed(*sides(sys.argv[1:] if argv is None else argv))
     if refused:

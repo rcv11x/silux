@@ -70,11 +70,15 @@ def window_cannot_start() -> Optional[str]:
 
 def main(argv: Optional[list[str]] = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    from . import cli, i18n
+    from . import as_root, cli, i18n
     from .options import how_to_call, mixed, sides
 
     # What this says is the terminal's; the window sets its own language.
     i18n.set_language(i18n.TERMINAL)
+    # As root, before anything else: only an environment Silux chose.
+    if as_root.start_clean("silux.launch", argv):
+        print(_("launch.root.sysroot"), file=sys.stderr)
+        return 2
     # The one help, with no Qt loaded, whatever else was asked for: as
     # argparse does, `--help` wins.
     options_given = argv[:argv.index("--")] if "--" in argv else argv
@@ -87,6 +91,14 @@ def main(argv: Optional[list[str]] = None) -> int:
     if refused:
         print(refused, file=sys.stderr)
         return 2
+    # As root, the terminal only. In X11 any program of the session can
+    # send a window keys and clicks, and as root those would load modules,
+    # write a test file or install the helper without a password.
+    if as_root.is_root():
+        if for_window:
+            print(_("launch.root.window"), file=sys.stderr)
+            return 2
+        return cli.main(argv)
     if for_terminal or (not for_window and not has_display()):
         if not has_display():
             print(_("launch.nodisplay"), file=sys.stderr)
