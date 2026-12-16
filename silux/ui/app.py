@@ -1182,7 +1182,7 @@ class MainWindow(QMainWindow):
         if store is None or store.mode == "off":
             self.settings_page.set_history_size(None, CAP_BYTES)
             return
-        self.settings_page.set_history_size(store.used_bytes(), CAP_BYTES,
+        self.settings_page.set_history_size(store.used_bytes(), store.cap_bytes(),
                                             can_clear=store.mode == "write",
                                             cut=tuple(store.cut_by_cap))
 

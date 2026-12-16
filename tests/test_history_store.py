@@ -544,7 +544,8 @@ class TestTheCap(StoreTest):
         store = self._two_hours_of_ten_series()
         hours = self.rows("hours")
         full = store.used_bytes()
-        with mock.patch.object(history_store, "CAP_BYTES", int(full * 0.8)):
+        with mock.patch.object(history_store, "CAP_BYTES", int(full * 0.8)), \
+                mock.patch.object(history_store, "CAP_PER_SERIES", 0):
             store.close()
         self.assertEqual(list(store.cut_by_cap), ["minutes"])
         # Closing rolls up what was left: more hours, none fewer.
@@ -553,13 +554,29 @@ class TestTheCap(StoreTest):
 
     def test_then_the_hours_last(self):
         store = self._two_hours_of_ten_series()
-        with mock.patch.object(history_store, "CAP_BYTES", 1):
+        with mock.patch.object(history_store, "CAP_BYTES", 1), \
+                mock.patch.object(history_store, "CAP_PER_SERIES", 0):
             store.close()
         # Settings says what the cap cut, in the order it cut it.
         self.assertEqual(list(store.cut_by_cap), ["minutes", "hours"])
         self.assertEqual(self.rows("hours"), [])
         # Its quarters close in on now: the last minute or two of each.
         self.assertLessEqual(len(self.rows("minutes")), 20)
+
+
+class TestTheCapGrowsWithTheSeries(StoreTest):
+    """Decided by the author on 16 December: with 60 series the file was
+    near the cap of 64 MiB, and past it the cap cut at every sweep. A MiB
+    for each series the charts hand over, from 64 to 128 MiB."""
+
+    def test_a_mib_each_between_64_and_128(self):
+        store = self.store()
+        mib = 1024 * 1024
+        for series, cap in ((10, 64), (64, 64), (100, 100), (128, 128), (300, 128)):
+            with self.subTest(series=series):
+                for k in range(len(store._seconds), series):
+                    store.record(f"s{k}/usage", "%", 1.0, NOW - 5)
+                self.assertEqual(store.cap_bytes(), cap * mib)
 
 
 class TestKeyedByTime(StoreTest):
