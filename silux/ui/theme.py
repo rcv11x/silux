@@ -786,6 +786,23 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
         border-bottom: 2px solid transparent;
         font-weight: 600;
     }}
+    /* A choice among a few, as pills (the stretches of the big history
+       view): the one chosen with the accent's wash, so it reads at a glance
+       which is on. The look of the Rendimiento and Estabilidad mock-ups. */
+    QPushButton#Pill {{
+        background: {p.surface};
+        border: 1px solid {p.line};
+        border-radius: 12px;
+        padding: 4px 14px;
+        color: {p.ink_dim};
+    }}
+    QPushButton#Pill:hover {{ border-color: {p.accent}; color: {p.accent}; }}
+    QPushButton#Pill:checked {{
+        background: {p.accent_wash};
+        border-color: {p.accent};
+        color: {p.accent};
+        font-weight: 600;
+    }}
     /* Para lo que acompaña a la acción principal sin competir con ella: el
        de al lado es el que la gente ha venido a pulsar. */
     QPushButton#GhostButton {{

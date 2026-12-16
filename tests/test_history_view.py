@@ -100,6 +100,52 @@ class TestTheBigView(_ViewTest):
         # button that goes back to now. They do different things.
         self.assertNotIn(self.view.back.text(), [_(key) for key in SPAN_KEYS.values()])
 
+    def test_the_chosen_pill_is_coloured(self):
+        """Asked by the author on 16 December: the stretch chosen reads at
+        a glance, as the pills of Rendimiento and Estabilidad. They were
+        tabs, the chosen one only in bold."""
+        from silux.ui import theme
+        from silux.ui.theme import stylesheet
+
+        self.assertEqual({b.objectName() for b in self.view._pills.buttons()}, {"Pill"})
+        palette = theme.palette_for(self.app, "dark")
+        sheet = stylesheet(palette)
+        checked = sheet.split("QPushButton#Pill:checked")[1].split("}")[0]
+        self.assertIn(palette.accent_wash, checked)
+
+    def test_a_scale_says_what_the_height_is(self):
+        """A rise of 0.3 GHz looked like a huge peak with no scale to read
+        it by: three or four round values, with their lines."""
+        from silux.ui.history_view import value_marks
+
+        self.assertEqual(value_marks(3.6e9, 4.4e9), [3.75e9, 4.0e9, 4.25e9])
+        for low, high in ((0, 100), (19.4, 27.3), (3.6e9, 3.9e9), (-5, 5), (0.001, 0.004)):
+            with self.subTest(low=low, high=high):
+                marks = value_marks(low, high)
+                self.assertTrue(2 <= len(marks) <= 4, marks)
+                self.assertTrue(all(low <= mark <= high for mark in marks), marks)
+                steps = {round(b - a, 9) for a, b in zip(marks, marks[1:])}
+                self.assertEqual(len(steps), 1, marks)
+
+    def test_the_curve_has_its_fill(self):
+        """The soft fill under the curve the small charts have: the column
+        under a point is tinted, not the background."""
+        self.pill("history.span.4h").click()
+        self.app.processEvents()
+        plot = self.view.plot
+        image = plot.grab().toImage()
+        area = plot._area()
+        low, high = plot._range()
+        # Half an hour ago: 20-26 % on a scale up to 99.
+        bucket = min(plot._buckets, key=lambda b: abs(b.at - (time.time() - 1800)))
+        x = int(plot._x(bucket.at, area))
+        line = area.bottom() - (bucket.mean - low) / (high - low) * area.height()
+        background = image.pixelColor(x, int(area.top()) + 2)
+        under = [image.pixelColor(x, row) for row in range(int(line) + 3, int(area.bottom()) - 2)]
+        self.assertTrue(under)
+        tinted = [c for c in under if c != background]
+        self.assertGreater(len(tinted), len(under) * 0.8)
+
     def test_in_english_its_footer_says_average(self):
         # The author: «Mean» reads as a statistics term; the footer says
         # «Average», as the rest of the English text.
@@ -611,9 +657,66 @@ class TestAClickOnAChart(unittest.TestCase):
             app.processEvents()
             view = window._history_view
             self.assertEqual(view._series, USAGE)
-            self.assertEqual(view.windowTitle(), chart.title())
+            self.assertEqual(view.windowTitle(), _("history.view.title").format(
+                device=_("history.device.cpu"), measure=chart.title()))
             self.assertTrue(chart.title())
             view.close()
+
+
+class TestASmallChartSaysItOpens(unittest.TestCase):
+    """Asked by the author on 16 December, after trying it: nothing said a
+    click opened a chart big, and only the thin strip of the curve did."""
+
+    def test_the_hand_the_mark_the_tip_and_the_whole_card(self):
+        from PySide6.QtWidgets import QLabel
+
+        folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-history-opens-"))
+        _filled_store(folder)
+        app = qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window:
+            window.select_section("CPU")
+            app.processEvents()
+            tile = window.cpu_page.live.tile_freq
+            chart = tile.chart
+            # Without a history on disk a click opens nothing, and nothing
+            # says it does.
+            self.assertIsNone(chart.open_mark())
+            window.keep_history(HistoryStore(folder))
+            self.assertIsNotNone(chart.open_mark())
+            QApplication.sendEvent(tile, QEvent(QEvent.Type.Enter))
+            self.assertEqual(tile.cursor().shape(), Qt.CursorShape.PointingHandCursor)
+            self.assertEqual(chart.cursor().shape(), Qt.CursorShape.PointingHandCursor)
+            self.assertEqual(chart.toolTip(), _("history.chart.tip"))
+            # Its caption, far from the curve, opens it as well.
+            caption = next(label for label in tile.findChildren(QLabel)
+                           if label.text() == _("gpu.tile.clock"))
+            QTest.mouseClick(caption, Qt.MouseButton.LeftButton)
+            app.processEvents()
+            view = window._history_view
+            self.assertIsNotNone(view)
+            # And says what the chart is of: seen apart from its page.
+            self.assertEqual(view.windowTitle(), _("history.view.title").format(
+                device=_("history.device.cpu"), measure=_("gpu.tile.clock")))
+            view.close()
+
+    def test_a_title_names_the_device_once(self):
+        from types import SimpleNamespace
+
+        from silux.ui.history_view import device_name, view_title
+
+        snapshot = SimpleNamespace(gpus=(), disks=(
+            SimpleNamespace(name="nvme0n1", display_name="WD_BLACK SN850X"),))
+        self.assertEqual(view_title(_("gpu.tile.clock"), device_name("cpu/clock", None)),
+                         _("history.view.title").format(device=_("history.device.cpu"),
+                                                        measure=_("gpu.tile.clock")))
+        self.assertEqual(device_name("disk:nvme0n1/read", snapshot), "WD_BLACK SN850X")
+        self.assertEqual(device_name("disk:sdb/read", snapshot),
+                         _("history.device.disk").format(name="sdb"))
+        # Home's cards are named for the device already, and its
+        # temperature's title says what it is.
+        self.assertEqual(view_title(_("history.device.cpu"), _("history.device.cpu")),
+                         _("history.device.cpu"))
+        self.assertEqual(view_title("Temperatura", device_name("temp/cpu", None)), "Temperatura")
 
 
 class TestTheWheelOnASmallChart(unittest.TestCase):

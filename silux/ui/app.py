@@ -1213,9 +1213,12 @@ class MainWindow(QMainWindow):
         if store is None or store.mode == "off" or series is None \
                 or chart.history is not self._charts:
             return
-        from .history_view import HistoryView
+        from .history_view import HistoryView, device_name, view_title
 
-        view = HistoryView(store, self._charts, series, chart.title(), chart.formatter,
+        # «Procesador · Frecuencia»: the chart's own title says only what it
+        # measures, and the view is seen apart from its page.
+        title = view_title(chart.title(), device_name(series.key, self._last_snapshot))
+        view = HistoryView(store, self._charts, series, title, chart.formatter,
                            self._palette, chart.interval_s, parent=self)
         view.show()
         self._history_view = view

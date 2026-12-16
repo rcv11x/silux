@@ -25,7 +25,16 @@ import time
 from typing import Callable, Optional
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QFont,
+    QFontMetrics,
+    QLinearGradient,
+    QPainter,
+    QPainterPath,
+    QPen,
+)
 from PySide6.QtWidgets import (
     QButtonGroup,
     QDialog,
@@ -66,6 +75,59 @@ MARK_STEPS = (10, 15, 30, 60, 5 * 60, 15 * 60, 3600, 3 * 3600, 6 * 3600, 12 * 36
               24 * 3600, 2 * 24 * 3600, 7 * 24 * 3600)
 # Never more marks than this, so they never crowd.
 MOST_MARKS = 8
+
+
+def value_marks(low: float, high: float, most: int = 4) -> list[float]:
+    """Round values between `low` and `high` for the scale at the side, no
+    more than `most`: a step of 1, 2, 2.5 or 5 times a power of ten, the
+    finest that gives at most `most` and at least two."""
+    span = high - low
+    if not span > 0 or not math.isfinite(span):
+        return []
+    power = 10 ** math.floor(math.log10(span / most))
+    for multiple in (1, 2, 2.5, 5, 10, 20):
+        step = multiple * power
+        first = math.ceil(low / step) * step
+        marks = []
+        value = first
+        while value <= high + step * 1e-9:
+            marks.append(round(value, 12))
+            value += step
+        if len(marks) <= most:
+            return marks if len(marks) >= 2 else [low, high]
+    return [low, high]
+
+
+def device_name(key: str, snapshot) -> Optional[str]:
+    """What a series is of, for the big view's title («Procesador»), from
+    its key and the last snapshot (a card's or a disk's name). None where
+    the chart's own title says it: Home's temperature."""
+    head = key.split("/", 1)[0]
+    if head == "cpu":
+        return _("history.device.cpu")
+    if head == "disks":
+        return _("history.device.disks")
+    if head.startswith("net:"):
+        return _("history.device.network")
+    if head.startswith("disk:"):
+        name = head[len("disk:"):]
+        disk = next((d for d in snapshot.disks if d.name == name), None) if snapshot else None
+        return disk.display_name if disk else _("history.device.disk").format(name=name)
+    if head == "temp":
+        return None
+    gpu = next((g for g in snapshot.gpus if (g.pci_slot or f"gpu{g.index}") == head),
+               None) if snapshot else None
+    if gpu is not None:
+        return gpu.display_name or _("history.device.gpu")
+    return None
+
+
+def view_title(measure: str, device: Optional[str]) -> str:
+    """«Procesador · Frecuencia»: the measure alone when there is no device,
+    or when the chart's title already is it (Home's cards)."""
+    if not device or device == measure:
+        return measure
+    return _("history.view.title").format(device=device, measure=measure)
 
 
 def time_marks(start: float, end: float, most: int = MOST_MARKS) -> list[tuple[float, str]]:
@@ -202,12 +264,37 @@ class HistoryPlot(QWidget):
         def y(value: float) -> float:
             return area.bottom() - (value - low) / (high - low) * area.height()
 
+        # The scale: a few round values with their lines, so a rise of a few
+        # tenths isn't read as a peak for want of knowing what the height is.
+        # Their figures at the right; the real extremes go at the left.
+        scale = [value for value in value_marks(low, high) if low <= value <= high]
+        painter.setPen(QPen(QColor(p.line_soft), 1))
+        for value in scale:
+            painter.drawLine(QPointF(area.left(), y(value)), QPointF(area.right(), y(value)))
+        painter.setPen(QColor(p.muted))
+        for value in scale:
+            text = self._formatter(value)
+            width = painter.fontMetrics().horizontalAdvance(text)
+            top = max(area.top() + painter.fontMetrics().ascent(), y(value) - 3)
+            painter.drawText(QPointF(area.right() - width - 4, top), text)
+
         accent = QColor(p.accent)
+        # The soft fill under the curve, as the small charts have it.
+        fill = QLinearGradient(0, area.top(), 0, area.bottom())
+        fill.setColorAt(0.0, p.q("accent", 0.22))
+        fill.setColorAt(1.0, p.q("accent", 0.02))
         band = QColor(p.accent)
         band.setAlphaF(0.18)
         lone_band = QColor(p.accent)
         lone_band.setAlphaF(0.45)
         for run in self._runs():
+            if len(run) > 1:
+                under = QPainterPath(QPointF(self._x(run[0].at, area), area.bottom()))
+                for b in run:
+                    under.lineTo(self._x(b.at, area), y(b.mean))
+                under.lineTo(self._x(run[-1].at, area), area.bottom())
+                under.closeSubpath()
+                painter.fillPath(under, QBrush(fill))
             # The band, where a stretch holds more than one point. A lone
             # stretch has no width to fill: its band is a line up and down,
             # stronger than a band because it is only a few pixels wide.
@@ -403,7 +490,7 @@ class HistoryView(QDialog):
         self._pills.setExclusive(True)
         for span in SPANS:
             button = QPushButton(_(SPAN_KEYS[span]))
-            button.setObjectName("Tab")
+            button.setObjectName("Pill")
             button.setCheckable(True)
             button.setChecked(span is None)
             self._pills.addButton(button)

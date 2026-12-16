@@ -48,6 +48,7 @@ from PySide6.QtGui import (
     QTextLayout,
 )
 from PySide6.QtWidgets import (
+    QAbstractButton,
     QApplication,
     QBoxLayout,
     QComboBox,
@@ -1618,6 +1619,15 @@ class Sparkline(QWidget):
             return False
         if watched is host and kind == QEvent.Type.Enter:
             QApplication.instance().installEventFilter(self)
+            self._show_it_opens()
+        elif kind == QEvent.Type.MouseButtonRelease and self._opens_from(watched, event):
+            # The whole card opens it, not only the thin strip of the curve.
+            # Taken here, so a label that lets the click through to the card
+            # doesn't open it twice.
+            opener = getattr(self.window(), "open_history", None)
+            if opener is not None:
+                opener(self)
+            return True
         elif watched is host and kind == QEvent.Type.Leave:
             QApplication.instance().removeEventFilter(self)
             self._set_hover(None)
@@ -1646,6 +1656,69 @@ class Sparkline(QWidget):
             self._told(new_point=False)
 
     # -- the big view ---------------------------------------------------------
+
+    # The side of the corner mark that says a click opens the chart big.
+    OPEN_MARK = 9
+
+    def opens_history(self) -> bool:
+        """Whether a click opens it big: a chart of the window's history,
+        with one on disk."""
+        return self._store() is not None and self.series is not None
+
+    def open_mark(self) -> Optional[QRectF]:
+        """Where the ⤢ goes, at the top right; None when a click opens
+        nothing, or while the wheel's stretch is written there."""
+        if self._span or not self.opens_history():
+            return None
+        side = self.OPEN_MARK
+        return QRectF(self.width() - side - 3, 3, side, side)
+
+    def _draw_open_mark(self, painter: QPainter, rect: QRectF) -> None:
+        """⤢ in lines: an arrow each way along the diagonal. Drawn, not a
+        glyph: not every font has it."""
+        painter.save()
+        pen = QPen(self._p.q("muted"), 1.2)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
+        low, high = rect.bottomLeft(), rect.topRight()
+        painter.drawLine(low, high)
+        head = rect.width() * 0.4
+        painter.drawLine(high, high + QPointF(-head, 0))
+        painter.drawLine(high, high + QPointF(0, head))
+        painter.drawLine(low, low + QPointF(head, 0))
+        painter.drawLine(low, low + QPointF(0, -head))
+        painter.restore()
+
+    def _show_it_opens(self) -> None:
+        """The hand, and what a click and the wheel do, over the chart and
+        its card while a click opens it; the crosshair otherwise."""
+        opens = self.opens_history()
+        self.setCursor(Qt.CursorShape.PointingHandCursor if opens
+                       else Qt.CursorShape.CrossCursor)
+        self.setToolTip(_("history.chart.tip") if opens else "")
+        host = self._host
+        if host is not None:
+            if opens:
+                host.setCursor(Qt.CursorShape.PointingHandCursor)
+            else:
+                host.unsetCursor()
+            # The card's own tip, if it has one, stays.
+            if not host.toolTip() or host.toolTip() == _("history.chart.tip"):
+                host.setToolTip(_("history.chart.tip") if opens else "")
+        self.update()
+
+    def enterEvent(self, event) -> None:  # noqa: N802
+        self._show_it_opens()
+        super().enterEvent(event)
+
+    def _opens_from(self, watched, event) -> bool:
+        """A left click let go anywhere on its card but on something that is
+        clicked for itself (a button, a list, the lock)."""
+        return (event.button() == Qt.MouseButton.LeftButton and watched is not self
+                and isinstance(watched, QWidget)
+                and (watched is self._host or self._host.isAncestorOf(watched))
+                and not isinstance(watched, (QAbstractButton, QComboBox, LockMark))
+                and self.opens_history())
 
     def mouseReleaseEvent(self, event) -> None:  # noqa: N802
         """A click opens it big, back in time (`MainWindow.open_history`),
@@ -1876,6 +1949,9 @@ class Sparkline(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         self._dibujar_eje(painter, self._recuadro())
+        mark = self.open_mark()
+        if mark is not None:
+            self._draw_open_mark(painter, mark)
         if self._span:
             # The wheel's stretch, small in the corner: it isn't live.
             painter.setFont(ui_font(max(7, theme.METRICS.small_pt - 2)))
