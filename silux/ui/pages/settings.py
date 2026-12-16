@@ -621,14 +621,18 @@ class SettingsPage(ScrollPage):
         self.interval.setLocale(QLocale.c())
         self.interval.setValue(self._prefs.interval_s)
         self.interval.valueChanged.connect(self._emit)
-        # Qué se lee y cuánto se enseña de lo leído: las instrucciones de la
-        # CPU van con el muestreo, no con el idioma y las unidades.
-        self.all_features = self._interruptor(self._prefs.show_all_features)
+        # The CPU's instructions, all or only those that matter, are chosen
+        # on the CPU page, beside the list (`kept_from_elsewhere`).
         return self._grupo(
             _("settings.card.sampling"),
             _Renglon(_("settings.interval.label"), self.interval, _("settings.interval.help")),
-            _Renglon(_("settings.allflags.label"), self.all_features, _("settings.allflags.help")),
         )
+
+    def kept_from_elsewhere(self, prefs: Preferences) -> None:
+        """Preferences changed outside this page (the CPU page's «Ver
+        todas»): kept here, or the next change on this page would save the
+        old value back."""
+        self._prefs = prefs
 
     def _build_history(self) -> Card:
         """Whether the charts' history is kept, how long each tier keeps,
@@ -1388,7 +1392,6 @@ class SettingsPage(ScrollPage):
             density=self.density_box.currentData(),
             font_scale=self.font_box.currentData(),
             network_unit=self.network_box.currentData(),
-            show_all_features=self.all_features.isChecked(),
             fluid_charts=self.fluid_charts.isChecked(),
             check_updates=self.check_updates.isChecked(),
             history_on=self.history_on.isChecked(),

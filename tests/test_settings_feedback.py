@@ -55,8 +55,8 @@ class TestBesideTheSetting(Case):
     def test_it_follows_the_setting_that_changed(self):
         page = self.window.settings_page
         page.interval.setValue(page.interval.value() + 1.0)
-        page.all_features.click()
-        self.assertIs(self.mark().parentWidget(), page.all_features.parentWidget())
+        page.fluid_charts.click()
+        self.assertIs(self.mark().parentWidget(), page.fluid_charts.parentWidget())
 
     def test_a_save_that_fails_says_so_in_red_and_stays(self):
         page = self.window.settings_page

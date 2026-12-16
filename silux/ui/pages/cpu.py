@@ -17,7 +17,7 @@ from __future__ import annotations
 from typing import Optional
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from ... import render
 from ...charts import ChartHistory
@@ -79,6 +79,9 @@ def table_fields(cpu_type: CpuType) -> tuple:
 
 class TypeSection(QWidget):
     """Las tarjetas de un tipo de núcleo. En una CPU híbrida hay dos."""
+
+    # «Ver todas» (True) or «Solo las que importan» (False) pressed.
+    features_asked = Signal(bool)
 
     def __init__(self, palette: Palette, prefs: Preferences, title: Optional[str], parent=None):
         super().__init__(parent)
@@ -170,8 +173,20 @@ class TypeSection(QWidget):
         self.feature_count.setObjectName("Muted")
         self.feature_count.setWordWrap(True)
         self.feature_count.setFont(ui_font(m.small_pt))
+        # «Ver todas (N)» or «Solo las que importan», beside the count: where
+        # the list is, not in Settings (decided by the author on 16
+        # December). A button, which the report leaves out: it is no datum.
+        self.features_toggle = QPushButton("")
+        self.features_toggle.setObjectName("LinkAction")
+        self.features_toggle.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.features_toggle.clicked.connect(self._features_clicked)
+        count_row = QHBoxLayout()
+        count_row.setContentsMargins(0, 0, 0, 0)
+        count_row.setSpacing(0)
+        count_row.addWidget(self.feature_count, 1)
+        count_row.addWidget(self.features_toggle, 0, Qt.AlignmentFlag.AlignTop)
         layout.addWidget(features_card)
-        features_card.body.addWidget(self.feature_count)
+        features_card.body.addLayout(count_row)
 
         self._cache_rows: list[str] = []
         self._voltaje = None
@@ -401,6 +416,14 @@ class TypeSection(QWidget):
             _("cpu.flags.count").format(n=len(cpu_type.features))
             + (_("cpu.flags.rest").format(n=rest) if rest > 0 else "")
         )
+        self.features_toggle.setText(
+            _("cpu.flags.few") if self._prefs.show_all_features
+            else _("cpu.flags.all").format(n=len(cpu_type.features)))
+
+    def _features_clicked(self) -> None:
+        """«Ver todas» or «Solo las que importan»: the window keeps it with
+        the preferences and redoes the list."""
+        self.features_asked.emit(not self._prefs.show_all_features)
 
 
 class CpuPage(ScrollPage):
@@ -411,6 +434,9 @@ class CpuPage(ScrollPage):
     # Los dos botones de apartar el aviso de permisos, que valen para todos.
     permission_snoozed = Signal()
     permission_dismissed = Signal()
+    # «Ver todas» or «Solo las que importan» under the instructions: the
+    # window keeps it with the preferences.
+    features_asked = Signal(bool)
 
     def __init__(self, palette: Palette, prefs: Preferences,
                  charts: Optional[ChartHistory] = None, parent=None):
@@ -579,6 +605,7 @@ class CpuPage(ScrollPage):
                 # El candado del voltaje pide lo mismo que el botón del aviso.
                 section.processor.locked_clicked.connect(self.elevation_requested)
                 section.clocks.locked_clicked.connect(self.elevation_requested)
+                section.features_asked.connect(self.features_asked)
                 self._sections[cpu_type.key] = section
                 self._sections_host.addWidget(section)
             self._signature = signature
