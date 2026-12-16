@@ -855,7 +855,13 @@ def _in_process(payload: dict, timeout: float = DEFAULT_TIMEOUT) -> dict:
             _IN_PROCESS.release()
 
     worker = threading.Thread(target=read, name="silux-helper", daemon=True)
-    worker.start()
+    try:
+        worker.start()
+    except BaseException as error:
+        # Never started, so never releases it: every later reading would
+        # wait for it.
+        _IN_PROCESS.release()
+        raise HelperError(f"the reading could not start: {error}") from error
     worker.join(timeout)
     if worker.is_alive():
         raise HelperError("the reading did not answer in time")

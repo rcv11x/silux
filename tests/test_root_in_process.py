@@ -45,10 +45,19 @@ class TestInProcess(unittest.TestCase):
             self.assertEqual(asked.reads_disks(), asked.connected())
 
     def test_a_reading_that_hangs_fails_in_time(self):
+        hung = threading.Event()
+
         def hang(_request):
-            threading.Event().wait(2)
+            hung.wait(5)
             return {"ok": True}
 
+        def let_it_end():
+            # Ended before the next test, which would find the door taken.
+            hung.set()
+            client._IN_PROCESS.acquire(timeout=5)
+            client._IN_PROCESS.release()
+
+        self.addCleanup(let_it_end)
         with _as_root(), mock.patch.object(helper, "handle", side_effect=hang):
             with self.assertRaises(client.HelperError):
                 client.PrivilegedClient().request({"action": "ping"}, timeout=0.2)
@@ -60,6 +69,32 @@ class TestInProcess(unittest.TestCase):
         with _as_root(), mock.patch.object(helper, "handle", side_effect=ValueError("x")):
             with self.assertRaises(client.HelperError):
                 client.PrivilegedClient().request({"action": "ping"})
+
+    def test_a_reading_that_never_started_holds_none_after_it(self):
+        with _as_root(), mock.patch.object(helper, "handle", return_value={"ok": True}):
+            with mock.patch.object(client.threading.Thread, "start",
+                                   side_effect=RuntimeError("can't start new thread")), \
+                    self.assertRaises(client.HelperError):
+                client.PrivilegedClient().request({"action": "ping"}, timeout=0.2)
+            self.assertEqual(client.PrivilegedClient().request({"action": "ping"},
+                                                                timeout=0.2), {"ok": True})
+
+    def test_a_dmi_table_too_large_is_refused_not_cut(self):
+        # As the helper refuses it («too_large»): cut, half a table is read.
+        import tempfile
+
+        from silux.providers import base, privileged_memory
+
+        with tempfile.NamedTemporaryFile() as table:
+            table.write(b"\x11" * (helper.MAX_TABLE_BYTES + 1))
+            table.flush()
+            draft = mock.MagicMock()
+            provider = privileged_memory.PrivilegedMemory(client=mock.Mock())
+            with mock.patch.object(privileged_memory.sysroot, "path", return_value=table.name), \
+                    mock.patch.object(privileged_memory.PrivilegedMemory, "_parse") as parse:
+                provider._read_directly(draft)
+        parse.assert_not_called()
+        self.assertEqual(draft.note.call_args.args[:2], ("modules", base.Need.HARDWARE))
 
     def test_the_helper_s_own_function_answers(self):
         seen = []

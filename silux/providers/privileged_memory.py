@@ -12,6 +12,7 @@ uninstalled.
 
 from __future__ import annotations
 
+import errno
 import os
 from typing import Iterator, Optional
 
@@ -194,8 +195,12 @@ class PrivilegedMemory(Provider):
 
         try:
             with open(sysroot.path("/sys/firmware/dmi/tables/DMI"), "rb") as handle:
-                # No more than the helper would read: as root this is its door.
-                self._parse(draft, handle.read(MAX_TABLE_BYTES))
+                # No more than the helper would read, and a larger one
+                # refused as it refuses it: cut, it would be read half.
+                table = handle.read(MAX_TABLE_BYTES + 1)
+            if len(table) > MAX_TABLE_BYTES:
+                raise OSError(errno.EFBIG, os.strerror(errno.EFBIG))
+            self._parse(draft, table)
         except OSError as exc:
             self._error = str(exc)
             draft.note("modules", Need.HARDWARE,
