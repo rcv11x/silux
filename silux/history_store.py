@@ -99,11 +99,15 @@ TIERS = (
 )
 SECONDS, MINUTES, HOURS = TIERS
 FILE_TIERS = TIERS[1:]
-# The most the file holds (decided the same night). Past it, a sweep lets the
-# oldest go: the minutes first, and the hours last (the order decided on 14
-# December: cutting the hours first, a machine with many series passed the
-# cap in its first week and never kept an hour).
+# The most the file holds. Past it, a sweep lets the oldest go: the minutes
+# first, and the hours last (cutting the hours first, a machine with many
+# series passed the cap in its first week and never kept an hour). It grows
+# with the series a machine keeps, which each take a little under a MiB
+# full (7 days of minutes and a year of hours): a MiB each, from 64 to 128
+# (`HistoryStore.cap_bytes`), so many series don't cut all the time.
 CAP_BYTES = 64 * 1024 * 1024
+CAP_PER_SERIES = 1024 * 1024
+CAP_MOST = 128 * 1024 * 1024
 # How far the wall clock may move against the time since boot before it
 # counts as set by hand or by a sync: past it, nothing goes by age until
 # the next start. A clock set two years ahead deleted the whole history.
@@ -888,6 +892,13 @@ class HistoryStore:
             connection.rollback()
             raise
 
+    def cap_bytes(self) -> int:
+        """The most the file holds now: a MiB for each series the charts
+        hand over (those in memory), between `CAP_BYTES` and `CAP_MOST`."""
+        with self._queue_lock:
+            series = len(self._seconds)
+        return min(CAP_MOST, max(CAP_BYTES, series * CAP_PER_SERIES))
+
     def _let_old_seconds_go(self, now: float) -> None:
         """A series no chart hands points to any more (a disk unplugged)
         leaves memory once its last second is older than its span: its
@@ -906,11 +917,13 @@ class HistoryStore:
         return (pages - free) * connection.execute("PRAGMA page_size").fetchone()[0]
 
     def _within_the_cap(self, connection: sqlite3.Connection, now: float) -> None:
-        """Past `CAP_BYTES`, the oldest points go, a quarter of what is left
-        of a tier at a time: the minutes first, and the hours last."""
+        """Past the cap (`cap_bytes`), the oldest points go, a quarter of
+        what is left of a tier at a time: the minutes first, and the hours
+        last."""
+        cap = self.cap_bytes()
         for table in (MINUTES.table, HOURS.table):
             for _turn in range(16):
-                if self._used(connection) <= CAP_BYTES:
+                if self._used(connection) <= cap:
                     return
                 oldest = connection.execute(f"SELECT min(t) FROM {table}").fetchone()[0]
                 newest = int(now)
