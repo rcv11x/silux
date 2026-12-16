@@ -472,7 +472,7 @@ class _Screen:
     hidden, no echo of what is typed, and the keys and the mouse's wheel to
     move through what doesn't fit; `q` ends it. It redraws as soon as the
     terminal changes size, with what it already read, and gives everything
-    back as it was however it ends.
+    back as it was however it ends, and while it is stopped with Ctrl+Z.
 
     `keys` is the terminal's input, or None when there is none to read
     (the input is a file or another program): then it only redraws."""
@@ -484,32 +484,52 @@ class _Screen:
         self.top = 0
         self._saved = None
         self._woken = None
-        self._previous_winch = None
+        self._previous_winch = self._previous_tstp = None
 
     def __enter__(self) -> "_Screen":
-        self.out.write(SCREEN_ON + (MOUSE_ON if self.keys is not None else ""))
-        self.out.flush()
         if self.keys is not None:
-            # Without echo and a key at a time; Ctrl+C still interrupts.
             self._saved = termios.tcgetattr(self.keys)
-            tty.setcbreak(self.keys, termios.TCSANOW)
+        self._take()
         if threading.current_thread() is threading.main_thread():
-            # The signal only writes a byte: the wait wakes and redraws.
+            # The signals only write a byte: the wait wakes and redraws.
             self._woken = os.pipe()
             for end in self._woken:
                 os.set_blocking(end, False)
             self._previous_winch = signal.signal(signal.SIGWINCH, self._resized)
+            self._previous_tstp = signal.signal(signal.SIGTSTP, self._stopped)
         return self
 
     def __exit__(self, *_exc) -> None:
         if self._woken is not None:
             signal.signal(signal.SIGWINCH, self._previous_winch)
+            signal.signal(signal.SIGTSTP, self._previous_tstp)
             for end in self._woken:
                 os.close(end)
+        self._give_back()
+
+    def _take(self) -> None:
+        self.out.write(SCREEN_ON + (MOUSE_ON if self.keys is not None else ""))
+        self.out.flush()
+        if self.keys is not None:
+            # Without echo and a key at a time; Ctrl+C still interrupts.
+            tty.setcbreak(self.keys, termios.TCSANOW)
+
+    def _give_back(self) -> None:
         if self._saved is not None:
             termios.tcsetattr(self.keys, termios.TCSADRAIN, self._saved)
         self.out.write((MOUSE_OFF if self.keys is not None else "") + SCREEN_OFF)
         self.out.flush()
+
+    def _stopped(self, _signum, _frame) -> None:
+        """Ctrl+Z: the terminal given back before stopping, as the shell
+        expects it, and taken again on `fg`, redrawn."""
+        self._give_back()
+        signal.signal(signal.SIGTSTP, signal.SIG_DFL)
+        os.kill(os.getpid(), signal.SIGTSTP)
+        # Here again after SIGCONT.
+        signal.signal(signal.SIGTSTP, self._stopped)
+        self._take()
+        self._resized(None, None)
 
     def _resized(self, _signum, _frame) -> None:
         try:

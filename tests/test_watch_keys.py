@@ -19,7 +19,7 @@ import threading
 import time
 import unittest
 
-from silux import cli
+from silux import cli, i18n
 from silux.i18n import _
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
@@ -207,6 +207,61 @@ class TestOnATerminal(unittest.TestCase):
         self.assertEqual(self.result, [0])
         self.assertEqual(self.collector.turns, 1)
         self.assertEqual(signal.getsignal(signal.SIGWINCH), before)
+
+
+CHILD = """
+import sys
+from silux import cli, i18n
+i18n.set_language("en")
+class Collector:
+    interval_s = 1.0
+    def snapshot(self):
+        return None
+body = "\\n".join(f"row {chr(65 + n // 26)}{chr(65 + n % 26)}" for n in range(60))
+sys.exit(cli.watch(Collector(), cli.Style(enabled=False), 60.0, body=lambda _s: body,
+                   out=sys.stdout, keys=sys.stdin))
+"""
+
+
+class TestCtrlZ(unittest.TestCase):
+    """Stopped with the terminal taken, the shell came back to a screen of
+    Silux's and typed without echo. As `htop`: given back on stopping, and
+    taken again, redrawn, on `fg`."""
+
+    def test_given_back_when_stopped_and_taken_again_when_continued(self):
+        import pathlib
+        import subprocess
+        import sys
+
+        terminal = _Pty()
+        self.addCleanup(terminal.close)
+        root = pathlib.Path(__file__).resolve().parent.parent
+        # A group of its own in this session: a stop is then a stop, as for
+        # a job of a shell (an orphaned group would ignore it).
+        child = subprocess.Popen([sys.executable, "-c", CHILD], cwd=root,
+                                 stdin=terminal.child, stdout=terminal.child,
+                                 stderr=subprocess.PIPE, preexec_fn=os.setpgrp)
+        self.addCleanup(child.kill)
+        with i18n.speaking("en"):
+            status = _("cli.watch.scroll").format(first=1, last=19, total=ROWS)[:79]
+        terminal.until(status)
+        self.assertFalse(termios.tcgetattr(terminal.child)[3] & termios.ECHO)
+
+        terminal.mark = len(terminal.seen)
+        os.kill(child.pid, signal.SIGTSTP)
+        _pid, waited = os.waitpid(child.pid, os.WUNTRACED)
+        self.assertTrue(os.WIFSTOPPED(waited))
+        terminal.until(cli.SCREEN_OFF)
+        self.assertTrue(termios.tcgetattr(terminal.child)[3] & termios.ECHO,
+                        "stopped with the echo off")
+
+        terminal.mark = len(terminal.seen)
+        os.kill(child.pid, signal.SIGCONT)
+        seen = terminal.until(status)
+        self.assertIn(cli.SCREEN_ON, seen[terminal.mark:])
+        self.assertFalse(termios.tcgetattr(terminal.child)[3] & termios.ECHO)
+        terminal.type(b"q")
+        self.assertEqual(child.wait(10), 0, child.stderr.read())
 
 
 if __name__ == "__main__":
