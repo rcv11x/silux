@@ -6,8 +6,8 @@ comes from `db/lang`, including the parts
 argparse writes in English on its own («usage», «options», «show this help
 message and exit»).
 
-No Qt here: terminal help must work without a display, PySide6, or a CPU Qt
-can start on.
+There is one help, the window's and the terminal's (`help_text`). No Qt
+here: it must work without a display, PySide6, or a CPU Qt can start on.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import textwrap
 from typing import Iterable, Optional
 
 from .i18n import _
@@ -28,12 +29,18 @@ WINDOW_OPTIONS = frozenset((
     "--anonymous", "--screenshot", "--samples", "--page", "--tab", "--welcome"))
 # What every `Parser` has, the window's and the terminal's.
 HELP_OPTIONS = frozenset(("-h", "--help"))
+# Where the help's paragraphs break: they read in an 80-column terminal.
+HELP_WIDTH = 79
 # The font sizes `--font-scale` takes, in English like the options, and the
 # value the preferences keep for each.
 FONT_SCALES = {"normal": "normal", "large": "grande", "larger": "mayor", "largest": "máximo"}
 # The Performance tabs `--tab` opens: the keys of `ui.pages.benchmarks.TABS`,
 # written here because that module loads Qt. A test keeps them equal.
 BENCHMARK_TABS = ("cpu", "memory", "disk")
+# The pages `--page` opens, by their key in the window's menu without its
+# «nav.»: the sections `--only` takes, and Settings. Tests keep them equal.
+PAGES = ("home", "cpu", "caches", "board", "memory", "graphics", "storage", "network",
+         "devices", "battery", "system", "benchmark", "sensors", "settings")
 
 
 class _Format(argparse.RawDescriptionHelpFormatter):
@@ -45,14 +52,17 @@ class _Format(argparse.RawDescriptionHelpFormatter):
 
 
 class Parser(argparse.ArgumentParser):
-    """An `ArgumentParser` that speaks the interface language."""
+    """An `ArgumentParser` that speaks the interface language, and whose
+    `--help` is the one help (`help_text`), the window's and the terminal's
+    alike."""
 
-    def __init__(self, prog: str, description: str, epilog: str = "") -> None:
-        super().__init__(prog=prog, description=description, epilog=epilog or None,
-                         formatter_class=_Format, add_help=False)
-        self._optionals.title = _("cli.options")
+    def __init__(self, prog: str) -> None:
+        super().__init__(prog=prog, formatter_class=_Format, add_help=False)
         # HELP_OPTIONS.
         self.add_argument("-h", "--help", action="help", help=_("cli.help"))
+
+    def format_help(self) -> str:
+        return help_text()
 
     def error(self, message: str):  # noqa: D401
         """argparse's error with its prefix translated; the message itself
@@ -61,35 +71,72 @@ class Parser(argparse.ArgumentParser):
         self.exit(2, f"{self.prog}: {_('cli.error')}: {message}\n")
 
 
+def add_window_options(everyday, testers) -> None:
+    """The window's options: what anyone uses in `everyday`, what only
+    screenshots use in `testers`. Both are the parser itself, or two groups
+    of the help."""
+    from .settings import ACCENTS
+
+    everyday.add_argument("--interval", type=float, metavar=_("cli.metavar.seconds"),
+                          help=_("gui.opt.interval"))
+    everyday.add_argument("--dark", action="store_true", help=_("gui.opt.dark"))
+    everyday.add_argument("--light", action="store_true", help=_("gui.opt.light"))
+    everyday.add_argument("--compact", action="store_true", help=_("gui.opt.compact"))
+    everyday.add_argument("--accent", choices=ACCENTS, help=_("gui.opt.accent"))
+    everyday.add_argument("--font-scale", metavar=_("gui.metavar.size"),
+                          choices=tuple(FONT_SCALES), help=_("gui.opt.fontscale"))
+    everyday.add_argument("--size", metavar=_("gui.metavar.window"), help=_("gui.opt.size"))
+    everyday.add_argument("--anonymous", action="store_true", help=_("gui.opt.anonymous"))
+    everyday.add_argument("--screenshot", metavar=_("cli.metavar.file"),
+                          help=_("gui.opt.screenshot"))
+    everyday.add_argument("--page", metavar=_("gui.metavar.page"),
+                          help=_("gui.opt.page").format(pages=", ".join(PAGES)))
+    everyday.add_argument("--tab", choices=BENCHMARK_TABS, help=_("gui.opt.tab"))
+    testers.add_argument("--samples", type=int, metavar="N", help=_("gui.opt.samples"))
+    testers.add_argument("--welcome", type=int, choices=(1, 2, 3), metavar="N",
+                         help=_("gui.opt.welcome"))
+
+
 def window_parser() -> Parser:
     """The window's options, in English only.
 
     Here and not in `ui/app.py` so they can be read without Qt. The texts
     are in the language the caller set.
     """
-    from .settings import ACCENTS
-
     window, _terminal = how_to_call()
-    parser = Parser(prog=window, description=_("gui.description"),
-                    epilog=epilog_for_terminal())
-    parser.add_argument("--interval", type=float, metavar=_("cli.metavar.seconds"),
-                        help=_("gui.opt.interval"))
-    parser.add_argument("--dark", action="store_true", help=_("gui.opt.dark"))
-    parser.add_argument("--light", action="store_true", help=_("gui.opt.light"))
-    parser.add_argument("--compact", action="store_true", help=_("gui.opt.compact"))
-    parser.add_argument("--accent", choices=ACCENTS, help=_("gui.opt.accent"))
-    parser.add_argument("--font-scale", metavar=_("gui.metavar.size"),
-                        choices=tuple(FONT_SCALES), help=_("gui.opt.fontscale"))
-    parser.add_argument("--size", metavar=_("gui.metavar.window"), help=_("gui.opt.size"))
-    parser.add_argument("--anonymous", action="store_true", help=_("gui.opt.anonymous"))
-    parser.add_argument("--screenshot", metavar=_("cli.metavar.file"),
-                        help=_("gui.opt.screenshot"))
-    parser.add_argument("--samples", type=int, metavar="N", help=_("gui.opt.samples"))
-    parser.add_argument("--page", metavar=_("gui.metavar.page"), help=_("gui.opt.page"))
-    parser.add_argument("--tab", choices=BENCHMARK_TABS, help=_("gui.opt.tab"))
-    parser.add_argument("--welcome", type=int, choices=(1, 2, 3), metavar="N",
-                        help=_("gui.opt.welcome"))
+    parser = Parser(prog=window)
+    add_window_options(parser, parser)
     return parser
+
+
+def help_text() -> str:
+    """The one help: how to open the window and how to use the terminal,
+    their options, the testers' at the end, examples and exit codes.
+
+    It loads no Qt, so `--help` works on a server with no graphics
+    libraries, with a display or without one.
+    """
+    from .cli import add_terminal_options, add_version
+
+    window, terminal = how_to_call()
+    option = _("help.metavar.option")
+    usage = f"{window} [{option}]..."
+    description = _("help.description")
+    if terminal != window:
+        # Two commands (pip, the source): each says what it opens.
+        usage += "\n" + " " * len(_("cli.usage")) + f"{terminal} [{option}]..."
+        description = _("help.description.two").format(window=window, terminal=terminal)
+    parser = argparse.ArgumentParser(prog=window, usage=usage, add_help=False,
+                                     description=_paragraph(description),
+                                     epilog=_help_epilog(), formatter_class=_Format)
+    window_group = parser.add_argument_group(_("help.window"))
+    everyday = parser.add_argument_group(_("help.terminal"))
+    testers = parser.add_argument_group(_("help.testers"))
+    add_terminal_options(everyday, testers)
+    add_window_options(window_group, testers)
+    everyday.add_argument("-h", "--help", action="store_true", help=_("cli.help"))
+    add_version(everyday)
+    return parser.format_help()
 
 
 def terminal_options() -> frozenset[str]:
@@ -117,9 +164,14 @@ def sides(argv: Iterable[str]) -> tuple[list[str], list[str]]:
     for token in argv:
         if token == "--":
             break
-        if not token.startswith("--"):
+        if token.startswith("--"):
+            name = token.split("=", 1)[0]
+        elif token.startswith("-") and len(token) > 1:
+            # A one-letter option, maybe with others or its value after it
+            # («-sw», «-w2»): the first letter is the option.
+            name = token[:2]
+        else:
             continue
-        name = token.split("=", 1)[0]
         in_window, in_terminal = _named(name, window_only), _named(name, terminal_only)
         if in_window and not in_terminal:
             for_window.append(name)
@@ -166,29 +218,42 @@ def how_to_call() -> tuple[str, str]:
 
 def _examples(rows: list[tuple[str, str]]) -> str:
     """Commands and what they do, in two aligned columns whatever the
-    command's length (`python3 -m silux.cli` or `./silux-x86_64.AppImage`)."""
+    command's length (`python3 -m silux.cli` or an AppImage renamed to
+    something long), what they do wrapped within the help's width."""
     width = max(len(order) for order, _text in rows) + 3
-    return "\n".join(f"  {order.ljust(width)}{text}" for order, text in rows)
+    if HELP_WIDTH - 2 - width < 24:
+        # Too long a command for a column beside it: what it does, below.
+        return "\n".join(f"  {order}\n" + textwrap.fill(text, HELP_WIDTH, initial_indent=" " * 6,
+                                                        subsequent_indent=" " * 6)
+                         for order, text in rows)
+    indent = " " * (2 + width)
+    room = HELP_WIDTH - len(indent)
+    lines = []
+    for order, text in rows:
+        wrapped = textwrap.wrap(text, room) or [""]
+        lines.append(f"  {order.ljust(width)}{wrapped[0]}")
+        lines.extend(indent + more for more in wrapped[1:])
+    return "\n".join(lines)
 
 
-def epilog_for_terminal() -> str:
-    """What the window's help says about the terminal and the report."""
-    _window, cli = how_to_call()
-    help_text = f"{cli} --cli --help" if os.environ.get("APPIMAGE") else f"{cli} --help"
-    rows = [(f"{cli} --report {_('cli.example.reportfile')}", _("cli.example.report")),
-             (f"{cli} --json", _("cli.example.json")),
-             (f"{cli} --sensors --watch", _("cli.example.sensors")),
-             (help_text, _("gui.example.clihelp"))]
-    return "\n\n".join([_("gui.epilog.title") + "\n" + _examples(rows),
-                         _("gui.epilog.report")])
+def _paragraph(text: str) -> str:
+    """A paragraph of the help within its width, a link never cut."""
+    return textwrap.fill(text, HELP_WIDTH, break_long_words=False, break_on_hyphens=False)
 
 
-def epilog_for_cli() -> str:
-    """The terminal help's examples."""
-    _window, cli = how_to_call()
-    rows = [(cli, _("cli.example.all")),
-             (f"{cli} --report {_('cli.example.reportfile')}", _("cli.example.report")),
-             (f"{cli} --sensors --watch", _("cli.example.sensors")),
-             (f"{cli} --json", _("cli.example.json"))]
+def _help_epilog() -> str:
+    """The help's examples, its exit codes and what the report leaves out.
+    Every terminal example has something that chooses the terminal: in the
+    AppImage the window and the terminal are the same file."""
+    window, terminal = how_to_call()
+    everything = f"{terminal} --cli" if terminal == window else terminal
+    rows = [(window, _("cli.example.window")),
+            (everything, _("cli.example.all")),
+            (f"{terminal} -r {_('cli.example.reportfile')}", _("cli.example.report")),
+            (f"{terminal} -s -w", _("cli.example.sensors")),
+            (f"{terminal} -j", _("cli.example.json")),
+            (f"{terminal} --get board.name", _("cli.example.get")),
+            (f"{terminal} --send", _("cli.example.send"))]
     return "\n\n".join([_("cli.epilog.title") + "\n" + _examples(rows),
-                         _("cli.epilog.report")])
+                        _paragraph(_("help.exit")),
+                        _paragraph(_("cli.epilog.report")) + "\n" + _paragraph(_("help.bugs"))])

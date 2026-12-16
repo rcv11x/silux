@@ -278,9 +278,9 @@ export QT_QPA_PLATFORM_PLUGIN_PATH="$AQUI/usr/lib/qt/plugins/platforms"
 # Con qué se arranca. La interfaz es lo normal, pero el volcado en terminal
 # tiene que estar a mano: «--report» es lo primero que se le pide a quien dice
 # que algo no le sale, y quien usa el AppImage no tiene otra forma de sacarlo.
-# Lo demás, `--help`
-# incluido, va a `silux.launch`: el de la interfaz si hay pantalla, el de la
-# terminal si no.
+# Everything else, `--help` and the one-letter options included, goes to
+# `silux.launch`, which answers the help itself and sends each option where
+# it belongs.
 # `-m` mete el directorio desde el que se llama al principio de sys.path, así
 # que un `silux/` en la carpeta actual gana al que va dentro del paquete: el
 # AppImage ejecutaba código ajeno sin decir nada. Se ve lanzándolo desde una

@@ -1194,8 +1194,10 @@ class MainWindow(QMainWindow):
             # El tercero es el que hace que `--page Sensores` siga valiendo con
             # la interfaz en inglés, que es como está escrito en cualquier
             # script o captura de antes.
+            # And the key without «nav.», in English whatever the interface
+            # speaks: what the help offers (`options.PAGES`).
             nombres = {item.text().lower(), clave.lower(),
-                       i18n.in_spanish(clave).lower()}
+                       i18n.in_spanish(clave).lower(), clave.removeprefix("nav.").lower()}
             if buscado in nombres:
                 return row
         return None
@@ -2735,8 +2737,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         window.benchmarks_page.select_tab(args.tab)
     if args.page and not window.select_section(args.page):
         print(_("app.page.unknown").format(nombre=args.page), file=sys.stderr)
-        print(_("app.page.available").format(
-            lista=", ".join(window.section_names())), file=sys.stderr)
+        from ..options import PAGES
+        print(_("app.page.available").format(lista=", ".join(PAGES)), file=sys.stderr)
         return 2
 
     if args.screenshot:

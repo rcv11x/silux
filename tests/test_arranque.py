@@ -228,6 +228,27 @@ class TestUnaSeccionQueNoExiste(unittest.TestCase):
             with self.subTest(nombre=nombre):
                 self.assertTrue(ventana.select_section(nombre))
 
+    def test_by_the_english_key_the_help_offers(self):
+        # With the interface in Spanish too: `--page memory`, as `--only`.
+        from silux import i18n
+        from silux.options import PAGES
+        from silux.ui.app import ROL_SECCION as ROL
+        self.addCleanup(i18n.set_language, i18n.current())
+        i18n.set_language("es")
+        ventana = self._ventana()
+        for page in PAGES:
+            with self.subTest(page=page):
+                self.assertTrue(ventana.select_section(page))
+                self.assertEqual(ventana.nav.item(ventana.nav.currentRow()).data(ROL),
+                                 f"nav.{page}")
+
+    def test_the_pages_are_the_menu_and_the_only_sections(self):
+        from silux import cli
+        from silux.options import PAGES
+        from silux.ui.app import SECTIONS
+        self.assertEqual(PAGES, tuple(key.removeprefix("nav.") for key, _shown in SECTIONS))
+        self.assertEqual(PAGES, (*cli.SECTIONS, "settings"))
+
     def test_se_pueden_ofrecer_los_nombres_que_hay(self):
         """Decir que no existe sin decir cuáles existen es media respuesta."""
         ventana = self._ventana()
@@ -280,8 +301,9 @@ class TestLaCapturaNoSaleDeLaPaginaEquivocada(unittest.TestCase):
             hecho = self._lanzar("--screenshot", str(destino),
                                  "--page", "Berenjena", "--size", "400x300")
 
-        self.assertIn("Sensores", hecho.stderr)
-        self.assertIn("Rendimiento", hecho.stderr)
+        # By the names the help offers, whatever the interface speaks.
+        self.assertIn("sensors", hecho.stderr)
+        self.assertIn("benchmark", hecho.stderr)
 
 
 

@@ -11,11 +11,12 @@ versions in Spanish.
 ### ✨ Improved
 
 - Terminal: `--send` sends the anonymous report without opening the window, for servers with no screen. It tells you where it saved it and asks before sending
-- Terminal: it speaks English, like its options: the help, its messages, the dump and `--json`. The report (`--report`, `--send`) comes out in the language you choose in Settings
-- Terminal: `--only` gives just the sections you ask for (`--only cpu,graphics`) in the dump, `--json`, `--report` and `--watch`, and replaces `--sections`. `--get` gives a single datum by its path in the JSON (`--get board.name`), for scripts
-- Terminal and window: options that don't go together (`--watch` with `--report`, `--short` without `--report`, `--dark` with `--light`…) give an error that says why, before doing anything. Before, one won and the other was ignored without a word. `--watch --json` writes one line of JSON a turn when the output goes to another program
-- Terminal: `--cpu-test` no longer asks for `render`, the only test there is, and `--watch` repeats at most once a second
-- Terminal and window: options are in English only, and their Spanish names (`--informe`, `--captura`, `--anonimo`…) no longer work. If a script of yours uses one, change it to the name in the help (`--report`, `--screenshot`, `--anonymous`…)
+- Terminal: now always in English; the Spanish options (`--informe`, `--captura`…) no longer work. The report still follows the language in Settings
+- Terminal: `--only` to show just some sections, and `--get` to print a single value for scripts
+- Terminal: options that don't go together give an error that says why
+- Terminal: `--cpu-test` no longer needs `render`, and its options are now `--threads` and `--duration`. `--watch` repeats at most once a second
+- Terminal: a single, clearer `--help` that works even without the graphics libraries
+- Terminal: with `NO_COLOR` set, the output has no colors
 - Silux uses less while it runs: it no longer reads on every sample what doesn't change (a Radeon's power profile and power cap, the disks' temperature limits, the processor's maker), makes one pass over the network to know which bridges have a cable, and reads each NVMe's temperature once, shared by Storage and Sensors. A profile or cap changed by hand takes a few seconds to show
 - Disk test: io_uring's queue is set up the way fio sets it up. That's why the first test after updating isn't compared with earlier ones: if the figure changed, it would be because of Silux, not the disk
 - Stability test: a test lasting hours no longer uses more memory the longer it runs

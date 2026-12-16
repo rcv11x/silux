@@ -40,11 +40,11 @@ uv run --extra gui python -m silux.ui.app
 
 ```
 ./silux-x86_64.AppImage --cli                 # all the hardware, on screen
-./silux-x86_64.AppImage --sensors --watch     # the sensors, every second
-./silux-x86_64.AppImage --json                # everything as JSON
+./silux-x86_64.AppImage -s -w                 # the sensors, every second
+./silux-x86_64.AppImage -j                    # everything as JSON
 ./silux-x86_64.AppImage --cpu-test --duration 300
                                               # the processor test, the Standard one
-./silux-x86_64.AppImage --cli --help          # every option
+./silux-x86_64.AppImage --help                # every option, the window's too
 ```
 
 From source, the same with `uv run python -m silux.cli`.

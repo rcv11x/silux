@@ -5,13 +5,15 @@ Qt as it is imported. On a server with no graphics libraries (a Proxmox, as
 root, with no desktop) `--help` died with a traceback, `ImportError:
 libGL.so.1`, before it could read the option. So, with no Qt here:
 
+- `--help` is answered here, the one help of the window and the terminal,
+  with nothing graphic loaded;
 - the options decide first: one only the window has (`--screenshot`,
   `--page`…) goes to the window, with a display or without; one only the
   terminal has, to the terminal; the two together, an error that runs
   neither;
 - with none of them and no display (neither DISPLAY nor WAYLAND_DISPLAY,
   nor a Qt platform that needs no session), the terminal, with a line
-  saying so; `--help` is then the terminal's, with nothing graphic loaded;
+  saying so;
 - with a display, the window, once Qt is known to load; if it can't, what
   is missing and that the terminal works, never a traceback.
 
@@ -73,13 +75,20 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     # What this says is the terminal's; the window sets its own language.
     i18n.set_language(i18n.TERMINAL)
+    # The one help, with no Qt loaded, whatever else was asked for: as
+    # argparse does, `--help` wins.
+    options_given = argv[:argv.index("--")] if "--" in argv else argv
+    if any(arg in HELP for arg in options_given):
+        from .options import help_text
+        sys.stdout.write(help_text())
+        return 0
     for_window, for_terminal = sides(argv)
     refused = mixed(for_window, for_terminal)
     if refused:
         print(refused, file=sys.stderr)
         return 2
     if for_terminal or (not for_window and not has_display()):
-        if not has_display() and not any(arg in HELP for arg in argv):
+        if not has_display():
             print(_("launch.nodisplay"), file=sys.stderr)
         return cli.main(argv)
     missing = window_cannot_start()

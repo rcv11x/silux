@@ -468,49 +468,59 @@ def qt_missing_library() -> Optional[str]:
     return None
 
 
+def add_terminal_options(everyday, testers) -> None:
+    """The terminal's options: what anyone uses in `everyday`, what testers
+    use in `testers`. Both are the parser itself, or two groups of the help
+    (`options.help_text`). The one-letter forms are for what is used most.
+    """
+    everyday.add_argument("--cli", action="store_true", help=_("cli.opt.cli"))
+    everyday.add_argument("-r", "--report", nargs="?", const="-",
+                          metavar=_("cli.metavar.file"), help=_("cli.opt.report"))
+    everyday.add_argument("--send", nargs="?", const="", metavar=_("cli.metavar.file"),
+                          help=_("cli.opt.send"))
+    everyday.add_argument("--short", action="store_true", help=_("cli.opt.short"))
+    everyday.add_argument("--without-permissions", action="store_true",
+                          help=_("cli.opt.withoutperms"))
+    everyday.add_argument("--with-identifiers", action="store_true", help=_("cli.opt.ids"))
+    everyday.add_argument("-j", "--json", action="store_true", help=_("cli.opt.json"))
+    everyday.add_argument("-s", "--sensors", action="store_true", help=_("cli.opt.sensors"))
+    everyday.add_argument("-w", "--watch", nargs="?", type=float, const=1.0,
+                          metavar=_("cli.metavar.seconds"), help=_("cli.opt.watch"))
+    everyday.add_argument("--only", metavar=_("cli.metavar.sections"),
+                          help=_("cli.opt.only").format(sections=", ".join(SECTIONS)))
+    everyday.add_argument("--get", action="append", metavar=_("cli.metavar.key"),
+                          help=_("cli.opt.get"))
+    everyday.add_argument("--no-color", action="store_true", help=_("cli.opt.nocolor"))
+    # One test for now: a value only when there are more to choose from.
+    testers.add_argument("--cpu-test", nargs="?", const="render", choices=("render",),
+                         help=_("cli.opt.cputest"))
+    testers.add_argument("--threads", choices=("all", "one"),
+                         help=_("cli.opt.cputest.threads"))
+    testers.add_argument("--duration", type=float,
+                         metavar=_("cli.metavar.seconds"), help=_("cli.opt.cputest.seconds"))
+    testers.add_argument("--db-info", action="store_true", help=_("cli.opt.dbinfo"))
+
+
+def add_version(target) -> None:
+    target.add_argument("--version", action="version", help=_("cli.version"),
+                        version=f"silux {__version__}"
+                                + (f" ({build_id()})" if build_id() else ""))
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The terminal dump's options.
 
     Kept apart so they can be listed without running anything: the AppImage
     dispatches between the interface and this by how it is called, and a
-    test checks against this list that none is left out.
-
-    The texts are in the interface's language: the caller sets it first
-    (`main`, with the saved preferences).
+    test checks against this list that none is left out. Its `--help` is
+    the one help, the window's and the terminal's.
     """
-    from .options import Parser, epilog_for_cli, how_to_call
+    from .options import Parser, how_to_call
 
     _window, terminal = how_to_call()
-    parser = Parser(prog=terminal, description=_("cli.description"),
-                    epilog=epilog_for_cli())
-    parser.add_argument("--report", nargs="?", const="-", metavar=_("cli.metavar.file"),
-                        help=_("cli.opt.report"))
-    parser.add_argument("--send", nargs="?", const="", metavar=_("cli.metavar.file"),
-                        help=_("cli.opt.send"))
-    parser.add_argument("--short", action="store_true", help=_("cli.opt.short"))
-    parser.add_argument("--only", metavar=_("cli.metavar.sections"),
-                        help=_("cli.opt.only").format(sections=", ".join(SECTIONS)))
-    parser.add_argument("--get", action="append", metavar=_("cli.metavar.key"),
-                        help=_("cli.opt.get"))
-    parser.add_argument("--without-permissions", action="store_true",
-                        help=_("cli.opt.withoutperms"))
-    parser.add_argument("--json", action="store_true", help=_("cli.opt.json"))
-    parser.add_argument("--sensors", action="store_true", help=_("cli.opt.sensors"))
-    parser.add_argument("--watch", nargs="?", type=float, const=1.0,
-                        metavar=_("cli.metavar.seconds"), help=_("cli.opt.watch"))
-    parser.add_argument("--no-color", action="store_true", help=_("cli.opt.nocolor"))
-    parser.add_argument("--with-identifiers", action="store_true", help=_("cli.opt.ids"))
-    parser.add_argument("--db-info", action="store_true", help=_("cli.opt.dbinfo"))
-    # One test for now: a value only when there are more to choose from.
-    parser.add_argument("--cpu-test", nargs="?", const="render", choices=("render",),
-                        help=_("cli.opt.cputest"))
-    parser.add_argument("--threads", choices=("all", "one"),
-                        help=_("cli.opt.cputest.threads"))
-    parser.add_argument("--duration", type=float,
-                        metavar=_("cli.metavar.seconds"), help=_("cli.opt.cputest.seconds"))
-    parser.add_argument("--version", action="version", help=_("cli.version"),
-                        version=f"silux {__version__}"
-                                + (f" ({build_id()})" if build_id() else ""))
+    parser = Parser(prog=terminal)
+    add_terminal_options(parser, parser)
+    add_version(parser)
     return parser
 
 
@@ -765,7 +775,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    style = Style(enabled=not args.no_color and sys.stdout.isatty())
+    # NO_COLOR, set and not empty, means no colours in any program
+    # (https://no-color.org).
+    style = Style(enabled=not args.no_color and not os.environ.get("NO_COLOR")
+                  and sys.stdout.isatty())
 
     if args.send is not None:
         return send(args)

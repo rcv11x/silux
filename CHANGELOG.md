@@ -19,11 +19,12 @@ que hace falta.
 ### ✨ Mejoras
 
 - Terminal: `--send` manda el informe anónimo sin abrir la ventana, pensado para servidores sin pantalla. Te dice dónde lo ha guardado y te pregunta antes de mandarlo
-- Terminal: habla en inglés, como sus opciones: la ayuda, los mensajes, el volcado y `--json`. El informe (`--report`, `--send`) sale en el idioma que elijas en Ajustes
-- Terminal: `--only` saca solo las secciones que pidas (`--only cpu,graphics`) en el volcado, `--json`, `--report` y `--watch`, y sustituye a `--sections`. `--get` saca un solo dato por su ruta en el JSON (`--get board.name`), para usarlo en guiones
-- Terminal y ventana: las opciones que no van juntas (`--watch` con `--report`, `--short` sin `--report`, `--dark` con `--light`…) dan un error que dice por qué, antes de hacer nada. Antes una ganaba y la otra se ignoraba sin avisar. `--watch --json` escribe una línea de JSON en cada vuelta cuando la salida va a otro programa
-- Terminal: `--cpu-test` ya no pide `render`, que es la única prueba que hay, y `--watch` repite como mucho una vez por segundo
-- Terminal y ventana: las opciones van solo en inglés, y sus nombres en español (`--informe`, `--captura`, `--anonimo`…) ya no valen. Si usas alguno en un guion, cámbialo por el de la ayuda (`--report`, `--screenshot`, `--anonymous`…)
+- Terminal: ahora siempre en inglés; las opciones en español (`--informe`, `--captura`…) ya no valen. El informe sigue en el idioma de Ajustes
+- Terminal: `--only` para ver solo algunas secciones y `--get` para sacar un dato suelto en scripts
+- Terminal: las opciones que no van juntas dan un error que dice por qué
+- Terminal: `--cpu-test` ya no pide `render`, y sus opciones pasan a ser `--threads` y `--duration`. `--watch` repite como mucho una vez por segundo
+- Terminal: una sola ayuda (`--help`), más clara, que funciona aunque falten las librerías gráficas
+- Terminal: con `NO_COLOR` puesta, la salida va sin colores
 - Silux gasta menos en marcha: deja de leer en cada muestra lo que no cambia (el perfil de energía y el límite de consumo de una Radeon, los límites de temperatura de los discos, el fabricante del procesador), hace una sola pasada por las redes para saber qué puentes tienen cable y lee una sola vez la temperatura de cada NVMe, que Almacenamiento y Sensores comparten. Un cambio de perfil o de límite hecho a mano tarda unos segundos en verse
 - Prueba de disco: la cola de io_uring se prepara como la de fio. Por eso la primera prueba después de actualizar no se compara con las anteriores: si la cifra cambiara, sería por Silux, no por el disco
 - Prueba de estabilidad: una prueba de horas ya no gasta más memoria cuanto más dura

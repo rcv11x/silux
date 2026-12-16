@@ -69,9 +69,9 @@ class TestLaAyudaDeLaVentana(unittest.TestCase):
         self.addCleanup(i18n.set_language, i18n.current())
         i18n.set_language("es")
         with mock.patch.dict(os.environ, {"APPIMAGE": "/home/x/silux-x86_64.AppImage"}):
-            texto = options.epilog_for_terminal()
-        self.assertIn("./silux-x86_64.AppImage --report informe.md", texto)
-        self.assertIn("./silux-x86_64.AppImage --cli --help", texto)
+            texto = options.help_text()
+        self.assertIn("./silux-x86_64.AppImage -r informe.md", texto)
+        self.assertIn("./silux-x86_64.AppImage --cli ", texto)
         self.assertIn("issues", texto)
 
     def test_options_in_english_only(self):
