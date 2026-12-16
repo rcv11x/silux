@@ -431,6 +431,22 @@ class TestSendFromTheTerminal(unittest.TestCase):
         self.assertIn("502", errors)
         self.assertEqual(len(self._written()), 1)
 
+    def test_sent_says_its_number_is_for_discord(self):
+        # As the window's «Enviar» does: the number is what to mention on
+        # Discord, so the terminal says so too.
+        from silux import i18n
+
+        before = i18n.current()
+        i18n.set_language("en")
+        try:
+            for key in ("cli.send.sent", "cli.send.sent.file"):
+                with self.subTest(key=key):
+                    said = _(key).format(id="7F3K")
+                    self.assertIn("report number is 7F3K", said)
+                    self.assertIn("Discord", said)
+        finally:
+            i18n.set_language(before)
+
 
 class TestTheUploadsChild(unittest.TestCase):
     """It opens the network: from `/`, and with nothing of the caller's
