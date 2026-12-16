@@ -2435,6 +2435,8 @@
   "settings.history.minutes": "Minuto a minuto, durante",
   "settings.history.minutes.help": "Lo que enseñan «24 h» y «7 días».",
   "settings.history.none": "Nada",
+  "settings.history.on": "Guardar el historial",
+  "settings.history.on.help": "Si lo apagas, Silux deja de guardar las gráficas: ni la rueda ni un clic en una gráfica miran más atrás de lo que enseña en vivo. Lo que ya estaba guardado se queda hasta que lo borres.",
   "settings.history.seconds": "Segundo a segundo, durante",
   "settings.history.seconds.help": "Lo que enseñan «En vivo» y las vistas cortas, con todo su detalle.",
   "settings.history.shorten.ask": "Lo que tenga más de {span} se borrará en unos minutos, y no vuelve.",

@@ -413,8 +413,11 @@ class MainWindow(QMainWindow):
         # charts find their curves there.
         self._charts = ChartHistory()
         # Their history on disk (`keep_history`): only the program as run
-        # has one, not a screenshot nor a test's window.
+        # has one, not a screenshot nor a test's window. Its folder
+        # (`history_in`), to open it again when Settings turns it on.
         self._history_store = None
+        self._history_folder = None
+        self._history_view = None
 
         self.setStatusBar(QStatusBar())
         self.statusBar().setSizeGripEnabled(True)
@@ -1113,16 +1116,45 @@ class MainWindow(QMainWindow):
         # dejar el descriptor abierto al salir deja la última fila a medias.
         self.monitor_page.cerrar_registro()
         # What the history's writer still holds goes to the disk.
-        if self._history_store is not None:
-            self._charts.set_sink(None)
-            self._history_store.close()
-            self._history_store = None
+        self._let_history_go()
         from dataclasses import replace
 
         self._guardar(replace(self.prefs,
                               window_width=self.width(),
                               window_height=self.height()))
         super().closeEvent(event)
+
+    def history_in(self, folder) -> None:
+        """The charts' history is kept in `folder`: opened now if Settings
+        has it on, and opened or let go as Settings turns it on or off. Only
+        the program as run calls it."""
+        self._history_folder = folder
+        if self.prefs.history_on:
+            from ..history_store import HistoryStore
+
+            self.keep_history(HistoryStore(folder))
+
+    def _turn_history(self, on: bool) -> None:
+        """Settings turned the history on or off. Off, nothing more is
+        written: what was kept stays in its file, and the charts have only
+        the points they hold in memory."""
+        if not on:
+            if self._history_view is not None:
+                self._history_view.close()
+            self._let_history_go()
+            self._refresh_history_size(self.stack.currentIndex())
+        elif self._history_store is None and self._history_folder is not None:
+            from ..history_store import HistoryStore
+
+            self.keep_history(HistoryStore(self._history_folder))
+
+    def _let_history_go(self) -> None:
+        """No more points to the history, and what its writer holds to the
+        disk."""
+        if self._history_store is not None:
+            self._charts.set_sink(None)
+            self._history_store.close()
+            self._history_store = None
 
     def keep_history(self, store) -> None:
         """Keeps every point the charts take in `store`
@@ -1136,12 +1168,17 @@ class MainWindow(QMainWindow):
 
     def _refresh_history_size(self, index: int) -> None:
         """What the history takes, said when Settings comes into sight. A
-        second Silux, which only reads it, says it and can't clear it."""
+        second Silux, which only reads it, says it and can't clear it. With
+        the history off, what its file still holds, and «Borrar» for it."""
         if self.stack.widget(index) is not self.settings_page:
             return
-        from ..history_store import CAP_BYTES
+        from ..history_store import CAP_BYTES, used_in
 
         store = self._history_store
+        if store is None and self._history_folder is not None:
+            used = used_in(self._history_folder)
+            self.settings_page.set_history_size(used, CAP_BYTES, can_clear=used is not None)
+            return
         if store is None or store.mode == "off":
             self.settings_page.set_history_size(None, CAP_BYTES)
             return
@@ -1150,9 +1187,16 @@ class MainWindow(QMainWindow):
                                             cut=tuple(store.cut_by_cap))
 
     def _clear_history(self) -> None:
-        """«Borrar» in Settings, already confirmed there."""
+        """«Borrar» in Settings, already confirmed there; with the history
+        off, its file opened for that alone."""
         store = self._history_store
-        if store is not None and store.clear():
+        if store is None and self._history_folder is not None:
+            from ..history_store import clear_in
+
+            cleared = clear_in(self._history_folder)
+        else:
+            cleared = store is not None and store.clear()
+        if cleared:
             self.say(_("app.history.cleared"))
         self._refresh_history_size(self.stack.currentIndex())
 
@@ -1174,6 +1218,12 @@ class MainWindow(QMainWindow):
                            self._palette, chart.interval_s, parent=self)
         view.show()
         self._history_view = view
+        # It deletes itself on closing: forgotten then, or turning the
+        # history off would close a view that is already gone.
+        view.destroyed.connect(self._forget_history_view)
+
+    def _forget_history_view(self, *_args) -> None:
+        self._history_view = None
 
     def say(self, text: str, ms: int = 2000) -> None:
         """A message in the status bar for a moment, then the hint again."""
@@ -1758,6 +1808,9 @@ class MainWindow(QMainWindow):
 
         if prefs.fluid_charts != previous.fluid_charts:
             self._aplicar_fluidez()
+
+        if prefs.history_on != previous.history_on:
+            self._turn_history(prefs.history_on)
 
         if prefs.history_keeps != previous.history_keeps and self._history_store is not None:
             self._history_store.set_keeps(prefs.history_keeps)
@@ -2861,9 +2914,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 0
 
     from ..history import data_dir
-    from ..history_store import HistoryStore
 
-    window.keep_history(HistoryStore(data_dir()))
+    window.history_in(data_dir())
     close_on_signals(app, window)
     window.show()
     window.freeze_after_the_first_sample()
