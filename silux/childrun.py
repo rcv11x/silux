@@ -170,3 +170,12 @@ def die_with_parent() -> None:
     if os.getppid() != parent:
         # It ended before the kernel was asked.
         os._exit(0)
+
+
+def answer_once(work: Callable[[dict], object]) -> None:
+    """In a child that answers once: dies with its parent, does `work` with
+    the plan the parent passed as JSON, and writes its answer as the one
+    line the parent reads (`{"result": …}`)."""
+    die_with_parent()
+    answer = work(json.loads(sys.argv[1]))
+    print(json.dumps({"result": answer}), flush=True)

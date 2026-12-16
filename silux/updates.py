@@ -21,7 +21,6 @@ import math
 import os
 import pathlib
 import re
-import sys
 import tempfile
 import time
 from dataclasses import asdict, dataclass, field
@@ -584,9 +583,7 @@ def _answer(question: dict) -> dict:
 def main() -> None:
     from . import childrun
 
-    childrun.die_with_parent()
-    answer = _answer(json.loads(sys.argv[1]))
-    print(json.dumps({"result": answer}), flush=True)
+    childrun.answer_once(_answer)
 
 
 if __name__ == "__main__":
