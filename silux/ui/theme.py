@@ -788,12 +788,14 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
     }}
     /* A choice among a few, as pills (the stretches of the big history
        view): the one chosen with the accent's wash, so it reads at a glance
-       which is on. The look of the Rendimiento and Estabilidad mock-ups. */
+       which is on. The look of the Rendimiento and Estabilidad mock-ups,
+       compact: the letter of the title beside them, and little height. */
     QPushButton#Pill {{
         background: {p.surface};
         border: 1px solid {p.line};
-        border-radius: 12px;
-        padding: 4px 14px;
+        border-radius: 9px;
+        padding: 0 9px;
+        font-size: {m.small_pt + 4}px;
         color: {p.ink_dim};
     }}
     QPushButton#Pill:hover {{ border-color: {p.accent}; color: {p.accent}; }}
