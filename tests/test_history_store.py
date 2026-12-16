@@ -317,6 +317,24 @@ class TestHowOftenItWrites(StoreTest):
         store._spinning = True
         self.assertEqual(store.flush_interval(), 600.0)
 
+    def test_a_charger_that_comes_and_goes_writes_nothing_more(self):
+        """Each change woke the writer for a batch: a loose USB-C charger,
+        or firmware flipping between «Discharging» and «Not charging», made
+        one every few seconds, each rewriting a page per series."""
+        store = self.store()
+        store.record("cpu/usage", "%", 1.0, NOW - 5)
+        flush = HistoryStore._flush
+        with mock.patch.object(HistoryStore, "_flush", autospec=True,
+                               side_effect=flush) as batches:
+            for change in range(20):
+                store.set_on_battery(change % 2 == 0)
+                time.sleep(0.01)
+            time.sleep(0.2)
+            self.assertEqual(batches.call_count, 0)
+        # What waits is still written, at its time.
+        self.assertTrue(store.flush_now())
+        self.assertEqual(len(self.rows("seconds")), 1)
+
     def test_which_disks_spin(self):
         from tests.arbol import arbol
 
