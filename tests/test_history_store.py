@@ -540,6 +540,17 @@ class TestClearingIt(StoreTest):
         with sqlite3.connect(self.folder / FILE_NAME) as connection:
             self.assertEqual(connection.execute("SELECT what FROM events").fetchall(), [("kept",)])
 
+    def test_closed_it_leaves_no_wal_behind(self):
+        """With the reader still open, the writer's connection wasn't the
+        last one: SQLite left the WAL beside the file, also with the
+        history turned off."""
+        store = self.store()
+        store.record("cpu/usage", "%", 50.0, NOW - 5)
+        self.assertTrue(store.flush_now())
+        store.used_bytes()
+        store.close()
+        self.assertFalse((self.folder / (FILE_NAME + "-wal")).exists())
+
     def test_the_copy_from_before_a_migration_goes_too(self):
         """«Borrar» left `silux.db.v1.copia`, up to 64 MB of the same
         history, that nothing ever deleted."""

@@ -961,15 +961,17 @@ class HistoryStore:
         return total
 
     def close(self) -> None:
-        """Writes what is left and lets the file go."""
+        """Writes what is left and lets the file go. The reader first: with
+        it open the writer's connection isn't the last, and SQLite leaves the
+        WAL behind instead of moving it into the file and removing it."""
+        if self._reader is not None:
+            self._reader.close()
+            self._reader = None
         self._stop.set()
         self._wake.set()
         if self._thread is not None:
             self._thread.join(timeout=10.0)
             self._thread = None
-        if self._reader is not None:
-            self._reader.close()
-            self._reader = None
         if self._lock_file is not None:
             self._lock_file.close()
             self._lock_file = None
