@@ -8,8 +8,13 @@ versions in Spanish.
 
 ## Unreleased
 
+### 🚀 Highlights
+
+- Chart history: Silux keeps what the charts show so you can look back, up to a year. Click a chart to open a larger view, with ranges from 15 minutes to 7 days: drag to go back, and use the scroll wheel to zoom in or out. Scrolling over a small chart shows the last 5, 15 or 30 minutes. It keeps every second while Silux is open, every minute for a week and every hour for a year. It takes little space, never more than its cap: 64 MiB, or up to 128 on machines with many series. Settings can shorten it, clear it or turn it off
+
 ### ✨ Improved
 
+- CPU: «Show all (N)», beside the instruction list, shows every one the processor reports. It used to be in Settings
 - Silux uses less while it runs: it no longer reads on every sample what doesn't change (a Radeon's power profile and power cap, the disks' temperature limits, the processor's maker), makes one pass over the network to know which bridges have a cable, and reads each NVMe's temperature once, shared by Storage and Sensors. A profile or cap changed by hand takes a few seconds to show
 - Disk test: io_uring's queue is set up the way fio sets it up. That's why the first test after updating isn't compared with earlier ones: if the figure changed, it would be because of Silux, not the disk
 - Stability test: a test lasting hours no longer uses more memory the longer it runs

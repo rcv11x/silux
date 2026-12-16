@@ -16,8 +16,13 @@ que hace falta.
 
 ## Sin publicar
 
+### 🚀 Destacado
+
+- Historial de las gráficas: Silux guarda lo que enseñan las gráficas para que puedas mirar atrás, hasta un año. Un clic en una gráfica la abre en grande, con tramos de 15 minutos a 7 días: arrastrando vas hacia atrás y con la rueda acercas o alejas. La rueda sobre una gráfica pequeña enseña los últimos 5, 15 o 30 minutos. Guarda segundo a segundo mientras Silux está abierto, minuto a minuto una semana y hora a hora un año. Ocupa poco, y nunca más de su tope: 64 MiB, o hasta 128 en equipos con muchas series. En Ajustes se puede acortar, borrar o apagar
+
 ### ✨ Mejoras
 
+- CPU: «Ver todas (N)», junto a la lista de instrucciones, enseña todas las que da el procesador. Antes estaba en Ajustes
 - Silux gasta menos en marcha: deja de leer en cada muestra lo que no cambia (el perfil de energía y el límite de consumo de una Radeon, los límites de temperatura de los discos, el fabricante del procesador), hace una sola pasada por las redes para saber qué puentes tienen cable y lee una sola vez la temperatura de cada NVMe, que Almacenamiento y Sensores comparten. Un cambio de perfil o de límite hecho a mano tarda unos segundos en verse
 - Prueba de disco: la cola de io_uring se prepara como la de fio. Por eso la primera prueba después de actualizar no se compara con las anteriores: si la cifra cambiara, sería por Silux, no por el disco
 - Prueba de estabilidad: una prueba de horas ya no gasta más memoria cuanto más dura

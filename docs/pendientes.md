@@ -1038,6 +1038,22 @@ lo necesita.
 
 ## Menores
 
+* **El historial de las gráficas: lo que las revisiones de la rama dejaron
+  para después** (16 de diciembre de 2026):
+  - `history_store.py` · baja · las claves que cambian de un arranque a otro
+    (`disk:sdb`, `temp/disk` = el disco más caliente, la gráfica de Inicio
+    según `working_gpu`) juntan aparatos distintos en un mismo historial;
+  - `history_store.py` · baja · si el `join` de 10 s de `close()` caduca, se
+    suelta el `flock` con el hilo aún escribiendo, y un historial que se
+    vuelve a encender abre un segundo escritor sobre el mismo archivo;
+  - `ui/app.py` · baja · al apagar o encender el historial en Ajustes, la
+    ventana espera a la última tanda del escritor o a abrir el archivo, como
+    al salir: normalmente milisegundos;
+  - `settings.py` · baja · un segundo Silux guarda al cerrarse sus ajustes
+    encima de los del primero: un «Guardar el historial» apagado en uno vuelve
+    a encenderse. Es de todos los ajustes, no solo de este;
+  - `ui/pages/settings.py` · baja · «Restablecer» vuelve a encender el
+    historial sin decirlo aparte (está en la misma página que se restablece).
 * `render.py` · baja · `maker` no quita la razón social seguida de un
   paréntesis: «KYE Systems Corp. (Mouse Systems)», de usb.ids.
 * `providers/devices.py` · baja · un mando 8BitDo Ultimate 2 sale como
