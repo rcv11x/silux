@@ -981,7 +981,7 @@ class TestTheWarnings(unittest.TestCase):
                                background_pct=1.2, background_peak_pct=4.0)
         self.assertEqual(cputest.warnings_after(clean), ())
         spoilt = dataclasses.replace(clean, on_battery=True, turbo=False,
-                                     energy_preference="balance_power", throttled=True,
+                                     energy_preference="power", throttled=True,
                                      background_pct=12.5)
         self.assertEqual(set(cputest.warnings_after(spoilt)),
                          {"battery", "turbo_off", "saving", "throttled", "busy"})
@@ -992,11 +992,32 @@ class TestTheWarnings(unittest.TestCase):
         # What nobody knows warns of nothing.
         self.assertEqual(cputest.warnings_after(cputest.Result(timestamp=1.0)), ())
 
+    def test_only_the_preference_set_to_save_is_a_saving(self):
+        """«balance_power» is what many laptops come with: their tests are
+        compared (the author, 17 December 2026)."""
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        kind = snapshot.cpu.types[0]
+        for preference, saving in (("power", True), ("balance_power", False),
+                                   ("balance_performance", False), ("performance", False),
+                                   ("default", False), (None, False)):
+            with self.subTest(preference=preference):
+                clocks = dataclasses.replace(kind.clocks, energy_preference=preference)
+                cpu = dataclasses.replace(snapshot.cpu,
+                                          types=(dataclasses.replace(kind, clocks=clocks),))
+                warned = cputest.warnings_before(dataclasses.replace(snapshot, cpu=cpu))
+                self.assertEqual("saving" in warned, saving)
+                result = cputest.Result(timestamp=1.0, rate=1.0, background_pct=0.8,
+                                        energy_preference=preference)
+                self.assertEqual("saving" in cputest.warnings_after(result), saving)
+                self.assertEqual("saving" in cputest.unranked(result), saving)
+
     def test_a_firmware_profile_that_saves_energy_is_a_saving(self):
         from tests.test_equipos import EQUIPOS, shared_snapshot
 
         snapshot = shared_snapshot(EQUIPOS / "5800x3d")
-        for profile, saving in (("low-power", True), ("quiet", True), ("cool", True),
+        for profile, saving in (("low-power", True), ("quiet", False), ("cool", False),
                                 ("balanced", False), ("performance", False), (None, False)):
             cpu = dataclasses.replace(snapshot.cpu, platform_profile=profile)
             warned = cputest.warnings_before(dataclasses.replace(snapshot, cpu=cpu))

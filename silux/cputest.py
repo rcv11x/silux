@@ -86,10 +86,12 @@ WORKING_PCT = 50.0
 # Under this share of the median clock of the busy threads of its kind, a
 # busy thread is slow: the usual spread between cores is a few percent.
 SLOW_SHARE = 0.9
-# Energy preferences that hold the clock down on purpose.
-SAVING_PREFERENCES = ("power", "balance_power")
-# The firmware's power profiles that do (the kernel's platform_profile).
-SAVING_PROFILES = ("low-power", "quiet", "cool")
+# The energy preference someone sets to save. Not «balance_power»: it is
+# what many laptops come with, and how they work every day.
+SAVING_PREFERENCES = ("power",)
+# The firmware's power profile that saves (the kernel's platform_profile).
+# «quiet» and «cool» are asked for the noise and the heat.
+SAVING_PROFILES = ("low-power",)
 # Drivers that run the clock themselves: under them, «powersave» is the
 # normal governor and gives the whole turbo. Under any other, it sets the
 # lowest clock.

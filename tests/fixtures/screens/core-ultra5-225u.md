@@ -819,7 +819,7 @@ Intel Core Ultra 5 225U · 12 núcleos / 14 hilos
 Renderiza una escena y comprueba cada cuadro. Mide cuánto rinde el procesador y si calcula bien.
 Prueba: Render · Núcleos: todos (14 hilos) · Duración: Estándar (5 min)
 5 minutos con los 14 hilos al 100 %. Antes calienta 1 minuto, que no cuenta. Es la que sirve para comparar con otros equipos.
-⚠ El equipo va con batería. Enchufado, la cifra saldrá más alta. · Hay un modo de ahorro de energía activo. La cifra saldrá más baja. · El turbo está apagado: la cifra no será comparable con la de serie.
+⚠ El equipo va con batería. Enchufado, la cifra saldrá más alta. · El turbo está apagado: la cifra no será comparable con la de serie.
 
 ### Tus pruebas anteriores
 
