@@ -131,7 +131,7 @@ told by what it publishes (its `subsystem` link, `idVendor`, `driver`,
 `class`), never by the shape of its folder's name: an I2C device «10-0050»
 looks like a USB one «6-8.1».
 
-**Language.** The interface is in Spanish and English: 3042 keys,
+**Language.** The interface is in Spanish and English: 3043 keys,
 none untranslated. All text goes through `_()` with symbolic keys
 (`cpu.card.clocks`); never in a module constant, and `_` is never a
 throwaway variable. Logic never decides on translated text. Formatting
@@ -190,6 +190,7 @@ python3 tools/build_appimage.py --container   # the AppImage that ships
 python3 tools/gen_lang.py --write      # bring the language files up to date
 python3 tools/gen_completions.py       # the shells' completion, after changing an option
 python3 tools/gen_cpu_db.py            # the CPU database (libcpuid, the kernel, amd.com, cpuid)
+python3 tools/gen_intel_specs.py FOLDER  # Intel's launch dates, from ARK pages saved by hand
 python3 tools/add_cpu_result.py REPORTS  # a report's processor test, to the comparison table
 ```
 
