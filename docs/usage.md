@@ -49,6 +49,39 @@ uv run --extra gui python -m silux.ui.app
 
 From source, the same with `uv run python -m silux.cli`.
 
+### Completing the options with Tab
+
+`--completion` prints the completion script for bash, zsh or fish. Save it
+once, where your shell looks for it, and open another terminal:
+
+```
+# bash (needs the bash-completion package)
+mkdir -p ~/.local/share/bash-completion/completions
+./silux-x86_64.AppImage --completion bash \
+    > ~/.local/share/bash-completion/completions/silux-x86_64.AppImage
+
+# fish
+mkdir -p ~/.config/fish/completions
+./silux-x86_64.AppImage --completion fish \
+    > ~/.config/fish/completions/silux-x86_64.AppImage.fish
+
+# zsh
+mkdir -p ~/.local/share/zsh/site-functions
+./silux-x86_64.AppImage --completion zsh \
+    > ~/.local/share/zsh/site-functions/_silux
+```
+
+zsh also needs this line in `~/.zshrc`, before the `compinit` one (with Oh My
+Zsh, before the one that loads it):
+
+```
+fpath=(~/.local/share/zsh/site-functions $fpath)
+```
+
+It also completes the pages of `--page` and the sections of `--only`, one after
+another separated by commas. If you rename the AppImage, do it again with the
+new name: completion goes by the file's name.
+
 ## If something goes wrong
 
 ```

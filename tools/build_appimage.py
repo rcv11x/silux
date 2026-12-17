@@ -353,7 +353,8 @@ case "${1:-}" in
     --cli) shift; exec "$AQUI/usr/bin/python3" -c "$ARRANQUE" silux.cli "$@" ;;
     --report|--report=*|--json|--sensors|--watch|--db-info|--no-color|--with-identifiers|--version|\
     --send|--send=*|--short|--only|--only=*|--get|--get=*|--without-permissions|\
-    --cpu-test|--cpu-test=*|--threads|--threads=*|--duration|--duration=*)
+    --cpu-test|--cpu-test=*|--threads|--threads=*|--duration|--duration=*|\
+    --completion|--completion=*)
         exec "$AQUI/usr/bin/python3" -c "$ARRANQUE" silux.cli "$@" ;;
 esac
 # %%GUARDA%%

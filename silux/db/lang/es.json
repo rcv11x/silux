@@ -351,6 +351,7 @@
   "cli.opt.cputest": "hace la prueba de procesador y escribe su resultado en JSON; por ahora solo «render»",
   "cli.opt.cputest.seconds": "con --cpu-test, cuánto dura (de serie, un minuto)",
   "cli.opt.cputest.threads": "con --cpu-test, en todos los hilos («all») o en uno («one»)",
+  "cli.opt.completion": "escribe el autocompletado de ese intérprete, para que el tabulador complete las opciones de Silux",
   "cli.opt.dbinfo": "dice de dónde sale la base de datos de procesadores",
   "cli.opt.get": "escribe un solo dato por su ruta en el JSON (board.name, gpus.0.name), tal cual, para guiones; se puede repetir. Una ruta que no es un dato lista lo que tiene dentro",
   "cli.opt.ids": "deja en el informe lo que identifica al equipo: nombre, direcciones y números de serie",

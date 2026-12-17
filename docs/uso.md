@@ -49,6 +49,39 @@ uv run --extra gui python -m silux.ui.app
 
 Desde el código, lo mismo con `uv run python -m silux.cli`.
 
+### Que el tabulador complete las opciones
+
+`--completion` escribe el autocompletado para bash, zsh o fish. Guárdalo una
+vez, donde lo busca tu intérprete, y abre otra terminal:
+
+```
+# bash (necesita el paquete bash-completion)
+mkdir -p ~/.local/share/bash-completion/completions
+./silux-x86_64.AppImage --completion bash \
+    > ~/.local/share/bash-completion/completions/silux-x86_64.AppImage
+
+# fish
+mkdir -p ~/.config/fish/completions
+./silux-x86_64.AppImage --completion fish \
+    > ~/.config/fish/completions/silux-x86_64.AppImage.fish
+
+# zsh
+mkdir -p ~/.local/share/zsh/site-functions
+./silux-x86_64.AppImage --completion zsh \
+    > ~/.local/share/zsh/site-functions/_silux
+```
+
+En zsh hace falta además esta línea en `~/.zshrc`, antes de la de `compinit`
+(con Oh My Zsh, antes de la que lo carga):
+
+```
+fpath=(~/.local/share/zsh/site-functions $fpath)
+```
+
+Completa también las páginas de `--page` y las secciones de `--only`, una
+detrás de otra separadas por comas. Si cambias el nombre del AppImage, repítelo
+con el nuevo: el autocompletado va por el nombre del archivo.
+
 ## Si algo falla
 
 ```

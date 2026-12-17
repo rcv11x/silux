@@ -61,6 +61,9 @@ dev = [
     "pytest-xdist>=3.8,<4",
     # A hung test fails on its own instead of holding the suite (below).
     "pytest-timeout>=2.4,<3",
+    # Writes the shells' completion (tools/gen_completions.py): one exact
+    # version, as another may write the same scripts differently.
+    "shtab==1.14.2",
 ]
 # The checkers the CI runs, at the one version each that is written down:
 # .pre-commit-config.yaml names the same ruff (tests/test_empaquetado.py).
@@ -89,6 +92,7 @@ exclude = ["tests*", "tools*", "docs*", "dist*", "build*"]
 # Carpeta a carpeta: la regla de `silux.db` no alcanza a la de dentro.
 "silux.db.lang" = ["*.json"]
 "silux.ui.assets" = ["*.svg", "*.jpg"]
+"silux.completions" = ["*.bash", "*.zsh", "*.fish"]
 
 [tool.ruff]
 target-version = "py310"

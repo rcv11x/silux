@@ -26,7 +26,7 @@ import tty
 from datetime import datetime
 from typing import Optional
 
-from . import __version__, build_id, db, privacidad, render, report
+from . import __version__, build_id, completions, db, privacidad, render, report
 from .collector import Collector
 from .i18n import _
 from .model import Need, SensorKind, Snapshot, to_jsonable
@@ -1193,6 +1193,8 @@ def add_terminal_options(everyday, testers) -> None:
     everyday.add_argument("--get", action="append", metavar=_("cli.metavar.key"),
                           help=_("cli.opt.get"))
     everyday.add_argument("--no-color", action="store_true", help=_("cli.opt.nocolor"))
+    everyday.add_argument("--completion", choices=completions.SHELLS,
+                          help=_("cli.opt.completion"))
     # One test for now: a value only when there are more to choose from.
     testers.add_argument("--cpu-test", nargs="?", const="render", choices=("render",),
                          help=_("cli.opt.cputest"))
@@ -1362,7 +1364,7 @@ def report_text(snapshot: Snapshot, short: bool, sections: Optional[list[str]],
 # together, but for those that repeat another (`--watch`).
 MODES = (("report", "--report"), ("json", "--json"), ("sensors", "--sensors"),
          ("watch", "--watch"), ("get", "--get"), ("cpu_test", "--cpu-test"),
-         ("db_info", "--db-info"))
+         ("db_info", "--db-info"), ("completion", "--completion"))
 TOGETHER = (frozenset(("watch", "sensors")), frozenset(("watch", "json")),
             frozenset(("watch", "get")))
 # The options that change another's output, and the outputs they change;
@@ -1421,7 +1423,7 @@ def json_line(snapshot: Snapshot) -> str:
 SEND_CLASHES = (("report", "--report"), ("json", "--json"), ("sensors", "--sensors"),
                 ("watch", "--watch"), ("with_identifiers", "--with-identifiers"),
                 ("only", "--only"), ("get", "--get"), ("db_info", "--db-info"),
-                ("cpu_test", "--cpu-test"))
+                ("cpu_test", "--cpu-test"), ("completion", "--completion"))
 
 # Why a report wasn't sent, by `report_send.SendError`'s code.
 SEND_ERRORS = {"toolarge": "cli.send.err.toolarge", "notutf8": "cli.send.err.notutf8",
@@ -1569,6 +1571,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(clash, file=sys.stderr)
         return 2
 
+    if args.completion:
+        completions.write(args.completion)
+        return 0
     if args.db_info:
         if not db.available():
             # From the source it can be made; a package came without it.

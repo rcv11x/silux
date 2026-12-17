@@ -138,7 +138,13 @@ def window_parser() -> Parser:
 
 def help_text() -> str:
     """The one help: how to open the window and how to use the terminal,
-    their options, the testers' at the end, examples and exit codes.
+    their options, the testers' at the end, examples and exit codes."""
+    return whole_parser().format_help()
+
+
+def whole_parser() -> argparse.ArgumentParser:
+    """Every option, the window's and the terminal's, in the help's groups:
+    what `help_text` writes and `tools/gen_completions.py` completes.
 
     It loads no Qt, so `--help` works on a server with no graphics
     libraries, with a display or without one.
@@ -165,7 +171,7 @@ def help_text() -> str:
     add_window_options(window_group, testers)
     add_both_options(both)
     both.add_argument("-h", "--help", action="store_true", help=_("cli.help"))
-    return parser.format_help()
+    return parser
 
 
 def terminal_options() -> frozenset[str]:
