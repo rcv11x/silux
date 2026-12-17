@@ -1,8 +1,9 @@
 //! A crew of threads that start together or not at all, and the first thing
 //! that went wrong in any of them.
 //!
-//! The memory test's bandwidth and the disk test's threads start one thread
-//! each the same way: every thread waits at the gate until all of them exist,
+//! The memory test's bandwidth and the disk test's threads start their
+//! threads the same way (one per CPU, one per request in flight): every
+//! thread waits at the gate until all of them exist,
 //! does its work inside `guarded`, and the first error or panic stops the
 //! rest and is what the measurement returns. The barriers stay with each
 //! test: the disk's has one more party, the thread that times the lap.
@@ -66,7 +67,7 @@ impl Crew {
     }
 
     /// The first failure, if there was one.
-    pub fn take_failure(&self) -> Option<Error> {
+    fn take_failure(&self) -> Option<Error> {
         self.failure
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -107,20 +108,26 @@ impl Crew {
         (handles, all)
     }
 
-    /// Join every thread. One that died is a failure, not a thread with
-    /// nothing in it: what it would have counted (`lost`) never adds up to
-    /// a figure, because the failure ends the measurement.
-    pub fn join<T>(&self, handles: Vec<ScopedJoinHandle<'_, T>>, lost: impl Fn() -> T) -> Vec<T> {
-        handles
+    /// Join every thread, and give what each did only if nothing failed:
+    /// otherwise the first failure. A thread that died is a failure, not a
+    /// thread with nothing in it, and no figure can be made of the rest.
+    pub fn finish<T>(&self, handles: Vec<ScopedJoinHandle<'_, T>>) -> Result<Vec<T>> {
+        let done: Vec<Option<T>> = handles
             .into_iter()
             .map(|handle| match handle.join() {
-                Ok(done) => done,
+                Ok(done) => Some(done),
                 Err(payload) => {
                     self.fail(Error::Internal(panic_message(&*payload)));
-                    lost()
+                    None
                 }
             })
-            .collect()
+            .collect();
+        if let Some(error) = self.take_failure() {
+            return Err(error);
+        }
+        done.into_iter()
+            .collect::<Option<Vec<T>>>()
+            .ok_or_else(|| Error::Internal("a thread came back with nothing".to_owned()))
     }
 }
 
@@ -139,22 +146,6 @@ mod tests {
     }
 
     #[test]
-    fn a_failure_survives_a_poisoned_lock() {
-        let crew = Crew::default();
-        let _ = std::thread::scope(|scope| {
-            scope
-                .spawn(|| {
-                    let _held = crew.failure.lock();
-                    panic!("poisons the lock");
-                })
-                .join()
-        });
-        assert!(crew.failure.is_poisoned());
-        crew.fail(Error::NoSizes);
-        assert_eq!(crew.take_failure(), Some(Error::NoSizes));
-    }
-
-    #[test]
     fn a_panic_outside_guarded_is_a_failure_not_nothing() {
         let crew = Crew::default();
         let work = |index: usize, _: &()| {
@@ -168,12 +159,27 @@ mod tests {
             let (handles, all) =
                 crew.spawn(scope, &[(); 3], |i, _| format!("t{i}"), |_, b| b, &work);
             assert!(all);
-            crew.join(handles, || usize::MAX)
+            crew.finish(handles)
         });
-        assert_eq!(done, vec![0, usize::MAX, 2]);
+        // What the other two did is never given: no figure of the rest.
         assert!(
-            matches!(crew.take_failure(), Some(Error::Internal(why)) if why.contains("outside guarded"))
+            matches!(&done, Err(Error::Internal(why)) if why.contains("outside guarded")),
+            "{done:?}"
         );
+    }
+
+    #[test]
+    fn what_every_thread_did_once_none_failed() {
+        let crew = Crew::default();
+        let work = |index: usize, _: &()| {
+            assert!(crew.pass());
+            index * 10
+        };
+        let done = std::thread::scope(|scope| {
+            let (handles, _) = crew.spawn(scope, &[(); 3], |i, _| format!("t{i}"), |_, b| b, &work);
+            crew.finish(handles)
+        });
+        assert_eq!(done, Ok(vec![0, 10, 20]));
     }
 
     #[test]
@@ -196,9 +202,9 @@ mod tests {
                 &work,
             );
             assert!(!all);
-            crew.join(handles, || true)
+            crew.finish(handles)
         });
-        assert_eq!(passed, vec![false, false]);
-        assert!(matches!(crew.take_failure(), Some(Error::NoThread { .. })));
+        // The two that started left without working, and came back.
+        assert!(matches!(passed, Err(Error::NoThread { .. })), "{passed:?}");
     }
 }

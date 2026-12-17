@@ -34,8 +34,9 @@ class Point(TypedDict):
     mhz_min: Optional[float]
     hops: int
     retries: int
-    # Samples the system interrupted, taken again; those still interrupted
-    # after their retakes; and whether the CPU's interrupts were watched.
+    # Retakes of samples the system interrupted (one taken again three times
+    # counts three); the samples still interrupted after their retakes; and
+    # whether the CPU's interrupts were watched.
     retaken: int
     disturbed: int
     interrupts_watched: bool

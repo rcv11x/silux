@@ -126,12 +126,8 @@ fn measure(
         }
         // A thread that died is a failure, not a tally of nothing: the lap
         // would count fewer bytes than moved, or 0 B/s if they all died.
-        shared.crew.join(handles, Tally::default)
-    });
-
-    if let Some(error) = shared.crew.take_failure() {
-        return Err(error);
-    }
+        shared.crew.finish(handles)
+    })?;
     control.check()?;
     let mut lap = Lap {
         bytes: 0,

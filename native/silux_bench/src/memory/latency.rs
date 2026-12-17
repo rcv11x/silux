@@ -68,8 +68,9 @@ pub struct Point {
     pub hops: u64,
     /// Times the point was measured again for being noisy.
     pub retries: usize,
-    /// Samples taken again because the system interrupted them, and those
-    /// still interrupted after their retakes (in the attempt kept).
+    /// Retakes of samples the system interrupted (a sample taken again three
+    /// times counts three), and the samples still interrupted after their
+    /// retakes (in the attempt kept).
     pub retaken: usize,
     pub disturbed: usize,
     /// Whether its CPU's interrupts were watched, or only the switches

@@ -78,6 +78,9 @@ class TestWhatEachCallGives(unittest.TestCase):
                                                 repetitions=1)
         self.assertEqual(set(measured), typed_dict_keys("Bandwidth"))
 
+    def test_what_the_processor_test_can_run(self):
+        self.assertEqual(set(silux_bench.cpu_info()), typed_dict_keys("CpuInfo"))
+
     def test_the_processor_test_and_its_threads(self):
         cpu = silux_bench.allowed_cpus()[0]
         render = silux_bench.render_run(seconds=0.05, cpus=[cpu], warmup=0.0)
