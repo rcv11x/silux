@@ -10,6 +10,7 @@ versions in Spanish.
 
 ### ✨ Improved
 
+- CPU, on an AMD: when your processor came out ("April 2022 · per AMD"), in the window, the terminal and the report. It's the date of your exact model; where AMD doesn't give one, nothing shows
 - CPU test: while it runs it always counts the checks made, the same ones the result gives. It used to start counting tiles and switch halfway
 - CPU test: a Standard test run in an energy-saving mode or with turbo off no longer goes into the comparison with other processors, and it says why and what to do. Reaching the temperature limit doesn't keep it out: some processors are built to work that way
 - Terminal: completion for bash, zsh and fish with `--completion`. Tab completes the options, the pages of `--page` and the sections of `--only`. How to set it up is in the [usage guide](https://github.com/rcv11x/silux/blob/master/docs/usage.md#completing-the-options-with-tab)
