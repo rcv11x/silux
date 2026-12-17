@@ -15,7 +15,7 @@ QT_QPA_PLATFORM=offscreen uv run pytest -n 4 -m "not a_solas"
 QT_QPA_PLATFORM=offscreen uv run pytest -m a_solas
 ```
 
-Son unos 6600 y tardan unos 22 minutos con `-n 4` en un i5-10400 (30 antes
+Son unos 8900 y tardan unos 22 minutos con `-n 4` en un i5-10400 (30 antes
 de que los tests borraran sus ventanas y leyeran las referencias, el 9 de
 diciembre de 2026), casi todo en las de anchura, que abren cada página de
 cada volcado con cada letra.
