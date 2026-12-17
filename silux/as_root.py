@@ -106,9 +106,10 @@ def _appimage(environ: Mapping[str, str]) -> Optional[str]:
 
 
 def _inside(value: str, folder: str) -> bool:
-    """Every entry of a path list inside `folder`, none empty or relative."""
+    """Every entry of a path list inside `folder`, none empty or relative:
+    a relative one is wherever whoever reads it stands."""
     entries = value.split(":")
-    return all(entry and os.path.realpath(entry).startswith(folder + os.sep)
+    return all(os.path.isabs(entry) and os.path.realpath(entry).startswith(folder + os.sep)
                for entry in entries)
 
 

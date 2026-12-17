@@ -95,9 +95,15 @@ class TestTheEnvironment(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
         self.assertEqual(as_root.unexpected(own), [])
-        # A «1» only where the AppRun sets one.
-        self.assertEqual(as_root.unexpected({**own, "LD_LIBRARY_PATH": "1"}),
-                         ["LD_LIBRARY_PATH"])
+        # A «1» only where the AppRun sets one; nor any relative path, which
+        # from inside the AppImage's folder would seem to be its own.
+        self.addCleanup(os.chdir, os.getcwd())
+        for where in ("/", folder):
+            os.chdir(where)
+            for relative in ("1", "usr/lib", f"{folder}/usr/lib:usr/lib"):
+                with self.subTest(where=where, relative=relative):
+                    self.assertEqual(as_root.unexpected({**own, "LD_LIBRARY_PATH": relative}),
+                                     ["LD_LIBRARY_PATH"])
         # Said to be another folder: then they are anyone's.
         elsewhere = {**own, "SILUX_APPDIR": "/home/ana/fake",
                      "PYTHONHOME": "/home/ana/fake/usr"}
