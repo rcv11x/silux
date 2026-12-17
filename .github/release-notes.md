@@ -5,10 +5,12 @@ correction of a published version, the same day, takes a fourth number
 («2026.12.8.1»). A big version has a code name: it goes in the title, never
 in the tag («2026.12.17 «Thompson»»), and opens each language's notes as its
 CHANGELOG's heading does, without the day («## 2026.12.17 "Thompson"»). The
-notes of a release: which AppImage to download, and what changes.
-Highlights (only for something big), Improved, Fixed and Known issues, for
-intermediate and advanced users: one short line per change, to the point,
-saying what changes for the user. Naming the part or the case (a sleeping
+notes of a release: which AppImage to download, and everything that changes,
+every line of the version's CHANGELOG entry in both languages, as it says
+it, and not a selection (2026.12.17's are the example). Highlights (only for
+something big), Improved, Fixed and Known issues, for intermediate and
+advanced users: one line per change, to the point, saying what changes for
+the user. Naming the part or the case (a sleeping
 AMD graphics card, a recent Mesa, SATA disks) is fine when it helps someone
 tell whether it affects them; how it's built inside (function, file or
 module names) and figures in the lines are not (a reference, such as the

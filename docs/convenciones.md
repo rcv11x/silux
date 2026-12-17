@@ -252,10 +252,11 @@ esté ahí: la misma lista sale en Ajustes → Acerca de y en el apartado
 «Gracias» de los dos README (`tests/test_thanks.py`). Sin nadie que nombrar,
 la línea no se pone.
 
-Las notas de cada release en GitHub no repiten el CHANGELOG: la tabla de qué
-AppImage descargar y una lista corta de lo que cambia, con el enlace a su
-entrada del CHANGELOG para el resto. Las lee quien va a descargar y quiere
-saber qué archivo y qué trae; las peticiones y las instrucciones para mandar
+Las notas de cada release en GitHub llevan la tabla de qué AppImage descargar
+y la lista completa de lo que cambia: todas las líneas de su entrada del
+CHANGELOG, en los dos idiomas y tal cual, sin elegir unas pocas, como en la
+2026.12.17. Al final, el enlace al CHANGELOG entero. Las lee quien va a
+descargar y quiere saber qué archivo y qué trae; las peticiones y las instrucciones para mandar
 un informe se quedaban ahí, versión tras versión, tapando lo que cambiaba.
 Eso va en el README, que es el mismo para todas.
 
