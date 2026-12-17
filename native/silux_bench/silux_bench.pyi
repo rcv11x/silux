@@ -34,6 +34,11 @@ class Point(TypedDict):
     mhz_min: Optional[float]
     hops: int
     retries: int
+    # Samples the system interrupted, taken again; those still interrupted
+    # after their retakes; and whether the CPU's interrupts were watched.
+    retaken: int
+    disturbed: int
+    interrupts_watched: bool
 
 class Curve(TypedDict):
     points: list[Point]
