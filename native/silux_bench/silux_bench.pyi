@@ -202,7 +202,7 @@ class Render(TypedDict):
 def render_run(
     *,
     seconds: float,
-    cpus: list[Optional[int]],
+    cpus: list[int],
     isa: Optional[str] = None,
     warmup: float = 3.0,
     depth: int = 1,
