@@ -79,7 +79,8 @@ class TestWhatEachCallGives(unittest.TestCase):
         self.assertEqual(set(measured), typed_dict_keys("Bandwidth"))
 
     def test_the_processor_test_and_its_threads(self):
-        render = silux_bench.render_run(seconds=0.05, cpus=[None], warmup=0.0)
+        cpu = silux_bench.allowed_cpus()[0]
+        render = silux_bench.render_run(seconds=0.05, cpus=[cpu], warmup=0.0)
         self.assertEqual(set(render), typed_dict_keys("Render"))
         for thread in render["threads"]:
             self.assertEqual(set(thread), typed_dict_keys("Thread"))
