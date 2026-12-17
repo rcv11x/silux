@@ -896,6 +896,11 @@ def _pause(sources: list[int], seconds: float) -> list[int]:
         return []
 
 
+def _noted(_signum, _frame) -> None:
+    """A signal whose number is already in `_Screen`'s pipe: with no handler
+    it would take its default action, and not be written."""
+
+
 class _Screen:
     """`--watch` on a terminal, as `htop`: a screen of its own, the cursor
     hidden, no echo of what is typed, and the keys and the mouse's wheel to
@@ -914,24 +919,33 @@ class _Screen:
         self._saved = None
         self._woken = None
         self._previous_winch = self._previous_tstp = None
+        self._previous_wakeup = -1
 
     def __enter__(self) -> "_Screen":
         if self.keys is not None:
             self._saved = termios.tcgetattr(self.keys)
         self._take()
         if threading.current_thread() is threading.main_thread():
-            # The signals only write a byte: the wait wakes and redraws.
+            # A signal only writes its number in a pipe; the wait wakes, reads
+            # it and does the rest. Not from a handler: it may come in the
+            # middle of a write to the screen, where another is an error.
+            # And written as the signal arrives (`set_wakeup_fd`): a handler
+            # of Python's would wait, if it came just before the wait began,
+            # until the wait ended.
             self._woken = os.pipe()
             for end in self._woken:
                 os.set_blocking(end, False)
-            self._previous_winch = signal.signal(signal.SIGWINCH, self._resized)
-            self._previous_tstp = signal.signal(signal.SIGTSTP, self._stopped)
+            self._previous_wakeup = signal.set_wakeup_fd(self._woken[1],
+                                                         warn_on_full_buffer=False)
+            self._previous_winch = signal.signal(signal.SIGWINCH, _noted)
+            self._previous_tstp = signal.signal(signal.SIGTSTP, _noted)
         return self
 
     def __exit__(self, *_exc) -> None:
         if self._woken is not None:
             signal.signal(signal.SIGWINCH, self._previous_winch)
             signal.signal(signal.SIGTSTP, self._previous_tstp)
+            signal.set_wakeup_fd(self._previous_wakeup)
             for end in self._woken:
                 os.close(end)
         self._give_back()
@@ -949,22 +963,23 @@ class _Screen:
         self.out.write((MOUSE_OFF if self.keys is not None else "") + SCREEN_OFF)
         self.out.flush()
 
-    def _stopped(self, _signum, _frame) -> None:
+    def _stop(self) -> None:
         """Ctrl+Z: the terminal given back before stopping, as the shell
-        expects it, and taken again on `fg`, redrawn."""
+        expects it, and taken again on `fg`."""
         self._give_back()
         signal.signal(signal.SIGTSTP, signal.SIG_DFL)
         os.kill(os.getpid(), signal.SIGTSTP)
-        # Here again after SIGCONT.
-        signal.signal(signal.SIGTSTP, self._stopped)
+        # Here again after SIGCONT. Ctrl+Z pressed twice was one stop.
+        self._signals()
+        signal.signal(signal.SIGTSTP, _noted)
         self._take()
-        self._resized(None, None)
 
-    def _resized(self, _signum, _frame) -> None:
-        try:
-            os.write(self._woken[1], b"r")
-        except OSError:                             # pragma: no cover
-            pass
+    def _signals(self) -> bytes:
+        """The numbers of the signals that came since the last time."""
+        came = b""
+        while more := _read_some(self._woken[0]):
+            came += more
+        return came
 
     def show(self, text: str) -> None:
         self.text = text
@@ -985,7 +1000,8 @@ class _Screen:
         self.out.flush()
 
     def wait(self, seconds: float) -> bool:
-        """Answer keys and resizes for `seconds`; False when `q` ends it."""
+        """Answer keys, resizes and Ctrl+Z for `seconds`; False when `q`
+        ends it."""
         deadline = time.monotonic() + seconds
         sources = [fd for fd in (self.keys, self._woken and self._woken[0]) if fd is not None]
         while True:
@@ -994,8 +1010,8 @@ class _Screen:
                 return True
             ready = _pause(sources, left)
             if self._woken is not None and self._woken[0] in ready:
-                while _read_some(self._woken[0]):
-                    pass
+                if signal.SIGTSTP in self._signals():
+                    self._stop()
                 self.draw()
             if self.keys is not None and self.keys in ready:
                 pressed = watch_keys(_read_some(self.keys))

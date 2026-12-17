@@ -285,8 +285,20 @@ class Collector:
     def snapshot(self):
         return None
 body = "\\n".join(f"row {chr(65 + n // 26)}{chr(65 + n % 26)}" for n in range(60))
+out = sys.stdout
+if "while-writing" in sys.argv:
+    import io, os, signal
+    class Raw(io.FileIO):
+        pressed = False
+        def write(self, data):
+            # Ctrl+Z in the middle of the first drawing's write.
+            if not self.pressed and b"row AA" in bytes(data):
+                self.pressed = True
+                os.kill(os.getpid(), signal.SIGTSTP)
+            return super().write(data)
+    out = io.TextIOWrapper(io.BufferedWriter(Raw(1, "w", closefd=False)), encoding="utf-8")
 sys.exit(cli.watch(Collector(), cli.Style(enabled=False), 60.0, body=lambda _s: body,
-                   out=sys.stdout, keys=sys.stdin))
+                   out=out, keys=sys.stdin))
 """
 
 
@@ -296,6 +308,15 @@ class TestCtrlZ(unittest.TestCase):
     taken again, redrawn, on `fg`."""
 
     def test_given_back_when_stopped_and_taken_again_when_continued(self):
+        self._stop_and_continue()
+
+    def test_the_same_in_the_middle_of_a_write(self):
+        """It wrote to the screen from the signal's handler: pressed while
+        the screen was being drawn, it ended with «reentrant call inside
+        BufferedWriter» instead of stopping."""
+        self._stop_and_continue("while-writing")
+
+    def _stop_and_continue(self, *args):
         import pathlib
         import subprocess
         import sys
@@ -305,19 +326,21 @@ class TestCtrlZ(unittest.TestCase):
         root = pathlib.Path(__file__).resolve().parent.parent
         # A group of its own in this session: a stop is then a stop, as for
         # a job of a shell (an orphaned group would ignore it).
-        child = subprocess.Popen([sys.executable, "-c", CHILD], cwd=root,
+        child = subprocess.Popen([sys.executable, "-c", CHILD, *args], cwd=root,
                                  stdin=terminal.child, stdout=terminal.child,
                                  stderr=subprocess.PIPE, preexec_fn=os.setpgrp)
         self.addCleanup(child.kill)
         with i18n.speaking("en"):
             status = _("cli.watch.lines").format(first=1, last=19, total=ROWS)
-        terminal.until(status)
-        self.assertFalse(termios.tcgetattr(terminal.child)[3] & termios.ECHO)
-
-        terminal.mark = len(terminal.seen)
-        os.kill(child.pid, signal.SIGTSTP)
+        if not args:
+            terminal.until(status)
+            self.assertFalse(termios.tcgetattr(terminal.child)[3] & termios.ECHO)
+            terminal.mark = len(terminal.seen)
+            os.kill(child.pid, signal.SIGTSTP)
         _pid, waited = os.waitpid(child.pid, os.WUNTRACED)
-        self.assertTrue(os.WIFSTOPPED(waited))
+        if not os.WIFSTOPPED(waited):
+            child.returncode = os.waitstatus_to_exitcode(waited)
+            self.fail(f"it ended instead of stopping:\n{child.stderr.read().decode()}")
         terminal.until(cli.SCREEN_OFF)
         self.assertTrue(termios.tcgetattr(terminal.child)[3] & termios.ECHO,
                         "stopped with the echo off")
