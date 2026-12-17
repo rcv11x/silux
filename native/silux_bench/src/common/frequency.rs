@@ -5,10 +5,11 @@
 //! frequency is half a figure. Two ways to get it, the first that works:
 //!
 //! - Counting the thread's own cycles with a perf counter, user mode only,
-//!   which the usual `perf_event_paranoid` of 2 allows. Cycles over the
-//!   sample's time is the frequency it ran at. Time in the kernel isn't
-//!   counted, so an interrupt makes it read a little low, as it makes the
-//!   sample read slow.
+//!   which the usual `perf_event_paranoid` of 2 allows. Cycles over the time
+//!   the thread ran in the sample is the frequency it ran at; without that
+//!   time, there is no frequency (`Meter::end`). Cycles in the kernel aren't
+//!   counted while its time is, so an interrupt makes it read a little low,
+//!   as it makes the sample read slow.
 //! - What the kernel says the CPU is running at (`scaling_cur_freq`), read
 //!   by the measuring thread as the sample ends.
 

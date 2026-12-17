@@ -10,7 +10,7 @@ pub const HUGE_PAGE: usize = 2 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pages {
-    /// 2 MiB pages: one TLB entry covers 512 lines' worth of 4 KiB pages, so
+    /// 2 MiB pages: one TLB entry covers what 512 pages of 4 KiB would, so
     /// the curve shows the caches rather than page walks.
     Huge,
     /// 4 KiB pages, to see what the TLB adds.

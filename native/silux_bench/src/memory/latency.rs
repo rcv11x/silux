@@ -32,6 +32,8 @@ const WARMUP_MAX_HOPS: u64 = 8 * 1024 * 1024;
 /// Chunk of work between two looks at the cancel flag: about 50 ms at the
 /// slowest, a random swap that misses every cache.
 const SWAPS_PER_CHECK: usize = 1 << 19;
+/// The same for the walk: about 50 ms at the slowest, a hop that misses
+/// every cache.
 const HOPS_PER_CHECK: u64 = 1 << 19;
 /// A core that was idle takes a while to come up to speed, and the first
 /// point would be timed on the way up. Before it, samples are thrown away
@@ -41,9 +43,9 @@ const HOPS_PER_CHECK: u64 = 1 << 19;
 const SETTLE_MIN: usize = 5;
 const SETTLE_MAX: usize = 100;
 const SETTLED_WITHIN: f64 = 0.01;
-/// How many times a sample the system interrupted is taken again. On this
-/// 5800X3D, 88 % of 10 ms samples of a pinned thread had nothing (14
-/// December 2026): three retakes nearly always find a clean one.
+/// How many times a sample the system interrupted is taken again: on a quiet
+/// machine most samples of a pinned thread are clean, and three retakes
+/// nearly always find one.
 const RETAKES: usize = 3;
 
 #[derive(Debug, Clone, Copy)]

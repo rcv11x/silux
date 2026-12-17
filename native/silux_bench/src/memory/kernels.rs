@@ -108,7 +108,7 @@ pub unsafe fn run(
     b: *mut u8,
     len: usize,
 ) -> u64 {
-    // SAFETY: every arm is one of the loops above with the caller's
+    // SAFETY: every arm is one of the loops below with the caller's
     // guarantees, and `check` ruled out a set this processor doesn't run.
     unsafe {
         match (isa, operation, non_temporal) {

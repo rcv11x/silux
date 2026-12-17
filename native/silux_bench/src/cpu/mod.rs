@@ -1,5 +1,5 @@
-//! The processor's own benchmark. For now, the prototype of its renderer:
-//! enough of it to measure what the design rests on.
+//! The processor test: a path tracer whose every unit is checked, run on one
+//! thread per CPU.
 
 pub mod frame;
 pub mod render;
