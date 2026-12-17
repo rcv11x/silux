@@ -1002,6 +1002,22 @@ class TestTheSection(Case):
         self.assertLessEqual(curve.maximumHeight(), 160)
         self.assertEqual(render.rays_tick(47.6e6), "48 M")
 
+    def test_the_lowest_and_the_highest_are_marked_once_their_circles_dont_touch(self):
+        from silux.ui.pages.cputest import RateCurve
+
+        curve = RateCurve(self.palette)
+        self.addCleanup(curve.deleteLater)
+        curve.resize(420, curve.maximumHeight())
+        # As a five-minute test starts: two points beside the axis, whose
+        # circles read as an «8».
+        curve.set_values([17.05e6, 17.32e6], 360.0, 60.0)
+        self.assertEqual(curve.extremes(), (0, 1))
+        self.assertEqual(curve.marks(curve.points()), [])
+        # Further on, both, each on its point.
+        curve.set_values([17.05e6, 17.32e6] + [17.2e6] * 60 + [18.9e6] + [17.2e6] * 60, 360.0, 60.0)
+        points = curve.points()
+        self.assertEqual(curve.marks(points), [points[0], points[62]])
+
     def test_the_mosaic_shrinks_to_fit_and_says_its_clocks_on_one_line(self):
         # Narrow enough that 128 of its largest squares don't fit beside
         # the picture.

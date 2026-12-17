@@ -21,6 +21,7 @@ from typing import NamedTuple, Optional, Sequence
 
 from PySide6.QtCore import (
     QEvent,
+    QLineF,
     QObject,
     QPoint,
     QPointF,
@@ -554,6 +555,10 @@ class RateCurve(QWidget):
     # ends, of the highest.
     FLOOR = 0.8
     CEILING = 1.05
+    # The circles on the lowest and the highest, and how far apart their
+    # centres have to be to be drawn: a diameter and a half, in pixels.
+    EXTREME_RADIUS = 3.0
+    EXTREMES_APART = 3 * EXTREME_RADIUS
 
     # The instant under the pointer, in seconds from the curve's start, or
     # None once it leaves: another curve of the same test marks it too.
@@ -688,6 +693,26 @@ class RateCurve(QWidget):
             return ()
         return (self._values.index(min(self._values)), self._values.index(max(self._values)))
 
+    def points(self) -> list[QPointF]:
+        """Where each value is drawn; none while the curve can't be."""
+        scale, plot = self.scale(), self._plot()
+        if scale is None:
+            return []
+        low, high = scale
+        step = self._step_px(plot)
+        return [QPointF(plot.left() + (i + 1) * step,
+                        plot.bottom() - (value - low) / (high - low) * plot.height())
+                for i, value in enumerate(self._values)]
+
+    def marks(self, points: Sequence[QPointF]) -> list[QPointF]:
+        """Those of `points` marked as the lowest and the highest; none while
+        their circles touch: as a test starts they are one over the other,
+        and read as an «8»."""
+        found = [points[index] for index in self.extremes()]
+        if len(found) == 2 and QLineF(*found).length() < self.EXTREMES_APART:
+            return []
+        return found
+
     def paintEvent(self, event) -> None:  # noqa: N802
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -738,9 +763,7 @@ class RateCurve(QWidget):
                                     line),
                              int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter),
                              tick)
-        step = self._step_px(plot)
-        points = [QPointF(plot.left() + (i + 1) * step, y(value))
-                  for i, value in enumerate(self._values)]
+        points = self.points()
         # A line, with only a breath of the accent under it.
         area = QPainterPath(QPointF(points[0].x(), plot.bottom()))
         for point in points:
@@ -752,8 +775,8 @@ class RateCurve(QWidget):
             path.lineTo(point)
         painter.setPen(QPen(self._p.q("accent"), 2))
         painter.drawPath(path)
-        for index in self.extremes():
-            self._paint_extreme(painter, points[index])
+        for point in self.marks(points):
+            self._paint_extreme(painter, point)
         if self.hover is not None:
             self._paint_reading(painter, plot, points[self.hover])
         painter.end()
@@ -763,10 +786,10 @@ class RateCurve(QWidget):
         read."""
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(self._p.q("surface"))
-        painter.drawEllipse(point, 3.0, 3.0)
+        painter.drawEllipse(point, self.EXTREME_RADIUS, self.EXTREME_RADIUS)
         painter.setPen(QPen(self._p.q("accent", 0.75), 1.2))
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawEllipse(point, 3.0, 3.0)
+        painter.drawEllipse(point, self.EXTREME_RADIUS, self.EXTREME_RADIUS)
 
     def _paint_reading(self, painter: QPainter, plot: QRectF, point: QPointF) -> None:
         """The guide, the point and what it says, as the other charts read
