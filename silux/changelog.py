@@ -22,9 +22,11 @@ FILES = {"es": "CHANGELOG.md", "en": "CHANGELOG.en.md"}
 # one and the five before it.
 RECENT = 6
 # Every version's heading, «## 2026.12.5 (2026-12-04)»: its number and the day
-# it came out. The pruebas' and «Sin publicar» are headings too: each
-# version's notes end at the next heading of any kind.
-_HEADING = re.compile(r"^## (\S+)(?: \((\d{4}-\d{2}-\d{2})\))?.*$", re.MULTILINE)
+# it came out, with a big one's code name between them («Thompson», or
+# "Thompson" in the English file). The pruebas' and «Sin publicar» are
+# headings too: each version's notes end at the next heading of any kind.
+_HEADING = re.compile(r'^## (\S+)(?: [«"][^«»"]+[»"])?(?: \((\d{4}-\d{2}-\d{2})\))?.*$',
+                      re.MULTILINE)
 
 
 @dataclass(frozen=True)

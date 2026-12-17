@@ -35,8 +35,10 @@ class TestTheVersion(unittest.TestCase):
         import pathlib
         changelog = (pathlib.Path(__file__).resolve().parent.parent / "CHANGELOG.md").read_text(
             encoding="utf-8")
-        versions = re.findall(r"^## (\d{4}\.\d{1,2}\.\d{1,2}(?:\.\d+)?)(?: \(|\s*$)", changelog,
+        # With its code name or without: «## 2026.12.17 «Thompson» (…)».
+        versions = re.findall(r"^## (\d{4}\.\d{1,2}\.\d{1,2}(?:\.\d+)?)(?: |$)", changelog,
                               re.MULTILINE)
+        self.assertIn(__version__, versions)
         self.assertEqual(len(versions), len(set(versions)), versions)
 
     def test_shown_as_it_is(self):
@@ -181,7 +183,7 @@ class TestTheVersionIsTheChangelogs(unittest.TestCase):
 
         root = pathlib.Path(__file__).resolve().parent.parent
         for name in ("CHANGELOG.md", "CHANGELOG.en.md"):
-            headings = re.findall(r"(?m)^## (\d{4}\.\d+\.\d+(?:\.\d+)?) \(",
+            headings = re.findall(r'(?m)^## (\d{4}\.\d+\.\d+(?:\.\d+)?)(?: [«"][^«»"]+[»"])? \(',
                                   (root / name).read_text(encoding="utf-8"))
             with self.subTest(changelog=name):
                 self.assertTrue(headings)

@@ -2,8 +2,10 @@
 Silux is a rolling release: publish it as a normal release, not a
 prerelease, with its version as the tag and the title («2026.11.28»). A
 correction of a published version, the same day, takes a fourth number
-(«2026.12.8.1»). The notes of a release: which AppImage to download, and
-what changes.
+(«2026.12.8.1»). A big version has a code name: it goes in the title, never
+in the tag («2026.12.17 «Thompson»»), and opens each language's notes as its
+CHANGELOG's heading does, without the day («## 2026.12.17 "Thompson"»). The
+notes of a release: which AppImage to download, and what changes.
 Highlights (only for something big), Improved, Fixed and Known issues, for
 intermediate and advanced users: one short line per change, to the point,
 saying what changes for the user. Naming the part or the case (a sleeping

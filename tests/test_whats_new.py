@@ -3,6 +3,7 @@ over the window after an update and from the sidebar's version."""
 
 import dataclasses
 import pathlib
+import re
 import unittest
 from unittest import mock
 
@@ -61,6 +62,24 @@ class TestTheChangelog(unittest.TestCase):
         self.assertEqual(days["2026.12.5"], "2026-12-04")
         self.assertEqual(days["2026.12.1"], "2026-12-01")
 
+    def test_the_day_of_a_version_with_a_code_name(self):
+        # Published a day before its number says: without reading past the
+        # name, the day would be the number's.
+        for heading in ("## 2026.12.5 «Thompson» (2026-12-04)",
+                        '## 2026.12.5 "Torres Quevedo" (2026-12-04)'):
+            with self.subTest(heading=heading):
+                entry, = changelog.parse(f"{heading}\n\n- Uno\n")
+                self.assertEqual((entry.version, entry.day.isoformat(), entry.body),
+                                 ("2026.12.5", "2026-12-04", "- Uno"))
+
+    def test_a_code_name_is_the_same_in_both_languages_and_never_used_twice(self):
+        names = {language: re.findall(r'(?m)^## (\S+) [«"]([^«»"]+)[»"] \(',
+                                      (ROOT / name).read_text(encoding="utf-8"))
+                 for language, name in changelog.FILES.items()}
+        self.assertEqual(names["es"], names["en"])
+        used = [name for _version, name in names["es"]]
+        self.assertEqual(len(used), len(set(used)), used)
+
     def test_a_version_s_notes_end_at_the_next_heading_of_any_kind(self):
         last = changelog.parse(TEXT)[-1]
         self.assertEqual(last.body, "- Sin fecha en su título")
@@ -92,7 +111,8 @@ class TestTheChangelog(unittest.TestCase):
             text = (ROOT / name).read_text(encoding="utf-8")
             for entry in changelog.parse(text):
                 with self.subTest(file=name, version=entry.version):
-                    self.assertIn(f"## {entry.version} ({entry.day.isoformat()})", text)
+                    self.assertRegex(text, rf"(?m)^## {re.escape(entry.version)}"
+                                           rf'(?: [«"][^«»"]+[»"])? \({entry.day.isoformat()}\)$')
         # This version's own entry, once it is published.
         if f"## {__version__}" in (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"):
             self.assertEqual(spanish[0].version, __version__)

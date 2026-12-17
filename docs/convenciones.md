@@ -213,8 +213,15 @@ directamente. Las anteriores leen solo tres números: se saltan la
 corrección, ofrecen la versión que corrige y, desde ella, la corrección
 (`tests/test_rolling_release.py`).
 
+Una versión gorda lleva además un nombre en clave, de un pionero de la
+informática o de una figura de la mitología, nunca de un personaje con
+derechos: `## 2026.12.17 «Thompson» (2026-12-17)`, y con comillas "" en
+`CHANGELOG.en.md`. Va también en el título de la release y en sus notas, pero
+no en la etiqueta ni en `__version__`. Ningún nombre se repite, y hay un test
+que lo vigila.
+
 Se publica como release normal, no *prerelease*, con la versión como
-etiqueta (sin «v») y como título: así sale como «Latest» en GitHub y la encuentran las
+etiqueta (sin «v») y como título, con el nombre en clave si lo tiene: así sale como «Latest» en GitHub y la encuentran las
 copias de las pruebas, en cualquier canal (`docs/arquitectura.md`).
 
 Las AppImage que se suben son las del CI del commit de publicar, y antes de
