@@ -7,8 +7,8 @@ use crate::disk::histogram::Histogram;
 pub const SAMPLE_NS: u64 = 250_000_000;
 
 /// The next time a sample is due after one taken at `now`: the first mark of
-/// the quarter seconds still ahead. Late, adding one quarter took a second
-/// sample at once, and a stretch of no time made a speed of nothing.
+/// the quarter seconds still ahead of `now`, so a late sample never makes two
+/// in a row nor a stretch of no time.
 pub fn next_sample(due_ns: u64, now_ns: u64) -> u64 {
     due_ns + SAMPLE_NS * ((now_ns.saturating_sub(due_ns)) / SAMPLE_NS + 1)
 }

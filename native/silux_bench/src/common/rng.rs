@@ -1,7 +1,8 @@
 //! A small, seedable random generator: SplitMix64.
 //!
-//! The cycle only needs addresses the prefetcher can't guess, not
-//! cryptographic quality, and a fixed seed makes two runs walk the same path.
+//! Addresses the prefetcher can't guess, the blocks of a disk test, the data
+//! of its buffers and a renderer's samples: none needs cryptographic quality,
+//! and a fixed seed repeats them.
 
 pub struct Rng {
     state: u64,

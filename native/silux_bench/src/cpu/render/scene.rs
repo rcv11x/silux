@@ -1,10 +1,13 @@
-//! The prototype's scene, made by code: a few exact spheres, one of them
-//! glass, and a tree of triangles around them.
+//! What a scene is made of, for every scene: its `Scene`, `Camera`,
+//! `Material` and `Mesh`. The processor test renders the one in `emblem`.
+//!
+//! Also the small scene the renderer is tested with (`prototype`), made by
+//! code: a few exact spheres, one of them glass, and a tree of triangles
+//! around them. `detail` only changes how finely the small balls are cut:
+//! the picture stays the same and the tree grows fourfold with each step.
 //!
 //! Everything comes from formulas and a fixed seed, with this module's own
-//! sine and cosine, so the scene has the same bits on every machine. `detail`
-//! only changes how finely the small balls are cut: the picture stays the
-//! same and the tree grows fourfold with each step.
+//! sine and cosine, so a scene has the same bits on every machine.
 
 pub mod emblem;
 

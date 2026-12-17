@@ -1,4 +1,5 @@
-//! A development tool for the renderer prototype: it renders, compares the
+//! The renderer's development tool: it makes the table the processor test
+//! checks every unit against (`cpu/render/table.rs`), renders, compares the
 //! kernels bit by bit, times a run and writes a picture to look at. It is
 //! not part of the Python module and nothing ships it.
 //!
