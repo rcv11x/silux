@@ -14,7 +14,7 @@ be checked goes in, and whatever is refused says why:
   mode, turbo off, a virtual machine, part of the processor or other
   programs. At its temperature or power limit it goes in, and the table
   keeps that warning;
-- against the table the reference machine was measured with;
+- against the table and with the engine the reference machine was measured with;
 - a score that matches its rays per second, as the reference's do.
 """
 
@@ -30,7 +30,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from silux import annex, cpu_ranking, cputest  # noqa: E402
+from silux import annex, cpu_ranking, cputest, updates  # noqa: E402
 from silux.providers import dmi  # noqa: E402
 
 LANG = ROOT / "silux" / "db" / "lang"
@@ -45,6 +45,8 @@ _CHASSIS = re.compile(r"^file chassis_type = (\d+)\s*$", re.MULTILINE)
 # What the reports up to 2026.12.7 call the other programs' row.
 OLD_BACKGROUND_ROWS = ("Carga de fondo (media · pico)", "Background load (mean · peak)")
 _PERCENT = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*%")
+# The last Silux whose report has no row for the engine's version.
+LAST_WITHOUT_ENGINE = "2026.12.17"
 
 
 def _words(key: str) -> set[str]:
@@ -85,7 +87,8 @@ def columns(lines: list[str]) -> dict[str, dict[str, str]]:
                 ("machine", "report.cputest.row.machine"),
                 ("silux", "report.cputest.row.silux"), ("date", "report.cputest.row.date"),
                 ("warnings", "report.cputest.row.warnings"),
-                ("background", "report.cputest.row.background"))
+                ("background", "report.cputest.row.background"),
+                ("own", "report.cputest.row.own"))
                for name in _words(key)}
     by_name.update({name: "background" for name in OLD_BACKGROUND_ROWS})
     found: dict[str, dict[str, str]] = {kind: {} for kind in threads.values()}
@@ -128,8 +131,14 @@ def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
         if "busy" in kept_out:
             why.append(f"other programs took {background} % of the machine "
                        f"(at most {cputest.RANKED_BUSY_PCT} %)")
-        # A report from before the engine had a version has no row for it.
+        # A report from before the engine had a version has no row for it. If
+        # a later Silux measured, the report was written after going back to
+        # an older one, which doesn't know the engine it scores.
         engine = values.get("engine", str(cputest.FIRST_ENGINE))
+        measured_by = updates.version_order(values.get("silux", ""))
+        if ("engine" not in values and measured_by is not None
+                and measured_by > updates.version_order(LAST_WITHOUT_ENGINE)):
+            why.append(f"measured by {values['silux']}, and the report doesn't say its engine")
         if not engine.isdecimal():
             why.append(f"engine version {engine!r} isn't a number")
             engine = "0"
@@ -152,6 +161,7 @@ def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
         day = _DAY.search(values.get("date", ""))
         if day is None:
             why.append(f"no date in {values.get('date')!r}")
+        own = _PERCENT.match(values.get("own", ""))
         if why:
             refused.append(f"{threads}: " + "; ".join(why))
             continue
@@ -160,7 +170,7 @@ def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
             rays_per_s=round(rays), table=values["table"], version=values.get("silux", ""),
             day=datetime.date(int(day[3]), int(day[2]), int(day[1])).isoformat(),
             background_pct=background, laptop=laptop, warnings=warnings,
-            engine_version=int(engine)))
+            engine_version=int(engine), silux_pct=float(own[1]) if own else None))
     if not found and not refused:
         refused.append("no processor test in the report")
     return found, refused

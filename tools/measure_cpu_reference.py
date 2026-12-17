@@ -11,9 +11,9 @@ Each run is the standard test as anyone runs it: a minute warming up and
 five counted, every thread and then one, one after the other. The figure
 kept for each is the median of its runs, with the clock each ran at.
 
-A score is the result's rate over the reference's for the same table and
-threads, so the reference is measured once for each table: a new table has
-no score until it is measured again, and the tables measured before stay.
+A score is the result's rate over the reference's for the same table, engine
+version and threads, so the reference is measured once for each of them: a
+new one has no score until it is measured, and those from before stay.
 Writing changes everyone's score, which is why it refuses what doesn't
 measure the machine as it is: a run something took from (other programs,
 power saving, throttling, its sensor's high limit, a virtual machine) is
@@ -62,8 +62,12 @@ def refused(result: cputest.Result, max_background: float = MAX_BACKGROUND_PCT) 
     warnings = cputest.warnings_after(result)
     if warnings:
         return ", ".join(warnings)
-    if result.background_pct is None or result.background_pct > max_background:
-        return f"other programs took {result.background_pct} % of the machine"
+    # This tool's own share too: every score is set against these runs,
+    # whoever took from them.
+    if (result.background_pct is None
+            or result.background_pct + (result.silux_pct or 0.0) > max_background):
+        return (f"other programs took {result.background_pct} % of the machine, "
+                f"and Silux {result.silux_pct} %")
     return None
 
 
@@ -86,7 +90,7 @@ def run_record(result: cputest.Result) -> dict:
             "ghz": None if mhz is None else round(mhz / 1000, 3),
             "temperature_start_c": result.temperature_start_c,
             "temperature_peak_c": result.temperature_peak_c,
-            "background_pct": result.background_pct,
+            "background_pct": result.background_pct, "silux_pct": result.silux_pct,
             "when": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(result.timestamp))}
 
 
@@ -140,7 +144,7 @@ def describe(result: cputest.Result) -> str:
     ghz = "?" if mhz is None else f"{mhz / 1000:.2f}"
     return (f"{result.rate / 1e6:9.2f} M work/s  {result.rays_per_s / 1e6:6.2f} M rays/s  "
             f"{ghz} GHz  {result.temperature_start_c}→{result.temperature_peak_c} °C  "
-            f"background {result.background_pct} %")
+            f"background {result.background_pct} %  Silux {result.silux_pct} %")
 
 
 def main() -> int:

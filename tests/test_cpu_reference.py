@@ -41,7 +41,11 @@ class TestWhatIsKept(unittest.TestCase):
     def test_a_run_at_rest_is_kept_and_one_something_took_from_isnt(self):
         refused = tool().refused
         self.assertIsNone(refused(run("all", 2.16e9)))
+        self.assertIsNone(refused(run("all", 2.16e9, silux_pct=1.4)))
+        self.assertEqual(tool().run_record(run("all", 2.16e9, silux_pct=1.4))["silux_pct"], 1.4)
         for changes in ({"background_pct": 3.5}, {"background_pct": None},
+                        # 0.6 of the others and this of Silux's, past the 2.
+                        {"silux_pct": 1.5},
                         {"energy_preference": "power"}, {"throttled": True},
                         {"turbo": False}, {"temperature_peak_c": 92.0},
                         {"virtual": "kvm"}, {"reason": "cancelled"}):

@@ -14,7 +14,7 @@ import statistics
 from dataclasses import dataclass
 from typing import NamedTuple, Optional, Sequence
 
-from .cputest import FIRST_ENGINE, scale_of
+from .cputest import FIRST_ENGINE, reference_scales, scale_of
 from .model import short_brand
 
 TABLE = pathlib.Path(__file__).resolve().parent / "db" / "cpu_ranking.json"
@@ -43,6 +43,9 @@ class Entry:
     warnings: tuple[str, ...] = ()
     # The version of the engine that measured (`cputest.Result`).
     engine_version: int = FIRST_ENGINE
+    # What the Silux that started it took meanwhile, in percent; None where
+    # the report didn't tell it apart from other programs.
+    silux_pct: Optional[float] = None
 
     @property
     def scale(self) -> Optional[str]:
@@ -86,7 +89,9 @@ def load(path: Optional[pathlib.Path] = None) -> list[Entry]:
                                  laptop=(bool(item["laptop"])
                                          if item.get("laptop") is not None else None),
                                  warnings=tuple(map(str, item.get("warnings") or ())),
-                                 engine_version=int(item.get("engine_version", FIRST_ENGINE))))
+                                 engine_version=int(item.get("engine_version", FIRST_ENGINE)),
+                                 silux_pct=(float(item["silux_pct"])
+                                            if item.get("silux_pct") is not None else None)))
         except (KeyError, TypeError, ValueError):
             continue
     return entries
@@ -97,6 +102,15 @@ def save(entries: Sequence[Entry], path: Optional[pathlib.Path] = None) -> None:
     (path or TABLE).write_text(json.dumps({"format": FORMAT,
                                 "entries": [entry.__dict__ for entry in ordered]},
                                indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def default_scale(entries: Sequence[Entry], threads: str) -> Optional[str]:
+    """The scale to show where this machine has no comparable test: the
+    newest with enough processors, so a new engine doesn't empty the
+    comparison until people have sent theirs; without any, the newest."""
+    scales = reference_scales()
+    return next((scale for scale in reversed(scales) if rows(entries, threads, scale)),
+                scales[-1] if scales else None)
 
 
 def rows(entries: Sequence[Entry], threads: str, scale: Optional[str],

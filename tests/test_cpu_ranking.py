@@ -8,6 +8,7 @@ import json
 import pathlib
 import tempfile
 import unittest
+from unittest import mock
 
 from silux import annex, cpu_ranking, cputest, render, report
 from silux.i18n import _
@@ -106,6 +107,19 @@ class TestTheRows(unittest.TestCase):
         rows = cpu_ranking.rows(FIVE + second, "all", cputest.scale_of(TABLE, 2))
         self.assertEqual([row.tests for row in rows], [1] * 5)
 
+    def test_a_new_engine_doesnt_empty_the_comparison(self):
+        """Until enough people send theirs, the newest scale with enough
+        processors is the one that shows."""
+        second = cputest.scale_of(TABLE, 2)
+        theirs = [dataclasses.replace(test, engine_version=2) for test in FIVE]
+        with mock.patch.object(cpu_ranking, "reference_scales", return_value=(TABLE, second)):
+            for entries, shown in ((FIVE, TABLE), (FIVE + theirs[:4], TABLE),
+                                   (FIVE + theirs, second), ([], second)):
+                with self.subTest(entries=len(entries)):
+                    self.assertEqual(cpu_ranking.default_scale(entries, "all"), shown)
+        with mock.patch.object(cpu_ranking, "reference_scales", return_value=()):
+            self.assertIsNone(cpu_ranking.default_scale(FIVE, "all"))
+
     def test_the_table_comes_back_as_it_was_saved(self):
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "table.json"
@@ -189,11 +203,33 @@ class TestAddingAReport(unittest.TestCase):
         self.assertEqual(tool.entries(before)[0][0].engine_version, cputest.FIRST_ENGINE)
         # An engine the reference wasn't measured with, or a cell that says
         # none, stays out.
-        for said in ("2", "—", "one"):
+        for said in ("999", "—", "one"):
             with self.subTest(said=said):
                 found, refused = tool.entries(clean.replace(f"| {row} | 1 |", f"| {row} | {said} |"))
                 self.assertEqual(found, [])
                 self.assertIn("engine", refused[0])
+        # Measured by a Silux that says its engine, in a report that doesn't:
+        # written after going back to an older one.
+        self.assertIsNotNone(tool.updates.version_order(tool.LAST_WITHOUT_ENGINE))
+        for measured_by, goes_in in ((tool.LAST_WITHOUT_ENGINE, True), ("2026.12.17.1", False),
+                                     ("2027.1.4", False)):
+            with self.subTest(measured_by=measured_by):
+                later = before.replace("| 2026.12.5 |", f"| {measured_by} |")
+                self.assertIn(measured_by, later)
+                found, refused = tool.entries(later)
+                self.assertEqual(bool(found), goes_in, refused)
+
+    def test_it_goes_in_with_what_silux_took(self):
+        for share in (None, 0.3, 4.7):
+            with self.subTest(share=share):
+                found, refused = tool.entries(self.report(
+                    dataclasses.replace(self.result, silux_pct=share)))
+                self.assertEqual(refused, [])
+                self.assertEqual(found[0].silux_pct, share)
+                with tempfile.TemporaryDirectory() as folder:
+                    path = pathlib.Path(folder) / "table.json"
+                    cpu_ranking.save(found, path)
+                    self.assertEqual(cpu_ranking.load(path), found)
 
     def test_without_its_annex_it_isnt_a_full_report(self):
         found, refused = tool.entries(self.report(with_annex=False))

@@ -2156,7 +2156,7 @@
   "report.cputest.row.isa": "Instructions",
   "report.cputest.row.limits": "Declared limits",
   "report.cputest.row.machine": "Processor",
-  "report.cputest.row.own": "Silux while it measured (mean)",
+  "report.cputest.row.own": "Silux's own use (mean)",
   "report.cputest.row.profile": "Power profile (platform_profile)",
   "report.cputest.row.rays": "Rays per second",
   "report.cputest.row.score": "Score",

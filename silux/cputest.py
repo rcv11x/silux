@@ -869,8 +869,12 @@ def _times(silux: int) -> Optional[Reading]:
 
 def _jiffies_of(pid: int) -> Optional[int]:
     """The processor time of every thread of a process, in jiffies, without
-    its children's (proc_pid_stat(5), utime and stime); None if it is gone."""
+    its children's (proc_pid_stat(5), utime and stime); None if it is gone,
+    or if /proc is another PID namespace's, where that number is someone
+    else (a sandbox that doesn't mount its own)."""
     try:
+        if os.readlink("/proc/self") != str(os.getpid()):
+            return None
         with open(f"/proc/{pid}/stat", encoding="utf-8", errors="replace") as handle:
             # The name goes in parentheses and can have its own, and spaces.
             fields = handle.read().rpartition(")")[2].split()

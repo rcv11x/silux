@@ -2149,22 +2149,21 @@ class CpuTestSection(QWidget):
         """Other processors' standard tests with every thread, this
         machine's latest comparable one among them. While the table has too
         few processors, when it will come and the report that fills it."""
-        # The scale of this machine's latest tests; without any, the one the
-        # reference was measured on last, which is this Silux's.
-        scales = cputest.reference_scales()
-        scale = next((result.scale for result in results if result.scale in scales),
-                     scales[-1] if scales else None)
+        # On the scale of this machine's latest comparable test: a quick one
+        # made later isn't set beside anyone's, and doesn't choose.
+        entries = cpu_ranking.load()
         latest = cputest.latest_comparable(results, cputest.ALL)
+        scale = (cpu_ranking.default_scale(entries, cputest.ALL) if latest is None
+                 else latest.scale)
         mine = mine_day = None
-        if latest is not None and latest.scale == scale:
+        if latest is not None:
             mine = (latest.brand or _("cputest.ranking.this"), cputest.score(latest))
             # The day as a report dates it, to know the table's entry that
             # came from this very test.
             mine_day = time.strftime("%Y-%m-%d", time.localtime(latest.timestamp))
         rows = [(render.cpu_short_name(row.brand), row.score, row.mine, row.laptop,
                  render.cpu_ranking_in_table(row.table_score, row.table_tests))
-                for row in cpu_ranking.rows(cpu_ranking.load(), cputest.ALL, scale, mine,
-                                            mine_day)]
+                for row in cpu_ranking.rows(entries, cputest.ALL, scale, mine, mine_day)]
         self._has_ranking = bool(rows)
         self.ranking.set_rows(rows)
         self.ranking.setVisible(self._has_ranking)

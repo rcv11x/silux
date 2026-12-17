@@ -136,9 +136,10 @@ class TestTheResult(unittest.TestCase):
                 answer["engine_version"] = engine
             return self._run(cputest.childrun.Outcome(answer=answer))
 
-        first, second = by(1), by(2)
-        self.assertEqual(second.engine_version, 2)
-        self.assertTrue(second.comparable_with(by(2)))
+        # An engine no reference will be measured with.
+        first, second = by(1), by(999)
+        self.assertEqual(second.engine_version, 999)
+        self.assertTrue(second.comparable_with(by(999)))
         self.assertFalse(first.comparable_with(second))
         self.assertFalse(second.comparable_with(first))
         # One saved before there were versions is the first engine's.
@@ -245,8 +246,8 @@ class TestTheLoadOfOthers(unittest.TestCase):
 
     def test_the_window_that_watches_isnt_another_program(self):
         """On a machine with two threads, at 200 jiffies a second, a window
-        that takes 9 a second was 4.5 % of «other programs», over the 3 %
-        that lets a test in the comparison: none run from the window could."""
+        that takes 9 a second is 4.5 % of it: as «other programs» it alone is
+        over the 3 % a test is let in the comparison with."""
         readings = [(0.0, 0, 0, 0, 500), (1.0, 200, 0, 190, 509), (2.0, 400, 0, 380, 518)]
         load = self._load(*readings, readings[-1], readings[-1])
         load.take()
@@ -276,6 +277,11 @@ class TestTheLoadOfOthers(unittest.TestCase):
             other.stdin.close()
             other.wait()
         self.assertIsNone(cputest._jiffies_of(other.pid))
+        # In a sandbox with its own PIDs and the outside's /proc, the parent's
+        # number is someone else's there.
+        self.assertIsNotNone(cputest._jiffies_of(os.getpid()))
+        with mock.patch.object(cputest.os, "readlink", return_value="1"):
+            self.assertIsNone(cputest._jiffies_of(os.getpid()))
         with mock.patch.object(cputest, "_jiffies_of", return_value=1234) as asked:
             cputest.Load()
         asked.assert_called_once_with(os.getppid())

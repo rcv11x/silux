@@ -2156,7 +2156,7 @@
   "report.cputest.row.isa": "Instrucciones",
   "report.cputest.row.limits": "Límites declarados",
   "report.cputest.row.machine": "Procesador",
-  "report.cputest.row.own": "Silux mientras medía (media)",
+  "report.cputest.row.own": "Lo que usó Silux (media)",
   "report.cputest.row.profile": "Perfil de energía (platform_profile)",
   "report.cputest.row.rays": "Rayos por segundo",
   "report.cputest.row.score": "Puntuación",

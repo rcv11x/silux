@@ -1372,12 +1372,13 @@ class TestTheSection(Case):
         rate = cputest._reference()["tables"][scale]["all"]
         second = cputest.Result(timestamp=time.time(), threads_asked="all",
                                 seconds_asked=cputest.STANDARD_S, rate=rate, rays_per_s=5.0e7,
-                                logical=16, table=scale, engine_version=2,
+                                logical=16, table=scale, engine_version=999,
                                 brand="A processor of its own", background_pct=0.9)
-        for result, shown in ((second, False),
-                              (dataclasses.replace(second, engine_version=1), True)):
-            with self.subTest(engine=result.engine_version):
-                cputest.save_history([result])
+        first = dataclasses.replace(second, engine_version=1, timestamp=second.timestamp - 60)
+        # And a later one that isn't comparable doesn't empty it.
+        for results, shown in (([second], False), ([first], True), ([second, first], True)):
+            with self.subTest(engines=[result.engine_version for result in results]):
+                cputest.save_history(results)
                 section = self.section()
                 self.assertTrue(section.ranking._rows)
                 self.assertEqual(any(row[2] for row in section.ranking._rows), shown)
