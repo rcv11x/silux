@@ -693,7 +693,7 @@ fn alignment(file: &File) -> Result<Align> {
     }
     // Answered, and with zeros: this file can't be read or written directly.
     if found.dio_mem_align == 0 || found.dio_offset_align == 0 {
-        return Err(Error::NoDirect { errno: None });
+        return Err(Error::NoDirectDeclared);
     }
     Ok(Align {
         // A page is a multiple of whatever smaller it asks for.
@@ -765,7 +765,12 @@ pub(crate) mod testing {
         pub fn target(&self, bytes: u64) -> Option<Target> {
             match Target::create(&self.0, bytes) {
                 Ok(target) => Some(target),
-                Err(error @ (Error::NoDirect { .. } | Error::InMemory | Error::NoSpace { .. })) => {
+                Err(
+                    error @ (Error::NoDirect { .. }
+                    | Error::NoDirectDeclared
+                    | Error::InMemory
+                    | Error::NoSpace { .. }),
+                ) => {
                     eprintln!("not tested here: {error}");
                     None
                 }
