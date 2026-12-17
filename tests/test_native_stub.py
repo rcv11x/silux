@@ -60,5 +60,30 @@ class TestTheStub(unittest.TestCase):
         self.assertEqual(exported - declared, set())
 
 
+@unittest.skipIf(silux_bench is None, "silux_bench isn't built")
+class TestWhatEachCallGives(unittest.TestCase):
+    """Each call's keys, the stub's: a point of the latency curve had three
+    the stub didn't list (retaken, disturbed, interrupts_watched). Each
+    measured as little as it can."""
+
+    def test_the_latency_curve_and_its_points(self):
+        curve = silux_bench.latency_curve([16 * 1024], huge_pages=False, repetitions=1)
+        self.assertEqual(set(curve), typed_dict_keys("Curve"))
+        for point in curve["points"]:
+            self.assertEqual(set(point), typed_dict_keys("Point"))
+
+    def test_the_bandwidth(self):
+        cpu = silux_bench.allowed_cpus()[0]
+        measured = silux_bench.memory_bandwidth("read", bytes=64 * 1024, cpus=[cpu],
+                                                repetitions=1)
+        self.assertEqual(set(measured), typed_dict_keys("Bandwidth"))
+
+    def test_the_processor_test_and_its_threads(self):
+        render = silux_bench.render_run(seconds=0.05, cpus=[None], warmup=0.0)
+        self.assertEqual(set(render), typed_dict_keys("Render"))
+        for thread in render["threads"]:
+            self.assertEqual(set(thread), typed_dict_keys("Thread"))
+
+
 if __name__ == "__main__":
     unittest.main()
