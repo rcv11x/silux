@@ -17,6 +17,7 @@ versions in Spanish.
 
 - CPU test: as it starts, there's no longer a sort of "8" beside the curve's axis. It was the marks for the lowest and highest points, one on top of the other
 - Updating replaces only Silux's own AppImage, and the real file if you open it through a link. From the terminal of another program that was an AppImage too, a Silux run from source could have replaced that program
+- Terminal: under "Missing data, and why", each missing item now has its name ("Core power", "Memory traffic"…), and long texts no longer break in the middle of a word
 
 ## 2026.12.17 "Thompson" (2026-12-17)
 

@@ -25,6 +25,7 @@ que hace falta.
 
 - Prueba de CPU: al empezar ya no sale una especie de «8» junto al eje de la curva. Eran las marcas del mínimo y del máximo, una encima de la otra
 - Actualizar sustituye solo el AppImage de Silux, y el archivo de verdad si lo abres con un enlace. Desde la terminal de otro programa que también fuera un AppImage, un Silux abierto desde el código podía sustituir a ese programa
+- Terminal: en «Missing data, and why», cada dato que falta sale con su nombre («Core power», «Memory traffic»…), y los textos largos ya no se cortan a mitad de palabra
 
 ## 2026.12.17 «Thompson» (2026-12-17)
 
