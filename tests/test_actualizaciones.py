@@ -160,22 +160,59 @@ class TestQueCopiaEs(unittest.TestCase):
     def test_desde_el_codigo_no_se_sustituye_nada(self):
         self.assertIsNone(updates.replaceable_path({}))
 
+    def appimage(self, name="silux.AppImage", head=b"\x7fELF\x02\x01\x01\x00AI\x02") -> pathlib.Path:
+        """A file with an AppImage's header, in a folder of its own."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = pathlib.Path(os.path.realpath(folder.name)) / name
+        path.write_bytes(head + b"\x00" * 64)
+        return path
+
+    @staticmethod
+    def env(appimage, mounted=ROOT) -> dict:
+        """As the runtime and the AppRun leave it, with the code that runs
+        (this repository's) in the folder `mounted`."""
+        return {"APPIMAGE": str(appimage), "APPDIR": str(mounted), "SILUX_APPDIR": str(mounted)}
+
     def test_un_appimage_en_una_carpeta_propia_si(self):
-        with tempfile.TemporaryDirectory() as carpeta:
-            archivo = pathlib.Path(carpeta) / "silux.AppImage"
-            archivo.write_bytes(b"x")
-            self.assertEqual(updates.replaceable_path({"APPIMAGE": str(archivo)}), archivo)
+        archivo = self.appimage()
+        self.assertEqual(updates.replaceable_path(self.env(archivo)), archivo)
 
     @unittest.skipIf(os.geteuid() == 0, "root escribe en cualquier carpeta")
     def test_una_carpeta_que_no_se_puede_escribir_solo_avisa(self):
-        with tempfile.TemporaryDirectory() as carpeta:
-            archivo = pathlib.Path(carpeta) / "silux.AppImage"
-            archivo.write_bytes(b"x")
-            os.chmod(carpeta, 0o555)
-            try:
-                self.assertIsNone(updates.replaceable_path({"APPIMAGE": str(archivo)}))
-            finally:
-                os.chmod(carpeta, 0o755)
+        archivo = self.appimage()
+        os.chmod(archivo.parent, 0o555)
+        self.addCleanup(os.chmod, archivo.parent, 0o755)
+        self.assertIsNone(updates.replaceable_path(self.env(archivo)))
+        # It is Silux's own all the same: what's said is the folder's reason.
+        self.assertEqual(updates.own_appimage(self.env(archivo)), archivo)
+
+    def test_through_a_link_it_is_the_file_itself(self):
+        archivo = self.appimage()
+        link = self.appimage("elsewhere").parent / "silux"
+        link.symlink_to(archivo)
+        self.assertEqual(updates.replaceable_path(self.env(link)), archivo)
+
+    def test_another_program_s_appimage_is_never_replaced(self):
+        """`$APPIMAGE` is inherited: from the terminal of an editor that is
+        an AppImage, it is the editor's, and updating would have put Silux
+        in its place."""
+        editor = self.appimage("editor.AppImage")
+        mounted = editor.parent / ".mount_editor"
+        mounted.mkdir()
+        inherited = {"APPIMAGE": str(editor), "APPDIR": str(mounted)}
+        # From source, and from Silux's AppImage extracted: its AppRun says
+        # its own folder.
+        self.assertIsNone(updates.replaceable_path(inherited))
+        self.assertIsNone(updates.replaceable_path({**inherited, "SILUX_APPDIR": str(ROOT)}))
+        # From source, under a Silux AppImage.
+        self.assertIsNone(updates.replaceable_path(self.env(editor, mounted)))
+
+    def test_what_isnt_an_appimage_isnt_replaced(self):
+        for head in (b"", b"x", b"#!/bin/sh\nexit 0\n", b"\x7fELF\x02\x01\x01\x00\x00\x00\x00"):
+            with self.subTest(head=head):
+                self.assertIsNone(updates.replaceable_path(self.env(self.appimage(head=head))))
+        self.assertIsNone(updates.replaceable_path(self.env("/nowhere/silux.AppImage")))
 
 
 class TestNotTheApi(unittest.TestCase):

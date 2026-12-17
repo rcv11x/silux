@@ -1762,7 +1762,7 @@ class MainWindow(QMainWindow):
         if updates.replaceable_path() is not None:
             runs = "appimage"
         else:
-            runs = "readonly" if os.environ.get("APPIMAGE") else "source"
+            runs = "readonly" if updates.own_appimage() is not None else "source"
         return UpdateCheck(at_start=self.prefs.check_updates, runs=runs, **self._last_check)
 
     def _pintar_version_nueva(self) -> None:
@@ -1800,7 +1800,7 @@ class MainWindow(QMainWindow):
             return
         ruta = updates.replaceable_path()
         if ruta is None:
-            motivo = (_("updates.reason.readonly") if os.environ.get("APPIMAGE")
+            motivo = (_("updates.reason.readonly") if updates.own_appimage() is not None
                       else _("updates.reason.source"))
             QMessageBox.information(self, _("settings.group.updates"),
                                     _("updates.manual").format(motivo=motivo, url=nueva.url))

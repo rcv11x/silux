@@ -175,20 +175,52 @@ def normal_would_run(build: Optional[str] = None) -> bool:
     return asset_name(build) == COMPAT and guarda.has_x86_64_v2() is True
 
 
+def own_appimage(environ: Optional[Mapping[str, str]] = None) -> Optional[pathlib.Path]:
+    """The AppImage this code runs from, its real path; None from source.
+
+    `$APPIMAGE` alone doesn't say it, as every child inherits it: in the
+    terminal of an editor that is an AppImage, it is the editor's. This code
+    has to be inside the folder its AppRun names (`SILUX_APPDIR`), and that
+    folder be the one the runtime mounted along with `$APPIMAGE` (`APPDIR`):
+    extracted and run from that same terminal, Silux has its own AppRun and
+    still the editor's `$APPIMAGE`.
+    """
+    env = os.environ if environ is None else environ
+    path, folder = env.get("APPIMAGE"), env.get("SILUX_APPDIR")
+    if not path or not folder:
+        return None
+    root = pathlib.Path(os.path.realpath(folder))
+    if not pathlib.Path(os.path.realpath(__file__)).is_relative_to(root):
+        return None
+    if env.get("APPDIR") and os.path.realpath(env["APPDIR"]) != str(root):
+        return None
+    appimage = pathlib.Path(os.path.realpath(path))
+    return appimage if _is_appimage(appimage) else None
+
+
+def _is_appimage(path: pathlib.Path) -> bool:
+    """Whether the file says it is one: an ELF with the mark of a type 2
+    AppImage («AI» and a 2) in its header's padding, from byte 8, as the
+    AppImage specification has it."""
+    try:
+        with open(path, "rb") as file:
+            head = file.read(11)
+    except OSError:
+        return False
+    return head[:4] == b"\x7fELF" and head[8:] == b"AI\x02"
+
+
 def replaceable_path(environ: Optional[Mapping[str, str]] = None) -> Optional[pathlib.Path]:
     """The AppImage that can be replaced, or None if all that's left is to
     tell.
 
-    None from source (no `$APPIMAGE`) and when its folder isn't writable: the
-    temporary file goes next to it, and `os.replace` needs to write to the
-    folder, not the file.
+    None from source and when its folder isn't writable: the temporary file
+    goes next to it, and `os.replace` needs to write to the folder, not the
+    file. Its real path, not a link to it: replacing the link would leave
+    the AppImage itself as it was.
     """
-    env = os.environ if environ is None else environ
-    path = env.get("APPIMAGE")
-    if not path:
-        return None
-    appimage = pathlib.Path(path)
-    if not appimage.is_file() or not os.access(appimage.parent, os.W_OK | os.X_OK):
+    appimage = own_appimage(environ)
+    if appimage is None or not os.access(appimage.parent, os.W_OK | os.X_OK):
         return None
     return appimage
 

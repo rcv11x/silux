@@ -69,7 +69,9 @@ def caso(nombre: str, viejo: pathlib.Path, nuevo: pathlib.Path, raiz: pathlib.Pa
         LD_LIBRARY_PATH=f"{usr / 'lib'}:{usr / 'lib' / 'python' / 'PySide6' / 'Qt' / 'lib'}",
         QT_PLUGIN_PATH=str(usr / "lib" / "qt" / "plugins"),
         QT_QPA_PLATFORM_PLUGIN_PATH=str(usr / "lib" / "qt" / "plugins" / "platforms"),
+        # As the runtime and the AppRun set them: the folder the code is in.
         QT_QPA_PLATFORM="offscreen", APPIMAGE=str(destino),
+        APPDIR=str(raiz), SILUX_APPDIR=str(raiz),
         XDG_CONFIG_HOME=str(base / "conf"), XDG_DATA_HOME=str(base / "datos"),
         https_proxy=f"http://127.0.0.1:{PUERTO}", HTTPS_PROXY=f"http://127.0.0.1:{PUERTO}",
         no_proxy="", SSL_CERT_FILE=str(confdir / "mitmproxy-ca-cert.pem"))
