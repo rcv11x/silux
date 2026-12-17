@@ -15,7 +15,7 @@ from unittest import mock
 
 from silux import cli, i18n, options, privacidad
 from silux.i18n import _
-from silux.model import NetworkInterface, UsbDevice
+from silux.model import Battery, NetworkInterface, UsbDevice
 from tests.test_equipos import EQUIPOS, shared_snapshot
 from tests.test_terminal_language import _run
 
@@ -121,24 +121,42 @@ class TestPerCoreOnce(Case):
 
 class TestAnonymous(unittest.TestCase):
 
-    def _json(self, *argv):
-        # A machine with a name of its own: the dumps come covered already.
+    # What points to one machine, each where the snapshot keeps it. The
+    # addresses are the ones for documentation (RFC 5737, 3849 and 7042).
+    HOST = "portatil-de-ana"
+    MAC = "00:00:5e:00:53:a7"
+    ADDRESSES = ("192.0.2.45", "192.0.2.1", "2001:db8::200:5eff:fe00:53a7")
+    SERIALS = ("S4EWNX0R912345K", "BAT-7731-9920")
+
+    def _json(self, *argv) -> str:
+        # A machine with all of it: the dumps come covered already.
         base = shared_snapshot(EQUIPOS / "7800x3d")
-        named = dataclasses.replace(base, system=dataclasses.replace(
-            base.system, hostname="portatil-de-ana"))
+        card = NetworkInterface("enp5s0", up=True, mac=self.MAC, ipv4=self.ADDRESSES[0],
+                                gateway=self.ADDRESSES[1], ipv6=self.ADDRESSES[2:])
+        real = dataclasses.replace(
+            base, system=dataclasses.replace(base.system, hostname=self.HOST), network=(card,),
+            disks=(dataclasses.replace(base.disks[0], serial=self.SERIALS[0]),),
+            batteries=(Battery(name="BAT0", serial=self.SERIALS[1]),))
         collector = mock.MagicMock()
-        collector.sample.return_value = collector.snapshot.return_value = named
+        collector.sample.return_value = collector.snapshot.return_value = real
         out = io.StringIO()
         with mock.patch.object(cli, "Collector", return_value=collector), \
                 mock.patch.object(cli, "qt_can_start", return_value=False), \
+                mock.patch.object(cli.time, "sleep", side_effect=KeyboardInterrupt), \
                 redirect_stdout(out), redirect_stderr(io.StringIO()):
             self.assertEqual(cli.main(list(argv)), 0)
-        return json.loads(out.getvalue())
+        # JSON all of it; with --watch, a line a turn.
+        self.assertIn("system", json.loads(out.getvalue()))
+        return out.getvalue()
 
-    def test_the_terminal_covers_what_identifies_the_machine(self):
-        self.assertEqual(self._json("-j")["system"]["hostname"], "portatil-de-ana")
-        covered = self._json("--anonymous", "-j")["system"]["hostname"]
-        self.assertNotIn("ana", covered)
+    def test_the_json_covers_what_identifies_the_machine(self):
+        for way in (("-j",), ("--watch", "--json")):
+            whole, covered = self._json(*way), self._json("--anonymous", *way)
+            for value in (self.HOST, self.MAC, *self.ADDRESSES, *self.SERIALS):
+                with self.subTest(way=way, value=value):
+                    # There without it, or this would see nothing.
+                    self.assertIn(value, whole)
+                    self.assertNotIn(value, covered)
 
     def test_not_with_with_identifiers(self):
         code, _out, err = _run(["--anonymous", "--with-identifiers", "--get", "board.name"])
