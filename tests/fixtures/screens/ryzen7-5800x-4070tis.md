@@ -88,6 +88,7 @@ Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
 - Fabricante: AMD
 - Especificación: AMD Ryzen 7 5800X 8-Core Processor
 - Nombre en clave: Ryzen 7 (Vermeer)
+- Lanzamiento: noviembre de 2020 · según AMD
 - Tecnología: TSMC N7FF
 - Encapsulado: AM4 (PGA-1331)
 - Arquitectura: x86_64

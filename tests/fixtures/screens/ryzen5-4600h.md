@@ -85,6 +85,7 @@ Ryzen 5 (Renoir) · FP6 (BGA-1140) · TSMC N7FF · x86_64
 - Fabricante: AMD
 - Especificación: AMD Ryzen 5 4600H with Radeon Graphics
 - Nombre en clave: Ryzen 5 (Renoir)
+- Lanzamiento: enero de 2020 · según AMD
 - Tecnología: TSMC N7FF
 - Encapsulado: FP6 (BGA-1140)
 - Arquitectura: x86_64

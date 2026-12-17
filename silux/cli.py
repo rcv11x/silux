@@ -95,6 +95,8 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(_row(style, _("cpu.field.spec"), cpu_type.brand or render.DASH))
         lines.append(_row(style, _("cpu.field.codename"),
                           render.from_cpu_table(cpu_type.codename)))
+        if launch := render.cpu_launch(cpu_type):
+            lines.append(_row(style, _("cpu.field.launch"), launch))
         lines.append(_row(style, _("cpu.field.process"),
                           render.from_cpu_table(cpu_type.technology)))
         lines.append(_row(style, _("cpu.field.package"), render.cpu_socket(cpu_type.socket)))

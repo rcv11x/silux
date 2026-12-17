@@ -682,6 +682,30 @@ def from_cpu_table(value: Optional[str], translate_key=None) -> str:
     return value or (translate_key or _)("cpu.notintable")
 
 
+LAUNCH_MONTHS = ("cpu.launch.month.1", "cpu.launch.month.2", "cpu.launch.month.3",
+                 "cpu.launch.month.4", "cpu.launch.month.5", "cpu.launch.month.6",
+                 "cpu.launch.month.7", "cpu.launch.month.8", "cpu.launch.month.9",
+                 "cpu.launch.month.10", "cpu.launch.month.11", "cpu.launch.month.12")
+LAUNCH_QUARTERS = ("cpu.launch.quarter.1", "cpu.launch.quarter.2", "cpu.launch.quarter.3",
+                   "cpu.launch.quarter.4")
+
+
+def cpu_launch(cpu_type, translate_key=None) -> Optional[str]:
+    """«abril de 2022 · según AMD», when the maker launched this exact model
+    (`CpuType.launched`), or its quarter; None where it doesn't say, which no
+    row explains. Nor for a virtual processor, which isn't looked up."""
+    if not cpu_type.launched or cpu_type.in_virtual_machine:
+        return None
+    translate = translate_key or _
+    year, part = cpu_type.launched.split("-")
+    if part.startswith("Q"):
+        when = translate(LAUNCH_QUARTERS[int(part[1:]) - 1]).format(year=year)
+    else:
+        when = translate("cpu.launch.month").format(
+            month=translate(LAUNCH_MONTHS[int(part) - 1]), year=year)
+    return translate("cpu.launch").format(when=when, maker=cpu_type.vendor)
+
+
 def cpu_socket(value: Optional[str], translate_key=None) -> str:
     """A processor's package from the table, a soldered one in words of the
     interface's language (`db.SOLDERED`)."""

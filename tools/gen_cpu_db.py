@@ -411,8 +411,66 @@ def _amd_mhz(item: dict, key: str) -> "int | None":
         return None
 
 
+# Dates of the table that AMD's own documents contradict, as it has them and
+# as they go out. <https://ir.amd.com/news-events/press-releases/detail/N>:
+# - Ryzen AI 300, 28 July 2025: announced on 2 June 2024, the HX 370 and the
+#   365 by name (1202), and released in 2024 (AMD's annual report for that
+#   year). The month is the table's; the year, the report's. No release names
+#   the HX 375, which has the same wrong date: it goes without.
+# - Ryzen AI PRO 300, 10 October 2025: launched on 10 October 2024 (1221).
+# - Ryzen PRO Mobile, first quarter of 2019: in laptops of three makers since
+#   14 May 2018 (832).
+AMD_LAUNCH_FIXES = {
+    "RYZEN 3 PRO 2300U": ("2019-Q1", "2018-05"),
+    "RYZEN 5 PRO 2500U": ("2019-Q1", "2018-05"),
+    "RYZEN 7 PRO 2700U": ("2019-Q1", "2018-05"),
+    "RYZEN AI 9 HX 370": ("2025-07", "2024-07"),
+    "RYZEN AI 9 365": ("2025-07", "2024-07"),
+    "RYZEN AI 9 HX 375": ("2025-07", None),
+    "RYZEN AI 9 HX PRO 375": ("2025-10", "2024-10"),
+    "RYZEN AI 9 HX PRO 370": ("2025-10", "2024-10"),
+    "RYZEN AI 7 PRO 360": ("2025-10", "2024-10"),
+}
+_AMD_DAY = re.compile(r"(\d{1,2})/(?:\d{1,2}/)?(\d{4}|\d{2})")
+_AMD_QUARTER = re.compile(r"(?:Q([1-4])|([1-4])Q)\s*(\d{4}|\d{2})")
+
+
+def amd_launch(text: "str | None") -> "str | None":
+    """The month of a launch date as the table writes it, «2022-04» from
+    «4/20/2022» (month first), «04/2022» or «4/20/22»; its quarter, «2016-Q3»,
+    from «Q3 2016», «3Q16» or «Q32016». Of two, «Channel: 7/27/2017, OEM:
+    9/5/2016», the earlier. Any other shape stops the generator."""
+    if not text:
+        return None
+    if "," in text:
+        both = [amd_launch(part.rpartition(":")[2].strip() or "?") for part in text.split(",")]
+        return min(both, key=_launch_order)
+    if match := _AMD_DAY.fullmatch(text):
+        month, year = int(match[1]), match[2]
+        if 1 <= month <= 12:
+            return f"{year if len(year) == 4 else '20' + year}-{month:02}"
+    elif match := _AMD_QUARTER.fullmatch(text):
+        year = match[3]
+        return f"{year if len(year) == 4 else '20' + year}-Q{match[1] or match[2]}"
+    raise LookupError(f"fecha de salida que no se entiende en la tabla de amd.com: {text!r}")
+
+
+def _launch_order(launched: str) -> tuple[str, int]:
+    """A quarter goes by its first month."""
+    year, part = launched.split("-")
+    return year, 3 * int(part[1:]) - 2 if part.startswith("Q") else int(part)
+
+
+def fixed_launch(model: str, launched: "str | None") -> "str | None":
+    """`launched` unless it is one of `AMD_LAUNCH_FIXES`: only while the
+    table still says what was wrong."""
+    wrong, right = AMD_LAUNCH_FIXES.get(model, (None, None))
+    return right if launched is not None and launched == wrong else launched
+
+
 def parse_amd_specs(page: str) -> list[dict]:
-    """One row per model: codename, socket and node as amd.com gives them."""
+    """One row per model: codename, socket, node and launch as amd.com gives
+    them."""
     import html as html_lib
     sys.path.insert(0, str(ROOT))
     from silux.db import amd_model_key
@@ -440,6 +498,7 @@ def parse_amd_specs(page: str) -> list[dict]:
             "codename": codename,
             "socket": _amd_value(item, "cpuSocket"),
             "node": _amd_value(item, "processorTechnologyForCpuCores"),
+            "launched": fixed_launch(key, amd_launch(_amd_value(item, "launchDate"))),
             # In MHz; a model listed with a base clock and no boost has none.
             "base_mhz": _amd_mhz(item, "baseClock"),
             "boost_mhz": _amd_mhz(item, "maxBoostClock"),

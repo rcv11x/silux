@@ -97,6 +97,7 @@ Ryzen AI 9 (Strix Point) · FP8 · TSMC N4P · x86_64
 - Fabricante: AMD
 - Especificación: AMD Ryzen AI 9 HX 370 w/ Radeon 890M
 - Nombre en clave: Ryzen AI 9 (Strix Point)
+- Lanzamiento: julio de 2024 · según AMD
 - Tecnología: TSMC N4P
 - Encapsulado: FP8
 - Arquitectura: x86_64

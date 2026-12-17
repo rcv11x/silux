@@ -325,6 +325,9 @@ class CpuType:
     vendor_id: str = ""         # "GenuineIntel"
     brand: str = ""             # CPUID's raw brand string
     codename: Optional[str] = None
+    # When its maker launched this exact model: «2022-04», or «2016-Q3» where
+    # only the quarter is published. None where the maker doesn't say.
+    launched: Optional[str] = None
     technology: Optional[str] = None
     socket: Optional[str] = None
     architecture: str = ""

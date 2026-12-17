@@ -63,10 +63,12 @@ son datos, no código. El archivo es del kernel Linux, bajo la GPL-2.0.
 <https://www.amd.com/en/products/specifications/processors.html>
 
 De la tabla de especificaciones de AMD salen el nombre en clave, el
-encapsulado y el nodo de cada modelo que lista (`amd_models` en
-`silux/db/cpu_ids.json`), con la página de cada uno como fuente. Son datos
-de AMD, no código: la tabla los usa cuando libcpuid no reconoce un
-procesador o no sabe su nodo o su encapsulado.
+encapsulado, el nodo y la fecha de lanzamiento de cada modelo que lista
+(`amd_models` en `silux/db/cpu_ids.json`), con la página de cada uno como
+fuente. Son datos de AMD, no código: la tabla usa los tres primeros cuando
+libcpuid no reconoce un procesador o no sabe su nodo o su encapsulado. Nueve
+fechas que otros documentos de AMD desmienten se corrigen con ellos, o se
+quitan (`AMD_LAUNCH_FIXES` en `tools/gen_cpu_db.py`).
 
 ## cpuid
 

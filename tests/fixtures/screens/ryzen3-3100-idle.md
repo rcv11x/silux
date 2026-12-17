@@ -81,6 +81,7 @@ Ryzen 3 (Matisse) · AM4 (PGA-1331) · TSMC N7FF · x86_64
 - Fabricante: AMD
 - Especificación: AMD Ryzen 3 3100 4-Core Processor
 - Nombre en clave: Ryzen 3 (Matisse)
+- Lanzamiento: abril de 2020 · según AMD
 - Tecnología: TSMC N7FF
 - Encapsulado: AM4 (PGA-1331)
 - Arquitectura: x86_64

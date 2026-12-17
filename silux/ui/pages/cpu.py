@@ -49,7 +49,8 @@ from .cpulive import CpuLiveSection
 # enseñan los valores compuestos, con el desglose en el tooltip de la firma.
 LIMIT_FIELDS = ("cpu.limit.tdp", "cpu.limit.pl1", "cpu.limit.pl2", "cpu.throttle")
 PROCESSOR_FIELDS = (
-    "cpu.field.vendor", "cpu.field.spec", "cpu.field.codename", "cpu.field.process",
+    "cpu.field.vendor", "cpu.field.spec", "cpu.field.codename", "cpu.field.launch",
+    "cpu.field.process",
     "cpu.field.package", "cpu.field.arch", "cpu.field.cores", "cpu.field.threads",
     "cpu.field.vcache", "cpu.field.virt", "cpu.field.voltage",
 )
@@ -244,6 +245,11 @@ class TypeSection(QWidget):
             if not hidden and (value or not self.processor.is_locked(_(key))):
                 p(_(key), render.cpu_socket(value) if key == "cpu.field.package"
                   else render.from_cpu_table(value))
+        # Only where its maker says it for this exact model.
+        launch = render.cpu_launch(cpu_type)
+        self.processor.set_visible(_("cpu.field.launch"), launch is not None)
+        if launch is not None:
+            p(_("cpu.field.launch"), launch, tooltip=_("cpu.tip.launch"))
         p(_("cpu.field.arch"), cpu_type.architecture or render.DASH)
         p(_("cpu.field.cores"), str(cpu_type.cores))
         p(_("cpu.field.threads"), f"{cpu_type.threads}" + (_("cpu.smt.on") if cpu_type.smt else ""))

@@ -90,6 +90,7 @@ Ryzen 7 (Phoenix) · AM5 · TSMC N4 · x86_64
 - Fabricante: AMD
 - Especificación: AMD Ryzen 7 8700G w/ Radeon 780M Graphics
 - Nombre en clave: Ryzen 7 (Phoenix)
+- Lanzamiento: primer trimestre de 2024 · según AMD
 - Tecnología: TSMC N4
 - Encapsulado: AM5
 - Arquitectura: x86_64

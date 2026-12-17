@@ -96,6 +96,7 @@ Ryzen 9 (Matisse) · AM4 (PGA-1331) · TSMC N7FF · x86_64
 - Fabricante: AMD
 - Especificación: AMD Ryzen 9 3900X 12-Core Processor
 - Nombre en clave: Ryzen 9 (Matisse)
+- Lanzamiento: julio de 2019 · según AMD
 - Tecnología: TSMC N7FF
 - Encapsulado: AM4 (PGA-1331)
 - Arquitectura: x86_64

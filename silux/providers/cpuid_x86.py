@@ -200,6 +200,9 @@ class CpuidIdentity(Provider):
             l3_kb=l3 if l3 is not None else -1,
         )
 
+        if vendor_id == "AuthenticAMD":
+            entry["launched"] = db.amd_launched(brand, disp_family, disp_model)
+
         if ident.matched:
             entry["codename"] = ident.codename
             entry["technology"] = ident.technology

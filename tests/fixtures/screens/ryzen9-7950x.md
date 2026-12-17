@@ -105,6 +105,7 @@ Ryzen 9 (Raphael) · AM5 (LGA-1718) · TSMC N5 · x86_64
 - Fabricante: AMD
 - Especificación: AMD Ryzen 9 7950X 16-Core Processor
 - Nombre en clave: Ryzen 9 (Raphael)
+- Lanzamiento: septiembre de 2022 · según AMD
 - Tecnología: TSMC N5
 - Encapsulado: AM5 (LGA-1718)
 - Arquitectura: x86_64

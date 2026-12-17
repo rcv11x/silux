@@ -550,6 +550,25 @@ def amd_model(brand: str) -> Optional[dict]:
     return None
 
 
+# Zen+'s first silicon, the Ryzen 2000's (family 17h, model 08h).
+PINNACLE_RIDGE = (0x17, 0x08)
+
+
+def amd_launched(brand: str, ext_family: int, ext_model: int) -> Optional[str]:
+    """When AMD launched this exact model (`CpuType.launched`), or None.
+
+    Some of the Ryzen 1000 were sold again later on Zen+, under the same
+    name: amd.com lists one apart, «Ryzen 5 1600 (AF)», with no date. The
+    brand string is the first one's, and so would be its date.
+    """
+    row = amd_model(brand)
+    if row is None:
+        return None
+    if (ext_family, ext_model) == PINNACLE_RIDGE and re.match(r"RYZEN \d 1\d{3}", row["model"]):
+        return None
+    return row.get("launched")
+
+
 def amd_turbo(brand: str) -> Optional[bool]:
     """Whether AMD's specifications list a boost clock for this model.
 

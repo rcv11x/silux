@@ -85,6 +85,7 @@ Ryzen 5 (Granite Ridge) · AM5 (LGA-1718) · TSMC N4 · x86_64
 - Fabricante: AMD
 - Especificación: AMD Ryzen 5 9600X 6-Core Processor
 - Nombre en clave: Ryzen 5 (Granite Ridge)
+- Lanzamiento: agosto de 2024 · según AMD
 - Tecnología: TSMC N4
 - Encapsulado: AM5 (LGA-1718)
 - Arquitectura: x86_64

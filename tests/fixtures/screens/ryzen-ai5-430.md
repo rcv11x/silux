@@ -80,6 +80,7 @@ Gorgon Point · FP8 · TSMC 4nm FinFET · x86_64
 - Fabricante: AMD
 - Especificación: AMD Ryzen AI 5 430 w/ Radeon 840M
 - Nombre en clave: Gorgon Point
+- Lanzamiento: enero de 2026 · según AMD
 - Tecnología: TSMC 4nm FinFET
 - Encapsulado: FP8
 - Arquitectura: x86_64
@@ -129,6 +130,7 @@ SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX �
 - Fabricante: AMD
 - Especificación: AMD Ryzen AI 5 430 w/ Radeon 840M
 - Nombre en clave: Gorgon Point
+- Lanzamiento: enero de 2026 · según AMD
 - Tecnología: TSMC 4nm FinFET
 - Encapsulado: FP8
 - Arquitectura: x86_64

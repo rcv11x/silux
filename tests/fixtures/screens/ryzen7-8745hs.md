@@ -89,6 +89,7 @@ Ryzen 7 (Hawk Point) · FP7r2, FP8 · TSMC N4 · x86_64
 - Fabricante: AMD
 - Especificación: AMD Ryzen 7 8745HS w/ Radeon 780M Graphics
 - Nombre en clave: Ryzen 7 (Hawk Point)
+- Lanzamiento: junio de 2024 · según AMD
 - Tecnología: TSMC N4
 - Encapsulado: FP7r2, FP8
 - Arquitectura: x86_64

@@ -105,6 +105,7 @@ Ryzen 9 (Granite Ridge) · AM5 (LGA-1718) · TSMC N4 · x86_64
 - Fabricante: AMD
 - Especificación: AMD Ryzen 9 9950X3D 16-Core Processor
 - Nombre en clave: Ryzen 9 (Granite Ridge)
+- Lanzamiento: marzo de 2025 · según AMD
 - Tecnología: TSMC N4
 - Encapsulado: AM5 (LGA-1718)
 - Arquitectura: x86_64

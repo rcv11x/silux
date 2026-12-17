@@ -84,6 +84,7 @@ Cezanne · AM4 · TSMC 7nm FinFET · x86_64
 - Fabricante: AMD
 - Especificación: AMD Ryzen 5 5500
 - Nombre en clave: Cezanne
+- Lanzamiento: abril de 2022 · según AMD
 - Tecnología: TSMC 7nm FinFET
 - Encapsulado: AM4
 - Arquitectura: x86_64
