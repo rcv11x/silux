@@ -90,6 +90,8 @@ fn details<'py>(py: Python<'py>, error: &Error) -> PyResult<Bound<'py, PyDict>> 
         | Error::NoWrite { errno }
         | Error::NoDirect { errno }
         | Error::NoUring { errno } => details.set_item("errno", errno)?,
+        // No call failed: the same shape as a refusal without an errno.
+        Error::NoDirectDeclared => details.set_item("errno", None::<i32>)?,
         Error::NoSpace { needed, free } => {
             details.set_item("needed", needed)?;
             details.set_item("free", free)?;

@@ -11,15 +11,14 @@
 //! isn't `fio --ioengine=psync --numjobs=N`, where each job reads the file
 //! from its beginning on its own.
 
-use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Barrier, Mutex};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Barrier;
 use std::thread::Builder;
 use std::time::Duration;
 
 use crate::common::cancel::Control;
-use crate::common::error::{panic_message, Error, Result};
-use crate::common::gate::{Gate, Opener};
+use crate::common::crew::Crew;
+use crate::common::error::Result;
 use crate::common::rng::Rng;
 use crate::common::timer::{now_ns, thread_cpu_ns};
 use crate::disk::buffers::{check_read, Buffer};
@@ -54,40 +53,20 @@ struct Shared<'a> {
     target: &'a Target,
     job: &'a Job,
     blocks: u64,
-    gate: Gate,
+    /// Its gate, its stop and its first failure.
+    crew: Crew,
     /// The threads and the one that times them: once with everything
     /// ready, and again with the deadline set.
     barrier: Barrier,
-    stop: AtomicBool,
     deadline_ns: AtomicU64,
     /// The next block of a sequential job.
     cursor: AtomicU64,
     moved: Vec<Moved>,
-    failure: Mutex<Option<Error>>,
 }
 
 impl Shared<'_> {
-    fn fail(&self, error: Error) {
-        if let Ok(mut failure) = self.failure.lock() {
-            failure.get_or_insert(error);
-        }
-        self.stop.store(true, Ordering::Relaxed);
-    }
-
-    /// Run `work` so that neither an error nor a panic keeps a thread from
-    /// the barrier, where the rest would wait for it forever.
     fn guarded<T>(&self, work: impl FnOnce() -> Result<T>) -> Option<T> {
-        match catch_unwind(AssertUnwindSafe(work)) {
-            Ok(Ok(value)) => Some(value),
-            Ok(Err(error)) => {
-                self.fail(error);
-                None
-            }
-            Err(payload) => {
-                self.fail(Error::Internal(panic_message(&*payload)));
-                None
-            }
-        }
+        self.crew.guarded(work)
     }
 
     fn moved(&self) -> u64 {
@@ -118,37 +97,25 @@ fn measure(
         target,
         job,
         blocks,
-        gate: Gate::default(),
+        crew: Crew::default(),
         barrier: Barrier::new(job.depth + 1),
-        stop: AtomicBool::new(false),
         deadline_ns: AtomicU64::new(0),
         cursor: AtomicU64::new(0),
         moved: (0..job.depth).map(|_| Moved::default()).collect(),
-        failure: Mutex::new(None),
     };
     let mut began_ns = 0;
     let mut samples = Vec::new();
+    let work = |index: usize, _: &()| worker(index, &shared);
+    // One thread per request in flight: nothing of its own but its index.
+    let slots = vec![(); job.depth];
     let tallies: Vec<Tally> = std::thread::scope(|scope| {
-        let opener = Opener(&shared.gate);
-        let workers: Vec<_> = (0..job.depth)
-            .map(|index| {
-                let shared = &shared;
-                prepare(index, Builder::new().name(format!("silux-disk-{index}")))
-                    .spawn_scoped(scope, move || worker(index, shared))
-            })
-            .collect();
-        let mut handles = Vec::with_capacity(workers.len());
-        for worker in workers {
-            match worker {
-                Ok(handle) => handles.push(handle),
-                Err(error) => shared.fail(Error::NoThread {
-                    errno: error.raw_os_error(),
-                }),
-            }
-        }
-        let all = handles.len() == job.depth;
-        shared.gate.open(all);
-        drop(opener);
+        let (handles, all) = shared.crew.spawn(
+            scope,
+            &slots,
+            |index, _| format!("silux-disk-{index}"),
+            &prepare,
+            &work,
+        );
         if all {
             shared.barrier.wait();
             began_ns = now_ns();
@@ -159,19 +126,10 @@ fn measure(
         }
         // A thread that died is a failure, not a tally of nothing: the lap
         // would count fewer bytes than moved, or 0 B/s if they all died.
-        handles
-            .into_iter()
-            .map(|handle| match handle.join() {
-                Ok(tally) => tally,
-                Err(payload) => {
-                    shared.fail(Error::Internal(panic_message(&*payload)));
-                    Tally::default()
-                }
-            })
-            .collect()
+        shared.crew.join(handles, Tally::default)
     });
 
-    if let Some(error) = shared.failure.lock().ok().and_then(|mut f| f.take()) {
+    if let Some(error) = shared.crew.take_failure() {
         return Err(error);
     }
     control.check()?;
@@ -215,9 +173,9 @@ fn watch(shared: &Shared<'_>, began_ns: u64, deadline_ns: u64, control: &Control
     let mut next_ns = began_ns + SAMPLE_NS;
     loop {
         let now = now_ns();
-        let over = now >= deadline_ns || shared.stop.load(Ordering::Relaxed);
+        let over = now >= deadline_ns || shared.crew.stopped();
         if !over && control.is_cancelled() {
-            shared.stop.store(true, Ordering::Relaxed);
+            shared.crew.halt();
             break;
         }
         // A lap that ends on a quarter is due its last sample right at the
@@ -242,7 +200,7 @@ fn watch(shared: &Shared<'_>, began_ns: u64, deadline_ns: u64, control: &Control
 /// then one request after another until the time is up.
 fn worker(index: usize, shared: &Shared<'_>) -> Tally {
     let mut tally = Tally::default();
-    if !shared.gate.pass() {
+    if !shared.crew.pass() {
         return tally;
     }
     let job = shared.job;
@@ -263,7 +221,7 @@ fn worker(index: usize, shared: &Shared<'_>) -> Tally {
     shared.guarded(|| {
         loop {
             let begin = now_ns();
-            if begin >= deadline_ns || shared.stop.load(Ordering::Relaxed) {
+            if begin >= deadline_ns || shared.crew.stopped() {
                 return Ok(());
             }
             let block = match job.pattern {
@@ -304,6 +262,7 @@ fn worker(index: usize, shared: &Shared<'_>) -> Tally {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::common::error::Error;
     use crate::disk::target::testing::Folder;
 
     /// What the engines have in common is tested for both in `engines`.

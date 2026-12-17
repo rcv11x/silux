@@ -32,8 +32,12 @@ pub enum Error {
     NoSpace { needed: u64, free: u64 },
     /// The file system takes no file this large (FAT32 stops below 4 GiB).
     TooBig { bytes: u64 },
-    /// The file system won't read or write past the page cache here.
+    /// The file system won't read or write past the page cache here: a
+    /// request was refused.
     NoDirect { errno: Option<i32> },
+    /// The same, said before asking: statx gave this file no alignment for
+    /// direct requests. No call failed, so there is no errno.
+    NoDirectDeclared,
     /// A call on the file failed.
     Io {
         call: &'static str,
@@ -67,7 +71,7 @@ impl Error {
             Error::NoWrite { .. } => "no_write",
             Error::NoSpace { .. } => "no_space",
             Error::TooBig { .. } => "too_big",
-            Error::NoDirect { .. } => "no_direct",
+            Error::NoDirect { .. } | Error::NoDirectDeclared => "no_direct",
             // The same key: to the interface both are the file failing.
             Error::Io { .. } | Error::Short { .. } => "io",
             Error::NoUring { .. } => "no_uring",
@@ -116,6 +120,10 @@ impl fmt::Display for Error {
                     Errno(*errno)
                 )
             }
+            Error::NoDirectDeclared => write!(
+                f,
+                "the file system says this file can't be read or written past the page cache"
+            ),
             Error::Io { call, errno } => write!(f, "{call} failed ({})", Errno(*errno)),
             Error::Short { call } => write!(f, "{call} moved fewer bytes than asked"),
             Error::NoUring { errno } => write!(f, "no io_uring ring here ({})", Errno(*errno)),
@@ -126,6 +134,15 @@ impl fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+impl Error {
+    /// The system refused a thread: its errno, as `std` got it.
+    pub fn no_thread(error: &std::io::Error) -> Error {
+        Error::NoThread {
+            errno: error.raw_os_error(),
+        }
+    }
+}
 
 pub type Result<T> = std::result::Result<T, Error>;
 
@@ -218,6 +235,7 @@ mod tests {
             },
             Error::TooBig { bytes: 1 << 32 },
             Error::NoDirect { errno: None },
+            Error::NoDirectDeclared,
             Error::Io {
                 call: "pread",
                 errno: Some(5),
@@ -239,6 +257,18 @@ mod tests {
             assert!(!text.contains('/'), "{text:?}");
             assert_eq!(one_line(&text, MESSAGE_MAX), text);
         }
+    }
+
+    #[test]
+    fn a_file_without_direct_requests_says_why_not_an_errno() {
+        // statx answered with zeros: no call failed, so «errno unknown»
+        // would say something that didn't happen.
+        let text = Error::NoDirectDeclared.to_string();
+        assert!(!text.contains("errno"), "{text}");
+        assert_eq!(
+            Error::NoDirectDeclared.key(),
+            Error::NoDirect { errno: None }.key()
+        );
     }
 
     #[test]

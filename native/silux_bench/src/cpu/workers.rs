@@ -226,10 +226,11 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn no_thread(error: std::io::Error) -> Error {
-    Error::NoThread {
-        errno: error.raw_os_error(),
-    }
+/// A failure of ours, said in a few words: out of the hot loop, built only
+/// when it happens.
+#[cold]
+fn internal(what: &str) -> Error {
+    Error::Internal(what.to_owned())
 }
 
 pub fn run(plan: &Plan, control: &Control) -> Result<Outcome> {
@@ -277,7 +278,7 @@ pub fn run(plan: &Plan, control: &Control) -> Result<Outcome> {
             let handle = std::thread::Builder::new()
                 .name(format!("silux-cpu-{index}"))
                 .spawn_scoped(scope, move || work(shared, index as u32, *cpu))
-                .map_err(no_thread)?;
+                .map_err(|error| Error::no_thread(&error))?;
             handles.push(handle);
         }
         let reporting = match &plan.reporter {
@@ -285,7 +286,7 @@ pub fn run(plan: &Plan, control: &Control) -> Result<Outcome> {
                 std::thread::Builder::new()
                     .name("silux-cpu-report".to_owned())
                     .spawn_scoped(scope, move || report(shared, reporter))
-                    .map_err(no_thread)?,
+                    .map_err(|error| Error::no_thread(&error))?,
             ),
             None => None,
         };
@@ -407,14 +408,19 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<Done> {
         }
         // A unit keeps the place it has in the table whatever its turn.
         let turn = taken % shared.table;
-        let unit = unit_at(turn, tiles, depth, &shared.order).ok_or(Error::BadSetting("tile"))?;
+        // The plan was checked before any thread started: what fails from
+        // here is ours, not a setting asked for (`Internal`, not `BadSetting`).
+        let unit = unit_at(turn, tiles, depth, &shared.order)
+            .ok_or_else(|| internal("a turn of the table has no unit"))?;
         let tile = unit.tile;
         let at = u64::from(unit.pass) * tiles + u64::from(tile);
         let floats = plan
             .layout
             .floats(unit.tile)
-            .ok_or(Error::BadSetting("tile"))?;
-        let sums = sums.get_mut(..floats).ok_or(Error::BadSetting("tile"))?;
+            .ok_or_else(|| internal("a unit's tile is outside the layout"))?;
+        let sums = sums
+            .get_mut(..floats)
+            .ok_or_else(|| internal("a tile is larger than its thread's sums"))?;
         if let Some(feed) = feed {
             feed.active.store(at + 1, Ordering::Relaxed);
         }
@@ -1134,6 +1140,16 @@ mod tests {
         cpus.push(Some(libc::CPU_SETSIZE as usize));
         let result = run(&plan(&scene, cpus, whole_table()), &Control::default());
         assert!(matches!(result, Err(Error::BadCpu { .. })), "{result:?}");
+    }
+
+    #[test]
+    fn a_failure_of_ours_is_internal_not_a_setting() {
+        // What `work` finds wrong in a plan already checked was said as
+        // `BadSetting("tile")`, a setting asked for badly: Python would
+        // tell the user to change something they never set.
+        let error = internal("a turn of the table has no unit");
+        assert_eq!(error.key(), "internal");
+        assert!(error.to_string().contains("no unit"), "{error}");
     }
 
     #[test]

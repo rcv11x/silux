@@ -6,15 +6,14 @@
 //! bandwidth of one is everything moved over the time from the first thread
 //! starting to the last finishing: what the memory gave all of them at once.
 
-use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Barrier, Mutex};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Barrier;
 use std::thread::Builder;
 
 use crate::common::cancel::Control;
-use crate::common::error::{panic_message, Error, Result};
+use crate::common::crew::Crew;
+use crate::common::error::{Error, Result};
 use crate::common::frequency::{Meter, Source};
-use crate::common::gate::{Gate, Opener};
 use crate::common::stats::{self, Summary};
 use crate::common::timer::{now_ns, Clock};
 use crate::common::topology::pin_current_thread;
@@ -24,9 +23,9 @@ use crate::memory::kernels::{self, Isa, Operation, STEP};
 pub const MAX_REPETITIONS: usize = 1000;
 /// How far past the end of a copy's source its destination starts. Two
 /// arrays a whole number of pages apart load and store at the same offsets
-/// within their pages, and a copy between them came out about a tenth slower
-/// than bw_mem's; a few lines more apart, it doesn't. A multiple of the line
-/// and of every vector width.
+/// within their pages, and a copy between them comes out slower than
+/// bw_mem's; a few lines more apart, it doesn't. A multiple of the line and
+/// of every vector width.
 const COPY_GAP: usize = 2048 - 128;
 
 #[derive(Debug, Clone, Copy)]
@@ -57,40 +56,18 @@ pub struct Bandwidth {
 /// When a thread's repetition began and ended, and the hertz it ran at.
 type Span = (u64, u64, Option<f64>);
 
-/// What the threads share: the gate and the barrier, the flag that stops
-/// them all together, how many passes make a repetition long enough, and the
-/// first thing that went wrong.
+/// What the threads share: the crew (its gate, its stop and its first
+/// failure), the barrier, how many passes make a repetition long enough.
 struct Shared<'a> {
-    gate: Gate,
+    crew: Crew,
     barrier: Barrier,
-    stop: AtomicBool,
     passes: AtomicU64,
-    failure: Mutex<Option<Error>>,
     control: &'a Control,
 }
 
 impl Shared<'_> {
-    fn fail(&self, error: Error) {
-        if let Ok(mut failure) = self.failure.lock() {
-            failure.get_or_insert(error);
-        }
-        self.stop.store(true, Ordering::Relaxed);
-    }
-
-    /// Run `work` without letting an error or a panic leave a thread out of
-    /// the next barrier, where the rest would wait for it forever.
     fn guarded<T>(&self, work: impl FnOnce() -> Result<T>) -> Option<T> {
-        match catch_unwind(AssertUnwindSafe(work)) {
-            Ok(Ok(value)) => Some(value),
-            Ok(Err(error)) => {
-                self.fail(error);
-                None
-            }
-            Err(payload) => {
-                self.fail(Error::Internal(panic_message(&*payload)));
-                None
-            }
-        }
+        self.crew.guarded(work)
     }
 
     /// Wait for every thread, and tell them all the same: whether to go on.
@@ -98,7 +75,7 @@ impl Shared<'_> {
     /// next meeting's first, so every thread reads the same value.
     fn meet(&self) -> bool {
         self.barrier.wait();
-        let stop = self.stop.load(Ordering::Relaxed);
+        let stop = self.crew.stopped();
         self.barrier.wait();
         !stop
     }
@@ -134,53 +111,27 @@ fn measure(
     kernels::check(settings.isa, settings.operation, settings.non_temporal)?;
     control.begin(settings.repetitions as u64);
     let shared = Shared {
-        gate: Gate::default(),
+        crew: Crew::default(),
         barrier: Barrier::new(cpus.len()),
-        stop: AtomicBool::new(false),
         passes: AtomicU64::new(1),
-        failure: Mutex::new(None),
         control,
     };
     let target = clock.min_sample_ns();
+    let work = |index: usize, &cpu: &usize| worker(cpu, index == 0, settings, target, &shared);
     let spans: Vec<(Vec<Span>, Option<Source>)> = std::thread::scope(|scope| {
-        let opener = Opener(&shared.gate);
-        let workers: Vec<_> = cpus
-            .iter()
-            .enumerate()
-            .map(|(index, &cpu)| {
-                let shared = &shared;
-                prepare(index, Builder::new().name(format!("silux-bench-{cpu}")))
-                    .spawn_scoped(scope, move || {
-                        worker(cpu, index == 0, settings, target, shared)
-                    })
-            })
-            .collect();
-        let mut handles = Vec::with_capacity(workers.len());
-        for worker in workers {
-            match worker {
-                Ok(handle) => handles.push(handle),
-                Err(error) => shared.fail(Error::NoThread {
-                    errno: error.raw_os_error(),
-                }),
-            }
-        }
-        shared.gate.open(handles.len() == cpus.len());
-        drop(opener);
+        let (handles, _all) = shared.crew.spawn(
+            scope,
+            cpus,
+            |_, cpu| format!("silux-bench-{cpu}"),
+            &prepare,
+            &work,
+        );
         // A thread that died is a failure, not a pass with nothing in it:
         // `moved` counts every thread, and the rest's spans read faster.
-        handles
-            .into_iter()
-            .map(|handle| match handle.join() {
-                Ok(measured) => measured,
-                Err(payload) => {
-                    shared.fail(Error::Internal(panic_message(&*payload)));
-                    (Vec::new(), None)
-                }
-            })
-            .collect()
+        shared.crew.join(handles, || (Vec::new(), None))
     });
 
-    if let Some(error) = shared.failure.lock().ok().and_then(|mut f| f.take()) {
+    if let Some(error) = shared.crew.take_failure() {
         return Err(error);
     }
     control.check()?;
@@ -238,7 +189,7 @@ fn worker(
     shared: &Shared<'_>,
 ) -> (Vec<Span>, Option<Source>) {
     let mut spans = Vec::with_capacity(settings.repetitions);
-    if !shared.gate.pass() {
+    if !shared.crew.pass() {
         return (spans, None);
     }
     let copy = settings.operation == Operation::Copy;
@@ -308,7 +259,7 @@ fn worker(
             spans.push(span);
         }
         if shared.control.is_cancelled() {
-            shared.stop.store(true, Ordering::Relaxed);
+            shared.crew.halt();
         }
         if !shared.meet() {
             break;
@@ -338,6 +289,7 @@ fn arrays(block: &Block, bytes: usize, copy: bool) -> (*mut u8, *mut u8) {
 mod tests {
     use super::*;
     use crate::common::topology::allowed_cpus;
+    use std::panic::catch_unwind;
 
     fn settings(operation: Operation, non_temporal: bool) -> Settings {
         Settings {

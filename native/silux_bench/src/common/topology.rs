@@ -21,9 +21,7 @@ where
                 }
                 work()
             })
-            .map_err(|e| Error::NoThread {
-                errno: e.raw_os_error(),
-            })?;
+            .map_err(|error| Error::no_thread(&error))?;
         match worker.join() {
             Ok(result) => result,
             Err(payload) => Err(Error::Internal(panic_message(&*payload))),
