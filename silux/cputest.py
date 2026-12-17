@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import collections
 import dataclasses
+import functools
 import json
 import mmap
 import os
@@ -210,6 +211,10 @@ class Result:
     # child saw it (`Load`): over the whole run, and the most in a second.
     background_pct: Optional[float] = None
     background_peak_pct: Optional[float] = None
+    # What the Silux that started it took meanwhile, its window most of all:
+    # not another program, but the processor's time all the same. None in a
+    # test saved before it was told apart, where it is in `background_pct`.
+    silux_pct: Optional[float] = None
     # Work per second over every `Curve.STEP_S` of the counted stretch.
     curve: tuple[float, ...] = ()
     # The test's threads' mean clock, in MHz, over every `Curve.STEP_S` of
@@ -805,20 +810,24 @@ def _throttling(before, after) -> tuple[Optional[bool], Optional[int]]:
 
 class Load:
     """What other programs take of the machine while this process works:
-    the whole machine's busy jiffies less this process's own, read at the
-    same moment. Called in the test's child, which is the process."""
+    the whole machine's busy jiffies less this process's own and those of
+    the Silux that started it, read at the same moment. Called in the test's
+    child, which is the process; its parent is the window that paints the
+    test, or the terminal's Silux."""
 
     # The most the others took is looked for in windows about this long.
     WINDOW_S = 1.0
 
-    def __init__(self, read: Optional[Callable[[], Optional[tuple]]] = None):
-        self._read = read or _times
+    def __init__(self, read: Optional[Callable[[], Optional["Reading"]]] = None):
+        # The parent of the start: were it to die, another process would
+        # take its place.
+        self._read = read or functools.partial(_times, os.getppid())
         self._first = self._last = self._read()
         self.peak: Optional[float] = None
 
     def take(self) -> None:
         now = self._read()
-        share = _others(self._last, now, self.WINDOW_S)
+        share, _silux = _shares(self._last, now, self.WINDOW_S)
         if share is not None:
             self.peak = share if self.peak is None else max(self.peak, share)
         # Whatever came of it, this is where the next window starts.
@@ -826,12 +835,27 @@ class Load:
 
     def whole(self) -> Optional[float]:
         """Over everything since it was made."""
-        return _others(self._first, self._read(), 0.0)
+        return _shares(self._first, self._read(), 0.0)[0]
+
+    def silux(self) -> Optional[float]:
+        """What the Silux that started the test took meanwhile, over
+        everything since it was made; None if it couldn't be read."""
+        return _shares(self._first, self._read(), 0.0)[1]
 
 
-def _times() -> Optional[tuple[float, int, int, int]]:
-    """Now: the whole machine's total and idle jiffies, and this process's
-    own, every thread's."""
+class Reading(NamedTuple):
+    at: float
+    # The whole machine's jiffies, and this process's own.
+    total: int
+    idle: int
+    own: int
+    # Those of the Silux that started it; None if they couldn't be read.
+    silux: Optional[int] = None
+
+
+def _times(silux: int) -> Optional[Reading]:
+    """Now: the whole machine's total and idle jiffies, this process's own,
+    every thread's, and those of the process `silux`."""
     from .providers import procfs
 
     machine = procfs.times().get("cpu")
@@ -839,21 +863,40 @@ def _times() -> Optional[tuple[float, int, int, int]]:
         return None
     own = os.times()
     ticks = os.sysconf("SC_CLK_TCK")
-    return time.monotonic(), machine[0], machine[1], round((own.user + own.system) * ticks)
+    return Reading(time.monotonic(), machine[0], machine[1],
+                   round((own.user + own.system) * ticks), _jiffies_of(silux))
 
 
-def _others(before, after, interval_s: float) -> Optional[float]:
+def _jiffies_of(pid: int) -> Optional[int]:
+    """The processor time of every thread of a process, in jiffies, without
+    its children's (proc_pid_stat(5), utime and stime); None if it is gone."""
+    try:
+        with open(f"/proc/{pid}/stat", encoding="utf-8", errors="replace") as handle:
+            # The name goes in parentheses and can have its own, and spaces.
+            fields = handle.read().rpartition(")")[2].split()
+        return int(fields[11]) + int(fields[12])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def _shares(before: Optional[Reading], after: Optional[Reading],
+            interval_s: float) -> tuple[Optional[float], Optional[float]]:
+    """The share of the machine between two readings that others took, and
+    Silux, as percentages."""
     from .providers.counters import increase, window_s
 
     if before is None or after is None:
-        return None
-    if window_s(before[0], after[0], interval_s) is None:
-        return None
-    total, idle, own = (increase(a, b) for a, b in zip(before[1:], after[1:]))
+        return None, None
+    if window_s(before.at, after.at, interval_s) is None:
+        return None, None
+    total, idle, own = (increase(a, b) for a, b in zip(before[1:4], after[1:4]))
     if not total or idle is None or own is None:
-        return None
+        return None, None
+    silux = (None if before.silux is None or after.silux is None
+             else increase(before.silux, after.silux))
     # Ticks counted a little apart can leave the others a hair below zero.
-    return round(max(0.0, (total - idle - own) / total * 100), 1)
+    others = max(0.0, (total - idle - own - (silux or 0)) / total * 100)
+    return round(others, 1), None if silux is None else round(silux / total * 100, 1)
 
 
 def make_plan(allowed: Sequence[int], threads: str = ALL, seconds: float = 60.0,
@@ -1020,7 +1063,8 @@ def _result(answer: dict, asked: dict, stopped: bool = False,
         wrong=len(wrong) + int(answer.get("wrong_more", 0)), reason=reason, detail=detail,
         interrupted=interrupted, engine_version=answer.get("engine_version"),
         background_pct=answer.get("background_pct"),
-        background_peak_pct=answer.get("background_peak_pct"), curve=curve, **asked)
+        background_peak_pct=answer.get("background_peak_pct"),
+        silux_pct=answer.get("silux_pct"), curve=curve, **asked)
 
 
 # -- the child ---------------------------------------------------------------
@@ -1066,6 +1110,7 @@ def main() -> int:
     done.set()
     follower.join(timeout=2 * Load.WINDOW_S)
     answer = dict(answer, background_pct=load.whole(), background_peak_pct=load.peak,
+                  silux_pct=load.silux(),
                   engine_version=getattr(module, "CPU_ENGINE_VERSION", None))
     emit({"result": answer})
     return 0

@@ -1941,6 +1941,10 @@ def cpu_test_held(result, fahrenheit: bool = False) -> str:
         parts.append(_("cputest.others").format(
             mean=whole_percent(result.background_pct),
             peak=whole_percent(result.background_peak_pct or result.background_pct)))
+    # On most machines the window is a few tenths of a point: said where it
+    # takes something from the figure.
+    if result.silux_pct is not None and result.silux_pct >= 1.0:
+        parts.append(_("cputest.silux").format(pct=whole_percent(result.silux_pct)))
     return " · ".join(parts)
 
 

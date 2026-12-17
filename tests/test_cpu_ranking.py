@@ -326,6 +326,25 @@ class TestAtRestOrNot(unittest.TestCase):
 
         held = render.cpu_test_held(self.result(2.0))
         self.assertIn(_("cputest.others").format(mean="2 %", peak="9 %"), held)
+        # And what Silux itself took, where it is enough to be seen.
+        for share, said in ((4.7, "5 %"), (1.0, "1 %"), (0.3, None), (None, None)):
+            with self.subTest(share=share):
+                held = render.cpu_test_held(dataclasses.replace(self.result(2.0),
+                                                                silux_pct=share))
+                if said is None:
+                    self.assertNotIn("Silux", held)
+                else:
+                    self.assertTrue(held.endswith(_("cputest.silux").format(pct=said)), held)
+
+    def test_the_report_says_it_too(self):
+        from silux.i18n import _
+
+        self.addCleanup(cputest.clear_history)
+        for share, said in ((4.7, "4.7 %"), (0.3, "0.3 %"), (None, "—")):
+            with self.subTest(share=share):
+                cputest.save_history([dataclasses.replace(
+                    self.result(2.0), rays_per_s=1.0, silux_pct=share)])
+                self.assertIn(f"| {_('report.cputest.row.own')} | {said} |", report.cpu_test())
 
 
 if __name__ == "__main__":

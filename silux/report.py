@@ -799,6 +799,7 @@ def cpu_test(translate=in_spanish) -> str:
                 high=degrees(result.temperature_high_c),
                 critical=degrees(result.temperature_critical_c)),
             "background": background,
+            "own": render.DASH if result.silux_pct is None else f"{result.silux_pct:.1f} %",
             "sustained": render.DASH if kept is None else f"{kept:.0f} %",
             "settings": " · ".join(render.DASH if value is None else str(value) for value in (
                 result.governor, result.driver, result.energy_preference)),
@@ -828,6 +829,7 @@ CPU_TEST_ROWS = (
     ("silux", "report.cputest.row.silux"), ("date", "report.cputest.row.date"),
     ("clock", "report.cputest.row.clock"), ("temperature", "report.cputest.row.temperature"),
     ("limits", "report.cputest.row.limits"), ("background", "report.cputest.row.background"),
+    ("own", "report.cputest.row.own"),
     ("sustained", "report.cputest.row.sustained"), ("settings", "report.cputest.row.settings"),
     ("turbo", "report.cputest.row.turbo"), ("profile", "report.cputest.row.profile"),
     ("throttled", "report.cputest.row.throttled"),

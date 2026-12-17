@@ -236,11 +236,49 @@ class TestTheHistory(unittest.TestCase):
 
 class TestTheLoadOfOthers(unittest.TestCase):
     """What other programs take while the test runs: the machine's busy
-    jiffies less the test's own. Readings are (seconds, total, idle, own)."""
+    jiffies less the test's own and those of the Silux that started it.
+    Readings are (seconds, total, idle, own, Silux's)."""
 
     def _load(self, *readings):
-        feed = iter(readings)
+        feed = iter(reading and cputest.Reading(*reading) for reading in readings)
         return cputest.Load(read=lambda: next(feed))
+
+    def test_the_window_that_watches_isnt_another_program(self):
+        """On a machine with two threads, at 200 jiffies a second, a window
+        that takes 9 a second was 4.5 % of «other programs», over the 3 %
+        that lets a test in the comparison: none run from the window could."""
+        readings = [(0.0, 0, 0, 0, 500), (1.0, 200, 0, 190, 509), (2.0, 400, 0, 380, 518)]
+        load = self._load(*readings, readings[-1], readings[-1])
+        load.take()
+        load.take()
+        self.assertEqual((load.peak, load.whole(), load.silux()), (0.5, 0.5, 4.5))
+        # And what neither of them took is still someone else's.
+        load = self._load((0.0, 0, 0, 0, 500), (1.0, 200, 0, 150, 510), (1.0, 200, 0, 150, 510))
+        self.assertEqual((load.whole(), load.silux()), (20.0, 5.0))
+
+    def test_where_silux_s_time_cant_be_read_it_isnt_made_up(self):
+        for before, after in ((None, 510), (500, None), (None, None), (510, 500)):
+            with self.subTest(before=before, after=after):
+                readings = ((0.0, 0, 0, 0, before), (1.0, 200, 0, 190, after))
+                load = self._load(*readings, readings[-1])
+                self.assertEqual((load.whole(), load.silux()), (5.0, None))
+
+    def test_silux_is_the_process_that_started_the_test(self):
+        """A process's every thread, whatever its name has in it."""
+        code = ("import ctypes, sys\n"
+                "ctypes.CDLL(None).prctl(15, b') R 1 (', 0, 0, 0)\n"
+                "n = sum(i * i for i in range(6_000_000))\n"
+                "print('ready', flush=True)\nsys.stdin.read()\n")
+        with subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, text=True) as other:
+            self.assertEqual(other.stdout.readline(), "ready\n")
+            self.assertGreater(cputest._jiffies_of(other.pid), 5)
+            other.stdin.close()
+            other.wait()
+        self.assertIsNone(cputest._jiffies_of(other.pid))
+        with mock.patch.object(cputest, "_jiffies_of", return_value=1234) as asked:
+            cputest.Load()
+        asked.assert_called_once_with(os.getppid())
 
     def test_it_is_what_is_busy_and_isnt_the_test(self):
         # 16 CPUs at 100 jiffies a second: 1 600 a second. The test took
@@ -557,6 +595,8 @@ class TestWithTheModule(unittest.TestCase):
         # What other programs took meanwhile, as a share of the machine.
         self.assertGreaterEqual(result.background_pct, 0.0)
         self.assertLessEqual(result.background_pct, 100.0)
+        # And this process, which is the Silux that started it, apart.
+        self.assertGreaterEqual(result.silux_pct, 0.0)
 
     def test_the_tier_asked_for_is_the_one_it_runs(self):
         narrowest = NATIVE.cpu_info()["tiers"][0]

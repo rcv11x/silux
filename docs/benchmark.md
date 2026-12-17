@@ -41,7 +41,10 @@ Solo entra lo que se puede comprobar, con `tools/add_cpu_result.py`:
 Cada punto que se llevan otros programas es más o menos un punto menos de
 puntuación, y en la tabla hay procesadores a pocos puntos unos de otros. La
 referencia se midió con menos de un 2 %, y una Estándar con el escritorio
-abierto ronda el 1 %. Una prueba que no entra lo dice en la ventana, con el
+abierto ronda el 1 %. La ventana de Silux, que pinta la prueba mientras corre,
+no cuenta como otro programa: en un equipo de dos hilos bastaba para dejar
+fuera cualquier prueba hecha desde ella. Lo que gasta se guarda aparte y se
+dice, porque también le quita algo a la cifra. Una prueba que no entra lo dice en la ventana, con el
 porqué y qué hacer: cerrar el navegador, Discord y lo que no haga falta.
 
 **La versión del motor** (`cpu::ENGINE_VERSION`, en `native/`) va con cada
