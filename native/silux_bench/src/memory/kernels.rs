@@ -295,14 +295,20 @@ mod x86 {
             pub unsafe fn $read(src: *const u8, len: usize) -> u64 {
                 const N: usize = STEP / size_of::<$vector>();
                 let (mut a0, mut a1, mut a2, mut a3) = ($zero(), $zero(), $zero(), $zero());
-                let mut offset = 0;
-                while offset < len {
-                    // SAFETY: `offset + STEP <= len`, inside the caller's block.
-                    let q = unsafe { src.add(offset) }.cast::<$vector>();
+                // The pointer itself walks, with no offset added to a base:
+                // Intel's Skylake cores split an AVX XOR whose load has two
+                // registers in its address, and the L1 read stays short of
+                // its peak.
+                let mut at = src;
+                // SAFETY: one past the caller's block at most.
+                let end = unsafe { src.add(len) };
+                while at < end {
+                    let q = at.cast::<$vector>();
                     let mut k = 0;
                     while k < N {
-                        // SAFETY: `k + 3 < N`: every vector is inside this
-                        // step, and aligned with the block.
+                        // SAFETY: `at + STEP <= end`, as `len` is a multiple
+                        // of `STEP`, and `k + 3 < N`: every vector is inside
+                        // this step of the block, and aligned with it.
                         unsafe {
                             a0 = $xor(a0, $load(q.add(k)));
                             a1 = $xor(a1, $load(q.add(k + 1)));
@@ -311,7 +317,8 @@ mod x86 {
                         }
                         k += 4;
                     }
-                    offset += STEP;
+                    // SAFETY: `len` is a multiple of `STEP`: `end` at most.
+                    at = unsafe { at.add(STEP) };
                 }
                 $fold($xor($xor(a0, a1), $xor(a2, a3)))
             }
