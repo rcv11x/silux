@@ -14,6 +14,18 @@ que hace falta.
 
 ---
 
+## Sin publicar
+
+### ✨ Mejoras
+
+- Prueba de CPU: mientras corre, cuenta siempre las comprobaciones hechas, las mismas que da el resultado. Antes empezaba contando cuadros y cambiaba a mitad
+- Prueba de CPU: una Estándar hecha con un modo de ahorro o con el turbo apagado ya no entra en la comparación con otros procesadores, y dice por qué y qué hacer. Llegar al límite de temperatura no la deja fuera: hay procesadores que trabajan así de serie
+
+### 🐛 Arreglos
+
+- Prueba de CPU: al empezar ya no sale una especie de «8» junto al eje de la curva. Eran las marcas del mínimo y del máximo, una encima de la otra
+- Actualizar sustituye solo el AppImage de Silux, y el archivo de verdad si lo abres con un enlace. Desde la terminal de otro programa que también fuera un AppImage, un Silux abierto desde el código podía sustituir a ese programa
+
 ## 2026.12.17 «Thompson» (2026-12-17)
 
 ### 🚀 Destacado

@@ -6,6 +6,18 @@ versions in Spanish.
 
 ---
 
+## Unreleased
+
+### ✨ Improved
+
+- CPU test: while it runs it always counts the checks made, the same ones the result gives. It used to start counting tiles and switch halfway
+- CPU test: a Standard test run in an energy-saving mode or with turbo off no longer goes into the comparison with other processors, and it says why and what to do. Reaching the temperature limit doesn't keep it out: some processors are built to work that way
+
+### 🐛 Fixed
+
+- CPU test: as it starts, there's no longer a sort of "8" beside the curve's axis. It was the marks for the lowest and highest points, one on top of the other
+- Updating replaces only Silux's own AppImage, and the real file if you open it through a link. From the terminal of another program that was an AppImage too, a Silux run from source could have replaced that program
+
 ## 2026.12.17 "Thompson" (2026-12-17)
 
 ### 🚀 Highlights
