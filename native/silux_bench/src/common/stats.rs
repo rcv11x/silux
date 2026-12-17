@@ -1,7 +1,20 @@
 //! What a set of repetitions says: its median, its range and how scattered it is.
 
+use crate::common::error::{Error, Result};
+
 /// A point whose spread is above this is flagged as noisy.
 pub const NOISY_SPREAD: f64 = 0.05;
+/// The most repetitions a measurement takes.
+pub const MAX_REPETITIONS: usize = 1000;
+
+/// Whether `repetitions` can be asked for: at least one, at most the cap.
+pub fn check_repetitions(repetitions: usize) -> Result<()> {
+    if (1..=MAX_REPETITIONS).contains(&repetitions) {
+        Ok(())
+    } else {
+        Err(Error::BadSetting("repetitions"))
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Summary {
@@ -79,6 +92,17 @@ fn median_of_sorted(sorted: &[f64]) -> Option<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn repetitions_from_one_to_the_cap() {
+        assert_eq!(check_repetitions(0), Err(Error::BadSetting("repetitions")));
+        assert_eq!(check_repetitions(1), Ok(()));
+        assert_eq!(check_repetitions(MAX_REPETITIONS), Ok(()));
+        assert_eq!(
+            check_repetitions(MAX_REPETITIONS + 1),
+            Err(Error::BadSetting("repetitions"))
+        );
+    }
 
     #[test]
     fn odd_count() {

@@ -21,7 +21,6 @@ use crate::common::topology::pin_current_thread;
 use crate::memory::block::{Block, Pages};
 use crate::memory::kernels::{self, Isa, Operation, STEP};
 
-pub const MAX_REPETITIONS: usize = 1000;
 /// How far past the end of a copy's source its destination starts. Two
 /// arrays a whole number of pages apart load and store at the same offsets
 /// within their pages, and a copy between them came out about a tenth slower
@@ -122,9 +121,7 @@ fn measure(
     control: &Control,
     prepare: impl Fn(usize, Builder) -> Builder,
 ) -> Result<Bandwidth> {
-    if !(1..=MAX_REPETITIONS).contains(&settings.repetitions) {
-        return Err(Error::BadSetting("repetitions"));
-    }
+    stats::check_repetitions(settings.repetitions)?;
     if cpus.is_empty() {
         return Err(Error::BadSetting("cpus"));
     }
@@ -149,7 +146,7 @@ fn measure(
             .enumerate()
             .map(|(index, &cpu)| {
                 let shared = &shared;
-                prepare(index, Builder::new().name(format!("silux-bench-{cpu}")))
+                prepare(index, Builder::new().name(format!("silux-mem-{cpu}")))
                     .spawn_scoped(scope, move || {
                         worker(cpu, index == 0, settings, target, shared)
                     })

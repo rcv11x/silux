@@ -17,6 +17,25 @@ pub enum Pages {
     Small,
 }
 
+impl Pages {
+    /// As Python asks for them: huge pages or not.
+    pub fn from_huge(huge: bool) -> Pages {
+        if huge {
+            Pages::Huge
+        } else {
+            Pages::Small
+        }
+    }
+
+    /// As a result says them.
+    pub fn key(self) -> &'static str {
+        match self {
+            Pages::Huge => "huge",
+            Pages::Small => "small",
+        }
+    }
+}
+
 /// Resident bytes of a block, and how many of them sit in huge pages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Residency {

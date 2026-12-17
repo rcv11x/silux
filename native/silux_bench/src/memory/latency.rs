@@ -45,7 +45,6 @@ const SETTLED_WITHIN: f64 = 0.01;
 /// 5800X3D, 88 % of 10 ms samples of a pinned thread had nothing (14
 /// December 2026): three retakes nearly always find a clean one.
 const RETAKES: usize = 3;
-pub const MAX_REPETITIONS: usize = 1000;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Settings {
@@ -95,9 +94,7 @@ pub fn curve(
     clock: &Clock,
     control: &Control,
 ) -> Result<Curve> {
-    if !(1..=MAX_REPETITIONS).contains(&settings.repetitions) {
-        return Err(Error::BadSetting("repetitions"));
-    }
+    stats::check_repetitions(settings.repetitions)?;
     let mut sizes = sizes.to_vec();
     sizes.sort_unstable();
     sizes.dedup();

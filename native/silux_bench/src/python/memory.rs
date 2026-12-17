@@ -6,6 +6,7 @@ use pyo3::types::{PyDict, PyList};
 use super::{control_of, guarded, to_python, Control};
 use crate::common::error::Error;
 use crate::common::frequency::Source;
+use crate::common::stats::Summary;
 use crate::common::timer::Clock;
 use crate::common::{stats, topology};
 use crate::memory::bandwidth;
@@ -30,11 +31,7 @@ pub(super) fn latency_curve<'py>(
 ) -> PyResult<Bound<'py, PyDict>> {
     let control = control_of(control);
     let settings = Settings {
-        pages: if huge_pages {
-            Pages::Huge
-        } else {
-            Pages::Small
-        },
+        pages: Pages::from_huge(huge_pages),
         repetitions,
         seed,
     };
@@ -48,14 +45,7 @@ pub(super) fn latency_curve<'py>(
     for point in &curve.points {
         let entry = PyDict::new(py);
         entry.set_item("bytes", point.bytes)?;
-        entry.set_item("median_ns", point.ns.median)?;
-        entry.set_item("min_ns", point.ns.min)?;
-        entry.set_item("max_ns", point.ns.max)?;
-        entry.set_item("spread", point.ns.spread)?;
-        entry.set_item("noisy", point.ns.is_noisy())?;
-        entry.set_item("repetitions", point.ns.count)?;
-        entry.set_item("mhz", point.hz.map(|hz| hz.median / 1e6))?;
-        entry.set_item("mhz_min", point.hz.map(|hz| hz.min / 1e6))?;
+        put_summary(&entry, &point.ns, "ns", point.hz)?;
         entry.set_item("hops", point.hops)?;
         entry.set_item("retries", point.retries)?;
         entry.set_item("retaken", point.retaken)?;
@@ -65,13 +55,7 @@ pub(super) fn latency_curve<'py>(
     }
     let result = PyDict::new(py);
     result.set_item("points", points)?;
-    result.set_item(
-        "pages",
-        match curve.pages {
-            Pages::Huge => "huge",
-            Pages::Small => "small",
-        },
-    )?;
+    result.set_item("pages", curve.pages.key())?;
     result.set_item("rss_bytes", curve.residency.map(|r| r.rss_bytes))?;
     result.set_item("huge_bytes", curve.residency.map(|r| r.huge_bytes))?;
     result.set_item("cpu", curve.cpu)?;
@@ -115,11 +99,7 @@ pub(super) fn memory_bandwidth<'py>(
         non_temporal,
         isa,
         bytes,
-        pages: if huge_pages {
-            Pages::Huge
-        } else {
-            Pages::Small
-        },
+        pages: Pages::from_huge(huge_pages),
         repetitions,
     };
     let (result, retries) = guarded(py, move || {
@@ -133,17 +113,31 @@ pub(super) fn memory_bandwidth<'py>(
     out.set_item("isa", isa.key())?;
     out.set_item("threads", result.threads)?;
     out.set_item("passes", result.passes)?;
-    out.set_item("median_gbps", result.gbps.median)?;
-    out.set_item("min_gbps", result.gbps.min)?;
-    out.set_item("max_gbps", result.gbps.max)?;
-    out.set_item("spread", result.gbps.spread)?;
-    out.set_item("noisy", result.gbps.is_noisy())?;
-    out.set_item("repetitions", result.gbps.count)?;
-    out.set_item("mhz", result.hz.map(|hz| hz.median / 1e6))?;
-    out.set_item("mhz_min", result.hz.map(|hz| hz.min / 1e6))?;
+    put_summary(&out, &result.gbps, "gbps", result.hz)?;
     out.set_item("frequency_source", result.frequency.map(Source::key))?;
     out.set_item("retries", retries)?;
     Ok(out)
+}
+
+/// A summary as the curve's points and the bandwidth give it: the median,
+/// the least and the most in `unit` («median_ns», «min_gbps»…), the spread,
+/// whether that is noisy, how many repetitions, and the frequency they ran
+/// at, in MHz, where it was measured.
+fn put_summary(
+    dict: &Bound<'_, PyDict>,
+    summary: &Summary,
+    unit: &str,
+    hz: Option<Summary>,
+) -> PyResult<()> {
+    dict.set_item(format!("median_{unit}"), summary.median)?;
+    dict.set_item(format!("min_{unit}"), summary.min)?;
+    dict.set_item(format!("max_{unit}"), summary.max)?;
+    dict.set_item("spread", summary.spread)?;
+    dict.set_item("noisy", summary.is_noisy())?;
+    dict.set_item("repetitions", summary.count)?;
+    dict.set_item("mhz", hz.map(|hz| hz.median / 1e6))?;
+    dict.set_item("mhz_min", hz.map(|hz| hz.min / 1e6))?;
+    Ok(())
 }
 
 /// The instruction sets this processor runs, widest last.
