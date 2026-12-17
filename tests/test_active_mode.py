@@ -39,7 +39,7 @@ class TestTheIoctls(unittest.TestCase):
     def test_the_monitor_is_not_probed_again(self):
         # count_modes 0 is the kernel's «probe it now» (drm_mode_getconnector):
         # the monitor's EDID read again, by the display's master or by
-        # anyone before Linux 5.18. Room for one mode is a plain question.
+        # anyone before Linux 5.14. Room for one mode is a plain question.
         asked = []
 
         def ioctl(_descriptor, request, structure):

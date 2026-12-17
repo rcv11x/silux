@@ -124,7 +124,8 @@ def _modes(descriptor: int) -> dict:
     # Room for one mode, as libdrm's drmModeGetConnectorCurrent leaves:
     # with none, drm_mode_getconnector (drm_connector.c) probes the monitor
     # again, reading its EDID, for the display's master, and for anyone
-    # before Linux 5.18. Root with no compositor running is that master.
+    # before Linux 5.14 (commit 8f86c82aba8b, «demote connector force-probes
+    # for non-master clients»). Root with no compositor running is that master.
     room = _ModeInfo()
     for connector_id in ids[:min(count, asked.count_connectors)]:
         connector = _Connector(connector_id=connector_id, count_modes=1,
