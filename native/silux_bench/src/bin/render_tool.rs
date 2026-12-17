@@ -3,24 +3,24 @@
 //! not part of the Python module and nothing ships it.
 //!
 //! ```text
-//! cpu_proto info   [--detail D]
-//! cpu_proto check  [--detail D] [--passes P] [--threads N|all]
-//! cpu_proto render --png FILE [--table FILE] [--kernel K] [--detail D] [--passes P] [--threads N|all]
-//! cpu_proto timed  --seconds S [--warmup S] [--kernel K] [--detail D] [--passes P]
-//!                  [--threads N|all | --cpus 0,1,… | --loose N]
-//!                  [--report-hz HZ --report-to FILE] [--rows FILE] [--label TEXT] [--wave N]
-//!                  [--units N]   (the first N units instead of a time: the same work)
-//!                  [--depth N]   (passes of a tile a thread takes in a row; it divides --passes)
-//! cpu_proto tiles  --csv FILE [--cpu C] [--kernel K] [--detail D] [--passes P] [--repeat R]
-//! cpu_proto counts [--cpu C] [--detail D] [--passes P] [--wave N]
-//! cpu_proto drift  [--cpu C] [--kernel K] [--detail D] [--pass P] [--repeat R] [--wave N]
-//!                  [--raw 0x35,0x224,…]
-//! cpu_proto table  [--out FILE] [--passes P] [--threads N|all]
-//!                  (without --out, compares with the built-in table)
+//! render_tool info   [--detail D]
+//! render_tool check  [--detail D] [--passes P] [--threads N|all]
+//! render_tool render --png FILE [--table FILE] [--kernel K] [--detail D] [--passes P] [--threads N|all]
+//! render_tool timed  --seconds S [--warmup S] [--kernel K] [--detail D] [--passes P]
+//!                    [--threads N|all | --cpus 0,1,… | --loose N]
+//!                    [--report-hz HZ --report-to FILE] [--rows FILE] [--label TEXT] [--wave N]
+//!                    [--units N]   (the first N units instead of a time: the same work)
+//!                    [--depth N]   (passes of a tile a thread takes in a row; it divides --passes)
+//! render_tool tiles  --csv FILE [--cpu C] [--kernel K] [--detail D] [--passes P] [--repeat R]
+//! render_tool counts [--cpu C] [--detail D] [--passes P] [--wave N]
+//! render_tool drift  [--cpu C] [--kernel K] [--detail D] [--pass P] [--repeat R] [--wave N]
+//!                    [--raw 0x35,0x224,…]
+//! render_tool table  [--out FILE] [--passes P] [--threads N|all]
+//!                    (without --out, compares with the built-in table)
 //! ```
 //!
-//! With `--detail` goes `--scene proto|a1`: the prototype's scene or the
-//! benchmark's, the S on the chip.
+//! With `--detail` goes `--scene spheres|emblem`: the scene of spheres the
+//! renderer is tested with, or the processor test's, the S on the chip.
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -37,8 +37,8 @@ use silux_bench::common::hash::Fingerprint;
 use silux_bench::common::timer::now_ns;
 use silux_bench::common::topology::{allowed_cpus, on_cpu};
 use silux_bench::cpu::render::film::{pass_samples, render_unit, to_screen, Layout, Unit};
-use silux_bench::cpu::render::scene::emblem::{emblem, LOOKS};
-use silux_bench::cpu::render::scene::{prototype, Scene};
+use silux_bench::cpu::render::scene::emblem::{emblem, LOOK};
+use silux_bench::cpu::render::scene::{spheres, Scene};
 use silux_bench::cpu::render::table as render_table;
 use silux_bench::cpu::render::trace::{Counters, Scratch, WAVE};
 use silux_bench::cpu::render::Kernel;
@@ -50,7 +50,7 @@ fn main() -> ExitCode {
     match start() {
         Ok(code) => code,
         Err(why) => {
-            eprintln!("cpu_proto: {why}");
+            eprintln!("render_tool: {why}");
             ExitCode::from(2)
         }
     }
@@ -60,7 +60,7 @@ fn start() -> Result<ExitCode, Fail> {
     let mut args = std::env::args().skip(1);
     let command = args
         .next()
-        .ok_or("which command? See the top of cpu_proto.rs")?;
+        .ok_or("which command? See the top of render_tool.rs")?;
     let options = Options::parse(args)?;
     match command.as_str() {
         "info" => info(&options),
@@ -134,17 +134,11 @@ impl Options {
     fn scene(&self) -> Result<(Scene, u32, f64), Fail> {
         let detail = self.number("detail", 2)?;
         let begin = now_ns();
-        let scene = match self.text("scene").unwrap_or("proto") {
-            "proto" => prototype(detail)?,
-            name => {
-                // a1, a2…: the S on the chip, seen one of its ways.
-                let look = name
-                    .strip_prefix('a')
-                    .and_then(|number| number.parse::<usize>().ok())
-                    .and_then(|number| LOOKS.get(number.wrapping_sub(1)))
-                    .ok_or_else(|| format!("no scene called {name}"))?;
-                emblem(look, detail)?
-            }
+        let scene = match self.text("scene").unwrap_or("spheres") {
+            "spheres" => spheres(detail)?,
+            // The S on the chip, as the processor test sees it.
+            "emblem" => emblem(&LOOK, detail)?,
+            name => return Err(format!("no scene called {name}").into()),
         };
         Ok((scene, detail, seconds(now_ns() - begin)))
     }
@@ -638,7 +632,7 @@ fn timed(options: &Options) -> Result<ExitCode, Fail> {
          \"report_hz\":{reported},\"rate\":{rate:.0},\"rays_per_s\":{:.0},\"paths_per_s\":{:.0},\
          \"units\":{},\"strays\":{},\"scene_mb\":{:.1},\"wall_s\":{:.3},",
         options.text("label").unwrap_or(""),
-        options.text("scene").unwrap_or("proto"),
+        options.text("scene").unwrap_or("spheres"),
         kernel.key(),
         plan.depth,
         plan.wave,

@@ -881,7 +881,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_ray_inside_a_sphere_hits_its_far_side() {
-        let scene = crate::cpu::render::scene::prototype(0).unwrap();
+        let scene = crate::cpu::render::scene::spheres(0).unwrap();
         // From the middle of the glass sphere, of radius 2, straight up.
         let (origin, up) = (vec3(0.0, 2.0, 0.0), vec3(0.0, 1.0, 0.0));
         assert_eq!(first_hit(&scene, origin, up), Nearest { t: 2.0, prim: 0 });

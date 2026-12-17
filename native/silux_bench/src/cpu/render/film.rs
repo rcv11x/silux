@@ -17,7 +17,7 @@ use super::simd::{Lanes, Portable};
 use super::trace::{Counters, Round, Scratch, Slot};
 use super::Kernel;
 use crate::common::error::{Error, Result};
-use crate::common::hash::{mix, of_floats, Fingerprint};
+use crate::common::hash::{mix, Fingerprint};
 use crate::common::rng::Rng;
 
 /// The samples a pass adds to each pixel once the first ones have doubled
@@ -306,12 +306,6 @@ pub fn fingerprint(sums: &[f32], work: &Counters) -> u64 {
     print.finish()
 }
 
-/// A unit's sums alone, as one number: the picture, whatever tree and
-/// whatever order the rays walked it in.
-pub fn picture(sums: &[f32]) -> u64 {
-    of_floats(sums)
-}
-
 /// A pixel's colour for the screen, from one channel's sum over `samples`.
 /// Only for looking at: it is no part of any fingerprint.
 pub fn to_screen(sum: f32, samples: u32) -> u8 {
@@ -326,7 +320,14 @@ pub fn to_screen(sum: f32, samples: u32) -> u8 {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::cpu::render::scene::prototype;
+    use crate::common::hash::of_floats;
+    use crate::cpu::render::scene::spheres;
+
+    /// A unit's sums alone, as one number: the picture, whatever tree and
+    /// whatever order the rays walked it in, and without the work.
+    fn picture(sums: &[f32]) -> u64 {
+        of_floats(sums)
+    }
 
     pub(crate) const SMALL: Layout = Layout {
         width: 96,
@@ -397,11 +398,11 @@ pub(crate) mod tests {
         (total, work)
     }
 
-    /// The prototype's scene with every surface rough metal or coated, but
+    /// The scene of spheres with every surface rough metal or coated, but
     /// its glass.
-    fn rough_prototype() -> Scene {
+    fn rough_spheres() -> Scene {
         use crate::cpu::render::scene::Material;
-        let mut scene = prototype(0).unwrap();
+        let mut scene = spheres(0).unwrap();
         for (index, material) in scene.materials.iter_mut().enumerate() {
             // From nearly a mirror, where running into a light finds all
             // of it, to rough, where asking does: the floor is the first.
@@ -439,7 +440,7 @@ pub(crate) mod tests {
     /// likelihood that isn't the direction's, shows here.
     #[test]
     fn a_rough_surface_that_asks_and_runs_into_lights_counts_them_once() {
-        let mut scene = rough_prototype();
+        let mut scene = rough_spheres();
         // With no sky, every bit of light is the lamp's, found one way or
         // the other.
         scene.sky = 0.0;
@@ -455,7 +456,7 @@ pub(crate) mod tests {
         assert_eq!(sharing.paths, meeting.paths);
         assert!(sharing.rays > meeting.rays * 5 / 4);
         // And it isn't the matte picture under another name.
-        let mut matte = prototype(0).unwrap();
+        let mut matte = spheres(0).unwrap();
         matte.sky = 0.0;
         let (matte, _) = whole_picture(&matte);
         assert!(
@@ -470,7 +471,7 @@ pub(crate) mod tests {
     fn crystal_darkens_with_what_it_absorbs_and_only_with_that() {
         use crate::cpu::render::scene::Material;
         let with = |glass: Material| {
-            let mut scene = prototype(0).unwrap();
+            let mut scene = spheres(0).unwrap();
             for sphere in &mut scene.spheres {
                 if matches!(sphere.material, Material::Glass { .. }) {
                     sphere.material = glass;
@@ -599,15 +600,13 @@ pub(crate) mod tests {
         ] {
             assert_ne!(fingerprint(&sums, &more), print, "{more:?}");
         }
-        // The picture alone doesn't know about the work.
-        assert_eq!(picture(&sums), of_floats(&sums));
     }
 
     /// The question the whole design rests on: every exact kernel this
     /// processor runs gives the same bits, and does the same work.
     #[test]
     fn every_exact_kernel_gives_the_same_bits() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let reference = table(Kernel::Portable, &scene, 3);
         let mut compared = 0;
         for kernel in Kernel::EXACT {
@@ -629,7 +628,7 @@ pub(crate) mod tests {
     /// anything differently, or a compiler that reorders a sum, fails here.
     #[test]
     fn the_bits_are_the_ones_pinned() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         // The picture first: it doesn't depend on the tree or on the order
         // it is walked in, so a change to either leaves this number alone.
         let mut all = Fingerprint::default();
@@ -659,7 +658,7 @@ pub(crate) mod tests {
         if !Kernel::Avx2Fused.is_available() {
             return;
         }
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let exact = table(Kernel::Avx2, &scene, 2);
         let fused = table(Kernel::Avx2Fused, &scene, 2);
         let differ = exact.iter().zip(&fused).filter(|(a, b)| a.0 != b.0).count();
@@ -674,7 +673,7 @@ pub(crate) mod tests {
     #[test]
     fn asking_the_lights_gives_what_running_into_them_gives() {
         let total = whole_picture;
-        let mut scene = prototype(0).unwrap();
+        let mut scene = spheres(0).unwrap();
         assert_eq!(scene.emitters.len(), 2);
         let (asked, asking) = total(&scene);
         scene.direct = false;
@@ -713,7 +712,7 @@ pub(crate) mod tests {
     #[test]
     fn the_rounds_give_what_one_path_at_a_time_gives() {
         use crate::cpu::render::trace::tests::path_alone;
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         for unit in [Unit { pass: 0, tile: 8 }, Unit { pass: 3, tile: 14 }] {
             let (left, top, width, height) = SMALL.rect(unit.tile).unwrap();
             let (first, count) = pass_samples(unit.pass);
@@ -760,7 +759,7 @@ pub(crate) mod tests {
     /// few or the most give the same sums and the same work.
     #[test]
     fn carrying_more_paths_at_once_changes_no_result() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let unit = Unit { pass: 2, tile: 9 };
         let mut expected = None;
         for wave in [1, 2, 3, 8, crate::cpu::render::trace::MAX_WAVE] {
@@ -781,7 +780,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_unit_doesnt_depend_on_what_was_rendered_before() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let unit = Unit { pass: 2, tile: 7 };
         let mut sums = vec![0.0; SMALL.floats(7).unwrap()];
         let mut fresh = Scratch::default();
@@ -802,7 +801,7 @@ pub(crate) mod tests {
 
     #[test]
     fn what_cant_be_rendered_is_refused() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let mut scratch = Scratch::default();
         let mut sums = vec![0.0; SMALL.floats(0).unwrap()];
         let mut refused = |unit: Unit, sums: &mut [f32]| {

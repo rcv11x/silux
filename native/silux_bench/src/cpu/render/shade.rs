@@ -497,14 +497,14 @@ pub(super) fn shade(scene: &Scene, path: &mut Path) -> Shaded {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cpu::render::scene::{prototype, Emitter};
+    use crate::cpu::render::scene::{spheres, Emitter};
     use std::f32::consts::FRAC_1_SQRT_2;
 
     /// A small light a long way off, so that any point on it is as good as
     /// another: what arrives is what the inverse square law says.
     #[test]
     fn a_point_gets_from_a_light_what_the_inverse_square_law_says() {
-        let mut scene = prototype(0).unwrap();
+        let mut scene = spheres(0).unwrap();
         // Facing down, 0.02 on a side, at a height of 10 and 10 to one side.
         let emitter = Emitter {
             corner: vec3(10.0, 10.0, 0.0),
@@ -553,7 +553,7 @@ mod tests {
 
     #[test]
     fn a_point_on_a_light_is_as_likely_as_any_other() {
-        let mut scene = prototype(0).unwrap();
+        let mut scene = spheres(0).unwrap();
         // A right triangle of legs 4 and 2, lying a long way above.
         scene.emitters = vec![Emitter {
             corner: vec3(0.0, 1000.0, 0.0),

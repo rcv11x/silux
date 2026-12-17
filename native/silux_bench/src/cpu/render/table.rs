@@ -3,14 +3,14 @@
 //! A table is eight bytes of name, the passes and the tiles as two
 //! little-endian words of four bytes, and then twelve bytes for every unit,
 //! one pass after another: its fingerprint, eight, and its weight, four.
-//! `cpu_proto table` makes it, and checks the one built in.
+//! `render_tool table` makes it, and checks the one built in.
 //!
 //! The one built in is of the benchmark's scene. Every result carries its
 //! key, which is of the file's contents: whatever changes the picture, the
 //! work counted or what the work weighs gives another key.
 
 use super::film::Layout;
-use super::scene::emblem::{emblem, LOOKS};
+use super::scene::emblem::{emblem, LOOK};
 use super::scene::Scene;
 use crate::common::error::Result;
 use crate::common::hash::Fingerprint;
@@ -26,8 +26,7 @@ pub const LAYOUT: Layout = Layout::FULL;
 
 /// The scene the built-in table is of.
 pub fn scene() -> Result<Scene> {
-    let [look] = &LOOKS;
-    emblem(look, DETAIL)
+    emblem(&LOOK, DETAIL)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

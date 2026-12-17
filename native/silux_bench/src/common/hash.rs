@@ -59,7 +59,9 @@ impl Fingerprint {
     }
 }
 
-/// The fingerprint of a run of floats.
+/// The fingerprint of a run of floats, for the tests: a unit's own
+/// fingerprint takes its work too (`film::fingerprint`).
+#[cfg(test)]
 pub fn of_floats(values: &[f32]) -> u64 {
     let mut fingerprint = Fingerprint::default();
     fingerprint.floats(values);

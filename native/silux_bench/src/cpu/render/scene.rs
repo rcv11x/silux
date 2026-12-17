@@ -1,5 +1,6 @@
-//! The prototype's scene, made by code: a few exact spheres, one of them
-//! glass, and a tree of triangles around them.
+//! The scene of spheres the renderer is tested with (`spheres`), made by
+//! code: a few exact spheres, one of them glass, and a tree of triangles
+//! around them. The processor test renders the one in `emblem`.
 //!
 //! Everything comes from formulas and a fixed seed, with this module's own
 //! sine and cosine, so the scene has the same bits on every machine. `detail`
@@ -106,7 +107,9 @@ impl Camera {
     }
 
     /// Where a point is in the picture: across and down from its top left
-    /// corner, each from 0 to 1 inside it. `None` behind the camera.
+    /// corner, each from 0 to 1 inside it. `None` behind the camera. For the
+    /// tests, which aim at what they place.
+    #[cfg(test)]
     pub fn project(&self, point: Vec3) -> Option<(f32, f32)> {
         let to = point - self.eye;
         let ahead = to.dot(self.forward);
@@ -392,8 +395,9 @@ fn materials() -> Vec<Material> {
     ]
 }
 
-/// The prototype's scene, with the small balls cut `detail` times.
-pub fn prototype(detail: u32) -> Result<Scene> {
+/// The scene of spheres the renderer is tested with, with the small balls
+/// cut `detail` times.
+pub fn spheres(detail: u32) -> Result<Scene> {
     if detail > MAX_DETAIL {
         return Err(Error::BadSetting("detail"));
     }
@@ -507,22 +511,22 @@ mod tests {
     /// purpose, this is the first number to change.
     #[test]
     fn the_scene_has_the_bits_it_had() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         assert_eq!(scene.triangles(), 2 + 2 + 80 + 1334 * 20);
         assert_eq!(fingerprint(&scene), 0x51E6_E745_E248_EABA);
     }
 
     #[test]
     fn detail_cuts_each_bead_triangle_in_four() {
-        let (coarse, fine) = (prototype(0).unwrap(), prototype(1).unwrap());
+        let (coarse, fine) = (spheres(0).unwrap(), spheres(1).unwrap());
         assert_eq!(fine.triangles() - 84, 4 * (coarse.triangles() - 84));
         assert!(fine.bytes() > 3 * coarse.bytes());
-        assert_eq!(prototype(MAX_DETAIL + 1), Err(Error::BadSetting("detail")));
+        assert_eq!(spheres(MAX_DETAIL + 1), Err(Error::BadSetting("detail")));
     }
 
     #[test]
     fn every_normal_is_a_unit_pointing_out() {
-        let scene = prototype(1).unwrap();
+        let scene = spheres(1).unwrap();
         for facet in &scene.facets {
             let length = facet.normal.length();
             assert!((length - 1.0).abs() < 1e-5, "{length}");

@@ -13,8 +13,13 @@ where
     F: FnOnce() -> Result<T> + Send,
 {
     std::thread::scope(|scope| {
+        // Named by where it runs, as `top -H` and `perf` show it.
+        let name = match cpu {
+            Some(cpu) => format!("silux-on-{cpu}"),
+            None => "silux-on-any".to_owned(),
+        };
         let worker = std::thread::Builder::new()
-            .name("silux-bench".to_owned())
+            .name(name)
             .spawn_scoped(scope, move || {
                 if let Some(cpu) = cpu {
                     pin_current_thread(cpu)?;

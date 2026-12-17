@@ -57,7 +57,7 @@ pub struct Look {
 
 /// The scene as it is seen: a green board under warm light, amber glass,
 /// from well above, so that the gaps of the S are plain to see.
-pub const LOOKS: [Look; 1] = [Look {
+pub const LOOK: Look = Look {
     turn: -0.035,
     absorb: vec3(0.04, 0.72, 2.7),
     board: vec3(0.008, 0.055, 0.03),
@@ -72,7 +72,7 @@ pub const LOOKS: [Look; 1] = [Look {
     rim_at: vec3(3.0, 19.5, 8.2),
     back: vec3(26.0, 22.0, 17.0),
     sky: 0.14,
-}];
+};
 
 const MASK: u32 = 0;
 const GLASS: u32 = 1;
@@ -1238,7 +1238,7 @@ fn placing(look: &Look) -> Placing {
     }
 }
 
-/// The scene, seen one of the ways of `LOOKS` or another, with its round
+/// The scene, seen as `LOOK` or another way, with its round
 /// parts cut `detail` times finer.
 pub fn emblem(look: &Look, detail: u32) -> Result<Scene> {
     if detail > MAX_DETAIL {
@@ -1392,7 +1392,7 @@ mod tests {
     fn the_s_is_not_an_8_from_the_camera() {
         // Each ring, and the corner of the logo's line next to it.
         let gaps = [(RINGS[0], (56.0, 48.0)), (RINGS[1], (40.0, 48.0))];
-        for look in &LOOKS {
+        for look in [&LOOK] {
             for (ring, bend) in gaps {
                 let seen = gap_seen(look, THICKNESS, CUT_ABOVE, ring, bend);
                 // The same glass with a narrow cut, and the first one.
@@ -1463,7 +1463,7 @@ mod tests {
     /// of the track, nearly every ray that goes in ends there.
     #[test]
     fn through_the_top_of_the_glass_one_sees_its_backing() {
-        let look = &LOOKS[0];
+        let look = &LOOK;
         let placing = placing(look);
         let mut mesh = Mesh::default();
         glass_s(&mut mesh, &placing);
@@ -1502,7 +1502,7 @@ mod tests {
     /// soft light is put there, and the cut shows it, through the glass.
     #[test]
     fn the_cut_that_faces_the_camera_shows_the_light_in_front() {
-        let look = &LOOKS[0];
+        let look = &LOOK;
         let placing = placing(look);
         let mut mesh = Mesh::default();
         glass_s(&mut mesh, &placing);
@@ -1539,7 +1539,7 @@ mod tests {
     #[test]
     fn the_glass_is_closed() {
         let mut mesh = Mesh::default();
-        glass_s(&mut mesh, &placing(&LOOKS[0]));
+        glass_s(&mut mesh, &placing(&LOOK));
         let bits = |v: Vec3| (v.x.to_bits(), v.y.to_bits(), v.z.to_bits());
         let mut edges = std::collections::HashMap::new();
         for triangle in &mesh.triangles {
@@ -1559,7 +1559,7 @@ mod tests {
     /// do in the logo. The whole of it is in the picture, on the lid.
     #[test]
     fn the_s_reads_as_in_the_logo_from_every_camera() {
-        for look in &LOOKS {
+        for look in [&LOOK] {
             let placing = placing(look);
             let camera = Camera::looking(look.eye, look.target, look.half_height, 16.0 / 9.0);
             let seen = |(x, y): (f32, f32)| {
@@ -1591,25 +1591,20 @@ mod tests {
     }
 
     #[test]
-    fn every_look_is_a_scene_with_lights_and_the_same_parts() {
-        let mut triangles = Vec::new();
-        for look in &LOOKS {
-            let scene = emblem(look, 0).unwrap();
-            // Four lamps, two triangles each.
-            assert_eq!(scene.emitters.len(), 8);
-            assert!(scene.spheres.is_empty());
-            triangles.push(scene.triangles());
-        }
-        assert!(triangles.iter().all(|&count| count == triangles[0]));
-        assert!(triangles[0] > 100_000, "{triangles:?}");
-        assert!(emblem(&LOOKS[0], MAX_DETAIL + 1).is_err());
+    fn the_look_is_a_scene_with_lights() {
+        let scene = emblem(&LOOK, 0).unwrap();
+        // Four lamps, two triangles each.
+        assert_eq!(scene.emitters.len(), 8);
+        assert!(scene.spheres.is_empty());
+        assert!(scene.triangles() > 100_000, "{}", scene.triangles());
+        assert!(emblem(&LOOK, MAX_DETAIL + 1).is_err());
     }
 
     #[test]
     fn detail_cuts_what_is_round_twice_as_fine() {
-        let coarse = emblem(&LOOKS[0], 0).unwrap().triangles();
-        let fine = emblem(&LOOKS[0], 1).unwrap().triangles();
-        let finer = emblem(&LOOKS[0], 2).unwrap().triangles();
+        let coarse = emblem(&LOOK, 0).unwrap().triangles();
+        let fine = emblem(&LOOK, 1).unwrap().triangles();
+        let finer = emblem(&LOOK, 2).unwrap().triangles();
         // What isn't round stays, and the rest doubles with each step.
         assert!(fine > coarse);
         assert_eq!(finer - fine, 2 * (fine - coarse));
@@ -1623,7 +1618,7 @@ mod tests {
         let mut mesh = Mesh::default();
         socket(&mut mesh, 12);
         let flat = LID_HALF - 0.09 + 1e-4;
-        let under = placing(&LOOKS[0]).origin.y;
+        let under = placing(&LOOK).origin.y;
         let mut marks = 0;
         for (triangle, facet) in mesh.triangles.iter().zip(&mesh.facets) {
             if facet.material != BRUSHED && facet.material != ETCHED {

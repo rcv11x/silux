@@ -502,6 +502,27 @@ fn add_to_film(film: &mut [f32], layout: Layout, tile: u32, sums: &[f32]) {
     }
 }
 
+/// Every unit each worker left in the list `pick` gives, as
+/// `[pass,tile,worker]` and separated by commas, taken by swapping the list
+/// for `taken`, which is left empty.
+fn push_units(
+    line: &mut String,
+    shared: &Shared,
+    taken: &mut Vec<Unit>,
+    pick: impl Fn(&Feed) -> &Mutex<Vec<Unit>>,
+) {
+    let mut any = false;
+    for (worker, feed) in shared.feeds.iter().enumerate() {
+        std::mem::swap(&mut *locked(pick(feed)), taken);
+        for unit in taken.drain(..) {
+            if std::mem::replace(&mut any, true) {
+                line.push(',');
+            }
+            line.push_str(&format!("[{},{},{worker}]", unit.pass, unit.tile));
+        }
+    }
+}
+
 /// The reporter's thread. It takes what each worker left by swapping their
 /// list for an empty one, so a worker never waits longer than that.
 fn report(shared: &Shared, reporter: &Reporter) {
@@ -514,18 +535,9 @@ fn report(shared: &Shared, reporter: &Reporter) {
         let last = shared.finished.load(Ordering::Relaxed);
         line.clear();
         line.push_str("{\"done\":[");
-        let mut any = false;
-        for (worker, feed) in shared.feeds.iter().enumerate() {
-            std::mem::swap(&mut *locked(&feed.done), &mut taken);
-            for unit in taken.drain(..) {
-                if std::mem::replace(&mut any, true) {
-                    line.push(',');
-                }
-                line.push_str(&format!("[{},{},{worker}]", unit.pass, unit.tile));
-            }
-        }
+        push_units(&mut line, shared, &mut taken, |feed| &feed.done);
         line.push_str("],\"active\":[");
-        any = false;
+        let mut any = false;
         for (worker, feed) in shared.feeds.iter().enumerate() {
             let active = feed.active.load(Ordering::Relaxed);
             if active == 0 {
@@ -537,16 +549,7 @@ fn report(shared: &Shared, reporter: &Reporter) {
             line.push_str(&format!("[{worker},{}]", active - 1));
         }
         line.push_str("],\"wrong\":[");
-        any = false;
-        for (worker, feed) in shared.feeds.iter().enumerate() {
-            std::mem::swap(&mut *locked(&feed.wrong), &mut taken);
-            for unit in taken.drain(..) {
-                if std::mem::replace(&mut any, true) {
-                    line.push(',');
-                }
-                line.push_str(&format!("[{},{},{worker}]", unit.pass, unit.tile));
-            }
-        }
+        push_units(&mut line, shared, &mut taken, |feed| &feed.wrong);
         let (rays, work) = shared.feeds.iter().fold((0, 0), |(rays, work), feed| {
             (
                 rays + feed.rays.load(Ordering::Relaxed),
@@ -577,7 +580,7 @@ mod tests {
     use super::*;
     use crate::common::topology::allowed_cpus;
     use crate::cpu::render::film::tests::{table, SMALL};
-    use crate::cpu::render::scene::prototype;
+    use crate::cpu::render::scene::spheres;
     use std::sync::Arc;
 
     const PASSES: u32 = 3;
@@ -616,7 +619,7 @@ mod tests {
 
     #[test]
     fn any_number_of_threads_gives_the_units_one_alone_gives() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let expected = table(Kernel::widest(), &scene, PASSES);
         for threads in [1, 2, 5] {
             let outcome = run(
@@ -648,7 +651,7 @@ mod tests {
         use std::os::fd::{AsRawFd, FromRawFd};
         use std::os::unix::fs::FileExt;
 
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let unwatched = run(
             &plan(&scene, some_cpus(3), whole_table()),
             &Control::default(),
@@ -705,7 +708,7 @@ mod tests {
 
     #[test]
     fn a_whole_tile_per_thread_gives_the_units_a_pass_at_a_time_gives() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let by_passes = run(
             &plan(&scene, some_cpus(3), whole_table()),
             &Control::default(),
@@ -738,7 +741,7 @@ mod tests {
 
     #[test]
     fn a_depth_that_doesnt_divide_the_passes_is_refused() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         for depth in [0, 2] {
             let mut odd = plan(&scene, some_cpus(1), whole_table());
             odd.depth = depth;
@@ -751,7 +754,7 @@ mod tests {
 
     #[test]
     fn a_run_that_stops_early_did_the_first_tiles_of_the_layouts_order() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let expected = table(Kernel::widest(), &scene, 1);
         let tiles = u64::from(SMALL.tiles());
         let some = tiles / 2;
@@ -776,7 +779,7 @@ mod tests {
 
     #[test]
     fn a_unit_that_isnt_what_the_table_says_is_told_apart() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let units = |passes| {
             table(Kernel::Portable, &scene, passes)
                 .into_iter()
@@ -805,7 +808,7 @@ mod tests {
 
     #[test]
     fn the_table_id_changes_with_any_unit() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let outcome = run(
             &plan(&scene, vec![None], whole_table()),
             &Control::default(),
@@ -829,7 +832,7 @@ mod tests {
 
     #[test]
     fn a_timed_run_goes_round_the_table_and_counts_after_the_warm_up() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let mut plan = plan(&scene, some_cpus(2), Stop::AfterNs(120_000_000));
         plan.passes = 1;
         plan.warmup_ns = 30_000_000;
@@ -868,7 +871,7 @@ mod tests {
     /// can differ in its last bit. The film is only to look at.
     #[test]
     fn the_film_is_the_sum_of_every_unit() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let mut plan = plan(&scene, some_cpus(1), whole_table());
         plan.keep_film = true;
         let outcome = run(&plan, &Control::default()).unwrap();
@@ -922,7 +925,7 @@ mod tests {
 
     #[test]
     fn the_reporter_tells_every_unit_once_and_changes_nothing() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let quiet = run(
             &plan(&scene, some_cpus(3), whole_table()),
             &Control::default(),
@@ -994,7 +997,7 @@ mod tests {
 
     #[test]
     fn the_reporter_tells_a_unit_that_isnt_the_tables_as_soon_as_it_is_done() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let mut units: Vec<(u64, u32)> = table(Kernel::Portable, &scene, PASSES)
             .into_iter()
             .map(|(print, counters)| (print, counters.weight() as u32))
@@ -1039,7 +1042,7 @@ mod tests {
 
     #[test]
     fn without_every_row_a_run_keeps_the_wrong_units_and_counts_the_rest() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let right = table(Kernel::Portable, &scene, PASSES);
         let total = right.len() as u64;
         assert!(
@@ -1079,7 +1082,7 @@ mod tests {
 
     #[test]
     fn a_run_cancelled_before_it_starts_did_nothing_and_says_so() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let control = Control::default();
         control.cancel();
         let plan = plan(&scene, some_cpus(2), Stop::AfterNs(60_000_000_000));
@@ -1092,7 +1095,7 @@ mod tests {
 
     #[test]
     fn a_cancelled_run_keeps_what_it_did() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let expected = table(Kernel::widest(), &scene, PASSES);
         let control = Control::default();
         let plan = plan(&scene, some_cpus(2), Stop::AfterNs(60_000_000_000));
@@ -1118,7 +1121,7 @@ mod tests {
 
     #[test]
     fn a_run_that_isnt_cancelled_isnt_interrupted() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let outcome = run(
             &plan(&scene, some_cpus(2), whole_table()),
             &Control::default(),
@@ -1129,7 +1132,7 @@ mod tests {
 
     #[test]
     fn a_cpu_that_isnt_there_fails_the_run_without_hanging_it() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let mut cpus = some_cpus(2);
         cpus.push(Some(libc::CPU_SETSIZE as usize));
         let result = run(&plan(&scene, cpus, whole_table()), &Control::default());
@@ -1138,7 +1141,7 @@ mod tests {
 
     #[test]
     fn what_cant_run_is_refused() {
-        let scene = prototype(0).unwrap();
+        let scene = spheres(0).unwrap();
         let control = Control::default();
         let refused = |change: &dyn Fn(&mut Plan)| {
             let mut plan = plan(&scene, vec![None], whole_table());
