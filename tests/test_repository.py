@@ -46,8 +46,8 @@ class TestGitAttributes(unittest.TestCase):
         neither is the project's code in GitHub's languages."""
         self.assertEqual(_attributes("tests/fixtures/equipos/i5-10400/proc/cpuinfo")
                          .get("linguist-vendored"), "set")
-        self.assertEqual(_attributes("silux/db/cpu_ids.json").get("linguist-generated"),
-                         "set")
+        for table in ("silux/db/cpu_ids.json", "silux/db/intel_specs.json"):
+            self.assertEqual(_attributes(table).get("linguist-generated"), "set", table)
         self.assertNotIn("linguist-vendored", _attributes("silux/model.py"))
 
 

@@ -70,6 +70,15 @@ libcpuid no reconoce un procesador o no sabe su nodo o su encapsulado. Nueve
 fechas que otros documentos de AMD desmienten se corrigen con ellos, o se
 quitan (`AMD_LAUNCH_FIXES` en `tools/gen_cpu_db.py`).
 
+## Intel ARK
+
+<https://www.intel.com/content/www/us/en/ark.html>
+
+De las fichas de Intel sale el trimestre en que se lanzó cada modelo
+(`silux/db/intel_specs.json`), con la página de cada uno como fuente. Son
+datos de Intel, no código, leídos de páginas guardadas a mano
+(`tools/gen_intel_specs.py`).
+
 ## cpuid
 
 <https://etallen.com/cpuid.html>

@@ -79,6 +79,7 @@ Celeron (Gemini Lake) · BGA 1090 · 14 nm · x86_64
 - Fabricante: Intel
 - Especificación: Intel(R) Celeron(R) N4000 CPU @ 1.10GHz
 - Nombre en clave: Celeron (Gemini Lake)
+- Lanzamiento: 4.º trimestre de 2017 · según Intel
 - Tecnología: 14 nm
 - Encapsulado: BGA 1090
 - Arquitectura: x86_64

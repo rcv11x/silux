@@ -14,7 +14,9 @@ tests/fixtures/** -text
 *.zst binary
 *.ttf binary
 
-# GitHub's languages: the dumps are copied machines, and the CPU table is
-# made by tools/gen_cpu_db.py. Neither is the project's code.
+# GitHub's languages: the dumps are copied machines, and the CPU tables are
+# made by tools/gen_cpu_db.py and gen_intel_specs.py. Neither is the
+# project's code.
 tests/fixtures/** linguist-vendored
 silux/db/cpu_ids.json linguist-generated
+silux/db/intel_specs.json linguist-generated

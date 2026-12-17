@@ -97,6 +97,7 @@ DATOS_DE_TERCEROS = (
     ("CPU-X", "about.cpux"),
     ("Linux", "about.linux"),
     ("AMD", "about.amdcom"),
+    ("Intel ARK", "about.ark"),
     ("cpuid", "about.cpuid"),
     ("hwdata", "about.hwdata"),
     ("smartmontools", "about.smartmontools"),

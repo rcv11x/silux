@@ -1,5 +1,6 @@
 {
   "about.amdcom": "codename, socket and node of each AMD chip, from its specifications table",
+  "about.ark": "when each Intel chip came out, from its page on Intel's site",
   "about.author": "author: design, development, testing and documentation",
   "about.builtwith": "Built with",
   "about.card": "About Silux",

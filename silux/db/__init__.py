@@ -569,6 +569,40 @@ def amd_launched(brand: str, ext_family: int, ext_model: int) -> Optional[str]:
     return row.get("launched")
 
 
+# Intel's own page for each processor, saved by hand: `tools/gen_intel_specs.py`.
+INTEL_SPECS = pathlib.Path(__file__).parent / "intel_specs.json"
+# What a name in ARK or a CPUID brand string carries besides the model: the
+# marks, «11th Gen», «@ 2.40GHz», «(9M Cache…)», «with Radeon™…».
+_INTEL_EXTRA = re.compile(
+    r"\((?:R|TM)\)|[®™]|\b\d+(?:st|nd|rd|th)\s+Gen\b|\b(?:Intel|CPU|Processor)\b"
+    r"|\s+with\s.*$|\s*@.*$|\s*\((?!R\)|TM\)).*$", re.IGNORECASE)
+
+
+def intel_model_key(name: str) -> str:
+    """The model a page of Intel's ARK and a CPUID brand string share.
+
+    «Intel® Core™ Ultra 5 Processor 225U» and «Intel(R) Core(TM) Ultra 5
+    225U» are both «CORE ULTRA 5 225U». The same function builds the table
+    and looks it up, as `amd_model_key`.
+    """
+    return " ".join(_INTEL_EXTRA.sub(" ", name or "").split()).upper()
+
+
+@functools.lru_cache(maxsize=1)
+def _intel_launches() -> dict[str, Optional[str]]:
+    try:
+        rows = json.loads(INTEL_SPECS.read_text(encoding="utf-8"))["models"]
+        return {row["model"]: row["launched"] for row in rows}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def intel_launched(brand: str) -> Optional[str]:
+    """When Intel launched this exact model (`CpuType.launched`), by its page
+    in ARK; None for one whose page isn't in the table."""
+    return _intel_launches().get(intel_model_key(brand))
+
+
 def amd_turbo(brand: str) -> Optional[bool]:
     """Whether AMD's specifications list a boost clock for this model.
 

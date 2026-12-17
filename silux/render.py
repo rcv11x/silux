@@ -692,8 +692,9 @@ LAUNCH_QUARTERS = ("cpu.launch.quarter.1", "cpu.launch.quarter.2", "cpu.launch.q
 
 def cpu_launch(cpu_type, translate_key=None) -> Optional[str]:
     """«abril de 2022 · según AMD», when the maker launched this exact model
-    (`CpuType.launched`), or its quarter; None where it doesn't say, which no
-    row explains. Nor for a virtual processor, which isn't looked up."""
+    (`CpuType.launched`), or its quarter, «2.º trimestre de 2020 · según
+    Intel»; None where there is none, which no row explains. Nor for a
+    virtual processor, which isn't looked up."""
     if not cpu_type.launched or cpu_type.in_virtual_machine:
         return None
     translate = translate_key or _

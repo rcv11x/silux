@@ -68,6 +68,7 @@ Las herramientas de `tools/`:
 ```bash
 python3 tools/gen_cpu_db.py            # regenerar la base de datos de procesadores
 python3 tools/gen_memory_limits.py     # el máximo de memoria por modelo
+python3 tools/gen_intel_specs.py --write CARPETA  # cuándo salió cada Intel, de las páginas de ARK guardadas
 python3 tools/gen_lang.py --write      # poner al día los archivos de idioma
 python3 tools/measure_cpu_reference.py --write  # el equipo de referencia de la prueba de procesador (= 1000)
 python3 tools/add_cpu_result.py INFORMES      # la Estándar de esos informes, a la tabla de «Comparación»
@@ -238,9 +239,10 @@ silux/
 ├─ providers/      una fuente cada uno; ninguno conoce a los demás
 ├─ privileged/     el ayudante root mínimo (que carga los módulos de una
 │                  lista blanca fija), su cliente y el instalador
-├─ db/             cpu_ids.json (generado), sockets.json y families.json,
-│                  memory_limits.json, cpu_bench.json (la referencia de la
-│                  prueba de procesador), cpu_ranking.json y lang/
+├─ db/             cpu_ids.json e intel_specs.json (generados),
+│                  sockets.json y families.json, memory_limits.json,
+│                  cpu_bench.json (la referencia de la prueba de
+│                  procesador), cpu_ranking.json y lang/
 └─ ui/             tema, hilo de muestreo, una página por sección
 ```
 

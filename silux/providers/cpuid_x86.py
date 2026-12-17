@@ -202,6 +202,8 @@ class CpuidIdentity(Provider):
 
         if vendor_id == "AuthenticAMD":
             entry["launched"] = db.amd_launched(brand, disp_family, disp_model)
+        elif vendor_id == "GenuineIntel":
+            entry["launched"] = db.intel_launched(brand)
 
         if ident.matched:
             entry["codename"] = ident.codename

@@ -81,6 +81,7 @@ Celeron (Skylake) · LGA 1151 · 14 nm · x86_64
 - Fabricante: Intel
 - Especificación: Intel(R) Celeron(R) CPU G3900 @ 2.80GHz
 - Nombre en clave: Celeron (Skylake)
+- Lanzamiento: 4.º trimestre de 2015 · según Intel
 - Tecnología: 14 nm
 - Encapsulado: LGA 1151
 - Arquitectura: x86_64

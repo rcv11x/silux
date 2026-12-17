@@ -79,6 +79,7 @@ Celeron (Braswell) · BGA (soldado) · 14 nm · x86_64
 - Fabricante: Intel
 - Especificación: Intel(R) Celeron(R) CPU N3060 @ 1.60GHz
 - Nombre en clave: Celeron (Braswell)
+- Lanzamiento: 1.er trimestre de 2016 · según Intel
 - Tecnología: 14 nm
 - Encapsulado: BGA (soldado)
 - Arquitectura: x86_64

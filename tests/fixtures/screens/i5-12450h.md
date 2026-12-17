@@ -94,6 +94,7 @@ Core i5 (Alder Lake-H) · BGA (soldado) · Intel 7 · x86_64
 - Fabricante: Intel
 - Especificación: 12th Gen Intel(R) Core(TM) i5-12450H
 - Nombre en clave: Core i5 (Alder Lake-H)
+- Lanzamiento: 1.er trimestre de 2022 · según Intel
 - Tecnología: Intel 7
 - Encapsulado: BGA (soldado)
 - Arquitectura: x86_64
@@ -143,6 +144,7 @@ HT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · 
 - Fabricante: Intel
 - Especificación: 12th Gen Intel(R) Core(TM) i5-12450H
 - Nombre en clave: Core i5 (Alder Lake-H)
+- Lanzamiento: 1.er trimestre de 2022 · según Intel
 - Tecnología: Intel 7
 - Encapsulado: BGA (soldado)
 - Arquitectura: x86_64
