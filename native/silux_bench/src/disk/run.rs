@@ -71,6 +71,31 @@ pub struct Lap {
 pub const ENGINE_VERSION: u32 = 2;
 
 impl Lap {
+    /// A lap with nothing moved yet, of a queue of `threads` threads and,
+    /// with io_uring, the setup the kernel took.
+    pub fn new(threads: usize, ring: Option<&'static str>) -> Lap {
+        Lap {
+            bytes: 0,
+            requests: 0,
+            elapsed_ns: 0,
+            latency: Histogram::default(),
+            samples: Vec::new(),
+            threads,
+            queue_cpu: None,
+            ring,
+        }
+    }
+
+    /// Its time, once over: from `began_ns` to the end of the last request,
+    /// or, if nothing ended, the `lasts_ns` it was asked to last.
+    pub fn finish(&mut self, began_ns: u64, ended_ns: u64, lasts_ns: u64) {
+        self.elapsed_ns = if self.requests == 0 {
+            lasts_ns
+        } else {
+            ended_ns - began_ns
+        };
+    }
+
     pub fn bytes_per_second(&self) -> f64 {
         self.per_second(self.bytes)
     }
@@ -90,6 +115,18 @@ impl Lap {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_lap_lasts_to_its_last_request_or_what_was_asked() {
+        let mut lap = Lap::new(4, None);
+        assert_eq!((lap.threads, lap.bytes, lap.ring), (4, 0, None));
+        // Nothing ended: it lasted what it was asked to.
+        lap.finish(100, 100, 5_000);
+        assert_eq!(lap.elapsed_ns, 5_000);
+        lap.requests = 3;
+        lap.finish(100, 900, 5_000);
+        assert_eq!(lap.elapsed_ns, 800);
+    }
 
     #[test]
     fn rates_come_from_what_moved_and_how_long_it_took() {

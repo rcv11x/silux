@@ -36,8 +36,9 @@ pub struct Job {
 
 impl Job {
     /// How many blocks of this job a file of `bytes` holds, where every
-    /// request has to begin at a multiple of `offset_align`.
-    pub fn blocks(&self, bytes: u64, offset_align: usize) -> Result<u64> {
+    /// request has to begin at a multiple of `offset_align`, once the job
+    /// itself is checked: its queue, its seconds and its block.
+    pub fn checked_blocks(&self, bytes: u64, offset_align: usize) -> Result<u64> {
         if !(1..=MAX_DEPTH).contains(&self.depth) {
             return Err(Error::BadSetting("depth"));
         }
@@ -70,20 +71,26 @@ mod tests {
 
     #[test]
     fn counts_the_whole_blocks_of_the_file() {
-        assert_eq!(JOB.blocks(1 << 30, 4096), Ok(262_144));
-        assert_eq!(JOB.blocks(1 << 30, 512), Ok(262_144));
-        assert_eq!(JOB.blocks(4096 * 3 + 100, 4096), Ok(3));
+        assert_eq!(JOB.checked_blocks(1 << 30, 4096), Ok(262_144));
+        assert_eq!(JOB.checked_blocks(1 << 30, 512), Ok(262_144));
+        assert_eq!(JOB.checked_blocks(4096 * 3 + 100, 4096), Ok(3));
     }
 
     #[test]
     fn what_cant_be_run_is_an_error() {
         for depth in [0, MAX_DEPTH + 1] {
             let job = Job { depth, ..JOB };
-            assert_eq!(job.blocks(1 << 30, 4096), Err(Error::BadSetting("depth")));
+            assert_eq!(
+                job.checked_blocks(1 << 30, 4096),
+                Err(Error::BadSetting("depth"))
+            );
         }
         for seconds in [0.0, -1.0, f64::NAN, f64::INFINITY, MAX_SECONDS + 1.0] {
             let job = Job { seconds, ..JOB };
-            assert_eq!(job.blocks(1 << 30, 4096), Err(Error::BadSetting("seconds")));
+            assert_eq!(
+                job.checked_blocks(1 << 30, 4096),
+                Err(Error::BadSetting("seconds"))
+            );
         }
         // A block that isn't a whole number of what the file is read by, an
         // empty one and one larger than the file.
@@ -93,8 +100,8 @@ mod tests {
             (8192, 4096, 4096),
         ] {
             let job = Job { block, ..JOB };
-            assert_eq!(job.blocks(bytes, align), Err(Error::BadSize(block)));
+            assert_eq!(job.checked_blocks(bytes, align), Err(Error::BadSize(block)));
         }
-        assert_eq!(JOB.blocks(1 << 30, 0), Err(Error::BadSize(4096)));
+        assert_eq!(JOB.checked_blocks(1 << 30, 0), Err(Error::BadSize(4096)));
     }
 }

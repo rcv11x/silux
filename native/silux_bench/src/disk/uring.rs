@@ -20,7 +20,6 @@ use crate::common::error::{Error, Result};
 use crate::common::rng::Rng;
 use crate::common::timer::{now_ns, thread_cpu_ns};
 use crate::disk::buffers::{check_read, Buffer};
-use crate::disk::histogram::Histogram;
 use crate::disk::job::{Direction, Job, Pattern};
 use crate::disk::run::{next_sample, Lap, Sample, ThreadCpu, SAMPLE_NS};
 use crate::disk::target::Target;
@@ -86,7 +85,7 @@ fn ring(depth: usize) -> Result<(IoUring, &'static str)> {
 
 /// One lap of `job` over `target`, which has to be filled already.
 pub fn run(target: &Target, job: &Job, control: &Control) -> Result<Lap> {
-    let blocks = job.blocks(target.bytes(), target.align().offset)?;
+    let blocks = job.checked_blocks(target.bytes(), target.align().offset)?;
     let len = u32::try_from(job.block).map_err(|_| Error::BadSize(job.block))?;
     control.check()?;
     let (mut ring, setup) = ring(job.depth)?;
@@ -104,16 +103,7 @@ pub fn run(target: &Target, job: &Job, control: &Control) -> Result<Lap> {
         Direction::Write => "write",
     };
 
-    let mut lap = Lap {
-        bytes: 0,
-        requests: 0,
-        elapsed_ns: 0,
-        latency: Histogram::default(),
-        samples: Vec::new(),
-        threads: 1,
-        queue_cpu: None,
-        ring: Some(setup),
-    };
+    let mut lap = Lap::new(1, Some(setup));
     let lasts_ns = (job.seconds * 1e9) as u64;
     // This thread keeps the whole queue: what it spends is what the
     // processor gave the lap.
@@ -249,12 +239,7 @@ pub fn run(target: &Target, job: &Job, control: &Control) -> Result<Lap> {
     if cancelled {
         return Err(Error::Cancelled);
     }
-    // A lap in which nothing ended lasted what it was asked to.
-    lap.elapsed_ns = if lap.requests == 0 {
-        lasts_ns
-    } else {
-        ended_ns - began_ns
-    };
+    lap.finish(began_ns, ended_ns, lasts_ns);
     Ok(lap)
 }
 

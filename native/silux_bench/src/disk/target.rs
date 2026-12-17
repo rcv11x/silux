@@ -109,7 +109,9 @@ pub struct Target {
 impl Target {
     /// A file of `bytes`, a whole number of MiB, in `folder`: without a
     /// name, with its space reserved, and set to be read and written past
-    /// the page cache. Its contents are still to be written (`fill`).
+    /// the page cache. Its contents are still to be written (`fill`). Only
+    /// the tests' way: Python says the margin to leave (`create_leaving`).
+    #[cfg(test)]
     pub fn create(folder: &Path, bytes: u64) -> Result<Target> {
         Target::create_leaving(folder, bytes, MARGIN)
     }
@@ -305,49 +307,48 @@ impl Target {
     /// Read the whole of `block` from `offset` of the file.
     pub fn read_at(&self, block: &mut [u8], offset: u64) -> Result<()> {
         self.check_aligned("pread", block.as_ptr() as usize, block.len(), offset)?;
-        let mut done = 0;
-        while let Some(rest) = block.get_mut(done..).filter(|rest| !rest.is_empty()) {
-            // SAFETY: `rest` is writable memory of its own length for the
-            // whole call.
-            let moved = unsafe {
-                libc::pread64(
-                    self.file.as_raw_fd(),
-                    rest.as_mut_ptr().cast(),
-                    rest.len(),
-                    (offset + done as u64) as i64,
-                )
-            };
-            match moved {
-                moved if moved > 0 => done += moved as usize,
-                // Past the end of the file: it is shorter than it was made.
-                0 => return Err(Error::Short { call: "pread" }),
-                _ if errno() == libc::EINTR => {}
-                _ => return Err(self.refused("pread", block.len(), offset)),
-            }
-        }
-        Ok(())
+        let fd = self.file.as_raw_fd();
+        let len = block.len();
+        self.transfer("pread", len, offset, |done, at| {
+            block.get_mut(done..).map_or(0, |rest| {
+                // SAFETY: `rest` is writable memory of its own length for
+                // the whole call.
+                unsafe { libc::pread64(fd, rest.as_mut_ptr().cast(), rest.len(), at) }
+            })
+        })
     }
 
     /// Write the whole of `block` at `offset` of the file.
     pub fn write_at(&self, block: &[u8], offset: u64) -> Result<()> {
         self.check_aligned("pwrite", block.as_ptr() as usize, block.len(), offset)?;
+        let fd = self.file.as_raw_fd();
+        self.transfer("pwrite", block.len(), offset, |done, at| {
+            block.get(done..).map_or(0, |rest| {
+                // SAFETY: `rest` is readable memory of its own length for
+                // the whole call.
+                unsafe { libc::pwrite64(fd, rest.as_ptr().cast(), rest.len(), at) }
+            })
+        })
+    }
+
+    /// Call `step` until `len` bytes from `offset` have moved: it gets how
+    /// many are done and the offset of the rest, and answers as `pread` or
+    /// `pwrite` do. An interrupted call is asked again; one that moves
+    /// nothing is past the end of the file, shorter than it was made.
+    fn transfer(
+        &self,
+        call: &'static str,
+        len: usize,
+        offset: u64,
+        mut step: impl FnMut(usize, i64) -> isize,
+    ) -> Result<()> {
         let mut done = 0;
-        while let Some(rest) = block.get(done..).filter(|rest| !rest.is_empty()) {
-            // SAFETY: `rest` is readable memory of its own length for the
-            // whole call.
-            let moved = unsafe {
-                libc::pwrite64(
-                    self.file.as_raw_fd(),
-                    rest.as_ptr().cast(),
-                    rest.len(),
-                    (offset + done as u64) as i64,
-                )
-            };
-            match moved {
+        while done < len {
+            match step(done, (offset + done as u64) as i64) {
                 moved if moved > 0 => done += moved as usize,
-                0 => return Err(Error::Short { call: "pwrite" }),
+                0 => return Err(Error::Short { call }),
                 _ if errno() == libc::EINTR => {}
-                _ => return Err(self.refused("pwrite", block.len(), offset)),
+                _ => return Err(self.refused(call, len, offset)),
             }
         }
         Ok(())

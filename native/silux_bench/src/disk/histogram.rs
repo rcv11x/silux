@@ -75,6 +75,8 @@ impl Histogram {
         self.max = self.max.max(other.max);
     }
 
+    /// How many it holds: for the tests, which compare it with the requests.
+    #[cfg(test)]
     pub fn count(&self) -> u64 {
         self.count
     }
