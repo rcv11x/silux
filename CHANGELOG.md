@@ -22,6 +22,7 @@ que hace falta.
 - Prueba de CPU: mientras corre, cuenta siempre las comprobaciones hechas, las mismas que da el resultado. Antes empezaba contando cuadros y cambiaba a mitad
 - Prueba de CPU: una Estándar hecha con un modo de ahorro o con el turbo apagado ya no entra en la comparación con otros procesadores, y dice por qué y qué hacer. Llegar al límite de temperatura no la deja fuera: hay procesadores que trabajan así de serie
 - Terminal: autocompletado para bash, zsh y fish con `--completion`. El tabulador completa las opciones, las páginas de `--page` y las secciones de `--only`. Cómo instalarlo, en la [guía de uso](https://github.com/rcv11x/silux/blob/master/docs/uso.md#que-el-tabulador-complete-las-opciones)
+- Pruebas de CPU, memoria y disco: orden por dentro, en el código que mide. No cambia nada a la vista, y los resultados se comparan con los que ya tenías
 
 ### 🐛 Arreglos
 
