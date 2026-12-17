@@ -536,15 +536,15 @@ class TestTheLines(unittest.TestCase):
     def test_the_line_of_a_test_under_way(self):
         plan = cputest.make_plan([0, 1], seconds=300)
         live = cputest.Live(plan.cpus, 576)
-        # While the picture fills, how much of it there is.
+        # What has been checked, from the start to the end: one count, that
+        # doesn't turn into another once the picture is whole.
         # The minute it warms up, how much of it has gone.
         live.take({"done": [[3, 17, 0]], "active": [], "ns": 2_000_000_000, "rays": 0})
         self.assertEqual(render.cpu_test_progress(live, plan),
-                         "Calentando · 0:02 de 1:00 · 1 de 576 cuadros")
+                         "Calentando · 0:02 de 1:00 · 1 comprobación")
         live.take({"done": [[4, 17, 0], [0, 18, 1]], "active": [], "ns": 61_000_000_000,
                    "rays": 0})
-        self.assertEqual(render.cpu_test_progress(live, plan), "0:01 de 5:00 · 2 de 576 cuadros")
-        # Whole, what has been checked.
+        self.assertEqual(render.cpu_test_progress(live, plan), "0:01 de 5:00 · 3 comprobaciones")
         live.take({"done": [[8, tile, 1] for tile in range(576)], "active": [],
                    "ns": 187_000_000_000, "rays": 20_000_000})
         self.assertEqual(render.cpu_test_progress(live, plan),
@@ -589,7 +589,7 @@ class TestTheLines(unittest.TestCase):
                                 curve=(1000.0, 990.0, 970.0), temperature_peak_c=81.4)
         self.assertEqual(render.cpu_test_checked(result),
                          f"{render.thousands(13_544)} comprobaciones, sin errores")
-        # «Sin errores» with one too, and «cuadros» only for the picture's.
+        # «Sin errores» with one too.
         self.assertEqual(render.cpu_test_checked(dataclasses.replace(result, checked=1)),
                          "1 comprobación, sin errores")
         self.assertEqual(render.cpu_test_what(result), "Render · 16 hilos · 5 min · AVX2")

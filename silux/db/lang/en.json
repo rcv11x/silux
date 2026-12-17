@@ -570,7 +570,6 @@
   "cputest.cores.max": "max. {v}",
   "cputest.cores.mean": "{v} on average",
   "cputest.cores.min": "min. {v}",
-  "cputest.filling": "{done} of {total} tiles",
   "cputest.held": "Held {pct}",
   "cputest.held.full": "Didn't drop",
   "cputest.help.length": "Quick: 1 minute, to see at a glance that everything works.\nStandard: 5 minutes after a 1-minute warm-up. This is the one compared with other machines.\nStability: 10, 20 or 30 minutes at 100 %, to see whether the machine holds up without slowing down or getting anything wrong.",
