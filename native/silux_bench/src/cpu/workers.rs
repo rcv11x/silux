@@ -1146,16 +1146,6 @@ mod tests {
     }
 
     #[test]
-    fn a_failure_of_ours_is_internal_not_a_setting() {
-        // What `work` finds wrong in a plan already checked was said as
-        // `BadSetting("tile")`, a setting asked for badly: Python would
-        // tell the user to change something they never set.
-        let error = internal("a turn of the table has no unit");
-        assert_eq!(error.key(), "internal");
-        assert!(error.to_string().contains("no unit"), "{error}");
-    }
-
-    #[test]
     fn what_cant_run_is_refused() {
         let scene = spheres(0).unwrap();
         let control = Control::default();

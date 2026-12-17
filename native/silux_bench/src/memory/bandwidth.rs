@@ -124,13 +124,9 @@ fn measure(
             &work,
         );
         // A thread that died is a failure, not a pass with nothing in it:
-        // `moved` counts every thread, and the rest's spans read faster.
-        shared.crew.join(handles, || (Vec::new(), None))
-    });
-
-    if let Some(error) = shared.crew.take_failure() {
-        return Err(error);
-    }
+        // `moved` counts every thread, and the rest's spans would read faster.
+        shared.crew.finish(handles)
+    })?;
     control.check()?;
     let passes = shared.passes.load(Ordering::Relaxed);
     let arrays: u64 = if settings.operation == Operation::Copy {

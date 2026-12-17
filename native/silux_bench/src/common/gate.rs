@@ -3,8 +3,9 @@
 use std::sync::{Condvar, Mutex, PoisonError};
 
 /// Holds every thread before its first barrier until all of them exist. The
-/// barrier waits for one thread per CPU, so a thread that couldn't be started
-/// would keep the rest there forever, and the join of any of them too.
+/// barrier waits for every thread asked for, so a thread that couldn't be
+/// started would keep the rest there forever, and the join of any of them
+/// too.
 #[derive(Default)]
 pub struct Gate {
     verdict: Mutex<Option<bool>>,
