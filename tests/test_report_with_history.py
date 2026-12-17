@@ -23,7 +23,7 @@ OWNER, LABEL = "lucia", "VIAJE 2026"
 
 def cpu_result() -> cputest.Result:
     """A clean standard processor test against the reference's scene."""
-    table = cputest.reference_tables()[0]
+    table = cputest.reference_scales()[0]
     return cputest.Result(timestamp=1764855900.0, threads_asked=cputest.ALL,
                           seconds_asked=cputest.STANDARD_S, rate=2.0e9, rays_per_s=4.6e7,
                           table=table, checked=900, logical=16, cpus_allowed=16,

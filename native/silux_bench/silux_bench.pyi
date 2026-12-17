@@ -154,6 +154,8 @@ LEAST_FREE_MARGIN: int
 # How a disk lap is run, kept with each result: results of different
 # versions aren't one test.
 DISK_ENGINE_VERSION: int
+# The processor test's, raised by a change that can move its figure.
+CPU_ENGINE_VERSION: int
 
 class CpuInfo(TypedDict):
     tiers: list[str]

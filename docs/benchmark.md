@@ -34,7 +34,7 @@ Solo entra lo que se puede comprobar, con `tools/add_cpu_result.py`:
   la tabla los guarda (`cputest.RANKED_WARNINGS`);
 - hecha en reposo: otros programas usaron un 3 % del equipo o menos, de
   media (`cputest.RANKED_BUSY_PCT`), y la tabla guarda cuánto;
-- contra la tabla de la referencia;
+- contra la tabla de la referencia y con la misma versión del motor;
 - una puntuación que cuadra con sus rayos por segundo, como los de la
   referencia.
 
@@ -43,6 +43,14 @@ puntuación, y en la tabla hay procesadores a pocos puntos unos de otros. La
 referencia se midió con menos de un 2 %, y una Estándar con el escritorio
 abierto ronda el 1 %. Una prueba que no entra lo dice en la ventana, con el
 porqué y qué hacer: cerrar el navegador, Discord y lo que no haga falta.
+
+**La versión del motor** (`cpu::ENGINE_VERSION`, en `native/`) va con cada
+resultado. Un cambio en el módulo puede mover la cifra sin cambiar un bit de
+la imagen, y no igual en todos los procesadores. Cuando un cambio la puede
+mover, la versión sube, la referencia se vuelve a medir con
+`tools/measure_cpu_reference.py`, y los resultados de antes y de después no se
+mezclan: cada uno puntúa contra la referencia de su motor. Los guardados sin
+versión son del motor 1.
 
 La prueba clásica, de cinco cargas, se retiró. Su escala y por qué
 puntuaban dos de sus cargas quedan como registro en

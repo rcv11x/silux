@@ -19,7 +19,7 @@ _spec = importlib.util.spec_from_file_location("add_cpu_result",
 tool = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(tool)
 
-TABLE = cputest.reference_tables()[0]
+TABLE = cputest.reference_scales()[0]
 
 
 def entry(brand: str, score: float, threads: str = "all", table: str = TABLE):
@@ -99,11 +99,21 @@ class TestTheRows(unittest.TestCase):
         self.assertEqual(cpu_ranking.rows(mixed, "all", TABLE), [])
         self.assertEqual(cpu_ranking.rows(FIVE, "all", None), [])
 
+    def test_only_its_engine_s(self):
+        second = [dataclasses.replace(test, engine_version=2) for test in FIVE]
+        self.assertEqual(cpu_ranking.rows(FIVE[:4] + second[4:], "all", TABLE), [])
+        self.assertEqual(len(cpu_ranking.rows(FIVE + second, "all", TABLE)), 5)
+        rows = cpu_ranking.rows(FIVE + second, "all", cputest.scale_of(TABLE, 2))
+        self.assertEqual([row.tests for row in rows], [1] * 5)
+
     def test_the_table_comes_back_as_it_was_saved(self):
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "table.json"
             cpu_ranking.save(FIVE, path)
             self.assertEqual(sorted(cpu_ranking.load(path), key=lambda e: e.score), FIVE)
+            second = [dataclasses.replace(test, engine_version=2) for test in FIVE]
+            cpu_ranking.save(second, path)
+            self.assertEqual(sorted(cpu_ranking.load(path), key=lambda e: e.score), second)
             path.write_text(json.dumps({"format": 99, "entries": []}))
             self.assertEqual(cpu_ranking.load(path), [])
             path.write_text("{")
@@ -113,7 +123,7 @@ class TestTheRows(unittest.TestCase):
     def test_the_shipped_table_is_against_the_reference_s_scene(self):
         entries = cpu_ranking.load()
         self.assertTrue(entries)
-        self.assertEqual({e.table for e in entries} - set(cputest.reference_tables()), set())
+        self.assertEqual({e.scale for e in entries} - set(cputest.reference_scales()), set())
 
 
 def _reference_rays() -> float:
@@ -165,6 +175,25 @@ class TestAddingAReport(unittest.TestCase):
         self.assertEqual((found[0].brand, found[0].threads, found[0].table, found[0].version),
                          ("AMD Ryzen 7 5800X3D 8-Core Processor", "all", TABLE, "2026.12.5"))
         self.assertAlmostEqual(found[0].score, 987, delta=0.5)
+
+    def test_it_goes_in_with_its_engine_s_version(self):
+        from silux.i18n import _
+
+        row = _("report.cputest.row.engine")
+        clean = self.report(dataclasses.replace(self.result, engine_version=1))
+        self.assertIn(f"| {row} | 1 |", clean)
+        self.assertEqual(tool.entries(clean)[0][0].engine_version, 1)
+        # A report from before there were versions has no such row.
+        before = clean.replace(f"| {row} | 1 |\n", "")
+        self.assertNotIn(row, before)
+        self.assertEqual(tool.entries(before)[0][0].engine_version, cputest.FIRST_ENGINE)
+        # An engine the reference wasn't measured with, or a cell that says
+        # none, stays out.
+        for said in ("2", "—", "one"):
+            with self.subTest(said=said):
+                found, refused = tool.entries(clean.replace(f"| {row} | 1 |", f"| {row} | {said} |"))
+                self.assertEqual(found, [])
+                self.assertIn("engine", refused[0])
 
     def test_without_its_annex_it_isnt_a_full_report(self):
         found, refused = tool.entries(self.report(with_annex=False))

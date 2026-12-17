@@ -2,8 +2,8 @@
 
 The table ships with each version (`db/cpu_ranking.json`) and is filled from
 the full reports people send, with `tools/add_cpu_result.py`: nothing is
-fetched. Only entries measured against the scene the reference scores now
-count; another table is another picture.
+fetched. Only entries on the scale the reference scores now count: another
+table is another picture, and another engine, another speed.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ import statistics
 from dataclasses import dataclass
 from typing import NamedTuple, Optional, Sequence
 
+from .cputest import FIRST_ENGINE, scale_of
 from .model import short_brand
 
 TABLE = pathlib.Path(__file__).resolve().parent / "db" / "cpu_ranking.json"
@@ -40,6 +41,12 @@ class Entry:
     laptop: Optional[bool] = None
     # What it warned of and went in with (`cputest.RANKED_WARNINGS`).
     warnings: tuple[str, ...] = ()
+    # The version of the engine that measured (`cputest.Result`).
+    engine_version: int = FIRST_ENGINE
+
+    @property
+    def scale(self) -> Optional[str]:
+        return scale_of(self.table, self.engine_version)
 
 
 class Row(NamedTuple):
@@ -78,7 +85,8 @@ def load(path: Optional[pathlib.Path] = None) -> list[Entry]:
                                                  else None),
                                  laptop=(bool(item["laptop"])
                                          if item.get("laptop") is not None else None),
-                                 warnings=tuple(map(str, item.get("warnings") or ()))))
+                                 warnings=tuple(map(str, item.get("warnings") or ())),
+                                 engine_version=int(item.get("engine_version", FIRST_ENGINE))))
         except (KeyError, TypeError, ValueError):
             continue
     return entries
@@ -91,12 +99,12 @@ def save(entries: Sequence[Entry], path: Optional[pathlib.Path] = None) -> None:
                                indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def rows(entries: Sequence[Entry], threads: str, table: Optional[str],
+def rows(entries: Sequence[Entry], threads: str, scale: Optional[str],
          mine: Optional[tuple[str, float]] = None,
          mine_day: Optional[str] = None) -> list[Row]:
-    """One row a processor, the median of its tests with `threads` against
-    `table`, highest first, and this machine's own figure, `mine` (its brand
-    and score). Empty while the table has fewer than `MIN_PROCESSORS`
+    """One row a processor, the median of its tests with `threads` on
+    `scale` (`cputest.scale_of`), highest first, and this machine's own
+    figure, `mine` (its brand and score). Empty while the table has fewer than `MIN_PROCESSORS`
     processors. A processor is its short name (`model.short_brand`), however
     its brand string is written.
 
@@ -105,7 +113,7 @@ def rows(entries: Sequence[Entry], threads: str, table: Optional[str],
     own. The table's entry that is `mine` itself, sent in this machine's
     report, isn't counted: the same processor, the same day (`mine_day`) and
     the figure as the report writes it, a whole number."""
-    if table is None:
+    if scale is None:
         return []
     scores: dict[str, list[float]] = {}
     names: dict[str, str] = {}
@@ -113,7 +121,7 @@ def rows(entries: Sequence[Entry], threads: str, table: Optional[str],
     processors = set()
     mine_key = short_brand(mine[0]) if mine is not None else None
     for entry in entries:
-        if entry.threads != threads or entry.table != table:
+        if entry.threads != threads or entry.scale != scale:
             continue
         key = short_brand(entry.brand)
         processors.add(key)

@@ -785,6 +785,7 @@ def cpu_test(translate=in_spanish) -> str:
             "score": f"{cputest.score(result):.0f}",
             "rays": f"{result.rays_per_s / 1e6:.1f} M",
             "table": result.table or render.DASH,
+            "engine": str(result.engine_version or cputest.FIRST_ENGINE),
             "isa": result.isa or render.DASH,
             "threads": str(len(result.threads)),
             "machine": result.brand or render.DASH,
@@ -821,7 +822,8 @@ def cpu_test(translate=in_spanish) -> str:
 # The processor test's section: each row's field and its name.
 CPU_TEST_ROWS = (
     ("score", "report.cputest.row.score"), ("rays", "report.cputest.row.rays"),
-    ("table", "report.cputest.row.table"), ("isa", "report.cputest.row.isa"),
+    ("table", "report.cputest.row.table"), ("engine", "report.cputest.row.engine"),
+    ("isa", "report.cputest.row.isa"),
     ("threads", "report.cputest.row.threads"), ("machine", "report.cputest.row.machine"),
     ("silux", "report.cputest.row.silux"), ("date", "report.cputest.row.date"),
     ("clock", "report.cputest.row.clock"), ("temperature", "report.cputest.row.temperature"),

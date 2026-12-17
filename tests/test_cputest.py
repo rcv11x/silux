@@ -126,6 +126,29 @@ class TestTheResult(unittest.TestCase):
         unnamed = self._run(cputest.childrun.Outcome(answer=unnamed))
         self.assertFalse(unnamed.comparable_with(unnamed))
 
+    def test_figures_of_two_engines_arent_to_be_compared(self):
+        """A change in native/ moved the figure by 0.69 % on a 5800X3D and by
+        -0.41 % on an i5-10400 with the picture the same bit for bit: the
+        table's key doesn't tell them apart (December 2026)."""
+        def by(engine) -> cputest.Result:
+            answer = dict(self.ANSWER, table="efdf8818")
+            if engine is not None:
+                answer["engine_version"] = engine
+            return self._run(cputest.childrun.Outcome(answer=answer))
+
+        first, second = by(1), by(2)
+        self.assertEqual(second.engine_version, 2)
+        self.assertTrue(second.comparable_with(by(2)))
+        self.assertFalse(first.comparable_with(second))
+        self.assertFalse(second.comparable_with(first))
+        # One saved before there were versions is the first engine's.
+        self.assertTrue(by(None).comparable_with(first))
+        self.assertFalse(by(None).comparable_with(second))
+        # And the reference of one engine doesn't score another's.
+        self.assertIsNotNone(cputest.score(first))
+        self.assertEqual(cputest.score(by(None)), cputest.score(first))
+        self.assertIsNone(cputest.score(second))
+
     def test_a_unit_that_came_out_wrong_leaves_no_figure_and_says_where(self):
         wrong = [{"cpu": 3, "pass": 7, "tile": 12}, {"cpu": 3, "pass": 9, "tile": 400}]
         answer = dict(self.ANSWER, checked=900, wrong=wrong)
@@ -530,6 +553,7 @@ class TestWithTheModule(unittest.TestCase):
         # Against the table the module is built with, named by its contents.
         self.assertRegex(result.table, r"^[0-9a-f]{8}$")
         self.assertEqual(result.table, NATIVE.cpu_info()["table"])
+        self.assertEqual(result.engine_version, NATIVE.CPU_ENGINE_VERSION)
         # What other programs took meanwhile, as a share of the machine.
         self.assertGreaterEqual(result.background_pct, 0.0)
         self.assertLessEqual(result.background_pct, 100.0)

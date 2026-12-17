@@ -70,13 +70,31 @@ class TestWhatIsKept(unittest.TestCase):
                 self.assertEqual(cputest.score(run("all", 1.8e9, table="e4fde39f")), 1000.0)
                 self.assertIsNone(cputest.score(run("all", 2.16e9, table="00000000")))
 
-    def test_runs_of_two_tables_arent_one_reference(self):
+    def test_a_new_engine_s_is_kept_beside_the_one_before(self):
+        """Each engine's results keep being scored by their own reference,
+        and the newest is the last."""
+        measure = tool()
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "cpu_bench.json"
-            with self.assertRaises(ValueError):
-                tool().write(path, [run("all", 2.16e9), run("all", 2.16e9, table="e4fde39f")],
-                             {})
-            self.assertFalse(path.exists())
+            measure.write(path, [run("all", 2.0e9)], {"machine": "AMD Ryzen 7 5800X3D"})
+            measure.write(path, [run("all", 2.2e9, engine_version=2)],
+                          {"machine": "AMD Ryzen 7 5800X3D"})
+            with mock.patch.object(cputest, "REFERENCE", path):
+                self.assertEqual(cputest.score(run("all", 2.0e9)), 1000.0)
+                self.assertEqual(cputest.score(run("all", 2.0e9, engine_version=1)), 1000.0)
+                self.assertEqual(cputest.score(run("all", 2.2e9, engine_version=2)), 1000.0)
+                self.assertIsNone(cputest.score(run("all", 2.2e9, engine_version=3)))
+                newest = cputest.reference_scales()[-1]
+                self.assertEqual(newest, run("all", 1.0, engine_version=2).scale)
+                self.assertEqual(cputest.reference_machine(newest), "AMD Ryzen 7 5800X3D")
+
+    def test_runs_of_two_scales_arent_one_reference(self):
+        for other in ({"table": "e4fde39f"}, {"engine_version": 2}):
+            with self.subTest(**other), tempfile.TemporaryDirectory() as folder:
+                path = pathlib.Path(folder) / "cpu_bench.json"
+                with self.assertRaises(ValueError):
+                    tool().write(path, [run("all", 2.16e9), run("all", 2.16e9, **other)], {})
+                self.assertFalse(path.exists())
 
 
 if __name__ == "__main__":

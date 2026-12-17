@@ -160,6 +160,9 @@ mod silux_bench {
     /// How a disk lap is run, kept with each result (`disk::run`).
     #[pymodule_export]
     const DISK_ENGINE_VERSION: u32 = crate::disk::run::ENGINE_VERSION;
+    /// How fast the processor test's engine is, kept with each result (`cpu`).
+    #[pymodule_export]
+    const CPU_ENGINE_VERSION: u32 = crate::cpu::ENGINE_VERSION;
     /// A sum of the `src/` it was built from (`build.rs`): the suite checks
     /// it is the tree it runs.
     #[pymodule_export]

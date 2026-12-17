@@ -91,22 +91,23 @@ def run_record(result: cputest.Result) -> dict:
 
 
 def write(path: pathlib.Path, results: Sequence[cputest.Result], about: dict) -> dict:
-    """Keep the reference of the results' table in `path`, beside the
-    tables measured before."""
-    tables = {result.table for result in results}
-    if len(tables) != 1 or None in tables:
-        raise ValueError(f"the runs aren't of one table: {sorted(map(str, tables))}")
-    table = tables.pop()
+    """Keep the reference of the results' scale (their table and engine) in
+    `path`, beside those measured before: results of an earlier engine keep
+    their score. A new one goes last, which is how the newest is told."""
+    scales = {result.scale for result in results}
+    if len(scales) != 1 or None in scales:
+        raise ValueError(f"the runs aren't on one scale: {sorted(map(str, scales))}")
+    scale = scales.pop()
     try:
         kept = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         kept = {}
     kept.setdefault("score", cputest.REFERENCE_SCORE)
-    kept.setdefault("tables", {})[table] = reference(results)
+    kept.setdefault("tables", {})[scale] = reference(results)
     runs = {}
     for result in results:
         runs.setdefault(result.threads_asked, []).append(run_record(result))
-    kept.setdefault("measured", {})[table] = {**about, "runs": runs}
+    kept.setdefault("measured", {})[scale] = {**about, "runs": runs}
     path.write_text(json.dumps(kept, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return kept
 

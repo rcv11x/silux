@@ -2051,7 +2051,7 @@ def cpu_test_versus(result) -> str:
     from . import cputest
 
     points = cputest.score(result)
-    machine = cputest.reference_machine(result.table)
+    machine = cputest.reference_machine(result.scale)
     if points is None or machine is None:
         return ""
     return _("cputest.versus").format(
@@ -2098,14 +2098,16 @@ def cpu_test_history_row(result) -> list[str]:
 
 
 def cpu_test_history_tip(result, fahrenheit: bool = False) -> str:
-    """Whether a saved test was measured clean, or with what."""
+    """Whether a saved test was measured clean, or with what, and which
+    version of the engine measured it."""
     from . import cputest
 
     codes = cputest.warnings_after(result)
-    if not codes:
-        return _("cputest.history.clean")
-    return "\n".join([_("cputest.history.warned")]
-                     + [cpu_test_after(code, result, fahrenheit) for code in codes])
+    lines = [_("cputest.history.warned" if codes else "cputest.history.clean")]
+    lines += [cpu_test_after(code, result, fahrenheit) for code in codes]
+    lines.append(_("cputest.history.engine").format(
+        version=result.engine_version or cputest.FIRST_ENGINE))
+    return "\n".join(lines)
 
 
 def cpu_test_share_lines(result, machine: str) -> list[str]:

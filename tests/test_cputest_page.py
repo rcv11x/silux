@@ -515,12 +515,15 @@ class TestTheLines(unittest.TestCase):
                                rate=1.0, rays_per_s=5.0e7, logical=16, turbo=True)
         self.assertEqual(render.cpu_test_history_row(clean)[1:],
                          ["16 hilos · 5 min", "50.0 M rayos/s"])
-        self.assertEqual(render.cpu_test_history_tip(clean), "Limpia")
+        self.assertEqual(render.cpu_test_history_tip(clean),
+                         "Limpia\nMotor de la prueba: versión 1")
         busy = dataclasses.replace(clean, background_pct=20.0, threads_asked="one")
         self.assertEqual(render.cpu_test_history_row(busy)[1:],
                          ["1 hilo · 5 min", "⚠ 50.0 M rayos/s"])
-        self.assertEqual(render.cpu_test_history_tip(busy).splitlines(),
-                         ["Con avisos", render.cpu_test_after("busy", busy)])
+        second = dataclasses.replace(busy, engine_version=2)
+        self.assertEqual(render.cpu_test_history_tip(second).splitlines(),
+                         ["Con avisos", render.cpu_test_after("busy", busy),
+                          "Motor de la prueba: versión 2"])
         # Saved before tests kept their threads: only what is known, with no
         # dash on its own.
         old = dataclasses.replace(clean, logical=None, seconds_asked=60.0)
@@ -1347,7 +1350,7 @@ class TestTheSection(Case):
         """An i5-10400 showed twice at 505 (December 2026): as its own result
         and as the table's entry that came from its report."""
         brand = "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz"
-        table = cputest.reference_tables()[0]
+        table = cputest.reference_scales()[0]
         reference = cputest._reference()["tables"][table]["all"]
         noon = time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1))
         mine = cputest.Result(timestamp=noon, threads_asked="all",
@@ -1361,6 +1364,23 @@ class TestTheSection(Case):
         rows = [row for row in section.ranking._rows if row[0] == "Intel Core i5-10400"]
         self.assertEqual(len(rows), 1)
         self.assertTrue(rows[0][2])
+
+    def test_a_test_of_another_engine_isnt_among_the_others(self):
+        """Its rays show, in the list and the result, but with no score to
+        set beside the table's."""
+        scale = cputest.reference_scales()[0]
+        rate = cputest._reference()["tables"][scale]["all"]
+        second = cputest.Result(timestamp=time.time(), threads_asked="all",
+                                seconds_asked=cputest.STANDARD_S, rate=rate, rays_per_s=5.0e7,
+                                logical=16, table=scale, engine_version=2,
+                                brand="A processor of its own", background_pct=0.9)
+        for result, shown in ((second, False),
+                              (dataclasses.replace(second, engine_version=1), True)):
+            with self.subTest(engine=result.engine_version):
+                cputest.save_history([result])
+                section = self.section()
+                self.assertTrue(section.ranking._rows)
+                self.assertEqual(any(row[2] for row in section.ranking._rows), shown)
 
     def test_the_comparison_paints_this_machine_in_the_accent(self):
         from PySide6.QtGui import QColor, QFontMetrics

@@ -104,10 +104,25 @@ SELF_CLOCKED = ("intel_pstate", "amd-pstate-epp")
 # a tile stays in the thread's cache and one thread gains a few percent.
 DEPTH = 8
 
-# The reference machine's rates, by table and threads, once it is measured:
-# 5800X3D = 1000. Until the file exists there is no score.
+# The reference machine's rates, by scale (`scale_of`) and threads, once it
+# is measured: 5800X3D = 1000. Until the file exists there is no score.
 REFERENCE = pathlib.Path(__file__).resolve().parent / "db" / "cpu_bench.json"
 REFERENCE_SCORE = 1000.0
+
+# The version of the engine that made the results saved before they carried
+# it: those of every Silux up to 2026.12.17 count as one.
+FIRST_ENGINE = 1
+
+
+def scale_of(table: Optional[str], engine: Optional[int]) -> Optional[str]:
+    """What two figures have to share to be set side by side, as the files
+    name it: the table (another is another picture, or another way of
+    counting its work) and the engine's version, since a faster engine gives
+    more from the same processor. The first engine's is the table's own key,
+    which is what the files had before there were versions."""
+    if table is None or engine in (None, FIRST_ENGINE):
+        return table
+    return f"{table}-{engine}"
 
 
 @dataclass(frozen=True)
@@ -153,6 +168,9 @@ class Result:
     table: Optional[str] = None
     checked: int = 0
     wrong: int = 0
+    # The engine's version (`silux_bench.CPU_ENGINE_VERSION`); None in a test
+    # saved before it had one, which is `FIRST_ENGINE`.
+    engine_version: Optional[int] = None
     # Why there is no figure: "no_module", "not_started", "cancelled",
     # "failed", "wrong_units" (the processor miscalculated) or the native
     # module's own key.
@@ -208,12 +226,16 @@ class Result:
     def measured(self) -> bool:
         return self.reason is None and self.rate is not None
 
+    @property
+    def scale(self) -> Optional[str]:
+        """What its figure is measured in (`scale_of`)."""
+        return scale_of(self.table, self.engine_version)
+
     def comparable_with(self, other: "Result") -> bool:
         """Whether the two figures can be set side by side: both measured,
-        and against the same table. Another table is another picture, or
-        another way of counting its work."""
+        and on the same scale."""
         return (self.measured and other.measured
-                and self.table is not None and self.table == other.table)
+                and self.scale is not None and self.scale == other.scale)
 
 
 class Picture:
@@ -602,19 +624,19 @@ def _reference() -> dict:
     return reference if isinstance(reference, dict) else {}
 
 
-def reference_tables() -> tuple[str, ...]:
-    """The tables the reference machine was measured against."""
+def reference_scales() -> tuple[str, ...]:
+    """The scales the reference machine was measured on, the newest last."""
     tables = _reference().get("tables")
     return tuple(tables) if isinstance(tables, dict) else ()
 
 
-def reference_machine(table: Optional[str]) -> Optional[str]:
-    """The processor that scores `REFERENCE_SCORE` against `table`, as its
-    brand string says."""
+def reference_machine(scale: Optional[str]) -> Optional[str]:
+    """The processor that scores `REFERENCE_SCORE` on `scale`, as its brand
+    string says."""
     measured = _reference().get("measured")
-    if not isinstance(measured, dict) or not isinstance(measured.get(table), dict):
+    if not isinstance(measured, dict) or not isinstance(measured.get(scale), dict):
         return None
-    machine = measured[table].get("machine")
+    machine = measured[scale].get("machine")
     return machine if isinstance(machine, str) and machine else None
 
 
@@ -627,14 +649,15 @@ def rays_curve(result: Result) -> tuple[float, ...]:
 
 
 def score(result: Result) -> Optional[float]:
-    """The result against the reference machine's, which is 1000, for the
-    same table and threads; None until the reference is measured."""
-    if not result.measured or result.table is None:
+    """The result against the reference machine's, which is 1000, on the
+    same scale and with the same threads; None until the reference is
+    measured there."""
+    if not result.measured or result.scale is None:
         return None
     tables = _reference().get("tables")
     if not isinstance(tables, dict):
         return None
-    rate = tables.get(result.table, {}).get(result.threads_asked)
+    rate = tables.get(result.scale, {}).get(result.threads_asked)
     if not isinstance(rate, (int, float)) or rate <= 0:
         return None
     return result.rate / rate * REFERENCE_SCORE
@@ -995,7 +1018,7 @@ def _result(answer: dict, asked: dict, stopped: bool = False,
         table=answer.get("table"), checked=int(answer.get("checked", 0)),
         # The module lists some wrong units and counts the rest (`wrong_more`).
         wrong=len(wrong) + int(answer.get("wrong_more", 0)), reason=reason, detail=detail,
-        interrupted=interrupted,
+        interrupted=interrupted, engine_version=answer.get("engine_version"),
         background_pct=answer.get("background_pct"),
         background_peak_pct=answer.get("background_peak_pct"), curve=curve, **asked)
 
@@ -1042,7 +1065,8 @@ def main() -> int:
         answer = {"reason": str(key), "detail": str(error.args[-1] if error.args else error)}
     done.set()
     follower.join(timeout=2 * Load.WINDOW_S)
-    answer = dict(answer, background_pct=load.whole(), background_peak_pct=load.peak)
+    answer = dict(answer, background_pct=load.whole(), background_peak_pct=load.peak,
+                  engine_version=getattr(module, "CPU_ENGINE_VERSION", None))
     emit({"result": answer})
     return 0
 

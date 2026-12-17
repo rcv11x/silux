@@ -81,7 +81,8 @@ def columns(lines: list[str]) -> dict[str, dict[str, str]]:
         threads.update({head: kind for head in heads if head in _words(key)})
     by_name = {name: field for field, key in
                (("score", "report.cputest.row.score"), ("rays", "report.cputest.row.rays"),
-                ("table", "report.cputest.row.table"), ("machine", "report.cputest.row.machine"),
+                ("table", "report.cputest.row.table"), ("engine", "report.cputest.row.engine"),
+                ("machine", "report.cputest.row.machine"),
                 ("silux", "report.cputest.row.silux"), ("date", "report.cputest.row.date"),
                 ("warnings", "report.cputest.row.warnings"),
                 ("background", "report.cputest.row.background"))
@@ -108,7 +109,6 @@ def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
     models = set(_MODEL.findall(block))
     chassis = _CHASSIS.search(block)
     laptop = (dmi.CHASSIS_TYPES.get(chassis[1]) in dmi.PORTABLE_CHASSIS) if chassis else None
-    tables = cputest.reference_tables()
     none = _words("report.cputest.none")
     found = []
     for threads, values in columns(section(report)).items():
@@ -128,8 +128,14 @@ def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
         if "busy" in kept_out:
             why.append(f"other programs took {background} % of the machine "
                        f"(at most {cputest.RANKED_BUSY_PCT} %)")
-        if values.get("table") not in tables:
-            why.append(f"table {values.get('table')} isn't the reference's")
+        # A report from before the engine had a version has no row for it.
+        engine = values.get("engine", str(cputest.FIRST_ENGINE))
+        if not engine.isdecimal():
+            why.append(f"engine version {engine!r} isn't a number")
+            engine = "0"
+        scale = cputest.scale_of(values.get("table"), int(engine))
+        if scale not in cputest.reference_scales():
+            why.append(f"table {values.get('table')} with engine {engine} isn't the reference's")
         if models and values.get("machine") not in models:
             why.append(f"{values.get('machine')} isn't the processor in the annex")
         try:
@@ -138,7 +144,7 @@ def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
         except (KeyError, ValueError, IndexError):
             why.append("no score or rays per second")
             score = rays = 0.0
-        reference_rays = _reference_rays(values.get("table"), threads)
+        reference_rays = _reference_rays(scale, threads)
         if score and reference_rays:
             expected = rays / reference_rays * cputest.REFERENCE_SCORE
             if abs(score / expected - 1) > RAYS_TOLERANCE:
@@ -153,16 +159,17 @@ def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
             brand=values["machine"], threads=threads, score=round(score, 1),
             rays_per_s=round(rays), table=values["table"], version=values.get("silux", ""),
             day=datetime.date(int(day[3]), int(day[2]), int(day[1])).isoformat(),
-            background_pct=background, laptop=laptop, warnings=warnings))
+            background_pct=background, laptop=laptop, warnings=warnings,
+            engine_version=int(engine)))
     if not found and not refused:
         refused.append("no processor test in the report")
     return found, refused
 
 
-def _reference_rays(table, threads) -> float:
-    """The reference machine's mean rays per second against `table`."""
+def _reference_rays(scale, threads) -> float:
+    """The reference machine's mean rays per second on `scale`."""
     measured = json.loads(cputest.REFERENCE.read_text(encoding="utf-8")).get("measured", {})
-    runs = (measured.get(table) or {}).get("runs", {}).get(threads) or []
+    runs = (measured.get(scale) or {}).get("runs", {}).get(threads) or []
     rays = [run["rays_per_s"] for run in runs if run.get("rays_per_s")]
     return sum(rays) / len(rays) if rays else 0.0
 
@@ -202,9 +209,9 @@ def main() -> int:
 
 def _same_test(old: cpu_ranking.Entry, new: cpu_ranking.Entry) -> bool:
     """Whether two entries are one test: the processor, the threads, the
-    scene, the day and its figures."""
-    return ((old.brand, old.threads, old.table, old.day, old.score, old.rays_per_s)
-            == (new.brand, new.threads, new.table, new.day, new.score, new.rays_per_s))
+    scale, the day and its figures."""
+    return ((old.brand, old.threads, old.scale, old.day, old.score, old.rays_per_s)
+            == (new.brand, new.threads, new.scale, new.day, new.score, new.rays_per_s))
 
 
 if __name__ == "__main__":

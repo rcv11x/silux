@@ -2149,21 +2149,21 @@ class CpuTestSection(QWidget):
         """Other processors' standard tests with every thread, this
         machine's latest comparable one among them. While the table has too
         few processors, when it will come and the report that fills it."""
-        # The scene this Silux renders, which its latest tests were checked
-        # against.
-        tables = cputest.reference_tables()
-        table = next((result.table for result in results if result.table in tables),
-                     tables[0] if tables else None)
+        # The scale of this machine's latest tests; without any, the one the
+        # reference was measured on last, which is this Silux's.
+        scales = cputest.reference_scales()
+        scale = next((result.scale for result in results if result.scale in scales),
+                     scales[-1] if scales else None)
         latest = cputest.latest_comparable(results, cputest.ALL)
         mine = mine_day = None
-        if latest is not None and latest.table == table:
+        if latest is not None and latest.scale == scale:
             mine = (latest.brand or _("cputest.ranking.this"), cputest.score(latest))
             # The day as a report dates it, to know the table's entry that
             # came from this very test.
             mine_day = time.strftime("%Y-%m-%d", time.localtime(latest.timestamp))
         rows = [(render.cpu_short_name(row.brand), row.score, row.mine, row.laptop,
                  render.cpu_ranking_in_table(row.table_score, row.table_tests))
-                for row in cpu_ranking.rows(cpu_ranking.load(), cputest.ALL, table, mine,
+                for row in cpu_ranking.rows(cpu_ranking.load(), cputest.ALL, scale, mine,
                                             mine_day)]
         self._has_ranking = bool(rows)
         self.ranking.set_rows(rows)
