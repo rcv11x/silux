@@ -4,22 +4,25 @@ columns that touched, twenty Docker bridges, rows said twice, and no
 --anonymous.
 """
 
+import ast
 import dataclasses
 import io
 import json
 import os
+import pathlib
 import re
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
-from silux import cli, i18n, options, privacidad
+from silux import cli, i18n, options, privacidad, render
 from silux.i18n import _
-from silux.model import Battery, NetworkInterface, UsbDevice
+from silux.model import Battery, Need, NetworkInterface, Note, UsbDevice
 from tests.test_equipos import EQUIPOS, shared_snapshot
 from tests.test_terminal_language import _run
 
 PLAIN = cli.Style(enabled=False)
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 class Case(unittest.TestCase):
@@ -40,8 +43,64 @@ class TestMissingData(Case):
         for note in self.snapshot.notes:
             with self.subTest(note=note.path):
                 self.assertNotIn(f"• {note.path} ", missing)
-                if note.what:
-                    self.assertIn(f"• {note.what} ", missing)
+                self.assertTrue(render.note_name(note))
+                self.assertIn(f"• {render.note_name(note)} (", missing)
+        # What had only the reason for a heading.
+        missing = self.view(shared_snapshot(EQUIPOS / "ryzen7-5700x"))
+        for name in ("Core power (this machine doesn't expose it)",
+                     "Memory traffic (this version doesn't know it yet)"):
+            self.assertIn(f"  • {name}\n", missing)
+
+    def test_every_note_silux_can_write_has_its_name(self):
+        """By the paths in the providers' code: a new note without a name
+        fails here, and not on the machine it comes out on."""
+        paths = set()
+        for source in (ROOT / "silux" / "providers").glob("*.py"):
+            for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"))):
+                if (isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant)
+                        and getattr(node.targets[0], "id", "") in ("provides", "DISCARDED_PATH")):
+                    # A provider that fails leaves a note on what it provides.
+                    paths.add(node.value.value)
+                elif (isinstance(node, ast.Call) and node.args
+                      and getattr(node.func, "attr", getattr(node.func, "id", "")) == "note"):
+                    path = node.args[0]
+                    if isinstance(path, ast.Constant):
+                        paths.add(path.value)
+                    elif isinstance(path, ast.JoinedStr):
+                        paths.add("".join(part.value if isinstance(part, ast.Constant) else "0"
+                                          for part in path.values))
+        paths.discard("")
+        self.assertIn("gpus.0.temp_c", paths)
+        self.assertIn("system.kmod", paths)
+        self.assertIn("batteries", paths)
+        for path in sorted(paths):
+            with self.subTest(path=path):
+                name = render.note_name(Note(path=path, need=Need.ERROR, message=""))
+                self.assertTrue(name)
+                # Not a key, and no parentheses: the reason goes in some.
+                self.assertNotRegex(name, r"missing\.|\(")
+
+    def test_every_dump_s_notes_have_their_name(self):
+        for dump in sorted(path for path in EQUIPOS.iterdir() if path.is_dir()):
+            for note in shared_snapshot(dump).notes:
+                with self.subTest(dump=dump.name, path=note.path):
+                    self.assertTrue(render.note_name(note))
+
+    def test_a_long_note_breaks_between_words_as_far_in_as_its_block(self):
+        long = Note(path="spd", need=Need.HARDWARE, message="The driver " + "is loaded " * 30,
+                    hint="It can be forced at boot (acpi_enforce_resources=lax). " * 4)
+        snapshot = dataclasses.replace(self.snapshot, notes=(long,))
+        for columns in (60, 80, 200):
+            with self.subTest(columns=columns), \
+                    mock.patch.dict(os.environ, {"COLUMNS": str(columns)}):
+                text = self.view(snapshot)
+                lines = text[text.index("• Memory SPD data"):].splitlines()[1:]
+                self.assertGreater(len(lines), 4)
+                for line in lines:
+                    self.assertRegex(line, r"^    \S")
+                    self.assertLess(len(line), min(columns, options.HELP_MAX_WIDTH))
+                # No word cut in two, none lost.
+                self.assertEqual(" ".join(lines).split(), (long.message + long.hint).split())
 
 
 class TestMemory(Case):

@@ -998,6 +998,56 @@ def note_title(note, titles: dict = NEED_TITLES) -> str:
     return note.title or _(titles.get(note.need, note.need.value))
 
 
+# What each note is about, by its path, for a list of them out of their
+# pages: the terminal's. A card's number is a «*». The notes that permissions
+# solve bring theirs (`Note.what`), which the window counts and lists.
+NOTE_NAMES = {
+    "batteries": "nav.battery", "board": "nav.board", "board.name": "missing.board.name",
+    "board.packages.pciids": "missing.pciids",
+    "cpu.clocks.base_hz": "what.cpu.base", "cpu.clocks.bus_hz": "missing.cpu.bus",
+    "cpu.clocks.current_hz": "missing.cpu.clock", "cpu.clocks.driver": "missing.cpu.driver",
+    "cpu.clocks.max_hz": "missing.cpu.max", "cpu.clocks.max_turbo_hz": "missing.cpu.maxturbo",
+    "cpu.clocks.turbo_enabled": "missing.cpu.turbo", "cpu.codename": "missing.cpu.codename",
+    "cpu.identity": "missing.cpu.identity", "cpu.idle_states": "missing.cpu.idle",
+    "cpu.power": "what.cpu.power", "cpu.power.core_w": "missing.cpu.corepower",
+    "cpu.power.limits": "missing.cpu.limits", "cpu.socket": "what.cpu.socket",
+    "cpu.technology": "missing.cpu.technology", "cpu.temp_c": "missing.cpu.temp",
+    "cpu.thermal_throttle": "missing.cpu.throttle", "cpu.topology": "missing.cpu.topology",
+    "cpu.types": "missing.cpu.identity", "cpu.usage_percent": "missing.cpu.usage",
+    "cpu.voltage_v": "what.cpu.voltage",
+    "disks": "nav.storage", "disks.health": "what.disks.health",
+    "gpus": "nav.graphics", "gpus.*": "missing.gpu", "gpus.*.metrics": "missing.gpu.metrics",
+    "gpus.*.power_w": "what.gpu.power", "gpus.*.temp_c": "missing.gpu.temp",
+    "gpus.*.usage": "what.gpu.usage", "gpus.*.vmem": "missing.gpu.vmem",
+    "gpus.apis": "missing.gpu.apis", "gpus.apis.failed": "missing.gpu.apis",
+    "gpus.displays": "missing.gpu.displays", "gpus.load": "what.gpu.usage",
+    "gpus.nvidia": "missing.gpu.nvidia", "gpus.packages.apis": "missing.gpu.apis",
+    "gpus.packages.nvml": "missing.gpu.nvml", "gpus.packages.pnpids": "missing.pnpids",
+    "memory.traffic": "what.memory.traffic", "modules": "what.memory.modules",
+    "network": "nav.network", "network.packages.usbids": "missing.usbids",
+    "packages": "missing.packages", "pci_devices": "nav.devices", "platform": "missing.platform",
+    "privileged.agent": "missing.agent", "privileged.pkexec": "missing.permissions",
+    "privileged.python3": "missing.permissions", "report.cpu.lowpower": "missing.cpu.lowpower",
+    "report.power.discarded": "missing.power.discarded",
+    "sensors": "nav.sensors", "sensors.derived": "nav.sensors", "spd": "missing.spd",
+    "system": "nav.system", "system.boot.systemctl": "missing.systemctl",
+    "system.health": "missing.system.health", "system.kernel": "missing.kernel",
+    "system.kmod": "missing.kmod", "system.memory": "missing.system.memory",
+    "system.vulnerabilities": "missing.vulnerabilities", "system.xdg-open": "missing.xdgopen",
+    "usb_devices": "nav.devices",
+}
+_GPU_NUMBER = re.compile(r"^gpus\.\d+")
+
+
+def note_name(note) -> str:
+    """The name of what a note says is missing, «Memory traffic»; empty for a
+    path nobody named, which a test doesn't let pass."""
+    path = _GPU_NUMBER.sub("gpus.*", note.path)
+    if path.startswith("cpu.types."):
+        path = "cpu.types"
+    return note.what or (_(NOTE_NAMES[path]) if path in NOTE_NAMES else "")
+
+
 def permission_title(note, title: str) -> str:
     """A notice's title: the page's own, or that the helper is out of date."""
     return _("perm.outdated.title") if note.helper_outdated else title

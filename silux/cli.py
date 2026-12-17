@@ -19,6 +19,7 @@ import shutil
 import signal
 import sys
 import termios
+import textwrap
 import threading
 import time
 import tty
@@ -329,16 +330,27 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
     if snapshot.notes:
         lines.append(style.bold(style.accent(f"└─ {_('cli.dump.missing')}")))
         for note in snapshot.notes:
-            tag = _(report.NEED_REASONS.get(note.need, note.need.value))
-            # The datum's name, as the window says it, never its key
-            # («cpu.voltage_v»); without one, its kind's title.
-            heading = (f"{style.bold(note.what)} {style.dim('(' + tag + ')')}" if note.what
-                       else style.bold(render.note_title(note)))
-            lines.append(f"  {style.warn('•')} {heading}")
-            lines.append(f"    {note.message}")
-            if note.hint:
-                lines.append(f"    {style.dim(note.hint)}")
+            # What is missing, by its name and never its key
+            # («cpu.voltage_v»), and why: the note's own title, or its kind.
+            why = note.title or _(report.NEED_REASONS.get(note.need, note.need.value))
+            lines.append(f"  {style.warn('•')} {style.bold(render.note_name(note) or note.path)} "
+                         f"{style.dim('(' + why + ')')}")
+            for line in _indented(note.message):
+                lines.append(line)
+            for line in _indented(note.hint):
+                lines.append(style.dim(line))
     return lines.text(only)
+
+
+def _indented(text: str, indent: str = "    ") -> list[str]:
+    """A note's text within the terminal, broken between words, every line
+    of it as far in as the first."""
+    from .options import help_width
+
+    return [line for paragraph in text.splitlines()
+            for line in textwrap.wrap(paragraph, help_width(), initial_indent=indent,
+                                      subsequent_indent=indent, break_long_words=False,
+                                      break_on_hyphens=False)]
 
 
 # A thread's own sensor, by its key: its use or its clock.
