@@ -6,43 +6,43 @@ versions in Spanish.
 
 ---
 
-## Unreleased
+## 2026.12.17 "Thompson" (2026-12-17)
 
 ### 🚀 Highlights
 
-- Chart history: Silux keeps what the charts on Home, CPU, Graphics, Storage and Network show so you can look back, up to a year; Sensors' charts aren't kept yet. Click a chart to open a larger view, with ranges from 15 minutes to 7 days: drag to go back, and use the scroll wheel to zoom in or out. Scrolling over a small chart shows the last 5, 15 or 30 minutes. It keeps every second while Silux is open, every minute for a week and every hour for a year. It takes little space, never more than its cap: 64 MiB, or up to 128 on machines with many series. Settings can shorten it, clear it or turn it off
+- Chart history: Home, CPU, Graphics, Storage and Network keep what they show, so you can look back up to a year (Sensors, not yet). Click a chart to open it larger, from 15 minutes to 7 days, and move around by dragging and with the wheel. It never takes more than 64 MiB (128 with many series), and Settings can shorten it, clear it or turn it off
+- Silux in the terminal and on servers: the view shows all the hardware, `--watch` works like `htop`, `--send` sends the report without opening the window, and as root it reads what used to need permissions
 
 ### ✨ Improved
 
-- CPU: «Show all (N)», beside the instruction list, shows every one the processor reports. It used to be in Settings
-- Terminal: `--send` sends the anonymous report without opening the window, for servers with no screen. It tells you where it saved it and asks before sending
-- Terminal: now always in English; the Spanish options (`--informe`, `--captura`…) no longer work. The report still follows the language in Settings
-- Terminal: `--only` to show just some sections, and `--get` to print a single value for scripts
-- Terminal: options that don't go together give an error that says why
-- Terminal: `--cpu-test` no longer needs `render`, and its options are now `--threads` and `--duration`. `--watch` repeats at most once a second
-- Terminal: a single, clearer `--help` that works even without the graphics libraries
-- Terminal: with `NO_COLOR` set, the output has no colors
-- Terminal: `--watch` works like `htop`: scroll with the arrows or the wheel, and quit with q
-- Terminal: the view now shows all the hardware, as the window does: board, memory, disks, network, devices, battery and system
-- Terminal: `--anonymous` works in the terminal too: it covers the computer's name, addresses and serial numbers
-- The window no longer opens as root: open it as your normal user. As root, Silux runs in the terminal only
-- Terminal: as root, it reads what used to need permissions (the voltage, the power draw, the graphics' usage…). The disks' health comes with `--report`, so a sleeping disk isn't woken. The report covers the person behind root
-- Silux uses less while it runs: it no longer reads on every sample what doesn't change (a Radeon's power profile and power cap, the disks' temperature limits, the processor's maker), makes one pass over the network to know which bridges have a cable, and reads each NVMe's temperature once, shared by Storage and Sensors. A profile or cap changed by hand takes a few seconds to show
-- Disk test: io_uring's queue is set up the way fio sets it up. That's why the first test after updating isn't compared with earlier ones: if the figure changed, it would be because of Silux, not the disk
+- Terminal: now always in English, and the Spanish options (`--informe`, `--captura`…) no longer work. The report still follows the language in Settings
+- The window no longer opens as root: open it as your normal user. As root, Silux runs in the terminal
+- Disk test: each test has a name that makes sense ("Random, heavy load"), with its code underneath and an explanation on hover
+- Disk test: compared with the previous run, it takes into account how much it varies on your computer, and a change within the usual range shows in grey
+- Disk test: it warns when the limit may have been the processor and not the disk
+- Disk test: the queue is set up the way fio does it, so the first test after updating isn't compared with earlier ones
+- Memory test: latency samples the system interrupts are taken again, so the figures come out steadier
+- CPU: "Show all (N)", beside the instructions, shows every one the processor has (it used to be in Settings)
+- Silux uses less while it's open: it stops rereading what doesn't change
 - Stability test: a test lasting hours no longer uses more memory the longer it runs
-- Disk test: each test says how it reads and under how much load ("Random, heavy load", "Sequential, everyday use"), with its code underneath as before. Hovering over it, a sentence tells you what it does and what its figure is good for
+- Terminal: `--only` to show just some sections, and `--get` to print a single value for scripts
+- Terminal: a single, clearer `--help` that works even without the graphics libraries
+- Terminal: `--anonymous` covers the computer's name, addresses and serial numbers
+- Terminal: options that don't go together give an error that says why, and with `NO_COLOR` set the output has no colors
+- Terminal: `--cpu-test` no longer needs `render`, and its options are now `--threads` and `--duration`
+- Proxmox: its network interfaces (`vmbr0`, `tap100i0`…) keep their names in the report
 
 ### 🐛 Fixed
 
-- Memory and disk tests: if one of their threads fails, the test says so instead of giving a lower figure, as if that thread had done nothing
-- The report's annex no longer carries the Bluetooth address of a connected PlayStation controller: it was in its battery's name, and now it's covered like any other hardware address
-- Graphics, on an NVIDIA card: the codecs table no longer says the card can't encode. NVIDIA's VA-API driver only decodes; the card encodes with NVENC, and a note under the table explains it
-- Memory: the speed warning no longer takes two identical modules for a slower one when only one's SPD chip could be read. It says what's happening and what to do (turning on XMP in the BIOS, for example), and where each figure comes from when you hover over it
-- Memory: two identical DDR3L modules no longer show as "DDR3 · DDR3L" when one's type comes from the BIOS, which can't tell the "L" apart; that type now says it comes from the BIOS
+- Memory and disk tests: if one of their threads fails, they say so instead of giving a lower figure
+- The report's annex no longer carries the Bluetooth address of a connected PlayStation controller
+- Graphics, on NVIDIA: the codecs table no longer says the card can't encode (it encodes with NVENC, and a note explains it)
+- Graphics, on NVIDIA: if the driver doesn't give its version, the card is still read, and the fan shows its speed when the driver gives it
+- Memory: the speed warning no longer mistakes two identical modules for a slower one when only one can be read
+- Memory: two identical DDR3L modules no longer show as "DDR3 · DDR3L"
 - Graphics: a monitor that doesn't give its year of manufacture no longer shows as "made in 2245"
-- Storage and disk test: a mount folder with "#" or "\" in its name no longer shows codes like "\043"
-- Graphics, on an NVIDIA card: if the driver fails to give its version, the card is still read (before, none showed up), and a clock running at 0 MHz shows as 0 MHz, not as missing
-- Graphics, on an NVIDIA card: the fan shows its speed in RPM and how many fans there are when the driver gives them (R555 or newer). With only the percentage it says "at 0 %" rather than "stopped": that's what the driver asks for, not a measurement
+- Storage: a mount folder with "#" or "\" in its name no longer shows odd codes
+- Graphics, as root with no desktop: reading each screen's resolution no longer makes the kernel read the monitor again
 
 ## 2026.12.15 (2026-12-15)
 

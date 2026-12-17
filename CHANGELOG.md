@@ -14,43 +14,43 @@ que hace falta.
 
 ---
 
-## Sin publicar
+## 2026.12.17 «Thompson» (2026-12-17)
 
 ### 🚀 Destacado
 
-- Historial de las gráficas: Silux guarda lo que enseñan las gráficas de Inicio, CPU, Gráficos, Almacenamiento y Red para que puedas mirar atrás, hasta un año; las de Sensores, todavía no. Un clic en una gráfica la abre en grande, con tramos de 15 minutos a 7 días: arrastrando vas hacia atrás y con la rueda acercas o alejas. La rueda sobre una gráfica pequeña enseña los últimos 5, 15 o 30 minutos. Guarda segundo a segundo mientras Silux está abierto, minuto a minuto una semana y hora a hora un año. Ocupa poco, y nunca más de su tope: 64 MiB, o hasta 128 en equipos con muchas series. En Ajustes se puede acortar, borrar o apagar
+- Historial de las gráficas: Inicio, CPU, Gráficos, Almacenamiento y Red guardan lo que enseñan, y puedes mirar atrás hasta un año (Sensores, todavía no). Un clic abre la gráfica en grande, de 15 minutos a 7 días, y te mueves arrastrando y con la rueda. Nunca ocupa más de 64 MiB (128 con muchas series), y en Ajustes se puede acortar, borrar o apagar
+- Silux en la terminal y en servidores: la vista enseña todo el hardware, `--watch` funciona como `htop`, `--send` manda el informe sin abrir la ventana, y como root lee lo que antes pedía permisos
 
 ### ✨ Mejoras
 
-- CPU: «Ver todas (N)», junto a la lista de instrucciones, enseña todas las que da el procesador. Antes estaba en Ajustes
-- Terminal: `--send` manda el informe anónimo sin abrir la ventana, pensado para servidores sin pantalla. Te dice dónde lo ha guardado y te pregunta antes de mandarlo
-- Terminal: ahora siempre en inglés; las opciones en español (`--informe`, `--captura`…) ya no valen. El informe sigue en el idioma de Ajustes
-- Terminal: `--only` para ver solo algunas secciones y `--get` para sacar un dato suelto en scripts
-- Terminal: las opciones que no van juntas dan un error que dice por qué
-- Terminal: `--cpu-test` ya no pide `render`, y sus opciones pasan a ser `--threads` y `--duration`. `--watch` repite como mucho una vez por segundo
-- Terminal: una sola ayuda (`--help`), más clara, que funciona aunque falten las librerías gráficas
-- Terminal: con `NO_COLOR` puesta, la salida va sin colores
-- Terminal: `--watch` funciona como `htop`: te mueves con las flechas o la rueda, y sales con q
-- Terminal: la vista enseña ya todo el hardware, como la ventana: placa, memoria, discos, red, dispositivos, batería y sistema
-- Terminal: `--anonymous` también vale en la terminal: tapa el nombre del equipo, las direcciones y los números de serie
-- La ventana ya no se abre como root: ábrela con tu usuario. Como root, Silux va solo en la terminal
-- Terminal: como root, lee lo que antes pedía permisos (el voltaje, el consumo, el uso de la gráfica…). La salud de los discos sale con `--report`, para no despertar uno dormido. El informe tapa a la persona que hay detrás de root
-- Silux gasta menos en marcha: deja de leer en cada muestra lo que no cambia (el perfil de energía y el límite de consumo de una Radeon, los límites de temperatura de los discos, el fabricante del procesador), hace una sola pasada por las redes para saber qué puentes tienen cable y lee una sola vez la temperatura de cada NVMe, que Almacenamiento y Sensores comparten. Un cambio de perfil o de límite hecho a mano tarda unos segundos en verse
-- Prueba de disco: la cola de io_uring se prepara como la de fio. Por eso la primera prueba después de actualizar no se compara con las anteriores: si la cifra cambiara, sería por Silux, no por el disco
+- Terminal: ahora siempre en inglés, y las opciones en español (`--informe`, `--captura`…) ya no valen. El informe sigue en el idioma de Ajustes
+- La ventana ya no se abre como root: ábrela con tu usuario. Como root, Silux va en la terminal
+- Prueba de disco: cada prueba tiene un nombre que se entiende («Aleatorio, mucha carga»), con su código debajo y una explicación al pasar el ratón
+- Prueba de disco: al compararla con la anterior, tiene en cuenta lo que varía en tu equipo, y lo que entra en lo normal sale en gris
+- Prueba de disco: avisa cuando el límite pudo ser el procesador y no el disco
+- Prueba de disco: la cola se prepara como en fio, así que la primera prueba después de actualizar no se compara con las anteriores
+- Prueba de memoria: las muestras de latencia que interrumpe el sistema se repiten, y las cifras salen más estables
+- CPU: «Ver todas (N)», junto a las instrucciones, enseña todas las del procesador (antes estaba en Ajustes)
+- Silux gasta menos mientras está abierto: deja de releer lo que no cambia
 - Prueba de estabilidad: una prueba de horas ya no gasta más memoria cuanto más dura
-- Prueba de disco: cada prueba dice cómo lee y con cuánta carga («Aleatorio, mucha carga», «Secuencial, uso normal»), con su código debajo, como antes. Al pasar el ratón, una frase cuenta qué hace y para qué sirve su cifra
+- Terminal: `--only` para ver solo algunas secciones, y `--get` para sacar un dato en scripts
+- Terminal: una sola ayuda (`--help`), más clara, que funciona aunque falten las librerías gráficas
+- Terminal: `--anonymous` tapa el nombre del equipo, las direcciones y los números de serie
+- Terminal: las opciones que no van juntas dan un error que dice por qué, y con `NO_COLOR` la salida va sin colores
+- Terminal: `--cpu-test` ya no pide `render`, y sus opciones pasan a ser `--threads` y `--duration`
+- Proxmox: sus interfaces de red (`vmbr0`, `tap100i0`…) salen con su nombre en el informe
 
 ### 🐛 Arreglos
 
-- Pruebas de memoria y disco: si uno de sus hilos falla, la prueba lo dice en vez de dar una cifra más baja, como si ese hilo no hubiera hecho nada
-- El anexo del informe ya no lleva la dirección Bluetooth de un mando de PlayStation conectado: iba en el nombre de su batería, y ahora se tapa como cualquier otra dirección física
-- Gráficos, en una NVIDIA: la tabla de códecs ya no dice que la tarjeta no codifica. El driver VA-API de NVIDIA solo decodifica; la tarjeta codifica con NVENC, y una nota debajo de la tabla lo explica
-- Memoria: el aviso de velocidad ya no toma dos módulos iguales por uno más lento cuando solo se ha podido leer el chip SPD de uno. Dice qué pasa y qué hacer (por ejemplo, activar el XMP en la BIOS), y de dónde sale cada cifra al pasar el ratón por encima
-- Memoria: dos módulos DDR3L iguales ya no salen como «DDR3 · DDR3L» cuando el tipo de uno lo da la BIOS, que no distingue la «L»; ese tipo dice que es de la BIOS
-- Gráficos: un monitor que no da su año de fabricación ya no sale como «fabricado en 2245»
-- Almacenamiento y prueba de disco: una carpeta montada con «#» o «\» en el nombre ya no sale con códigos como «\043»
-- Gráficos, en una NVIDIA: si el driver falla al dar su versión, la tarjeta se sigue leyendo (antes no salía ninguna), y un reloj que va a 0 MHz sale como 0 MHz, no como un dato que falta
-- Gráficos, en una NVIDIA: el ventilador dice sus revoluciones y cuántos hay cuando el driver lo da (R555 o más nuevo). Con solo el porcentaje dice «al 0 %» y no «parado»: es lo que pide el driver, no una medida
+- Pruebas de memoria y disco: si falla uno de sus hilos, lo dicen, en vez de dar una cifra más baja
+- El anexo del informe ya no lleva la dirección Bluetooth de un mando de PlayStation conectado
+- Gráficos, en NVIDIA: la tabla de códecs ya no dice que la tarjeta no codifica (codifica con NVENC, y una nota lo explica)
+- Gráficos, en NVIDIA: si el driver no da su versión, la tarjeta se sigue leyendo, y el ventilador dice sus revoluciones cuando el driver las da
+- Memoria: el aviso de velocidad ya no confunde dos módulos iguales con uno más lento cuando solo se puede leer uno
+- Memoria: dos módulos DDR3L iguales ya no salen como «DDR3 · DDR3L»
+- Gráficos: un monitor que no dice su año de fabricación ya no sale como «fabricado en 2245»
+- Almacenamiento: una carpeta montada con «#» o «\» en el nombre ya no sale con códigos raros
+- Gráficos, como root y sin escritorio: leer la resolución de las pantallas ya no hace que el kernel vuelva a leer el monitor
 
 ## 2026.12.15 (2026-12-15)
 
