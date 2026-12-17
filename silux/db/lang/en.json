@@ -641,6 +641,8 @@
   "cputest.unranked.busy": "Other programs used {pct} of the processor on average, and only tests at {limit} or less go in: close the browser, Discord and whatever you don't need, and run it again.",
   "cputest.unranked.limited": "It had less processor than the computer has (fewer CPUs or a quota): lift the limit and run it again.",
   "cputest.unranked.others_unknown": "A Silux version that didn't measure what other programs used ran it: run it again with this one.",
+  "cputest.unranked.saving": "It ran in an energy-saving mode: switch to balanced or performance and run it again.",
+  "cputest.unranked.turbo_off": "It ran with turbo off: turn it on and run it again.",
   "cputest.unranked.virtual": "It ran in a virtual machine or a container: run it on the real computer.",
   "cputest.unranked.wrong": "Some frame came out miscalculated: check the temperature and whether the processor is overclocked.",
   "cputest.use.quick": "Use it to compare with your other quick tests.",

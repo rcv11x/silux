@@ -38,6 +38,8 @@ class Entry:
     # Whether the machine is a laptop, by its annex's DMI chassis; None when
     # the report didn't say.
     laptop: Optional[bool] = None
+    # What it warned of and went in with (`cputest.RANKED_WARNINGS`).
+    warnings: tuple[str, ...] = ()
 
 
 class Row(NamedTuple):
@@ -75,7 +77,8 @@ def load(path: Optional[pathlib.Path] = None) -> list[Entry]:
                                                  if item.get("background_pct") is not None
                                                  else None),
                                  laptop=(bool(item["laptop"])
-                                         if item.get("laptop") is not None else None)))
+                                         if item.get("laptop") is not None else None),
+                                 warnings=tuple(map(str, item.get("warnings") or ()))))
         except (KeyError, TypeError, ValueError):
             continue
     return entries

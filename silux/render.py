@@ -1898,6 +1898,7 @@ def cpu_test_after(code: str, result, fahrenheit: bool = False) -> str:
 # Why a measured result isn't set beside other machines', and what to do.
 CPU_TEST_UNRANKED = {
     "wrong": "cputest.unranked.wrong", "battery": "cputest.unranked.battery",
+    "saving": "cputest.unranked.saving", "turbo_off": "cputest.unranked.turbo_off",
     "virtual": "cputest.unranked.virtual", "limited": "cputest.unranked.limited",
     "busy": "cputest.unranked.busy", "others_unknown": "cputest.unranked.others_unknown",
 }

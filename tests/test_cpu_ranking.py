@@ -9,7 +9,8 @@ import pathlib
 import tempfile
 import unittest
 
-from silux import annex, cpu_ranking, cputest, report
+from silux import annex, cpu_ranking, cputest, render, report
+from silux.i18n import _
 from tests.test_equipos import EQUIPOS
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -170,11 +171,52 @@ class TestAddingAReport(unittest.TestCase):
         self.assertEqual(found, [])
         self.assertIn("annex", refused[0])
 
-    def test_a_warning_keeps_it_out(self):
-        throttled = dataclasses.replace(self.result, throttled=True)
-        found, refused = tool.entries(self.report(throttled))
+    # A test for each warning there is, and whether it goes in: decided by
+    # the author on 17 December 2026, one by one.
+    WARNED = {
+        "hot": ({"temperature_peak_c": 95.2, "temperature_high_c": 95.0}, True),
+        "clock_dropped": ({"clock_curve": (4400.0,) * 60 + (4000.0,) * 240}, True),
+        "throttled": ({"throttled": True}, True),
+        "saving": ({"platform_profile": "low-power"}, False),
+        "turbo_off": ({"turbo": False}, False),
+        "battery": ({"on_battery": True}, False),
+        "virtual": ({"virtual": "KVM"}, False),
+        "limited": ({"cpus_allowed": 4}, False),
+        "busy": ({"background_pct": 12.0}, False),
+    }
+
+    def test_every_warning_means_the_same_in_the_window_and_in_the_tool(self):
+        # A new warning nobody decided about fails here.
+        self.assertEqual(set(self.WARNED), set(render.CPU_TEST_AFTER))
+        for code, (changed, goes_in) in self.WARNED.items():
+            with self.subTest(code=code):
+                result = dataclasses.replace(self.result, **changed)
+                self.assertEqual(cputest.warnings_after(result), (code,))
+                self.assertIs(cputest.comparable(result), goes_in)
+                found, refused = tool.entries(self.report(result))
+                self.assertIs(bool(found), goes_in, refused)
+                if goes_in:
+                    self.assertEqual(found[0].warnings, (code,))
+                    self.assertEqual(render.cpu_test_unranked(result), "")
+                else:
+                    # Why, and what to do, with words of its own.
+                    said = _(render.CPU_TEST_UNRANKED[code]).split("{")[0]
+                    self.assertIn(said, render.cpu_test_unranked(result))
+
+    def test_what_it_went_in_with_stays_in_the_table(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "table.json"
+            hot = dataclasses.replace(FIVE[0], warnings=("hot",))
+            cpu_ranking.save([hot], path)
+            self.assertEqual(cpu_ranking.load(path), [hot])
+
+    def test_a_report_without_its_warnings_is_refused(self):
+        row = _("report.cputest.row.warnings")
+        text = "\n".join(line for line in self.report().splitlines()
+                         if not line.startswith(f"| {row} |"))
+        found, refused = tool.entries(text)
         self.assertEqual(found, [])
-        self.assertIn("throttled", refused[0])
+        self.assertIn("no row of warnings", refused[0])
 
     def test_another_processor_than_the_annex_s_keeps_it_out(self):
         other = dataclasses.replace(self.result, brand="Intel(R) Core(TM) i9-14900K")

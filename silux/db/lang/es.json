@@ -641,6 +641,8 @@
   "cputest.unranked.busy": "Otros programas usaron un {pct} del procesador de media, y solo entran las pruebas con un {limit} o menos: cierra el navegador, Discord y lo que no necesites, y repítela.",
   "cputest.unranked.limited": "Tenía menos procesador del que tiene el equipo (menos CPUs o una cuota): quita el límite y repítela.",
   "cputest.unranked.others_unknown": "La hizo una versión de Silux que no medía lo que usaban otros programas: repítela con esta.",
+  "cputest.unranked.saving": "Se hizo con un modo de ahorro de energía: cambia al equilibrado o al de rendimiento y repítela.",
+  "cputest.unranked.turbo_off": "Se hizo con el turbo apagado: enciéndelo y repítela.",
   "cputest.unranked.virtual": "Se hizo en una máquina virtual o un contenedor: hazla en el equipo de verdad.",
   "cputest.unranked.wrong": "Algún cuadro salió mal calculado: mira la temperatura y si el procesador va forzado.",
   "cputest.use.quick": "Sirve para comparar con tus otras pruebas rápidas.",

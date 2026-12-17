@@ -75,6 +75,11 @@ BUSY_PCT = 10.0
 # the table are a few points apart. The reference was measured under 2 %, and
 # a standard test with the desktop open stays around 1 %.
 RANKED_BUSY_PCT = 3.0
+# What a test can warn of (`warnings_after`) and still be set beside other
+# machines': a processor at the temperature or the power limit it was made
+# with does what it does every day. Any other warning keeps it out: the
+# machine was held back by how it was set or by what it was given.
+RANKED_WARNINGS = ("throttled", "clock_dropped", "hot")
 # A thread this busy runs at the clock it can: at rest a core clocks down,
 # and that says nothing.
 WORKING_PCT = 50.0
@@ -698,23 +703,25 @@ def unranked(result: Result) -> tuple[str, ...]:
     """Why the result isn't set beside other machines', as codes; none if it
     is. It stays in this machine's history all the same. "unmeasured" (no
     figure), "wrong" (units that didn't give their fingerprint: never
-    ranked), "battery", "virtual", "limited", "busy" (other programs over
-    `RANKED_BUSY_PCT`) and "others_unknown" (saved before that was
-    measured)."""
+    ranked) and those of `unranked_by`."""
     found = []
     if not result.measured:
         found.append("unmeasured")
     if result.wrong:
         found.append("wrong")
-    if result.on_battery:
-        found.append("battery")
-    if result.virtual or result.container:
-        found.append("virtual")
-    if limited(result):
-        found.append("limited")
-    if result.background_pct is None:
+    return (*found, *unranked_by(warnings_after(result), result.background_pct))
+
+
+def unranked_by(warnings: Sequence[str], background_pct: Optional[float]) -> tuple[str, ...]:
+    """The part of `unranked` that a report says too, for the window and for
+    `tools/add_cpu_result.py`, which reads reports: of a test's `warnings`
+    (`warnings_after`), those out of `RANKED_WARNINGS`; "busy" (other
+    programs over `RANKED_BUSY_PCT`, under what "busy" warns of) and
+    "others_unknown" (saved before that was measured)."""
+    found = [code for code in warnings if code not in RANKED_WARNINGS and code != "busy"]
+    if background_pct is None:
         found.append("others_unknown")
-    elif result.background_pct > RANKED_BUSY_PCT:
+    elif background_pct > RANKED_BUSY_PCT:
         found.append("busy")
     return tuple(found)
 

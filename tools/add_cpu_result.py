@@ -9,8 +9,11 @@ Comparison card sets this machine's standard test beside it. Only what can
 be checked goes in, and whatever is refused says why:
 
 - a full report, with its annex, whose processor is the one tested;
-- the standard test with every thread or one, with no warning at all
-  (nothing in the background, no battery, no saving profile, no throttling);
+- the standard test with every thread or one, with nothing that keeps it out
+  of the comparison in the window (`cputest.unranked_by`): battery, a saving
+  mode, turbo off, a virtual machine, part of the processor or other
+  programs. At its temperature or power limit it goes in, and the table
+  keeps that warning;
 - against the table the reference machine was measured with;
 - a score that matches its rays per second, as the reference's do.
 """
@@ -110,8 +113,21 @@ def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
     found = []
     for threads, values in columns(section(report)).items():
         why = []
-        if values.get("warnings") not in none:
-            why.append(f"warnings: {values.get('warnings')}")
+        share = _PERCENT.match(values.get("background", ""))
+        background = float(share[1]) if share else None
+        said = values.get("warnings")
+        warnings = () if said is None or said in none else tuple(said.split(", "))
+        if said is None:
+            why.append("no row of warnings")
+        # The window's own rule, on what the report says.
+        kept_out = cputest.unranked_by(warnings, background)
+        if told := [code for code in kept_out if code not in ("busy", "others_unknown")]:
+            why.append(f"warnings: {', '.join(told)}")
+        if "others_unknown" in kept_out:
+            why.append("what other programs took wasn't measured")
+        if "busy" in kept_out:
+            why.append(f"other programs took {background} % of the machine "
+                       f"(at most {cputest.RANKED_BUSY_PCT} %)")
         if values.get("table") not in tables:
             why.append(f"table {values.get('table')} isn't the reference's")
         if models and values.get("machine") not in models:
@@ -130,14 +146,6 @@ def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
         day = _DAY.search(values.get("date", ""))
         if day is None:
             why.append(f"no date in {values.get('date')!r}")
-        # Only tests made at rest, as `cputest.unranked` decides in the window.
-        share = _PERCENT.match(values.get("background", ""))
-        background = float(share[1]) if share else None
-        if background is None:
-            why.append("what other programs took wasn't measured")
-        elif background > cputest.RANKED_BUSY_PCT:
-            why.append(f"other programs took {background} % of the machine "
-                       f"(at most {cputest.RANKED_BUSY_PCT} %)")
         if why:
             refused.append(f"{threads}: " + "; ".join(why))
             continue
@@ -145,7 +153,7 @@ def entries(report: str) -> tuple[list[cpu_ranking.Entry], list[str]]:
             brand=values["machine"], threads=threads, score=round(score, 1),
             rays_per_s=round(rays), table=values["table"], version=values.get("silux", ""),
             day=datetime.date(int(day[3]), int(day[2]), int(day[1])).isoformat(),
-            background_pct=background, laptop=laptop))
+            background_pct=background, laptop=laptop, warnings=warnings))
     if not found and not refused:
         refused.append("no processor test in the report")
     return found, refused

@@ -13,8 +13,10 @@ condiciones están en `silux/db/cpu_bench.json`, y se rehace con
 `tools/measure_cpu_reference.py` con el equipo quieto.
 
 Solo se compara con otros equipos la Estándar (5 minutos después de
-calentar uno), sin avisos, fuera de una máquina virtual y con todo el
-procesador.
+calentar uno), enchufado, sin un modo de ahorro, con el turbo encendido,
+fuera de una máquina virtual, con todo el procesador y con los demás
+programas quietos. Que el procesador llegue a su límite de temperatura o de
+potencia no la deja fuera: es como trabaja de serie.
 
 ## La comparación con otros procesadores
 
@@ -26,7 +28,10 @@ procesadores; cada uno es la mediana de sus pruebas.
 Solo entra lo que se puede comprobar, con `tools/add_cpu_result.py`:
 
 - un informe completo, con su anexo, cuyo procesador es el de la prueba;
-- la Estándar sin ningún aviso;
+- la Estándar, con la misma regla que la ventana (`cputest.unranked_by`):
+  nada de batería, modo de ahorro, turbo apagado, máquina virtual o parte
+  del procesador. Los avisos de temperatura y de reloj no la dejan fuera, y
+  la tabla los guarda (`cputest.RANKED_WARNINGS`);
 - hecha en reposo: otros programas usaron un 3 % del equipo o menos, de
   media (`cputest.RANKED_BUSY_PCT`), y la tabla guarda cuánto;
 - contra la tabla de la referencia;
