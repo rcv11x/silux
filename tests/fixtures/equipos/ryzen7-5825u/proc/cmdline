@@ -1,0 +1,1 @@
+BOOT_IMAGE=/boot/vmlinuz-7.3.9_1 root=… ro loglevel=4
