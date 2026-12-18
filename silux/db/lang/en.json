@@ -2787,7 +2787,7 @@
   "storage.na.hdd.life": "A spinning disk has no “life left”: that is the wear of an SSD's cells.",
   "storage.na.kind.usb": "Over USB it isn't known whether a disk spins or is an SSD: the kernel marks nearly everything on that bus as spinning.",
   "storage.na.life": "This drive doesn't publish how much life it has left.",
-  "storage.na.life.disputed": "Its wear counter gives two figures that don't match, {normalized} and {raw}, and for this model it isn't known which one is the life it has left.",
+  "storage.na.life.disputed": "Its wear counter contradicts itself: one half says it has {left} % of its life left and the other {other} %. There's no telling which is right, so neither is shown.",
   "storage.na.life.family": "This model isn't in smartmontools' drive database, so it's not known which attribute holds its remaining life.",
   "storage.na.mmc": "An eMMC or an SD card keeps no SMART diagnosis: there is no temperature, hours or total written to read, with permissions or without.",
   "storage.na.read.unchecked": "The total read is not shown: it isn't known what unit this disk counts it in, and nothing can check it.",

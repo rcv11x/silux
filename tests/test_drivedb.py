@@ -32,7 +32,7 @@ SMI_512 = [(9, 100, 8_830), (12, 100, 889), (167, 100, 361), (168, 100, 5_050),
            (169, 100, 93), (177, 100, 0), (232, 100, 100), (241, 100, 1_342_026)]
 SMI_1T = [(9, 100, 2_882), (12, 100, 648), (167, 100, 24), (168, 100, 5_050),
           (169, 100, 100), (177, 100, 0), (232, 100, 100), (241, 100, 258_519)]
-# 5J74's Crucial BX500 240 GB: 202 at 99 normalized, 1 % used in the raw.
+# A tester's Crucial BX500 240 GB: 202 at 99 normalized, 1 % used in the raw.
 BX500 = [(1, 100, 0), (5, 100, 0), (9, 100, 1_580), (12, 100, 447), (173, 99, 12),
          (202, 99, 1), (246, 100, 2_116_717_182), (247, 100, 66_147_411)]
 
@@ -102,6 +102,47 @@ class TestTheTableItComesFrom(unittest.TestCase):
             '{ "VERSION: 7.5 $Id: drivedb.h 5706 2025-04-27 16:54:06Z chrfranke $",'),
             (5706, "2025-04-27"))
         self.assertIsNone(drivedb.version('{ "DEFAULT", "-", "-", "Default settings", "" },'))
+
+    def test_which_raw_halves_count_the_life_used(self):
+        """By the name («…_Used»), or by the family's line where the name
+        says what is left; never DEFAULT's 177 and 233."""
+        used = {row["family"]: row.get("used", []) for row in drivedb.table(USED_SOURCE)}
+        self.assertEqual(used["By its name"], [202])
+        self.assertEqual(used["Crucial/Micron Client SSDs"], [202])
+        self.assertEqual(used["Left by its name"], [])
+
+    def test_and_the_carried_table_says_so(self):
+        crucial = drivedb.database().family("CT120BX500SSD1", "M6CR013")
+        self.assertEqual(crucial.raw_used, (202,))
+        samsung = drivedb.database().family("Samsung SSD 870 EVO 500GB", "SVT02B6Q")
+        self.assertEqual(samsung.raw_used, ())
+
+
+# Three families: one whose 202 says the life used by its name, Crucial's
+# whose line says it, and one whose 202 is only what is left.
+USED_SOURCE = r'''
+  { "DEFAULT",
+    "-", "-",
+    "Default settings",
+    "-v 177,raw48,Wear_Leveling_Count,SSD "
+    "-v 233,raw48,Media_Wearout_Indicator,SSD "
+  },
+  { "By its name",
+    "USED-1",
+    "", "",
+    "-v 202,raw48,Perc_Rated_Life_Used "
+  },
+  { "Crucial/Micron Client SSDs",
+    "CT120BX500SSD1",
+    "", "",
+    "-v 202,raw48,Percent_Lifetime_Remain " // norm = max(100-raw,0); raw = percent_lifetime_used
+  },
+  { "Left by its name",
+    "LEFT-1",
+    "", "",
+    "-v 202,raw48,Percent_Lifetime_Remain "
+  },
+'''
 
 
 # A newer system drivedb.h, as update-smart-drivedb would leave it, whose

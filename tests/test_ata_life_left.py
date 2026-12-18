@@ -1,9 +1,12 @@
-"""Which half of attribute 231 holds a SATA SSD's life left.
+"""Which half of a SATA SSD's life attribute holds the life left, and how
+the other half has to agree.
 
 Most drives keep it in the normalized value. Kingston's Phison drives keep
-it in the raw one and the wear used in the normalized: both are 0 to 100 and
-the numbers alone don't say which is which. The tables are the attributes
-each drive gave in its report, built as the specification lays them out.
+231's in the raw one and the wear used in the normalized: both are 0 to 100
+and the numbers alone don't say which is which. Where drivedb.h says the raw
+half counts the life used, the two add up to 100. The tables are the
+attributes each drive gave in its report, built as the specification lays
+them out.
 """
 
 import unittest
@@ -87,6 +90,63 @@ class TestLifeLeft(unittest.TestCase):
         self.assertEqual(samsung.life_left_percent, 98)
 
 
+# A tester's Crucial BX500 120 GB (firmware M6CR013), every attribute its
+# report listed but the temperature: 31.1 TB written (246) of the 40 TB
+# Crucial rates it for, and a 202 of 75 in both halves.
+WORN_BX500 = [(1, 100, 0), (5, 100, 0), (9, 100, 14_542), (12, 100, 5_507),
+              (171, 100, 0), (172, 100, 0), (173, 100, 388), (174, 100, 1_609),
+              (180, 100, 100), (183, 100, 368), (184, 100, 0), (187, 100, 0),
+              (196, 100, 0), (197, 100, 0), (198, 100, 0), (199, 100, 64),
+              (202, 75, 75), (206, 100, 0), (210, 100, 0), (246, 100, 60_837_041_131),
+              (247, 100, 1_901_157_535), (248, 100, 2_186_806_800)]
+
+
+class TestEachWayOfCounting(unittest.TestCase):
+    """Each way drivedb.h says a family keeps its life, with the check the
+    two halves get. The 231 in either half and Kingston's raw value are in
+    `TestLifeLeft`."""
+
+    def test_the_normalized_half_alone_beside_a_counter(self):
+        # A Samsung 870 EVO's 177, «Wear_Leveling_Count» by DEFAULT: the life
+        # left in the normalized half, its blocks' erases in the raw one.
+        samsung = health([(9, 100, 9_000), (177, 97, 52)], "Samsung SSD 870 EVO 500GB",
+                         "SVT02B6Q", "Samsung")
+        self.assertEqual(samsung.life_left_percent, 97)
+
+    def test_and_above_100_it_is_no_percentage(self):
+        samsung = health([(9, 100, 9_000), (177, 200, 52)], "Samsung SSD 870 EVO 500GB",
+                         "SVT02B6Q", "Samsung")
+        self.assertIsNone(samsung.life_left_percent)
+        self.assertIsNone(samsung.life_left_disputed)
+
+    def test_the_raw_half_counts_it_used_by_the_familys_line(self):
+        # Crucial's 202 is named «Percent_Lifetime_Remain», and its line in
+        # drivedb.h says the raw half is the life used: 99 and 1 add up.
+        crucial = health([(9, 100, 1_580), (202, 99, 1)], "CT240BX500SSD1", "M6CR056")
+        self.assertEqual(crucial.life_left_percent, 99)
+
+    def test_and_two_that_dont_add_up_give_none(self):
+        """The worn BX500: 75 in both halves, 75 % left by one and 25 % by
+        the other. Neither is shown, and the note says both."""
+        crucial = health(WORN_BX500, "CT120BX500SSD1", "M6CR013", "Crucial")
+        self.assertIsNone(crucial.life_left_percent)
+        self.assertEqual(crucial.life_left_disputed, (75, 25))
+
+    def test_the_raw_half_counts_it_used_by_its_name(self):
+        # An m4's 202, «Perc_Rated_Life_Used»: the name says the raw half
+        # counts the life used.
+        m4 = health([(9, 100, 20_000), (202, 95, 5)], "M4-CT256M4SSD2", "0309")
+        self.assertEqual(m4.life_left_percent, 95)
+        worn = health([(9, 100, 20_000), (202, 95, 95)], "M4-CT256M4SSD2", "0309")
+        self.assertIsNone(worn.life_left_percent)
+        self.assertEqual(worn.life_left_disputed, (95, 5))
+
+    def test_past_its_rated_life_the_raw_half_says_nothing_is_left(self):
+        # drivedb.h's «norm = max(100-raw,0)»: 130 % used is none left.
+        crucial = health([(9, 100, 30_000), (202, 0, 130)], "CT240BX500SSD1", "M6CR056")
+        self.assertEqual(crucial.life_left_percent, 0)
+
+
 def a400_of_the_7800x3d():
     """The dump's A400 as the disks provider reads it, with the helper
     answering the attribute table of its report."""
@@ -131,7 +191,7 @@ class TestOnTheDump(unittest.TestCase):
         app.processEvents()
         grid = page._cards["sda"].grid
         self.assertFalse(grid._values[_("storage.field.life")].isVisibleTo(grid))
-        self.assertIn(_("storage.na.life.disputed").format(normalized=72, raw=28),
+        self.assertIn(_("storage.na.life.disputed").format(left=72, other=28),
                       page._cards["sda"].pie.text())
 
 

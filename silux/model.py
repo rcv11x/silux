@@ -2278,8 +2278,9 @@ class DiskHealth:
     # How much life the SSD has left per its own wear counter, from 0 to 100.
     # Spinning disks don't have it.
     percentage_used: Optional[int] = None
-    # A life attribute's normalized and raw values when they disagree and the
-    # drive's family doesn't say which is the life left: no figure then.
+    # The life left by each half of a life attribute whose halves disagree,
+    # the normalized one's and the raw one's (100 minus it where the raw half
+    # counts the life used): no figure then.
     life_left_disputed: Optional[tuple[int, int]] = None
     # A SATA disk whose model smartmontools' drive database doesn't know:
     # which attribute holds its life can't be told, and none is shown.

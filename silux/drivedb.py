@@ -70,9 +70,9 @@ UNITS = (
 # The names drivedb.h gives an attribute that holds a drive's life, every
 # one it uses in r6366 (the version Silux carries). Whether the name says
 # what is left or what is used, the normalized half goes from 100 down as
-# the drive wears: of Crucial's 202, «Percent_Lifetime_Remain», the file
-# says «norm = max(100-raw,0); raw = percent_lifetime_used». A name not here
-# is anything else: Silux shows no life from it.
+# the drive wears. What the raw half holds depends on the attribute and is
+# checked against it (`silux.smart`). A name not here is anything else:
+# Silux shows no life from it.
 LIFE_NAMES = frozenset({
     "SSD_Life_Left", "SSD_Life_Left_Perc", "Percent_Lifetime_Remain",
     "Perc_Rated_Life_Remain", "Lifetime_Left", "Life_Remaining_Percent",
@@ -80,6 +80,14 @@ LIFE_NAMES = frozenset({
     "Media_Wearout_Indicator", "Wear_Leveling_Count",
     "Percent_Lifetime_Used", "Perc_Rated_Life_Used",
 })
+# The life names that say the life used: the raw half counts it, in percent,
+# and the normalized one is what is left, so the two add up to 100.
+USED_NAMES = frozenset({"Percent_Lifetime_Used", "Perc_Rated_Life_Used"})
+# Families whose drivedb.h line says the raw half counts the life used though
+# the name says what is left. r6366, «Crucial/Micron Client SSDs»: «-v
+# 202,raw48,Percent_Lifetime_Remain // norm = max(100-raw,0); raw =
+# percent_lifetime_used», from Micron's TN-FD-22, which the family cites.
+RAW_COUNTS_USED = {"Crucial/Micron Client SSDs": (202,)}
 # Named as a life, and still not one: 230, a WD Blue's «Media_Wearout_Indicator».
 # Its normalized value reads 1 on drives almost new with some firmware
 # (smartmontools ticket #1620), drivedb.h printed its raw value as a bit field
@@ -197,20 +205,25 @@ def table(source: str) -> list[dict]:
         if (not model or family.startswith(("$", "USB:", "VERSION"))
                 or family == "DEFAULT"):
             continue
-        units, own, named = {}, [], set()
+        units, own, named, used = {}, [], set(), set(RAW_COUNTS_USED.get(family, ()))
         for attribute, raw_format, name, _kind in PRESET.findall(presets):
             number = int(attribute)
             named.add(number)
             if (name in LIFE_NAMES and raw_format.startswith("raw")
                     and number not in UNCLEAR_LIFE):
                 own.append(number)
+                if name in USED_NAMES:
+                    used.add(number)
             if number in UNIT_ATTRIBUTES and raw_format.startswith("raw"):
                 known, unit = unit_of(name)
                 if known:
                     units[attribute] = unit
         life = _ordered(own) + _ordered(a for a in default_life if a not in named)
-        rows.append({"family": family, "model": model, "firmware": firmware,
-                     "units": units, "life": life})
+        row = {"family": family, "model": model, "firmware": firmware,
+               "units": units, "life": life}
+        if used := sorted(a for a in used if a in own):
+            row["used"] = used
+        rows.append(row)
     return rows
 
 
@@ -225,6 +238,9 @@ class Family:
     units: dict[int, Optional[int]]
     # The attributes that hold its life, in the order they're tried.
     life: tuple[int, ...]
+    # Those of them whose raw half counts the life used (`USED_NAMES`,
+    # `RAW_COUNTS_USED`): the normalized one has to be 100 minus it.
+    raw_used: tuple[int, ...] = ()
 
     def matches(self, model: str, firmware: Optional[str]) -> bool:
         return bool(self.model.fullmatch(model)) and (
@@ -264,7 +280,7 @@ def _compiled(rows: list[dict]) -> tuple[Family, ...]:
             continue
         families.append(Family(row["family"], model, firmware,
                                {int(k): v for k, v in row["units"].items()},
-                               tuple(row.get("life", ()))))
+                               tuple(row.get("life", ())), tuple(row.get("used", ()))))
     return tuple(families)
 
 

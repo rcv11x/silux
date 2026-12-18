@@ -929,7 +929,7 @@ class StoragePage(ScrollPage):
             _("storage.na.temp.sata" if sata else "storage.na.temp") if no_temperature else "",
             _("storage.na.hdd.life") if de_platos else "",
             (_("storage.na.life.disputed").format(
-                normalized=salud.life_left_disputed[0], raw=salud.life_left_disputed[1])
+                left=salud.life_left_disputed[0], other=salud.life_left_disputed[1])
              if salud.life_left_disputed
              else _("storage.na.life.family") if salud.life_family_unknown
              else _("storage.na.life")) if sin_vida else "",

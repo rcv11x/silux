@@ -134,7 +134,9 @@ ATA_UNCORRECTABLE = 198
 #
 # Most keep it in the normalized value, which goes from 100 down as the drive
 # wears whatever the name says (left or used): 233, 177, 202, and a Samsung's
-# or an Intel's 173. Two are found with it in either half, each 0 to 100: 231
+# or an Intel's 173. Where drivedb.h says the raw half counts the life used
+# (Crucial's 202, the «…_Used» names), the two halves must add up to 100: a
+# BX500 gave 75 in both. Two are found with it in either half, each 0 to 100: 231
 # in the normalized value on most drives and in the raw one on others, and 169
 # on Silicon Motion controllers, whose normalized value stays at 100. For those
 # the figures alone can't say which, and two that disagree give none.
@@ -149,7 +151,9 @@ LIFE_IN_THE_RAW_VALUE = ((re.compile(r"KINGSTON\s.*"), re.compile(r"SBFK\w{4}"))
 
 class _Life(NamedTuple):
     left: Optional[int] = None
-    # (normalized, raw) of an attribute whose two halves disagree.
+    # The life left by each half of an attribute whose halves disagree: the
+    # normalized one's, and the raw one's (itself, or 100 minus it where it
+    # counts the life used).
     disputed: Optional[tuple[int, int]] = None
     # The disk's model is known and drivedb.h has no family for it.
     family_unknown: bool = False
@@ -172,7 +176,20 @@ def _life_left(table: dict[int, tuple[int, int]], model: Optional[str],
         if entry is None:
             continue
         normalized, raw = entry
+        if attribute in family.raw_used:
+            # The raw half counts the life used and the normalized one what
+            # is left: drivedb.h's «norm = max(100-raw,0)». Two that don't
+            # add up are two figures of what is left, and neither is shown.
+            left_by_raw = max(100 - raw, 0)
+            if normalized == left_by_raw:
+                return _Life(left=normalized, source=source)
+            return _Life(disputed=(normalized, left_by_raw))
         if attribute not in LIFE_IN_EITHER_HALF:
+            # Only the normalized half holds it, and the raw one is a
+            # counter (a Samsung's 177, its blocks' erases): nothing to set
+            # it against. Above 100 it is no percentage left.
+            if normalized > 100:
+                continue
             return _Life(left=normalized, source=source)
         if attribute == ATA_LIFE_LEFT_231 and firmware and any(
                 m.fullmatch(model) and f.fullmatch(firmware) for m, f in LIFE_IN_THE_RAW_VALUE):

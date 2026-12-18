@@ -13,7 +13,10 @@ the name says what it holds. Two things are kept, for every family, in
   sectors its 73 TB came out as 33 MB (`Lifetime_Writes_GiB`,
   `Host_Writes_32MiB`, `Total_LBAs_Written`);
 - which attributes hold its life: a WD Blue's 233 is the gigabytes its flash
-  wrote, not its life (`silux.drivedb.LIFE_NAMES`).
+  wrote, not its life (`silux.drivedb.LIFE_NAMES`);
+- which of those count the life used in their raw half, so that the
+  normalized one has to be 100 minus it (`silux.drivedb.USED_NAMES` and
+  `RAW_COUNTS_USED`).
 
 Every family goes in, also those with neither: a disk of a known family
 without a life attribute is not one whose family is unknown. The file's
@@ -92,7 +95,7 @@ def main() -> int:
             continue
         rows.append(row)
     salida = {
-        "schema": 2,
+        "schema": 3,
         "sources": {"smartmontools": {
             "repo": REPO, "branch": DRIVEDB_BRANCH, "commit": DRIVEDB_COMMIT,
             "date": DRIVEDB_DATE, "file": DRIVEDB_FILE}},
