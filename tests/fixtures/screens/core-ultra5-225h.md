@@ -96,6 +96,7 @@ Core Ultra 5 (Arrow Lake-H) · BGA (soldado) · TSMC N3B · x86_64
 - Fabricante: Intel
 - Especificación: Intel(R) Core(TM) Ultra 5 225H
 - Nombre en clave: Core Ultra 5 (Arrow Lake-H)
+- Lanzamiento: 1.er trimestre de 2025 · según Intel
 - Tecnología: TSMC N3B
 - Encapsulado: BGA (soldado)
 - Arquitectura: x86_64
@@ -145,6 +146,7 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 - Fabricante: Intel
 - Especificación: Intel(R) Core(TM) Ultra 5 225H
 - Nombre en clave: Core Ultra 5 (Arrow Lake-H)
+- Lanzamiento: 1.er trimestre de 2025 · según Intel
 - Tecnología: TSMC N3B
 - Encapsulado: BGA (soldado)
 - Arquitectura: x86_64
@@ -194,6 +196,7 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 - Fabricante: Intel
 - Especificación: Intel(R) Core(TM) Ultra 5 225H
 - Nombre en clave: Core Ultra 5 (Arrow Lake-H)
+- Lanzamiento: 1.er trimestre de 2025 · según Intel
 - Tecnología: TSMC N3B
 - Encapsulado: BGA (soldado)
 - Arquitectura: x86_64

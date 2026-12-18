@@ -108,6 +108,7 @@ Core Ultra 9 (Arrow Lake-S) · LGA 1851 · TSMC N3B · x86_64
 - Fabricante: Intel
 - Especificación: Intel(R) Core(TM) Ultra 9 285K
 - Nombre en clave: Core Ultra 9 (Arrow Lake-S)
+- Lanzamiento: 4.º trimestre de 2024 · según Intel
 - Tecnología: TSMC N3B
 - Encapsulado: LGA 1851
 - Arquitectura: x86_64
@@ -159,6 +160,7 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 - Fabricante: Intel
 - Especificación: Intel(R) Core(TM) Ultra 9 285K
 - Nombre en clave: Core Ultra 9 (Arrow Lake-S)
+- Lanzamiento: 4.º trimestre de 2024 · según Intel
 - Tecnología: TSMC N3B
 - Encapsulado: LGA 1851
 - Arquitectura: x86_64
