@@ -348,6 +348,10 @@ class TypeSection(QWidget):
                 hidden.add(key)
         if render.without_energy_preference(clocks):
             hidden.add("cpu.clock.epp")
+        # Every core of the type at rest: the frequency row says so, and a
+        # multiplier of no clock isn't a dash (a 225H's two LP E-cores).
+        if clocks.at_rest:
+            hidden.add("cpu.clock.multiplier")
         # Once per row and sample: shown and hidden again, the page moved.
         for key in ("cpu.clock.base", "cpu.clock.min", "cpu.clock.maxkernel",
                     "cpu.clock.driver", "cpu.clock.governor", "cpu.clock.epp",

@@ -247,8 +247,10 @@ class TestEquiposVolcados(unittest.TestCase):
                     # None when nothing publishes a ceiling (acpi-cpufreq
                     # with boost): then there's nothing to stay under.
                     techo = max(filter(None, (c.max_hz, c.max_turbo_hz)), default=None)
-                    self.assertTrue(c.current_hz)
-                    if techo:
+                    # A type whose every core is at rest has no clock to
+                    # give (`Clocks.at_rest`: a 225H's two LP E-cores).
+                    self.assertTrue(c.current_hz or c.at_rest)
+                    if techo and c.current_hz:
                         self.assertLessEqual(c.current_hz, techo * 1.02)
                 self.assertNotIn("cpu.clocks.current_hz", [n.path for n in f.notes])
 
