@@ -945,19 +945,12 @@ ACPI: el driver numera las temperaturas sin decir dónde está cada sonda. Depen
 > Para que se cargue siempre:
 > echo spd5118 | sudo tee /etc/modules-load.d/spd5118.conf
 
-> **Falta un driver del kernel**
-> Con el driver del chip Super I/O de la placa tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
-> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
-> sudo sensors-detect
-
 ## Diagnóstico
 
 **Módulos del kernel que ampliarían lo que se ve:**
 
 - `spd5118`: el SPD de los 8 módulos: perfiles XMP, temporizaciones y a qué velocidad podrían ir
   `sudo modprobe spd5118`
-- Super I/O: ventiladores, voltajes de la placa y temperaturas del chipset
-  `sudo sensors-detect`
 
 **Datos que faltan:**
 

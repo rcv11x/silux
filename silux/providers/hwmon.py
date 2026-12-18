@@ -549,6 +549,10 @@ DRIVER_DEVICES = {CORSAIR_PSU_CHIP: "sensor.dev.corsairpsu", CROS_EC_CHIP: "sens
 # The embedded controllers among them: a chip apart from the processor that
 # publishes what the firmware reads (`render.ec_tip`).
 EC_CHIPS = frozenset((CROS_EC_CHIP, STEAMDECK_EC_CHIP))
+# Drivers that read the whole machine's fans through its maker's firmware
+# (dell-smm-hwmon, hp-wmi-sensors, thinkpad_acpi, system76_acpi, Linux 7.3):
+# a machine whose fans come from one has no Super I/O left to load.
+FIRMWARE_FAN_CHIPS = EC_CHIPS | frozenset(("dell_smm", "hp", "thinkpad", "system76_acpi"))
 # steamdeck-hwmon's labels, written in the driver itself (`*str = "System
 # Fan"` and the other three), not given by the firmware. cros_ec's come from
 # the EC's firmware (EC_CMD_TEMP_SENSOR_GET_INFO) and stay as they are.
@@ -1541,8 +1545,14 @@ class HwmonSensors(Provider):
     def _missing_drivers(self, sensors: list[Sensor], laptop: bool = False,
                          disks: Iterable[Disk] = ()) -> Iterator[DriverHint]:
         chips = {sensor.chip for sensor in sensors}
+        # The machine's fans already read by its maker's firmware (cros_ec on
+        # a Framework Desktop, dell_smm, hp): what the hint promises is there.
+        # Not an EC beside a Super I/O (`asusec` gives an ASUS board's few
+        # readings), nor a USB fan hub: the board's are still missing.
+        board_fans = any(s.kind is SensorKind.FAN and s.chip in FIRMWARE_FAN_CHIPS
+                         for s in sensors)
 
-        if not laptop and not any(SUPERIO_CHIPS.match(chip) for chip in chips):
+        if not laptop and not board_fans and not any(SUPERIO_CHIPS.match(chip) for chip in chips):
             yield DriverHint(
                 module=SUPERIO,
                 provides=_("prov.hint.superio"),

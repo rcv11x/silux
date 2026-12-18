@@ -893,17 +893,7 @@ SENSORES · 123 en 7 dispositivos
 Intel Graphics: no tiene sensor de temperatura propio.
 Dell: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
-> **Falta un driver del kernel**
-> Con el driver del chip Super I/O de la placa tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
-> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
-> sudo sensors-detect
-
 ## Diagnóstico
-
-**Módulos del kernel que ampliarían lo que se ve:**
-
-- Super I/O: ventiladores, voltajes de la placa y temperaturas del chipset
-  `sudo sensors-detect`
 
 **Datos que faltan:**
 
