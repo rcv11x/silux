@@ -93,7 +93,7 @@ Core Ultra 9 (Arrow Lake-S) · LGA 1851 · TSMC N3B · x86_64
 - CPU 22: 2.79 GHz  36° · 5.1 %
 - CPU 23: 1.10 GHz  36° · 3.0 %
 
-★ Núcleo 28 y núcleo 44: los mejores núcleos de este procesador.
+★ CPU 5 y CPU 7: los mejores núcleos de este procesador.
 
 ### Potencia y reposo
 

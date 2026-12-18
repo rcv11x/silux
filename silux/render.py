@@ -4304,6 +4304,12 @@ def best_cores(logical, count: int = 2) -> str:
     head = sorted(best_core_ids(logical, count))
     if not head:
         return DASH
+    threads = {core: [c.index for c in logical if c.core_id == core] for core in head}
+    if all(len(cpus) == 1 for cpus in threads.values()):
+        # Without SMT a core is its one CPU, the name the rest of the page
+        # uses: the kernel's `core_id` (28, 44 on a 285K) is shown nowhere.
+        names = [thread_name(cpus[0]) for cpus in sorted(threads.values())]
+        return ", ".join(names[:-1]) + _("core.join") + names[-1] if len(names) > 1 else names[0]
     names = [_("core.name").format(n=core) for core in head]
     if len(names) == 1:
         return names[0].capitalize()
