@@ -31,10 +31,11 @@ RECORDING_FILE = "grabado.json"
 
 # Not `/dev`: what is read there goes through ioctls, which are recorded.
 # Of `/run`, only udev's database: the rest is sockets and runtime state.
-# And the marks Podman and Docker leave: a dump from inside a container is
+# And what says a container (`silux.container`): a dump from inside one is
 # one, and a test must not see the machine running it.
 PREFIXES = ("/sys/", "/proc/", "/etc/", "/run/udev/data/",
-            "/run/.containerenv", "/.dockerenv")
+            "/run/.containerenv", "/.dockerenv",
+            "/run/systemd/container", "/run/host/container-manager")
 # Read inside a mounted dump as the rest, but never copied into one nor taken
 # from an annex (only `PREFIXES` are): the running kernel's module tables, a
 # megabyte that says what that kernel knows. A dump has none and answers

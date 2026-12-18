@@ -1017,11 +1017,12 @@ def driver_not_taken() -> bool:
 
 
 def in_a_container() -> bool:
-    """Whether this runs in a container: its kernel is the host's, and the
-    SPD's driver would have to be loaded there."""
-    from .cputest import in_container
+    """Whether this runs in a container (Docker, Podman, LXC,
+    systemd-nspawn, OpenVZ…): its kernel is the host's, and the SPD's driver
+    would have to be loaded there."""
+    from . import container
 
-    return in_container()
+    return container.inside()
 
 
 def driver_offered(cause: Optional[str] = None, modules=(), igpu_memory=()) -> bool:
