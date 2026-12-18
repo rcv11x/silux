@@ -891,16 +891,19 @@ class StoragePage(ScrollPage):
         # A counter in a unit nobody knows is not shown: it said less was
         # written than the disk holds.
         sin_unidad = salud.counters_unit_unknown
+        # A unit only guessed, and nothing mounted to check it against.
+        sin_comprobar = salud.counters_unchecked
         # With its SMART read and no such counter, the disk does not keep it:
         # rule 5, hidden and named below instead of a dash.
         no_lo_cuenta = (salud.power_on_hours is not None and salud.written_bytes is None
-                        and not sin_unidad)
+                        and not sin_unidad and not sin_comprobar)
         # A flash drive over USB answered no diagnosis with the permissions
         # given: it keeps none, so its rows aren't dashes but absent.
         flash_sin_smart = (disco.kind == "Flash" and not bloqueados
                            and salud.power_on_hours is None and disco.temp_c is None)
         grid.set_visible(_("storage.field.written"),
-                         not (sin_unidad or without_smart or no_lo_cuenta or flash_sin_smart))
+                         not (sin_unidad or sin_comprobar or without_smart or no_lo_cuenta
+                              or flash_sin_smart))
         for clave in ("gpu.sensor.temp", "storage.field.hours"):
             grid.set_visible(_(clave), not (without_smart or flash_sin_smart))
         # Its diagnosis read and no temperature in it: the disk doesn't give
@@ -935,6 +938,8 @@ class StoragePage(ScrollPage):
             _("storage.na.flash") if flash_sin_smart else "",
             _("storage.na.kind.usb") if disco.kind is None and disco.transport == "usb" else "",
             _("storage.na.written.unit") if sin_unidad else "",
+            _("storage.na.written.unchecked") if sin_comprobar else "",
+            _("storage.na.read.unchecked") if salud.read_unchecked else "",
             _("storage.na.written") if no_lo_cuenta and not virtual else "") if t)
         card.pie.setText(texto)
         card.pie.setVisible(bool(texto))

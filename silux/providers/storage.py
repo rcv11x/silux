@@ -511,12 +511,29 @@ def _fits_what_is_used(health: Optional[DiskHealth], disk: Disk) -> Optional[Dis
     disk with 316 GB on it. Whatever the unit, what is stored was written.
     """
     used = disk.used_bytes
-    if health is None or health.written_bytes is None or not used:
+    if health is None or health.written_bytes is None:
         return health
+    if not used:
+        # Nothing to check it against: a unit that is only a guess (an
+        # unbranded SATA disk, not mounted, said 2.4 MB in 8 561 hours) isn't
+        # shown. One that is known needs no check.
+        if not health.written_unit_guessed:
+            return _read_checked(health, by_the_written=False)
+        return dataclasses.replace(health, written_bytes=None, read_bytes=None,
+                                   counters_unchecked=True)
     if health.written_bytes >= used:
-        return health
+        return _read_checked(health, by_the_written=health.written_unit_guessed)
     return dataclasses.replace(health, written_bytes=None, read_bytes=None,
                                counters_unit_unknown=True)
+
+
+def _read_checked(health: DiskHealth, by_the_written: bool) -> DiskHealth:
+    """What was read in a guessed unit, shown only where what was written in
+    that same guess passed the check: on its own nothing checks it. A
+    Crucial MX500's 247 is no read total at all."""
+    if not health.read_unit_guessed or health.read_bytes is None or by_the_written:
+        return health
+    return dataclasses.replace(health, read_bytes=None, read_unchecked=True)
 
 
 # The most a SATA link carries: 6 Gb/s, 600 MB/s of data after 8b/10b. A USB
@@ -580,6 +597,19 @@ def _maker_from_model(model: Optional[str]) -> Optional[str]:
     return None
 
 
+# SCSI INQUIRY's vendor field is eight characters (SPC, «T10 VENDOR
+# IDENTIFICATION»), and a SAT bridge fills it with «ATA».
+SCSI_VENDOR_LENGTH = 8
+
+
+def _split_name(vendor: Optional[str]) -> bool:
+    """Whether a USB disk's vendor field is the start of its name: some
+    bridges copy the disk's ATA name over vendor and model. A maker that
+    fills the field («Kingston») has no space inside; the start of a name
+    cut at eight characters («EMTEC X1» of «EMTEC X150 240GB») may."""
+    return bool(vendor) and len(vendor) == SCSI_VENDOR_LENGTH and " " in vendor
+
+
 def _vendor(base: pathlib.Path, model: Optional[str] = None) -> Optional[str]:
     """A SATA disk's `vendor` field says «ATA», which is no maker."""
     value = _clean(read_text(str(base / "device" / "vendor")))
@@ -596,19 +626,6 @@ def _sata_or_usb(base: pathlib.Path, transport: Optional[str]) -> dict:
     if transport == "usb":
         return _usb_link(base)
     return {}
-
-# SCSI INQUIRY's vendor field is eight characters (SPC, «T10 VENDOR
-# IDENTIFICATION»), and a SAT bridge fills it with «ATA».
-SCSI_VENDOR_LENGTH = 8
-
-
-def _split_name(vendor: Optional[str]) -> bool:
-    """Whether a USB disk's vendor field is the start of its name: some
-    bridges copy the disk's ATA name over vendor and model. A maker that
-    fills the field («Kingston») has no space inside; the start of a name
-    cut at eight characters («EMTEC X1» of «EMTEC X150 240GB») may."""
-    return bool(vendor) and len(vendor) == SCSI_VENDOR_LENGTH and " " in vendor
-
 
 
 def _transport(base: pathlib.Path, name: str) -> Optional[str]:

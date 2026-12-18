@@ -77,6 +77,16 @@ def _write_unit(vendor: Optional[str], model: Optional[str],
             return family.units.get(attribute, ATA_SECTOR)
     return ATA_SECTOR if model else None
 
+
+def _unit_is_known(vendor: Optional[str], model: Optional[str],
+                   firmware: Optional[str], attribute: int) -> bool:
+    """Whether this counter's unit was measured or smartmontools' drive
+    database gives it for this family: otherwise 512 bytes is a guess."""
+    if any(brand in (text or "").lower() for text in (vendor, model) for brand in ATA_WRITE_UNIT):
+        return True
+    family = drivedb.database().family(model, firmware) if model else None
+    return family is not None and attribute in family.units
+
 ABSOLUTE_ZERO = 273.15
 
 
@@ -290,6 +300,12 @@ def _parse_ata(data: bytes, vendor: Optional[str] = None,
                 return entry[1] * unit if entry[1] and unit else None
         return None
 
+    def unit_guessed(*attr_ids: int) -> bool:
+        """Whether the first of these counters the disk has goes by 512
+        bytes because nothing says its unit."""
+        attr_id = next((a for a in attr_ids if table.get(a)), None)
+        return attr_id is not None and not _unit_is_known(vendor, model, firmware, attr_id)
+
     life = _life_left(table, model, firmware)
     hours = raw(ATA_POWER_ON_HOURS)
     if hours is not None and hours > PLAUSIBLE_HOURS:
@@ -304,6 +320,8 @@ def _parse_ata(data: bytes, vendor: Optional[str] = None,
         # Counted, but in a unit that isn't known for this disk.
         counters_unit_unknown=written is None and any(
             table.get(attr_id, (0, 0))[1] for attr_id in ATA_WRITTEN),
+        written_unit_guessed=unit_guessed(*ATA_WRITTEN),
+        read_unit_guessed=unit_guessed(*ATA_READ),
         # The attribute keeps the life left; the model keeps it used.
         percentage_used=100 - life.left if life.left is not None else None,
         life_left_disputed=life.disputed,

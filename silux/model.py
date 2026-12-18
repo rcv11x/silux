@@ -2296,6 +2296,17 @@ class DiskHealth:
     # The write counter came out below what the disk holds: it counts in a
     # unit nobody knows, so neither it nor the read one is shown.
     counters_unit_unknown: bool = False
+    # The write counter goes by 512 bytes because nothing says its unit (not
+    # measured, not in smartmontools' table for this family): it's shown
+    # only where what the disk holds checks it (`storage._fits_what_is_used`).
+    written_unit_guessed: bool = False
+    # Guessed and with nothing mounted to check it: neither counter shown.
+    counters_unchecked: bool = False
+    # The same for the read counter: a Crucial MX500's family lists its 246
+    # and not its 247, so what it read goes by a guess.
+    read_unit_guessed: bool = False
+    # Its unit guessed and nothing to check it with: not shown.
+    read_unchecked: bool = False
 
     @property
     def life_left_percent(self) -> Optional[int]:
