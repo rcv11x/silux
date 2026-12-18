@@ -24,6 +24,15 @@ versions in Spanish.
 - CPU test: as it starts, there's no longer a sort of "8" beside the curve's axis. It was the marks for the lowest and highest points, one on top of the other
 - Updating replaces only Silux's own AppImage, and the real file if you open it through a link. From the terminal of another program that was an AppImage too, a Silux run from source could have replaced that program
 - Terminal: under "Missing data, and why", each missing item now has its name ("Core power", "Memory traffic"…), and long texts no longer break in the middle of a word
+- Graphics: if the OpenGL, Vulkan and OpenCL query doesn't finish (it hangs or crashes), it says so, instead of saying the computer has no graphics libraries. How it ended goes in the report
+- CPU, on Intel chips with LP E-cores (Core Ultra 200H): it no longer says the kernel caps them when it doesn't. Their silicon maximum isn't shown when the processor gives two core types the same figure
+- CPU, on Intel chips without Hyper-Threading that have favoured cores: the star names the CPUs ("CPU 5 and CPU 7"), like the rest of the page, not a number internal to the kernel
+- CPU and Caches: if the kernel says cores of different types share an L1 or L2 cache, which can't be, how many threads share it isn't shown
+- Storage: a SATA disk's totals written and read are only shown when its unit is known or can be checked against what the disk holds. An unbranded SSD with nothing mounted said 2.4 MB written in 8,561 hours, and a Crucial MX500 showed another counter as its total read
+- Storage: on a spinning disk, attribute 192 is named for what it counts there, heads retracted at power-off, not unsafe shutdowns
+- Storage: a USB disk whose bridge splits its name between maker and model shows its full name ("EMTEC X150 240GB"), without making up a maker
+- Sensors: it no longer suggests loading a Super I/O driver when the computer's fans are already read by the maker's firmware (Framework, Dell, HP, ThinkPad, System76)
+- Sensors: System76's show under the computer's name, and Dell's WMI ones as "Dell WMI sensors", not under their driver's name
 
 ## 2026.12.17 "Thompson" (2026-12-17)
 

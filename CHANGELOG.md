@@ -32,6 +32,15 @@ que hace falta.
 - Prueba de CPU: al empezar ya no sale una especie de «8» junto al eje de la curva. Eran las marcas del mínimo y del máximo, una encima de la otra
 - Actualizar sustituye solo el AppImage de Silux, y el archivo de verdad si lo abres con un enlace. Desde la terminal de otro programa que también fuera un AppImage, un Silux abierto desde el código podía sustituir a ese programa
 - Terminal: en «Missing data, and why», cada dato que falta sale con su nombre («Core power», «Memory traffic»…), y los textos largos ya no se cortan a mitad de palabra
+- Gráficos: si la consulta a OpenGL, Vulkan y OpenCL no termina (se cuelga o se cierra), lo dice así, y no que el equipo no tiene bibliotecas gráficas. Cómo acabó va en el informe
+- CPU, en los Intel con núcleos LP-E (Core Ultra 200H): ya no dice que el kernel los limita cuando no es así. Su máximo de silicio no sale si el procesador da la misma cifra a dos tipos de núcleo
+- CPU, en los Intel sin Hyper-Threading y con núcleos favoritos: la estrella nombra las CPU («CPU 5 y CPU 7»), como el resto de la página, y no un número interno del kernel
+- CPU y Cachés: si el kernel dice que una caché L1 o L2 la comparten núcleos de tipos distintos, que no puede ser, no se dice entre cuántos hilos se comparte
+- Almacenamiento: lo escrito y lo leído en total de un disco SATA solo salen si se sabe en qué unidad los cuenta o se pueden comprobar con lo que tiene guardado. Un SSD sin marca y sin montar decía 2,4 MB escritos en 8561 horas, y un Crucial MX500 daba como leído otro contador
+- Almacenamiento: en un disco de platos, el atributo 192 se llama por lo que cuenta ahí, cabezales retirados al apagarse, y no apagados sin cerrar bien
+- Almacenamiento: un disco USB cuyo puente reparte el nombre entre fabricante y modelo sale con su nombre entero («EMTEC X150 240GB»), sin inventar un fabricante
+- Sensores: ya no propone cargar el driver de un chip Super I/O cuando los ventiladores del equipo ya los lee el firmware del fabricante (Framework, Dell, HP, ThinkPad, System76)
+- Sensores: los de System76 salen con el nombre del equipo, y los de WMI de Dell como «Sensores WMI de Dell», no con el nombre de su driver
 
 ## 2026.12.17 «Thompson» (2026-12-17)
 
