@@ -275,9 +275,9 @@ Sin medir todavía.
 El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
 El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 
-> **Hace falta elevar permisos**
+> **Este equipo no lo expone**
 > El kernel ha registrado un chip SPD donde la BIOS declara memoria, porque algo contesta en esa dirección, pero ningún driver lo ha leído.
-> Con permisos de administrador se sabrá si la memoria va en módulos, que llevan ese chip, o soldada, que no lo lleva.
+> La gráfica integrada dice que la memoria es LPDDR5, que va soldada salvo en un CAMM. La memoria soldada no lleva chip SPD, así que no se propone cargar su driver.
 
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
@@ -939,7 +939,7 @@ ACPI: el driver numera las temperaturas sin decir dónde está cada sonda. Depen
 
 - `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
-- `spd` (requiere permisos de administrador): El kernel ha registrado un chip SPD donde la BIOS declara memoria, porque algo contesta en esa dirección, pero ningún driver lo ha leído.
+- `spd` (este equipo no lo expone): El kernel ha registrado un chip SPD donde la BIOS declara memoria, porque algo contesta en esa dirección, pero ningún driver lo ha leído.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power.core_w` (este equipo no lo expone): El consumo de los núcleos no se enseña en este procesador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

@@ -140,7 +140,8 @@ class TestConsejoDelSpd(unittest.TestCase):
              mock.patch.multiple(spd, memory_buses=lambda: ["0"],
                                  spd_chips=lambda buses=None: [spd.pathlib.Path("/nonexistent/0-0050")],
                                  has_driver=lambda chip: False,
-                                 udev_modules=lambda: [dimm]):
+                                 udev_modules=lambda: [dimm],
+                                 in_a_container=lambda: False):
             _, consejo = spd.diagnosis()
         for modulo in ("spd5118", "ee1004", "at24"):
             self.assertIn(modulo, consejo)

@@ -1018,7 +1018,8 @@ class TestSinSpdNoSeCulpaALaPlaca(unittest.TestCase):
                     mock.patch.object(SpdModules, "available", return_value=False), \
                     mock.patch("silux.spd.unreadable_cause", return_value=causa), \
                     mock.patch("silux.spd.spd_chips", return_value=[]), \
-                    mock.patch("silux.spd.udev_modules", return_value=[dimm]):
+                    mock.patch("silux.spd.udev_modules", return_value=[dimm]), \
+                    mock.patch("silux.spd.in_a_container", return_value=False):
                 razon = proveedor.unavailable_reason()
                 self.assertIs(razon[1], need)
                 self.assertEqual(razon[2], _(spd.CAUSES[causa][0]))

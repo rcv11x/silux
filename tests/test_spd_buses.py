@@ -58,7 +58,8 @@ class _Tree:
 
     def patches(self):
         return mock.patch.multiple(spd, SYS_I2C=self.i2c, SYS_PCI=self.pci,
-                                   SYS_MODULE=self.modules, UDEV_DMI=str(self.udev))
+                                   SYS_MODULE=self.modules, UDEV_DMI=str(self.udev),
+                                   in_a_container=lambda: False)
 
 
 class TestWhichBusLeadsToMemory(unittest.TestCase):

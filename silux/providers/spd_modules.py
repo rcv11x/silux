@@ -39,17 +39,18 @@ class SpdModules(Provider):
         # last. Whether the memory is in modules is the firmware's table's
         # where the memory provider read it this sample (it runs first).
         modules = draft.modules if draft is not None else ()
+        igpu = spd_module.integrated_memory(draft.gpus) if draft is not None else []
         cause = spd_module.unreadable_cause()
-        reason, fix = spd_module.diagnosis(cause, modules)
+        reason, fix = spd_module.diagnosis(cause, modules, igpu)
         # Without the bus, or with it reserved, it's down to the board. With
         # the bus and no driver, loading one fixes it, where one is offered;
-        # where the form isn't known, permissions will tell; soldered, or
-        # its driver loaded and unbound, it's the machine's.
-        if spd_module.driver_offered(cause, modules):
+        # in a container the driver is the host's; soldered, or its driver
+        # loaded and unbound, it's the machine's.
+        if spd_module.driver_offered(cause, modules, igpu):
             need = Need.DRIVER
         elif (cause == spd_module.CAUSE_NO_DRIVER and not spd_module.driver_not_taken()
-              and spd_module.memory_form(modules) is None):
-            need = Need.ROOT
+              and spd_module.in_a_container()):
+            need = Need.PLATFORM
         else:
             need = Need.HARDWARE
         return ("spd", need, reason, fix)

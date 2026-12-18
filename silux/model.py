@@ -826,6 +826,16 @@ ROUNDING_MARGIN = 0.01
 # the board: Chip, Row of chips and Die. Codes, as the table gives them.
 SOLDERED_FORM_FACTORS = (0x05, 0x0B, 0x10)
 FORM_FACTOR_SODIMM = 0x0D
+# And those of a module that carries its SPD chip whatever its memory, LPDDR
+# included (LPCAMM2): CAMM, CUDIMM and CSODIMM (DSP0134 3.7.0, codes 11h to
+# 13h, as dmidecode 3.7 decodes them).
+MODULE_FORM_FACTORS = (0x11, 0x12, 0x13)
+
+
+def is_lpddr(memory_type: Optional[str]) -> bool:
+    """Whether a memory type is LPDDR, soldered on the board unless it is in
+    a CAMM: SMBIOS names LPDDR to LPDDR5 (DSP0134 3.7.0, table 76)."""
+    return bool(memory_type) and memory_type.upper().startswith("LPDDR")
 # SMBIOS memory type 1Fh, the only one that is not a technology's name: said
 # in the interface's language when painting (`render.memory_type`).
 LOGICAL_NON_VOLATILE = "logical-non-volatile"
@@ -893,21 +903,32 @@ class MemoryModule:
         where the place is called «ChannelA-DIMM0». No other one does: some
         laptops declare their soldered memory a SODIMM. Then the name SMBIOS
         gives its place: «…DIMM0», «DIMM_A1», HP's «Bottom-Slot 1» are slots;
-        «Controller0-ChannelA» is not.
+        «Controller0-ChannelA» is not. LPDDR's type settles it before its
+        place: a Steam Deck declares its soldered LPDDR5 «Other» in «DIMM 0».
+        A CAMM, CUDIMM or CSODIMM is a module, LPDDR or not.
         """
         if self.form_factor in SOLDERED_FORM_FACTORS:
+            return False
+        if self.form_factor in MODULE_FORM_FACTORS:
+            return True
+        # Its own SPD read says it's in a module: a CAMM the firmware calls
+        # «Other».
+        if is_lpddr(self.type) and self.spd is None:
             return False
         place = (self.locator or "").lower()
         return "dimm" in place or "slot" in place
 
     @property
     def soldered_by(self) -> Optional[str]:
-        """How it is known to be soldered: "form" (the firmware's form factor)
-        or "place" (its place names no slot); None in a slot."""
+        """How it is known to be soldered: "form" (the firmware's form factor),
+        "type" (LPDDR outside a CAMM) or "place" (its place names no slot);
+        None in a slot."""
         if self.in_a_slot:
             return None
         if self.form_factor in SOLDERED_FORM_FACTORS:
             return "form"
+        if is_lpddr(self.type) and self.spd is None:
+            return "type"
         # Its own SPD chip, or no place at all to judge by: nothing says so.
         if self.spd is not None or not self.locator:
             return None

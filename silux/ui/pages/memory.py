@@ -1030,6 +1030,8 @@ class MemoryPage(ScrollPage):
         if module.soldered_by:
             # What the firmware calls it (a T14 says «SODIMM») isn't what it is.
             motivo = (_("memory.tip.soldered.form") if module.soldered_by == "form"
+                      else _("memory.tip.soldered.type").format(type=module.type)
+                      if module.soldered_by == "type"
                       else _("memory.tip.soldered.place").format(
                           formato=render.memory_form_factor(module.form_factor) or d))
             if module.spd is None and otro_con_spd:

@@ -79,7 +79,8 @@ class PrivilegedMemory(Provider):
         finally:
             # After the modules: whether the memory is in them decides it.
             # Even if reading them failed, as it was before them.
-            draft.driver_hints.extend(self._spd_hint(draft.modules))
+            draft.driver_hints.extend(
+                self._spd_hint(draft.modules, spd.integrated_memory(draft.gpus)))
 
     def _collect(self, draft: Draft) -> None:
         outdated = PrivilegedClient.needs_reinstall()
@@ -158,7 +159,7 @@ class PrivilegedMemory(Provider):
     # -- SPD ----------------------------------------------------------------
 
     @classmethod
-    def _spd_hint(cls, modules=()) -> Iterator[DriverHint]:
+    def _spd_hint(cls, modules=(), igpu_memory=()) -> Iterator[DriverHint]:
         """SMBIOS says the speed the memory runs at; the SPD says the speed it
         is rated for.
 
@@ -177,13 +178,14 @@ class PrivilegedMemory(Provider):
         if not candidates:
             return
         # The kernel registers what answers where the firmware's table says
-        # memory is, soldered LPDDR5 included, which has no SPD chip: offered
-        # only where some of the memory is in modules, by the firmware's table
-        # read with permissions or by what systemd publishes without them. A
+        # memory is, soldered LPDDR5 included, which has no SPD chip: not
+        # offered where all the memory is known to be soldered, by the
+        # firmware's table read with permissions or by what systemd publishes
+        # without them; nor in a container, whose kernel is the host's. A
         # laptop's soldered memory beside a SODIMM: offered, and it says only
         # the slot's will be read.
-        form = spd.memory_form(modules)
-        if form not in (spd.IN_MODULES_ALL, spd.IN_MODULES_SOME):
+        form = spd.memory_form(modules, igpu_memory)
+        if form == spd.IN_MODULES_NONE or spd.in_a_container():
             return
         provides = (_("prov.hint.spd.slots") if form == spd.IN_MODULES_SOME
                     else _("prov.hint.spd.one" if len(candidates) == 1
@@ -193,12 +195,10 @@ class PrivilegedMemory(Provider):
         # first: one that doesn't apply finds nothing and does no harm.
         named = sorted({m for chip in candidates if (m := spd.driver_for(chip))})
         for module in named or ("spd5118", "ee1004", "at24"):
-            # The chip's own driver loaded and the chip still unbound: it
-            # didn't take it, and loading it again changes nothing. Of the
-            # three tried in turn, a loaded one only says it isn't that one.
+            # Loaded and the chip still unbound: it didn't take it, and
+            # loading it again changes nothing; the next one, as `diagnosis`
+            # lists those not loaded yet.
             if spd.loaded(module):
-                if named:
-                    return
                 continue
             if system_deps.module_exists(module):
                 yield DriverHint(

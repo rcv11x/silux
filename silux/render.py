@@ -115,7 +115,8 @@ FORM_FACTOR_KEYS = {
     0x06: "smbios.form.dip", 0x07: "smbios.form.zip", 0x08: "smbios.form.card",
     0x09: "smbios.form.dimm", 0x0A: "smbios.form.tsop", 0x0B: "smbios.form.rowofchips",
     0x0C: "smbios.form.rimm", 0x0D: "smbios.form.sodimm", 0x0E: "smbios.form.srimm",
-    0x0F: "smbios.form.fbdimm", 0x10: "smbios.form.die",
+    0x0F: "smbios.form.fbdimm", 0x10: "smbios.form.die", 0x11: "smbios.form.camm",
+    0x12: "smbios.form.cudimm", 0x13: "smbios.form.csodimm",
 }
 ERROR_CORRECTION_KEYS = {
     0x03: "smbios.ecc.none", 0x04: "smbios.ecc.parity", 0x05: "smbios.ecc.single",

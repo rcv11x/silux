@@ -848,8 +848,16 @@ def udev_modules() -> list:
         # systemd writes PRESENT=0 for an empty slot, nothing for a full one.
         if values.get(f"{prefix}PRESENT") == "0":
             continue
+        # The type by the names SMBIOS gives it, the same Silux keeps
+        # («LPDDR5»), and the size in bytes. A form newer than systemd knows
+        # («<OUT OF SPEC>»: a CAMM, whose LPDDR is in a module) leaves the
+        # type out too, or an LPCAMM2 would pass for soldered LPDDR.
+        kind = None if value.startswith("<") else values.get(f"{prefix}TYPE")
+        size = values.get(f"{prefix}SIZE", "")
         modules.append(MemoryModule(populated=True, form_factor=UDEV_FORM_FACTORS.get(value),
-                                    locator=values.get(f"{prefix}LOCATOR")))
+                                    locator=values.get(f"{prefix}LOCATOR"),
+                                    type=kind if kind and not kind.startswith("<") else None,
+                                    size_bytes=int(size) if size.isdigit() else 0))
     return modules
 
 
@@ -862,8 +870,9 @@ def in_modules(modules) -> Optional[str]:
     says of each present one (`MemoryModule.in_a_slot`, `soldered_by`): all;
     some (a laptop's memory soldered beside a SODIMM slot, the rest known to
     be soldered); none (only memory whose firmware form factor is the
-    board's: Chip, Row of chips, Die); or None when it can't be told. Many
-    laptops declare their soldered memory a SODIMM: the place settles it."""
+    board's, Chip, Row of chips or Die, or that is LPDDR outside a CAMM); or
+    None when it can't be told. Many laptops declare their soldered memory a
+    SODIMM: the place settles that, but a place alone never says «none»."""
     present = [m for m in modules if m.populated]
     if not present:
         return None
@@ -874,7 +883,7 @@ def in_modules(modules) -> Optional[str]:
     if in_slots:
         return (IN_MODULES_SOME if all(m.soldered_by for m in rest)
                 else IN_MODULES_ALL)
-    if all(m.soldered_by == "form" for m in rest):
+    if all(m.soldered_by in ("form", "type") for m in rest):
         return IN_MODULES_NONE
     return None
 
@@ -965,11 +974,39 @@ def unreadable_cause() -> str:
     return CAUSE_NO_CONTENT if chips else CAUSE_NO_CHIP
 
 
-def memory_form(modules=()) -> Optional[str]:
-    """`in_modules` of the firmware's modules where they were read (with
-    permissions), else of what systemd publishes without them."""
+FROM_TABLE, FROM_UDEV, FROM_GPU = "table", "udev", "gpu"
+
+
+def integrated_memory(gpus) -> list[str]:
+    """The memory type each integrated GPU reports, of the cards a sample's
+    draft has found (`Draft.gpus`, before the memory's providers)."""
+    return [gpu["memory"].kind for gpu in gpus
+            if gpu.get("integrated") and gpu.get("memory") is not None and gpu["memory"].kind]
+
+
+def how_fitted(modules=(), igpu_memory=()) -> tuple[Optional[str], Optional[str]]:
+    """How much of the memory is in modules (`in_modules`), and who says it,
+    from the first source that has the memory's devices (even where they
+    don't settle it): the firmware's modules where they were read (with
+    permissions); what systemd publishes of them without permissions; or the
+    memory type integrated GPUs report (`integrated_memory`), which on an APU
+    is the system's own (amdgpu's `vram_type`) and, LPDDR, is soldered:
+    nothing there tells a CAMM apart. (None, None) where none of them says."""
+    from .model import is_lpddr
+
     present = [m for m in modules if m.populated]
-    return in_modules(present or udev_modules())
+    if present:
+        return in_modules(present), FROM_TABLE
+    if published := udev_modules():
+        return in_modules(published), FROM_UDEV
+    if igpu_memory and all(is_lpddr(kind) for kind in igpu_memory):
+        return IN_MODULES_NONE, FROM_GPU
+    return None, None
+
+
+def memory_form(modules=(), igpu_memory=()) -> Optional[str]:
+    """`how_fitted`'s answer, without who says it."""
+    return how_fitted(modules, igpu_memory)[0]
 
 
 def driver_not_taken() -> bool:
@@ -979,17 +1016,30 @@ def driver_not_taken() -> bool:
     return bool(named) and all(loaded(m) for m in named)
 
 
-def driver_offered(cause: Optional[str] = None, modules=()) -> bool:
+def in_a_container() -> bool:
+    """Whether this runs in a container: its kernel is the host's, and the
+    SPD's driver would have to be loaded there."""
+    from .cputest import in_container
+
+    return in_container()
+
+
+def driver_offered(cause: Optional[str] = None, modules=(), igpu_memory=()) -> bool:
     """Whether loading a driver is what `diagnosis` offers: chips with no
-    driver, a driver not loaded yet, and memory known to be in modules."""
+    driver, their driver not loaded yet, not in a container, and memory not
+    known to be all soldered. Where nothing says how it is fitted, it is
+    offered, as on any desktop."""
     if (cause or unreadable_cause()) != CAUSE_NO_DRIVER or driver_not_taken():
         return False
-    return memory_form(modules) in (IN_MODULES_ALL, IN_MODULES_SOME)
+    if in_a_container():
+        return False
+    return memory_form(modules, igpu_memory) != IN_MODULES_NONE
 
 
-def diagnosis(cause: Optional[str] = None, modules=()) -> tuple[str, str]:
+def diagnosis(cause: Optional[str] = None, modules=(), igpu_memory=()) -> tuple[str, str]:
     """Why the SPD can't be read, and what to do, said for the person;
-    `modules`, the firmware's, where they were read."""
+    `modules`, the firmware's, where they were read, and `igpu_memory`, what
+    the integrated GPUs say (`how_fitted`)."""
     cause = cause or unreadable_cause()
     message, hint = CAUSES[cause]
     if cause == CAUSE_UNBOUND and (module := unbound_smbus_module()):
@@ -1004,19 +1054,24 @@ def diagnosis(cause: Optional[str] = None, modules=()) -> tuple[str, str]:
         # loaded and still unbound, its driver didn't take it.
         if drivers and all(loaded(m) for m in drivers):
             return _("spd.notrecognized").format(module=", ".join(drivers)), ""
-        # Soldered memory has no SPD chip: the order only where the memory
-        # is in modules, as the firmware's table or systemd tells.
-        form = memory_form(modules)
+        # A container's kernel is the host's: nothing to load from here.
+        if in_a_container():
+            return _(message), _("spd.container")
+        # Soldered memory has no SPD chip: no order where the firmware's
+        # table, systemd or the integrated GPU says all of it is soldered,
+        # saying which one does.
+        form, source = how_fitted(modules, igpu_memory)
         if form == IN_MODULES_NONE:
+            if source == FROM_GPU:
+                return _(message), _("spd.nodriver.soldered.gpu").format(type=igpu_memory[0])
             return _(message), _("spd.nodriver.soldered")
-        if form is None:
-            return _(message), _("spd.nodriver.unknownform")
-        if drivers:
+        mixed = _("spd.nodriver.mixed") if form == IN_MODULES_SOME else ""
+        # Of the named ones, those not loaded yet, as the hint offers them.
+        if waiting := [m for m in drivers if not loaded(m)]:
             load = _("spd.nodriver.load").format(
-                orden="  ".join(f"sudo modprobe {m}" for m in drivers))
-            if form == IN_MODULES_SOME:
-                load += " " + _("spd.nodriver.mixed")
-            return _(message), load
+                orden="  ".join(f"sudo modprobe {m}" for m in waiting))
+            return _(message), " ".join(part for part in (load, mixed) if part)
+        return _(message), "\n".join(part for part in (_(hint), mixed) if part)
     return _(message), _(hint)
 
 

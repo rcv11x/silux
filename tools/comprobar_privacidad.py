@@ -205,6 +205,15 @@ def _en_un_volcado(ruta: pathlib.Path, relativa: str) -> list[str]:
     if nombre in privacidad.DMI_VERSION_FILES and "/dmi/id/" in relativa:
         if any(run.strip("0") for run in privacidad.SERIAL_IN_VERSION.findall(_read(ruta))):
             return [f"un {nombre} con lo que parece un número de serie"]
+    if nombre == "+dmi:id" and "/run/udev/data/" in relativa:
+        # What systemd publishes of the firmware also carries the machine's
+        # UUID, serials and names: a dump keeps only the memory's form.
+        from silux.volcado import UDEV_MEMORY_KEYS
+
+        keys = {line.removeprefix("E:").partition("=")[0]
+                for line in _read(ruta).splitlines() if line.strip()}
+        if others := sorted(key for key in keys if not UDEV_MEMORY_KEYS.fullmatch(key)):
+            return [f"un registro de udev del firmware con {', '.join(others)}"]
     return []
 
 

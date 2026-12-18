@@ -719,7 +719,8 @@ class TestDiagnosticoDelBus(unittest.TestCase):
 
         dimm = MemoryModule(populated=True, form_factor=0x09, locator="DIMM_A1")
         with self._con(True, True)[0], self._con(True, True)[1], \
-                mock.patch.object(spd, "udev_modules", return_value=[dimm]):
+                mock.patch.object(spd, "udev_modules", return_value=[dimm]), \
+                mock.patch.object(spd, "in_a_container", return_value=False):
             motivo, solucion = spd.diagnosis()
         self.assertIn("driver", motivo)
         self.assertIn("ee1004", solucion)

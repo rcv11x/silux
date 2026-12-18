@@ -532,6 +532,15 @@ def _card_and_adapter(base: str) -> set[str]:
     return set()
 
 
+def _memory_record() -> set[str]:
+    """systemd's record of the firmware, for how the memory is fitted
+    (`spd.how_fitted`): read only where the SPD can't be, and copied always,
+    with only the memory's keys (`UDEV_MEMORY_KEYS`)."""
+    from .spd import UDEV_DMI
+
+    return {UDEV_DMI} if os.path.isfile(sysroot.path(UDEV_DMI)) else set()
+
+
 def _block_extras() -> tuple[set[str], set[str]]:
     """The files and the folders of `BLOCK_FILES` and `BLOCK_FOLDERS` of every
     block device, each one's udev record, and the card or USB adapter it
@@ -1009,6 +1018,12 @@ UDEV_BLOCK_KEYS = frozenset({
     "DEVTYPE", "ID_FS_TYPE", "ID_FS_USAGE", "ID_FS_VERSION", "ID_PART_TABLE_TYPE",
     "ID_PART_ENTRY_NUMBER", "DM_NAME", "DM_UUID", "DM_VG_NAME", "DM_LV_NAME",
 })
+# Of the firmware's memory devices systemd publishes (`+dmi:id`), what says
+# how the memory is fitted (`spd.how_fitted`): each one's type, form factor,
+# place, size and whether it is there. Never its serial number, asset tag,
+# part number or maker, nor the record's other keys (the machine's UUID,
+# serials and names).
+UDEV_MEMORY_KEYS = re.compile(r"MEMORY_DEVICE_\d+_(TYPE|FORM_FACTOR|LOCATOR|SIZE|PRESENT)")
 # In a device-mapper's identifier, the volume's own: cryptsetup writes
 # «CRYPT-LUKS2-<its UUID, no dashes>-<name>», LVM «LVM-<VG's id><LV's id>».
 DM_IDS = re.compile(r"[0-9A-Za-z]{16,}")
@@ -1036,7 +1051,7 @@ def _udev_record_kept(text: str) -> tuple[str, list[str]]:
             continue
         if key == "DM_UUID":
             kept.append(f"E:{key}={dm_uuid_without_ids(value)}")
-        elif key in UDEV_KEYS or key in UDEV_BLOCK_KEYS:
+        elif key in UDEV_KEYS or key in UDEV_BLOCK_KEYS or UDEV_MEMORY_KEYS.fullmatch(key):
             kept.append(line)
         elif UDEV_IDENTIFIERS.fullmatch(key) and len(value) >= 4:
             secrets.append(value)
@@ -1861,7 +1876,7 @@ def dump(name: str, base: pathlib.Path,
     block_files, block_folders = _block_extras()
     read_paths |= (_alternatives(read_paths) | sleeping.power_files() | _gpu_extras()
                    | _partition_starts(read_paths | checked) | block_files
-                   | _cpufreq_extras() | _usb_root_extras())
+                   | _cpufreq_extras() | _usb_root_extras() | _memory_record())
     read_paths = _to_copy(read_paths, sleeping)
     checked = {c for c in checked if not sleeping.forbidden(c) and not never_copied(c)}
     with tempfile.TemporaryDirectory(prefix="silux-volcado-") as tmp:
