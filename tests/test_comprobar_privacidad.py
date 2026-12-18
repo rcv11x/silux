@@ -71,6 +71,16 @@ class TestLoQueNoEsDeDocumentacion(unittest.TestCase):
         self.assertTrue(_que(f"vlan5-{ports}"))
         self.assertTrue(_que(f"ip {ports}"))
 
+    def test_what_no_usb_port_can_be_is_still_an_address(self):
+        """A USB port goes from 1 to 31 (USB_MAXCHILDREN): a 0, a 192 or a
+        172 is no port, and «N-» before it doesn't make it one; nor does a
+        line that ends in «N-» hide the next one's address."""
+        self.assertTrue(_que("peer 2-" + "10.0." + "0.5"))
+        self.assertTrue(_que('"7-' + "192.168." + '1.20"'))
+        self.assertTrue(_que("/srv/1-" + "172.16." + "4.9/x"))
+        self.assertTrue(_que("foo 3-\n" + "10.2." + "1.4"))
+        self.assertTrue(_que("3-" + "10.2." + "1.40/power"))
+
     def test_la_mitad_de_un_identificador_tambien(self):
         """El caso real: dos grupos del identificador y el resto a ceros."""
         self.assertTrue(_que(MEDIA))

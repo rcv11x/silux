@@ -88,8 +88,21 @@ _IPV4_PRIVADA = re.compile(
     r"\b(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b")
 # sysfs names a USB device by its bus and the ports down to it («3-1.4»
 # behind one hub): behind three hubs, its last four numbers read like an
-# address. What comes before the match says it's a device's name.
-_USB_DEVICE_BEFORE = re.compile(r'(?:^|[/\s"])\d{1,3}-(?:\d{1,3}\.)*$')
+# address. It's a device's name only where what comes before says so and
+# every number is a port: 1 to 31 (USB_MAXCHILDREN, include/linux/usb.h).
+_USB_DEVICE_BEFORE = re.compile(r'[/\s"]\d{1,3}-(?:\d{1,3}\.)*\Z')
+_USB_PORT = range(1, 32)
+# A device's name is shorter than this: what comes before it, in it.
+_USB_NAME_LENGTH = 40
+
+
+def _usb_device_name(texto: str, start: int, match: str) -> bool:
+    """Whether the address found at `start` is a USB device's ports."""
+    if not all(int(n) in _USB_PORT for n in match.split(".")):
+        return False
+    before = texto[max(0, start - _USB_NAME_LENGTH):start]
+    # At the start of the text, as after a line break.
+    return bool(_USB_DEVICE_BEFORE.search(("\n" if start < _USB_NAME_LENGTH else "") + before))
 _MAC = re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])")
 _IPV6_TEXTO = re.compile(r"(?<![0-9A-Za-z:.])(?:fe80|[23][0-9a-f]{3}):[0-9a-f:]*[0-9a-f](?![0-9A-Za-z:])", re.I)
 _IPV6_HEXA = re.compile(r"\b(?:fe80[0-9a-f]{28}|[23][0-9a-f]{31})\b")
@@ -132,7 +145,7 @@ def _en_el_texto(texto: str, de_aviso: tuple[str, ...] = ()) -> list[tuple[int, 
     for m in _IPV4_PRIVADA.finditer(texto):
         if m.group() in _SUSTITUTOS:
             continue
-        if _USB_DEVICE_BEFORE.search(texto[max(0, m.start() - 40):m.start()]):
+        if _usb_device_name(texto, m.start(), m.group()):
             continue
         if not any(r.match(m.group()) for r in RANGOS_DE_DOCUMENTACION):
             hallazgos.append((linea(m.start()), "una dirección IPv4 privada"))
