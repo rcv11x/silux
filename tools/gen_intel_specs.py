@@ -39,8 +39,11 @@ from silux.db import INTEL_SPECS, intel_model_key  # noqa: E402
 FORMAT = 1
 _CELL = re.compile(r'<td[^>]*\bdata-product-id="(\d+)"[^>]*\bdata-key="BornOnDate"[^>]*>(.*?)</td>',
                    re.S)
-_PRODUCT = re.compile(r'<a[^>]+href="(https://www\.intel\.com/[^"]*/products/sku/(\d+)/[^"]*)"'
+# Some saved comparisons link each product from intel.com's own root
+# («/content/www/…»): the source is written in full either way.
+_PRODUCT = re.compile(r'<a[^>]+href="((?:https://www\.intel\.com)?/[^"]*/products/sku/(\d+)/[^"]*)"'
                       r"[^>]*>(.*?)</a>", re.S)
+_SITE = "https://www.intel.com"
 _ADDRESS = re.compile(r"saved from url=\(\d+\)\S*?productIds=([\d,]+)")
 _QUARTER = re.compile(r"Q([1-4])'(\d\d)")
 
@@ -69,8 +72,8 @@ def launch(text: str) -> Optional[str]:
 def read_page(page: str) -> tuple[dict[str, Product], set[str]]:
     """The products of a saved comparison by their number in ARK, and the
     numbers its address asks for."""
-    links = {number: (_text(name), source) for source, number, name in _PRODUCT.findall(page)
-             if _text(name)}
+    links = {number: (_text(name), source if source.startswith(_SITE) else _SITE + source)
+             for source, number, name in _PRODUCT.findall(page) if _text(name)}
     products = {number: Product(*links[number], launch(_text(cell)))
                 for number, cell in _CELL.findall(page) if number in links}
     asked = _ADDRESS.search(page)

@@ -114,6 +114,15 @@ class TestIntelsPages(unittest.TestCase):
             "source": "https://www.intel.com/content/www/us/en/products/sku/124969/"
                       "intel-core-i58350u-processor-6m-cache-up-to-3-60-ghz/specifications.html"})
 
+    def test_a_comparison_with_its_links_relative(self):
+        """Saved in November 2026, ARK's comparison linked each product from
+        its own site: the same products, with the source in full."""
+        relative = COMPARISON.replace('href="https://www.intel.com/', 'href="/')
+        self.assertNotIn('href="https://www.intel.com/content', relative)
+        products, asked = intel.read_page(relative)
+        self.assertEqual(set(products), asked)
+        self.assertEqual(intel.rows(products), intel.rows(intel.read_page(COMPARISON)[0]))
+
     def test_a_name_sold_twice_with_two_dates_has_none(self):
         """The i5-8305G came with one Radeon and, two quarters later, with
         another: its brand string doesn't say which."""
