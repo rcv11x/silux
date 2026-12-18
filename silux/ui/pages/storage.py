@@ -942,7 +942,8 @@ class StoragePage(ScrollPage):
     def _fill_smart(self, card: _DiskCard, disco: Disk) -> None:
         """La tabla entera del diagnóstico, plegada, cuando hay permisos."""
         pliegue = card.smart
-        filas = tuple(render.smart_rows(disco.health, self._prefs.fahrenheit)) \
+        filas = tuple(render.smart_rows(disco.health, self._prefs.fahrenheit,
+                                        spinning=disco.kind == "HDD")) \
             if disco.health.power_on_hours is not None else ()
         pliegue.setVisible(bool(filas))
         nombres = tuple(n for n, _v in filas)

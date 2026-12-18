@@ -2650,6 +2650,7 @@
   "smart.attr.188": "Commands timed out",
   "smart.attr.190": "Airflow temperature",
   "smart.attr.192": "Unsafe shutdowns",
+  "smart.attr.192.hdd": "Heads retracted at power-off",
   "smart.attr.194": "Temperature",
   "smart.attr.197": "Pending sectors",
   "smart.attr.198": "Uncorrectable sectors",

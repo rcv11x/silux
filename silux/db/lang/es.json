@@ -2650,6 +2650,7 @@
   "smart.attr.188": "Órdenes que no terminaron",
   "smart.attr.190": "Temperatura del aire",
   "smart.attr.192": "Apagados sin cerrar bien",
+  "smart.attr.192.hdd": "Cabezales retirados al apagarse",
   "smart.attr.194": "Temperatura",
   "smart.attr.197": "Sectores pendientes",
   "smart.attr.198": "Sectores incorregibles",

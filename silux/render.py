@@ -2678,7 +2678,14 @@ def smart_temperature(raw: int, fahrenheit: bool = False) -> Optional[str]:
         now=temperature_whole(now, fahrenheit), low=figure(low), high=figure(high))
 
 
-def smart_rows(health, fahrenheit: bool = False) -> list[tuple[str, str]]:
+# What a few attributes count on a disk with heads (smartmontools' names,
+# drivedb.h's default table): 192 is Power-Off_Retract_Count there, and an
+# SSD maker's «unexpected power loss» on flash.
+SMART_SPINNING = {192: "smart.attr.192.hdd"}
+
+
+def smart_rows(health, fahrenheit: bool = False,
+               spinning: bool = False) -> list[tuple[str, str]]:
     """A disk's whole diagnosis, in rows of name and value.
 
     First what has a fixed name (NVMe's comes so from the standard) and
@@ -2698,7 +2705,8 @@ def smart_rows(health, fahrenheit: bool = False) -> list[tuple[str, str]]:
         if value is not None:
             rows.append((_(key), thousands(value) if isinstance(value, int) else str(value)))
     for number, normalized, raw in health.attributes:
-        name = _(SMART_COMMON[number]) if number in SMART_COMMON else _("smart.attr.other")
+        key = (SMART_SPINNING.get(number) if spinning else None) or SMART_COMMON.get(number)
+        name = _(key) if key else _("smart.attr.other")
         decoded = (smart_temperature(raw, fahrenheit) if number in PACKED_TEMPERATURES
                    else None)
         rows.append((f"{number} · {name}", decoded or _("smart.attr.value").format(
