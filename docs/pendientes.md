@@ -372,6 +372,16 @@ lo necesita.
 
 ## Datos que se leen mal o no se leen
 
+* **El nombre de la plataforma de Intel como nombre del equipo** · media · un
+  Samsung 300E (volcado `i3-2350m`) sale como «Samsung HuronRiver System»:
+  Samsung deja en la familia DMI el nombre en clave de la plataforma de Intel
+  de Sandy Bridge para portátiles, y el modelo está en el producto
+  («300E4A/300E5A/300E7A/3430EA/3530EA»). Otros ponen «ChiefRiver System»
+  (Ivy Bridge) o «SharkBay». `system_display_name` toma la familia porque va
+  en palabras. Hace falta una regla general, no una lista de nombres en
+  clave: por ejemplo, que una familia no gane a un producto que ya da el
+  modelo, o que «… System» sea un relleno de plantilla.
+
 * **Un hilo «en reposo» con un 52,8 % de uso** · baja · la terminal de un
   Ryzen 7 5800X3D (amd-pstate-epp, 14 de diciembre) dio «CPU11 en reposo» con
   ese uso en la misma foto. Puede ser el momento de la foto (el uso es de la

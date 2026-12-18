@@ -35,6 +35,9 @@ versions in Spanish.
 - Sensors: it no longer suggests loading a Super I/O driver when the computer's fans are already read by the maker's firmware (Framework, Dell, HP, ThinkPad, System76)
 - Sensors: System76's show under the computer's name, and Dell's WMI ones as "Dell WMI sensors", not under their driver's name
 - Report: on a computer where Silux can't find pkexec, the "Permissions" line no longer says no data need them; it says how many are missing
+- Storage: a SATA SSD's remaining life only shows when both halves of its wear counter agree with smartmontools' drive database. A Crucial BX500 could show the life it had already used up as the life it had left
+- Motherboard: a factory filler SKU ("System SKUNumber") no longer shows as if it were the computer's
+- System: a vulnerability the kernel doesn't know whether it affects is no longer listed among those that affect the processor. It's still counted separately, and what the kernel says is in its tooltip
 
 ## 2026.12.17 "Thompson" (2026-12-17)
 
