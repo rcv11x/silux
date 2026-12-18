@@ -430,7 +430,7 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | ADATA LEGEND 710 | NVMe | 512 GB | 434 GB | 40.9 °C | 0 B/s | 0 B/s |
 | sda | SSD 512GB | SSD | 512 GB | — | — | 0 B/s | 0 B/s |
-| sdb | 50 240GB | — | 240 GB | — | — | 0 B/s | 0 B/s |
+| sdb | EMTEC X150 240GB | — | 240 GB | — | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
@@ -489,12 +489,11 @@ El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.
 - Planificador: mq-deadline
 - TRIM: lo admite · no se ve que se esté haciendo
 
-### sdb · 50 240GB
+### sdb · EMTEC X150 240GB
 
 ● Con permisos
 La salud la guarda cada disco y solo la lee el administrador.
-- Modelo: 50 240GB
-- Fabricante: EMTEC X1
+- Modelo: EMTEC X150 240GB
 - Conexión: USB
 - Enlace: USB 5 Gb/s
 - Capacidad: 240 GB
@@ -503,7 +502,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Escrito en total: (necesita permisos)
 - Vida restante: (necesita permisos)
 
-Por USB no se sabe si un disco es de platos o SSD: el kernel marca casi todo lo que va por ese bus como si girara.
+El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel. Por USB no se sabe si un disco es de platos o SSD: el kernel marca casi todo lo que va por ese bus como si girara.
 
 #### Firmware y sectores
 

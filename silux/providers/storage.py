@@ -349,6 +349,11 @@ def _identity(name: str) -> _Identity:
         vendor = _maker_from_model(model)
         firmware = ata.get("firmware") or firmware
         rotation_rpm = ata.get("rpm")
+    elif transport == "usb" and _split_name(read_text(str(base / "device" / "vendor"))):
+        # The bridge copied the disk's ATA name over the two fields.
+        model = _clean(f"{read_text(str(base / 'device' / 'vendor'))}"
+                       f"{read_text(str(base / 'device' / 'model')) or ''}")
+        vendor = _maker_from_model(model)
     return _Identity(
         model=model,
         vendor=vendor,
@@ -591,6 +596,19 @@ def _sata_or_usb(base: pathlib.Path, transport: Optional[str]) -> dict:
     if transport == "usb":
         return _usb_link(base)
     return {}
+
+# SCSI INQUIRY's vendor field is eight characters (SPC, «T10 VENDOR
+# IDENTIFICATION»), and a SAT bridge fills it with «ATA».
+SCSI_VENDOR_LENGTH = 8
+
+
+def _split_name(vendor: Optional[str]) -> bool:
+    """Whether a USB disk's vendor field is the start of its name: some
+    bridges copy the disk's ATA name over vendor and model. A maker that
+    fills the field («Kingston») has no space inside; the start of a name
+    cut at eight characters («EMTEC X1» of «EMTEC X150 240GB») may."""
+    return bool(vendor) and len(vendor) == SCSI_VENDOR_LENGTH and " " in vendor
+
 
 
 def _transport(base: pathlib.Path, name: str) -> Optional[str]:
