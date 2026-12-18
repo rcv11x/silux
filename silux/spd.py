@@ -816,6 +816,74 @@ CAUSES = {
     CAUSE_NO_CHIP: ("spd.nochip", "spd.nochip.hint"),
     CAUSE_NO_CONTENT: ("spd.nocontent", "spd.nocontent.hint"),
 }
+# What systemd publishes of the memory without permissions, by name
+# (src/udev/dmi_memory_id/dmi_memory_id.c, systemd 262): the code of each.
+# It knows no CAMM, CUDIMM or CSODIMM, which it writes «<OUT OF SPEC>».
+UDEV_DMI = "/run/udev/data/+dmi:id"
+UDEV_FORM_FACTORS = {
+    "Other": 0x01, "Unknown": 0x02, "SIMM": 0x03, "SIP": 0x04, "Chip": 0x05, "DIP": 0x06,
+    "ZIP": 0x07, "Proprietary Card": 0x08, "DIMM": 0x09, "TSOP": 0x0A, "Row Of Chips": 0x0B,
+    "RIMM": 0x0C, "SODIMM": 0x0D, "SRIMM": 0x0E, "FB-DIMM": 0x0F, "Die": 0x10,
+}
+
+
+def udev_modules() -> list:
+    """The memory devices systemd publishes without permissions, as modules
+    with their form factor and place (`MemoryModule`), the present ones;
+    [] where it publishes none (no udev, eudev, a rule left out)."""
+    from .model import MemoryModule
+
+    try:
+        text = pathlib.Path(sysroot.path(UDEV_DMI)).read_text(encoding="utf-8",
+                                                              errors="replace")
+    except OSError:
+        return []
+    values = dict(line[2:].partition("=")[::2] for line in text.splitlines()
+                  if line.startswith("E:MEMORY_DEVICE_"))
+    modules = []
+    for key, value in values.items():
+        if not key.endswith("_FORM_FACTOR"):
+            continue
+        prefix = key.removesuffix("FORM_FACTOR")
+        # systemd writes PRESENT=0 for an empty slot, nothing for a full one.
+        if values.get(f"{prefix}PRESENT") == "0":
+            continue
+        modules.append(MemoryModule(populated=True, form_factor=UDEV_FORM_FACTORS.get(value),
+                                    locator=values.get(f"{prefix}LOCATOR")))
+    return modules
+
+
+# How much of the memory is in modules, which carry an SPD chip.
+IN_MODULES_ALL, IN_MODULES_SOME, IN_MODULES_NONE = "all", "some", "none"
+
+
+def in_modules(modules) -> Optional[str]:
+    """How much of the memory is in modules, by what the window already
+    says of each present one (`MemoryModule.in_a_slot`, `soldered_by`): all;
+    some (a laptop's memory soldered beside a SODIMM slot, the rest known to
+    be soldered); none (only memory whose firmware form factor is the
+    board's: Chip, Row of chips, Die); or None when it can't be told. Many
+    laptops declare their soldered memory a SODIMM: the place settles it."""
+    present = [m for m in modules if m.populated]
+    if not present:
+        return None
+    in_slots = [m for m in present if m.in_a_slot]
+    rest = [m for m in present if not m.in_a_slot]
+    if not rest:
+        return IN_MODULES_ALL
+    if in_slots:
+        return (IN_MODULES_SOME if all(m.soldered_by for m in rest)
+                else IN_MODULES_ALL)
+    if all(m.soldered_by == "form" for m in rest):
+        return IN_MODULES_NONE
+    return None
+
+
+def loaded(module: str) -> bool:
+    """Whether a kernel module is loaded now."""
+    return sysroot.path(SYS_MODULE / module).is_dir()
+
+
 # The driver for each SPD chip, by the name the kernel registers it under
 # (`i2c_register_spd`: «spd» is DDR3 and older, read by at24).
 SPD_DRIVERS = {"spd5118": "spd5118", "ee1004": "ee1004", "spd": "at24", "at24": "at24"}
@@ -897,8 +965,31 @@ def unreadable_cause() -> str:
     return CAUSE_NO_CONTENT if chips else CAUSE_NO_CHIP
 
 
-def diagnosis(cause: Optional[str] = None) -> tuple[str, str]:
-    """Why the SPD can't be read, and what to do, said for the person."""
+def memory_form(modules=()) -> Optional[str]:
+    """`in_modules` of the firmware's modules where they were read (with
+    permissions), else of what systemd publishes without them."""
+    present = [m for m in modules if m.populated]
+    return in_modules(present or udev_modules())
+
+
+def driver_not_taken() -> bool:
+    """Whether the unbound chips' own drivers are loaded already: they
+    didn't take what answers there."""
+    named = {m for chip in spd_chips() if not has_driver(chip) if (m := driver_for(chip))}
+    return bool(named) and all(loaded(m) for m in named)
+
+
+def driver_offered(cause: Optional[str] = None, modules=()) -> bool:
+    """Whether loading a driver is what `diagnosis` offers: chips with no
+    driver, a driver not loaded yet, and memory known to be in modules."""
+    if (cause or unreadable_cause()) != CAUSE_NO_DRIVER or driver_not_taken():
+        return False
+    return memory_form(modules) in (IN_MODULES_ALL, IN_MODULES_SOME)
+
+
+def diagnosis(cause: Optional[str] = None, modules=()) -> tuple[str, str]:
+    """Why the SPD can't be read, and what to do, said for the person;
+    `modules`, the firmware's, where they were read."""
     cause = cause or unreadable_cause()
     message, hint = CAUSES[cause]
     if cause == CAUSE_UNBOUND and (module := unbound_smbus_module()):
@@ -906,11 +997,26 @@ def diagnosis(cause: Optional[str] = None) -> tuple[str, str]:
     if cause == CAUSE_NO_DRIVER:
         # The chip's own driver when the kernel named it; the three
         # generations' otherwise.
-        modules = sorted({m for chip in spd_chips() if not has_driver(chip)
+        drivers = sorted({m for chip in spd_chips() if not has_driver(chip)
                           if (m := driver_for(chip))})
-        if modules:
-            return _(message), _("spd.nodriver.load").format(
-                orden="  ".join(f"sudo modprobe {m}" for m in modules))
+        # The kernel registers what answers at each address the firmware's
+        # table gives it (`i2c_register_spd`), without checking it's an SPD:
+        # loaded and still unbound, its driver didn't take it.
+        if drivers and all(loaded(m) for m in drivers):
+            return _("spd.notrecognized").format(module=", ".join(drivers)), ""
+        # Soldered memory has no SPD chip: the order only where the memory
+        # is in modules, as the firmware's table or systemd tells.
+        form = memory_form(modules)
+        if form == IN_MODULES_NONE:
+            return _(message), _("spd.nodriver.soldered")
+        if form is None:
+            return _(message), _("spd.nodriver.unknownform")
+        if drivers:
+            load = _("spd.nodriver.load").format(
+                orden="  ".join(f"sudo modprobe {m}" for m in drivers))
+            if form == IN_MODULES_SOME:
+                load += " " + _("spd.nodriver.mixed")
+            return _(message), load
     return _(message), _(hint)
 
 

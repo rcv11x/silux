@@ -150,20 +150,26 @@ class TestTheSpdHint(unittest.TestCase):
         import subprocess
         from unittest import mock
         from silux import volcado
+        from silux.model import MemoryModule
         from silux.providers.privileged_memory import PrivilegedMemory
 
         with volcado.mounted(DUMP) as raiz:
             if quitar_hwmon:
-                # As before the driver binds: the bus lists the device alone,
-                # with neither its driver, nor its sensor, nor its `eeprom`.
+                # As before the driver loads: the bus lists the device alone,
+                # with neither its driver, nor its sensor, nor its `eeprom`,
+                # and the module isn't loaded yet.
                 chip = raiz / "sys/bus/i2c/devices/0-0050"
                 (chip / "driver").unlink(missing_ok=True)
                 shutil.rmtree(chip / "hwmon")
                 (chip / "eeprom").unlink()
+                shutil.rmtree(raiz / "sys/module/spd5118", ignore_errors=True)
+            # Its two SODIMMs, as its report with permissions read them.
+            modules = [MemoryModule(populated=True, form_factor=0x0D,
+                                    locator=f"Controller{n}-ChannelA-DIMM0") for n in (0, 1)]
             # What the dumped machine's modinfo would answer: it has spd5118.
             with mock.patch("silux.system_deps.module_exists",
                             side_effect=lambda module: module == "spd5118"):
-                return list(PrivilegedMemory._spd_hint())
+                return list(PrivilegedMemory._spd_hint(modules))
 
     def test_no_driver_to_load_when_it_is_bound(self):
         self.assertEqual(self._hints(), [])

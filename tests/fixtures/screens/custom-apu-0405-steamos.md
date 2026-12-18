@@ -239,18 +239,12 @@ Sin medir todavía.
 El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
 El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 
-> **Falta un módulo del kernel**
-> El chip SPD de la memoria está, pero no tiene driver que lo lea.
-> Se lee cargando su driver: sudo modprobe spd5118
+> **Hace falta elevar permisos**
+> El kernel ha registrado un chip SPD donde la BIOS declara memoria, porque algo contesta en esa dirección, pero ningún driver lo ha leído.
+> Con permisos de administrador se sabrá si la memoria va en módulos, que llevan ese chip, o soldada, que no lo lleva.
 
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
-
-> **Falta un driver del kernel**
-> Cargando spd5118 tendrías el SPD de los 4 módulos: perfiles XMP, temporizaciones y a qué velocidad podrían ir. «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
-> Solo lee el chip de identificación del módulo; no cambia ninguna configuración.
-> Para que se cargue siempre:
-> echo spd5118 | sudo tee /etc/modules-load.d/spd5118.conf
 
 ## Gráficos
 
@@ -704,24 +698,13 @@ SENSORES · 44 en 8 dispositivos
   - Corrientes
     - Corriente · 1.87 A
 
-> **Falta un driver del kernel**
-> Cargando spd5118 tendrías el SPD de los 4 módulos: perfiles XMP, temporizaciones y a qué velocidad podrían ir. «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
-> Solo lee el chip de identificación del módulo; no cambia ninguna configuración.
-> Para que se cargue siempre:
-> echo spd5118 | sudo tee /etc/modules-load.d/spd5118.conf
-
 ## Diagnóstico
-
-**Módulos del kernel que ampliarían lo que se ve:**
-
-- `spd5118`: el SPD de los 4 módulos: perfiles XMP, temporizaciones y a qué velocidad podrían ir
-  `sudo modprobe spd5118`
 
 **Datos que faltan:**
 
 - `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
-- `spd` (falta un módulo del kernel): El chip SPD de la memoria está, pero no tiene driver que lo lea.
+- `spd` (requiere permisos de administrador): El kernel ha registrado un chip SPD donde la BIOS declara memoria, porque algo contesta en esa dirección, pero ningún driver lo ha leído.
 - `gpus.0.metrics` (esta versión no lo conoce todavía): Esta tarjeta publica telemetría en la versión 2.4, que este programa todavía no interpreta.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.

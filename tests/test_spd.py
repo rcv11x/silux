@@ -713,7 +713,13 @@ class TestDiagnosticoDelBus(unittest.TestCase):
         self.assertIn("acpi_enforce_resources=lax", solucion)
 
     def test_con_bus_solo_falta_el_modulo(self):
-        with self._con(True, True)[0], self._con(True, True)[1]:
+        # Memory in modules, as systemd publishes it: the order only goes
+        # where they carry an SPD chip (`test_spd_soldered`).
+        from silux.model import MemoryModule
+
+        dimm = MemoryModule(populated=True, form_factor=0x09, locator="DIMM_A1")
+        with self._con(True, True)[0], self._con(True, True)[1], \
+                mock.patch.object(spd, "udev_modules", return_value=[dimm]):
             motivo, solucion = spd.diagnosis()
         self.assertIn("driver", motivo)
         self.assertIn("ee1004", solucion)

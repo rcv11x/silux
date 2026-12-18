@@ -320,7 +320,7 @@ class Collector:
         for provider in providers:
             try:
                 if not provider.available():
-                    if reason := provider.unavailable_reason():
+                    if reason := provider.unavailable_reason_for(draft):
                         draft.note(*reason)
                     continue
                 provider.collect(draft)

@@ -214,6 +214,11 @@ class Provider:
         """
         return None
 
+    def unavailable_reason_for(self, draft) -> Optional[tuple]:
+        """The same, for a provider whose reason depends on what the ones
+        before it read this sample (`draft`); by default, the above."""
+        return self.unavailable_reason()
+
     def collect(self, draft: Draft) -> None:
         raise NotImplementedError
 

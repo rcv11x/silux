@@ -29,16 +29,29 @@ class SpdModules(Provider):
         return spd_module.available()
 
     def unavailable_reason(self):
+        return self.unavailable_reason_for(None)
+
+    def unavailable_reason_for(self, draft):
         if self.available():
             return None
         # The bus may be missing, reserved by the firmware, or just lack its
         # driver; each has a different fix, and «load ee1004» only helps the
-        # last.
+        # last. Whether the memory is in modules is the firmware's table's
+        # where the memory provider read it this sample (it runs first).
+        modules = draft.modules if draft is not None else ()
         cause = spd_module.unreadable_cause()
-        reason, fix = spd_module.diagnosis(cause)
+        reason, fix = spd_module.diagnosis(cause, modules)
         # Without the bus, or with it reserved, it's down to the board. With
-        # the bus and no driver, loading one fixes it.
-        need = Need.DRIVER if cause == spd_module.CAUSE_NO_DRIVER else Need.HARDWARE
+        # the bus and no driver, loading one fixes it, where one is offered;
+        # where the form isn't known, permissions will tell; soldered, or
+        # its driver loaded and unbound, it's the machine's.
+        if spd_module.driver_offered(cause, modules):
+            need = Need.DRIVER
+        elif (cause == spd_module.CAUSE_NO_DRIVER and not spd_module.driver_not_taken()
+              and spd_module.memory_form(modules) is None):
+            need = Need.ROOT
+        else:
+            need = Need.HARDWARE
         return ("spd", need, reason, fix)
 
     def collect(self, draft: Draft) -> None:

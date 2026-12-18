@@ -239,9 +239,8 @@ Sin medir todavía.
 El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
 El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 
-> **Falta un módulo del kernel**
-> El chip SPD de la memoria está, pero no tiene driver que lo lea.
-> Se lee cargando su driver: sudo modprobe spd5118
+> **Este equipo no lo expone**
+> El driver spd5118 está cargado y no se ha quedado con lo que contesta en esa dirección: puede que no sea un chip SPD.
 
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
@@ -755,7 +754,7 @@ SENSORES · 48 en 10 dispositivos
 **Datos que faltan:**
 
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
-- `spd` (falta un módulo del kernel): El chip SPD de la memoria está, pero no tiene driver que lo lea.
+- `spd` (este equipo no lo expone): El driver spd5118 está cargado y no se ha quedado con lo que contesta en esa dirección: puede que no sea un chip SPD.
 - `gpus.0.metrics` (esta versión no lo conoce todavía): Esta tarjeta publica telemetría en la versión 2.4, que este programa todavía no interpreta.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
