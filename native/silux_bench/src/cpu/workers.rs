@@ -2,9 +2,10 @@
 //!
 //! The units are handed out by a shared counter: whoever finishes takes the
 //! next, so a fast core does more of them than a slow one without anyone
-//! deciding it. Each thread counts its own work and its own time, and the
-//! figure is the sum of their rates. The total over the wall clock would
-//! charge every thread for the unit it has half done when time is up.
+//! deciding it. Each thread counts its own work and the processor time it
+//! had, and the figure is the sum of their rates. The total over the wall
+//! clock would charge every thread for the unit it has half done when time
+//! is up, and its own clock, for what other programs took of its CPU.
 
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -16,7 +17,7 @@ use crate::common::error::{panic_message, Error, Result};
 use crate::common::frequency::Meter;
 use crate::common::gate::{Gate, Opener};
 use crate::common::hash::Fingerprint;
-use crate::common::timer::{now_ns, Clock};
+use crate::common::timer::{now_ns, thread_cpu_ns, Clock};
 use crate::common::topology::pin_current_thread;
 use crate::cpu::frame::Frame;
 use crate::cpu::render::film::{fingerprint, pass_samples, render_unit, Layout, Unit, MAX_PASSES};
@@ -109,18 +110,24 @@ pub struct Worker {
     pub units: u64,
     pub counters: Counters,
     pub ns: u64,
+    /// The processor time the thread had over that stretch (user and
+    /// system); None where the kernel wouldn't say.
+    pub cpu_ns: Option<u64>,
     /// The frequency the thread ran at over that stretch, where it could be
     /// measured.
     pub hz: Option<f64>,
 }
 
 impl Worker {
-    /// Work per second.
+    /// Work per second of the thread's own processor time: what another
+    /// program took of its CPU meanwhile doesn't count against it, as it did
+    /// per second of the clock. Of the clock where that time isn't known.
     pub fn rate(&self) -> f64 {
-        if self.ns == 0 {
+        let ns = self.cpu_ns.filter(|&ns| ns > 0).unwrap_or(self.ns);
+        if ns == 0 {
             0.0
         } else {
-            self.counters.weight() as f64 / (self.ns as f64 / 1e9)
+            self.counters.weight() as f64 / (ns as f64 / 1e9)
         }
     }
 }
@@ -377,8 +384,12 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<Done> {
         units: 0,
         counters: Counters::default(),
         ns: 0,
+        cpu_ns: None,
         hz: None,
     };
+    // The thread's processor time when the counted stretch began, and after
+    // its last unit.
+    let (mut cpu_first, mut cpu_last) = (None, None);
     let depth = u64::from(plan.depth);
     // The turns of the claim in hand: the next one, and where it ends.
     let (mut next, mut end) = (0u64, 0u64);
@@ -393,6 +404,9 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<Done> {
         let begin = now_ns();
         if matches!(plan.stop, Stop::AfterNs(ns) if begin >= counted_from.saturating_add(ns)) {
             break;
+        }
+        if begin >= counted_from {
+            cpu_first.get_or_insert_with(thread_cpu_ns);
         }
         if next >= end {
             next = shared
@@ -440,6 +454,7 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<Done> {
             worker.units += 1;
             worker.counters.add(counters);
             last = end;
+            cpu_last = thread_cpu_ns();
         }
         let wrong = plan
             .check
@@ -482,6 +497,12 @@ fn work(shared: &Shared, index: u32, cpu: Option<usize>) -> Result<Done> {
     if let Some((begin, mark)) = first {
         worker.ns = last.saturating_sub(begin);
         worker.hz = meter.end(mark, worker.ns as f64);
+        worker.cpu_ns = match (cpu_first.flatten(), cpu_last) {
+            (Some((user, system)), Some((user_end, system_end))) => {
+                Some((user_end + system_end).saturating_sub(user + system))
+            }
+            _ => None,
+        };
     }
     Ok(Done {
         worker,
@@ -865,11 +886,37 @@ mod tests {
                 "{}",
                 worker.ns
             );
+            // And the processor time it had over that stretch: never more
+            // than the stretch, give or take the readings' microsecond.
+            let cpu_ns = worker.cpu_ns.expect("the kernel says a thread's time");
+            assert!(cpu_ns > 0 && cpu_ns <= worker.ns + 1_000_000, "{cpu_ns} {}", worker.ns);
             assert!(worker.rate() > 0.0);
         }
         assert!(
             (outcome.rate() - outcome.workers.iter().map(Worker::rate).sum::<f64>()).abs() < 1.0
         );
+    }
+
+    #[test]
+    fn a_threads_rate_is_per_second_of_its_own_processor_time() {
+        let mut worker = Worker {
+            cpu: Some(0),
+            units: 10,
+            counters: Counters::default(),
+            ns: 2_000_000_000,
+            cpu_ns: Some(1_000_000_000),
+            hz: None,
+        };
+        worker.counters.rays = 1_000;
+        let weight = worker.counters.weight() as f64;
+        // Half the stretch another program had its CPU: the same work in
+        // half the processor time is twice the rate of the clock's.
+        assert_eq!(worker.rate(), weight);
+        // Where the kernel wouldn't say, the clock's.
+        worker.cpu_ns = None;
+        assert_eq!(worker.rate(), weight / 2.0);
+        worker.cpu_ns = Some(0);
+        assert_eq!(worker.rate(), weight / 2.0);
     }
 
     /// On one thread: with more, the passes of a pixel reach the film in
