@@ -86,6 +86,10 @@ def _de_esta_maquina() -> dict[str, str]:
 
 _IPV4_PRIVADA = re.compile(
     r"\b(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b")
+# sysfs names a USB device by its bus and the ports down to it («3-1.4»
+# behind one hub): behind three hubs, its last four numbers read like an
+# address. What comes before the match says it's a device's name.
+_USB_DEVICE_BEFORE = re.compile(r'(?:^|[/\s"])\d{1,3}-(?:\d{1,3}\.)*$')
 _MAC = re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])")
 _IPV6_TEXTO = re.compile(r"(?<![0-9A-Za-z:.])(?:fe80|[23][0-9a-f]{3}):[0-9a-f:]*[0-9a-f](?![0-9A-Za-z:])", re.I)
 _IPV6_HEXA = re.compile(r"\b(?:fe80[0-9a-f]{28}|[23][0-9a-f]{31})\b")
@@ -127,6 +131,8 @@ def _en_el_texto(texto: str, de_aviso: tuple[str, ...] = ()) -> list[tuple[int, 
     hallazgos = []
     for m in _IPV4_PRIVADA.finditer(texto):
         if m.group() in _SUSTITUTOS:
+            continue
+        if _USB_DEVICE_BEFORE.search(texto[max(0, m.start() - 40):m.start()]):
             continue
         if not any(r.match(m.group()) for r in RANGOS_DE_DOCUMENTACION):
             hallazgos.append((linea(m.start()), "una dirección IPv4 privada"))

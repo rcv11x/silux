@@ -58,6 +58,19 @@ class TestLoQueNoEsDeDocumentacion(unittest.TestCase):
     def test_ipv6_global_que_no_es_de_documentacion(self):
         self.assertTrue(_que(GLOBAL))
 
+    def test_a_usb_device_s_name_is_no_address(self):
+        """A hub inside a hub inside a hub: sysfs names the device by bus 3
+        and ports 10, 2, 1 and 4, which reads like an address (a dump of
+        18 December 2026 had it)."""
+        ports = "10.2." + "1.4"
+        usb = "3-" + ports
+        self.assertEqual(_que(f'"/sys/devices/pci0000:80/0000:80:14.0/usb3/{usb}/power",'), [])
+        self.assertEqual(_que(f"link {usb}:1.0 -> ../../{usb}/{usb}:1.0"), [])
+        self.assertEqual(_que(f"1-1.{ports}/ep_00"), [])
+        # An address after a dash that isn't a device's name still is one.
+        self.assertTrue(_que(f"vlan5-{ports}"))
+        self.assertTrue(_que(f"ip {ports}"))
+
     def test_la_mitad_de_un_identificador_tambien(self):
         """El caso real: dos grupos del identificador y el resto a ceros."""
         self.assertTrue(_que(MEDIA))
