@@ -131,6 +131,24 @@ told by what it publishes (its `subsystem` link, `idVendor`, `driver`,
 `class`), never by the shape of its folder's name: an I2C device «10-0050»
 looks like a USB one «6-8.1».
 
+**The cases first.** Before writing any logic that classifies or decides
+something about the hardware, write the list of cases it can meet and what
+it does with each one. At least:
+- Kind of machine: desktop, laptop, mini PC, server (several sockets),
+  virtual machine or container, handheld console (Steam Deck), odd boards.
+- Mixtures: if the rule says «all» or «none», what happens when there is
+  some of both (soldered memory + SODIMM, iGPU + dedicated card, several
+  graphics cards, P/E/LP-E cores, NVMe + SATA + USB disks, several sockets).
+- Old hardware, and new hardware we don't know.
+- Without permissions, with data missing or with filler values.
+- Uncommon distributions and kernels (no systemd, NixOS, hand-built
+  kernels).
+
+Each case on that list has its test, or the reason it doesn't apply. Look in
+the dumps for the ones the change touches and name them. The list goes in
+the commit or in the branch's document, and the Opus reviewer checks it: a
+missing case is a blocking fault.
+
 **Language.** The interface is in Spanish and English: 3053 keys,
 none untranslated. All text goes through `_()` with symbolic keys
 (`cpu.card.clocks`); never in a module constant, and `_` is never a
@@ -160,15 +178,15 @@ anything else that isn't public.
 
 **Commits.** Conventional Commits, in English: `type(area): short lowercase
 description`, a body only for the why. One logical change per commit, with
-its test; what only moves code goes in its own. A commit written with an AI
-assistant ends with that assistant's `Co-Authored-By` line.
+its test; what only moves code goes in its own. No `Co-Authored-By` line:
+how Silux is made, AI included, is said in the README.
 
 **Review.** A change to keys (sensors' or any other kept by key,
 `tests/fixtures/sensor_keys.json`), to what the settings save, to the
 privileged helper or to the report's format gets, before its commit, a
 review by one fresh Opus agent that hasn't seen the work: given the diff and
-the task, it looks for bugs and for cases that break other machines. What
-it found goes to the author.
+the task, it looks for bugs and for cases that break other machines, and
+checks the change's list of cases (above). What it found goes to the author.
 
 **Versions.** Rolling release: the version is the publishing date,
 `YYYY.M.D`, and a same-day correction takes a fourth number. The
