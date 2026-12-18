@@ -144,8 +144,10 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(style.bold(style.accent(f"├─ {_('nav.caches')}")))
         for cache in cpu_type.caches:
             detail = render.cache_summary(cache)
-            extra = _("cli.dump.cacheline").format(line=cache.line_bytes,
-                                                   threads=cache.shared_by)
+            extra = (_("cli.dump.cacheline").format(line=cache.line_bytes,
+                                                    threads=cache.shared_by)
+                     if cache.shared_by else
+                     _("cli.dump.cacheline.alone").format(line=cache.line_bytes))
             lines.append(_row(style, render.cache_label(cache), f"{detail}   {style.dim(extra)}"))
         lines.append("")
         lines.sections = ("cpu",)

@@ -129,8 +129,8 @@ Core Ultra 5 (Arrow Lake-H) · BGA (soldado) · TSMC N3B · x86_64
 
 #### Jerarquía de caché
 
-- L1 datos: 4 × 48 KiB, 12 vías línea 64 B · 2 hilos
-- L1 instr.: 4 × 64 KiB, 16 vías línea 64 B · 2 hilos
+- L1 datos: 4 × 48 KiB, 12 vías línea 64 B
+- L1 instr.: 4 × 64 KiB, 16 vías línea 64 B
 - L2: 4 × 3 MiB, 12 vías línea 64 B · 1 hilo
 - L3: 18 MiB, 12 vías línea 64 B · 12 hilos
 
@@ -179,8 +179,8 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 
 #### Jerarquía de caché
 
-- L1 datos: 8 × 32 KiB, 8 vías línea 64 B · 2 hilos
-- L1 instr.: 8 × 64 KiB, 8 vías línea 64 B · 2 hilos
+- L1 datos: 8 × 32 KiB, 8 vías línea 64 B
+- L1 instr.: 8 × 64 KiB, 8 vías línea 64 B
 - L2: 2 × 4 MiB, 16 vías línea 64 B · 4 hilos
 - L3: 18 MiB, 12 vías línea 64 B · 12 hilos
 
@@ -257,11 +257,11 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 | NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
 |---|---|---|---|---|---|---|---|
-| L1 datos P | 48 KiB | 4 | 192 KiB | 12 | 64 B | 64 | 2 hilos |
-| L1 datos E | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
+| L1 datos P | 48 KiB | 4 | 192 KiB | 12 | 64 B | 64 | — |
+| L1 datos E | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | — |
 | L1 datos LP-E | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 1 hilo |
-| L1 instr. P | 64 KiB | 4 | 256 KiB | 16 | 64 B | 64 | 2 hilos |
-| L1 instr. E | 64 KiB | 8 | 512 KiB | 8 | 64 B | 128 | 2 hilos |
+| L1 instr. P | 64 KiB | 4 | 256 KiB | 16 | 64 B | 64 | — |
+| L1 instr. E | 64 KiB | 8 | 512 KiB | 8 | 64 B | 128 | — |
 | L1 instr. LP-E | 64 KiB | 2 | 128 KiB | 8 | 64 B | 128 | 1 hilo |
 | L2 P | 3 MiB | 4 | 12 MiB | 12 | 64 B | 4096 | 1 hilo |
 | L2 E | 4 MiB | 2 | 8 MiB | 16 | 64 B | 4096 | 4 hilos |

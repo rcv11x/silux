@@ -106,7 +106,9 @@ class Cache:
     line_bytes: Optional[int] = None
     sets: Optional[int] = None
     instances: int = 1              # how many there are for this core type
-    shared_by: int = 1              # logical CPUs sharing each instance
+    # Logical CPUs sharing each instance; None where the kernel's sharing
+    # can't be (an L1 or L2 across core types), and then no instance_cpus.
+    shared_by: Optional[int] = 1
     # Which logical CPUs share each instance. It lets the hierarchy map be
     # drawn: without it only how many is known, not which.
     instance_cpus: tuple[tuple[int, ...], ...] = ()

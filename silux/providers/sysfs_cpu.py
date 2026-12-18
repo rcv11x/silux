@@ -277,8 +277,17 @@ class SysfsTopology(Provider):
                 seen.setdefault(key, set()).add(shared)
 
         caches = []
+        own = set(cpus)
         for (level, kind, size, ways, line, sets), shared_sets in seen.items():
             groups = sorted((tuple(sorted(g)) for g in shared_sets), key=lambda g: g[0])
+            # An L1 or L2 belongs to a core or a module, which is of one type:
+            # a hand-built 6.18 had a 225H's P core share its L1 with an E
+            # core. What it says is shared isn't, and how much is unknown.
+            if level <= 2 and any(not own.issuperset(g) for g in groups):
+                caches.append(Cache(level=level, kind=kind, size_bytes=size, ways=ways,
+                                    line_bytes=line, sets=sets, instances=len(groups),
+                                    shared_by=None))
+                continue
             caches.append(Cache(
                 level=level,
                 kind=kind,

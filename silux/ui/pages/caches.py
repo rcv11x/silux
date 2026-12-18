@@ -245,7 +245,8 @@ class CachesPage(ScrollPage):
                 f"{cache.line_bytes} B" if cache.line_bytes else render.DASH,
                 str(cache.sets or render.DASH),
                 _("caches.shared.one" if cache.shared_by == 1
-                  else "caches.shared.many").format(n=cache.shared_by),
+                  else "caches.shared.many").format(n=cache.shared_by)
+                if cache.shared_by else render.DASH,
             ] + latencia(level, kind)
             for (level, kind, key, _tam), cache in grouped.items()
         ]
