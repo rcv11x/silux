@@ -26,7 +26,9 @@ class TestRellenosDeLaBios(unittest.TestCase):
                        # Lenovo's board version on its IdeaPads.
                        "Not Defined",
                        # AMI's, without its «r», on an ASUS P5SD2-VM's chassis.
-                       "Chassis Manufacture"):
+                       "Chassis Manufacture",
+                       # The SKU's: Phoenix's on a Samsung 300E, and the field's name.
+                       "System SKUNumber", "SKU"):
             with self.subTest(valor=basura):
                 self.assertIsNone(clean_dmi(basura))
 
@@ -48,6 +50,18 @@ class TestRellenosDeLaBios(unittest.TestCase):
             window.select_section("Placa base")
             texts = pantalla.textos_de(window.stack.currentWidget())
         self.assertFalse([t for t in texts if "X.0x" in t])
+
+    def test_a_filler_sku_is_not_on_the_board_page(self):
+        # A Samsung 300E: Phoenix's «System SKUNumber» as its SKU.
+        from tests import pantalla, qt
+        from tests.test_equipos import EQUIPOS, foto
+        qt.app()
+        snapshot = foto(EQUIPOS / "i3-2350m")[0]
+        self.assertIsNone(snapshot.board.system_sku)
+        with pantalla.Ventana(snapshot) as window:
+            window.select_section("Placa base")
+            texts = pantalla.textos_de(window.stack.currentWidget())
+        self.assertFalse([t for t in texts if "SKUNumber" in t])
 
     def test_vacio_y_nulo(self):
         self.assertIsNone(clean_dmi(""))

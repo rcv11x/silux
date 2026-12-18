@@ -1249,6 +1249,8 @@ DMI_PLACEHOLDERS = frozenset({
     # The template's own field names, left as their values.
     "base board product name", "base board version", "base board manufacturer",
     "type2 - board product name", "type2 - board version", "type2 - board vendor name",
+    # The SKU's: Phoenix's «System SKUNumber» (a Samsung 300E) and «SKU».
+    "system skunumber", "sku",
     # HP's, in the system version of its consumer laptops.
     "type1productconfigid",
 })
