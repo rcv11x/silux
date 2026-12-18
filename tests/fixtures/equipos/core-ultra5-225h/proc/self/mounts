@@ -1,0 +1,5 @@
+/dev/mapper/nvme0n1p3_crypt / btrfs rw,lazytime,relatime,compress=zstd:3,ssd,discard=async,space_cache=v2,commit=120,subvolid=268,subvol=/@rootfs 0 0
+/dev/mapper/nvme0n1p3_crypt /media/unidad2 btrfs rw,lazytime,relatime,compress=zstd:3,ssd,discard=async,space_cache=v2,commit=120,subvolid=260,subvol=/@swap 0 0
+/dev/nvme0n1p2 /boot ext4 rw,sync,nosuid,nodev,noexec,noatime,nodiratime 0 0
+/dev/nvme0n1p1 /boot/efi vfat rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=ascii,shortname=mixed,utf8,errors=remount-ro 0 0
+/dev/mapper/luks-00000000-0000-0000-0000-000000000000 /media/unidad1 xfs rw,nosuid,nodev,relatime,inode64,logbufs=8,logbsize=32k,noquota 0 0
