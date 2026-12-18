@@ -42,7 +42,7 @@ import tempfile
 import time
 from typing import Optional
 
-from . import privacidad, spd, sysroot
+from . import container, privacidad, spd, sysroot
 from .providers.storage import PROC_MOUNTS, UDEV_DATA, UDEV_KEYS, device_mounts, usage
 from .providers.sysfs_cpu import FREQUENCY_SOURCES
 
@@ -401,6 +401,10 @@ RECORDED_ELSEWHERE = frozenset({"/etc/ld.so.cache"})
 # Silux shows of them leaves those out; raw, they never go into a dump.
 NEVER_COPIED = ("/sys/firmware/dmi/tables/", "/sys/firmware/dmi/entries/",
                 "/sys/firmware/acpi/tables/")
+# Files Silux looks at only for being there, whose content says who uses the
+# machine: Podman's mark holds the container's name, id and image. A dump
+# keeps them, empty, so that they are still there.
+ONLY_THERE = frozenset(mark for mark, _manager in container.MARKS)
 
 
 def never_copied(path: str) -> bool:
@@ -757,6 +761,9 @@ class _Copy:
         if inside.exists():
             return
         inside.parent.mkdir(parents=True, exist_ok=True)
+        if real_path in ONLY_THERE:
+            inside.write_bytes(b"")
+            return
         try:
             if os.path.basename(real_path) == "eeprom":
                 # An SPD chip may read only page by page: what read goes, up

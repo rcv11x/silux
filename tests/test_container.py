@@ -50,6 +50,28 @@ class TestWhichContainer(unittest.TestCase):
         with machine({"/proc/vz/veinfo": "", "/proc/bc/0/resources": ""}):
             self.assertIsNone(container.kind())
 
+    def test_a_flatpak_sandbox_is_one(self):
+        """Its kernel is the host's too: nothing can be loaded from there."""
+        with machine({"/run/host/container-manager": "flatpak\n"}):
+            self.assertEqual(container.kind(), "flatpak")
+
+    def test_the_managers_name_before_the_containers_own(self):
+        """systemd's order: what the manager writes goes first."""
+        with machine({"/run/host/container-manager": "systemd-nspawn\n",
+                      "/run/systemd/container": "lxc\n"}):
+            self.assertEqual(container.kind(), "systemd-nspawn")
+
+    def test_lxc_without_systemd_by_its_pid_namespace(self):
+        """An Alpine LXC writes nothing: its PID namespace isn't the
+        machine's first one, as systemd's last resort reads it."""
+        for namespace, kind in (("pid:[4026532573]", "container-other"),
+                                (container.FIRST_PID_NAMESPACE, None)):
+            with self.subTest(namespace=namespace), machine({"/proc/cpuinfo": ""}):
+                link = pathlib.Path(sysroot.path(container.PID_NAMESPACE))
+                link.parent.mkdir(parents=True)
+                link.symlink_to(namespace)
+                self.assertEqual(container.kind(), kind)
+
     def test_a_machine_of_its_own(self):
         with machine({"/proc/cpuinfo": ""}):
             self.assertIsNone(container.kind())
@@ -87,6 +109,40 @@ class TestWhichContainer(unittest.TestCase):
                 mock.patch("builtins.open", noting):
             self.assertEqual(container.kind(), "podman")
         self.assertFalse([p for p in opened if p.endswith(".containerenv")])
+
+
+class TestInADump(unittest.TestCase):
+    """What the dumper keeps of a container, as it keeps any file Silux
+    looks at: the manager's name as it is, Podman's mark empty."""
+
+    def test_the_mark_goes_empty_and_the_name_as_it_is(self):
+        from silux import volcado
+
+        files = {"/run/.containerenv": 'engine="podman"\nname="mine"\nid="0123"\n',
+                 "/run/systemd/container": "lxc\n"}
+        dumped = {}
+        for path, text in files.items():
+            with machine({path: text}), volcado._noting() as (read_paths, _listed, checked), \
+                    tempfile.TemporaryDirectory() as target:
+                container.kind()
+                self.assertIn(path, read_paths | checked)
+                volcado._Copy(pathlib.Path(target)).copy_file(path)
+                dumped[path] = (pathlib.Path(target) / path.lstrip("/")).read_text()
+        self.assertEqual(dumped, {"/run/.containerenv": "", "/run/systemd/container": "lxc\n"})
+
+    def test_the_privacy_checker_stops_a_mark_with_something_in_it(self):
+        from tests.test_comprobar_privacidad import _comprobador
+
+        checker = _comprobador()
+        with tempfile.TemporaryDirectory() as folder:
+            mark = pathlib.Path(folder) / ".containerenv"
+            relative = "tests/fixtures/equipos/a/run/.containerenv"
+            mark.write_text('name="mine"\n')
+            found = checker._en_un_volcado(mark, relative)
+            mark.write_text("")
+            clean = checker._en_un_volcado(mark, relative)
+        self.assertTrue(found)
+        self.assertEqual(clean, [])
 
 
 class TestTheSpdsAnswer(unittest.TestCase):

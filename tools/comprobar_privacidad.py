@@ -214,6 +214,11 @@ def _en_un_volcado(ruta: pathlib.Path, relativa: str) -> list[str]:
                 for line in _read(ruta).splitlines() if line.strip()}
         if others := sorted(key for key in keys if not UDEV_MEMORY_KEYS.fullmatch(key)):
             return [f"un registro de udev del firmware con {', '.join(others)}"]
+    from silux.volcado import ONLY_THERE
+
+    if "/" + relativa.split("/", 4)[-1] in ONLY_THERE and ruta.stat().st_size:
+        # Podman's mark names the container, its id and its image.
+        return [f"una marca de contenedor ({nombre}) con contenido"]
     return []
 
 

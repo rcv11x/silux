@@ -13,20 +13,27 @@ Left out on purpose:
 
 from __future__ import annotations
 
+import os
 import pathlib
 from typing import Optional
 
 from . import sysroot
 
-# What systemd writes for the container's own processes: its manager's name
-# («lxc», «systemd-nspawn», «docker», «podman»…), by the container's systemd
-# from its `container=`, or by systemd-nspawn for any init.
-NAMED_BY = ("/run/systemd/container", "/run/host/container-manager")
+# What a container's processes are told, in systemd's order: the manager's
+# name («systemd-nspawn», «flatpak»…) its manager writes whatever the init,
+# and the one the container's own systemd writes from its `container=`
+# («lxc», «docker», «podman»…).
+NAMED_BY = ("/run/host/container-manager", "/run/systemd/container")
 # The marks Podman and Docker leave, looked at for being there and never
 # opened: Podman's holds the container's name and id.
 MARKS = (("/run/.containerenv", "podman"), ("/.dockerenv", "docker"))
 # OpenVZ: its own folder in /proc, without the one its host has.
 OPENVZ = ("/proc/vz", "/proc/bc")
+# systemd's last resort: a PID namespace that isn't the machine's first one,
+# whose inode the kernel fixes (PROC_PID_INIT_INO, include/linux/proc_ns.h).
+# It takes an LXC without systemd inside, and any sandbox of its own.
+PID_NAMESPACE = "/proc/self/ns/pid"
+FIRST_PID_NAMESPACE = "pid:[4026531836]"
 
 
 def kind() -> Optional[str]:
@@ -42,7 +49,14 @@ def kind() -> Optional[str]:
             continue
         if said:
             return said
-    return next((manager for mark, manager in MARKS if _there(mark)), None)
+    if marked := next((manager for mark, manager in MARKS if _there(mark)), None):
+        return marked
+    try:
+        namespace = os.readlink(sysroot.path(PID_NAMESPACE))
+    except OSError:
+        return None
+    # As systemd names a container it can't tell the manager of.
+    return "container-other" if namespace != FIRST_PID_NAMESPACE else None
 
 
 def inside() -> bool:
