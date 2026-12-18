@@ -98,8 +98,12 @@ class TestTheName(unittest.TestCase):
             versions = {clean_dmi(board.bios_version), clean_dmi(board.version),
                         clean_dmi(board.system_version) if board.system_version
                         and board.system_version == board.bios_version else None} - {None}
+            # A mini PC whose firmware says «Default string» everywhere has
+            # no name to give, and none is made up.
+            named = any(clean_dmi(v) for v in (board.name, board.vendor, board.system_name,
+                                               board.system_vendor))
             with self.subTest(folder.name, title=title):
-                self.assertTrue(title)
+                self.assertEqual(bool(title), named)
                 for version in versions:
                     self.assertNotIn(version, title.split())
 

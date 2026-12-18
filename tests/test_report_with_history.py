@@ -7,7 +7,6 @@ Spanish left in them, and for what a pen drive's mount carries.
 """
 
 import dataclasses
-import re
 import unittest
 
 from silux import cputest, disktest, i18n, memtest
@@ -16,8 +15,7 @@ from tests.per_dump import per_dump
 from tests.test_disktest import recorded as disk_run
 from tests.test_equipos import shared_snapshot
 from tests.test_memtest import recorded as memory_run
-
-SPANISH = re.compile(r"[áéíóúñ¿¡]", re.I)
+from tests.test_report_language import spanish_lines
 OWNER, LABEL = "lucia", "VIAJE 2026"
 
 
@@ -55,8 +53,9 @@ class TestTheReportWithHistory(unittest.TestCase):
     def _in_english(self, folder):
         from silux.ui import full_report
 
-        text = full_report.build(shared_snapshot(folder), anonymous=True)
-        self.assertEqual([line for line in text.splitlines() if SPANISH.search(line)], [])
+        snapshot = shared_snapshot(folder)
+        text = full_report.build(snapshot, anonymous=True)
+        self.assertEqual(spanish_lines(text, snapshot), [])
         for title in ("## Memory test", "## Disk test"):
             self.assertIn(title, text)
         # The processor test on record, on the Performance page.

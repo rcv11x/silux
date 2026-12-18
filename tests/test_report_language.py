@@ -15,6 +15,16 @@ from tests.test_equipos import shared_snapshot
 SPANISH = re.compile(r"[áéíóúñ¿¡]", re.I)
 
 
+def spanish_lines(text: str, snapshot) -> list[str]:
+    """The report's lines with a Spanish letter, leaving out the processor's
+    codename: a name its table gives as it is («Barceló», libcpuid's), not
+    text of Silux's."""
+    names = {t.codename for t in snapshot.cpu.types if t.codename}
+    for name in names:
+        text = text.replace(name, "")
+    return [line for line in text.splitlines() if SPANISH.search(line)]
+
+
 class TestInEnglish(unittest.TestCase):
 
     @classmethod
@@ -31,9 +41,9 @@ class TestInEnglish(unittest.TestCase):
     def _no_spanish_in_its_report(self, folder):
         from silux.ui import full_report
 
-        text = full_report.build(shared_snapshot(folder), anonymous=True)
-        lines = [line for line in text.splitlines() if SPANISH.search(line)]
-        self.assertEqual(lines, [])
+        snapshot = shared_snapshot(folder)
+        text = full_report.build(snapshot, anonymous=True)
+        self.assertEqual(spanish_lines(text, snapshot), [])
         self.assertNotIn("Informe de Silux", text)
         self.assertNotIn("?", text.split("\n## ")[0])
 

@@ -128,7 +128,12 @@ FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True, "i5-10400-r
           "ryzen7-8700g": True,
           # Measures: 47 to 52 °C over its report's 83 samples, with the
           # cores at the same.
-          "core2-t5550": False}
+          "core2-t5550": False,
+          # Measures: its four zones went from 33.8 to 74.8 °C over its
+          # report's 895 samples, with the embedded controller's probes.
+          "ryzen-ai-max-395": False,
+          # 16.8 °C, the desktops' fixed value, with Tctl at 42.5.
+          "ryzen5-5600g-rx5500xt": True}
 
 
 class TestLasZonasQueNoMiden(unittest.TestCase):
