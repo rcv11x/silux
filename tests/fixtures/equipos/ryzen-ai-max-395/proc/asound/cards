@@ -1,0 +1,6 @@
+ 0 [Generic        ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xb0508000 irq 190
+ 1 [Gamin          ]: USB-Audio - CORSAIR HS70 Pro Wireless Gamin
+                      Corsair CORSAIR HS70 Pro Wireless Gamin at usb-0000:c3:00.4-1.1.4, full speed
+ 2 [Generic_1      ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xb0500000 irq 191
