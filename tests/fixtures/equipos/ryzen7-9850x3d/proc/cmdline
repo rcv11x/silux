@@ -1,0 +1,1 @@
+BOOT_IMAGE=(hd1,gpt2)/vmlinuz-7.3.9-300.fc45.x86_64 root=… ro rootflags=subvol=root rhgb quiet rd.driver.blacklist=nouveau,nova_core modprobe.blacklist=nouveau,nova_core nvidia-drm.modeset=1 nvidia-drm.fbdev=1

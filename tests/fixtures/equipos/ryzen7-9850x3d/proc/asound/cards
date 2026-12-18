@@ -1,0 +1,8 @@
+ 0 [Lite           ]: USB-Audio - E30 II Lite
+                      Topping E30 II Lite at usb-0000:14:00.0-8, high speed
+ 1 [NVidia         ]: HDA-Intel - HDA NVidia
+                      HDA NVidia at 0xde080000 irq 200
+ 2 [Generic        ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xdf100000 irq 201
+ 3 [Wave3          ]: USB-Audio - Elgato Wave:3
+                      Elgato Systems Elgato Wave:3 at usb-0000:14:00.0-9, full speed
