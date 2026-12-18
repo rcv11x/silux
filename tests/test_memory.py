@@ -1004,16 +1004,21 @@ class TestSinSpdNoSeCulpaALaPlaca(unittest.TestCase):
     def test_el_proveedor_distingue_driver_de_placa(self):
         from unittest import mock
         from silux.i18n import _
-        from silux.model import Need
+        from silux.model import MemoryModule, Need
         from silux.providers.spd_modules import SpdModules
 
         proveedor = SpdModules()
         from silux import spd
+        # Memory in DIMMs, as systemd publishes it, and no chips of this
+        # machine's: the runner's own must not decide.
+        dimm = MemoryModule(populated=True, form_factor=0x09, locator="DIMM_A1")
         for causa, need in ((spd.CAUSE_NO_DRIVER, Need.DRIVER), (spd.CAUSE_NO_BUS, Need.HARDWARE),
                             (spd.CAUSE_NO_SMBUS, Need.HARDWARE)):
             with self.subTest(causa=causa), \
                     mock.patch.object(SpdModules, "available", return_value=False), \
-                    mock.patch("silux.spd.unreadable_cause", return_value=causa):
+                    mock.patch("silux.spd.unreadable_cause", return_value=causa), \
+                    mock.patch("silux.spd.spd_chips", return_value=[]), \
+                    mock.patch("silux.spd.udev_modules", return_value=[dimm]):
                 razon = proveedor.unavailable_reason()
                 self.assertIs(razon[1], need)
                 self.assertEqual(razon[2], _(spd.CAUSES[causa][0]))

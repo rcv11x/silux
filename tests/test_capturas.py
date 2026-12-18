@@ -132,11 +132,15 @@ class TestConsejoDelSpd(unittest.TestCase):
     def test_menciona_las_tres_generaciones(self):
         """A una placa X79 se le proponían solo los módulos de DDR4 y DDR5."""
         from silux import spd
-        # A chip registered without its driver nor a name: any generation.
+        from silux.model import MemoryModule
+        # A chip registered without its driver nor a name: any generation,
+        # on a board whose memory systemd says is in DIMMs.
+        dimm = MemoryModule(populated=True, form_factor=0x09, locator="DIMM_A1")
         with mock.patch.object(spd, "_has_smbus_controller", return_value=True), \
              mock.patch.multiple(spd, memory_buses=lambda: ["0"],
                                  spd_chips=lambda buses=None: [spd.pathlib.Path("/nonexistent/0-0050")],
-                                 has_driver=lambda chip: False):
+                                 has_driver=lambda chip: False,
+                                 udev_modules=lambda: [dimm]):
             _, consejo = spd.diagnosis()
         for modulo in ("spd5118", "ee1004", "at24"):
             self.assertIn(modulo, consejo)

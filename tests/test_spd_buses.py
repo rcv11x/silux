@@ -31,6 +31,13 @@ class _Tree:
         for address, pci_class in ((SMBUS, "0x0c0500"), (DESIGNWARE, "0x0c8000"), (GPU, "0x030000")):
             (self.pci / address).mkdir()
             (self.pci / address / "class").write_text(pci_class)
+        # What systemd publishes of a desktop's memory, two DIMMs: whether a
+        # driver is offered depends on it, and the runner's own must not count.
+        self.udev = root / "dmi"
+        self.udev.write_text("E:MEMORY_DEVICE_0_FORM_FACTOR=DIMM\n"
+                             "E:MEMORY_DEVICE_0_LOCATOR=DIMM_A1\n"
+                             "E:MEMORY_DEVICE_1_FORM_FACTOR=DIMM\n"
+                             "E:MEMORY_DEVICE_1_LOCATOR=DIMM_B1\n", encoding="utf-8")
 
     def bus(self, number: int, parent: str) -> None:
         folder = self.devices / "pci0000:00" / parent / f"i2c-{number}"
@@ -51,7 +58,7 @@ class _Tree:
 
     def patches(self):
         return mock.patch.multiple(spd, SYS_I2C=self.i2c, SYS_PCI=self.pci,
-                                   SYS_MODULE=self.modules)
+                                   SYS_MODULE=self.modules, UDEV_DMI=str(self.udev))
 
 
 class TestWhichBusLeadsToMemory(unittest.TestCase):
@@ -140,8 +147,9 @@ class TestAChipWaitingForItsDriver(unittest.TestCase):
 
     def _snapshot(self):
         from silux.collector import Collector
+        from silux.providers.privileged_memory import PrivilegedMemory
         from tests.interval import second_snapshot
-        from tests.test_nada_en_bruto import _con_permisos
+        from tests.test_cpu_package import _Helper
         from tests.test_smbios import _end, _memory_array, _memory_device
 
         with volcado.mounted(EQUIPOS / "i5-10400") as raiz:
@@ -149,11 +157,17 @@ class TestAChipWaitingForItsDriver(unittest.TestCase):
             sysroot.forget()
             recolector = Collector()
             try:
-                f = second_snapshot(recolector)
+                # The permissions given: the firmware's table, two DIMMs, is
+                # read in the same sample, so the SPD's note knows the memory
+                # is in modules (the dump has no udev record to say it).
+                provider = next(p for p in recolector.providers
+                                if isinstance(p, PrivilegedMemory))
+                provider.client = _Helper(_memory_array() + _memory_device()
+                                          + _memory_device() + _end())
+                provider.requested = True
+                return second_snapshot(recolector)
             finally:
                 recolector.close()
-        # And the permissions given: the firmware's table is read.
-        return _con_permisos(f, _memory_array() + _memory_device() + _memory_device() + _end())
 
     def test_the_note_names_the_driver(self):
         nota = next(n for n in self._snapshot().notes if n.path == "spd")
