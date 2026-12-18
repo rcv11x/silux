@@ -116,8 +116,10 @@ class CacheMap(QWidget):
 
         Each block with its size, the short one if the size doesn't fit. A
         row whose blocks can't all hold theirs is labelled once per run of
-        adjacent blocks («4 × 32K»), on a pill over them. A run too narrow
-        for even «32K» is left to the tooltip.
+        adjacent blocks («4 × 32K»), on a pill over them. Where a run is too
+        narrow for even «32K» (an Arrow Lake-S's P cores, two CPUs between
+        E cores out of 24), the row is labelled once over all its blocks
+        («8 × 48K»); narrower still, the tooltip says it.
         """
         rows: dict[int, list[tuple[QRectF, tuple]]] = {}
         for index, inner, instance in self.blocks():
@@ -130,13 +132,25 @@ class CacheMap(QWidget):
                 found += [(index, inner, text, font, False)
                           for (inner, _instance), (text, font) in zip(blocks, each)]
                 continue
-            for run in self._runs(blocks):
+            runs = self._runs(blocks)
+            labels = []
+            for run in runs:
                 area = QRectF(run[0][0].left(), run[0][0].top(),
                               run[-1][0].right() - run[0][0].left(), run[0][0].height())
                 short = run[0][1][2]
                 if fitting := self._fitting(area.width() - 2 * self.PILL_PAD,
                                             render.cache_blocks_short(len(run), short), short):
-                    found.append((index, area, fitting[0], fitting[1], True))
+                    labels.append((index, area, fitting[0], fitting[1], True))
+            if len(labels) == len(runs):
+                found += labels
+                continue
+            ordered = sorted(blocks, key=lambda b: b[0].left())
+            area = QRectF(ordered[0][0].left(), ordered[0][0].top(),
+                          ordered[-1][0].right() - ordered[0][0].left(), ordered[0][0].height())
+            short = ordered[0][1][2]
+            if fitting := self._fitting(area.width() - 2 * self.PILL_PAD,
+                                        render.cache_blocks_short(len(blocks), short), short):
+                found.append((index, area, fitting[0], fitting[1], True))
         return found
 
     @staticmethod
