@@ -1513,6 +1513,11 @@ class MainWindow(QMainWindow):
             from . import full_report
 
             self._report_missing = len(snapshot.permission_notes)
+            if dialog.sent_without and not snapshot.privileged.connected:
+                # Offered when sending and declined: what the report says
+                # of the permissions it lacks (`report._asked`).
+                snapshot = dataclasses.replace(snapshot, privileged=dataclasses.replace(
+                    snapshot.privileged, asked="sent without"))
             dialog.set_report(full_report.build(self.for_the_report(snapshot), anonymous=True,
                                                 inside_app=True, tracker=self._tracker),
                               self._report_missing)

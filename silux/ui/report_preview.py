@@ -140,6 +140,8 @@ class ReportPreviewDialog(QDialog):
         self._missing = 0
         self._connected = False
         self._send_after_permissions = False
+        # «Enviar sin ellos» chosen: the report says so (`report._asked`).
+        self.sent_without = False
         # When a failed one may be sent again (`set_upload_failed`), and what
         # turns «Reintentar» on then.
         self._retry_from: Optional[float] = 0.0
@@ -184,6 +186,8 @@ class ReportPreviewDialog(QDialog):
             choice = self._choose_permissions()
             if choice is None:
                 return
+            # The last choice, not the first: what was chosen this time.
+            self.sent_without = choice == 1
             if choice == 0:
                 self._send_after_permissions = True
                 self.upload_line.setText(_("report.upload.permissions.waiting"))

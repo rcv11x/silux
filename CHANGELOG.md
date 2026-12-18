@@ -26,6 +26,7 @@ que hace falta.
 - Prueba de CPU: cada resultado guarda la versión del motor que lo midió. Si una versión de Silux cambia la velocidad del motor, los resultados de antes y de después no se mezclan, y los que ya tenías conservan su puntuación
 - Prueba de CPU: lo que gasta la propia ventana de Silux ya no cuenta como «otros programas». En un equipo de pocos hilos podía bastar para dejar la prueba fuera de la comparación. Si se nota, el resultado dice cuánto es
 - Pruebas de CPU, memoria y disco: orden por dentro, en el código que mide. No cambia nada a la vista, y los resultados se comparan con los que ya tenías
+- Informe: si se hizo sin permisos de administrador y algún dato los necesitaba, dice por qué no los tiene: no se pidieron, se canceló la ventana de la contraseña, no había agente de polkit, el ayudante falló o se eligió «Enviar sin ellos»
 
 ### 🐛 Arreglos
 
@@ -41,6 +42,7 @@ que hace falta.
 - Almacenamiento: un disco USB cuyo puente reparte el nombre entre fabricante y modelo sale con su nombre entero («EMTEC X150 240GB»), sin inventar un fabricante
 - Sensores: ya no propone cargar el driver de un chip Super I/O cuando los ventiladores del equipo ya los lee el firmware del fabricante (Framework, Dell, HP, ThinkPad, System76)
 - Sensores: los de System76 salen con el nombre del equipo, y los de WMI de Dell como «Sensores WMI de Dell», no con el nombre de su driver
+- Informe: en un equipo en el que Silux no encuentra pkexec, la línea «Permisos» ya no dice que ningún dato los necesita, sino cuántos faltan
 
 ## 2026.12.17 «Thompson» (2026-12-17)
 

@@ -248,6 +248,18 @@ class HelperNoAgent(HelperUnavailable):
     password (a bare window manager: Hyprland, Sway, i3…)."""
 
 
+def asked_code(exc: HelperError) -> str:
+    """How a failed request for permissions ended, as the report codes it
+    (`model.ASKED`): fixed words, never what pkexec or the helper wrote."""
+    if isinstance(exc, HelperNoAgent):
+        return "no agent"
+    if isinstance(exc, HelperDenied):
+        return "denied"
+    if isinstance(exc, HelperDied):
+        return "helper died"
+    return "failed"
+
+
 # What pkexec writes then, in English whatever the locale, with exit code 127:
 # the same as a refusal, so its words are what tell them apart.
 NO_AGENT = "No authentication agent found"
@@ -285,6 +297,9 @@ class PrivilegedClient:
     # The installed helper that ran and died without answering, by its file's
     # identity: reinstalling replaces the file, and with it this.
     _broken: Optional[tuple] = None
+    # How the last request for permissions ended (`model.ASKED`); each client
+    # sets its own in `__init__`.
+    asked: Optional[str] = None
 
     def __init__(self) -> None:
         self._process: Optional[subprocess.Popen] = None
@@ -299,6 +314,10 @@ class PrivilegedClient:
         # One password window per request: once it has failed, whatever the
         # reason, no other one opens until the user asks again.
         self._failure: Optional[HelperError] = None
+        # How the last request for permissions ended (`model.ASKED`), whichever
+        # provider made it: in a virtual machine only the disks' asks. None:
+        # never asked.
+        self.asked: Optional[str] = None
 
     # -- state --------------------------------------------------------------
 
@@ -351,7 +370,9 @@ class PrivilegedClient:
             self._open()
         except HelperError as exc:
             self._failure = exc
+            self.asked = asked_code(exc)
             raise
+        self.asked = "granted"
 
     def _open(self) -> None:
         # This is where earlier versions wrote the copy, so this is where it's

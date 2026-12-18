@@ -83,6 +83,9 @@ class PrivilegedMemory(Provider):
             message=self._error,
             outdated=outdated,
             failure=self._failure,
+            # The client's, shared: in a virtual machine this returns below
+            # and only the disks' provider asks.
+            asked=self.client.asked,
         )
 
         # QEMU's SMBIOS declares a made-up «DIMM 0»: a virtual machine has no
@@ -142,6 +145,7 @@ class PrivilegedMemory(Provider):
             message=self._error,
             outdated=PrivilegedClient.needs_reinstall(),
             failure=self._failure,
+            asked=self.client.asked,
         )
 
     # -- SPD ----------------------------------------------------------------

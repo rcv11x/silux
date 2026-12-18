@@ -95,6 +95,8 @@ class _Helper:
 
     def __init__(self, table: bytes):
         self.table = table
+        # Connected from the start, as after a request that was granted.
+        self.asked = "granted"
 
     def supported(self):
         return True

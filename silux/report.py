@@ -102,6 +102,8 @@ def header(snapshot: Snapshot, anonymous: bool, translate=in_spanish,
         f"- **{t('report.head.from')}:** {_provenance(t)}",
         f"- **{t('report.head.permissions')}:** {_permissions(snapshot, t)}",
     ]
+    if asked := _asked(snapshot, t):
+        lines.append(f"- **{t('report.head.asked')}:** {asked}")
     # In the header, not the processor's section, because it isn't about the
     # processor: it changes how the whole file reads. Without this row, a VM's
     # report describes a virtual board and processor with nothing saying
@@ -937,12 +939,42 @@ def _gpu_power_answers(snapshot: Snapshot, t) -> list[str]:
     return lines
 
 
+ASKED_KEYS = {None: "report.head.asked.never", "denied": "report.head.asked.denied",
+              "no agent": "report.head.asked.noagent", "helper died": "report.head.asked.died",
+              "failed": "report.head.asked.failed", "sent without": "report.head.asked.without",
+              "granted": "report.head.asked.lost"}
+
+
+def _needing_root(snapshot: Snapshot) -> int:
+    """How many data need permissions, pkexec or not: `permission_notes`
+    drops them all where there's nobody to ask."""
+    return sum(1 for n in snapshot.notes if n.need is Need.ROOT and n.what)
+
+
+def _asked(snapshot: Snapshot, translate=in_spanish) -> Optional[str]:
+    """Why a report without permissions has none, where data needed them:
+    never asked, the password cancelled, no polkit agent, the helper's
+    failure, or «Send without them». Anonymous testers can't be asked to
+    send it again; the next report says why. Only fixed words, never what
+    pkexec or the helper wrote."""
+    privileged = snapshot.privileged
+    if privileged.connected or privileged.already_root or not _needing_root(snapshot):
+        return None
+    if not privileged.supported:
+        return translate("report.head.asked.unsupported")
+    # A code this version doesn't know isn't «never asked».
+    key = ASKED_KEYS.get(privileged.asked)
+    return translate(key) if key else None
+
+
 def _permissions(snapshot: Snapshot, translate=in_spanish) -> str:
     """Whether it was made with administrator rights, and if not, how many
     data needed them: who reads it knows what it can't say."""
     if snapshot.privileged.connected or snapshot.privileged.already_root:
         return translate("report.head.permissions.yes")
-    missing = len(snapshot.permission_notes)
+    # The same count as «Por qué no» below: without pkexec, the data that
+    # need them still do.
+    missing = _needing_root(snapshot)
     if not missing:
         return translate("report.head.permissions.unneeded")
     return render.counted("report.head.permissions.no", missing, translate=translate)

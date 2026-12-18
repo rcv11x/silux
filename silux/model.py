@@ -1120,6 +1120,15 @@ class PrivilegedState:
     # used, and it stays owned by root until it is replaced.
     outdated: bool = False
     failure: Optional[HelperFailure] = None
+    # How the last request for permissions ended, for the report: a fixed
+    # code, never what pkexec or the helper wrote (`ASKED`). None: never
+    # asked this session.
+    asked: Optional[str] = None
+
+
+# How a request for permissions ended (`PrivilegedState.asked`); «granted»
+# is one that connected, which says why if the helper is lost afterwards.
+ASKED = ("denied", "no agent", "helper died", "failed", "sent without", "granted")
 
 
 # --------------------------------------------------------------------------

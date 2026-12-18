@@ -510,6 +510,35 @@ class TestSendingWithoutPermissions(unittest.TestCase):
         self.wait_until(lambda: dialog.upload_state == "sent")
         self.assertEqual(self.choose.call_count, 2)
 
+    def test_without_them_what_goes_says_so(self):
+        """Its tester can't be asked why: the report sent says it."""
+        _window, dialog = self.opened(lambda text: "7F3K")
+        dialog.upload_button.click()
+        self.wait_until(lambda: dialog.upload_state == "sent")
+        line = f"- **{_('report.head.asked')}:** {_('report.head.asked.without')}"
+        self.assertIn(line, self.sent[0])
+
+    def test_refused_and_then_without_them_says_the_last(self):
+        """Added and refused, then sent without them: what was chosen last."""
+        window, dialog = self.opened(lambda text: "7F3K")
+        self.choose.return_value = 0
+        dialog.upload_button.click()
+        self.app.processEvents()
+        self._sample(window, connected=False)
+        self.choose.return_value = 1
+        dialog.upload_button.click()
+        self.wait_until(lambda: dialog.upload_state == "sent")
+        self.assertIn(_("report.head.asked.without"), self.sent[0])
+
+    def test_added_it_doesnt_say_without_them(self):
+        window, dialog = self.opened(lambda text: "7F3K")
+        self.choose.return_value = 0
+        dialog.upload_button.click()
+        self.app.processEvents()
+        self._sample(window, connected=True)
+        self.wait_until(lambda: dialog.upload_state == "sent")
+        self.assertNotIn(_("report.head.asked"), self.sent[0])
+
     def test_with_the_helper_connected_it_doesnt_ask(self):
         window, dialog = self.opened(lambda text: "7F3K")
         self._sample(window, connected=True)

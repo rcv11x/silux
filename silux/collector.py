@@ -187,6 +187,14 @@ class Collector:
         draft = self._clone(self._static)
         draft.interval_s = self.interval_s
         self._collect((p for p in self.providers if not p.static), into=draft)
+        memory = next((p for p in self.providers if isinstance(p, PrivilegedMemory)), None)
+        if memory is not None:
+            # The memory provider, static, read the helper's state before the
+            # disks', dynamic, asked through the same client: in a virtual
+            # machine only they do. Both as they are now, whichever asked.
+            draft.privileged = dataclasses.replace(
+                draft.privileged, connected=memory.client.connected(),
+                asked=memory.client.asked)
         _without_what_a_vm_lacks(draft)
         if draft.static_stale:
             # Something asleep when the static data was read has woken up:
@@ -257,20 +265,28 @@ class Collector:
         """
         from .privileged.client import HelperUnavailable
 
-        client = next((p.client for p in self.providers
-                       if isinstance(getattr(p, "client", None), PrivilegedClient)), None)
+        client = self._helper_client()
         if client is None:
             raise HelperUnavailable("no helper")
         was_connected = client.connected()
+        # Not a request for permissions to read: the report's «why not» stays
+        # what the last one of those was.
+        asked = client.asked
         client.allow_asking()
         try:
             client.connect()
             client.load_module(module)
         finally:
+            client.asked = asked
             if not was_connected:
                 client.close()
         # The module's sensors, and the hint that asked for it, are static.
         self.invalidate()
+
+    def _helper_client(self) -> Optional[PrivilegedClient]:
+        """The helper's client the providers share, if any."""
+        return next((p.client for p in self.providers
+                     if isinstance(getattr(p, "client", None), PrivilegedClient)), None)
 
     def abort(self) -> None:
         """Cut, from another thread, a sample blocked on the helper or on

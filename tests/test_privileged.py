@@ -273,6 +273,7 @@ class _FakeClient:
         self._table = table
         self._fail = fail
         self.connected_flag = False
+        self.asked = None
 
     def supported(self):
         return True
@@ -281,8 +282,12 @@ class _FakeClient:
         return self.connected_flag
 
     def connect(self):
+        # How it ended, as the real client records it.
+        from silux.privileged.client import asked_code
         if self._fail:
+            self.asked = asked_code(self._fail)
             raise self._fail
+        self.asked = "granted"
         self.connected_flag = True
 
     def smbios_table(self):

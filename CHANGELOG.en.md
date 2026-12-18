@@ -18,6 +18,7 @@ versions in Spanish.
 - CPU test: each result keeps the version of the engine that measured it. If a Silux update changes how fast the engine is, results from before and after aren't mixed, and the ones you already had keep their score
 - CPU test: what Silux's own window uses no longer counts as "other programs". On a computer with few threads, that alone could keep the test out of the comparison. When it's enough to matter, the result says how much it is
 - CPU, memory and disk tests: a tidy-up inside the code that measures. Nothing you see changes, and results compare with the ones you already had
+- Report: when it was made without administrator permissions and some data needed them, it says why: they weren't asked for, the password window was canceled, there was no polkit agent, the helper failed, or "Send without them" was chosen
 
 ### 🐛 Fixed
 
@@ -33,6 +34,7 @@ versions in Spanish.
 - Storage: a USB disk whose bridge splits its name between maker and model shows its full name ("EMTEC X150 240GB"), without making up a maker
 - Sensors: it no longer suggests loading a Super I/O driver when the computer's fans are already read by the maker's firmware (Framework, Dell, HP, ThinkPad, System76)
 - Sensors: System76's show under the computer's name, and Dell's WMI ones as "Dell WMI sensors", not under their driver's name
+- Report: on a computer where Silux can't find pkexec, the "Permissions" line no longer says no data need them; it says how many are missing
 
 ## 2026.12.17 "Thompson" (2026-12-17)
 
