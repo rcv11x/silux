@@ -200,6 +200,11 @@ class TestConsultaEnOtroProceso(unittest.TestCase):
     # llevaría un KeyError justo en el camino de «no se pudo preguntar».
     VACIO = {"vulkan": [], "opencl": [], "opengl": None, "vaapi": []}
 
+    def _vacio(self, leido: dict, motivo: str) -> None:
+        """Every API empty, and how the child ended (`ended`)."""
+        self.assertEqual({k: v for k, v in leido.items() if k != "ended"}, self.VACIO)
+        self.assertEqual(leido["ended"], motivo)
+
     def _con_subproceso(self, **resultado):
         completado = mock.Mock(**resultado)
         return mock.patch.object(subprocess, "run", lambda *a, **k: completado)
@@ -215,29 +220,29 @@ class TestConsultaEnOtroProceso(unittest.TestCase):
         # Justo lo que pasa cuando un driver roto revienta: antes se llevaba
         # por delante el proceso entero.
         with self._con_subproceso(returncode=-11, stdout=b""):
-            self.assertEqual(gpuapi.query(), self.VACIO)
+            self._vacio(gpuapi.query(), "signal 11")
 
     def test_una_salida_que_no_es_json(self):
         with self._con_subproceso(returncode=0, stdout=b"Segmentation fault"):
-            self.assertEqual(gpuapi.query(), self.VACIO)
+            self._vacio(gpuapi.query(), "not json")
 
     def test_json_que_no_es_un_diccionario(self):
         with self._con_subproceso(returncode=0, stdout=b"[1, 2, 3]"):
-            self.assertEqual(gpuapi.query(), self.VACIO)
+            self._vacio(gpuapi.query(), "not json")
 
     def test_un_driver_colgado_no_cuelga_el_muestreo(self):
         def se_atasca(*args, **kwargs):
             raise subprocess.TimeoutExpired(cmd="silux.gpuapi", timeout=gpuapi.TIMEOUT_S)
 
         with mock.patch.object(subprocess, "run", se_atasca):
-            self.assertEqual(gpuapi.query(), self.VACIO)
+            self._vacio(gpuapi.query(), "timeout")
 
     def test_sin_interprete_que_lanzar(self):
         def no_existe(*args, **kwargs):
             raise OSError("no such file")
 
         with mock.patch.object(subprocess, "run", no_existe):
-            self.assertEqual(gpuapi.query(), self.VACIO)
+            self._vacio(gpuapi.query(), "not started")
 
     def test_el_hijo_encuentra_el_paquete(self):
         capturado = {}

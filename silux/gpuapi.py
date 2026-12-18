@@ -712,7 +712,11 @@ def query() -> dict[str, Any]:
 
     If the child process fails, empty is returned rather than asking here:
     it would work, but would leave the program above its memory budget for
-    good, which can't be undone later.
+    good, which can't be undone later. Empty with `ended`, how it ended
+    («timeout», «exit 1», «signal 11», «not json», «not started»), so «no
+    answer» isn't read as «nothing installed»: not `failed`, which an answer
+    keeps for each API's step. Only that: its output may carry the user's
+    paths.
     """
     empty: dict[str, Any] = {"vulkan": [], "opencl": [], "opengl": None,
                              "vaapi": []}
@@ -728,16 +732,20 @@ def query() -> dict[str, Any]:
             pychild.command("silux.gpuapi"),
             capture_output=True, timeout=TIMEOUT_S, env=env, check=False,
         )
+    except subprocess.TimeoutExpired:
+        return {**empty, "ended": "timeout"}
     except (OSError, subprocess.SubprocessError):
-        return empty
+        return {**empty, "ended": "not started"}
 
-    if completed.returncode != 0 or not completed.stdout:
-        return empty
+    if completed.returncode < 0:
+        return {**empty, "ended": f"signal {-completed.returncode}"}
+    if completed.returncode != 0:
+        return {**empty, "ended": f"exit {completed.returncode}"}
     try:
         data = json.loads(completed.stdout)
     except (json.JSONDecodeError, UnicodeDecodeError):
-        return empty
-    return data if isinstance(data, dict) else empty
+        return {**empty, "ended": "not json"}
+    return data if isinstance(data, dict) else {**empty, "ended": "not json"}
 
 
 def main() -> int:

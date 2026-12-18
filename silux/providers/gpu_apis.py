@@ -19,7 +19,7 @@ import os
 import re
 from typing import Optional
 
-from .. import amdgpu, gpuapi, sysroot
+from .. import amdgpu, gpuapi, sysroot, system_deps
 from ..i18n import _
 from ..model import GpuApi, GpuMemory, Need, VideoCodec
 from .base import Draft, Provider, read_text
@@ -122,6 +122,18 @@ class GpuApis(Provider):
         icds = data.get("vulkan_icds") or []
 
         if not (vulkan or opencl or opengl or vaapi):
+            # Nothing answered isn't nothing installed: a query that died or
+            # ran out of time (`ended`) is said as that, with how it ended in
+            # the report. So is an answer recorded before the child kept each
+            # API's step (no `failed`), where the libraries are installed. A
+            # child that did answer, each API with its step, has none.
+            installed = any(system_deps.present(key) for key in system_deps.GRAPHICS_LIBRARIES)
+            if data.get("ended") or ("failed" not in data and installed):
+                draft.note("gpus.apis", Need.DRIVER, _("prov.apis.noanswer"),
+                           _("prov.apis.noanswer.hint"), key="prov.apis.noanswer",
+                           title=_("prov.apis.failed.title"),
+                           detail=f"ended={data.get('ended') or 'unknown'}")
+                return
             draft.note(
                 "gpus.apis", Need.DRIVER,
                 _("prov.apis.none"), _("prov.apis.none.hint"),

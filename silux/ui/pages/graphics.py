@@ -454,6 +454,7 @@ class GpuSection(QWidget):
         # libraries are missing; with one, they just do not see this card.
         self._apis_en_el_equipo = False
         self._apis_not_asked = False
+        self._apis_no_answer = False
         self._p = palette
         self._prefs = prefs
         m = theme.METRICS
@@ -745,14 +746,17 @@ class GpuSection(QWidget):
 
     def apply(self, gpu: Gpu, recorte: str = "", apis_on_this_machine: bool = False,
               apis_not_asked: bool = False, codecs_note: str = "",
-              usb_outputs: tuple = ()) -> None:
+              usb_outputs: tuple = (), apis_no_answer: bool = False) -> None:
         """`apis_not_asked`: OpenGL and Vulkan weren't asked yet, to keep a
         card asleep; that a card has none of them says nothing then.
+        `apis_no_answer`: they were asked and didn't answer, which isn't
+        having none either.
         `codecs_note` goes under the codecs (`render.patented_codecs`), and
         `usb_outputs` under the outputs: a USB adapter's, which this GPU
         draws."""
         self._apis_en_el_equipo = apis_on_this_machine
         self._apis_not_asked = apis_not_asked
+        self._apis_no_answer = apis_no_answer
         self._usb_outputs = usb_outputs
         d = render.DASH
         self.title.setText(render.gpu_name(gpu))
@@ -890,6 +894,7 @@ class GpuSection(QWidget):
         self.apis.setVisible(bool(api_rows))
         self.apis_none.setText("" if api_rows else
                                _("gpu.apis.notasked") if self._apis_not_asked
+                               else _("gpu.apis.noanswer") if self._apis_no_answer
                                else _("gpu.apis.notseen") if self._apis_en_el_equipo
                                else _("gpu.apis.none"))
         self.apis_none.setVisible(not api_rows)
@@ -1026,9 +1031,11 @@ class GpuSection(QWidget):
                 mudos = [c for c in mudos if c not in sin_apis]
                 frases = list(propias)
                 if sin_apis:
-                    frases.append(_("gpu.na.noapi.notasked" if self._apis_not_asked
-                                    else "gpu.na.noapi").format(campos=render.enumeration(
-                        [_(FROM_THE_APIS[c]) for c in sin_apis])))
+                    campos = render.enumeration([_(FROM_THE_APIS[c]) for c in sin_apis])
+                    frases.append(
+                        _("gpu.na.noapi.noanswer").format(fields=campos) if self._apis_no_answer
+                        else _("gpu.na.noapi.notasked" if self._apis_not_asked
+                               else "gpu.na.noapi").format(campos=campos))
                 if mudos:
                     frase, globo = render.silent_gpu_rows(
                         [_(c) for c in mudos], gpu.driver, nombre)
@@ -1595,6 +1602,7 @@ class GraphicsPage(ScrollPage):
                 self._recortes.relevant(clave, ahora), ahora) or "",
                 apis_on_this_machine=any(g.apis for g in snapshot.gpus),
                 apis_not_asked=any(n.key == "prov.apis.asleep" for n in snapshot.notes),
+                apis_no_answer=any(n.key == "prov.apis.noanswer" for n in snapshot.notes),
                 codecs_note=render.codecs_note(gpu, snapshot.system),
                 usb_outputs=(snapshot.usb_display_outputs
                              if gpu.index == snapshot.working_gpu else ()))

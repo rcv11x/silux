@@ -400,7 +400,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 
 #### Bibliotecas gráficas
 
-Este equipo no tiene bibliotecas gráficas.
+Las bibliotecas gráficas no contestaron.
 
 #### Monitores y salidas de vídeo
 
@@ -442,7 +442,7 @@ i915 · 64 EU · integrada
 - Unidades de proceso: 64 unidades de ejecución
 - Cálculo FP32: 2.0 TFLOPS (calculado a 2.00 GHz)
 
-i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo. Ni Vulkan ni OpenGL usan esta tarjeta en este equipo, y de ellos sale la versión del driver.
+i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo. De Vulkan y OpenGL sale la versión del driver, y esta vez no contestaron.
 
 ##### Identificadores
 
@@ -480,16 +480,16 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 
 #### Bibliotecas gráficas
 
-Este equipo no tiene bibliotecas gráficas.
+Las bibliotecas gráficas no contestaron.
 
 #### Monitores y salidas de vídeo
 
 Ningún monitor conectado.
 6 salidas libres: DP-1, DP-2, DP-3, DP-4, HDMI-A-1, HDMI-A-2
 
-> **Falta un driver**
-> No hay ninguna biblioteca de OpenGL, Vulkan ni OpenCL que preguntar.
-> Suele ser una máquina sin entorno gráfico instalado. Las trae el driver: mesa, vulkan-radeon, vulkan-intel o el paquete de NVIDIA.
+> **Bibliotecas gráficas que no contestaron**
+> OpenGL, Vulkan y OpenCL no contestaron a la consulta.
+> Cómo acabó la consulta va en el informe, para poder arreglarlo.
 
 ## Almacenamiento
 
@@ -907,7 +907,7 @@ Dell: el driver numera las temperaturas sin decir dónde está cada sonda. Depen
 
 **Datos que faltan:**
 
-- `gpus.apis` (falta un módulo del kernel): No hay ninguna biblioteca de OpenGL, Vulkan ni OpenCL que preguntar.
+- `gpus.apis` (bibliotecas gráficas que no contestaron): OpenGL, Vulkan y OpenCL no contestaron a la consulta. (ended=unknown)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): El bus de la memoria está, pero el kernel no ha registrado ningún chip SPD en él.
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.
