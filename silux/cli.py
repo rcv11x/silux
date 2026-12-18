@@ -373,6 +373,19 @@ def _rows(lines: "_Marked", style: Style, rows) -> None:
             lines.append(_row(style, label, value))
 
 
+def _wrapped_row(lines: "_Marked", style: Style, label: str, text: str) -> None:
+    """A row whose value is a sentence, dimmed: broken between words, the
+    lines after the first under its first word."""
+    from .options import help_width
+
+    indent = " " * (LABEL_WIDTH + 3)
+    width = max(help_width() - len(indent), 20)
+    parts = textwrap.wrap(text, width, break_long_words=False, break_on_hyphens=False)
+    for number, part in enumerate(parts):
+        lines.append(_row(style, label, style.dim(part)) if number == 0
+                     else indent + style.dim(part))
+
+
 def _board(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
     """The board, as its page: the board, its firmware, the chipset, the
     machine when a maker built it, and what the platform has on."""
@@ -556,7 +569,14 @@ def _storage(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
              if smart and health.written_bytes and not health.counters_unit_unknown else None),
             (_("storage.field.life"), render.disk_life(health)
              if smart and disk.kind != "HDD" and render.disk_life(health) != render.DASH
-             else None),
+             else None)))
+        # An SSD whose diagnosis was read and gives no life says why, as its
+        # card does: two halves that disagree, a model drivedb.h doesn't know.
+        if (smart and disk.kind != "HDD" and health.power_on_hours is not None
+                and health.life_left_percent is None):
+            _wrapped_row(lines, style, _("storage.field.life"),
+                         render.disk_life_missing(health))
+        _rows(lines, style, (
             (_("storage.field.firmware"), disk.firmware),
             (_("storage.field.logical"), f"{disk.logical_sector} B"
              if disk.logical_sector else None),

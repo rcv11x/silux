@@ -44,6 +44,7 @@ que hace falta.
 - Sensores: los de System76 salen con el nombre del equipo, y los de WMI de Dell como «Sensores WMI de Dell», no con el nombre de su driver
 - Informe: en un equipo en el que Silux no encuentra pkexec, la línea «Permisos» ya no dice que ningún dato los necesita, sino cuántos faltan
 - Almacenamiento: la vida restante de un SSD SATA solo sale si las dos partes de su contador de desgaste cuadran con lo que dice la base de datos de smartmontools. Un Crucial BX500 podía dar como vida restante lo que ya había gastado
+- Terminal: un SSD que no da su vida restante dice por qué, como la ventana
 - Placa base: un SKU de relleno de fábrica («System SKUNumber») ya no sale como si fuera el del equipo
 - Sistema: una vulnerabilidad de la que el kernel no sabe si afecta ya no sale en la lista de las que afectan al procesador. Se sigue contando aparte, y lo que dice el kernel va en su tooltip
 

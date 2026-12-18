@@ -928,11 +928,7 @@ class StoragePage(ScrollPage):
             _("storage.na.vendor") if not disco.vendor and not virtual else "",
             _("storage.na.temp.sata" if sata else "storage.na.temp") if no_temperature else "",
             _("storage.na.hdd.life") if de_platos else "",
-            (_("storage.na.life.disputed").format(
-                left=salud.life_left_disputed[0], other=salud.life_left_disputed[1])
-             if salud.life_left_disputed
-             else _("storage.na.life.family") if salud.life_family_unknown
-             else _("storage.na.life")) if sin_vida else "",
+            render.disk_life_missing(salud) if sin_vida else "",
             _("storage.na.virtual") if virtual else "",
             _("storage.na.mmc") if mmc else "",
             _("storage.na.flash") if flash_sin_smart else "",

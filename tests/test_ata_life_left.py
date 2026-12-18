@@ -194,6 +194,40 @@ class TestOnTheDump(unittest.TestCase):
         self.assertIn(_("storage.na.life.disputed").format(left=72, other=28),
                       page._cards["sda"].pie.text())
 
+    def test_and_the_terminal_says_it_too(self):
+        """Where the card's row is gone and its foot says why, the
+        terminal's life row says the same, broken between words."""
+        import dataclasses
+
+        from silux import cli
+        from silux.i18n import _
+        from silux.model import CpuInfo, Snapshot
+
+        disk = a400_of_the_7800x3d()
+        cases = (
+            (health([(9, 100, 3_000), (231, 72, 28)], "KINGSTON SA400S37480G", "B1E1"),
+             _("storage.na.life.disputed").format(left=72, other=28)),
+            (health([(9, 100, 3_000), (231, 72, 28)], "Netac SSD 240GB", "546"),
+             _("storage.na.life.family")))
+        for broken, why in cases:
+            with self.subTest(why=why):
+                snapshot = Snapshot(monotonic_ns=0, cpu=CpuInfo(),
+                                    disks=(dataclasses.replace(disk, health=broken),))
+                text = cli.dump(snapshot, cli.Style(enabled=False), ["storage"])
+                self.assertIn(why, " ".join(text.split()))
+                self.assertIn(_("storage.field.life"), text)
+
+    def test_a_drive_with_its_life_has_no_why(self):
+        from silux import cli
+        from silux.i18n import _
+        from silux.model import CpuInfo, Snapshot
+
+        snapshot = Snapshot(monotonic_ns=0, cpu=CpuInfo(), disks=(a400_of_the_7800x3d(),))
+        text = " ".join(cli.dump(snapshot, cli.Style(enabled=False), ["storage"]).split())
+        self.assertIn("94 %", text)
+        for why in (_("storage.na.life"), _("storage.na.life.family")):
+            self.assertNotIn(why, text)
+
 
 if __name__ == "__main__":
     unittest.main()

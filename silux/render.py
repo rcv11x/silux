@@ -2463,6 +2463,18 @@ def disk_life(health) -> str:
     return text
 
 
+def disk_life_missing(health) -> str:
+    """Why an SSD whose diagnosis was read gives no life: the two halves of
+    its wear counter disagree, smartmontools' database doesn't know its
+    model, or it publishes none."""
+    if health.life_left_disputed:
+        left, other = health.life_left_disputed
+        return _("storage.na.life.disputed").format(left=left, other=other)
+    if health.life_family_unknown:
+        return _("storage.na.life.family")
+    return _("storage.na.life")
+
+
 def disk_span(first: float, last: float) -> tuple[str, str]:
     """«61», «63»: where a file lay on a disk, as whole percents that
     hold it: the first rounded down and the last up."""
