@@ -2331,6 +2331,7 @@
   "sensor.dev.battery": "Batería",
   "sensor.dev.corsairpsu": "Fuente de alimentación Corsair",
   "sensor.dev.cros_ec": "EC de ChromeOS",
+  "sensor.dev.dell_ddv": "Sensores WMI de Dell",
   "sensor.dev.gpu": "Gráfica {n}",
   "sensor.dev.gpuchip": "Gráfica ({chip})",
   "sensor.dev.net": "Red ({chip})",

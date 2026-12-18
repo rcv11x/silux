@@ -841,7 +841,7 @@ SENSORES · 62 en 7 dispositivos
     - CPU 11 · en reposo
     - CPU 12 · en reposo
     - CPU 13 · en reposo
-- system76_acpi
+- System76 Darter Pro
   - Temperaturas
     - CPU temp · 47.0 °C
   - Ventiladores

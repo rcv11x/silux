@@ -836,7 +836,7 @@ SENSORES · 123 en 7 dispositivos
     - Ventilador 2 · 726 RPM
     - Ventilador 3 · 737 RPM
     - Ventilador 4 · 734 RPM
-- dell_ddv
+- Sensores WMI de Dell
   - Temperaturas
     - CPU · 41.0 °C
     - Other 1 · 41.0 °C

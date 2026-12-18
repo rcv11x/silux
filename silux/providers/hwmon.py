@@ -78,11 +78,11 @@ ALTERNATIVES = ("_average",)
 CPU_CHIP = re.compile(r"^(coretemp|k10temp|k8temp|zenpower|cpu_thermal|fam15h_power)$")
 # The `*_wmi` ones are the sensors the board maker exposes through its own
 # interface, next to the same board named by its Super I/O; a laptop maker's
-# firmware (dell_smm, thinkpad, hp) and the chipset's sensors are the
-# machine's too.
+# firmware (dell_smm, thinkpad, hp; System76's, system76_acpi.c, Linux 7.3)
+# and the chipset's sensors are the machine's too.
 BOARD_CHIP = re.compile(
     r"^(nct\d+|it\d+|w836\d+|f71\d+|smsc|lm\d+|nzxt|asus|acpitz|thermal|atk0110"
-    r"|\w+_wmi|dell_smm|thinkpad|hp$|pch_\w+|prom21_xhci)")
+    r"|\w+_wmi|dell_smm|system76_acpi|thinkpad|hp$|pch_\w+|prom21_xhci)")
 # Drivers that read not their own chip but another driver's, another way:
 # `gigabyte_wmi` asks the board's firmware for its Super I/O's temperatures,
 # which `it87` reads directly. Only what is known goes here, and even so the
@@ -539,8 +539,13 @@ CORSAIR_PSU_MODELS = {
 # with modinfo and sysfs on SteamOS's 6.16.12-valve23.
 CROS_EC_CHIP = "cros_ec"
 STEAMDECK_EC_CHIP = "steamdeck_hwmon"
+# «Dell WMI sensor driver» (dell-wmi-ddv.c, modinfo on Linux 7.3.8): beside
+# dell_smm it reads the same embedded controller another way, so it stays a
+# device of its own rather than repeating the board's readings in them.
+DELL_DDV_CHIP = "dell_ddv"
 DRIVER_DEVICES = {CORSAIR_PSU_CHIP: "sensor.dev.corsairpsu", CROS_EC_CHIP: "sensor.dev.cros_ec",
-                  STEAMDECK_EC_CHIP: "sensor.dev.steamdeck_ec"}
+                  STEAMDECK_EC_CHIP: "sensor.dev.steamdeck_ec",
+                  DELL_DDV_CHIP: "sensor.dev.dell_ddv"}
 # The embedded controllers among them: a chip apart from the processor that
 # publishes what the firmware reads (`render.ec_tip`).
 EC_CHIPS = frozenset((CROS_EC_CHIP, STEAMDECK_EC_CHIP))
