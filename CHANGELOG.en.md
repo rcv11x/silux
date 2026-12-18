@@ -39,6 +39,10 @@ versions in Spanish.
 - Terminal: an SSD that doesn't give its remaining life says why, as the window does
 - Motherboard: a factory filler SKU ("System SKUNumber") no longer shows as if it were the computer's
 - System: a vulnerability the kernel doesn't know whether it affects is no longer listed among those that affect the processor. It's still counted separately, and what the kernel says is in its tooltip
+- Memory: with soldered memory (the LPDDR in many laptops, handhelds and mini PCs) it no longer suggests loading the SPD chip's driver, which that memory doesn't have, or asks for permissions for it. It says how it knows: from the BIOS or from the integrated graphics
+- Memory: CAMM, LPCAMM2, CUDIMM and CSODIMM modules are recognized as modules, even when their memory is LPDDR
+- Memory: inside a container (Docker, Podman, LXC, systemd-nspawn) it says the SPD chip can't be read from there, instead of suggesting its driver
+- Memory: it no longer calls a module "Soldered" just because the BIOS doesn't call its slot "DIMM"
 
 ## 2026.12.17 "Thompson" (2026-12-17)
 

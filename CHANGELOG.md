@@ -47,6 +47,10 @@ que hace falta.
 - Terminal: un SSD que no da su vida restante dice por qué, como la ventana
 - Placa base: un SKU de relleno de fábrica («System SKUNumber») ya no sale como si fuera el del equipo
 - Sistema: una vulnerabilidad de la que el kernel no sabe si afecta ya no sale en la lista de las que afectan al procesador. Se sigue contando aparte, y lo que dice el kernel va en su tooltip
+- Memoria: con la memoria soldada (la LPDDR de muchos portátiles, consolas y mini PC) ya no propone cargar el driver del chip SPD, que esa memoria no lleva, ni pide permisos para ello. Dice de dónde lo sabe: de la BIOS o de la gráfica integrada
+- Memoria: los módulos CAMM, LPCAMM2, CUDIMM y CSODIMM se reconocen como módulos, aunque su memoria sea LPDDR
+- Memoria: dentro de un contenedor (Docker, Podman, LXC, systemd-nspawn) dice que el chip SPD no se puede leer desde ahí, en vez de proponer su driver
+- Memoria: ya no dice «Soldada» de un módulo solo porque la BIOS no llama «DIMM» a su ranura
 
 ## 2026.12.17 «Thompson» (2026-12-17)
 
