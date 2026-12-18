@@ -96,7 +96,7 @@ class CppcClocks(Provider):
                 bus = _reference_clock(nominal)
 
             ceiling = clocks.max_turbo_hz
-            if ceiling is None:
+            if ceiling is None and not entry.get("silicon_ceiling_unknown"):
                 if _has_ranking(entry.get("cpus") or [leader]) \
                         and not _amd_pstate_ceiling(leader):
                     no_ceiling = True

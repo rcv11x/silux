@@ -170,7 +170,6 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 - Base: 1.90 GHz × 19.0
 - Mínima: 400 MHz × 4.0
 - Máxima (kernel): 6.10 GHz × 61.0
-- Máxima (silicio): 4.30 GHz × 43.0
 - Bus (BCLK): 100 MHz
 - Turbo: activado
 - Driver: intel_pstate
@@ -219,14 +218,11 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 - Base: 700 MHz × 7.0
 - Mínima: 400 MHz × 4.0
 - Máxima (kernel): 2.50 GHz × 25.0
-- Máxima (silicio): 4.30 GHz × 43.0
 - Bus (BCLK): 100 MHz
 - Turbo: activado
 - Driver: intel_pstate
 - Gobernador: performance
 - Preferencia de energía: performance
-
-El kernel limita a 2.50 GHz de los 4.30 GHz del silicio
 
 #### Jerarquía de caché
 
@@ -238,6 +234,10 @@ El kernel limita a 2.50 GHz de los 4.30 GHz del silicio
 
 MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · VT-x
 67 banderas detectadas por CPUID · 46 no destacadas
+
+> **Este equipo no lo expone**
+> Este procesador no publica su frecuencia máxima de fábrica.
+> La máxima que aplica el kernel sí está, en su fila.
 
 > **Hace falta elevar permisos**
 > El consumo del procesador se lee con permisos de administrador.
@@ -883,6 +883,7 @@ Intel(R) Graphics (ARL): no tiene sensor de temperatura propio.
 
 **Datos que faltan:**
 
+- `cpu.clocks.max_turbo_hz` (este equipo no lo expone): Este procesador no publica su frecuencia máxima de fábrica.
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): Del chip SPD de la memoria solo se lee su primera página: para pasar a las demás el driver tiene que escribir en el chip, y el equipo lo impide. (13-0050: ENXIO)
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.

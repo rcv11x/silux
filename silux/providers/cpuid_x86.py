@@ -93,6 +93,26 @@ class CpuidIdentity(Provider):
             except CpuidError as exc:
                 draft.note(f"cpu.types.{key}", Need.PLATFORM,
                            _("prov.cpuid.pin").format(cpu=cpus[0]), detail=str(exc))
+        self._unshared_ceilings(draft)
+
+    @staticmethod
+    def _unshared_ceilings(draft: Draft) -> None:
+        """Leaf 0x16's ceiling only where it tells the core types apart.
+
+        Each type asks on one of its own CPUs, and a 225H's LP E-cores answer
+        their E-cores' 4.30 GHz where Intel gives them 2.50: two types with
+        the same answer can't both own it, and it isn't known whose it is.
+        """
+        ceilings = [(entry.get("clocks") or Clocks()).max_turbo_hz
+                    for entry in draft.types.values()]
+        shared = {hz for hz in ceilings if hz and ceilings.count(hz) > 1}
+        for entry in draft.types.values():
+            clocks = entry.get("clocks")
+            if clocks and clocks.max_turbo_hz in shared:
+                entry["clocks"] = dataclasses.replace(clocks, max_turbo_hz=None)
+                # Nor is CPPC's sum taken in its place: the same firmware's
+                # figures gave that 225H's E cores 6.10 GHz.
+                entry["silicon_ceiling_unknown"] = True
 
     # -- internals ----------------------------------------------------------
 
