@@ -1064,6 +1064,13 @@ def diagnosis(cause: Optional[str] = None, modules=(), igpu_memory=()) -> tuple[
         if form == IN_MODULES_NONE:
             if source == FROM_GPU:
                 return _(message), _("spd.nodriver.soldered.gpu").format(type=igpu_memory[0])
+            # The firmware's form factor declares it; LPDDR's type only
+            # makes it nearly certain, and is said so.
+            present = ([m for m in modules if m.populated] if source == FROM_TABLE
+                       else udev_modules())
+            by_type = next((m.type for m in present if m.soldered_by == "type"), None)
+            if by_type:
+                return _(message), _("spd.nodriver.soldered.type").format(type=by_type)
             return _(message), _("spd.nodriver.soldered")
         mixed = _("spd.nodriver.mixed") if form == IN_MODULES_SOME else ""
         # Of the named ones, those not loaded yet, as the hint offers them.

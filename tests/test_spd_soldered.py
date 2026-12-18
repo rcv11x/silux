@@ -202,7 +202,8 @@ class TestWhatIsSaid(unittest.TestCase):
                 mock.patch.object(spd, "unreadable_cause", return_value=spd.CAUSE_NO_DRIVER):
             reason = SpdModules().unavailable_reason_for(draft)
         self.assertEqual(reason[1], Need.HARDWARE)
-        self.assertEqual(reason[3], _("spd.nodriver.soldered"))
+        # LPDDR's type makes it nearly certain, and the hint says it so.
+        self.assertEqual(reason[3], _("spd.nodriver.soldered.type").format(type="LPDDR5"))
 
 
 class TestWhoSaysIt(unittest.TestCase):
@@ -460,6 +461,61 @@ class TestTheAnnex(unittest.TestCase):
         self.assertTrue(found)
         self.assertIn("MEMORY_DEVICE_0_SERIAL_NUMBER", found[0])
         self.assertEqual(clean, [])
+
+
+class TestThePlaceAlone(unittest.TestCase):
+    """A desktop whose firmware calls its slots «A1» and «B1»: the place
+    names no slot, and that alone doesn't make the page say «Soldada». With
+    a second proof, another module's SPD read and none for this one, it does
+    (the T14's, `test_t14_prueba7`)."""
+
+    def test_the_form_the_bios_gives_and_no_soldered(self):
+        import dataclasses
+
+        from tests import pantalla, qt
+        from tests.test_nada_en_bruto import _con_permisos
+        from tests.test_smbios import _end, _memory_array, _memory_device
+
+        tabla = (_memory_array()
+                 + _memory_device(locator="A1", bank="BANK 0")
+                 + _memory_device(locator="B1", bank="BANK 1")
+                 + _end())
+        f = _con_permisos(shared_snapshot(EQUIPOS / "i5-10400"), tabla)
+        f = dataclasses.replace(f, spd=())
+        self.assertEqual({m.soldered_by for m in f.modules if m.populated}, {"place"})
+        qt.app()
+        with pantalla.Ventana(f) as ventana:
+            ventana.select_section("Memoria")
+            formas = [g._values[_("memory.field.form")].full_text()
+                      for g in ventana.stack.currentWidget()._slot_grids]
+        self.assertEqual(formas, ["DIMM", "DIMM"])
+
+
+class TestSolderedByItsType(unittest.TestCase):
+    """The Steam Deck's table: LPDDR5 declared «Other» in «DIMM 0». The page
+    says «Soldada», and its tooltip that the type makes it nearly certain."""
+
+    def test_on_the_page(self):
+        import dataclasses
+
+        from tests import pantalla, qt
+        from tests.test_nada_en_bruto import _con_permisos
+        from tests.test_smbios import _end, _memory_array, _memory_device
+
+        device = bytearray(_memory_device(locator="DIMM 0", bank="BANK 0"))
+        device[0x0E] = 0x01          # form factor: Other
+        device[0x12] = 0x23          # type: LPDDR5
+        f = _con_permisos(shared_snapshot(EQUIPOS / "i5-10400"),
+                          _memory_array() + bytes(device) + _end())
+        f = dataclasses.replace(f, spd=())
+        self.assertEqual([m.soldered_by for m in f.modules if m.populated], ["type"])
+        qt.app()
+        with pantalla.Ventana(f) as ventana:
+            ventana.select_section("Memoria")
+            grid = ventana.stack.currentWidget()._slot_grids[0]
+            forma = grid._values[_("memory.field.form")]
+            self.assertEqual(forma.full_text(), _("memory.form.soldered"))
+            self.assertIn(_("memory.tip.soldered.type").format(type="LPDDR5"), forma.toolTip())
 
 
 if __name__ == "__main__":

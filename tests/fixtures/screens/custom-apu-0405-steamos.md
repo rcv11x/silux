@@ -241,7 +241,7 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 > **Este equipo no lo expone**
 > El kernel ha registrado un chip SPD donde la BIOS declara memoria, porque algo contesta en esa dirección, pero ningún driver lo ha leído.
-> La gráfica integrada dice que la memoria es LPDDR5, que va soldada salvo en un CAMM. La memoria soldada no lleva chip SPD, así que no se propone cargar su driver.
+> Según la gráfica integrada, la memoria es LPDDR5, que casi siempre va soldada. Por eso no se propone cargar el driver del chip SPD: la memoria soldada no lo lleva.
 
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

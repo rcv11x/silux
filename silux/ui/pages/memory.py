@@ -1027,11 +1027,17 @@ class MemoryPage(ScrollPage):
                  else _("memory.tip.voltage.either") if render.voltage_choice(module)
                  else _("memory.tip.voltage.spd") if module.nominal_voltage_mv is not None
                  else "")
-        if module.soldered_by:
+        soldada_por = module.soldered_by
+        # Its place alone (a desktop's «A1») doesn't say soldered: only with a
+        # second proof, another module's SPD read and none for this one, as
+        # on a T14.
+        if soldada_por == "place" and not (module.spd is None and otro_con_spd):
+            soldada_por = None
+        if soldada_por:
             # What the firmware calls it (a T14 says «SODIMM») isn't what it is.
-            motivo = (_("memory.tip.soldered.form") if module.soldered_by == "form"
+            motivo = (_("memory.tip.soldered.form") if soldada_por == "form"
                       else _("memory.tip.soldered.type").format(type=module.type)
-                      if module.soldered_by == "type"
+                      if soldada_por == "type"
                       else _("memory.tip.soldered.place").format(
                           formato=render.memory_form_factor(module.form_factor) or d))
             if module.spd is None and otro_con_spd:
