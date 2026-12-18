@@ -249,8 +249,10 @@ class TestAReportArrives(ServiceTest):
 
     def test_the_notice_says_whether_it_has_permissions(self):
         # The 7800X3D's dump was made without them.
+        # In Spanish whatever the report's language: the notice was «Permisos:
+        # no; 6 data that need them are missing».
         for language, expected in (("es", "Permisos: no; faltan "),
-                                   ("en", "Permisos: no; ")):
+                                   ("en", "Permisos: no; faltan ")):
             with self.subTest(language=language):
                 self.posts.clear()
                 self.post(report(language=language).encode())
@@ -349,6 +351,25 @@ def short_report(folder: pathlib.Path, language: str = "es", block: bool = True)
         return text.rstrip("\n") + "\n" + annexed
     finally:
         i18n.set_language(before)
+
+
+class TestThePermissionsInSpanish(unittest.TestCase):
+    """The notice is read in Spanish: what each report says of its
+    permissions, in its own language, comes out in one."""
+
+    def test_every_shape_the_report_writes(self):
+        for language in ("es", "en"):
+            with self.subTest(language=language), i18n.speaking(language):
+                for key, n, expected in (
+                        ("report.head.permissions.yes", None, "sí"),
+                        ("report.head.permissions.unneeded", None, "no; ningún dato los necesita"),
+                        ("report.head.permissions.no.one", None, "no; falta 1 dato que los necesita"),
+                        ("report.head.permissions.no", 6, "no; faltan 6 datos que los necesitan")):
+                    said = i18n._(key).format(n=n) if n else i18n._(key)
+                    self.assertEqual(service.permissions_in_spanish(said), expected)
+
+    def test_a_shape_it_doesnt_know_is_shown_as_it_came(self):
+        self.assertEqual(service.permissions_in_spanish("ja"), "ja")
 
 
 class TestTheShortOne(unittest.TestCase):

@@ -102,6 +102,12 @@ DISTRIBUTION = re.compile(r"^- \*\*(?:Distribución|Distribution):\*\* (.+)$", r
 # «sí», or «no» with how many data needed them; reports before 2026.12.9
 # don't say.
 PERMISSIONS = re.compile(r"^- \*\*(?:Permisos|Permissions):\*\* (.+)$", re.M)
+# What that line says in either language (`report.head.permissions.*`), for
+# the notice, which is read in Spanish. The count is the only number in it.
+PERMISSIONS_YES = ("sí", "yes")
+PERMISSIONS_UNNEEDED = ("no; ningún dato los necesita", "no; no datum needs them")
+PERMISSIONS_MISSING = re.compile(
+    r"^no; (?:faltan? (\d+) datos? que los necesitan?|(\d+) (?:data|datum) that needs? them (?:are|is) missing)$")
 # The short report names the processor in bold under its heading (on a
 # hybrid, followed by its cores and threads), and each card as a heading
 # under «Gráficos»: the first of each.
@@ -296,6 +302,20 @@ def summary(text: str) -> dict:
                          or _short_one(SHORT_GPU, text))}
 
 
+def permissions_in_spanish(said: str) -> str:
+    """The report's permissions line in Spanish whatever its language; a
+    shape it doesn't know, as it came."""
+    if said in PERMISSIONS_YES:
+        return "sí"
+    if said in PERMISSIONS_UNNEEDED:
+        return PERMISSIONS_UNNEEDED[0]
+    if match := PERMISSIONS_MISSING.match(said):
+        n = int(match.group(1) or match.group(2))
+        return ("no; falta 1 dato que los necesita" if n == 1
+                else f"no; faltan {n} datos que los necesitan")
+    return said
+
+
 def _first_line_under(text: str, titles: tuple) -> Optional[str]:
     for title in titles:
         match = re.search(rf"^### {title}\n\n(.+)$", text, re.M)
@@ -395,6 +415,8 @@ def notify(webhook: str, ident: str, text: str) -> None:
     says so in the journal: the report is on disk either way."""
     about = summary(text)
     lines = [f"**Informe {ident}** · Silux {_shown(about['version'] or '?')}"]
+    if about["permissions"]:
+        about["permissions"] = permissions_in_spanish(about["permissions"])
     for label, key in (("CPU", "cpu"), ("GPU", "gpu"), ("Distribución", "distribution"),
                        ("Permisos", "permissions")):
         if about[key]:
