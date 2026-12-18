@@ -432,7 +432,6 @@ Esta distribución no declara versión ni variante.
 - spec_store_bypass: Vulnerable
 - spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization
 - spectre_v2: Mitigation: Retpolines; STIBP: disabled; RSB filling; PBRSB-eIBRS: Not affected; BHI: Retpoline
-- srbds: Unknown: Dependent on hypervisor status
 
 ### Intercambio
 

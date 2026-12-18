@@ -401,7 +401,6 @@ No se sabe el escritorio: el entorno con el que se abrió Silux no lo declara.
 - l1tf: Mitigation: PTE Inversion
 - mds: Vulnerable: Clear CPU buffers attempted, no microcode; SMT Host state unknown
 - meltdown: Mitigation: PTI
-- mmio_stale_data: Unknown: No mitigations
 - spec_store_bypass: Vulnerable
 - spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization
 - spectre_v2: Mitigation: Retpolines; STIBP: disabled; RSB filling; PBRSB-eIBRS: Not affected; BHI: Retpoline

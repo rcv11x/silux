@@ -50,6 +50,17 @@ class TestTheVulnerabilities(unittest.TestCase):
         self.assertEqual(sum(numeros), int(valores[_("sys.vuln.known")].full_text()))
         self.assertEqual(numeros[3], 1)
 
+    def test_one_the_kernel_doesnt_know_isnt_listed_as_affecting(self):
+        """The list is of those that affect this processor; one the kernel
+        doesn't know about («mmio_stale_data: Unknown: No mitigations» on a
+        Samsung 300E) is counted, and its words go to that count's tooltip."""
+        unknown = next(v for v in shared_snapshot(EQUIPOS / "qemu-kvm").system.vulnerabilities
+                       if v.state == "unknown")
+        pagina = self._page("qemu-kvm")
+        self.assertNotIn(unknown.name, pagina.vulns._values)
+        self.assertIn(f"{unknown.name}: {unknown.status}",
+                      pagina.security._values[_("sys.vuln.unknown")].toolTip())
+
     def test_without_unknown_ones_the_row_does_not_show(self):
         pagina = self._page("5800x3d")
         self.assertFalse(pagina.security._values[_("sys.vuln.unknown")]

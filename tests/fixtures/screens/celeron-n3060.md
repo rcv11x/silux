@@ -549,7 +549,6 @@ Esta distribución no declara variante.
 
 - mds: Mitigation: Clear CPU buffers; SMT disabled
 - meltdown: Mitigation: PTI
-- mmio_stale_data: Unknown: No mitigations
 - spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization
 - spectre_v2: Mitigation: Retpolines; IBPB: conditional; IBRS_FW; STIBP: disabled; RSB filling; PBRSB-eIBRS: Not affected; BHI: Not affected
 

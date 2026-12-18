@@ -323,11 +323,15 @@ class SystemPage(ScrollPage):
           else _("sys.vuln.none"))
         # What the kernel itself does not know («Unknown: No mitigations» in a
         # QEMU guest) counted nowhere: 17 known, 8 + 6 + 2 said.
-        s(_("sys.vuln.unknown"), str(cuenta["unknown"]))
+        # Which ones, as the kernel words them, in its tooltip: the list below
+        # is of those that affect this processor, and of these it isn't known.
+        s(_("sys.vuln.unknown"), str(cuenta["unknown"]),
+          tooltip="\n".join(f"{v.name}: {v.status}" for v in todas if v.state == "unknown"))
         self.security.set_visible(_("sys.vuln.unknown"), bool(cuenta["unknown"]))
-        # En la lista, las que tienen algo que contar: las que no afectan a
-        # este procesador ya están contadas arriba.
-        firma = tuple((v.name, v.status) for v in todas if v.state != "unaffected")
+        # In the list, those that affect it: the ones that don't, and those
+        # the kernel doesn't know about, are counted above.
+        firma = tuple((v.name, v.status) for v in todas
+                      if v.state in ("mitigated", "vulnerable"))
         if firma != self._vuln_signature:
             self._vuln_signature = firma
             self.vulns = self._rejilla_nueva(self.vuln_fold.body, self.vulns, firma)
