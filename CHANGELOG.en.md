@@ -11,6 +11,8 @@ versions in Spanish.
 ### ✨ Improved
 
 - Graphics, on a Radeon: "For experts" says where the power figure comes from (the card's energy counter, the mean between samples or a single reading) and whether the counter matches the mean. It's also in the report, the JSON and the terminal
+- Graphics, on a dedicated Intel card (Arc): its video memory is what its driver gives, not what Vulkan can share out (an A770 said 15.9 GiB of its 16). It shows once the report or dump carries that answer
+- Graphics: Vulkan and OpenGL say which driver answers on Intel cards too, by the name the driver gives itself
 
 ### 🐛 Fixed
 
@@ -18,6 +20,11 @@ versions in Spanish.
 - Sensors: the energy zenergy and amd_energy count shows under the processor, not as a device named after its driver
 - Motherboard: an SSD behind Intel's VMD shows in the PCIe table, and the VMD under its own name, not the drive's. A PCI device that can't be identified no longer shows as "—" under "No driver"
 - Motherboard: on a Core Ultra 200S, the chipset (Z890, B860) shows by its name, even on a different PCI root from the processor's bridge
+- Graphics, on a dedicated Intel card (Arc): its power, power limit and core voltage show, and so does its real PCIe link (PCIe 4.0 × 16 on an A770), which didn't show before
+- Motherboard: an Arc is no longer "on the board", and neither is its sound: both are on the card. On Devices, its HDMI says which card it is
+- Graphics: an Arc's OpenGL driver no longer shows as "tm"
+- Graphics: what the kernel flags on each engine of an Intel card ("hevc, sfc") moves to "For experts", with what it means. In the table it looked like the list of codecs
+- Terminal: an Intel card's engines show by their name ("copy", "video"), not as "engine.copy"
 
 ## 2026.12.19 (2026-12-19)
 
