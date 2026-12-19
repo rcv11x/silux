@@ -129,7 +129,10 @@ CI and with `pre-commit`. Never connect a child widget's signal to a
 `lambda` that keeps the window or the page: use a bound method. A device is
 told by what it publishes (its `subsystem` link, `idVendor`, `driver`,
 `class`), never by the shape of its folder's name: an I2C device «10-0050»
-looks like a USB one «6-8.1».
+looks like a USB one «6-8.1». Files are changed with an editor's or an
+assistant's editing tools, which show each line added and taken away, never
+with `sed -i` or a script that patches them: what the tools of the project
+generate (dumps, references, tables) is shown with `git diff`.
 
 **The cases first.** Before writing any logic that classifies or decides
 something about the hardware, write the list of cases it can meet and what
