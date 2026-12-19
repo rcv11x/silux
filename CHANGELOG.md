@@ -21,9 +21,11 @@ que hace falta.
 - Gráficos, en una Radeon: «Para expertos» dice de dónde sale el consumo (el contador de energía de la tarjeta, la media entre muestras o una lectura suelta) y si el contador coincide con la media. También sale en el informe, en el JSON y en la terminal
 - Gráficos, en una Intel dedicada (Arc): la memoria de vídeo sale aunque no tengas instalado el driver de Vulkan, porque se le pregunta al driver del kernel
 - Gráficos: Vulkan y OpenGL dicen qué driver responde también en las Intel, con el nombre que se da el propio driver
-- Avisos: cada uno dice en una línea qué pasa, con su botón al lado. El porqué, la orden para copiar y «Ahora no» están en «Más información». En Memoria y Almacenamiento, lo que piden los permisos ya no ocupa media página
+- Avisos: cada uno dice en una línea corta qué pasa, con su botón al lado. El porqué, la orden para copiar y «Ahora no» están en «Más información». En Memoria y Almacenamiento, lo que piden los permisos ya no ocupa media página
+
 ### 🐛 Arreglos
 
+- Memoria: con los avisos de permisos apartados («No volver a mostrar»), la página se quedaba sin forma de darlos. Ahora el botón va en la línea que dice que faltan, y en Placa base, en la de los nombres de las ranuras
 - Gráficos, en una Radeon: el consumo es la media de todo el intervalo, y no una lectura suelta del firmware, que bajo carga saltaba por encima del límite (una RX 9070 XT marcaba 427 W de 340 W con el juego recortado a 340). Sensores y `--watch` enseñan la misma cifra. La barra se queda en el límite, el porcentaje dice cuánto lo pasa y su tooltip explica por qué la media puede pasarlo
 - Sensores: la energía que cuentan zenergy y amd_energy sale bajo el procesador, no como un dispositivo con el nombre de su driver
 - Placa base: un SSD detrás del VMD de Intel sale en la tabla PCIe, y el VMD con su propio nombre, no con el del disco. Un dispositivo PCI que no se puede identificar ya no sale como «—» en «Sin driver»
