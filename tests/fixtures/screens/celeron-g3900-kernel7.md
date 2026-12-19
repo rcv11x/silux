@@ -47,7 +47,7 @@ Intel H110
 BIOS 4211 · 2019-05-29
 UEFI (64 bits)
 
-> **Faltan 6 datos que este equipo sí tiene**
+> **Faltan 6 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
 > Uso de la gráfica
 > Salud de los discos
@@ -123,10 +123,9 @@ Este procesador no tiene turbo: su frecuencia más alta es la base.
 
 MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AES-NI · CLMUL · RDRAND · RDSEED · VT-x
 44 banderas detectadas por CPUID · 32 no destacadas
-
-> **Hace falta elevar permisos**
-> El consumo del procesador se lee con permisos de administrador.
-> El voltaje del núcleo se lee con permisos de administrador.
+Hace falta elevar permisos
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -206,6 +205,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 4 GiB instalados · 3.7 GiB utilizables
 1 módulo leído de su chip SPD, catalogado a 2133 MT/s · el zócalo y a cuánto va, con permisos
+El módulo de arriba sale de su propio chip SPD, que se lee sin permisos. En qué zócalo va, cuántos quedan libres y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 DDR4 · 2133 MT/s
 Aplicaciones 1.1 GiB · Caché 1.5 GiB · Buffers 111.7 MiB · Libre 1017.1 MiB
 Disponible 2.3 GiB · intercambio 0 B de 2.0 GiB
@@ -252,10 +253,6 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 
 Sin medir todavía.
 
-> **Lo que falta necesita permisos**
-> El módulo de arriba sale de su propio chip SPD, que se lee sin permisos. En qué zócalo va, cuántos quedan libres y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
-> El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
-
 ## Gráficos
 
 ### HD Graphics 510
@@ -267,12 +264,13 @@ i915 · Mesa 25.2.8 · 12 EU · integrada · principal
 - Temperatura del paquete: 31 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
-> **Requiere permisos**
-> El uso de la gráfica solo se lee con permisos de administrador.
-> Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
+Requiere permisos
+El uso de la gráfica solo se lee con permisos de administrador.
+Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
 > **Este equipo no lo expone**
-> Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio: se muestra la del paquete, que comparte con la CPU.
+> Sin sensor de temperatura propio: se muestra la del procesador.
+> Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 
 #### Ahora mismo
 
@@ -356,6 +354,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 HDMI-A-1 prefiere 1360 × 768.
 
 > **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
 > Sin OpenCL: no hay ningún driver instalado.
 
 ## Almacenamiento
@@ -370,9 +369,9 @@ Unidad Todas las unidades
 - Espacio libre: 183 GB (en 2 particiones)
 - Más caliente: — (ningún disco publica su temperatura)
 
-> **Las horas, lo escrito y el desgaste de los discos necesitan permisos**
-> Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-> El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 > **Falta un driver del kernel**
 > Cargando drivetemp tendrías la temperatura de los discos SATA.
@@ -669,7 +668,8 @@ HD Graphics 510: no tiene sensor de temperatura propio.
 ACPI: 27.8 °C, 29.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
 
 > **Falta un driver del kernel**
-> Con el driver del chip Super I/O de la placa tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect
 
@@ -690,14 +690,14 @@ ACPI: 27.8 °C, 29.8 °C fijos no es una medida. Es el número que devuelve el f
 
 **Datos que faltan:**
 
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
+- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (requiere permisos de administrador): El contador de tráfico del controlador de memoria existe pero no se puede leer.
 - `cpu.voltage_v` (requiere permisos de administrador): El voltaje del núcleo se lee con permisos de administrador.
-- `gpus.0.temp_c` (este equipo no lo expone): Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio: se muestra la del paquete, que comparte con la CPU. (i915 y xe solo registran hwmon en las gráficas dedicadas; la temperatura es la del sensor del paquete (coretemp).)
+- `gpus.0.temp_c` (este equipo no lo expone): Sin sensor de temperatura propio: se muestra la del procesador. (i915 y xe solo registran hwmon en las gráficas dedicadas; la temperatura es la del sensor del paquete (coretemp).)
 
 **Buscar actualizaciones**
 

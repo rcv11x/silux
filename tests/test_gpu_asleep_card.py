@@ -29,6 +29,8 @@ def _sections(window):
     for _turn in range(3):
         QApplication.processEvents()
     page = window.stack.currentWidget()
+    # What each notice says besides its line, as whoever opens it reads it.
+    pantalla.unfold_notices(page)
     return [(section, visible_texts(section))
             for section in page.findChildren(GpuSection) if section.isVisible()]
 
@@ -83,14 +85,17 @@ class TestEveryDump(unittest.TestCase):
                     texts = next(t for s, t in sections if render.gpu_name(gpu) in t)
                     with self.subTest(dump=name, gpu=gpu.name):
                         from silux.providers.dmi import PORTABLE_CHASSIS
+                        # Its one line says it sleeps; why, under «More
+                        # information», by the machine and the maker.
+                        self.assertIn(_("prov.drm.asleep"), texts)
+                        joined = " ".join(texts)
                         if snapshot.board.chassis not in PORTABLE_CHASSIS:
                             # Not a laptop: no battery, no «laptop», no Optimus.
-                            self.assertIn(_("prov.drm.asleep.desktop"), texts)
+                            self.assertIn(_("prov.drm.asleep.why.desktop"), joined)
                         elif nvidia:
-                            self.assertIn(_("prov.drm.asleep.nvidia"), texts)
+                            self.assertIn(_("prov.drm.asleep.why.nvidia"), joined)
                         else:
-                            self.assertIn(_("prov.drm.asleep"), texts)
-                            joined = " ".join(texts)
+                            self.assertIn(_("prov.drm.asleep.why"), joined)
                             self.assertNotIn("NVIDIA", joined)
                             self.assertNotIn("Optimus", joined)
         # Both kinds are in the dumps: a GeForce and a Radeon asleep.

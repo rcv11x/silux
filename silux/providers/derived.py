@@ -155,7 +155,7 @@ class DerivedSensors(Provider):
                            detail=_("gpu.temp.detail"))
             else:
                 draft.note(f"gpus.{index}.temp_c", Need.HARDWARE, _("gpu.temp.package.note"),
-                           detail=_("gpu.temp.detail.package"))
+                           _("gpu.temp.package.why"), detail=_("gpu.temp.detail.package"))
 
     @staticmethod
     def _network(draft: Draft) -> list[Sensor]:

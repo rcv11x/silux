@@ -18,9 +18,11 @@ The cases:
 """
 
 import unittest
+from unittest import mock
 
 from silux.i18n import _
 from tests import qt
+from tests.per_dump import per_dump
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 try:
@@ -138,23 +140,79 @@ class TestOnThePages(unittest.TestCase):
         geometry.settle(qt.app())
         return window.stack.currentWidget()
 
-    def test_memory_and_storage_ask_in_one_line(self):
+    def test_storage_asks_in_one_line(self):
         from tests import pantalla
 
         with pantalla.Ventana(self.snapshot) as window:
-            for section, page, notice, line in (
-                    ("Memoria", window.memory_page, window.memory_page.elevation,
-                     _("memory.card.modules")),
-                    ("Almacenamiento", window.storage_page,
-                     window.storage_page.elevation_card, _("storage.health.line"))):
-                with self.subTest(section=section):
-                    self._page(window, section)
-                    self.assertEqual(shown(notice), [line, _("perm.read.button"),
-                                                     _("notice.more")])
-                    self.assertFalse(page.elevation_text.isVisible())
-                    notice.more.click()
-                    self.assertTrue(page.elevation_text.isVisible())
-                    self.assertTrue(page.explain_button.isVisible())
+            page = window.storage_page
+            notice = page.elevation_card
+            self._page(window, "Almacenamiento")
+            self.assertEqual(shown(notice), [_("storage.health.line"), _("perm.read.button"),
+                                             _("notice.more")])
+            self.assertFalse(page.elevation_text.isVisible())
+            notice.more.click()
+            self.assertTrue(page.elevation_text.isVisible())
+            self.assertTrue(page.explain_button.isVisible())
+
+    def test_memory_asks_in_its_header_s_line(self):
+        # «The detail per module needs administrator permissions [Read with
+        # permissions]»: the line that says it, with its button.
+        from tests import pantalla
+
+        with pantalla.Ventana(self.snapshot) as window:
+            page = window.memory_page
+            self._page(window, "Memoria")
+            self.assertEqual(shown(page.elevation), [_("memory.detail.needsroot"),
+                                                     _("perm.read.button"), _("notice.more")])
+            page.elevation.more.click()
+            self.assertTrue(page.elevation_text.isVisible())
+            self.assertTrue(page.explain_button.isVisible())
+
+    def test_put_away_for_good_memory_and_board_still_ask(self):
+        """With «Don't show again» the notices go, and a page whose datum
+        needs permissions kept no way to ask: Memory, with no module read,
+        said «needs permissions» with nothing to press."""
+        import dataclasses
+
+        from silux.settings import Preferences
+        from silux.ui.app import MainWindow
+        from tests import geometry
+
+        prefs = dataclasses.replace(Preferences(), permission_notice_dismissed=True)
+        window = MainWindow(prefs.normalized())
+        self.addCleanup(window.close)
+        window.show()
+        window._on_sample(self.snapshot)
+        geometry.settle(qt.app())
+        self.assertFalse(window.home_page.permission_notice.isVisible())
+        for section, button in (("Memoria", window.memory_page.elevation_button),
+                                ("Placa base", window.board_page.elevation_button)):
+            with self.subTest(section=section):
+                self._page(window, section)
+                self.assertTrue(button.isVisibleTo(window))
+                # It warns first, as every way of asking does
+                # (test_permission_entries), and asks nothing yet.
+                with mock.patch.object(window.sampler, "request_elevation") as ask:
+                    before = getattr(window, "_dialogo_permisos", None)
+                    button.click()
+                    dialog = getattr(window, "_dialogo_permisos", None)
+                    self.assertIsNot(dialog, before)
+                    self.assertTrue(dialog.isVisible())
+                    dialog.close()
+                ask.assert_not_called()
+
+    def test_the_spd_reason_is_one_short_line(self):
+        # With permissions on this board (the SMBIOS table read), the SPD
+        # behind a bus nobody took: a line crossing the whole screen.
+        from silux.ui.widgets import Notice
+        from tests import pantalla
+        from tests.test_nombres_de_zocalos import PLACAS, _con_la_tabla
+
+        snapshot = _con_la_tabla(self.snapshot, PLACAS["Gigabyte X570 (AM4)"][0], {1, 3})
+        with pantalla.Ventana(snapshot) as window:
+            self._page(window, "Memoria")
+            [notice] = window.memory_page.spd_reason.findChildren(Notice)
+            self.assertEqual(shown(notice), [_("memory.na.nospd.short"), _("notice.more")])
 
     def test_the_report_says_what_is_folded(self):
         from silux.ui import full_report
@@ -172,6 +230,43 @@ class TestOnThePages(unittest.TestCase):
             with self.subTest(hint=hint.text()[:40]):
                 self.assertIn(" ".join(hint.text().split()), report)
         self.assertIn(window.memory_page.elevation_text.text(), report)
+
+
+@unittest.skipIf(QApplication is None, "without PySide6")
+class TestItsButtonsBeside(unittest.TestCase):
+    """Home's notice showed «Give permissions» over «More information»:
+    folded into a column once while narrow, its buttons asked for one
+    button's width, and the row never gave them more."""
+
+    def test_narrow_then_wide_they_go_back_beside_each_other(self):
+        from silux.ui.widgets import Notice
+
+        qt.app()
+        notice = Notice("Kind", "Read with permissions.", "Why.", action="Read",
+                        tone="action", dismissible=True)
+        self.addCleanup(notice.deleteLater)
+        for width in (220, 1600):
+            notice.resize(width, notice.heightForWidth(width))
+            notice.show()
+            for _turn in range(4):
+                qt.app().processEvents()
+        self.assertFalse(notice._top.folded)
+        self.assertEqual(notice.action_button.y(), notice.more.y())
+
+
+class TestEveryLineIsShort(unittest.TestCase):
+    """A notice's line is what is happening, in one short line; the rest
+    unfolds. Every note of every dump, which is what a notice's line says."""
+
+    LONGEST = 90
+
+    def _every_dump(self, folder):
+        for note in shared_snapshot(folder).notes:
+            with self.subTest(dump=folder.name, path=note.path):
+                self.assertLessEqual(len(note.message), self.LONGEST, note.message)
+
+
+per_dump(TestEveryLineIsShort, "every_dump", TestEveryLineIsShort._every_dump)
 
 
 if __name__ == "__main__":

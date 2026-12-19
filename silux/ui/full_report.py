@@ -352,6 +352,10 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
         return [widget.currentText()] if widget.currentText() else []
     if widget.objectName() == "Notice":
         return _notice(widget, raiz)
+    if widget.objectName() == "InlineNotice":
+        # A page's line with its button: its text, and what it folds.
+        return [line for label in widget.told() if not label.isHidden()
+                for line in _texto_de_etiqueta(label).splitlines()]
 
     lineas: list[str] = []
     section_title = getattr(widget, "report_title_label", None)

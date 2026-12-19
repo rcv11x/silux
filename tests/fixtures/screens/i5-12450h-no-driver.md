@@ -48,7 +48,7 @@ Portátil
 BIOS LZCN44WW · 2025-12-17
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 6 datos que este equipo sí tiene**
+> **Faltan 6 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
 > Uso de la gráfica
 > Salud de los discos
@@ -186,10 +186,9 @@ HT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · 
 
 MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · VT-x
 66 banderas detectadas por CPUID · 45 no destacadas
-
-> **Hace falta elevar permisos**
-> El consumo del procesador se lee con permisos de administrador.
-> El voltaje del núcleo se lee con permisos de administrador.
+Hace falta elevar permisos
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -286,6 +285,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 15.4 GiB utilizables
 1 módulo leído de su chip SPD, catalogado a 4800 MT/s · el resto no se ha podido leer; se sabe con permisos
+El módulo de arriba sale de su propio chip SPD, que se lee sin permisos. En qué zócalo va, cuántos quedan libres y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 DDR5 · 4800 MT/s
 Aplicaciones 6.3 GiB · Caché 3.8 GiB · Buffers 131.9 MiB · Libre 5.1 GiB
 Disponible 9.3 GiB · intercambio 374.1 MiB de 8.0 GiB
@@ -328,10 +329,6 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 
 Sin medir todavía.
 
-> **Lo que falta necesita permisos**
-> El módulo de arriba sale de su propio chip SPD, que se lee sin permisos. En qué zócalo va, cuántos quedan libres y a qué velocidad lo ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
-> El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
-
 ## Gráficos
 
 ### UHD Graphics
@@ -343,12 +340,13 @@ i915 · Mesa 25.0.7 · 48 EU · integrada · principal
 - Temperatura del paquete: 47 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
-> **Requiere permisos**
-> El uso de la gráfica solo se lee con permisos de administrador.
-> Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
+Requiere permisos
+El uso de la gráfica solo se lee con permisos de administrador.
+Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
 > **Este equipo no lo expone**
-> Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio: se muestra la del paquete, que comparte con la CPU.
+> Sin sensor de temperatura propio: se muestra la del procesador.
+> Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 
 #### Ahora mismo
 
@@ -435,8 +433,8 @@ Lenovo · AD107M · PCIe 4.0 × 8
 - Consumo: —
 
 > **Falta un driver**
-> No hay ningún driver cargado para GeForce RTX 4050 Max-Q / Mobile: está en el bus PCI, pero nadie le habla.
-> Sin driver no hay relojes, ni temperatura, ni consumo, ni memoria. Pasa con el driver sin instalar, con el del kernel desactivado o con una tarjeta más nueva que el kernel.
+> No hay ningún driver cargado para GeForce RTX 4050 Max-Q / Mobile.
+> Está en el bus PCI, pero nadie le habla. Sin driver no hay relojes, ni temperatura, ni consumo, ni memoria. Pasa con el driver sin instalar, con el del kernel desactivado o con una tarjeta más nueva que el kernel.
 
 #### Tarjeta
 
@@ -469,11 +467,12 @@ Ni Vulkan ni OpenGL la usan en este equipo.
 Sin driver, el kernel no lista sus salidas.
 
 > **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
 > Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
 
 > **Falta un paquete del sistema**
-> Falta pnp.ids: el fabricante de cada monitor sale con su código de tres letras y no con su nombre.
-> Viene en el paquete hwdata.
+> Falta pnp.ids: cada monitor sale con el código de su fabricante.
+> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
 ## Almacenamiento
 
@@ -487,9 +486,9 @@ Unidad Todas las unidades
 - Espacio libre: 452 GB (en 2 particiones)
 - Más caliente: 39 °C (nvme0n1)
 
-> **Las horas, lo escrito y el desgaste de los discos necesitan permisos**
-> Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-> El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 
@@ -817,17 +816,17 @@ ACPI: 27.8 °C fijos no es una medida. Es el número que devuelve el firmware po
 
 **Datos que faltan:**
 
-- `gpus.1` (falta un módulo del kernel): No hay ningún driver cargado para GeForce RTX 4050 Max-Q / Mobile: está en el bus PCI, pero nadie le habla.
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó. (opencl=platforms, vaapi=initialize; vaapi: libva info: va_openDriver() returns -1 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so | libva info: va_openDriver() returns -1)
-- `gpus.packages.pnpids` (falta un paquete del sistema): Falta pnp.ids: el fabricante de cada monitor sale con su código de tres letras y no con su nombre. Viene en el paquete hwdata.
+- `gpus.1` (falta un módulo del kernel): No hay ningún driver cargado para GeForce RTX 4050 Max-Q / Mobile.
+- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL y VA-API. (opencl=platforms, vaapi=initialize; vaapi: libva info: va_openDriver() returns -1 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so | libva info: va_openDriver() returns -1)
+- `gpus.packages.pnpids` (falta un paquete del sistema): Falta pnp.ids: cada monitor sale con el código de su fabricante. Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
-- `spd` (este equipo no lo expone): Del chip SPD de la memoria solo se lee su primera página: para pasar a las demás el driver tiene que escribir en el chip, y el equipo lo impide. (0-0050: ENXIO)
+- `spd` (este equipo no lo expone): Del chip SPD de la memoria solo se lee su primera página. (0-0050: ENXIO)
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (requiere permisos de administrador): El contador de tráfico del controlador de memoria existe pero no se puede leer.
 - `cpu.voltage_v` (requiere permisos de administrador): El voltaje del núcleo se lee con permisos de administrador.
-- `gpus.0.temp_c` (este equipo no lo expone): Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio: se muestra la del paquete, que comparte con la CPU. (i915 y xe solo registran hwmon en las gráficas dedicadas; la temperatura es la del sensor del paquete (coretemp).)
+- `gpus.0.temp_c` (este equipo no lo expone): Sin sensor de temperatura propio: se muestra la del procesador. (i915 y xe solo registran hwmon en las gráficas dedicadas; la temperatura es la del sensor del paquete (coretemp).)
 
 **Buscar actualizaciones**
 

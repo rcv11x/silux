@@ -770,6 +770,14 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
         color: {p.muted};
     }}
     QPushButton#TextButton:hover {{ color: {p.ink}; text-decoration: underline; }}
+    /* A button beside a line of text (a notice's): no taller than the line,
+       not to outshine what it acts on. */
+    QPushButton[small="true"], QPushButton#Primary[small="true"],
+    QPushButton#GhostButton[small="true"] {{
+        padding: 1px 9px;
+        border-radius: 6px;
+    }}
+    QPushButton#TextButton[small="true"] {{ padding: 1px 6px; }}
     /* A tab of a page (Performance's tests): its name. The accent's line
        under the open one is painted by its row (`benchmarks.TabStrip`), so
        that it can slide. Not Qt's tab bar, whose frame doesn't match the

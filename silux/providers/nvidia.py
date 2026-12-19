@@ -225,13 +225,14 @@ def _say_why_no_power(draft: Draft, index: int, card: nvml.NvidiaGpu, woke: bool
     if card.power_discarded_w is not None:
         ceiling = dict(card.power_answers).get("ceiling", "")
         draft.note(path, Need.HARDWARE, _("prov.nvml.discarded"),
-                   _("prov.nvml.discarded.woke") if woke else "",
+                   " ".join(p for p in (_("prov.nvml.discarded.why"),
+                                        _("prov.nvml.discarded.woke") if woke else "") if p),
                    detail=f"{card.power_discarded_w} W from {card.power_discarded_source}, "
                           f"over the ceiling of {ceiling}"
                           + ("; suspended before this reading" if woke else ""),
                    key="nvml.discarded")
     elif card.power_estimate_w is not None:
-        draft.note(path, Need.HARDWARE, _("prov.nvml.estimate"),
+        draft.note(path, Need.HARDWARE, _("prov.nvml.estimate"), _("prov.nvml.estimate.why"),
                    detail=card.power_error or "", key="nvml.estimate")
     elif card.power_sensor is False:
         # «Sin sensor» on the power tile says it; what each way answered goes

@@ -151,6 +151,11 @@ MILISEGUNDOS_DEL_AVISO = 1400
 # A break opportunity that isn't seen: where a word may be split.
 ZERO_WIDTH_SPACE = "\u200b"
 
+# The widest a page's content goes (`ScrollPage`); wider, it stays by the
+# sidebar. Chosen by the author on a 2560 px screen, among 1440 px left,
+# 1440 px centred and the whole width.
+PAGE_MAX_WIDTH = 1400
+
 
 class ElidingLabel(QLabel):
     """Recorta con puntos suspensivos y deja el texto completo en el tooltip.
@@ -2780,6 +2785,40 @@ def _says_something(widget: QWidget) -> bool:
     return not buttons or any(not b.isHidden() for b in buttons)
 
 
+class WrappingLine(QLabel):
+    """A label that breaks into lines only when it must: it asks for its
+    whole text on one line. A wrapping QLabel asks for a width of its own
+    guessing, and beside its buttons it broke with room to spare."""
+
+    def __init__(self, text: str = "", parent: Optional[QWidget] = None):
+        super().__init__(text, parent)
+        self.setWordWrap(True)
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        margins = self.contentsMargins()
+        width = (self.fontMetrics().horizontalAdvance(self.text())
+                 + margins.left() + margins.right() + 2 * self.margin() + 1)
+        return QSize(width, super().sizeHint().height())
+
+
+def _make_small(button: QPushButton) -> None:
+    """A button the height of the line of text beside it: in the line that
+    says the detail needs permissions, a full-size button outshone it."""
+    button.setProperty("small", True)
+    button.setFont(ui_font(theme.METRICS.small_pt))
+
+
+class _NoticeButtons(FoldingRow):
+    """A notice's buttons, beside its line while they fit in a row.
+
+    It always asks for a row's width: folded into a column it asked for one
+    button's, its row then gave it only that, and it never unfolded again
+    (Home's notice, with «Give permissions» over «More information»)."""
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        return QSize(self.row_width(), super().sizeHint().height())
+
+
 class FoldingNotice(QFrame):
     """A notice in one line: what is happening and the button that deals
     with it, beside «More information», which unfolds the why, the command
@@ -2791,8 +2830,9 @@ class FoldingNotice(QFrame):
     (`told`).
     """
 
-    def __init__(self, line: str, tone: str = "warn",
+    def __init__(self, line, tone: str = "warn",
                  parent: Optional[QWidget] = None, line_name: str = "NoticeLine"):
+        """`line`: its text, or a label of the page's to take as its line."""
         super().__init__(parent)
         self.setObjectName("Notice")
         # Before Qt applies the style sheet, not to have to repaint by hand.
@@ -2804,7 +2844,12 @@ class FoldingNotice(QFrame):
                                   m.card_pad_h - 2, m.card_pad_v - 4)
         layout.setSpacing(2)
 
-        self.line = notice_label(line, line_name)
+        if isinstance(line, QLabel):
+            self.line = line
+        else:
+            self.line = WrappingLine(line)
+            self.line.setObjectName(line_name)
+            self.line.setFont(ui_font(m.small_pt))
         self.line.show()
         self.more = Button(_("notice.more"))
         self.more.setObjectName("TextButton")
@@ -2812,16 +2857,22 @@ class FoldingNotice(QFrame):
         self.more.setCursor(Qt.CursorShape.PointingHandCursor)
         self.more.clicked.connect(self._toggle)
         self.more.hide()
+        _make_small(self.more)
+        # Whole, short as it is: the line beside it gives way first.
+        # Squeezed, it broke into two lines at one line's height.
+        self.more.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
         # The line in a plain row and only the buttons in a folding one: a
         # text that wraps inside a `FoldingRow` gets less height than its
-        # lines need (docs/pendientes.md).
-        self._top = FoldingRow()
+        # lines need (docs/pendientes.md). The buttons right after the text,
+        # not at the far edge: on a wide screen they ended up a page away.
+        self._top = _NoticeButtons()
         self._top.add_widget(self.more)
-        top = QHBoxLayout()
-        top.setContentsMargins(0, 0, 0, 0)
-        top.addWidget(self.line, 1)
-        top.addWidget(self._top, 0, Qt.AlignmentFlag.AlignTop)
-        layout.addLayout(top)
+        self._row = QHBoxLayout()
+        self._row.setContentsMargins(0, 0, 0, 0)
+        self._row.addWidget(self.line)
+        self._row.addWidget(self._top, 0, Qt.AlignmentFlag.AlignVCenter)
+        self._row.addStretch(1)
+        layout.addLayout(self._row)
 
         self.details = QWidget()
         self._details = QVBoxLayout(self.details)
@@ -2837,12 +2888,21 @@ class FoldingNotice(QFrame):
         self._open = False
         self._always_open = False
 
+    def make_inline(self) -> None:
+        """No frame and no padding, its buttons right after the text: a page's
+        own line of text that can be acted on («the detail needs
+        permissions [Read with permissions]»), not a notice of its own."""
+        self.setObjectName("InlineNotice")
+        self.layout().setContentsMargins(0, 0, 0, 0)
+
     def set_line(self, text: str) -> None:
         if self.line.text() != text:
             self.line.setText(text)
 
     def add_button(self, button: QWidget) -> None:
-        """A button beside the line, before «More information»."""
+        """A button beside the line, before «More information», no taller
+        than the line it sits on."""
+        _make_small(button)
         self._top.insert_before(self.more, button)
 
     def add_detail(self, widget: QWidget) -> None:
@@ -2913,11 +2973,12 @@ class Notice(FoldingNotice):
     def __init__(self, title: str, body: str, hint: str = "",
                  parent: Optional[QWidget] = None, tone: str = "warn",
                  action: Optional[str] = None, dismissible: bool = False,
-                 fold: bool = True):
+                 fold: bool = True, more: str = ""):
         """`dismissible`: lleva además «Ahora no» y «No volver a mostrar».
         Para los avisos de permisos, que son los que se pueden apartar.
         `fold`: False for a result told in full (a test's), whose title is
-        the news: title, body, hint and buttons, one under the other."""
+        the news: title, body, hint and buttons, one under the other.
+        `more`: what explains the line, folded before the hint."""
         if not fold or not body:
             super().__init__(title, tone, parent,
                              line_name="NoticeTitle" if not fold else "NoticeLine")
@@ -2931,6 +2992,8 @@ class Notice(FoldingNotice):
             self.add_detail(self.title)
         if self.body is not self.line:
             self.add_detail(self.body)
+        if more:
+            self.add_detail(notice_label(more, "NoticeBody"))
         self.hint = notice_label(hint, "NoticeHint")
         self.hint.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.add_detail(self.hint)
@@ -2974,9 +3037,9 @@ class ModuleNotice(Notice):
     load_requested = Signal(str)
 
     def __init__(self, hint, title: str, body: str, loadable: bool,
-                 parent: Optional[QWidget] = None):
+                 parent: Optional[QWidget] = None, more: str = ""):
         super().__init__(title, body, hint.caution, parent=parent,
-                         action=_("module.load.now") if loadable else None)
+                         action=_("module.load.now") if loadable else None, more=more)
         self.module = hint.module
         self.loadable = loadable
         if loadable:
@@ -3064,11 +3127,13 @@ class ModuleNotices(QWidget):
             loadable = hint.module in MODULES_ALLOWED
             # The Super I/O is not a module's name: «Loading (Super I/O)
             # you'd have…» read like one.
+            more = ""
             if hint.module == SUPERIO:
-                body = _("sensors.driver.body.superio").format(da=hint.provides)
+                body = _("sensors.driver.body.superio")
+                more = _("sensors.driver.gives.superio").format(da=hint.provides)
             else:
                 body = _("sensors.driver.body").format(modulo=hint.module, da=hint.provides)
-            notice = ModuleNotice(hint, _("sensors.driver.title"), body, loadable)
+            notice = ModuleNotice(hint, _("sensors.driver.title"), body, loadable, more=more)
             notice.load_requested.connect(self.load_requested)
             if hint.module in self._loading:
                 notice.loading()
@@ -3178,7 +3243,7 @@ class PermissionNotice(FoldingNotice):
         self._failure = None
 
         self.title = self.line
-        self.grant_button = Button(_("perm.notice.grant"))
+        self.grant_button = Button(_("perm.read.button"))
         self.grant_button.setObjectName("Primary")
         self.grant_button.clicked.connect(self.grant_requested)
         self.add_button(self.grant_button)
@@ -3232,7 +3297,7 @@ class PermissionNotice(FoldingNotice):
         self.failure.setVisible(failure is not None)
         if failure is not None:
             self.failure.setText(render.helper_failure(failure))
-        self.grant_button.setText(_("perm.replace.button") if outdated else _("perm.notice.grant"))
+        self.grant_button.setText(_("perm.replace.button") if outdated else _("perm.read.button"))
         self.explain_button.setVisible(not outdated)
         self.dismiss_button.setVisible(not outdated)
         n = len(nombres)
@@ -3273,7 +3338,7 @@ class PermissionNotice(FoldingNotice):
         self.grant_button.setEnabled(not esperando)
         self.grant_button.setText(_("perm.waiting") if esperando
                                   else _("perm.replace.button") if self._outdated
-                                  else _("perm.notice.grant"))
+                                  else _("perm.read.button"))
 
 
 def boton_de_permiso_permanente() -> QPushButton:
@@ -3682,7 +3747,16 @@ class Fact(Card):
 
 
 class ScrollPage(QScrollArea):
-    """A page of the window: a scroll area that stays where the user left it."""
+    """A page of the window: a scroll area that stays where the user left it.
+
+    Its content stops at `PAGE_MAX_WIDTH`, next to the sidebar: on a 2560 px
+    screen the bars ran 2200 px long and a notice's buttons ended up far
+    from its text."""
+
+    def setWidget(self, widget: QWidget) -> None:  # noqa: N802
+        super().setWidget(widget)
+        widget.setMaximumWidth(PAGE_MAX_WIDTH)
+        self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
 
     def focusNextPrevChild(self, next_: bool) -> bool:  # noqa: N802
         from PySide6.QtWidgets import QApplication

@@ -48,7 +48,7 @@ Portátil
 BIOS F.35 · 2024-12-16
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 5 datos que este equipo sí tiene**
+> **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador
 > Detalle de los módulos de memoria
 > Salud de los discos
@@ -126,11 +126,10 @@ acpi-cpufreq no ofrece preferencia de energía: la dan intel_pstate en modo acti
 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · FMA3 · AES-NI · SHA · CLMUL · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 55 banderas detectadas por CPUID · 34 no destacadas
-
-> **Hace falta elevar permisos**
-> El reloj base lo dice el propio procesador, y leerlo pide permisos.
-> El consumo del procesador se lee con permisos de administrador.
-> El voltaje del núcleo se lee con permisos de administrador.
+Hace falta elevar permisos
+El reloj base lo dice el propio procesador, y leerlo pide permisos.
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 
 > **Este equipo no lo expone**
 > Este equipo no publica su reloj de referencia (BCLK).
@@ -228,6 +227,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 16 GiB instalados · 15.0 GiB utilizables · 512 MiB para la gráfica integrada
 2 módulos leídos de su chip SPD, catalogados a 3200 MT/s · el zócalo y a cuánto van, con permisos
+Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 DDR4 · 3200 MT/s
 Aplicaciones 5.3 GiB · Caché 2.3 GiB · Buffers 2.4 MiB · Libre 7.3 GiB
 Disponible 9.6 GiB · intercambio 0 B de 15.0 GiB
@@ -289,10 +290,6 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 ### Última prueba de memoria
 
 Sin medir todavía.
-
-> **Lo que falta necesita permisos**
-> Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
-> El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
@@ -386,7 +383,7 @@ amdgpu · 512 MiB · 6 CU · integrada · principal
 - Temperatura: 31 °C
 
 > **Esta versión no lo conoce todavía**
-> Esta tarjeta publica telemetría en la versión 2.2, que este programa todavía no interpreta.
+> Su telemetría viene en una versión (2.2) que Silux aún no lee.
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
 
 #### Ahora mismo
@@ -483,6 +480,7 @@ Ni Vulkan ni OpenGL la usan en este equipo.
 eDP-1: conectada, pero el sistema no le manda imagen. Su resolución es la preferida del monitor.
 
 > **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
 > Sin OpenCL: no hay ningún driver instalado.
 
 ## Almacenamiento
@@ -496,9 +494,9 @@ Unidad Todas las unidades
 - Espacio libre: —
 - Más caliente: 26 °C (nvme0n1)
 
-> **Las horas, lo escrito y el desgaste de los discos necesitan permisos**
-> Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-> El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 
@@ -897,9 +895,9 @@ SENSORES · 57 en 8 dispositivos
 
 - `cpu.clocks.base_hz` (requiere permisos de administrador): El reloj base lo dice el propio procesador, y leerlo pide permisos.
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
+- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
-- `gpus.1.metrics` (esta versión no lo conoce todavía): Esta tarjeta publica telemetría en la versión 2.2, que este programa todavía no interpreta.
+- `gpus.1.metrics` (esta versión no lo conoce todavía): Su telemetría viene en una versión (2.2) que Silux aún no lee.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

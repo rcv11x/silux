@@ -92,7 +92,8 @@ class CpuidIdentity(Provider):
                     self._fill(reader, draft, entry)
             except CpuidError as exc:
                 draft.note(f"cpu.types.{key}", Need.PLATFORM,
-                           _("prov.cpuid.pin").format(cpu=cpus[0]), detail=str(exc))
+                           _("prov.cpuid.pin").format(cpu=cpus[0]), _("prov.cpuid.pin.why"),
+                           detail=str(exc))
         self._unshared_ceilings(draft)
 
     @staticmethod
@@ -232,8 +233,8 @@ class CpuidIdentity(Provider):
         else:
             draft.note(
                 "cpu.codename", Need.DATABASE,
-                _("prov.cpuid.unknown").format(marca=brand),
-                _("prov.cpuid.unknown.hint"),
+                _("prov.cpuid.unknown"),
+                f'{_("prov.cpuid.unknown.why").format(marca=brand)} {_("prov.cpuid.unknown.hint")}',
             )
 
         # A recognised processor can still lack either: some table rows have

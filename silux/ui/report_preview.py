@@ -76,7 +76,7 @@ class ReportPreviewDialog(QDialog):
         self.missing = QLabel()
         self.missing.setObjectName("Muted")
         self.missing.setWordWrap(True)
-        self.grant_button = Button(_("perm.button.read"))
+        self.grant_button = Button(_("perm.read.button"))
         self.grant_button.setObjectName("GhostButton")
         self.grant_button.clicked.connect(self.permissions_requested.emit)
         missing_row = QHBoxLayout()

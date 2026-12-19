@@ -606,12 +606,13 @@ def _note_asleep(draft: Draft, index: int, gpu: dict) -> None:
     GeForce's note uses it. A laptop's note speaks of its battery; anything
     else's (an all-in-one's said «a laptop» and «battery»), of neither."""
     if draft.board.chassis not in PORTABLE_CHASSIS:
-        message, hint = _("prov.drm.asleep.desktop"), _("prov.drm.asleep.hint.desktop")
+        why, hint = _("prov.drm.asleep.why.desktop"), _("prov.drm.asleep.hint.desktop")
     else:
-        message = (_("prov.drm.asleep.nvidia") if gpu.get("vendor") == "NVIDIA"
-                   else _("prov.drm.asleep"))
+        why = (_("prov.drm.asleep.why.nvidia") if gpu.get("vendor") == "NVIDIA"
+               else _("prov.drm.asleep.why"))
         hint = _("prov.drm.asleep.hint")
-    draft.note(f"gpus.{index}", Need.HARDWARE, message, hint,
+    # The message is the notice's one line; why, before what to do, in its hint.
+    draft.note(f"gpus.{index}", Need.HARDWARE, _("prov.drm.asleep"), f"{why} {hint}",
                key="prov.drm.asleep", title=_("prov.drm.asleep.title"))
 
 
@@ -1933,7 +1934,7 @@ def _memory_voltage(gpu: dict, volts: Optional[float], draft: Draft, index: int)
     else:
         gpu["memory_voltage_rail_unknown"] = True
         draft.note(f"gpus.{index}.vmem", Need.DATABASE, _("prov.drm.vmem.unknown"),
-                   key="gpu.vmem.unknown")
+                   _("prov.drm.vmem.unknown.why"), key="gpu.vmem.unknown")
 
 
 def _telemetry(gpu: dict, device: pathlib.Path,

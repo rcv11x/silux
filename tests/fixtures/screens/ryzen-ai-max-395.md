@@ -47,7 +47,7 @@ Mini PC
 BIOS 03.03 · 2025-09-16
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 3 datos que este equipo sí tiene**
+> **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
 > Salud de los discos
 > Voltaje del procesador
@@ -150,8 +150,8 @@ SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX �
 > El consumo de los núcleos no se enseña en este procesador.
 > En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
 
-> **Hace falta elevar permisos**
-> El voltaje del núcleo se lee con permisos de administrador.
+Hace falta elevar permisos
+El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -250,6 +250,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 122.8 GiB utilizables · 512 MiB para la gráfica integrada
 El detalle por módulo necesita permisos de administrador
+El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 Aplicaciones 18.1 GiB · Caché 55.0 GiB · Buffers 10.1 GiB · Libre 39.7 GiB
 Disponible 103.8 GiB · intercambio 212 KiB de 8.0 GiB
 
@@ -270,12 +272,9 @@ Disponible 103.8 GiB · intercambio 212 KiB de 8.0 GiB
 
 Sin medir todavía.
 
-> **Lo que falta necesita permisos**
-> El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
-> El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
-
 > **Este equipo no lo expone**
-> El kernel ha registrado un chip SPD donde la BIOS declara memoria, porque algo contesta en esa dirección, pero ningún driver lo ha leído.
+> No se puede leer el chip SPD de los módulos.
+> Hay un chip SPD registrado, pero ningún driver lo ha leído.
 > Según la gráfica integrada, la memoria es LPDDR5, que casi siempre va soldada. Por eso no se propone cargar el driver del chip SPD: la memoria soldada no lo lleva.
 
 > **Esta versión no lo conoce todavía**
@@ -382,6 +381,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 8 salidas libres: DP-1, DP-2, DP-3, DP-4, DP-5, DP-6, DP-7, DP-8
 
 > **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
 > Sin OpenCL: no hay ningún driver instalado.
 
 ## Almacenamiento
@@ -396,9 +396,9 @@ Unidad Todas las unidades
 - Espacio libre: 2.7 TB (en 6 particiones)
 - Más caliente: 47 °C (nvme1n1)
 
-> **Las horas, lo escrito y el desgaste de los discos necesitan permisos**
-> Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-> El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 
@@ -935,9 +935,9 @@ ACPI: el driver numera las temperaturas sin decir dónde está cada sonda. Depen
 
 **Datos que faltan:**
 
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
+- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
-- `spd` (este equipo no lo expone): El kernel ha registrado un chip SPD donde la BIOS declara memoria, porque algo contesta en esa dirección, pero ningún driver lo ha leído.
+- `spd` (este equipo no lo expone): Hay un chip SPD registrado, pero ningún driver lo ha leído.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power.core_w` (este equipo no lo expone): El consumo de los núcleos no se enseña en este procesador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

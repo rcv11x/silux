@@ -47,7 +47,7 @@ AMD X570
 BIOS F39 · 2024-03-22
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 5 datos que este equipo sí tiene**
+> **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador
 > Detalle de los módulos de memoria
 > Salud de los discos
@@ -133,11 +133,10 @@ Sin driver de frecuencia no hay gobernador, preferencia de energía, ni mínima 
 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · FMA3 · AES-NI · SHA · CLMUL · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 55 banderas detectadas por CPUID · 34 no destacadas
-
-> **Hace falta elevar permisos**
-> El reloj base lo dice el propio procesador, y leerlo pide permisos.
-> El consumo del procesador se lee con permisos de administrador.
-> El voltaje del núcleo se lee con permisos de administrador.
+Hace falta elevar permisos
+El reloj base lo dice el propio procesador, y leerlo pide permisos.
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 
 > **Este equipo no lo expone**
 > Este equipo no publica su reloj de referencia (BCLK).
@@ -234,6 +233,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 62.7 GiB utilizables
 El detalle por módulo necesita permisos de administrador
+El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 Aplicaciones 44.2 GiB · Caché 7.1 GiB · Buffers 2.5 MiB · Libre 11.5 GiB
 Disponible 17.8 GiB · intercambio 6.3 GiB de 32.0 GiB
 
@@ -254,12 +255,9 @@ Disponible 17.8 GiB · intercambio 6.3 GiB de 32.0 GiB
 
 Sin medir todavía.
 
-> **Lo que falta necesita permisos**
-> El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
-> El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
-
 > **Este equipo no lo expone**
-> El driver del bus de la placa por el que se leen estos chips (i2c_piix4) está cargado, pero no se ha quedado con su controlador.
+> No se puede leer el chip SPD de los módulos.
+> El driver i2c_piix4 está cargado, pero no se ha quedado con el bus de los chips SPD.
 > El registro del kernel dice por qué: sudo dmesg | grep -i smbus. Si es que el firmware de la placa se reserva el bus, se puede forzar al arrancar (acpi_enforce_resources=lax), pero con riesgo: en algunas placas da lecturas falsas o cuelgues. No compensa solo por este dato.
 
 > **Esta versión no lo conoce todavía**
@@ -277,7 +275,8 @@ amdgpu · Mesa 26.3.1 · 16.0 GiB · 80 CU · principal
 - Consumo: 48 W (de 281 W)
 
 > **Esta versión no lo conoce todavía**
-> amdgpu da un voltaje de memoria en esta tarjeta, pero en su generación no se sabe todavía de qué parte de la memoria es. Hasta saberlo no se enseña.
+> No se sabe todavía de qué es el voltaje de memoria que da amdgpu.
+> En esta generación de tarjetas no se sabe a qué parte de la memoria corresponde. Hasta saberlo, no se enseña.
 
 #### Ahora mismo
 
@@ -407,9 +406,9 @@ Unidad Todas las unidades
 - Espacio libre: 886 GB (en 3 particiones)
 - Más caliente: 38 °C (nvme0n1)
 
-> **Las horas, lo escrito y el desgaste de los discos necesitan permisos**
-> Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-> El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 
@@ -975,9 +974,9 @@ ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware po
 - `cpu.clocks.base_hz` (requiere permisos de administrador): El reloj base lo dice el propio procesador, y leerlo pide permisos.
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
-- `spd` (este equipo no lo expone): El driver del bus de la placa por el que se leen estos chips (i2c_piix4) está cargado, pero no se ha quedado con su controlador.
+- `spd` (este equipo no lo expone): El driver i2c_piix4 está cargado, pero no se ha quedado con el bus de los chips SPD.
 - `cpu.clocks.driver` (este equipo no lo expone): Este procesador no tiene driver de frecuencia (cpufreq).
-- `gpus.0.vmem` (esta versión no lo conoce todavía): amdgpu da un voltaje de memoria en esta tarjeta, pero en su generación no se sabe todavía de qué parte de la memoria es. Hasta saberlo no se enseña.
+- `gpus.0.vmem` (esta versión no lo conoce todavía): No se sabe todavía de qué es el voltaje de memoria que da amdgpu.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

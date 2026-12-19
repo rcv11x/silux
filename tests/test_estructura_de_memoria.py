@@ -38,15 +38,15 @@ class TestElOrdenDeMemoria(unittest.TestCase):
             return widget.mapTo(raiz, widget.rect().topLeft()).y()
         return pagina, alto
 
-    def test_lo_que_pide_permisos_va_despues_de_los_datos(self):
+    def test_lo_que_pide_permisos_va_en_la_linea_que_lo_dice(self):
+        # Not a card of its own before the data, nor one after them: the
+        # header's line that says the detail needs permissions has the button.
         for equipo, f in self.fotos.items():
             with self.subTest(equipo=equipo), pantalla.Ventana(f) as ventana:
                 pagina, alto = self._alturas(ventana)
-                self.assertTrue(pagina.elevation.isVisible())
-                for bloque in (pagina.title.parentWidget(), pagina._slots_host,
-                               pagina.timings_card):
-                    if bloque.isVisible():
-                        self.assertLess(alto(bloque), alto(pagina.elevation))
+                self.assertTrue(pagina.elevation_button.isVisible())
+                self.assertIs(pagina.elevation.parentWidget(), pagina.title.parentWidget())
+                self.assertIs(pagina.elevation.line, pagina.subtitle)
                 # La cabecera sigue siendo lo primero.
                 self.assertEqual(alto(pagina.title.parentWidget()),
                                  pagina.widget().layout().contentsMargins().top())
@@ -58,8 +58,8 @@ class TestElOrdenDeMemoria(unittest.TestCase):
             self.assertTrue(self.fotos["i5-10400"].modules or pagina._slot_grids)
             self.assertTrue(pagina._slots_host.isVisible())
             visibles = sorted(
-                (alto(w), w) for w in (pagina._slots_host, pagina.timings_card,
-                                       pagina.elevation) if w.isVisible())
+                (alto(w), w) for w in (pagina._slots_host, pagina.timings_card)
+                if w.isVisible())
             self.assertIs(visibles[0][1], pagina._slots_host)
 
     def test_los_avisos_cierran_la_pagina(self):
@@ -69,7 +69,7 @@ class TestElOrdenDeMemoria(unittest.TestCase):
             pagina, alto = self._alturas(ventana)
             avisos = [a for a in pagina.findChildren(Notice) if a.isVisible()]
             self.assertTrue(avisos)
-            self.assertGreater(min(alto(a) for a in avisos), alto(pagina.elevation))
+            self.assertGreater(min(alto(a) for a in avisos), alto(pagina.timings_card))
 
 
 
@@ -113,13 +113,17 @@ class TestSinSpd(unittest.TestCase):
             # the provider found: here the bus's driver didn't take its controller.
             self.assertTrue(pagina.spd_reason.isVisible())
             self.assertFalse(pagina.spd_missing.isVisible())
+            # In sight, one short line; which fields and why, folded.
+            from silux.ui.widgets import Notice
+            [aviso] = pagina.spd_reason.findChildren(Notice)
+            self.assertEqual(aviso.line.text(), _("memory.na.nospd.short"))
             textos = [w.text() for w in pagina.spd_reason.findChildren(QLabel)]
             self.assertIn(
                 "Los chips, los perfiles rápidos y la fecha de fabricación salen del "
-                "chip SPD de cada módulo, y no se puede leer: el driver del bus de la placa "
-                "por el que se leen estos chips (i2c_piix4) está cargado, pero no se ha "
-                "quedado con su controlador.", textos)
+                "chip SPD de cada módulo, y no se puede leer: el driver i2c_piix4 está "
+                "cargado, pero no se ha quedado con el bus de los chips SPD.", textos)
             self.assertIn(_("spd.nobus.hint"), textos)
+            self.assertFalse(aviso.hint.isVisible())
 
     def test_si_la_tabla_tampoco_dice_el_fabricante_tambien_se_esconde(self):
         import dataclasses

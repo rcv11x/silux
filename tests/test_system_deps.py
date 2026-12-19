@@ -145,13 +145,16 @@ class TestTheNotes(unittest.TestCase):
                                                    "egl": True, "opengl": True, "vaapi": True}))
         nota = notas["gpus.packages.apis"]
         self.assertEqual(nota.message, _("deps.graphics").format(cuales="Vulkan, OpenCL"))
-        self.assertEqual(nota.hint, _("deps.hint.many").format(paquetes="vulkan-loader y ocl-icd"))
+        # What they'd report, then where they come: the line stays short.
+        self.assertEqual(nota.hint, f'{_("deps.graphics.why")} '
+                                    + _("deps.hint.many").format(paquetes="vulkan-loader y ocl-icd"))
 
     def test_nvml_on_gentoo_names_its_package_and_replaces_the_drivers_note(self):
         photo = _photo("i7-10700f", {"nvml": False})
         nota = _package_notes(photo)["gpus.packages.nvml"]
         self.assertEqual(nota.message, _("deps.nvml"))
-        self.assertEqual(nota.hint, _("deps.hint").format(paquete="x11-drivers/nvidia-drivers"))
+        self.assertEqual(nota.hint, _("deps.hint").format(paquete="x11-drivers/nvidia-drivers")
+                         + f' {_("deps.nvml.why")}')
         self.assertFalse([n for n in photo.notes if n.message == _("prov.drm.nvidia")])
 
     def test_opencl_on_gentoo(self):
@@ -159,7 +162,8 @@ class TestTheNotes(unittest.TestCase):
         notas = _package_notes(_photo("i7-10700f", {"opencl": False, "vulkan": True,
                                                     "egl": True, "opengl": True, "vaapi": True}))
         self.assertEqual(notas["gpus.packages.apis"].hint,
-                         _("deps.hint").format(paquete="dev-libs/opencl-icd-loader"))
+                         f'{_("deps.graphics.why")} '
+                         + _("deps.hint").format(paquete="dev-libs/opencl-icd-loader"))
 
     def test_a_distribution_of_no_family_names_every_one(self):
         dep = system_deps.BY_KEY["opencl"]

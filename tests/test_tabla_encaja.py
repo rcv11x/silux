@@ -219,17 +219,27 @@ class TestLasPaginasCortasEnUnaVentanaGrande(unittest.TestCase):
         return pagina, [(t.mapTo(pagina, QPoint(0, 0)).x(), t.mapTo(pagina, QPoint(0, 0)).y(),
                          t.width()) for t in tarjetas if t.isVisible()]
 
-    def test_a_2560_van_todas_en_una_fila(self):
+    def test_a_2560_se_quedan_en_el_ancho_de_la_pagina(self):
+        # The page stops at PAGE_MAX_WIDTH by the sidebar: there the cards
+        # go as in a window that wide, each row full, none half.
+        from silux.ui.widgets import PAGE_MAX_WIDTH
+
         ventana = self._ventana(2560, 1440)
         for seccion, rejillas in (("Placa base", ("board", "firmware", "chipset", "platform")),
                                   ("Sistema", ("os", "kernel", "activity"))):
             with self.subTest(seccion=seccion):
                 pagina, cajas = self._tarjetas(ventana, seccion, rejillas)
                 self.assertEqual(len(cajas), len(rejillas))
-                self.assertEqual(len({y for _x, y, _w in cajas}), 1, cajas)
-                anchos = [w for _x, _y, w in cajas]
-                self.assertLessEqual(max(anchos) - min(anchos), 2)
-                self.assertGreater(cajas[-1][0] + cajas[-1][2], pagina.viewport().width() * 0.95)
+                self.assertLessEqual(pagina.widget().width(), PAGE_MAX_WIDTH)
+                filas: dict[int, list] = {}
+                for x, y, ancho in cajas:
+                    filas.setdefault(y, []).append((x, ancho))
+                borde = max(x + ancho for x, _y, ancho in cajas)
+                self.assertGreater(borde, pagina.widget().width() * 0.95)
+                for fila in filas.values():
+                    fila.sort()
+                    self.assertAlmostEqual(fila[-1][0] + fila[-1][1], borde, delta=2,
+                                           msg=str(filas))
 
     def _comprobar_compacto(self, ventana):
         """De dos en dos con la que sobra a lo ancho, o de una en una.

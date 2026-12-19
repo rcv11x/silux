@@ -242,9 +242,11 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
         # quien ejecuta la suite tiene uno, este test no habla de eso.
         with mock.patch.object(PrivilegedClient, "needs_reinstall", return_value=False):
             ventana = self._ventana()
-        for nombre, pagina, notice in (
-                ("Memoria", ventana.memory_page, ventana.memory_page.elevation),
-                ("Almacenamiento", ventana.storage_page, ventana.storage_page.elevation_card)):
+        # Memory's is its header's line, not a notice: nothing to put away.
+        for nombre, notice, read, away in (
+                ("Memoria", ventana.memory_page.elevation, _("perm.read.button"), []),
+                ("Almacenamiento", ventana.storage_page.elevation_card, _("perm.read.button"),
+                 [_("perm.notice.later"), _("perm.notice.never")])):
             ventana.select_section(nombre)
             self.app.processEvents()
             # In sight, the button that reads; folded, the rest.
@@ -255,9 +257,8 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
                        if b.isVisible() and b not in folded and b is not notice.more]
             visibles = [b.text() for b in folded if b.isVisible()]
             with self.subTest(pagina=nombre):
-                self.assertEqual(in_line, [_("perm.read.button")])
-                self.assertEqual(visibles, [_("perm.notice.explain"),
-                                            _("perm.notice.later"), _("perm.notice.never")])
+                self.assertEqual(in_line, [read])
+                self.assertEqual(visibles, [_("perm.notice.explain"), *away])
                 self.assertFalse([t for t in in_line + visibles if "pedirla" in t])
 
     def test_con_un_ayudante_atrasado_su_boton_va_primero_y_cabe(self):
@@ -292,10 +293,10 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
                         return point.y(), point.x()
                     # First: above when the row folds, to the left when not.
                     self.assertLess(place(boton), place(pagina.elevation_button))
-                    for b in (boton, pagina.dismiss_button):
-                        derecha = b.mapTo(ventana, QPoint(b.width(), 0)).x()
-                        self.assertLessEqual(derecha, ventana.width(), b.text())
-                    tarjeta = pagina.snooze_button.parentWidget()
+                    derecha = boton.mapTo(ventana, QPoint(boton.width(), 0)).x()
+                    self.assertLessEqual(derecha, ventana.width(), boton.text())
+                    tarjeta = (pagina.elevation_card if nombre == "Almacenamiento"
+                               else pagina.elevation)
                     self.assertLessEqual(
                         tarjeta.mapTo(ventana, QPoint(tarjeta.width(), 0)).x(), ventana.width())
 
@@ -327,11 +328,12 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
 
         Abriéndolas una a una, como quien las mira: la ventana solo pinta la
         página que se ve, y las demás se ponen al día al abrirlas."""
+        # Memory's ask is its header's line, which says what is missing and
+        # isn't put away (test_notice_fold).
         leer = {
             "CPU": lambda: bool(self._avisos_con_boton(ventana.cpu_page._notices_host)),
             "Gráficos": lambda: bool(self._avisos_con_boton(
                 ventana.graphics_page._sections[0]._notices_host)),
-            "Memoria": lambda: not ventana.memory_page.elevation.isHidden(),
             "Almacenamiento": lambda: not ventana.storage_page.elevation_card.isHidden(),
         }
         visto = {}
@@ -340,18 +342,16 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
             visto[seccion] = lectura()
         return visto
 
-    def test_las_cuatro_paginas_piden_permisos_y_llevan_los_dos_botones(self):
+    def test_las_paginas_piden_permisos_y_llevan_los_dos_botones(self):
         from silux.i18n import _
 
         ventana = self._ventana()
         self.assertEqual(self._de_permisos(ventana),
-                         {"CPU": True, "Gráficos": True, "Memoria": True,
-                          "Almacenamiento": True})
+                         {"CPU": True, "Gráficos": True, "Almacenamiento": True})
         ficha = ventana.graphics_page._sections[0]
         portadores = (self._avisos_con_boton(ventana.cpu_page._notices_host)
                       + self._avisos_con_boton(ficha._notices_host)
-                      + [ventana.memory_page, ventana.storage_page,
-                         ventana.home_page.permission_notice])
+                      + [ventana.storage_page, ventana.home_page.permission_notice])
         for portador in portadores:
             with self.subTest(donde=type(portador).__name__):
                 self.assertEqual(portador.snooze_button.text(), _("perm.notice.later"))
@@ -360,7 +360,7 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
 
     def test_ahora_no_en_una_pagina_los_aparta_todos(self):
         ventana = self._ventana()
-        ventana.memory_page.snooze_button.click()
+        ventana.storage_page.snooze_button.click()
         self.assertEqual(set(self._de_permisos(ventana).values()), {False})
         self.assertTrue(ventana.home_page.permission_notice.isHidden())
         # Y con la muestra siguiente siguen apartados.

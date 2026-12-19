@@ -47,7 +47,7 @@ Mini PC
 BIOS HPT.8xxx.SER8.V035.P8C0M0C15.14.Link · 2025-06-26
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 4 datos que este equipo sí tiene**
+> **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
@@ -131,10 +131,9 @@ Ryzen 7 (Hawk Point) · FP7r2, FP8 · TSMC N4 · x86_64
 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · AVX-512 · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 74 banderas detectadas por CPUID · 51 no destacadas
-
-> **Hace falta elevar permisos**
-> El consumo del procesador se lee con permisos de administrador.
-> El voltaje del núcleo se lee con permisos de administrador.
+Hace falta elevar permisos
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -229,6 +228,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 32 GiB instalados · 28.1 GiB utilizables · 3 GiB para la gráfica integrada
 2 módulos leídos de su chip SPD, catalogados a 5600 MT/s · el zócalo y a cuánto van, con permisos
+Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 DDR5 · 5600 MT/s
 Aplicaciones 7.3 GiB · Caché 9.0 GiB · Buffers 2.9 MiB · Libre 11.8 GiB
 Disponible 21.5 GiB · intercambio 0 B de 8.0 GiB
@@ -292,10 +293,6 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 ### Última prueba de memoria
 
 Sin medir todavía.
-
-> **Lo que falta necesita permisos**
-> Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
-> El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
@@ -408,6 +405,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 6 salidas libres: DP-1, DP-3, DP-4, DP-5, DP-6, HDMI-A-1
 
 > **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
 > Sin OpenCL: no hay ningún driver instalado.
 
 ## Almacenamiento
@@ -422,9 +420,9 @@ Unidad Todas las unidades
 - Espacio libre: 829 GB (en 4 particiones)
 - Más caliente: 34 °C (nvme0n1)
 
-> **Las horas, lo escrito y el desgaste de los discos necesitan permisos**
-> Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-> El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 
@@ -768,7 +766,8 @@ SENSORES · 58 en 6 dispositivos
 spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 > **Falta un driver del kernel**
-> Con el driver del chip Super I/O de la placa tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect
 
@@ -781,7 +780,7 @@ spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. De
 
 **Datos que faltan:**
 
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
+- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.

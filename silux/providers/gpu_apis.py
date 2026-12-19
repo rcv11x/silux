@@ -19,7 +19,7 @@ import os
 import re
 from typing import Optional
 
-from .. import amdgpu, gpuapi, sysroot, system_deps
+from .. import amdgpu, gpuapi, render, sysroot, system_deps
 from ..i18n import _
 from ..model import GpuApi, GpuMemory, Need, VideoCodec
 from .base import Draft, Provider, read_text
@@ -97,9 +97,10 @@ class GpuApis(Provider):
         before this was kept has no steps: nothing is said of it, as nothing
         is known. `no_vulkan`: Vulkan's query answered with no device, which
         it does without a step (`gpuapi.vulkan`): said as OpenCL's absence."""
-        said = []
+        said, names = [], []
         if no_vulkan and "vulkan" not in failed:
             said.append(_("prov.apis.novulkan"))
+            names.append("Vulkan")
         for api, step in failed.items():
             if api not in API_NAMES or step not in API_STEPS:
                 continue
@@ -108,12 +109,15 @@ class GpuApis(Provider):
             else:
                 said.append(_("prov.apis.failed.one").format(
                     api=API_NAMES[api], step=_(API_STEPS[step])))
+            names.append(API_NAMES[api])
         if said:
             detail = ", ".join(f"{api}={step}" for api, step in failed.items())
             detail += "".join(f"; {api}: {text}" for api, text in (drivers_said or {}).items())
-            draft.note("gpus.apis.failed", Need.DRIVER, " ".join(said),
-                       key="prov.apis.failed", title=_("prov.apis.failed.title"),
-                       detail=detail)
+            # Which ones, in the notice's line; what each said, in its hint.
+            draft.note("gpus.apis.failed", Need.DRIVER,
+                       _("prov.apis.failed.line").format(apis=render.enumeration(names)),
+                       " ".join(said), key="prov.apis.failed",
+                       title=_("prov.apis.failed.title"), detail=detail)
 
     def collect(self, draft: Draft) -> None:
         if not draft.gpus:

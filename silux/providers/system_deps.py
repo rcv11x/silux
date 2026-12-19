@@ -106,7 +106,7 @@ class SystemDependencies(Provider):
         if _has_pci() and _missing("pci.ids"):
             note("board.packages.pciids", "pci.ids", _("deps.pciids"))
         if _a_screen_is_connected() and _missing("pnp.ids"):
-            note("gpus.packages.pnpids", "pnp.ids", _("deps.pnpids"))
+            note("gpus.packages.pnpids", "pnp.ids", _("deps.pnpids"), _("deps.pnpids.why"))
         if _a_usb_network_card() and _missing("usb.ids"):
             note("network.packages.usbids", "usb.ids", _("deps.usbids"))
         if _nvidia_driver_in_use() and _missing("nvml"):
@@ -114,18 +114,19 @@ class SystemDependencies(Provider):
             draft.notes = [n for n in draft.notes
                            if not (n.path.startswith("gpus.") and n.need is Need.DRIVER
                                    and n.key == "prov.drm.nvidia")]
-            note("gpus.packages.nvml", "nvml", _("deps.nvml"))
+            note("gpus.packages.nvml", "nvml", _("deps.nvml"), _("deps.nvml.why"))
         if _graphics_with_a_driver():
             self._graphics(draft, family)
         if not already_root():
             if _missing("pkexec"):
-                note("privileged.pkexec", "pkexec", _("deps.pkexec"), _without_systemd(family))
+                note("privileged.pkexec", "pkexec", _("deps.pkexec"),
+                     " ".join(p for p in (_("deps.pkexec.missing"), _without_systemd(family)) if p))
             if PrivilegedClient.empaquetado() and _missing("python3"):
-                note("privileged.python3", "python3", _("deps.python3"))
+                note("privileged.python3", "python3", _("deps.python3"), _("deps.python3.why"))
         if init_system() == "systemd" and _missing("systemctl"):
-            note("system.boot.systemctl", "systemctl", _("deps.systemctl"))
+            note("system.boot.systemctl", "systemctl", _("deps.systemctl"), _("deps.systemctl.why"))
         if _missing("kmod"):
-            note("system.kmod", "kmod", _("deps.kmod"))
+            note("system.kmod", "kmod", _("deps.kmod"), _("deps.kmod.why"))
         if (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")) \
                 and _missing("xdg-open"):
             note("system.xdg-open", "xdg-open", _("deps.xdgopen"))
@@ -146,4 +147,5 @@ class SystemDependencies(Provider):
                 packages.append(text)
         listed = ", ".join(GRAPHICS_NAMES[key] for key in missing)
         draft.note("gpus.packages.apis", Need.PACKAGE,
-                   _("deps.graphics").format(cuales=listed), _hint(packages, family))
+                   _("deps.graphics").format(cuales=listed),
+                   f'{_("deps.graphics.why")} {_hint(packages, family)}')

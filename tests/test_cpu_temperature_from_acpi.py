@@ -110,7 +110,8 @@ class TestWhatTheRunningKernelSays(unittest.TestCase):
         for language, newer in (("es", "Si una versión nueva del kernel lo añade"),
                                 ("en", "If a newer kernel adds it")):
             i18n.set_language(language)
-            self.assertIn(newer, _(UNKNOWN))
+            # Under «More information», after the notice's short line.
+            self.assertIn(newer, _(f"{UNKNOWN}.why"))
 
     def test_a_kernel_with_its_alias_has_k10temp_to_load(self):
         snapshot = _snapshot(DUMP, KNOWING_IT)

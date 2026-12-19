@@ -46,7 +46,7 @@ AMD X570
 BIOS 5003 · 2023-10-07
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 4 datos que este equipo sí tiene**
+> **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
@@ -129,12 +129,12 @@ SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX �
 61 banderas detectadas por CPUID · 39 no destacadas
 
 > **Este equipo no lo expone**
-> La BIOS da 4.20 GHz de base y la de fábrica de este procesador es 3.80 GHz (AMD): está ajustada a mano.
+> Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz.
 > Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
 
-> **Hace falta elevar permisos**
-> El consumo del procesador se lee con permisos de administrador.
-> El voltaje del núcleo se lee con permisos de administrador.
+Hace falta elevar permisos
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -221,6 +221,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 32 GiB instalados · 31.2 GiB utilizables
 4 módulos leídos de su chip SPD, catalogados a 3200 MT/s · el zócalo y a cuánto van, con permisos
+Los 4 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 DDR4 · 3200 MT/s
 Aplicaciones 8.0 GiB · Caché 13.6 GiB · Buffers 9.3 MiB · Libre 9.7 GiB
 Disponible 24.6 GiB · intercambio 96 KiB de 82.9 GiB
@@ -319,10 +321,6 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 
 Sin medir todavía.
 
-> **Lo que falta necesita permisos**
-> Los 4 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
-> El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
-
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
@@ -411,6 +409,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 La resolución de DP-3 es la preferida del monitor: no se ha podido preguntar cuál tiene puesta.
 
 > **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: VA-API.
 > VA-API: su driver no arrancó.
 
 ## Almacenamiento
@@ -425,9 +424,9 @@ Unidad Todas las unidades
 - Espacio libre: 626 GB (en 2 particiones)
 - Más caliente: 42 °C (nvme0n1)
 
-> **Las horas, lo escrito y el desgaste de los discos necesitan permisos**
-> Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-> El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 
@@ -808,7 +807,8 @@ SENSORES · 65 en 9 dispositivos
     - Enviado · 16.0 MB
 
 > **Falta un driver del kernel**
-> Con el driver del chip Super I/O de la placa tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect
 
@@ -821,9 +821,9 @@ SENSORES · 65 en 9 dispositivos
 
 **Datos que faltan:**
 
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): VA-API: su driver no arrancó. (vaapi=initialize; vaapi: libva info: VA-API version 1.20.0 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/nvidia_drv_video.so | libva info: va_openDriver() returns -1)
+- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: VA-API. (vaapi=initialize; vaapi: libva info: VA-API version 1.20.0 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/nvidia_drv_video.so | libva info: va_openDriver() returns -1)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
-- `cpu.clocks.max_hz` (este equipo no lo expone): La BIOS da 4.20 GHz de base y la de fábrica de este procesador es 3.80 GHz (AMD): está ajustada a mano.
+- `cpu.clocks.max_hz` (este equipo no lo expone): Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

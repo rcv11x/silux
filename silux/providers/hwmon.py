@@ -1456,6 +1456,7 @@ class HwmonSensors(Provider):
         if state is not None and state[0] == "unknown":
             draft.note("cpu.temp_c", Need.KERNEL,
                        _("prov.hwmon.k10temp.unknown").format(id=state[1]),
+                       _("prov.hwmon.k10temp.unknown.why"),
                        key="prov.hwmon.k10temp.unknown",
                        title=_("prov.hwmon.k10temp.unknown.title"))
 

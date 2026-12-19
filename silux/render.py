@@ -1002,7 +1002,7 @@ def lock_tooltip(note) -> str:
 def permission_action(note) -> str:
     """The button of a note that needs permissions: give them, or update the
     installed helper when it is from another version."""
-    return _("perm.replace.button") if note.helper_outdated else _("perm.button.read")
+    return _("perm.replace.button") if note.helper_outdated else _("perm.read.button")
 
 
 # A notice's heading by what it needs, where the note brings none. Graphics

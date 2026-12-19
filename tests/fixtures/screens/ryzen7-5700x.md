@@ -46,7 +46,7 @@ AMD B550
 BIOS P3.90 · 2025-10-01
 UEFI (64 bits) · TPM 2.0 · Arranque seguro
 
-> **Faltan 3 datos que este equipo sí tiene**
+> **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
 > Salud de los discos
 > Voltaje del procesador
@@ -134,8 +134,8 @@ SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX �
 > El consumo de los núcleos no se enseña en este procesador.
 > En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
 
-> **Hace falta elevar permisos**
-> El voltaje del núcleo se lee con permisos de administrador.
+Hace falta elevar permisos
+El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -218,6 +218,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 32 GiB instalados · 31.3 GiB utilizables
 2 módulos leídos de su chip SPD, catalogados a 3200 MT/s · el zócalo y a cuánto van, con permisos
+Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 DDR4 · 3200 MT/s
 Aplicaciones 5.8 GiB · Caché 14.0 GiB · Buffers 34.9 MiB · Libre 11.4 GiB
 Disponible 25.0 GiB · intercambio 37.7 MiB de 8.0 GiB
@@ -281,10 +283,6 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 ### Última prueba de memoria
 
 Sin medir todavía.
-
-> **Lo que falta necesita permisos**
-> Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
-> El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
@@ -430,9 +428,9 @@ Unidad Todas las unidades
 - Espacio libre: 254 GB (en 4 particiones)
 - Más caliente: — (ningún disco publica su temperatura)
 
-> **Las horas, lo escrito y el desgaste de los discos necesitan permisos**
-> Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-> El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 > **Falta un driver del kernel**
 > Cargando drivetemp tendrías la temperatura de los discos SATA.
@@ -782,7 +780,8 @@ SENSORES · 64 en 4 dispositivos
     - Enviado · 1555.0 MB
 
 > **Falta un driver del kernel**
-> Con el driver del chip Super I/O de la placa tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect
 

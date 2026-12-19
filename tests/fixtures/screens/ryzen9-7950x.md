@@ -47,7 +47,7 @@ AMD X670E
 BIOS 3886 · 2026-06-24
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 4 datos que este equipo sí tiene**
+> **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
@@ -147,10 +147,9 @@ Ryzen 9 (Raphael) · AM5 (LGA-1718) · TSMC N5 · x86_64
 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · AVX-512 · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 74 banderas detectadas por CPUID · 51 no destacadas
-
-> **Hace falta elevar permisos**
-> El consumo del procesador se lee con permisos de administrador.
-> El voltaje del núcleo se lee con permisos de administrador.
+Hace falta elevar permisos
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -240,6 +239,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 64 GiB instalados · 62.4 GiB utilizables
 4 módulos leídos de su chip SPD, catalogados a 4800 MT/s · el zócalo y a cuánto van, con permisos
+Los 4 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 DDR5 · 4800 MT/s
 Aplicaciones 19.1 GiB · Caché 13.5 GiB · Buffers 756 KiB · Libre 29.8 GiB
 Disponible 42.6 GiB · intercambio 11.4 GiB de 31.2 GiB
@@ -343,10 +344,6 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 ### Última prueba de memoria
 
 Sin medir todavía.
-
-> **Lo que falta necesita permisos**
-> Los 4 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
-> El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
@@ -480,15 +477,16 @@ En esta tarjeta, amdgpu no publica el voltaje de la memoria.
 DP-2 prefiere 3840 × 1080.
 
 > **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
 > Sin OpenCL: no hay ningún driver instalado.
 
 > **Falta un paquete del sistema**
-> Falta pnp.ids: el fabricante de cada monitor sale con su código de tres letras y no con su nombre.
-> Viene en hwdata (Debian, Ubuntu, Fedora, Arch), sys-apps/hwdata (Gentoo).
+> Falta pnp.ids: cada monitor sale con el código de su fabricante.
+> Viene en hwdata (Debian, Ubuntu, Fedora, Arch), sys-apps/hwdata (Gentoo). Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
 > **Falta un paquete del sistema**
-> Faltan bibliotecas gráficas del sistema (OpenCL): lo que declararían no sale en «Bibliotecas gráficas».
-> Viene en ocl-icd-libopencl1 (Debian, Ubuntu), ocl-icd (Fedora, Arch), dev-libs/opencl-icd-loader (Gentoo).
+> Faltan bibliotecas gráficas del sistema: OpenCL.
+> Lo que declararían no sale en «Bibliotecas gráficas». Viene en ocl-icd-libopencl1 (Debian, Ubuntu), ocl-icd (Fedora, Arch), dev-libs/opencl-icd-loader (Gentoo).
 
 ## Almacenamiento
 
@@ -502,9 +500,9 @@ Unidad Todas las unidades
 - Espacio libre: 392 GB (en 2 particiones)
 - Más caliente: 52 °C (nvme0n1)
 
-> **Las horas, lo escrito y el desgaste de los discos necesitan permisos**
-> Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-> El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 
@@ -1033,7 +1031,8 @@ SENSORES · 160 en 13 dispositivos
 corsaircpro, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 > **Falta un driver del kernel**
-> Con el driver del chip Super I/O de la placa tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect
 
@@ -1046,9 +1045,9 @@ corsaircpro, spd5118: el driver numera las temperaturas sin decir dónde está c
 
 **Datos que faltan:**
 
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin OpenCL: no hay ningún driver instalado. (opencl=library)
-- `gpus.packages.pnpids` (falta un paquete del sistema): Falta pnp.ids: el fabricante de cada monitor sale con su código de tres letras y no con su nombre. Viene en hwdata (Debian, Ubuntu, Fedora, Arch), sys-apps/hwdata (Gentoo).
-- `gpus.packages.apis` (falta un paquete del sistema): Faltan bibliotecas gráficas del sistema (OpenCL): lo que declararían no sale en «Bibliotecas gráficas». Viene en ocl-icd-libopencl1 (Debian, Ubuntu), ocl-icd (Fedora, Arch), dev-libs/opencl-icd-loader (Gentoo).
+- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL. (opencl=library)
+- `gpus.packages.pnpids` (falta un paquete del sistema): Falta pnp.ids: cada monitor sale con el código de su fabricante. Viene en hwdata (Debian, Ubuntu, Fedora, Arch), sys-apps/hwdata (Gentoo). Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
+- `gpus.packages.apis` (falta un paquete del sistema): Faltan bibliotecas gráficas del sistema: OpenCL. Lo que declararían no sale en «Bibliotecas gráficas». Viene en ocl-icd-libopencl1 (Debian, Ubuntu), ocl-icd (Fedora, Arch), dev-libs/opencl-icd-loader (Gentoo).
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.

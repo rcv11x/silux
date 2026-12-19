@@ -46,7 +46,7 @@ Portátil
 BIOS A03 · 2008-09-18
 BIOS heredada
 
-> **Faltan 3 datos que este equipo sí tiene**
+> **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
 > Uso de la gráfica
 > Salud de los discos
@@ -104,8 +104,8 @@ MMX · SSE · SSE2 · SSE3 · SSSE3
 22 banderas detectadas por CPUID · 17 no destacadas
 
 > **Esta versión no lo conoce todavía**
-> Este procesador (Intel(R) Celeron(R) CPU 560 @ 2.13GHz) no está en la tabla de esta versión de Silux, que es de donde salen su nombre en clave, su nodo y su encapsulado.
-> Todo lo demás lo da el propio procesador y sale entero. Si mandas el informe (en Ajustes, o con --report), entra en la próxima versión.
+> Este procesador no está en la tabla de esta versión de Silux.
+> Se presenta como Intel(R) Celeron(R) CPU 560 @ 2.13GHz. De esa tabla salen su nombre en clave, su nodo y su encapsulado. Todo lo demás lo da el propio procesador y sale entero. Si mandas el informe (en Ajustes, o con --report), entra en la próxima versión.
 
 > **Este equipo no lo expone**
 > Este equipo no publica su reloj de referencia (BCLK).
@@ -214,6 +214,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 1.9 GiB utilizables
 1 módulo leído de su chip SPD, catalogado a 667 MT/s · el resto no se ha podido leer; se sabe con permisos
+El módulo de arriba sale de su propio chip SPD, que se lee sin permisos, y suma 1 GiB de los 1.9 GiB que ve el sistema: el resto no se ha podido leer. Qué módulos hay en cada zócalo y a qué velocidad los ha puesto la BIOS está en la tabla SMBIOS, que el kernel reserva al administrador.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 DDR2 · 667 MT/s
 Aplicaciones 801.1 MiB · Caché 624.4 MiB · Buffers 3.3 MiB · Libre 526.8 MiB
 Disponible 1002.2 MiB · sin intercambio
@@ -261,10 +263,6 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 
 Sin medir todavía.
 
-> **Lo que falta necesita permisos**
-> El módulo de arriba sale de su propio chip SPD, que se lee sin permisos, y suma 1 GiB de los 1.9 GiB que ve el sistema: el resto no se ha podido leer. Qué módulos hay en cada zócalo y a qué velocidad los ha puesto la BIOS está en la tabla SMBIOS, que el kernel reserva al administrador.
-> El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
-
 > **Este equipo no lo expone**
 > Este equipo no publica cuánto tráfico mueve el controlador de memoria.
 > En este equipo el controlador de memoria está en el chipset, no en el procesador, y el kernel no tiene ese contador para él.
@@ -279,9 +277,9 @@ i915 · Mesa 25.0.7 · integrada · principal
 - Frecuencia: —
 - Consumo: —
 
-> **Requiere permisos**
-> El uso de la gráfica solo se lee con permisos de administrador.
-> Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
+Requiere permisos
+El uso de la gráfica solo se lee con permisos de administrador.
+Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
 > **Este equipo no lo expone**
 > Esta gráfica va en el chipset y no tiene sensor de temperatura propio.
@@ -343,9 +341,9 @@ Unidad Todas las unidades
 - Espacio libre: 105 GB (en 1 partición)
 - Más caliente: — (ningún disco publica su temperatura)
 
-> **Las horas, lo escrito y el desgaste de los discos necesitan permisos**
-> Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-> El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 > **Falta un driver del kernel**
 > Cargando drivetemp tendrías la temperatura de los discos SATA.
@@ -647,7 +645,7 @@ Mobile GM965/GL960 Integrated Graphics: no tiene sensor de temperatura propio.
 
 **Datos que faltan:**
 
-- `cpu.codename` (esta versión no lo conoce todavía): Este procesador (Intel(R) Celeron(R) CPU 560 @ 2.13GHz) no está en la tabla de esta versión de Silux, que es de donde salen su nombre en clave, su nodo y su encapsulado.
+- `cpu.codename` (esta versión no lo conoce todavía): Este procesador no está en la tabla de esta versión de Silux.
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `cpu.clocks.driver` (este equipo no lo expone): Este procesador no tiene driver de frecuencia (cpufreq).

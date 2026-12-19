@@ -492,7 +492,7 @@ class TestTheChannelsWaitForPermissions(TabCase):
         self.assertEqual(tab.share.text(), _("memtest.share.locked"))
         self.assertTrue(tab.share_lock.isVisibleTo(tab))
         self.assertTrue(tab.share_button.isVisibleTo(tab))
-        self.assertEqual(tab.share_button.text(), _("perm.button.read"))
+        self.assertEqual(tab.share_button.text(), _("perm.read.button"))
         asked = []
         tab.elevation_requested.connect(lambda: asked.append(True))
         tab.share_button.click()

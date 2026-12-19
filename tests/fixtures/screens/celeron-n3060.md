@@ -47,7 +47,7 @@ Portátil
 BIOS MrChromebox-2509.4 · 2025-11-30
 UEFI (64 bits) · TPM 1.2
 
-> **Faltan 5 datos que este equipo sí tiene**
+> **Faltan 5 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
 > Uso de la gráfica
 > Salud de los discos
@@ -126,9 +126,9 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AES-NI · CLMUL · RD
 > Este procesador no publica su frecuencia máxima de fábrica.
 > La máxima que aplica el kernel sí está, en su fila.
 
-> **Hace falta elevar permisos**
-> El consumo del procesador se lee con permisos de administrador.
-> El voltaje del núcleo se lee con permisos de administrador.
+Hace falta elevar permisos
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -208,6 +208,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 3.8 GiB utilizables
 El detalle por módulo necesita permisos de administrador
+El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 Aplicaciones 866.1 MiB · Caché 2.2 GiB · Buffers 44.1 MiB · Libre 673.3 MiB
 Disponible 2.7 GiB · intercambio 188.8 MiB de 10.2 GiB
 
@@ -228,12 +230,9 @@ Disponible 2.7 GiB · intercambio 188.8 MiB de 10.2 GiB
 
 Sin medir todavía.
 
-> **Lo que falta necesita permisos**
-> El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
-> El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
-
 > **Este equipo no lo expone**
-> Esta placa no expone ningún controlador SMBus, que es el bus por el que se leen los chips SPD de los módulos.
+> No se puede leer el chip SPD de los módulos.
+> Esta placa no expone el SMBus, el bus por el que se leen los chips SPD.
 > Pasa en portátiles y en placas donde el firmware lo reserva para sí mismo. No hay forma de leerlo desde el sistema.
 
 > **Este equipo no lo expone**
@@ -250,9 +249,9 @@ i915 · Mesa 25.0.7 · 12 EU · integrada · principal
 - Frecuencia: 200 MHz (en reposo el 100.0 % del tiempo)
 - Consumo: (necesita permisos)
 
-> **Requiere permisos**
-> El uso de la gráfica solo se lee con permisos de administrador.
-> Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
+Requiere permisos
+El uso de la gráfica solo se lee con permisos de administrador.
+Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
 > **Este equipo no lo expone**
 > Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio.
@@ -335,6 +334,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 4 salidas libres: DP-1, DP-2, HDMI-A-1, HDMI-A-2
 
 > **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
 > Sin OpenCL: no hay ningún driver instalado.
 
 ## Almacenamiento
@@ -349,9 +349,9 @@ Unidad Todas las unidades
 - Espacio libre: 453 GB (en 2 particiones)
 - Más caliente: — (ningún disco publica su temperatura)
 
-> **Las horas, lo escrito y el desgaste de los discos necesitan permisos**
-> Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-> El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 
@@ -632,9 +632,9 @@ HD Graphics 400: no tiene sensor de temperatura propio.
 
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
 - `cpu.clocks.max_turbo_hz` (este equipo no lo expone): Este procesador no publica su frecuencia máxima de fábrica.
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
+- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
-- `spd` (este equipo no lo expone): Esta placa no expone ningún controlador SMBus, que es el bus por el que se leen los chips SPD de los módulos.
+- `spd` (este equipo no lo expone): Esta placa no expone el SMBus, el bus por el que se leen los chips SPD.
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.

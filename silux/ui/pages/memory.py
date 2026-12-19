@@ -32,6 +32,7 @@ from ...model import (
     firmware_contradicted,
     module_numbers,
 )
+from ...providers.spd_modules import UNREADABLE
 from ...settings import Preferences
 from .. import theme
 from ..theme import Palette, ui_font
@@ -49,9 +50,9 @@ from ..widgets import (
     ScrollPage,
     StackedBar,
     Table,
+    WrappingLine,
     boton_de_permiso_permanente,
     clear_layout,
-    dismiss_buttons,
     memory_segments,
     notice_label,
     paint_level,
@@ -129,11 +130,9 @@ class MemoryPage(ScrollPage):
 
         # El orden de la página es el de lo que se viene a mirar: cuánta hay
         # y cómo está ocupada, los módulos, sus temporizaciones, lo que se
-        # puede medir, y al final lo que falta y por qué. La tarjeta que pide
-        # permisos iba la segunda, y sin ellos no había un dato hasta el
-        # tercer bloque; lo que falta lo señala ya el candado de cada módulo.
+        # puede medir, y al final lo que falta y por qué. What permissions
+        # would bring is said in the header's line, with its button.
         layout.addWidget(self._build_header())
-        self.elevation = self._build_elevation()
 
         self._slots_host = ResponsiveRow(min_item_width=290)
         layout.addWidget(self._slots_host)
@@ -168,7 +167,6 @@ class MemoryPage(ScrollPage):
 
         layout.addWidget(self._build_bandwidth())
         layout.addWidget(self._build_traffic())
-        layout.addWidget(self.elevation)
 
         self._notices_host = QVBoxLayout()
         self._notices_host.setSpacing(6)
@@ -190,14 +188,15 @@ class MemoryPage(ScrollPage):
         self.title = QLabel(_("memory.loading"))
         self.title.setObjectName("Headline")
         self.title.setWordWrap(True)
-        self.subtitle = QLabel("")
-        self.subtitle.setObjectName("Subhead")
-        self.subtitle.setWordWrap(True)
         self.badges = ChipRow()
         self.bar = StackedBar(self._p)
 
         card.body.addWidget(self.title)
-        card.body.addWidget(self.subtitle)
+        # The line that says the detail needs permissions carries the button
+        # that gives them: with the notices put away for good, a page whose
+        # modules couldn't be read had nowhere else to ask.
+        self.elevation = self._build_elevation()
+        card.body.addWidget(self.elevation)
         card.body.addWidget(self.badges)
         card.body.addWidget(self.bar)
         # Lo que la barra no dice, en un renglón: cuánta queda de verdad
@@ -259,8 +258,10 @@ class MemoryPage(ScrollPage):
                   pct=f"{memory.swap_used_percent:.0f}"))
 
     def _build_elevation(self) -> FoldingNotice:
-        """What permissions would bring, as a notice: one line and its
-        button; why, and what the helper does, under «More information»."""
+        """The header's line, with the button that gives permissions when
+        the detail needs them; why, and what the helper does, under «More
+        information». It is the page's line and not a notice: putting the
+        notices away doesn't take it."""
         self.elevation_text = notice_label("", "NoticeBody")
         self.elevation_hint = notice_label("", "NoticeHint")
 
@@ -278,19 +279,15 @@ class MemoryPage(ScrollPage):
         self.explain_button.setObjectName("GhostButton")
         self.explain_button.clicked.connect(self.explain_requested)
 
-        # Los mismos dos botones que el aviso de Inicio, y hacen lo mismo.
-        self.snooze_button, self.dismiss_button = dismiss_buttons()
-        self.snooze_button.clicked.connect(self.permission_snoozed)
-        self.dismiss_button.clicked.connect(self.permission_dismissed)
-
         row = FoldingRow()
         row.set_margins(0, 4, 0, 0)
         row.add_widget(self.explain_button)
         row.add_stretch(1)
-        row.add_widget(self.snooze_button)
-        row.add_widget(self.dismiss_button)
 
-        notice = FoldingNotice(_("memory.card.modules"), tone="action")
+        self.subtitle = WrappingLine("")
+        self.subtitle.setObjectName("Subhead")
+        notice = FoldingNotice(self.subtitle, tone="action")
+        notice.make_inline()
         # First, where the one that gives permissions goes: with the helper
         # out of date it's the only thing to do, as in Home's notice.
         notice.add_button(self.permanent_button)
@@ -474,10 +471,14 @@ class MemoryPage(ScrollPage):
 
         clear_layout(self._notices_host)
         for note in notes:
-            self._notices_host.addWidget(
-                Notice(render.note_title(note),
-                       note.message, note.hint, tone=tone_for(note.need))
-            )
+            if note.key == UNREADABLE:
+                # What happens in one line; the driver and the bus, folded.
+                notice = Notice(render.note_title(note), _("memory.na.nospd.short"),
+                                note.hint, tone=tone_for(note.need), more=note.message)
+            else:
+                notice = Notice(render.note_title(note), note.message, note.hint,
+                                tone=tone_for(note.need))
+            self._notices_host.addWidget(notice)
 
     def _apply_avisos(self, snapshot: Snapshot) -> None:
         modulos = self._display_modules(snapshot)
@@ -592,25 +593,24 @@ class MemoryPage(ScrollPage):
         self.badges.set_chips(wanted, highlight_first=True)
 
     def hide_permission_notices(self, ocultos: bool) -> None:
-        """Deja de enseñar la tarjeta que pide permisos, o la vuelve a enseñar."""
+        """Memory has no notice of its own to put away: its header's line
+        says what is missing, with its button (`_apply_elevation`)."""
         self._sin_avisos_de_permisos = ocultos
 
     def _apply_elevation(self, snapshot: Snapshot) -> None:
+        """The header line's button and what it folds, by what can be done."""
         state = snapshot.privileged
-        # Apartada con sus dos botones, aquí o en Inicio, mientras lo que hay
-        # que hacer sea dar permisos: si no hay ayudante o ya se es root, la
-        # tarjeta explica otra cosa y se queda.
-        apartada = (self._sin_avisos_de_permisos and state.supported
-                    and not state.already_root)
         # A virtual machine has no modules to read: its subtitle says so, and
         # asking for permissions to read them contradicted it. Nothing counts
         # it as missing either (no permission note).
         virtual = bool(snapshot.cpu.types) and snapshot.cpu.types[0].in_virtual_machine
-        if snapshot.modules or apartada or virtual:
-            self.elevation.hide()
+        if snapshot.modules or virtual:
+            for piece in (self.elevation_text, self.elevation_hint, self.elevation_button,
+                          self.explain_button):
+                piece.hide()
+            self.elevation.update_fold()
             return
 
-        self.elevation.show()
         hint = ""
         if state.already_root:
             text = _("memory.elev.alreadyroot")
@@ -637,20 +637,16 @@ class MemoryPage(ScrollPage):
             else:
                 text = _("memory.elev.smbios")
             hint = state.message or _("memory.elev.helper")
-        # Where permissions can be given, the line says what they bring and
-        # the why unfolds; where they can't (root already, no pkexec, a
-        # helper to update), the line is what is happening.
+        # Where permissions can be given, the button; where they can't (root
+        # already, no pkexec) or what brings the data back is updating the
+        # helper (its own button, which the window shows), why, folded.
         fixable = state.supported and not (state.already_root or state.outdated)
-        self.elevation.set_line(_("memory.card.modules") if fixable else text)
         self.elevation_text.setText(text)
-        self.elevation_text.setVisible(fixable)
+        self.elevation_text.show()
         self.elevation_hint.setText(hint)
         self.elevation_hint.setVisible(bool(hint))
         self.elevation_button.setVisible(fixable)
-        # With the helper out of date, updating it is what is left, with
-        # «Not now», as in Home's notice.
-        self.explain_button.setVisible(not state.outdated)
-        self.dismiss_button.setVisible(not state.outdated)
+        self.explain_button.setVisible(fixable)
         self.elevation.update_fold()
 
     @staticmethod
@@ -822,15 +818,20 @@ class MemoryPage(ScrollPage):
                 # The reason and what to do about it go here, once: the note's
                 # own box is left out (`_apply_notices`).
                 motivo = nota_spd.message[:1].lower() + nota_spd.message[1:]
+                # In sight, a short line; which fields it leaves out and why,
+                # under «More information».
                 if not (some_read and unread):
+                    line = _("memory.na.nospd.short")
                     why = _("memory.na.nospd.why").format(campos=campos, motivo=motivo)
                 elif len(unread) == 1:
+                    line = _("memory.na.nospd.short.one").format(n=numbers)
                     why = _("memory.na.nospd.why.one").format(
                         campos=campos, n=numbers, motivo=motivo)
                 else:
+                    line = _("memory.na.nospd.short.many").format(n=numbers)
                     why = _("memory.na.nospd.why.many").format(
                         campos=campos, n=numbers, motivo=motivo)
-                reason = (render.note_title(nota_spd), why, nota_spd.hint,
+                reason = (render.note_title(nota_spd), line, why, nota_spd.hint,
                           tone_for(nota_spd.need))
                 spd_reason_told = True
             else:
@@ -881,8 +882,8 @@ class MemoryPage(ScrollPage):
             self._spd_reason_shown = reason
             clear_layout(self._spd_reason_host)
             if reason is not None:
-                title, body, hint, tone = reason
-                self._spd_reason_host.addWidget(Notice(title, body, hint, tone=tone))
+                title, line, why, hint, tone = reason
+                self._spd_reason_host.addWidget(Notice(title, line, hint, tone=tone, more=why))
         self.spd_reason.setVisible(reason is not None)
 
     @staticmethod

@@ -12,7 +12,7 @@ string» que trae la BIOS de fábrica.
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from ... import render
@@ -22,13 +22,16 @@ from ...settings import Preferences
 from .. import theme
 from ..theme import Palette, ui_font
 from ..widgets import (
+    Button,
     Card,
     ChipRow,
+    FoldingNotice,
     InfoGrid,
     Notice,
     ResponsiveRow,
     ScrollPage,
     Table,
+    WrappingLine,
     clear_layout,
     let_go,
     tone_for,
@@ -67,6 +70,8 @@ NO_DICE = {
 
 
 class BoardPage(ScrollPage):
+    elevation_requested = Signal()
+
     def __init__(self, palette: Palette, prefs: Preferences, parent=None):
         super().__init__(parent)
         self._p = palette
@@ -123,11 +128,18 @@ class BoardPage(ScrollPage):
         self.pci = Table([_(h) for h in PCI_HEADERS], cede=(1,))
         self.pci_card.body.addWidget(self.pci)
         self._pci_con_ranura = False
-        self.pci_pie = QLabel("")
+        self.pci_pie = WrappingLine("")
         self.pci_pie.setObjectName("Muted")
-        self.pci_pie.setWordWrap(True)
         self.pci_pie.setFont(ui_font(theme.METRICS.small_pt))
-        self.pci_card.body.addWidget(self.pci_pie)
+        # «…comes out once permissions are given», with the button that
+        # gives them: with the notices put away, nothing else here asked.
+        self.elevation_button = Button(_("perm.read.button"))
+        self.elevation_button.clicked.connect(self.elevation_requested)
+        self.elevation_button.hide()
+        self.pci_foot = FoldingNotice(self.pci_pie, tone="action")
+        self.pci_foot.make_inline()
+        self.pci_foot.add_button(self.elevation_button)
+        self.pci_card.body.addWidget(self.pci_foot)
         self.pci_card.hide()
         layout.addWidget(self.pci_card)
 
@@ -345,16 +357,18 @@ class BoardPage(ScrollPage):
             filas.append(fila)
             pistas.append(_("board.pci.address").format(direccion=d.slot))
         self.pci.set_rows(filas, tooltips=pistas)
-        if con_ranura:
-            pie = ""
-        elif snapshot.permission_notes:
+        locked = not con_ranura and bool(snapshot.permission_notes)
+        if locked:
             pie = _("board.pci.slots.locked")
-        elif snapshot.privileged.connected:
+        elif not con_ranura and snapshot.privileged.connected:
             pie = _("board.pci.slots.unknown")
         else:
             pie = ""
         self.pci_pie.setText(pie)
-        self.pci_pie.setVisible(bool(pie))
+        self.pci_foot.setVisible(bool(pie))
+        state = snapshot.privileged
+        self.elevation_button.setVisible(
+            locked and state.supported and not (state.already_root or state.outdated))
 
     def _apply_platform(self, snapshot: Snapshot) -> None:
         plataforma = snapshot.platform

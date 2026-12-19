@@ -163,8 +163,8 @@ class Disks(Provider):
         if already_root() and in_container():
             # Its disks are the host's: the door won't ask them (`client`).
             # Said once, not promised to --report.
-            draft.note("disks.health", Need.PLATFORM, _("prov.disk.health.container"), "",
-                       _("what.disks.health"))
+            draft.note("disks.health", Need.PLATFORM, _("prov.disk.health.container"),
+                       _("prov.disk.health.container.why"), _("what.disks.health"))
             return
         if not self.client.reads_disks() and self.requested:
             self.requested = False

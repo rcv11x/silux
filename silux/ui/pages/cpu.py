@@ -714,4 +714,7 @@ class CpuPage(ScrollPage):
                 aviso.action_clicked.connect(self.elevation_requested)
                 aviso.snoozed.connect(self.permission_snoozed)
                 aviso.dismissed.connect(self.permission_dismissed)
+                # What permissions would bring, as a line of the page with its
+                # button, as on every page, not a boxed notice.
+                aviso.make_inline()
             self._notices_host.addWidget(aviso)

@@ -876,7 +876,7 @@ class MemoryTestTab(ScrollPage):
             locked = True
             self.share.setText(_("memtest.share.locked"))
             self.share_button.setText(_("perm.replace.button" if self._helper_outdated
-                                        else "perm.button.read"))
+                                        else "perm.read.button"))
         else:
             self.share.setText(_("memtest.share.unknown") if result.rates else "")
         self.share_value.setVisible(share is not None)

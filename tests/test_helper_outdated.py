@@ -165,8 +165,10 @@ class TestInTheWindow(unittest.TestCase):
                 window.select_section(section)
                 self._settle()
                 self.assertEqual(page.elevation_text.text(), _("perm.outdated.body"))
-                # With nothing else to do, it is the notice's line.
-                self.assertEqual(notice.line.text(), _("perm.outdated.body"))
+                # Storage's notice: with nothing else to do, it is its line.
+                # Memory's line is its header's, which says what is missing.
+                if section == "Almacenamiento":
+                    self.assertEqual(notice.line.text(), _("perm.outdated.body"))
                 notice.more.click()
                 self._settle()
                 self.assertFalse(page.elevation_button.isVisible())
@@ -178,8 +180,9 @@ class TestInTheWindow(unittest.TestCase):
                 shown = [w for w in row.findChildren(QPushButton) if w.isVisible()]
                 self.assertIs(min(shown, key=lambda w: (w.y(), w.x())), update)
                 self.assertFalse(page.explain_button.isVisible())
-                self.assertFalse(page.dismiss_button.isVisible())
-                self.assertTrue(page.snooze_button.isVisible())
+                if section == "Almacenamiento":
+                    self.assertFalse(page.dismiss_button.isVisible())
+                    self.assertTrue(page.snooze_button.isVisible())
 
     def test_after_updating_the_static_part_is_read_again(self):
         window = self._window()

@@ -114,7 +114,9 @@ def _foot(snapshot) -> str:
         for _turn in range(3):
             app.processEvents()
         page = window.stack.currentWidget()
-        # The foot, and why the SPD isn't read in its notice under the modules.
+        # The foot, and why the SPD isn't read in its notice under the
+        # modules, under its «More information».
+        pantalla.unfold_notices(page.spd_reason)
         return "\n\n".join([page.spd_missing.text()] + [
             label.text() for label in page.spd_reason.findChildren(QLabel)
             if label.isVisibleTo(page)])

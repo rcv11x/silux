@@ -46,7 +46,7 @@ Intel NM10
 BIOS R0120Z4 · 2010-05-12
 BIOS heredada
 
-> **Faltan 3 datos que este equipo sí tiene**
+> **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
 > Uso de la gráfica
 > Salud de los discos
@@ -206,6 +206,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 1.9 GiB utilizables
 El detalle por módulo necesita permisos de administrador
+El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 Aplicaciones 539.3 MiB · Caché 528.2 MiB · Buffers 20.2 MiB · Libre 875.4 MiB
 Disponible 1.3 GiB · intercambio 1.0 MiB de 2.0 GiB
 
@@ -226,12 +228,9 @@ Disponible 1.3 GiB · intercambio 1.0 MiB de 2.0 GiB
 
 Sin medir todavía.
 
-> **Lo que falta necesita permisos**
-> El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
-> El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
-
 > **Este equipo no lo expone**
-> El driver del bus de la placa por el que se leen estos chips (i2c_i801) está cargado, pero no se ha quedado con su controlador.
+> No se puede leer el chip SPD de los módulos.
+> El driver i2c_i801 está cargado, pero no se ha quedado con el bus de los chips SPD.
 > El registro del kernel dice por qué: sudo dmesg | grep -i smbus. Si es que el firmware de la placa se reserva el bus, se puede forzar al arrancar (acpi_enforce_resources=lax), pero con riesgo: en algunas placas da lecturas falsas o cuelgues. No compensa solo por este dato.
 
 > **Este equipo no lo expone**
@@ -248,15 +247,15 @@ i915 · Mesa 25.0.7 · integrada · principal
 - Frecuencia: —
 - Consumo: —
 
-> **Requiere permisos**
-> El uso de la gráfica solo se lee con permisos de administrador.
-> Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
+Requiere permisos
+El uso de la gráfica solo se lee con permisos de administrador.
+Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
 > **Este equipo no lo expone**
 > Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio.
 
 > **Este equipo no lo expone**
-> El consumo de esta gráfica sale del contador de energía del procesador (RAPL), y aquí no se puede leer.
+> Su consumo sale del contador RAPL del procesador, que aquí no se lee.
 > Esta CPU no expone contadores de energía RAPL.
 
 #### Ahora mismo
@@ -305,11 +304,12 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 1 salida libre: VGA-1
 
 > **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
 > Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
 
 > **Falta un paquete del sistema**
-> Falta pnp.ids: el fabricante de cada monitor sale con su código de tres letras y no con su nombre.
-> Viene en el paquete hwdata.
+> Falta pnp.ids: cada monitor sale con el código de su fabricante.
+> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
 ## Almacenamiento
 
@@ -323,9 +323,9 @@ Unidad Todas las unidades
 - Espacio libre: 281 GB (en 1 partición)
 - Más caliente: — (ningún disco publica su temperatura)
 
-> **Las horas, lo escrito y el desgaste de los discos necesitan permisos**
-> Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-> El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 > **Falta un driver del kernel**
 > Cargando drivetemp tendrías la temperatura de los discos SATA.
@@ -599,17 +599,17 @@ Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics: no tiene sensor de tempe
 **Datos que faltan:**
 
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó. (opencl=platforms, vaapi=initialize; vaapi: libva info: Found init function __vaDriverInit_1_22 | libva error: /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so init failed | libva info: va_openDriver() returns -1)
-- `gpus.packages.pnpids` (falta un paquete del sistema): Falta pnp.ids: el fabricante de cada monitor sale con su código de tres letras y no con su nombre. Viene en el paquete hwdata.
+- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL y VA-API. (opencl=platforms, vaapi=initialize; vaapi: libva info: Found init function __vaDriverInit_1_22 | libva error: /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so init failed | libva info: va_openDriver() returns -1)
+- `gpus.packages.pnpids` (falta un paquete del sistema): Falta pnp.ids: cada monitor sale con el código de su fabricante. Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
-- `spd` (este equipo no lo expone): El driver del bus de la placa por el que se leen estos chips (i2c_i801) está cargado, pero no se ha quedado con su controlador.
+- `spd` (este equipo no lo expone): El driver i2c_i801 está cargado, pero no se ha quedado con el bus de los chips SPD.
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (este equipo no lo expone): Esta CPU no expone contadores de energía RAPL.
 - `memory.traffic` (este equipo no lo expone): Este equipo no publica cuánto tráfico mueve el controlador de memoria.
 - `cpu.voltage_v` (este equipo no lo expone): Este procesador no publica el voltaje del núcleo.
 - `gpus.0.temp_c` (este equipo no lo expone): Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio. (i915 y xe solo registran hwmon en las gráficas dedicadas, y no hay sensor del paquete.)
-- `gpus.0.power_w` (este equipo no lo expone): El consumo de esta gráfica sale del contador de energía del procesador (RAPL), y aquí no se puede leer.
+- `gpus.0.power_w` (este equipo no lo expone): Su consumo sale del contador RAPL del procesador, que aquí no se lee.
 
 **Buscar actualizaciones**
 

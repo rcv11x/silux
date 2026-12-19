@@ -48,7 +48,7 @@ Sobremesa
 BIOS 1.21.0 · 2026-11-10
 UEFI (64 bits) · TPM 2.0 · Arranque seguro
 
-> **Faltan 6 datos que este equipo sí tiene**
+> **Faltan 6 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
 > Uso de la gráfica
 > Salud de los discos
@@ -202,10 +202,9 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 
 MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · VT-x
 67 banderas detectadas por CPUID · 46 no destacadas
-
-> **Hace falta elevar permisos**
-> El consumo del procesador se lee con permisos de administrador.
-> El voltaje del núcleo se lee con permisos de administrador.
+Hace falta elevar permisos
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -302,6 +301,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 62.2 GiB utilizables
 El detalle por módulo necesita permisos de administrador
+El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 Aplicaciones 23.2 GiB · Caché 18.5 GiB · Buffers 67.0 MiB · Libre 20.6 GiB
 Disponible 41.5 GiB · intercambio 0 B de 48.8 GiB
 
@@ -322,12 +323,9 @@ Disponible 41.5 GiB · intercambio 0 B de 48.8 GiB
 
 Sin medir todavía.
 
-> **Lo que falta necesita permisos**
-> El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
-> El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
-
 > **Este equipo no lo expone**
-> El bus de la memoria está, pero el kernel no ha registrado ningún chip SPD en él.
+> No se puede leer el chip SPD de los módulos.
+> El kernel no ha registrado ningún chip SPD en el bus de la memoria.
 > Sin un chip registrado no hay driver que cargar: cargar ee1004 o spd5118 no cambiaría nada.
 
 ## Gráficos
@@ -418,12 +416,13 @@ i915 · 64 EU · integrada
 - Temperatura del paquete: 45 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
-> **Requiere permisos**
-> El uso de la gráfica solo se lee con permisos de administrador.
-> Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
+Requiere permisos
+El uso de la gráfica solo se lee con permisos de administrador.
+Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
 > **Este equipo no lo expone**
-> Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio: se muestra la del paquete, que comparte con la CPU.
+> Sin sensor de temperatura propio: se muestra la del procesador.
+> Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 
 #### Ahora mismo
 
@@ -506,9 +505,9 @@ Unidad Todas las unidades
 - Espacio libre: 809 GB (en 2 particiones)
 - Más caliente: 27 °C (nvme0n1)
 
-> **Las horas, lo escrito y el desgaste de los discos necesitan permisos**
-> Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-> El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 
@@ -901,13 +900,13 @@ Dell: el driver numera las temperaturas sin decir dónde está cada sonda. Depen
 
 - `gpus.apis` (bibliotecas gráficas que no contestaron): OpenGL, Vulkan y OpenCL no contestaron a la consulta. (ended=unknown)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
-- `spd` (este equipo no lo expone): El bus de la memoria está, pero el kernel no ha registrado ningún chip SPD en él.
+- `spd` (este equipo no lo expone): El kernel no ha registrado ningún chip SPD en el bus de la memoria.
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (requiere permisos de administrador): El contador de tráfico del controlador de memoria existe pero no se puede leer.
 - `cpu.voltage_v` (requiere permisos de administrador): El voltaje del núcleo se lee con permisos de administrador.
-- `gpus.0.temp_c` (este equipo no lo expone): Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio: se muestra la del paquete, que comparte con la CPU. (i915 y xe solo registran hwmon en las gráficas dedicadas; la temperatura es la del sensor del paquete (coretemp).)
+- `gpus.0.temp_c` (este equipo no lo expone): Sin sensor de temperatura propio: se muestra la del procesador. (i915 y xe solo registran hwmon en las gráficas dedicadas; la temperatura es la del sensor del paquete (coretemp).)
 
 **Consumo de las gráficas: lo que contestó cada vía**
 

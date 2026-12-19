@@ -589,6 +589,7 @@ class MainWindow(QMainWindow):
         self.monitor_page.curves_changed.connect(self._on_sensor_curves)
         self.caches_page = CachesPage(self._palette, self.prefs)
         self.board_page = BoardPage(self._palette, self.prefs)
+        self.board_page.elevation_requested.connect(self._on_elevation_requested)
         self.memory_page = MemoryPage(self._palette, self.prefs)
         self.memory_page.elevation_requested.connect(self._on_elevation_requested)
         self.graphics_page = GraphicsPage(self._palette, self.prefs, self._charts)
@@ -2122,6 +2123,7 @@ class MainWindow(QMainWindow):
             # por mirar. Lo que se para es lo que se pinta.
             return
         for boton in (self.memory_page.elevation_button,
+                      self.board_page.elevation_button,
                       self.storage_page.elevation_button,
                       self.settings_page.permission_button):
             if not boton.isEnabled():
@@ -2132,7 +2134,7 @@ class MainWindow(QMainWindow):
         for boton in self.graphics_page.elevation_buttons:
             if not boton.isEnabled():
                 boton.setEnabled(True)
-                boton.setText(_("perm.button.read"))
+                boton.setText(_("perm.read.button"))
         self.home_page.permission_notice.set_waiting(False)
         self._distribute(snapshot)
         if self._freeze_pending:
@@ -2224,6 +2226,7 @@ class MainWindow(QMainWindow):
         # que todos se quedan esperando a la vez. Los de Gráficos van dentro
         # del aviso y nacen y mueren con él, así que se preguntan cada vez.
         for boton in [self.memory_page.elevation_button,
+                      self.board_page.elevation_button,
                       self.storage_page.elevation_button,
                       self.settings_page.permission_button,
                       *self.graphics_page.elevation_buttons]:

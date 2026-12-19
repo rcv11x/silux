@@ -139,14 +139,15 @@ class TestAnImpossibleReading(unittest.TestCase):
         note = next(n for n in self._woken(True).notes if n.path == "gpus.0.power_w")
         self.assertEqual((note.key, note.message, note.hint),
                          ("nvml.discarded", _("prov.nvml.discarded"),
-                          _("prov.nvml.discarded.woke")))
+                          f'{_("prov.nvml.discarded.why")} {_("prov.nvml.discarded.woke")}'))
         self.assertEqual(note.detail, "588.21 W from nvmlDeviceGetPowerUsage, over the "
                                       "ceiling of 142.5 W, 1.5 x 95.0 W; suspended before "
                                       "this reading")
 
     def test_not_if_it_was_not_asleep(self):
         note = next(n for n in self._woken(False).notes if n.path == "gpus.0.power_w")
-        self.assertEqual((note.key, note.hint), ("nvml.discarded", ""))
+        # Why it was dropped, and not that it was asleep.
+        self.assertEqual((note.key, note.hint), ("nvml.discarded", _("prov.nvml.discarded.why")))
 
     def test_once_read_it_is_no_longer_just_awake(self):
         # Woken by a program that keeps using it: read every sample.
@@ -157,7 +158,7 @@ class TestAnImpossibleReading(unittest.TestCase):
         collect(fake, provider=provider)
         later = collect(fake, provider=provider)[0]
         note = next(n for n in later.notes if n.path == "gpus.0.power_w")
-        self.assertEqual((note.key, note.hint), ("nvml.discarded", ""))
+        self.assertEqual((note.key, note.hint), ("nvml.discarded", _("prov.nvml.discarded.why")))
 
     def test_its_numbers_in_the_report(self):
         text = report.build(snapshot_of(self._woken(True)), anonymous=True)

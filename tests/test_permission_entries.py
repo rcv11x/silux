@@ -59,6 +59,8 @@ class TestEveryEntryWarnsFirst(unittest.TestCase):
 
     def _entries(self, window) -> list[tuple[str, str, object]]:
         """(where, section, widget) for everything visible that asks."""
+        from PySide6.QtWidgets import QPushButton
+
         from silux.ui import app as appmod
         from silux.ui.widgets import LockMark, ModuleNotice, Notice
 
@@ -77,6 +79,12 @@ class TestEveryEntryWarnsFirst(unittest.TestCase):
             page = window.stack.currentWidget()
             entries += [(f"padlock in {key}", key, lock) for lock in page.findChildren(LockMark)
                         if getattr(lock, "_pulsable", False) and lock.isVisibleTo(window)]
+            # A page's line that asks (Board's slots), with its own button.
+            fixed = {widget for _where, _section, widget in entries}
+            button = getattr(page, "elevation_button", None)
+            if (isinstance(button, QPushButton) and button.isVisibleTo(window)
+                    and button not in fixed):
+                entries.append((f"button in {key}", key, button))
             # Loading a kernel module is not asking for permissions to read
             # (test_module_load).
             entries += [(f"notice in {key}", key, notice.action_button)

@@ -47,7 +47,7 @@ Portátil
 BIOS F7A0133 · 2024-08-05
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 4 datos que este equipo sí tiene**
+> **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
@@ -120,10 +120,9 @@ Van Gogh · BGA (soldado) · TSMC N7FF · x86_64
 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · FMA3 · AES-NI · SHA · CLMUL · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 55 banderas detectadas por CPUID · 34 no destacadas
-
-> **Hace falta elevar permisos**
-> El consumo del procesador se lee con permisos de administrador.
-> El voltaje del núcleo se lee con permisos de administrador.
+Hace falta elevar permisos
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -214,6 +213,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 14.5 GiB utilizables · 1 GiB para la gráfica integrada
 El detalle por módulo necesita permisos de administrador
+El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 Aplicaciones 4.0 GiB · Caché 6.8 GiB · Buffers 14.8 MiB · Libre 3.7 GiB
 Disponible 10.1 GiB · intercambio 724 KiB de 14.5 GiB
 
@@ -234,12 +235,9 @@ Disponible 10.1 GiB · intercambio 724 KiB de 14.5 GiB
 
 Sin medir todavía.
 
-> **Lo que falta necesita permisos**
-> El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
-> El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
-
 > **Este equipo no lo expone**
-> El driver spd5118 está cargado y no se ha quedado con lo que contesta en esa dirección: puede que no sea un chip SPD.
+> No se puede leer el chip SPD de los módulos.
+> El driver spd5118 no se ha quedado con lo que contesta: puede no ser un chip SPD.
 
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
@@ -255,7 +253,7 @@ amdgpu · Mesa 26.2.6 · 1 GiB · 8 CU · integrada · principal
 - Temperatura: 45 °C
 
 > **Esta versión no lo conoce todavía**
-> Esta tarjeta publica telemetría en la versión 2.4, que este programa todavía no interpreta.
+> Su telemetría viene en una versión (2.4) que Silux aún no lee.
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
 
 #### Ahora mismo
@@ -368,9 +366,9 @@ Unidad Todas las unidades
 - Espacio libre: 1.1 TB (en 3 particiones)
 - Más caliente: 41 °C (nvme0n1)
 
-> **Las horas, lo escrito y el desgaste de los discos necesitan permisos**
-> Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-> El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 
@@ -752,8 +750,8 @@ SENSORES · 48 en 10 dispositivos
 **Datos que faltan:**
 
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
-- `spd` (este equipo no lo expone): El driver spd5118 está cargado y no se ha quedado con lo que contesta en esa dirección: puede que no sea un chip SPD.
-- `gpus.0.metrics` (esta versión no lo conoce todavía): Esta tarjeta publica telemetría en la versión 2.4, que este programa todavía no interpreta.
+- `spd` (este equipo no lo expone): El driver spd5118 no se ha quedado con lo que contesta: puede no ser un chip SPD.
+- `gpus.0.metrics` (esta versión no lo conoce todavía): Su telemetría viene en una versión (2.4) que Silux aún no lee.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.

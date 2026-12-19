@@ -19,6 +19,9 @@ from ..i18n import _
 from ..model import Need
 from .base import Draft, Provider
 
+# The key of the note that says why no module's SPD chip can be read.
+UNREADABLE = "spd.unreadable"
+
 
 class SpdModules(Provider):
     name = "spd"
@@ -53,7 +56,9 @@ class SpdModules(Provider):
             need = Need.PLATFORM
         else:
             need = Need.HARDWARE
-        return ("spd", need, reason, fix)
+        # Keyed, so a page can say «the modules' SPD chip can't be read» in
+        # one line and fold this reason under it (`MemoryPage`).
+        return ("spd", need, reason, fix, "", "", UNREADABLE)
 
     def collect(self, draft: Draft) -> None:
         failures: list = []

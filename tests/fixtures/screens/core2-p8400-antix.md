@@ -46,7 +46,7 @@ Portátil
 BIOS A34 · 2013-06-04
 BIOS heredada
 
-> **Faltan 3 datos que este equipo sí tiene**
+> **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
 > Encapsulado del procesador
 > Salud de los discos
@@ -114,9 +114,9 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · VT-x
 > **Este equipo no lo expone**
 > Este equipo no publica su reloj de referencia (BCLK).
 
-> **Hace falta elevar permisos**
-> El encapsulado de «Core 2 Duo (Penryn-3M)» no está en la tabla de esta versión de Silux.
-> Con permisos se lee de la tabla del firmware (SMBIOS), que suele decirlo.
+Hace falta elevar permisos
+Esta versión de Silux no tiene el encapsulado de «Core 2 Duo (Penryn-3M)».
+Con permisos se lee de la tabla del firmware (SMBIOS), que suele decirlo.
 
 > **Este equipo no lo expone**
 > Esta CPU no expone contadores de energía RAPL.
@@ -220,6 +220,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 3.8 GiB utilizables
 El detalle por módulo necesita permisos de administrador
+El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 Aplicaciones 420.8 MiB · Caché 414.2 MiB · Buffers 39.1 MiB · Libre 3.0 GiB
 Disponible 3.1 GiB · intercambio 0 B de 5.7 GiB
 
@@ -242,12 +244,9 @@ En este equipo la memoria la controla el chipset de la placa, no el procesador: 
 
 Sin medir todavía.
 
-> **Lo que falta necesita permisos**
-> El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
-> El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
-
 > **Este equipo no lo expone**
-> El bus de la memoria está, pero el kernel no ha registrado ningún chip SPD en él.
+> No se puede leer el chip SPD de los módulos.
+> El kernel no ha registrado ningún chip SPD en el bus de la memoria.
 > Sin un chip registrado no hay driver que cargar: cargar ee1004 o spd5118 no cambiaría nada.
 
 > **Este equipo no lo expone**
@@ -316,8 +315,8 @@ nouveau no da más sensores.
 3 salidas libres: DP-1, DP-2, VGA-1
 
 > **Falta un paquete del sistema**
-> Falta pnp.ids: el fabricante de cada monitor sale con su código de tres letras y no con su nombre.
-> Viene en el paquete hwdata.
+> Falta pnp.ids: cada monitor sale con el código de su fabricante.
+> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
 ## Almacenamiento
 
@@ -331,9 +330,9 @@ Unidad Todas las unidades
 - Espacio libre: 530 GB (en 2 particiones)
 - Más caliente: — (ningún disco publica su temperatura)
 
-> **Las horas, lo escrito y el desgaste de los discos necesitan permisos**
-> Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-> El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 > **Falta un driver del kernel**
 > Cargando drivetemp tendrías la temperatura de los discos SATA.
@@ -567,7 +566,8 @@ Esta distribución no declara variante.
 Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican. Falta cuánto tardan el kernel y el espacio de usuario: eso lo mide systemd, y este sistema arranca con runit.
 
 > **Kernel anterior a 5.15**
-> Tu kernel (5.10) es anterior a Linux 5.15, el mínimo que admite Silux: puede faltar algún dato sin que se diga por qué.
+> Tu kernel (5.10) es anterior a Linux 5.15, el mínimo de Silux.
+> Puede faltar algún dato sin que se diga por qué.
 
 ## Rendimiento
 
@@ -645,12 +645,12 @@ SENSORES · 19 en 5 dispositivos
 
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
 - `gpus.0` (con nouveau, el driver libre): nouveau no da las frecuencias, el consumo ni el uso de la tarjeta.
-- `gpus.packages.pnpids` (falta un paquete del sistema): Falta pnp.ids: el fabricante de cada monitor sale con su código de tres letras y no con su nombre. Viene en el paquete hwdata.
-- `privileged.pkexec` (falta un paquete del sistema): Falta pkexec: no hay forma de pedir permisos, y lo que los necesita no sale (los módulos de memoria, el voltaje, el diagnóstico de los discos). Viene en el paquete pkexec. Sin systemd, polkit necesita además libpam-elogind, que trae elogind, y un agente de polkit en la sesión que pida la contraseña, como lxpolkit; después hay que volver a iniciar sesión.
-- `system.kernel` (kernel anterior a 5.15): Tu kernel (5.10) es anterior a Linux 5.15, el mínimo que admite Silux: puede faltar algún dato sin que se diga por qué.
+- `gpus.packages.pnpids` (falta un paquete del sistema): Falta pnp.ids: cada monitor sale con el código de su fabricante. Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
+- `privileged.pkexec` (falta un paquete del sistema): Falta pkexec: no hay forma de pedir permisos. Viene en el paquete pkexec. Lo que los necesita no sale: los módulos de memoria, el voltaje y el diagnóstico de los discos. Sin systemd, polkit necesita además libpam-elogind, que trae elogind, y un agente de polkit en la sesión que pida la contraseña, como lxpolkit; después hay que volver a iniciar sesión.
+- `system.kernel` (kernel anterior a 5.15): Tu kernel (5.10) es anterior a Linux 5.15, el mínimo de Silux.
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
-- `cpu.socket` (requiere permisos de administrador): El encapsulado de «Core 2 Duo (Penryn-3M)» no está en la tabla de esta versión de Silux.
-- `spd` (este equipo no lo expone): El bus de la memoria está, pero el kernel no ha registrado ningún chip SPD en él.
+- `cpu.socket` (requiere permisos de administrador): Esta versión de Silux no tiene el encapsulado de «Core 2 Duo (Penryn-3M)».
+- `spd` (este equipo no lo expone): El kernel no ha registrado ningún chip SPD en el bus de la memoria.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (este equipo no lo expone): Esta CPU no expone contadores de energía RAPL.
 - `memory.traffic` (este equipo no lo expone): Este equipo no publica cuánto tráfico mueve el controlador de memoria.

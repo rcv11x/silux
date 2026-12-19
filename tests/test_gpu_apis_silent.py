@@ -102,12 +102,16 @@ class TestOnTheGraphicsPage(unittest.TestCase):
                                        "vaapi": "initialize"}, {"opengl": loader})
         note = next(n for n in snapshot.notes if n.key == "prov.apis.failed")
         self.assertEqual(note.title, _("prov.apis.failed.title"))
+        # Which ones, in the notice's line; what each said, in its hint.
+        from silux import render
+        self.assertEqual(note.message, _("prov.apis.failed.line").format(
+            apis=render.enumeration(["OpenGL", "OpenCL", "VA-API"])))
         for api, step in (("OpenGL", "prov.apis.step.start"),
                           ("VA-API", "prov.apis.step.start")):
-            self.assertIn(_("prov.apis.failed.one").format(api=api, step=_(step)), note.message)
+            self.assertIn(_("prov.apis.failed.one").format(api=api, step=_(step)), note.hint)
         # No OpenCL at all is said as that; the driver's words only in the report.
-        self.assertIn(_("prov.apis.noopencl"), note.message)
-        self.assertNotIn(loader, note.message)
+        self.assertIn(_("prov.apis.noopencl"), note.hint)
+        self.assertNotIn(loader, note.message + note.hint)
         self.assertIn(loader, note.detail)
 
         from tests import pantalla, qt
@@ -120,7 +124,7 @@ class TestOnTheGraphicsPage(unittest.TestCase):
     def test_no_opencl_loader_is_no_opencl_too(self):
         snapshot = snapshot_answering({"opencl": "library"})
         note = next(n for n in snapshot.notes if n.key == "prov.apis.failed")
-        self.assertEqual(note.message, _("prov.apis.noopencl"))
+        self.assertEqual(note.hint, _("prov.apis.noopencl"))
 
     def test_an_answer_recorded_before_says_nothing_it_does_not_know(self):
         snapshot = shared_snapshot(EQUIPOS / "7800x3d")

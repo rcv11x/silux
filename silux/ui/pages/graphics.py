@@ -735,6 +735,9 @@ class GpuSection(QWidget):
                 aviso.snoozed.connect(self.permission_snoozed)
                 aviso.dismissed.connect(self.permission_dismissed)
                 self.elevation_buttons.append(aviso.action_button)
+                # What permissions would bring, as a line of the page with its
+                # button, as on every page, not a boxed notice.
+                aviso.make_inline()
             self._notices_host.addWidget(aviso)
 
     def apply(self, gpu: Gpu, recorte: str = "", apis_on_this_machine: bool = False,

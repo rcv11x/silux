@@ -113,7 +113,7 @@ class TestTheHelpersLastWords(runs_for_real.TestAnInstalledHelperThatDies):
         window._on_sample(self._after_asking())
         notice = window.home_page.permission_notice
         self.assertNotEqual(notice.title.text(), i18n._("perm.broken.home"))
-        self.assertEqual(notice.grant_button.text(), i18n._("perm.notice.grant"))
+        self.assertEqual(notice.grant_button.text(), i18n._("perm.read.button"))
         self.assertIn("boom", notice.failure.text())
         self.assertIn("boom", self._dialog(window).failure.text())
 

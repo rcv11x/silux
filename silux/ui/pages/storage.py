@@ -372,6 +372,8 @@ class StoragePage(ScrollPage):
         fila.add_widget(self.dismiss_button)
 
         notice = FoldingNotice(_("storage.health.line"), tone="action")
+        # A line of the page with its button, as on every page.
+        notice.make_inline()
         # First, where the one that gives permissions goes: with the helper
         # out of date it's the only thing to do, as in Home's notice.
         notice.add_button(self.permanent_button)

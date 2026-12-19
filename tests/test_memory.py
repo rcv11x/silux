@@ -407,15 +407,19 @@ class TestLaTarjetaDePermisos(TestElTituloLlegaALaTarjeta):
         return pagina
 
     def test_sale_solo_mientras_falten_los_modulos(self):
+        # This snapshot has no pkexec: no button, but why, under «More
+        # information».
         pagina = self._pagina(con_modulos=False)
-        self.assertFalse(pagina.elevation.isHidden(),
+        self.assertFalse(pagina.elevation.more.isHidden(),
                          "sin los módulos es cuando hay algo que pedir")
 
     def test_y_desaparece_en_cuanto_se_leen(self):
+        # The header's line stays (it says what was read); its button and
+        # what it folded go.
         pagina = self._pagina(con_modulos=True)
-        self.assertTrue(pagina.elevation.isHidden(),
-                        "con los módulos ya leídos la tarjeta sobra, y su "
-                        "título dejaría de ser cierto")
+        self.assertTrue(pagina.elevation_button.isHidden(),
+                        "con los módulos ya leídos el botón sobra")
+        self.assertTrue(pagina.elevation.more.isHidden())
 
 
 class TestLosDosPerfilesNoSeLlamanIgual(unittest.TestCase):
