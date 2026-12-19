@@ -6,6 +6,12 @@ versions in Spanish.
 
 ---
 
+## Unreleased
+
+### 🐛 Fixed
+
+- Sensors: the energy zenergy and amd_energy count shows under the processor, not as a device named after its driver
+
 ## 2026.12.19 (2026-12-19)
 
 ### ✨ Improved
