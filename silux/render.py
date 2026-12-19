@@ -1081,15 +1081,19 @@ def permission_title(note, title: str) -> str:
 
 def one_permission_notice(notes) -> list:
     """A page's notes with those that need permissions as one, where the
-    first of them was: each its line, the hints together, one button. Two
-    notices alike in a row, each with its button, read as the same twice."""
+    first of them was: one line that says how many, and under «More
+    information» what each says and why, with one button. Two notices alike
+    in a row, each with its button, read as the same twice; each its line
+    in one notice was two or three lines where one goes."""
     root = [n for n in notes if n.need is Need.ROOT]
     if len(root) < 2:
         return list(notes)
+    messages = list(dict.fromkeys(n.message for n in root if n.message))
+    hints = " ".join(dict.fromkeys(n.hint for n in root if n.hint))
     joined = dataclasses.replace(
         root[0],
-        message="\n".join(dict.fromkeys(n.message for n in root if n.message)),
-        hint=" ".join(dict.fromkeys(n.hint for n in root if n.hint)),
+        message=_("perm.notice.title.many").format(n=len(root)),
+        hint="\n".join(messages + ([hints] if hints else [])),
         helper_outdated=any(n.helper_outdated for n in root),
         title="", key="")
     merged, placed = [], False
@@ -3528,6 +3532,25 @@ _HEALTH_TEXTS = {"fine": "disk.health.fine.text", "no_data": "disk.health.no_dat
 def disk_health_level(level: str) -> str:
     """«Fine», «Watch», «Back it up now»… for a `disk_health` level."""
     return _(_HEALTH_LEVELS[level])
+
+
+def disk_attention(flagged) -> tuple[str, str]:
+    """Storage's notice of the drives that need attention, `(disk, level)`
+    each: its one line, «Un disco pide atención: sdc · CT500MX500SSD1
+    (vigilar)», and what «More information» unfolds. The why and what to do
+    are in each drive's card, once; with several, the line names them by
+    device and the unfolded part by their whole name."""
+    level_of = lambda level: disk_health_level(level).lower()
+    if len(flagged) == 1:
+        disk, level = flagged[0]
+        named = f"{disk_label(disk)} ({level_of(level)})"
+        more = _("storage.health.attention.more")
+    else:
+        named = " · ".join(f"{disk.name} ({level_of(level)})" for disk, level in flagged)
+        more = "\n".join([f"{disk_label(disk)}: {disk_health_level(level)}"
+                          for disk, level in flagged]
+                         + [_("storage.health.attention.more")])
+    return counted("storage.health.attention", len(flagged), disks=named), more
 
 
 def disk_health_text(verdict, virtual: bool = False, mmc: bool = False) -> str:

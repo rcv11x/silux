@@ -153,8 +153,9 @@ ZERO_WIDTH_SPACE = "\u200b"
 
 # The widest a page's content goes (`ScrollPage`); wider, it stays by the
 # sidebar. Chosen by the author on a 2560 px screen, among 1440 px left,
-# 1440 px centred and the whole width.
-PAGE_MAX_WIDTH = 1400
+# 1440 px centred and the whole width; then widened, as 1400 left space
+# over even at 1920.
+PAGE_MAX_WIDTH = 1600
 
 
 class ElidingLabel(QLabel):
@@ -2795,9 +2796,12 @@ class WrappingLine(QLabel):
         self.setWordWrap(True)
 
     def sizeHint(self) -> QSize:  # noqa: N802
+        # The text's width in fractions of a pixel, rounded up, and one more:
+        # its whole pixels fell short by a hair («Faltan 3 datos…» is 366.09
+        # px and broke at 367), and Home's line broke in two with room left.
         margins = self.contentsMargins()
-        width = (self.fontMetrics().horizontalAdvance(self.text())
-                 + margins.left() + margins.right() + 2 * self.margin() + 1)
+        text = math.ceil(QFontMetricsF(self.font()).horizontalAdvance(self.text()))
+        width = text + margins.left() + margins.right() + 2 * self.margin() + 1
         return QSize(width, super().sizeHint().height())
 
 
@@ -3243,8 +3247,9 @@ class PermissionNotice(FoldingNotice):
         self._failure = None
 
         self.title = self.line
+        # With a border, as on every page: filled in the accent it shouted
+        # louder on Home than the same button anywhere else.
         self.grant_button = Button(_("perm.read.button"))
-        self.grant_button.setObjectName("Primary")
         self.grant_button.clicked.connect(self.grant_requested)
         self.add_button(self.grant_button)
 
@@ -3348,10 +3353,8 @@ def boton_de_permiso_permanente() -> QPushButton:
     esconde si no hay nada que actualizar. Instalarlo por primera vez se
     ofrece en «Qué hace esto».
     """
+    # With a border, as Home's notice's and every page's permissions button.
     boton = Button(_("perm.replace.button"))
-    # When it shows it is what brings the data back: the main button, as in
-    # Home's notice.
-    boton.setObjectName("Primary")
     boton.setToolTip(
         _("perm.permanent.tip")
     )

@@ -110,6 +110,7 @@ Sin driver de frecuencia no hay gobernador, preferencia de energía, ni mínima 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · FMA3 · AES-NI · SHA · CLMUL · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 52 banderas detectadas por CPUID · 31 no destacadas
 Hace falta elevar permisos
+Faltan 3 datos que necesitan permisos de administrador
 El reloj base lo dice el propio procesador, y leerlo pide permisos.
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.

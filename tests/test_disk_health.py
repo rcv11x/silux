@@ -12,6 +12,7 @@ persistent memory region read-only.
 import unittest
 
 from silux import disk_health
+from silux.i18n import _
 from silux.model import DiskHealth
 
 
@@ -155,42 +156,64 @@ class TestOnScreen(unittest.TestCase):
 
 class TestSaidOnce(unittest.TestCase):
     """Why a drive needs attention is said once, in its card. Above the
-    tables, one summary that names each drive by its device too: the two
-    KINGSTON SNV3S500G of this dump read alike by their model alone."""
+    tables, one line that names each drive by its device too: the two
+    KINGSTON SNV3S500G of this dump read alike by their model alone. It took
+    two lines, its title and a line per drive; now one, and the drives'
+    whole names under «More information»."""
 
-    def test_one_summary_on_top_and_the_reasons_in_the_cards(self):
+    def _notice(self, healths):
+        """The summary's line, whether it fits in one line, and what it
+        unfolds; with the page's text and the dump's drives."""
         import dataclasses
 
-        from silux import render
-        from silux.ui.widgets import Notice
         from tests import geometry, pantalla, qt
         from tests.test_equipos import EQUIPOS, shared_snapshot
 
         app = qt.app()
         snapshot = shared_snapshot(EQUIPOS / "ryzen5-9600x")
-        healths = {"nvme0n1": nvme(critical_warning=1, spare_percent=5),
-                   "nvme1n1": nvme(media_errors=2)}
         read = dataclasses.replace(snapshot, disks=tuple(
             dataclasses.replace(d, health=healths.get(d.name, d.health)) for d in snapshot.disks))
         with pantalla.Ventana(read) as window:
             window.select_section("Almacenamiento")
             geometry.settle(app)
             page = window.storage_page
-            notices = [n for n in page.findChildren(Notice) if n.isVisibleTo(page)
-                       and n.parentWidget() is page.widget()]
-            self.assertEqual(len(notices), 1)
-            disks = {d.name: d for d in read.disks}
-            # Its title and a line per drive, nothing more.
-            self.assertEqual(pantalla.textos_de(notices[0]), [
-                render.counted("storage.health.attention", 2),
-                "\n".join(f"{render.disk_label(disks[name])}: "
-                          f"{render.disk_health_level(disk_health.verdict(healths[name]).level)}"
-                          for name in ("nvme0n1", "nvme1n1"))])
-            text = " ".join(pantalla.textos_de(notices[0]))
-            for name in ("nvme0n1", "nvme1n1"):
-                with self.subTest(disk=name):
-                    self.assertIn(render.disk_label(disks[name]), text)
-                    reason = render.disk_health_text(disk_health.verdict(healths[name]))
-                    self.assertNotIn(reason.split(".")[0], text)
-                    card_title = render.disk_label(disks[name])
-                    self.assertIn(card_title, pantalla.textos_de(page))
+            host = page._avisos_host
+            self.assertEqual(host.count(), 1)
+            notice = host.itemAt(0).widget()
+            line = notice.line
+            one_line = line.height() < 2 * line.fontMetrics().lineSpacing()
+            unfolded = [w.text() for w in notice._folded]
+            return (line.text(), one_line, unfolded, " ".join(pantalla.textos_de(page)),
+                    {d.name: d for d in read.disks})
+
+    def test_two_drives_in_one_line_and_the_reasons_in_the_cards(self):
+        from silux import render
+
+        healths = {"nvme0n1": nvme(critical_warning=1, spare_percent=5),
+                   "nvme1n1": nvme(media_errors=2)}
+        line, one_line, unfolded, page, disks = self._notice(healths)
+        level = {name: disk_health.verdict(healths[name]).level for name in healths}
+        self.assertEqual(line, _("storage.health.attention").format(
+            n=2, disks=" · ".join(f"{name} ({render.disk_health_level(level[name]).lower()})"
+                                  for name in ("nvme0n1", "nvme1n1"))))
+        self.assertTrue(one_line)
+        # Unfolded: each drive by its whole name, and where the why is.
+        self.assertEqual(unfolded, ["\n".join(
+            [f"{render.disk_label(disks[name])}: {render.disk_health_level(level[name])}"
+             for name in ("nvme0n1", "nvme1n1")] + [_("storage.health.attention.more")])])
+        for name in healths:
+            with self.subTest(disk=name):
+                reason = render.disk_health_text(disk_health.verdict(healths[name]))
+                self.assertNotIn(reason.split(".")[0], line + " ".join(unfolded))
+                self.assertIn(render.disk_label(disks[name]), page)
+
+    def test_one_drive_by_its_whole_name(self):
+        from silux import render
+
+        healths = {"nvme1n1": nvme(media_errors=2)}
+        line, one_line, unfolded, _page, disks = self._notice(healths)
+        self.assertEqual(line, _("storage.health.attention.one").format(
+            disks=f"{render.disk_label(disks['nvme1n1'])} "
+                  f"({render.disk_health_level(disk_health.WATCH).lower()})"))
+        self.assertTrue(one_line)
+        self.assertEqual(unfolded, [_("storage.health.attention.more")])

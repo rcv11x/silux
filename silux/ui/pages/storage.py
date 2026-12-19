@@ -39,7 +39,6 @@ from ..widgets import (
     FoldingRow,
     InfoGrid,
     ModuleNotices,
-    Notice,
     Plegable,
     ResponsiveRow,
     ScrollPage,
@@ -533,8 +532,8 @@ class StoragePage(ScrollPage):
         self.disks.set_picked(discos.index(chosen) if chosen is not None else None)
 
     def _apply_avisos(self, discos) -> None:
-        """Above the tables, which drives need attention and how much, a
-        line each: why, and what to do, go in each drive's card, once."""
+        """Above the tables, which drives need attention and how much, in
+        one line: why, and what to do, go in each drive's card, once."""
         locked = self._candado is not None
         verdicts = [(disco, disk_health.verdict(disco.health, locked=locked)) for disco in discos]
         flagged = [(disco, verdict.level) for disco, verdict in verdicts
@@ -547,13 +546,12 @@ class StoragePage(ScrollPage):
         clear_layout(self._avisos_host)
         if not flagged:
             return
-        self._avisos_host.addWidget(Notice(
-            render.counted("storage.health.attention", len(flagged)),
-            "\n".join(f"{render.disk_label(d)}: {render.disk_health_level(level)}"
-                      for d, level in flagged),
-            tone="bad" if any(level == disk_health.BACKUP for _d, level in flagged) else "warn",
-            fold=False,
-        ))
+        line, more = render.disk_attention(flagged)
+        notice = FoldingNotice(
+            line, tone="bad" if any(level == disk_health.BACKUP for _d, level in flagged)
+            else "warn")
+        notice.add_detail(notice_label(more, "NoticeBody"))
+        self._avisos_host.addWidget(notice)
 
     def _apply_header(self, discos) -> None:
         if not discos:

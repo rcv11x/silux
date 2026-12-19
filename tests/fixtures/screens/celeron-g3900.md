@@ -123,6 +123,7 @@ Este procesador no tiene turbo: su frecuencia más alta es la base.
 MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AES-NI · CLMUL · RDRAND · RDSEED · VT-x
 44 banderas detectadas por CPUID · 32 no destacadas
 Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 

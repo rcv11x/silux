@@ -269,5 +269,34 @@ class TestEveryLineIsShort(unittest.TestCase):
 per_dump(TestEveryLineIsShort, "every_dump", TestEveryLineIsShort._every_dump)
 
 
+class TestEveryNoticeInOneLine(unittest.TestCase):
+    """On every page of every dump, at 1280 × 800, a notice in sight is one
+    line: folded, and its line not wrapped. Storage's «Un disco pide
+    atención» took two, its title and a line per drive. A test's result,
+    told in full, only comes after running one, and no dump has it."""
+
+    def _every_dump(self, folder):
+        from silux.ui.widgets import FoldingNotice
+        from tests import geometry, pantalla, qt
+
+        with pantalla.Ventana(shared_snapshot(folder)) as window:
+            window.resize(1280, 800)
+            for key, page in pantalla.recorrer(window):
+                geometry.settle(qt.app())
+                for notice in page.findChildren(FoldingNotice):
+                    if not notice.isVisibleTo(page):
+                        continue
+                    line = notice.line
+                    with self.subTest(dump=folder.name, page=key, line=line.text()):
+                        self.assertFalse(notice.details.isVisibleTo(page), "unfolded")
+                        # Its text's lines at its width, not its height: the
+                        # row's button may make it taller.
+                        self.assertLess(line.heightForWidth(line.width()),
+                                        2 * line.fontMetrics().lineSpacing())
+
+
+per_dump(TestEveryNoticeInOneLine, "every_dump", TestEveryNoticeInOneLine._every_dump)
+
+
 if __name__ == "__main__":
     unittest.main()

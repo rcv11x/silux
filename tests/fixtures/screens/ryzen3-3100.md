@@ -127,6 +127,7 @@ SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX �
 > Las frecuencias que calcula el kernel salen de esa base (la máxima, 4.57 GHz) y no son las del procesador: AMD le da 3.90 GHz de turbo. Con el turbo apagado, no pasa de la base.
 
 Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 
