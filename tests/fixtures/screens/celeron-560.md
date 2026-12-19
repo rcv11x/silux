@@ -314,9 +314,9 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 - En reposo: —
 
-| MOTOR | FUNCIÓN | USO | SABE HACER |
-|---|---|---|---|
-| rcs0 | render | (necesita permisos) |  |
+| MOTOR | FUNCIÓN | USO |
+|---|---|---|
+| rcs0 | render | (necesita permisos) |
 
 #### Bibliotecas gráficas
 

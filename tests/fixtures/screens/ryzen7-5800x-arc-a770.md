@@ -345,6 +345,10 @@ i915 no da más datos de su memoria.
 
 i915 no da más relojes.
 
+##### Para expertos
+
+- Marcas de los motores: vcs0, vcs1: hevc, sfc · vecs0, vecs1: sfc
+
 #### Consumo y temperaturas
 
 - Estado: no está limitada
@@ -357,15 +361,15 @@ i915 no da más sensores.
 
 - En reposo: 66.5 %
 
-| MOTOR | FUNCIÓN | USO | SABE HACER |
-|---|---|---|---|
-| bcs0 | copia | — |  |
-| ccs0 | cómputo | — |  |
-| rcs0 | render | — |  |
-| vcs0 | vídeo | — | hevc, sfc |
-| vcs1 | vídeo | — | hevc, sfc |
-| vecs0 | mejora de vídeo | — | sfc |
-| vecs1 | mejora de vídeo | — | sfc |
+| MOTOR | FUNCIÓN | USO |
+|---|---|---|
+| bcs0 | copia | — |
+| ccs0 | cómputo | — |
+| rcs0 | render | — |
+| vcs0 | vídeo | — |
+| vcs1 | vídeo | — |
+| vecs0 | mejora de vídeo | — |
+| vecs1 | mejora de vídeo | — |
 
 #### Bibliotecas gráficas
 
