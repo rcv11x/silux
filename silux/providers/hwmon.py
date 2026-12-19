@@ -75,7 +75,11 @@ MEASUREMENTS: dict[str, tuple[SensorKind, float]] = {
 ALTERNATIVES = ("_average",)
 
 # Which device each chip belongs to. Order matters: the first rule wins.
-CPU_CHIP = re.compile(r"^(coretemp|k10temp|k8temp|zenpower|cpu_thermal|fam15h_power)$")
+# amd_energy (drivers/hwmon/amd_energy.c, in Linux 5.8 to 5.12) and zenergy,
+# its fork outside the kernel, count each Zen core's energy and the socket's
+# («Ecore000», «Esocket0»): the processor's, not a device of their own.
+CPU_CHIP = re.compile(
+    r"^(coretemp|k10temp|k8temp|zenpower|cpu_thermal|fam15h_power|amd_energy|zenergy)$")
 # The `*_wmi` ones are the sensors the board maker exposes through its own
 # interface, next to the same board named by its Super I/O; a laptop maker's
 # firmware (dell_smm, thinkpad, hp; System76's, system76_acpi.c, Linux 7.3)
