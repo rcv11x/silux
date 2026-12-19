@@ -215,6 +215,23 @@ class _VkProps(ctypes.Structure):
     ]
 
 
+class _VkDriverProps(ctypes.Structure):
+    """`VkPhysicalDeviceDriverProperties` (Vulkan 1.2): the driver's own name,
+    as it gives it («radv», «Intel open-source Mesa driver»)."""
+
+    _fields_ = [
+        ("sType", ctypes.c_int), ("pNext", ctypes.c_void_p), ("driverID", ctypes.c_uint32),
+        ("driverName", ctypes.c_char * 256), ("driverInfo", ctypes.c_char * 256),
+        ("conformanceVersion", ctypes.c_uint8 * 4),
+    ]
+
+
+class _VkProps2(ctypes.Structure):
+    """`VkPhysicalDeviceProperties2`: the properties, with more chained."""
+
+    _fields_ = [("sType", ctypes.c_int), ("pNext", ctypes.c_void_p), ("properties", _VkProps)]
+
+
 class _VkMemoryHeap(ctypes.Structure):
     _fields_ = [("size", ctypes.c_uint64), ("flags", ctypes.c_uint32),
                 ("_relleno", ctypes.c_uint32)]
@@ -249,9 +266,16 @@ VK_KINDS = {1: "integrada", 2: "dedicada", 3: "virtual", 4: "CPU"}
 
 VK_STRUCTURE_TYPE_APPLICATION_INFO = 0
 VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO = 1
-# 1.0 on purpose: an instance asking for more than there is refuses to be
-# created, and what matters here is the driver saying how far it goes.
+# <vulkan/vulkan_core.h>, VK_HEADER_VERSION 370.
+VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2 = 1000059001
+VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES = 1000196000
+# 1.0 on purpose with a 1.0 loader: an instance asking for more than there
+# is refuses to be created, and what matters here is the driver saying how
+# far it goes. With a newer loader, its own version, to ask a 1.2 card its
+# driver's name (vkGetPhysicalDeviceProperties2 is 1.1's).
 VK_API_1_0 = 1 << 22
+VK_API_1_1 = (1 << 22) | (1 << 12)
+VK_API_1_2 = (1 << 22) | (2 << 12)
 
 
 def vulkan() -> list[dict]:
@@ -265,8 +289,10 @@ def vulkan() -> list[dict]:
         with contextlib.suppress(AttributeError):
             lib.vkEnumerateInstanceVersion(ctypes.byref(instance_version))
 
+        # The loader's version without its patch, never past what it says.
+        api = (instance_version.value >> 12) << 12
         app = _VkAppInfo(VK_STRUCTURE_TYPE_APPLICATION_INFO, None, b"silux", 0,
-                         None, 0, VK_API_1_0)
+                         None, 0, api if api >= VK_API_1_1 else VK_API_1_0)
         info = _VkInstanceInfo(VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, None, 0,
                                ctypes.pointer(app), 0, None, 0, None)
         instance = ctypes.c_void_p()
@@ -295,10 +321,27 @@ def vulkan() -> list[dict]:
                     "device_id": props.deviceID,
                     "kind": VK_KINDS.get(props.deviceType),
                     "device_memory_bytes": _vk_device_memory(lib, handle),
+                    "driver_name": (_vk_driver_name(lib, handle)
+                                    if props.apiVersion >= VK_API_1_2
+                                    and app.apiVersion >= VK_API_1_1 else None),
                 })
             return found
         finally:
             lib.vkDestroyInstance(instance, None)
+
+
+def _vk_driver_name(lib, handle) -> Optional[str]:
+    """The driver's own name, on a card that says it does Vulkan 1.2 (where
+    `VkPhysicalDeviceDriverProperties` became core). Intel's drivers don't
+    name themselves in the card's name, as RADV does: this is where they do."""
+    try:
+        driver = _VkDriverProps(sType=VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES)
+        props = _VkProps2(sType=VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2,
+                          pNext=ctypes.cast(ctypes.pointer(driver), ctypes.c_void_p))
+        lib.vkGetPhysicalDeviceProperties2(ctypes.c_void_p(handle), ctypes.byref(props))
+    except Exception:                                  # noqa: BLE001
+        return None
+    return driver.driverName.decode("utf-8", "replace").strip() or None
 
 
 def _vk_device_memory(lib, handle) -> Optional[int]:
@@ -405,6 +448,7 @@ EGL_SURFACE_TYPE, EGL_PBUFFER_BIT = 0x3033, 0x0001
 EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT = 0x3040, 0x0008
 EGL_NONE = 0x3038
 EGL_VENDOR = 0x3053
+EGL_EXTENSIONS = 0x3055
 
 GL_VENDOR, GL_RENDERER, GL_VERSION = 0x1F00, 0x1F01, 0x1F02
 GL_SHADING_LANGUAGE_VERSION = 0x8B8C
@@ -471,6 +515,7 @@ def opengl() -> Optional[dict]:
                 "egl_version": f"{major.value}.{minor.value}",
                 "egl_vendor": (egl.eglQueryString(egl_display, EGL_VENDOR) or b"").decode(
                     "utf-8", "replace") or None,
+                "egl_driver": _egl_driver(egl, egl_display),
             }
         finally:
             # Release the context before closing: left current, the next
@@ -480,6 +525,25 @@ def opengl() -> Optional[dict]:
                 if context:
                     egl.eglDestroyContext(egl_display, context)
                 egl.eglTerminate(egl_display)
+
+
+def _egl_driver(egl, display) -> Optional[str]:
+    """The Mesa driver EGL's display opened («iris», «radeonsi»), where Mesa
+    offers EGL_MESA_query_driver (<EGL/eglext.h>): Intel's iris doesn't name
+    itself in OpenGL's name for the card. None without the extension."""
+    try:
+        extensions = (egl.eglQueryString(display, EGL_EXTENSIONS) or b"").split()
+        if b"EGL_MESA_query_driver" not in extensions:
+            return None
+        egl.eglGetProcAddress.restype = ctypes.c_void_p
+        egl.eglGetProcAddress.argtypes = [ctypes.c_char_p]
+        address = egl.eglGetProcAddress(b"eglGetDisplayDriverName")
+        if not address:
+            return None
+        driver_name = ctypes.CFUNCTYPE(ctypes.c_char_p, ctypes.c_void_p)(address)
+        return (driver_name(display) or b"").decode("utf-8", "replace").strip() or None
+    except Exception:                                  # noqa: BLE001
+        return None
 
 
 # -- VA-API: which codecs the card accelerates -------------------------------
