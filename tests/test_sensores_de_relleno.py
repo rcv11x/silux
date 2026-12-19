@@ -94,6 +94,10 @@ FILLER = {"5800x3d": True, "i5-10400": True, "i5-10400-turbo": True, "i5-10400-r
           # One of each: 48 °C with the package at 49, and from 48 to 72 °C
           # with it (49 to 75) in its report; and 29.8 °C, never moving.
           "i3-2350m": {"Temperatura 1": False, "Temperatura 2": True},
+          # 27.8 °C, the Intel filler, with the package at 47.
+          "n100": True,
+          # 16.8 °C, never moving, with Tctl at 36.6, as on the other AM4s.
+          "ryzen7-5700x3d": True,
           # One of each, zone by zone: 50 °C with the package at 50, and
           # 27.8 °C, the Intel filler.
           "i9-12900k": {"Temperatura 1": False, "Temperatura 2": True},

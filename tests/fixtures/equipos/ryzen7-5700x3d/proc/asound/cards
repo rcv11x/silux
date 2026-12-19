@@ -1,0 +1,6 @@
+ 0 [HDMI           ]: HDA-Intel - HDA ATI HDMI
+                      HDA ATI HDMI at 0xfcba0000 irq 82
+ 1 [Generic        ]: HDA-Intel - HD-Audio Generic
+                      HD-Audio Generic at 0xfca00000 irq 83
+ 2 [SE             ]: USB-Audio - Creative Stage SE
+                      Creative Technology Ltd Creative Stage SE at usb-0000:09:00.3-1, full speed

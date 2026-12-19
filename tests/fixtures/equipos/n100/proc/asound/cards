@@ -1,0 +1,4 @@
+ 0 [HID            ]: USB-Audio - USB Audio and HID
+                      CSCTEK USB Audio and HID at usb-0000:00:14.0-6, full speed
+ 1 [PCH            ]: HDA-Intel - HDA Intel PCH
+                      HDA Intel PCH at 0x6001110000 irq 136

@@ -1,0 +1,1 @@
+BOOT_IMAGE=(hd0,gpt2)/ostree/default-881ad8a5e41a82397aa6b2a5a8392f6f0427c20c48673162fd9c1ce835847c43/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 rhgb quiet root=… rootflags=subvol=root rw ostree=/ostree/boot.0/default/881ad8a5e41a82397aa6b2a5a8392f6f0427c20c48673162fd9c1ce835847c43/0 bluetooth.disable_ertm=1 amdgpu.ppfeaturemask=0xFFF7FFFF
