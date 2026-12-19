@@ -2562,17 +2562,28 @@ def usb_maker(device) -> str:
     return own or maker(device.ids_vendor) or ""
 
 
-def sound_graphics(slot: Optional[str], hdmi_only: bool, gpus) -> Optional[Gpu]:
+def sound_graphics(slot: Optional[str], hdmi_only: bool, gpus,
+                   pci_devices=()) -> Optional[Gpu]:
     """The graphics card a sound controller at `slot` belongs to: the one
-    on the same PCI device (another function of it), or, for sound that is
-    all HDMI apart from any card's device, the integrated graphics (Haswell
-    puts it at 00:03.0, its GPU at 00:02.0). Devices and Board both ask."""
+    on the same PCI device (another function of it), the dedicated one the
+    kernel links it to (`PciDevice.supplier`: an Arc's sound sits behind its
+    own switch port, at another address), or, for sound that is all HDMI apart
+    from any card's device, the integrated graphics (Haswell puts it at
+    00:03.0, its GPU at 00:02.0). Devices, Board and the terminal ask."""
     if not slot:
         return None
     device = slot.rsplit(".", 1)[0]
     same = next((g for g in gpus if g.pci_slot and g.pci_slot.rsplit(".", 1)[0] == device), None)
     if same is not None:
         return same
+    # Only a dedicated card's: Intel's chipset sound links to the integrated
+    # GPU too, for the display power its HDMI codec needs, and is the
+    # board's sound, not the GPU's.
+    supplier = next((d.supplier for d in pci_devices if d.slot == slot and d.supplier), None)
+    linked = next((g for g in gpus
+                   if supplier and g.pci_slot == supplier and not g.built_in), None)
+    if linked is not None:
+        return linked
     if hdmi_only:
         return next((g for g in gpus if g.pci_slot and g.built_in), None)
     return None

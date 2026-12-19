@@ -54,6 +54,21 @@ OUT_OF_TREE_DRIVERS = {(0x14E4, 0x4365): "wl"}
 _HDA_CODEC = re.compile(r"hdaudioC(\d+)D\d+")
 
 
+def _supplier(node: pathlib.Path) -> Optional[str]:
+    """The PCI device this one depends on, by the device link the kernel
+    publishes in it (`supplier:pci:<address>`,
+    Documentation/driver-api/device_link.rst): a graphics card's sound points
+    to its GPU. An Arc's sound sits behind its own switch port, at another
+    address than the GPU, and only this says whose it is. None without one,
+    or with more than one."""
+    try:
+        found = [child.name.split("supplier:pci:", 1)[1] for child in node.iterdir()
+                 if child.name.startswith("supplier:pci:")]
+    except OSError:
+        return None
+    return found[0] if len(found) == 1 and _ADDRESS.fullmatch(found[0]) else None
+
+
 def _hdmi_audio(node: pathlib.Path) -> bool:
     """Whether this sound controller's codecs are all HDMI or DisplayPort,
     as Devices tells a graphics card's sound. Named without waking them
@@ -127,6 +142,7 @@ class PciDevices(Provider):
                 link = None
             if fixed["kind"] == "audio" and "hdmi_audio" not in fixed:
                 fixed["hdmi_audio"] = _hdmi_audio(node)
+                fixed["supplier"] = _supplier(node)
             out.append(PciDevice(
                 slot=fixed["slot"], kind=fixed["kind"],
                 name=own.get(fixed["slot"]) or _bare_name(fixed),
@@ -134,7 +150,7 @@ class PciDevices(Provider):
                 link=link,
                 slot_name=self._slot_name(node, draft.pci_slot_names),
                 vendor_id=fixed["ids"][0], device_id=fixed["ids"][1], pci_class=fixed["class_code"],
-                hdmi_audio=fixed.get("hdmi_audio", False)))
+                hdmi_audio=fixed.get("hdmi_audio", False), supplier=fixed.get("supplier")))
         out.sort(key=lambda d: (ORDER.index(d.kind), d.slot))
         draft.pci_devices = out
 
