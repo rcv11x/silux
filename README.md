@@ -33,6 +33,8 @@ chmod +x silux-x86_64.AppImage
 ./silux-x86_64.AppImage
 ```
 
+On a server or a minimal system it may need FUSE, a few graphics libraries for the full report, and `sudo` for the data only the administrator can read: [on a server](docs/usage.md#on-a-server).
+
 It tells you when there is a new version: on opening it asks GitHub for the latest release, sending nothing about your PC. You can turn that off in Settings, and it only updates when you press the button.
 
 The other thing it sends, only when you press "Send" on the report: the anonymous report you see in that window comes to me, and is kept on my server and in a private Discord channel. Your IP isn't stored.

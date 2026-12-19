@@ -33,6 +33,8 @@ chmod +x silux-x86_64.AppImage
 ./silux-x86_64.AppImage
 ```
 
+En un servidor o un sistema mínimo puede necesitar FUSE, unas bibliotecas gráficas para el informe completo y `sudo` para los datos que solo ve el administrador: [en un servidor](docs/uso.md#en-un-servidor).
+
 Avisa cuando hay una versión nueva: al abrirse pregunta a GitHub por la última, sin mandar nada de tu equipo. Se puede apagar en Ajustes, y solo se actualiza cuando pulsas el botón.
 
 Lo otro que manda, solo cuando pulsas «Enviar» en el informe: el informe anónimo que ves en esa ventana me llega a mí, y queda en mi servidor y en un canal privado de Discord. No se guarda tu IP.

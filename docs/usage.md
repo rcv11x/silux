@@ -82,6 +82,39 @@ It also completes the pages of `--page` and the sections of `--only`, one after
 another separated by commas. If you rename the AppImage, do it again with the
 new name: completion goes by the file's name.
 
+## On a server
+
+On a computer without a desktop, Silux is used from the terminal. On a minimal
+system, as many servers are, three things can be missing:
+
+- **FUSE**, which the AppImage uses to open itself. Without it, it doesn't
+  start and says "No suitable fusermount binary found". Install it (`sudo apt
+  install fuse3` on Debian and Ubuntu), or have the AppImage extract itself
+  before starting by putting `--appimage-extract-and-run` before the other
+  options:
+
+  ```
+  ./silux-x86_64.AppImage --appimage-extract-and-run --cli
+  ```
+
+- **The graphics libraries**, only for the full report. `--cli`, `-j` and the
+  sensors work without them, but `--report` and `--send` write the short
+  report and say so ("The system's graphics libraries are missing"). For the
+  full one, on Debian and Ubuntu:
+
+  ```
+  sudo apt install libgl1 libegl1 libfreetype6 libfontconfig1 libdbus-1-3
+  ```
+
+- **pkexec**, which asks for the password to read what only the administrator
+  can (the memory modules, voltages, disk health). Without a desktop it's
+  usually not there. Run Silux with `sudo` and it gets that data without
+  asking:
+
+  ```
+  sudo ./silux-x86_64.AppImage --send
+  ```
+
 ## If something goes wrong
 
 ```
