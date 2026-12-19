@@ -14,7 +14,7 @@ AMD Ryzen 7 5800X
 
 Arc A770
 512 unidades de ejecución
-53.0 °C
+53.0 °C 44 W
 
 ### Memoria
 
@@ -300,11 +300,15 @@ i915 · Mesa 26.3.2 · 15.9 GiB · 512 EU · principal
 - Uso: —
 - Frecuencia: en reposo
 - Temperatura: 53 °C
-- Consumo: —
+- Consumo: 44 W (de 190 W)
 
 > **Este equipo no lo expone**
 > El uso de esta gráfica todavía no se lee: el ayudante de permisos solo abre el contador de la integrada.
 > Leer el de una Arc pide cambiar el ayudante, y eso está propuesto aparte. Mejor sin dato que con el uso de la otra gráfica.
+
+#### Ahora mismo
+
+- Consumo: 44 W de 190 W · 23 %
 
 #### Tarjeta
 
@@ -343,6 +347,7 @@ El enlace PCIe de una Arc no se enseña: su conmutador interno publica 2.5 GT/s 
 
 - Estado: no está limitada
 - Ventilador: 900 RPM
+- Voltaje: 0.680 V
 
 i915 no da más sensores.
 
@@ -713,7 +718,7 @@ SENSORES · 52 en 8 dispositivos
   - Ventiladores
     - Ventilador 1 · 900 RPM
   - Voltajes
-    - Voltaje 0 · 0.680 V
+    - Núcleo · 0.680 V
   - Energía
     - Energía 1 · 145028 J
 - Crucial_CT525MX300SSD1
@@ -738,7 +743,6 @@ SENSORES · 52 en 8 dispositivos
     - Recibido · 31.0 MB
     - Enviado · 5.0 MB
 
-i915: el driver no dice qué mide cada voltaje numerado. Depende de cómo cableó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 drivetemp: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 > **Falta un driver del kernel**

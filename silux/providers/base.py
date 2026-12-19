@@ -369,9 +369,12 @@ def set_hwmon_once(reads: Optional[dict[str, Optional[int]]], path: str, value: 
 
 # hwmon channels a driver publishes without a label, named as its source
 # says: radeon's `freq1` is the engine clock and `in0` the core's VDDC
-# (`radeon_hwmon_show_sclk` and `_vddc` in radeon_pm.c, Linux 6.18). Given
-# amdgpu's names, which the rest already knows.
-UNLABELLED_CHANNELS = {"radeon": {"freq1": "sclk", "in0": "vddgfx"}}
+# (`radeon_hwmon_show_sclk` and `_vddc` in radeon_pm.c, Linux 6.18); i915's
+# one voltage, `in0`, is the graphics core's, read from the GT's status
+# register (`hwm_in_read` reads GEN12_RPSTAT1 in i915_hwmon.c, Linux 7.3).
+# Given amdgpu's names, which the rest already knows.
+UNLABELLED_CHANNELS = {"radeon": {"freq1": "sclk", "in0": "vddgfx"},
+                       "i915": {"in0": "vddgfx"}}
 
 
 def hwmon_label(path: pathlib.Path, chip: str) -> Optional[str]:
