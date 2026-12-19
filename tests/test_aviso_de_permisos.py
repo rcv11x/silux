@@ -230,10 +230,11 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
             self.app.processEvents()
         return ventana
 
-    def test_la_tarjeta_solo_tiene_dos_formas_de_apartarse(self):
+    def test_a_page_s_line_reads_and_explains_and_is_not_put_away(self):
         # «No volver a pedirla» (instalar el ayudante para siempre) iba al
         # lado de «Ahora no» y «No volver a mostrar» y se leía como una
-        # tercera forma de quitar el aviso. Ahora está en «Qué hace esto».
+        # tercera forma de quitar el aviso. Ahora está en «Qué hace esto»;
+        # and a page's line has no way to put it away: it stays.
         from PySide6.QtWidgets import QPushButton
         from silux.i18n import _
         from silux.privileged.client import PrivilegedClient
@@ -242,11 +243,11 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
         # quien ejecuta la suite tiene uno, este test no habla de eso.
         with mock.patch.object(PrivilegedClient, "needs_reinstall", return_value=False):
             ventana = self._ventana()
-        # Memory's is its header's line, not a notice: nothing to put away.
+        # A page's line, nothing to put away: only Home's box is.
         for nombre, notice, read, away in (
                 ("Memoria", ventana.memory_page.elevation, _("perm.read.button"), []),
                 ("Almacenamiento", ventana.storage_page.elevation_card, _("perm.read.button"),
-                 [_("perm.notice.later"), _("perm.notice.never")])):
+                 [])):
             ventana.select_section(nombre)
             self.app.processEvents()
             # In sight, the button that reads; folded, the rest.
@@ -328,13 +329,16 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
 
         Abriéndolas una a una, como quien las mira: la ventana solo pinta la
         página que se ve, y las demás se ponen al día al abrirlas."""
-        # Memory's ask is its header's line, which says what is missing and
-        # isn't put away (test_notice_fold).
+        # Each page's line with its button in sight.
         leer = {
-            "CPU": lambda: bool(self._avisos_con_boton(ventana.cpu_page._notices_host)),
-            "Gráficos": lambda: bool(self._avisos_con_boton(
+            "CPU": lambda: any(not a.action_button.isHidden() for a in self._avisos_con_boton(
+                ventana.cpu_page._notices_host)),
+            "Gráficos": lambda: any(not a.action_button.isHidden() for a in self._avisos_con_boton(
                 ventana.graphics_page._sections[0]._notices_host)),
-            "Almacenamiento": lambda: not ventana.storage_page.elevation_card.isHidden(),
+            "Almacenamiento": lambda: (not ventana.storage_page.elevation_card.isHidden()
+                                       and not ventana.storage_page.elevation_button.isHidden()),
+            "Memoria": lambda: (not ventana.memory_page.elevation.isHidden()
+                                and not ventana.memory_page.elevation_button.isHidden()),
         }
         visto = {}
         for seccion, lectura in leer.items():
@@ -342,52 +346,89 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
             visto[seccion] = lectura()
         return visto
 
-    def test_las_paginas_piden_permisos_y_llevan_los_dos_botones(self):
+    def test_only_home_s_notice_can_be_put_away(self):
+        # «Not now» and «Don't show again» put away Home's box; a page's
+        # line has neither, as it stays.
         from silux.i18n import _
 
         ventana = self._ventana()
         self.assertEqual(self._de_permisos(ventana),
-                         {"CPU": True, "Gráficos": True, "Almacenamiento": True})
+                         {"CPU": True, "Gráficos": True, "Almacenamiento": True,
+                          "Memoria": True})
+        home = ventana.home_page.permission_notice
+        self.assertEqual(home.snooze_button.text(), _("perm.notice.later"))
+        self.assertEqual(home.dismiss_button.text(), _("perm.notice.never"))
         ficha = ventana.graphics_page._sections[0]
-        portadores = (self._avisos_con_boton(ventana.cpu_page._notices_host)
-                      + self._avisos_con_boton(ficha._notices_host)
-                      + [ventana.storage_page, ventana.home_page.permission_notice])
-        for portador in portadores:
-            with self.subTest(donde=type(portador).__name__):
-                self.assertEqual(portador.snooze_button.text(), _("perm.notice.later"))
-                self.assertEqual(portador.dismiss_button.text(), _("perm.notice.never"))
-                self.assertEqual(portador.snooze_button.objectName(), "TextButton")
+        for aviso in (self._avisos_con_boton(ventana.cpu_page._notices_host)
+                      + self._avisos_con_boton(ficha._notices_host)):
+            with self.subTest(donde=type(aviso).__name__):
+                self.assertIsNone(getattr(aviso, "snooze_button", None))
+                self.assertIsNone(getattr(aviso, "dismiss_button", None))
+        self.assertFalse(hasattr(ventana.storage_page, "dismiss_button"))
 
-    def test_ahora_no_en_una_pagina_los_aparta_todos(self):
-        ventana = self._ventana()
-        ventana.storage_page.snooze_button.click()
-        self.assertEqual(set(self._de_permisos(ventana).values()), {False})
-        self.assertTrue(ventana.home_page.permission_notice.isHidden())
-        # Y con la muestra siguiente siguen apartados.
-        ventana._on_sample(self.foto)
-        self.assertEqual(set(self._de_permisos(ventana).values()), {False})
-
-    def test_apartarlos_en_inicio_tambien_los_quita_de_las_paginas(self):
+    def test_not_now_on_home_leaves_every_page_s_line(self):
         ventana = self._ventana()
         ventana.home_page.permission_notice.snooze_button.click()
-        self.assertEqual(set(self._de_permisos(ventana).values()), {False})
+        self.assertTrue(ventana.home_page.permission_notice.isHidden())
+        ventana._on_sample(self.foto)
+        self.assertEqual(set(self._de_permisos(ventana).values()), {True})
 
-    def test_no_volver_a_mostrar_desde_una_pagina_se_guarda(self):
+    def test_dont_show_again_on_home_leaves_every_page_s_line(self):
+        # The author's machine: «Don't show again» pressed once, and with it
+        # every page lost its way to ask for permissions.
         from silux import settings
 
         ventana = self._ventana()
-        ventana.select_section("CPU")           # painted when opened
-        aviso = self._avisos_con_boton(ventana.cpu_page._notices_host)[0]
-        aviso.dismiss_button.click()
+        ventana.home_page.permission_notice.dismiss_button.click()
         self.assertTrue(settings.load().permission_notice_dismissed)
         otra = self._ventana()
-        self.assertEqual(set(self._de_permisos(otra).values()), {False})
+        self.assertTrue(otra.home_page.permission_notice.isHidden())
+        self.assertEqual(set(self._de_permisos(otra).values()), {True})
+
+    def test_settings_shows_it_again(self):
+        from silux import settings
+
+        ventana = self._ventana(permission_notice_dismissed=True)
+        page = ventana.settings_page
+        ventana.select_section("Ajustes")
+        self.app.processEvents()
+        self.assertTrue(page.notice_hidden_row.isVisible())
+        self.assertTrue(ventana.home_page.permission_notice.isHidden())
+        page.notice_restore_button.click()
+        self.app.processEvents()
+        self.assertFalse(settings.load().permission_notice_dismissed)
+        self.assertFalse(page.notice_hidden_row.isVisible())
+        # At once, not with the next sample.
+        self.assertFalse(ventana.home_page.permission_notice.isHidden())
+
+    def test_settings_says_nothing_with_it_in_sight(self):
+        ventana = self._ventana()
+        ventana.select_section("Ajustes")
+        self.app.processEvents()
+        self.assertFalse(ventana.settings_page.notice_hidden_row.isVisible())
+        # Its «Leer con permisos», with a border as on every page.
+        self.assertEqual(ventana.settings_page.permission_button.objectName(),
+                         ventana.home_page.permission_notice.grant_button.objectName())
+
+    def test_put_away_on_home_settings_knows_and_keeps_it(self):
+        # Settings kept its own copy of the preferences: put away on Home,
+        # the next change there saved it back as not put away.
+        from silux import settings
+
+        ventana = self._ventana()
+        ventana.home_page.permission_notice.dismiss_button.click()
+        ventana.select_section("Ajustes")
+        self.app.processEvents()
+        page = ventana.settings_page
+        self.assertTrue(page.notice_hidden_row.isVisible())
+        page.changed.emit(page.current())
+        self.assertTrue(settings.load().permission_notice_dismissed)
 
     def test_apartados_lo_que_falta_sigue_dicho(self):
         from silux.i18n import _
 
         ventana = self._ventana(permission_notice_dismissed=True)
-        self.assertEqual(set(self._de_permisos(ventana).values()), {False})
+        self.assertEqual(set(self._de_permisos(ventana).values()), {True})
         # El enlace de la barra, el candado del voltaje…
         self.assertFalse(ventana._blocked.isHidden())
         rejilla = next(iter(ventana.cpu_page._sections.values())).processor

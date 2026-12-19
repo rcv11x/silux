@@ -101,8 +101,6 @@ class MemoryPage(ScrollPage):
     elevation_requested = Signal()
     permanent_requested = Signal()
     explain_requested = Signal()
-    permission_snoozed = Signal()
-    permission_dismissed = Signal()
     # Someone wants the memory test: it lives in Performance.
     benchmark_requested = Signal()
 
@@ -179,7 +177,6 @@ class MemoryPage(ScrollPage):
         self._module_signature: tuple = ()
         self._notice_signature: tuple = ()
         self._slot_grids: list[InfoGrid] = []
-        self._sin_avisos_de_permisos = False
 
     # -- construcción -------------------------------------------------------
 
@@ -591,11 +588,6 @@ class MemoryPage(ScrollPage):
             if any(m.has_ecc for m in modules):
                 wanted.append("ECC")
         self.badges.set_chips(wanted, highlight_first=True)
-
-    def hide_permission_notices(self, ocultos: bool) -> None:
-        """Memory has no notice of its own to put away: its header's line
-        says what is missing, with its button (`_apply_elevation`)."""
-        self._sin_avisos_de_permisos = ocultos
 
     def _apply_elevation(self, snapshot: Snapshot) -> None:
         """The header line's button and what it folds, by what can be done."""

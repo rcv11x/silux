@@ -602,12 +602,6 @@ class MainWindow(QMainWindow):
         self.memory_page.explain_requested.connect(self._explicar_permisos)
         self.storage_page.explain_requested.connect(self._explicar_permisos)
         self.storage_page.permanent_requested.connect(self._on_permanent_requested)
-        # Los dos botones de apartar son los mismos en Inicio y en cada
-        # página, y valen para todas a la vez: apartar el aviso de Memoria y
-        # encontrárselo otra vez en Almacenamiento sería no haberlo apartado.
-        for pagina in self._paginas_con_aviso():
-            pagina.permission_snoozed.connect(self._posponer_aviso)
-            pagina.permission_dismissed.connect(self._quitar_aviso)
         self._refrescar_botones_permanentes()
         self.network_page = NetworkPage(self._palette, self.prefs, self._charts)
         self.devices_page = DevicesPage(self._palette, self.prefs)
@@ -645,6 +639,7 @@ class MainWindow(QMainWindow):
         self.settings_page.explain_requested.connect(self._explicar_permisos)
         self.settings_page.permanent_requested.connect(self._on_permanent_requested)
         self.settings_page.remove_helper_requested.connect(self._quitar_ayudante)
+        self.settings_page.notice_restore_requested.connect(self._show_notice_again)
         self.settings_page.report_requested.connect(self._on_report_requested)
         self.settings_page.history_clear_requested.connect(self._clear_history)
         self.settings_page.send_report_requested.connect(self._on_send_report_requested)
@@ -2597,14 +2592,10 @@ class MainWindow(QMainWindow):
         apartado = self._aviso_pospuesto or (self.prefs.permission_notice_dismissed
                                              and not outdated)
         visible = recaida or not apartado
+        # Only Home's box is put away: each page's line of what permissions
+        # would bring stays, with its button, as the page's way to ask.
         self.home_page.set_permission_notice(faltan if visible else (), recaida, outdated,
                                              snapshot.privileged.failure)
-        for pagina in self._paginas_con_aviso():
-            pagina.hide_permission_notices(not visible)
-
-    def _paginas_con_aviso(self) -> tuple:
-        """Las páginas que piden permisos por su cuenta."""
-        return (self.cpu_page, self.memory_page, self.graphics_page, self.storage_page)
 
     def _explicar_permisos(self) -> None:
         """«Qué hace esto», antes de pedir la contraseña."""
@@ -2641,13 +2632,6 @@ class MainWindow(QMainWindow):
         # vuelve a pasar, no mientras dure.
         self._permisos_completos = False
         self.home_page.set_permission_notice(())
-        for pagina in self._paginas_con_aviso():
-            pagina.hide_permission_notices(True)
-        # Las páginas lo aplican al pintar: se les da la última foto para que
-        # el aviso se vaya ahora y no con el muestreo siguiente.
-        if self._last_snapshot is not None and not self._congelado:
-            for pagina in self._paginas_con_aviso():
-                pagina.apply(self._last_snapshot)
 
     def _posponer_aviso(self) -> None:
         """«Ahora no»: hasta el próximo arranque."""
@@ -2660,7 +2644,21 @@ class MainWindow(QMainWindow):
 
         self.prefs = replace(self.prefs, permission_notice_dismissed=True)
         self._guardar(self.prefs)
+        # Settings keeps its own copy: without it, the next change there
+        # saved the notice back, and it couldn't offer to show it again.
+        self.settings_page.kept_from_elsewhere(self.prefs)
         self._apartar_aviso()
+
+    def _show_notice_again(self) -> None:
+        """From Settings: Home's notice back, saved, and at once."""
+        from dataclasses import replace
+
+        self.prefs = replace(self.prefs, permission_notice_dismissed=False)
+        self._aviso_pospuesto = False
+        self._guardar(self.prefs)
+        self.settings_page.kept_from_elsewhere(self.prefs)
+        if self._last_snapshot is not None:
+            self._poner_aviso_de_permisos(self._last_snapshot)
 
     def _ajustar_bateria(self, snapshot: Snapshot) -> None:
         """La sección de batería solo en los equipos que tienen una.

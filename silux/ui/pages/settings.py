@@ -473,6 +473,9 @@ class SettingsPage(ScrollPage):
     explain_requested = Signal()
     permanent_requested = Signal()
     remove_helper_requested = Signal()
+    # Home's notice of the readings that need permissions, put away with
+    # «Don't show again», asked back.
+    notice_restore_requested = Signal()
     # «Buscar ahora»: la ventana busca fuera del hilo de la interfaz y
     # contesta con `set_update_status`.
     update_check_requested = Signal()
@@ -634,6 +637,7 @@ class SettingsPage(ScrollPage):
         todas»): kept here, or the next change on this page would save the
         old value back."""
         self._prefs = prefs
+        self._show_notice_hidden()
 
     def _build_history(self) -> Card:
         """Whether the charts' history is kept, how long each tier keeps,
@@ -767,8 +771,8 @@ class SettingsPage(ScrollPage):
         self.permission_badge = Insignia(self._p)
         self.permission_row = _Renglon(_("settings.perm.state"), self.permission_badge)
 
+        # With a border, as every «Leer con permisos».
         self.permission_button = Button(_("perm.read.button"))
-        self.permission_button.setObjectName("Primary")
         self.permission_button.clicked.connect(self._on_permission_button)
         self.explain_button = Button(_("perm.notice.explain"))
         self.explain_button.clicked.connect(self.explain_requested.emit)
@@ -785,8 +789,23 @@ class SettingsPage(ScrollPage):
         botones.add_widget(self.permission_button)
         self._accion_de_permisos = "grant"
         card = self._grupo(_("settings.group.permissions"), self.permission_row, botones)
+        # Only with Home's notice put away for good: the one way back, as
+        # it was saved for good. Each page's line stays all the same.
+        self.notice_restore_button = Button(_("settings.perm.hidden.show"))
+        self.notice_restore_button.clicked.connect(self.notice_restore_requested.emit)
+        self.notice_hidden_row = _Renglon(_("settings.perm.hidden"), self.notice_restore_button,
+                                          _("settings.perm.hidden.help"))
+        self._notice_hidden_divider = Divider()
+        card.body.addWidget(self._notice_hidden_divider)
+        card.body.addWidget(self.notice_hidden_row)
+        self._show_notice_hidden()
         self.set_privileges(None)
         return card
+
+    def _show_notice_hidden(self) -> None:
+        hidden = self._prefs.permission_notice_dismissed
+        self._notice_hidden_divider.setVisible(hidden)
+        self.notice_hidden_row.setVisible(hidden)
 
     def _build_desktop(self) -> Card:
         """«Accesos directos»: each one with its switch, applied at once."""
@@ -1438,4 +1457,5 @@ class SettingsPage(ScrollPage):
         # The history's lists, in step: otherwise they kept the old spans,
         # and the next change elsewhere saved those again.
         self.set_history_spans(self._prefs)
+        self._show_notice_hidden()
         self.changed.emit(self._prefs)

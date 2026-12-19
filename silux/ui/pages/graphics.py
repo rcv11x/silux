@@ -438,8 +438,6 @@ class GpuSection(QWidget):
     # piden permisos. Sin botón aquí había que ir a Memoria o a
     # Almacenamiento a darlos y volver, que es pedirle al usuario que adivine.
     elevation_requested = Signal()
-    permission_snoozed = Signal()
-    permission_dismissed = Signal()
 
     def __init__(self, palette: Palette, prefs: Preferences, parent=None):
         super().__init__(parent)
@@ -709,10 +707,9 @@ class GpuSection(QWidget):
 
     # -- actualización ------------------------------------------------------
 
-    def set_notes(self, notes, sin_permisos: bool = False) -> None:
-        """`sin_permisos`: los avisos de permisos están apartados."""
-        if sin_permisos:
-            notes = [n for n in notes if n.need is not Need.ROOT]
+    def set_notes(self, notes) -> None:
+        """The card's notes. What permissions would bring stays, with its
+        button, even with Home's notice put away: it is a line of the page."""
         signature = tuple((n.path, n.need, n.title, n.message, n.hint, n.helper_outdated)
                           for n in notes)
         if signature == self._notice_signature:
@@ -728,12 +725,9 @@ class GpuSection(QWidget):
                 tone=tone_for(note.need),
                 action=(render.permission_action(note)
                         if note.need is Need.ROOT else None),
-                dismissible=note.need is Need.ROOT,
             )
             if aviso.action_button is not None:
                 aviso.action_clicked.connect(self.elevation_requested)
-                aviso.snoozed.connect(self.permission_snoozed)
-                aviso.dismissed.connect(self.permission_dismissed)
                 self.elevation_buttons.append(aviso.action_button)
                 # What permissions would bring, as a line of the page with its
                 # button, as on every page, not a boxed notice.
@@ -1502,8 +1496,6 @@ def _fila_de_salida(salida, virtual: bool = False, preferred: bool = False) -> t
 
 class GraphicsPage(ScrollPage):
     elevation_requested = Signal()
-    permission_snoozed = Signal()
-    permission_dismissed = Signal()
 
     def __init__(self, palette: Palette, prefs: Preferences,
                  charts: Optional[ChartHistory] = None, parent=None):
@@ -1514,7 +1506,6 @@ class GraphicsPage(ScrollPage):
         self._recortes = ThrottleTracker()
         self._charts = charts
         self._prefs = prefs
-        self._sin_avisos_de_permisos = False
         m = theme.METRICS
 
         self.setWidgetResizable(True)
@@ -1572,8 +1563,6 @@ class GraphicsPage(ScrollPage):
         while len(self._sections) < count:
             section = GpuSection(self._p, self._prefs)
             section.elevation_requested.connect(self.elevation_requested)
-            section.permission_snoozed.connect(self.permission_snoozed)
-            section.permission_dismissed.connect(self.permission_dismissed)
             # By its place, which is what the section keeps across samples.
             place = f"graphics/{len(self._sections)}"
             follow_charts(self._charts, {f"{place}/usage": section.tile_usage.chart,
@@ -1621,10 +1610,6 @@ class GraphicsPage(ScrollPage):
 
         self._apply_notices(snapshot)
 
-    def hide_permission_notices(self, ocultos: bool) -> None:
-        """Deja de enseñar los avisos de permisos, o los vuelve a enseñar."""
-        self._sin_avisos_de_permisos = ocultos
-
     @property
     def elevation_buttons(self) -> list:
         """Los botones de permisos que haya vivos ahora mismo en la página.
@@ -1653,8 +1638,7 @@ class GraphicsPage(ScrollPage):
                 sueltos.append(note)
 
         for indice, seccion in enumerate(self._sections):
-            seccion.set_notes(por_seccion.get(indice, []),
-                              sin_permisos=self._sin_avisos_de_permisos)
+            seccion.set_notes(por_seccion.get(indice, []))
 
         signature = tuple((n.path, n.need, n.title, n.message, n.hint) for n in sueltos)
         if signature == self._notice_signature:

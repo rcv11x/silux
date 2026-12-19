@@ -47,7 +47,6 @@ from ..widgets import (
     Table,
     boton_de_permiso_permanente,
     clear_layout,
-    dismiss_buttons,
     follow_charts,
     let_go,
     notice_label,
@@ -181,8 +180,6 @@ class StoragePage(ScrollPage):
     elevation_requested = Signal()
     permanent_requested = Signal()
     explain_requested = Signal()
-    permission_snoozed = Signal()
-    permission_dismissed = Signal()
     # A disk's last test asked to be opened in Performance: its name.
     disk_test_requested = Signal(str)
     # The drive the tiles show was chosen: its key, ALL_DISKS for all.
@@ -261,7 +258,6 @@ class StoragePage(ScrollPage):
         layout.addLayout(self._cards_host)
         layout.addStretch(1)
 
-        self._sin_avisos_de_permisos = False
         self._orden_actual: tuple = ()
         self._chip_signature: tuple = ()
         self._avisos_signature: tuple = ()
@@ -358,17 +354,12 @@ class StoragePage(ScrollPage):
         self.explain_button.setObjectName("GhostButton")
         self.explain_button.clicked.connect(self.explain_requested)
 
-        # Los mismos dos botones que el aviso de Inicio, y hacen lo mismo.
-        self.snooze_button, self.dismiss_button = dismiss_buttons()
-        self.snooze_button.clicked.connect(self.permission_snoozed)
-        self.dismiss_button.clicked.connect(self.permission_dismissed)
-
+        # No «Not now» or «Don't show again»: they put away Home's notice,
+        # and this line stays, as the page's only way to ask for permissions.
         fila = FoldingRow()
         fila.set_margins(0, 4, 0, 0)
         fila.add_widget(self.explain_button)
         fila.add_stretch(1)
-        fila.add_widget(self.snooze_button)
-        fila.add_widget(self.dismiss_button)
 
         notice = FoldingNotice(_("storage.health.line"), tone="action")
         # A line of the page with its button, as on every page.
@@ -384,10 +375,6 @@ class StoragePage(ScrollPage):
         return notice
 
     # -- actualización ------------------------------------------------------
-
-    def hide_permission_notices(self, ocultos: bool) -> None:
-        """Deja de enseñar la tarjeta que pide permisos, o la vuelve a enseñar."""
-        self._sin_avisos_de_permisos = ocultos
 
     def apply(self, snapshot: Snapshot) -> None:
         discos = sorted(snapshot.disks, key=_orden)
@@ -407,8 +394,7 @@ class StoragePage(ScrollPage):
         # A virtual disk or an eMMC has no diagnosis to unlock.
         reales = [x for x in discos if x.keeps_smart]
         leidos = sum(1 for x in reales if x.health.power_on_hours is not None)
-        self.elevation_card.setVisible(bool(reales) and leidos < len(reales)
-                                       and not self._sin_avisos_de_permisos)
+        self.elevation_card.setVisible(bool(reales) and leidos < len(reales))
         # En los dos sentidos: si el diagnóstico deja de estar (los permisos
         # eran de esta sesión y el ayudante se fue), la tarjeta vuelve a decir
         # lo del principio y no «leídos 2 de 5».
@@ -418,15 +404,13 @@ class StoragePage(ScrollPage):
             else _("storage.health.read").format(n=leidos, total=len(reales)) if leidos
             else _("storage.health.body"))
         # Updating the helper is what brings it back: its button is the one
-        # left, with «Not now», as in Home's notice; then the line is what
-        # is happening.
+        # left, as in Home's notice; then the line is what is happening.
         self.elevation_card.set_line(self.elevation_text.text() if outdated
                                      else _("storage.health.line"))
         self.elevation_text.setVisible(not outdated)
         self.elevation_button.setVisible(not outdated)
         self.elevation_hint.setVisible(not outdated)
         self.explain_button.setVisible(not outdated)
-        self.dismiss_button.setVisible(not outdated)
         self.elevation_card.update_fold()
 
     @once_per_snapshot

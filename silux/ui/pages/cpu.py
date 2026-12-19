@@ -442,9 +442,6 @@ class CpuPage(ScrollPage):
     # y Almacenamiento. Todos los botones piden lo mismo y se lanza un solo
     # ayudante, así que pulsar cualquiera desbloquea todo.
     elevation_requested = Signal()
-    # Los dos botones de apartar el aviso de permisos, que valen para todos.
-    permission_snoozed = Signal()
-    permission_dismissed = Signal()
     # «Ver todas» or «Solo las que importan» under the instructions: the
     # window keeps it with the preferences.
     features_asked = Signal(bool)
@@ -454,7 +451,6 @@ class CpuPage(ScrollPage):
         super().__init__(parent)
         self._p = palette
         self._prefs = prefs
-        self._sin_avisos_de_permisos = False
         m = theme.METRICS
 
         self.setWidgetResizable(True)
@@ -632,10 +628,6 @@ class CpuPage(ScrollPage):
                 section.lock_base(snapshot.permission_note("cpu.clocks.base_hz"), self._p.info)
                 section.lock_package(snapshot.permission_note("cpu.socket"), self._p.info)
 
-    def hide_permission_notices(self, ocultos: bool) -> None:
-        """Deja de enseñar los avisos de permisos, o los vuelve a enseñar."""
-        self._sin_avisos_de_permisos = ocultos
-
     def _apply_energy(self, snapshot: Snapshot) -> None:
         """Los límites de potencia y el reposo. Lo que no hay no sale."""
         cpu = snapshot.cpu
@@ -683,11 +675,10 @@ class CpuPage(ScrollPage):
     def _apply_notices(self, snapshot: Snapshot) -> None:
         # Solo las de esta pestaña: la de los módulos de memoria salía aquí
         # porque se enseñaban todas, y no pinta nada junto al procesador.
+        # What permissions would bring stays, with its button, even with
+        # Home's notice put away: it is a line of the page, and the page's
+        # only way to ask for them.
         notes = snapshot.notes_for("cpu")
-        if self._sin_avisos_de_permisos:
-            # Apartados desde aquí o desde Inicio. Lo que falta sigue dicho en
-            # su sitio, con el candado, y en el enlace de la barra de estado.
-            notes = tuple(n for n in notes if n.need is not Need.ROOT)
         signature = tuple((n.path, n.need, n.title, n.message, n.hint, n.helper_outdated)
                           for n in notes)
         if signature == self._notice_signature:
@@ -708,12 +699,9 @@ class CpuPage(ScrollPage):
                 action=(render.permission_action(note)
                         if note.need is Need.ROOT else None),
                 tone=tone_for(note.need),
-                dismissible=note.need is Need.ROOT,
             )
             if aviso.action_button is not None:
                 aviso.action_clicked.connect(self.elevation_requested)
-                aviso.snoozed.connect(self.permission_snoozed)
-                aviso.dismissed.connect(self.permission_dismissed)
                 # What permissions would bring, as a line of the page with its
                 # button, as on every page, not a boxed notice.
                 aviso.make_inline()

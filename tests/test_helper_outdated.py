@@ -180,9 +180,6 @@ class TestInTheWindow(unittest.TestCase):
                 shown = [w for w in row.findChildren(QPushButton) if w.isVisible()]
                 self.assertIs(min(shown, key=lambda w: (w.y(), w.x())), update)
                 self.assertFalse(page.explain_button.isVisible())
-                if section == "Almacenamiento":
-                    self.assertFalse(page.dismiss_button.isVisible())
-                    self.assertTrue(page.snooze_button.isVisible())
 
     def test_after_updating_the_static_part_is_read_again(self):
         window = self._window()
