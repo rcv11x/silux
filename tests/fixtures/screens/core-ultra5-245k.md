@@ -525,6 +525,10 @@ Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo,
 
 Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
+##### Para expertos
+
+- Marcas de los motores: vcs0, vcs1: hevc, sfc · vecs0: sfc
+
 #### Consumo y temperaturas
 
 - Estado: no está limitada
@@ -535,14 +539,14 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 
 - En reposo: 100.0 %
 
-| MOTOR | FUNCIÓN | USO | SABE HACER |
-|---|---|---|---|
-| bcs0 | copia | (necesita permisos) |  |
-| ccs0 | cómputo | (necesita permisos) |  |
-| rcs0 | render | (necesita permisos) |  |
-| vcs0 | vídeo | (necesita permisos) | hevc, sfc |
-| vcs1 | vídeo | (necesita permisos) | hevc, sfc |
-| vecs0 | mejora de vídeo | (necesita permisos) | sfc |
+| MOTOR | FUNCIÓN | USO |
+|---|---|---|
+| bcs0 | copia | (necesita permisos) |
+| ccs0 | cómputo | (necesita permisos) |
+| rcs0 | render | (necesita permisos) |
+| vcs0 | vídeo | (necesita permisos) |
+| vcs1 | vídeo | (necesita permisos) |
+| vecs0 | mejora de vídeo | (necesita permisos) |
 
 #### Códecs de vídeo por hardware
 

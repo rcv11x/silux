@@ -67,13 +67,18 @@ class TestTheRadeon(unittest.TestCase):
             self.assertIn(_("gpu.expert.off.how"), section.expert_pie.text())
             self.assertTrue(expert[_("gpu.expert.vclk")].isHidden())
 
-    def test_no_expert_section_without_amdgpu(self):
-        from silux.ui.pages.graphics import GpuSection
+    def test_without_amdgpu_only_the_engine_flags(self):
+        """An Intel has no DPM tables, profile or OverDrive: «For experts»
+        holds only what i915 flags on its engines."""
+        from silux.ui.pages.graphics import EXPERT_FIELDS, GpuSection
 
         with pantalla.Ventana(shared_snapshot(EQUIPOS / "i5-10400")) as window:
             window.select_section("Gráficos")
             section = window.stack.currentWidget().findChildren(GpuSection)[0]
-            self.assertTrue(section.expert_fold.isHidden())
+            self.assertFalse(section.expert_fold.isHidden())
+            shown = [key for key in EXPERT_FIELDS
+                     if not section.expert._values[_(key)].isHidden()]
+            self.assertEqual(shown, ["gpu.expert.engineflags"])
 
 
 class TestEveryCard(unittest.TestCase):

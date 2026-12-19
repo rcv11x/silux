@@ -74,7 +74,8 @@ INVENTORY_FIELDS = (
 EXPERT_FIELDS = ("gpu.expert.sclk", "gpu.expert.mclk", "gpu.expert.fclk", "gpu.expert.socclk",
                  "gpu.expert.dcefclk", "gpu.expert.vclk", "gpu.expert.dclk",
                  "gpu.expert.profile", "gpu.expert.overdrive", "gpu.expert.odset",
-                 "gpu.expert.powerfrom", "gpu.expert.counter")
+                 "gpu.expert.powerfrom", "gpu.expert.counter",
+                 "gpu.expert.engineflags")
 
 # Rows only some drivers have a source for: hidden where there's none, and
 # named only where the driver could give them.
@@ -345,7 +346,7 @@ def _silent_on_this_amd(gpu: Gpu) -> dict:
     return regla
 
 
-ENGINE_HEADERS = ("gpu.engine.name", "gpu.engine.role", "gpu.tile.usage", "gpu.engine.can")
+ENGINE_HEADERS = ("gpu.engine.name", "gpu.engine.role", "gpu.tile.usage")
 CODEC_HEADERS = ("gpu.codec.name", "gpu.codec.decode", "gpu.codec.encode", "gpu.codec.depth", "gpu.codec.profiles")
 
 API_HEADERS = ("API", "gpu.api.version", "gpu.field.driver", "gpu.api.detail")
@@ -523,7 +524,7 @@ class GpuSection(QWidget):
         self.engine_card = Card(_("gpu.card.engines"))
         self.engine_summary = InfoGrid()
         self.engine_summary.add(_("gpu.engines.idle"))
-        self.engines = Table([_(h) for h in ENGINE_HEADERS], numeric=(False, False, True, False))
+        self.engines = Table([_(h) for h in ENGINE_HEADERS], numeric=(False, False, True))
         self.engines.locked_clicked.connect(self.elevation_requested)
         self.engine_card.body.addWidget(self.engine_summary)
         # El reposo habla de la tarjeta entera y la tabla de cada motor: son
@@ -1087,7 +1088,8 @@ class GpuSection(QWidget):
 
     def _apply_expert(self, gpu: Gpu) -> None:
         """The DPM tables, power profile and OverDrive, where amdgpu has them,
-        and where a dedicated Radeon's power comes from."""
+        where a dedicated Radeon's power comes from, and the flags Intel's
+        kernel drivers put on each engine."""
         clocks = gpu.clocks
         tables = {"gpu.expert.sclk": clocks.core_levels, "gpu.expert.mclk": clocks.memory_levels}
         tables.update({f"gpu.expert.{name}": levels for name, levels in clocks.other_levels})
@@ -1106,9 +1108,12 @@ class GpuSection(QWidget):
             values["gpu.expert.powerfrom"] = origin
         if counter := render.gpu_energy_counter(gpu):
             values["gpu.expert.counter"] = counter
+        if flags := render.engine_flags(gpu.engines):
+            values["gpu.expert.engineflags"] = flags
         tips = {"gpu.expert.odset": _("gpu.tip.odset"),
                 "gpu.expert.powerfrom": render.gpu_power_origin_tip(gpu),
-                "gpu.expert.counter": _("gpu.tip.counter")}
+                "gpu.expert.counter": _("gpu.tip.counter"),
+                "gpu.expert.engineflags": _("gpu.tip.engineflags")}
         for key in EXPERT_FIELDS:
             if key in values:
                 self.expert.set(_(key), values[key], tooltip=tips.get(key))
@@ -1166,12 +1171,11 @@ class GpuSection(QWidget):
             (fila, 2): (self._p.info, render.lock_tooltip(candado))
             for fila, motor in enumerate(gpu.engines) if motor.busy_percent is None}
         self.engines.set_rows([
+            # What the kernel flags on each engine goes «For experts»
+            # (`_apply_expert`): in the table, «hevc» read as the only codec.
             (motor.name,
              _(motor.kind) if motor.kind else render.DASH,
-             render.percent(motor.busy_percent),
-             # Vacía si el motor no tiene nada especial: no es un dato que
-             # falte, es que no hay nada que decir.
-             ", ".join(motor.capabilities))
+             render.percent(motor.busy_percent))
             for motor in gpu.engines
         ], locked=bloqueadas)
 

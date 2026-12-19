@@ -3674,6 +3674,19 @@ def engine_levels(gpu) -> list[tuple[str, Optional[float]]]:
     return [(k, v) for k, v in out if v is not None]
 
 
+def engine_flags(engines) -> str:
+    """The flags the kernel puts on each engine, the engines with the same
+    ones together: «vcs0, vcs1: hevc, sfc · vecs0, vecs1: sfc». "" with none.
+    i915's are its `engine/*/capabilities`, and only `hevc` and `sfc` exist:
+    they aren't the card's codecs."""
+    by_flags: dict[tuple, list[str]] = {}
+    for engine in engines:
+        if engine.capabilities:
+            by_flags.setdefault(tuple(engine.capabilities), []).append(engine.name)
+    return " · ".join(f"{', '.join(names)}: {', '.join(flags)}"
+                      for flags, names in by_flags.items())
+
+
 def engine_gaps(gpu) -> list[str]:
     """The engines every card has and this one doesn't let be measured.
 
