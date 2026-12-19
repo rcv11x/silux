@@ -13,7 +13,7 @@ versions in Spanish.
 - Graphics, on a Radeon: "For experts" says where the power figure comes from (the card's energy counter, the mean between samples or a single reading) and whether the counter matches the mean. It's also in the report, the JSON and the terminal
 - Graphics, on a dedicated Intel card (Arc): its video memory shows even without the Vulkan driver installed, since it's asked of the kernel driver
 - Graphics: Vulkan and OpenGL say which driver answers on Intel cards too, by the name the driver gives itself
-
+- Notices: each one says what's happening in one line, with its button beside it. The why, the command to copy and "Not now" are under "More information". On Memory and Storage, what permissions would bring no longer takes half the page
 ### 🐛 Fixed
 
 - Graphics, on a Radeon: power is the mean over the whole interval, not a single firmware reading, which under load jumped above the limit (an RX 9070 XT showed 427 W of 340 W while the game was throttled at 340). Sensors and `--watch` show the same figure. The bar stops at the limit, its percentage says by how much it goes past, and its tooltip explains why the mean can
