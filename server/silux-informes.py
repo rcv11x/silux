@@ -432,15 +432,18 @@ def notify(webhook: str, ident: str, text: str) -> None:
         f"filename=\"informe-{ident}.md\"\r\nContent-Type: text/markdown\r\n\r\n".encode(),
         text.encode("utf-8"), b"\r\n",
         f"--{boundary}--\r\n".encode()))
-    request = urllib.request.Request(
-        webhook, data=body, method="POST",
-        headers={"Content-Type": f"multipart/form-data; boundary={boundary}",
-                 "User-Agent": USER_AGENT})
+    # The request is made inside the `try` and only the error's type is
+    # written: the webhook carries the channel's token, and urllib puts the
+    # whole address in some of its messages («unknown url type: '…'»).
     try:
+        request = urllib.request.Request(
+            webhook, data=body, method="POST",
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}",
+                     "User-Agent": USER_AGENT})
         with urllib.request.urlopen(request, timeout=20) as answer:
             answer.read()
     except Exception as exc:                            # noqa: BLE001
-        print(f"notice for {ident} not sent: {type(exc).__name__}: {exc}",
+        print(f"notice for {ident} not sent: {type(exc).__name__}",
               file=sys.stderr, flush=True)
 
 

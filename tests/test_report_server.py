@@ -16,6 +16,7 @@ import importlib.util
 import io
 import json
 import pathlib
+import sys
 import tempfile
 import threading
 import time
@@ -289,6 +290,32 @@ class TestAReportArrives(ServiceTest):
         self.assertEqual(status, 201)
         self.assertTrue((self.folder / "2026-11-29" / f"{answer['id']}.md").exists())
         self.assertIn(f"notice for {answer['id']} not sent", said.getvalue())
+
+    def test_a_failed_notice_never_writes_the_webhook(self):
+        """The webhook carries the channel's token. Mistyped in the unit's
+        environment file, without its «https://», urllib refused it with
+        the whole address in its message, outside the notice's `try`, and
+        the thread's traceback took it to the journal."""
+        token = "SECRET-TOKEN-0123456789"
+        for n, webhook in enumerate((f"discord.com/api/webhooks/1/{token}",
+                                     f"htps://discord.com/api/webhooks/1/{token}",
+                                     f"http://127.0.0.1:9/api/webhooks/1/{token}")):
+            with self.subTest(webhook=webhook):
+                self.server.RequestHandlerClass.webhook = webhook
+
+                def journal(args):
+                    # What an uncaught error in the notice's thread writes.
+                    print(f"{args.exc_type.__name__}: {args.exc_value}", file=sys.stderr)
+
+                with mock.patch("sys.stderr", new_callable=io.StringIO) as said, \
+                        mock.patch("threading.excepthook", journal):
+                    # A different report each: the same one again gets no notice.
+                    status, answer, _headers = self.post(variant(n))
+                    time.sleep(0.5)
+                self.assertEqual(status, 201)
+                self.assertIn(f"notice for {answer['id']} not sent", said.getvalue())
+                self.assertNotIn(token, said.getvalue())
+                self.assertNotIn("discord.com", said.getvalue())
 
 
 class TestNothingAboutWhoSentIt(ServiceTest):
