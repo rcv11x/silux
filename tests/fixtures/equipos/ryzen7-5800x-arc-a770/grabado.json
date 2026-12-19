@@ -1,0 +1,387 @@
+{
+ "cpuid": {
+  "*:0:0": [
+   16,
+   1752462657,
+   1145913699,
+   1769238117
+  ],
+  "*:2147483648:0": [
+   2147483683,
+   1752462657,
+   1145913699,
+   1769238117
+  ],
+  "0:1:0": [
+   10620688,
+   1050624,
+   2130194955,
+   395049983
+  ],
+  "0:2147483649:0": [
+   10620688,
+   536870912,
+   1975662591,
+   802421759
+  ],
+  "0:2147483650:0": [
+   541347137,
+   1702525266,
+   540483694,
+   808466485
+  ],
+  "0:2147483651:0": [
+   758653016,
+   1701998403,
+   1869762592,
+   1936942435
+  ],
+  "0:2147483652:0": [
+   538997359,
+   538976288,
+   538976288,
+   2105376
+  ],
+  "0:7:0": [
+   0,
+   563910569,
+   4195996,
+   16
+  ],
+  "0:7:1": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "drm_modes": {
+  "card0": {
+   "DP-4": {
+    "height": 1440,
+    "refresh_hz": 100.0,
+    "width": 3440
+   }
+  }
+ },
+ "gpuapi": {
+  "consultar": {
+   "failed": {
+    "opencl": "platforms",
+    "vaapi": "initialize"
+   },
+   "failed_said": {
+    "vaapi": "libva info: va_openDriver() returns -1 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so | libva info: va_openDriver() returns -1"
+   },
+   "opencl": [],
+   "opengl": {
+    "egl_vendor": "Mesa Project",
+    "egl_version": "1.5",
+    "glsl": "4.60",
+    "renderer": "Mesa Intel(R) Arc(tm) A770 Graphics (DG2)",
+    "vendor": "Intel",
+    "version": "4.6 (Compatibility Profile) Mesa 26.3.2-2"
+   },
+   "vaapi": [],
+   "vulkan": [
+    {
+     "api_version": "1.4.363",
+     "device_id": 22176,
+     "device_memory_bytes": 17079205888,
+     "driver_version": 109064194,
+     "instance_version": "1.4.363",
+     "kind": "dedicada",
+     "name": "Intel(R) Arc(tm) A770 Graphics (DG2)",
+     "vendor_id": 32902
+    },
+    {
+     "api_version": "1.4.363",
+     "device_id": 0,
+     "device_memory_bytes": 16660279296,
+     "driver_version": 109064194,
+     "instance_version": "1.4.363",
+     "kind": "CPU",
+     "name": "llvmpipe (LLVM 22.1.8, 256 bits)",
+     "vendor_id": 65541
+    }
+   ],
+   "vulkan_icds": [
+    "libvulkan_asahi.so",
+    "libvulkan_freedreno.so",
+    "libvulkan_gfxstream.so",
+    "libvulkan_intel_hasvk.so",
+    "libvulkan_intel.so",
+    "libvulkan_lvp.so",
+    "libvulkan_nouveau.so",
+    "libvulkan_radeon.so",
+    "libvulkan_virtio.so"
+   ],
+   "vulkan_rejected": []
+  }
+ },
+ "i915": {
+  "/dev/dri/renderD128": {
+   "chipset_id": 22176,
+   "eu_total": 512,
+   "subslices": 32
+  }
+ },
+ "ioctl_red": {
+  "enp4s0:0x8915": "192.168.1.120",
+  "enp4s0:0x891b": "255.255.255.0",
+  "lo:0x8915": "127.0.0.1",
+  "lo:0x891b": "255.0.0.0",
+  "wlp3s0:0x8915": "192.168.1.120",
+  "wlp3s0:0x891b": "255.255.255.0"
+ },
+ "kernel": {
+  "diario_legible": false,
+  "errores": []
+ },
+ "nvml": {
+  "abierta": false
+ },
+ "nvml_calls": {},
+ "paquetes": {
+  "egl": true,
+  "kmod": true,
+  "opencl": true,
+  "opengl": true,
+  "pci.ids": true,
+  "pkexec": true,
+  "pnp.ids": true,
+  "python3": true,
+  "systemctl": true,
+  "vaapi": true,
+  "vulkan": true,
+  "xdg-open": true
+ },
+ "pciids": {
+  "1022:1480|1022:790e": {
+   "1022:1480": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Starship/Matisse Root Complex"
+   ],
+   "1022:790e": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "FCH LPC Bridge"
+   ]
+  },
+  "1022:1487|1022:149c|1022:7901|10ec:8168|8086:2526|8086:4f90|8086:56a0": {
+   "1022:1487": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Starship/Matisse HD Audio Controller"
+   ],
+   "1022:149c": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "Matisse USB 3.0 Host Controller"
+   ],
+   "1022:7901": [
+    "Advanced Micro Devices, Inc. [AMD]",
+    "FCH SATA Controller [AHCI mode]"
+   ],
+   "10ec:8168": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller"
+   ],
+   "8086:2526": [
+    "Intel Corporation",
+    "Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak]"
+   ],
+   "8086:4f90": [
+    "Intel Corporation",
+    "DG2 Audio Controller"
+   ],
+   "8086:56a0": [
+    "Intel Corporation",
+    "DG2 [Arc A770]"
+   ]
+  },
+  "10ec:8168": {
+   "10ec:8168": [
+    "Realtek Semiconductor Co., Ltd.",
+    "RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller"
+   ]
+  },
+  "8086:2526": {
+   "8086:2526": [
+    "Intel Corporation",
+    "Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak]"
+   ]
+  },
+  "8086:56a0|8086:56a0:8086:1020": {
+   "8086:56a0": [
+    "Intel Corporation",
+    "DG2 [Arc A770]"
+   ]
+  }
+ },
+ "pciids_fabricante": {
+  "8086": "Intel Corporation"
+ },
+ "plataforma": {
+  "control_de_acceso": [
+   "apparmor",
+   null
+  ],
+  "entorno": {
+   "DESKTOP_SESSION": "plasma",
+   "DISPLAY": ":1",
+   "GDMSESSION": null,
+   "LANG": "es_ES.UTF-8",
+   "SHELL": "/bin/bash",
+   "WAYLAND_DISPLAY": "wayland-0",
+   "XDG_CURRENT_DESKTOP": "KDE",
+   "XDG_SESSION_TYPE": "wayland"
+  },
+  "machine": "x86_64",
+  "procesos": 427,
+  "software": {
+   "desktop_version": "6.7.4",
+   "packages": [
+    [
+     "dpkg",
+     3503
+    ],
+    [
+     "flatpak",
+     18
+    ]
+   ]
+  },
+  "uname": {
+   "machine": "x86_64",
+   "node": "silux-pc",
+   "release": "7.3.4+deb14-amd64",
+   "system": "Linux",
+   "version": "#1 SMP PREEMPT_DYNAMIC Debian 7.3.4-1 (2026-11-11)"
+  }
+ },
+ "realpath": {
+  "/dev/sda1": "/dev/sda1",
+  "/dev/sda2": "/dev/sda2",
+  "/dev/sdb1": "/dev/sdb1",
+  "/dev/sdb4": "/dev/sdb4"
+ },
+ "segunda_lectura": {
+  "/proc/self/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo: 202789269   65573    0    0    0     0          0         0 202789269   65573    0    0    0     0       0          0\nenp4s0: 8820724616 7895483    0  159    0     0          0     25476 2244919301 2822475    0   52    0     0       0          0\nwlp3s0: 30959494  151816    0   46    0     0          0         0  4756250   19390    0  233    0     0       0          0\n",
+  "/proc/stat": "cpu  1450430 5917 578853 168323372 426289 0 42131 0 0 0\ncpu0 176391 1319 78381 10395940 67256 0 21565 0 0 0\ncpu1 193648 2302 93576 10344501 76204 0 12796 0 0 0\ncpu2 66821 85 32791 10566776 38584 0 4533 0 0 0\ncpu3 50402 26 22914 10569098 19003 0 1235 0 0 0\ncpu4 41551 17 17899 10574082 15779 0 490 0 0 0\ncpu5 72208 82 29715 10552385 22251 0 79 0 0 0\ncpu6 60195 52 26064 10562412 18213 0 54 0 0 0\ncpu7 88085 104 35608 10542621 25516 0 1214 0 0 0\ncpu8 192247 722 55223 10408052 28220 0 27 0 0 0\ncpu9 193693 1081 59006 10402661 25871 0 40 0 0 0\ncpu10 57529 34 23216 10565748 20088 0 18 0 0 0\ncpu11 46257 21 19006 10574097 13895 0 14 0 0 0\ncpu12 40060 8 18767 10573326 9530 0 12 0 0 0\ncpu13 54452 22 22248 10564775 15954 0 13 0 0 0\ncpu14 51487 15 21784 10567918 14106 0 18 0 0 0\ncpu15 65396 22 22648 10558971 15814 0 18 0 0 0\nintr 338790402 39 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 41 41 0 1 1 1 0 1 0 1 0 1 0 4500409 9431 9757 0 0 0 0 0 0 0 0 1255236 0 0 0 0 0 0 0 899144 590537 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 9008027 1132 1895 0 0 0 331462 0 50393 11329 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 562568551\nbtime 1797574801\nprocesses 83241\nprocs_running 1\nprocs_blocked 2\nsoftirq 123321542 1250467 13897613 46026 9503708 1484617 600 92750 62016638 646 35028477\n",
+  "/sys/devices/pci0000:00/0000:00:01.2/0000:01:00.0/0000:02:09.0/0000:06:00.0/ata1/host0/target0:0:0/0:0:0:0/block/sdb/stat": "  141341   188066 21677892  2716835   654662  1064409 55381992  7464231        2  3306992 12715571        0        0        0        0   146606  2534504\n",
+  "/sys/devices/pci0000:00/0000:00:01.2/0000:01:00.0/0000:02:09.0/0000:06:00.0/ata1/host0/target0:0:0/0:0:0:0/hwmon/hwmon1/temp1_input": "40000\n",
+  "/sys/devices/pci0000:00/0000:00:01.2/0000:01:00.0/0000:02:09.0/0000:06:00.0/ata2/host1/target1:0:0/1:0:0:0/block/sda/stat": "  366140   138571 21270909   154059   203178   404907 44370530   463741        0   245068   637897        0        0        0        0    47326    20096\n",
+  "/sys/devices/pci0000:00/0000:00:01.2/0000:01:00.0/0000:02:09.0/0000:06:00.0/ata2/host1/target1:0:0/1:0:0:0/hwmon/hwmon2/temp1_input": "36000\n",
+  "/sys/devices/pci0000:00/0000:00:03.1/0000:08:00.0/0000:09:01.0/0000:0a:00.0/drm/card0/gt/gt0/rc6_residency_ms": "92948503\n",
+  "/sys/devices/pci0000:00/0000:00:03.1/0000:08:00.0/0000:09:01.0/0000:0a:00.0/drm/card0/gt/gt0/rps_act_freq_mhz": "0\n",
+  "/sys/devices/pci0000:00/0000:00:03.1/0000:08:00.0/0000:09:01.0/0000:0a:00.0/drm/card0/power/rc6_residency_ms": "92948503\n",
+  "/sys/devices/pci0000:00/0000:00:03.1/0000:08:00.0/0000:09:01.0/0000:0a:00.0/hwmon/hwmon0/energy1_input": "145027771179\n",
+  "/sys/devices/pci0000:00/0000:00:03.1/0000:08:00.0/0000:09:01.0/0000:0a:00.0/hwmon/hwmon0/fan1_input": "900\n",
+  "/sys/devices/pci0000:00/0000:00:03.1/0000:08:00.0/0000:09:01.0/0000:0a:00.0/hwmon/hwmon0/in0_input": "680\n",
+  "/sys/devices/pci0000:00/0000:00:03.1/0000:08:00.0/0000:09:01.0/0000:0a:00.0/hwmon/hwmon0/temp1_input": "53000\n",
+  "/sys/devices/pci0000:00/0000:00:18.3/hwmon/hwmon3/temp1_input": "53750\n",
+  "/sys/devices/pci0000:00/0000:00:18.3/hwmon/hwmon3/temp3_input": "37750\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state0/time": "3816782\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state1/time": "558915658\n",
+  "/sys/devices/system/cpu/cpu0/cpuidle/state2/time": "102210501550\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state0/time": "4268018\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state1/time": "814205316\n",
+  "/sys/devices/system/cpu/cpu1/cpuidle/state2/time": "101720793667\n",
+  "/sys/devices/system/cpu/cpu10/cpuidle/state0/time": "3566376\n",
+  "/sys/devices/system/cpu/cpu10/cpuidle/state1/time": "526502858\n",
+  "/sys/devices/system/cpu/cpu10/cpuidle/state2/time": "104118835665\n",
+  "/sys/devices/system/cpu/cpu11/cpuidle/state0/time": "3508562\n",
+  "/sys/devices/system/cpu/cpu11/cpuidle/state1/time": "506005065\n",
+  "/sys/devices/system/cpu/cpu11/cpuidle/state2/time": "104336851976\n",
+  "/sys/devices/system/cpu/cpu12/cpuidle/state0/time": "3507386\n",
+  "/sys/devices/system/cpu/cpu12/cpuidle/state1/time": "473816258\n",
+  "/sys/devices/system/cpu/cpu12/cpuidle/state2/time": "104450584741\n",
+  "/sys/devices/system/cpu/cpu13/cpuidle/state0/time": "3544611\n",
+  "/sys/devices/system/cpu/cpu13/cpuidle/state1/time": "505623662\n",
+  "/sys/devices/system/cpu/cpu13/cpuidle/state2/time": "104243197819\n",
+  "/sys/devices/system/cpu/cpu14/cpuidle/state0/time": "3490815\n",
+  "/sys/devices/system/cpu/cpu14/cpuidle/state1/time": "497843245\n",
+  "/sys/devices/system/cpu/cpu14/cpuidle/state2/time": "104271280110\n",
+  "/sys/devices/system/cpu/cpu15/cpuidle/state0/time": "3556961\n",
+  "/sys/devices/system/cpu/cpu15/cpuidle/state1/time": "511198501\n",
+  "/sys/devices/system/cpu/cpu15/cpuidle/state2/time": "104101306607\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state0/time": "3691034\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state1/time": "485568846\n",
+  "/sys/devices/system/cpu/cpu2/cpuidle/state2/time": "103794093108\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state0/time": "3544607\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state1/time": "505304539\n",
+  "/sys/devices/system/cpu/cpu3/cpuidle/state2/time": "104201944258\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state0/time": "3452054\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state1/time": "493716723\n",
+  "/sys/devices/system/cpu/cpu4/cpuidle/state2/time": "104407384641\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state0/time": "3598023\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state1/time": "580818009\n",
+  "/sys/devices/system/cpu/cpu5/cpuidle/state2/time": "103876845961\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state0/time": "3561189\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state1/time": "538278712\n",
+  "/sys/devices/system/cpu/cpu6/cpuidle/state2/time": "104089882510\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state0/time": "3881219\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state1/time": "820577269\n",
+  "/sys/devices/system/cpu/cpu7/cpuidle/state2/time": "103382311911\n",
+  "/sys/devices/system/cpu/cpu8/cpuidle/state0/time": "3551778\n",
+  "/sys/devices/system/cpu/cpu8/cpuidle/state1/time": "512645761\n",
+  "/sys/devices/system/cpu/cpu8/cpuidle/state2/time": "102434290858\n",
+  "/sys/devices/system/cpu/cpu9/cpuidle/state0/time": "3653965\n",
+  "/sys/devices/system/cpu/cpu9/cpuidle/state1/time": "507199503\n",
+  "/sys/devices/system/cpu/cpu9/cpuidle/state2/time": "102381737599\n",
+  "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq": "3593248\n",
+  "/sys/devices/system/cpu/cpufreq/policy1/scaling_cur_freq": "3548054\n",
+  "/sys/devices/system/cpu/cpufreq/policy10/scaling_cur_freq": "1754308\n",
+  "/sys/devices/system/cpu/cpufreq/policy11/scaling_cur_freq": "1754308\n",
+  "/sys/devices/system/cpu/cpufreq/policy12/scaling_cur_freq": "1754308\n",
+  "/sys/devices/system/cpu/cpufreq/policy13/scaling_cur_freq": "1754308\n",
+  "/sys/devices/system/cpu/cpufreq/policy14/scaling_cur_freq": "1754308\n",
+  "/sys/devices/system/cpu/cpufreq/policy15/scaling_cur_freq": "1754308\n",
+  "/sys/devices/system/cpu/cpufreq/policy2/scaling_cur_freq": "1754308\n",
+  "/sys/devices/system/cpu/cpufreq/policy3/scaling_cur_freq": "1754308\n",
+  "/sys/devices/system/cpu/cpufreq/policy4/scaling_cur_freq": "1754308\n",
+  "/sys/devices/system/cpu/cpufreq/policy5/scaling_cur_freq": "1754308\n",
+  "/sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq": "1754308\n",
+  "/sys/devices/system/cpu/cpufreq/policy7/scaling_cur_freq": "1754308\n",
+  "/sys/devices/system/cpu/cpufreq/policy8/scaling_cur_freq": "3891610\n",
+  "/sys/devices/system/cpu/cpufreq/policy9/scaling_cur_freq": "3592940\n"
+ },
+ "statfs": {
+  "/": [
+   117238644,
+   106311742,
+   100337982,
+   4096
+  ],
+  "/boot/efi": [
+   249358,
+   224935,
+   224935,
+   4096
+  ],
+  "/home": [
+   237547957,
+   166961566,
+   154876370,
+   4096
+  ],
+  "/media/unidad1": [
+   209845212,
+   141824279,
+   131146366,
+   4096
+  ]
+ },
+ "systemd": {
+  "arranque": {
+   "FinishTimestampMonotonic": 54814626,
+   "InitRDTimestampMonotonic": 0,
+   "UserspaceTimestampMonotonic": 3353046
+  },
+  "fallidos": []
+ },
+ "usbids": {
+  "8087:0025": [
+   "Intel Corp.",
+   "Wireless-AC 9260 Bluetooth Adapter"
+  ]
+ }
+}

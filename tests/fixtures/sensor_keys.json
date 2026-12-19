@@ -4434,6 +4434,82 @@
   ],
   "repeated": []
  },
+ "ryzen7-5800x-arc-a770": {
+  "sensors": [
+   "clock/cpu0",
+   "clock/cpu1",
+   "clock/cpu10",
+   "clock/cpu11",
+   "clock/cpu12",
+   "clock/cpu13",
+   "clock/cpu14",
+   "clock/cpu15",
+   "clock/cpu2",
+   "clock/cpu3",
+   "clock/cpu4",
+   "clock/cpu5",
+   "clock/cpu6",
+   "clock/cpu7",
+   "clock/cpu8",
+   "clock/cpu9",
+   "drivetemp-0:0:0:0/temp1",
+   "drivetemp-1:0:0:0/temp1",
+   "i915/energy1",
+   "i915/fan1",
+   "i915/in0",
+   "i915/temp1",
+   "iwlwifi_1/temp1",
+   "k10temp/temp1",
+   "k10temp/temp3",
+   "memory/ram",
+   "memory/swap",
+   "net/enp4s0/rx",
+   "net/enp4s0/rx_total",
+   "net/enp4s0/tx",
+   "net/enp4s0/tx_total",
+   "net/wlp3s0/rx",
+   "net/wlp3s0/rx_total",
+   "net/wlp3s0/tx",
+   "net/wlp3s0/tx_total",
+   "usage/cpu0",
+   "usage/cpu1",
+   "usage/cpu10",
+   "usage/cpu11",
+   "usage/cpu12",
+   "usage/cpu13",
+   "usage/cpu14",
+   "usage/cpu15",
+   "usage/cpu2",
+   "usage/cpu3",
+   "usage/cpu4",
+   "usage/cpu5",
+   "usage/cpu6",
+   "usage/cpu7",
+   "usage/cpu8",
+   "usage/cpu9",
+   "usage/total"
+  ],
+  "devices": [
+   "cpu",
+   "disk:Crucial_CT525MX300SSD1",
+   "disk:TOSHIBA DT01ACA200",
+   "gpu:0000:0a:00.0",
+   "memory",
+   "net-chip:wifi",
+   "net:enp4s0",
+   "net:wlp3s0"
+  ],
+  "repeated": [
+   [
+    "drivetemp",
+    "0:0:0:0"
+   ],
+   [
+    "drivetemp",
+    "1:0:0:0"
+   ]
+  ]
+ },
  "ryzen7-5800x-nouveau": {
   "sensors": [
    "clock/cpu0",
