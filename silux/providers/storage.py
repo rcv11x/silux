@@ -28,6 +28,7 @@ from .. import sysroot, thermal, usbids
 from ..as_root import in_container
 from ..i18n import _
 from ..model import DISK_VENDOR_FILLERS, Disk, DiskHealth, DiskIo, Need, Partition, PcieLink
+from ..pci_address import is_pci_name
 from ..privileged.client import HelperError, PrivilegedClient, already_root
 from ..uevents import DeviceChanges, Discovery
 from .base import (
@@ -748,7 +749,7 @@ def _pci_slot(base: pathlib.Path) -> Optional[str]:
     except OSError:
         return None
     for _level in range(6):
-        if re.fullmatch(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-9a-f]", current.name):
+        if is_pci_name(current.name):
             return current.name
         if current.parent == current:
             break

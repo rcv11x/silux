@@ -43,6 +43,7 @@ import time
 from typing import Optional
 
 from . import container, privacidad, spd, sysroot
+from .pci_address import is_pci_name
 from .providers.storage import PROC_MOUNTS, UDEV_DATA, UDEV_KEYS, device_mounts, usage
 from .providers.sysfs_cpu import FREQUENCY_SOURCES
 
@@ -183,7 +184,7 @@ def bridge_chain(device) -> list[pathlib.Path]:
     """
     current = _resolved(device).parent
     links = []
-    while re.fullmatch(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-9a-f]", current.name):
+    while is_pci_name(current.name):
         links.append(current)
         current = current.parent
     return links

@@ -19,6 +19,7 @@ from typing import Optional
 
 from .. import pciids, sysroot
 from ..model import PciDevice, PcieLink, Platform
+from ..pci_address import PCI_NAME
 from ..uevents import DeviceChanges, Discovery
 from . import hdaudio
 from .base import Draft, Provider, is_suspended, read_hex, read_text
@@ -38,7 +39,7 @@ CLASSES = {
 IN_A_SLOT = ("gpu", "nvme", "ethernet", "wifi")
 ORDER = ("gpu", "nvme", "ethernet", "wifi", "sata", "usb", "audio")
 
-_ADDRESS = re.compile(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-9a-f]")
+_ADDRESS = PCI_NAME
 
 
 # A board's own sensor chips: Super I/Os and the LM family.
@@ -101,6 +102,13 @@ class PciDevices(Provider):
         drivers = self._drivers.get()
         out = []
         for fixed in self._fixed:
+            # Without its device id and without a name of its own (a disk's
+            # model, a card's), nothing can name it nor say what it lacks:
+            # «— · SATA · —» under «No driver» was a VMD's controller whose
+            # id a dump didn't keep. A device that can't be identified isn't
+            # listed.
+            if fixed["ids"][1] is None and not own.get(fixed["slot"]):
+                continue
             node = pathlib.Path(sysroot.path(f"{DEVICES}/{fixed['slot']}"))
             # A link only means something for what goes in a slot. USB, SATA
             # and sound controllers live inside the chipset or the processor,

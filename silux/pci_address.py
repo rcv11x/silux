@@ -1,0 +1,17 @@
+"""A PCI device's name in sysfs: domain, bus, device and function.
+
+The kernel writes it with `pci_name()` (`"%04x:%02x:%02x.%d"`, Linux 7.3): the
+domain is at least four hex digits, not exactly four. Intel's VMD (RST, the
+default on many laptops since Tiger Lake) puts the drives behind it in
+domains from 0x10000, and a disk there was taken for its controller.
+"""
+
+import re
+
+# A 32-bit domain is eight hex digits at most; the function, 0 to 7.
+PCI_NAME = re.compile(r"[0-9a-f]{4,8}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]")
+
+
+def is_pci_name(name: str) -> bool:
+    """Whether a sysfs folder's name is a PCI device's."""
+    return PCI_NAME.fullmatch(name) is not None

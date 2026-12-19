@@ -24,6 +24,7 @@ from typing import Optional
 
 from . import sysroot
 from .model import Snapshot, short_vendor
+from .pci_address import PCI_NAME
 
 # What goes in place of each person's own. The name and IPv4 look like any
 # home's on purpose: a 192.168.1.x network with its gateway at .1 is the most
@@ -813,7 +814,7 @@ _FILLER = re.compile(r"(?i)filled by o\.?e\.?m|default string|not specified|syst
 
 # A USB root hub gives its PCI address («0000:00:14.0») as its «serial
 # number», which is in any sysfs path and nobody's.
-_PCI_ADDRESS = re.compile(r"^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$")
+_PCI_ADDRESS = re.compile(rf"^{PCI_NAME.pattern}$")
 
 
 def serial_parts(value: str) -> list[str]:

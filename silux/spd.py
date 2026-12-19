@@ -28,6 +28,7 @@ from typing import Iterator, Optional
 
 from . import sysroot
 from .i18n import _
+from .pci_address import PCI_NAME
 
 I2C_DEVICES = pathlib.Path("/sys/bus/i2c/devices")
 # One SPD chip per slot, at addresses 0x50 to 0x57 on the bus.
@@ -896,7 +897,7 @@ def loaded(module: str) -> bool:
 # The driver for each SPD chip, by the name the kernel registers it under
 # (`i2c_register_spd`: «spd» is DDR3 and older, read by at24).
 SPD_DRIVERS = {"spd5118": "spd5118", "ee1004": "ee1004", "spd": "at24", "at24": "at24"}
-PCI_ADDRESS = re.compile(r"^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$")
+PCI_ADDRESS = re.compile(rf"^{PCI_NAME.pattern}$")
 
 
 def memory_buses() -> list[str]:

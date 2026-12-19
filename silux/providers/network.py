@@ -22,6 +22,7 @@ from typing import NamedTuple, Optional
 
 from .. import pciids, sysroot, usbids
 from ..model import NetworkInterface, NetworkTraffic
+from ..pci_address import PCI_NAME
 from ..uevents import DeviceChanges, Discovery
 from .base import Draft, Provider, read_hex, read_int, read_text
 from .counters import rate
@@ -41,7 +42,7 @@ COUNTERS = ("rx_bytes", "tx_bytes", "rx_packets", "tx_packets",
 # `type` in sysfs, from the kernel's ARPHRD_* values (include/uapi/linux/if_arp.h).
 # RAWIP is IP with no link layer: what a mobile broadband modem carries.
 TYPE_ETHERNET, TYPE_RAWIP, TYPE_LOOPBACK = 1, 519, 772
-_PCI_ADDRESS = re.compile(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]")
+_PCI_ADDRESS = PCI_NAME
 
 # Interfaces that exist but aren't a card: VM bridges, tunnels, containers.
 # Shown anyway (libvirt users want to see their bridge), marked for what they

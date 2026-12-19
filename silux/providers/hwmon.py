@@ -36,6 +36,7 @@ from ..model import (
     SensorKind,
     short_brand,
 )
+from ..pci_address import is_pci_name
 from ..uevents import DeviceChanges, Discovery
 from ..usbids import maker_string
 from .base import (
@@ -435,7 +436,7 @@ def _pci_slot(entry: pathlib.Path) -> Optional[str]:
     except OSError:
         return None
     while target.name and target.name != "/":
-        if re.fullmatch(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-9a-f]", target.name):
+        if is_pci_name(target.name):
             return target.name
         target = target.parent
     return None

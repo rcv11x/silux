@@ -39,6 +39,7 @@ from ..model import (
     Need,
     PcieLink,
 )
+from ..pci_address import is_pci_name
 from ..privileged.client import HelperError, PmuUnsupported, PrivilegedClient
 from ..uevents import DeviceChanges, Discovery
 from .base import (
@@ -1148,7 +1149,7 @@ def _pcie_chain(device: pathlib.Path) -> list[pathlib.Path]:
     current = device.resolve()
     hops = [current]
     current = current.parent
-    while re.fullmatch(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-9a-f]", current.name):
+    while is_pci_name(current.name):
         hops.append(current)
         current = current.parent
     return hops
