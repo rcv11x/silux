@@ -41,6 +41,13 @@ _ONLY_MESA_VULKAN = ("i915", "xe")
 _GL_IMPLEMENTATION = re.compile(r"\(([a-z][a-z0-9_]*)[,)]")
 # Legal marks in a card's name, never a driver: Intel's Arc is «Arc(tm)».
 _GL_TRADEMARKS = frozenset({"tm", "r", "c"})
+# Kernel drivers whose Mesa OpenGL driver (iris, crocus) doesn't name itself
+# in the card's name: only for them is EGL's display driver the card's. On
+# others it names what drew the display, not the card's driver: «swrast»
+# for llvmpipe, «virtio_gpu» for virgl, «zink», «d3d12».
+_GL_UNNAMED = ("i915", "xe")
+_ISA = re.compile(r"\b(gfx\d{3,4}[a-z]?)\b", re.I)
+_NVIDIA_VERSION = re.compile(r"NVIDIA\s+(\d+\.\d+(?:\.\d+)?)")
 
 
 def _gl_implementation(renderer: str) -> Optional[str]:
@@ -50,8 +57,6 @@ def _gl_implementation(renderer: str) -> Optional[str]:
     (DG2)»): better no driver than the «tm» of «Arc(tm)»."""
     return next((m.group(1) for m in _GL_IMPLEMENTATION.finditer(renderer)
                  if m.group(1) not in _GL_TRADEMARKS), None)
-_ISA = re.compile(r"\b(gfx\d{3,4}[a-z]?)\b", re.I)
-_NVIDIA_VERSION = re.compile(r"NVIDIA\s+(\d+\.\d+(?:\.\d+)?)")
 
 
 # The libraries that can stay silent, by `gpuapi`'s name, and the steps it
@@ -201,7 +206,9 @@ class GpuApis(Provider):
                     # The card's name, or EGL's display driver (iris doesn't
                     # name itself in the card's name).
                     implementation=(_gl_implementation(opengl.get("renderer") or "")
-                                    or opengl.get("egl_driver")),
+                                    or (opengl.get("egl_driver")
+                                        if gpu.get("driver") in _GL_UNNAMED
+                                        and not by_software else None)),
                     extra=extra or None,
                 ))
                 if by_software:

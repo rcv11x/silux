@@ -55,6 +55,61 @@ class TestOnTheArc(unittest.TestCase):
         self.assertIsNone(apis["OpenGL"].implementation)
 
 
+class TestEglNamesOnlyIntelsDriver(unittest.TestCase):
+    """EGL's display driver is the card's only where the card's OpenGL driver
+    doesn't name itself (i915, xe). Elsewhere it names what drew the
+    display: «virtio_gpu» under virgl, «swrast» under llvmpipe."""
+
+    def test_virgl_says_no_driver_as_before(self):
+        from silux.collector import Collector
+
+        with _herramienta().mounted(EQUIPOS / "qemu-kvm-virtio") as root:
+            recorded = root / "grabado.json"
+            data = json.loads(recorded.read_text())
+            data["gpuapi"]["consultar"]["opengl"]["egl_driver"] = "virtio_gpu"
+            recorded.write_text(json.dumps(data))
+            collector = Collector()
+            try:
+                snapshot = collector.snapshot()
+            finally:
+                collector.close()
+        opengl = [api for gpu in snapshot.gpus for api in gpu.apis if api.name == "OpenGL"]
+        self.assertTrue(opengl)
+        self.assertEqual([api.implementation for api in opengl], [None])
+
+
+class TestVulkansInstance(unittest.TestCase):
+    """The instance asks for the loader's own version, to ask a 1.2 card its
+    driver's name; refused (an implicit layer, an odd driver), it asks 1.0
+    again, as before, and still lists the cards."""
+
+    def test_refused_it_asks_1_0(self):
+        from unittest import mock
+
+        asked = []
+
+        class Loader:
+            def vkEnumerateInstanceVersion(self, version):
+                version._obj.value = gpuapi.VK_API_1_2 | (1 << 12)
+                return 0
+
+            def vkCreateInstance(self, info, _allocator, _instance):
+                api = info._obj.pApplicationInfo.contents.apiVersion
+                asked.append(api)
+                return 0 if api == gpuapi.VK_API_1_0 else -9
+
+            def vkEnumeratePhysicalDevices(self, _instance, count, _devices):
+                count._obj.value = 0
+                return 0
+
+            def vkDestroyInstance(self, _instance, _allocator):
+                pass
+
+        with mock.patch.object(gpuapi, "_load", return_value=Loader()):
+            self.assertEqual(gpuapi.vulkan(), [])
+        self.assertEqual(asked, [gpuapi.VK_API_1_2 | (1 << 12), gpuapi.VK_API_1_0])
+
+
 class TestTheStructures(unittest.TestCase):
     """The sizes <vulkan/vulkan_core.h> gives them on x86-64."""
 

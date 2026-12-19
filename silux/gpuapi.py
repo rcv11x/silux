@@ -296,7 +296,13 @@ def vulkan() -> list[dict]:
         info = _VkInstanceInfo(VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, None, 0,
                                ctypes.pointer(app), 0, None, 0, None)
         instance = ctypes.c_void_p()
-        if lib.vkCreateInstance(ctypes.byref(info), None, ctypes.byref(instance)) != 0:
+        failed = lib.vkCreateInstance(ctypes.byref(info), None, ctypes.byref(instance))
+        if failed and app.apiVersion != VK_API_1_0:
+            # An implicit layer or an odd driver may refuse the newer version:
+            # 1.0, as before, still lists the cards, without the driver's name.
+            app.apiVersion = VK_API_1_0
+            failed = lib.vkCreateInstance(ctypes.byref(info), None, ctypes.byref(instance))
+        if failed:
             return []
 
         try:
