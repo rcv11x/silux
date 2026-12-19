@@ -19,6 +19,8 @@ que hace falta.
 ### 🐛 Arreglos
 
 - Sensores: la energía que cuentan zenergy y amd_energy sale bajo el procesador, no como un dispositivo con el nombre de su driver
+- Placa base: un SSD detrás del VMD de Intel sale en la tabla PCIe, y el VMD con su propio nombre, no con el del disco. Un dispositivo PCI que no se puede identificar ya no sale como «—» en «Sin driver»
+- Placa base: en un Core Ultra 200S, el chipset (Z890, B860) sale con su nombre, aunque esté en otra raíz PCI que el puente del procesador
 
 ## 2026.12.19 (2026-12-19)
 

@@ -11,6 +11,8 @@ versions in Spanish.
 ### 🐛 Fixed
 
 - Sensors: the energy zenergy and amd_energy count shows under the processor, not as a device named after its driver
+- Motherboard: an SSD behind Intel's VMD shows in the PCIe table, and the VMD under its own name, not the drive's. A PCI device that can't be identified no longer shows as "—" under "No driver"
+- Motherboard: on a Core Ultra 200S, the chipset (Z890, B860) shows by its name, even on a different PCI root from the processor's bridge
 
 ## 2026.12.19 (2026-12-19)
 
