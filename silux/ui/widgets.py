@@ -792,12 +792,42 @@ def card_icon_side(title: QLabel) -> int:
 
 
 class Badge(QLabel):
-    def __init__(self, text: str = "", quiet: bool = False, parent: Optional[QWidget] = None):
+    """A label in a `ChipRow`: a pill by default; `kind` gives another look
+    («HeaderText», «HeaderTextAccent», «LegendItem»: plain text)."""
+
+    def __init__(self, text: str = "", quiet: bool = False, parent: Optional[QWidget] = None,
+                 kind: Optional[str] = None):
         super().__init__(text, parent)
-        self.setObjectName("BadgeQuiet" if quiet else "Badge")
+        self.setObjectName(kind or ("BadgeQuiet" if quiet else "Badge"))
         self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Maximum)
         self._muestra: Optional[QColor] = None
         self._borde: Optional[QColor] = None
+        self._separated = False
+
+    def set_separated(self, separated: bool) -> None:
+        """A «·» before the text, in its indent: it separates it from the one
+        before in a line of plain labels, and isn't part of its text (the
+        report joins them with its own)."""
+        if separated == self._separated:
+            return
+        self._separated = separated
+        self._indent_separator()
+
+    def _indent_separator(self) -> None:
+        # With the style's font, not the default one it has until polished.
+        self.ensurePolished()
+        self.setIndent(self._separator_width() if self._separated else -1)
+        self.updateGeometry()
+        self.update()
+
+    def changeEvent(self, event) -> None:  # noqa: N802
+        super().changeEvent(event)
+        if self._separated and event.type() in (QEvent.Type.FontChange,
+                                                 QEvent.Type.StyleChange):
+            self._indent_separator()
+
+    def _separator_width(self) -> int:
+        return self.fontMetrics().horizontalAdvance(" · ")
 
     def set_swatch(self, color: Optional[QColor], borde: Optional[QColor] = None) -> None:
         """Un cuadrado de color delante del texto: de qué tramo habla.
@@ -821,6 +851,15 @@ class Badge(QLabel):
 
     def paintEvent(self, event) -> None:  # noqa: N802
         super().paintEvent(event)
+        if self._separated:
+            painter = QPainter(self)
+            # Its own text's colour: the secondary grey its style gives it.
+            painter.setPen(self.palette().color(self.foregroundRole()))
+            zona = self.contentsRect()
+            painter.drawText(QRectF(zona.left(), zona.top(), self._separator_width(),
+                                    zona.height()),
+                             Qt.AlignmentFlag.AlignCenter, "·")
+            painter.end()
         if self._muestra is None:
             return
         lado = self._lado()
@@ -2613,10 +2652,16 @@ class StatTile(Card):
 class ChipRow(QWidget):
     """Lista de etiquetas que salta de línea sola. Qt no trae una disposición
     así, y para el juego de instrucciones (que cambia de largo según la CPU)
-    es justo lo que hace falta."""
+    es justo lo que hace falta.
 
-    def __init__(self, parent: Optional[QWidget] = None):
+    Pills by default. `as_text`, a page header's labels: secondary text
+    separated by «·», the highlighted one in the accent. A bar's legend
+    (`swatches`) is always text: its colour square, its name and its figure.
+    A pill says «state» or «something to press», and these are neither."""
+
+    def __init__(self, parent: Optional[QWidget] = None, as_text: bool = False):
         super().__init__(parent)
+        self._as_text = as_text
         self._column = QVBoxLayout(self)
         self._column.setContentsMargins(0, 0, 0, 0)
         self._column.setSpacing(max(4, theme.METRICS.card_gap - 2))
@@ -2667,14 +2712,24 @@ class ChipRow(QWidget):
         row: Optional[QHBoxLayout] = None
         used = 0
         for indice, (text, loud) in enumerate(self._chips):
-            chip = Badge(text, quiet=not loud)
+            chip = Badge(text, quiet=not loud, kind=self._kind(indice, loud))
+            # Measured with its style's font, not the default one.
+            chip.ensurePolished()
             if indice < len(self._swatches):
                 # Antes de medirla: la muestra ensancha la insignia.
                 chip.set_swatch(*self._swatches[indice])
             self._widgets.append(chip)
             # El hueco entre insignias sigue a la densidad: pegadas unas a
             # otras, una leyenda de tres se lee como una sola etiqueta larga.
-            hueco = max(6, theme.METRICS.card_gap)
+            # Header text has its «·» instead, in each label's indent; a
+            # legend, without a pill around each item, twice the gap.
+            hueco = (0 if self._as_text
+                     else 2 * max(6, theme.METRICS.card_gap) if self._swatches
+                     else max(6, theme.METRICS.card_gap))
+            if self._as_text:
+                # Measured with it, as if it went after another: the first
+                # of a line loses it below.
+                chip.set_separated(True)
             needed = chip.sizeHint().width() + hueco
             if row is None or (used and used + needed > width):
                 if row is not None:
@@ -2687,6 +2742,7 @@ class ChipRow(QWidget):
                 row.setContentsMargins(0, 0, 0, 0)
                 self._column.addLayout(row)
                 used = 0
+                chip.set_separated(False)
             row.addWidget(chip)
             used += needed
         if row is not None:
@@ -2698,6 +2754,14 @@ class ChipRow(QWidget):
         # Era lo que dejaba las insignias pintadas encima de la barra hasta
         # que se volvía a mover la ventana.
         self.updateGeometry()
+
+    def _kind(self, index: int, loud: bool) -> Optional[str]:
+        """Each label's look: a legend's item, header text, or a pill (None)."""
+        if index < len(self._swatches):
+            return "LegendItem"
+        if self._as_text:
+            return "HeaderTextAccent" if loud else "HeaderText"
+        return None
 
     def _poner_muestras(self) -> None:
         for indice, widget in enumerate(self._widgets):
@@ -2721,7 +2785,7 @@ class ChipRow(QWidget):
         """
         if self._widgets:
             return max(w.sizeHint().height() for w in self._widgets)
-        muestra = Badge("Ag", quiet=True)
+        muestra = Badge("Ag", quiet=True, kind="HeaderText" if self._as_text else None)
         alto = muestra.sizeHint().height()
         muestra.deleteLater()
         return alto

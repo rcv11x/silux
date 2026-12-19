@@ -272,7 +272,7 @@ class StoragePage(ScrollPage):
         self.subtitle = QLabel("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
-        self.badges = ChipRow()
+        self.badges = ChipRow(as_text=True)
         self.total_bar = StackedBar(self._p)
 
         card.body.addWidget(self.title)

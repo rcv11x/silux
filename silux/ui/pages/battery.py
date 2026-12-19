@@ -69,7 +69,7 @@ class _SeccionBateria(QWidget):
         self.subtitle = QLabel("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
-        self.badges = ChipRow()
+        self.badges = ChipRow(as_text=True)
         cabecera = Card()
         cabecera.body.addWidget(self.title)
         cabecera.body.addWidget(self.subtitle)

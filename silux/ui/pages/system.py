@@ -189,7 +189,7 @@ class SystemPage(ScrollPage):
         self.subtitle = QLabel("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
-        self.badges = ChipRow()
+        self.badges = ChipRow(as_text=True)
 
         card.body.addWidget(self.title)
         card.body.addWidget(self.subtitle)

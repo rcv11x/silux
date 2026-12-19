@@ -531,7 +531,7 @@ class CpuPage(ScrollPage):
 
         # Una fila fija de insignias impedía encoger la ventana: entre las
         # cuatro sumaban más de 300 px y el contenido se recortaba en silencio.
-        self.badges = ChipRow()
+        self.badges = ChipRow(as_text=True)
 
         card.body.addWidget(self.title)
         card.body.addWidget(self.subtitle)

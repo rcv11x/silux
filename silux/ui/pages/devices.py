@@ -63,7 +63,7 @@ class DevicesPage(ScrollPage):
         self.subtitle = QLabel("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
-        self.badges = ChipRow()
+        self.badges = ChipRow(as_text=True)
         for widget in (self.title, self.subtitle, self.badges):
             cabecera.body.addWidget(widget)
         layout.addWidget(cabecera)

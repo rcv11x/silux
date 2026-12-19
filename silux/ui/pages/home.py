@@ -325,7 +325,7 @@ class HomePage(ScrollPage):
         self.subtitle = QLabel("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
-        self.badges = ChipRow()
+        self.badges = ChipRow(as_text=True)
 
         # Aquí y no solo en Ajustes: esta pantalla ya es el resumen del equipo,
         # con las mismas cuatro tarjetas que acaban en la imagen, así que es

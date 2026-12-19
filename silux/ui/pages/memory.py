@@ -185,7 +185,7 @@ class MemoryPage(ScrollPage):
         self.title = QLabel(_("memory.loading"))
         self.title.setObjectName("Headline")
         self.title.setWordWrap(True)
-        self.badges = ChipRow()
+        self.badges = ChipRow(as_text=True)
         self.bar = StackedBar(self._p)
 
         card.body.addWidget(self.title)

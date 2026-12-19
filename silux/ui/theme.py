@@ -552,6 +552,23 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
         padding: 3px 10px;
         font-size: {m.small_pt + 1}px;
     }}
+    /* A page header's labels, as text: like the Subhead line above them. */
+    QLabel#HeaderText, QLabel#HeaderTextAccent {{
+        background: transparent;
+        color: {p.ink_dim};
+        border: none;
+        padding: 0;
+        font-size: {m.small_pt + 3}px;
+    }}
+    QLabel#HeaderTextAccent {{ color: {p.accent}; }}
+    /* A bar's legend: its colour square, its name and its figure. */
+    QLabel#LegendItem {{
+        background: transparent;
+        color: {p.ink_dim};
+        border: none;
+        padding: 0;
+        font-size: {m.small_pt + 1}px;
+    }}
 
     QLabel#TileValue {{ color: {p.ink}; font-weight: 650; }}
     /* A temperature by the limits its part declares (`thermal`): amber from
