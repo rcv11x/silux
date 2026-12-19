@@ -16,9 +16,19 @@ que hace falta.
 
 ## Sin publicar
 
+### ✨ Mejoras
+
+- Gráficos, en una Intel dedicada (Arc): la memoria de vídeo es la que da su driver, y no lo que Vulkan puede repartir (una A770 decía 15.9 GiB de sus 16). Sale en cuanto el informe o el volcado traen esa respuesta
+- Gráficos: Vulkan y OpenGL dicen qué driver responde también en las Intel, con el nombre que se da el propio driver
+
 ### 🐛 Arreglos
 
 - Sensores: la energía que cuentan zenergy y amd_energy sale bajo el procesador, no como un dispositivo con el nombre de su driver
+- Gráficos, en una Intel dedicada (Arc): salen su consumo, su límite de potencia y la tensión del núcleo, y el enlace PCIe de verdad (PCIe 4.0 × 16 en una A770), que antes no salía
+- Placa base: una Arc ya no sale «en la placa», ni su sonido: los dos están en la gráfica. En Dispositivos, su HDMI dice de qué gráfica es
+- Gráficos: el driver de OpenGL de una Arc ya no sale como «tm»
+- Gráficos: lo que el kernel marca en cada motor de una Intel («hevc, sfc») pasa a «Para expertos», con lo que significa. En la tabla parecía la lista de códecs
+- Terminal: los motores de una gráfica Intel salen con su nombre («copia», «vídeo») y no como «engine.copy»
 
 ## 2026.12.19 (2026-12-19)
 

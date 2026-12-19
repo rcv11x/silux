@@ -8,9 +8,19 @@ versions in Spanish.
 
 ## Unreleased
 
+### ✨ Improved
+
+- Graphics, on a dedicated Intel card (Arc): its video memory is what its driver gives, not what Vulkan can share out (an A770 said 15.9 GiB of its 16). It shows once the report or dump carries that answer
+- Graphics: Vulkan and OpenGL say which driver answers on Intel cards too, by the name the driver gives itself
+
 ### 🐛 Fixed
 
 - Sensors: the energy zenergy and amd_energy count shows under the processor, not as a device named after its driver
+- Graphics, on a dedicated Intel card (Arc): its power, power limit and core voltage show, and so does its real PCIe link (PCIe 4.0 × 16 on an A770), which didn't show before
+- Motherboard: an Arc is no longer "on the board", and neither is its sound: both are on the card. On Devices, its HDMI says which card it is
+- Graphics: an Arc's OpenGL driver no longer shows as "tm"
+- Graphics: what the kernel flags on each engine of an Intel card ("hevc, sfc") moves to "For experts", with what it means. In the table it looked like the list of codecs
+- Terminal: an Intel card's engines show by their name ("copy", "video"), not as "engine.copy"
 
 ## 2026.12.19 (2026-12-19)
 
