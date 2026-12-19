@@ -39,6 +39,17 @@ _VULKAN_IMPLEMENTATION = re.compile(r"\((RADV|NVK|TU|V3DV|PANVK)\b")
 # (ANV, hasvk) don't name themselves in the card's name.
 _ONLY_MESA_VULKAN = ("i915", "xe")
 _GL_IMPLEMENTATION = re.compile(r"\(([a-z][a-z0-9_]*)[,)]")
+# Legal marks in a card's name, never a driver: Intel's Arc is «Arc(tm)».
+_GL_TRADEMARKS = frozenset({"tm", "r", "c"})
+
+
+def _gl_implementation(renderer: str) -> Optional[str]:
+    """The Mesa driver OpenGL's name for the card says, or None: the first
+    lowercase word opening a parenthesis that isn't a legal mark. Intel's
+    iris doesn't name itself there («Mesa Intel(R) Arc(tm) A770 Graphics
+    (DG2)»): better no driver than the «tm» of «Arc(tm)»."""
+    return next((m.group(1) for m in _GL_IMPLEMENTATION.finditer(renderer)
+                 if m.group(1) not in _GL_TRADEMARKS), None)
 _ISA = re.compile(r"\b(gfx\d{3,4}[a-z]?)\b", re.I)
 _NVIDIA_VERSION = re.compile(r"NVIDIA\s+(\d+\.\d+(?:\.\d+)?)")
 
@@ -179,13 +190,12 @@ class GpuApis(Provider):
                 extra = " · ".join(p for p in (
                     f"GLSL {opengl['glsl']}" if opengl.get("glsl") else None,
                     _("gpu.api.software") if by_software else None) if p)
-                implementation = _GL_IMPLEMENTATION.search(opengl.get("renderer") or "")
                 apis.append(GpuApi(
                     name="OpenGL",
                     version=_version_only(opengl["version"]),
                     device=opengl.get("renderer"),
                     driver=_mesa(opengl["version"]),
-                    implementation=implementation.group(1) if implementation else None,
+                    implementation=_gl_implementation(opengl.get("renderer") or ""),
                     extra=extra or None,
                 ))
                 if by_software:
