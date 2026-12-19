@@ -11,7 +11,7 @@ versions in Spanish.
 ### ✨ Improved
 
 - Graphics, on a Radeon: "For experts" says where the power figure comes from (the card's energy counter, the mean between samples or a single reading) and whether the counter matches the mean. It's also in the report, the JSON and the terminal
-- Graphics, on a dedicated Intel card (Arc): its video memory is what its driver gives, not what Vulkan can share out (an A770 said 15.9 GiB of its 16). It shows once the report or dump carries that answer
+- Graphics, on a dedicated Intel card (Arc): its video memory shows even without the Vulkan driver installed, since it's asked of the kernel driver
 - Graphics: Vulkan and OpenGL say which driver answers on Intel cards too, by the name the driver gives itself
 
 ### 🐛 Fixed

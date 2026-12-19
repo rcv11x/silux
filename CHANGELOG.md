@@ -19,7 +19,7 @@ que hace falta.
 ### ✨ Mejoras
 
 - Gráficos, en una Radeon: «Para expertos» dice de dónde sale el consumo (el contador de energía de la tarjeta, la media entre muestras o una lectura suelta) y si el contador coincide con la media. También sale en el informe, en el JSON y en la terminal
-- Gráficos, en una Intel dedicada (Arc): la memoria de vídeo es la que da su driver, y no lo que Vulkan puede repartir (una A770 decía 15.9 GiB de sus 16). Sale en cuanto el informe o el volcado traen esa respuesta
+- Gráficos, en una Intel dedicada (Arc): la memoria de vídeo sale aunque no tengas instalado el driver de Vulkan, porque se le pregunta al driver del kernel
 - Gráficos: Vulkan y OpenGL dicen qué driver responde también en las Intel, con el nombre que se da el propio driver
 
 ### 🐛 Arreglos
