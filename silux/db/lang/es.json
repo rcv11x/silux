@@ -1346,6 +1346,8 @@
   "gpu.tip.powerfrom.one": "Una sola lectura del firmware: es la primera muestra, o la tarjeta acaba de despertar. Las siguientes dan la media entre muestras.",
   "gpu.tip.powerfrom.per_sample": "Una lectura del firmware en cada muestra: en esta tarjeta, cada lectura es una petición al firmware.",
   "gpu.tip.counter": "Silux lo compara con la media de las lecturas durante 30 s con la tarjeta trabajando, al menos a un cuarto de su límite. Si coinciden, el consumo sale del contador; si no, de la media.",
+  "gpu.tip.power.i915": "Lo que gasta el chip gráfico, según el contador de energía del driver i915. No es la tarjeta entera: la memoria y el resto de la placa no cuentan. Por eso se compara con el límite del chip.",
+  "gpu.tip.power.xe": "Lo que gasta la tarjeta entera, según el contador de energía del driver xe.",
   "gpu.tip.pstate": "P0 es el más rápido; cuanto más alto el número, menos rinde y menos gasta.",
   "gpu.tip.rebar": "Con Resizable BAR la CPU ve toda la memoria de la tarjeta de una vez. Sin él solo alcanza una ventana de 256 MiB y el driver tiene que ir moviéndola, que cuesta rendimiento. Se activa en la BIOS, y hace falta que la placa y la tarjeta lo admitan las dos.",
   "gpu.tip.rops": "Los ROP, que son los que escriben los píxeles ya calculados en la imagen final.",

@@ -1353,6 +1353,7 @@ class GpuSection(QWidget):
             else:
                 detail = _("gpu.tile.of").format(valor=render.limit_watts(gpu.power_cap_w))
             self.tile_power.set_detail(detail)
+            self.tile_power.setToolTip(render.gpu_power_tip(gpu))
 
     def _apply_now(self, gpu: Gpu) -> None:
         """Las tres barras de «Ahora mismo». La que no tiene dato no sale, y

@@ -1,10 +1,10 @@
 """A dedicated Intel card's memory, as its driver probed it.
 
-An Arc A770 (December 2026) showed «15.9 GiB» of its 16: that was Vulkan's
-heap, what the driver can share out, given as the card's total. i915 and xe
-publish no VRAM in sysfs, but their memory-region queries on the render
-node do: the device-local regions' size. The driver's, when it answers,
-and Vulkan's otherwise, as before.
+i915 and xe publish no VRAM in sysfs, and a dedicated Intel card's memory
+came only from Vulkan: without its driver installed, a card showed none.
+Their memory-region queries on the render node give it: the device-local
+regions' size. The driver's, when it answers, and Vulkan's otherwise, as
+before. On an A770 both say 15.9 GiB: 16 GiB but what the firmware keeps.
 """
 
 import ctypes
@@ -60,9 +60,10 @@ class TestTheAnswers(unittest.TestCase):
         self.assertIsNone(xe.vram_of(_xe_answer([(1, 8 * GiB)])[:20]))
 
 
-def _arc_memory(local_memory_bytes=None):
+def _arc_memory(local_memory_bytes=None, without_vulkan=False):
     """The Arc's dump's video memory total, with the i915 answer it recorded
-    and, if given, the memory query's answer added to it."""
+    and, if given, the memory query's answer added to it. `without_vulkan`:
+    Vulkan answered with no device, as on a system without its driver."""
     from silux.collector import Collector
 
     with _herramienta().mounted(EQUIPOS / ARC) as root:
@@ -71,6 +72,8 @@ def _arc_memory(local_memory_bytes=None):
         if local_memory_bytes is not None:
             for answer in data["i915"].values():
                 answer["local_memory_bytes"] = local_memory_bytes
+        if without_vulkan:
+            data["gpuapi"]["consultar"]["vulkan"] = []
         recorded.write_text(json.dumps(data))
         collector = Collector()
         try:
@@ -80,14 +83,24 @@ def _arc_memory(local_memory_bytes=None):
     return next(g for g in snapshot.gpus if g.driver == "i915").memory.total_bytes
 
 
+# What an A770's i915 probes on DG2: 16 GiB but the 96 MiB its firmware
+# keeps (`probed_size`, after the stolen part and the flat CCS). anv takes
+# its heap from the same figure.
+A770_LOCAL = 17_079_205_888
+
+
 class TestOnTheArc(unittest.TestCase):
 
-    def test_the_driver_s_memory_wins(self):
-        self.assertEqual(_arc_memory(16 * GiB), 16 * GiB)
+    def test_without_vulkan_the_driver_still_says_it(self):
+        self.assertIsNone(_arc_memory(without_vulkan=True))
+        self.assertEqual(_arc_memory(A770_LOCAL, without_vulkan=True), A770_LOCAL)
+
+    def test_with_both_they_agree(self):
+        self.assertEqual(_arc_memory(A770_LOCAL), A770_LOCAL)
 
     def test_without_it_vulkan_s_as_before(self):
         # A dump from before the query was asked: Vulkan's heap.
-        self.assertEqual(_arc_memory(), 17_079_205_888)
+        self.assertEqual(_arc_memory(), A770_LOCAL)
 
 
 if __name__ == "__main__":

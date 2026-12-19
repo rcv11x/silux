@@ -436,7 +436,11 @@ class DrmGpus(Provider):
 
     @staticmethod
     def _ask_xe(gpu: dict, device: pathlib.Path) -> None:
-        """A dedicated card's memory, as xe manages it (`xe.query`)."""
+        """A dedicated card's memory, as xe manages it (`xe.query`).
+
+        Asked only with the card awake (`collect` leaves a sleeping one
+        alone): each xe ioctl takes a runtime PM reference, and would wake it.
+        """
         node = i915.render_node(device)
         if not node:
             return
@@ -464,9 +468,9 @@ class DrmGpus(Provider):
         if info is None:
             return
         if info.local_memory_bytes:
-            # A dedicated card's memory as the driver probed it. Vulkan's
-            # heap, asked later, leaves a known total alone: an A770's
-            # read 15.9 GiB of its 16.
+            # A dedicated card's memory as the driver probed it, also where
+            # no Vulkan driver is installed. Vulkan's heap, asked later,
+            # leaves a known total alone; anv takes it from this figure.
             memory = gpu.get("memory") or GpuMemory()
             if not memory.total_bytes:
                 gpu["memory"] = dataclasses.replace(memory,
@@ -703,8 +707,8 @@ class GpuState(Provider):
         self._amd_energy: dict[pathlib.Path, tuple[int, int]] = {}
         self._amd_check: dict[pathlib.Path, list[float]] = {}
         self._amd_counter_agrees: dict[pathlib.Path, bool] = {}
-        # Each Intel card's last energy reading, by hwmon folder: when, and
-        # the microjoules (`_energy_power`).
+        # Each Intel card's last energy reading, by device: when, and the
+        # microjoules (`_energy_power`).
         self._energy: dict[pathlib.Path, tuple[float, int]] = {}
 
     def available(self) -> bool:
@@ -721,7 +725,8 @@ class GpuState(Provider):
             self._profiles[device] = kept
         return kept[1]
 
-    def _energy_power(self, device: pathlib.Path, reads: Optional[dict]) -> Optional[float]:
+    def _energy_power(self, device: pathlib.Path, reads: Optional[dict],
+                      cap_w: Optional[float] = None) -> Optional[float]:
         """A dedicated Intel card's power, from its energy counter.
 
         i915 and xe give a dedicated card's energy and no power: `energy1_input`,
@@ -731,23 +736,31 @@ class GpuState(Provider):
         grew between two samples over the time between them. The first
         sample has nothing to subtract, and a counter that didn't move gives
         nothing rather than 0 W: a card that is on always draws something.
+
+        A counter can jump: one reset while the card slept is taken by i915
+        for a wrap (`hwm_energy`), some 2³² units. The reading is forgotten
+        when the card sleeps (`collect`), and a figure over twice its
+        sustained limit `cap_w`, which no card draws for a whole interval,
+        is not shown.
         """
         hwmon = _hwmon(device)
         microjoules = (read_hwmon_once(reads, f"{hwmon}/energy1_input")
                        if hwmon is not None else None)
-        if hwmon is None or microjoules is None:
-            if hwmon is not None:
-                self._energy.pop(hwmon, None)
+        if microjoules is None:
+            self._energy.pop(device, None)
             return None
         now = time.monotonic()
-        before = self._energy.get(hwmon)
-        self._energy[hwmon] = (now, microjoules)
+        before = self._energy.get(device)
+        self._energy[device] = (now, microjoules)
         if before is None:
             return None
         elapsed, spent = now - before[0], microjoules - before[1]
         if elapsed <= 0 or spent <= 0:
             return None
-        return round(spent / elapsed / 1_000_000, 1)
+        watts = spent / elapsed / 1_000_000
+        if cap_w and watts > 2 * cap_w:
+            return None
+        return round(watts, 1)
 
     def wants_between_samples(self) -> bool:
         return bool(self._with_instants or self._with_clock or self._with_amd_clock
@@ -825,6 +838,7 @@ class GpuState(Provider):
                 # reading before the sleep, it gave the sleep's mean as «now».
                 self._profiles.pop(device, None)
                 self._amd_energy.pop(device, None)
+                self._energy.pop(device, None)
                 continue
             if gpu.get("suspended"):
                 # The static data was read with it asleep and half the card is missing.
@@ -843,7 +857,8 @@ class GpuState(Provider):
                 with_amd_clock.append((device, sclk))
             _sensors(gpu, device, draft.hwmon_reads, self._caps)
             if gpu.get("driver") in ("i915", "xe") and gpu.get("power_w") is None:
-                gpu["power_w"] = self._energy_power(device, draft.hwmon_reads)
+                gpu["power_w"] = self._energy_power(device, draft.hwmon_reads,
+                                                    gpu.get("power_cap_w"))
             measures = _telemetry(gpu, device, draft, index)
             if gpu.get("driver") == "amdgpu" and not gpu.get("integrated"):
                 if (path := self._amd_power(gpu, device, measures, draft)) is not None:
@@ -893,6 +908,7 @@ class GpuState(Provider):
         awake = {pathlib.Path(sysroot.path(f"{SYS_DRM}/{gpu['drm_node']}")) / "device"
                  for gpu in draft.gpus if gpu.get("drm_node") and not gpu.get("suspended")}
         self._amd_energy = {k: v for k, v in self._amd_energy.items() if k in awake}
+        self._energy = {k: v for k, v in self._energy.items() if k in current_ones}
         self._forget_gone(draft)
 
     def _forget_gone(self, draft: Draft) -> None:
@@ -1396,8 +1412,16 @@ def _is_root_port(bridge: pathlib.Path) -> bool:
     return bridge.parent.name.startswith("pci")
 
 
-def _card_switch_hops(device: pathlib.Path) -> int:
-    """How many hops at the bottom of a card's chain to leave out of its link.
+def _inner_port_link(node: pathlib.Path) -> bool:
+    """Whether a device's own link tops out at 2.5 GT/s × 1."""
+    match = _SPEED.search(read_text(f"{node}/max_link_speed") or "")
+    return (match is not None and float(match.group(1)) == 2.5
+            and read_int(f"{node}/max_link_width") == 1)
+
+
+def _card_switch_hops(device: pathlib.Path) -> Optional[int]:
+    """How many hops at the bottom of a card's chain to leave out of its link;
+    None when its link can't be known.
 
     Arc A and B carry a PCIe switch inside, and the GPU and the switch's
     inner downstream port always publish 2.5 GT/s × 1 (Intel documents it in
@@ -1407,10 +1431,15 @@ def _card_switch_hops(device: pathlib.Path) -> int:
     inner hops are left out and the rest counts as for any card, the
     slowest hop: through a chipset or a Thunderbolt enclosure, theirs.
 
-    A switch is told by where the GPU hangs, not by its ids, which no
-    `pci.ids` names: an Intel GPU whose parent is an Intel bridge that isn't
-    a root port. The integrated GPU lives at 00:02.0, under the root with no
-    bridge above; an Intel GPU straight on a root port has no switch.
+    A switch is told by where the GPU hangs and what it publishes, not by
+    its ids, which no `pci.ids` names: an Intel GPU whose own link tops out
+    at 2.5 GT/s × 1, under an Intel bridge that isn't a root port. The
+    integrated GPU lives at 00:02.0, under the root with no bridge above. An
+    Intel GPU that publishes a real link (a DG1, also in a Thunderbolt
+    enclosure) keeps it whole. One that publishes the inner port's with no
+    switch above has its switch out of sight, as when it is passed to a
+    virtual machine under an emulated root port: the 2.5 GT/s × 1 is not its
+    link, and there is no other to read.
     """
     node = device.resolve()
     if (read_text(f"{node}/vendor") or "").lower() != "0x8086":
@@ -1418,10 +1447,10 @@ def _card_switch_hops(device: pathlib.Path) -> int:
     if not (read_text(f"{node}/class") or "").startswith("0x03"):
         return 0
     parent = node.parent
-    if not is_pci_name(parent.name):
+    if not is_pci_name(parent.name) or not _inner_port_link(node):
         return 0
     if (read_text(f"{parent}/vendor") or "").lower() != "0x8086" or _is_root_port(parent):
-        return 0
+        return None
     return CARD_SWITCH_INNER_HOPS
 
 
@@ -1446,7 +1475,12 @@ def _aer(device: pathlib.Path) -> dict[str, Optional[int]]:
 def _link(device: pathlib.Path, previous: Optional[PcieLink] = None) -> PcieLink:
     # Once per call and not once per figure: resolving sysfs links up to the
     # root is the costliest part of reading a link.
-    chain = _pcie_chain(device)[_card_switch_hops(device):]
+    hops = _card_switch_hops(device)
+    if hops is None:
+        # Its errors are still its own.
+        return PcieLink(**_aer(device))
+    chain = _pcie_chain(device)[hops:]
+
     def speed(node: pathlib.Path, item_name: str) -> Optional[float]:
         raw = read_text(f"{node}/{item_name}")
         if not raw:
@@ -1788,15 +1822,17 @@ def _caps(hwmon: pathlib.Path, kept: Optional[dict], driver: Optional[str] = Non
     i915 and xe name theirs otherwise (Documentation/ABI/testing/
     sysfs-driver-intel-i915-hwmon and sysfs-driver-intel-xe-hwmon, Linux
     7.3): the sustained limit (PL1) is `power1_max` and its default
-    `power1_rated_max`, which reads 0 when the card doesn't say. xe's
-    `power1_cap` is the burst limit (PL2), not the one amdgpu means."""
+    `power1_rated_max`, which reads 0 when the card doesn't say. A
+    `power1_max` of 0 is a limit turned off («0 means disabled»), not one of
+    0 W. xe's `power1_cap` is the burst limit (PL2), not the one amdgpu
+    means."""
     now = time.monotonic()
     if kept is not None and (known := kept.get(hwmon)) and now - known[0] < CAPS_EVERY_S:
         return known[1]
     watts = lambda name: (lambda v: round(v / 1_000_000, 1) if v is not None else None)(
         read_int(f"{hwmon}/{name}"))
     if driver in ("i915", "xe"):
-        caps = {"power_cap_w": watts("power1_max"),
+        caps = {"power_cap_w": watts("power1_max") or None,
                 "power_cap_default_w": watts("power1_rated_max") or None,
                 "power_cap_min_w": None, "power_cap_max_w": None}
     else:

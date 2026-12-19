@@ -5,6 +5,9 @@ xe doesn't publish it in sysfs. Its device query does, on the render node
 `DRM_XE_DEVICE_QUERY_MEM_REGIONS`, the regions it manages, each with its
 class. `DRM_XE_MEM_REGION_CLASS_VRAM` is a dedicated card's own memory; an
 integrated GPU has none. <drm/xe_drm.h>, Linux 7.1's UAPI headers.
+
+Every xe ioctl takes a runtime PM reference (`xe_drm_ioctl`, Linux 7.3):
+asked of a sleeping card, it wakes it. Ask only an awake one.
 """
 
 from __future__ import annotations

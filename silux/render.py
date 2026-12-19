@@ -3042,6 +3042,20 @@ def vram_tip(gpu) -> Optional[str]:
                          kept=size(kept))
 
 
+def gpu_power_tip(gpu) -> str:
+    """What a dedicated Intel card's power counts, which depends on its
+    driver: i915's energy counter is the GPU package's (PCU_PACKAGE_ENERGY_
+    STATUS), xe's `energy1` the whole card's (i915_hwmon.c, xe_hwmon.c,
+    Linux 7.3). "" for the rest."""
+    if gpu.integrated or gpu.power_w is None:
+        return ""
+    if gpu.driver == "i915":
+        return _("gpu.tip.power.i915")
+    if gpu.driver == "xe":
+        return _("gpu.tip.power.xe")
+    return ""
+
+
 def gpu_power_limit_tip(gpu) -> str:
     """The current cap, and whether someone raised it above the factory one."""
     tip = _("gpu.tip.powercap")

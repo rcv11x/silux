@@ -1872,6 +1872,32 @@ class TestTheLinkOfACardWithItsOwnSwitch(BancoDrm):
                                    device="0x9bc8", **{"class": "0x030000"})
         self.assertEqual(drm._card_switch_hops(dispositivo), 0)
 
+    def test_an_arc_passed_to_a_virtual_machine_has_no_link_to_read(self):
+        # Under q35's emulated root port (1b36:000c), with its switch out of
+        # sight: VFIO passes the GPU's own 2.5 GT/s × 1 through, which is not
+        # its link.
+        self.assertEqual(self._link_of([
+            ("0000:00:1c.0", "16.0", 32, "0x1b36"),
+            ("0000:01:00.0", "2.5", 1, self.INTEL),     # the GPU
+        ]), render.DASH)
+
+    def test_an_arc_on_an_emulated_intel_root_port_neither(self):
+        # libvirt's ioh3420 is an Intel root port (8086:3420).
+        self.assertEqual(self._link_of([
+            ("0000:00:1c.0", "2.5", 1, self.INTEL),
+            ("0000:01:00.0", "2.5", 1, self.INTEL),
+        ]), render.DASH)
+
+    def test_an_intel_card_with_a_real_link_keeps_it_behind_an_enclosure(self):
+        # A DG1 has no switch: under a Thunderbolt enclosure's port it was
+        # taken for an Arc, and its link with the port left out.
+        self.assertEqual(self._link_of([
+            ("0000:00:01.0", "16.0", 16, self.INTEL),
+            ("0000:01:00.0", "16.0", 16, self.INTEL),   # the enclosure, upstream
+            ("0000:02:01.0", "8.0", 4, self.INTEL),     # the enclosure, downstream
+            ("0000:03:00.0", "16.0", 8, self.INTEL),    # the DG1
+        ], device="0x4905"), "PCIe 3.0 × 4")
+
     def test_the_dumped_a770_on_its_pages(self):
         from tests.screens import section
         graphics = section("ryzen7-5800x-arc-a770", "Gráficos")
