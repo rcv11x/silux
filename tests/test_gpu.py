@@ -1795,49 +1795,91 @@ class TestNoAplicaEnPantalla(unittest.TestCase):
         self.assertNotIn(_("gpu.na.novram"), seccion.memory_pie.text())
 
 
-class TestElEnlaceDeUnaArc(BancoDrm):
-    """Una Arc no dice «PCIe 1.0 × 1».
+class TestTheLinkOfACardWithItsOwnSwitch(BancoDrm):
+    """An Arc's link is its switch's upstream port's, never «PCIe 1.0 × 1».
 
-    La GPU y el puerto interno de bajada de su conmutador publican 2.5 GT/s
-    × 1 en todas las Arc A y B (Intel, artículo 000094587; en el foro de
-    openSUSE, una A380 con `LnkCap 2.5GT/s x1` detrás de un puerto raíz a
-    8 GT/s × 16). Todos los puentes son de Intel, igual que el puerto raíz
-    de un Core: no hay forma segura de saber cuál es el de fuera.
+    The GPU and its switch's inner downstream port publish 2.5 GT/s × 1 on
+    every Arc A and B (Intel, article 000094587). An A770 behind an AMD root
+    port (ryzen7-5800x-arc-a770) read 16 GT/s × 16 at the switch's upstream
+    port, as the root port did. The two inner hops are left out, and the
+    rest counts as for any card: the slowest hop.
+
+    Each chain goes from the root port to the GPU: (address, GT/s, lanes,
+    vendor). The vendors are what tells the card's switch from the board's.
     """
 
-    def montar(self):
-        destino = self.cadena_pcie(1, [
-            ("0000:00:01.0", "16.0", 16),   # puerto raíz del procesador
-            ("0000:01:00.0", "16.0", 16),   # conmutador de la tarjeta, lado de fuera
-            ("0000:02:01.0", "2.5", 1),     # conmutador, lado de dentro
-            ("0000:03:00.0", "2.5", 1),     # la GPU
-        ])
-        _write(destino / "vendor", "0x8086")
-        _write(destino / "device", "0x56a0")
+    INTEL, AMD = "0x8086", "0x1002"
+
+    def _link_of(self, chain, gpu_vendor=INTEL, device="0x56a0"):
+        destino = self.cadena_pcie(1, [(a, s, w) for a, s, w, _v in chain])
+        ruta = self.root / "pci0000:00"
+        for direccion, _s, _w, vendor in chain:
+            ruta = ruta / direccion
+            _write(ruta / "vendor", vendor)
+        _write(destino / "vendor", gpu_vendor)
+        _write(destino / "device", device)
         _write(destino / "class", "0x030000")
         (self.root / "card1" / "device").symlink_to(destino)
-        (self.root / "i915").mkdir()
-        (destino / "driver").symlink_to(self.root / "i915")
+        driver = "i915" if gpu_vendor == self.INTEL else "amdgpu"
+        (self.root / driver).mkdir()
+        (destino / "driver").symlink_to(self.root / driver)
+        return render.pcie_link(self.recolectar().freeze().gpus[0].link)
 
-    def test_sin_enlace_antes_que_uno_falso(self):
-        self.montar()
-        gpu = self.recolectar().freeze().gpus[0]
-        self.assertNotIn("1.0", render.pcie_link(gpu.link))
-        self.assertEqual(render.pcie_link(gpu.link), render.DASH)
+    def test_an_arc_on_an_intel_processor_s_root_port(self):
+        self.assertEqual(self._link_of([
+            ("0000:00:01.0", "16.0", 16, self.INTEL),   # the processor's root port
+            ("0000:01:00.0", "16.0", 16, self.INTEL),   # the card's switch, upstream
+            ("0000:02:01.0", "2.5", 1, self.INTEL),     # the card's switch, downstream
+            ("0000:03:00.0", "2.5", 1, self.INTEL),     # the GPU
+        ]), "PCIe 4.0 × 16")
 
-    def test_la_pagina_lo_esconde_y_lo_dice(self):
-        from silux.ui.pages.graphics import no_aplica
-        self.montar()
-        gpu = self.recolectar().freeze().gpus[0]
-        self.assertIs(gpu.integrated, False)
-        ocultos, pies = no_aplica(gpu)
-        self.assertIn("gpu.clock.link", ocultos["clocks"])
-        self.assertIn(_("gpu.na.arc.link"), pies["clocks"])
+    def test_an_arc_on_an_amd_chipset_s_slot(self):
+        self.assertEqual(self._link_of([
+            ("0000:00:01.2", "16.0", 4, self.AMD),      # root port to the chipset
+            ("0000:01:00.0", "16.0", 4, self.AMD),      # the chipset's upstream port
+            ("0000:02:08.0", "16.0", 4, self.AMD),      # the chipset's slot
+            ("0000:03:00.0", "16.0", 4, self.INTEL),    # the card's switch, upstream
+            ("0000:04:01.0", "2.5", 1, self.INTEL),
+            ("0000:05:00.0", "2.5", 1, self.INTEL),
+        ]), "PCIe 4.0 × 4")
 
-    def test_la_integrada_no_cambia(self):
+    def test_an_arc_in_a_thunderbolt_enclosure(self):
+        self.assertEqual(self._link_of([
+            ("0000:00:07.0", "8.0", 4, self.INTEL),     # Thunderbolt's root port
+            ("0000:01:00.0", "8.0", 4, self.INTEL),     # the enclosure's controller
+            ("0000:02:01.0", "8.0", 4, self.INTEL),
+            ("0000:03:00.0", "8.0", 16, self.INTEL),    # the card's switch, upstream
+            ("0000:04:01.0", "2.5", 1, self.INTEL),
+            ("0000:05:00.0", "2.5", 1, self.INTEL),
+        ]), "PCIe 3.0 × 4")
+
+    def test_an_intel_gpu_straight_on_a_root_port_keeps_its_own_link(self):
+        self.assertEqual(self._link_of([
+            ("0000:00:01.0", "8.0", 8, self.INTEL),
+            ("0000:01:00.0", "8.0", 8, self.INTEL),     # the GPU, no switch
+        ]), "PCIe 3.0 × 8")
+
+    def test_a_radeon_with_its_switch_as_before(self):
+        self.assertEqual(self._link_of([
+            ("0000:00:01.1", "16.0", 16, self.AMD),
+            ("0000:01:00.0", "32.0", 16, self.AMD),     # its switch reads 32 inside
+            ("0000:02:00.0", "32.0", 16, self.AMD),
+            ("0000:03:00.0", "32.0", 16, self.AMD),
+        ], gpu_vendor=self.AMD, device="0x7550"), "PCIe 4.0 × 16")
+
+    def test_the_integrated_gpu_has_no_switch(self):
         dispositivo = self.tarjeta(0, ranura="0000:00:02.0", vendor="0x8086",
                                    device="0x9bc8", **{"class": "0x030000"})
-        self.assertFalse(drm._arc_behind_its_switch(dispositivo))
+        self.assertEqual(drm._card_switch_hops(dispositivo), 0)
+
+    def test_the_dumped_a770_on_its_pages(self):
+        from tests.screens import section
+        graphics = section("ryzen7-5800x-arc-a770", "Gráficos")
+        self.assertIn("PCIe 4.0 × 16", graphics)
+        board = section("ryzen7-5800x-arc-a770", "Placa base")
+        arc = next(line for line in board.splitlines() if "| Arc A770 |" in line)
+        self.assertIn("PCIe 4.0 × 16", arc)
+        self.assertNotIn(_("board.pci.onboard"), arc)
 
 
 class TestLasArc(BancoDrm):

@@ -13,7 +13,7 @@ AMD Ryzen 7 5800X
 ### Gráfica
 
 Arc A770
-512 unidades de ejecución
+PCIe 4.0 × 16 · 512 unidades de ejecución
 53.0 °C 44 W
 
 ### Memoria
@@ -202,7 +202,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 | TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
 |---|---|---|---|---|
-| Gráfica | Arc A770 | en la placa |  | i915 |
+| Gráfica | Arc A770 | PCIe 4.0 × 16 | PCIe 4.0 × 16 | i915 |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
 | Wi-Fi | Intel Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak] | PCIe 2.0 × 1 | PCIe 2.0 × 1 | iwlwifi |
 | SATA | FCH SATA Controller [AHCI mode] | en la placa |  | ahci |
@@ -295,7 +295,7 @@ El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesado
 
 ### Arc A770
 
-Intel · DG2
+Intel · DG2 · PCIe 4.0 × 16
 i915 · Mesa 26.3.2 · 15.9 GiB · 512 EU · principal
 - Uso: —
 - Frecuencia: en reposo
@@ -340,8 +340,10 @@ i915 no da más datos de su memoria.
 - Máxima (silicio): 2.40 GHz
 - Eficiente: 600 MHz
 - Mínima (silicio): 300 MHz
+- Enlace: PCIe 4.0 × 16
+- Enlace (máximo): PCIe 4.0 × 16
 
-El enlace PCIe de una Arc no se enseña: su conmutador interno publica 2.5 GT/s × 1 por dentro, y el lado que habla con la placa no se puede distinguir con seguridad. i915 no da más relojes.
+i915 no da más relojes.
 
 #### Consumo y temperaturas
 
