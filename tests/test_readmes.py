@@ -42,6 +42,14 @@ def english_target(target: str) -> str:
     return target
 
 
+def comparable(target: str, spanish: bool) -> str:
+    """A link as the comparison sees it. An anchor is a heading's text in its
+    own language («#on-a-server», «#en-un-servidor»), so only whether the link
+    has one is compared."""
+    path, anchor, _heading = target.partition("#")
+    return (english_target(path) if spanish else path) + anchor
+
+
 def sections(text: str, spanish: bool = False) -> list[tuple[int, list[str]]]:
     """(heading level, link targets) per section; the part above the first
     heading is level 0. Code blocks are left out: their comments are prose,
@@ -52,7 +60,7 @@ def sections(text: str, spanish: bool = False) -> list[tuple[int, list[str]]]:
         if heading := re.match(r"(#+)\s", line):
             found.append((len(heading.group(1)), []))
         targets = [a or b for a, b in TARGET.findall(line)]
-        found[-1][1].extend(english_target(t) if spanish else t for t in targets)
+        found[-1][1].extend(comparable(t, spanish) for t in targets)
     return found
 
 
@@ -113,6 +121,52 @@ class TestTheEnglishReadmeSaysWhatIsInSpanish(unittest.TestCase):
         self.assertNotIn("(CHANGELOG.md)", read("README.md"))
 
 
+def heading_anchor(heading: str) -> str:
+    """The anchor GitHub gives a heading: lowercase, without punctuation, and
+    with a hyphen for each space."""
+    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+
+
+def anchors(text: str) -> set[str]:
+    text = re.sub(r"^```.*?^```", "", text, flags=re.S | re.M)
+    return {heading_anchor(m) for m in re.findall(r"^#+\s+(.*)$", text, flags=re.M)}
+
+
+def broken_anchors(document: str, text: str) -> list[str]:
+    """The links of `document` to a section of a document of this repository
+    whose heading isn't there."""
+    broken = []
+    for a, b in TARGET.findall(re.sub(r"^```.*?^```", "", text, flags=re.S | re.M)):
+        path, _, anchor = (a or b).partition("#")
+        if not anchor or "://" in path:
+            continue
+        target = (ROOT / document).parent / path if path else ROOT / document
+        if anchor not in anchors(target.read_text(encoding="utf-8")):
+            broken.append(a or b)
+    return broken
+
+
+class TestTheAnchorsLeadSomewhere(unittest.TestCase):
+    """The comparison above leaves out each anchor's text, which changes with
+    the language. Each one is checked here against its document's headings."""
+
+    def test_each_anchor_names_a_heading(self):
+        for document in (path for pair in PAIRS for path in pair):
+            with self.subTest(document=document):
+                self.assertEqual(broken_anchors(document, read(document)), [])
+
+    def test_a_heading_gets_githubs_anchor(self):
+        self.assertEqual(heading_anchor("En un servidor"), "en-un-servidor")
+        self.assertEqual(heading_anchor("Que el tabulador complete las opciones"),
+                         "que-el-tabulador-complete-las-opciones")
+        self.assertEqual(heading_anchor("Lo que necesita permisos de administrador"),
+                         "lo-que-necesita-permisos-de-administrador")
+
+    def test_a_wrong_anchor_is_noticed(self):
+        text = read("README.md").replace("#on-a-server", "#on-the-server")
+        self.assertEqual(broken_anchors("README.md", text), ["docs/usage.md#on-the-server"])
+
+
 class TestTheComparisonNoticesADifference(unittest.TestCase):
     """The check above, against the two kinds of drift it is there for."""
 
@@ -133,6 +187,13 @@ class TestTheComparisonNoticesADifference(unittest.TestCase):
         self.assertEqual(sections(read("README.md")), sections(text, True))
         text = read("README.es.md").replace("capturas/es/cpu.webp", "capturas/es/placa.webp")
         self.assertNotEqual(sections(read("README.md")), sections(text, True))
+
+    def test_an_anchor_counts_by_being_there(self):
+        english = "switcher\n## Download\n[on a server](docs/usage.md#on-a-server)"
+        spanish = "switcher\n## Descargar\n[en un servidor](docs/uso.md#en-un-servidor)"
+        self.assertEqual(sections(english), sections(spanish, True))
+        self.assertNotEqual(sections(english), sections(spanish.replace("#en-un-servidor", ""), True))
+        self.assertNotEqual(sections(english.replace("#on-a-server", "")), sections(spanish, True))
 
     def test_a_missing_section(self):
         text = read("README.md").replace("## Roadmap", "Roadmap")
