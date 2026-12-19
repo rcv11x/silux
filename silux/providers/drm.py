@@ -1450,7 +1450,9 @@ def _card_switch_hops(device: pathlib.Path) -> Optional[int]:
 
     A switch is told by where the GPU hangs and what it publishes, not by
     its ids, which no `pci.ids` names: an Intel GPU whose own link tops out
-    at 2.5 GT/s × 1, under an Intel bridge that isn't a root port. The
+    at 2.5 GT/s × 1, under an Intel bridge that isn't a root port; or, when
+    the GPU publishes no link at all (an A770 on i915), the bridge's link
+    tops out at it. The
     integrated GPU lives at 00:02.0, under the root with no bridge above. An
     Intel GPU that publishes a real link (a DG1, also in a Thunderbolt
     enclosure) keeps it whole. One that publishes the inner port's with no
@@ -1464,7 +1466,10 @@ def _card_switch_hops(device: pathlib.Path) -> Optional[int]:
     if not (read_text(f"{node}/class") or "").startswith("0x03"):
         return 0
     parent = node.parent
-    if not is_pci_name(parent.name) or not _inner_port_link(node):
+    if not is_pci_name(parent.name):
+        return 0
+    own = read_text(f"{node}/max_link_speed") is not None
+    if not (_inner_port_link(node) if own else _inner_port_link(parent)):
         return 0
     if (read_text(f"{parent}/vendor") or "").lower() != "0x8086" or _is_root_port(parent):
         return None

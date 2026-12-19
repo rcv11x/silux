@@ -1810,8 +1810,14 @@ class TestTheLinkOfACardWithItsOwnSwitch(BancoDrm):
 
     INTEL, AMD = "0x8086", "0x1002"
 
-    def _link_of(self, chain, gpu_vendor=INTEL, device="0x56a0"):
+    def _link_of(self, chain, gpu_vendor=INTEL, device="0x56a0", gpu_link=True):
+        """`gpu_link`: False for a GPU that publishes no link files of its
+        own, as the dumped A770 on i915."""
         destino = self.cadena_pcie(1, [(a, s, w) for a, s, w, _v in chain])
+        if not gpu_link:
+            for name in ("max_link_speed", "max_link_width",
+                         "current_link_speed", "current_link_width"):
+                (destino / name).unlink(missing_ok=True)
         ruta = self.root / "pci0000:00"
         for direccion, _s, _w, vendor in chain:
             ruta = ruta / direccion
@@ -1832,6 +1838,17 @@ class TestTheLinkOfACardWithItsOwnSwitch(BancoDrm):
             ("0000:02:01.0", "2.5", 1, self.INTEL),     # the card's switch, downstream
             ("0000:03:00.0", "2.5", 1, self.INTEL),     # the GPU
         ]), "PCIe 4.0 × 16")
+
+    def test_an_arc_that_publishes_no_link_of_its_own(self):
+        # The dumped A770 on i915: only its switch's inner port says
+        # 2.5 GT/s × 1. Read on the GPU alone, it was taken for no switch,
+        # and that port's link was shown: «PCIe 1.0 × 1».
+        self.assertEqual(self._link_of([
+            ("0000:00:03.1", "16.0", 16, self.AMD),     # the AMD root port
+            ("0000:08:00.0", "16.0", 16, self.INTEL),   # the card's switch, upstream
+            ("0000:09:01.0", "2.5", 1, self.INTEL),     # the card's switch, downstream
+            ("0000:0a:00.0", "2.5", 1, self.INTEL),     # the GPU, without its files
+        ], gpu_link=False), "PCIe 4.0 × 16")
 
     def test_an_arc_on_an_amd_chipset_s_slot(self):
         self.assertEqual(self._link_of([
