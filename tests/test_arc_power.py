@@ -36,8 +36,6 @@ def _snapshots(energies, asleep=(), suspended_before=None, late_before=None, fil
     the machine suspended 8 h before that sample (its boot clock goes on,
     the monotonic one doesn't); `late_before`: that sample 5 s late;
     `files`: hwmon files written first."""
-    from unittest import mock
-
     from silux.collector import Collector
     from tests.interval import fake_clock
 
@@ -48,18 +46,16 @@ def _snapshots(energies, asleep=(), suspended_before=None, late_before=None, fil
         status.parent.mkdir(exist_ok=True)
         for name, value in (files or {}).items():
             (root / HWMON / name).write_text(f"{value}\n")
-        boot = {"s": 5000.0}
         collector = Collector()
         try:
-            with mock.patch("time.clock_gettime", lambda _clock: boot["s"] + clock()):
-                for n, microjoules in enumerate(energies):
-                    status.write_text("suspended\n" if n in asleep else "active\n")
-                    counter.write_text(f"{microjoules}\n")
-                    if n:
-                        clock.advance(collector.interval_s + (5 if n == late_before else 0))
-                        if n == suspended_before:
-                            boot["s"] += 8 * 3600
-                    shots.append(collector.snapshot())
+            for n, microjoules in enumerate(energies):
+                status.write_text("suspended\n" if n in asleep else "active\n")
+                counter.write_text(f"{microjoules}\n")
+                if n:
+                    clock.advance(collector.interval_s + (5 if n == late_before else 0))
+                    if n == suspended_before:
+                        clock.suspend(8 * 3600)
+                shots.append(collector.snapshot())
                 # The dump's own second reading is written after the first
                 # snapshot: the next value is written over it.
         finally:
@@ -137,6 +133,23 @@ class TestItsPower(unittest.TestCase):
         shots = _snapshots([start, start + SPENT_UJ, start + SPENT_UJ + 262_144_000_000,
                             start + 2 * SPENT_UJ + 262_144_000_000], files=none)
         self.assertEqual([_arc(s).power_w for s in shots[1:]], [44.5, None, 44.5])
+
+    def test_with_no_limit_a_long_real_sample_counts(self):
+        # A 10 s interval, a sample 20 s after the last, at 225 W: 4.5 kJ,
+        # over 2³² µJ, and no wrap.
+        from unittest import mock
+
+        from tests.interval import fake_clock
+
+        state = drm.GpuState()
+        device = pathlib.Path("/nonexistent/card1")
+        with fake_clock() as clock, \
+                mock.patch.object(drm, "_hwmon", return_value="/nonexistent/hwmon3"):
+            reads = {"hwmon3/energy1_input": 144_983_269_836}
+            self.assertIsNone(state._energy_power(device, reads, None, 10.0))
+            clock.advance(20)
+            reads = {"hwmon3/energy1_input": 144_983_269_836 + 225 * 20 * 1_000_000}
+            self.assertEqual(state._energy_power(device, reads, None, 10.0), 225.0)
 
     def test_its_limit_is_power1_max(self):
         arc = _arc(self.moving)

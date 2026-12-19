@@ -137,6 +137,11 @@ INTEL_ENGINES = {
 # is not given to a dedicated card even if it is Intel.
 ENERGY_PMU = ("power", "energy-gpu")
 
+# The smallest jump a reset counter taken for a wrap can make, in µJ: 2³²
+# units at the finest unit an energy status register gives, 2⁻¹⁶ J (its
+# shift is 14 on DG2: some 262 kJ there).
+SMALLEST_WRAP_UJ = 2 ** 32 * 1_000_000 // 2 ** 16
+
 # «0: 500Mhz », «1: 1150Mhz *»: the asterisk marks the clock in use. On older
 # cards this is a real DPM table with eight steps. On RDNA3 and RDNA4 it is
 # three lines (minimum, current and maximum), and the first may come with
@@ -747,7 +752,9 @@ class GpuState(Provider):
         one, which stops while suspended); and a figure over twice the card's
         limit `cap_w` (its sustained one, else its default: `power1_max` reads
         0 with PL1 turned off), which no card draws for a whole interval. With
-        neither, a jump of 2³² µJ or more in one interval, over 4 kJ.
+        neither, a jump as big as the smallest wrap, 2³² units at the finest
+        energy unit the hardware reports (2⁻¹⁶ J), some 65.5 kJ: no card
+        spends that in the 21 s an interval of 10 s may last.
         """
         hwmon = _hwmon(device)
         microjoules = (read_hwmon_once(reads, f"{hwmon}/energy1_input")
@@ -767,7 +774,7 @@ class GpuState(Provider):
         watts = spent / elapsed / 1_000_000
         if cap_w and watts > 2 * cap_w:
             return None
-        if not cap_w and spent >= 2 ** 32:
+        if not cap_w and spent >= SMALLEST_WRAP_UJ:
             return None
         return round(watts, 1)
 
