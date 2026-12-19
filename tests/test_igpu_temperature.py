@@ -15,8 +15,9 @@ import pathlib
 import re
 import shutil
 import unittest
+from unittest import mock
 
-from silux import volcado
+from silux import render, volcado
 from tests.per_dump import per_dump
 from silux.collector import Collector
 from silux.i18n import _
@@ -101,6 +102,16 @@ class TestWithoutAPackageSensor(unittest.TestCase):
 # What the screen never says: where something is read from. A device's name
 # (/dev/sda2) and the card's DRM node (card1) are data, as its PCI slot.
 TECNICO = re.compile(r"/sys/|/proc/|\bhwmon\b|\bsysfs\b|\bdebugfs\b", re.IGNORECASE)
+# The folder the suite runs from, which Settings shows as the development
+# version's: its name is whatever the runner chose («silux-sysfs»), not
+# Silux's text.
+CHECKOUT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def without_checkout(texto: str) -> str:
+    for ruta in (str(CHECKOUT), render.home_path(CHECKOUT)):
+        texto = texto.replace(ruta, "…")
+    return texto
 
 
 class TestNoPathsOnScreen(unittest.TestCase):
@@ -120,10 +131,23 @@ class TestNoPathsOnScreen(unittest.TestCase):
                     if texto in kernels:
                         continue
                     with self.subTest(equipo=carpeta.name, pagina=clave):
-                        self.assertIsNone(TECNICO.search(texto), texto)
+                        self.assertIsNone(TECNICO.search(without_checkout(texto)), texto)
 
 
 per_dump(TestNoPathsOnScreen, "every_page_of_every_dump", TestNoPathsOnScreen._every_page)
+
+
+class TestTheCheckoutIsLeftOut(unittest.TestCase):
+    """A suite run from a folder named «silux-sysfs» failed on every dump's
+    Settings, which shows that folder as the development version's."""
+
+    def test_its_folder_is_left_out_and_nothing_else(self):
+        carpeta = pathlib.Path("/home/ana/silux-sysfs")
+        texto = _("settings.shortcut.dev").format(ruta=carpeta)
+        self.assertIsNotNone(TECNICO.search(texto))
+        with mock.patch(f"{__name__}.CHECKOUT", carpeta):
+            self.assertIsNone(TECNICO.search(without_checkout(texto)))
+            self.assertIsNotNone(TECNICO.search(without_checkout(f"{texto} sysfs")))
 
 
 class TestTheSharedTemperatureFits(unittest.TestCase):
