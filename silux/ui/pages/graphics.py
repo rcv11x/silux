@@ -73,7 +73,8 @@ INVENTORY_FIELDS = (
 # OverDrive, folded under its clocks.
 EXPERT_FIELDS = ("gpu.expert.sclk", "gpu.expert.mclk", "gpu.expert.fclk", "gpu.expert.socclk",
                  "gpu.expert.dcefclk", "gpu.expert.vclk", "gpu.expert.dclk",
-                 "gpu.expert.profile", "gpu.expert.overdrive", "gpu.expert.odset")
+                 "gpu.expert.profile", "gpu.expert.overdrive", "gpu.expert.odset",
+                 "gpu.expert.powerfrom", "gpu.expert.counter")
 
 # Rows only some drivers have a source for: hidden where there's none, and
 # named only where the driver could give them.
@@ -1094,7 +1095,8 @@ class GpuSection(QWidget):
         self.sensors_outside.setVisible(bool(fuera))
 
     def _apply_expert(self, gpu: Gpu) -> None:
-        """The DPM tables, power profile and OverDrive, where amdgpu has them."""
+        """The DPM tables, power profile and OverDrive, where amdgpu has them,
+        and where a dedicated Radeon's power comes from."""
         clocks = gpu.clocks
         tables = {"gpu.expert.sclk": clocks.core_levels, "gpu.expert.mclk": clocks.memory_levels}
         tables.update({f"gpu.expert.{name}": levels for name, levels in clocks.other_levels})
@@ -1109,7 +1111,13 @@ class GpuSection(QWidget):
         if clocks.overdrive and (settings := render.overdrive_settings(
                 clocks, gpu.memory_clock_scale)):
             values["gpu.expert.odset"] = settings
-        tips = {"gpu.expert.odset": _("gpu.tip.odset")}
+        if origin := render.gpu_power_origin(gpu):
+            values["gpu.expert.powerfrom"] = origin
+        if counter := render.gpu_energy_counter(gpu):
+            values["gpu.expert.counter"] = counter
+        tips = {"gpu.expert.odset": _("gpu.tip.odset"),
+                "gpu.expert.powerfrom": render.gpu_power_origin_tip(gpu),
+                "gpu.expert.counter": _("gpu.tip.counter")}
         for key in EXPERT_FIELDS:
             if key in values:
                 self.expert.set(_(key), values[key], tooltip=tips.get(key))

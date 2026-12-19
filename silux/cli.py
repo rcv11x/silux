@@ -266,6 +266,15 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
             power_text = _("cli.dump.of").format(value=power_text,
                                                  max=render.watts(gpu.power_cap_w))
         lines.append(_row(style, _("gpu.tile.power"), power_text))
+        # A dedicated Radeon: where the figure comes from. Read once, as
+        # here, it is a single reading, and that's said to be no fault; the
+        # counter's check only once it has a verdict, which one sample never has.
+        origin = (_("cli.dump.power.one") if gpu.power_origin == "one"
+                  else render.gpu_power_origin(gpu))
+        counter = (_("cli.dump.power.counter").format(state=render.gpu_energy_counter(gpu))
+                   if gpu.energy_counter not in (None, "checking") else None)
+        if origin or counter:
+            lines.append(_row(style, "", style.dim(" · ".join(p for p in (origin, counter) if p))))
         lines.append(_row(style, _("gpu.sensor.fan"), f"{render.rpm(gpu.fan_rpm)}"
                           + (f"  ({render.percent(gpu.fan_percent)})"
                              if gpu.fan_percent is not None else "")))

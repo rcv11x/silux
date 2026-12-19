@@ -335,6 +335,8 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Perfil de energía: por defecto (BOOTUP_DEFAULT)
 - OverDrive: activado: el driver deja cambiar relojes y voltajes
 - Valores de OverDrive: memoria 194–2518 MHz
+- Origen del consumo: lectura suelta
+- Contador de energía: la tarjeta lo deja vacío
 
 ▸ marca el escalón en uso.
 

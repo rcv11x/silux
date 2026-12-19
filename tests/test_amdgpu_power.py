@@ -140,14 +140,15 @@ def _first(card, _collector):
     card.write(card.cap * 1.25)
 
 
-def _run(dump, plan, prepare=None, others=False, sensors=False):
+def _run(dump, plan, prepare=None, others=False, sensors=False, snapshots=False):
     """Each sample's power of the dump's first dedicated Radeon with a 1.x
     table, with `plan` applied before each; with `others`, every other
-    card's too; with `sensors`, its hwmon power sensor's."""
+    card's too; with `sensors`, its hwmon power sensor's; with `snapshots`,
+    each sample's snapshot instead."""
     from silux.collector import Collector
     from tests.interval import fake_clock, next_snapshot
 
-    powers, rest, tree = [], [], []
+    powers, rest, tree, shots = [], [], [], []
     with _herramienta().mounted(EQUIPOS / dump) as root, fake_clock() as clock:
         device = _dedicated(root)[0]
         card = Card(device)
@@ -158,6 +159,7 @@ def _run(dump, plan, prepare=None, others=False, sensors=False):
             for n, step in enumerate(plan):
                 step(card, collector)
                 shot = collector.snapshot() if n == 0 else next_snapshot(collector, clock)
+                shots.append(shot)
                 gpu = next(g for g in shot.gpus if g.pci_slot == device.name)
                 powers.append(None if gpu.suspended else gpu.power_w)
                 rest.append([(g.name, g.integrated, g.power_w) for g in shot.gpus
@@ -166,6 +168,8 @@ def _run(dump, plan, prepare=None, others=False, sensors=False):
                              if s.chip == "amdgpu" and s.key.endswith("/power1")])
         finally:
             collector.close()
+    if snapshots:
+        return shots
     if sensors:
         return powers, tree
     return (powers, rest) if others else powers
@@ -497,6 +501,106 @@ class TestItsBar(unittest.TestCase):
     def test_under_it_as_before(self):
         percent, _figure, tips = self._bar(170.0)
         self.assertEqual((percent, tips), ("50 %", {""}))
+
+
+class TestWhereItComesFrom(unittest.TestCase):
+    """«For experts» says where a dedicated Radeon's power comes from and how
+    its energy counter checked, with the why in the tooltip; the terminal
+    says it under the power, a single reading being no fault there."""
+
+    @staticmethod
+    def _radeon(shot):
+        return next(g for g in shot.gpus if g.power_origin is not None)
+
+    @staticmethod
+    def _expert(shot):
+        """Its page's rows: where from, its tooltip, and the counter's."""
+        from silux.ui.pages.graphics import GpuSection
+        from tests import pantalla
+
+        with pantalla.Ventana(shot) as window:
+            window.select_section("Gráficos")
+            for section in window.stack.currentWidget().findChildren(GpuSection):
+                rows = section.expert._values
+                origin = rows[_("gpu.expert.powerfrom")]
+                if origin.isHidden():
+                    continue
+                counter = rows[_("gpu.expert.counter")]
+                # The cell's tooltip has its whole text first.
+                tip = origin.toolTip().removeprefix(origin.full_text() + "\n\n")
+                return (origin.full_text(), tip,
+                        None if counter.isHidden() else counter.full_text())
+        return None
+
+    @staticmethod
+    def _terminal(shot):
+        from silux import cli
+
+        return cli.dump(shot, cli.Style(enabled=False), ["graphics"])
+
+    def test_a_counting_card_step_by_step(self):
+        shots = _run(RX_9070_XT, [_first] + [_work()] * 31, snapshots=True)
+        seen = [(g.power_origin, g.energy_counter) for g in map(self._radeon, shots)]
+        self.assertEqual(seen[0], ("one", "checking"))
+        self.assertEqual(set(seen[1:30]), {("mean", "checking")})
+        self.assertEqual(seen[-1], ("counter", "agrees"))
+        self.assertEqual(self._expert(shots[0]), (
+            _("gpu.expert.powerfrom.one"), _("gpu.tip.powerfrom.one"),
+            _("gpu.expert.counter.checking")))
+        self.assertEqual(self._expert(shots[1]), (
+            _("gpu.expert.powerfrom.mean"), _("gpu.tip.powerfrom.mean"),
+            _("gpu.expert.counter.checking")))
+        self.assertEqual(self._expert(shots[-1]), (
+            _("gpu.expert.powerfrom.counter"), _("gpu.tip.powerfrom.counter"),
+            _("gpu.expert.counter.agrees")))
+        # The terminal: one reading said to be usual, the check left out
+        # until it has a verdict, as in `--watch`.
+        first, last = self._terminal(shots[0]), self._terminal(shots[-1])
+        self.assertIn(_("cli.dump.power.one"), first)
+        self.assertNotIn(_("gpu.expert.counter.checking"), first)
+        self.assertIn(_("gpu.expert.powerfrom.counter") + " · " + _("cli.dump.power.counter")
+                      .format(state=_("gpu.expert.counter.agrees")), last)
+
+    def test_a_counter_that_never_agrees(self):
+        # The RX 6600's counter, at 0 in its dump.
+        shots = _run("i5-8600k", [_first] + [_work()] * 100, snapshots=True)
+        last = self._radeon(shots[-1])
+        self.assertEqual((last.power_origin, last.energy_counter), ("mean", "disagrees"))
+        self.assertEqual(self._expert(shots[-1])[::2], (
+            _("gpu.expert.powerfrom.mean"), _("gpu.expert.counter.disagrees")))
+
+    def test_a_counter_left_empty(self):
+        # The RX 9060 XT's, the filler in its dump.
+        shots = _run("ryzen5-9600x", [_first] + [_work()] * 2, snapshots=True)
+        self.assertEqual([(g.power_origin, g.energy_counter) for g in map(self._radeon, shots)],
+                         [("one", "absent"), ("mean", "absent"), ("mean", "absent")])
+        self.assertEqual(self._expert(shots[-1])[2], _("gpu.expert.counter.absent"))
+        self.assertIn(_("cli.dump.power.counter").format(state=_("gpu.expert.counter.absent")),
+                      self._terminal(shots[0]))
+
+    def test_polaris_read_once_a_sample(self):
+        from tests.test_equipos import shared_snapshot
+
+        shot = shared_snapshot(EQUIPOS / "ryzen7-5700x-rx580")
+        radeon = self._radeon(shot)
+        self.assertEqual((radeon.power_origin, radeon.energy_counter), ("per_sample", None))
+        # «Single reading», as the first sample says, and why in its tooltip;
+        # nothing of a counter it has no table for.
+        self.assertEqual(self._expert(shot), (
+            _("gpu.expert.powerfrom.one"), _("gpu.tip.powerfrom.per_sample"), None))
+        terminal = self._terminal(shot)
+        self.assertIn(_("gpu.expert.powerfrom.one"), terminal)
+        self.assertNotIn(_("cli.dump.power.one"), terminal)
+
+    def test_other_cards_say_nothing(self):
+        # An NVIDIA, an Intel, and APUs beside a Radeon.
+        from tests.test_equipos import shared_snapshot
+
+        for dump in ("i7-6700k", "core-ultra5-245k", "ryzen7-8700g", "ryzen5-5600g-rx5500xt"):
+            with self.subTest(dump=dump):
+                for gpu in shared_snapshot(EQUIPOS / dump).gpus:
+                    if gpu.vendor != "AMD" or gpu.integrated:
+                        self.assertEqual((gpu.power_origin, gpu.energy_counter), (None, None))
 
 
 class TestTheTerminalWatches(unittest.TestCase):

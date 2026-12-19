@@ -2892,6 +2892,28 @@ def gpu_power_estimate(gpu) -> str:
         window=seconds(gpu.power_estimate_window_s))))
 
 
+def gpu_power_origin(gpu) -> Optional[str]:
+    """«media entre muestras»: where a dedicated Radeon's power comes from.
+    A card read once a sample says the same as a single reading; its tooltip
+    (`gpu_power_origin_tip`) says why."""
+    if gpu.power_origin is None:
+        return None
+    shown = "one" if gpu.power_origin == "per_sample" else gpu.power_origin
+    return _(f"gpu.expert.powerfrom.{shown}")
+
+
+def gpu_power_origin_tip(gpu) -> str:
+    return _(f"gpu.tip.powerfrom.{gpu.power_origin}") if gpu.power_origin else ""
+
+
+def gpu_energy_counter(gpu) -> Optional[str]:
+    """«coincide con la media»: how a dedicated Radeon's energy counter
+    checked against the mean of its readings."""
+    if gpu.energy_counter is None:
+        return None
+    return _(f"gpu.expert.counter.{gpu.energy_counter}")
+
+
 def gpu_factory_power_limit(gpu) -> str:
     """«340 W · de fábrica 330 W»: the cap in force and the factory one.
     The range the driver accepts goes in the tooltip: in the row it was cut."""

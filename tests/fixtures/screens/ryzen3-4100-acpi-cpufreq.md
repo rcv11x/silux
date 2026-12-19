@@ -321,6 +321,7 @@ En esta tarjeta, amdgpu no publica el reloj del SoC.
 - Escalones de la memoria: ▸300 · 625 · 1500 MHz
 - Perfil de energía: 3D a pantalla completa (3D_FULL_SCREEN)
 - OverDrive: desactivado
+- Origen del consumo: lectura suelta
 
 ▸ marca el escalón en uso. Con OverDrive desactivado, el driver no deja cambiar relojes ni voltajes. Se activa con el bit 14 (0x4000) del parámetro del kernel amdgpu.ppfeaturemask, como explica LACT.
 

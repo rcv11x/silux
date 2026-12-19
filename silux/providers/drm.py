@@ -915,6 +915,16 @@ class GpuState(Provider):
         taken = bool(agrees and counted is not None)
         figure = counted[0] if taken else mean
         gpu["power_w"] = round(figure, 1) if figure is not None else None
+        averaged = measures is not None and path is not None
+        if figure is not None:
+            gpu["power_origin"] = ("counter" if taken else "mean" if len(readings) > 1
+                                   else "one" if averaged else "per_sample")
+        if measures is not None and cap:
+            # Without a limit it isn't checked, and nothing is said of it.
+            gpu["energy_counter"] = (
+                "absent" if measures.energy_accumulator is None
+                or measures.clock_counter_ns is None
+                else {True: "agrees", False: "disagrees", None: "checking"}[agrees])
         # Only what isn't the file's own reading, and as it is: one reading
         # left as read, to the milliwatt Polaris gives it.
         if path is not None and figure is not None and (taken or len(readings) > 1):

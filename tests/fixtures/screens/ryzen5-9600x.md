@@ -372,6 +372,8 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Pantalla (DCEFCLK): 147 · ▸236 · 1800 MHz
 - Perfil de energía: 3D a pantalla completa (3D_FULL_SCREEN)
 - OverDrive: desactivado
+- Origen del consumo: lectura suelta
+- Contador de energía: la tarjeta lo deja vacío
 
 ▸ marca el escalón en uso. Con OverDrive desactivado, el driver no deja cambiar relojes ni voltajes. Se activa con el bit 14 (0x4000) del parámetro del kernel amdgpu.ppfeaturemask, como explica LACT.
 

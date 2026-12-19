@@ -1878,6 +1878,14 @@ class Gpu:
     # Which of NVML's ways gave `power_w` (docs/nvml.md). Not «AC or battery»,
     # which is what NVML calls its power source.
     power_source: Optional[str] = None
+    # Where a dedicated Radeon's `power_w` comes from (`GpuState._amd_power`):
+    # "counter", gpu_metrics' energy counter; "mean", hwmon's readings over
+    # the interval; "one", a single reading of a card read between samples
+    # (the first sample, or just woken); "per_sample", a card read once a
+    # sample. And its energy counter's check: "agrees", "disagrees",
+    # "checking", or "absent" when the card leaves it empty.
+    power_origin: Optional[str] = None
+    energy_counter: Optional[str] = None
     # False where the driver says the card has no power sensor; None where it
     # isn't known.
     power_sensor: Optional[bool] = None

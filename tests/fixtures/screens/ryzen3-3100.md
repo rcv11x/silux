@@ -363,6 +363,7 @@ En esta tarjeta, amdgpu no publica el reloj del SoC.
 - Perfil de energía: 3D a pantalla completa (3D_FULL_SCREEN)
 - OverDrive: activado: el driver deja cambiar relojes y voltajes
 - Valores de OverDrive: núcleo 300–1256 MHz · memoria 300–1750 MHz
+- Origen del consumo: lectura suelta
 
 ▸ marca el escalón en uso.
 
