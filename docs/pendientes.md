@@ -431,6 +431,15 @@ lo necesita.
   una nota. Para enseñarla, hace falta la tabla del firmware de esas
   generaciones, o una tarjeta con la que comparar contra lo que mide la
   placa.
+* `providers/drm.py` · baja · casos de una Arc sin test, de la revisión de
+  diciembre: que se poden las lecturas de energía de una tarjeta que
+  desaparece (se hace, no se ve fallar); una Arc pasada a una máquina
+  virtual en el bus raíz (`pcie.0` de q35 como RCiEP, o i440fx), donde QEMU
+  pone a cero el `LNKCAP` o quita la capacidad: debería dar ningún enlace;
+  una VF de SR-IOV de una Arc Pro, Flex o Battlemage Pro en el anfitrión,
+  que si publica «Unknown» dejaría a la vista el puerto interno a
+  2.5 GT/s × 1 («PCIe 1.0 × 1»); y el enlace leído con la tarjeta dormida
+  en kernels viejos, que leen `LNKCAP2` en D3cold. Sin volcado de ninguno.
 * `providers/sysfs_cpu.py` · baja · los LP-E por sus cachés (los E que no
   comparten L3 con los P) solo están probados con un Arrow Lake-U
   (`core-ultra5-225u`); faltan un Meteor Lake, un Arrow Lake-H con
