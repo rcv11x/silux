@@ -13,7 +13,7 @@ versions in Spanish.
 - Graphics, on a Radeon: "For experts" says where the power figure comes from (the card's energy counter, the mean between samples or a single reading) and whether the counter matches the mean. It's also in the report, the JSON and the terminal
 - Graphics, on a dedicated Intel card (Arc): its video memory shows even without the Vulkan driver installed, since it's asked of the kernel driver
 - Graphics: Vulkan and OpenGL say which driver answers on Intel cards too, by the name the driver gives itself
-- Notices: each one says what's happening in one short line, with its button beside it. The why, the command to copy and "Not now" are under "More information". On Memory and Storage, what permissions would bring no longer takes half the page
+- Notices: each one says what's happening in one short line, with its button beside it. The why, the command to copy and "Not now" are under "More information". On Memory and Storage, what permissions would bring no longer takes half the page. On wide screens, the content stays next to the sidebar, up to about 1600 px, instead of stretching from edge to edge
 
 ### 🐛 Fixed
 

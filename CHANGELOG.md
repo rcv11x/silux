@@ -21,7 +21,7 @@ que hace falta.
 - Gráficos, en una Radeon: «Para expertos» dice de dónde sale el consumo (el contador de energía de la tarjeta, la media entre muestras o una lectura suelta) y si el contador coincide con la media. También sale en el informe, en el JSON y en la terminal
 - Gráficos, en una Intel dedicada (Arc): la memoria de vídeo sale aunque no tengas instalado el driver de Vulkan, porque se le pregunta al driver del kernel
 - Gráficos: Vulkan y OpenGL dicen qué driver responde también en las Intel, con el nombre que se da el propio driver
-- Avisos: cada uno dice en una línea corta qué pasa, con su botón al lado. El porqué, la orden para copiar y «Ahora no» están en «Más información». En Memoria y Almacenamiento, lo que piden los permisos ya no ocupa media página
+- Avisos: cada uno dice en una línea corta qué pasa, con su botón al lado. El porqué, la orden para copiar y «Ahora no» están en «Más información». En Memoria y Almacenamiento, lo que piden los permisos ya no ocupa media página. En pantallas anchas, el contenido se queda junto a la barra lateral, hasta unos 1600 px, en vez de estirarse de lado a lado
 
 ### 🐛 Arreglos
 
