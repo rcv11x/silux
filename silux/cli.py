@@ -242,12 +242,14 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         for engine in gpu.engines:
             # The per-engine detail is what tells «the card can't give more»
             # from «only the video decoder is busy».
-            detail_text = " · ".join(p for p in (
-                _(engine.kind) if engine.kind else None,
-                ", ".join(engine.capabilities) or None) if p)
+            kind = _(engine.kind) if engine.kind else ""
             lines.append(_row(style, f"  {engine.name}",
                               f"{render.percent(engine.busy_percent)}"
-                              + (f"  {style.dim(detail_text)}" if detail_text else "")))
+                              + (f"  {style.dim(kind)}" if kind else "")))
+        # The kernel's flags on its engines, apart as in the window: beside
+        # each engine, «hevc, sfc» read as the card's codecs.
+        if flags := render.engine_flags(gpu.engines):
+            lines.append(_row(style, _("gpu.expert.engineflags"), style.dim(flags)))
         if gpu.codecs:
             lines.append(_row(style, _("cli.dump.codecs"), ""))
             for codec in gpu.codecs:

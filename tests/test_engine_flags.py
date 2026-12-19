@@ -35,6 +35,19 @@ class TestTheFlags(unittest.TestCase):
         self.assertIn(f"- {_('gpu.expert.engineflags')}: vcs0, vcs1: hevc, sfc · vecs0, vecs1: sfc",
                       page)
 
+    def test_in_the_terminal_apart_too(self):
+        from silux import cli
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        text = cli.dump(shared_snapshot(EQUIPOS / ARC), cli.Style(enabled=False))
+        engines = [line for line in text.splitlines() if line.lstrip().startswith("vcs")]
+        self.assertTrue(engines)
+        for line in engines:
+            with self.subTest(line=line.strip()):
+                self.assertNotIn("hevc", line)
+        flags = next(line for line in text.splitlines() if _("gpu.expert.engineflags") in line)
+        self.assertIn("vcs0, vcs1: hevc, sfc · vecs0, vecs1: sfc", flags)
+
 
 if __name__ == "__main__":
     unittest.main()
