@@ -370,7 +370,7 @@ i915 no da más sensores.
 | API | VERSIÓN | DRIVER | DETALLE |
 |---|---|---|---|
 | Vulkan | 1.4.363 | 26.3.2 | — |
-| OpenGL | 4.6 | tm (Mesa 26.3.2) | GLSL 4.60 |
+| OpenGL | 4.6 | 26.3.2-2 | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
