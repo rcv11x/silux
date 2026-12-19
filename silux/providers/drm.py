@@ -1192,25 +1192,44 @@ def _pcie_chain(device: pathlib.Path) -> list[pathlib.Path]:
 PCIE_WIDTHS = frozenset({1, 2, 4, 8, 12, 16, 32})
 
 
-def _arc_behind_its_switch(device: pathlib.Path) -> bool:
-    """An Intel GPU with bridges above it: a dedicated Arc.
+# The hops of a dedicated Intel card's own switch that say nothing of its
+# link: the GPU and the downstream port right above it (`_card_switch_hops`).
+CARD_SWITCH_INNER_HOPS = 2
+
+
+def _is_root_port(bridge: pathlib.Path) -> bool:
+    """A bridge hanging straight from a host bridge («pci0000:00»): a root
+    port of the processor or the chipset, the board's, never a card's."""
+    return bridge.parent.name.startswith("pci")
+
+
+def _card_switch_hops(device: pathlib.Path) -> int:
+    """How many hops at the bottom of a card's chain to leave out of its link.
 
     Arc A and B carry a PCIe switch inside, and the GPU and the switch's
     inner downstream port always publish 2.5 GT/s × 1 (Intel documents it in
-    article 000094587, from the A380 to the B580); the real link is the
-    switch's outer side, with the board. Which bridge that side is cannot be
-    told for sure without a dump: with the port on the chipset there is
-    another Intel bridge between, and a Core's root port is Intel's too.
-    Better no link than «PCIe 1.0 × 1».
+    article 000094587, from the A380 to the B580). The link with the board
+    starts at the switch's upstream port, the next bridge up: an A770 behind
+    an AMD root port read 16 GT/s × 16 there, as the root port did. The two
+    inner hops are left out and the rest counts as for any card, the
+    slowest hop: through a chipset or a Thunderbolt enclosure, theirs.
 
-    The integrated GPU lives at 00:02.0, under the root with no bridges above.
+    A switch is told by where the GPU hangs, not by its ids, which no
+    `pci.ids` names: an Intel GPU whose parent is an Intel bridge that isn't
+    a root port. The integrated GPU lives at 00:02.0, under the root with no
+    bridge above; an Intel GPU straight on a root port has no switch.
     """
     node = device.resolve()
     if (read_text(f"{node}/vendor") or "").lower() != "0x8086":
-        return False
+        return 0
     if not (read_text(f"{node}/class") or "").startswith("0x03"):
-        return False
-    return len(_pcie_chain(device)) > 1
+        return 0
+    parent = node.parent
+    if not re.fullmatch(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-9a-f]", parent.name):
+        return 0
+    if (read_text(f"{parent}/vendor") or "").lower() != "0x8086" or _is_root_port(parent):
+        return 0
+    return CARD_SWITCH_INNER_HOPS
 
 
 _AER_FILES = (("correctable_errors", "aer_dev_correctable", "TOTAL_ERR_COR"),
@@ -1232,11 +1251,9 @@ def _aer(device: pathlib.Path) -> dict[str, Optional[int]]:
 
 
 def _link(device: pathlib.Path, previous: Optional[PcieLink] = None) -> PcieLink:
-    if _arc_behind_its_switch(device):
-        return PcieLink(**_aer(device))
     # Once per call and not once per figure: resolving sysfs links up to the
     # root is the costliest part of reading a link.
-    chain = _pcie_chain(device)
+    chain = _pcie_chain(device)[_card_switch_hops(device):]
     def speed(node: pathlib.Path, item_name: str) -> Optional[float]:
         raw = read_text(f"{node}/{item_name}")
         if not raw:

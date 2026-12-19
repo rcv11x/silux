@@ -269,12 +269,6 @@ NA_APU_AMD = {
 NA_APU_AMD_OWN_POWER = dict(
     NA_APU_AMD, sensors=(("gpu.sensor.hotspot",), "gpu.na.apu.ownpower"))
 
-# An Arc's link can't be read safely (`_arc_behind_its_switch` in the
-# provider), so there is no link to show.
-NA_ARC_ENLACE = {
-    "clocks": (("gpu.clock.link", "gpu.clock.linkmax"), "gpu.na.arc.link"),
-}
-
 # The dedicated card of a laptop: its fans are the machine's, run by its
 # embedded controller, and NVML gives none. A dash read as unread.
 NA_VENTILADOR_DEL_EQUIPO = {
@@ -388,9 +382,6 @@ def no_aplica(gpu: Gpu) -> tuple[dict[str, set[str]], dict[str, str]]:
         reglas.append(NA_APU_AMD if gpu.graphics_power_w is None else NA_APU_AMD_OWN_POWER)
     if gpu.fan_of_the_machine:
         reglas.append(NA_VENTILADOR_DEL_EQUIPO)
-    if (gpu.integrated is False and gpu.driver in ("i915", "xe")
-            and render.pcie_link(gpu.link) == render.DASH):
-        reglas.append(NA_ARC_ENLACE)
     if (gpu.driver == "amdgpu" and gpu.integrated is False and not gpu.suspended
             and gpu.temp_c is not None):
         reglas.append(_silent_on_this_amd(gpu))
