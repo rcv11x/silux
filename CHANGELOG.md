@@ -25,6 +25,7 @@ que hace falta.
 
 ### 🐛 Arreglos
 
+- Avisos de permisos: «No volver a mostrar» solo esconde el de Inicio. Cada página sigue con su línea y su botón para leer con permisos, y en Ajustes puedes volver a mostrar el de Inicio
 - Memoria: con los avisos de permisos apartados («No volver a mostrar»), la página se quedaba sin forma de darlos. Ahora el botón va en la línea que dice que faltan, y en Placa base, en la de los nombres de las ranuras
 - Gráficos, en una Radeon: el consumo es la media de todo el intervalo, y no una lectura suelta del firmware, que bajo carga saltaba por encima del límite (una RX 9070 XT marcaba 427 W de 340 W con el juego recortado a 340). Sensores y `--watch` enseñan la misma cifra. La barra se queda en el límite, el porcentaje dice cuánto lo pasa y su tooltip explica por qué la media puede pasarlo
 - Sensores: la energía que cuentan zenergy y amd_energy sale bajo el procesador, no como un dispositivo con el nombre de su driver
