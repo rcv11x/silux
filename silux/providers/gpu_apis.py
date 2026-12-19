@@ -173,6 +173,9 @@ class GpuApis(Provider):
                     device=device["name"],
                     driver=_driver_version(device),
                     implementation=implementation.group(1).lower() if implementation else None,
+                    # Intel's drivers don't name themselves in the card's
+                    # name: the name the driver gives, as it gives it.
+                    extra=None if implementation else device.get("driver_name"),
                 ))
                 _refine_name(gpu, device["name"], processors)
                 _vulkan_memory(gpu, device)
@@ -195,7 +198,10 @@ class GpuApis(Provider):
                     version=_version_only(opengl["version"]),
                     device=opengl.get("renderer"),
                     driver=_mesa(opengl["version"]),
-                    implementation=_gl_implementation(opengl.get("renderer") or ""),
+                    # The card's name, or EGL's display driver (iris doesn't
+                    # name itself in the card's name).
+                    implementation=(_gl_implementation(opengl.get("renderer") or "")
+                                    or opengl.get("egl_driver")),
                     extra=extra or None,
                 ))
                 if by_software:
