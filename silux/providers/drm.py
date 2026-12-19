@@ -26,7 +26,7 @@ import re
 import time
 from typing import Optional
 
-from .. import amdgpu, drmmode, edid, gpumetrics, i915, pciids, sysroot, thermal
+from .. import amdgpu, drmmode, edid, gpumetrics, i915, pciids, sysroot, thermal, xe
 from ..i18n import _
 from ..model import (
     RADEON_APUS,
@@ -398,6 +398,8 @@ class DrmGpus(Provider):
         """
         if gpu.get("driver") == "i915":
             DrmGpus._ask_i915(gpu, device)
+        if gpu.get("driver") == "xe":
+            DrmGpus._ask_xe(gpu, device)
         if gpu.get("driver") != "amdgpu":
             return
         node = amdgpu.render_node(device)
@@ -431,6 +433,19 @@ class DrmGpus(Provider):
         gpu["_is_apu"] = info.is_apu
 
     @staticmethod
+    def _ask_xe(gpu: dict, device: pathlib.Path) -> None:
+        """A dedicated card's memory, as xe manages it (`xe.query`)."""
+        node = i915.render_node(device)
+        if not node:
+            return
+        info = sysroot.recorded("xe", node, xe.query, node, kind=xe.DeviceInfo)
+        if info is None or not info.vram_bytes:
+            return
+        memory = gpu.get("memory") or GpuMemory()
+        if not memory.total_bytes:
+            gpu["memory"] = dataclasses.replace(memory, total_bytes=info.vram_bytes)
+
+    @staticmethod
     def _ask_i915(gpu: dict, device: pathlib.Path) -> None:
         """An Intel GPU's execution units.
 
@@ -444,7 +459,17 @@ class DrmGpus(Provider):
         info = sysroot.recorded("i915", node, i915.query, node,
                                 expected_device_id=gpu.get("device_id"),
                                 kind=i915.DeviceInfo)
-        if info is None or info.eu_total is None:
+        if info is None:
+            return
+        if info.local_memory_bytes:
+            # A dedicated card's memory as the driver probed it. Vulkan's
+            # heap, asked later, leaves a known total alone: an A770's
+            # read 15.9 GiB of its 16.
+            memory = gpu.get("memory") or GpuMemory()
+            if not memory.total_bytes:
+                gpu["memory"] = dataclasses.replace(memory,
+                                                    total_bytes=info.local_memory_bytes)
+        if info.eu_total is None:
             return
         gpu["compute_units"] = info.eu_total
         from .. import db
