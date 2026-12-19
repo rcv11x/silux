@@ -636,6 +636,7 @@ class MainWindow(QMainWindow):
         self.settings_page.changed.connect(self._on_settings_changed)
         self.settings_page.update_check_requested.connect(self.buscar_actualizacion)
         self.settings_page.update_install_requested.connect(self._actualizar)
+        self.settings_page.whats_new_requested.connect(self.show_whats_new)
         self._pintar_version_nueva()
         self.settings_page.relaunch_requested.connect(self._relaunch)
         self.settings_page.welcome_requested.connect(self.show_welcome)
@@ -843,10 +844,20 @@ class MainWindow(QMainWindow):
         self.community_button = self._foot_button("community", lado_pie)
         self.community_button.setText(_("sidebar.community"))
         self.community_button.clicked.connect(self._open_community)
-        column.addWidget(self.community_button, 0, Qt.AlignmentFlag.AlignLeft)
         self._nav_column = column
-        column.addWidget(version)
-        column.addWidget(self.build_label)
+        # Prototype (interfaz-profesional.md, 1.7): the bar only navigates.
+        # The coffee, the community and the version go to «About Silux», in
+        # Settings; here they wait in a hidden holder, where the folding code
+        # that shows and hides them can't turn them into windows of their own.
+        self._old_foot = QWidget(panel)
+        old = QVBoxLayout(self._old_foot)
+        for widget in (self.coffee_button, self.community_button, version, self.build_label):
+            old.addWidget(widget)
+        self._old_foot.hide()
+        self.about_button = self._foot_button("", lado_pie)
+        self.about_button.setText(_("sidebar.about"))
+        self.about_button.clicked.connect(self._open_about)
+        column.addWidget(self.about_button, 0, Qt.AlignmentFlag.AlignLeft)
         self.nav_panel = panel
         self.set_nav_folded(self.prefs.nav_folded)
         self._pintar_version_nueva()
@@ -863,6 +874,11 @@ class MainWindow(QMainWindow):
             button.setIconSize(QSize(side, side))
             button.setIcon(icons.foot_icon(icon, self._palette.muted, side))
         return button
+
+    def _open_about(self) -> None:
+        """Settings, at «About Silux»."""
+        self.select_section("Ajustes")
+        self.settings_page.ensureWidgetVisible(self.settings_page.about_card, 0, 0)
 
     def _open_community(self) -> None:
         from .pages.settings import COMMUNITY_URL
@@ -1383,6 +1399,9 @@ class MainWindow(QMainWindow):
         every = f"{self.prefs.interval_s:g}"
         if self.width() < NAV_HIDE_BELOW:
             return [_("status.refresh.short").format(n=every)]
+        # Prototype (1.4): «every second», not «every 1 s».
+        if self.prefs.interval_s == 1:
+            return [_("status.refresh.second"), _("status.freeze")]
         return [_("status.refresh").format(n=every), _("status.freeze")]
 
     def _sync_nav_visibility(self) -> None:

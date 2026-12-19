@@ -123,6 +123,9 @@ class _TarjetaResumen(Card):
                  cuerpo: Optional[str] = "grafica", parent: Optional[QWidget] = None):
         """`cuerpo`: «grafica», «barra» o nada, que es lo que lleva debajo."""
         super().__init__(titulo, parent)
+        # Prototype: Home is a summary, and keeps its cards; every other
+        # page's become sections.
+        self.setProperty("keepcard", True)
         self._seccion = seccion
         self._p = palette
         # In a row that falls back to fewer columns when it wraps.
@@ -856,7 +859,10 @@ class HomePage(ScrollPage):
                 nombre, arranque = firmware, " · ".join(p for p in rest if p)
             elif bios:
                 nombre, bios = bios, ""
-        self.placa.poner(nombre, bios, arranque)
+        # Prototype (interfaz-profesional.md, 1.3): one headline size per
+        # card, for what it is; the firmware is secondary text, with the
+        # BIOS, not at the size of a live figure.
+        self.placa.poner(nombre, " · ".join(p for p in (bios, arranque) if p), "")
 
 
 def _tipo_de_memoria(snapshot: Snapshot) -> Optional[str]:

@@ -53,7 +53,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ... import __version__, db, desktop, i18n, render, system_env, updates
+from ... import __version__, build_id, db, desktop, i18n, render, system_env, updates
 from ... import settings as settings_module
 from ...i18n import _
 from ...settings import Preferences, config_path
@@ -478,6 +478,8 @@ class SettingsPage(ScrollPage):
     update_check_requested = Signal()
     # «Update to …»: the window downloads it, as from the sidebar's button.
     update_install_requested = Signal()
+    # Prototype (1.7): «What's new», from «About Silux».
+    whats_new_requested = Signal()
     # Silux was moved to ~/AppImages: open it from there and close this one.
     relaunch_requested = Signal(str)
     welcome_requested = Signal()
@@ -928,12 +930,29 @@ class SettingsPage(ScrollPage):
     def _build_about(self) -> Card:
         """Quién lo hace, sobre qué está construido, y dónde guarda las cosas."""
         card = Card(_("about.card"))
+        # Prototype (1.7): what the side bar carried comes here, «About
+        # Silux»: the version and its commit, what's new, the community and
+        # the coffee.
+        self.about_card = card
         m = theme.METRICS
 
         titulo = QLabel(f"Silux {render.version(__version__)}")
         titulo.setObjectName("Headline")
         titulo.setWordWrap(True)
         card.body.addWidget(titulo)
+        if build_id():
+            build = QLabel(build_id())
+            build.setObjectName("Muted")
+            build.setToolTip(_("app.build.tip"))
+            build.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            card.body.addWidget(build)
+        self.whats_new_button = Button(_("sidebar.version.tip"))
+        self.whats_new_button.setObjectName("GhostButton")
+        self.whats_new_button.clicked.connect(self.whats_new_requested)
+        nuevo = QHBoxLayout()
+        nuevo.addWidget(self.whats_new_button)
+        nuevo.addStretch(1)
+        card.body.addLayout(nuevo)
         lema = QLabel(_("about.tagline"))
         lema.setObjectName("Subhead")
         lema.setWordWrap(True)
@@ -1082,7 +1101,7 @@ class SettingsPage(ScrollPage):
         columna = QVBoxLayout(caja)
         columna.setContentsMargins(0, m.card_gap, 0, 0)
         columna.setSpacing(3)
-        encabezado = QLabel(_("about.community").upper())
+        encabezado = QLabel(_("about.community"))
         encabezado.setObjectName("ColumnTitle")
         columna.addWidget(encabezado)
         columna.addSpacing(2)
@@ -1096,6 +1115,15 @@ class SettingsPage(ScrollPage):
         # Through xdg-open with the system's environment, not the AppImage's.
         self.community_link.linkActivated.connect(system_env.open_path)
         columna.addWidget(self.community_link)
+        # Prototype (1.7): the side bar's coffee, here.
+        self.coffee_link = QLabel(
+            f'<a href="{COFFEE_URL}" style="color: {self._p.info};">'
+            f'{html.escape(_("sidebar.coffee"))}</a>')
+        self.coffee_link.setTextFormat(Qt.TextFormat.RichText)
+        self.coffee_link.setFont(ui_font(m.small_pt))
+        self.coffee_link.setToolTip(COFFEE_URL)
+        self.coffee_link.linkActivated.connect(system_env.open_path)
+        columna.addWidget(self.coffee_link)
         columna.addStretch(1)
         return caja
 

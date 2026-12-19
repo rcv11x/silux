@@ -161,7 +161,9 @@ class NetworkPage(ScrollPage):
         self._notices_host.setSpacing(6)
         layout.addLayout(self._notices_host)
         self._notice_signature: tuple = ()
-        layout.addWidget(self._build_tiles())
+        # Prototype (interfaz-profesional.md, 3): the table first; the figures
+        # it repeats go under it, for their history's curves.
+        tiles = self._build_tiles()
         follow_charts(charts, {"network/down": self.tile_down.chart,
                                "network/up": self.tile_up.chart})
 
@@ -171,6 +173,7 @@ class NetworkPage(ScrollPage):
                              numeric=(False, True, True, True, True, True, True))
         traffic_card.body.addWidget(self.traffic)
         layout.addWidget(traffic_card)
+        layout.addWidget(tiles)
 
         self._cards_host = QVBoxLayout()
         self._cards_host.setSpacing(m.section_gap)

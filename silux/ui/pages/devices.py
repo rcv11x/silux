@@ -74,7 +74,8 @@ class DevicesPage(ScrollPage):
         self.usb.setColumnCount(len(USB_HEADERS))
         # En mayúsculas pequeñas, como los títulos de columna de las demás
         # tablas de la página (`QLabel#ColumnTitle`).
-        self.usb.setHeaderLabels([_(h).upper() for h in USB_HEADERS])
+        # Prototype (1.4): as the other tables' headers, not in capitals.
+        self.usb.setHeaderLabels([_(h) for h in USB_HEADERS])
         # Sin flechas: el árbol va siempre abierto. Lo que cuelga de un
         # concentrador se ve por el sangrado, y plegarlo no ahorra nada.
         self.usb.setRootIsDecorated(False)
@@ -260,9 +261,16 @@ class DevicesPage(ScrollPage):
         return row
 
     def _fill_usb_row(self, row: QTreeWidgetItem, device) -> None:
+        # Prototype (interfaz-profesional.md, 1.4): the figure alone in the
+        # cell; USB-IF's names («Hi-Speed», «SuperSpeed»), one in Spanish
+        # and the next in English, go to its tooltip.
+        speed = render.usb_speed(device.speed_mbps)
         texts = [render.usb_name(device), render.usb_maker(device),
-                 render.usb_kind(device), render.usb_speed(device.speed_mbps)]
+                 render.usb_kind(device),
+                 render.usb_figure(device.speed_mbps) if device.speed_mbps else render.DASH]
         tip = _("dev.usb.tip").format(puerto=device.port, id=device.usb_id or render.DASH)
+        if device.speed_mbps:
+            tip = f"{speed}\n\n{tip}"
         speed_tone = "ink_dim"
         if device.slower_than_capable:
             # El aviso, solo cuando algo rápido negocia despacio.

@@ -36,6 +36,7 @@ from ..widgets import (
     ChipRow,
     ElidingComboBox,
     FoldingRow,
+    FoldNotice,
     InfoGrid,
     ModuleNotices,
     Notice,
@@ -48,6 +49,7 @@ from ..widgets import (
     boton_de_permiso_permanente,
     clear_layout,
     dismiss_buttons,
+    first_sentence,
     follow_charts,
     let_go,
     once_per_snapshot,
@@ -226,7 +228,9 @@ class StoragePage(ScrollPage):
         layout.setSpacing(m.section_gap)
 
         layout.addWidget(self._build_header())
-        layout.addWidget(self._build_tiles())
+        # Prototype (interfaz-profesional.md, 3): the drives' table first; the
+        # figures it repeats go under it, for their history's curves.
+        tiles = self._build_tiles()
         follow_charts(self._charts, {"storage/read": self.tile_read.chart,
                                      "storage/write": self.tile_write.chart,
                                      "storage/temperature": self.tile_temp.chart})
@@ -249,6 +253,7 @@ class StoragePage(ScrollPage):
         self.disks.row_picked.connect(self._on_row_picked)
         disk_card.body.addWidget(self.disks)
         layout.addWidget(disk_card)
+        layout.addWidget(tiles)
 
         part_card = Card(_("storage.card.parts"))
         self.parts = Table([_(h) for h in PART_HEADERS], numeric=(False, False, False, True, True, True))
@@ -341,9 +346,8 @@ class StoragePage(ScrollPage):
         inside.addWidget(self.chosen_gone)
         return column
 
-    def _build_elevation(self) -> Card:
-        """La tarjeta que explica qué falta y por qué, con su botón."""
-        card = Card(_("storage.card.health"))
+    def _build_elevation(self) -> QWidget:
+        """El aviso que explica qué falta y por qué, con su botón."""
         self.elevation_text = QLabel(
             _("storage.health.body")
         )
@@ -372,20 +376,18 @@ class StoragePage(ScrollPage):
         self.dismiss_button.clicked.connect(self.permission_dismissed)
 
         fila = FoldingRow()
-        # First, where the one that gives permissions goes: with the helper
-        # out of date it's the only thing to do, as in Home's notice.
-        fila.add_widget(self.permanent_button)
-        fila.add_widget(self.elevation_button)
         fila.add_widget(self.explain_button)
         fila.add_stretch(1)
         fila.add_widget(self.snooze_button)
         fila.add_widget(self.dismiss_button)
 
-        card.body.addWidget(self.elevation_text)
-        card.body.addWidget(detalle)
-        card.body.addWidget(fila)
-        self.elevation_card = card
-        return card
+        # Prototype (1.1): one line and the button; the why, folded. First,
+        # where the one that gives permissions goes: with the helper out of
+        # date it's the only thing to do, as in Home's notice.
+        self.elevation_card = FoldNotice(first_sentence(_("storage.health.body"))[0],
+                                         (self.permanent_button, self.elevation_button),
+                                         (self.elevation_text, detalle, fila))
+        return self.elevation_card
 
     # -- actualización ------------------------------------------------------
 

@@ -466,7 +466,14 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
     QMainWindow, QWidget#Root {{ background: {p.bg}; }}
     QWidget {{ color: {p.ink}; }}
 
+    /* Prototype (interfaz-profesional.md, 1.2): a page is sections, a title
+       and a rule, not boxes. Only Home's summary keeps its cards. */
     QFrame#Card {{
+        background: transparent;
+        border: none;
+        border-radius: 0;
+    }}
+    QFrame#Card[keepcard="true"] {{
         background: {p.surface};
         border: 1px solid {p.line_soft};
         border-radius: {card_radius}px;
@@ -481,19 +488,29 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
     /* El título de una tarjeta nombra, no manda: pequeño, tenue y en
        minúscula. En mayúsculas espaciadas y a peso 700 competía con el
        titular de la página y con las cifras. */
+    /* Prototype: a section's title names its group, in the text's colour,
+       semibold, with its rule under it (as KDE's and libadwaita's). */
     QLabel#CardTitle {{
+        color: {p.ink};
+        font-size: {m.small_pt + 5}px;
+        font-weight: 650;
+        padding-bottom: 2px;
+    }}
+    QFrame#SectionRule {{ background: {con_alfa(p.ink, 0.16)}; border: none; }}
+    QFrame#Card[keepcard="true"] QFrame#SectionRule {{ background: transparent; }}
+    QFrame#Card[keepcard="true"] QLabel#CardTitle {{
         color: {p.muted};
         font-size: {m.small_pt + 4}px;
         font-weight: 600;
         padding-bottom: 3px;
+        border-bottom: none;
     }}
     /* La cabecera de una columna no es el título de una tarjeta: nombra un
        dato de la fila de abajo y tiene que quedarse por detrás de él. */
     QLabel#ColumnTitle {{
         color: {p.muted};
-        font-size: {m.small_pt}px;
+        font-size: {m.small_pt + 2}px;
         font-weight: 600;
-        letter-spacing: 1.1px;
     }}
     QWidget#TableBody {{ background: transparent; }}
     /* La raya bajo la cabecera de una tabla: una, de lado a lado. */
@@ -534,23 +551,22 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
        below the page's headline and above a card's title. */
     QLabel#SectionTitle {{ color: {p.ink}; font-size: {m.headline_px - 5}px; font-weight: 650; }}
 
-    /* Pastillas sin borde: el borde las hacía parecer botones. */
+    /* Prototype (1.5): no pills. A label is secondary text, a legend a
+       swatch, a name and a figure: neither is a state nor something to
+       press. */
     QLabel#Badge {{
-        background: {p.accent_wash};
-        color: {p.accent};
-        border: none;
-        border-radius: 9px;
-        padding: 3px 10px;
-        font-size: {m.small_pt + 1}px;
-        font-weight: 600;
-    }}
-    QLabel#BadgeQuiet {{
-        background: {p.surface_alt};
+        background: transparent;
         color: {p.ink_dim};
         border: none;
-        border-radius: 9px;
-        padding: 3px 10px;
-        font-size: {m.small_pt + 1}px;
+        padding: 0 14px 0 0;
+        font-size: {m.small_pt + 3}px;
+    }}
+    QLabel#BadgeQuiet {{
+        background: transparent;
+        color: {p.ink_dim};
+        border: none;
+        padding: 0 14px 0 0;
+        font-size: {m.small_pt + 3}px;
     }}
 
     QLabel#TileValue {{ color: {p.ink}; font-weight: 650; }}
@@ -874,9 +890,8 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
            la columna no lo arregla —ese hueco cae por la izquierda—, y solo el
            relleno mete aire donde hace falta. */
         padding: 7px {RELLENO_DE_CELDA}px;
-        font-size: {m.small_pt + 1}px;
+        font-size: {m.small_pt + 2}px;
         font-weight: 600;
-        letter-spacing: 0.8px;
     }}
     QHeaderView::section:first {{ padding-left: 8px; }}
     /* Sensores: its header in the text's size, and the rows paint their own
@@ -911,9 +926,8 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
         border: none;
         border-bottom: 1px solid {p.line};
         padding: 0 {RELLENO_DE_CELDA}px 3px {RELLENO_DE_CELDA}px;
-        font-size: {m.small_pt}px;
+        font-size: {m.small_pt + 2}px;
         font-weight: 600;
-        letter-spacing: 1.1px;
     }}
     QTreeWidget#DeviceTree::item:hover {{ background: transparent; }}
 

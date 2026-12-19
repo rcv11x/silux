@@ -3751,7 +3751,7 @@ def gpu_memory_clock(gpu, driver_hz: Optional[int], rate: bool = False) -> str:
     text = f"{driver_hz * gpu.memory_clock_scale / 1e6:.0f} MHz"
     if rate and (transfers := TRANSFERS.get(gpu.memory.kind or "")):
         return _("gpu.clock.memrate").format(
-            clock=text, rate=f"{driver_hz * transfers / 1e9:.1f} Gbps")
+            clock=text, rate=f"{driver_hz * transfers / 1e9:.1f} Gb/s")
     return text
 
 

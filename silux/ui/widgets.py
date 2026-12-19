@@ -739,6 +739,12 @@ class Card(QFrame):
             row.addWidget(self._icon_label, 0, Qt.AlignmentFlag.AlignTop)
             row.addWidget(self._title_label, 1)
             outer.addLayout(row)
+            # Prototype (interfaz-profesional.md, 1.2): a section is its title
+            # and a rule under it; Home's cards hide it (`keepcard`).
+            rule = QFrame()
+            rule.setObjectName("SectionRule")
+            rule.setFixedHeight(1)
+            outer.addWidget(rule)
 
         self.body = QVBoxLayout()
         self.body.setContentsMargins(0, 0, 0, 0)
@@ -2781,44 +2787,126 @@ class Notice(QFrame):
         m = theme.METRICS
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(m.card_pad_h - 2, m.card_pad_v - 3, m.card_pad_h - 2, m.card_pad_v - 3)
+        layout.setContentsMargins(m.card_pad_h - 2, m.card_pad_v - 5, m.card_pad_h - 2, m.card_pad_v - 5)
         layout.setSpacing(2)
 
+        # Prototype (interfaz-profesional.md, 1.1): one line and its button.
+        # The first sentence says what happens; the title, the rest and the
+        # command to copy go to «More information», nothing taken away.
+        first, rest = first_sentence(body)
+        line = QLabel(first)
+        line.setObjectName("NoticeBody")
+        line.setWordWrap(True)
+        line.setFont(ui_font(m.small_pt))
+
+        fila = FoldingRow()
+        fila.set_margins(0, 0, 0, 0)
+        fila.add_widget(line, 1)
+        self.action_button: Optional[QPushButton] = None
+        if action:
+            self.action_button = Button(action)
+            self.action_button.clicked.connect(self.action_clicked)
+            fila.add_widget(self.action_button)
+        self._more = QPushButton(_("notice.more"))
+        self._more.setObjectName("LinkAction")
+        self._more.setFlat(True)
+        self._more.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._more.clicked.connect(self._toggle_more)
+        fila.add_widget(self._more)
+        layout.addWidget(fila)
+
+        self._details = QWidget()
+        detalle = QVBoxLayout(self._details)
+        detalle.setContentsMargins(0, 4, 0, 0)
+        detalle.setSpacing(2)
         header = QLabel(title)
         header.setObjectName("NoticeTitle")
         header.setWordWrap(True)
         header.setFont(ui_font(m.small_pt))
-
-        text = QLabel(body)
-        text.setObjectName("NoticeBody")
-        text.setWordWrap(True)
-        text.setFont(ui_font(m.small_pt))
-
-        layout.addWidget(header)
-        layout.addWidget(text)
-
+        detalle.addWidget(header)
+        if rest:
+            text = QLabel(rest)
+            text.setObjectName("NoticeBody")
+            text.setWordWrap(True)
+            text.setFont(ui_font(m.small_pt))
+            detalle.addWidget(text)
         if hint:
             note = QLabel(hint)
             note.setObjectName("NoticeHint")
             note.setWordWrap(True)
             note.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-            layout.addWidget(note)
+            detalle.addWidget(note)
+        if action and dismissible:
+            self.snooze_button, self.dismiss_button = dismiss_buttons()
+            self.snooze_button.clicked.connect(self.snoozed)
+            self.dismiss_button.clicked.connect(self.dismissed)
+            botones = FoldingRow()
+            botones.set_margins(0, 4, 0, 0)
+            botones.add_widget(self.snooze_button)
+            botones.add_widget(self.dismiss_button)
+            botones.add_stretch(1)
+            detalle.addWidget(botones)
+        self._details.hide()
+        layout.addWidget(self._details)
 
-        self.action_button: Optional[QPushButton] = None
-        if action:
-            self.action_button = Button(action)
-            self.action_button.clicked.connect(self.action_clicked)
-            fila = FoldingRow()
-            fila.set_margins(0, 6, 0, 0)
-            fila.add_widget(self.action_button)
-            fila.add_stretch(1)
-            if dismissible:
-                self.snooze_button, self.dismiss_button = dismiss_buttons()
-                self.snooze_button.clicked.connect(self.snoozed)
-                self.dismiss_button.clicked.connect(self.dismissed)
-                fila.add_widget(self.snooze_button)
-                fila.add_widget(self.dismiss_button)
-            layout.addWidget(fila)
+    def _toggle_more(self) -> None:
+        shown = not self._details.isVisible()
+        self._details.setVisible(shown)
+        self._more.setText(_("notice.less" if shown else "notice.more"))
+
+
+class FoldNotice(QFrame):
+    """Prototype (interfaz-profesional.md, 1.1): a page's own notice in one
+    line, its buttons beside it, and the rest under «More information»."""
+
+    def __init__(self, line: str, buttons: Sequence[QWidget], details: Sequence[QWidget],
+                 tone: str = "action", parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self.setObjectName("Notice")
+        self.setProperty("tone", tone)
+        m = theme.METRICS
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(m.card_pad_h - 2, m.card_pad_v - 5,
+                                  m.card_pad_h - 2, m.card_pad_v - 5)
+        layout.setSpacing(4)
+        self.line = QLabel(line)
+        self.line.setObjectName("NoticeBody")
+        self.line.setWordWrap(True)
+        top = FoldingRow()
+        top.set_margins(0, 0, 0, 0)
+        top.add_widget(self.line, 1)
+        for button in buttons:
+            top.add_widget(button)
+        self._more = QPushButton(_("notice.more"))
+        self._more.setObjectName("LinkAction")
+        self._more.setFlat(True)
+        self._more.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._more.clicked.connect(self._toggle_more)
+        top.add_widget(self._more)
+        layout.addWidget(top)
+        self._details = QWidget()
+        detalle = QVBoxLayout(self._details)
+        detalle.setContentsMargins(0, 2, 0, 0)
+        detalle.setSpacing(4)
+        for widget in details:
+            detalle.addWidget(widget)
+        self._details.hide()
+        layout.addWidget(self._details)
+
+    def _toggle_more(self) -> None:
+        shown = not self._details.isVisible()
+        self._details.setVisible(shown)
+        self._more.setText(_("notice.less" if shown else "notice.more"))
+
+
+def first_sentence(text: str) -> tuple[str, str]:
+    """The first sentence of a notice's text, and the rest."""
+    text = text.strip()
+    for end in (". ", ".\n"):
+        at = text.find(end)
+        if 0 < at < len(text) - 2:
+            return text[:at + 1], text[at + 2:].strip()
+    return text, ""
 
 
 class ModuleNotice(Notice):
@@ -2837,7 +2925,9 @@ class ModuleNotice(Notice):
                          action=_("module.load.now") if loadable else None)
         self.module = hint.module
         self.loadable = loadable
-        layout = self.layout()
+        # Prototype (1.1): how to make it load at every boot, under «More
+        # information»; a failure to load stays in sight.
+        layout = self._details.layout()
         if loadable:
             self.action_clicked.connect(lambda: self.load_requested.emit(self.module))
             always = QLabel(_("module.load.always"))
@@ -2858,7 +2948,7 @@ class ModuleNotice(Notice):
         self.error.setWordWrap(True)
         self.error.setFont(ui_font(theme.METRICS.small_pt))
         self.error.hide()
-        layout.addWidget(self.error)
+        self.layout().addWidget(self.error)
 
     def loading(self) -> None:
         if self.action_button is not None:
@@ -3041,16 +3131,37 @@ class PermissionNotice(QFrame):
         m = theme.METRICS
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(m.card_pad_h - 2, m.card_pad_v - 3,
-                                  m.card_pad_h - 2, m.card_pad_v - 3)
+        layout.setContentsMargins(m.card_pad_h - 2, m.card_pad_v - 5,
+                                  m.card_pad_h - 2, m.card_pad_v - 5)
         layout.setSpacing(4)
 
+        # Prototype (interfaz-profesional.md, 1.1): one line, the button that
+        # gives the permissions and «More information»; what is missing, what
+        # it does and «Not now» / «Don't show again», folded under it.
         self.title = QLabel("")
-        self.title.setObjectName("NoticeTitle")
+        self.title.setObjectName("NoticeBody")
         self.title.setWordWrap(True)
-        layout.addWidget(self.title)
+        self.grant_button = Button(_("perm.notice.grant"))
+        self.grant_button.setObjectName("Primary")
+        self.grant_button.clicked.connect(self.grant_requested)
+        self._more = QPushButton(_("notice.more"))
+        self._more.setObjectName("LinkAction")
+        self._more.setFlat(True)
+        self._more.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._more.clicked.connect(self._toggle_more)
+        top = FoldingRow()
+        top.set_margins(0, 0, 0, 0)
+        top.add_widget(self.title, 1)
+        top.add_widget(self.grant_button)
+        top.add_widget(self._more)
+        layout.addWidget(top)
 
-        # What the helper said the last time it closed without answering.
+        self._details = QWidget()
+        detalle = QVBoxLayout(self._details)
+        detalle.setContentsMargins(0, 2, 0, 0)
+        detalle.setSpacing(4)
+        # What the helper said the last time it closed without answering:
+        # outside the fold, since it is why the button may not work.
         self.failure = QLabel("")
         self.failure.setObjectName("WarnText")
         self.failure.setWordWrap(True)
@@ -3062,14 +3173,9 @@ class PermissionNotice(QFrame):
         self._lista = QVBoxLayout()
         self._lista.setContentsMargins(0, 2, 0, 2)
         self._lista.setSpacing(2)
-        layout.addLayout(self._lista)
+        detalle.addLayout(self._lista)
         self.lines: list[QLabel] = []
 
-        self.grant_button = Button(_("perm.notice.grant"))
-        self.grant_button.setObjectName("Primary")
-        self.grant_button.clicked.connect(self.grant_requested)
-        # Al lado del que pide la contraseña: quien duda si pulsarlo es quien
-        # quiere saber antes qué va a pasar.
         self.explain_button = Button(_("perm.notice.explain"))
         self.explain_button.setObjectName("GhostButton")
         self.explain_button.clicked.connect(self.explain_requested)
@@ -3078,13 +3184,19 @@ class PermissionNotice(QFrame):
         self.dismiss_button.clicked.connect(self.dismissed)
 
         self.buttons = FoldingRow()
-        self.buttons.set_margins(0, 4, 0, 0)
-        self.buttons.add_widget(self.grant_button)
+        self.buttons.set_margins(0, 2, 0, 0)
         self.buttons.add_widget(self.explain_button)
         self.buttons.add_stretch(1)
         self.buttons.add_widget(self.snooze_button)
         self.buttons.add_widget(self.dismiss_button)
-        layout.addWidget(self.buttons)
+        detalle.addWidget(self.buttons)
+        self._details.hide()
+        layout.addWidget(self._details)
+
+    def _toggle_more(self) -> None:
+        shown = not self._details.isVisible()
+        self._details.setVisible(shown)
+        self._more.setText(_("notice.less" if shown else "notice.more"))
 
     def set_missing(self, nombres: Sequence[str], recaida: bool = False,
                     outdated: bool = False, failure=None) -> None:
@@ -3622,7 +3734,9 @@ class Table(QScrollArea):
         self.left_out: frozenset[int] = frozenset()
         # How tall the titles are, broken as the widths leave them.
         self._titles_height = 0
-        self._short = {column: title.upper() for column, title in (short or {}).items()}
+        # Prototype (1.4): headers as Sensors' are, an initial capital and no
+        # spacing, not spaced capitals.
+        self._short = {column: title for column, title in (short or {}).items()}
         self._shortened = False
         self._tips: dict[int, str] = {}
         self._numeric = list(numeric) + [False] * (len(headers) - len(numeric))
@@ -3648,7 +3762,7 @@ class Table(QScrollArea):
         self._grid.setVerticalSpacing(theme.METRICS.grid_vspace + 3)
 
         for column, title in enumerate(self._headers):
-            label = QLabel(title.upper())
+            label = QLabel(title)
             label.setObjectName("ColumnTitle")
             # On one line while the table fits; in a narrow one it breaks
             # between words to its column's width (`_encajar`), which it
@@ -4048,7 +4162,7 @@ class Table(QScrollArea):
         """
         item = self._grid.itemAtPosition(0, column)
         label = item.widget() if item else None
-        text = title.upper().replace(" ", "\n", 1) if two_lines else title.upper()
+        text = title.replace(" ", "\n", 1) if two_lines else title
         if label is None or label.text() == text:
             return
         label.setText(text)
@@ -4068,7 +4182,7 @@ class Table(QScrollArea):
         """What the table takes with every column and its full title broken
         into two lines at most, at the least air between columns."""
         widths = [max(ancho, self._title_width(column, self._two_lines,
-                                               self._headers[column].upper()
+                                               self._headers[column]
                                                if column in self._short else None))
                   for column, ancho in enumerate(self._anchos)]
         return sum(widths) + self.MIN_COLUMN_GAP * max(0, len(widths) - 1)
@@ -4096,7 +4210,7 @@ class Table(QScrollArea):
         for column, title in self._short.items():
             item = self._grid.itemAtPosition(0, column)
             if item and item.widget():
-                item.widget().setText(title if shortened else self._headers[column].upper())
+                item.widget().setText(title if shortened else self._headers[column])
                 item.widget().setToolTip(self._header_tip(column))
 
     def _ancho_de_cabecera(self, columna: int) -> int:

@@ -40,6 +40,7 @@ from ..widgets import (
     Card,
     ChipRow,
     FoldingRow,
+    FoldNotice,
     InfoGrid,
     ModuleNotices,
     Notice,
@@ -257,8 +258,6 @@ class MemoryPage(ScrollPage):
                   pct=f"{memory.swap_used_percent:.0f}"))
 
     def _build_elevation(self) -> QWidget:
-        card = Card(_("memory.card.modules"))
-
         self.elevation_text = QLabel("")
         self.elevation_text.setObjectName("NoticeBody")
         self.elevation_text.setWordWrap(True)
@@ -289,19 +288,17 @@ class MemoryPage(ScrollPage):
         self.dismiss_button.clicked.connect(self.permission_dismissed)
 
         row = FoldingRow()
-        # First, where the one that gives permissions goes: with the helper
-        # out of date it's the only thing to do, as in Home's notice.
-        row.add_widget(self.permanent_button)
-        row.add_widget(self.elevation_button)
         row.add_widget(self.explain_button)
         row.add_stretch(1)
         row.add_widget(self.snooze_button)
         row.add_widget(self.dismiss_button)
 
-        card.body.addWidget(self.elevation_text)
-        card.body.addWidget(self.elevation_hint)
-        card.body.addWidget(row)
-        return card
+        # Prototype (1.1): one line and the button; the why, folded. First,
+        # where the one that gives permissions goes: with the helper out of
+        # date it's the only thing to do, as in Home's notice.
+        return FoldNotice(_("memory.card.modules"),
+                          (self.permanent_button, self.elevation_button),
+                          (self.elevation_text, self.elevation_hint, row))
 
     def _build_traffic(self) -> QWidget:
         """Lo que la memoria mueve sin que nadie se lo pida.

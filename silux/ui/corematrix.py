@@ -278,10 +278,11 @@ class CoreMatrix(QWidget):
                           cell_width, self._cell_h)
 
             destacado = core.get("starred")
-            painter.setPen(QPen(self._p.q("accent", 0.55) if destacado
-                                else self._p.q("line_soft"), 1))
+            # Prototype (interfaz-profesional.md, 1.2): a grid without a box
+            # per cell, as a heat map; the star says which are the best.
+            painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(QBrush(self._p.q("surface_alt")))
-            painter.drawRoundedRect(cell.adjusted(0.5, 0.5, -0.5, -0.5), 5, 5)
+            painter.drawRoundedRect(cell, 3, 3)
 
 
             inner = cell.adjusted(pad_h, pad_v, -pad_h, -pad_v)

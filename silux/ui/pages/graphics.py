@@ -1365,12 +1365,9 @@ class GpuSection(QWidget):
                                    total=render.size(memoria.total_bytes)))
         else:
             self.now.set(_("gpu.now.vram"), None)
-        if gpu.power_w is not None and gpu.power_cap_w:
-            self.now.set(_("gpu.now.power"), gpu.power_w / gpu.power_cap_w,
-                         de.format(actual=render.watts(gpu.power_w),
-                                   total=render.limit_watts(gpu.power_cap_w)))
-        else:
-            self.now.set(_("gpu.now.power"), None)
+        # Prototype (interfaz-profesional.md, 3): the power is the figure
+        # above, with its limit («of 340 W») and its curve; not twice.
+        self.now.set(_("gpu.now.power"), None)
         # The share of time the memory controller was busy (amdgpu, NVML), not
         # of the bandwidth: no GB/s comes out of it. A full VRAM with an idle
         # controller has data loaded and isn't touching it.
@@ -1435,7 +1432,7 @@ class GpuSection(QWidget):
         m(_("gpu.vram.bus"), render.vram_bus(memoria))
         m(_("gpu.vram.bandwidth"), render.bandwidth(memoria.bandwidth_bytes),
           tooltip=_("gpu.tip.bandwidth"))
-        m(_("gpu.vram.datarate"), f"{memoria.data_rate_hz / 1e9:.1f} Gbps"
+        m(_("gpu.vram.datarate"), f"{memoria.data_rate_hz / 1e9:.1f} Gb/s"
           if memoria.data_rate_hz else d,
           tooltip=_("gpu.tip.datarate"))
         m(_("gpu.vram.visible"), render.size(memoria.visible_bytes)
