@@ -661,7 +661,8 @@ def _devices(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         _heading(lines, style, _("dev.card.sound"))
         for card in snapshot.sound_cards:
             # An HDMI card says which graphics card it is, as on Devices.
-            gpu = (render.sound_graphics(card.pci_slot, True, snapshot.gpus)
+            gpu = (render.sound_graphics(card.pci_slot, True, snapshot.gpus,
+                                         snapshot.pci_devices)
                    if card.kind == "hdmi" else None)
             lines.append(f"  {render.sound_card(card, gpu)}")
         lines.append("")

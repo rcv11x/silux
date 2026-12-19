@@ -319,12 +319,13 @@ class BoardPage(ScrollPage):
                 donde = render.built_in(integrated.built_in)
             elif d.slot.rsplit(".", 1)[0] in de_graficas:
                 donde = _("board.pci.ongpu")
-            elif d.hdmi_audio and (owner := render.sound_graphics(
-                    d.slot, True, snapshot.gpus)) is not None:
-                # Sound that is all HDMI, apart from any card's device: the
-                # integrated graphics' (Haswell's at 00:03.0, its GPU at
-                # 00:02.0), by the same rule as Devices. Without one, it
-                # stays as it was.
+            elif (owner := render.sound_graphics(
+                    d.slot, d.hdmi_audio, snapshot.gpus, snapshot.pci_devices)) is not None:
+                # Sound apart from any card's device: the card the kernel
+                # links it to (an Arc's, behind its own switch port), or, all
+                # HDMI, the integrated graphics' (Haswell's at 00:03.0, its
+                # GPU at 00:02.0), by the same rule as Devices. Without one,
+                # it stays as it was.
                 donde = render.graphics_where(owner)
             else:
                 donde = _("board.pci.onboard")

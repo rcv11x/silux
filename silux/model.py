@@ -581,6 +581,9 @@ class PciDevice:
     # Devices reads them: a graphics card's, wherever it sits (Haswell's
     # integrated one at 00:03.0, apart from its GPU at 00:02.0).
     hdmi_audio: bool = False
+    # The PCI device a sound controller depends on, by the kernel's device
+    # link: a graphics card's GPU, even at another address (an Arc's).
+    supplier: Optional[str] = None
 
     @property
     def built_in(self) -> Optional[str]:

@@ -183,7 +183,7 @@ class DevicesPage(ScrollPage):
         sound_rows = []
         for s in snapshot.sound_cards:
             # An HDMI card says which graphics card it is, and where that one is.
-            gpu = (render.sound_graphics(s.pci_slot, True, snapshot.gpus)
+            gpu = (render.sound_graphics(s.pci_slot, True, snapshot.gpus, snapshot.pci_devices)
                    if s.kind == "hdmi" else None)
             sound_rows.append((render.sound_card(s, gpu),
                                render.graphics_where(gpu) if gpu is not None

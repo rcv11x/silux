@@ -210,7 +210,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 | USB | Matisse USB 3.0 Host Controller | en la placa |  | xhci_hcd |
 | USB | Matisse USB 3.0 Host Controller | en la placa |  | xhci_hcd |
 | USB | Matisse USB 3.0 Host Controller | en la placa |  | xhci_hcd |
-| Sonido | DG2 Audio Controller | en la placa |  | snd_hda_intel |
+| Sonido | DG2 Audio Controller | en la gráfica |  | snd_hda_intel |
 | Sonido | Starship/Matisse HD Audio Controller | en la placa |  | snd_hda_intel |
 
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
@@ -562,7 +562,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | TARJETA | DÓNDE |
 |---|---|
 | EasyCam 502 | por USB |
-| HDMI de la gráfica | en la gráfica |
+| HDMI · Arc A770 | en la gráfica |
 | Placa base · Realtek ALCS1200A | en la placa |
 
 ### Cámaras
