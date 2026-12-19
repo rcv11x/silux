@@ -2093,7 +2093,7 @@ class CpuTestSection(QWidget):
         if unranked := render.cpu_test_unranked(first):
             lines.append(unranked)
         if lines:
-            self._after = Notice(_("cputest.after.title"), "\n".join(lines))
+            self._after = Notice(_("cputest.after.title"), "\n".join(lines), fold=False)
             self._after_box.addWidget(self._after)
         self._fill_history()
         self.history_card.show()

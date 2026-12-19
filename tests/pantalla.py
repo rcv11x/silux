@@ -36,6 +36,19 @@ def textos_de(widget) -> list[str]:
     return [t for t in vistos if t and t.strip()]
 
 
+def unfold_notices(widget) -> None:
+    """Every notice in sight with its «More information» open: what it says
+    besides its one line, as whoever opens it reads it."""
+    from PySide6.QtWidgets import QApplication
+
+    from silux.ui.widgets import FoldingNotice
+
+    for notice in widget.findChildren(FoldingNotice):
+        if notice.isVisibleTo(widget) and not notice._open and notice.more.isVisibleTo(notice):
+            notice.more.click()
+    QApplication.processEvents()
+
+
 def recorrer(ventana):
     """Cada sección que este equipo enseña, abierta, con su página.
 

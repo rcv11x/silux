@@ -100,6 +100,9 @@ class TestInTheWindow(unittest.TestCase):
         self.assertTrue(notice.isVisible())
         self.assertEqual(notice.title.text(), _("perm.outdated.home"))
         self.assertEqual(notice.grant_button.text(), _("perm.replace.button"))
+        # «Not now» is folded under «More information», which shows for it.
+        self.assertTrue(notice.more.isVisible())
+        notice.more.click()
         self.assertTrue(notice.snooze_button.isVisible())
         self.assertFalse(notice.explain_button.isVisible())
         self.assertFalse(notice.dismiss_button.isVisible())
@@ -155,12 +158,17 @@ class TestInTheWindow(unittest.TestCase):
         # under «What does this do».
         window = self._window()
         home = window.home_page.permission_notice
-        for section, page in (("Memoria", window.memory_page),
-                              ("Almacenamiento", window.storage_page)):
+        for section, page, notice in (
+                ("Memoria", window.memory_page, window.memory_page.elevation),
+                ("Almacenamiento", window.storage_page, window.storage_page.elevation_card)):
             with self.subTest(section=section):
                 window.select_section(section)
                 self._settle()
                 self.assertEqual(page.elevation_text.text(), _("perm.outdated.body"))
+                # With nothing else to do, it is the notice's line.
+                self.assertEqual(notice.line.text(), _("perm.outdated.body"))
+                notice.more.click()
+                self._settle()
                 self.assertFalse(page.elevation_button.isVisible())
                 update = page.permanent_button
                 self.assertTrue(update.isVisible())

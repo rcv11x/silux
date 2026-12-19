@@ -35,6 +35,7 @@ from ..widgets import (
     Card,
     ChipRow,
     ElidingComboBox,
+    FoldingNotice,
     FoldingRow,
     InfoGrid,
     ModuleNotices,
@@ -50,6 +51,7 @@ from ..widgets import (
     dismiss_buttons,
     follow_charts,
     let_go,
+    notice_label,
     once_per_snapshot,
     paint_level,
     unbroken,
@@ -341,20 +343,11 @@ class StoragePage(ScrollPage):
         inside.addWidget(self.chosen_gone)
         return column
 
-    def _build_elevation(self) -> Card:
-        """La tarjeta que explica qué falta y por qué, con su botón."""
-        card = Card(_("storage.card.health"))
-        self.elevation_text = QLabel(
-            _("storage.health.body")
-        )
-        self.elevation_text.setObjectName("NoticeBody")
-        self.elevation_text.setWordWrap(True)
-
-        self.elevation_hint = detalle = QLabel(
-            _("storage.health.hint")
-        )
-        detalle.setObjectName("Muted")
-        detalle.setWordWrap(True)
+    def _build_elevation(self) -> FoldingNotice:
+        """What permissions would bring, as a notice: one line and its
+        button; why, and what the helper does, under «More information»."""
+        self.elevation_text = notice_label(_("storage.health.body"), "NoticeBody")
+        self.elevation_hint = notice_label(_("storage.health.hint"), "NoticeHint")
 
         self.elevation_button = Button(_("perm.read.button"))
         self.elevation_button.clicked.connect(self.elevation_requested)
@@ -372,20 +365,22 @@ class StoragePage(ScrollPage):
         self.dismiss_button.clicked.connect(self.permission_dismissed)
 
         fila = FoldingRow()
-        # First, where the one that gives permissions goes: with the helper
-        # out of date it's the only thing to do, as in Home's notice.
-        fila.add_widget(self.permanent_button)
-        fila.add_widget(self.elevation_button)
+        fila.set_margins(0, 4, 0, 0)
         fila.add_widget(self.explain_button)
         fila.add_stretch(1)
         fila.add_widget(self.snooze_button)
         fila.add_widget(self.dismiss_button)
 
-        card.body.addWidget(self.elevation_text)
-        card.body.addWidget(detalle)
-        card.body.addWidget(fila)
-        self.elevation_card = card
-        return card
+        notice = FoldingNotice(_("storage.health.line"), tone="action")
+        # First, where the one that gives permissions goes: with the helper
+        # out of date it's the only thing to do, as in Home's notice.
+        notice.add_button(self.permanent_button)
+        notice.add_button(self.elevation_button)
+        notice.add_detail(self.elevation_text)
+        notice.add_detail(self.elevation_hint)
+        notice.add_detail(fila)
+        self.elevation_card = notice
+        return notice
 
     # -- actualización ------------------------------------------------------
 
@@ -422,11 +417,16 @@ class StoragePage(ScrollPage):
             else _("storage.health.read").format(n=leidos, total=len(reales)) if leidos
             else _("storage.health.body"))
         # Updating the helper is what brings it back: its button is the one
-        # left, with «Not now», as in Home's notice.
+        # left, with «Not now», as in Home's notice; then the line is what
+        # is happening.
+        self.elevation_card.set_line(self.elevation_text.text() if outdated
+                                     else _("storage.health.line"))
+        self.elevation_text.setVisible(not outdated)
         self.elevation_button.setVisible(not outdated)
         self.elevation_hint.setVisible(not outdated)
         self.explain_button.setVisible(not outdated)
         self.dismiss_button.setVisible(not outdated)
+        self.elevation_card.update_fold()
 
     @once_per_snapshot
     def record(self, snapshot: Snapshot) -> None:
@@ -550,6 +550,7 @@ class StoragePage(ScrollPage):
             "\n".join(f"{render.disk_label(d)}: {render.disk_health_level(level)}"
                       for d, level in flagged),
             tone="bad" if any(level == disk_health.BACKUP for _d, level in flagged) else "warn",
+            fold=False,
         ))
 
     def _apply_header(self, discos) -> None:

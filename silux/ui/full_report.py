@@ -382,11 +382,15 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
 
 def _notice(notice, root) -> list[str]:
     """A notice as a quote with its title in bold, so it doesn't read as part
-    of the text above it."""
+    of the text above it. What it folds under «More information» goes in
+    too: the report is read without clicking anything."""
     from PySide6.QtWidgets import QLabel
 
-    texts = [_texto_de_etiqueta(label) for label in notice.findChildren(QLabel)
-             if label.isVisibleTo(root) and label.text().strip()]
+    if callable(getattr(notice, "told", None)):
+        labels = [label for label in notice.told() if not label.isHidden()]
+    else:
+        labels = [label for label in notice.findChildren(QLabel) if label.isVisibleTo(root)]
+    texts = [text for text in map(_texto_de_etiqueta, labels) if text]
     if not texts:
         return []
     title, *rest = texts

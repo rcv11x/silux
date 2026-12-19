@@ -213,6 +213,8 @@ class TestOnScreen(unittest.TestCase):
         with pantalla.Ventana(snapshot) as window:
             window.select_section("nav.graphics")
             QApplication.processEvents()
+            # Its title is under «More information».
+            pantalla.unfold_notices(window.stack.currentWidget())
             texts = visible_texts(window.stack.currentWidget())
         self.assertIn(render.gpu_asleep(snapshot.gpus[0]), texts)
         self.assertIn(_("prov.nvml.lefttosleep.title"), texts)

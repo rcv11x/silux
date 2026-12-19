@@ -44,6 +44,8 @@ class TestANoticeThatChangesItsText(unittest.TestCase):
             app.processEvents()
             window._on_sample(with_note(after))
             app.processEvents()
+            # A hint is under «More information».
+            pantalla.unfold_notices(window.stack.currentWidget())
             return visible_texts(window.stack.currentWidget())
 
     def test_its_message(self):

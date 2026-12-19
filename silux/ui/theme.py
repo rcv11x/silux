@@ -586,6 +586,9 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
     QFrame#Notice[tone="idle"] {{ border-left-color: {p.muted}; }}
     QFrame#Notice[tone="bad"]  {{ border-left-color: {p.crit}; }}
     QLabel#NoticeTitle {{ color: {p.ink}; font-weight: 600; }}
+    /* A notice's one line, what is happening: in the text's colour, not
+       bold, as it sits beside its button and is the only thing in sight. */
+    QLabel#NoticeLine  {{ color: {p.ink}; }}
     QLabel#NoticeBody  {{ color: {p.ink_dim}; }}
     QLabel#NoticeHint  {{ color: {p.muted}; font-size: {m.small_pt + 2}px; }}
 

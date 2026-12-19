@@ -243,10 +243,9 @@ Disponible 12.2 GiB · intercambio 1.3 GiB de 7.8 GiB
 
 Sin medir todavía.
 
-### Lo que falta necesita permisos
-
-El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
-El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
+> **Lo que falta necesita permisos**
+> El detalle de los módulos está en la tabla SMBIOS, que el kernel reserva al administrador porque junto a esos campos van los números de serie del equipo.
+> El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 
 > **Este equipo no lo expone**
 > El driver del bus de la placa por el que se leen estos chips (i2c_piix4) está cargado, pero no se ha quedado con su controlador.
@@ -392,10 +391,9 @@ Unidad Todas las unidades
 - Espacio libre: 1.1 TB (en 3 particiones)
 - Más caliente: 39 °C (nvme0n1)
 
-### Estado de los discos
-
-Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
+> **Las horas, lo escrito y el desgaste de los discos necesitan permisos**
+> Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+> El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 

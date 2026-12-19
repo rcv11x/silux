@@ -747,7 +747,8 @@ class MemoryTestTab(ScrollPage):
         if not result.measured:
             if result.reason != "cancelled":
                 self._failure = Notice(_("memtest.notice.failed"),
-                                       _(REASONS.get(result.reason, "memtest.reason.failed")))
+                                       _(REASONS.get(result.reason, "memtest.reason.failed")),
+                                       fold=False)
                 self._notices.insertWidget(0, self._failure)
             return
         self._paint_history(history)
@@ -790,18 +791,19 @@ class MemoryTestTab(ScrollPage):
 
         if result.engine == "simple":
             self._note(Notice(_("memtest.notice.simple"), _("memtest.notice.simple.body"),
-                              tone="info"))
+                              tone="info", fold=False))
         clock = memtest.clock_change(result)
         if clock is not None:
             low, high = clock
             self._note(Notice(
                 _("memtest.notice.clock").format(
                     percent=render.whole_percent((high - low) / high * 100)),
-                _("memtest.notice.clock.body").format(low=render.hz(low), high=render.hz(high))))
+                _("memtest.notice.clock.body").format(low=render.hz(low), high=render.hz(high)),
+                fold=False))
         noisy = sum(1 for p in result.points if p.noisy) + sum(1 for r in result.rates if r.noisy)
         if noisy:
             self._note(Notice(_("memtest.notice.noisy"),
-                              render.counted("memtest.notice.noisy.body", noisy)))
+                              render.counted("memtest.notice.noisy.body", noisy), fold=False))
 
     def _note(self, notice: Notice) -> None:
         self._result_notes.addWidget(notice)
@@ -866,7 +868,8 @@ class MemoryTestTab(ScrollPage):
                 channels=render.counted("memtest.channels", result.channels or 0),
                 total=unbroken(render.bandwidth(result.theoretical_bytes_per_second, 1))))
             if share > 100:
-                self._note(Notice(_("memtest.notice.over"), _("memtest.notice.over.body")))
+                self._note(Notice(_("memtest.notice.over"), _("memtest.notice.over.body"),
+                                  fold=False))
         elif result.rates and self._channels_locked:
             # Rule 5: missing for want of permissions, with its padlock and
             # the way to give them.

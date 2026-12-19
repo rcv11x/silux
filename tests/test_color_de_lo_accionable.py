@@ -60,6 +60,9 @@ class TestElColorDeLoAccionable(unittest.TestCase):
         self.assertNotEqual(paleta.info, paleta.accent)
         for seccion in ("Inicio", "CPU", "Almacenamiento"):
             ventana.select_section(seccion)
+            if seccion == "Inicio":
+                # Its locks list what is missing, under «More information».
+                ventana.home_page.permission_notice.more.click()
             self.app.processEvents()
             candados = [c for c in ventana.stack.currentWidget().findChildren(LockMark)
                         if c.isVisible()]

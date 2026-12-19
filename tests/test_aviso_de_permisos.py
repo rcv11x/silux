@@ -242,16 +242,23 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
         # quien ejecuta la suite tiene uno, este test no habla de eso.
         with mock.patch.object(PrivilegedClient, "needs_reinstall", return_value=False):
             ventana = self._ventana()
-        for nombre, pagina in (("Memoria", ventana.memory_page),
-                               ("Almacenamiento", ventana.storage_page)):
+        for nombre, pagina, notice in (
+                ("Memoria", ventana.memory_page, ventana.memory_page.elevation),
+                ("Almacenamiento", ventana.storage_page, ventana.storage_page.elevation_card)):
             ventana.select_section(nombre)
             self.app.processEvents()
-            tarjeta = pagina.snooze_button.parentWidget()
-            visibles = [b.text() for b in tarjeta.findChildren(QPushButton) if b.isVisible()]
+            # In sight, the button that reads; folded, the rest.
+            notice.more.click()
+            self.app.processEvents()
+            folded = notice.details.findChildren(QPushButton)
+            in_line = [b.text() for b in notice.findChildren(QPushButton)
+                       if b.isVisible() and b not in folded and b is not notice.more]
+            visibles = [b.text() for b in folded if b.isVisible()]
             with self.subTest(pagina=nombre):
-                self.assertEqual(visibles, [_("perm.read.button"), _("perm.notice.explain"),
+                self.assertEqual(in_line, [_("perm.read.button")])
+                self.assertEqual(visibles, [_("perm.notice.explain"),
                                             _("perm.notice.later"), _("perm.notice.never")])
-                self.assertFalse([t for t in visibles if "pedirla" in t])
+                self.assertFalse([t for t in in_line + visibles if "pedirla" in t])
 
     def test_con_un_ayudante_atrasado_su_boton_va_primero_y_cabe(self):
         """With the helper installed from another version, «Update the

@@ -1311,7 +1311,8 @@ class DiskTestTab(ScrollPage):
         title = _(title).format(**values)
         note = Notice(f"{mark} {title}" if mark else title, _(body).format(mark=mark, **values),
                       tone=tone,
-                      action=_(ACTIONS[action]).format(**values) if action else None)
+                      action=_(ACTIONS[action]).format(**values) if action else None,
+                      fold=False)
         if action == "folder":
             note.action_clicked.connect(
                 lambda: self._on_place(self.place_box.count() - 1))

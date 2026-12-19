@@ -84,7 +84,7 @@ class TestOnTheOpenPage(unittest.TestCase):
 
         def body():
             [notice] = page.module_notices.notices()
-            return notice.findChild(QLabel, "NoticeBody").text()
+            return notice.body.text()
 
         page.apply(snapshot())
         before = body()

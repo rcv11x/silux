@@ -39,6 +39,7 @@ from ..widgets import (
     Button,
     Card,
     ChipRow,
+    FoldingNotice,
     FoldingRow,
     InfoGrid,
     ModuleNotices,
@@ -52,6 +53,7 @@ from ..widgets import (
     clear_layout,
     dismiss_buttons,
     memory_segments,
+    notice_label,
     paint_level,
     tone_for,
 )
@@ -256,18 +258,11 @@ class MemoryPage(ScrollPage):
                   valor=render.size(memory.swap_used_bytes),
                   pct=f"{memory.swap_used_percent:.0f}"))
 
-    def _build_elevation(self) -> QWidget:
-        card = Card(_("memory.card.modules"))
-
-        self.elevation_text = QLabel("")
-        self.elevation_text.setObjectName("NoticeBody")
-        self.elevation_text.setWordWrap(True)
-        self.elevation_text.setFont(ui_font(theme.METRICS.small_pt))
-
-        self.elevation_hint = QLabel("")
-        self.elevation_hint.setObjectName("Muted")
-        self.elevation_hint.setWordWrap(True)
-        self.elevation_hint.setFont(ui_font(theme.METRICS.small_pt))
+    def _build_elevation(self) -> FoldingNotice:
+        """What permissions would bring, as a notice: one line and its
+        button; why, and what the helper does, under «More information»."""
+        self.elevation_text = notice_label("", "NoticeBody")
+        self.elevation_hint = notice_label("", "NoticeHint")
 
         self.elevation_button = Button(_("perm.read.button"))
         self.elevation_button.setToolTip(
@@ -289,19 +284,21 @@ class MemoryPage(ScrollPage):
         self.dismiss_button.clicked.connect(self.permission_dismissed)
 
         row = FoldingRow()
-        # First, where the one that gives permissions goes: with the helper
-        # out of date it's the only thing to do, as in Home's notice.
-        row.add_widget(self.permanent_button)
-        row.add_widget(self.elevation_button)
+        row.set_margins(0, 4, 0, 0)
         row.add_widget(self.explain_button)
         row.add_stretch(1)
         row.add_widget(self.snooze_button)
         row.add_widget(self.dismiss_button)
 
-        card.body.addWidget(self.elevation_text)
-        card.body.addWidget(self.elevation_hint)
-        card.body.addWidget(row)
-        return card
+        notice = FoldingNotice(_("memory.card.modules"), tone="action")
+        # First, where the one that gives permissions goes: with the helper
+        # out of date it's the only thing to do, as in Home's notice.
+        notice.add_button(self.permanent_button)
+        notice.add_button(self.elevation_button)
+        notice.add_detail(self.elevation_text)
+        notice.add_detail(self.elevation_hint)
+        notice.add_detail(row)
+        return notice
 
     def _build_traffic(self) -> QWidget:
         """Lo que la memoria mueve sin que nadie se lo pida.
@@ -614,53 +611,47 @@ class MemoryPage(ScrollPage):
             return
 
         self.elevation.show()
+        hint = ""
         if state.already_root:
-            self.elevation_text.setText(
-                _("memory.elev.alreadyroot")
-            )
-            self.elevation_button.hide()
+            text = _("memory.elev.alreadyroot")
         elif not state.supported:
-            self.elevation_text.setText(
-                _("memory.elev.nopkexec")
-            )
-            self.elevation_hint.setText(
-                _("memory.elev.nopkexec.hint")
-            )
-            self.elevation_button.hide()
+            text = _("memory.elev.nopkexec")
+            hint = _("memory.elev.nopkexec.hint")
         elif state.outdated:
             # What brings it back is updating the helper: its button is the
             # one left, «Actualizar el ayudante».
-            self.elevation_text.setText(_("perm.outdated.body"))
-            self.elevation_hint.setText("")
-            self.elevation_button.hide()
+            text = _("perm.outdated.body")
         else:
             leidos = len(snapshot.spd)
             sized = sum(m.capacity_bytes or 0 for m in snapshot.spd)
             if sized and not snapshot.spd_accounts_for_all_memory:
                 # The chips read add up to less than the system sees: a
                 # module the kernel did not register, or soldered memory.
-                self.elevation_text.setText(
-                    _("memory.elev.spd.notall.one" if leidos == 1
-                      else "memory.elev.spd.notall.many").format(
-                        n=leidos, read=render.size(sized),
-                        total=render.size(snapshot.system.memory.total_bytes)))
+                text = _("memory.elev.spd.notall.one" if leidos == 1
+                         else "memory.elev.spd.notall.many").format(
+                    n=leidos, read=render.size(sized),
+                    total=render.size(snapshot.system.memory.total_bytes))
             elif leidos:
-                self.elevation_text.setText(
-                    _("memory.elev.spd.one" if leidos == 1
-                      else "memory.elev.spd.many").format(n=leidos))
+                text = _("memory.elev.spd.one" if leidos == 1
+                         else "memory.elev.spd.many").format(n=leidos)
             else:
-                self.elevation_text.setText(
-                    _("memory.elev.smbios")
-                )
-            self.elevation_hint.setText(
-                state.message or
-                _("memory.elev.helper")
-            )
-            self.elevation_button.show()
+                text = _("memory.elev.smbios")
+            hint = state.message or _("memory.elev.helper")
+        # Where permissions can be given, the line says what they bring and
+        # the why unfolds; where they can't (root already, no pkexec, a
+        # helper to update), the line is what is happening.
+        fixable = state.supported and not (state.already_root or state.outdated)
+        self.elevation.set_line(_("memory.card.modules") if fixable else text)
+        self.elevation_text.setText(text)
+        self.elevation_text.setVisible(fixable)
+        self.elevation_hint.setText(hint)
+        self.elevation_hint.setVisible(bool(hint))
+        self.elevation_button.setVisible(fixable)
         # With the helper out of date, updating it is what is left, with
         # «Not now», as in Home's notice.
         self.explain_button.setVisible(not state.outdated)
         self.dismiss_button.setVisible(not state.outdated)
+        self.elevation.update_fold()
 
     @staticmethod
     def _display_modules(snapshot: Snapshot) -> list[MemoryModule]:

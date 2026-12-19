@@ -146,6 +146,9 @@ class TestOnThePage(unittest.TestCase):
                      == _("prov.spd.unregistered.title")]
             self.assertEqual(len(found), 1)
             hint = found[0].findChild(QLabel, "NoticeHint")
+            # Under «More information».
+            self.assertFalse(hint.isVisible())
+            found[0].more.click()
             self.assertTrue(hint.isVisible())
             self.assertIn(order, hint.text())
             self.assertTrue(hint.textInteractionFlags()

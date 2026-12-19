@@ -114,10 +114,17 @@ class TestTheOpenDriversNotice(unittest.TestCase):
         snapshot, _gpu = nouveau_card("ryzen7-5800x-nouveau")
         note = next(n for n in snapshot.notes if n.key == "prov.drm.nouveau")
         self.assertEqual(note.title, _("prov.drm.nouveau.title"))
+        from silux.ui.widgets import Notice
+
         with pantalla.Ventana(snapshot) as window:
             window.select_section("Gráficos")
             geometry.settle(app)
-            texts = "\n".join(visible_texts(window.stack.currentWidget()))
+            page = window.stack.currentWidget()
+            # The title may be folded under «More information»: what each
+            # notice says, folded or not.
+            texts = "\n".join([*visible_texts(page),
+                               *(label.text() for notice in page.findChildren(Notice)
+                                 if notice.isVisibleTo(page) for label in notice.told())])
         self.assertIn(_("prov.drm.nouveau.title"), texts)
         self.assertNotIn(_("note.needsdriver"), texts)
 

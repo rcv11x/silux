@@ -341,6 +341,11 @@ class FoldingRow(QWidget):
     def add_layout(self, layout: QLayout, stretch: int = 0) -> None:
         self._box.addLayout(layout, stretch)
 
+    def insert_before(self, before: QWidget, widget: QWidget) -> None:
+        """`widget` just before `before`, which is already in the row."""
+        self._box.insertWidget(self._box.indexOf(before), widget)
+        self._alignments[widget] = Qt.AlignmentFlag(0)
+
     def add_stretch(self, stretch: int = 1) -> None:
         self._box.addStretch(stretch)
 
@@ -2752,8 +2757,145 @@ def tone_for(need) -> str:
     return NEED_TONES.get(need, "action")
 
 
-class Notice(QFrame):
+def notice_label(text: str, name: str) -> QLabel:
+    """A line of a notice, in the notice's size, hidden while it says nothing."""
+    label = QLabel(text)
+    label.setObjectName(name)
+    label.setWordWrap(True)
+    label.setFont(ui_font(theme.METRICS.small_pt))
+    label.setVisible(bool(text))
+    return label
+
+
+def _says_something(widget: QWidget) -> bool:
+    """Whether a folded piece has anything to show: a label with text, or a
+    row with a button in it."""
+    if widget.isHidden():
+        return False
+    if isinstance(widget, ElidingLabel):
+        return bool(widget.full_text().strip())
+    if isinstance(widget, QLabel):
+        return bool(widget.text().strip())
+    buttons = widget.findChildren(QPushButton)
+    return not buttons or any(not b.isHidden() for b in buttons)
+
+
+class FoldingNotice(QFrame):
+    """A notice in one line: what is happening and the button that deals
+    with it, beside «More information», which unfolds the why, the command
+    to copy and «Not now» / «Don't show again».
+
+    Three paragraphs and four buttons in each notice took more of a page than
+    its data; KDE's inline messages and GNOME's banners are a sentence and an
+    action. Nothing folded is lost: it unfolds, and the report says it all
+    (`told`).
+    """
+
+    def __init__(self, line: str, tone: str = "warn",
+                 parent: Optional[QWidget] = None, line_name: str = "NoticeLine"):
+        super().__init__(parent)
+        self.setObjectName("Notice")
+        # Before Qt applies the style sheet, not to have to repaint by hand.
+        self.setProperty("tone", tone)
+        m = theme.METRICS
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(m.card_pad_h - 2, m.card_pad_v - 4,
+                                  m.card_pad_h - 2, m.card_pad_v - 4)
+        layout.setSpacing(2)
+
+        self.line = notice_label(line, line_name)
+        self.line.show()
+        self.more = Button(_("notice.more"))
+        self.more.setObjectName("TextButton")
+        self.more.setFlat(True)
+        self.more.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.more.clicked.connect(self._toggle)
+        self.more.hide()
+        # The line in a plain row and only the buttons in a folding one: a
+        # text that wraps inside a `FoldingRow` gets less height than its
+        # lines need (docs/pendientes.md).
+        self._top = FoldingRow()
+        self._top.add_widget(self.more)
+        top = QHBoxLayout()
+        top.setContentsMargins(0, 0, 0, 0)
+        top.addWidget(self.line, 1)
+        top.addWidget(self._top, 0, Qt.AlignmentFlag.AlignTop)
+        layout.addLayout(top)
+
+        self.details = QWidget()
+        self._details = QVBoxLayout(self.details)
+        self._details.setContentsMargins(0, 4, 0, 0)
+        self._details.setSpacing(2)
+        self.details.hide()
+        layout.addWidget(self.details)
+
+        self._folded: list[QWidget] = []
+        # A folded heading that alone is not worth unfolding: it goes to the
+        # line's tooltip instead.
+        self._heading: Optional[QLabel] = None
+        self._open = False
+        self._always_open = False
+
+    def set_line(self, text: str) -> None:
+        if self.line.text() != text:
+            self.line.setText(text)
+
+    def add_button(self, button: QWidget) -> None:
+        """A button beside the line, before «More information»."""
+        self._top.insert_before(self.more, button)
+
+    def add_detail(self, widget: QWidget) -> None:
+        """A piece under «More information»."""
+        self._details.addWidget(widget)
+        self._folded.append(widget)
+        self.update_fold()
+
+    def add_below(self, widget: QWidget) -> None:
+        """A piece always in sight under the line: what went wrong the last
+        time its button was pressed, which is why it may not work now."""
+        self.layout().insertWidget(self.layout().indexOf(self.details), widget)
+
+    def keep_open(self) -> None:
+        """Everything in sight and no «More information»: for a result told in
+        full, whose line is its headline."""
+        self._always_open = True
+        self._details.setContentsMargins(0, 0, 0, 0)
+        self._top.remove_widget(self.more)
+        self.more.setParent(None)
+        self.more.deleteLater()
+        self.update_fold()
+
+    def update_fold(self) -> None:
+        """«More information» only while something is folded; call it after
+        changing what the folded pieces say."""
+        rest = [w for w in self._folded if w is not self._heading and _says_something(w)]
+        if self._always_open:
+            self.details.setVisible(bool(rest) or self._heading is not None)
+            return
+        self.more.setVisible(bool(rest))
+        self.details.setVisible(self._open and bool(rest))
+        tip = self._heading.text() if self._heading is not None and not rest else ""
+        if self.line.toolTip() != tip:
+            self.line.setToolTip(tip)
+
+    def _toggle(self) -> None:
+        self._open = not self._open
+        self.more.setText(_("notice.less" if self._open else "notice.more"))
+        self.update_fold()
+
+    def told(self) -> list[QLabel]:
+        """Its labels in reading order, folded or not, for the report. The
+        first goes in bold."""
+        return [self.line] + [w for w in self._folded if isinstance(w, QLabel)]
+
+
+class Notice(FoldingNotice):
     """Explica un dato que falta. Sustituye a esconder la pestaña entera.
+
+    In sight, `body` (what is happening) with its button; folded, `title`
+    (what kind of thing it is), `hint` (why, and what can be done) and
+    «Not now» / «Don't show again».
 
     `tone` decide el color de la banda: no es lo mismo algo que el usuario
     puede arreglar —dar permisos, cargar un módulo— que un hecho del hardware
@@ -2770,55 +2912,55 @@ class Notice(QFrame):
 
     def __init__(self, title: str, body: str, hint: str = "",
                  parent: Optional[QWidget] = None, tone: str = "warn",
-                 action: Optional[str] = None, dismissible: bool = False):
+                 action: Optional[str] = None, dismissible: bool = False,
+                 fold: bool = True):
         """`dismissible`: lleva además «Ahora no» y «No volver a mostrar».
-        Para los avisos de permisos, que son los que se pueden apartar."""
-        super().__init__(parent)
-        self.setObjectName("Notice")
-        # Antes de que Qt aplique la hoja de estilos, para no tener que
-        # repintar a mano.
-        self.setProperty("tone", tone)
-        m = theme.METRICS
-
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(m.card_pad_h - 2, m.card_pad_v - 3, m.card_pad_h - 2, m.card_pad_v - 3)
-        layout.setSpacing(2)
-
-        header = QLabel(title)
-        header.setObjectName("NoticeTitle")
-        header.setWordWrap(True)
-        header.setFont(ui_font(m.small_pt))
-
-        text = QLabel(body)
-        text.setObjectName("NoticeBody")
-        text.setWordWrap(True)
-        text.setFont(ui_font(m.small_pt))
-
-        layout.addWidget(header)
-        layout.addWidget(text)
-
-        if hint:
-            note = QLabel(hint)
-            note.setObjectName("NoticeHint")
-            note.setWordWrap(True)
-            note.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-            layout.addWidget(note)
+        Para los avisos de permisos, que son los que se pueden apartar.
+        `fold`: False for a result told in full (a test's), whose title is
+        the news: title, body, hint and buttons, one under the other."""
+        if not fold or not body:
+            super().__init__(title, tone, parent,
+                             line_name="NoticeTitle" if not fold else "NoticeLine")
+            self.title = self.line
+            self.body = notice_label(body, "NoticeBody")
+        else:
+            super().__init__(body, tone, parent)
+            self.body = self.line
+            self.title = notice_label(title, "NoticeTitle")
+            self._heading = self.title
+            self.add_detail(self.title)
+        if self.body is not self.line:
+            self.add_detail(self.body)
+        self.hint = notice_label(hint, "NoticeHint")
+        self.hint.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.add_detail(self.hint)
 
         self.action_button: Optional[QPushButton] = None
         if action:
             self.action_button = Button(action)
             self.action_button.clicked.connect(self.action_clicked)
-            fila = FoldingRow()
-            fila.set_margins(0, 6, 0, 0)
-            fila.add_widget(self.action_button)
-            fila.add_stretch(1)
+        buttons = FoldingRow()
+        buttons.set_margins(0, 6 if not fold else 2, 0, 0)
+        if self.action_button is not None:
+            if fold:
+                self.add_button(self.action_button)
+            else:
+                buttons.add_widget(self.action_button)
+            buttons.add_stretch(1)
             if dismissible:
                 self.snooze_button, self.dismiss_button = dismiss_buttons()
                 self.snooze_button.clicked.connect(self.snoozed)
                 self.dismiss_button.clicked.connect(self.dismissed)
-                fila.add_widget(self.snooze_button)
-                fila.add_widget(self.dismiss_button)
-            layout.addWidget(fila)
+                buttons.add_widget(self.snooze_button)
+                buttons.add_widget(self.dismiss_button)
+            if buttons.findChildren(QPushButton):
+                self.add_detail(buttons)
+        if not fold:
+            self.keep_open()
+
+    def told(self) -> list[QLabel]:
+        return [self.title, self.body] + [w for w in self._folded if isinstance(w, QLabel)
+                                          and w not in (self.title, self.body)]
 
 
 class ModuleNotice(Notice):
@@ -2837,13 +2979,10 @@ class ModuleNotice(Notice):
                          action=_("module.load.now") if loadable else None)
         self.module = hint.module
         self.loadable = loadable
-        layout = self.layout()
         if loadable:
             self.action_clicked.connect(lambda: self.load_requested.emit(self.module))
-            always = QLabel(_("module.load.always"))
-            always.setObjectName("NoticeBody")
-            always.setFont(ui_font(theme.METRICS.small_pt))
-            layout.addWidget(always)
+            self.add_detail(notice_label(_("module.load.until_boot"), "NoticeBody"))
+            self.add_detail(notice_label(_("module.load.always"), "NoticeBody"))
             command = f"echo {hint.module} | sudo tee /etc/modules-load.d/{hint.module}.conf"
         else:
             command = hint.command
@@ -2852,13 +2991,13 @@ class ModuleNotice(Notice):
         self.command.setFont(mono_font(theme.METRICS.small_pt))
         self.command.hacer_copiable()
         self.command.setToolTip(_("module.load.copy"))
-        layout.addWidget(self.command)
-        self.error = QLabel()
-        self.error.setObjectName("NoticeBody")
-        self.error.setWordWrap(True)
-        self.error.setFont(ui_font(theme.METRICS.small_pt))
-        self.error.hide()
-        layout.addWidget(self.error)
+        self.add_detail(self.command)
+        # In sight: it is why the button is there again.
+        self.error = notice_label("", "NoticeBody")
+        self.add_below(self.error)
+
+    def told(self) -> list[QLabel]:
+        return super().told() + [self.error]
 
     def loading(self) -> None:
         if self.action_button is not None:
@@ -2929,8 +3068,6 @@ class ModuleNotices(QWidget):
                 body = _("sensors.driver.body.superio").format(da=hint.provides)
             else:
                 body = _("sensors.driver.body").format(modulo=hint.module, da=hint.provides)
-            if loadable:
-                body += " " + _("module.load.until_boot")
             notice = ModuleNotice(hint, _("sensors.driver.title"), body, loadable)
             notice.load_requested.connect(self.load_requested)
             if hint.module in self._loading:
@@ -3010,12 +3147,15 @@ def dismiss_buttons() -> tuple[QPushButton, QPushButton]:
     return luego, nunca
 
 
-class PermissionNotice(QFrame):
+class PermissionNotice(FoldingNotice):
     """Lo que falta por permisos, junto, y el botón para darlos.
 
     Cada página explica sus huecos donde están. Esto los junta en un sitio:
     quien abre el programa por primera vez no ha entrado todavía en Memoria ni
     en Almacenamiento, y no sabe que ahí falta nada.
+
+    In sight, how many data are missing and the button; folded, which they
+    are, «What does this do», «Not now» and «Don't show again».
 
     La lista sale de las notas de la foto y no de un texto fijo: en un equipo
     sin SMART no promete la salud de los discos. Se reescribe solo cuando
@@ -3029,47 +3169,37 @@ class PermissionNotice(QFrame):
 
     def __init__(self, palette: "Palette", compact: bool = False,
                  parent: Optional[QWidget] = None):
-        super().__init__(parent)
-        self.setObjectName("Notice")
-        self.setProperty("tone", "action")
+        super().__init__("", tone="action", parent=parent)
         self._p = palette
         self._compact = compact
         self._nombres: tuple[str, ...] = ()
         self._recaida = False
         self._outdated = False
         self._failure = None
-        m = theme.METRICS
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(m.card_pad_h - 2, m.card_pad_v - 3,
-                                  m.card_pad_h - 2, m.card_pad_v - 3)
-        layout.setSpacing(4)
+        self.title = self.line
+        self.grant_button = Button(_("perm.notice.grant"))
+        self.grant_button.setObjectName("Primary")
+        self.grant_button.clicked.connect(self.grant_requested)
+        self.add_button(self.grant_button)
 
-        self.title = QLabel("")
-        self.title.setObjectName("NoticeTitle")
-        self.title.setWordWrap(True)
-        layout.addWidget(self.title)
-
-        # What the helper said the last time it closed without answering.
+        # What the helper said the last time it closed without answering:
+        # in sight, as it is why the button may not work.
         self.failure = QLabel("")
         self.failure.setObjectName("WarnText")
         self.failure.setWordWrap(True)
         self.failure.setTextFormat(Qt.TextFormat.PlainText)
         self.failure.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.failure.hide()
-        layout.addWidget(self.failure)
+        self.add_below(self.failure)
 
-        self._lista = QVBoxLayout()
+        lista = QWidget()
+        self._lista = QVBoxLayout(lista)
         self._lista.setContentsMargins(0, 2, 0, 2)
         self._lista.setSpacing(2)
-        layout.addLayout(self._lista)
+        self.add_detail(lista)
         self.lines: list[QLabel] = []
 
-        self.grant_button = Button(_("perm.notice.grant"))
-        self.grant_button.setObjectName("Primary")
-        self.grant_button.clicked.connect(self.grant_requested)
-        # Al lado del que pide la contraseña: quien duda si pulsarlo es quien
-        # quiere saber antes qué va a pasar.
         self.explain_button = Button(_("perm.notice.explain"))
         self.explain_button.setObjectName("GhostButton")
         self.explain_button.clicked.connect(self.explain_requested)
@@ -3079,12 +3209,14 @@ class PermissionNotice(QFrame):
 
         self.buttons = FoldingRow()
         self.buttons.set_margins(0, 4, 0, 0)
-        self.buttons.add_widget(self.grant_button)
         self.buttons.add_widget(self.explain_button)
         self.buttons.add_stretch(1)
         self.buttons.add_widget(self.snooze_button)
         self.buttons.add_widget(self.dismiss_button)
-        layout.addWidget(self.buttons)
+        self.add_detail(self.buttons)
+
+    def told(self) -> list[QLabel]:
+        return [self.title, self.failure, *self.lines]
 
     def set_missing(self, nombres: Sequence[str], recaida: bool = False,
                     outdated: bool = False, failure=None) -> None:
@@ -3134,6 +3266,7 @@ class PermissionNotice(QFrame):
             fila.addWidget(etiqueta, 1)
             self._lista.addLayout(fila)
             self.lines.append(etiqueta)
+        self.update_fold()
 
     def set_waiting(self, esperando: bool) -> None:
         """Mientras polkit pregunta, el botón lo dice y no se puede repetir."""
