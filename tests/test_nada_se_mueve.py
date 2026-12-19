@@ -86,8 +86,11 @@ def avanzar(raiz, ocupadas: int, octetos: int) -> None:
     for contador in (*raiz.glob("sys/class/net/*/statistics/rx_packets"),
                      *raiz.glob("sys/class/net/*/statistics/tx_packets")):
         contador.write_text(f"{int(contador.read_text()) + paquetes}\n")
-    # RAPL's energy, where it reads without permissions: 20 W for a second.
-    for contador in raiz.glob("sys/devices/virtual/powercap/**/energy_uj"):
+    # RAPL's energy, where it reads without permissions: 20 W for a second;
+    # and a hwmon's energy counter, which a dedicated Intel card's power
+    # comes from (`GpuState._energy_power`).
+    for contador in (*raiz.glob("sys/devices/virtual/powercap/**/energy_uj"),
+                     *raiz.glob("sys/devices/**/hwmon/hwmon*/energy*_input")):
         try:
             contador.write_text(f"{int(contador.read_text()) + 20_000_000}\n")
         except (OSError, ValueError):
@@ -115,7 +118,9 @@ def _without_their_second_reading(raiz) -> None:
     movidos = ("/proc/stat", "/net/dev", "/statistics/rx_", "/statistics/tx_", "/stat",
                "/energy_uj")
     datos["segunda_lectura"] = {ruta: texto for ruta, texto in segunda.items()
-                                if not ruta.endswith(movidos) and "/statistics/" not in ruta}
+                                if not ruta.endswith(movidos) and "/statistics/" not in ruta
+                                and not ("/hwmon/" in ruta
+                                         and ruta.rsplit("/", 1)[-1].startswith("energy"))}
     grabado.write_text(json.dumps(datos))
 
 
