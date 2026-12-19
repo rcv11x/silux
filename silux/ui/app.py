@@ -2639,15 +2639,22 @@ class MainWindow(QMainWindow):
         self._apartar_aviso()
 
     def _quitar_aviso(self) -> None:
-        """«No volver a mostrar»: se guarda. El enlace de abajo sigue."""
+        """«Don't show again»: Home's box, saved. Each page's line and the
+        status bar's link stay; Settings can bring it back."""
         from dataclasses import replace
 
         self.prefs = replace(self.prefs, permission_notice_dismissed=True)
         self._guardar(self.prefs)
-        # Settings keeps its own copy: without it, the next change there
-        # saved the notice back, and it couldn't offer to show it again.
-        self.settings_page.kept_from_elsewhere(self.prefs)
+        self._share_prefs()
         self._apartar_aviso()
+
+    def _share_prefs(self) -> None:
+        """The preferences the window changed, to the two that keep a copy:
+        Settings and the welcome, which isn't modal. Without it, the next
+        change in either saved the old value back (put away on Home, a
+        choice in the welcome showed it again)."""
+        self.settings_page.kept_from_elsewhere(self.prefs)
+        self._rebuild_welcome()
 
     def _show_notice_again(self) -> None:
         """From Settings: Home's notice back, saved, and at once."""
@@ -2656,7 +2663,7 @@ class MainWindow(QMainWindow):
         self.prefs = replace(self.prefs, permission_notice_dismissed=False)
         self._aviso_pospuesto = False
         self._guardar(self.prefs)
-        self.settings_page.kept_from_elsewhere(self.prefs)
+        self._share_prefs()
         if self._last_snapshot is not None:
             self._poner_aviso_de_permisos(self._last_snapshot)
 

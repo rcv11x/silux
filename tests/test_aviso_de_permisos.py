@@ -197,11 +197,11 @@ if __name__ == "__main__":
 
 @unittest.skipIf(QApplication is None, "sin PySide6")
 class TestLosAvisosDeLasPaginas(unittest.TestCase):
-    """Los mismos dos botones en cada página, y apartan lo mismo que en Inicio.
-
-    Apartar el aviso de Memoria y encontrárselo otra vez en Almacenamiento
-    sería no haberlo apartado. Lo que falta sigue dicho donde falta, con su
-    candado, y en el enlace de la barra de estado.
+    """Each page's line of what permissions would bring, with its button,
+    always: only Home's box is put away, and Settings brings it back. Put
+    away, every page lost its way to ask (the author's machine). What is
+    missing is still said where it is missing, with its lock, and in the
+    status bar's link.
     """
 
     @classmethod
@@ -421,8 +421,41 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
         self.app.processEvents()
         page = ventana.settings_page
         self.assertTrue(page.notice_hidden_row.isVisible())
-        page.changed.emit(page.current())
+        # A real change there, through its control.
+        page.interval.setValue(page.interval.value() + 1)
+        self.app.processEvents()
         self.assertTrue(settings.load().permission_notice_dismissed)
+
+    def test_put_away_on_home_a_choice_in_the_welcome_keeps_it(self):
+        # The welcome isn't modal and keeps its own copy too: on the first
+        # start, with Home's box in sight, a choice there after «Don't show
+        # again» saved it back as not put away; and the other way round.
+        from silux import settings
+
+        ventana = self._ventana()
+        welcome = ventana.show_welcome()
+        self.addCleanup(welcome.close)
+        ventana.home_page.permission_notice.dismiss_button.click()
+        welcome.updates_switch.setChecked(not welcome.updates_switch.isChecked())
+        self.app.processEvents()
+        self.assertTrue(settings.load().permission_notice_dismissed)
+        ventana.settings_page.notice_restore_button.click()
+        welcome.updates_switch.setChecked(not welcome.updates_switch.isChecked())
+        self.app.processEvents()
+        self.assertFalse(settings.load().permission_notice_dismissed)
+
+    def test_reset_brings_it_back(self):
+        from silux import settings
+
+        ventana = self._ventana(permission_notice_dismissed=True)
+        page = ventana.settings_page
+        with mock.patch("silux.ui.dialogs.confirm", return_value=True):
+            page._reset()
+        self.app.processEvents()
+        self.assertFalse(settings.load().permission_notice_dismissed)
+        self.assertFalse(page.notice_hidden_row.isVisible())
+        ventana._on_sample(self.foto)
+        self.assertFalse(ventana.home_page.permission_notice.isHidden())
 
     def test_apartados_lo_que_falta_sigue_dicho(self):
         from silux.i18n import _
