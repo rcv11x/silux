@@ -1329,6 +1329,7 @@
   "gpu.tip.pixels": "Calculado: unidades de rasterizado × {clock}, el reloj máximo que da la tarjeta.",
   "gpu.tip.powercap": "El primero es el límite que aplica ahora; el otro, el de fábrica. Se puede poner entre esos valores.",
   "gpu.tip.powerestimate": "Lo calcula el driver, no lo mide un sensor. Por eso no sale en la gráfica de consumo ni en Sensores.",
+  "gpu.tip.power.over": "Por encima del límite: el firmware deja pasar picos cortos, y el límite se aplica a su media.",
   "gpu.tip.pstate": "P0 es el más rápido; cuanto más alto el número, menos rinde y menos gasta.",
   "gpu.tip.rebar": "Con Resizable BAR la CPU ve toda la memoria de la tarjeta de una vez. Sin él solo alcanza una ventana de 256 MiB y el driver tiene que ir moviéndola, que cuesta rendimiento. Se activa en la BIOS, y hace falta que la placa y la tarjeta lo admitan las dos.",
   "gpu.tip.rops": "Los ROP, que son los que escriben los píxeles ya calculados en la imagen final.",

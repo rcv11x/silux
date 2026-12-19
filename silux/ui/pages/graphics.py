@@ -1366,9 +1366,14 @@ class GpuSection(QWidget):
         else:
             self.now.set(_("gpu.now.vram"), None)
         if gpu.power_w is not None and gpu.power_cap_w:
-            self.now.set(_("gpu.now.power"), gpu.power_w / gpu.power_cap_w,
+            # The bar full at the limit, not past it; the figure and its
+            # percentage say by how much, and the tooltip why a mean can go
+            # over it.
+            share = gpu.power_w / gpu.power_cap_w
+            self.now.set(_("gpu.now.power"), min(share, 1.0),
                          de.format(actual=render.watts(gpu.power_w),
-                                   total=render.limit_watts(gpu.power_cap_w)))
+                                   total=render.limit_watts(gpu.power_cap_w)),
+                         tooltip=_("gpu.tip.power.over") if share > 1 else "", share=share)
         else:
             self.now.set(_("gpu.now.power"), None)
         # The share of time the memory controller was busy (amdgpu, NVML), not

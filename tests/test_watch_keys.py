@@ -154,6 +154,10 @@ class _Collector:
         self.turns += 1
         return None
 
+    def wants_between_samples(self):
+        # A machine with nothing read between samples: one wait a turn.
+        return False
+
 
 ROWS = 60
 # Without numbers: alike numbered rows would go in columns.
@@ -284,6 +288,8 @@ class Collector:
     interval_s = 1.0
     def snapshot(self):
         return None
+    def wants_between_samples(self):
+        return False
 body = "\\n".join(f"row {chr(65 + n // 26)}{chr(65 + n % 26)}" for n in range(60))
 out = sys.stdout
 if "while-writing" in sys.argv:

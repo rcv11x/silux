@@ -84,7 +84,12 @@ _V1_0 = {
     "throttle_status": ("I", 68),
     "fan_rpm": ("H", 72), "link_width": ("H", 74), "link_speed": ("H", 76),
 }
-_V1_3 = _V1_0 | {
+# From v1.1 the energy accumulator is 64 bits at 24 (a u32 in v1.0) and the
+# clock counter at 32 is the kernel's `ktime_get_boottime_ns()` when it
+# filled the table (navi10_ppt.c, sienna_cichlid_ppt.c, smu_v13_0_0_ppt.c,
+# smu_v14_0_2_ppt.c, Linux 7.3).
+_V1_1 = _V1_0 | {"energy_accumulator": ("Q", 24), "clock_counter": ("Q", 32)}
+_V1_3 = _V1_1 | {
     "voltage_soc": ("H", 104), "voltage_gfx": ("H", 106), "voltage_mem": ("H", 108),
     "throttle_independent": ("Q", 112),
 }
@@ -155,8 +160,8 @@ _V3_0 = {
 # and false. It goes through `uninterpreted`, which says so, until a dump
 # can check its table.
 VERSIONS = {
-    (1, 1): _V1_0,
-    (1, 2): _V1_0,
+    (1, 1): _V1_1,
+    (1, 2): _V1_1,
     (1, 3): _V1_3,
     (2, 1): _V2_1,
     (3, 0): _V3_0,
@@ -184,6 +189,10 @@ class Metrics:
     socket_power_w: Optional[float] = None
     # An APU's graphics engine alone, without the CPU cores or the SoC.
     graphics_power_w: Optional[float] = None
+    # The firmware's energy count, in units no header documents for these
+    # versions, and the kernel's clock when the table was filled, in ns.
+    energy_accumulator: Optional[int] = None
+    clock_counter_ns: Optional[int] = None
     gfx_clock_hz: Optional[int] = None
     gfx_clock_average_hz: Optional[int] = None
     soc_clock_hz: Optional[int] = None
@@ -268,6 +277,8 @@ def parse(raw: bytes) -> Optional[Metrics]:
         socket_power_w=(lambda v: float(v) if v is not None else None)(field("socket_power")),
         graphics_power_w=(lambda v: round(v / 1000, 2) if v is not None else None)(
             field("graphics_power")),
+        energy_accumulator=field("energy_accumulator"),
+        clock_counter_ns=field("clock_counter"),
         gfx_clock_hz=mhz("gfx_clock"),
         gfx_clock_average_hz=mhz("gfx_clock_average"),
         soc_clock_hz=mhz("soc_clock"),

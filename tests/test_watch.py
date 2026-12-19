@@ -41,6 +41,10 @@ class _Collector:
     def snapshot(self):
         return self._snapshot
 
+    def wants_between_samples(self):
+        # A machine with nothing read between samples: one wait a turn.
+        return False
+
 
 SNAPSHOT = None
 

@@ -139,11 +139,15 @@ class TestVigilarLosSensores(unittest.TestCase):
         # `Popen.wait` of the `git log` behind `build_id()`, which waits with
         # sleeps when git has closed its pipes but cannot be reaped yet. The
         # output came back empty (1 run in 100, CI run 44753317786).
-        reloj = types.SimpleNamespace(sleep=mock.Mock(side_effect=self._Basta))
+        reloj = types.SimpleNamespace(sleep=mock.Mock(side_effect=self._Basta),
+                                      monotonic=lambda: 0.0)
         with mock.patch.object(cli, "time", reloj), \
              contextlib.redirect_stdout(salida), self.assertRaises(self._Basta):
             cli.main([*argumentos, "--watch", "1", "--no-color"])
-        reloj.sleep.assert_called_once_with(1.0)
+        # The whole second, or the first quarter where this machine has
+        # something read between samples (a Radeon's power).
+        reloj.sleep.assert_called_once()
+        self.assertIn(reloj.sleep.call_args.args, ((1.0,), (cli.BETWEEN_S,)))
         return salida.getvalue()
 
     def test_con_sensors_solo_los_sensores(self):

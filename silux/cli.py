@@ -1077,6 +1077,36 @@ def _read_some(fd: int) -> bytes:
         return b""
 
 
+# How often, while it waits, `--watch` reads what is read between samples,
+# as the window does (its sampler's ENTRE_LECTURAS_MS).
+BETWEEN_S = 0.25
+
+
+def _sleep(seconds: float) -> bool:
+    time.sleep(seconds)
+    return True
+
+
+def _wait_reading(collector: Collector, seconds: float, wait) -> bool:
+    """Wait `seconds` with `wait` (False to stop), reading between samples
+    what the window reads (`Collector.between_samples`): a Radeon's power
+    and amdgpu's usage are the interval's mean, as in the window. `--cli`
+    and `--report` take one sample and have no between: one reading each.
+    With nothing to read between, one wait, as before."""
+    if not collector.wants_between_samples():
+        return wait(seconds)
+    deadline = time.monotonic() + seconds
+    while True:
+        left = deadline - time.monotonic()
+        if left <= 0:
+            return True
+        between = collector.wants_between_samples()
+        if not wait(min(left, BETWEEN_S) if between else left):
+            return False
+        if between and deadline - time.monotonic() > 0:
+            collector.between_samples()
+
+
 def watch(collector: Collector, style: Style, interval: float,
           only_sensors: bool = False, out=None, body=None, plain: bool = False,
           keys=None) -> int:
@@ -1102,7 +1132,7 @@ def watch(collector: Collector, style: Style, interval: float,
                     snapshot = collector.snapshot()
                     screen.show(body(snapshot) if body else sensors_text(snapshot, style)
                                 if only_sensors else dump(snapshot, style))
-                    if not screen.wait(interval):
+                    if not _wait_reading(collector, interval, screen.wait):
                         return 0
         while True:
             snapshot = collector.snapshot()
@@ -1110,7 +1140,7 @@ def watch(collector: Collector, style: Style, interval: float,
                     if only_sensors else dump(snapshot, style))
             out.write(f"{text}\n" if plain else f"── {datetime.now():%H:%M:%S}\n{text}\n\n")
             out.flush()
-            time.sleep(interval)
+            _wait_reading(collector, interval, _sleep)
     except (KeyboardInterrupt, _Terminated):
         return 0
     finally:

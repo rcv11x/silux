@@ -1329,6 +1329,7 @@
   "gpu.tip.pixels": "Calculated: render output units × {clock}, the top clock the card reports.",
   "gpu.tip.powercap": "The first is the limit in force; the other, the factory one. It can be set within that range.",
   "gpu.tip.powerestimate": "The driver calculates it; no sensor measures it. That's why it isn't in the power chart or in Sensors.",
+  "gpu.tip.power.over": "Above the limit: the firmware lets short peaks through, and the limit holds their average.",
   "gpu.tip.pstate": "P0 is the fastest; the higher the number, the less it performs and draws.",
   "gpu.tip.rebar": "With Resizable BAR the CPU sees the whole card memory at once. Without it, it only reaches a 256 MiB window that the driver has to keep moving, which costs performance. It is enabled in the BIOS, and both the board and the card have to support it.",
   "gpu.tip.rops": "The ROPs, which write the finished pixels into the final image.",

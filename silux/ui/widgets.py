@@ -4448,8 +4448,11 @@ class LevelList(QWidget):
         self._rows[name] = (nombre, barra, cifra, porcentaje)
 
     def set(self, name: str, fraction: Optional[float], text: str = "",
-            tooltip: str = "") -> None:
-        """Pone un renglón, o lo esconde si `fraction` es None."""
+            tooltip: str = "", share: Optional[float] = None) -> None:
+        """Pone un renglón, o lo esconde si `fraction` es None. `share`: the
+        percentage to say when it isn't the bar's, as a figure over its
+        limit, with the bar full. `tooltip` goes on the name, the bar and
+        the figure."""
         fila = self._rows.get(name)
         if fila is None:
             return
@@ -4467,11 +4470,12 @@ class LevelList(QWidget):
             widget.show()
         if cifra.text() != text:
             cifra.setText(text)
-        pct = f"{fraction * 100:.0f} %"
+        pct = f"{(fraction if share is None else share) * 100:.0f} %"
         if porcentaje.text() != pct:
             porcentaje.setText(pct)
-        if nombre.toolTip() != tooltip:
-            nombre.setToolTip(tooltip)
+        for widget in (nombre, barra, cifra, porcentaje):
+            if widget.toolTip() != tooltip:
+                widget.setToolTip(tooltip)
 
     def reserve(self, name: str, texts: Iterable[str]) -> None:
         """Reserva para la cifra de ese renglón el ancho del más largo de

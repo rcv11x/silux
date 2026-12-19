@@ -359,6 +359,14 @@ def read_hwmon_once(reads: Optional[dict[str, Optional[int]]], path: str) -> Opt
     return reads[key]
 
 
+def set_hwmon_once(reads: Optional[dict[str, Optional[int]]], path: str, value: int) -> None:
+    """What the rest of the sample reads from a hwmon file instead of the
+    file: a Radeon's power over the interval (`GpuState._amd_power`), which
+    the sensor tree then shows as the graphics page does."""
+    if reads is not None:
+        reads["/".join(pathlib.PurePath(path).parts[-2:])] = value
+
+
 # hwmon channels a driver publishes without a label, named as its source
 # says: radeon's `freq1` is the engine clock and `in0` the core's VDDC
 # (`radeon_hwmon_show_sclk` and `_vddc` in radeon_pm.c, Linux 6.18). Given

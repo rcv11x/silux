@@ -51,6 +51,7 @@ from .base import (
     read_hwmon_once,
     read_int,
     read_text,
+    set_hwmon_once,
     voltages_left_at_zero,
 )
 from .counters import increase, window_s
@@ -670,6 +671,13 @@ class GpuState(Provider):
         self._profiles: dict[pathlib.Path, tuple[float, Optional[str]]] = {}
         # Each card's power caps and PWM scale, by hwmon folder (`_caps`).
         self._caps: dict[pathlib.Path, tuple[float, dict]] = {}
+        # A dedicated Radeon's power (`_amd_power`): the hwmon file read
+        # between samples while its energy counter isn't taken, the
+        # counter's last reading, and how far the two agree.
+        self._with_amd_power: list[tuple[pathlib.Path, pathlib.Path]] = []
+        self._amd_energy: dict[pathlib.Path, tuple[int, int]] = {}
+        self._amd_check: dict[pathlib.Path, list[float]] = {}
+        self._amd_counter_agrees: dict[pathlib.Path, bool] = {}
 
     def available(self) -> bool:
         return os.path.isdir(sysroot.path(SYS_DRM))
@@ -686,7 +694,8 @@ class GpuState(Provider):
         return kept[1]
 
     def wants_between_samples(self) -> bool:
-        return bool(self._with_instants or self._with_clock or self._with_amd_clock)
+        return bool(self._with_instants or self._with_clock or self._with_amd_clock
+                    or self._with_amd_power)
 
     def between_samples(self) -> None:
         """Read the usage counters amdgpu gives as an instant.
@@ -711,6 +720,14 @@ class GpuState(Provider):
             hz = read_int(str(path))
             if hz is not None:
                 self._readings.setdefault((device, "core_hz"), []).append(hz)
+        # A Radeon's power in hwmon too: its firmware's average over a few
+        # milliseconds (`_amd_power`).
+        for device, path in self._with_amd_power:
+            if is_suspended(device):
+                continue
+            micro = read_int(str(path))
+            if micro is not None:
+                self._readings.setdefault((device, "power_w"), []).append(micro / 1_000_000)
         # Reading the actual frequency does not wake an Intel GPU (i915 reads
         # it only if the device is in use), but a suspended one is left alone.
         for device, root in self._with_clock:
@@ -736,6 +753,7 @@ class GpuState(Provider):
         with_instants = []
         with_clock = []
         with_amd_clock = []
+        with_amd_power = []
         for index, gpu in enumerate(draft.gpus):
             node = gpu.get("drm_node")
             if not node:
@@ -747,8 +765,10 @@ class GpuState(Provider):
             if is_suspended(device):
                 self._asleep(gpu, node)
                 say_asleep(draft, index)
-                # Read again when it wakes.
+                # Read again when it wakes. Its energy too: subtracted from a
+                # reading before the sleep, it gave the sleep's mean as «now».
                 self._profiles.pop(device, None)
+                self._amd_energy.pop(device, None)
                 continue
             if gpu.get("suspended"):
                 # The static data was read with it asleep and half the card is missing.
@@ -766,7 +786,10 @@ class GpuState(Provider):
                 gpu["clocks"] = self._amd_clock(device, gpu["clocks"])
                 with_amd_clock.append((device, sclk))
             _sensors(gpu, device, draft.hwmon_reads, self._caps)
-            _telemetry(gpu, device, draft, index)
+            measures = _telemetry(gpu, device, draft, index)
+            if gpu.get("driver") == "amdgpu" and not gpu.get("integrated"):
+                if (path := self._amd_power(gpu, device, measures, draft)) is not None:
+                    with_amd_power.append((device, path))
             if gpu.get("vendor") == "AMD" and gpu.get("integrated"):
                 # On an APU, hwmon's `power1` is the package's PPT: processor
                 # and GPU together (amdgpu_pm.c labels it «PPT» and reads it from
@@ -802,11 +825,145 @@ class GpuState(Provider):
         self._with_instants = with_instants
         self._with_clock = with_clock
         self._with_amd_clock = with_amd_clock
+        self._with_amd_power = with_amd_power
         # Those of a card that went to sleep or vanished do not wait for it
         # to come back: they would be from another time.
         current_ones = (set(with_instants) | {pair[0] for pair in with_clock}
-                        | {pair[0] for pair in with_amd_clock})
+                        | {pair[0] for pair in with_amd_clock}
+                        | {pair[0] for pair in with_amd_power})
         self._readings = {k: v for k, v in self._readings.items() if k[0] in current_ones}
+        awake = {pathlib.Path(sysroot.path(f"{SYS_DRM}/{gpu['drm_node']}")) / "device"
+                 for gpu in draft.gpus if gpu.get("drm_node") and not gpu.get("suspended")}
+        self._amd_energy = {k: v for k, v in self._amd_energy.items() if k in awake}
+        self._forget_gone(draft)
+
+    def _forget_gone(self, draft: Draft) -> None:
+        """A card gone takes its counter's verdict with it: another in its
+        place (an eGPU unplugged) checks its own."""
+        present = {_card_key(gpu) for gpu in draft.gpus}
+        self._amd_check = {k: v for k, v in self._amd_check.items() if k in present}
+        self._amd_counter_agrees = {k: v for k, v in self._amd_counter_agrees.items()
+                                    if k in present}
+
+    def _amd_power(self, gpu: dict, device: pathlib.Path,
+                   measures: Optional["gpumetrics.Metrics"], draft: Draft) -> Optional[pathlib.Path]:
+        """A dedicated Radeon's power over the whole interval, not at an instant.
+
+        hwmon's `power1_average` (else `power1_input`) is the firmware's
+        average over a few milliseconds: one reading a second swung between
+        300 and 427 W around a 340 W limit, while what the limit holds, and
+        what MangoHud shows, was 336 W (an RX 9070 XT in a game, December
+        2026). The figure is the mean of every reading of the interval
+        (`between_samples`).
+
+        `gpu_metrics`' energy counter gives the exact mean, the energy spent
+        over the kernel's clock, without reading more. No header documents
+        its unit in versions 1.1 to 1.3 (1.4's and later say 2⁻¹⁶ J), and on
+        that card it was 1/64 J. So it is checked card by card against
+        hwmon's mean, on samples with the card working (`ENERGY_LOADED` of
+        its limit: at rest a few watts apart is a large share), until
+        `ENERGY_CHECK_S` of them: within `ENERGY_AGREES` it is taken for
+        good; otherwise the check starts again, up to `ENERGY_TRIES`
+        windows, and then the mean stays for good. Until then, the mean:
+        it never goes from one to the other and back. The verdict goes by the
+        card, its PCI address and ids, not its DRM node: another card in its
+        place checks its own.
+
+        Read between samples only where the card has a table this module
+        reads (1.1 to 1.3: swsmu, RDNA): there hwmon's power comes from the
+        metrics table, cached a jiffy, that the usage's reading also asks
+        for. On the older powerplay ones each reading is a message to the
+        firmware, and on smu7 (Hawaii, Fiji, Tonga) `smu7_get_gpu_power`
+        waits 500 ms per try holding amdgpu's pm mutex (smu7_hwmgr.c, Linux
+        7.3): one reading a sample, as before. Vega12 and Vega20 have a 1.0
+        table, which isn't read: one reading too.
+
+        A mean, or the counter, goes in the sample's hwmon readings too, so
+        that Sensors shows the same as Graphics (`read_hwmon_once`); a single
+        reading stays as read, to the milliwatt.
+
+        The file to keep reading between samples, or None.
+        """
+        hwmon = _hwmon(device)
+        path = next((hwmon / name for name in ("power1_average", "power1_input")
+                     if hwmon is not None and (hwmon / name).exists()), None)
+        readings = self._readings.pop((device, "power_w"), [])
+        if gpu.get("power_w") is not None:
+            readings.append(gpu["power_w"])
+        mean = sum(readings) / len(readings) if readings else None
+        cap = gpu.get("power_cap_w")
+        card = _card_key(gpu)
+        counted = self._energy_watts(device, measures, cap, draft.interval_s)
+        agrees = self._amd_counter_agrees.get(card)
+        if (agrees is None and counted is not None and mean is not None
+                and mean >= cap * ENERGY_LOADED):
+            watts, seconds = counted
+            check = self._amd_check.setdefault(card, [0.0, 0.0, 0.0, 0])
+            check[0] += watts * seconds
+            check[1] += mean * seconds
+            check[2] += seconds
+            if check[2] >= ENERGY_CHECK_S:
+                if abs(check[0] / check[1] - 1) <= ENERGY_AGREES:
+                    agrees = True
+                else:
+                    check[:3] = [0.0, 0.0, 0.0]
+                    check[3] += 1
+                    if check[3] >= ENERGY_TRIES:
+                        agrees = False
+                if agrees is not None:
+                    self._amd_counter_agrees[card] = agrees
+        taken = bool(agrees and counted is not None)
+        figure = counted[0] if taken else mean
+        gpu["power_w"] = round(figure, 1) if figure is not None else None
+        # Only what isn't the file's own reading, and as it is: one reading
+        # left as read, to the milliwatt Polaris gives it.
+        if path is not None and figure is not None and (taken or len(readings) > 1):
+            set_hwmon_once(draft.hwmon_reads, str(path), round(figure * 1_000_000))
+        if taken or measures is None:
+            return None
+        return path
+
+    def _energy_watts(self, device: pathlib.Path, measures: Optional["gpumetrics.Metrics"],
+                      cap: Optional[float], interval_s: float) -> Optional[tuple[float, float]]:
+        """The mean power since the last sample from `gpu_metrics`' energy
+        counter, and over how many seconds. None on the first sample, when
+        the counter or the clock is missing or went back, without a limit to
+        check it against, when it says over twice the card's limit, which no
+        card draws for a whole interval, and when more than two intervals
+        and a second went by: the machine was suspended (the kernel's clock
+        counts it, and the firmware's counter starts again on resuming) or
+        the sample was held up.
+
+        The firmware's counter is 32 bits (`uint32_t EnergyAccumulator` in
+        smu11_driver_if_sienna_cichlid.h, smu13_driver_if_v13_0_7.h and
+        smu14_driver_if_v14_0.h, Linux 7.3), copied into a 64-bit field: past
+        2³² it starts again from 0. That is one turn only from its last
+        stretch, what the card could spend in the interval at twice its
+        limit; from anywhere else the count started again, as when the card
+        is reset (a game that hangs it), and the sample is dropped.
+        """
+        if (measures is None or measures.energy_accumulator is None
+                or measures.clock_counter_ns is None):
+            self._amd_energy.pop(device, None)
+            return None
+        now = (measures.energy_accumulator, measures.clock_counter_ns)
+        before = self._amd_energy.get(device)
+        self._amd_energy[device] = now
+        if before is None or not cap:
+            return None
+        seconds = (now[1] - before[1]) / 1e9
+        if not 0 < seconds <= 2 * interval_s + 1:
+            return None
+        spent = now[0] - before[0]
+        if spent < 0:
+            room = 2 * cap * seconds / ENERGY_UNIT_J
+            if not 2 ** 32 - room <= before[0] < 2 ** 32:
+                return None
+            spent += 2 ** 32
+        watts = spent * ENERGY_UNIT_J / seconds
+        if watts > 2 * cap:
+            return None
+        return watts, seconds
 
     def _asleep(self, gpu: dict, node: str) -> None:
         """A suspended card: nothing is asked of it.
@@ -1332,6 +1489,17 @@ def _clocks(device: pathlib.Path,
 PROFILE_EVERY_S = 10.0
 # How often its power caps are (`_caps`), as hwmon's limits are.
 CAPS_EVERY_S = 60.0
+# A Radeon's energy counter (`GpuState._amd_power`): the unit measured on an
+# RX 9070 XT, none being documented; how many seconds of samples check it
+# against hwmon's mean, and how far apart they may be.
+ENERGY_UNIT_J = 1 / 64
+ENERGY_CHECK_S = 30.0
+ENERGY_AGREES = 0.10
+# Below this share of its limit a sample doesn't count for the check: at
+# rest a few watts apart is a large share. Windows that disagree before the
+# counter is given up for good.
+ENERGY_LOADED = 0.25
+ENERGY_TRIES = 3
 
 # The DPM tables beyond the core's and memory's, in the order shown.
 OTHER_DPM = ("fclk", "socclk", "dcefclk", "vclk", "dclk")
@@ -1467,6 +1635,12 @@ def _intel_hz(device: pathlib.Path, node: Optional[pathlib.Path],
 
 
 # -- the card's own hwmon ---------------------------------------------------
+
+def _card_key(gpu: dict) -> tuple:
+    """A card by what it is and where it sits, not by its DRM node, which
+    another card can take once it's gone (an eGPU unplugged)."""
+    return gpu.get("pci_slot"), gpu.get("vendor_id"), gpu.get("device_id")
+
 
 def _hwmon(device: pathlib.Path) -> Optional[pathlib.Path]:
     folder_path = device / "hwmon"
@@ -1609,11 +1783,12 @@ def _memory_voltage(gpu: dict, volts: Optional[float], draft: Draft, index: int)
 
 
 def _telemetry(gpu: dict, device: pathlib.Path,
-                draft: Draft, index: int) -> None:
+                draft: Draft, index: int) -> Optional[gpumetrics.Metrics]:
     """What only the firmware tells: why it throttles and how fast it really runs.
 
     Applied on top of what hwmon read, not instead: hwmon is on every card
-    and this only on recent AMD ones, so it fills gaps and adds its own.
+    and this only on recent AMD ones, so it fills gaps and adds its own. The
+    table read, or None: its energy counter is the caller's (`_amd_power`).
     """
     measures = gpumetrics.read(device)
     if measures is None:
@@ -1626,7 +1801,7 @@ def _telemetry(gpu: dict, device: pathlib.Path,
                        _("prov.drm.metricsnew").format(version=version),
                        _("prov.drm.metricsnew.hint"))
             gpu["metrics_version"] = version
-        return
+        return None
 
     gpu["throttled"] = measures.throttled
     gpu["throttle_reasons"] = measures.throttle_reasons
@@ -1655,6 +1830,7 @@ def _telemetry(gpu: dict, device: pathlib.Path,
                          ("voltage_v", measures.voltage_gfx_v)):
         if gpu.get(field) is None and amount is not None:
             gpu[field] = amount
+    return measures
 
 
 def _outputs(card: str, ask_modes: bool = True) -> tuple[Display, ...]:
