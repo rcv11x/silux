@@ -1,0 +1,1 @@
+BOOT_IMAGE=/boot/vmlinuz-7.3.4+deb14-amd64 root=… ro quiet
