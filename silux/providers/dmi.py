@@ -111,6 +111,16 @@ def chipset(bridge: Optional[tuple[str, str]], board: Optional[str]) -> Optional
     return f"{brand} {model}" if model else None
 
 
+def _on_a_root_bus(entry: pathlib.Path) -> bool:
+    """Whether a PCI device sits right on a root complex's bus
+    («/sys/devices/pci0000:80/0000:80:1f.0»), not behind a bridge."""
+    try:
+        parent = os.path.basename(os.path.dirname(os.readlink(entry)))
+    except OSError:
+        return False
+    return re.fullmatch(r"pci[0-9a-f]{4,8}:[0-9a-f]{2}", parent) is not None
+
+
 def _dmi(field: str) -> Optional[str]:
     return clean_dmi(read_text(f"{SYS_DMI}/{field}"))
 
@@ -215,26 +225,41 @@ class DmiBoard(Provider):
 
     @staticmethod
     def _chipset(board: Optional[str] = None) -> tuple[Optional[str], Optional[str], Optional[str]]:
-        """The LPC/eSPI bridge on bus 0 identifies the chipset; the host
-        bridge is the memory controller inside the CPU."""
+        """The LPC/eSPI bridge identifies the chipset; the host bridge is the
+        memory controller inside the CPU.
+
+        The bridge is on bus 0 on most boards. An Arrow Lake-S has two: the
+        SoC's eSPI on bus 0 and the chipset's (Z890, B860) on a root of its
+        own, `0000:80`. A bridge on another root that the system's `pci.ids`
+        names wins over bus 0's; with none, bus 0's stands, as before.
+        """
         if not sysroot.path(PCI_DEVICES).is_dir():
             return None, None, None
 
         candidates: dict[int, tuple[int, int]] = {}
+        elsewhere: list[tuple[int, int]] = []
         for entry in sorted(sysroot.path(PCI_DEVICES).iterdir()):
-            if not entry.name.startswith("0000:00:"):
-                continue                      # the chipset is always on bus 0
+            on_bus_0 = entry.name.startswith("0000:00:")
+            if not on_bus_0 and not _on_a_root_bus(entry):
+                continue
             try:
                 device_class = int(read_text(str(entry / "class")) or "0", 16)
                 vendor = int(read_text(str(entry / "vendor")) or "0", 16)
                 device = int(read_text(str(entry / "device")) or "0", 16)
             except ValueError:
                 continue
-            if device_class in CHIPSET_CLASSES and CLASS_ISA_BRIDGE not in candidates:
+            if device_class in CHIPSET_CLASSES and not on_bus_0:
+                elsewhere.append((vendor, device))
+            elif device_class in CHIPSET_CLASSES and CLASS_ISA_BRIDGE not in candidates:
                 candidates[CLASS_ISA_BRIDGE] = (vendor, device)
-            elif device_class == CLASS_HOST_BRIDGE and CLASS_HOST_BRIDGE not in candidates:
+            elif (on_bus_0 and device_class == CLASS_HOST_BRIDGE
+                  and CLASS_HOST_BRIDGE not in candidates):
                 candidates[CLASS_HOST_BRIDGE] = (vendor, device)
 
+        if elsewhere:
+            known = pciids.lookup(elsewhere)
+            if pair := next((p for p in elsewhere if p in known), None):
+                candidates[CLASS_ISA_BRIDGE] = pair
         names = pciids.lookup(candidates.values())
 
         model = chipset_full = host = None
