@@ -32,6 +32,10 @@ class TestQuery(unittest.TestCase):
     def _con(self, respuestas, **kwargs):
         """`respuestas` va por número de parámetro; lo que falte, un error."""
         def falso(descriptor, orden, peticion):
+            if orden != i915._ORDER:
+                # Another ioctl (the memory regions' query): a kernel
+                # without it says so.
+                raise OSError(22, "Invalid argument")
             valor = respuestas.get(peticion.param)
             if valor is None:
                 raise OSError(22, "Invalid argument")
