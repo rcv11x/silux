@@ -669,6 +669,9 @@ class GpuState(Provider):
         self._profiles: dict[pathlib.Path, tuple[float, Optional[str]]] = {}
         # Each card's power caps and PWM scale, by hwmon folder (`_caps`).
         self._caps: dict[pathlib.Path, tuple[float, dict]] = {}
+        # Each Intel card's last energy reading, by hwmon folder: when, and
+        # the microjoules (`_energy_power`).
+        self._energy: dict[pathlib.Path, tuple[float, int]] = {}
 
     def available(self) -> bool:
         return os.path.isdir(sysroot.path(SYS_DRM))
@@ -683,6 +686,34 @@ class GpuState(Provider):
             kept = (now, _power_profile(device))
             self._profiles[device] = kept
         return kept[1]
+
+    def _energy_power(self, device: pathlib.Path, reads: Optional[dict]) -> Optional[float]:
+        """A dedicated Intel card's power, from its energy counter.
+
+        i915 and xe give a dedicated card's energy and no power: `energy1_input`,
+        in microjoules («Energy input of device», «Card energy input of
+        device» in Documentation/ABI/testing/sysfs-driver-intel-i915-hwmon
+        and sysfs-driver-intel-xe-hwmon, Linux 7.3). The power is what it
+        grew between two samples over the time between them. The first
+        sample has nothing to subtract, and a counter that didn't move gives
+        nothing rather than 0 W: a card that is on always draws something.
+        """
+        hwmon = _hwmon(device)
+        microjoules = (read_hwmon_once(reads, f"{hwmon}/energy1_input")
+                       if hwmon is not None else None)
+        if hwmon is None or microjoules is None:
+            if hwmon is not None:
+                self._energy.pop(hwmon, None)
+            return None
+        now = time.monotonic()
+        before = self._energy.get(hwmon)
+        self._energy[hwmon] = (now, microjoules)
+        if before is None:
+            return None
+        elapsed, spent = now - before[0], microjoules - before[1]
+        if elapsed <= 0 or spent <= 0:
+            return None
+        return round(spent / elapsed / 1_000_000, 1)
 
     def wants_between_samples(self) -> bool:
         return bool(self._with_instants or self._with_clock or self._with_amd_clock)
@@ -765,6 +796,8 @@ class GpuState(Provider):
                 gpu["clocks"] = self._amd_clock(device, gpu["clocks"])
                 with_amd_clock.append((device, sclk))
             _sensors(gpu, device, draft.hwmon_reads, self._caps)
+            if gpu.get("driver") in ("i915", "xe") and gpu.get("power_w") is None:
+                gpu["power_w"] = self._energy_power(device, draft.hwmon_reads)
             _telemetry(gpu, device, draft, index)
             if gpu.get("vendor") == "AMD" and gpu.get("integrated"):
                 # On an APU, hwmon's `power1` is the package's PPT: processor
@@ -1519,21 +1552,32 @@ def _temperature_limits(hwmon: pathlib.Path) -> tuple[Optional[float], Optional[
     return thermal.limits(celsius("max"), celsius("crit"))
 
 
-def _caps(hwmon: pathlib.Path, kept: Optional[dict]) -> dict:
+def _caps(hwmon: pathlib.Path, kept: Optional[dict], driver: Optional[str] = None) -> dict:
     """The power cap, its default and range, and the fan's PWM scale, read at
     the start and every CAPS_EVERY_S. `power1_cap` is another question to
     amdgpu's SMU; the range and the scale never change, the cap only when set
-    by hand. `kept`: `GpuState`'s, by hwmon folder; without it, read now."""
+    by hand. `kept`: `GpuState`'s, by hwmon folder; without it, read now.
+
+    i915 and xe name theirs otherwise (Documentation/ABI/testing/
+    sysfs-driver-intel-i915-hwmon and sysfs-driver-intel-xe-hwmon, Linux
+    7.3): the sustained limit (PL1) is `power1_max` and its default
+    `power1_rated_max`, which reads 0 when the card doesn't say. xe's
+    `power1_cap` is the burst limit (PL2), not the one amdgpu means."""
     now = time.monotonic()
     if kept is not None and (known := kept.get(hwmon)) and now - known[0] < CAPS_EVERY_S:
         return known[1]
     watts = lambda name: (lambda v: round(v / 1_000_000, 1) if v is not None else None)(
         read_int(f"{hwmon}/{name}"))
-    caps = {"power_cap_w": watts("power1_cap"),
-            "power_cap_default_w": watts("power1_cap_default"),
-            "power_cap_min_w": watts("power1_cap_min"),
-            "power_cap_max_w": watts("power1_cap_max"),
-            "pwm_max": read_int(f"{hwmon}/pwm1_max") or 255}
+    if driver in ("i915", "xe"):
+        caps = {"power_cap_w": watts("power1_max"),
+                "power_cap_default_w": watts("power1_rated_max") or None,
+                "power_cap_min_w": None, "power_cap_max_w": None}
+    else:
+        caps = {"power_cap_w": watts("power1_cap"),
+                "power_cap_default_w": watts("power1_cap_default"),
+                "power_cap_min_w": watts("power1_cap_min"),
+                "power_cap_max_w": watts("power1_cap_max")}
+    caps["pwm_max"] = read_int(f"{hwmon}/pwm1_max") or 255
     if kept is not None:
         kept[hwmon] = (now, caps)
     return caps
@@ -1568,7 +1612,7 @@ def _sensors(gpu: dict, device: pathlib.Path, reads: Optional[dict] = None,
 
     micro = _first(once("power1_average"), once("power1_input"))
     gpu["power_w"] = round(micro / 1_000_000, 1) if micro is not None else None
-    limits = _caps(hwmon, caps)
+    limits = _caps(hwmon, caps, gpu.get("driver"))
     for key in ("power_cap_w", "power_cap_default_w", "power_cap_min_w", "power_cap_max_w"):
         gpu[key] = limits[key]
 
