@@ -243,7 +243,8 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
             # The per-engine detail is what tells «the card can't give more»
             # from «only the video decoder is busy».
             detail_text = " · ".join(p for p in (
-                engine.kind, ", ".join(engine.capabilities) or None) if p)
+                _(engine.kind) if engine.kind else None,
+                ", ".join(engine.capabilities) or None) if p)
             lines.append(_row(style, f"  {engine.name}",
                               f"{render.percent(engine.busy_percent)}"
                               + (f"  {style.dim(detail_text)}" if detail_text else "")))
