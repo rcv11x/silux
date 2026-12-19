@@ -8,8 +8,13 @@ versions in Spanish.
 
 ## Unreleased
 
+### ✨ Improved
+
+- Graphics, on a Radeon: "For experts" says where the power figure comes from (the card's energy counter, the mean between samples or a single reading) and whether the counter matches the mean. It's also in the report, the JSON and the terminal
+
 ### 🐛 Fixed
 
+- Graphics, on a Radeon: power is the mean over the whole interval, not a single firmware reading, which under load jumped above the limit (an RX 9070 XT showed 427 W of 340 W while the game was throttled at 340). Sensors and `--watch` show the same figure. The bar stops at the limit, its percentage says by how much it goes past, and its tooltip explains why the mean can
 - Sensors: the energy zenergy and amd_energy count shows under the processor, not as a device named after its driver
 - Motherboard: an SSD behind Intel's VMD shows in the PCIe table, and the VMD under its own name, not the drive's. A PCI device that can't be identified no longer shows as "—" under "No driver"
 - Motherboard: on a Core Ultra 200S, the chipset (Z890, B860) shows by its name, even on a different PCI root from the processor's bridge

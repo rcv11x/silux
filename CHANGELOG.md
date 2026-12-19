@@ -16,8 +16,13 @@ que hace falta.
 
 ## Sin publicar
 
+### ✨ Mejoras
+
+- Gráficos, en una Radeon: «Para expertos» dice de dónde sale el consumo (el contador de energía de la tarjeta, la media entre muestras o una lectura suelta) y si el contador coincide con la media. También sale en el informe, en el JSON y en la terminal
+
 ### 🐛 Arreglos
 
+- Gráficos, en una Radeon: el consumo es la media de todo el intervalo, y no una lectura suelta del firmware, que bajo carga saltaba por encima del límite (una RX 9070 XT marcaba 427 W de 340 W con el juego recortado a 340). Sensores y `--watch` enseñan la misma cifra. La barra se queda en el límite, el porcentaje dice cuánto lo pasa y su tooltip explica por qué la media puede pasarlo
 - Sensores: la energía que cuentan zenergy y amd_energy sale bajo el procesador, no como un dispositivo con el nombre de su driver
 - Placa base: un SSD detrás del VMD de Intel sale en la tabla PCIe, y el VMD con su propio nombre, no con el del disco. Un dispositivo PCI que no se puede identificar ya no sale como «—» en «Sin driver»
 - Placa base: en un Core Ultra 200S, el chipset (Z890, B860) sale con su nombre, aunque esté en otra raíz PCI que el puente del procesador
