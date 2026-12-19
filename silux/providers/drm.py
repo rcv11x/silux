@@ -709,7 +709,7 @@ class GpuState(Provider):
         self._amd_counter_agrees: dict[pathlib.Path, bool] = {}
         # Each Intel card's last energy reading, by device: when, and the
         # microjoules (`_energy_power`).
-        self._energy: dict[pathlib.Path, tuple[float, int]] = {}
+        self._energy: dict[pathlib.Path, tuple[float, int, float]] = {}
 
     def available(self) -> bool:
         return os.path.isdir(sysroot.path(SYS_DRM))
@@ -726,7 +726,8 @@ class GpuState(Provider):
         return kept[1]
 
     def _energy_power(self, device: pathlib.Path, reads: Optional[dict],
-                      cap_w: Optional[float] = None) -> Optional[float]:
+                      cap_w: Optional[float] = None,
+                      interval_s: float = 1.0) -> Optional[float]:
         """A dedicated Intel card's power, from its energy counter.
 
         i915 and xe give a dedicated card's energy and no power: `energy1_input`,
@@ -737,11 +738,16 @@ class GpuState(Provider):
         sample has nothing to subtract, and a counter that didn't move gives
         nothing rather than 0 W: a card that is on always draws something.
 
-        A counter can jump: one reset while the card slept is taken by i915
-        for a wrap (`hwm_energy`), some 2³² units. The reading is forgotten
-        when the card sleeps (`collect`), and a figure over twice its
-        sustained limit `cap_w`, which no card draws for a whole interval,
-        is not shown.
+        A counter can jump: one reset while the card slept, or while the
+        machine was suspended, is taken by i915 for a wrap (`hwm_energy`),
+        some 2³² units, ~262 kJ on DG2. The reading is forgotten when the
+        card sleeps (`collect`); a sample is dropped when more than two
+        intervals and a second went by, or the machine was suspended between
+        the two readings (its boot clock went further than the monotonic
+        one, which stops while suspended); and a figure over twice the card's
+        limit `cap_w` (its sustained one, else its default: `power1_max` reads
+        0 with PL1 turned off), which no card draws for a whole interval. With
+        neither, a jump of 2³² µJ or more in one interval, over 4 kJ.
         """
         hwmon = _hwmon(device)
         microjoules = (read_hwmon_once(reads, f"{hwmon}/energy1_input")
@@ -749,16 +755,19 @@ class GpuState(Provider):
         if microjoules is None:
             self._energy.pop(device, None)
             return None
-        now = time.monotonic()
+        now, boot = time.monotonic(), time.clock_gettime(time.CLOCK_BOOTTIME)
         before = self._energy.get(device)
-        self._energy[device] = (now, microjoules)
+        self._energy[device] = (now, microjoules, boot)
         if before is None:
             return None
         elapsed, spent = now - before[0], microjoules - before[1]
-        if elapsed <= 0 or spent <= 0:
+        suspended = (boot - before[2]) - elapsed > 1
+        if not 0 < elapsed <= 2 * interval_s + 1 or suspended or spent <= 0:
             return None
         watts = spent / elapsed / 1_000_000
         if cap_w and watts > 2 * cap_w:
+            return None
+        if not cap_w and spent >= 2 ** 32:
             return None
         return round(watts, 1)
 
@@ -857,8 +866,9 @@ class GpuState(Provider):
                 with_amd_clock.append((device, sclk))
             _sensors(gpu, device, draft.hwmon_reads, self._caps)
             if gpu.get("driver") in ("i915", "xe") and gpu.get("power_w") is None:
-                gpu["power_w"] = self._energy_power(device, draft.hwmon_reads,
-                                                    gpu.get("power_cap_w"))
+                gpu["power_w"] = self._energy_power(
+                    device, draft.hwmon_reads,
+                    gpu.get("power_cap_w") or gpu.get("power_cap_default_w"), draft.interval_s)
             measures = _telemetry(gpu, device, draft, index)
             if gpu.get("driver") == "amdgpu" and not gpu.get("integrated"):
                 if (path := self._amd_power(gpu, device, measures, draft)) is not None:

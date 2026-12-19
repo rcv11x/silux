@@ -29,24 +29,37 @@ HWMON = ("sys/devices/pci0000:00/0000:00:03.1/0000:08:00.0/0000:09:01.0/"
 SPENT_UJ = 44_500_000
 
 
-def _snapshots(energies, asleep=()):
+def _snapshots(energies, asleep=(), suspended_before=None, late_before=None, files=None):
     """The Arc's dump sampled once per energy reading, an interval apart,
     with its counter at each of `energies` (microjoules), and the card
-    suspended on the samples whose index is in `asleep`."""
+    suspended on the samples whose index is in `asleep`. `suspended_before`:
+    the machine suspended 8 h before that sample (its boot clock goes on,
+    the monotonic one doesn't); `late_before`: that sample 5 s late;
+    `files`: hwmon files written first."""
+    from unittest import mock
+
     from silux.collector import Collector
-    from tests.interval import fake_clock, next_snapshot
+    from tests.interval import fake_clock
 
     shots = []
     with _herramienta().mounted(EQUIPOS / ARC) as root, fake_clock() as clock:
         counter = root / HWMON / "energy1_input"
         status = root / HWMON / ".." / ".." / "power" / "runtime_status"
         status.parent.mkdir(exist_ok=True)
+        for name, value in (files or {}).items():
+            (root / HWMON / name).write_text(f"{value}\n")
+        boot = {"s": 5000.0}
         collector = Collector()
         try:
-            for n, microjoules in enumerate(energies):
-                status.write_text("suspended\n" if n in asleep else "active\n")
-                counter.write_text(f"{microjoules}\n")
-                shots.append(collector.snapshot() if n == 0 else next_snapshot(collector, clock))
+            with mock.patch("time.clock_gettime", lambda _clock: boot["s"] + clock()):
+                for n, microjoules in enumerate(energies):
+                    status.write_text("suspended\n" if n in asleep else "active\n")
+                    counter.write_text(f"{microjoules}\n")
+                    if n:
+                        clock.advance(collector.interval_s + (5 if n == late_before else 0))
+                        if n == suspended_before:
+                            boot["s"] += 8 * 3600
+                    shots.append(collector.snapshot())
                 # The dump's own second reading is written after the first
                 # snapshot: the next value is written over it.
         finally:
@@ -92,6 +105,38 @@ class TestItsPower(unittest.TestCase):
         self.assertIsNone(_arc(shots[1]).power_w)
         self.assertIsNone(_arc(shots[2]).power_w)
         self.assertEqual(_arc(shots[3]).power_w, 44.5)
+
+    def test_the_machine_suspended_between_two_samples(self):
+        # Its counter reset on resuming and taken by i915 for a wrap: a jump
+        # that, with the monotonic clock stopped meanwhile, read as one
+        # second's. Under twice the limit here, to be sure it is the
+        # suspension that drops it.
+        start = 144_983_269_836
+        shots = _snapshots([start, start + SPENT_UJ, start + 300_000_000,
+                            start + 300_000_000 + SPENT_UJ], suspended_before=2)
+        self.assertEqual([_arc(s).power_w for s in shots[1:]], [44.5, None, 44.5])
+
+    def test_a_sample_held_up_is_dropped(self):
+        start = 144_983_269_836
+        shots = _snapshots([start, start + SPENT_UJ, start + 6 * 300_000_000,
+                            start + 6 * 300_000_000 + SPENT_UJ], late_before=2)
+        self.assertEqual([_arc(s).power_w for s in shots[1:]], [44.5, None, 44.5])
+
+    def test_with_pl1_off_its_default_limit_checks(self):
+        # power1_max reads 0 with PL1 turned off: its rated one is the bound.
+        start = 144_983_269_836
+        off = {"power1_max": 0, "power1_rated_max": 200_000_000}
+        shots = _snapshots([start, start + 500_000_000, start + 500_000_000 + SPENT_UJ],
+                           files=off)
+        self.assertEqual([_arc(s).power_w for s in shots[1:]], [None, 44.5])
+
+    def test_with_no_limit_at_all_a_wrap_s_jump(self):
+        # Neither limit: a jump of 2³² µJ or more in one interval is dropped.
+        start = 144_983_269_836
+        none = {"power1_max": 0, "power1_rated_max": 0}
+        shots = _snapshots([start, start + SPENT_UJ, start + SPENT_UJ + 262_144_000_000,
+                            start + 2 * SPENT_UJ + 262_144_000_000], files=none)
+        self.assertEqual([_arc(s).power_w for s in shots[1:]], [44.5, None, 44.5])
 
     def test_its_limit_is_power1_max(self):
         arc = _arc(self.moving)
