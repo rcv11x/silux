@@ -74,6 +74,8 @@ class TestTheTerminalsCombinations(unittest.TestCase):
         collector = mock.MagicMock()
         from tests.test_equipos import EQUIPOS, shared_snapshot
         collector.snapshot.return_value = shared_snapshot(EQUIPOS / "7800x3d")
+        # Nothing read between samples: one wait a turn.
+        collector.wants_between_samples.return_value = False
         out = io.StringIO()
         sleeps = iter([None, KeyboardInterrupt])
 
