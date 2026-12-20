@@ -151,7 +151,7 @@ class TestOnTheSensorsPage(unittest.TestCase):
             page.apply(draft.freeze())
         row = page.tree._rows["clock/cpu3"]
         self.assertEqual(row.text(1).strip(), "en reposo")
-        self.assertEqual((row.text(2), row.text(3)), ("4300.0", "4400.0"))
+        self.assertEqual((row.text(2), row.text(3)), ("4300", "4400"))
 
 
 class TestInTheCoreGrid(unittest.TestCase):

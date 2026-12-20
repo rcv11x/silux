@@ -53,6 +53,9 @@ SENSOR_DECIMALS = {
     SensorKind.POWER: 1,
     SensorKind.CURRENT: 2,
     SensorKind.ENERGY: 0,
+    # Clocks in MHz, whole: «4227 MHz», not «4227.3». A tenth of a megahertz
+    # says nothing (interfaz 1.4).
+    SensorKind.CLOCK: 0,
 }
 
 
