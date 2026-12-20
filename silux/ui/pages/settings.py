@@ -633,10 +633,30 @@ class SettingsPage(ScrollPage):
         )
 
     def kept_from_elsewhere(self, prefs: Preferences) -> None:
-        """Preferences changed outside this page (the CPU page's «Ver
-        todas»): kept here, or the next change on this page would save the
-        old value back."""
+        """Preferences the window changed (the sidebar folded, Sensors'
+        columns, the version last run, a choice in the welcome): kept here,
+        and its controls set to them without sending anything. This page
+        builds what it sends from its copy and its controls (`current`):
+        stale, the next change here saved the old values back."""
         self._prefs = prefs
+        self._loading = True
+        try:
+            self.interval.setValue(prefs.interval_s)
+            for box, value in ((self.language_box, prefs.language),
+                               (self.theme_box, prefs.theme),
+                               (self.accent_box, prefs.accent),
+                               (self.unit_box, prefs.temperature_unit),
+                               (self.density_box, prefs.density),
+                               (self.font_box, prefs.font_scale),
+                               (self.network_box, prefs.network_unit)):
+                index = box.findData(value)
+                if index >= 0:
+                    box.setCurrentIndex(index)
+            self.fluid_charts.setChecked(prefs.fluid_charts)
+            self.check_updates.setChecked(prefs.check_updates)
+        finally:
+            self._loading = False
+        self.set_history_spans(prefs)
         self._show_notice_hidden()
 
     def _build_history(self) -> Card:

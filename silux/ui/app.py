@@ -873,8 +873,7 @@ class MainWindow(QMainWindow):
         from dataclasses import replace
 
         if self.prefs.report_pending:
-            self.prefs = replace(self.prefs, report_pending="")
-            self._guardar(self.prefs)
+            self._keep_prefs(replace(self.prefs, report_pending=""))
         self._paint_foot()
 
     def _note_this_version(self) -> None:
@@ -889,9 +888,9 @@ class MainWindow(QMainWindow):
         if previous == __version__:
             return
         updated = bool(previous) or self.prefs.welcome_shown
-        self.prefs = replace(self.prefs, last_run_version=__version__,
-                             report_pending=__version__ if updated else self.prefs.report_pending)
-        self._guardar(self.prefs)
+        self._keep_prefs(replace(
+            self.prefs, last_run_version=__version__,
+            report_pending=__version__ if updated else self.prefs.report_pending))
         self._paint_foot()
         if previous:
             self._skipped = changelog.since(changelog.load(i18n.current()), previous,
@@ -1010,7 +1009,7 @@ class MainWindow(QMainWindow):
                                      else self._open_nav_width)
         self._pintar_version_nueva()
         if folded != self.prefs.nav_folded:
-            self.prefs = replace(self.prefs, nav_folded=folded)
+            self._keep_prefs(replace(self.prefs, nav_folded=folded), save=False)
 
     def _ancho_de_la_barra(self) -> int:
         """Lo que pide el nombre de sección más largo, con su icono.
@@ -1089,8 +1088,7 @@ class MainWindow(QMainWindow):
         from dataclasses import replace
 
         dialog, self._welcome = self._welcome, None
-        self.prefs = replace(self.prefs, welcome_shown=True)
-        self._guardar(self.prefs)
+        self._keep_prefs(replace(self.prefs, welcome_shown=True))
         if dialog is not None and dialog.menu_wanted:
             self.settings_page.add_to_menu()
         preview = self._report_preview
@@ -1839,6 +1837,10 @@ class MainWindow(QMainWindow):
         previous = self.prefs
         self.prefs = prefs
         self._guardar(prefs)
+        # From the welcome, Settings hears of it too; from Settings, its
+        # controls already say it.
+        if getattr(self, "settings_page", None) is not None:
+            self.settings_page.kept_from_elsewhere(prefs)
         if getattr(self, "_welcome", None) is not None:
             # The welcome isn't modal, so a choice can come from Settings
             # while it is open, and its copy would undo it. After the
@@ -1873,8 +1875,7 @@ class MainWindow(QMainWindow):
         if (prefs.density, prefs.font_scale) != (previous.density, previous.font_scale):
             # Los anchos guardados se midieron con otra tipografía y otro
             # espaciado; conservarlos deja columnas que no encajan.
-            self.prefs = replace(self.prefs, sensor_columns=())
-            self._guardar(self.prefs)
+            self._keep_prefs(replace(self.prefs, sensor_columns=()))
 
         if appearance_changed:
             if self._sent_from_a_page():
@@ -2439,32 +2440,32 @@ class MainWindow(QMainWindow):
 
         if (tuple(plegadas), tuple(abiertas)) != (tuple(self.prefs.sensor_collapsed),
                                                  tuple(self.prefs.sensor_expanded)):
-            self.prefs = replace(self.prefs, sensor_collapsed=tuple(plegadas),
-                                 sensor_expanded=tuple(abiertas))
+            self._keep_prefs(replace(self.prefs, sensor_collapsed=tuple(plegadas),
+                                     sensor_expanded=tuple(abiertas)), save=False)
 
     def _on_sensors_pinned(self, keys: tuple) -> None:
         from dataclasses import replace
 
         if tuple(keys) != tuple(self.prefs.sensor_pinned):
-            self.prefs = replace(self.prefs, sensor_pinned=tuple(keys))
+            self._keep_prefs(replace(self.prefs, sensor_pinned=tuple(keys)), save=False)
 
     def _on_sensor_curves(self, shown: bool) -> None:
         from dataclasses import replace
 
         if shown != self.prefs.sensor_curves:
-            self.prefs = replace(self.prefs, sensor_curves=shown)
+            self._keep_prefs(replace(self.prefs, sensor_curves=shown), save=False)
 
     def _on_storage_disk(self, key: str) -> None:
         from dataclasses import replace
 
         if key != self.prefs.storage_disk:
-            self.prefs = replace(self.prefs, storage_disk=key)
+            self._keep_prefs(replace(self.prefs, storage_disk=key), save=False)
 
     def _on_columns_resized(self, widths: tuple) -> None:
         from dataclasses import replace
 
         if tuple(widths) != tuple(self.prefs.sensor_columns):
-            self.prefs = replace(self.prefs, sensor_columns=tuple(widths))
+            self._keep_prefs(replace(self.prefs, sensor_columns=tuple(widths)), save=False)
 
     def _distribute(self, snapshot: Snapshot) -> None:
         """Give the snapshot to each page: whole to the one in sight, and to
@@ -2643,27 +2644,33 @@ class MainWindow(QMainWindow):
         status bar's link stay; Settings can bring it back."""
         from dataclasses import replace
 
-        self.prefs = replace(self.prefs, permission_notice_dismissed=True)
-        self._guardar(self.prefs)
-        self._share_prefs()
+        self._keep_prefs(replace(self.prefs, permission_notice_dismissed=True))
         self._apartar_aviso()
 
+    def _keep_prefs(self, prefs: Preferences, save: bool = True) -> None:
+        """Preferences the window changed itself: kept, saved unless they wait
+        for the window to close, and handed to the two that keep a copy."""
+        self.prefs = prefs
+        if save:
+            self._guardar(prefs)
+        self._share_prefs()
+
     def _share_prefs(self) -> None:
-        """The preferences the window changed, to the two that keep a copy:
-        Settings and the welcome, which isn't modal. Without it, the next
-        change in either saved the old value back (put away on Home, a
-        choice in the welcome showed it again)."""
-        self.settings_page.kept_from_elsewhere(self.prefs)
+        """The window's preferences, to the two that keep a copy: Settings
+        and the welcome, which isn't modal. The window owns them; without
+        this, the next change in either saved the old values back (the
+        sidebar unfolded, Sensors' columns, the drive chosen, the version
+        last run, Home's notice put away)."""
+        if getattr(self, "settings_page", None) is not None:
+            self.settings_page.kept_from_elsewhere(self.prefs)
         self._rebuild_welcome()
 
     def _show_notice_again(self) -> None:
         """From Settings: Home's notice back, saved, and at once."""
         from dataclasses import replace
 
-        self.prefs = replace(self.prefs, permission_notice_dismissed=False)
         self._aviso_pospuesto = False
-        self._guardar(self.prefs)
-        self._share_prefs()
+        self._keep_prefs(replace(self.prefs, permission_notice_dismissed=False))
         if self._last_snapshot is not None:
             self._poner_aviso_de_permisos(self._last_snapshot)
 
