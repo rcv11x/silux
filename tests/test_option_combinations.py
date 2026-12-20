@@ -10,6 +10,7 @@ import unittest
 from unittest import mock
 
 from silux import cli, options
+from tests.module_time import own_time
 from tests.test_terminal_language import _run
 
 # What doesn't go together, and a word the error has to say.
@@ -84,7 +85,7 @@ class TestTheTerminalsCombinations(unittest.TestCase):
             if step:
                 raise step
 
-        with mock.patch.object(cli.time, "sleep", sleep):
+        with mock.patch.object(cli, "time", own_time(sleep=sleep)):
             cli.watch(collector, cli.Style(False), 1.0, out=out,
                       body=lambda snapshot: cli.json_line(snapshot), plain=True)
         lines = out.getvalue().splitlines()

@@ -21,6 +21,7 @@ from silux.model import Need
 from silux.privileged.client import HelperError, PrivilegedClient
 from silux.providers import rapl
 from silux.providers.base import Draft
+from tests.module_time import own_time
 
 
 class _ClienteFalso:
@@ -289,8 +290,9 @@ class TestTheHelperPacesItsCounters(unittest.TestCase):
                        mock.patch.object(helper, "_open_pmu", lambda familia: None),
                        mock.patch.dict(helper._PMU_FDS, clear=True),
                        mock.patch.dict(helper._LAST_READ, clear=True),
-                       mock.patch.object(helper.time, "monotonic", self.clock.monotonic),
-                       mock.patch.object(helper.time, "sleep", self.clock.sleep)):
+                       mock.patch.object(helper, "time",
+                                         own_time(monotonic=self.clock.monotonic,
+                                                  sleep=self.clock.sleep))):
             parche.start()
             self.addCleanup(parche.stop)
 

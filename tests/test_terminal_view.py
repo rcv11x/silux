@@ -18,6 +18,7 @@ from unittest import mock
 from silux import cli, i18n, options, privacidad, render
 from silux.i18n import _
 from silux.model import Battery, Need, NetworkInterface, Note, UsbDevice
+from tests.module_time import own_time
 from tests.test_equipos import EQUIPOS, shared_snapshot
 from tests.test_terminal_language import _run
 
@@ -201,7 +202,8 @@ class TestAnonymous(unittest.TestCase):
         out = io.StringIO()
         with mock.patch.object(cli, "Collector", return_value=collector), \
                 mock.patch.object(cli, "qt_can_start", return_value=False), \
-                mock.patch.object(cli.time, "sleep", side_effect=KeyboardInterrupt), \
+                mock.patch.object(cli, "time",
+                                  own_time(sleep=mock.Mock(side_effect=KeyboardInterrupt))), \
                 redirect_stdout(out), redirect_stderr(io.StringIO()):
             self.assertEqual(cli.main(list(argv)), 0)
         # JSON all of it; with --watch, a line a turn.
