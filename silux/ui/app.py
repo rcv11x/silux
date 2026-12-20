@@ -1375,9 +1375,15 @@ class MainWindow(QMainWindow):
         window, beside the section selector, only how often: whole, it was
         cut to «Se actualiza cad…»."""
         every = f"{self.prefs.interval_s:g}"
+        # «Every second», as it's said, not «every 1 s».
+        if self.prefs.interval_s == 1:
+            short, whole = _("status.refresh.short.second"), _("status.refresh.second")
+        else:
+            short = _("status.refresh.short").format(n=every)
+            whole = _("status.refresh").format(n=every)
         if self.width() < NAV_HIDE_BELOW:
-            return [_("status.refresh.short").format(n=every)]
-        return [_("status.refresh").format(n=every), _("status.freeze")]
+            return [short]
+        return [whole, _("status.freeze")]
 
     def _sync_nav_visibility(self) -> None:
         """In a narrow window the side bar would take a third of it, so the
