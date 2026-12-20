@@ -145,8 +145,8 @@ class TestChoosingIt(TabCase):
         _heading, table = tab.history_tables[0]
         text = visible_texts(table)
         self.assertIn(test_words(disktest.PROFILES["real"][0]).upper(), text.upper())
-        self.assertIn("3 172", text)      # SEQ1M Q1T1, read
-        self.assertNotIn("6 592", text)   # SEQ1M Q8T1 isn't in it
+        self.assertIn("3172", text)       # SEQ1M Q1T1, read
+        self.assertNotIn("6592", text)    # SEQ1M Q8T1 isn't in it
 
 
 class TestInStorage(TabCase):
@@ -156,4 +156,4 @@ class TestInStorage(TabCase):
             open_storage(window)
             text = plain(window.storage_page._cards["nvme0n1"].test_summary.text())
         self.assertIn(_("disktest.profile.real").lower(), text)
-        self.assertIn("3 172 MB/s", text)
+        self.assertIn("3172 MB/s", text)

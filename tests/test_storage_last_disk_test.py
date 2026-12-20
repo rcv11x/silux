@@ -38,9 +38,9 @@ class TestTheLastTestUnderItsDisk(TabCase):
             line, summary = page._cards["nvme0n1"].test_line, page._cards["nvme0n1"].test_summary
             self.assertTrue(line.isVisibleTo(page))
             text = plain(summary.text())
-            self.assertIn("6 592 MB/s", text)
-            self.assertIn("3 946 MB/s", text)
-            self.assertIn("3 579 MB/s", plain(page._cards["nvme1n1"].test_summary.text()))
+            self.assertIn("6592 MB/s", text)
+            self.assertIn("3946 MB/s", text)
+            self.assertIn("3579 MB/s", plain(page._cards["nvme1n1"].test_summary.text()))
             # A disk never measured says nothing of another's.
             self.assertFalse(page._cards["sda"].test_line.isVisibleTo(page))
 
@@ -49,7 +49,7 @@ class TestTheLastTestUnderItsDisk(TabCase):
             tab = window.benchmarks_page.disk_tab
             self.assertIs(window.benchmarks_page.stack.currentWidget(), tab)
             self.assertEqual(tab.plan().disks, ("nvme0n1",))
-            self.assertIn("6 592", visible_texts(tab))
+            self.assertIn("6592", visible_texts(tab))
 
     def test_a_test_that_ends_shows_on_the_spot(self):
         """Rule 9: the line appears without leaving Storage."""

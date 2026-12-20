@@ -445,7 +445,7 @@ def disk_cell_geometry(cells, directions):
     """Where each cell's bar and figure go, in the card: for a row's index,
     each direction's (bar, figure). The figure has a room of its own, as
     wide as the widest figure of the table, beside its bar and never over
-    it: drawn over it, the bar ran under «6 592»."""
+    it: drawn over it, the bar ran under «6592»."""
     column = value_column([(name, "", "") for name, _row in cells])
     left = MARGEN + PADDING + column
     width = (ANCHO - MARGEN - PADDING - left - CELL_GAP * (len(directions) - 1)) \

@@ -33,8 +33,8 @@ class TestAnOldHistory(TabCase):
 
     def test_each_disk_shows_its_own_runs(self):
         tab = self.tab()
-        for place, model, figure in (("", "WD_BLACK SN850X HS 1000GB", "6 592"),
-                                     ("unidad2", "Samsung SSD 970 EVO Plus 2TB", "3 579")):
+        for place, model, figure in (("", "WD_BLACK SN850X HS 1000GB", "6592"),
+                                     ("unidad2", "Samsung SSD 970 EVO Plus 2TB", "3579")):
             if place:
                 self.pick(tab, place)
             with self.subTest(disk=model):

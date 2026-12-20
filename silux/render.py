@@ -352,7 +352,7 @@ def size(value: Optional[int]) -> str:
 
 
 def file_size(value: Optional[int]) -> str:
-    """A test file's size: «1 GiB», and «4 095 MiB» for one that isn't a
+    """A test file's size: «1 GiB», and «4095 MiB» for one that isn't a
     whole number of GiB, which `size` would round to «4.0 GiB»."""
     if not _none(value) and int(value) > 1024**3 and int(value) % 1024**3:
         return f"{thousands(int(value) // 1024**2)} MiB"
@@ -1567,7 +1567,7 @@ def bandwidth(value: Optional[int], decimals: int = 0) -> str:
 
 
 def rate_figure(bytes_per_second: Optional[float], unit: float) -> str:
-    """A rate in a table whose unit is said once, at its foot: «6 592»,
+    """A rate in a table whose unit is said once, at its foot: «6592»,
     «63.3», «0.024». `unit` is the bytes per second one of them is (1e6 for
     MB/s, 1e9 for GB/s). From a hundred up, whole: a decimal there is noise.
     Below one, three decimals, as CrystalDiskMark: a pen drive's random
@@ -1581,7 +1581,7 @@ def rate_figure(bytes_per_second: Optional[float], unit: float) -> str:
 
 
 def disk_rate(bytes_per_second: Optional[float]) -> str:
-    """«6 592 MB/s»: a disk test's figure, in the unit its table uses."""
+    """«6592 MB/s»: a disk test's figure, in the unit its table uses."""
     return DASH if _none(bytes_per_second) else f"{rate_figure(bytes_per_second, 1e6)} MB/s"
 
 
@@ -1909,7 +1909,7 @@ def cpu_test_warning(code: str, usage: Optional[float] = None) -> str:
 
 
 def cpu_test_progress(live, plan, phase: Optional[str] = None) -> str:
-    """A test under way, on one line: «2:07 de 5:00 · 1 843 comprobaciones»,
+    """A test under way, on one line: «2:07 de 5:00 · 1843 comprobaciones»,
     with the stretch it is on when there are two (`cputest.Live`). The same
     count from its start to its end, and the one the result gives; the
     picture itself shows how it fills."""
@@ -1927,7 +1927,7 @@ def cpu_test_progress(live, plan, phase: Optional[str] = None) -> str:
 
 
 def cpu_test_checked(result) -> str:
-    """«4 778 comprobaciones, sin errores», or how many weren't right."""
+    """«4778 comprobaciones, sin errores», or how many weren't right."""
     if result.wrong:
         return _("cputest.wrong").format(wrong=thousands(result.wrong),
                                          checked=thousands(result.checked))
@@ -2796,10 +2796,14 @@ THOUSANDS_SPACE = "\u202f"
 
 
 def thousands(value: Optional[int]) -> str:
-    """«4 136»: an integer with its thousands separated, the same in any locale."""
+    """«19 877»: an integer with its thousands separated by a thin space,
+    the same in any locale; four figures together («4096», «1439»)."""
     if _none(value):
         return DASH
-    return f"{int(value):,}".replace(",", THOUSANDS_SPACE)
+    value = int(value)
+    if abs(value) < 10_000:
+        return str(value)
+    return f"{value:,}".replace(",", THOUSANDS_SPACE)
 
 
 def seconds(value: Optional[float]) -> str:
@@ -4531,7 +4535,7 @@ def packets_misfit(interface) -> Optional[str]:
 
 
 def packet_problems(traffic) -> str:
-    """«2 506 paquetes descartados», with the damaged ones apart: a discard
+    """«2506 paquetes descartados», with the damaged ones apart: a discard
     is the kernel's choice, an error is a fault."""
     parts = [lost_packets(traffic.dropped)] if traffic.dropped else []
     if traffic.errors:
@@ -4599,7 +4603,7 @@ PACKAGE_MANAGERS = {"pacman": "pacman", "dpkg": "dpkg", "rpm": "RPM", "flatpak":
 
 
 def packages(counts) -> Optional[str]:
-    """«1 838 (pacman) · 11 (Flatpak)»; None with none counted."""
+    """«1838 (pacman) · 11 (Flatpak)»; None with none counted."""
     if not counts:
         return None
     return " · ".join(f"{thousands(n)} ({PACKAGE_MANAGERS.get(m, m)})" for m, n in counts)

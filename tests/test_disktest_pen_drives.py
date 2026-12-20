@@ -69,7 +69,7 @@ class TestFat32(TabCase):
             text = plain(visible_texts(tab))
             self.assertIn(_("disktest.note.no_room"), text)
             self.assertIn("60.0 MB", text)
-            self.assertNotIn("4 095", text)
+            self.assertNotIn("4095", text)
             self.assertFalse(tab.run_button.isEnabled())
         self.button(tab, _("disktest.action.folder"))
 
@@ -81,19 +81,19 @@ class TestFat32(TabCase):
         tab._describe()
         text = visible_texts(tab)
         self.assertIn(_("disktest.note.too_big_for_fat"), text)
-        self.assertIn("4 095 MiB", text)
+        self.assertIn("4095 MiB", text)
         self.assertFalse(tab.run_button.isEnabled())
 
         notice = next(n for n in tab.findChildren(type(tab._note("too_big_for_fat", "fits",
                                                                  largest="", size="")))
-                      if n.isVisibleTo(tab) and "4 095" in n.findChild(
+                      if n.isVisibleTo(tab) and "4095" in n.findChild(
                           type(tab.run_button)).text().replace(" ", " "))
         notice.findChild(type(tab.run_button)).click()
         self.assertEqual(tab.plan().bytes_, 4095 * MIB)
-        self.assertEqual(tab.size_box.currentText().replace(" ", " "), "4 095 MiB")
+        self.assertEqual(tab.size_box.currentText().replace(" ", " "), "4095 MiB")
         self.assertNotIn(_("disktest.note.too_big_for_fat"), visible_texts(tab))
         self.assertTrue(tab.run_button.isEnabled())
-        self.assertIn("4 095 MiB", tab.about.text().replace(" ", " "))
+        self.assertIn("4095 MiB", tab.about.text().replace(" ", " "))
         # The sizes stay in order, and it is offered only once.
         sizes = [tab.size_box.itemData(i) for i in range(tab.size_box.count())]
         self.assertEqual(sizes, sorted(sizes))

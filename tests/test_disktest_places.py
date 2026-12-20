@@ -107,7 +107,7 @@ class TestWhereFollowsTheMounts(TabCase):
             dataclasses.replace(recorded("970-evo-plus-ext4"), disks=("sda",),
                                 model=hard_disk.model)])
         tab = self.on_the_pen()
-        self.assertIn("6 592", visible_texts(tab))
+        self.assertIn("6592", visible_texts(tab))
         self.unplug()
         tab.apply(self.sample())
         self.assertEqual(tab.plan().disks, ("sda",))
@@ -115,7 +115,7 @@ class TestWhereFollowsTheMounts(TabCase):
         self.assertEqual(tab.disk_name.text(), hard_disk.model)
         self.assertNotIn(_("disktest.empty"), text)
         self.assertEqual(tab.result.disks, ("sda",))
-        self.assertIn("3 579", text)
+        self.assertIn("3579", text)
 
     def test_one_unmounted_but_still_there_says_that(self):
         tab = self.on_the_pen()

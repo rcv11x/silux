@@ -195,7 +195,7 @@ def when(timestamp: float) -> str:
 
 
 def megabytes(bytes_per_second: Optional[float]) -> str:
-    """A rate as the table writes it, in MB/s without the unit: «6 592»,
+    """A rate as the table writes it, in MB/s without the unit: «6592»,
     «63.3»."""
     return render.rate_figure(bytes_per_second, MB)
 

@@ -281,16 +281,16 @@ class TestWhatAResultShows(TabCase):
     def test_the_disk_chosen_shows_its_own_last_result(self):
         tab = self.tab()
         text = visible_texts(tab)
-        for expected in ("WD_BLACK SN850X HS 1000GB", "PCIe 4.0 × 4", "6 592", "3 946*",
-                         "3 172", "268", "363", "63.3", "222"):
+        for expected in ("WD_BLACK SN850X HS 1000GB", "PCIe 4.0 × 4", "6592", "3946*",
+                         "3172", "268", "363", "63.3", "222"):
             self.assertIn(expected, text)
         # The file was kept out of btrfs's copies, and the result says so.
         self.assertIn(_("disktest.conditions.nocow").format(filesystem="btrfs"), text)
-        self.assertNotIn("3 579", text.split(_("memtest.card.history"))[0])
+        self.assertNotIn("3579", text.split(_("memtest.card.history"))[0])
         self.pick(tab, "unidad2")
         text = visible_texts(tab)
-        for expected in ("Samsung SSD 970 EVO Plus 2TB", "PCIe 3.0 × 4", "3 579", "3 322",
-                         "1 075", "48.1", "257"):
+        for expected in ("Samsung SSD 970 EVO Plus 2TB", "PCIe 3.0 × 4", "3579", "3322",
+                         "1075", "48.1", "257"):
             self.assertIn(expected, text)
         self.assertNotIn("+C", text)
         self.pick(tab, "unidad3")
@@ -303,7 +303,7 @@ class TestWhatAResultShows(TabCase):
         # Nor are the others' runs in the history.
         self.assertFalse(tab.history_card.isVisibleTo(tab))
         self.assertNotIn("Samsung SSD 970 EVO Plus 2TB", text)
-        self.assertNotIn("6 592", text)
+        self.assertNotIn("6592", text)
 
     def test_each_test_is_said_in_words_with_its_code(self):
         text = visible_texts(self.tab())
@@ -422,7 +422,7 @@ class TestWhatAResultShows(TabCase):
         self.assertIn("15 464 IOPS", text)
         self.assertIn(_("disktest.fact.link"), text)
         self.assertIn("84 %", text)
-        self.assertIn("7 877 MB/s", text)
+        self.assertIn("7877 MB/s", text)
         self.assertIn("62.9 °C", text)
 
     def test_on_a_wide_screen_the_three_facts_share_a_row(self):
@@ -495,7 +495,7 @@ class TestWhatAResultShows(TabCase):
         # The figure that varied and the note that says why carry the same
         # mark, so that they are read together.
         mark = disktest_page().VARIED_MARK
-        self.assertIn("\n3 946" + mark + "\n", inside)
+        self.assertIn("\n3946" + mark + "\n", inside)
         self.assertIn("\n" + mark + " " + _("disktest.note.varied") + "\n", inside)
         self.pick(tab, "unidad2")
         self.assertNotIn(_("disktest.note.varied"), visible_texts(tab))
@@ -518,7 +518,7 @@ class TestWhatAResultShows(TabCase):
         self.assertNotIn(_("disktest.method"), visible_texts(tab))
         tab.detail_button.setChecked(True)
         text = visible_texts(tab)
-        self.assertIn("6 584  6 586  6 608  6 616  6 592", text)
+        self.assertIn("6584  6586  6608  6616  6592", text)
         self.assertIn(_("disktest.detail.note"), text)
         self.assertIn(_("disktest.method.direct"), text)
         self.assertIn(_("disktest.method.nocow"), text)
@@ -526,8 +526,8 @@ class TestWhatAResultShows(TabCase):
 
     def test_the_history_lists_the_runs_of_the_disk_chosen_only(self):
         tab = self.tab()
-        sn850x = ("WD_BLACK SN850X HS 1000GB", "6 592", "3 946", "63.3", "62.9 °C")
-        evo = ("Samsung SSD 970 EVO Plus 2TB", "3 579", "3 322", "48.1", "56.9 °C")
+        sn850x = ("WD_BLACK SN850X HS 1000GB", "6592", "3946", "63.3", "62.9 °C")
+        evo = ("Samsung SSD 970 EVO Plus 2TB", "3579", "3322", "48.1", "56.9 °C")
         for pick, shown, hidden in ((None, sn850x, evo), ("unidad2", evo, sn850x)):
             if pick:
                 self.pick(tab, pick)
@@ -854,7 +854,7 @@ class TestWhatAResultShows(TabCase):
         tab.detail_button.setChecked(True)
         text = visible_texts(tab)
         for expected in ("Measure writes too", "Runs", "Some tests varied between runs",
-                         "6 592", "▾ Details"):
+                         "6592", "▾ Details"):
             self.assertIn(expected, text)
         for spanish in ("Vueltas", "Lectura", "escritura", "Detalles", "Dónde"):
             self.assertNotIn(spanish, text)
@@ -879,8 +879,8 @@ class TestRunningAndFailing(TabCase):
             self.assertIn(_("bench.button.cancel"), text)
             self.assertFalse(tab.run_button.isEnabled())
             self.assertIn(_("disktest.conditions.running"), text)
-            self.assertIn("6 500", text)
-            self.assertIn("3 900", text)
+            self.assertIn("6500", text)
+            self.assertIn("3900", text)
             words = _("disktest.load.heavy").format(kind=_("disktest.kind.random"))
             self.assertEqual(tab.progress.label.text(), _("disktest.step").format(
                 what=_("disktest.step.test").format(
@@ -888,7 +888,7 @@ class TestRunningAndFailing(TabCase):
                 n=7, of=9))
             # Nothing of the result before it: neither its figures nor
             # its notes.
-            self.assertNotIn("6 592", text.split(_("memtest.card.history"))[0])
+            self.assertNotIn("6592", text.split(_("memtest.card.history"))[0])
             self.assertNotIn(_("disktest.note.varied"), text)
             tab._on_progress({"phase": "lapped", "test": "RND4K Q1T1", "direction": "read",
                               "lap": 1, "laps": 5, "done": 0.9, "bytes_per_second": 61_000_000})
@@ -1008,7 +1008,7 @@ class TestRunningAndFailing(TabCase):
         # Never a code on the screen.
         self.assertNotIn("errno", text)
         # The result before it is still there, and nothing was saved.
-        self.assertIn("6 592", text)
+        self.assertIn("6592", text)
         self.assertEqual(len(disktest.load_history()), 1)
         before = tab.size_box.currentIndex()
         tab._smaller_file()
@@ -1041,7 +1041,7 @@ class TestRunningAndFailing(TabCase):
         tab = self.tab(run=run)
         run._on_done(disktest.Result(reason="cancelled"))
         self.assertEqual(tab._notices.count(), 0)
-        self.assertIn("6 592", visible_texts(tab))
+        self.assertIn("6592", visible_texts(tab))
 
 
 def moved(result: disktest.Result, factors: dict, timestamp: float) -> disktest.Result:
@@ -1189,7 +1189,7 @@ class TestNoPlatterNoPlace(TabCase):
                 disktest.save_history([dataclasses.replace(recorded("sn850x-btrfs"),
                                                            placement=placement)])
                 text = visible_texts(self.tab())
-                self.assertIn("6 592", text)
+                self.assertIn("6592", text)
                 self.assertNotIn(_("disktest.note.placement_unknown"), text)
                 self.assertNotIn(_("disktest.note.placement").split("{")[0], text)
 
