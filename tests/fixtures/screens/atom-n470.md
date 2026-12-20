@@ -57,20 +57,15 @@ Intel Atom N470
 1 núcleo · 2 hilos · 1 socket
 Atom (Pineview) · BGA (soldado) · 45 nm · x86_64
 
-> **Este equipo no lo expone**
-> Este equipo no publica su reloj de referencia (BCLK).
+#### 3 datos de este procesador no se pueden leer en este equipo
 
-> **Este equipo no lo expone**
-> Esta CPU no expone contadores de energía RAPL.
-> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
-
-> **Este equipo no lo expone**
-> Este procesador no publica el voltaje del núcleo.
-> Los Intel anteriores a la segunda generación de Core no lo publican.
-
+Voltaje: Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.
+Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 - Frecuencia: 1.41 GHz (1.00 GHz – 1.83 GHz)
 - Uso: 56 % (carga 1.90)
 - Temperatura: 72.0 °C
+- Consumo: —
 
 ### Núcleos lógicos
 
@@ -92,6 +87,7 @@ Atom (Pineview) · BGA (soldado) · 45 nm · x86_64
 - Núcleos: 1
 - Hilos: 2 (SMT activo)
 - Virtualización: no soportada
+- Voltaje: —
 
 #### Identificación (CPUID)
 
@@ -107,6 +103,7 @@ Atom (Pineview) · BGA (soldado) · 45 nm · x86_64
 - Base: 1.83 GHz
 - Mínima: 1.00 GHz
 - Máxima (kernel): 1.83 GHz
+- Bus (BCLK): —
 - Driver: acpi-cpufreq
 - Gobernador: schedutil
 

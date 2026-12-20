@@ -66,10 +66,9 @@ Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 
-> **Este equipo no lo expone**
-> Este procesador no publica su frecuencia máxima de fábrica.
-> La máxima que aplica el kernel sí está, en su fila.
+#### 1 dato de este procesador no se puede leer en este equipo
 
+Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
 - Frecuencia: 1.82 GHz (400 MHz – 6.30 GHz)
 - Uso: 2 % (carga 1.50)
 - Temperatura: 51.0 °C (núcleos 48.4 °C)
@@ -179,6 +178,7 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 - Base: 1.90 GHz × 19.0
 - Mínima: 400 MHz × 4.0
 - Máxima (kernel): 6.10 GHz × 61.0
+- Máxima (silicio): —
 - Bus (BCLK): 100 MHz
 - Turbo: activado
 - Driver: intel_pstate
@@ -227,6 +227,7 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 - Base: 700 MHz × 7.0
 - Mínima: 400 MHz × 4.0
 - Máxima (kernel): 2.50 GHz × 25.0
+- Máxima (silicio): —
 - Bus (BCLK): 100 MHz
 - Turbo: activado
 - Driver: intel_pstate

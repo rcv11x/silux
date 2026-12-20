@@ -65,12 +65,12 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 
 > **Este equipo no lo expone**
-> Este equipo no publica su reloj de referencia (BCLK).
-
-> **Este equipo no lo expone**
 > Este procesador no tiene driver de frecuencia (cpufreq).
 > Pasa cuando el firmware no le da al sistema los estados de frecuencia —en algunas placas, con Cool'n'Quiet o SpeedStep desactivados en la BIOS— o cuando su driver no ha cargado; desde aquí no se distingue cuál de las dos. Sin él, el sistema no cambia la frecuencia del procesador.
 
+#### 1 dato de este procesador no se puede leer en este equipo
+
+Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
 - Frecuencia: 2.91 GHz
 - Uso: 6 % (carga 1.39)
 - Temperatura: 27.8 °C
@@ -108,6 +108,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - Frecuencia: 2.91 GHz
 - Base: (necesita permisos)
+- Bus (BCLK): —
 
 Sin driver de frecuencia no hay gobernador, preferencia de energía, ni mínima o máxima del kernel. La de cada hilo es la efectiva que mide el propio procesador (APERF/MPERF) mientras trabaja; un hilo en reposo da la nominal. Este procesador no tiene turbo: su frecuencia más alta es la base.
 

@@ -55,22 +55,16 @@ AMD Athlon II X2 250u
 2 núcleos · 2 hilos · 1 socket
 Athlon II X2 (Regor) · AM3 (PGA-938) · 45 nm · x86_64
 
-> **Este equipo no lo expone**
-> Esta máquina no publica su reloj base por ninguna vía.
+#### 4 datos de este procesador no se pueden leer en este equipo
 
-> **Este equipo no lo expone**
-> Este equipo no publica su reloj de referencia (BCLK).
-
-> **Este equipo no lo expone**
-> Esta CPU no expone contadores de energía RAPL.
-> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
-
-> **Esta versión no lo conoce todavía**
-> Este AMD guarda el voltaje del núcleo en un formato que Silux aún no lee.
-
+Voltaje: Este AMD guarda el voltaje del núcleo en un formato que Silux aún no lee.
+Base: Esta máquina no publica su reloj base por ninguna vía.
+Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 - Frecuencia: 1.10 GHz (800 MHz – 1.60 GHz)
 - Uso: 36 % (carga 2.45)
 - Temperatura: 54.0 °C
+- Consumo: —
 
 ### Núcleos lógicos
 
@@ -101,8 +95,10 @@ Athlon II X2 (Regor) · AM3 (PGA-938) · 45 nm · x86_64
 ### Relojes
 
 - Frecuencia: 1.10 GHz
+- Base: —
 - Mínima: 800 MHz
 - Máxima (kernel): 1.60 GHz
+- Bus (BCLK): —
 - Driver: acpi-cpufreq
 - Gobernador: schedutil
 

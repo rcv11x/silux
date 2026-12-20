@@ -66,16 +66,11 @@ Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 
-> **Este equipo no lo expone**
-> Esta máquina no publica su reloj base por ninguna vía.
+#### 3 datos de este procesador no se pueden leer en este equipo
 
-> **Este equipo no lo expone**
-> Este equipo no publica su reloj de referencia (BCLK).
-
-> **Este equipo no lo expone**
-> Este procesador no publica su frecuencia máxima de fábrica.
-> La máxima que aplica el kernel sí está, en su fila.
-
+Base: Esta máquina no publica su reloj base por ninguna vía.
+Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
 - Frecuencia: 1.43 GHz (400 MHz – 4.80 GHz)
 - Uso: 6 % (carga 0.72)
 - Temperatura: 52.0 °C (núcleos 51.4 °C)
@@ -235,8 +230,11 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 #### Relojes
 
 - Frecuencia: 1.10 GHz
+- Base: —
 - Mínima: —
 - Máxima (kernel): 700 MHz
+- Máxima (silicio): —
+- Bus (BCLK): —
 - Turbo: desactivado
 - Driver: —
 - Gobernador: —

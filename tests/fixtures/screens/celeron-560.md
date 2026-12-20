@@ -62,23 +62,18 @@ x86_64
 > Se presenta como Intel(R) Celeron(R) CPU 560 @ 2.13GHz. De esa tabla salen su nombre en clave, su nodo y su encapsulado. Todo lo demás lo da el propio procesador y sale entero. Si mandas el informe (en Ajustes, o con --report), entra en la próxima versión.
 
 > **Este equipo no lo expone**
-> Este equipo no publica su reloj de referencia (BCLK).
-
-> **Este equipo no lo expone**
 > Este procesador no tiene driver de frecuencia (cpufreq).
 > Pasa cuando el firmware no le da al sistema los estados de frecuencia —en algunas placas, con Cool'n'Quiet o SpeedStep desactivados en la BIOS— o cuando su driver no ha cargado; desde aquí no se distingue cuál de las dos. Sin él, el sistema no cambia la frecuencia del procesador.
 
-> **Este equipo no lo expone**
-> Esta CPU no expone contadores de energía RAPL.
-> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+#### 3 datos de este procesador no se pueden leer en este equipo
 
-> **Este equipo no lo expone**
-> Este procesador no publica el voltaje del núcleo.
-> Los Intel anteriores a la segunda generación de Core no lo publican.
-
+Voltaje: Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.
+Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 - Frecuencia: 1.63 GHz
 - Uso: 98 % (carga 0.95)
 - Temperatura: 63.0 °C
+- Consumo: —
 
 ### Núcleos lógicos
 
@@ -96,6 +91,7 @@ x86_64
 - Núcleos: 1
 - Hilos: 1
 - Virtualización: no soportada
+- Voltaje: —
 
 #### Identificación (CPUID)
 
@@ -109,6 +105,7 @@ x86_64
 
 - Frecuencia: 1.63 GHz
 - Base: 2.13 GHz
+- Bus (BCLK): —
 
 Sin driver de frecuencia no hay gobernador, preferencia de energía, ni mínima o máxima del kernel. La de cada hilo es la efectiva que mide el propio procesador (APERF/MPERF) mientras trabaja; un hilo en reposo da la nominal. Este procesador no tiene turbo: su frecuencia más alta es la base.
 

@@ -64,13 +64,10 @@ Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 
-> **Este equipo no lo expone**
-> Este equipo no publica su reloj de referencia (BCLK).
+#### 2 datos de este procesador no se pueden leer en este equipo
 
-> **Este equipo no lo expone**
-> Este procesador no publica su frecuencia máxima de fábrica.
-> La máxima que aplica el kernel sí está, en su fila.
-
+Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
 - Frecuencia: 0.59 GHz (480 MHz – 2.48 GHz)
 - Uso: 53 % (carga 2.47)
 - Temperatura: 39.5 °C
@@ -114,6 +111,8 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Base: 1.60 GHz
 - Mínima: 480 MHz
 - Máxima (kernel): 2.48 GHz
+- Máxima (silicio): —
+- Bus (BCLK): —
 - Turbo: activado
 - Driver: intel_cpufreq
 - Gobernador: schedutil

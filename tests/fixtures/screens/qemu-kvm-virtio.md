@@ -55,11 +55,11 @@ Máquina virtual · KVM · x86_64
 > **Este equipo no lo expone**
 > El hipervisor no expone la temperatura del procesador.
 
-> **Este equipo no lo expone**
-> Esta CPU no expone contadores de energía RAPL.
-> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+#### 1 dato de este procesador no se puede leer en este equipo
 
+Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 - Uso: 19 % (carga 0.77)
+- Consumo: —
 
 ### Núcleos lógicos
 

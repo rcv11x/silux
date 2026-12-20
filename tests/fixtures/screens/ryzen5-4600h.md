@@ -66,9 +66,9 @@ El reloj base lo dice el propio procesador, y leerlo pide permisos.
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 
-> **Este equipo no lo expone**
-> Este equipo no publica su reloj de referencia (BCLK).
+#### 1 dato de este procesador no se puede leer en este equipo
 
+Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
 - Frecuencia: 2.23 GHz (1.40 GHz – 4.00 GHz)
 - Uso: 4 % (carga 0.78)
 - Temperatura: 42.4 °C
@@ -118,6 +118,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - Mínima: 1.40 GHz
 - Máxima (kernel): 4.00 GHz
 - Máxima (silicio): 4.00 GHz · según AMD
+- Bus (BCLK): —
 - Turbo: activado
 - Driver: acpi-cpufreq
 - Gobernador: schedutil

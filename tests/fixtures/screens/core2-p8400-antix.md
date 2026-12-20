@@ -60,20 +60,15 @@ Hace falta elevar permisos
 Esta versión de Silux no tiene el encapsulado de «Core 2 Duo (Penryn-3M)».
 Con permisos se lee de la tabla del firmware (SMBIOS), que suele decirlo.
 
-> **Este equipo no lo expone**
-> Este equipo no publica su reloj de referencia (BCLK).
+#### 3 datos de este procesador no se pueden leer en este equipo
 
-> **Este equipo no lo expone**
-> Esta CPU no expone contadores de energía RAPL.
-> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
-
-> **Este equipo no lo expone**
-> Este procesador no publica el voltaje del núcleo.
-> Los Intel anteriores a la segunda generación de Core no lo publican.
-
+Voltaje: Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.
+Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 - Frecuencia: 0.61 GHz (800 MHz – 2.27 GHz)
 - Uso: —
 - Temperatura: 34.0 °C
+- Consumo: —
 
 ### Núcleos lógicos
 
@@ -95,6 +90,7 @@ Con permisos se lee de la tabla del firmware (SMBIOS), que suele decirlo.
 - Núcleos: 2
 - Hilos: 2
 - Virtualización: VT-x (soportada)
+- Voltaje: —
 
 #### Identificación (CPUID)
 
@@ -110,6 +106,7 @@ Con permisos se lee de la tabla del firmware (SMBIOS), que suele decirlo.
 - Base: 2.26 GHz
 - Mínima: 800 MHz
 - Máxima (kernel): 2.27 GHz
+- Bus (BCLK): —
 - Driver: acpi-cpufreq
 - Gobernador: schedutil
 
