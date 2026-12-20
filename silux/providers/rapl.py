@@ -337,9 +337,11 @@ class RaplPower(Provider):
             # A powered package always draws something: a counter that didn't
             # move in a whole sample is stuck, and 0 W would look like a value.
             # Subdomains can stand still (an integrated GPU that's off); the
-            # package can't.
-            draft.note("cpu.power", Need.HARDWARE,
-                       _("prov.rapl.frozen"), _("prov.rapl.frozen.hint"))
+            # package can't. In a dump that read the counter only once it
+            # stands still by construction: no figure, and nothing said.
+            if not any(sysroot.read_once(package / "energy_uj") for package, _c in zones):
+                draft.note("cpu.power", Need.HARDWARE,
+                           _("prov.rapl.frozen"), _("prov.rapl.frozen.hint"))
             return
 
         draft.capabilities.add("rapl")

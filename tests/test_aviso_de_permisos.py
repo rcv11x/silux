@@ -207,8 +207,12 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        from tests.test_equipos import snapshot_with_a_stuck_counter
+
         cls.app = qt.app()
-        cls.foto = foto(EQUIPOS / INTEL)[0]
+        # With its RAPL counter read twice and stuck: a notice that isn't
+        # about permissions («cpu.power»), on the CPU page.
+        cls.foto = snapshot_with_a_stuck_counter(EQUIPOS / INTEL)
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

@@ -145,27 +145,41 @@ if __name__ == "__main__":
 
 @unittest.skipIf(QApplication is None, "sin PySide6")
 class TestElConsumoQueFaltaSeExplica(unittest.TestCase):
-    """En un volcado el contador de RAPL no avanza: la página CPU lo dice."""
+    """A RAPL counter read twice that didn't move: the CPU page says so. One
+    a dump read only once stands still by construction, and says nothing."""
 
-    def test_la_pagina_cpu_ensena_por_que(self):
+    def _texts(self, snapshot):
         from PySide6.QtWidgets import QLabel
 
-        from silux.i18n import _
         from silux.settings import Preferences
         from silux.ui.app import MainWindow
 
         app = qt.app()
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": tmp}):
-            f = foto(EQUIPOS / "i5-10400")[0]
             ventana = MainWindow(Preferences().normalized())
             self.addCleanup(ventana.close)
-            ventana._on_sample(f)
+            ventana._on_sample(snapshot)
             ventana.select_section("CPU")           # painted when opened
             app.processEvents()
-            textos = [l.text() for l in ventana.cpu_page.findChildren(QLabel)]
-            self.assertIn(_("prov.rapl.frozen"), textos)
-            self.assertEqual(ventana.cpu_page.live.tile_power.value.text(), "—")
+            return ([l.text() for l in ventana.cpu_page.findChildren(QLabel)],
+                    ventana.cpu_page.live.tile_power.value.text())
+
+    def test_la_pagina_cpu_ensena_por_que(self):
+        from silux.i18n import _
+        from tests.test_equipos import snapshot_with_a_stuck_counter
+
+        textos, power = self._texts(snapshot_with_a_stuck_counter(EQUIPOS / "i5-10400"))
+        self.assertIn(_("prov.rapl.frozen"), textos)
+        self.assertEqual(power, "—")
+
+    def test_read_once_in_a_dump_says_nothing(self):
+        # i5-10400 was dumped before its counters were read twice.
+        from silux.i18n import _
+
+        textos, power = self._texts(foto(EQUIPOS / "i5-10400")[0])
+        self.assertNotIn(_("prov.rapl.frozen"), textos)
+        self.assertEqual(power, "—")
 
 
 class TestTheCoresOfAHybrid(unittest.TestCase):

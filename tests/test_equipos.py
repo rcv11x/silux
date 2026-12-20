@@ -45,6 +45,43 @@ def foto(carpeta: pathlib.Path):
             recolector.close()
 
 
+def snapshot_with_a_stuck_counter(folder: pathlib.Path):
+    """The dump's snapshot as if its RAPL energy counters had been read twice
+    and hadn't moved: what a dump of a machine whose counter is stuck records
+    (its second reading, equal to the first)."""
+    from silux import sysroot
+    from silux.collector import Collector
+
+    from tests.interval import second_snapshot
+
+    with _herramienta().mounted(folder) as root:
+        recording = root / "grabado.json"
+        data = json.loads(recording.read_text())
+        second = data.setdefault(sysroot.SECOND_READING, {})
+        for counter in (root / "sys/devices/virtual/powercap").rglob("energy_uj"):
+            second["/" + counter.relative_to(root).as_posix()] = counter.read_text()
+        recording.write_text(json.dumps(data))
+        sysroot.forget()
+        collector = Collector()
+        try:
+            return second_snapshot(collector)
+        finally:
+            collector.close()
+
+
+def _rapl_read_once(folder: pathlib.Path) -> bool:
+    """Whether the dump holds an energy counter it could read but has no
+    second reading of: dumped before RAPL's was taken."""
+    recording = folder / "grabado.json"
+    second = (json.loads(recording.read_text()).get("segunda_lectura") or {}
+              if recording.exists() else {})
+    for counter in (folder / "sys/devices/virtual/powercap").rglob("energy_uj"):
+        if counter.is_file() and counter.read_text().strip().isdigit():
+            if "/" + counter.relative_to(folder).as_posix() not in second:
+                return True
+    return False
+
+
 # `shared_snapshot`'s, by dump and language.
 def _rapl_avanza(carpeta: pathlib.Path) -> bool:
     """Si la segunda lectura del volcado mueve el contador de energía del
@@ -259,7 +296,8 @@ class TestEquiposVolcados(unittest.TestCase):
         # volcado no avanza, salvo que su segunda lectura lo grabara (un
         # sistema que lo deja leer sin permisos), y un paquete encendido
         # siempre gasta: 0 W ahí es un dato que parece bueno y no lo es. Que
-        # falte, y que se diga.
+        # falte; y si el volcado lo leyó una sola vez, sin decir que está
+        # parado, porque en la máquina no lo estaba.
         for nombre, (carpeta, f, _tocados) in self.equipos.items():
             with self.subTest(equipo=nombre):
                 self.assertNotEqual(f.cpu.power.package_w, 0.0)
@@ -270,9 +308,13 @@ class TestEquiposVolcados(unittest.TestCase):
                     self.assertIn("rapl/package_w", vatios)
                     continue
                 self.assertEqual(vatios, [])
+                notes = [n for n in f.notes if n.path == "cpu.power"]
+                if _rapl_read_once(carpeta):
+                    self.assertEqual(notes, [])
+                    continue
                 rapl = carpeta / "sys" / "class" / "powercap"
                 if f.cpu.power.package_w is None and rapl.is_dir():
-                    self.assertIn("cpu.power", [n.path for n in f.notes])
+                    self.assertTrue(notes)
 
     def test_el_reloj_de_cada_hilo_es_el_mismo_en_sensores(self):
         # La página CPU pinta `cpu.logical` y la de Sensores el árbol: con la

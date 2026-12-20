@@ -11,7 +11,8 @@ import unittest
 from silux import render
 from silux.i18n import _
 from tests import pantalla, qt
-from tests.test_equipos import DUMPED_BEFORE_ITS_TYPE, foto, shared_snapshot, volcados
+from tests.test_equipos import (DUMPED_BEFORE_ITS_TYPE, EQUIPOS, _rapl_read_once, foto,
+                                shared_snapshot, volcados)
 
 CLOCK_ROWS = ("cpu.clock.bus", "cpu.clock.multiplier", "cpu.clock.maxsilicon", "cpu.clock.epp")
 INTERFACE_ROWS = ("net.field.mac", "gpu.field.driver", "storage.col.model", "net.field.slot")
@@ -62,7 +63,10 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
             with self.subTest(name), pantalla.Ventana(snapshot) as window:
                 page = self._page(window, "CPU")
                 tile = page.live.tile_power
-                if not tile.isHidden() and not tile.lock.isVisibleTo(tile):
+                # A dump that read RAPL's counter once has a power it didn't
+                # record: «—» is what it knows, a state no machine reaches.
+                if (not tile.isHidden() and not tile.lock.isVisibleTo(tile)
+                        and not _rapl_read_once(EQUIPOS / name)):
                     self.assertNotEqual(tile.value.text(), render.DASH)
                 page = self._page(window, "Placa base")
                 self.assertEqual(_dashed(page.chipset, ("board.field.chipset",)), [])

@@ -259,6 +259,27 @@ def is_counter_text(text: str) -> bool:
     return bool(_COUNTER_TEXT.fullmatch(text))
 
 
+def read_once(location) -> bool:
+    """Whether the active dump holds a single reading of this counter: one
+    dumped before its second reading was taken. Such a counter stands still
+    between two samples without having stood still on the machine, so its
+    standing still says nothing. False without a dump, and for a counter the
+    dump read twice, which stood still if it didn't change. Through links
+    (`/sys/class/...`): the second reading is kept by the file's own path."""
+    base = root()
+    if base is None:
+        return False
+    inside = base.resolve()
+    target = pathlib.Path(path(location)).resolve()
+    if inside not in target.parents:
+        return False
+    text = "/" + target.relative_to(inside).as_posix()
+    if not is_counter_file(text):
+        return False
+    readings = _recorded().get(SECOND_READING)
+    return not (isinstance(readings, dict) and text in readings)
+
+
 def apply_second_reading() -> None:
     """The active dump's second reading of its counters, written over its
     first: the Collector's second snapshot finds them as a machine would an

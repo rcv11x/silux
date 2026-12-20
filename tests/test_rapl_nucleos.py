@@ -144,10 +144,10 @@ class TestUnDatoUnMotivo(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from tests.test_equipos import foto
+        from tests.test_equipos import snapshot_with_a_stuck_counter
 
         cls.app = qt.app()
-        cls.parado = foto(EQUIPOS / AMD)[0]     # volcado: el contador no avanza
+        cls.parado = snapshot_with_a_stuck_counter(EQUIPOS / AMD)
 
     def _ficha(self, muestra):
         from silux.settings import Preferences
