@@ -61,6 +61,7 @@ class DerivedSensors(Provider):
         self._core_clock_over_the_interval(draft)
         self._memory_clock_as_graphics_shows_it(draft)
         self._apu_ppt_by_its_source(draft)
+        self._chip_temperature_as_package(draft)
         if not draft.types:
             # The GPUs may have data even without an identified processor.
             draft.sensors.extend(self._graphics(draft))
@@ -88,6 +89,21 @@ class DerivedSensors(Provider):
             if (sensor.chip == "amdgpu" and sensor.chip_label == "PPT"
                 and sensor.kind is SensorKind.POWER and sensor.device_key in integrated)
             else sensor
+            for sensor in draft.sensors]
+
+    @staticmethod
+    def _chip_temperature_as_package(draft: Draft) -> None:
+        """An APU whose driver reads the whole chip's register
+        (`temp_is_the_chips`) measures the package, the processor's part too:
+        its channel is «Paquete», not amdgpu's «edge» (a Raven's «Borde») nor
+        radeon's unlabelled temp1 («Temperatura 1»). Only the name changes:
+        the key stays, for the minimums kept and for `--get`."""
+        gpus = [gpu for gpu in map(frozen_gpu, draft.gpus) if gpu.temp_is_the_chips]
+        if not gpus:
+            return
+        draft.sensors[:] = [
+            dataclasses.replace(sensor, label=_("sensor.package"), unnamed=False)
+            if sensor.reads_the_whole_chip(gpus) else sensor
             for sensor in draft.sensors]
 
     @staticmethod

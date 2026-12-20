@@ -539,6 +539,9 @@ class MonitorPage(ScrollPage):
             lines.append(_("sensors.ppt.apu"))
         elif self._apu_rapl(sensor):
             lines.append(_("sensors.rapl.apu"))
+        elif (snapshot := getattr(self, "_last", None)) is not None and \
+                sensor.reads_the_whole_chip(snapshot.gpus):
+            lines.append(_("sensors.chip.apu"))
         if sensor.label_from_board_table:
             lines.append(_("sensors.board_table").format(
                 channel=sensor.key.rpartition("/")[2]))

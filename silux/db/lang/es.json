@@ -2509,6 +2509,7 @@
   "sensors.ppt.apu": "El PPT (Package Power Tracking) que da amdgpu, el driver de la gráfica. Es otra cuenta, distinta del «Paquete (RAPL)» del procesador, y no tiene por qué coincidir con él.",
   "sensors.ppt.fast": "Consumo de este momento de la APU entera, procesador y gráfica. Es el que el firmware compara con su límite de picos; AMD lo llama fast PPT.",
   "sensors.ppt.slow": "Consumo medio de la APU entera, procesador y gráfica. Es el que el firmware compara con su límite sostenido; AMD lo llama slow PPT.",
+  "sensors.chip.apu": "El driver de la gráfica lee aquí la temperatura del chip entero, procesador incluido: no es solo la de la gráfica.",
   "sensors.rapl.apu": "El contador de energía del procesador (RAPL). En una APU de AMD el firmware lleva otra cuenta (el PPT, en la gráfica), y no tienen por qué coincidir.",
   "sensors.record.button": "Grabar a CSV",
   "sensors.record.starting": "Grabando…",

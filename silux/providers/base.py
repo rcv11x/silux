@@ -11,6 +11,7 @@ of an unexplained gap.
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import pathlib
 import re
@@ -43,8 +44,15 @@ from ..model import (
 
 def frozen_gpu(raw: dict[str, Any]) -> Gpu:
     """A GPU's draft as the snapshot will hold it. What isn't a field of the
-    model (`_is_apu`) stays behind."""
-    return Gpu(**{k: v for k, v in raw.items() if k in Gpu.__dataclass_fields__})
+    model (`_is_apu`) stays behind.
+
+    An APU whose driver reads the whole chip's register (`temp_is_the_chips`)
+    measures the package, the processor's part too, whatever its hwmon label
+    says: amdgpu calls a Raven's «edge», and it isn't the GPU's edge."""
+    gpu = Gpu(**{k: v for k, v in raw.items() if k in Gpu.__dataclass_fields__})
+    if gpu.temp_is_the_chips and gpu.temp_sensor != "package":
+        gpu = dataclasses.replace(gpu, temp_sensor="package")
+    return gpu
 
 
 @dataclass

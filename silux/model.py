@@ -1852,7 +1852,8 @@ class Gpu:
     codecs_driver: Optional[str] = None
     temp_c: Optional[float] = None
     # Where on the card `temp_c` is measured, as its driver says it: «edge»
-    # (amdgpu's label), «package» (xe's «pkg», i915's temp1) or «die»
+    # (amdgpu's label), «package» (xe's «pkg», i915's temp1, and an APU that
+    # reads the whole chip, `temp_is_the_chips`, whatever its label) or «die»
     # (NVML's GPU sensor). None when the driver doesn't say.
     temp_sensor: Optional[str] = None
     # The limits its sensor declares for `temp_c`, or None.
@@ -2717,6 +2718,17 @@ class Sensor:
         """Whether it is a GPU memory's clock (hwmon's «mclk»)."""
         return (self.device_kind == DeviceKind.GPU and self.kind is SensorKind.CLOCK
                 and (self.chip_label or "").lower() == "mclk")
+
+    def reads_the_whole_chip(self, gpus) -> bool:
+        """Whether it is the temperature of an APU whose driver reads the
+        whole chip's register (`Gpu.temp_is_the_chips`): its graphics' one
+        channel, temp1, labelled «edge» by amdgpu, unlabelled by radeon or by
+        an older amdgpu. By the channel, not the label."""
+        if (self.kind is not SensorKind.TEMPERATURE or self.chip not in ("amdgpu", "radeon")
+                or self.key.rpartition("/")[2] != "temp1"):
+            return False
+        return any(gpu.temp_is_the_chips and gpu.pci_slot
+                   and self.device_key == f"gpu:{gpu.pci_slot}" for gpu in gpus)
 
     @property
     def group(self) -> str:

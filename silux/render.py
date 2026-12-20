@@ -325,10 +325,8 @@ def gpu_temperature(gpu) -> tuple[str, Optional[float]]:
     plain «Temperatura» when it doesn't. Only its own sensor's: an integrated
     card without one shows the processor package's in its tile, named so,
     and that isn't a sensor of the card. An APU whose driver reads the whole
-    chip's register (`temp_is_the_chips`) isn't called by its label («edge»):
-    its reading is the processor's too."""
-    if gpu.temp_is_the_chips:
-        return _("gpu.sensor.temp"), gpu.temp_c
+    chip's register (`temp_is_the_chips`) has the package's, whatever its
+    label (`base.frozen_gpu`)."""
     key = GPU_TEMPERATURE_NAMES.get(gpu.temp_sensor or "", "gpu.sensor.temp")
     return _(key), gpu.temp_c
 

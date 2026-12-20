@@ -146,13 +146,83 @@ class TestOnThePage(unittest.TestCase):
         # A Raven under amdgpu (labelled «edge») and a Mullins under radeon:
         # the driver reads the whole chip's register, the processor's too.
         # Their tile says «la de la CPU»; no row says it's the card's own, nor
-        # «borde», and their card stays hidden as before.
+        # «borde», and their card stays hidden as before. What they measure is
+        # the package (the JSON's `temp_sensor`, the terminal's name), not the
+        # «edge» amdgpu labels a Raven's with (the author's decision).
         for dump, driver in (("athlon-3000g", "amdgpu"), ("a8-6410", "radeon")):
             with self.subTest(dump=dump):
                 gpu = _card(dump, driver)
                 self.assertTrue(gpu.temp_is_the_chips)
-                self.assertEqual(render.gpu_temperature(gpu)[0], _("gpu.sensor.temp"))
+                self.assertEqual(gpu.temp_sensor, "package")
+                self.assertEqual(render.gpu_temperature(gpu)[0], _("gpu.sensor.temp.package"))
                 self.assertEqual(_temperature_rows(dump), [])
+
+    def test_in_sensors_an_apu_reading_the_chip_has_the_package(self):
+        # Sensores named the same channel «Borde» (amdgpu's «edge») and
+        # «Temperatura 1» (radeon's unlabelled temp1). Only the name changes:
+        # the key is the one already kept (`sensor_keys.json`), for the
+        # minimums and for whoever reads it with `--get`.
+        import json
+        kept = json.loads((EQUIPOS.parent / "sensor_keys.json").read_text(encoding="utf-8"))
+        for dump, driver, key in (("athlon-3000g", "amdgpu", "amdgpu/temp1"),
+                                  ("a8-6410", "radeon", "radeon/temp1")):
+            with self.subTest(dump=dump):
+                snapshot = shared_snapshot(EQUIPOS / dump)
+                gpu = next(g for g in snapshot.gpus if g.driver == driver)
+                sensor = next(s for s in snapshot.sensors if s.key == key)
+                self.assertEqual(sensor.device_key, f"gpu:{gpu.pci_slot}")
+                self.assertEqual(sensor.label, _("sensor.package"))
+                self.assertIn(key, kept[dump]["sensors"])
+                self.assertFalse(sensor.unnamed)
+        # A dedicated card's «edge» is the edge, and stays so.
+        sensor = next(s for s in shared_snapshot(EQUIPOS / "5800x3d").sensors
+                      if s.chip == "amdgpu" and s.chip_label == "edge")
+        self.assertEqual(sensor.label, _("sensor.edge"))
+
+    def test_beside_a_dedicated_card_only_the_apus_is_renamed(self):
+        # No dump has an APU reading the chip and a dedicated card, the
+        # common mixture (an Athlon 3000G with an RX): the two real cards in
+        # one draft, both «edge», as amdgpu keys them then («amdgpu-<slot>»).
+        # The APU's is renamed by its channel, labelled or not (an older
+        # amdgpu leaves temp1 unlabelled); the dedicated card's stays; keys
+        # don't move.
+        import dataclasses
+
+        from silux.model import Sensor, SensorKind
+        from silux.providers.base import Draft
+        from silux.providers.derived import DerivedSensors
+
+        def raw(gpu):
+            return {f.name: getattr(gpu, f.name) for f in dataclasses.fields(gpu)}
+
+        apu = _card("athlon-3000g", "amdgpu")
+        dedicated = _card("5800x3d", "amdgpu")
+        for apu_label in ("edge", None):
+            with self.subTest(apu_label=apu_label):
+                sensors = [
+                    Sensor(key=f"amdgpu-{gpu.pci_slot}/temp1", chip="amdgpu", device=gpu.name,
+                           label=_("sensor.edge"), kind=SensorKind.TEMPERATURE, value=40.0,
+                           device_key=f"gpu:{gpu.pci_slot}", chip_label=label)
+                    for gpu, label in ((apu, apu_label), (dedicated, "edge"))]
+                draft = Draft()
+                draft.gpus = [raw(apu), raw(dedicated)]
+                draft.sensors = list(sensors)
+                DerivedSensors._chip_temperature_as_package(draft)
+                self.assertEqual([s.label for s in draft.sensors],
+                                 [_("sensor.package"), _("sensor.edge")])
+                self.assertEqual([s.key for s in draft.sensors], [s.key for s in sensors])
+
+    def test_its_tooltip_says_its_the_whole_chips(self):
+        from tests import pantalla, qt
+
+        qt.app()
+        snapshot = shared_snapshot(EQUIPOS / "athlon-3000g")
+        sensor = next(s for s in snapshot.sensors if s.key == "amdgpu/temp1")
+        with pantalla.Ventana(snapshot) as window:
+            window.select_section("Sensores")
+            qt.app().processEvents()
+            page = window.monitor_page
+            self.assertIn(_("sensors.chip.apu"), page._tooltip(sensor, ()))
 
     def test_an_apu_under_radeon_names_what_its_driver_doesnt_give(self):
         # Its foot isn't amdgpu's («the power is the whole processor's, the
