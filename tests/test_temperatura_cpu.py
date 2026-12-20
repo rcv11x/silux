@@ -60,7 +60,8 @@ class TestLaTemperaturaDeLaCpu(unittest.TestCase):
                     self.assertIsNone(inicio)
                     continue
                 self.assertIsNotNone(inicio)
-                self.assertEqual(round(float(inicio.group(1))), int(ficha))
+                # The same reading, written the same: one decimal on both.
+                self.assertEqual(inicio.group(1), ficha)
 
     def test_es_la_del_encapsulado_cuando_la_hay(self):
         # La media de los núcleos esconde el más caliente; el sensor del
@@ -222,4 +223,5 @@ class TestTheCoresOnThePage(unittest.TestCase):
         self.addCleanup(pagina.deleteLater)
         pagina.apply(hibrida)
         # Before: «núcleos 90 °C», the P cores alone.
-        self.assertEqual(pagina.live.tile_temp.detail.full_text(), "núcleos 78 °C")
+        # (90 × 4 + 67 × 4) / 8, with its decimal.
+        self.assertEqual(pagina.live.tile_temp.detail.full_text(), "núcleos 78.5 °C")

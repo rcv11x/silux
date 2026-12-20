@@ -399,7 +399,8 @@ def in_temperature_unit(celsius: Optional[float], fahrenheit: bool = False) -> O
 def temperature(value: Optional[float], fahrenheit: bool = False) -> str:
     """«84.9 °C», a reading with a decimal."""
     shown = in_temperature_unit(value, fahrenheit)
-    return DASH if shown is None else f"{shown:.1f} {temperature_unit(fahrenheit)}"
+    return DASH if shown is None else (
+        f"{shown:.{TEMPERATURE_DECIMALS}f} {temperature_unit(fahrenheit)}")
 
 
 def temperature_whole(value: Optional[float], fahrenheit: bool = False) -> str:
@@ -483,6 +484,17 @@ def figure(value: Optional[float], decimals: int = 0) -> str:
     comes from here too, with the cap of what it can come to say.
     """
     return DASH if _none(value) else f"{float(value):.{decimals}f}"
+
+
+# A reading's temperature: one decimal on every page, as in Sensores and the
+# report, so the same reading reads the same everywhere. Limits a part
+# declares in whole degrees keep none (`temperature_whole`).
+TEMPERATURE_DECIMALS = 1
+
+
+def temperature_figure(shown: Optional[float]) -> str:
+    """A big tile's temperature, already in the unit shown: «50.9»."""
+    return figure(shown, TEMPERATURE_DECIMALS)
 
 
 def percent(value: Optional[float]) -> str:

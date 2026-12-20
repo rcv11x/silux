@@ -121,11 +121,13 @@ class CpuLiveSection(QWidget):
         self.tile_usage = StatTile(_("gpu.tile.usage"), "%", self._p)
         self.tile_temp = StatTile(_("gpu.tile.temp"), render.temperature_unit(), self._p)
         self.tile_power = StatTile(_("gpu.tile.power"), "W", self._p)
-        # Lo más ancho que puede escribir cada una: «0.00» gigahercios y tres
-        # cifras para el uso, los grados (también en Fahrenheit) y los vatios.
+        # Lo más ancho que puede escribir cada una: «0.00» gigahercios, tres
+        # cifras para el uso y los vatios, y los grados con su decimal
+        # (también en Fahrenheit).
         self.tile_freq.reserve([render.figure(9.99, 2)])
-        for tile in (self.tile_usage, self.tile_temp, self.tile_power):
+        for tile in (self.tile_usage, self.tile_power):
             tile.reserve([render.figure(999)])
+        self.tile_temp.reserve([render.temperature_figure(999.9)])
 
         # Cada gráfica sabe escribir su propia cifra cuando se la señala.
         intervalo = self._prefs.interval_s
@@ -253,7 +255,7 @@ class CpuLiveSection(QWidget):
         self.tile_temp.set_tooltip("\n".join(
             t for t in (render.cpu_temperature_source(cpu), limits_tip) if t))
         if temperature is not None:
-            self.tile_temp.update_value(render.figure(self._temp(temperature)))
+            self.tile_temp.update_value(render.temperature_figure(self._temp(temperature)))
             # La media de los núcleos, debajo de la del encapsulado, solo si
             # hay sensores por núcleo. En AMD no los hay: `temp_c` del tipo es
             # entonces la misma Tctl de arriba, y «núcleos 59 °C» la repetía
@@ -262,7 +264,7 @@ class CpuLiveSection(QWidget):
             nucleos = cpu.cores_temp_c
             self.tile_temp.set_detail(
                 _("cpu.tile.cores").format(
-                    v=f"{self._temp(nucleos):.0f} {unit}")
+                    v=render.temperature(nucleos, self._prefs.fahrenheit))
                 if por_nucleo and cpu.package_temp_c is not None
                 and nucleos is not None else "")
 

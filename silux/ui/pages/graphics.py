@@ -643,11 +643,12 @@ class GpuSection(QWidget):
         # toda allí, con su barra.
         for tile in (self.tile_usage, self.tile_clock, self.tile_temp, self.tile_power):
             fila.add(tile)
-        # Lo más ancho que puede escribir cada una: tres cifras para el uso,
-        # los grados (también en Fahrenheit) y los vatios; cuatro para los
-        # megahercios.
-        for tile in (self.tile_usage, self.tile_temp, self.tile_power):
+        # Lo más ancho que puede escribir cada una: tres cifras para el uso y
+        # los vatios, los grados con su decimal (también en Fahrenheit) y
+        # cuatro cifras para los megahercios.
+        for tile in (self.tile_usage, self.tile_power):
             tile.reserve([render.figure(999)])
+        self.tile_temp.reserve([render.temperature_figure(999.9)])
         # «en reposo» too: going from it to a figure must not move the row.
         self.tile_clock.reserve([render.figure(9999), render.gpu_clock(0)])
         self.tile_usage.chart.set_range(0, 100)
@@ -1320,7 +1321,7 @@ class GpuSection(QWidget):
         del_paquete, temperatura = self._temperature(gpu)
         temperatura = render.in_temperature_unit(temperatura, self._prefs.fahrenheit)
         self.tile_temp.set_unit(render.temperature_unit(self._prefs.fahrenheit))
-        self.tile_temp.update_value(render.figure(temperatura))
+        self.tile_temp.update_value(render.temperature_figure(temperatura))
         # Its own sensor's limits; the package's figure is the processor's.
         paint_level(self.tile_temp.value, thermal.OK if del_paquete else gpu.temp_level)
         # Named as the package's, so neither the figure nor the report can be

@@ -306,7 +306,7 @@ class StoragePage(ScrollPage):
         for tile in (self.tile_read, self.tile_write):
             tile.reserve(render.possible_texts(render.rate, 16e9))
         self.tile_free.reserve(render.possible_texts(render.decimal_size, 1000 ** 5))
-        self.tile_temp.reserve([render.figure(999)])
+        self.tile_temp.reserve([render.temperature_figure(999.9)])
         # El espacio libre no se mueve de un segundo a otro: su curva sería una
         # recta que no dice nada.
         self.tile_free.chart.hide()
@@ -663,7 +663,7 @@ class StoragePage(ScrollPage):
                 # The hottest disk's: when another one is, the chart starts
                 # over from this sample.
                 self._charts.add("storage/temperature", series, None, at=self._sample_at)
-            self.tile_temp.update_value(render.figure(shown))
+            self.tile_temp.update_value(render.temperature_figure(shown))
             self.tile_temp.set_detail(disk.name)
             paint_level(self.tile_temp.value, disk.temp_level)
         else:
