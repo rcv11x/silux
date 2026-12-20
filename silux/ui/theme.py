@@ -35,7 +35,7 @@ from PySide6.QtGui import (
     QPixmap,
     QPolygonF,
 )
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QStyle
 
 from .. import thermal
 
@@ -1146,6 +1146,18 @@ def palette_for(app: QApplication, choice: str, accent: str = ACCENT_DEFAULT) ->
     return tinted(resolve(app, choice), accent)
 
 
+def _base_style_name(app: QApplication) -> str:
+    """The name of the style under the application's: with a style sheet in
+    place, `style()` is Qt's QStyleSheetStyle, nameless, and the real one is
+    its child (qapplication.cpp sets it so)."""
+    style = app.style()
+    if not style.name():
+        base = next((child for child in style.children() if isinstance(child, QStyle)), None)
+        if base is not None:
+            return base.name().lower()
+    return style.name().lower()
+
+
 def apply(app: QApplication, choice: str, density: str,
           font_scale: str = "normal", accent: str = ACCENT_DEFAULT) -> Palette:
     """Deja la aplicación entera con el tema pedido y devuelve la paleta.
@@ -1156,7 +1168,11 @@ def apply(app: QApplication, choice: str, density: str,
     """
     set_density(density, font_scale)
     palette = palette_for(app, choice, accent)
-    app.setStyle("Fusion")
+    # Only when it isn't already: setting a style, even the same, creates a
+    # new one and repolishes every widget alive, which a change of theme
+    # doesn't need (the palette and the style sheet carry it).
+    if _base_style_name(app) != "fusion":
+        app.setStyle("Fusion")
     app.setPalette(qt_palette(palette))
     app.setStyleSheet(stylesheet(palette))
     return palette
