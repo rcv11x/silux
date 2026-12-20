@@ -58,7 +58,6 @@ Máquina virtual · KVM · x86_64
 
 Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 - Uso: —
-- Consumo: —
 
 ### Núcleos lógicos
 

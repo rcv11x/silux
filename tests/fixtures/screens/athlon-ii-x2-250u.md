@@ -64,7 +64,6 @@ Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de
 - Frecuencia: 1.10 GHz (800 MHz – 1.60 GHz)
 - Uso: 36 % (carga 2.45)
 - Temperatura: 54.0 °C
-- Consumo: —
 
 ### Núcleos lógicos
 

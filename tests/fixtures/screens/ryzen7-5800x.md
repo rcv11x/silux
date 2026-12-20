@@ -62,9 +62,9 @@ Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 
-#### 3 datos de este procesador no se pueden leer en este equipo
+#### 2 datos de este procesador no se pueden leer en este equipo
 
-Máxima (silicio), Máxima (kernel) y Mínima: Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz. Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
+Máxima (kernel) y Mínima: Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz. Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
 - Frecuencia: 4.20 GHz
 - Uso: 4 % (carga 0.94)
 - Temperatura: 43.2 °C
@@ -120,7 +120,7 @@ Máxima (silicio), Máxima (kernel) y Mínima: Base ajustada a mano: 4.20 GHz; l
 - Base: 4.20 GHz × 42.0 · fijada en la BIOS (de fábrica, 3.80 GHz según AMD)
 - Mínima: —
 - Máxima (kernel): —
-- Máxima (silicio): —
+- Máxima (silicio): 4.70 GHz · según AMD
 - Bus (BCLK): 100 MHz
 - Turbo: desactivado
 - Driver: amd-pstate-epp
