@@ -242,7 +242,9 @@ class DerivedSensors(Provider):
                 # The proprietary driver has no hwmon: its temperature, power
                 # and clocks reach the model only through NVML.
                 fields += [
-                    ("temp", _("sensor.gpucore"), SensorKind.TEMPERATURE,
+                    # NVML's GPU sensor is the die's (nvml.h): «Núcleo» is
+                    # the core clock's name, two rows below.
+                    ("temp", _("sensor.gpu.die"), SensorKind.TEMPERATURE,
                      gpu.get("temp_c"), 5),
                     ("power", _("sensor.power"), SensorKind.POWER, gpu.get("power_w"), 6),
                 ]

@@ -124,7 +124,10 @@ CLOCK_FIELDS = ("gpu.clock.core", "gpu.clock.coremax", "gpu.clock.silmax", "gpu.
 # veces en la misma pantalla.
 # The driver's power estimate has its row here: it is not the power, and goes
 # in no tile, bar or chart.
-SENSOR_FIELDS = ("gpu.sensor.state", "gpu.sensor.powercap", "gpu.sensor.powerestimate",
+# The main temperature first, the big figure's, named as its driver says
+# where it measures (`render.gpu_temperature`).
+SENSOR_FIELDS = ("gpu.sensor.temp",
+                 "gpu.sensor.state", "gpu.sensor.powercap", "gpu.sensor.powerestimate",
                  "gpu.sensor.hotspot", "gpu.sensor.memtemp",
                  "gpu.sensor.vrgfx", "gpu.sensor.vrsoc", "gpu.sensor.vrmem",
                  "gpu.sensor.fan",
@@ -272,6 +275,17 @@ NA_APU_AMD = {
 NA_APU_AMD_OWN_POWER = dict(
     NA_APU_AMD, sensors=(("gpu.sensor.hotspot",), "gpu.na.apu.ownpower"))
 
+# An integrated card under the old radeon driver, in the processor (an
+# A8-6410's Mullins) or in the chipset (an RS880): what is said of amdgpu's
+# power and second temperature isn't true of it. Its hwmon gives one
+# temperature and a clock: no power and no hotspot, named as what this driver
+# doesn't give. The rule rests on the driver: radeon's hwmon has no power or
+# hotspot channel. In a processor, what is true of any APU stays too.
+NA_RADEON_INTEGRATED = {
+    "sensors": (("gpu.sensor.hotspot", "gpu.tile.power"), "gpu.na.radeon.integrated"),
+}
+NA_APU_RADEON = dict(NA_APU_AMD, sensors=NA_RADEON_INTEGRATED["sensors"])
+
 # The dedicated card of a laptop: its fans are the machine's, run by its
 # embedded controller, and NVML gives none. A dash read as unread.
 NA_VENTILADOR_DEL_EQUIPO = {
@@ -381,8 +395,11 @@ def no_aplica(gpu: Gpu) -> tuple[dict[str, set[str]], dict[str, str]]:
         reglas.append(NA_INTEGRADA)
     if gpu.no_temperature_sensor and gpu.temp_c is None:
         reglas.append(NA_SIN_TEMPERATURA)
-    if gpu.integrated and gpu.vendor == "AMD":
+    # An APU under amdgpu; under radeon, an APU or a chipset's graphics.
+    if gpu.built_in == "cpu" and gpu.vendor == "AMD" and gpu.driver == "amdgpu":
         reglas.append(NA_APU_AMD if gpu.graphics_power_w is None else NA_APU_AMD_OWN_POWER)
+    elif gpu.integrated and gpu.driver == "radeon":
+        reglas.append(NA_APU_RADEON if gpu.built_in == "cpu" else NA_RADEON_INTEGRATED)
     if gpu.fan_of_the_machine:
         reglas.append(NA_VENTILADOR_DEL_EQUIPO)
     if (gpu.driver == "amdgpu" and gpu.integrated is False and not gpu.suspended
@@ -841,6 +858,9 @@ class GpuSection(QWidget):
 
         s = self.sensors.set
         fahrenheit = self._prefs.fahrenheit
+        name, celsius = render.gpu_temperature(gpu)
+        self.sensors.set_name_text(_("gpu.sensor.temp"), name)
+        s(_("gpu.sensor.temp"), render.temperature(celsius, fahrenheit))
         s(_("gpu.sensor.state"), render.throttle_state(gpu),
           tooltip=_("gpu.tip.state"))
         s(_("gpu.sensor.hotspot"), render.temperature(gpu.hotspot_c, fahrenheit),
@@ -974,6 +994,19 @@ class GpuSection(QWidget):
             escondidos["sensors"].add("gpu.sensor.powerestimate")
         if render.unique_id(gpu.unique_id) is None:
             escondidos["card"].add("gpu.field.uuid")
+        # Where the card publishes no temperature, its tile goes and the foot
+        # of this card says why: its row goes with it, unnamed. An integrated
+        # card without a sensor of its own has no row either: its tile shows
+        # the processor package's, which isn't a sensor of the card (the
+        # author's decision), and with nothing else the card hides whole. Nor
+        # does an APU whose driver reads the whole chip's register, the
+        # processor's too (`temp_is_the_chips`): its tile says so.
+        no_temperature = ((gpu.no_temperature_sensor or gpu.temperature_unpublished
+                           or gpu.virtual or gpu.resting)
+                          and gpu.temp_c is None and gpu.package_temp_c is None)
+        if (no_temperature or gpu.temp_is_the_chips
+                or (gpu.temp_c is None and gpu.package_temp_c is not None)):
+            escondidos["sensors"].add("gpu.sensor.temp")
         # «Ensamblada por» repeating «Fabricante» says nothing more (a Virtio
         # GPU: Red Hat and Red Hat).
         if gpu.built_in is not None or render.gpu_card_maker(gpu) == gpu.vendor:
@@ -1045,9 +1078,7 @@ class GpuSection(QWidget):
         # la página. Queda dicho al pie de «Consumo y temperaturas». Se deriva
         # de lo que ya decidió `no_aplica` en vez de repetir aquí la condición.
         asleep = gpu.resting
-        self.tile_temp.setVisible(not ((gpu.no_temperature_sensor or gpu.temperature_unpublished
-                                        or gpu.virtual or asleep)
-                                       and gpu.temp_c is None and gpu.package_temp_c is None))
+        self.tile_temp.setVisible(not no_temperature)
         # nouveau gives no usage, clock or power, and the notice above the
         # card says so: three big dashes said nothing more.
         blind = gpu.driver == "nouveau"

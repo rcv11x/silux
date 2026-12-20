@@ -1851,6 +1851,10 @@ class Gpu:
     # 26.2.7 for AMD Radeon RX 7800 XT (radeonsi, …)».
     codecs_driver: Optional[str] = None
     temp_c: Optional[float] = None
+    # Where on the card `temp_c` is measured, as its driver says it: «edge»
+    # (amdgpu's label), «package» (xe's «pkg», i915's temp1) or «die»
+    # (NVML's GPU sensor). None when the driver doesn't say.
+    temp_sensor: Optional[str] = None
     # The limits its sensor declares for `temp_c`, or None.
     temp_high_c: Optional[float] = None
     temp_critical_c: Optional[float] = None

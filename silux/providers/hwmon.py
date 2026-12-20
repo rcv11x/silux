@@ -500,6 +500,9 @@ GPU_LABELS = {
     "vddc": "sensor.gpucore", "edge": "sensor.edge",
     "junction": "sensor.hotspot", "mem": "sensor.mem",
     "PPT": "sensor.package",
+    # xe's (xe_hwmon.c): the GPU package's channel and its memory chips',
+    # named as on the Graphics page («Chips de memoria»).
+    "pkg": "sensor.package", "vram": "gpu.sensor.memtemp",
 }
 
 
@@ -612,6 +615,11 @@ def _friendly(chip: str, prefix: str, index: str, label: Optional[str]) -> str:
         return label
     if CHIPSET_CHIPS.match(chip) and prefix == "temp":
         return _("sensor.chipset")
+    # i915's one temperature, unlabelled, is the GPU package's: hwm_temp_read
+    # reads PCU_PACKAGE_TEMPERATURE (i915_hwmon.c, Linux 6.13). Named as on
+    # the Graphics page.
+    if chip == "i915" and prefix == "temp" and index == "1":
+        return _("sensor.package")
     # drivetemp's one temperature is the drive's, «Current drive temperature»
     # (Documentation/hwmon/drivetemp.rst): named as an NVMe's.
     if chip == "drivetemp" and prefix == "temp":

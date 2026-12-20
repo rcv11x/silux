@@ -295,10 +295,15 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
         self.assertIn(_("gpu.vram.type"), ficha.memory._values)
         self.assertIn(_("gpu.sensor.state"), ficha.sensors._values)
 
-    def test_la_temperatura_del_nucleo_sale_una_vez(self):
+    def test_la_temperatura_del_nucleo_en_la_ficha_y_en_su_tarjeta(self):
+        # In its tile, and first in «Consumo y temperaturas» with the other
+        # sensors, named by where it measures (the author's decision of 20
+        # December 2026: it was the one sensor missing from the list).
         ficha = self._ficha("5800x3d")
         self.assertTrue(ficha.tile_temp.isVisible())
-        self.assertNotIn(_("gpu.sensor.temp"), ficha.sensors._values)
+        fila = ficha.sensors._names[_("gpu.sensor.temp")]
+        self.assertEqual(fila.full_text(), _("gpu.sensor.temp.edge"))
+        self.assertTrue(fila.isVisibleTo(ficha))
         # Las de dentro de la tarjeta siguen en la suya.
         self.assertIn("°C", ficha.sensors._values[_("gpu.sensor.hotspot")].full_text())
         self.assertIn("°C", ficha.sensors._values[_("gpu.sensor.memtemp")].full_text())

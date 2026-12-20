@@ -1885,7 +1885,11 @@ def _sensors(gpu: dict, device: pathlib.Path, reads: Optional[dict] = None,
     milli = lambda v: round(v / 1000, 1) if v is not None and v > 0 else None
     # «edge» on amdgpu; «pkg» on xe, the GPU package's (xe_hwmon.c labels the
     # package channel so, and «vram» the memory's).
-    gpu["temp_c"] = milli(_first(temperatures.get("edge"), temperatures.get("pkg")))
+    gpu["temp_c"], gpu["temp_sensor"] = None, None
+    for label, sensor in (("edge", "edge"), ("pkg", "package")):
+        if (celsius := milli(temperatures.get(label))) is not None:
+            gpu["temp_c"], gpu["temp_sensor"] = celsius, sensor
+            break
     gpu["hotspot_c"] = milli(_first(temperatures.get("junction"),
                                      temperatures.get("hotspot")))
     gpu["memory_temp_c"] = milli(_first(temperatures.get("mem"),
@@ -1894,6 +1898,12 @@ def _sensors(gpu: dict, device: pathlib.Path, reads: Optional[dict] = None,
     if gpu["temp_c"] is None:
         # Intel and virtual GPUs do not label: there the first channel is right.
         gpu["temp_c"] = milli(once("temp1_input"))
+        # i915's only channel is the GPU package's: hwm_temp_read reads
+        # PCU_PACKAGE_TEMPERATURE (drivers/gpu/drm/i915/i915_hwmon.c, «expose
+        # package temperature», Linux 6.13). Any other driver's unlabelled
+        # channel says nothing of where it measures.
+        if gpu["temp_c"] is not None and gpu.get("driver") == "i915":
+            gpu["temp_sensor"] = "package"
     gpu["temp_high_c"], gpu["temp_critical_c"] = _temperature_limits(hwmon)
 
     micro = _first(once("power1_average"), once("power1_input"))
@@ -1975,6 +1985,13 @@ def _telemetry(gpu: dict, device: pathlib.Path,
         core_hz=_first(clocks.core_hz, measures.gfx_clock_hz),
         memory_hz=_first(clocks.memory_hz, measures.memory_clock_hz),
     )
+    _fill_gaps(gpu, measures)
+    return measures
+
+
+def _fill_gaps(gpu: dict, measures) -> None:
+    """What hwmon and the driver's files left empty, from the firmware's
+    telemetry."""
     for field, amount in (("busy_percent", measures.gfx_activity_percent),
                          ("memory_busy_percent", measures.memory_activity_percent),
                          ("video_busy_percent", measures.video_activity_percent),
@@ -1985,7 +2002,11 @@ def _telemetry(gpu: dict, device: pathlib.Path,
                          ("voltage_v", measures.voltage_gfx_v)):
         if gpu.get(field) is None and amount is not None:
             gpu[field] = amount
-    return measures
+            # Only the dedicated cards' tables (1.x) give the edge; the APUs'
+            # (2.1, 3.0) give `temperature_gfx` there, which says nothing of
+            # where on the chip.
+            if field == "temp_c" and measures.version.startswith("1."):
+                gpu["temp_sensor"] = "edge"
 
 
 def _outputs(card: str, ask_modes: bool = True) -> tuple[Display, ...]:

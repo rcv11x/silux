@@ -259,7 +259,9 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
                 if codec.max_bit_depth:
                     flags += f" · {codec.max_bit_depth} bits"
                 lines.append(_row(style, f"  {codec.name}", style.dim(flags)))
-        lines.append(_row(style, _("gpu.tile.temp"), render.temperature(gpu.temp_c)))
+        # Named as on the page: where its driver says it measures.
+        name, celsius = render.gpu_temperature(gpu)
+        lines.append(_row(style, name, render.temperature(celsius)))
         if gpu.hotspot_c is not None:
             lines.append(_row(style, "", style.dim(_("cli.dump.gputemps").format(
                 hotspot=render.temperature(gpu.hotspot_c),

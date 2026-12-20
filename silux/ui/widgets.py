@@ -1224,6 +1224,13 @@ class InfoGrid(QWidget):
         if tooltip:
             label.setToolTip(f"{value}\n\n{tooltip}" if value else tooltip)
 
+    def set_name_text(self, name: str, text: str) -> None:
+        """What the row added as `name` is called on screen, for a datum
+        whose name depends on what it holds; it's still found by `name`."""
+        label = self._names.get(name)
+        if label is not None and label.full_text() != text:
+            label.set_full_text(text)
+
     def set_visible(self, name: str, visible: bool) -> None:
         """Esconde o enseña una fila entera, nombre incluido.
 

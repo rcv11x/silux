@@ -331,6 +331,8 @@ def _fill(gpu: dict, card: nvml.NvidiaGpu) -> None:
         "encode_busy_percent": card.encode_busy_percent,
         "decode_busy_percent": card.decode_busy_percent,
         "temp_c": card.temp_c,
+        # NVML_TEMPERATURE_GPU, «temperature sensor for the GPU die» (nvml.h).
+        "temp_sensor": "die" if card.temp_c is not None else None,
         "power_w": card.power_w,
         "power_source": card.power_source,
         "power_sensor": card.power_sensor,

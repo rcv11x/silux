@@ -70,8 +70,17 @@ class TestThePackagesTemperature(unittest.TestCase):
         en_pantalla = textos(self.foto, "Gráficos")
         self.assertIn(_("gpu.tile.temp.package"), en_pantalla)
         self.assertIn(_("gpu.tile.package"), en_pantalla)
-        self.assertNotIn(_("gpu.tile.temp"), en_pantalla)
         self.assertIn(_("gpu.temp.package.note"), en_pantalla)
+        # Nothing on screen calls it the card's own: its own temperature's
+        # row («Consumo y temperaturas») is there, hidden.
+        from PySide6.QtWidgets import QLabel
+        qt.app()
+        with pantalla.Ventana(self.foto) as ventana:
+            ventana.select_section("Gráficos")
+            pagina = ventana.stack.currentWidget()
+            visibles = [label.text() for label in pagina.findChildren(QLabel)
+                        if label.isVisibleTo(pagina)]
+        self.assertNotIn(_("gpu.tile.temp"), visibles)
 
     def test_sensores_does_not_give_it_to_the_gpu(self):
         temperaturas = [s for s in self.foto.sensors if s.kind is SensorKind.TEMPERATURE]

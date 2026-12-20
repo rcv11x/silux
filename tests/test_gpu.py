@@ -1963,6 +1963,8 @@ class TestLasArc(BancoDrm):
         draft = self.recolectar()
         gpu = draft.freeze().gpus[0]
         self.assertEqual(gpu.temp_c, 52.0)
+        self.assertEqual(gpu.temp_sensor, "package")
+        self.assertEqual(render.gpu_temperature(gpu)[0], _("gpu.sensor.temp.package"))
         self.assertEqual(gpu.memory_temp_c, 60.0)
         self.assertFalse(gpu.no_temperature_sensor)
         textos = " ".join(n.message for n in draft.notes)
