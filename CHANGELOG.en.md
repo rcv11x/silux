@@ -19,6 +19,7 @@ versions in Spanish.
 
 ### 🐛 Fixed
 
+- Settings: changing a setting no longer undoes what is saved on its own: the folded sidebar, what you open, close or pin in Sensors, the drive chosen in Storage, the choices made in the welcome, and the version last opened, which brought "What's new" and the report request back. "Reset" also puts the sampling interval back to its default
 - Permission notices: "Do not show again" hides only Home's. Each page keeps its line and its button to read with permissions, and Settings can bring Home's back
 - Memory: with the permission notices put away ("Do not show again"), the page was left with no way to give them. Now the button sits on the line that says they're missing, and on Motherboard, on the line about the slot names
 - Graphics, on a Radeon: power is the mean over the whole interval, not a single firmware reading, which under load jumped above the limit (an RX 9070 XT showed 427 W of 340 W while the game was throttled at 340). Sensors and `--watch` show the same figure. The bar stops at the limit, its percentage says by how much it goes past, and its tooltip explains why the mean can
