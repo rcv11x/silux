@@ -4,14 +4,14 @@ Every label of a header was a rounded pill («silux-pc», «AM4 (PGA-1331)»,
 «2 × NVMe»), and so was each item of a bar's legend («Aplicaciones
 9.4 GiB»). A pill says «state» or «something to press», and they were
 neither. Now a header's labels are secondary text separated by «·», like
-the line above them, the highlighted one in the accent; a legend, its colour
+the line above them, all in its grey; a legend, its colour
 square, its name and its figure. The «·» is painted, not written: the
 report reads the same labels and joins them with its own.
 
 The cases:
 - every page with a header, on a desktop (`5800x3d`) and on a laptop with
   a battery (`core-ultra5-225u`): no pill in it;
-- the first label, highlighted, in the accent; one alone, no «·»;
+- none in the accent, the first included; one alone, no «·»;
 - a header that wraps at a narrow window: the first of each line without
   its «·»;
 - the legends of Home, Memory and Storage: text with their square;
@@ -25,7 +25,7 @@ import unittest
 from tests import geometry, pantalla, qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
-TEXT = {"HeaderText", "HeaderTextAccent"}
+TEXT = {"HeaderText"}
 PILLS = {"Badge", "BadgeQuiet"}
 
 
@@ -78,10 +78,16 @@ class TestHeaders(unittest.TestCase):
                                        "core-ultra5-225u": both | {"nav.memory",
                                                                    "nav.battery"}})
 
-    def test_the_highlighted_one_in_the_accent(self):
-        home = next(labels for as_text, _legend, labels in self.pages["5800x3d"]["nav.home"]
-                    if as_text and labels)
-        self.assertEqual(home[0][0], "HeaderTextAccent")
+    def test_none_in_the_accent(self):
+        # The first label went in the accent: «2 × NVMe», the machine's
+        # name, and two on Graphics, singled out for no reason.
+        for dump, pages in self.pages.items():
+            for key, rows in pages.items():
+                for as_text, _legend, labels in rows:
+                    if as_text:
+                        with self.subTest(dump=dump, page=key):
+                            self.assertEqual({kind for kind, _sep, _text in labels} - {"HeaderText"},
+                                             set())
 
     def test_legends_are_text(self):
         for page in ("nav.home", "nav.memory", "nav.storage"):

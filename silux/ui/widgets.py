@@ -793,7 +793,7 @@ def card_icon_side(title: QLabel) -> int:
 
 class Badge(QLabel):
     """A label in a `ChipRow`: a pill by default; `kind` gives another look
-    («HeaderText», «HeaderTextAccent», «LegendItem»: plain text)."""
+    («HeaderText», «LegendItem»: plain text)."""
 
     def __init__(self, text: str = "", quiet: bool = False, parent: Optional[QWidget] = None,
                  kind: Optional[str] = None):
@@ -2655,7 +2655,7 @@ class ChipRow(QWidget):
     es justo lo que hace falta.
 
     Pills by default. `as_text`, a page header's labels: secondary text
-    separated by «·», the highlighted one in the accent. A bar's legend
+    separated by «·», all of them in its grey. A bar's legend
     (`swatches`) is always text: its colour square, its name and its figure.
     A pill says «state» or «something to press», and these are neither."""
 
@@ -2760,7 +2760,9 @@ class ChipRow(QWidget):
         if index < len(self._swatches):
             return "LegendItem"
         if self._as_text:
-            return "HeaderTextAccent" if loud else "HeaderText"
+            # All of it in the secondary grey: the accent on its first label
+            # singled out «2 × NVMe» or the machine's name for no reason.
+            return "HeaderText"
         return None
 
     def _poner_muestras(self) -> None:
