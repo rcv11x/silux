@@ -504,7 +504,8 @@ class TestLaSalidaParaLosDatosBloqueados(unittest.TestCase):
         window.cpu_page.apply(self._snapshot(True))
         self.app.processEvents()
 
-        avisos = window.cpu_page._notices_host
+        # A line of the header, with its button.
+        avisos = window.cpu_page._permission_host
         botones = []
         for indice in range(avisos.count()):
             widget = avisos.itemAt(indice).widget()

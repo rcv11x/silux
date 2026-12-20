@@ -70,10 +70,10 @@ class TestElAvisoDeInicio(unittest.TestCase):
                 self.assertEqual([l.text() for l in aviso.lines],
                                  [n.what for n in f.permission_notes])
 
-    def test_va_debajo_de_las_tarjetas_y_no_delante_del_equipo(self):
-        # Arriba del todo eran 130 px de aviso antes del primer dato. Lo
-        # primero de Inicio es el equipo; lo que falta lo señalan además el
-        # candado de cada tarjeta y el enlace de la barra de estado.
+    def test_under_the_header_and_before_the_cards(self):
+        # At the very top it was 130 px of notice before the first datum, and
+        # then it went under every card. In one line now, it goes where every
+        # page has its notices: right under the header, the header first.
         ventana = self._ventana()
         ventana._on_sample(self.fotos[AMD])
         self.app.processEvents()
@@ -85,8 +85,9 @@ class TestElAvisoDeInicio(unittest.TestCase):
             return widget.mapTo(raiz, widget.rect().topLeft()).y()
         self.assertEqual(alto(inicio.title.parentWidget()),
                          raiz.layout().contentsMargins().top())
+        self.assertGreater(alto(aviso), alto(inicio.title.parentWidget()))
         for tarjeta in (inicio.cpu, inicio.memoria, inicio.placa):
-            self.assertGreater(alto(aviso), alto(tarjeta))
+            self.assertLess(alto(aviso), alto(tarjeta))
 
     def test_con_todo_leido_no_sale(self):
         ventana = self._ventana()
@@ -329,12 +330,12 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
 
         Abriéndolas una a una, como quien las mira: la ventana solo pinta la
         página que se ve, y las demás se ponen al día al abrirlas."""
-        # Each page's line with its button in sight.
+        # Each page's line with its button in sight, in its header.
         leer = {
             "CPU": lambda: any(not a.action_button.isHidden() for a in self._avisos_con_boton(
-                ventana.cpu_page._notices_host)),
+                ventana.cpu_page._permission_host)),
             "Gráficos": lambda: any(not a.action_button.isHidden() for a in self._avisos_con_boton(
-                ventana.graphics_page._sections[0]._notices_host)),
+                ventana.graphics_page._sections[0]._permission_host)),
             "Almacenamiento": lambda: (not ventana.storage_page.elevation_card.isHidden()
                                        and not ventana.storage_page.elevation_button.isHidden()),
             "Memoria": lambda: (not ventana.memory_page.elevation.isHidden()
@@ -359,8 +360,8 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
         self.assertEqual(home.snooze_button.text(), _("perm.notice.later"))
         self.assertEqual(home.dismiss_button.text(), _("perm.notice.never"))
         ficha = ventana.graphics_page._sections[0]
-        for aviso in (self._avisos_con_boton(ventana.cpu_page._notices_host)
-                      + self._avisos_con_boton(ficha._notices_host)):
+        for aviso in (self._avisos_con_boton(ventana.cpu_page._permission_host)
+                      + self._avisos_con_boton(ficha._permission_host)):
             with self.subTest(donde=type(aviso).__name__):
                 self.assertIsNone(getattr(aviso, "snooze_button", None))
                 self.assertIsNone(getattr(aviso, "dismiss_button", None))

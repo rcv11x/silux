@@ -1,8 +1,10 @@
-"""El orden de la página de Memoria: los datos primero, lo que falta al final.
+"""El orden de la página de Memoria: la cabecera, sus avisos, y los datos.
 
 Sin permisos, la página era: cabecera, una tarjeta que pide permisos, una
 que ofrece medir, y dos avisos. No había un dato hasta el tercer bloque, y
-con módulos leídos por SPD la tarjeta de permisos iba delante de ellos.
+con módulos leídos por SPD la tarjeta de permisos iba delante de ellos. Now
+what permissions would bring is the header's line, and the notices, in one
+line each and three at most, go right under it, as on every page.
 """
 
 import unittest
@@ -62,14 +64,17 @@ class TestElOrdenDeMemoria(unittest.TestCase):
                 if w.isVisible())
             self.assertIs(visibles[0][1], pagina._slots_host)
 
-    def test_los_avisos_cierran_la_pagina(self):
+    def test_the_notices_go_under_the_header(self):
+        # They closed the page, under the timings: now every page has them
+        # together right under its header (the author's review of the 1.5).
         from silux.ui.widgets import Notice
 
         with pantalla.Ventana(self.fotos["5800x3d"]) as ventana:
             pagina, alto = self._alturas(ventana)
             avisos = [a for a in pagina.findChildren(Notice) if a.isVisible()]
             self.assertTrue(avisos)
-            self.assertGreater(min(alto(a) for a in avisos), alto(pagina.timings_card))
+            self.assertGreater(min(alto(a) for a in avisos), alto(pagina.title))
+            self.assertLess(max(alto(a) for a in avisos), alto(pagina._slots_host))
 
 
 

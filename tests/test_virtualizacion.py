@@ -225,8 +225,11 @@ class TestElColorDelAviso(unittest.TestCase):
         nota = Note(path="cpu.clocks.current_hz", need=need, message="da igual")
         foto = dataclasses.replace(_foto(_tipo()), notes=(nota,))
         self.pagina.apply(foto)
-        host = self.pagina._notices_host
-        self.assertEqual(host.count(), 1, "el aviso no llegó a la página")
+        # What permissions would bring is a line of the header; the rest,
+        # the block under it.
+        hosts = (self.pagina._notices_host, self.pagina._permission_host)
+        self.assertEqual(sum(h.count() for h in hosts), 1, "el aviso no llegó a la página")
+        host = next(h for h in hosts if h.count())
         return host.itemAt(0).widget().property("tone")
 
     def test_lo_que_no_se_puede_arreglar_no_va_en_ambar(self):
