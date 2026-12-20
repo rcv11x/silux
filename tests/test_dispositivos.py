@@ -243,8 +243,9 @@ class TestEnLaPagina(unittest.TestCase):
             self.assertEqual(filas["Teclado"][0], "USB2.0 Hub")
             self.assertEqual(filas["Camara"][0], "USB2.1 Hub")
             self.assertIsNone(filas["Microfono"][0])
-            self.assertEqual(filas["Camara"][1], ["Camara", "Acme", "vídeo",
-                                                  "Alta velocidad · 480 Mb/s"])
+            # The speed's figure in the cell; USB-IF's name, in the tooltip.
+            self.assertEqual(filas["Camara"][1], ["Camara", "Acme", "vídeo", "480 Mb/s"])
+            self.assertIn("Alta velocidad · 480 Mb/s", filas["Camara"][2])
             self.assertEqual(filas["Receptor"][1][2], "teclado y ratón")
             # El puerto y el identificador, al pasar el ratón.
             self.assertIn("5-4.1.4", filas["Camara"][2])

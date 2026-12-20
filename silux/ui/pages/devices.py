@@ -260,17 +260,23 @@ class DevicesPage(ScrollPage):
         return row
 
     def _fill_usb_row(self, row: QTreeWidgetItem, device) -> None:
+        # The figure alone in the cell: USB-IF's names («Hi-Speed»,
+        # «SuperSpeed»), half translated and half not, go to the tooltip.
+        named = render.usb_speed(device.speed_mbps)
+        figure = render.usb_figure(device.speed_mbps) if device.speed_mbps else render.DASH
         texts = [render.usb_name(device), render.usb_maker(device),
-                 render.usb_kind(device), render.usb_speed(device.speed_mbps)]
+                 render.usb_kind(device), figure]
         tip = _("dev.usb.tip").format(puerto=device.port, id=device.usb_id or render.DASH)
         speed_tone = "ink_dim"
         if device.slower_than_capable:
-            # El aviso, solo cuando algo rápido negocia despacio.
-            slow = _("dev.usb.slow").format(
-                version=device.version, velocidad=render.usb_speed(device.speed_mbps))
+            # El aviso, solo cuando algo rápido negocia despacio. It names the
+            # speed already: not said twice.
+            slow = _("dev.usb.slow").format(version=device.version, velocidad=named)
             tip = f"{slow}\n\n{tip}"
             speed_tone = "warn"
             texts[3] = f"{texts[3]}  ⚠"
+        elif device.speed_mbps and named != figure:
+            tip = f"{named}\n{tip}"
         tones = ["muted" if device.is_hub else "ink", "ink_dim", "ink_dim", speed_tone]
         # Qt ignores a value equal to the one the cell already has.
         for column, (text, tone) in enumerate(zip(texts, tones)):
