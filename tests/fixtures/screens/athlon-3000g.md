@@ -636,7 +636,7 @@ Sensores: 21 en 4 dispositivos
     - RAM usada · 49.7 %
 - AMD Radeon Vega 3 Graphics
   - Temperaturas
-    - Borde · 27.0 °C
+    - Paquete · 27.0 °C
   - Uso
     - Uso del núcleo · 0.0 %
     - Memoria de vídeo · 72.7 %
