@@ -241,10 +241,75 @@ class ElidingLabel(QLabel):
         # después la suya, si la tiene.
         self._explicacion = ""
         self._refresh()
+        self._mark_explained()
 
     def setToolTip(self, texto: str) -> None:  # noqa: N802
         self._explicacion = texto or ""
         self._poner_tooltip()
+        self._mark_explained()
+
+    def explained(self) -> bool:
+        """Whether its tooltip says something of the datum (where it comes
+        from, why it's missing), not just the whole of a cut text."""
+        return bool(self._explicacion) and bool(self._full)
+
+    def _mark_explained(self) -> None:
+        """A tooltip with something to say isn't found by itself (the
+        author's decision, interfaz 1.6, D3): such a value is underlined with
+        dots. Not reached with Tab yet: a label that takes focus gets a whole
+        text document from QLabel, and the first one took a window's initial
+        focus."""
+        self.update()
+
+    def _text_lines(self) -> list:
+        """Each painted line of the text: its left, its baseline and its
+        width, laid out as QLabel lays it (its alignment, its word wrap)."""
+        rect = self.contentsRect()
+        layout = QTextLayout(self.text(), self.font())
+        option = layout.textOption()
+        if self.wordWrap():
+            option.setWrapMode(option.WrapMode.WrapAtWordBoundaryOrAnywhere)
+        else:
+            option.setWrapMode(option.WrapMode.NoWrap)
+        layout.setTextOption(option)
+        lines, height = [], 0.0
+        layout.beginLayout()
+        while (line := layout.createLine()).isValid():
+            line.setLineWidth(rect.width())
+            lines.append((line.naturalTextWidth(), height + line.ascent()))
+            height += line.height()
+        layout.endLayout()
+        align = self.alignment()
+        if align & Qt.AlignmentFlag.AlignBottom:
+            top = rect.bottom() + 1 - height
+        elif align & Qt.AlignmentFlag.AlignTop:
+            top = rect.top()
+        else:
+            top = rect.top() + (rect.height() - height) / 2
+        placed = []
+        for width, baseline in lines:
+            width = min(width, rect.width())
+            if align & Qt.AlignmentFlag.AlignRight:
+                left = rect.right() + 1 - width
+            elif align & Qt.AlignmentFlag.AlignHCenter:
+                left = rect.left() + (rect.width() - width) / 2
+            else:
+                left = rect.left()
+            placed.append((left, top + baseline, width))
+        return placed
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        super().paintEvent(event)
+        if not self.explained() or not self.text():
+            return
+        painter = QPainter(self)
+        color = QColor(self.palette().color(self.foregroundRole()))
+        color.setAlphaF(0.6)
+        painter.setPen(QPen(color, 1, Qt.PenStyle.DotLine))
+        below = max(1, self.fontMetrics().underlinePos())
+        for left, baseline, width in self._text_lines():
+            y = baseline + below + 0.5
+            painter.drawLine(QPointF(left, y), QPointF(left + width, y))
 
     def _poner_tooltip(self) -> None:
         """La explicación de fuera, o el texto entero si sale recortado.
