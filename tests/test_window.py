@@ -579,6 +579,17 @@ class TestLaCabeceraDeSensoresNoEnsanchaLaPagina(unittest.TestCase):
         self.assertLessEqual(pagina.search.minimumSizeHint().width(), 80)
         self.assertLessEqual(pagina.search.maximumWidth(), 190)
 
+    def test_el_contador_se_ve(self):
+        # After a stretch it got no room at all: «SENSORES» showed alone, and
+        # without the title the row's left was empty.
+        pagina = self._pagina("Sensores: 99 en 11 dispositivos")
+        pagina.resize(1400, 800)
+        qt.app().processEvents()
+        self.assertTrue(pagina.count.isVisibleTo(pagina))
+        self.assertGreaterEqual(pagina.count.width(),
+                                pagina.count.fontMetrics().horizontalAdvance(
+                                    "Sensores: 99 en 11 dispositivos"))
+
     def test_con_letra_ancha_cabe_en_el_suelo_de_la_ventana(self):
         from PySide6.QtGui import QFont, QFontDatabase
 

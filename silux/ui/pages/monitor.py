@@ -136,8 +136,8 @@ class MonitorPage(ScrollPage):
         holder = row = FoldingRow(spacing=10)
         row.set_margins(2, 4, 2, 0)
 
-        title = QLabel(_("sensors.title"))
-        title.setObjectName("CardTitle")
+        # No page title: no other page has one, and the sidebar already says
+        # where you are (interfaz 1.4).
 
         # Se corta si no cabe. Es lo único de esta fila que puede ceder: con
         # una tipografía ancha y un equipo con muchos sensores, la cabecera
@@ -181,9 +181,9 @@ class MonitorPage(ScrollPage):
         self.curves_button.setChecked(self._prefs.sensor_curves)
         self.curves_button.toggled.connect(self._on_curves)
 
-        row.add_widget(title)
-        row.add_widget(self.count)
-        row.add_stretch(1)
+        # The count takes the room to the left of the search: after a stretch
+        # it got none, and its text never showed.
+        row.add_widget(self.count, 1)
         row.add_widget(self.search)
         row.add_widget(self.curves_button)
         row.add_widget(self.record_button)
