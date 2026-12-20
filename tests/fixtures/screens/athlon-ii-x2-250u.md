@@ -81,7 +81,7 @@ Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de
 - Núcleos: 2
 - Hilos: 2
 - Virtualización: AMD-V (soportada)
-- Voltaje: —
+- Voltaje: — (Este AMD guarda el voltaje del núcleo en un formato que Silux aún no lee.)
 
 #### Identificación (CPUID)
 
@@ -94,10 +94,10 @@ Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de
 ### Relojes
 
 - Frecuencia: 1.10 GHz
-- Base: —
+- Base: — (Esta máquina no publica su reloj base por ninguna vía.)
 - Mínima: 800 MHz
 - Máxima (kernel): 1.60 GHz
-- Bus (BCLK): —
+- Bus (BCLK): — (Este equipo no publica su reloj de referencia (BCLK).)
 - Driver: acpi-cpufreq
 - Gobernador: schedutil
 
@@ -265,8 +265,9 @@ Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
 - Nombre en clave: RS880M
 - Driver: radeon
 - Versión del driver: Mesa 25.0.7
-
-radeon no da más datos de esta tarjeta.
+- Unidades de proceso: — (radeon no da más datos de esta tarjeta.)
+- ROPs (unidades de salida de render): — (radeon no da más datos de esta tarjeta.)
+- Motores de sombreado: — (radeon no da más datos de esta tarjeta.)
 
 ##### Identificadores
 
@@ -274,6 +275,7 @@ radeon no da más datos de esta tarjeta.
 - Subsistema: 103C:2AAE
 - Ranura PCI: 0000:01:05.0
 - Nodo DRM: card0
+- BIOS de vídeo: — (radeon no da más datos de esta tarjeta.)
 
 #### Códecs de vídeo por hardware
 
@@ -321,7 +323,7 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | HS-SSD-WAVE(S) 240G | SSD | 240 GB | 17.3 GB | — | 0 B/s | 0 B/s |
+| sda | HS-SSD-WAVE(S) 240G | SSD | 240 GB | 17.3 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

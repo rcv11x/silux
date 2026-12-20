@@ -273,7 +273,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | UHD Graphics | en el procesador |  | i915 |
-| Gráfica | GeForce RTX 4050 Max-Q / Mobile | PCIe 4.0 × 8 | PCIe 4.0 × 8 | — |
+| Gráfica | GeForce RTX 4050 Max-Q / Mobile | PCIe 4.0 × 8 | PCIe 4.0 × 8 | — (Dirección PCI 0000:01:00.0) |
 | NVMe | SKHynix_HFS512GEJ4X112N | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
 | Wi-Fi | Intel Alder Lake-P PCH CNVi WiFi | en la placa |  | iwlwifi |
@@ -365,14 +365,18 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 #### Tarjeta
 
+Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+
 - Fabricante: Intel
 - Nombre en clave: Alder Lake-P GT1
 - Driver: i915
 - Versión del driver: Mesa 25.0.7
 - Unidades de proceso: 48 unidades de ejecución
-- Cálculo FP32: 922 GFLOPS (calculado a 1.20 GHz)
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Motores de sombreado: — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Cálculo FP32: 922 GFLOPS
 
-i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+Se calculan, no se leen: cálculo FP32, con el reloj de 1.20 GHz.
 
 ##### Identificadores
 
@@ -383,18 +387,18 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 
 #### Memoria de vídeo
 
-- RAM del sistema (GTT): hasta 7.7 GiB
-
 Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
 
+- RAM del sistema (GTT): hasta 7.7 GiB
+
 #### Relojes y enlace
+
+Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
 - Núcleo: en reposo
 - Máxima (silicio): 1.20 GHz
 - Eficiente: 300 MHz
 - Mínima (silicio): 100 MHz
-
-Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
 ##### Para expertos
 
@@ -402,9 +406,10 @@ Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene relo
 
 #### Consumo y temperaturas
 
-- Estado: no está limitada
-
 Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. Esta gráfica no tiene sensor de temperatura propio. Una integrada de Intel no publica su voltaje, y no tiene un SoC aparte.
+
+- Estado: no está limitada
+- Voltaje: — (Una integrada de Intel no publica su voltaje, y no tiene un SoC aparte.)
 
 #### Motores gráficos
 
@@ -450,22 +455,32 @@ Lenovo · AD107M · PCIe 4.0 × 8
 - Fabricante: NVIDIA
 - Ensamblada por: Lenovo
 - Nombre en clave: AD107M
-
-Ni Vulkan ni OpenGL usan esta tarjeta en este equipo, y de ellos sale la versión del driver. Sin driver, el sistema no da más datos de esta tarjeta.
+- Driver: — (Sin driver, el sistema no da más datos de esta tarjeta.)
+- Versión del driver: — (Ni Vulkan ni OpenGL usan esta tarjeta en este equipo, y de ellos sale la versión del driver.)
+- Unidades de proceso: — (Sin driver, el sistema no da más datos de esta tarjeta.)
+- ROPs (unidades de salida de render): — (Sin driver, el sistema no da más datos de esta tarjeta.)
+- Motores de sombreado: — (Sin driver, el sistema no da más datos de esta tarjeta.)
 
 ##### Identificadores
 
 - Identificador: 10DE:28E1
 - Subsistema: 17AA:3C90
 - Ranura PCI: 0000:01:00.0
+- Nodo DRM: — (Sin driver, el sistema no da más datos de esta tarjeta.)
+- BIOS de vídeo: — (Sin driver, el sistema no da más datos de esta tarjeta.)
 
 #### Relojes y enlace
 
+- Núcleo: — (Sin driver, el sistema no da más relojes.)
+- Núcleo (máximo): — (Sin driver, el sistema no da más relojes.)
+- Memoria: — (Sin driver, el sistema no da más relojes.)
+- Memoria (media): — (Sin driver, el sistema no da más relojes.)
+- Memoria (máximo): — (Sin driver, el sistema no da más relojes.)
+- SoC: — (Sin driver, el sistema no da más relojes.)
+- Perfil de rendimiento: — (Sin driver, el sistema no da más relojes.)
 - Enlace: PCIe 4.0 × 8
 - Enlace (máximo): PCIe 4.0 × 8
 - Errores del enlace: ninguno desde el arranque
-
-Sin driver, el sistema no da más relojes.
 
 #### Bibliotecas gráficas
 

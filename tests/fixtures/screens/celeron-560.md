@@ -90,7 +90,7 @@ Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de
 - Núcleos: 1
 - Hilos: 1
 - Virtualización: no soportada
-- Voltaje: —
+- Voltaje: — (Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.)
 
 #### Identificación (CPUID)
 
@@ -104,7 +104,7 @@ Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de
 
 - Frecuencia: 1.63 GHz
 - Base: 2.13 GHz
-- Bus (BCLK): —
+- Bus (BCLK): — (Este equipo no publica su reloj de referencia (BCLK).)
 
 Sin driver de frecuencia no hay gobernador, preferencia de energía, ni mínima o máxima del kernel. La de cada hilo es la efectiva que mide el propio procesador (APERF/MPERF) mientras trabaja; un hilo en reposo da la nominal. Este procesador no tiene turbo: su frecuencia más alta es la base.
 
@@ -194,7 +194,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | Mobile GM965/GL960 Integrated Graphics | en el chipset |  | i915 |
-| Gráfica | Mobile GM965/GL960 Integrated Graphics Controller (secondary) | en el chipset |  | — |
+| Gráfica | Mobile GM965/GL960 Integrated Graphics Controller (secondary) | en el chipset |  | — (Dirección PCI 0000:00:02.1) |
 | Ethernet | Realtek RTL810xE PCI Express Fast Ethernet controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
 | Wi-Fi | Qualcomm Atheros AR242x / AR542x Wireless Network Adapter (PCI-Express) | PCIe 1.0 × 1 | PCIe 1.0 × 1 | ath5k |
 | USB | 82801H (ICH8 Family) USB UHCI Controller #4 | en la placa |  | uhci_hcd |
@@ -288,11 +288,15 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 
 #### Tarjeta
 
+Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+
 - Fabricante: Intel
+- Nombre en clave: — (i915 no da más datos de esta tarjeta.)
 - Driver: i915
 - Versión del driver: Mesa 25.0.7
-
-i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo. i915 no da más datos de esta tarjeta.
+- Unidades de proceso: — (i915 no da más datos de esta tarjeta.)
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Motores de sombreado: — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 
 ##### Identificadores
 
@@ -351,9 +355,9 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sdc | SanDisk SSD PLUS 240 GB | SSD | 240 GB | 95.7 GB | — | 0 B/s | 0 B/s |
-| sda | ST9160827AS | HDD | 160 GB | — | — | 0 B/s | 0 B/s |
-| sdb | Cruzer U | Memoria flash | 8.0 GB | — | — | 32.8 kB/s | 0 B/s |
+| sdc | SanDisk SSD PLUS 240 GB | SSD | 240 GB | 95.7 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | ST9160827AS | HDD | 160 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sdb | Cruzer U | Memoria flash | 8.0 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 32.8 kB/s | 0 B/s |
 
 ### Particiones montadas
 

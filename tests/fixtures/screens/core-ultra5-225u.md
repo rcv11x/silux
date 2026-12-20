@@ -230,11 +230,11 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 #### Relojes
 
 - Frecuencia: 1.10 GHz
-- Base: —
+- Base: — (Esta máquina no publica su reloj base por ninguna vía.)
 - Mínima: —
 - Máxima (kernel): 700 MHz
-- Máxima (silicio): —
-- Bus (BCLK): —
+- Máxima (silicio): — (Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.)
+- Bus (BCLK): — (Este equipo no publica su reloj de referencia (BCLK).)
 - Turbo: desactivado
 - Driver: —
 - Gobernador: —
@@ -421,14 +421,18 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 #### Tarjeta
 
+Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+
 - Fabricante: Intel
 - Nombre en clave: Arrow Lake-U
 - Driver: i915
 - Versión del driver: Mesa 26.3.1
 - Unidades de proceso: 64 unidades de ejecución
-- Cálculo FP32: 2.0 TFLOPS (calculado a 2.00 GHz)
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Motores de sombreado: — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Cálculo FP32: 2.0 TFLOPS
 
-i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+Se calculan, no se leen: cálculo FP32, con el reloj de 2.00 GHz.
 
 ##### Identificadores
 
@@ -439,17 +443,17 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 
 #### Memoria de vídeo
 
-- RAM del sistema (GTT): hasta 10.9 GiB
-
 Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
 
+- RAM del sistema (GTT): hasta 10.9 GiB
+
 #### Relojes y enlace
+
+Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
 - Núcleo: en reposo
 - Máxima (silicio): 2.00 GHz
 - Mínima (silicio): 800 MHz
-
-Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
 ##### Para expertos
 
@@ -457,9 +461,10 @@ Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene relo
 
 #### Consumo y temperaturas
 
-- Estado: no está limitada
-
 Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. Esta gráfica no tiene sensor de temperatura propio. Una integrada de Intel no publica su voltaje, y no tiene un SoC aparte.
+
+- Estado: no está limitada
+- Voltaje: — (Una integrada de Intel no publica su voltaje, y no tiene un SoC aparte.)
 
 #### Motores gráficos
 

@@ -327,11 +327,13 @@ amdgpu · Mesa 26.2.8 · 3 GiB · 12 CU · integrada · principal
 - ROPs (unidades de salida de render): 32
 - Motores de sombreado: 1
 - Caché L2: 2 MiB
-- Unidades de sombreado: 768 (calculado)
-- Unidades de texturas: 48 (calculado)
-- Cálculo FP32: 8.0 TFLOPS (calculado a 2.60 GHz)
-- Relleno de píxeles: 83.2 Gpíxeles/s (calculado a 2.60 GHz)
-- Relleno de texturas: 124.8 Gtexels/s (calculado a 2.60 GHz)
+- Unidades de sombreado: 768
+- Unidades de texturas: 48
+- Cálculo FP32: 8.0 TFLOPS
+- Relleno de píxeles: 83.2 Gpíxeles/s
+- Relleno de texturas: 124.8 Gtexels/s
+
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.60 GHz.
 
 ##### Identificadores
 
@@ -344,25 +346,27 @@ amdgpu · Mesa 26.2.8 · 3 GiB · 12 CU · integrada · principal
 
 #### Memoria de vídeo
 
+Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria.
+
 - Total: 3 GiB
 - Tipo: DDR5
 - Bus: 128 bits
 - Ancho de banda: 90 GB/s
 - Tasa de datos: 5.6 Gb/s
 - Visible por la CPU: 3 GiB
+- Chips: — (amdgpu no da más datos de su memoria.)
 - RAM del sistema (GTT): 202.4 MiB de 14.1 GiB
 
-Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
-
 #### Relojes y enlace
+
+Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura.
 
 - Núcleo: 800 MHz
 - Núcleo (máximo): 2.60 GHz
 - Memoria: 2800 MHz · 5.6 Gb/s efectivos
 - Memoria (máximo): 2800 MHz · 5.6 Gb/s efectivos
+- SoC: — (amdgpu no da más relojes.)
 - Perfil de rendimiento: auto
-
-Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
 
 ##### Para expertos
 
@@ -379,11 +383,16 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Consumo y temperaturas
 
+Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.
+
 - Temperatura (borde): 32.0 °C
 - Estado: no está limitada
+- Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
+- Chips de memoria: — (amdgpu no da más sensores.)
 - Voltaje: 0.789 V
-
-Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
+- Voltaje del SoC: — (amdgpu no da más sensores.)
+- Voltaje de memoria: — (amdgpu no da más sensores.)
+- Voltaje del PHY de memoria: — (amdgpu no da más sensores.)
 
 #### Códecs de vídeo por hardware
 

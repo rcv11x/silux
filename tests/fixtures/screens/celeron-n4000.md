@@ -111,8 +111,8 @@ Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica.
 - Base: 1.10 GHz
 - Mínima: 800 MHz
 - Máxima (kernel): 2.60 GHz
-- Máxima (silicio): —
-- Bus (BCLK): —
+- Máxima (silicio): — (Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.)
+- Bus (BCLK): — (Este equipo no publica su reloj de referencia (BCLK).)
 - Turbo: activado
 - Driver: intel_cpufreq
 - Gobernador: schedutil
@@ -280,14 +280,18 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 #### Tarjeta
 
+Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+
 - Fabricante: Intel
 - Nombre en clave: GeminiLake
 - Driver: i915
 - Versión del driver: Mesa 25.2.6
 - Unidades de proceso: 12 unidades de ejecución
-- Cálculo FP32: 125 GFLOPS (calculado a 650 MHz)
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Motores de sombreado: — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Cálculo FP32: 125 GFLOPS
 
-i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+Se calculan, no se leen: cálculo FP32, con el reloj de 650 MHz.
 
 ##### Identificadores
 
@@ -298,18 +302,18 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 
 #### Memoria de vídeo
 
-- RAM del sistema (GTT): hasta 5.7 GiB
-
 Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
 
+- RAM del sistema (GTT): hasta 5.7 GiB
+
 #### Relojes y enlace
+
+Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
 - Núcleo: 100 MHz
 - Máxima (silicio): 650 MHz
 - Eficiente: 200 MHz
 - Mínima (silicio): 100 MHz
-
-Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
 ##### Para expertos
 
@@ -382,8 +386,8 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | SAMSUNG MZ7LN256 | SSD | 256 GB | 35.4 GB | — | 0 B/s | 0 B/s |
-| sdb | DataTraveler 3.0 | Memoria flash | 124 GB | — | — | 0 B/s | 0 B/s |
+| sda | SAMSUNG MZ7LN256 | SSD | 256 GB | 35.4 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sdb | DataTraveler 3.0 | Memoria flash | 124 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

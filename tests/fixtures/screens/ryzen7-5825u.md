@@ -320,11 +320,13 @@ amdgpu · Mesa 26.2.8 · 512 MiB · 8 CU · integrada · principal
 - Unidades de proceso: 8 unidades de cómputo
 - ROPs (unidades de salida de render): 8
 - Motores de sombreado: 1
-- Unidades de sombreado: 512 (calculado)
-- Unidades de texturas: 32 (calculado)
-- Cálculo FP32: 2.0 TFLOPS (calculado a 2.00 GHz)
-- Relleno de píxeles: 16.0 Gpíxeles/s (calculado a 2.00 GHz)
-- Relleno de texturas: 64.0 Gtexels/s (calculado a 2.00 GHz)
+- Unidades de sombreado: 512
+- Unidades de texturas: 32
+- Cálculo FP32: 2.0 TFLOPS
+- Relleno de píxeles: 16.0 Gpíxeles/s
+- Relleno de texturas: 64.0 Gtexels/s
+
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.00 GHz.
 
 ##### Identificadores
 
@@ -337,25 +339,27 @@ amdgpu · Mesa 26.2.8 · 512 MiB · 8 CU · integrada · principal
 
 #### Memoria de vídeo
 
+Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria.
+
 - Total: 512 MiB
 - Tipo: DDR4
 - Bus: 128 bits
 - Ancho de banda: 43 GB/s
 - Tasa de datos: 2.7 Gb/s
 - Visible por la CPU: 512 MiB
+- Chips: — (amdgpu no da más datos de su memoria.)
 - RAM del sistema (GTT): 429.3 MiB de 7.5 GiB
 
-Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
-
 #### Relojes y enlace
+
+Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura.
 
 - Núcleo: 2.00 GHz
 - Núcleo (máximo): 2.00 GHz
 - Memoria: 1200 MHz · 2.4 Gb/s efectivos
 - Memoria (máximo): 1333 MHz · 2.7 Gb/s efectivos
+- SoC: — (amdgpu no da más relojes.)
 - Perfil de rendimiento: auto
-
-Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
 
 ##### Para expertos
 
@@ -370,10 +374,16 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Consumo y temperaturas
 
-- Temperatura (borde): 50.0 °C
-- Voltaje: 1.081 V
+Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.
 
-Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
+- Temperatura (borde): 50.0 °C
+- Estado: — (amdgpu no da más sensores.)
+- Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
+- Chips de memoria: — (amdgpu no da más sensores.)
+- Voltaje: 1.081 V
+- Voltaje del SoC: — (amdgpu no da más sensores.)
+- Voltaje de memoria: — (amdgpu no da más sensores.)
+- Voltaje del PHY de memoria: — (amdgpu no da más sensores.)
 
 #### Códecs de vídeo por hardware
 
@@ -428,8 +438,8 @@ Unidad Todas las unidades
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | ADATA LEGEND 710 | NVMe | 512 GB | 434 GB | 40.9 °C | 0 B/s | 0 B/s |
-| sda | SSD 512GB | SSD | 512 GB | — | — | 0 B/s | 0 B/s |
-| sdb | EMTEC X150 240GB | — | 240 GB | — | — | 0 B/s | 0 B/s |
+| sda | SSD 512GB | SSD | 512 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sdb | EMTEC X150 240GB | — | 240 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

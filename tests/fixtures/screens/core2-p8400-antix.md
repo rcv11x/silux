@@ -89,7 +89,7 @@ Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de
 - Núcleos: 2
 - Hilos: 2
 - Virtualización: VT-x (soportada)
-- Voltaje: —
+- Voltaje: — (Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.)
 
 #### Identificación (CPUID)
 
@@ -105,7 +105,7 @@ Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de
 - Base: 2.26 GHz
 - Mínima: 800 MHz
 - Máxima (kernel): 2.27 GHz
-- Bus (BCLK): —
+- Bus (BCLK): — (Este equipo no publica su reloj de referencia (BCLK).)
 - Driver: acpi-cpufreq
 - Gobernador: schedutil
 
@@ -276,8 +276,9 @@ Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de v
 - Nombre en clave: G98M
 - Driver: nouveau
 - Versión del driver: Mesa 25.0.7
-
-nouveau no da más datos de esta tarjeta.
+- Unidades de proceso: — (nouveau no da más datos de esta tarjeta.)
+- ROPs (unidades de salida de render): — (nouveau no da más datos de esta tarjeta.)
+- Motores de sombreado: — (nouveau no da más datos de esta tarjeta.)
 
 ##### Identificadores
 
@@ -285,21 +286,35 @@ nouveau no da más datos de esta tarjeta.
 - Subsistema: 1028:0233
 - Ranura PCI: 0000:01:00.0
 - Nodo DRM: card0
+- BIOS de vídeo: — (nouveau no da más datos de esta tarjeta.)
 
 #### Relojes y enlace
 
+- Núcleo: — (nouveau no da más relojes.)
+- Núcleo (máximo): — (nouveau no da más relojes.)
+- Memoria: — (nouveau no da más relojes.)
+- Memoria (media): — (nouveau no da más relojes.)
+- Memoria (máximo): — (nouveau no da más relojes.)
+- SoC: — (nouveau no da más relojes.)
+- Perfil de rendimiento: — (nouveau no da más relojes.)
 - Enlace: PCIe 1.0 × 16
 - Enlace (máximo): PCIe 1.0 × 16
-
-nouveau no da más relojes.
 
 #### Consumo y temperaturas
 
 - Temperatura: 49.0 °C
+- Estado: — (nouveau no da más sensores.)
+- Punto caliente: — (nouveau no da más sensores.)
+- Chips de memoria: — (nouveau no da más sensores.)
+- Regulador gráfico: — (nouveau no da más sensores.)
+- Regulador del SoC: — (nouveau no da más sensores.)
+- Regulador de memoria: — (nouveau no da más sensores.)
 - Ventilador: al 31.0 %
 - Voltaje: 0.900 V
-
-nouveau no da más sensores.
+- Voltaje del SoC: — (nouveau no da más sensores.)
+- Voltaje de memoria: — (nouveau no da más sensores.)
+- Voltaje del PHY de memoria: — (nouveau no da más sensores.)
+- Uso del motor de vídeo: — (nouveau no da más sensores.)
 
 #### Bibliotecas gráficas
 
@@ -341,8 +356,8 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | WDC WD5000LPVX-2 | HDD | 500 GB | 44.2 GB | — | 0 B/s | 0 B/s |
-| sdb | SSD PLUS 240 GB | SSD | 240 GB | 92.0 GB | — | 0 B/s | 0 B/s |
+| sda | WDC WD5000LPVX-2 | HDD | 500 GB | 44.2 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sdb | SSD PLUS 240 GB | SSD | 240 GB | 92.0 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

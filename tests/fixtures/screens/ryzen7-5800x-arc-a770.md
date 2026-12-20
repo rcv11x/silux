@@ -318,9 +318,11 @@ i915 · Mesa 26.3.2 · 15.9 GiB · 512 EU · principal
 - Driver: i915
 - Versión del driver: Mesa 26.3.2
 - Unidades de proceso: 512 unidades de ejecución
-- Cálculo FP32: 19.7 TFLOPS (calculado a 2.40 GHz)
+- ROPs (unidades de salida de render): — (i915 no da más datos de esta tarjeta.)
+- Motores de sombreado: — (i915 no da más datos de esta tarjeta.)
+- Cálculo FP32: 19.7 TFLOPS
 
-i915 no da más datos de esta tarjeta.
+Se calculan, no se leen: cálculo FP32, con el reloj de 2.40 GHz.
 
 ##### Identificadores
 
@@ -328,12 +330,19 @@ i915 no da más datos de esta tarjeta.
 - Subsistema: 8086:1020
 - Ranura PCI: 0000:0a:00.0
 - Nodo DRM: card0
+- BIOS de vídeo: — (i915 no da más datos de esta tarjeta.)
 
 #### Memoria de vídeo
 
 - Total: 15.9 GiB
-
-i915 no da más datos de su memoria.
+- Tipo: — (i915 no da más datos de su memoria.)
+- Bus: — (i915 no da más datos de su memoria.)
+- Ancho de banda: — (i915 no da más datos de su memoria.)
+- Tasa de datos: — (i915 no da más datos de su memoria.)
+- Visible por la CPU: — (i915 no da más datos de su memoria.)
+- Resizable BAR: — (i915 no da más datos de su memoria.)
+- Chips: — (i915 no da más datos de su memoria.)
+- RAM del sistema (GTT): — (i915 no da más datos de su memoria.)
 
 #### Relojes y enlace
 
@@ -341,10 +350,13 @@ i915 no da más datos de su memoria.
 - Máxima (silicio): 2.40 GHz
 - Eficiente: 600 MHz
 - Mínima (silicio): 300 MHz
+- Memoria: — (i915 no da más relojes.)
+- Memoria (media): — (i915 no da más relojes.)
+- Memoria (máximo): — (i915 no da más relojes.)
+- SoC: — (i915 no da más relojes.)
+- Perfil de rendimiento: — (i915 no da más relojes.)
 - Enlace: PCIe 4.0 × 16
 - Enlace (máximo): PCIe 4.0 × 16
-
-i915 no da más relojes.
 
 ##### Para expertos
 
@@ -354,10 +366,16 @@ i915 no da más relojes.
 
 - Temperatura (paquete): 53.0 °C
 - Estado: no está limitada
+- Punto caliente: — (i915 no da más sensores.)
+- Chips de memoria: — (i915 no da más sensores.)
+- Regulador gráfico: — (i915 no da más sensores.)
+- Regulador del SoC: — (i915 no da más sensores.)
+- Regulador de memoria: — (i915 no da más sensores.)
 - Ventilador: 900 RPM
 - Voltaje: 0.680 V
-
-i915 no da más sensores.
+- Voltaje del SoC: — (i915 no da más sensores.)
+- Voltaje de memoria: — (i915 no da más sensores.)
+- Voltaje del PHY de memoria: — (i915 no da más sensores.)
 
 #### Motores gráficos
 

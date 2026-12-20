@@ -131,7 +131,7 @@ Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
 - Frecuencia: 4.22 GHz
 - Base: (necesita permisos)
 - Máxima (silicio): 4.60 GHz · según AMD
-- Bus (BCLK): —
+- Bus (BCLK): — (Este equipo no publica su reloj de referencia (BCLK).)
 - Turbo: activado (deducido)
 
 Sin driver de frecuencia no hay gobernador, preferencia de energía, ni mínima o máxima del kernel. La de cada hilo es la efectiva que mide el propio procesador (APERF/MPERF) mientras trabaja; un hilo en reposo da la nominal.
@@ -300,10 +300,13 @@ amdgpu · Mesa 26.3.1 · 16.0 GiB · 80 CU · principal
 - ROPs (unidades de salida de render): 128
 - Motores de sombreado: 4
 - Infinity Cache: 128 MiB
-- Unidades de sombreado: 5120 (calculado)
-- Unidades de texturas: 320 (calculado)
+- Unidades de sombreado: 5120
+- Unidades de texturas: 320
+- Cálculo FP32: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Relleno de píxeles: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Relleno de texturas: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 
-Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
+Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 
 ##### Identificadores
 
@@ -419,8 +422,8 @@ Unidad Todas las unidades
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | Samsung SSD 970 EVO Plus 500GB | NVMe | 500 GB | 177 MB | 37.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | Samsung SSD 970 EVO Plus 500GB | NVMe | 500 GB | 177 MB | 34.9 °C | 0 B/s | 0 B/s |
-| sda | WDC WD10EADS-65L5B1 | HDD | 1.0 TB | — | — | 0 B/s | 0 B/s |
-| sdc | Portable | — | 1.0 TB | 49.2 GB | — | 0 B/s | 0 B/s |
+| sda | WDC WD10EADS-65L5B1 | HDD | 1.0 TB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sdc | Portable | — | 1.0 TB | 49.2 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

@@ -108,7 +108,7 @@ Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
 
 - Frecuencia: 2.91 GHz
 - Base: (necesita permisos)
-- Bus (BCLK): —
+- Bus (BCLK): — (Este equipo no publica su reloj de referencia (BCLK).)
 
 Sin driver de frecuencia no hay gobernador, preferencia de energía, ni mínima o máxima del kernel. La de cada hilo es la efectiva que mide el propio procesador (APERF/MPERF) mientras trabaja; un hilo en reposo da la nominal. Este procesador no tiene turbo: su frecuencia más alta es la base.
 
@@ -281,11 +281,13 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 - Unidades de proceso: 3 unidades de cómputo
 - ROPs (unidades de salida de render): 4
 - Motores de sombreado: 1
-- Unidades de sombreado: 192 (calculado)
-- Unidades de texturas: 12 (calculado)
-- Cálculo FP32: 422 GFLOPS (calculado a 1.10 GHz)
-- Relleno de píxeles: 4.4 Gpíxeles/s (calculado a 1.10 GHz)
-- Relleno de texturas: 13.2 Gtexels/s (calculado a 1.10 GHz)
+- Unidades de sombreado: 192
+- Unidades de texturas: 12
+- Cálculo FP32: 422 GFLOPS
+- Relleno de píxeles: 4.4 Gpíxeles/s
+- Relleno de texturas: 13.2 Gtexels/s
+
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.10 GHz.
 
 ##### Identificadores
 
@@ -298,25 +300,27 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 
 #### Memoria de vídeo
 
+Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria.
+
 - Total: 512 MiB
 - Tipo: DDR4
 - Bus: 64 bits
 - Ancho de banda: 19 GB/s
 - Tasa de datos: 2.4 Gb/s
 - Visible por la CPU: 512 MiB
+- Chips: — (amdgpu no da más datos de su memoria.)
 - RAM del sistema (GTT): 139.8 MiB de 1.6 GiB
 
-Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
-
 #### Relojes y enlace
+
+Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura.
 
 - Núcleo: 400 MHz
 - Núcleo (máximo): 1.10 GHz
 - Memoria: 933 MHz · 1.9 Gb/s efectivos
 - Memoria (máximo): 1200 MHz · 2.4 Gb/s efectivos
+- SoC: — (amdgpu no da más relojes.)
 - Perfil de rendimiento: auto
-
-Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
 
 ##### Para expertos
 
@@ -380,8 +384,8 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | WDC WD5000LPVX-0 | HDD | 500 GB | 8.3 GB | — | 0 B/s | 8.4 MB/s |
-| sdb | DataTraveler 3.0 | Memoria flash | 124 GB | 63.6 GB | — | 0 B/s | 0 B/s |
+| sda | WDC WD5000LPVX-0 | HDD | 500 GB | 8.3 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 8.4 MB/s |
+| sdb | DataTraveler 3.0 | Memoria flash | 124 GB | 63.6 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

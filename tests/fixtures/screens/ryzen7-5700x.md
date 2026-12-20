@@ -317,10 +317,13 @@ amdgpu · Mesa 26.2.7 · 16.0 GiB · 60 CU · principal
 - Motores de sombreado: 3
 - Caché L2: 4 MiB
 - Infinity Cache: 64 MiB
-- Unidades de sombreado: 3840 (calculado)
-- Unidades de texturas: 240 (calculado)
+- Unidades de sombreado: 3840
+- Unidades de texturas: 240
+- Cálculo FP32: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Relleno de píxeles: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Relleno de texturas: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 
-Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
+Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 
 ##### Identificadores
 
@@ -387,8 +390,6 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Voltaje del SoC: 0.702 V
 - Voltaje del PHY de memoria: 0.704 V
 
-En esta tarjeta, amdgpu no publica el voltaje de la memoria.
-
 #### Códecs de vídeo por hardware
 
 | Códec | Decodifica | Codifica | Profundidad | Perfiles |
@@ -442,8 +443,8 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sdb | KINGSTON SA400S37480G | SSD | 480 GB | 263 GB | — | 0 B/s | 483.3 kB/s |
-| sda | CT480BX500SSD1 | SSD | 480 GB | 410 GB | — | 0 B/s | 0 B/s |
+| sdb | KINGSTON SA400S37480G | SSD | 480 GB | 263 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 483.3 kB/s |
+| sda | CT480BX500SSD1 | SSD | 480 GB | 410 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

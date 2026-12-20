@@ -280,13 +280,18 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 #### Tarjeta
 
+Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+
 - Fabricante: Intel
+- Nombre en clave: — (i915 no da más datos de esta tarjeta.)
 - Driver: i915
 - Versión del driver: Mesa 25.2.8
 - Unidades de proceso: 12 unidades de ejecución
-- Cálculo FP32: 182 GFLOPS (calculado a 950 MHz)
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Motores de sombreado: — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Cálculo FP32: 182 GFLOPS
 
-i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo. i915 no da más datos de esta tarjeta.
+Se calculan, no se leen: cálculo FP32, con el reloj de 950 MHz.
 
 ##### Identificadores
 
@@ -297,17 +302,17 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 
 #### Memoria de vídeo
 
-- RAM del sistema (GTT): hasta 1.8 GiB
-
 Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
 
+- RAM del sistema (GTT): hasta 1.8 GiB
+
 #### Relojes y enlace
+
+Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
 - Núcleo: 350 MHz
 - Máxima (silicio): 950 MHz
 - Mínima (silicio): 350 MHz
-
-Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
 ##### Para expertos
 
@@ -377,8 +382,8 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | CT250MX500SSD1 | SSD | 250 GB | 46.3 GB | — | 0 B/s | 0 B/s |
-| sdb | TOSHIBA DT01ACA0 | HDD | 500 GB | — | — | 0 B/s | 0 B/s |
+| sda | CT250MX500SSD1 | SSD | 250 GB | 46.3 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sdb | TOSHIBA DT01ACA0 | HDD | 500 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

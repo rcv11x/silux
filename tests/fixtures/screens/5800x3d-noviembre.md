@@ -282,10 +282,13 @@ amdgpu · Mesa 26.3.1 · 15.9 GiB · 64 CU · principal
 - Motores de sombreado: 4
 - Caché L2: 8 MiB
 - Infinity Cache: 64 MiB
-- Unidades de sombreado: 4096 (calculado)
-- Unidades de texturas: 256 (calculado)
+- Unidades de sombreado: 4096
+- Unidades de texturas: 256
+- Cálculo FP32: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Relleno de píxeles: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Relleno de texturas: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 
-Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
+Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 
 ##### Identificadores
 
@@ -405,9 +408,9 @@ Unidad Todas las unidades
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | WD_BLACK SN850X HS 1000GB | NVMe | 1.0 TB | 449 GB | 44.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | Samsung SSD 970 EVO Plus 2TB | NVMe | 2.0 TB | 939 GB | 38.9 °C | 0 B/s | 0 B/s |
-| sdc | CT500MX500SSD1 | SSD | 500 GB | — | — | 0 B/s | 0 B/s |
-| sda | ST2000DM008-2FR1 | HDD | 2.0 TB | — | — | 0 B/s | 0 B/s |
-| sdb | ST4000DM004-2CV1 | HDD | 4.0 TB | 272 GB | — | 0 B/s | 0 B/s |
+| sdc | CT500MX500SSD1 | SSD | 500 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | ST2000DM008-2FR1 | HDD | 2.0 TB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sdb | ST4000DM004-2CV1 | HDD | 4.0 TB | 272 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

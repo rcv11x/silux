@@ -347,8 +347,8 @@ nvidia · 620.73.04 · 8.0 GiB · 3072 CUDA · principal
 - Driver: nvidia
 - Versión del driver: 620.73.04
 - Unidades de proceso: 3072 núcleos CUDA
-
-NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.
+- ROPs (unidades de salida de render): — (NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.)
+- Motores de sombreado: — (NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.)
 
 ##### Identificadores
 
@@ -361,11 +361,18 @@ NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcl
 #### Memoria de vídeo
 
 - Total: 8.0 GiB
+- Tipo: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Bus: 128 bits
-
-El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.
+- Ancho de banda: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
+- Tasa de datos: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
+- Visible por la CPU: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
+- Resizable BAR: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
+- Chips: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
+- RAM del sistema (GTT): — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 
 #### Relojes y enlace
+
+Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memoria.
 
 - Núcleo: 1.98 GHz
 - Núcleo (máximo): 3.10 GHz
@@ -375,16 +382,21 @@ El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve
 - Enlace (máximo): PCIe 3.0 × 8
 - Errores del enlace: ninguno desde el arranque
 
-Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memoria.
-
 #### Consumo y temperaturas
+
+NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».
 
 - Temperatura (chip): 48.0 °C
 - Estado: no está limitada
 - Límite de potencia: 115 W
+- Punto caliente: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
+- Chips de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
+- Regulador gráfico: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
+- Regulador de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
 - Ventilador: al 0.0 %
-
-NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».
+- Voltaje: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
+- Voltaje de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
+- Voltaje del PHY de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
 
 #### Bibliotecas gráficas
 
@@ -429,7 +441,7 @@ Unidad Todas las unidades
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | KINGSTON SNV2S1000G | NVMe | 1.0 TB | 214 GB | 33.9 °C | 0 B/s | 0 B/s |
-| sda | WDC WD10JPCX-24U | HDD | 1.0 TB | 13.6 GB | — | 0 B/s | 0 B/s |
+| sda | WDC WD10JPCX-24U | HDD | 1.0 TB | 13.6 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

@@ -222,10 +222,10 @@ Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
 
 #### Tarjeta
 
+Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades de proceso que contar.
+
 - Fabricante: Red Hat
 - Driver: virtio_gpu
-
-Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades de proceso que contar. virtio_gpu no da más datos de esta tarjeta.
 
 ##### Identificadores
 
@@ -233,6 +233,7 @@ Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades 
 - Subsistema: 1AF4:1100
 - Ranura PCI: 0000:00:01.0
 - Nodo DRM: card1
+- BIOS de vídeo: — (virtio_gpu no da más datos de esta tarjeta.)
 
 #### Bibliotecas gráficas
 
@@ -262,7 +263,7 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | QEMU HARDDISK | Virtual | 107 GB | 7.9 GB | — | 0 B/s | 0 B/s |
+| sda | QEMU HARDDISK | Virtual | 107 GB | 7.9 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

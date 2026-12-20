@@ -391,10 +391,13 @@ amdgpu · Mesa 26.3.1 · 24.0 GiB · 96 CU · principal
 - Motores de sombreado: 6
 - Caché L2: 6 MiB
 - Infinity Cache: 96 MiB
-- Unidades de sombreado: 6144 (calculado)
-- Unidades de texturas: 384 (calculado)
+- Unidades de sombreado: 6144
+- Unidades de texturas: 384
+- Cálculo FP32: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Relleno de píxeles: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Relleno de texturas: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 
-Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
+Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 
 ##### Identificadores
 
@@ -460,8 +463,6 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Voltaje: 0.689 V
 - Voltaje del SoC: 0.705 V
 - Voltaje del PHY de memoria: 0.703 V
-
-En esta tarjeta, amdgpu no publica el voltaje de la memoria.
 
 #### Códecs de vídeo por hardware
 

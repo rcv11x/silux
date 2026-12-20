@@ -320,10 +320,13 @@ amdgpu · Mesa 25.0.7 · 15.9 GiB · 32 CU · principal
 - Motores de sombreado: 2
 - Caché L2: 4 MiB
 - Infinity Cache: 32 MiB
-- Unidades de sombreado: 2048 (calculado)
-- Unidades de texturas: 128 (calculado)
+- Unidades de sombreado: 2048
+- Unidades de texturas: 128
+- Cálculo FP32: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Relleno de píxeles: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Relleno de texturas: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 
-Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
+Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 
 ##### Identificadores
 
@@ -435,7 +438,7 @@ Unidad Todas las unidades
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | KINGSTON SNV3S500G | NVMe | 500 GB | 443 GB | 34.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | KINGSTON SNV3S500G | NVMe | 500 GB | 426 GB | 32.9 °C | 0 B/s | 0 B/s |
-| sda | SanDisk SSD PLUS 1000GB | SSD | 1.0 TB | 955 GB | — | 0 B/s | 0 B/s |
+| sda | SanDisk SSD PLUS 1000GB | SSD | 1.0 TB | 955 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

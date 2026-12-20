@@ -118,7 +118,7 @@ Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
 - Mínima: 1.40 GHz
 - Máxima (kernel): 4.00 GHz
 - Máxima (silicio): 4.00 GHz · según AMD
-- Bus (BCLK): —
+- Bus (BCLK): — (Este equipo no publica su reloj de referencia (BCLK).)
 - Turbo: activado
 - Driver: acpi-cpufreq
 - Gobernador: schedutil
@@ -328,9 +328,11 @@ nvidia · 620.73.04 · 4 GiB · 896 CUDA
 - Driver: nvidia
 - Versión del driver: 620.73.04
 - Unidades de proceso: 896 núcleos CUDA
-- Cálculo FP32: 3.2 TFLOPS (calculado a 1.78 GHz)
+- ROPs (unidades de salida de render): — (NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.)
+- Motores de sombreado: — (NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.)
+- Cálculo FP32: 3.2 TFLOPS
 
-NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.
+Se calculan, no se leen: cálculo FP32, con el reloj de 1.78 GHz.
 
 ##### Identificadores
 
@@ -343,11 +345,18 @@ NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcl
 #### Memoria de vídeo
 
 - Total: 4 GiB
+- Tipo: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Bus: 128 bits
-
-El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.
+- Ancho de banda: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
+- Tasa de datos: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
+- Visible por la CPU: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
+- Resizable BAR: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
+- Chips: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
+- RAM del sistema (GTT): — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 
 #### Relojes y enlace
+
+Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memoria.
 
 - Núcleo: 660 MHz
 - Núcleo (máximo): 1.78 GHz
@@ -358,15 +367,20 @@ El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve
 - Enlace (máximo): PCIe 3.0 × 8
 - Errores del enlace: ninguno desde el arranque
 
-Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memoria.
-
 #### Consumo y temperaturas
+
+NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo». En un portátil el ventilador es del equipo y lo lleva su controlador: NVIDIA no lo publica.
 
 - Temperatura (chip): 31.0 °C
 - Estado: no está limitada
 - Límite de potencia: 50 W
-
-NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo». En un portátil el ventilador es del equipo y lo lleva su controlador: NVIDIA no lo publica.
+- Punto caliente: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
+- Chips de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
+- Regulador gráfico: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
+- Regulador de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
+- Voltaje: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
+- Voltaje de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
+- Voltaje del PHY de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
 
 #### Bibliotecas gráficas
 
@@ -405,16 +419,17 @@ amdgpu · 512 MiB · 6 CU · integrada · principal
 - Fabricante: AMD
 - Nombre en clave: Renoir
 - Driver: amdgpu
+- Versión del driver: — (Ni Vulkan ni OpenGL usan esta tarjeta en este equipo, y de ellos sale la versión del driver.)
 - Unidades de proceso: 6 unidades de cómputo
 - ROPs (unidades de salida de render): 8
 - Motores de sombreado: 1
-- Unidades de sombreado: 384 (calculado)
-- Unidades de texturas: 24 (calculado)
-- Cálculo FP32: 1.2 TFLOPS (calculado a 1.50 GHz)
-- Relleno de píxeles: 12.0 Gpíxeles/s (calculado a 1.50 GHz)
-- Relleno de texturas: 36.0 Gtexels/s (calculado a 1.50 GHz)
+- Unidades de sombreado: 384
+- Unidades de texturas: 24
+- Cálculo FP32: 1.2 TFLOPS
+- Relleno de píxeles: 12.0 Gpíxeles/s
+- Relleno de texturas: 36.0 Gtexels/s
 
-Ni Vulkan ni OpenGL usan esta tarjeta en este equipo, y de ellos sale la versión del driver.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.50 GHz.
 
 ##### Identificadores
 
@@ -427,25 +442,27 @@ Ni Vulkan ni OpenGL usan esta tarjeta en este equipo, y de ellos sale la versió
 
 #### Memoria de vídeo
 
+Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria.
+
 - Total: 512 MiB
 - Tipo: DDR4
 - Bus: 128 bits
 - Ancho de banda: 51 GB/s
 - Tasa de datos: 3.2 Gb/s
 - Visible por la CPU: 512 MiB
+- Chips: — (amdgpu no da más datos de su memoria.)
 - RAM del sistema (GTT): 114.3 MiB de 7.5 GiB
 
-Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
-
 #### Relojes y enlace
+
+Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura.
 
 - Núcleo: 400 MHz
 - Núcleo (máximo): 1.50 GHz
 - Memoria: 1600 MHz · 3.2 Gb/s efectivos
 - Memoria (máximo): 1600 MHz · 3.2 Gb/s efectivos
+- SoC: — (amdgpu no da más relojes.)
 - Perfil de rendimiento: auto
-
-Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
 
 ##### Para expertos
 
@@ -460,10 +477,16 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Consumo y temperaturas
 
-- Temperatura (borde): 31.0 °C
-- Voltaje: 0.999 V
+Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.
 
-Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
+- Temperatura (borde): 31.0 °C
+- Estado: — (amdgpu no da más sensores.)
+- Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
+- Chips de memoria: — (amdgpu no da más sensores.)
+- Voltaje: 0.999 V
+- Voltaje del SoC: — (amdgpu no da más sensores.)
+- Voltaje de memoria: — (amdgpu no da más sensores.)
+- Voltaje del PHY de memoria: — (amdgpu no da más sensores.)
 
 #### Códecs de vídeo por hardware
 
@@ -507,7 +530,7 @@ Unidad Todas las unidades
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | WD_BLACK SN7100 1TB | NVMe | 1.0 TB | — | 25.9 °C | 0 B/s | 0 B/s |
-| sda | KINGSTON SA400S37240G | SSD | 240 GB | — | — | 0 B/s | 0 B/s |
+| sda | KINGSTON SA400S37240G | SSD | 240 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

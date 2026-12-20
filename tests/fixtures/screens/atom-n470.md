@@ -86,7 +86,7 @@ Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de
 - Núcleos: 1
 - Hilos: 2 (SMT activo)
 - Virtualización: no soportada
-- Voltaje: —
+- Voltaje: — (Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.)
 
 #### Identificación (CPUID)
 
@@ -102,7 +102,7 @@ Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de
 - Base: 1.83 GHz
 - Mínima: 1.00 GHz
 - Máxima (kernel): 1.83 GHz
-- Bus (BCLK): —
+- Bus (BCLK): — (Este equipo no publica su reloj de referencia (BCLK).)
 - Driver: acpi-cpufreq
 - Gobernador: schedutil
 
@@ -188,7 +188,7 @@ Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics | en el procesador |  | i915 |
-| Gráfica | Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics Controller | en el procesador |  | — |
+| Gráfica | Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics Controller | en el procesador |  | — (Dirección PCI 0000:00:02.1) |
 | Ethernet | JMicron Technology JMC260 PCI Express Fast Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | jme |
 | Wi-Fi | Ralink RT3090 Wireless 802.11n 1T/1R PCIe | PCIe 1.0 × 1 | PCIe 1.0 × 1 | rt2800pci |
 | USB | NM10/ICH7 Family USB UHCI Controller #1 | en la placa |  | uhci_hcd |
@@ -270,11 +270,15 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 
 #### Tarjeta
 
+Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+
 - Fabricante: Intel
+- Nombre en clave: — (i915 no da más datos de esta tarjeta.)
 - Driver: i915
 - Versión del driver: Mesa 25.0.7
-
-i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo. i915 no da más datos de esta tarjeta.
+- Unidades de proceso: — (i915 no da más datos de esta tarjeta.)
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Motores de sombreado: — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 
 ##### Identificadores
 
@@ -333,7 +337,7 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | WDC WD3200BEVT-22A23T0 | HDD | 320 GB | 16.9 GB | — | 12.3 kB/s | 0 B/s |
+| sda | WDC WD3200BEVT-22A23T0 | HDD | 320 GB | 16.9 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 12.3 kB/s | 0 B/s |
 
 ### Particiones montadas
 

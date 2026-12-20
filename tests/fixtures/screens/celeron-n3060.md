@@ -111,8 +111,8 @@ Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica.
 - Base: 1.60 GHz
 - Mínima: 480 MHz
 - Máxima (kernel): 2.48 GHz
-- Máxima (silicio): —
-- Bus (BCLK): —
+- Máxima (silicio): — (Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.)
+- Bus (BCLK): — (Este equipo no publica su reloj de referencia (BCLK).)
 - Turbo: activado
 - Driver: intel_cpufreq
 - Gobernador: schedutil
@@ -268,13 +268,18 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 #### Tarjeta
 
+Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+
 - Fabricante: Intel
+- Nombre en clave: — (i915 no da más datos de esta tarjeta.)
 - Driver: i915
 - Versión del driver: Mesa 25.0.7
 - Unidades de proceso: 12 unidades de ejecución
-- Cálculo FP32: 115 GFLOPS (calculado a 600 MHz)
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Motores de sombreado: — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Cálculo FP32: 115 GFLOPS
 
-i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo. i915 no da más datos de esta tarjeta.
+Se calculan, no se leen: cálculo FP32, con el reloj de 600 MHz.
 
 ##### Identificadores
 
@@ -285,18 +290,19 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 
 #### Memoria de vídeo
 
-- RAM del sistema (GTT): hasta 1.9 GiB
-
 Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
 
+- RAM del sistema (GTT): hasta 1.9 GiB
+
 #### Relojes y enlace
+
+Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
 - Núcleo: 200 MHz
 - Máxima (silicio): 600 MHz
 - Eficiente: 320 MHz
 - Mínima (silicio): 200 MHz
 
-Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria propia. Esta no publica su temperatura, su voltaje ni si se está frenando.
 
 #### Motores gráficos
@@ -355,8 +361,8 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | KINGSTON SKC600/512G | SSD | 512 GB | 16.4 GB | — | 4.1 kB/s | 24.6 kB/s |
-| mmcblk0 | — | SSD | 31.3 GB | — | — | 0 B/s | 0 B/s |
+| sda | KINGSTON SKC600/512G | SSD | 512 GB | 16.4 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 4.1 kB/s | 24.6 kB/s |
+| mmcblk0 | — | SSD | 31.3 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

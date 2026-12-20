@@ -178,7 +178,7 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 - Base: 1.90 GHz × 19.0
 - Mínima: 400 MHz × 4.0
 - Máxima (kernel): 6.10 GHz × 61.0
-- Máxima (silicio): —
+- Máxima (silicio): — (Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.)
 - Bus (BCLK): 100 MHz
 - Turbo: activado
 - Driver: intel_pstate
@@ -227,7 +227,7 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 - Base: 700 MHz × 7.0
 - Mínima: 400 MHz × 4.0
 - Máxima (kernel): 2.50 GHz × 25.0
-- Máxima (silicio): —
+- Máxima (silicio): — (Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.)
 - Bus (BCLK): 100 MHz
 - Turbo: activado
 - Driver: intel_pstate
@@ -259,11 +259,11 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 | Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
-| L1 datos P | 48 KiB | 4 | 192 KiB | 12 | 64 B | 64 | — |
-| L1 datos E | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | — |
+| L1 datos P | 48 KiB | 4 | 192 KiB | 12 | 64 B | 64 | — (CPUs por instancia:) |
+| L1 datos E | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | — (CPUs por instancia:) |
 | L1 datos LP-E | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 1 hilo |
-| L1 instr. P | 64 KiB | 4 | 256 KiB | 16 | 64 B | 64 | — |
-| L1 instr. E | 64 KiB | 8 | 512 KiB | 8 | 64 B | 128 | — |
+| L1 instr. P | 64 KiB | 4 | 256 KiB | 16 | 64 B | 64 | — (CPUs por instancia:) |
+| L1 instr. E | 64 KiB | 8 | 512 KiB | 8 | 64 B | 128 | — (CPUs por instancia:) |
 | L1 instr. LP-E | 64 KiB | 2 | 128 KiB | 8 | 64 B | 128 | 1 hilo |
 | L2 P | 3 MiB | 4 | 12 MiB | 12 | 64 B | 4096 | 1 hilo |
 | L2 E | 4 MiB | 2 | 8 MiB | 16 | 64 B | 4096 | 4 hilos |
@@ -308,7 +308,7 @@ El firmware no dice el nombre comercial de este equipo.
 ### Chipset
 
 - Identificación PCI: Arrow Lake-H eSPI Controller
-- Puente del host: —
+- Puente del host: — (En los procesadores modernos va integrado en la propia CPU, no en el chipset.)
 
 Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
@@ -410,14 +410,18 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 #### Tarjeta
 
+Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+
 - Fabricante: Intel
 - Nombre en clave: Arrow Lake-P
 - Driver: i915
 - Versión del driver: Mesa 26.3.2
 - Unidades de proceso: 112 unidades de ejecución
-- Cálculo FP32: 3.9 TFLOPS (calculado a 2.20 GHz)
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Motores de sombreado: — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Cálculo FP32: 3.9 TFLOPS
 
-i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+Se calculan, no se leen: cálculo FP32, con el reloj de 2.20 GHz.
 
 ##### Identificadores
 
@@ -428,17 +432,17 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 
 #### Memoria de vídeo
 
-- RAM del sistema (GTT): hasta 46.8 GiB
-
 Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
 
+- RAM del sistema (GTT): hasta 46.8 GiB
+
 #### Relojes y enlace
+
+Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
 - Núcleo: en reposo
 - Máxima (silicio): 2.20 GHz
 - Mínima (silicio): 800 MHz
-
-Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
 ##### Para expertos
 
@@ -446,9 +450,10 @@ Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene relo
 
 #### Consumo y temperaturas
 
-- Estado: no está limitada
-
 Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. Esta gráfica no tiene sensor de temperatura propio. Una integrada de Intel no publica su voltaje, y no tiene un SoC aparte.
+
+- Estado: no está limitada
+- Voltaje: — (Una integrada de Intel no publica su voltaje, y no tiene un SoC aparte.)
 
 #### Motores gráficos
 

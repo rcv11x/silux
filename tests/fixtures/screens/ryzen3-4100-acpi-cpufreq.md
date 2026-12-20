@@ -275,11 +275,13 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 - Unidades de proceso: 8 unidades de cómputo
 - ROPs (unidades de salida de render): 16
 - Motores de sombreado: 2
-- Unidades de sombreado: 512 (calculado)
-- Unidades de texturas: 32 (calculado)
-- Cálculo FP32: 1.2 TFLOPS (calculado a 1.18 GHz)
-- Relleno de píxeles: 18.9 Gpíxeles/s (calculado a 1.18 GHz)
-- Relleno de texturas: 37.9 Gtexels/s (calculado a 1.18 GHz)
+- Unidades de sombreado: 512
+- Unidades de texturas: 32
+- Cálculo FP32: 1.2 TFLOPS
+- Relleno de píxeles: 18.9 Gpíxeles/s
+- Relleno de texturas: 37.9 Gtexels/s
+
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.18 GHz.
 
 ##### Identificadores
 
@@ -299,9 +301,8 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 - Tasa de datos: 6.0 Gb/s
 - Visible por la CPU: 256 MiB
 - Resizable BAR: desactivado: la CPU solo alcanza 256 MiB
+- Chips: — (En esta tarjeta, amdgpu no publica el fabricante de sus chips de memoria.)
 - RAM del sistema (GTT): 699.1 MiB de 7.7 GiB
-
-En esta tarjeta, amdgpu no publica el fabricante de sus chips de memoria.
 
 #### Relojes y enlace
 
@@ -309,12 +310,11 @@ En esta tarjeta, amdgpu no publica el fabricante de sus chips de memoria.
 - Núcleo (máximo): 1.18 GHz
 - Memoria: 300 MHz · 1.2 Gb/s efectivos
 - Memoria (máximo): 1500 MHz · 6.0 Gb/s efectivos
+- SoC: — (En esta tarjeta, amdgpu no publica el reloj del SoC.)
 - Perfil de rendimiento: auto
 - Enlace: PCIe 3.0 × 4
 - Enlace (máximo): PCIe 3.0 × 8
 - Errores del enlace: ninguno desde el arranque
-
-En esta tarjeta, amdgpu no publica el reloj del SoC.
 
 ##### Para expertos
 
@@ -329,11 +329,17 @@ En esta tarjeta, amdgpu no publica el reloj del SoC.
 #### Consumo y temperaturas
 
 - Temperatura (borde): 43.0 °C
+- Estado: — (En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
 - Límite de potencia: 35 W
+- Punto caliente: — (En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
+- Chips de memoria: — (En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
+- Regulador gráfico: — (En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
+- Regulador del SoC: — (En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
+- Regulador de memoria: — (En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
 - Ventilador: 1059 RPM (19.2 %)
 - Voltaje: 0.925 V
-
-En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.
+- Voltaje del SoC: — (En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
+- Voltaje de memoria: — (En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la temperatura de su memoria, la temperatura de sus reguladores de voltaje ni los voltajes del SoC y de la memoria.)
 
 #### Códecs de vídeo por hardware
 

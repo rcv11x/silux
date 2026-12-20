@@ -373,10 +373,13 @@ amdgpu · Mesa 26.2.8 · 16.0 GiB · 80 CU · principal
 - Motores de sombreado: 6
 - Caché L2: 6 MiB
 - Infinity Cache: 64 MiB
-- Unidades de sombreado: 5120 (calculado)
-- Unidades de texturas: 320 (calculado)
+- Unidades de sombreado: 5120
+- Unidades de texturas: 320
+- Cálculo FP32: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Relleno de píxeles: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Relleno de texturas: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 
-Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
+Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 
 ##### Identificadores
 
@@ -442,8 +445,6 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Voltaje del SoC: 0.751 V
 - Voltaje del PHY de memoria: 0.717 V
 
-En esta tarjeta, amdgpu no publica el voltaje de la memoria.
-
 #### Códecs de vídeo por hardware
 
 | Códec | Decodifica | Codifica | Profundidad | Perfiles |
@@ -497,14 +498,18 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 #### Tarjeta
 
+Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+
 - Fabricante: Intel
 - Nombre en clave: Arrow Lake-S
 - Driver: i915
 - Versión del driver: Mesa 26.2.8
 - Unidades de proceso: 64 unidades de ejecución
-- Cálculo FP32: 1.9 TFLOPS (calculado a 1.90 GHz)
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Motores de sombreado: — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Cálculo FP32: 1.9 TFLOPS
 
-i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+Se calculan, no se leen: cálculo FP32, con el reloj de 1.90 GHz.
 
 ##### Identificadores
 
@@ -515,17 +520,17 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 
 #### Memoria de vídeo
 
-- RAM del sistema (GTT): hasta 11.3 GiB
-
 Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
 
+- RAM del sistema (GTT): hasta 11.3 GiB
+
 #### Relojes y enlace
+
+Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
 - Núcleo: en reposo
 - Máxima (silicio): 1.90 GHz
 - Mínima (silicio): 550 MHz
-
-Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
 ##### Para expertos
 
@@ -533,9 +538,10 @@ Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene relo
 
 #### Consumo y temperaturas
 
-- Estado: no está limitada
-
 Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. Esta gráfica no tiene sensor de temperatura propio. Una integrada de Intel no publica su voltaje, y no tiene un SoC aparte.
+
+- Estado: no está limitada
+- Voltaje: — (Una integrada de Intel no publica su voltaje, y no tiene un SoC aparte.)
 
 #### Motores gráficos
 
@@ -600,8 +606,8 @@ Unidad Todas las unidades
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | Vi3000 Internal PCIe NVMe M.2 SSD 1TB | NVMe | 1.0 TB | 685 GB | 39.9 °C | 0 B/s | 0 B/s |
-| sdb | KINGSTON SA400S37480G | SSD | 480 GB | 289 GB | — | 0 B/s | 0 B/s |
-| sda | WDC WD30EZRZ-22Z5HB0 | HDD | 3.0 TB | 1.3 TB | — | 0 B/s | 0 B/s |
+| sdb | KINGSTON SA400S37480G | SSD | 480 GB | 289 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | WDC WD30EZRZ-22Z5HB0 | HDD | 3.0 TB | 1.3 TB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

@@ -283,10 +283,13 @@ amdgpu · Mesa 26.3.2 · 15.9 GiB · 32 CU · principal
 - Motores de sombreado: 2
 - Caché L2: 4 MiB
 - Infinity Cache: 32 MiB
-- Unidades de sombreado: 2048 (calculado)
-- Unidades de texturas: 128 (calculado)
+- Unidades de sombreado: 2048
+- Unidades de texturas: 128
+- Cálculo FP32: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Relleno de píxeles: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Relleno de texturas: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 
-Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
+Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 
 ##### Identificadores
 

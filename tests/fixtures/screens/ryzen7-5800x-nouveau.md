@@ -118,7 +118,7 @@ Máxima (kernel): Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es
 - Multiplicador: × 19.4
 - Base: 4.20 GHz × 42.0 · fijada en la BIOS (de fábrica, 3.80 GHz según AMD)
 - Mínima: 550 MHz × 5.5
-- Máxima (kernel): —
+- Máxima (kernel): — (Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz. Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.)
 - Máxima (silicio): 4.70 GHz · según AMD
 - Bus (BCLK): 100 MHz
 - Turbo: desactivado
@@ -345,8 +345,9 @@ Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de v
 - Nombre en clave: GA104
 - Driver: nouveau
 - Versión del driver: Mesa 25.0.7
-
-nouveau no da más datos de esta tarjeta.
+- Unidades de proceso: — (nouveau no da más datos de esta tarjeta.)
+- ROPs (unidades de salida de render): — (nouveau no da más datos de esta tarjeta.)
+- Motores de sombreado: — (nouveau no da más datos de esta tarjeta.)
 
 ##### Identificadores
 
@@ -354,20 +355,32 @@ nouveau no da más datos de esta tarjeta.
 - Subsistema: 1462:3909
 - Ranura PCI: 0000:08:00.0
 - Nodo DRM: card1
+- BIOS de vídeo: — (nouveau no da más datos de esta tarjeta.)
 
 #### Memoria de vídeo
 
 - Total: 8 GiB
-
-nouveau no da más datos de su memoria.
+- Tipo: — (nouveau no da más datos de su memoria.)
+- Bus: — (nouveau no da más datos de su memoria.)
+- Ancho de banda: — (nouveau no da más datos de su memoria.)
+- Tasa de datos: — (nouveau no da más datos de su memoria.)
+- Visible por la CPU: — (nouveau no da más datos de su memoria.)
+- Resizable BAR: — (nouveau no da más datos de su memoria.)
+- Chips: — (nouveau no da más datos de su memoria.)
+- RAM del sistema (GTT): — (nouveau no da más datos de su memoria.)
 
 #### Relojes y enlace
 
+- Núcleo: — (nouveau no da más relojes.)
+- Núcleo (máximo): — (nouveau no da más relojes.)
+- Memoria: — (nouveau no da más relojes.)
+- Memoria (media): — (nouveau no da más relojes.)
+- Memoria (máximo): — (nouveau no da más relojes.)
+- SoC: — (nouveau no da más relojes.)
+- Perfil de rendimiento: — (nouveau no da más relojes.)
 - Enlace: PCIe 4.0 × 16
 - Enlace (máximo): PCIe 4.0 × 16
 - Errores del enlace: ninguno desde el arranque
-
-nouveau no da más relojes.
 
 #### Bibliotecas gráficas
 
@@ -403,8 +416,8 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sdb | SanDisk SSD PLUS 240 GB | SSD | 240 GB | 95.7 GB | — | 0 B/s | 0 B/s |
-| sda | Cruzer U | Memoria flash | 8.0 GB | — | — | 0 B/s | 0 B/s |
+| sdb | SanDisk SSD PLUS 240 GB | SSD | 240 GB | 95.7 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | Cruzer U | Memoria flash | 8.0 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

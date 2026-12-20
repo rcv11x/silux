@@ -353,10 +353,13 @@ amdgpu · Mesa 26.3.2 · 15.9 GiB · 64 CU · principal
 - Motores de sombreado: 4
 - Caché L2: 8 MiB
 - Infinity Cache: 64 MiB
-- Unidades de sombreado: 4096 (calculado)
-- Unidades de texturas: 256 (calculado)
+- Unidades de sombreado: 4096
+- Unidades de texturas: 256
+- Cálculo FP32: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Relleno de píxeles: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
+- Relleno de texturas: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 
-Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
+Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 
 ##### Identificadores
 
@@ -474,11 +477,13 @@ amdgpu · Mesa 26.3.2 · 512 MiB · 2 CU · integrada
 - Unidades de proceso: 2 unidades de cómputo
 - ROPs (unidades de salida de render): 8
 - Motores de sombreado: 1
-- Unidades de sombreado: 128 (calculado)
-- Unidades de texturas: 8 (calculado)
-- Cálculo FP32: 563 GFLOPS (calculado a 2.20 GHz)
-- Relleno de píxeles: 17.6 Gpíxeles/s (calculado a 2.20 GHz)
-- Relleno de texturas: 17.6 Gtexels/s (calculado a 2.20 GHz)
+- Unidades de sombreado: 128
+- Unidades de texturas: 8
+- Cálculo FP32: 563 GFLOPS
+- Relleno de píxeles: 17.6 Gpíxeles/s
+- Relleno de texturas: 17.6 Gtexels/s
+
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.20 GHz.
 
 ##### Identificadores
 
@@ -491,25 +496,27 @@ amdgpu · Mesa 26.3.2 · 512 MiB · 2 CU · integrada
 
 #### Memoria de vídeo
 
+Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria.
+
 - Total: 512 MiB
 - Tipo: DDR5
 - Bus: 128 bits
 - Ancho de banda: 96 GB/s
 - Tasa de datos: 6.0 Gb/s
 - Visible por la CPU: 512 MiB
+- Chips: — (amdgpu no da más datos de su memoria.)
 - RAM del sistema (GTT): 25.3 MiB de 15.2 GiB
 
-Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
-
 #### Relojes y enlace
+
+Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura.
 
 - Núcleo: 600 MHz
 - Núcleo (máximo): 2.20 GHz
 - Memoria: 3000 MHz · 6.0 Gb/s efectivos
 - Memoria (máximo): 3000 MHz · 6.0 Gb/s efectivos
+- SoC: — (amdgpu no da más relojes.)
 - Perfil de rendimiento: auto
-
-Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
 
 ##### Para expertos
 
@@ -525,11 +532,16 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Consumo y temperaturas
 
+Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.
+
 - Temperatura (borde): 47.0 °C
 - Estado: limitada; el driver no dice por qué
+- Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
+- Chips de memoria: — (amdgpu no da más sensores.)
 - Voltaje: 1.365 V
-
-Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
+- Voltaje del SoC: — (amdgpu no da más sensores.)
+- Voltaje de memoria: — (amdgpu no da más sensores.)
+- Voltaje del PHY de memoria: — (amdgpu no da más sensores.)
 
 #### Códecs de vídeo por hardware
 
@@ -582,7 +594,7 @@ Unidad Todas las unidades
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | CT2000E100SSD8 | NVMe | 2.0 TB | 1.6 TB | 38.9 °C | 0 B/s | 0 B/s |
-| sda | ST8000VN004-3CP101 | HDD | 8.0 TB | 2.9 TB | — | 0 B/s | 0 B/s |
+| sda | ST8000VN004-3CP101 | HDD | 8.0 TB | 2.9 TB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
