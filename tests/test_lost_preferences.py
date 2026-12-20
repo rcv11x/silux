@@ -151,6 +151,49 @@ class TestWhatTheWindowChanges(unittest.TestCase):
         self.assertEqual(page.interval.value(), settings.load().interval_s)
         self.assertEqual(self._change_in_settings(window).interval_s, 1.0)
 
+    def test_a_change_in_settings_doesnt_rebuild_the_pages(self):
+        # With the curves off, the trend column is hidden and measures 0;
+        # Settings sends its preferences normalized (0 becomes 30), so the
+        # widths seemed to change and every page was built anew, with
+        # Settings back at its top. Same with a column past 900 px.
+        window = self._window(sensor_curves=False)
+        page = window.monitor_page
+        page.columns_resized.emit((100, 125, 100, 100, 100, 0))
+        self._change_in_settings(window)
+        self.assertIs(window.monitor_page, page)
+        page.columns_resized.emit((950, 125, 100, 100, 100, 1018))
+        self._change_in_settings(window)
+        self.assertIs(window.monitor_page, page)
+
+    def test_reset_keeps_state_and_undoes_the_rest(self):
+        # What records what happened (the welcome seen, the version last run,
+        # the report asked for) isn't a setting: reset, «What's new», the
+        # welcome and the report came back at the next start. What the user
+        # chose by hand goes back to its default, in the window at once.
+        from silux import settings
+
+        window = self._window(welcome_shown=True, last_run_version="2026.12.19",
+                              report_pending="2026.12.19", nav_folded=True,
+                              storage_disk=DISK, sensor_pinned=("k10temp/temp1",),
+                              sensor_collapsed=(BRANCH,), sensor_curves=False,
+                              sensor_columns=(200, 80, 80))
+        with mock.patch("silux.ui.dialogs.confirm", return_value=True):
+            window.settings_page._reset()
+        self.app.processEvents()
+        saved = settings.load()
+        self.assertTrue(saved.welcome_shown)
+        self.assertEqual(saved.last_run_version, "2026.12.19")
+        self.assertEqual(saved.report_pending, "2026.12.19")
+        self.assertFalse(saved.nav_folded)
+        self.assertEqual(saved.storage_disk, "")
+        self.assertEqual((saved.sensor_pinned, saved.sensor_collapsed, saved.sensor_columns),
+                         ((), (), ()))
+        self.assertTrue(saved.sensor_curves)
+        # In the window, not only in the file.
+        self.assertFalse(window._nav_delegate.folded)
+        self.assertEqual(window.storage_page._chosen, "")
+        self.assertTrue(window.monitor_page.curves_button.isChecked())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1478,11 +1478,17 @@ class SettingsPage(ScrollPage):
                        _("settings.reset.do")):
             return
         defaults = Preferences()
-        # El tamaño de ventana no es un ajuste que el usuario toque aquí:
-        # se recuerda solo, y restablecer no debería moverle la ventana.
+        # Kept: the window's size, which nobody sets here and reset shouldn't
+        # move, and what records what already happened (the welcome seen, the
+        # version last run, the report asked for), which isn't a setting:
+        # reset, the welcome, «What's new» and the report came back.
+        kept = self._prefs
         self._prefs = replace(defaults,
-                              window_width=self._prefs.window_width,
-                              window_height=self._prefs.window_height)
+                              window_width=kept.window_width,
+                              window_height=kept.window_height,
+                              welcome_shown=kept.welcome_shown,
+                              last_run_version=kept.last_run_version,
+                              report_pending=kept.report_pending)
         # Every control in step, the history's lists and the interval's box
         # with them: left as they were, the next change here saved the old
         # values again.

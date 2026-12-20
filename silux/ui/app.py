@@ -1872,6 +1872,17 @@ class MainWindow(QMainWindow):
                                   previous.font_scale))
         content_changed = (prefs.temperature_unit, prefs.network_unit) != (
             previous.temperature_unit, previous.network_unit)
+        # What the window keeps of how it was left: only «Restablecer» changes
+        # it from here. The pages read it when built, so they are built anew.
+        # Both sides normalized: Settings and the welcome send theirs so, and
+        # the window keeps what its pages gave (a hidden column's 0 width,
+        # normalized to 30), which looked like a change every time.
+        def layout(p: Preferences) -> tuple:
+            p = p.normalized()
+            return (p.nav_folded, p.storage_disk, p.sensor_pinned, p.sensor_collapsed,
+                    p.sensor_expanded, p.sensor_curves, p.sensor_columns)
+
+        layout_changed = layout(prefs) != layout(previous)
 
         if (prefs.density, prefs.font_scale) != (previous.density, previous.font_scale):
             # Los anchos guardados se midieron con otra tipografía y otro
@@ -1887,7 +1898,7 @@ class MainWindow(QMainWindow):
                     QTimer.singleShot(0, self, self._apply_appearance)
             else:
                 self._apply_appearance()
-        elif content_changed or prefs.language != previous.language:
+        elif content_changed or layout_changed or prefs.language != previous.language:
             self._build_ui()
         elif prefs.show_all_features != previous.show_all_features:
             # Only CPU's instruction list changes: rebuilding every page
