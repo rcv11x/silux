@@ -47,6 +47,18 @@ BIOS 4.2025.02-4~bpo12+1 · 2025-07-10
 Intel Core i5-3210M
 2 núcleos · 2 hilos · 1 socket
 Máquina virtual · KVM · x86_64
+
+> **Este equipo no lo expone**
+> El hipervisor no expone la frecuencia del procesador.
+> Quien gobierna el reloj es el anfitrión: dentro de una máquina virtual no hay cpufreq que leer.
+
+> **Este equipo no lo expone**
+> El hipervisor no expone la temperatura del procesador.
+
+> **Este equipo no lo expone**
+> Esta CPU no expone contadores de energía RAPL.
+> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+
 - Uso: 19 % (carga 0.77)
 
 ### Núcleos lógicos
@@ -83,17 +95,6 @@ Es un procesador virtual: lo que declara lo decide el hipervisor, así que no se
 
 MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AES-NI · CLMUL · RDRAND · VT-x
 38 banderas detectadas por CPUID · 26 no destacadas
-
-> **Este equipo no lo expone**
-> El hipervisor no expone la frecuencia del procesador.
-> Quien gobierna el reloj es el anfitrión: dentro de una máquina virtual no hay cpufreq que leer.
-
-> **Este equipo no lo expone**
-> El hipervisor no expone la temperatura del procesador.
-
-> **Este equipo no lo expone**
-> Esta CPU no expone contadores de energía RAPL.
-> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 
 ## Cachés
 
@@ -207,6 +208,10 @@ Sin medir todavía.
 
 ## Gráficos
 
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: Vulkan, OpenCL y VA-API.
+> Sin Vulkan: ningún driver instalado ve ninguna de las gráficas de este equipo. Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no da ningún códec.
+
 ### Virtio 1.0 GPU
 
 Red Hat
@@ -241,10 +246,6 @@ Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades 
 | SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
 |---|---|---|---|---|---|---|
 | Virtual-1 | Red Hat QEMU Monitor | 1280 × 800 | 75 Hz |  | — |  |
-
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: Vulkan, OpenCL y VA-API.
-> Sin Vulkan: ningún driver instalado ve ninguna de las gráficas de este equipo. Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no da ningún códec.
 
 ## Almacenamiento
 

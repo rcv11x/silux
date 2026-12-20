@@ -4,6 +4,11 @@ Gigabyte B550 GAMING X V2
 Linux Mint 22.3 · Linux 7.0.0-43-generic · Cinnamon · x11 · encendido 13 min
 silux-pc
 
+> **Faltan 3 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Salud de los discos
+> Voltaje del procesador
+
 ### Procesador
 
 AMD Ryzen 5 5600G
@@ -47,16 +52,18 @@ AMD B550
 BIOS F13 · 2021-07-08
 UEFI (64 bits)
 
-> **Faltan 3 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Salud de los discos
-> Voltaje del procesador
-
 ## CPU
 
 AMD Ryzen 5 5600G
 6 núcleos · 12 hilos · 1 socket
 Cezanne · AM4 · TSMC 7nm FinFET · x86_64
+Hace falta elevar permisos
+El voltaje del núcleo se lee con permisos de administrador.
+
+> **Este equipo no lo expone**
+> El consumo de los núcleos no se enseña en este procesador.
+> En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
+
 - Frecuencia: 4.44 GHz (404 MHz – 4.47 GHz)
 - Uso: 4 % (carga 0.78)
 - Temperatura: 42 °C
@@ -127,13 +134,6 @@ Cezanne · AM4 · TSMC 7nm FinFET · x86_64
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 61 banderas detectadas por CPUID · 39 no destacadas
 
-> **Este equipo no lo expone**
-> El consumo de los núcleos no se enseña en este procesador.
-> En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
-
-Hace falta elevar permisos
-El voltaje del núcleo se lee con permisos de administrador.
-
 ## Cachés
 
 19.4 MiB de caché en total
@@ -166,6 +166,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 Gigabyte B550 GAMING X V2
 Sobremesa
 AMD B550 · UEFI (64 bits)
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -212,8 +213,6 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 | Sonido | Renoir Radeon High Definition Audio Controller | en el procesador |  | snd_hda_intel |
 | Sonido | Family 17h/19h HD Audio Controller | en el procesador |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 13.5 GiB utilizables · 2 GiB para la gráfica integrada
@@ -236,10 +235,6 @@ Disponible 10.5 GiB · intercambio 0 B de 2.0 GiB
 - Intercambio: 2.0 GiB
 - Intercambio usado: 0 B (0 %)
 
-### Última prueba de memoria
-
-Sin medir todavía.
-
 > **Este equipo no lo expone**
 > No se puede leer el chip SPD de los módulos.
 > El driver i2c_piix4 está cargado, pero no se ha quedado con el bus de los chips SPD.
@@ -248,7 +243,15 @@ Sin medir todavía.
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
+### Última prueba de memoria
+
+Sin medir todavía.
+
 ## Gráficos
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
 
 ### AMD Radeon RX 5500 XT
 
@@ -369,13 +372,14 @@ En esta tarjeta, amdgpu no publica la temperatura de su memoria, la temperatura 
 
 Cezanne · en el procesador
 amdgpu · Mesa 25.2.8 · 2 GiB · 7 CU · integrada
-- Uso: 0 % (vídeo 0.0 %)
-- Frecuencia: 400 MHz (memoria 1600 MHz)
-- Temperatura: 30 °C
 
 > **Esta versión no lo conoce todavía**
 > Su telemetría viene en una versión (2.2) que Silux aún no lee.
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
+
+- Uso: 0 % (vídeo 0.0 %)
+- Frecuencia: 400 MHz (memoria 1600 MHz)
+- Temperatura: 30 °C
 
 #### Ahora mismo
 
@@ -468,22 +472,12 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 Ningún monitor conectado.
 2 salidas libres: HDMI-A-2, HDMI-A-3
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ## Almacenamiento
 
 1.2 TB en 3 unidades
 295 GB ocupados en 2 particiones montadas
 3 × SSD
 Ocupado 295 GB · Libre 153 GB · Reservado 32.7 GB · Sin montar 740 GB
-Unidad Todas las unidades
-- Leyendo: 225.3 kB/s (suma de 3 unidades)
-- Escribiendo: 5.3 MB/s (suma de 3 unidades)
-- Espacio libre: 153 GB (en 2 particiones)
-- Más caliente: — (ningún disco publica su temperatura)
-
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
@@ -493,6 +487,12 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 > «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
+Unidad Todas las unidades
+- Leyendo: 225.3 kB/s (suma de 3 unidades)
+- Escribiendo: 5.3 MB/s (suma de 3 unidades)
+- Espacio libre: 153 GB (en 2 particiones)
+- Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -756,6 +756,18 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
+> sudo sensors-detect
+
+> **Falta un driver del kernel**
+> Cargando drivetemp tendrías la temperatura de los discos SATA.
+> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
+> Para que se cargue siempre:
+> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
 SENSORES · 66 en 6 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 5 5600G
@@ -855,18 +867,6 @@ SENSORES · 66 en 6 dispositivos
 Gigabyte: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
 amdgpu: un 0.0 °C que no se mueve no es una lectura, sino lo que da el chip en una entrada sin nada conectado.
-
-> **Falta un driver del kernel**
-> Falta el driver del chip Super I/O de la placa.
-> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
-> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
-> sudo sensors-detect
-
-> **Falta un driver del kernel**
-> Cargando drivetemp tendrías la temperatura de los discos SATA.
-> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
-> Para que se cargue siempre:
-> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 ## Diagnóstico
 

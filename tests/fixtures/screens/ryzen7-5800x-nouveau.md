@@ -4,6 +4,12 @@ ASUS TUF GAMING X570-PLUS (WI-FI)
 Linux Mint 22.3 · Linux 6.14.0-37-generic · XFCE · x11 · encendido 5 min
 silux-pc
 
+> **Faltan 4 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Salud de los discos
+> Consumo del procesador
+> Voltaje del procesador
+
 ### Procesador
 
 AMD Ryzen 7 5800X
@@ -45,17 +51,20 @@ AMD X570
 BIOS 5003 · 2023-10-07
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Salud de los discos
-> Consumo del procesador
-> Voltaje del procesador
-
 ## CPU
 
 AMD Ryzen 7 5800X
 8 núcleos · 16 hilos · 1 socket
 Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
+
+> **Este equipo no lo expone**
+> Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz.
+> Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
+
 - Frecuencia: 1.94 GHz
 - Uso: 1 % (carga 0.14)
 - Temperatura: 40 °C
@@ -128,15 +137,6 @@ Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 61 banderas detectadas por CPUID · 39 no destacadas
 
-> **Este equipo no lo expone**
-> Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz.
-> Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
-
-Hace falta elevar permisos
-Faltan 2 datos que necesitan permisos de administrador
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
-
 ## Cachés
 
 36.5 MiB de caché en total
@@ -169,6 +169,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 ASUS TUF GAMING X570-PLUS (WI-FI)
 Sobremesa
 AMD X570 · UEFI (64 bits) · TPM 2.0
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -215,8 +216,6 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 | Sonido | GA104 High Definition Audio Controller | en la gráfica |  | snd_hda_intel |
 | Sonido | Starship/Matisse HD Audio Controller | en la placa |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 32 GiB instalados · 31.2 GiB utilizables
@@ -238,6 +237,9 @@ Disponible 29.9 GiB · sin intercambio
 - Compartida: 51.7 MiB
 - Libre: 26.5 GiB
 - Intercambio: sin swap
+
+> **Esta versión no lo conoce todavía**
+> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -320,9 +322,6 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 
 Sin medir todavía.
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
-
 ## Gráficos
 
 ### GeForce RTX 3070 LHR
@@ -390,15 +389,14 @@ nouveau no da más relojes.
 95.7 GB ocupados en 1 partición montada
 1 × SSD · 1 × Memoria flash
 Ocupado 95.7 GB · Libre 105 GB · Reservado 15.3 GB · Sin montar 32.0 GB
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 2 unidades)
 - Escribiendo: 0 B/s (suma de 2 unidades)
 - Espacio libre: 105 GB (en 1 partición)
 - Más caliente: — (ningún disco publica su temperatura)
-
-Las horas, lo escrito y el desgaste de los discos necesitan permisos
-Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 
@@ -633,6 +631,12 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
+> sudo sensors-detect
+
 SENSORES · 37 en 3 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 5800X
@@ -682,12 +686,6 @@ SENSORES · 37 en 3 dispositivos
     - Temperatura 1 · 34.0 °C
 
 GeForce RTX 3070 LHR: nouveau no publica su temperatura.
-
-> **Falta un driver del kernel**
-> Falta el driver del chip Super I/O de la placa.
-> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
-> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
-> sudo sensors-detect
 
 ## Diagnóstico
 

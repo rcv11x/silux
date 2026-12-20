@@ -28,6 +28,7 @@ from ..widgets import (
     FoldingNotice,
     InfoGrid,
     Notice,
+    NoticeBlock,
     ResponsiveRow,
     ScrollPage,
     Table,
@@ -89,7 +90,12 @@ class BoardPage(ScrollPage):
         layout.setContentsMargins(m.page_margin, m.page_margin, m.page_margin, m.page_margin)
         layout.setSpacing(m.section_gap)
 
-        layout.addWidget(self._build_header())
+        header = self._build_header()
+        layout.addWidget(header)
+        # Every notice together under the header.
+        self.notices = NoticeBlock()
+        self._notices_host = self.notices.add_host()
+        layout.addWidget(self.notices)
 
         # Todas en una fila que se reparte sola: tres columnas cuando hay
         # sitio, dos y la última a lo ancho cuando no. En dos filas fijas, a
@@ -139,7 +145,8 @@ class BoardPage(ScrollPage):
         self.pci_foot = FoldingNotice(self.pci_pie, tone="action")
         self.pci_foot.make_inline()
         self.pci_foot.add_button(self.elevation_button)
-        self.pci_card.body.addWidget(self.pci_foot)
+        # A line of the header, as what permissions would bring on every page.
+        header.body.addWidget(self.pci_foot)
         self.pci_card.hide()
         layout.addWidget(self.pci_card)
 
@@ -150,10 +157,6 @@ class BoardPage(ScrollPage):
                               if name == "board.plat.above4g" else "")
         self.platform_card.body.addWidget(self.platform)
         bottom.add(self.platform_card)
-
-        self._notices_host = QVBoxLayout()
-        self._notices_host.setSpacing(6)
-        layout.addLayout(self._notices_host)
         layout.addStretch(1)
 
         self._badge_signature: tuple = ()
@@ -169,7 +172,7 @@ class BoardPage(ScrollPage):
         host.add(card)
         return grid
 
-    def _build_header(self) -> QWidget:
+    def _build_header(self) -> Card:
         card = Card()
         self.title = QLabel(_("board.loading"))
         self.title.setObjectName("Headline")
@@ -423,3 +426,4 @@ class BoardPage(ScrollPage):
                 Notice(render.note_title(note),
                        note.message, note.hint, tone=tone_for(note.need))
             )
+        self.notices.settle()

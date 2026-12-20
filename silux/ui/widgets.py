@@ -3154,6 +3154,89 @@ class ModuleNotice(Notice):
             self.error.show()
 
 
+class NoticeBlock(QWidget):
+    """A page's notices together, right under its header: at most `SHOWN` in
+    sight, those that ask for something first (a module to load, a drive to
+    watch), the rest under «y N avisos más». Each page put its notices where
+    it built them, between cards or at the very bottom, and many of them
+    pushed the data down.
+
+    The page adds its hosts and widgets in order and calls `settle` after
+    each change. A notice put away by the cap is marked `capped`: hidden on
+    screen, still told in the report."""
+
+    SHOWN = 3
+    # What a notice's tone says it asks for (`NEED_TONES`): something to do.
+    ASKING = frozenset({"action", "warn", "bad"})
+
+    def __init__(self, parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self._column = QVBoxLayout(self)
+        self._column.setContentsMargins(0, 0, 0, 0)
+        self._column.setSpacing(6)
+        self._open = False
+        self.more = Button("")
+        self.more.setObjectName("TextButton")
+        self.more.setFlat(True)
+        self.more.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.more.clicked.connect(self._toggle)
+        _make_small(self.more)
+        self.more.hide()
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.more)
+        row.addStretch(1)
+        self._column.addLayout(row)
+        self.hide()
+
+    def add_host(self) -> QVBoxLayout:
+        """A layout of the page's own, in the block's order."""
+        host = QVBoxLayout()
+        host.setContentsMargins(0, 0, 0, 0)
+        host.setSpacing(6)
+        self._column.insertLayout(self._column.count() - 1, host)
+        return host
+
+    def add_widget(self, widget: QWidget) -> None:
+        self._column.insertWidget(self._column.count() - 1, widget)
+
+    def _walk(self, layout) -> list:
+        found = []
+        for index in range(layout.count()):
+            item = layout.itemAt(index)
+            widget = item.widget()
+            if isinstance(widget, FoldingNotice):
+                found.append(widget)
+            elif widget is not None and widget is not self.more and widget.layout() is not None:
+                found += self._walk(widget.layout())
+            elif item.layout() is not None:
+                found += self._walk(item.layout())
+        return found
+
+    def settle(self) -> None:
+        notices = self._walk(self._column)
+        for notice in notices:
+            if notice.property("capped"):
+                notice.setProperty("capped", False)
+                notice.show()
+        wanted = [n for n in notices if n.isVisibleTo(self)]
+        # Those that ask for something first, each group in the page's order.
+        ranked = sorted(wanted, key=lambda n: n.property("tone") not in self.ASKING)
+        rest = ranked[self.SHOWN:]
+        if not self._open:
+            for notice in rest:
+                notice.setProperty("capped", True)
+                notice.hide()
+        self.more.setText(_("notice.block.less") if self._open
+                          else render.counted("notice.block.more", len(rest)))
+        self.more.setVisible(bool(rest))
+        self.setVisible(bool(wanted))
+
+    def _toggle(self) -> None:
+        self._open = not self._open
+        self.settle()
+
+
 class ModuleNotices(QWidget):
     """A page's module notices, rebuilt only when the hints change.
 

@@ -4,6 +4,11 @@ Sony VAIO
 Debian GNU/Linux 13 (trixie) · Linux 6.12.118+deb13-amd64 · lightdm-xsession · x11 · encendido 28 min
 silux-pc
 
+> **Faltan 3 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Uso de la gráfica
+> Salud de los discos
+
 ### Procesador
 
 Intel Atom N470
@@ -46,16 +51,23 @@ Intel NM10
 BIOS R0120Z4 · 2010-05-12
 BIOS heredada
 
-> **Faltan 3 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Uso de la gráfica
-> Salud de los discos
-
 ## CPU
 
 Intel Atom N470
 1 núcleo · 2 hilos · 1 socket
 Atom (Pineview) · BGA (soldado) · 45 nm · x86_64
+
+> **Este equipo no lo expone**
+> Este equipo no publica su reloj de referencia (BCLK).
+
+> **Este equipo no lo expone**
+> Esta CPU no expone contadores de energía RAPL.
+> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+
+> **Este equipo no lo expone**
+> Este procesador no publica el voltaje del núcleo.
+> Los Intel anteriores a la segunda generación de Core no lo publican.
+
 - Frecuencia: 1.41 GHz (1.00 GHz – 1.83 GHz)
 - Uso: 56 % (carga 1.90)
 - Temperatura: 72 °C
@@ -111,17 +123,6 @@ Este procesador no tiene turbo: su frecuencia más alta es la base. acpi-cpufreq
 HT · MMX · SSE · SSE2 · SSE3 · SSSE3
 25 banderas detectadas por CPUID · 19 no destacadas
 
-> **Este equipo no lo expone**
-> Este equipo no publica su reloj de referencia (BCLK).
-
-> **Este equipo no lo expone**
-> Esta CPU no expone contadores de energía RAPL.
-> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
-
-> **Este equipo no lo expone**
-> Este procesador no publica el voltaje del núcleo.
-> Los Intel anteriores a la segunda generación de Core no lo publican.
-
 ## Cachés
 
 568 KiB de caché en total
@@ -153,6 +154,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 Sony VAIO
 Portátil
 Intel NM10 · BIOS heredada
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -200,8 +202,6 @@ Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 | USB | NM10/ICH7 Family USB2 EHCI Controller | en la placa |  | ehci-pci |
 | Sonido | NM10/ICH7 Family High Definition Audio Controller | en la placa |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 1.9 GiB utilizables
@@ -224,10 +224,6 @@ Disponible 1.3 GiB · intercambio 1.0 MiB de 2.0 GiB
 - Intercambio: 2.0 GiB
 - Intercambio usado: 1.0 MiB (0 %)
 
-### Última prueba de memoria
-
-Sin medir todavía.
-
 > **Este equipo no lo expone**
 > No se puede leer el chip SPD de los módulos.
 > El driver i2c_i801 está cargado, pero no se ha quedado con el bus de los chips SPD.
@@ -237,16 +233,24 @@ Sin medir todavía.
 > Este equipo no publica cuánto tráfico mueve el controlador de memoria.
 > El kernel no tiene ese contador para el controlador de memoria de este procesador.
 
+### Última prueba de memoria
+
+Sin medir todavía.
+
 ## Gráficos
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
+> Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
+
+> **Falta un paquete del sistema**
+> Falta pnp.ids: cada monitor sale con el código de su fabricante.
+> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
 ### Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics
 
 en el procesador
 i915 · Mesa 25.0.7 · integrada · principal
-- Uso: (necesita permisos)
-- Frecuencia: —
-- Consumo: —
-
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -257,6 +261,10 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 > **Este equipo no lo expone**
 > Su consumo sale del contador RAPL del procesador, que aquí no se lee.
 > Esta CPU no expone contadores de energía RAPL.
+
+- Uso: (necesita permisos)
+- Frecuencia: —
+- Consumo: —
 
 #### Ahora mismo
 
@@ -303,26 +311,12 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 1 salida libre: VGA-1
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
-> Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
-
-> **Falta un paquete del sistema**
-> Falta pnp.ids: cada monitor sale con el código de su fabricante.
-> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
-
 ## Almacenamiento
 
 320 GB en 1 unidad
 16.9 GB ocupados en 1 partición montada
 1 × HDD
 Ocupado 16.9 GB · Libre 281 GB · Reservado 22.2 GB
-Unidad Todas las unidades
-- Leyendo: 12.3 kB/s (suma de 1 unidad)
-- Escribiendo: 0 B/s (suma de 1 unidad)
-- Espacio libre: 281 GB (en 1 partición)
-- Más caliente: — (ningún disco publica su temperatura)
-
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
@@ -332,6 +326,12 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 > «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
+Unidad Todas las unidades
+- Leyendo: 12.3 kB/s (suma de 1 unidad)
+- Escribiendo: 0 B/s (suma de 1 unidad)
+- Espacio libre: 281 GB (en 1 partición)
+- Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -558,6 +558,12 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Cargando drivetemp tendrías la temperatura de los discos SATA.
+> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
+> Para que se cargue siempre:
+> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
 SENSORES · 12 en 3 dispositivos
 *Sensor · Actual*
 - Intel Atom N470
@@ -582,12 +588,6 @@ SENSORES · 12 en 3 dispositivos
     - Enviado · 2.0 MB
 
 Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics: no tiene sensor de temperatura propio.
-
-> **Falta un driver del kernel**
-> Cargando drivetemp tendrías la temperatura de los discos SATA.
-> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
-> Para que se cargue siempre:
-> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 ## Diagnóstico
 

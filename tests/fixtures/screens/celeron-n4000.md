@@ -4,6 +4,13 @@ Lenovo V130-15IGM
 Debian GNU/Linux 13 (trixie) · Linux 7.1.8+deb13-amd64 · XFCE · x11 · encendido 1 min
 silux-pc
 
+> **Faltan 5 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Uso de la gráfica
+> Salud de los discos
+> Consumo del procesador
+> Voltaje del procesador
+
 ### Procesador
 
 Intel Celeron N4000
@@ -47,18 +54,23 @@ Portátil
 BIOS 6VCN43WW · 2021-11-26
 UEFI (64 bits) · TPM 2.0 · Arranque seguro
 
-> **Faltan 5 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Uso de la gráfica
-> Salud de los discos
-> Consumo del procesador
-> Voltaje del procesador
-
 ## CPU
 
 Intel Celeron N4000
 2 núcleos · 2 hilos · 1 socket
 Celeron (Gemini Lake) · BGA 1090 · 14 nm · x86_64
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
+
+> **Este equipo no lo expone**
+> Este equipo no publica su reloj de referencia (BCLK).
+
+> **Este equipo no lo expone**
+> Este procesador no publica su frecuencia máxima de fábrica.
+> La máxima que aplica el kernel sí está, en su fila.
+
 - Frecuencia: 2.54 GHz (800 MHz – 2.60 GHz)
 - Uso: —
 - Temperatura: 41 °C (núcleos 40 °C)
@@ -119,18 +131,6 @@ intel_cpufreq no ofrece preferencia de energía: la dan intel_pstate en modo act
 MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AES-NI · SHA · CLMUL · RDRAND · RDSEED · VT-x
 47 banderas detectadas por CPUID · 34 no destacadas
 
-> **Este equipo no lo expone**
-> Este equipo no publica su reloj de referencia (BCLK).
-
-> **Este equipo no lo expone**
-> Este procesador no publica su frecuencia máxima de fábrica.
-> La máxima que aplica el kernel sí está, en su fila.
-
-Hace falta elevar permisos
-Faltan 2 datos que necesitan permisos de administrador
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
-
 ## Cachés
 
 4.1 MiB de caché en total
@@ -162,6 +162,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 Lenovo V130-15IGM
 Portátil
 UEFI (64 bits) · TPM 2.0 · Arranque seguro
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -213,8 +214,6 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | USB | Celeron/Pentium Silver Processor USB 3.0 xHCI Controller | en la placa |  | xhci_hcd |
 | Sonido | Celeron/Pentium Silver Processor High Definition Audio | en la placa |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 7.6 GiB utilizables
@@ -237,10 +236,6 @@ Disponible 6.4 GiB · intercambio 0 B de 8.3 GiB
 - Intercambio: 8.3 GiB
 - Intercambio usado: 0 B (0 %)
 
-### Última prueba de memoria
-
-Sin medir todavía.
-
 > **Este equipo no lo expone**
 > No se puede leer el chip SPD de los módulos.
 > El kernel no ha registrado ningún chip SPD en el bus de la memoria.
@@ -250,17 +245,20 @@ Sin medir todavía.
 > Este equipo no publica cuánto tráfico mueve el controlador de memoria.
 > El kernel no tiene ese contador para el controlador de memoria de este procesador.
 
+### Última prueba de memoria
+
+Sin medir todavía.
+
 ## Gráficos
+
+> **Falta un paquete del sistema**
+> Falta pnp.ids: cada monitor sale con el código de su fabricante.
+> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
 ### UHD Graphics 600
 
 GeminiLake · en el procesador
 i915 · Mesa 25.2.6 · 12 EU · integrada · principal
-- Uso: (necesita permisos)
-- Frecuencia: 100 MHz (en reposo el 0.0 % del tiempo)
-- Temperatura del paquete: 41 °C (la de la CPU)
-- Consumo: (necesita permisos)
-
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -268,6 +266,11 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 > **Este equipo no lo expone**
 > Sin sensor de temperatura propio: se muestra la del procesador.
 > Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
+
+- Uso: (necesita permisos)
+- Frecuencia: 100 MHz (en reposo el 0.0 % del tiempo)
+- Temperatura del paquete: 41 °C (la de la CPU)
+- Consumo: (necesita permisos)
 
 #### Ahora mismo
 
@@ -354,22 +357,12 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 3 salidas libres: DP-1, HDMI-A-1, HDMI-A-2
 La resolución de eDP-1 es la preferida del monitor: no se ha podido preguntar cuál tiene puesta.
 
-> **Falta un paquete del sistema**
-> Falta pnp.ids: cada monitor sale con el código de su fabricante.
-> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
-
 ## Almacenamiento
 
 380 GB en 2 unidades
 35.4 GB ocupados en 3 particiones montadas
 1 × SSD · 1 × Memoria flash
 Ocupado 35.4 GB · Libre 67.4 GB · Reservado 131 GB · Intercambio 4.9 GB · Sin montar 141 GB
-Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 2 unidades)
-- Escribiendo: 0 B/s (suma de 2 unidades)
-- Espacio libre: 67.4 GB (en 2 particiones)
-- Más caliente: — (ningún disco publica su temperatura)
-
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
@@ -379,6 +372,12 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 > «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
+Unidad Todas las unidades
+- Leyendo: 0 B/s (suma de 2 unidades)
+- Escribiendo: 0 B/s (suma de 2 unidades)
+- Espacio libre: 67.4 GB (en 2 particiones)
+- Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -639,6 +638,12 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Cargando drivetemp tendrías la temperatura de los discos SATA.
+> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
+> Para que se cargue siempre:
+> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
 SENSORES · 16 en 6 dispositivos
 *Sensor · Actual*
 - Intel Celeron N4000
@@ -673,12 +678,6 @@ SENSORES · 16 en 6 dispositivos
     - Voltaje · 7.477 V
 
 UHD Graphics 600: no tiene sensor de temperatura propio.
-
-> **Falta un driver del kernel**
-> Cargando drivetemp tendrías la temperatura de los discos SATA.
-> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
-> Para que se cargue siempre:
-> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 ## Diagnóstico
 

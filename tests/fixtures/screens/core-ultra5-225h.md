@@ -4,6 +4,14 @@ System76 Darter Pro
 Debian GNU/Linux forky/sid · Linux 6.18.68-silux-pc · Hyprland · wayland · encendido 1 d 1 h 46 min
 silux-pc
 
+> **Faltan 6 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Uso de la gráfica
+> Salud de los discos
+> Consumo del procesador
+> Tráfico de la memoria
+> Voltaje del procesador
+
 ### Procesador
 
 Intel Core Ultra 5 225H
@@ -48,19 +56,20 @@ Portátil
 BIOS 2025-04-03_04c4e20 · 2025-04-03
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 6 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Uso de la gráfica
-> Salud de los discos
-> Consumo del procesador
-> Tráfico de la memoria
-> Voltaje del procesador
-
 ## CPU
 
 Intel Core Ultra 5 225H
 14 núcleos (4 P + 8 E + 2 LP-E) · 14 hilos · 1 socket
 Core Ultra 5 (Arrow Lake-H) · BGA (soldado) · TSMC N3B · x86_64
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
+
+> **Este equipo no lo expone**
+> Este procesador no publica su frecuencia máxima de fábrica.
+> La máxima que aplica el kernel sí está, en su fila.
+
 - Frecuencia: 1.82 GHz (400 MHz – 6.30 GHz)
 - Uso: 2 % (carga 1.50)
 - Temperatura: 51 °C (núcleos 48 °C)
@@ -235,15 +244,6 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · VT-x
 67 banderas detectadas por CPUID · 46 no destacadas
 
-> **Este equipo no lo expone**
-> Este procesador no publica su frecuencia máxima de fábrica.
-> La máxima que aplica el kernel sí está, en su fila.
-
-Hace falta elevar permisos
-Faltan 2 datos que necesitan permisos de administrador
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
-
 ## Cachés
 
 41.4 MiB de caché en total
@@ -282,6 +282,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 System76 Darter Pro
 Portátil
 UEFI (64 bits) · TPM 2.0
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -330,8 +331,6 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | USB | Core Ultra 200 Series Processors Thunderbolt DMA0 | en la placa |  | thunderbolt |
 | USB | Core Ultra 200H/200V Series Processors Standalone xHCI Controller | en la placa |  | xhci_hcd |
 | Sonido | Core Ultra 200H/200V Series Processors HD Audio | en la placa |  | snd_hda_intel |
-
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ## Memoria
 
@@ -387,11 +386,6 @@ Sin medir todavía.
 
 Arrow Lake-P · en el procesador
 i915 · Mesa 26.3.2 · 112 EU · integrada · principal
-- Uso: (necesita permisos)
-- Frecuencia: en reposo
-- Temperatura del paquete: 51 °C (la de la CPU)
-- Consumo: (necesita permisos)
-
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -399,6 +393,11 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 > **Este equipo no lo expone**
 > Sin sensor de temperatura propio: se muestra la del procesador.
 > Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
+
+- Uso: (necesita permisos)
+- Frecuencia: en reposo
+- Temperatura del paquete: 51 °C (la de la CPU)
+- Consumo: (necesita permisos)
 
 #### Ahora mismo
 
@@ -498,15 +497,14 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 2.3 TB ocupados en 4 particiones montadas
 2 × NVMe
 Ocupado 2.3 TB · Libre 3.7 TB
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 2 unidades)
 - Escribiendo: 0 B/s (suma de 2 unidades)
 - Espacio libre: 3.7 TB (en 4 particiones)
 - Más caliente: 36 °C (nvme1n1)
-
-Las horas, lo escrito y el desgaste de los discos necesitan permisos
-Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 

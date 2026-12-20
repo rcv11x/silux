@@ -4,6 +4,10 @@ MSI X870E GAMING PLUS WIFI (MS-7E70)
 Fedora Linux 45 (KDE Plasma Desktop Edition) · Linux 7.3.9-300.fc45.x86_64 · KDE · wayland · encendido 8 h 22 min
 silux-pc
 
+> **Faltan 2 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Salud de los discos
+
 ### Procesador
 
 AMD Ryzen 7 9850X3D
@@ -47,15 +51,16 @@ AMD X870E
 BIOS 1.A63 · 2026-09-08
 UEFI (64 bits) · TPM 2.0 · Arranque seguro
 
-> **Faltan 2 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Salud de los discos
-
 ## CPU
 
 AMD Ryzen 7 9850X3D
 8 núcleos · 16 hilos · 1 socket
 Ryzen 7 (Granite Ridge) · AM5 (LGA-1718) · TSMC N4 · x86_64
+
+> **Este equipo no lo expone**
+> El consumo de los núcleos no se enseña en este procesador.
+> En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
+
 - Frecuencia: 5.17 GHz (613 MHz – 5.65 GHz)
 - Uso: 2 % (carga 0.68)
 - Temperatura: 54 °C
@@ -131,10 +136,6 @@ Ryzen 7 (Granite Ridge) · AM5 (LGA-1718) · TSMC N4 · x86_64
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · AVX-512 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 78 banderas detectadas por CPUID · 54 no destacadas
 
-> **Este equipo no lo expone**
-> El consumo de los núcleos no se enseña en este procesador.
-> En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
-
 ## Cachés
 
 104.6 MiB de caché en total
@@ -167,6 +168,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 MSI X870E GAMING PLUS WIFI (MS-7E70)
 Sobremesa
 AMD X870E · UEFI (64 bits) · TPM 2.0 · Arranque seguro
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -225,8 +227,6 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 | Sonido | AD103 High Definition Audio Controller | en la gráfica |  | snd_hda_intel |
 | Sonido | Ryzen HD Audio Controller | en la placa |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 64 GiB instalados · 62.2 GiB utilizables
@@ -249,6 +249,9 @@ Disponible 48.2 GiB · intercambio 0 B de 8.0 GiB
 - Libre: 7.5 GiB
 - Intercambio: 8.0 GiB
 - Intercambio usado: 0 B (0 %)
+
+> **Esta versión no lo conoce todavía**
+> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -298,9 +301,6 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 ### Última prueba de memoria
 
 Sin medir todavía.
-
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ## Gráficos
 
@@ -407,15 +407,14 @@ El driver VA-API de NVIDIA solo decodifica. La tarjeta codifica con NVENC, que S
 2.3 TB ocupados en 6 particiones montadas
 3 × NVMe · 2 × SSD · 1 × HDD
 Ocupado 2.3 TB · Libre 3.2 TB · Reservado 180 GB · Sin montar 5.5 TB
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 6 unidades)
 - Escribiendo: 0 B/s (suma de 6 unidades)
 - Espacio libre: 3.2 TB (en 6 particiones)
 - Más caliente: 37 °C (nvme0n1)
-
-Las horas, lo escrito y el desgaste de los discos necesitan permisos
-Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 

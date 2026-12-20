@@ -46,6 +46,18 @@ BIOS Arch Linux 1.17.0-2-2 · 2014-04-01
 QEMU Virtual CPU version 2.5+
 4 núcleos · 4 hilos · 1 socket
 Máquina virtual · KVM · x86_64
+
+> **Este equipo no lo expone**
+> El hipervisor no expone la frecuencia del procesador.
+> Quien gobierna el reloj es el anfitrión: dentro de una máquina virtual no hay cpufreq que leer.
+
+> **Este equipo no lo expone**
+> El hipervisor no expone la temperatura del procesador.
+
+> **Este equipo no lo expone**
+> Esta CPU no expone contadores de energía RAPL.
+> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+
 - Uso: —
 
 ### Núcleos lógicos
@@ -84,17 +96,6 @@ Es un procesador virtual: lo que declara lo decide el hipervisor, así que no se
 
 MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AES-NI
 27 banderas detectadas por CPUID · 19 no destacadas
-
-> **Este equipo no lo expone**
-> El hipervisor no expone la frecuencia del procesador.
-> Quien gobierna el reloj es el anfitrión: dentro de una máquina virtual no hay cpufreq que leer.
-
-> **Este equipo no lo expone**
-> El hipervisor no expone la temperatura del procesador.
-
-> **Este equipo no lo expone**
-> Esta CPU no expone contadores de energía RAPL.
-> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 
 ## Cachés
 

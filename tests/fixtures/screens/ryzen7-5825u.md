@@ -4,6 +4,12 @@ silux-pc
 Void Linux · Linux 7.3.9_1 · umbriel · wayland · encendido 12 h 01 min
 silux-pc
 
+> **Faltan 4 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Salud de los discos
+> Consumo del procesador
+> Voltaje del procesador
+
 ### Procesador
 
 AMD Ryzen 7 5825U
@@ -45,17 +51,15 @@ Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 
 Sin datos de la placa
 
-> **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Salud de los discos
-> Consumo del procesador
-> Voltaje del procesador
-
 ## CPU
 
 AMD Ryzen 7 5825U
 8 núcleos · 16 hilos · 1 socket
 Ryzen 7 (Barceló) · FP6 · TSMC N7FF · x86_64
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 3.84 GHz (411 MHz – 4.55 GHz)
 - Uso: 6 % (carga 2.06)
 - Temperatura: 76 °C
@@ -129,10 +133,6 @@ Ryzen 7 (Barceló) · FP6 · TSMC N7FF · x86_64
 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 61 banderas detectadas por CPUID · 39 no destacadas
-Hace falta elevar permisos
-Faltan 2 datos que necesitan permisos de administrador
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -166,6 +166,11 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 Placa base
 Mini PC
 UEFI (64 bits) · TPM 2.0
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
+
+> **Este equipo no lo expone**
+> La BIOS no publica el modelo de la placa.
+> Algunos fabricantes dejan el campo sin rellenar a propósito.
 
 ### Placa base
 
@@ -211,12 +216,6 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | Sonido | Renoir/Cezanne HDMI/DP Audio Controller | en el procesador |  | snd_hda_intel |
 | Sonido | Ryzen HD Audio Controller | en el procesador |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
-> **Este equipo no lo expone**
-> La BIOS no publica el modelo de la placa.
-> Algunos fabricantes dejan el campo sin rellenar a propósito.
-
 ## Memoria
 
 16 GiB instalados · 15.0 GiB utilizables · 512 MiB para la gráfica integrada
@@ -238,6 +237,9 @@ Disponible 11.2 GiB · sin intercambio
 - Compartida: 161.3 MiB
 - Libre: 5.1 GiB
 - Intercambio: sin swap
+
+> **Esta versión no lo conoce todavía**
+> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -284,22 +286,24 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 
 Sin medir todavía.
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
-
 ## Gráficos
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
 
 ### AMD Radeon Graphics
 
 Barcelo · en el procesador
 amdgpu · Mesa 26.2.8 · 512 MiB · 8 CU · integrada · principal
-- Uso: 10 % (vídeo 0.0 %)
-- Frecuencia: 2000 MHz (memoria 1200 MHz)
-- Temperatura: 50 °C
 
 > **Esta versión no lo conoce todavía**
 > Su telemetría viene en una versión (2.2) que Silux aún no lee.
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
+
+- Uso: 10 % (vídeo 0.0 %)
+- Frecuencia: 2000 MHz (memoria 1200 MHz)
+- Temperatura: 50 °C
 
 #### Ahora mismo
 
@@ -396,22 +400,12 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 3 salidas libres: DP-1, DP-2, DP-3
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ## Almacenamiento
 
 1.3 TB en 3 unidades
 434 GB ocupados en 3 particiones montadas
 1 × NVMe · 1 × SSD · 1 × sin tipo conocido
 Ocupado 434 GB · Libre 77.9 GB · Sin montar 752 GB
-Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 3 unidades)
-- Escribiendo: 0 B/s (suma de 3 unidades)
-- Espacio libre: 77.9 GB (en 3 particiones)
-- Más caliente: 41 °C (nvme0n1)
-
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
@@ -421,6 +415,12 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 > «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
+Unidad Todas las unidades
+- Leyendo: 0 B/s (suma de 3 unidades)
+- Escribiendo: 0 B/s (suma de 3 unidades)
+- Espacio libre: 77.9 GB (en 3 particiones)
+- Más caliente: 41 °C (nvme0n1)
 
 ### Unidades
 
@@ -703,6 +703,18 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
+> sudo sensors-detect
+
+> **Falta un driver del kernel**
+> Cargando drivetemp tendrías la temperatura de los discos SATA.
+> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
+> Para que se cargue siempre:
+> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
 SENSORES · 51 en 6 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 5825U
@@ -775,18 +787,6 @@ SENSORES · 51 en 6 dispositivos
 - Red (wlp1s0)
   - Temperaturas
     - Temperatura 1 · 52.0 °C
-
-> **Falta un driver del kernel**
-> Falta el driver del chip Super I/O de la placa.
-> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
-> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
-> sudo sensors-detect
-
-> **Falta un driver del kernel**
-> Cargando drivetemp tendrías la temperatura de los discos SATA.
-> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
-> Para que se cargue siempre:
-> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 ## Diagnóstico
 

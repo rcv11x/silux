@@ -4,6 +4,14 @@ Lenovo ThinkPad E14 Gen 7
 Arch Linux · Linux 7.3.6-zen1-2-zen · KDE · wayland · encendido 5 min
 silux-pc
 
+> **Faltan 6 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Uso de la gráfica
+> Salud de los discos
+> Consumo del procesador
+> Tráfico de la memoria
+> Voltaje del procesador
+
 ### Procesador
 
 Intel Core Ultra 5 225U
@@ -48,19 +56,26 @@ Portátil
 BIOS R30ET60W(1.60) · 2026-09-01
 UEFI (64 bits)
 
-> **Faltan 6 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Uso de la gráfica
-> Salud de los discos
-> Consumo del procesador
-> Tráfico de la memoria
-> Voltaje del procesador
-
 ## CPU
 
 Intel Core Ultra 5 225U
 12 núcleos (2 P + 8 E + 2 LP-E) · 14 hilos · 1 socket
 Core Ultra 5 (Arrow Lake-U) · BGA (soldado) · TSMC N3B · x86_64
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
+
+> **Este equipo no lo expone**
+> Esta máquina no publica su reloj base por ninguna vía.
+
+> **Este equipo no lo expone**
+> Este equipo no publica su reloj de referencia (BCLK).
+
+> **Este equipo no lo expone**
+> Este procesador no publica su frecuencia máxima de fábrica.
+> La máxima que aplica el kernel sí está, en su fila.
+
 - Frecuencia: 1.43 GHz (400 MHz – 4.80 GHz)
 - Uso: 6 % (carga 0.72)
 - Temperatura: 52 °C (núcleos 51 °C)
@@ -238,21 +253,6 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · VT-x
 66 banderas detectadas por CPUID · 45 no destacadas
 
-> **Este equipo no lo expone**
-> Esta máquina no publica su reloj base por ninguna vía.
-
-> **Este equipo no lo expone**
-> Este equipo no publica su reloj de referencia (BCLK).
-
-> **Este equipo no lo expone**
-> Este procesador no publica su frecuencia máxima de fábrica.
-> La máxima que aplica el kernel sí está, en su fila.
-
-Hace falta elevar permisos
-Faltan 2 datos que necesitan permisos de administrador
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
-
 ## Cachés
 
 23.2 MiB de caché en total
@@ -291,6 +291,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 Lenovo ThinkPad E14 Gen 7
 Portátil
 UEFI (64 bits)
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -344,8 +345,6 @@ La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 | USB | Core Ultra 200 Series Processors Thunderbolt DMA1 | en la placa |  | thunderbolt |
 | USB | Core Ultra 200H/200V Series Processors Standalone xHCI Controller | en la placa |  | xhci_hcd |
 | Sonido | Core Ultra 200H/200V Series Processors HD Audio | en la placa |  | sof-audio-pci-intel-mtl |
-
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ## Memoria
 
@@ -401,11 +400,6 @@ Sin medir todavía.
 
 Arrow Lake-U · en el procesador
 i915 · Mesa 26.3.1 · 64 EU · integrada · principal
-- Uso: (necesita permisos)
-- Frecuencia: en reposo
-- Temperatura del paquete: 52 °C (la de la CPU)
-- Consumo: (necesita permisos)
-
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -413,6 +407,11 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 > **Este equipo no lo expone**
 > Sin sensor de temperatura propio: se muestra la del procesador.
 > Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
+
+- Uso: (necesita permisos)
+- Frecuencia: en reposo
+- Temperatura del paquete: 52 °C (la de la CPU)
+- Consumo: (necesita permisos)
 
 #### Ahora mismo
 
@@ -512,15 +511,14 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 332 GB ocupados en 2 particiones montadas
 2 × NVMe
 Ocupado 332 GB · Libre 603 GB · Reservado 65.4 GB · Sin montar 512 GB
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 2 unidades)
 - Escribiendo: 0 B/s (suma de 2 unidades)
 - Espacio libre: 603 GB (en 2 particiones)
 - Más caliente: 41 °C (nvme0n1)
-
-Las horas, lo escrito y el desgaste de los discos necesitan permisos
-Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 

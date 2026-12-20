@@ -4,6 +4,12 @@ ASUS TUF GAMING X670E-PLUS WIFI
 NixOS 26.11 (Zokor) · Linux 7.3.7-cachyos · KDE · wayland · encendido 4 d 23 h 21 min
 silux-pc
 
+> **Faltan 4 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Salud de los discos
+> Consumo del procesador
+> Voltaje del procesador
+
 ### Procesador
 
 AMD Ryzen 9 7950X
@@ -47,17 +53,15 @@ AMD X670E
 BIOS 3886 · 2026-06-24
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Salud de los discos
-> Consumo del procesador
-> Voltaje del procesador
-
 ## CPU
 
 AMD Ryzen 9 7950X
 16 núcleos · 32 hilos · 1 socket
 Ryzen 9 (Raphael) · AM5 (LGA-1718) · TSMC N5 · x86_64
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 5.07 GHz (425 MHz – 5.88 GHz)
 - Uso: 1 % (carga 1.91)
 - Temperatura: 68 °C
@@ -147,10 +151,6 @@ Ryzen 9 (Raphael) · AM5 (LGA-1718) · TSMC N5 · x86_64
 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · AVX-512 · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 74 banderas detectadas por CPUID · 51 no destacadas
-Hace falta elevar permisos
-Faltan 2 datos que necesitan permisos de administrador
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -184,6 +184,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 ASUS TUF GAMING X670E-PLUS WIFI
 Sobremesa
 AMD X670E · UEFI (64 bits) · TPM 2.0
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -234,8 +235,6 @@ El firmware de esta placa no dice el fabricante del chasis. Es una placa suelta:
 | USB | Raphael/Granite Ridge USB 2.0 xHCI | en la placa |  | xhci_hcd |
 | Sonido | Navi 31 HDMI/DP Audio | en la gráfica |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 64 GiB instalados · 62.4 GiB utilizables
@@ -258,6 +257,9 @@ Disponible 42.6 GiB · intercambio 11.4 GiB de 31.2 GiB
 - Libre: 29.8 GiB
 - Intercambio: 31.2 GiB
 - Intercambio usado: 11.4 GiB (37 %)
+
+> **Esta versión no lo conoce todavía**
+> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -346,10 +348,19 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 
 Sin medir todavía.
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
-
 ## Gráficos
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
+
+> **Falta un paquete del sistema**
+> Falta pnp.ids: cada monitor sale con el código de su fabricante.
+> Viene en hwdata (Debian, Ubuntu, Fedora, Arch), sys-apps/hwdata (Gentoo). Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
+
+> **Falta un paquete del sistema**
+> Faltan bibliotecas gráficas del sistema: OpenCL.
+> Lo que declararían no sale en «Bibliotecas gráficas». Viene en ocl-icd-libopencl1 (Debian, Ubuntu), ocl-icd (Fedora, Arch), dev-libs/opencl-icd-loader (Gentoo).
 
 ### AMD Radeon RX 7900 XTX
 
@@ -477,33 +488,20 @@ En esta tarjeta, amdgpu no publica el voltaje de la memoria.
 3 salidas libres: DP-1, HDMI-A-1, HDMI-A-2
 DP-2 prefiere 3840 × 1080.
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
-> **Falta un paquete del sistema**
-> Falta pnp.ids: cada monitor sale con el código de su fabricante.
-> Viene en hwdata (Debian, Ubuntu, Fedora, Arch), sys-apps/hwdata (Gentoo). Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
-
-> **Falta un paquete del sistema**
-> Faltan bibliotecas gráficas del sistema: OpenCL.
-> Lo que declararían no sale en «Bibliotecas gráficas». Viene en ocl-icd-libopencl1 (Debian, Ubuntu), ocl-icd (Fedora, Arch), dev-libs/opencl-icd-loader (Gentoo).
-
 ## Almacenamiento
 
 4.5 TB en 3 unidades
 105 GB ocupados en 2 particiones montadas
 3 × NVMe
 Ocupado 105 GB · Libre 392 GB · Sin montar 4.0 TB
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 3 unidades)
 - Escribiendo: 0 B/s (suma de 3 unidades)
 - Espacio libre: 392 GB (en 2 particiones)
 - Más caliente: 52 °C (nvme0n1)
-
-Las horas, lo escrito y el desgaste de los discos necesitan permisos
-Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 
@@ -821,6 +819,12 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
+> sudo sensors-detect
+
 SENSORES · 160 en 13 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 9 7950X
@@ -1030,12 +1034,6 @@ SENSORES · 160 en 13 dispositivos
     - Enviado · 9345.0 MB
 
 corsaircpro, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-
-> **Falta un driver del kernel**
-> Falta el driver del chip Super I/O de la placa.
-> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
-> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
-> sudo sensors-detect
 
 ## Diagnóstico
 

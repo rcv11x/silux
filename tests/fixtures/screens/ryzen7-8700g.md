@@ -4,6 +4,12 @@ Gigabyte B650M DS3H
 Arch Linux · Linux 7.3.7-2-cachyos · Hyprland · wayland · encendido 4 h 36 min
 silux-pc
 
+> **Faltan 4 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Salud de los discos
+> Consumo del procesador
+> Voltaje del procesador
+
 ### Procesador
 
 AMD Ryzen 7 8700G
@@ -48,17 +54,15 @@ AMD B650
 BIOS F32b · 2024-09-03
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Salud de los discos
-> Consumo del procesador
-> Voltaje del procesador
-
 ## CPU
 
 AMD Ryzen 7 8700G
 8 núcleos · 16 hilos · 1 socket
 Ryzen 7 (Phoenix) · AM5 · TSMC N4 · x86_64
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 4.09 GHz (423 MHz – 5.18 GHz)
 - Uso: 3 % (carga 1.52)
 - Temperatura: 72 °C
@@ -132,10 +136,6 @@ Ryzen 7 (Phoenix) · AM5 · TSMC N4 · x86_64
 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · AVX-512 · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 74 banderas detectadas por CPUID · 51 no destacadas
-Hace falta elevar permisos
-Faltan 2 datos que necesitan permisos de administrador
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -169,6 +169,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 Gigabyte B650M DS3H
 Sobremesa
 AMD B650 · UEFI (64 bits) · TPM 2.0
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -220,8 +221,6 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 | Sonido | Radeon High Definition Audio Controller | en el procesador |  | snd_hda_intel |
 | Sonido | Ryzen HD Audio Controller | en el procesador |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 30.4 GiB utilizables · 512 MiB para la gráfica integrada
@@ -244,10 +243,6 @@ Disponible 20.5 GiB · intercambio 1.5 GiB de 4.0 GiB
 - Intercambio: 4.0 GiB
 - Intercambio usado: 1.5 GiB (39 %)
 
-### Última prueba de memoria
-
-Sin medir todavía.
-
 > **Este equipo no lo expone**
 > No se puede leer el chip SPD de los módulos.
 > El driver i2c_piix4 está cargado, pero no se ha quedado con el bus de los chips SPD.
@@ -255,6 +250,10 @@ Sin medir todavía.
 
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+
+### Última prueba de memoria
+
+Sin medir todavía.
 
 ## Gráficos
 
@@ -488,12 +487,6 @@ Ningún monitor conectado.
 1.0 TB ocupados en 3 particiones montadas
 2 × NVMe · 1 × SSD · 2 × Memoria flash
 Ocupado 1.0 TB · Libre 433 GB · Reservado 37.6 GB · Sin montar 363 GB
-Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 5 unidades)
-- Escribiendo: 0 B/s (suma de 5 unidades)
-- Espacio libre: 433 GB (en 3 particiones)
-- Más caliente: 41 °C (nvme1n1)
-
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
@@ -503,6 +496,12 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 > «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
+Unidad Todas las unidades
+- Leyendo: 0 B/s (suma de 5 unidades)
+- Escribiendo: 0 B/s (suma de 5 unidades)
+- Espacio libre: 433 GB (en 3 particiones)
+- Más caliente: 41 °C (nvme1n1)
 
 ### Unidades
 
@@ -823,6 +822,18 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
+> sudo sensors-detect
+
+> **Falta un driver del kernel**
+> Cargando drivetemp tendrías la temperatura de los discos SATA.
+> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
+> Para que se cargue siempre:
+> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
 SENSORES · 82 en 8 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 8700G
@@ -941,18 +952,6 @@ SENSORES · 82 en 8 dispositivos
 
 Gigabyte: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
-
-> **Falta un driver del kernel**
-> Falta el driver del chip Super I/O de la placa.
-> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
-> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
-> sudo sensors-detect
-
-> **Falta un driver del kernel**
-> Cargando drivetemp tendrías la temperatura de los discos SATA.
-> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
-> Para que se cargue siempre:
-> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 ## Diagnóstico
 

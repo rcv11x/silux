@@ -34,6 +34,7 @@ from ..widgets import (
     InfoGrid,
     ModuleNotices,
     Notice,
+    NoticeBlock,
     Plegable,
     ResponsiveRow,
     ScrollPage,
@@ -465,6 +466,12 @@ class CpuPage(ScrollPage):
         self._layout.setSpacing(m.section_gap)
 
         self._layout.addWidget(self._build_header())
+        # Every other notice, together under the header.
+        self.notices = NoticeBlock()
+        self._notices_host = self.notices.add_host()
+        self.module_notices = ModuleNotices(frozenset({"msr"}))
+        self.notices.add_widget(self.module_notices)
+        self._layout.addWidget(self.notices)
 
         # Lo que el procesador está haciendo ahora, antes que sus fichas: aquí
         # es donde se busca a cuánto va, y en Sensores dejaba el árbol —que es
@@ -503,12 +510,6 @@ class CpuPage(ScrollPage):
         self._sections_host.setSpacing(m.section_gap)
         self._layout.addLayout(self._sections_host)
 
-        self._notices_host = QVBoxLayout()
-        self._notices_host.setSpacing(6)
-        self._layout.addLayout(self._notices_host)
-        self.module_notices = ModuleNotices(frozenset({"msr"}))
-        self._layout.addWidget(self.module_notices)
-
         self._layout.addStretch(1)
 
         self._sections: dict[str, TypeSection] = {}
@@ -536,6 +537,10 @@ class CpuPage(ScrollPage):
         card.body.addWidget(self.title)
         card.body.addWidget(self.subtitle)
         card.body.addWidget(self.badges)
+        # What permissions would bring, a line of the header, as on Memory.
+        self._permission_host = QVBoxLayout()
+        self._permission_host.setContentsMargins(0, 0, 0, 0)
+        card.body.addLayout(self._permission_host)
         return card
 
     # -- actualización ------------------------------------------------------
@@ -562,6 +567,7 @@ class CpuPage(ScrollPage):
         # pantalla vacía sin nada que le explique qué ha pasado.
         self._apply_notices(snapshot)
         self.module_notices.apply(snapshot.driver_hints)
+        self.notices.settle()
         self._apply_energy(snapshot)
         if not cpu.types:
             return
@@ -686,6 +692,7 @@ class CpuPage(ScrollPage):
         self._notice_signature = signature
 
         clear_layout(self._notices_host)
+        clear_layout(self._permission_host)
         for note in render.one_permission_notice(notes):
             # Con el botón dentro, como en Gráficos. Quien lee por qué falta el
             # consumo del procesador es quien quiere arreglarlo, y hasta ahora
@@ -702,7 +709,9 @@ class CpuPage(ScrollPage):
             )
             if aviso.action_button is not None:
                 aviso.action_clicked.connect(self.elevation_requested)
-                # What permissions would bring, as a line of the page with its
+                # What permissions would bring, a line of the header with its
                 # button, as on every page, not a boxed notice.
                 aviso.make_inline()
-            self._notices_host.addWidget(aviso)
+                self._permission_host.addWidget(aviso)
+            else:
+                self._notices_host.addWidget(aviso)

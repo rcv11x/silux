@@ -31,6 +31,7 @@ from ..widgets import (
     InfoGrid,
     LevelList,
     Notice,
+    NoticeBlock,
     Plegable,
     ResponsiveRow,
     ScrollPage,
@@ -455,17 +456,13 @@ class GpuSection(QWidget):
         layout.setSpacing(m.section_gap)
 
         layout.addWidget(self._build_header())
-        layout.addWidget(self._build_tiles())
-
-        # Justo debajo de las fichas, que es donde se ve el hueco. Antes esto
-        # vivía al final de la página: para enterarse de por qué las cuatro
-        # fichas están vacías había que pasar por delante de todas las
-        # tarjetas vacías, así que en la práctica nadie lo leía.
-        self._notices_host = QVBoxLayout()
-        self._notices_host.setSpacing(6)
-        self._notices_host.setContentsMargins(0, 0, 0, 0)
-        layout.addLayout(self._notices_host)
+        # The card's notices together under its header, before its figures:
+        # at the end of the page nobody read why the four tiles were empty.
+        self.notices = NoticeBlock()
+        self._notices_host = self.notices.add_host()
+        layout.addWidget(self.notices)
         self._notice_signature: tuple = ()
+        layout.addWidget(self._build_tiles())
 
         self.now_card = Card(_("gpu.card.now"))
         self.now = LevelList(self._p)
@@ -623,6 +620,10 @@ class GpuSection(QWidget):
         self.recorte.setWordWrap(True)
         self.recorte.hide()
         card.body.addWidget(self.recorte)
+        # What permissions would bring, a line of the header, as on Memory.
+        self._permission_host = QVBoxLayout()
+        self._permission_host.setContentsMargins(0, 0, 0, 0)
+        card.body.addLayout(self._permission_host)
         return card
 
     def _build_tiles(self) -> QWidget:
@@ -717,6 +718,7 @@ class GpuSection(QWidget):
         self._notice_signature = signature
 
         clear_layout(self._notices_host)
+        clear_layout(self._permission_host)
         self.elevation_buttons = []
         for note in render.one_permission_notice(notes):
             aviso = Notice(
@@ -729,10 +731,13 @@ class GpuSection(QWidget):
             if aviso.action_button is not None:
                 aviso.action_clicked.connect(self.elevation_requested)
                 self.elevation_buttons.append(aviso.action_button)
-                # What permissions would bring, as a line of the page with its
+                # What permissions would bring, a line of the header with its
                 # button, as on every page, not a boxed notice.
                 aviso.make_inline()
-            self._notices_host.addWidget(aviso)
+                self._permission_host.addWidget(aviso)
+            else:
+                self._notices_host.addWidget(aviso)
+        self.notices.settle()
 
     def apply(self, gpu: Gpu, recorte: str = "", apis_on_this_machine: bool = False,
               apis_not_asked: bool = False, codecs_note: str = "",
@@ -1526,13 +1531,14 @@ class GraphicsPage(ScrollPage):
         self._empty.hide()
         self._layout.addWidget(self._empty)
 
+        # What isn't about any one card, at the top, before them.
+        self.notices = NoticeBlock()
+        self._notices_host = self.notices.add_host()
+        self._layout.addWidget(self.notices)
+
         self._sections_host = QVBoxLayout()
         self._sections_host.setSpacing(m.section_gap)
         self._layout.addLayout(self._sections_host)
-
-        self._notices_host = QVBoxLayout()
-        self._notices_host.setSpacing(6)
-        self._layout.addLayout(self._notices_host)
 
         self._layout.addStretch(1)
 
@@ -1651,3 +1657,4 @@ class GraphicsPage(ScrollPage):
                 Notice(render.note_title(note, NEED_TITLES),
                        note.message, note.hint, tone=tone_for(note.need))
             )
+        self.notices.settle()

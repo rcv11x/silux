@@ -39,6 +39,7 @@ from ..widgets import (
     FoldingRow,
     InfoGrid,
     ModuleNotices,
+    NoticeBlock,
     Plegable,
     ResponsiveRow,
     ScrollPage,
@@ -223,21 +224,24 @@ class StoragePage(ScrollPage):
                                   m.page_margin, m.page_margin)
         layout.setSpacing(m.section_gap)
 
-        layout.addWidget(self._build_header())
+        header = self._build_header()
+        # What permissions would bring, a line of the header, as on Memory.
+        header.body.addWidget(self._build_elevation())
+        layout.addWidget(header)
+
+        # Every notice together under the header, before the figures: a drive
+        # running out of spare can't come out under its temperature and free
+        # gigabytes.
+        self.notices = NoticeBlock()
+        self._avisos_host = self.notices.add_host()
+        self.module_notices = ModuleNotices(frozenset({"drivetemp"}))
+        self.notices.add_widget(self.module_notices)
+        layout.addWidget(self.notices)
+
         layout.addWidget(self._build_tiles())
         follow_charts(self._charts, {"storage/read": self.tile_read.chart,
                                      "storage/write": self.tile_write.chart,
                                      "storage/temperature": self.tile_temp.chart})
-        layout.addWidget(self._build_elevation())
-
-        # Los avisos de los discos van antes que las tablas: un disco que dice
-        # que se está quedando sin reserva no puede salir por debajo de su
-        # temperatura y sus gigabytes libres.
-        self._avisos_host = QVBoxLayout()
-        self._avisos_host.setSpacing(6)
-        layout.addLayout(self._avisos_host)
-        self.module_notices = ModuleNotices(frozenset({"drivetemp"}))
-        layout.addWidget(self.module_notices)
 
         disk_card = Card(_("storage.card.disks"))
         self.disks = Table([_(h) for h in DISK_HEADERS],
@@ -390,6 +394,7 @@ class StoragePage(ScrollPage):
         self._apply_cards(discos)
         self._apply_avisos(discos)
         self.module_notices.apply(snapshot.driver_hints)
+        self.notices.settle()
         # La tarjeta solo estorba cuando ya no hace falta.
         # A virtual disk or an eMMC has no diagnosis to unlock.
         reales = [x for x in discos if x.keeps_smart]

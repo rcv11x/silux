@@ -4,6 +4,12 @@ ASUS TUF GAMING B650M-PLUS WIFI
 Debian GNU/Linux 13 (trixie) · Linux 6.12.118+deb13-amd64 · KDE · wayland · encendido 4 h 13 min
 silux-pc
 
+> **Faltan 4 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Salud de los discos
+> Consumo del procesador
+> Voltaje del procesador
+
 ### Procesador
 
 AMD Ryzen 5 9600X
@@ -47,17 +53,15 @@ AMD B650
 BIOS 3279 · 2025-07-21
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Salud de los discos
-> Consumo del procesador
-> Voltaje del procesador
-
 ## CPU
 
 AMD Ryzen 5 9600X
 6 núcleos · 12 hilos · 1 socket
 Ryzen 5 (Granite Ridge) · AM5 (LGA-1718) · TSMC N4 · x86_64
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 3.43 GHz (600 MHz – 5.48 GHz)
 - Uso: 2 % (carga 0.31)
 - Temperatura: 52 °C
@@ -127,10 +131,6 @@ Ryzen 5 (Granite Ridge) · AM5 (LGA-1718) · TSMC N4 · x86_64
 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · AVX-512 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · AMD-V
 77 banderas detectadas por CPUID · 54 no destacadas
-Hace falta elevar permisos
-Faltan 2 datos que necesitan permisos de administrador
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -164,6 +164,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 ASUS TUF GAMING B650M-PLUS WIFI
 Sobremesa
 AMD B650 · UEFI (64 bits) · TPM 2.0
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -214,8 +215,6 @@ El firmware de esta placa no dice el fabricante del chasis. Es una placa suelta:
 | Sonido | Navi 48 HDMI/DP Audio Controller | en la gráfica |  | snd_hda_intel |
 | Sonido | Family 17h/19h/1ah HD Audio Controller | en la placa |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 64 GiB instalados · 62.5 GiB utilizables
@@ -237,6 +236,9 @@ Disponible 54.2 GiB · sin intercambio
 - Compartida: 204.4 MiB
 - Libre: 47.2 GiB
 - Intercambio: sin swap
+
+> **Esta versión no lo conoce todavía**
+> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -286,9 +288,6 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 ### Última prueba de memoria
 
 Sin medir todavía.
-
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ## Gráficos
 
@@ -420,15 +419,14 @@ HDMI-A-1 prefiere 3840 × 2160.
 1.8 TB ocupados en 4 particiones montadas
 2 × NVMe · 1 × SSD
 Ocupado 1.8 TB · Libre 109 GB · Reservado 68.0 GB
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 3 unidades)
 - Escribiendo: 0 B/s (suma de 3 unidades)
 - Espacio libre: 109 GB (en 4 particiones)
 - Más caliente: 35 °C (nvme0n1)
-
-Las horas, lo escrito y el desgaste de los discos necesitan permisos
-Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 
@@ -703,6 +701,12 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
+> sudo sensors-detect
+
 SENSORES · 61 en 6 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 5 9600X
@@ -789,12 +793,6 @@ SENSORES · 61 en 6 dispositivos
     - Enviado · 27.0 MB
 
 spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-
-> **Falta un driver del kernel**
-> Falta el driver del chip Super I/O de la placa.
-> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
-> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
-> sudo sensors-detect
 
 ## Diagnóstico
 

@@ -4,6 +4,11 @@ MSI X870E GAMING PLUS WIFI (MS-7E70)
 CachyOS · Linux 7.3.8-1-cachyos · KDE · wayland · encendido 9 h 47 min
 silux-pc
 
+> **Faltan 3 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Salud de los discos
+> Voltaje del procesador
+
 ### Procesador
 
 AMD Ryzen 9 9950X3D
@@ -48,16 +53,18 @@ AMD X870E
 BIOS 1.A41 · 2025-09-24
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 3 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Salud de los discos
-> Voltaje del procesador
-
 ## CPU
 
 AMD Ryzen 9 9950X3D
 16 núcleos · 32 hilos · 1 socket
 Ryzen 9 (Granite Ridge) · AM5 (LGA-1718) · TSMC N4 · x86_64
+Hace falta elevar permisos
+El voltaje del núcleo se lee con permisos de administrador.
+
+> **Este equipo no lo expone**
+> El consumo de los núcleos no se enseña en este procesador.
+> En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
+
 - Frecuencia: 4.88 GHz (624 MHz – 5.76 GHz)
 - Uso: 3 % (carga 1.69)
 - Temperatura: 64 °C
@@ -149,13 +156,6 @@ Ryzen 9 (Granite Ridge) · AM5 (LGA-1718) · TSMC N4 · x86_64
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · AVX-512 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 78 banderas detectadas por CPUID · 54 no destacadas
 
-> **Este equipo no lo expone**
-> El consumo de los núcleos no se enseña en este procesador.
-> En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
-
-Hace falta elevar permisos
-El voltaje del núcleo se lee con permisos de administrador.
-
 ## Cachés
 
 145.2 MiB de caché en total
@@ -190,6 +190,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 MSI X870E GAMING PLUS WIFI (MS-7E70)
 Sobremesa
 AMD X870E · UEFI (64 bits) · TPM 2.0
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -246,8 +247,6 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 | Sonido | Radeon High Definition Audio Controller | en el procesador |  | snd_hda_intel |
 | Sonido | Ryzen HD Audio Controller | en el procesador |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 32 GiB instalados · 30.4 GiB utilizables · 512 MiB para la gráfica integrada
@@ -270,6 +269,9 @@ Disponible 14.8 GiB · intercambio 4.0 GiB de 30.4 GiB
 - Libre: 6.7 GiB
 - Intercambio: 30.4 GiB
 - Intercambio usado: 4.0 GiB (13 %)
+
+> **Esta versión no lo conoce todavía**
+> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -319,9 +321,6 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 ### Última prueba de memoria
 
 Sin medir todavía.
-
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ## Gráficos
 
@@ -560,12 +559,6 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 4.4 TB ocupados en 3 particiones montadas
 1 × NVMe · 1 × HDD
 Ocupado 4.4 TB · Libre 5.6 TB
-Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 2 unidades)
-- Escribiendo: 0 B/s (suma de 2 unidades)
-- Espacio libre: 5.6 TB (en 3 particiones)
-- Más caliente: 39 °C (nvme0n1)
-
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
@@ -575,6 +568,12 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 > «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
+Unidad Todas las unidades
+- Leyendo: 0 B/s (suma de 2 unidades)
+- Escribiendo: 0 B/s (suma de 2 unidades)
+- Espacio libre: 5.6 TB (en 3 particiones)
+- Más caliente: 39 °C (nvme0n1)
 
 ### Unidades
 
@@ -862,6 +861,12 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Cargando drivetemp tendrías la temperatura de los discos SATA.
+> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
+> Para que se cargue siempre:
+> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
 SENSORES · 145 en 7 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 9 9950X3D
@@ -1044,12 +1049,6 @@ SENSORES · 145 en 7 dispositivos
     - Enviado · 180.0 MB
 
 spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-
-> **Falta un driver del kernel**
-> Cargando drivetemp tendrías la temperatura de los discos SATA.
-> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
-> Para que se cargue siempre:
-> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 ## Diagnóstico
 

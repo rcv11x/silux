@@ -4,6 +4,12 @@ AZW SER8
 Fedora Linux 45 (KDE Plasma Desktop Edition) · Linux 7.3.8-300.fc45.x86_64 · KDE · wayland · encendido 2 h 53 min
 silux-pc
 
+> **Faltan 4 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Salud de los discos
+> Consumo del procesador
+> Voltaje del procesador
+
 ### Procesador
 
 AMD Ryzen 7 8745HS
@@ -47,17 +53,15 @@ Mini PC
 BIOS HPT.8xxx.SER8.V035.P8C0M0C15.14.Link · 2025-06-26
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Salud de los discos
-> Consumo del procesador
-> Voltaje del procesador
-
 ## CPU
 
 AMD Ryzen 7 8745HS
 8 núcleos · 16 hilos · 1 socket
 Ryzen 7 (Hawk Point) · FP7r2, FP8 · TSMC N4 · x86_64
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 1.90 GHz (405 MHz – 4.97 GHz)
 - Uso: 3 % (carga 0.39)
 - Temperatura: 46 °C
@@ -131,10 +135,6 @@ Ryzen 7 (Hawk Point) · FP7r2, FP8 · TSMC N4 · x86_64
 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · AVX-512 · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 74 banderas detectadas por CPUID · 51 no destacadas
-Hace falta elevar permisos
-Faltan 2 datos que necesitan permisos de administrador
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -168,6 +168,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 AZW SER8
 Mini PC
 UEFI (64 bits) · TPM 2.0
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -223,8 +224,6 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | Sonido | Radeon High Definition Audio Controller | en el procesador |  | snd_hda_intel |
 | Sonido | Ryzen HD Audio Controller | en el procesador |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 32 GiB instalados · 28.1 GiB utilizables · 3 GiB para la gráfica integrada
@@ -247,6 +246,9 @@ Disponible 21.5 GiB · intercambio 0 B de 8.0 GiB
 - Libre: 11.8 GiB
 - Intercambio: 8.0 GiB
 - Intercambio usado: 0 B (0 %)
+
+> **Esta versión no lo conoce todavía**
+> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -295,10 +297,11 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 
 Sin medir todavía.
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
-
 ## Gráficos
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
 
 ### AMD Radeon 780M Graphics
 
@@ -405,25 +408,20 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 6 salidas libres: DP-1, DP-3, DP-4, DP-5, DP-6, HDMI-A-1
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ## Almacenamiento
 
 1.0 TB en 1 unidad
 82.1 GB ocupados en 4 particiones montadas
 1 × NVMe
 Ocupado 82.1 GB · Libre 829 GB · Sin montar 109 GB
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
 - Escribiendo: 0 B/s (suma de 1 unidad)
 - Espacio libre: 829 GB (en 4 particiones)
 - Más caliente: 34 °C (nvme0n1)
-
-Las horas, lo escrito y el desgaste de los discos necesitan permisos
-Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 
@@ -682,6 +680,12 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
+> sudo sensors-detect
+
 SENSORES · 58 en 6 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 8745HS
@@ -765,12 +769,6 @@ SENSORES · 58 en 6 dispositivos
     - Enviado · 28.0 MB
 
 spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-
-> **Falta un driver del kernel**
-> Falta el driver del chip Super I/O de la placa.
-> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
-> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
-> sudo sensors-detect
 
 ## Diagnóstico
 

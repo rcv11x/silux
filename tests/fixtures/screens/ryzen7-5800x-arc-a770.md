@@ -4,6 +4,12 @@ ASUS TUF GAMING X570-PLUS (WI-FI)
 Debian GNU/Linux forky/sid · Linux 7.3.4+deb14-amd64 · KDE · wayland · encendido 1 d 5 h 54 min
 silux-pc
 
+> **Faltan 4 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Salud de los discos
+> Consumo del procesador
+> Voltaje del procesador
+
 ### Procesador
 
 AMD Ryzen 7 5800X
@@ -47,17 +53,15 @@ AMD X570
 BIOS 4403 · 2022-04-27
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Salud de los discos
-> Consumo del procesador
-> Voltaje del procesador
-
 ## CPU
 
 AMD Ryzen 7 5800X
 8 núcleos · 16 hilos · 1 socket
 Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 3.98 GHz (556 MHz – 4.85 GHz)
 - Uso: 2 % (carga 0.45)
 - Temperatura: 54 °C
@@ -131,10 +135,6 @@ Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 61 banderas detectadas por CPUID · 39 no destacadas
-Hace falta elevar permisos
-Faltan 2 datos que necesitan permisos de administrador
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -168,6 +168,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 ASUS TUF GAMING X570-PLUS (WI-FI)
 Sobremesa
 AMD X570 · UEFI (64 bits) · TPM 2.0
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -213,8 +214,6 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 | Sonido | DG2 Audio Controller | en la gráfica |  | snd_hda_intel |
 | Sonido | Starship/Matisse HD Audio Controller | en la placa |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 16 GiB instalados · 15.5 GiB utilizables
@@ -237,6 +236,9 @@ Disponible 7.2 GiB · intercambio 2.2 GiB de 32.6 GiB
 - Libre: 473.3 MiB
 - Intercambio: 32.6 GiB
 - Intercambio usado: 2.2 GiB (7 %)
+
+> **Esta versión no lo conoce todavía**
+> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -285,23 +287,25 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 
 Sin medir todavía.
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
-
 ## Gráficos
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
+> Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
 
 ### Arc A770
 
 Intel · DG2 · PCIe 4.0 × 16
 i915 · Mesa 26.3.2 · 15.9 GiB · 512 EU · principal
-- Uso: —
-- Frecuencia: en reposo
-- Temperatura: 53 °C
-- Consumo: 44 W (de 190 W)
 
 > **Este equipo no lo expone**
 > El uso de esta gráfica todavía no se lee.
 > El ayudante de permisos solo abre el contador de la integrada. Leer el de una Arc pide cambiar el ayudante, y eso está propuesto aparte. Mejor sin dato que con el uso de la otra gráfica.
+
+- Uso: —
+- Frecuencia: en reposo
+- Temperatura: 53 °C
+- Consumo: 44 W (de 190 W)
 
 #### Ahora mismo
 
@@ -383,25 +387,20 @@ i915 no da más sensores.
 
 6 salidas libres: DP-1, DP-2, DP-3, HDMI-A-1, HDMI-A-2, HDMI-A-3
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
-> Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
-
 ## Almacenamiento
 
 2.5 TB en 2 unidades
 613 GB ocupados en 4 particiones montadas
 1 × SSD · 1 × HDD
 Ocupado 613 GB · Libre 1.6 TB · Reservado 158 GB · Intercambio 35.1 GB · Sin montar 136 GB
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
 - Leyendo: 4.1 kB/s (suma de 2 unidades)
 - Escribiendo: 159.7 kB/s (suma de 2 unidades)
 - Espacio libre: 1.6 TB (en 4 particiones)
 - Más caliente: 40 °C (sdb)
-
-Las horas, lo escrito y el desgaste de los discos necesitan permisos
-Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 
@@ -670,6 +669,12 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
+> sudo sensors-detect
+
 SENSORES · 52 en 8 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 5800X
@@ -747,12 +752,6 @@ SENSORES · 52 en 8 dispositivos
     - Enviado · 5.0 MB
 
 drivetemp: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-
-> **Falta un driver del kernel**
-> Falta el driver del chip Super I/O de la placa.
-> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
-> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
-> sudo sensors-detect
 
 ## Diagnóstico
 

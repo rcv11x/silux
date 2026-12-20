@@ -4,6 +4,12 @@ ASUS Zenbook 14
 Arch Linux · Linux 7.3.8-arch1-1 · KDE · wayland · encendido 34 min
 silux-pc
 
+> **Faltan 4 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Salud de los discos
+> Consumo del procesador
+> Voltaje del procesador
+
 ### Procesador
 
 AMD Ryzen AI 5 430
@@ -46,17 +52,15 @@ Portátil
 BIOS UM3406GA.305 · 2026-03-04
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Salud de los discos
-> Consumo del procesador
-> Voltaje del procesador
-
 ## CPU
 
 AMD Ryzen AI 5 430
 4 núcleos (1 Zen 5 + 3 Zen 5c) · 8 hilos · 1 socket
 Gorgon Point · FP8 · TSMC 4nm FinFET · x86_64
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 4.55 GHz (605 MHz – 4.56 GHz)
 - Uso: 2 % (carga 1.73)
 - Temperatura: 56 °C
@@ -172,10 +176,6 @@ SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX �
 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · AVX-512 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 78 banderas detectadas por CPUID · 54 no destacadas
-Hace falta elevar permisos
-Faltan 2 datos que necesitan permisos de administrador
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -212,6 +212,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 ASUS Zenbook 14
 Portátil
 UEFI (64 bits) · TPM 2.0
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -267,8 +268,6 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | Sonido | Radeon High Definition Audio Controller | en el procesador |  | snd_hda_intel |
 | Sonido | Ryzen HD Audio Controller | en el procesador |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 14.8 GiB utilizables · 512 MiB para la gráfica integrada
@@ -291,10 +290,6 @@ Disponible 10.8 GiB · intercambio 0 B de 4.0 GiB
 - Intercambio: 4.0 GiB
 - Intercambio usado: 0 B (0 %)
 
-### Última prueba de memoria
-
-Sin medir todavía.
-
 > **Este equipo no lo expone**
 > No se puede leer el chip SPD de los módulos.
 > Hay un chip SPD registrado, pero ningún driver lo ha leído.
@@ -303,7 +298,15 @@ Sin medir todavía.
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
+### Última prueba de memoria
+
+Sin medir todavía.
+
 ## Gráficos
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
 
 ### AMD Radeon 840M Graphics
 
@@ -404,25 +407,20 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 8 salidas libres: DP-1, DP-2, DP-3, DP-4, DP-5, DP-6, DP-7, HDMI-A-1
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ## Almacenamiento
 
 512 GB en 1 unidad
 12.7 GB ocupados en 3 particiones montadas
 1 × NVMe
 Ocupado 12.7 GB · Libre 464 GB · Reservado 35.1 GB
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
 - Escribiendo: 0 B/s (suma de 1 unidad)
 - Espacio libre: 464 GB (en 3 particiones)
 - Más caliente: 35 °C (nvme0n1)
-
-Las horas, lo escrito y el desgaste de los discos necesitan permisos
-Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 

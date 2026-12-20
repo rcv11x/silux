@@ -25,6 +25,7 @@ from ..widgets import (
     ChipRow,
     InfoGrid,
     Notice,
+    NoticeBlock,
     Plegable,
     ResponsiveRow,
     ScrollPage,
@@ -78,6 +79,11 @@ class SystemPage(ScrollPage):
         layout.setSpacing(m.section_gap)
 
         layout.addWidget(self._build_header())
+        # Every notice together under the header.
+        self.notices = NoticeBlock()
+        self._notices_host = self.notices.add_host()
+        layout.addWidget(self.notices)
+        self._notice_signature: tuple = ()
 
         # La memoria no está aquí: tenía su barra y su tabla entera, las
         # mismas que la página de Memoria, y era la tercera vez que salían.
@@ -162,11 +168,6 @@ class SystemPage(ScrollPage):
         self.extra_pie.setFont(ui_font(theme.METRICS.small_pt))
         self.extra_pie.hide()
         layout.addWidget(self.extra_pie)
-
-        self._notices_host = QVBoxLayout()
-        self._notices_host.setSpacing(6)
-        layout.addLayout(self._notices_host)
-        self._notice_signature: tuple = ()
 
         layout.addStretch(1)
         self._badge_signature: tuple = ()
@@ -307,6 +308,7 @@ class SystemPage(ScrollPage):
             self._notices_host.addWidget(
                 Notice(render.note_title(note),
                        note.message, note.hint, tone=tone_for(note.need)))
+        self.notices.settle()
 
     def _apply_security(self, system: System) -> None:
         todas = system.vulnerabilities

@@ -4,6 +4,14 @@ Gigabyte Z890 GAMING X WIFI7
 openSUSE Tumbleweed · Linux 7.3.5-2-default · KDE · wayland · encendido 3 h 26 min
 silux-pc
 
+> **Faltan 6 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Uso de la gráfica
+> Salud de los discos
+> Consumo del procesador
+> Tráfico de la memoria
+> Voltaje del procesador
+
 ### Procesador
 
 Intel Core Ultra 5 245K
@@ -48,19 +56,15 @@ Sobremesa
 BIOS F21 · 2026-06-11
 UEFI (64 bits)
 
-> **Faltan 6 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Uso de la gráfica
-> Salud de los discos
-> Consumo del procesador
-> Tráfico de la memoria
-> Voltaje del procesador
-
 ## CPU
 
 Intel Core Ultra 5 245K
 14 núcleos (6 P + 8 E) · 14 hilos · 1 socket
 Core Ultra 5 (Arrow Lake-S) · LGA 1851 · TSMC N3B · x86_64
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 1.91 GHz (800 MHz – 5.20 GHz)
 - Uso: 4 % (carga 0.65)
 - Temperatura: 38 °C (núcleos 36 °C)
@@ -188,10 +192,6 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 
 MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · VT-x
 67 banderas detectadas por CPUID · 46 no destacadas
-Hace falta elevar permisos
-Faltan 2 datos que necesitan permisos de administrador
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -228,6 +228,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 Gigabyte Z890 GAMING X WIFI7
 Sobremesa
 UEFI (64 bits)
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -276,8 +277,6 @@ La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 | USB | VL805/806 xHCI USB 3.0 Controller | en la placa |  | xhci_hcd |
 | Sonido | Navi 31 HDMI/DP Audio | en la gráfica |  | snd_hda_intel |
 | Sonido | 800 Series Chipset Family Audio Context Engine (ACE) | en la placa |  | snd_hda_intel |
-
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ## Memoria
 
@@ -340,6 +339,10 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 Sin medir todavía.
 
 ## Gráficos
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
 
 ### HELLHOUND RX 7900 GRE
 
@@ -470,11 +473,6 @@ La Mesa de este sistema viene sin los códecs con patentes (H.264, HEVC y VC-1):
 
 Arrow Lake-S · en el procesador
 i915 · Mesa 26.2.8 · 64 EU · integrada
-- Uso: (necesita permisos)
-- Frecuencia: en reposo
-- Temperatura del paquete: 38 °C (la de la CPU)
-- Consumo: (necesita permisos)
-
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -482,6 +480,11 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 > **Este equipo no lo expone**
 > Sin sensor de temperatura propio: se muestra la del procesador.
 > Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
+
+- Uso: (necesita permisos)
+- Frecuencia: en reposo
+- Temperatura del paquete: 38 °C (la de la CPU)
+- Consumo: (necesita permisos)
 
 #### Ahora mismo
 
@@ -569,22 +572,12 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 Ningún monitor conectado.
 5 salidas libres: DP-1, DP-2, DP-3, HDMI-A-1, HDMI-A-2
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ## Almacenamiento
 
 4.5 TB en 3 unidades
 2.3 TB ocupados en 5 particiones montadas
 1 × NVMe · 1 × SSD · 1 × HDD
 Ocupado 2.3 TB · Libre 1.9 TB · Reservado 292 GB · Intercambio 8.7 GB
-Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 3 unidades)
-- Escribiendo: 0 B/s (suma de 3 unidades)
-- Espacio libre: 1.9 TB (en 5 particiones)
-- Más caliente: 40 °C (nvme0n1)
-
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
@@ -594,6 +587,12 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 > «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
+Unidad Todas las unidades
+- Leyendo: 0 B/s (suma de 3 unidades)
+- Escribiendo: 0 B/s (suma de 3 unidades)
+- Espacio libre: 1.9 TB (en 5 particiones)
+- Más caliente: 40 °C (nvme0n1)
 
 ### Unidades
 
@@ -889,6 +888,18 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
+> sudo sensors-detect
+
+> **Falta un driver del kernel**
+> Cargando drivetemp tendrías la temperatura de los discos SATA.
+> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
+> Para que se cargue siempre:
+> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
 SENSORES · 87 en 7 dispositivos
 *Sensor · Actual*
 - Intel Core Ultra 5 245K
@@ -1007,18 +1018,6 @@ SENSORES · 87 en 7 dispositivos
 Intel Graphics: no tiene sensor de temperatura propio.
 Gigabyte, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 ACPI: 16.8 °C, 27.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
-
-> **Falta un driver del kernel**
-> Falta el driver del chip Super I/O de la placa.
-> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
-> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
-> sudo sensors-detect
-
-> **Falta un driver del kernel**
-> Cargando drivetemp tendrías la temperatura de los discos SATA.
-> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
-> Para que se cargue siempre:
-> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 ## Diagnóstico
 

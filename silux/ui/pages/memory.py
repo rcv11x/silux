@@ -45,6 +45,7 @@ from ..widgets import (
     InfoGrid,
     ModuleNotices,
     Notice,
+    NoticeBlock,
     Plegable,
     ResponsiveRow,
     ScrollPage,
@@ -127,10 +128,24 @@ class MemoryPage(ScrollPage):
         layout.setSpacing(m.section_gap)
 
         # El orden de la página es el de lo que se viene a mirar: cuánta hay
-        # y cómo está ocupada, los módulos, sus temporizaciones, lo que se
-        # puede medir, y al final lo que falta y por qué. What permissions
-        # would bring is said in the header's line, with its button.
+        # y cómo está ocupada, los módulos, sus temporizaciones y lo que se
+        # puede medir. What permissions would bring is said in the header's
+        # line, with its button; the notices, all under it.
         layout.addWidget(self._build_header())
+
+        # Every notice together under the header: a module to load first, then
+        # why the SPD can't be read, then the rest (filled in `apply`).
+        self.notices = NoticeBlock()
+        self.module_notices = ModuleNotices(frozenset({"spd5118", "ee1004", "at24"}))
+        self.notices.add_widget(self.module_notices)
+        self.spd_reason = QWidget()
+        self._spd_reason_host = QVBoxLayout(self.spd_reason)
+        self._spd_reason_host.setContentsMargins(0, 0, 0, 0)
+        self._spd_reason_shown = None
+        self.spd_reason.hide()
+        self.notices.add_widget(self.spd_reason)
+        self._notices_host = self.notices.add_host()
+        layout.addWidget(self.notices)
 
         self._slots_host = ResponsiveRow(min_item_width=290)
         layout.addWidget(self._slots_host)
@@ -141,14 +156,6 @@ class MemoryPage(ScrollPage):
         self.spd_missing.setFont(ui_font(theme.METRICS.small_pt))
         self.spd_missing.hide()
         layout.addWidget(self.spd_missing)
-        # Why the SPD can't be read, under the modules: a notice of its own,
-        # not the first paragraph of their foot.
-        self.spd_reason = QWidget()
-        self._spd_reason_host = QVBoxLayout(self.spd_reason)
-        self._spd_reason_host.setContentsMargins(0, 0, 0, 0)
-        self._spd_reason_shown = None
-        self.spd_reason.hide()
-        layout.addWidget(self.spd_reason)
 
         self.timings_card = Card(_("memory.card.timings"))
         self.timings = Table([_(h) for h in TIMING_HEADERS],
@@ -165,12 +172,6 @@ class MemoryPage(ScrollPage):
 
         layout.addWidget(self._build_bandwidth())
         layout.addWidget(self._build_traffic())
-
-        self._notices_host = QVBoxLayout()
-        self._notices_host.setSpacing(6)
-        layout.addLayout(self._notices_host)
-        self.module_notices = ModuleNotices(frozenset({"spd5118", "ee1004", "at24"}))
-        layout.addWidget(self.module_notices)
 
         layout.addStretch(1)
 
@@ -422,6 +423,7 @@ class MemoryPage(ScrollPage):
         self._apply_timings(display)
         self._apply_traffic(snapshot)
         self._apply_notices(snapshot)
+        self.notices.settle()
 
     def _apply_traffic(self, snapshot: Snapshot) -> None:
         """El tráfico de ahora mismo, o la tarjeta escondida si no lo hay.

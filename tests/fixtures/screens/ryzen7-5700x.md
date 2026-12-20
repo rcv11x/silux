@@ -4,6 +4,11 @@ ASRock B550M-HDV
 Fedora Linux 45 (Workstation Edition) · Linux 7.3.6-300.fc45.x86_64 · GNOME · wayland · encendido 4 h 11 min
 silux-pc
 
+> **Faltan 3 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Salud de los discos
+> Voltaje del procesador
+
 ### Procesador
 
 AMD Ryzen 7 5700X
@@ -46,16 +51,18 @@ AMD B550
 BIOS P3.90 · 2025-10-01
 UEFI (64 bits) · TPM 2.0 · Arranque seguro
 
-> **Faltan 3 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Salud de los discos
-> Voltaje del procesador
-
 ## CPU
 
 AMD Ryzen 7 5700X
 8 núcleos · 16 hilos · 1 socket
 Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
+Hace falta elevar permisos
+El voltaje del núcleo se lee con permisos de administrador.
+
+> **Este equipo no lo expone**
+> El consumo de los núcleos no se enseña en este procesador.
+> En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
+
 - Frecuencia: 3.35 GHz (562 MHz – 4.67 GHz)
 - Uso: 3 % (carga 0.98)
 - Temperatura: 49 °C
@@ -130,13 +137,6 @@ Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 59 banderas detectadas por CPUID · 37 no destacadas
 
-> **Este equipo no lo expone**
-> El consumo de los núcleos no se enseña en este procesador.
-> En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
-
-Hace falta elevar permisos
-El voltaje del núcleo se lee con permisos de administrador.
-
 ## Cachés
 
 36.5 MiB de caché en total
@@ -169,6 +169,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 ASRock B550M-HDV
 Sobremesa
 AMD B550 · UEFI (64 bits) · TPM 2.0 · Arranque seguro
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -212,8 +213,6 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 | Sonido | Navi 31 HDMI/DP Audio | en la gráfica |  | snd_hda_intel |
 | Sonido | Starship/Matisse HD Audio Controller | en la placa |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 32 GiB instalados · 31.3 GiB utilizables
@@ -236,6 +235,9 @@ Disponible 25.0 GiB · intercambio 37.7 MiB de 8.0 GiB
 - Libre: 11.4 GiB
 - Intercambio: 8.0 GiB
 - Intercambio usado: 37.7 MiB (0 %)
+
+> **Esta versión no lo conoce todavía**
+> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -283,9 +285,6 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 ### Última prueba de memoria
 
 Sin medir todavía.
-
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ## Gráficos
 
@@ -422,12 +421,6 @@ La Mesa de Fedora viene sin los códecs con patentes (H.264, HEVC y VC-1): la ta
 673 GB ocupados en 4 particiones montadas
 2 × SSD
 Ocupado 673 GB · Libre 254 GB · Reservado 33.6 GB
-Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 2 unidades)
-- Escribiendo: 483.3 kB/s (suma de 2 unidades)
-- Espacio libre: 254 GB (en 4 particiones)
-- Más caliente: — (ningún disco publica su temperatura)
-
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
@@ -437,6 +430,12 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 > «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
+Unidad Todas las unidades
+- Leyendo: 0 B/s (suma de 2 unidades)
+- Escribiendo: 483.3 kB/s (suma de 2 unidades)
+- Espacio libre: 254 GB (en 4 particiones)
+- Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -695,6 +694,18 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
+> sudo sensors-detect
+
+> **Falta un driver del kernel**
+> Cargando drivetemp tendrías la temperatura de los discos SATA.
+> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
+> Para que se cargue siempre:
+> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
 SENSORES · 64 en 4 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 5700X
@@ -778,18 +789,6 @@ SENSORES · 64 en 4 dispositivos
     - Subida · 13.8 kB/s
     - Recibido · 30145.0 MB
     - Enviado · 1555.0 MB
-
-> **Falta un driver del kernel**
-> Falta el driver del chip Super I/O de la placa.
-> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
-> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
-> sudo sensors-detect
-
-> **Falta un driver del kernel**
-> Cargando drivetemp tendrías la temperatura de los discos SATA.
-> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
-> Para que se cargue siempre:
-> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 ## Diagnóstico
 

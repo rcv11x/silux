@@ -4,6 +4,13 @@ Gigabyte X570 AORUS ELITE
 Arch Linux · Linux 7.3.6-arch1-2 · KDE · wayland · encendido 4 d 23 h 12 min
 silux-pc
 
+> **Faltan 5 datos que necesitan permisos de administrador**
+> Reloj base del procesador
+> Detalle de los módulos de memoria
+> Salud de los discos
+> Consumo del procesador
+> Voltaje del procesador
+
 ### Procesador
 
 AMD Ryzen 9 3900X
@@ -47,18 +54,24 @@ AMD X570
 BIOS F39 · 2024-03-22
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 5 datos que necesitan permisos de administrador**
-> Reloj base del procesador
-> Detalle de los módulos de memoria
-> Salud de los discos
-> Consumo del procesador
-> Voltaje del procesador
-
 ## CPU
 
 AMD Ryzen 9 3900X
 12 núcleos · 24 hilos · 1 socket
 Ryzen 9 (Matisse) · AM4 (PGA-1331) · TSMC N7FF · x86_64
+Hace falta elevar permisos
+Faltan 3 datos que necesitan permisos de administrador
+El reloj base lo dice el propio procesador, y leerlo pide permisos.
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
+
+> **Este equipo no lo expone**
+> Este equipo no publica su reloj de referencia (BCLK).
+
+> **Este equipo no lo expone**
+> Este procesador no tiene driver de frecuencia (cpufreq).
+> Pasa cuando el firmware no le da al sistema los estados de frecuencia —en algunas placas, con Cool'n'Quiet o SpeedStep desactivados en la BIOS— o cuando su driver no ha cargado; desde aquí no se distingue cuál de las dos. Sin él, el sistema no cambia la frecuencia del procesador.
+
 - Frecuencia: 4.22 GHz
 - Uso: 18 % (carga 4.27)
 - Temperatura: 61 °C
@@ -133,18 +146,6 @@ Sin driver de frecuencia no hay gobernador, preferencia de energía, ni mínima 
 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · FMA3 · AES-NI · SHA · CLMUL · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 55 banderas detectadas por CPUID · 34 no destacadas
-Hace falta elevar permisos
-Faltan 3 datos que necesitan permisos de administrador
-El reloj base lo dice el propio procesador, y leerlo pide permisos.
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
-
-> **Este equipo no lo expone**
-> Este equipo no publica su reloj de referencia (BCLK).
-
-> **Este equipo no lo expone**
-> Este procesador no tiene driver de frecuencia (cpufreq).
-> Pasa cuando el firmware no le da al sistema los estados de frecuencia —en algunas placas, con Cool'n'Quiet o SpeedStep desactivados en la BIOS— o cuando su driver no ha cargado; desde aquí no se distingue cuál de las dos. Sin él, el sistema no cambia la frecuencia del procesador.
 
 ## Cachés
 
@@ -178,6 +179,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 Gigabyte X570 AORUS ELITE
 Sobremesa
 AMD X570 · UEFI (64 bits) · TPM 2.0
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -228,8 +230,6 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 | Sonido | Navi 21/23 HDMI/DP Audio Controller | en la gráfica |  | snd_hda_intel |
 | Sonido | Starship/Matisse HD Audio Controller | en la placa |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 62.7 GiB utilizables
@@ -252,10 +252,6 @@ Disponible 17.8 GiB · intercambio 6.3 GiB de 32.0 GiB
 - Intercambio: 32.0 GiB
 - Intercambio usado: 6.3 GiB (20 %)
 
-### Última prueba de memoria
-
-Sin medir todavía.
-
 > **Este equipo no lo expone**
 > No se puede leer el chip SPD de los módulos.
 > El driver i2c_piix4 está cargado, pero no se ha quedado con el bus de los chips SPD.
@@ -264,20 +260,25 @@ Sin medir todavía.
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
+### Última prueba de memoria
+
+Sin medir todavía.
+
 ## Gráficos
 
 ### AMD Radeon RX 6900 XT
 
 ASRock · Navi 21 · PCIe 4.0 × 16
 amdgpu · Mesa 26.3.1 · 16.0 GiB · 80 CU · principal
-- Uso: 9 % (vídeo 0.0 %)
-- Frecuencia: 121 MHz (memoria 2000 MHz)
-- Temperatura: 52 °C (punto caliente 58.0 °C)
-- Consumo: 48 W (de 281 W)
 
 > **Esta versión no lo conoce todavía**
 > No se sabe todavía de qué es el voltaje de memoria que da amdgpu.
 > En esta generación de tarjetas no se sabe a qué parte de la memoria corresponde. Hasta saberlo, no se enseña.
+
+- Uso: 9 % (vídeo 0.0 %)
+- Frecuencia: 121 MHz (memoria 2000 MHz)
+- Temperatura: 52 °C (punto caliente 58.0 °C)
+- Consumo: 48 W (de 281 W)
 
 #### Ahora mismo
 
@@ -401,15 +402,14 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 49.6 GB ocupados en 3 particiones montadas
 2 × NVMe · 1 × HDD · 1 × sin tipo conocido
 Ocupado 49.6 GB · Libre 886 GB · Reservado 66.9 GB · En un pool ZFS 2.0 TB
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 4 unidades)
 - Escribiendo: 0 B/s (suma de 4 unidades)
 - Espacio libre: 886 GB (en 3 particiones)
 - Más caliente: 38 °C (nvme0n1)
-
-Las horas, lo escrito y el desgaste de los discos necesitan permisos
-Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 

@@ -4,6 +4,11 @@ Dell Latitude E6400
 Debian GNU/Linux 13 (trixie) · Linux 5.10.240-antix.1-amd64-smp · icewm · x11 · encendido 3 min
 silux-pc
 
+> **Faltan 3 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Encapsulado del procesador
+> Salud de los discos
+
 ### Procesador
 
 Intel Core2 Duo P8400
@@ -46,16 +51,26 @@ Portátil
 BIOS A34 · 2013-06-04
 BIOS heredada
 
-> **Faltan 3 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Encapsulado del procesador
-> Salud de los discos
-
 ## CPU
 
 Intel Core2 Duo P8400
 2 núcleos · 2 hilos · 1 socket
 Core 2 Duo (Penryn-3M) · 45 nm · x86_64
+Hace falta elevar permisos
+Esta versión de Silux no tiene el encapsulado de «Core 2 Duo (Penryn-3M)».
+Con permisos se lee de la tabla del firmware (SMBIOS), que suele decirlo.
+
+> **Este equipo no lo expone**
+> Este equipo no publica su reloj de referencia (BCLK).
+
+> **Este equipo no lo expone**
+> Esta CPU no expone contadores de energía RAPL.
+> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+
+> **Este equipo no lo expone**
+> Este procesador no publica el voltaje del núcleo.
+> Los Intel anteriores a la segunda generación de Core no lo publican.
+
 - Frecuencia: 0.61 GHz (800 MHz – 2.27 GHz)
 - Uso: —
 - Temperatura: 34 °C
@@ -111,21 +126,6 @@ Este procesador no tiene turbo: su frecuencia más alta es la base. acpi-cpufreq
 MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · VT-x
 26 banderas detectadas por CPUID · 19 no destacadas
 
-> **Este equipo no lo expone**
-> Este equipo no publica su reloj de referencia (BCLK).
-
-Hace falta elevar permisos
-Esta versión de Silux no tiene el encapsulado de «Core 2 Duo (Penryn-3M)».
-Con permisos se lee de la tabla del firmware (SMBIOS), que suele decirlo.
-
-> **Este equipo no lo expone**
-> Esta CPU no expone contadores de energía RAPL.
-> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
-
-> **Este equipo no lo expone**
-> Este procesador no publica el voltaje del núcleo.
-> Los Intel anteriores a la segunda generación de Core no lo publican.
-
 ## Cachés
 
 3.1 MiB de caché en total
@@ -157,6 +157,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 Dell Latitude E6400
 Portátil
 BIOS heredada
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -214,8 +215,6 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | USB | 82801I (ICH9 Family) USB2 EHCI Controller #1 | en la placa |  | ehci-pci |
 | Sonido | 82801I (ICH9 Family) HD Audio Controller | en la placa |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 3.8 GiB utilizables
@@ -240,10 +239,6 @@ Disponible 3.1 GiB · intercambio 0 B de 5.7 GiB
 
 En este equipo la memoria la controla el chipset de la placa, no el procesador: hasta qué velocidad llega lo decide la placa.
 
-### Última prueba de memoria
-
-Sin medir todavía.
-
 > **Este equipo no lo expone**
 > No se puede leer el chip SPD de los módulos.
 > El kernel no ha registrado ningún chip SPD en el bus de la memoria.
@@ -253,17 +248,26 @@ Sin medir todavía.
 > Este equipo no publica cuánto tráfico mueve el controlador de memoria.
 > En este equipo el controlador de memoria está en el chipset, no en el procesador, y el kernel no tiene ese contador para él.
 
+### Última prueba de memoria
+
+Sin medir todavía.
+
 ## Gráficos
+
+> **Falta un paquete del sistema**
+> Falta pnp.ids: cada monitor sale con el código de su fabricante.
+> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
 ### Quadro NVS 160M
 
 Dell · G98M · PCIe 1.0 × 16
 nouveau · Mesa 25.0.7 · principal
-- Temperatura: 49 °C
 
 > **Con nouveau, el driver libre**
 > nouveau no da las frecuencias, el consumo ni el uso de la tarjeta.
 > Para jugar y ver todos los datos, el driver propietario de NVIDIA, si tu tarjeta aún lo admite: de él salen los relojes, los vatios y los recortes. Con nouveau quedan la temperatura y el enlace PCIe.
+
+- Temperatura: 49 °C
 
 #### Ahora mismo
 
@@ -314,22 +318,12 @@ nouveau no da más sensores.
 
 3 salidas libres: DP-1, DP-2, VGA-1
 
-> **Falta un paquete del sistema**
-> Falta pnp.ids: cada monitor sale con el código de su fabricante.
-> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
-
 ## Almacenamiento
 
 740 GB en 2 unidades
 136 GB ocupados en 2 particiones montadas
 1 × SSD · 1 × HDD
 Ocupado 136 GB · Libre 530 GB · Reservado 49.4 GB · Sin montar 24.0 GB
-Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 2 unidades)
-- Escribiendo: 0 B/s (suma de 2 unidades)
-- Espacio libre: 530 GB (en 2 particiones)
-- Más caliente: — (ningún disco publica su temperatura)
-
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
@@ -339,6 +333,12 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 > «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
+Unidad Todas las unidades
+- Leyendo: 0 B/s (suma de 2 unidades)
+- Escribiendo: 0 B/s (suma de 2 unidades)
+- Espacio libre: 530 GB (en 2 particiones)
+- Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -507,6 +507,10 @@ Debian GNU/Linux 13 (trixie)
 silux-pc · encendido 3 min
 Linux 5.10.240-antix.1-amd64-smp · icewm · x11
 
+> **Kernel anterior a 5.15**
+> Tu kernel (5.10) es anterior a Linux 5.15, el mínimo de Silux.
+> Puede faltar algún dato sin que se diga por qué.
+
 ### Sistema operativo
 
 - Distribución: Debian GNU/Linux 13 (trixie)
@@ -565,10 +569,6 @@ Esta distribución no declara variante.
 
 Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican. Falta cuánto tardan el kernel y el espacio de usuario: eso lo mide systemd, y este sistema arranca con runit.
 
-> **Kernel anterior a 5.15**
-> Tu kernel (5.10) es anterior a Linux 5.15, el mínimo de Silux.
-> Puede faltar algún dato sin que se diga por qué.
-
 ## Rendimiento
 
 Intel Core2 Duo P8400 · 2 núcleos / 2 hilos
@@ -591,6 +591,12 @@ Aún no has hecho ninguna prueba.
 ## Sensores
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
+
+> **Falta un driver del kernel**
+> Cargando drivetemp tendrías la temperatura de los discos SATA.
+> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
+> Para que se cargue siempre:
+> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 SENSORES · 19 en 5 dispositivos
 *Sensor · Actual*
@@ -627,12 +633,6 @@ SENSORES · 19 en 5 dispositivos
     - Subida · 0.0 kB/s
     - Recibido · 0.0 MB
     - Enviado · 0.0 MB
-
-> **Falta un driver del kernel**
-> Cargando drivetemp tendrías la temperatura de los discos SATA.
-> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
-> Para que se cargue siempre:
-> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 ## Diagnóstico
 

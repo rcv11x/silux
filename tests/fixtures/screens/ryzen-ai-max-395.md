@@ -4,6 +4,11 @@ Framework Desktop
 Ubuntu 25.10 · Linux 6.18.18-061818-generic · GNOME · wayland · encendido 18 h 27 min
 silux-pc
 
+> **Faltan 3 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Salud de los discos
+> Voltaje del procesador
+
 ### Procesador
 
 AMD RYZEN AI MAX+ 395
@@ -47,16 +52,18 @@ Mini PC
 BIOS 03.03 · 2025-09-16
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 3 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Salud de los discos
-> Voltaje del procesador
-
 ## CPU
 
 AMD RYZEN AI MAX+ 395
 16 núcleos · 32 hilos · 1 socket
 Ryzen AI MAX+ (Strix Halo) · FP11 · TSMC N4P · x86_64
+Hace falta elevar permisos
+El voltaje del núcleo se lee con permisos de administrador.
+
+> **Este equipo no lo expone**
+> El consumo de los núcleos no se enseña en este procesador.
+> En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
+
 - Frecuencia: 4.02 GHz (625 MHz – 5.19 GHz)
 - Uso: 2 % (carga 0.63)
 - Temperatura: 49 °C
@@ -146,13 +153,6 @@ Ryzen AI MAX+ (Strix Halo) · FP11 · TSMC N4P · x86_64
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · AVX-512 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 78 banderas detectadas por CPUID · 54 no destacadas
 
-> **Este equipo no lo expone**
-> El consumo de los núcleos no se enseña en este procesador.
-> En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
-
-Hace falta elevar permisos
-El voltaje del núcleo se lee con permisos de administrador.
-
 ## Cachés
 
 81.2 MiB de caché en total
@@ -185,6 +185,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 Framework Desktop
 Mini PC
 UEFI (64 bits) · TPM 2.0
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -244,8 +245,6 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | Sonido | Radeon High Definition Audio Controller [Rembrandt/Strix] | en el procesador |  | snd_hda_intel |
 | Sonido | Family 17h/19h/1ah HD Audio Controller | en el procesador |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 122.8 GiB utilizables · 512 MiB para la gráfica integrada
@@ -268,10 +267,6 @@ Disponible 103.8 GiB · intercambio 212 KiB de 8.0 GiB
 - Intercambio: 8.0 GiB
 - Intercambio usado: 212 KiB (0 %)
 
-### Última prueba de memoria
-
-Sin medir todavía.
-
 > **Este equipo no lo expone**
 > No se puede leer el chip SPD de los módulos.
 > Hay un chip SPD registrado, pero ningún driver lo ha leído.
@@ -280,7 +275,15 @@ Sin medir todavía.
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
+### Última prueba de memoria
+
+Sin medir todavía.
+
 ## Gráficos
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
 
 ### AMD Radeon 8060S Graphics
 
@@ -380,25 +383,20 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 8 salidas libres: DP-1, DP-2, DP-3, DP-4, DP-5, DP-6, DP-7, DP-8
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ## Almacenamiento
 
 12.0 TB en 3 unidades
 8.6 TB ocupados en 6 particiones montadas
 2 × NVMe · 1 × Memoria flash
 Ocupado 8.6 TB · Libre 2.7 TB · Reservado 725 GB
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 3 unidades)
 - Escribiendo: 0 B/s (suma de 3 unidades)
 - Espacio libre: 2.7 TB (en 6 particiones)
 - Más caliente: 47 °C (nvme1n1)
-
-Las horas, lo escrito y el desgaste de los discos necesitan permisos
-Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 

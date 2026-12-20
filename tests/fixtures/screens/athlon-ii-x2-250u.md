@@ -4,6 +4,10 @@ HP 100-5010la
 Debian GNU/Linux 13 (trixie) · Linux 6.12.118+deb13-amd64 · XFCE · x11 · encendido 1 d 1 h 36 min
 silux-pc
 
+> **Faltan 2 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Salud de los discos
+
 ### Procesador
 
 AMD Athlon II X2 250u
@@ -45,15 +49,25 @@ Sobremesa
 BIOS 6.04 · 2010-08-20
 BIOS heredada
 
-> **Faltan 2 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Salud de los discos
-
 ## CPU
 
 AMD Athlon II X2 250u
 2 núcleos · 2 hilos · 1 socket
 Athlon II X2 (Regor) · AM3 (PGA-938) · 45 nm · x86_64
+
+> **Este equipo no lo expone**
+> Esta máquina no publica su reloj base por ninguna vía.
+
+> **Este equipo no lo expone**
+> Este equipo no publica su reloj de referencia (BCLK).
+
+> **Este equipo no lo expone**
+> Esta CPU no expone contadores de energía RAPL.
+> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+
+> **Esta versión no lo conoce todavía**
+> Este AMD guarda el voltaje del núcleo en un formato que Silux aún no lee.
+
 - Frecuencia: 1.10 GHz (800 MHz – 1.60 GHz)
 - Uso: 36 % (carga 2.45)
 - Temperatura: 54 °C
@@ -105,19 +119,6 @@ Este procesador no tiene turbo: su frecuencia más alta es la base. acpi-cpufreq
 MMX · SSE · SSE2 · SSE3 · SSE4A · AMD-V
 32 banderas detectadas por CPUID · 26 no destacadas
 
-> **Este equipo no lo expone**
-> Esta máquina no publica su reloj base por ninguna vía.
-
-> **Este equipo no lo expone**
-> Este equipo no publica su reloj de referencia (BCLK).
-
-> **Este equipo no lo expone**
-> Esta CPU no expone contadores de energía RAPL.
-> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
-
-> **Esta versión no lo conoce todavía**
-> Este AMD guarda el voltaje del núcleo en un formato que Silux aún no lee.
-
 ## Cachés
 
 2.2 MiB de caché en total
@@ -149,6 +150,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 HP 100-5010la
 Sobremesa
 BIOS heredada
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -206,8 +208,6 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | USB | SB7x0/SB8x0/SB9x0 USB EHCI Controller | en la placa |  | ehci-pci |
 | Sonido | SBx00 Azalia (Intel HDA) | en la placa |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 7.5 GiB utilizables
@@ -230,10 +230,6 @@ Disponible 5.0 GiB · intercambio 0 B de 7.7 GiB
 - Intercambio: 7.7 GiB
 - Intercambio usado: 0 B (0 %)
 
-### Última prueba de memoria
-
-Sin medir todavía.
-
 > **Este equipo no lo expone**
 > No se puede leer el chip SPD de los módulos.
 > El kernel no ha registrado ningún chip SPD en el bus de la memoria.
@@ -242,7 +238,19 @@ Sin medir todavía.
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
+### Última prueba de memoria
+
+Sin medir todavía.
+
 ## Gráficos
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
+
+> **Falta un paquete del sistema**
+> Falta pnp.ids: cada monitor sale con el código de su fabricante.
+> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
 ### Mobility Radeon HD 4225/4250
 
@@ -292,26 +300,12 @@ radeon no da más datos de esta tarjeta.
 |---|---|---|---|---|---|---|
 | LVDS-1 | HP Omni/Pro | 1600 × 900 | 60 Hz | 20.0" | — | semana 11 de 2010 |
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
-> **Falta un paquete del sistema**
-> Falta pnp.ids: cada monitor sale con el código de su fabricante.
-> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
-
 ## Almacenamiento
 
 240 GB en 1 unidad
 17.3 GB ocupados en 1 partición montada
 1 × SSD
 Ocupado 17.3 GB · Libre 198 GB · Reservado 16.4 GB · Intercambio 8.3 GB
-Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 1 unidad)
-- Escribiendo: 0 B/s (suma de 1 unidad)
-- Espacio libre: 198 GB (en 1 partición)
-- Más caliente: — (ningún disco publica su temperatura)
-
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
@@ -321,6 +315,12 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 > «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
+Unidad Todas las unidades
+- Leyendo: 0 B/s (suma de 1 unidad)
+- Escribiendo: 0 B/s (suma de 1 unidad)
+- Espacio libre: 198 GB (en 1 partición)
+- Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -541,6 +541,18 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
+> sudo sensors-detect
+
+> **Falta un driver del kernel**
+> Cargando drivetemp tendrías la temperatura de los discos SATA.
+> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
+> Para que se cargue siempre:
+> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
 SENSORES · 12 en 3 dispositivos
 *Sensor · Actual*
 - AMD Athlon II X2 250u
@@ -563,18 +575,6 @@ SENSORES · 12 en 3 dispositivos
     - Subida · 0.6 kB/s
     - Recibido · 2167.0 MB
     - Enviado · 396.0 MB
-
-> **Falta un driver del kernel**
-> Falta el driver del chip Super I/O de la placa.
-> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
-> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
-> sudo sensors-detect
-
-> **Falta un driver del kernel**
-> Cargando drivetemp tendrías la temperatura de los discos SATA.
-> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
-> Para que se cargue siempre:
-> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 ## Diagnóstico
 

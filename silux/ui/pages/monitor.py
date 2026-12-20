@@ -41,6 +41,7 @@ from ..widgets import (
     ElidingLabel,
     FoldingRow,
     ModuleNotices,
+    NoticeBlock,
     ScrollPage,
 )
 
@@ -90,6 +91,13 @@ class MonitorPage(ScrollPage):
         # Las cifras del procesador y la rejilla de núcleos se fueron a la
         # página de CPU, que es donde se buscan. Aquí ocupaban media pantalla
         # y dejaban el árbol —lo propio de esta página— en una rendija.
+        # Its notices first, together, as on every page. msr gives no sensor:
+        # its notice goes with the processor.
+        self.notices = NoticeBlock()
+        self.module_notices = ModuleNotices(exclude=frozenset({"msr"}))
+        self.notices.add_widget(self.module_notices)
+        self._layout.addWidget(self.notices)
+
         sensors_card = Card()
         sensors_card.body.addWidget(self._build_sensor_header())
         self.tree = SensorTree(palette)
@@ -113,10 +121,6 @@ class MonitorPage(ScrollPage):
         self.absent.hide()
         sensors_card.body.addWidget(self.absent)
         self._layout.addWidget(sensors_card)
-
-        # msr gives no sensor: its notice goes with the processor.
-        self.module_notices = ModuleNotices(exclude=frozenset({"msr"}))
-        self._layout.addWidget(self.module_notices)
 
         self._layout.addStretch(1)
 
@@ -555,6 +559,7 @@ class MonitorPage(ScrollPage):
 
     def _apply_hints(self, snapshot: Snapshot) -> None:
         self.module_notices.apply(snapshot.driver_hints)
+        self.notices.settle()
 
     def _reset_extremes(self) -> None:
         self._tracker.reset()

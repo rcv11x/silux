@@ -4,6 +4,11 @@ Gigabyte B550 AORUS ELITE V2
 Bazzite · Linux 7.3.9-ogc1.1.fc45.x86_64 · KDE · wayland · encendido 2 h 45 min
 silux-pc
 
+> **Faltan 3 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Salud de los discos
+> Voltaje del procesador
+
 ### Procesador
 
 AMD Ryzen 7 5700X3D
@@ -46,16 +51,18 @@ AMD B550
 BIOS F13 · 2021-07-08
 UEFI (64 bits)
 
-> **Faltan 3 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Salud de los discos
-> Voltaje del procesador
-
 ## CPU
 
 AMD Ryzen 7 5700X3D
 8 núcleos · 16 hilos · 1 socket
 Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
+Hace falta elevar permisos
+El voltaje del núcleo se lee con permisos de administrador.
+
+> **Este equipo no lo expone**
+> El consumo de los núcleos no se enseña en este procesador.
+> En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
+
 - Frecuencia: 2.97 GHz (555 MHz – 3.41 GHz)
 - Uso: 4 % (carga 4.05)
 - Temperatura: 38 °C
@@ -133,13 +140,6 @@ Turbo desactivado: el silicio llegaría a 3.41 GHz
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 61 banderas detectadas por CPUID · 39 no destacadas
 
-> **Este equipo no lo expone**
-> El consumo de los núcleos no se enseña en este procesador.
-> En AMD ese contador es el de un solo núcleo, el primero, y no la suma de todos. El del paquete sí es el del procesador entero.
-
-Hace falta elevar permisos
-El voltaje del núcleo se lee con permisos de administrador.
-
 ## Cachés
 
 100.5 MiB de caché en total
@@ -172,6 +172,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 Gigabyte B550 AORUS ELITE V2
 Sobremesa
 AMD B550 · UEFI (64 bits)
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -217,8 +218,6 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 | Sonido | Navi 48 HDMI/DP Audio Controller | en la gráfica |  | snd_hda_intel |
 | Sonido | Starship/Matisse HD Audio Controller | en la placa |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 15.5 GiB utilizables
@@ -241,10 +240,6 @@ Disponible 12.2 GiB · intercambio 1.3 GiB de 7.8 GiB
 - Intercambio: 7.8 GiB
 - Intercambio usado: 1.3 GiB (16 %)
 
-### Última prueba de memoria
-
-Sin medir todavía.
-
 > **Este equipo no lo expone**
 > No se puede leer el chip SPD de los módulos.
 > El driver i2c_piix4 está cargado, pero no se ha quedado con el bus de los chips SPD.
@@ -252,6 +247,10 @@ Sin medir todavía.
 
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+
+### Última prueba de memoria
+
+Sin medir todavía.
 
 ## Gráficos
 
@@ -384,15 +383,14 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 902 GB ocupados en 3 particiones montadas
 1 × NVMe
 Ocupado 902 GB · Libre 1.1 TB
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
 - Escribiendo: 0 B/s (suma de 1 unidad)
 - Espacio libre: 1.1 TB (en 3 particiones)
 - Más caliente: 39 °C (nvme0n1)
-
-Las horas, lo escrito y el desgaste de los discos necesitan permisos
-Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 
@@ -621,6 +619,12 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
+> sudo sensors-detect
+
 SENSORES · 83 en 6 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 5700X3D
@@ -733,12 +737,6 @@ SENSORES · 83 en 6 dispositivos
 
 Gigabyte: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
-
-> **Falta un driver del kernel**
-> Falta el driver del chip Super I/O de la placa.
-> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
-> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
-> sudo sensors-detect
 
 ## Diagnóstico
 

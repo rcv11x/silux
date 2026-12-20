@@ -186,7 +186,12 @@ def page_text(pagina) -> str:
 
 
 def _visible(widget, raiz) -> bool:
-    return widget is raiz or widget.isVisibleTo(raiz)
+    if widget is raiz or widget.isVisibleTo(raiz):
+        return True
+    # Put away under «y N avisos más» (`NoticeBlock`): on screen at a click,
+    # and the report tells it all.
+    parent = widget.parentWidget()
+    return bool(widget.property("capped")) and parent is not None and _visible(parent, raiz)
 
 
 def _texto_de_etiqueta(etiqueta) -> str:

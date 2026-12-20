@@ -30,6 +30,7 @@ from ..widgets import (
     Button,
     Card,
     ChipRow,
+    NoticeBlock,
     PermissionNotice,
     ReservedLabel,
     ResponsiveRow,
@@ -239,15 +240,16 @@ class HomePage(ScrollPage):
                                   m.page_margin, m.page_margin)
         layout.setSpacing(m.section_gap)
 
-        # Escondido hasta que la ventana diga que falta algo, y debajo de las
-        # tarjetas: lo primero de esta página es el equipo. Arriba del todo
-        # eran 130 px de aviso antes del primer dato, y lo que falta ya lo
-        # señalan el candado de cada tarjeta y el enlace de la barra de estado.
+        # Hidden until the window says something is missing. In one line now,
+        # under the header with every page's notices, as on every page.
         self.permission_notice = PermissionNotice(palette,
                                                   compact=prefs.density == "compact")
         self.permission_notice.hide()
 
         layout.addWidget(self._cabecera())
+        self.notices = NoticeBlock()
+        self.notices.add_widget(self.permission_notice)
+        layout.addWidget(self.notices)
 
         arriba = ResponsiveRow(min_item_width=300)
         self.cpu = self._tarjeta(arriba, _("home.card.cpu"), "nav.cpu")
@@ -277,7 +279,6 @@ class HomePage(ScrollPage):
             card.whole_headline = True
         self.tercera = tercera
         layout.addWidget(tercera)
-        layout.addWidget(self.permission_notice)
 
         layout.addStretch(1)
         follow_charts(charts, {"home/cpu": self.cpu.grafica, "home/gpu": self.gpu.grafica,
@@ -356,6 +357,7 @@ class HomePage(ScrollPage):
         if nombres:
             self.permission_notice.set_missing(nombres, recaida, outdated, failure)
         self.permission_notice.setVisible(bool(nombres))
+        self.notices.settle()
 
     @once_per_snapshot
     def record(self, snapshot: Snapshot) -> None:

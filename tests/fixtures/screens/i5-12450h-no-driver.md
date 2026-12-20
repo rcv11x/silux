@@ -4,6 +4,14 @@ Lenovo LOQ 15IRH8
 Debian GNU/Linux 13 (trixie) · Linux 6.12.118+deb13-amd64 · LordOS · wayland · encendido 23 h 35 min
 silux-pc
 
+> **Faltan 6 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Uso de la gráfica
+> Salud de los discos
+> Consumo del procesador
+> Tráfico de la memoria
+> Voltaje del procesador
+
 ### Procesador
 
 Intel Core i5-12450H
@@ -48,19 +56,15 @@ Portátil
 BIOS LZCN44WW · 2025-12-17
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 6 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Uso de la gráfica
-> Salud de los discos
-> Consumo del procesador
-> Tráfico de la memoria
-> Voltaje del procesador
-
 ## CPU
 
 Intel Core i5-12450H
 8 núcleos (4 P + 4 E) · 12 hilos · 1 socket
 Core i5 (Alder Lake-H) · BGA (soldado) · Intel 7 · x86_64
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 0.72 GHz (400 MHz – 4.40 GHz)
 - Uso: 3 % (carga 0.83)
 - Temperatura: 47 °C (núcleos 44 °C)
@@ -186,10 +190,6 @@ HT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · 
 
 MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · VT-x
 66 banderas detectadas por CPUID · 45 no destacadas
-Hace falta elevar permisos
-Faltan 2 datos que necesitan permisos de administrador
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -226,6 +226,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 Lenovo LOQ 15IRH8
 Portátil
 UEFI (64 bits) · TPM 2.0
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -280,8 +281,6 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | Sonido | Alder Lake PCH-P High Definition Audio Controller | en la placa |  | snd_hda_intel |
 | Sonido | AD107 High Definition Audio Controller | en la gráfica |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 15.4 GiB utilizables
@@ -332,15 +331,18 @@ Sin medir todavía.
 
 ## Gráficos
 
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
+> Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
+
+> **Falta un paquete del sistema**
+> Falta pnp.ids: cada monitor sale con el código de su fabricante.
+> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
+
 ### UHD Graphics
 
 Alder Lake-P GT1 · en el procesador
 i915 · Mesa 25.0.7 · 48 EU · integrada · principal
-- Uso: (necesita permisos)
-- Frecuencia: en reposo
-- Temperatura del paquete: 47 °C (la de la CPU)
-- Consumo: (necesita permisos)
-
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -348,6 +350,11 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 > **Este equipo no lo expone**
 > Sin sensor de temperatura propio: se muestra la del procesador.
 > Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
+
+- Uso: (necesita permisos)
+- Frecuencia: en reposo
+- Temperatura del paquete: 47 °C (la de la CPU)
+- Consumo: (necesita permisos)
 
 #### Ahora mismo
 
@@ -428,14 +435,15 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 ### GeForce RTX 4050 Max-Q / Mobile
 
 Lenovo · AD107M · PCIe 4.0 × 8
-- Uso: —
-- Frecuencia: —
-- Temperatura: —
-- Consumo: —
 
 > **Falta un driver**
 > No hay ningún driver cargado para GeForce RTX 4050 Max-Q / Mobile.
 > Está en el bus PCI, pero nadie le habla. Sin driver no hay relojes, ni temperatura, ni consumo, ni memoria. Pasa con el driver sin instalar, con el del kernel desactivado o con una tarjeta más nueva que el kernel.
+
+- Uso: —
+- Frecuencia: —
+- Temperatura: —
+- Consumo: —
 
 #### Tarjeta
 
@@ -467,29 +475,20 @@ Ni Vulkan ni OpenGL la usan en este equipo.
 
 Sin driver, el kernel no lista sus salidas.
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
-> Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
-
-> **Falta un paquete del sistema**
-> Falta pnp.ids: cada monitor sale con el código de su fabricante.
-> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
-
 ## Almacenamiento
 
 512 GB en 1 unidad
 25.4 GB ocupados en 2 particiones montadas
 1 × NVMe
 Ocupado 25.4 GB · Libre 452 GB · Reservado 34.8 GB
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
 - Escribiendo: 0 B/s (suma de 1 unidad)
 - Espacio libre: 452 GB (en 2 particiones)
 - Más caliente: 39 °C (nvme0n1)
-
-Las horas, lo escrito y el desgaste de los discos necesitan permisos
-Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 

@@ -4,6 +4,14 @@ Dell Pro Max Desktops
 Ubuntu 26.04.1 LTS · Linux 7.0.0-48-generic · KDE · wayland · encendido 4 d 0 h 52 min
 silux-pc
 
+> **Faltan 6 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Uso de la gráfica
+> Salud de los discos
+> Consumo del procesador
+> Tráfico de la memoria
+> Voltaje del procesador
+
 ### Procesador
 
 Intel Core Ultra 9 285K
@@ -48,19 +56,15 @@ Sobremesa
 BIOS 1.21.0 · 2026-11-10
 UEFI (64 bits) · TPM 2.0 · Arranque seguro
 
-> **Faltan 6 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Uso de la gráfica
-> Salud de los discos
-> Consumo del procesador
-> Tráfico de la memoria
-> Voltaje del procesador
-
 ## CPU
 
 Intel Core Ultra 9 285K
 24 núcleos (8 P + 16 E) · 24 hilos · 1 socket
 Core Ultra 9 (Arrow Lake-S) · LGA 1851 · TSMC N3B · x86_64
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 3.06 GHz (800 MHz – 5.70 GHz)
 - Uso: 8 % (carga 2.02)
 - Temperatura: 45 °C (núcleos 39 °C)
@@ -202,10 +206,6 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 
 MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VNNI · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · VT-x
 67 banderas detectadas por CPUID · 46 no destacadas
-Hace falta elevar permisos
-Faltan 2 datos que necesitan permisos de administrador
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -242,6 +242,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 Dell Pro Max Desktops
 Sobremesa
 UEFI (64 bits) · TPM 2.0 · Arranque seguro
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -296,8 +297,6 @@ La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 | Sonido | GB203 High Definition Audio Controller | en la gráfica |  | snd_hda_intel |
 | Sonido | 800 Series ACE (Audio Context Engine) | en la placa |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 62.2 GiB utilizables
@@ -320,16 +319,20 @@ Disponible 41.5 GiB · intercambio 0 B de 48.8 GiB
 - Intercambio: 48.8 GiB
 - Intercambio usado: 0 B (0 %)
 
-### Última prueba de memoria
-
-Sin medir todavía.
-
 > **Este equipo no lo expone**
 > No se puede leer el chip SPD de los módulos.
 > El kernel no ha registrado ningún chip SPD en el bus de la memoria.
 > Sin un chip registrado no hay driver que cargar: cargar ee1004 o spd5118 no cambiaría nada.
 
+### Última prueba de memoria
+
+Sin medir todavía.
+
 ## Gráficos
+
+> **Bibliotecas gráficas que no contestaron**
+> OpenGL, Vulkan y OpenCL no contestaron a la consulta.
+> Cómo acabó la consulta va en el informe, para poder arreglarlo.
 
 ### GeForce RTX 5080
 
@@ -412,11 +415,6 @@ Las bibliotecas gráficas no contestaron.
 
 Arrow Lake-S · en el procesador
 i915 · 64 EU · integrada
-- Uso: (necesita permisos)
-- Frecuencia: en reposo
-- Temperatura del paquete: 45 °C (la de la CPU)
-- Consumo: (necesita permisos)
-
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -424,6 +422,11 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 > **Este equipo no lo expone**
 > Sin sensor de temperatura propio: se muestra la del procesador.
 > Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
+
+- Uso: (necesita permisos)
+- Frecuencia: en reposo
+- Temperatura del paquete: 45 °C (la de la CPU)
+- Consumo: (necesita permisos)
 
 #### Ahora mismo
 
@@ -490,25 +493,20 @@ Las bibliotecas gráficas no contestaron.
 Ningún monitor conectado.
 6 salidas libres: DP-1, DP-2, DP-3, DP-4, HDMI-A-1, HDMI-A-2
 
-> **Bibliotecas gráficas que no contestaron**
-> OpenGL, Vulkan y OpenCL no contestaron a la consulta.
-> Cómo acabó la consulta va en el informe, para poder arreglarlo.
-
 ## Almacenamiento
 
 1.0 TB en 1 unidad
 96.4 GB ocupados en 2 particiones montadas
 1 × NVMe
 Ocupado 96.4 GB · Libre 809 GB · Reservado 65.6 GB · Intercambio 52.4 GB
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
 - Escribiendo: 0 B/s (suma de 1 unidad)
 - Espacio libre: 809 GB (en 2 particiones)
 - Más caliente: 27 °C (nvme0n1)
-
-Las horas, lo escrito y el desgaste de los discos necesitan permisos
-Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 

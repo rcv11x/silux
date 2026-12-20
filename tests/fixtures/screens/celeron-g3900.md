@@ -4,6 +4,14 @@ ASUS H110M-D
 Linux Mint 22.3 · Linux 6.8.0-111-generic · Cinnamon · x11 · encendido 15 min
 silux-pc
 
+> **Faltan 6 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Uso de la gráfica
+> Salud de los discos
+> Consumo del procesador
+> Tráfico de la memoria
+> Voltaje del procesador
+
 ### Procesador
 
 Intel Celeron G3900
@@ -46,19 +54,15 @@ Intel H110
 BIOS 4211 · 2019-05-29
 UEFI (64 bits)
 
-> **Faltan 6 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Uso de la gráfica
-> Salud de los discos
-> Consumo del procesador
-> Tráfico de la memoria
-> Voltaje del procesador
-
 ## CPU
 
 Intel Celeron G3900
 2 núcleos · 2 hilos · 1 socket
 Celeron (Skylake) · LGA 1151 · 14 nm · x86_64
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 2.80 GHz (800 MHz – 2.80 GHz)
 - Uso: —
 - Temperatura: 42 °C (núcleos 40 °C)
@@ -122,10 +126,6 @@ Este procesador no tiene turbo: su frecuencia más alta es la base.
 
 MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AES-NI · CLMUL · RDRAND · RDSEED · VT-x
 44 banderas detectadas por CPUID · 32 no destacadas
-Hace falta elevar permisos
-Faltan 2 datos que necesitan permisos de administrador
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -159,6 +159,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 ASUS H110M-D
 Sobremesa
 Intel H110 · UEFI (64 bits)
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -198,8 +199,6 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 | SATA | Q170/Q150/B150/H170/H110/Z170/CM236 Chipset SATA Controller [AHCI Mode] | en la placa |  | ahci |
 | USB | 100 Series/C230 Series Chipset Family USB 3.0 xHCI Controller | en la placa |  | xhci_hcd |
 | Sonido | 100 Series/C230 Series Chipset Family HD Audio Controller | en la placa |  | snd_hda_intel |
-
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ## Memoria
 
@@ -259,11 +258,6 @@ Sin medir todavía.
 
 en el procesador
 i915 · Mesa 25.2.8 · 12 EU · integrada · principal
-- Uso: (necesita permisos)
-- Frecuencia: 350 MHz (en reposo el 0.0 % del tiempo)
-- Temperatura del paquete: 42 °C (la de la CPU)
-- Consumo: (necesita permisos)
-
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -271,6 +265,11 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 > **Este equipo no lo expone**
 > Sin sensor de temperatura propio: se muestra la del procesador.
 > Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
+
+- Uso: (necesita permisos)
+- Frecuencia: 350 MHz (en reposo el 0.0 % del tiempo)
+- Temperatura del paquete: 42 °C (la de la CPU)
+- Consumo: (necesita permisos)
 
 #### Ahora mismo
 
@@ -358,12 +357,6 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 46.3 GB ocupados en 2 particiones montadas
 1 × SSD · 1 × HDD
 Ocupado 46.3 GB · Libre 186 GB · Reservado 17.5 GB · Sin montar 500 GB
-Unidad Todas las unidades
-- Leyendo: 0 B/s (suma de 2 unidades)
-- Escribiendo: 0 B/s (suma de 2 unidades)
-- Espacio libre: 186 GB (en 2 particiones)
-- Más caliente: — (ningún disco publica su temperatura)
-
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
@@ -373,6 +366,12 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 > «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
+Unidad Todas las unidades
+- Leyendo: 0 B/s (suma de 2 unidades)
+- Escribiendo: 0 B/s (suma de 2 unidades)
+- Espacio libre: 186 GB (en 2 particiones)
+- Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -616,6 +615,18 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
+> sudo sensors-detect
+
+> **Falta un driver del kernel**
+> Cargando drivetemp tendrías la temperatura de los discos SATA.
+> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
+> Para que se cargue siempre:
+> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
 SENSORES · 13 en 4 dispositivos
 *Sensor · Actual*
 - Intel Celeron G3900
@@ -643,18 +654,6 @@ SENSORES · 13 en 4 dispositivos
 
 HD Graphics 510: no tiene sensor de temperatura propio.
 ACPI: 27.8 °C, 29.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
-
-> **Falta un driver del kernel**
-> Falta el driver del chip Super I/O de la placa.
-> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
-> sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
-> sudo sensors-detect
-
-> **Falta un driver del kernel**
-> Cargando drivetemp tendrías la temperatura de los discos SATA.
-> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
-> Para que se cargue siempre:
-> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 ## Diagnóstico
 

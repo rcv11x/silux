@@ -4,6 +4,12 @@ Valve Aerith
 CachyOS · Linux 7.3.3-1-cachyos-deckify · KDE · wayland · encendido 5 min
 silux-pc
 
+> **Faltan 4 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Salud de los discos
+> Consumo del procesador
+> Voltaje del procesador
+
 ### Procesador
 
 AMD Custom APU 0405
@@ -47,17 +53,15 @@ Portátil
 BIOS F7A0133 · 2024-08-05
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 4 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Salud de los discos
-> Consumo del procesador
-> Voltaje del procesador
-
 ## CPU
 
 AMD Custom APU 0405
 4 núcleos · 8 hilos · 1 socket
 Van Gogh · BGA (soldado) · TSMC N7FF · x86_64
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 2.49 GHz (412 MHz – 3.50 GHz)
 - Uso: 4 % (carga 1.37)
 - Temperatura: 60 °C
@@ -120,10 +124,6 @@ Van Gogh · BGA (soldado) · TSMC N7FF · x86_64
 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · FMA3 · AES-NI · SHA · CLMUL · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 55 banderas detectadas por CPUID · 34 no destacadas
-Hace falta elevar permisos
-Faltan 2 datos que necesitan permisos de administrador
-El consumo del procesador se lee con permisos de administrador.
-El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -157,6 +157,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 Valve Aerith
 Portátil
 UEFI (64 bits) · TPM 2.0
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -208,8 +209,6 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | USB | VanGogh USB1 | en el procesador |  | xhci_hcd |
 | Sonido | Radeon High Definition Audio Controller | en el procesador |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 14.5 GiB utilizables · 1 GiB para la gráfica integrada
@@ -232,10 +231,6 @@ Disponible 10.1 GiB · intercambio 724 KiB de 14.5 GiB
 - Intercambio: 14.5 GiB
 - Intercambio usado: 724 KiB (0 %)
 
-### Última prueba de memoria
-
-Sin medir todavía.
-
 > **Este equipo no lo expone**
 > No se puede leer el chip SPD de los módulos.
 > El driver spd5118 no se ha quedado con lo que contesta: puede no ser un chip SPD.
@@ -243,19 +238,24 @@ Sin medir todavía.
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
+### Última prueba de memoria
+
+Sin medir todavía.
+
 ## Gráficos
 
 ### AMD Custom GPU 0405
 
 VanGogh · en el procesador
 amdgpu · Mesa 26.2.6 · 1 GiB · 8 CU · integrada · principal
-- Uso: 0 % (vídeo 0.0 %)
-- Frecuencia: 200 MHz (memoria 687 MHz)
-- Temperatura: 45 °C
 
 > **Esta versión no lo conoce todavía**
 > Su telemetría viene en una versión (2.4) que Silux aún no lee.
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
+
+- Uso: 0 % (vídeo 0.0 %)
+- Frecuencia: 200 MHz (memoria 687 MHz)
+- Temperatura: 45 °C
 
 #### Ahora mismo
 
@@ -361,15 +361,14 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 144 GB ocupados en 3 particiones montadas
 1 × NVMe · 1 × SSD
 Ocupado 144 GB · Libre 1.1 TB
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
+Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
+El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 2 unidades)
 - Escribiendo: 0 B/s (suma de 2 unidades)
 - Espacio libre: 1.1 TB (en 3 particiones)
 - Más caliente: 41 °C (nvme0n1)
-
-Las horas, lo escrito y el desgaste de los discos necesitan permisos
-Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
-El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
 ### Unidades
 

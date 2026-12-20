@@ -4,6 +4,11 @@ Dell Vostro A840
 Linux Mint 22.3 · Linux 6.14.0-37-generic · XFCE · x11 · encendido 34 min
 silux-pc
 
+> **Faltan 3 datos que necesitan permisos de administrador**
+> Detalle de los módulos de memoria
+> Uso de la gráfica
+> Salud de los discos
+
 ### Procesador
 
 Intel Celeron 560
@@ -46,16 +51,31 @@ Portátil
 BIOS A03 · 2008-09-18
 BIOS heredada
 
-> **Faltan 3 datos que necesitan permisos de administrador**
-> Detalle de los módulos de memoria
-> Uso de la gráfica
-> Salud de los discos
-
 ## CPU
 
 Intel Celeron 560
 1 núcleo · 1 hilo · 1 socket
 x86_64
+
+> **Esta versión no lo conoce todavía**
+> Este procesador no está en la tabla de esta versión de Silux.
+> Se presenta como Intel(R) Celeron(R) CPU 560 @ 2.13GHz. De esa tabla salen su nombre en clave, su nodo y su encapsulado. Todo lo demás lo da el propio procesador y sale entero. Si mandas el informe (en Ajustes, o con --report), entra en la próxima versión.
+
+> **Este equipo no lo expone**
+> Este equipo no publica su reloj de referencia (BCLK).
+
+> **Este equipo no lo expone**
+> Este procesador no tiene driver de frecuencia (cpufreq).
+> Pasa cuando el firmware no le da al sistema los estados de frecuencia —en algunas placas, con Cool'n'Quiet o SpeedStep desactivados en la BIOS— o cuando su driver no ha cargado; desde aquí no se distingue cuál de las dos. Sin él, el sistema no cambia la frecuencia del procesador.
+
+> **Este equipo no lo expone**
+> Esta CPU no expone contadores de energía RAPL.
+> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+
+> **Este equipo no lo expone**
+> Este procesador no publica el voltaje del núcleo.
+> Los Intel anteriores a la segunda generación de Core no lo publican.
+
 - Frecuencia: 1.63 GHz
 - Uso: 98 % (carga 0.95)
 - Temperatura: 63 °C
@@ -103,25 +123,6 @@ Sin driver de frecuencia no hay gobernador, preferencia de energía, ni mínima 
 MMX · SSE · SSE2 · SSE3 · SSSE3
 22 banderas detectadas por CPUID · 17 no destacadas
 
-> **Esta versión no lo conoce todavía**
-> Este procesador no está en la tabla de esta versión de Silux.
-> Se presenta como Intel(R) Celeron(R) CPU 560 @ 2.13GHz. De esa tabla salen su nombre en clave, su nodo y su encapsulado. Todo lo demás lo da el propio procesador y sale entero. Si mandas el informe (en Ajustes, o con --report), entra en la próxima versión.
-
-> **Este equipo no lo expone**
-> Este equipo no publica su reloj de referencia (BCLK).
-
-> **Este equipo no lo expone**
-> Este procesador no tiene driver de frecuencia (cpufreq).
-> Pasa cuando el firmware no le da al sistema los estados de frecuencia —en algunas placas, con Cool'n'Quiet o SpeedStep desactivados en la BIOS— o cuando su driver no ha cargado; desde aquí no se distingue cuál de las dos. Sin él, el sistema no cambia la frecuencia del procesador.
-
-> **Este equipo no lo expone**
-> Esta CPU no expone contadores de energía RAPL.
-> Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
-
-> **Este equipo no lo expone**
-> Este procesador no publica el voltaje del núcleo.
-> Los Intel anteriores a la segunda generación de Core no lo publican.
-
 ## Cachés
 
 1.1 MiB de caché en total
@@ -153,6 +154,7 @@ La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la l�
 Dell Vostro A840
 Portátil
 BIOS heredada
+Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
 
@@ -208,8 +210,6 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | USB | 82801H (ICH8 Family) USB2 EHCI Controller #1 | en la placa |  | ehci-pci |
 | Sonido | 82801H (ICH8 Family) HD Audio Controller | en la placa |  | snd_hda_intel |
 
-Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
-
 ## Memoria
 
 1.9 GiB utilizables
@@ -233,6 +233,10 @@ Disponible 1002.2 MiB · sin intercambio
 - Intercambio: sin swap
 
 En este equipo la memoria la controla el chipset de la placa, no el procesador: hasta qué velocidad llega lo decide la placa.
+
+> **Este equipo no lo expone**
+> Este equipo no publica cuánto tráfico mueve el controlador de memoria.
+> En este equipo el controlador de memoria está en el chipset, no en el procesador, y el kernel no tiene ese contador para él.
 
 ### Módulo 1
 
@@ -263,26 +267,22 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 
 Sin medir todavía.
 
-> **Este equipo no lo expone**
-> Este equipo no publica cuánto tráfico mueve el controlador de memoria.
-> En este equipo el controlador de memoria está en el chipset, no en el procesador, y el kernel no tiene ese contador para él.
-
 ## Gráficos
 
 ### Mobile GM965/GL960 Integrated Graphics
 
 en el chipset
 i915 · Mesa 25.0.7 · integrada · principal
-- Uso: (necesita permisos)
-- Frecuencia: —
-- Consumo: —
-
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
 > **Este equipo no lo expone**
 > Esta gráfica va en el chipset y no tiene sensor de temperatura propio.
+
+- Uso: (necesita permisos)
+- Frecuencia: —
+- Consumo: —
 
 #### Ahora mismo
 
@@ -335,12 +335,6 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 95.7 GB ocupados en 1 partición montada
 1 × SSD · 1 × HDD · 1 × Memoria flash
 Ocupado 95.7 GB · Libre 105 GB · Reservado 15.3 GB · Sin montar 192 GB
-Unidad Todas las unidades
-- Leyendo: 32.8 kB/s (suma de 3 unidades)
-- Escribiendo: 0 B/s (suma de 3 unidades)
-- Espacio libre: 105 GB (en 1 partición)
-- Más caliente: — (ningún disco publica su temperatura)
-
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
@@ -350,6 +344,12 @@ El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sis
 > «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
+Unidad Todas las unidades
+- Leyendo: 32.8 kB/s (suma de 3 unidades)
+- Escribiendo: 0 B/s (suma de 3 unidades)
+- Espacio libre: 105 GB (en 1 partición)
+- Más caliente: — (ningún disco publica su temperatura)
 
 ### Unidades
 
@@ -606,6 +606,12 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
+> **Falta un driver del kernel**
+> Cargando drivetemp tendrías la temperatura de los discos SATA.
+> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
+> Para que se cargue siempre:
+> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+
 SENSORES · 10 en 3 dispositivos
 *Sensor · Actual*
 - Intel Celeron 560
@@ -629,12 +635,6 @@ SENSORES · 10 en 3 dispositivos
     - RAM usada · 48.7 %
 
 Mobile GM965/GL960 Integrated Graphics: no tiene sensor de temperatura propio.
-
-> **Falta un driver del kernel**
-> Cargando drivetemp tendrías la temperatura de los discos SATA.
-> «Cargar ahora» lo carga hasta que se apague el equipo, con la contraseña de administrador.
-> Para que se cargue siempre:
-> echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
 ## Diagnóstico
 

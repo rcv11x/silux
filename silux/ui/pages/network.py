@@ -32,6 +32,7 @@ from ..widgets import (
     FoldButton,
     InfoGrid,
     Notice,
+    NoticeBlock,
     ResponsiveRow,
     ScrollPage,
     StatTile,
@@ -157,9 +158,9 @@ class NetworkPage(ScrollPage):
         layout.setSpacing(m.section_gap)
 
         layout.addWidget(self._build_header())
-        self._notices_host = QVBoxLayout()
-        self._notices_host.setSpacing(6)
-        layout.addLayout(self._notices_host)
+        self.notices = NoticeBlock()
+        self._notices_host = self.notices.add_host()
+        layout.addWidget(self.notices)
         self._notice_signature: tuple = ()
         layout.addWidget(self._build_tiles())
         follow_charts(charts, {"network/down": self.tile_down.chart,
@@ -341,6 +342,7 @@ class NetworkPage(ScrollPage):
             self._notices_host.addWidget(
                 Notice(render.note_title(note),
                        note.message, note.hint, tone=tone_for(note.need)))
+        self.notices.settle()
 
     def _apply_header(self, principal, interfaces) -> None:
         activas = sum(1 for i in interfaces if i.active)
