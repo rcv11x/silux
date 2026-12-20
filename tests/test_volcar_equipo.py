@@ -180,6 +180,24 @@ class TestWhatIsPluggedIntoUsb(unittest.TestCase):
         self.assertEqual(after, [])
         self.assertEqual(volcar.found_in(root, cleaner.secrets, cleaner.raw_secrets, own={}), [])
 
+    def test_a_serial_padded_with_nul_is_looked_for_without_them(self):
+        # A USB bridge pads its SCSI serial with NUL bytes. Kept with them,
+        # the number written elsewhere without them wasn't looked for, and a
+        # serial already zeroed (a dump dumped again, or a bridge that writes
+        # zeros) was taken for one and its file went from the dump.
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = pathlib.Path(tmp.name)
+        disks = root / "sys/devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3:1.0/host9/target9:0:0"
+        for name, serial in (("9:0:0:0", "A1B2C3D4E5F6"), ("9:0:0:1", "000000000000")):
+            (disks / name).mkdir(parents=True)
+            (disks / name / "serial").write_bytes(serial.encode() + b"\0\0\0\0\n")
+        cleaner = volcar._Anonymizer(root, {})
+        cleaner.clean_contents()
+        self.assertEqual(cleaner.secrets, {"A1B2C3D4E5F6": "serial"})
+        for name in ("9:0:0:0", "9:0:0:1"):
+            self.assertEqual((disks / name / "serial").read_bytes(), b"0" * 12 + b"\0\0\0\0\n")
+
     def test_the_usb_ids_answer_is_recorded(self):
         from unittest import mock
         from silux import sysroot, usbids

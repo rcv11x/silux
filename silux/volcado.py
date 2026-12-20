@@ -1284,7 +1284,10 @@ class _Anonymizer:
             relative = "/" + str(path.relative_to(self.target))
             data = path.read_bytes()
             if name in SERIAL_FILES and data.strip():
-                self._secret(data.strip().decode(errors="replace"), "serial")
+                # Without the NUL bytes a USB bridge pads its SCSI serial with:
+                # the number is looked for as it's written elsewhere, and zeros
+                # already put there aren't taken for one.
+                self._secret(data.strip().strip(b"\x00").decode(errors="replace"), "serial")
                 path.write_bytes(re.sub(rb"[^\n\x00]", b"0", data))
                 continue
             if name in privacidad.DMI_VERSION_FILES and "/dmi/id/" in relative:
