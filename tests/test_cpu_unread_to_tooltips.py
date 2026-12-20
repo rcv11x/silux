@@ -5,11 +5,13 @@ can't be read on this machine: its base clock, its reference clock (BCLK),
 its turbo, its power (no RAPL) and its voltage (a format Silux doesn't read
 yet). None asks for anything. Now each datum shows «—» with its why in the
 tooltip, and one folded grey line sums them up: «5 datos de este procesador
-no se pueden leer en este equipo». Notices that ask for something (permissions,
-a kernel to update) stay notices.
+no se pueden leer en este equipo». The big power figure hides, as before: a
+big figure with a dash looked broken; the line names it. Notices that ask
+for something (permissions, a kernel to update) stay notices.
 
 The cases: the FX-8150 (five, HARDWARE and DATABASE); a base set by hand
-(a Ryzen 3 3100: one note, three rows, «3 datos»); a machine with none (the
+(a Ryzen 3 3100: one note, two rows, «2 datos», and AMD's maximum shown);
+a machine with none (the
 5800X3D: no line). Elsewhere: a permission note stays a notice with its
 padlock (`test_estructura_de_cpu`, athlon-3000g); a processor missing from
 the table stays a notice, as it asks for the report (celeron-560's
@@ -64,26 +66,33 @@ class TestOnTheFx8150(unittest.TestCase):
             voltage = section.processor.value_label(_("cpu.field.voltage"))
             self.assertEqual(voltage.full_text(), render.DASH)
             self.assertIn(self.notes["cpu.voltage_v"].message, voltage.toolTip())
-            power = page.live.tile_power
-            self.assertTrue(power.isVisibleTo(page))
-            self.assertEqual(power.value.text(), render.DASH)
-            self.assertIn(self.notes["cpu.power"].message, power.toolTip())
+            # The big figure hides, as before: one with a dash looked broken
+            # (the author's decision). The folded line still says why.
+            self.assertFalse(page.live.tile_power.isVisibleTo(page))
+            self.assertIn(f"{_('gpu.tile.power')}: {self.notes['cpu.power'].message}",
+                          " ".join(pantalla.textos_de(page)))
 
 
 class TestElsewhere(unittest.TestCase):
 
     def test_it_counts_rows_not_notes(self):
-        # A base set by hand (a Ryzen 3 3100) empties both maximums and the
-        # minimum: one note, three rows at «—», «3 datos».
+        # A base set by hand (a Ryzen 3 3100) empties the kernel's maximum
+        # and minimum: one note, two rows at «—», «2 datos». The silicon's
+        # maximum is AMD's, said so, as on an FX-8150.
         qt.app()
         snapshot = shared_snapshot(EQUIPOS / "ryzen3-3100")
         with pantalla.Ventana(snapshot) as window:
             window.select_section("CPU")
             qt.app().processEvents()
-            texts = " ".join(pantalla.textos_de(window.cpu_page))
-            self.assertIn(render.counted("cpu.unread", 3), texts)
-            self.assertIn(render.enumeration([_("cpu.clock.maxsilicon"), _("cpu.clock.maxkernel"),
-                                              _("cpu.clock.min")]), texts)
+            page = window.cpu_page
+            texts = " ".join(pantalla.textos_de(page))
+            self.assertIn(render.counted("cpu.unread", 2), texts)
+            self.assertIn(render.enumeration([_("cpu.clock.maxkernel"), _("cpu.clock.min")]),
+                          texts)
+            section = next(iter(page._sections.values()))
+            self.assertEqual(section.clocks.value_label(_("cpu.clock.maxsilicon")).full_text(),
+                             render.silicon_ceiling(snapshot.cpu.types[0])[0])
+            self.assertIn("3.90", section.clocks.value_label(_("cpu.clock.maxsilicon")).full_text())
 
     def test_a_machine_with_none_has_no_line(self):
         qt.app()

@@ -759,6 +759,11 @@ class Card(QFrame):
         # contenido, y el título acaba flotando a media altura.
         outer.addStretch(0)
 
+    def set_title_tooltip(self, text: str) -> None:
+        """What the card as a whole leaves out, on hovering its title."""
+        if self._title_label is not None and self._title_label.toolTip() != text:
+            self._title_label.setToolTip(text)
+
     def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
         if self._icon_label is not None and self._icon_label.pixmap().isNull():

@@ -77,16 +77,9 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
                 tile = page.live.tile_power
                 # A dump that read RAPL's counter once has a power it didn't
                 # record: «—» is what it knows, a state no machine reaches.
-                # One whose counter this machine doesn't have says why in its
-                # tooltip (`cpu.told_on_the_page`).
-                told = [n.message for n in snapshot.notes
-                        if n.path == "cpu.power" and render.is_informative(n)]
                 if (not tile.isHidden() and not tile.lock.isVisibleTo(tile)
                         and not _rapl_read_once(EQUIPOS / name)):
-                    if told and tile.value.text() == render.DASH:
-                        self.assertIn(told[0], tile.toolTip())
-                    else:
-                        self.assertNotEqual(tile.value.text(), render.DASH)
+                    self.assertNotEqual(tile.value.text(), render.DASH)
                 page = self._page(window, "Placa base")
                 self.assertEqual(_dashed(page.chipset, ("board.field.chipset",)), [])
 

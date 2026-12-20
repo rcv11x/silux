@@ -104,13 +104,14 @@ class TestTheSheetsMaximumWithoutCppc(unittest.TestCase):
                 self.assertIn(f"- {_('cpu.clock.maxsilicon')}: {row}", cpu)
                 self.assertNotIn(_("prov.cppc.noceiling.source"), cpu)
 
-    def test_not_under_a_base_set_by_hand(self):
+    def test_also_under_a_base_set_by_hand(self):
         """A Ryzen 3 3100 with its base set to 4.08 GHz in the BIOS: AMD's
-        3.90 GHz turbo under that base would read as a contradiction, and
-        the note on the kernel's frequencies already gives it."""
-        for dump in ("ryzen3-3100", "ryzen7-5800x"):
+        3.90 GHz turbo was hidden under that base, as a contradiction. The
+        author's decision (1.6): the datum is there and says whose it is, as
+        on an FX-8150, and as the terminal already showed it."""
+        for dump, turbo in (("ryzen3-3100", "3.90 GHz"), ("ryzen7-5800x", "4.70 GHz")):
             with self.subTest(dump=dump):
-                self.assertNotIn(f"- {_('cpu.clock.maxsilicon')}:", section(dump, "CPU"))
+                self.assertIn(f"- {_('cpu.clock.maxsilicon')}: {turbo}", section(dump, "CPU"))
 
     def test_turbo_off_promises_no_lower_score(self):
         """The same 3100 with turbo off runs at its 4.08 GHz, above AMD's

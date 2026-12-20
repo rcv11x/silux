@@ -149,7 +149,8 @@ class TestEnLaPagina(unittest.TestCase):
                              render.watts(65.0))
             self.assertEqual(pagina.limits._values[_("cpu.limit.pl2")].full_text(),
                              render.watts(115.0))
-            self.assertFalse(pagina.energy_pie.isVisible())
+            self.assertNotIn(_("cpu.limit.amd"),
+                             pagina.limits._values[_("cpu.limit.tdp")].toolTip())
 
     def test_en_amd_no_hay_limites_y_se_dice(self):
         con_reposo = dataclasses.replace(self.amd, cpu=dataclasses.replace(
@@ -158,7 +159,10 @@ class TestEnLaPagina(unittest.TestCase):
             pagina = self._pagina(ventana)
             self.assertTrue(pagina.energy_card.isVisible())
             self.assertFalse(pagina.limits.isVisible())
-            self.assertEqual(pagina.energy_pie.text(), _("cpu.limit.amd"))
+            # Said on hover, not as a paragraph (interfaz 1.6): with no TDP
+            # row to hold it, on the card's title.
+            self.assertEqual(pagina.energy_card._title_label.toolTip(), _("cpu.limit.amd"))
+            self.assertNotIn(_("cpu.limit.amd"), " ".join(pantalla.textos_de(pagina.energy_card)))
             self.assertTrue(pagina.idle_bar.isVisible())
             self.assertIn("C2", pagina.idle_note.text())
             self.assertIn("73", pagina.idle_note.text())

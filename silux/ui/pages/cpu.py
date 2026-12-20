@@ -354,12 +354,10 @@ class TypeSection(QWidget):
         # and where the frequency above comes from.
         sin_driver = render.without_frequency_driver(clocks) is not None
         # The silicon's ceiling comes from cpufreq or CPPC, or else from
-        # AMD's sheet: a Ryzen 9 3900X with none showed it as a dash. Not
-        # with a base set by hand above the factory's: AMD's turbo can be
-        # below it (a Ryzen 3 3100 at 4.08 GHz, whose turbo is 3.90), and the
-        # note on the kernel's frequencies already says AMD's.
-        silicon = clocks.max_turbo_hz or (
-            None if clocks.factory_base_hz or not fastest else render.sheet_boost_hz(cpu_type))
+        # AMD's sheet: a Ryzen 9 3900X with none showed it as a dash. Also
+        # with a base set by hand, even above AMD's turbo (a Ryzen 3 3100 at
+        # 4.08 GHz, whose turbo is 3.90): it's the maker's figure, said so.
+        silicon = clocks.max_turbo_hz or (render.sheet_boost_hz(cpu_type) if fastest else None)
         hidden = set()
         if sin_driver:
             hidden |= {"cpu.clock.min", "cpu.clock.maxkernel", "cpu.clock.driver",
@@ -547,11 +545,6 @@ class CpuPage(ScrollPage):
         self.idle_note.setWordWrap(True)
         self.idle_note.setFont(ui_font(theme.METRICS.small_pt))
         self.energy_card.body.addWidget(self.idle_note)
-        self.energy_pie = QLabel("")
-        self.energy_pie.setObjectName("Muted")
-        self.energy_pie.setWordWrap(True)
-        self.energy_pie.setFont(ui_font(theme.METRICS.small_pt))
-        self.energy_card.body.addWidget(self.energy_pie)
         self.energy_card.hide()
         self._layout.addWidget(self.energy_card)
 
@@ -709,19 +702,21 @@ class CpuPage(ScrollPage):
             self.limits.set(_(clave), texto, tooltip=pista or None)
             self.limits.set_visible(_(clave), shown)
         hay_limites = any(valor or unlimited for _clave, valor, _ventana, _otro, unlimited in limites)
+        # On AMD the limits aren't missing a read: the kernel doesn't publish
+        # them. Said on hover, not as a paragraph (interfaz 1.6): in the TDP's
+        # tooltip, or the card title's without a TDP.
+        es_amd = bool(cpu.types) and cpu.types[0].vendor == "AMD"
+        unpublished = _("cpu.limit.amd") if es_amd and not hay_limites else ""
         self.limits.set(_("cpu.limit.tdp"),
                         render.limit_watts(potencia.tdp_w) if potencia.tdp_w else render.DASH,
-                        tooltip=_("cpu.limit.tdp.tip"))
+                        tooltip=" ".join(t for t in (_("cpu.limit.tdp.tip"), unpublished) if t))
         self.limits.set_visible(_("cpu.limit.tdp"), bool(potencia.tdp_w))
+        self.energy_card.set_title_tooltip("" if potencia.tdp_w else unpublished)
         frenos = cpu.thermal_throttle
         self.limits.set(_("cpu.throttle"), render.thermal_throttle(frenos),
                         tooltip=_("cpu.throttle.tip"))
         self.limits.set_visible(_("cpu.throttle"), frenos is not None)
         self.limits.setVisible(hay_limites or frenos is not None or bool(potencia.tdp_w))
-        # En AMD no faltan por leer: el kernel no los publica.
-        es_amd = bool(cpu.types) and cpu.types[0].vendor == "AMD"
-        self.energy_pie.setText(_("cpu.limit.amd") if es_amd and not hay_limites else "")
-        self.energy_pie.setVisible(bool(self.energy_pie.text()))
 
         for widget in (self.idle_title, self.idle_bar, self.idle_note):
             widget.setVisible(bool(estados))
