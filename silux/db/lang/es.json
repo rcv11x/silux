@@ -2591,7 +2591,7 @@
   "settings.perm.connected": "Concedidos mientras Silux siga abierto",
   "settings.perm.connected.help": "Lee lo reservado al administrador hasta que cierres Silux.",
   "settings.perm.hidden": "Aviso de los datos que faltan",
-  "settings.perm.hidden.help": "Lo escondiste en Inicio con «No volver a mostrar». Cada página sigue teniendo su botón para leer con permisos.",
+  "settings.perm.hidden.help": "Guardado como «No volver a mostrar». Cada página sigue con su botón para leer con permisos.",
   "settings.perm.hidden.show": "Volver a mostrarlo",
   "settings.perm.installed": "Ayudante instalado",
   "settings.perm.installed.connected": "Ayudante instalado y leyendo",

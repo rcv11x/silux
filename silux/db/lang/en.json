@@ -2591,7 +2591,7 @@
   "settings.perm.connected": "Granted while Silux stays open",
   "settings.perm.connected.help": "Reads what's reserved to the administrator until you close Silux.",
   "settings.perm.hidden": "Notice of missing readings",
-  "settings.perm.hidden.help": "You hid it on Home with \"Don't show again\". Each page still has its button to read with permissions.",
+  "settings.perm.hidden.help": "Saved as \"Do not show again\". Each page still has its button to read with permissions.",
   "settings.perm.hidden.show": "Show it again",
   "settings.perm.installed": "Helper installed",
   "settings.perm.installed.connected": "Helper installed and reading",
