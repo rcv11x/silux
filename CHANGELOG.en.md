@@ -23,6 +23,8 @@ versions in Spanish.
 - CPU: with the base clock raised by hand, "Maximum (silicon)" shows AMD's figure, as the terminal already did
 - The bottom bar says "4 readings missing in total": it counts the whole app's, not just the open page's
 - Values with an explanation on hover (where they come from, or why they're missing) have a dotted underline
+- Graphics: no more paragraphs under the cards. What the card has but its driver doesn't publish shows "—", with the reason on hover; what it doesn't have isn't shown, and the reason is on its card's title. Worked-out figures (TFLOPS, fill rates, units) no longer say "(calculated)" one by one: a line under the card says which they are and at what clock
+- Report: every "—" gives its reason in brackets, since a report can't be hovered over
 
 ### 🐛 Fixed
 
