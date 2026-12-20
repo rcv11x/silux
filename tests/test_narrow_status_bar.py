@@ -7,6 +7,28 @@ from tests import geometry, qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 
+class TestTheBarCountsTheWholeApp(unittest.TestCase):
+    """The CPU page of a Ryzen 3 3100 said «Faltan 2 datos que necesitan
+    permisos» and the bar below «Faltan 4 datos»: it read as one of them
+    wrong. The bar counts the whole app's, and says so."""
+
+    def test_it_says_in_total(self):
+        from silux import i18n
+        from tests import pantalla
+
+        qt.app()
+        language = i18n.current()
+        self.addCleanup(i18n.set_language, language)
+        i18n.set_language("es")
+        snapshot = shared_snapshot(EQUIPOS / "ryzen3-3100")
+        with pantalla.Ventana(snapshot) as window:
+            window.resize(1400, 900)
+            geometry.settle(qt.app())
+            window._on_sample(snapshot)
+            self.assertIn("4 datos en total", window._blocked.text())
+            self.assertIn("toda la app", window._blocked.toolTip())
+
+
 class TestNarrowStatusBar(unittest.TestCase):
     def test_the_selector_and_the_texts_beside_it_are_whole(self):
         from silux import i18n
