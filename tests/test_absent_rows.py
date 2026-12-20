@@ -1,4 +1,5 @@
-"""What a machine doesn't have hides and is named at the foot, not dashed.
+"""What a machine doesn't have hides and is named at the foot, not dashed,
+or, on the CPU page, is dashed with the why in the dash's tooltip.
 
 Rule 5, on every dump: the clocks a processor doesn't publish, an energy
 preference its frequency driver doesn't offer, what a virtual interface has
@@ -27,6 +28,17 @@ def _dashed(grid, keys) -> list[str]:
             and grid._values[_(key)].full_text() == render.DASH]
 
 
+def _unexplained(grid, keys, snapshot) -> list[str]:
+    """`_dashed`, but for a «—» whose tooltip gives the why: on the CPU page,
+    what only says a datum can't be read on this machine is no longer a
+    notice but the tooltip of its dash (`cpu.told_on_the_page`)."""
+    from silux.ui.pages.cpu import told_on_the_page
+
+    whys = [n.message for n in told_on_the_page(snapshot).values()]
+    return [key for key in _dashed(grid, keys)
+            if not any(why in grid._values[_(key)].toolTip() for why in whys)]
+
+
 class TestNoDashForWhatIsNotThere(unittest.TestCase):
 
     @classmethod
@@ -52,7 +64,7 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
                         continue                # a hypervisor's: its notice says why
                     if (name, cpu_type.key) in DUMPED_BEFORE_ITS_TYPE:
                         continue
-                    self.assertEqual(_dashed(section.clocks, CLOCK_ROWS), [])
+                    self.assertEqual(_unexplained(section.clocks, CLOCK_ROWS, snapshot), [])
                     clocks = snapshot.cpu.types[0].clocks
                     if render.without_energy_preference(clocks):
                         self.assertIn(_("cpu.clocks.noepp").format(driver=clocks.driver),
@@ -65,9 +77,16 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
                 tile = page.live.tile_power
                 # A dump that read RAPL's counter once has a power it didn't
                 # record: «—» is what it knows, a state no machine reaches.
+                # One whose counter this machine doesn't have says why in its
+                # tooltip (`cpu.told_on_the_page`).
+                told = [n.message for n in snapshot.notes
+                        if n.path == "cpu.power" and render.is_informative(n)]
                 if (not tile.isHidden() and not tile.lock.isVisibleTo(tile)
                         and not _rapl_read_once(EQUIPOS / name)):
-                    self.assertNotEqual(tile.value.text(), render.DASH)
+                    if told and tile.value.text() == render.DASH:
+                        self.assertIn(told[0], tile.toolTip())
+                    else:
+                        self.assertNotEqual(tile.value.text(), render.DASH)
                 page = self._page(window, "Placa base")
                 self.assertEqual(_dashed(page.chipset, ("board.field.chipset",)), [])
 

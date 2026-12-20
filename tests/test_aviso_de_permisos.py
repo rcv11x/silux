@@ -471,10 +471,11 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
         self.assertFalse(ventana._blocked.isHidden())
         rejilla = next(iter(ventana.cpu_page._sections.values())).processor
         self.assertTrue(rejilla.is_locked(_("cpu.field.voltage")))
-        # …y los avisos que no son de permisos, que no se apartan.
+        # …y lo que no es de permisos, que no se aparta: lo que no se puede
+        # leer va en la línea plegada de la página (interfaz 1.6).
         self.assertIn("cpu.power", [n.path for n in self.foto.notes])
         host = ventana.cpu_page._notices_host
-        self.assertGreater(host.count(), 0)
+        self.assertGreater(host.count() + ventana.cpu_page._unread_host.count(), 0)
 
     def test_al_darlos_y_perderlos_vuelven_tambien_en_las_paginas(self):
         ventana = self._ventana(permission_notice_dismissed=True)

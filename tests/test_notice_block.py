@@ -11,8 +11,9 @@ those that ask for something first (a module to load, a drive to watch),
 the rest under «y N avisos más». The report tells them all.
 
 The cases: every page of every dump at 1280 × 800; the page with the most
-notices among the dumps (fx-8150's CPU, five), capped, unfolded and told;
-a page with three or fewer, nothing folded.
+notices (fx-8150's CPU, five; since the 1.6, with its notes as an old
+kernel's, `_most_notices`), capped, unfolded and told; a page with three or
+fewer, nothing folded.
 """
 
 import unittest
@@ -24,6 +25,22 @@ from tests.per_dump import per_dump
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 MOST = "fx-8150"
+
+
+def _most_notices():
+    """fx-8150's CPU page had five notices; since the 1.6 those that only
+    say a datum can't be read go to the «—»'s tooltip, and no dump's page has
+    more than three left. The same five as a kernel's (an old kernel's, which
+    asks for an update) stay notices: five again."""
+    import dataclasses
+
+    from silux.model import Need
+
+    snapshot = shared_snapshot(EQUIPOS / MOST)
+    notes = tuple(dataclasses.replace(n, need=Need.KERNEL)
+                  if n.path.startswith("cpu.") and n.need in (Need.HARDWARE, Need.DATABASE)
+                  else n for n in snapshot.notes)
+    return dataclasses.replace(snapshot, notes=notes)
 
 
 def _where(notice, page):
@@ -83,7 +100,7 @@ class TestAtMostThree(unittest.TestCase):
         from silux.ui import full_report
         from silux.ui.widgets import NoticeBlock
 
-        snapshot = shared_snapshot(EQUIPOS / MOST)
+        snapshot = _most_notices()
         with pantalla.Ventana(snapshot) as window:
             block = self._cpu(window)
             every = block._walk(block._column)

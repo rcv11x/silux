@@ -8,6 +8,7 @@ los mejores núcleos eran dos renglones de letra pequeña a todo el ancho.
 
 import unittest
 
+from silux import render
 from silux.i18n import _
 from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, foto, shared_snapshot
@@ -181,19 +182,25 @@ class TestEachCoreTypeIsASection(unittest.TestCase):
 @unittest.skipIf(QApplication is None, "sin PySide6")
 class TestABaseTheMachineDoesntPublish(unittest.TestCase):
     """«Base: —» sat above a notice saying the machine doesn't publish it.
-    What the hardware lacks is hidden and named at the foot (rule 5); what
-    needs permissions keeps its row, with its padlock."""
+    Now the notice is gone and the dash says why in its tooltip (the
+    author's decision, interfaz 1.6); what needs permissions keeps its row,
+    with its padlock."""
 
-    def test_hidden_when_absent_kept_when_locked(self):
+    def test_dashed_with_its_why_when_absent_kept_when_locked(self):
         from silux.ui.pages.cpu import TypeSection
 
         app = qt.app()
         base = _("cpu.clock.base")
-        for dump, shown, locked in (("fx-8150", False, False), ("athlon-3000g", True, True),
-                                    ("i5-10400", True, False)):
-            with self.subTest(dump=dump), pantalla.Ventana(shared_snapshot(EQUIPOS / dump)) as window:
+        for dump, why, locked in (("fx-8150", True, False), ("athlon-3000g", False, True),
+                                  ("i5-10400", False, False)):
+            snapshot = shared_snapshot(EQUIPOS / dump)
+            with self.subTest(dump=dump), pantalla.Ventana(snapshot) as window:
                 window.select_section("CPU")
                 app.processEvents()
                 section = window.cpu_page.findChildren(TypeSection)[0]
-                self.assertEqual(section.clocks._names[base].isVisible(), shown)
+                self.assertTrue(section.clocks._names[base].isVisible())
                 self.assertEqual(section.clocks.is_locked(base), locked)
+                if why:
+                    note = next(n for n in snapshot.notes if n.path == "cpu.clocks.base_hz")
+                    self.assertEqual(section.clocks.value_label(base).full_text(), render.DASH)
+                    self.assertIn(note.message, section.clocks.value_label(base).toolTip())

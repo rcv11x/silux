@@ -79,6 +79,22 @@ def table_fields(cpu_type: CpuType) -> tuple:
             ("cpu.field.package", cpu_type.socket, ("cpu.codename", "cpu.socket")))
 
 
+# The page's data an informative note can be about, by the note's path. Not
+# `cpu.codename`: a processor missing from the table asks for its report, for
+# three rows at once, and stays a notice.
+TOLD_PATHS = frozenset({
+    "cpu.technology", "cpu.socket", "cpu.voltage_v", "cpu.clocks.base_hz",
+    "cpu.clocks.bus_hz", "cpu.clocks.max_turbo_hz", "cpu.clocks.max_hz", "cpu.power",
+})
+
+
+def told_on_the_page(snapshot) -> dict:
+    """The informative notes (`render.is_informative`) about a datum of this
+    page, by path: they go to its «—»'s tooltip, not to a notice."""
+    return {n.path: n for n in snapshot.notes_for("cpu")
+            if render.is_informative(n) and n.path in TOLD_PATHS}
+
+
 class TypeSection(QWidget):
     """Las tarjetas de un tipo de núcleo. En una CPU híbrida hay dos."""
 
@@ -225,11 +241,19 @@ class TypeSection(QWidget):
             self.clocks.set(nombre, self._base_texto)
 
     def apply(self, cpu_type: CpuType, explained: frozenset = frozenset(),
-              absent: frozenset = frozenset(), fastest: bool = True) -> None:
+              absent: frozenset = frozenset(), fastest: bool = True,
+              why: Optional[dict] = None) -> None:
         """`explained`: the paths of the notes on the page about the CPU table;
         `absent`, of those saying this machine doesn't publish a value;
         `fastest`, whether this type has the processor's highest ceiling,
-        which AMD's sheet gives (`render.silicon_ceiling`)."""
+        which AMD's sheet gives (`render.silicon_ceiling`); `why`, the
+        informative notes by path (`render.is_informative`): a row whose datum
+        one of them explains isn't hidden but shows «—», the why in its
+        tooltip (interfaz 1.6)."""
+        why = why or {}
+        # The rows this call left at «—» with a note's why, by row key, for
+        # the folded line that sums them up (`CpuPage._apply_unread`).
+        self.told_rows: dict = {}
         p = self.processor.set  # noqa: E741
         p(_("cpu.field.vendor"), cpu_type.vendor or render.DASH)
         p(_("cpu.field.spec"), cpu_type.brand or render.DASH)
@@ -237,11 +261,15 @@ class TypeSection(QWidget):
         self.virtual_foot.setVisible(virtual)
         self._socket = cpu_type.socket
         for key, value, notes in table_fields(cpu_type):
-            # Not in the CPU table: the row hides and the notice below the
-            # cards says so (rule 5). Without a notice to say it, it stays.
-            # A virtual CPU is not looked up: its foot says so.
-            hidden = virtual or (not value and not explained.isdisjoint(notes))
+            # Not in the CPU table: «—», and the note that says why in its
+            # tooltip. A virtual CPU is not looked up: its foot says so.
+            told = next((why[n] for n in notes if n in why), None)
+            hidden = virtual or (not value and not explained.isdisjoint(notes) and told is None)
             self.processor.set_visible(_(key), not hidden)
+            if not hidden and not value and told is not None:
+                p(_(key), render.DASH, tooltip=render.note_tip(told))
+                self.told_rows[key] = told
+                continue
             # A padlock stays until the value arrives (`lock_package`).
             if not hidden and (value or not self.processor.is_locked(_(key))):
                 p(_(key), render.cpu_socket(value) if key == "cpu.field.package"
@@ -272,9 +300,12 @@ class TypeSection(QWidget):
         # notice below the cards says why.
         self.identity.set_visible(_("cpu.field.microcode"),
                                   not (virtual and cpu_type.microcode is None))
-        # Nor does a processor that publishes no voltage (said at the foot).
+        # A processor that publishes no voltage: «—», with the why in its
+        # tooltip (`why`); hidden only where nothing says why.
+        voltage_why = why.get("cpu.voltage_v")
         self.processor.set_visible(_("cpu.field.voltage"), not (
-            (virtual or "cpu.voltage_v" in absent) and cpu_type.voltage_v is None))
+            (virtual or ("cpu.voltage_v" in absent and voltage_why is None))
+            and cpu_type.voltage_v is None))
         self.clocks_card.setVisible(not (virtual and cpu_type.clocks.current_hz is None))
         # El voltaje va con los demás datos del silicio y no con los relojes:
         # es lo que la pieza pide para sostener la frecuencia que tiene puesta.
@@ -282,8 +313,11 @@ class TypeSection(QWidget):
         # aquí solo se sabe del procesador, no de por qué falta algo.
         self._voltaje = cpu_type.voltage_v
         if self._voltaje is not None or not self.processor.is_locked(_("cpu.field.voltage")):
+            told_voltage = cpu_type.voltage_v is None and voltage_why is not None and not virtual
             p(_("cpu.field.voltage"), render.volts(cpu_type.voltage_v),
-              tooltip=_("cpu.tip.voltage"))
+              tooltip=render.note_tip(voltage_why) if told_voltage else _("cpu.tip.voltage"))
+            if told_voltage:
+                self.told_rows["cpu.field.voltage"] = voltage_why
 
         c = self.clocks.set
         clocks = cpu_type.clocks
@@ -334,7 +368,9 @@ class TypeSection(QWidget):
                 hidden.add("cpu.clock.maxsilicon")
         if clocks.turbo_supported is False:
             hidden |= {"cpu.clock.turbo", "cpu.clock.maxsilicon"}
-        # What this machine doesn't publish: its notice on the page says why.
+        # What this machine doesn't publish: «—», with the why in its tooltip
+        # (`why`); hidden only where nothing says why.
+        told: dict[str, object] = {}
         for key, value, note in (
                 ("cpu.clock.base", clocks.base_hz, "cpu.clocks.base_hz"),
                 ("cpu.clock.bus", clocks.bus_hz, "cpu.clocks.bus_hz"),
@@ -345,7 +381,11 @@ class TypeSection(QWidget):
                 ("cpu.clock.maxsilicon", silicon, "cpu.clocks.max_hz"),
                 ("cpu.clock.maxkernel", clocks.max_hz, "cpu.clocks.max_hz"),
                 ("cpu.clock.min", clocks.min_hz, "cpu.clocks.max_hz")):
-            if value is None and note in absent:
+            # The multiplier is worked out from the BCLK, not what its note
+            # is about: without the BCLK it hides, as before.
+            if value is None and note in why and key != "cpu.clock.multiplier":
+                told.setdefault(key, why[note])
+            elif value is None and note in absent:
                 hidden.add(key)
         if render.without_energy_preference(clocks):
             hidden.add("cpu.clock.epp")
@@ -359,6 +399,10 @@ class TypeSection(QWidget):
                     "cpu.clock.turbo", "cpu.clock.maxsilicon", "cpu.clock.bus",
                     "cpu.clock.multiplier"):
             self.clocks.set_visible(_(key), key not in hidden)
+        for key, note in told.items():
+            if key not in hidden and not self.clocks.is_locked(_(key)):
+                self.clocks.set(_(key), render.DASH, tooltip=render.note_tip(note))
+                self.told_rows[key] = note
         foot = render.clocks_footnote(clocks)
         self.clocks_foot.setText(foot or "")
         self.clocks_foot.setVisible(foot is not None)
@@ -472,6 +516,11 @@ class CpuPage(ScrollPage):
         self.module_notices = ModuleNotices(frozenset({"msr"}))
         self.notices.add_widget(self.module_notices)
         self._layout.addWidget(self.notices)
+        # What can't be read on this machine, folded in one grey line: not a
+        # notice, it asks for nothing (`told_on_the_page`).
+        self._unread_host = QVBoxLayout()
+        self._unread_host.setContentsMargins(0, 0, 0, 0)
+        self._layout.addLayout(self._unread_host)
 
         # Lo que el procesador está haciendo ahora, antes que sus fichas: aquí
         # es donde se busca a cuánto va, y en Sensores dejaba el árbol —que es
@@ -515,6 +564,7 @@ class CpuPage(ScrollPage):
         self._sections: dict[str, TypeSection] = {}
         self._signature: tuple = ()
         self._notice_signature: tuple = ()
+        self._unread_signature: tuple = ()
         self._badge_signature: tuple = ()
 
     # -- construcción -------------------------------------------------------
@@ -570,6 +620,7 @@ class CpuPage(ScrollPage):
         self.notices.settle()
         self._apply_energy(snapshot)
         if not cpu.types:
+            self._apply_unread(snapshot)
             return
 
         primary = cpu.types[0]
@@ -588,6 +639,8 @@ class CpuPage(ScrollPage):
         )
         self._apply_badges(primary)
         self._apply_sections(snapshot)
+        # After the sections: it names the rows they left at «—».
+        self._apply_unread(snapshot)
 
     def _apply_badges(self, cpu_type: CpuType) -> None:
         # La de máquina virtual va primera y se lleva el resaltado: sin ella,
@@ -626,10 +679,11 @@ class CpuPage(ScrollPage):
         explained = frozenset(n.path for n in snapshot.notes if n.need == Need.DATABASE)
         absent = frozenset(n.path for n in snapshot.notes
                            if n.need in (Need.HARDWARE, Need.KERNEL))
+        why = told_on_the_page(snapshot)
         for cpu_type in cpu.types:
             if section := self._sections.get(cpu_type.key):
                 section.apply(cpu_type, explained, absent,
-                              fastest=render.has_top_ceiling(cpu.types, cpu_type))
+                              fastest=render.has_top_ceiling(cpu.types, cpu_type), why=why)
                 section.lock_voltage(snapshot.permission_note("cpu.voltage_v"), self._p.info)
                 section.lock_base(snapshot.permission_note("cpu.clocks.base_hz"), self._p.info)
                 section.lock_package(snapshot.permission_note("cpu.socket"), self._p.info)
@@ -678,6 +732,44 @@ class CpuPage(ScrollPage):
         self.energy_card.setVisible(hay_limites or bool(estados) or frenos is not None
                                     or bool(potencia.tdp_w))
 
+    def _apply_unread(self, snapshot: Snapshot) -> None:
+        """«5 datos de este procesador no se pueden leer en este equipo»,
+        folded; open, each note's why after the rows it left at «—». It
+        counts rows, not notes: a base set by hand empties three. A note that
+        left none at «—» (its row hidden for another reason) still says why,
+        or it would be said nowhere."""
+        rows: dict = {}
+        for section in self._sections.values():
+            rows.update(getattr(section, "told_rows", {}))
+        power = next((n for n in told_on_the_page(snapshot).values() if n.path == "cpu.power"),
+                     None)
+        if power is not None and snapshot.cpu.power.package_w is None:
+            rows["gpu.tile.power"] = power
+        by_note: dict = {}
+        for key, note in rows.items():
+            by_note.setdefault(id(note), (note, []))[1].append(_(key))
+        for note in told_on_the_page(snapshot).values():
+            by_note.setdefault(id(note), (note, []))
+        count = sum(len(names) or 1 for _note, names in by_note.values())
+        signature = tuple((note.message, tuple(names)) for note, names in by_note.values())
+        if signature == self._unread_signature:
+            return
+        self._unread_signature = signature
+        clear_layout(self._unread_host)
+        if not by_note:
+            return
+        line = Plegable(render.counted("cpu.unread", count))
+        line.setObjectName("UnreadLine")
+        for note, names in by_note.values():
+            # The hint too: the report reads this, not the tooltips.
+            why = " ".join(part for part in (note.message, note.hint) if part)
+            row = QLabel(f"{render.enumeration(names)}: {why}" if names else why)
+            row.setObjectName("Muted")
+            row.setWordWrap(True)
+            row.setToolTip(render.note_tip(note))
+            line.body.addWidget(row)
+        self._unread_host.addWidget(line)
+
     def _apply_notices(self, snapshot: Snapshot) -> None:
         # Solo las de esta pestaña: la de los módulos de memoria salía aquí
         # porque se enseñaban todas, y no pinta nada junto al procesador.
@@ -693,6 +785,10 @@ class CpuPage(ScrollPage):
 
         clear_layout(self._notices_host)
         clear_layout(self._permission_host)
+        # What only says a datum can't be read goes to its «—»'s tooltip, and
+        # one folded grey line sums them up (`_apply_unread`; interfaz 1.6).
+        told = told_on_the_page(snapshot)
+        notes = tuple(n for n in notes if n.path not in told)
         for note in render.one_permission_notice(notes):
             # Con el botón dentro, como en Gráficos. Quien lee por qué falta el
             # consumo del procesador es quien quiere arreglarlo, y hasta ahora

@@ -171,7 +171,9 @@ class TestElConsumoQueFaltaSeExplica(unittest.TestCase):
         from tests.test_equipos import snapshot_with_a_stuck_counter
 
         textos, power = self._texts(snapshot_with_a_stuck_counter(EQUIPOS / "i5-10400"))
-        self.assertIn(_("prov.rapl.frozen"), textos)
+        # In the folded line of what can't be read («Consumo: …»), not as a
+        # notice of its own (interfaz 1.6).
+        self.assertTrue(any(_("prov.rapl.frozen") in texto for texto in textos), textos)
         self.assertEqual(power, "—")
 
     def test_read_once_in_a_dump_says_nothing(self):

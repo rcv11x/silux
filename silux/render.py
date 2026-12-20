@@ -1115,6 +1115,23 @@ def permission_title(note, title: str) -> str:
     return _("perm.outdated.title") if note.helper_outdated else title
 
 
+# What a note says when it asks for nothing (interfaz 1.6 and 1.8b, the
+# author's decision): this machine doesn't publish it, or Silux doesn't read
+# it yet. Its datum shows «—» with the why in its tooltip, and a folded grey
+# line sums them up, instead of a notice. Permissions, a module to load, a
+# package to install or a kernel to update ask for something, and stay notices.
+INFORMATIVE_NEEDS = (Need.HARDWARE, Need.DATABASE)
+
+
+def is_informative(note) -> bool:
+    return note.need in INFORMATIVE_NEEDS
+
+
+def note_tip(note) -> str:
+    """The why of a «—», for its tooltip: what the note says and its hint."""
+    return "\n\n".join(part for part in (note.message, note.hint) if part)
+
+
 def one_permission_notice(notes) -> list:
     """A page's notes with those that need permissions as one, where the
     first of them was: one line that says how many, and under «More

@@ -269,11 +269,17 @@ class CpuLiveSection(QWidget):
                 and nucleos is not None else "")
 
         power = cpu.power
-        # No energy counter at all (a Core 2, ARM): its notice says so, and a
-        # tile with a dash for ever said nothing more.
-        absent = power.package_w is None and any(
+        # What only says the counter can't be read (no RAPL on this machine,
+        # a stuck counter): «—», with the why in its tooltip (interfaz 1.6).
+        told = next((n for n in snapshot.notes
+                     if n.path == "cpu.power" and render.is_informative(n)), None)
+        # Any other reason that isn't a permission (a kernel too old): its
+        # notice says so, and a tile with a dash for ever said nothing more.
+        absent = power.package_w is None and told is None and any(
             n.path == "cpu.power" and n.need is not Need.ROOT for n in snapshot.notes)
         self.tile_power.setVisible(not absent)
+        if told is None:
+            self.tile_power.set_tooltip("")
         if power.package_w is not None:
             self.tile_power.update_value(render.power_figure(power.package_w))
             self.tile_power.set_detail(
@@ -292,6 +298,10 @@ class CpuLiveSection(QWidget):
             nota = snapshot.permission_note("cpu.power")
             if nota is not None:
                 self.tile_power.set_locked(_("lock.detail"), render.lock_tooltip(nota))
+            elif told is not None:
+                self.tile_power.update_value(render.DASH)
+                self.tile_power.set_detail("")
+                self.tile_power.set_tooltip(render.note_tip(told))
             else:
                 # No note, no reason to give: on the first reading power is
                 # still coming (it subtracts two); otherwise, a dump.

@@ -26,7 +26,9 @@ class TestTheMinimum(unittest.TestCase):
     def test_worked_out_from_the_base_it_goes(self):
         clocks = shared_snapshot(EQUIPOS / "ryzen7-5800x").cpu.types[0].clocks
         self.assertIsNone(clocks.min_hz)
-        self.assertNotIn(f"- {_('cpu.clock.min')}:", _cpu_page("ryzen7-5800x"))
+        # No figure worked out from a base set by hand: «—», with why
+        # (interfaz 1.6).
+        self.assertIn(f"- {_('cpu.clock.min')}: —", _cpu_page("ryzen7-5800x"))
 
     def test_the_firmwares_own_stays(self):
         clocks = shared_snapshot(EQUIPOS / "ryzen7-5800x-nouveau").cpu.types[0].clocks

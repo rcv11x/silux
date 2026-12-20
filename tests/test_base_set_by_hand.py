@@ -48,10 +48,11 @@ class TestBaseSetByHand(unittest.TestCase):
             window.select_section("CPU")
             geometry.settle(app)
             texts = " ".join(visible_texts(window.stack.currentWidget()))
-        # Only the note names the kernel's figure, to say what it is.
-        self.assertNotIn("– 5.36", texts)
-        self.assertNotIn(_("cpu.clock.maxkernel"), texts)
-        self.assertNotIn(_("cpu.clock.maxsilicon"), texts)
+        # Only the note names the kernel's figure, to say what it is: its
+        # row is «—», the why on hover (interfaz 1.6), and the silicon's
+        # maximum is AMD's, said so (the author's decision).
+        self.assertNotIn("5.36", texts)
+        self.assertIn(f"{_('cpu.clock.maxkernel')} —", texts)
         self.assertNotIn(_("cpu.clocks.noturbo"), texts)
         self.assertIn(_("cpu.clock.turbo"), texts)
         rows = " ".join(" ".join(row) for row in tarjeta._fila(self.snapshot))

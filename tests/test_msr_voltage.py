@@ -397,18 +397,22 @@ class TestBeforeSandyBridge(unittest.TestCase):
         self.assertEqual([n.key for n in draft.notes if n.path == "cpu.voltage_v"],
                          ["prov.msr.novalue"])
 
-    def test_on_the_cpu_page_hidden_and_said_at_the_foot(self):
+    def test_on_the_cpu_page_a_dash_with_its_why(self):
+        # Before Sandy Bridge it's «—», the why on hover and in the page's
+        # folded line (interfaz 1.6), not hidden with a notice.
         from silux.i18n import _
         from tests import pantalla
         from tests.test_interface_language import visible_texts
         from tests.test_equipos import EQUIPOS, foto
 
         qt.app()
-        for machine, shown in (("core2-p8400", False), ("i7-4710hq", True)):
+        for machine, old in (("core2-p8400", True), ("i7-4710hq", False)):
             with self.subTest(machine), pantalla.Ventana(foto(EQUIPOS / machine)[0]) as window:
                 window.select_section("CPU")
                 # What a page adds as it catches up shows on the next turn.
                 qt.app().processEvents()
                 text = visible_texts(window.stack.currentWidget())
-                self.assertEqual(_("cpu.field.voltage") in text, shown)
-                self.assertEqual(_("prov.msr.oldintel") in " ".join(text), not shown)
+                self.assertIn(_("cpu.field.voltage"), text)
+                section = next(iter(window.cpu_page._sections.values()))
+                voltage = section.processor.value_label(_("cpu.field.voltage"))
+                self.assertEqual(_("prov.msr.oldintel") in voltage.toolTip(), old)
