@@ -1274,7 +1274,7 @@ class MainWindow(QMainWindow):
         """A choice made in Settings or the welcome: applied, and said.
         From Settings, beside the setting; from elsewhere, in the status bar."""
         changed, self.settings_page.last_changed = self.settings_page.last_changed, None
-        self._on_preferences(prefs)
+        self._on_preferences(prefs, from_settings=self.sender() is self.settings_page)
         if changed is None:
             self.say(_("settings.saved") if self._saved else _("settings.notsaved"))
             return
@@ -1831,15 +1831,16 @@ class MainWindow(QMainWindow):
             from ..system_env import system_environment
             os.execve(str(ruta), [str(ruta), *sys.argv[1:]], system_environment())
 
-    def _on_preferences(self, prefs: Preferences) -> None:
+    def _on_preferences(self, prefs: Preferences, from_settings: bool = False) -> None:
         from dataclasses import replace
 
         previous = self.prefs
         self.prefs = prefs
         self._guardar(prefs)
-        # From the welcome, Settings hears of it too; from Settings, its
-        # controls already say it.
-        if getattr(self, "settings_page", None) is not None:
+        # From the welcome, Settings hears of it too. From Settings, its
+        # controls already say it: handed back, the number box being typed
+        # in was rewritten («2» to «2.0 s») and «2.5» couldn't be typed.
+        if not from_settings and self._settings_alive():
             self.settings_page.kept_from_elsewhere(prefs)
         if getattr(self, "_welcome", None) is not None:
             # The welcome isn't modal, so a choice can come from Settings
@@ -2187,9 +2188,8 @@ class MainWindow(QMainWindow):
         the preferences, and the list redone."""
         from dataclasses import replace
 
-        prefs = replace(self.prefs, show_all_features=everything)
-        self.settings_page.kept_from_elsewhere(prefs)
-        self._on_preferences(prefs)
+        # `_on_preferences` hands it to Settings.
+        self._on_preferences(replace(self.prefs, show_all_features=everything))
 
     def _on_elevation_requested(self) -> None:
         """El usuario ha pedido los datos que exigen privilegios.
@@ -2661,9 +2661,19 @@ class MainWindow(QMainWindow):
         this, the next change in either saved the old values back (the
         sidebar unfolded, Sensors' columns, the drive chosen, the version
         last run, Home's notice put away)."""
-        if getattr(self, "settings_page", None) is not None:
+        if self._settings_alive():
             self.settings_page.kept_from_elsewhere(self.prefs)
-        self._rebuild_welcome()
+        # Its copy at once, not rebuilt: rebuilt here, inside a signal of its
+        # own controls, it was rebuilt twice, and once a pixel while a column
+        # was dragged; deferred, a choice made before it saved the old copy.
+        if getattr(self, "_welcome", None) is not None:
+            self._welcome.kept_from_elsewhere(self.prefs)
+
+    def _settings_alive(self) -> bool:
+        """Settings is there and not deleted: while the appearance rebuilds
+        the window, the old one is gone and the new one not yet made."""
+        page = getattr(self, "settings_page", None)
+        return page is not None and shiboken6.isValid(page)
 
     def _show_notice_again(self) -> None:
         """From Settings: Home's notice back, saved, and at once."""

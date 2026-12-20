@@ -11,16 +11,17 @@ Settings or the welcome saved the old values back:
   update, a change in Settings saved the old version back, and «What's new»
   and the report were asked for again at the next start;
 - the report answered;
-- Home's permissions notice put away (fixed alone in the 1.1);
 - a choice in the welcome, as «Check for updates», that Settings also
   shows: its switch stayed as it was, and a change there undid it.
 
 Now the window hands the preferences to both copies every time it changes
-them (`_keep_prefs`), and Settings sets its controls to them.
+them (`_keep_prefs`), and Settings sets its controls to them; never back to
+Settings what came from it, where it rewrote the number being typed.
 
-The cases, each one changed by the window, then a real control of Settings
-changed: the drive, the sidebar, Sensors (branches, pins, curves, columns),
-the version at start, the report answered, the welcome's updates switch.
+The cases: each one changed through the page's own signal, with keys as the
+pages make them, then a real control of Settings changed; the version at
+start; the report answered; the welcome's updates switch; «2.5» typed in
+the interval; «Restablecer».
 """
 
 import dataclasses
@@ -30,6 +31,11 @@ import unittest
 from unittest import mock
 
 from tests import qt
+
+# As the pages make them: a drive by its model and size, a branch of the
+# sensor tree by its «::» key.
+DISK = "WD_BLACK SN850X HS 1000GB|1000204886016"
+BRANCH = "::cpu/cat.clock"
 
 
 class TestWhatTheWindowChanges(unittest.TestCase):
@@ -58,15 +64,15 @@ class TestWhatTheWindowChanges(unittest.TestCase):
         """A real control of Settings changed: what it sends is saved."""
         from silux import settings
 
-        box = window.settings_page.interval
-        box.setValue(box.value() + 0.1)
+        switch = window.settings_page.fluid_charts
+        switch.setChecked(not switch.isChecked())
         self.app.processEvents()
         return settings.load()
 
     def test_the_drive_chosen(self):
         window = self._window()
-        window._on_storage_disk("sdb")
-        self.assertEqual(self._change_in_settings(window).storage_disk, "sdb")
+        window.storage_page.disk_chosen.emit(DISK)
+        self.assertEqual(self._change_in_settings(window).storage_disk, DISK)
 
     def test_the_sidebar_folded(self):
         window = self._window()
@@ -75,14 +81,14 @@ class TestWhatTheWindowChanges(unittest.TestCase):
 
     def test_sensors(self):
         window = self._window()
-        window._on_branches_changed(("cpu",), ("gpu",))
-        window._on_sensors_pinned(("cpu/temp",))
-        window._on_sensor_curves(False)
-        window._on_columns_resized((200, 80, 80))
+        page = window.monitor_page
+        page.branches_changed.emit((BRANCH,), ())
+        page.pinned_changed.emit(("k10temp/temp1",))
+        page.curves_changed.emit(False)
+        page.columns_resized.emit((200, 80, 80))
         saved = self._change_in_settings(window)
-        self.assertEqual((saved.sensor_collapsed, saved.sensor_expanded),
-                         (("cpu",), ("gpu",)))
-        self.assertEqual(saved.sensor_pinned, ("cpu/temp",))
+        self.assertEqual((saved.sensor_collapsed, saved.sensor_expanded), ((BRANCH,), ()))
+        self.assertEqual(saved.sensor_pinned, ("k10temp/temp1",))
         self.assertFalse(saved.sensor_curves)
         self.assertEqual(saved.sensor_columns, (200, 80, 80))
 
@@ -112,6 +118,38 @@ class TestWhatTheWindowChanges(unittest.TestCase):
         self.app.processEvents()
         self.assertEqual(window.settings_page.check_updates.isChecked(), not before)
         self.assertEqual(self._change_in_settings(window).check_updates, not before)
+
+    def test_the_interval_typed(self):
+        # Handed back its own preferences on every key, the box was rewritten
+        # («2» to «2.0 s») and the «.5» after it didn't fit.
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+
+        from silux import settings
+
+        window = self._window()
+        window.select_section("Ajustes")
+        box = window.settings_page.interval
+        box.setFocus()
+        box.lineEdit().selectAll()
+        QTest.keyClicks(box.lineEdit(), "2.5")
+        QTest.keyClick(box.lineEdit(), Qt.Key.Key_Return)
+        self.app.processEvents()
+        self.assertEqual(box.value(), 2.5)
+        self.assertEqual(settings.load().interval_s, 2.5)
+
+    def test_reset_leaves_its_controls_as_saved(self):
+        # Its number box stayed at the old interval, and the next change in
+        # Settings saved it back.
+        from silux import settings
+
+        window = self._window(interval_s=3.0)
+        page = window.settings_page
+        with mock.patch("silux.ui.dialogs.confirm", return_value=True):
+            page._reset()
+        self.app.processEvents()
+        self.assertEqual(page.interval.value(), settings.load().interval_s)
+        self.assertEqual(self._change_in_settings(window).interval_s, 1.0)
 
 
 if __name__ == "__main__":

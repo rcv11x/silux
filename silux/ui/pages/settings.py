@@ -639,9 +639,12 @@ class SettingsPage(ScrollPage):
         builds what it sends from its copy and its controls (`current`):
         stale, the next change here saved the old values back."""
         self._prefs = prefs
+        # Only what differs: a number box set to its own value rewrites the
+        # text being typed in it.
         self._loading = True
         try:
-            self.interval.setValue(prefs.interval_s)
+            if self.interval.value() != prefs.interval_s:
+                self.interval.setValue(prefs.interval_s)
             for box, value in ((self.language_box, prefs.language),
                                (self.theme_box, prefs.theme),
                                (self.accent_box, prefs.accent),
@@ -650,13 +653,19 @@ class SettingsPage(ScrollPage):
                                (self.font_box, prefs.font_scale),
                                (self.network_box, prefs.network_unit)):
                 index = box.findData(value)
-                if index >= 0:
+                if index >= 0 and index != box.currentIndex():
                     box.setCurrentIndex(index)
-            self.fluid_charts.setChecked(prefs.fluid_charts)
-            self.check_updates.setChecked(prefs.check_updates)
+            for switch, on in ((self.fluid_charts, prefs.fluid_charts),
+                               (self.check_updates, prefs.check_updates)):
+                if switch.isChecked() != on:
+                    switch.setChecked(on)
         finally:
             self._loading = False
-        self.set_history_spans(prefs)
+        if (prefs.history_on, prefs.history_seconds_hours, prefs.history_minutes_days,
+                prefs.history_hours_days) != (
+                self.history_on.isChecked(), self.history_seconds.currentData(),
+                self.history_minutes.currentData(), self.history_hours.currentData()):
+            self.set_history_spans(prefs)
         self._show_notice_hidden()
 
     def _build_history(self) -> Card:
@@ -1474,8 +1483,8 @@ class SettingsPage(ScrollPage):
         self._prefs = replace(defaults,
                               window_width=self._prefs.window_width,
                               window_height=self._prefs.window_height)
-        # The history's lists, in step: otherwise they kept the old spans,
-        # and the next change elsewhere saved those again.
-        self.set_history_spans(self._prefs)
-        self._show_notice_hidden()
+        # Every control in step, the history's lists and the interval's box
+        # with them: left as they were, the next change here saved the old
+        # values again.
+        self.kept_from_elsewhere(self._prefs)
         self.changed.emit(self._prefs)

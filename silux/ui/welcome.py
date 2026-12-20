@@ -105,6 +105,18 @@ class WelcomeDialog(QDialog):
         self._root = QVBoxLayout(panel)
         self._build()
 
+    def kept_from_elsewhere(self, prefs: Preferences) -> None:
+        """Preferences the window changed: kept at once, or its next choice
+        saved the old ones back; its switch set to them without sending
+        anything. Not rebuilt: what needs that (a language, a theme) the
+        window rebuilds after the signal that brought it."""
+        self._prefs = prefs
+        switch = self.updates_switch
+        if switch.isChecked() != prefs.check_updates:
+            switch.blockSignals(True)
+            switch.setChecked(prefs.check_updates)
+            switch.blockSignals(False)
+
     def rebuild(self, prefs: Preferences, palette: Palette) -> None:
         """Again, in the language and the theme just picked."""
         self._prefs, self._p = prefs, palette
