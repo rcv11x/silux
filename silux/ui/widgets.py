@@ -3213,24 +3213,38 @@ class NoticeBlock(QWidget):
                 found += self._walk(item.layout())
         return found
 
+    def _wanted(self, notice: QWidget) -> bool:
+        """Whether the page wants it in sight: neither it nor what holds it
+        hidden on purpose, the cap aside. Not `isVisibleTo`: a notice just
+        added to a page on screen is shown only at the next turn of the
+        event loop, and until then it reads as hidden."""
+        widget = notice
+        while widget is not None and widget is not self:
+            if (widget.isHidden() and not widget.property("capped")
+                    and widget.testAttribute(Qt.WidgetAttribute.WA_WState_ExplicitShowHide)):
+                return False
+            widget = widget.parentWidget()
+        return True
+
     def settle(self) -> None:
-        notices = self._walk(self._column)
-        for notice in notices:
-            if notice.property("capped"):
-                notice.setProperty("capped", False)
-                notice.show()
-        wanted = [n for n in notices if n.isVisibleTo(self)]
+        wanted = [n for n in self._walk(self._column) if self._wanted(n)]
         # Those that ask for something first, each group in the page's order.
         ranked = sorted(wanted, key=lambda n: n.property("tone") not in self.ASKING)
         rest = ranked[self.SHOWN:]
-        if not self._open:
-            for notice in rest:
-                notice.setProperty("capped", True)
-                notice.hide()
+        folded = set() if self._open else set(rest)
+        # Only what changes: shown and hidden again on every sample, a
+        # notice moved what was under it.
+        for notice in wanted:
+            capped = notice in folded
+            if bool(notice.property("capped")) != capped:
+                notice.setProperty("capped", capped)
+                notice.setVisible(not capped)
         self.more.setText(_("notice.block.less") if self._open
                           else render.counted("notice.block.more", len(rest)))
-        self.more.setVisible(bool(rest))
-        self.setVisible(bool(wanted))
+        if self.more.isHidden() == bool(rest):
+            self.more.setVisible(bool(rest))
+        if self.isHidden() == bool(wanted):
+            self.setVisible(bool(wanted))
 
     def _toggle(self) -> None:
         self._open = not self._open
