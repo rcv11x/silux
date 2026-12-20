@@ -314,7 +314,7 @@ class TestWhatAResultShows(TabCase):
                             (_("disktest.load.everyday").format(kind=random), "RND4K Q1T1")):
             self.assertIn(words, text.splitlines())
             self.assertIn(code, text.splitlines())
-        self.assertIn(_(disktest_page().COLUMNS["read"]).upper(), text.splitlines())
+        self.assertIn(_(disktest_page().COLUMNS["read"]), text.splitlines())
 
     def test_each_name_says_how_it_reads_and_how_much_load(self):
         """Approved on 16 December 2026: the usual four with their load, the
@@ -558,23 +558,23 @@ class TestWhatAResultShows(TabCase):
         # threads (read)».
         self.assertIn(_("disktest.kind.threads").format(
             kind=_("disktest.load.heavy").format(kind=_("disktest.kind.sequential")),
-            n=8).upper(), visible_texts(through))
+            n=8), visible_texts(through))
         ring = visible_texts(ring)
         sequential = threads.measure("SEQ1M Q1T8", "read").median.bytes_per_second
         self.assertNotIn(disktest_page().megabytes(sequential), ring)
 
     def test_a_narrow_window_shows_the_history_whole(self):
         """It was cut at the right, behind a scroll bar. With its titles in
-        words, on two lines at most, it fits from 515 px (from 530 before
-        every test had a short title); narrower, down to the narrowest
-        window, it leaves out the hottest temperature, and takes it back.
+        words, on two lines at most, it fits from 450 px (515 while its
+        titles went in capitals, 530 before every test had a short title);
+        narrower, it leaves out the hottest temperature, and takes it back.
         Its titles took four lines."""
         from PySide6.QtWidgets import QLabel
 
         from silux.ui import theme
 
         tab = self.tab()
-        hottest = _("disktest.col.hottest").upper()
+        hottest = _("disktest.col.hottest")
 
         def at(width: int) -> str:
             tab.resize(width, 900)
@@ -592,10 +592,10 @@ class TestWhatAResultShows(TabCase):
                             (width, title.text()))
             return visible_texts(tab)
 
-        for width in (900, 515):
+        for width in (900, 515, 480, 450):
             self.assertIn(hottest, at(width))
             self.assertIn("62.9", at(width))
-        for width in (510, 500, 480, 400):
+        for width in (445, 420, 400):
             text = at(width)
             self.assertNotIn(hottest, text)
             self.assertNotIn("62.9", text.split(_("memtest.card.history"))[-1])
@@ -656,8 +656,8 @@ class TestWhatAResultShows(TabCase):
                         self.app.processEvents()
                     _heading, table = tab.history_tables[0]
                     title = next(label for label in table.findChildren(QLabel)
-                                 if label.text() in (full.upper(), short.upper()))
-                    self.assertEqual(title.text(), shown.upper())
+                                 if label.text() in (full, short))
+                    self.assertEqual(title.text(), shown)
                     lines = title.height() // title.fontMetrics().lineSpacing()
                     self.assertLessEqual(lines, 1 if shown == full else 2)
                     if shown == short:

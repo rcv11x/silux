@@ -30,8 +30,8 @@ class TestTheFlags(unittest.TestCase):
 
     def test_on_the_arc_s_page(self):
         page = section(ARC, "Gráficos")
-        header = next(line for line in page.splitlines() if line.startswith("| MOTOR |"))
-        self.assertNotIn("SABE HACER", header)
+        header = next(line for line in page.splitlines() if line.startswith("| Motor |"))
+        self.assertNotIn("Sabe hacer", header)
         self.assertIn(f"- {_('gpu.expert.engineflags')}: vcs0, vcs1: hevc, sfc · vecs0, vecs1: sfc",
                       page)
 

@@ -3995,7 +3995,7 @@ class Table(QScrollArea):
         self.left_out: frozenset[int] = frozenset()
         # How tall the titles are, broken as the widths leave them.
         self._titles_height = 0
-        self._short = {column: title.upper() for column, title in (short or {}).items()}
+        self._short = dict(short or {})
         self._shortened = False
         self._tips: dict[int, str] = {}
         self._numeric = list(numeric) + [False] * (len(headers) - len(numeric))
@@ -4020,8 +4020,10 @@ class Table(QScrollArea):
         # otros la tabla se lee como un bloque de texto.
         self._grid.setVerticalSpacing(theme.METRICS.grid_vspace + 3)
 
+        # Titles as they are written, with a capital only at the start: in
+        # spaced capitals they were the template's look (interfaz 1.4).
         for column, title in enumerate(self._headers):
-            label = QLabel(title.upper())
+            label = QLabel(title)
             label.setObjectName("ColumnTitle")
             # On one line while the table fits; in a narrow one it breaks
             # between words to its column's width (`_encajar`), which it
@@ -4421,7 +4423,7 @@ class Table(QScrollArea):
         """
         item = self._grid.itemAtPosition(0, column)
         label = item.widget() if item else None
-        text = title.upper().replace(" ", "\n", 1) if two_lines else title.upper()
+        text = title.replace(" ", "\n", 1) if two_lines else title
         if label is None or label.text() == text:
             return
         label.setText(text)
@@ -4441,7 +4443,7 @@ class Table(QScrollArea):
         """What the table takes with every column and its full title broken
         into two lines at most, at the least air between columns."""
         widths = [max(ancho, self._title_width(column, self._two_lines,
-                                               self._headers[column].upper()
+                                               self._headers[column]
                                                if column in self._short else None))
                   for column, ancho in enumerate(self._anchos)]
         return sum(widths) + self.MIN_COLUMN_GAP * max(0, len(widths) - 1)
@@ -4469,7 +4471,7 @@ class Table(QScrollArea):
         for column, title in self._short.items():
             item = self._grid.itemAtPosition(0, column)
             if item and item.widget():
-                item.widget().setText(title if shortened else self._headers[column].upper())
+                item.widget().setText(title if shortened else self._headers[column])
                 item.widget().setToolTip(self._header_tip(column))
 
     def _ancho_de_cabecera(self, columna: int) -> int:

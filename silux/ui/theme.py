@@ -493,7 +493,6 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
         color: {p.muted};
         font-size: {m.small_pt}px;
         font-weight: 600;
-        letter-spacing: 1.1px;
     }}
     QWidget#TableBody {{ background: transparent; }}
     /* La raya bajo la cabecera de una tabla: una, de lado a lado. */
@@ -903,7 +902,6 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
         padding: 7px {RELLENO_DE_CELDA}px;
         font-size: {m.small_pt + 1}px;
         font-weight: 600;
-        letter-spacing: 0.8px;
     }}
     QHeaderView::section:first {{ padding-left: 8px; }}
     /* Sensores: its header in the text's size, and the rows paint their own
@@ -920,7 +918,6 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
         padding-right: {RELLENO_DE_CELDA + ITEM_TEXT_MARGIN}px;
         font-size: {m.base_pt}pt;
         font-weight: 500;
-        letter-spacing: 0px;
     }}
     /* El árbol de Dispositivos va entre tablas, y su cabecera tiene que ser
        como la de ellas (`QLabel#ColumnTitle`): sin fondo, pequeña y con la
@@ -940,7 +937,6 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
         padding: 0 {RELLENO_DE_CELDA}px 3px {RELLENO_DE_CELDA}px;
         font-size: {m.small_pt}px;
         font-weight: 600;
-        letter-spacing: 1.1px;
     }}
     QTreeWidget#DeviceTree::item:hover {{ background: transparent; }}
 

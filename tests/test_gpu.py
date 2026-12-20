@@ -2001,12 +2001,12 @@ class TestEachResolutionUnderItsName(unittest.TestCase):
         snapshot, header, cell = self._table("i5-3330")
         display = next(d for g in snapshot.gpus for d in g.displays if d.connected)
         self.assertIsNone(display.resolution)
-        self.assertEqual(header, _("gpu.display.res.preferred").upper())
+        self.assertEqual(header, _("gpu.display.res.preferred"))
         self.assertEqual(cell, display.preferred_resolution)
 
     def test_with_it_the_column_is_the_resolution(self):
         snapshot, header, cell = self._table("5800x3d-noviembre")
-        self.assertEqual(header, _("gpu.display.res").upper())
+        self.assertEqual(header, _("gpu.display.res"))
         self.assertIn(cell, {d.resolution for g in snapshot.gpus for d in g.displays})
 
 

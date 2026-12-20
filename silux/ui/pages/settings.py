@@ -1104,7 +1104,7 @@ class SettingsPage(ScrollPage):
         columna = QVBoxLayout(caja)
         columna.setContentsMargins(0, m.card_gap, 0, 0)
         columna.setSpacing(3)
-        encabezado = QLabel(title.upper())
+        encabezado = QLabel(title)
         encabezado.setObjectName("ColumnTitle")
         columna.addWidget(encabezado)
         columna.addSpacing(2)
@@ -1130,7 +1130,7 @@ class SettingsPage(ScrollPage):
         columna = QVBoxLayout(caja)
         columna.setContentsMargins(0, m.card_gap, 0, 0)
         columna.setSpacing(3)
-        encabezado = QLabel(_("about.community").upper())
+        encabezado = QLabel(_("about.community"))
         encabezado.setObjectName("ColumnTitle")
         columna.addWidget(encabezado)
         columna.addSpacing(2)
@@ -1157,7 +1157,7 @@ class SettingsPage(ScrollPage):
         columna.setSpacing(3)
 
         if titulo is not None:
-            encabezado = QLabel(titulo.upper())
+            encabezado = QLabel(titulo)
             encabezado.setObjectName("ColumnTitle")
             columna.addWidget(encabezado)
             columna.addSpacing(2)

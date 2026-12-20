@@ -105,14 +105,14 @@ class TestTheAboutPage(_AList):
     def test_with_names_it_thanks_them(self):
         self._with(json.dumps(["Ana", "Luis", "Marta"]))
         textos = self._textos()
-        self.assertIn(_("about.thanks").upper(), textos)
+        self.assertIn(_("about.thanks"), textos)
         # Each in its own badge (tests/test_about.py).
         for name in ("Ana", "Luis", "Marta"):
             self.assertIn(name, textos)
 
     def test_without_names_there_is_no_section(self):
         self._with("[]")
-        self.assertNotIn(_("about.thanks").upper(), self._textos())
+        self.assertNotIn(_("about.thanks"), self._textos())
 
 
 class TestTheReadmes(unittest.TestCase):

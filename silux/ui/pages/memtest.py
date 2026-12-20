@@ -322,7 +322,7 @@ class LevelGrid(QWidget):
 
     @staticmethod
     def _head(key: str) -> QLabel:
-        head = QLabel(_(key).upper())
+        head = QLabel(_(key))
         head.setObjectName("ColumnTitle")
         return head
 

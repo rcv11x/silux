@@ -85,7 +85,9 @@ class TestDetalles(unittest.TestCase):
             arbol = ventana.devices_page.usb
             cabecera = arbol.headerItem()
             textos = [cabecera.text(c) for c in range(arbol.columnCount())]
-            self.assertEqual(textos, [t.upper() for t in textos])
+            # As every table's titles: a capital at the start, not all of it.
+            self.assertEqual(textos, [t[:1].upper() + t[1:] for t in textos])
+            self.assertNotEqual(textos, [t.upper() for t in textos])
         hoja = theme.stylesheet(theme.palette_for(qt.app(), "dark"))
         regla = hoja.split("QTreeWidget#DeviceTree QHeaderView::section {")[1].split("}")[0]
         self.assertIn("background: transparent", regla)

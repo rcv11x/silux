@@ -472,7 +472,7 @@ class TestRows(QWidget):
 
     @staticmethod
     def _head(direction: str) -> QLabel:
-        head = QLabel(_(COLUMNS[direction]).upper())
+        head = QLabel(_(COLUMNS[direction]))
         head.setObjectName("ColumnTitle")
         return head
 

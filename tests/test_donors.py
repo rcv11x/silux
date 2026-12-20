@@ -91,11 +91,11 @@ class TestInAbout(unittest.TestCase):
             return pantalla.textos_de(window.settings_page)
 
     def test_nobody_no_section(self):
-        self.assertNotIn(_("about.donors").upper(), self._texts([]))
+        self.assertNotIn(_("about.donors"), self._texts([]))
 
     def test_each_name(self):
         texts = self._texts(["Alba", "Bruno"])
-        self.assertIn(_("about.donors").upper(), texts)
+        self.assertIn(_("about.donors"), texts)
         for name in ("Alba", "Bruno"):
             self.assertIn(name, texts)
 

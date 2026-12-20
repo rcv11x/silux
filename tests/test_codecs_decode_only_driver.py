@@ -22,7 +22,7 @@ def codec_rows(dump: str) -> list[list[str]]:
     for line in text[start:].splitlines()[1:]:
         if line.startswith("#"):
             break
-        if line.startswith("| ") and not line.startswith("| CÓDEC") and "---" not in line:
+        if line.startswith("| ") and not line.startswith("| Códec") and "---" not in line:
             rows.append([cell.strip() for cell in line.strip("|").split("|")])
     return rows
 
