@@ -151,33 +151,49 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
     def test_una_integrada_de_intel_no_ensena_guiones_de_lo_que_solo_cuenta_amd(self):
         """«Unidades de rasterizado —», «Motores de sombreado —», «SoC —»,
         «Perfil de rendimiento —», «Voltaje —» y «Voltaje del SoC —»: seis
-        guiones de datos que en una UHD no existen. Se esconden y se nombran."""
+        guiones sin decir por qué. Lo que una UHD no tiene (SoC, perfil, el
+        enlace PCIe) se va, con el porqué en el título de su ficha; lo que
+        tiene y i915 no cuenta (ROPs, sombreadores), «—» con su porqué
+        (interfaz 1.6, D2)."""
+        from silux.ui.widgets import Card
+
+        def card_of(widget):
+            while not isinstance(widget, Card):
+                widget = widget.parentWidget()
+            return widget
+
         ficha = self._ficha("i5-10400")
         gpu = self.fotos["i5-10400"].gpus[0]
         self.assertEqual((gpu.driver, gpu.integrated), ("i915", True))
-        for rejilla, pie, claves in (
-                (ficha.card, ficha.card_pie, ("gpu.field.rops", "gpu.field.shaders")),
-                (ficha.clocks, ficha.clocks_pie, ("SoC", "gpu.clock.profile",
-                                                  "gpu.clock.link", "gpu.clock.linkmax")),
-                # «Consumo y temperaturas» se va entera en esta pieza (no le
-                # queda nada propio) y su pie pasa debajo de la fila.
-                (ficha.sensors, ficha.sensors_outside, ("gpu.sensor.voltage", "gpu.sensor.vsoc"))):
-            for clave in claves:
-                with self.subTest(campo=clave):
-                    self.assertFalse(rejilla._values[_(clave)].isVisible())
-                    self.assertFalse(rejilla._names[_(clave)].isVisible())
-            self.assertTrue(pie.isVisible())
-        self.assertIn(_("gpu.na.intel.card"), ficha.card_pie.text())
-        self.assertIn(_("gpu.na.intel.clocks"), ficha.clocks_pie.text())
+        for clave in ("gpu.field.rops", "gpu.field.shaders"):
+            with self.subTest(campo=clave):
+                valor = ficha.card._values[_(clave)]
+                self.assertTrue(valor.isVisible())
+                self.assertEqual(valor.full_text(), render.DASH)
+                self.assertIn(_("gpu.na.intel.card"), valor.toolTip())
+        for clave in ("SoC", "gpu.clock.profile", "gpu.clock.link", "gpu.clock.linkmax"):
+            with self.subTest(campo=clave):
+                self.assertFalse(ficha.clocks._values[_(clave)].isVisible())
+                self.assertFalse(ficha.clocks._names[_(clave)].isVisible())
+        self.assertIn(_("gpu.na.intel.clocks"), card_of(ficha.clocks)._title_label.toolTip())
+        # Under «Tarjeta» only what is worked out (D1); no why under a card.
+        self.assertNotIn(_("gpu.na.intel.card"), ficha.card_pie.text())
+        self.assertFalse(ficha.clocks_pie.isVisible())
+        # «Consumo y temperaturas» se va entera en esta pieza (no le queda
+        # nada propio: un «—» solo no cuenta) y su línea pasa debajo de la
+        # fila, con el porqué en su tooltip.
+        self.assertFalse(ficha.sensor_card.isVisible())
+        self.assertTrue(ficha.sensors_outside.isVisible())
         self.assertIn(_("gpu.na.intel.sensors"), ficha.sensors_outside.toolTip())
         # Lo que sí tiene se sigue viendo: sus unidades de ejecución.
         self.assertEqual(ficha.card._values[_("gpu.field.compute")].full_text(),
                          render.compute_units(gpu))
         self.assertIn("23", render.compute_units(gpu))
-        # Y ningún guion queda en la tarjeta ni en los relojes.
+        # Y ningún guion queda sin su porqué en la tarjeta ni en los relojes.
         for rejilla in (ficha.card, ficha.clocks):
-            visibles = [v.full_text() for v in rejilla._values.values() if v.isVisible()]
-            self.assertNotIn(render.DASH, visibles)
+            mudos = [v for v in rejilla._values.values()
+                     if v.isVisible() and v.full_text() == render.DASH and not v.explained()]
+            self.assertEqual(mudos, [])
 
     def test_en_la_amd_esas_filas_siguen_con_su_dato(self):
         ficha = self._ficha("5800x3d")
@@ -189,14 +205,19 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
                 valor = rejilla._values[_(clave)]
                 self.assertTrue(valor.isVisible())
                 self.assertNotEqual(valor.full_text(), render.DASH)
-        # Its foot says only why a dedicated RDNA card has no TFLOPS.
-        self.assertEqual(ficha.card_pie.text(), _("gpu.na.amd.noboost"))
+        # No why under the card (only what is worked out, D1): why a dedicated
+        # RDNA card has no TFLOPS is on its «—».
+        self.assertNotIn(_("gpu.na.amd.noboost"), ficha.card_pie.text())
+        self.assertIn(_("gpu.na.amd.noboost"),
+                      ficha.card._values[_("gpu.field.fp32")].toolTip())
 
     def test_a_dedicated_rdna_card_says_why_it_has_no_tflops(self):
         ficha = self._ficha("7800x3d")
-        self.assertFalse(ficha.card._values[_("gpu.field.fp32")].isVisible())
-        self.assertTrue(ficha.card_pie.isVisible())
-        self.assertIn(_("gpu.na.amd.noboost"), ficha.card_pie.text())
+        fp32 = ficha.card._values[_("gpu.field.fp32")]
+        self.assertTrue(fp32.isVisible())
+        self.assertEqual(fp32.full_text(), render.DASH)
+        self.assertIn(_("gpu.na.amd.noboost"), fp32.toolTip())
+        self.assertNotIn(_("gpu.na.amd.noboost"), ficha.card_pie.text())
 
     def test_the_reason_holds_where_the_top_step_is_above_the_boost(self):
         """An RX 6900 XT tops at 2660 MHz and AMD rates it at 2250; an RX
@@ -209,7 +230,8 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
             gpu = next(g for g in self.fotos[dump].gpus if not g.integrated)
             with self.subTest(dump=dump):
                 self.assertEqual(round(gpu.clocks.core_max_hz / 1e6), top_mhz)
-                self.assertIn(_("gpu.na.amd.noboost"), card.card_pie.text())
+                self.assertIn(_("gpu.na.amd.noboost"),
+                              card.card._values[_("gpu.field.fp32")].toolTip())
         for language, wrong in (("es", "por debajo"), ("en", "falls short")):
             try:
                 i18n.set_language(language)

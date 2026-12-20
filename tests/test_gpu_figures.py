@@ -1,6 +1,7 @@
 """The figures a GPU's spec sheet gives that are worked out from what the
-driver reads: shading and texture units, FP32 TFLOPS and fill rates. Each
-says on the page that it is calculated, and with what.
+driver reads: shading and texture units, FP32 TFLOPS and fill rates. The
+card says once, under it, which are calculated and with what clock
+(interfaz 1.6, D1); each figure's tooltip, how.
 
 The formulas are checked against AMD's own spec sheets, with the boost
 clock each one states: RX 9070 XT (64 CU, 2970 MHz) 48.7 TFLOPS; RX 9060 XT
@@ -87,11 +88,21 @@ class TestOnThePage(unittest.TestCase):
             label = section.card.value_label(_(field))
             with self.subTest(field=field):
                 self.assertTrue(label.isVisibleTo(section))
-                self.assertIn(render.thousands(value), label.full_text())
-                self.assertIn(_("gpu.calculated"), label.full_text())
+                self.assertEqual(label.full_text(), render.thousands(value))
+        # That they are worked out, said once under the card (interfaz 1.6,
+        # D1): without a clock, these two and no clock in the sentence.
+        line = section.card_pie.text()
+        self.assertTrue(section.card_pie.isVisibleTo(section))
+        self.assertEqual(line, render.gpu_figures_line(figures))
+        self.assertNotIn("GHz", line)
+        # The card has them and they can't be worked out without AMD's boost:
+        # «—», the why on hover (interfaz 1.6, D2).
         for field in ("gpu.field.fp32", "gpu.field.pixels", "gpu.field.texels"):
+            label = section.card.value_label(_(field))
             with self.subTest(field=field):
-                self.assertFalse(section.card.value_label(_(field)).isVisibleTo(section))
+                self.assertTrue(label.isVisibleTo(section))
+                self.assertEqual(label.full_text(), render.DASH)
+                self.assertIn(_("gpu.na.amd.noboost"), label.toolTip())
 
     def test_before_rdna_every_figure_says_its_clock(self):
         """A Polaris tops at AMD's boost: all its figures show. An RX 580
@@ -103,14 +114,17 @@ class TestOnThePage(unittest.TestCase):
         self.assertIsNone(gpu.isa)
         figures = gpu_figures.of(gpu)
         self.assertEqual(figures.shading_units, 2048)
-        at_clock = _("gpu.calculated.at").format(clock=render.hz(figures.clock_hz))
+        clock = render.hz(figures.clock_hz)
         self.assertEqual(section.card.value_label(_("gpu.field.fp32")).full_text(),
-                         f"{render.tflops(figures.tflops)} {at_clock}")
-        for field in ("gpu.field.texels", "gpu.field.pixels"):
+                         render.tflops(figures.tflops))
+        # The clock, said once under the card with what is worked out (D1),
+        # and in each figure's tooltip.
+        line = section.card_pie.text()
+        self.assertIn(clock, line)
+        for field in ("gpu.field.fp32", "gpu.field.texels", "gpu.field.pixels"):
             with self.subTest(field=field):
-                self.assertTrue(section.card.value_label(_(field)).full_text()
-                                .endswith(at_clock))
-        self.assertNotIn(at_clock, section.card.value_label(_("gpu.field.units")).full_text())
+                self.assertIn(_(field)[1:], line)
+                self.assertIn(clock, section.card.value_label(_(field)).toolTip())
 
     def test_an_integrated_rdna_keeps_them(self):
         gpu, _section = self.section_for({"integrated": True})

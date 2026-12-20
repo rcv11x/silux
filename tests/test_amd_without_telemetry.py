@@ -1,11 +1,12 @@
-"""An AMD card whose driver doesn't publish a reading hides it and says so.
+"""An AMD card whose driver doesn't publish a reading says why.
 
-The first Polaris in the suite (an RX 550) showed ten dashes: hotspot,
-memory temperature, regulators, SoC and memory voltages, throttle state,
-SoC clock, effective memory rate and its memory chips' maker. Older AMD
-generations have no firmware telemetry: those never come, they aren't
-unread. And its link ran at full speed with half the lanes, which the note
-put down to idling.
+The first Polaris in the suite (an RX 550) showed ten dashes with nothing
+said: hotspot, memory temperature, regulators, SoC and memory voltages,
+throttle state, SoC clock, effective memory rate and its memory chips'
+maker. Older AMD generations have no firmware telemetry: those never come,
+they aren't unread. They were hidden and named at the foot; since the 1.6
+(D2) each is «—» with that why on hover. And its link ran at full speed
+with half the lanes, which the note put down to idling.
 """
 
 import unittest
@@ -35,19 +36,29 @@ class TestAPolaris(unittest.TestCase):
     def tearDown(self):
         self.gestor.__exit__(None, None, None)
 
-    def test_what_its_driver_doesnt_publish_is_hidden_and_named(self):
+    def test_what_its_driver_doesnt_publish_is_dashed_with_its_why(self):
+        # The card has them and amdgpu doesn't publish them: «—», the why on
+        # hover (interfaz 1.6, D2). What it doesn't have (its video engine's
+        # use, said in «Ahora mismo»; a second memory clock) stays hidden.
+        silent = _("gpu.na.amd.silent").split("{")[0]
         for tarjeta, claves in ((self.section.sensors, ("gpu.sensor.state", "gpu.sensor.hotspot",
-                                                          "gpu.sensor.vrgfx", "gpu.sensor.vsoc",
-                                                          "gpu.sensor.videouse")),
-                                (self.section.clocks, ("SoC", "gpu.clock.memavg")),
+                                                          "gpu.sensor.vrgfx", "gpu.sensor.vsoc")),
+                                (self.section.clocks, ("SoC",)),
                                 (self.section.memory, ("gpu.vram.chips",))):
             for clave in claves:
                 with self.subTest(campo=clave):
-                    self.assertFalse(tarjeta._values[_(clave)].isVisibleTo(self.section))
-        pie = self.section.sensors_pie.text()
-        self.assertTrue(pie.startswith(_("gpu.na.amd.silent").split("{")[0]))
+                    valor = tarjeta._values[_(clave)]
+                    self.assertTrue(valor.isVisibleTo(self.section))
+                    self.assertEqual(valor.full_text(), "—")
+                    self.assertIn(silent, valor.toolTip())
+        for tarjeta, clave in ((self.section.sensors, "gpu.sensor.videouse"),
+                               (self.section.clocks, "gpu.clock.memavg")):
+            with self.subTest(campo=clave):
+                self.assertFalse(tarjeta._values[_(clave)].isVisibleTo(self.section))
+        why = self.section.sensors._values[_("gpu.sensor.hotspot")].toolTip()
         for nombre in ("gpu.na.piece.hotspot", "gpu.na.piece.vrs", "gpu.na.piece.state"):
-            self.assertIn(_(nombre), pie)
+            self.assertIn(_(nombre), why)
+        self.assertFalse(self.section.sensors_pie.text())
         # And what it does publish stays.
         for clave in ("gpu.sensor.fan", "gpu.sensor.voltage"):
             self.assertTrue(self.section.sensors._values[_(clave)].isVisibleTo(self.section))
@@ -89,19 +100,20 @@ class TestARegulatorItDoesPublish(unittest.TestCase):
             window.select_section("Gráficos")
             section = window.stack.currentWidget().findChildren(GpuSection)[index]
             self.assertTrue(section.sensors._values[_("gpu.sensor.vrgfx")].isVisibleTo(section))
-            foot = section.sensors_pie.text()
-        self.assertNotIn(_("gpu.na.piece.vrs"), foot)
-        self.assertIn(_("gpu.na.piece.vrs.rest"), foot)
+            # The why of the two it doesn't give, on their «—» (interfaz 1.6).
+            why = section.sensors._values[_("gpu.sensor.vrsoc")].toolTip()
+        self.assertNotIn(_("gpu.na.piece.vrs") + " ", why)
+        self.assertIn(_("gpu.na.piece.vrs.rest"), why)
 
     def test_one_missing_is_named(self):
         import dataclasses
 
-        from silux.ui.pages.graphics import no_aplica
+        from silux.ui.pages.graphics import sin_publicar
         f = shared_snapshot(EQUIPOS / "i7-6700k")
         gpu = next(g for g in f.gpus if g.vendor == "AMD")
-        _hidden, feet = no_aplica(dataclasses.replace(gpu, vr_soc_c=40.0))
-        self.assertIn(_("gpu.na.piece.vrmem"), feet["sensors"])
-        self.assertNotIn(_("gpu.na.piece.vrs.rest"), feet["sensors"])
+        why = sin_publicar(dataclasses.replace(gpu, vr_soc_c=40.0))["sensors"]["gpu.sensor.vrmem"]
+        self.assertIn(_("gpu.na.piece.vrmem"), why)
+        self.assertNotIn(_("gpu.na.piece.vrs.rest"), why)
 
 if __name__ == "__main__":
     unittest.main()

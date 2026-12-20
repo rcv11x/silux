@@ -248,6 +248,10 @@ class ElidingLabel(QLabel):
         self._poner_tooltip()
         self._mark_explained()
 
+    def explanation(self) -> str:
+        """The tooltip set by whoever shows it, not the cut text's."""
+        return self._explicacion
+
     def explained(self) -> bool:
         """Whether its tooltip says something of the datum (where it comes
         from, why it's missing), not just the whole of a cut text."""

@@ -101,7 +101,9 @@ class TestTheRx5500xt(BancoDrm):
             with self.subTest(field):
                 self.assertIsNone(gpu[field])
 
-    def test_the_page_hides_them_and_says_so(self):
+    def test_the_page_dashes_them_and_says_why(self):
+        # The card has them and amdgpu publishes 0 for them: «—», the why on
+        # hover (interfaz 1.6, D2), no paragraph under the card.
         from silux.i18n import _
         from silux.settings import Preferences
         from silux.ui import theme
@@ -115,11 +117,13 @@ class TestTheRx5500xt(BancoDrm):
         for row in ("gpu.sensor.memtemp", "gpu.sensor.vrgfx", "gpu.sensor.vrsoc",
                     "gpu.sensor.vrmem"):
             with self.subTest(row):
-                self.assertTrue(section.sensors.value_label(_(row)).isHidden())
-        self.assertFalse(section.sensors.value_label(_("gpu.sensor.hotspot")).isHidden())
-        foot = section.sensors_pie.text()
-        self.assertIn(_("gpu.na.piece.memtemp"), foot)
-        self.assertIn(_("gpu.na.piece.vrs"), foot)
+                value = section.sensors.value_label(_(row))
+                self.assertFalse(value.isHidden())
+                self.assertEqual(value.full_text(), "—")
+                self.assertIn(_("gpu.na.amd.silent").split("{")[0].strip(), value.toolTip())
+        self.assertNotIn(_("gpu.na.piece.memtemp"),
+                         section.sensors.value_label(_("gpu.sensor.hotspot")).toolTip())
+        self.assertTrue(section.sensors_pie.isHidden())
 
     def test_its_rail_at_rest_shows_its_figure(self):
         from silux.i18n import _

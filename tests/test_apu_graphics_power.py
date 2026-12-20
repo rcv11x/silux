@@ -42,9 +42,12 @@ class TestTheGraphicsOwnPower(unittest.TestCase):
         self.assertTrue(section.tile_power.isVisibleTo(section))
         self.assertEqual(section.tile_power.value.text(), "2.1")
         self.assertEqual(section.tile_power.detail.text(), _("gpu.tile.power.graphics"))
-        foot = section.sensors_pie.text()
-        self.assertIn(_("gpu.na.apu.ownpower"), foot)
-        self.assertNotIn(_("gpu.na.apu"), foot)
+        # The second temperature isn't the graphics': its «—» says why
+        # (interfaz 1.6, D2); nothing says the power is the processor's.
+        hotspot = section.sensors.value_label(_("gpu.sensor.hotspot")).toolTip()
+        self.assertIn(_("gpu.na.apu.ownpower"), hotspot)
+        self.assertNotIn(_("gpu.na.apu"), hotspot)
+        self.assertNotIn(_("gpu.na.apu"), section.sensor_card._title_label.toolTip())
 
     def test_its_own_row_in_sensors(self):
         rows = [s for s in self.snapshot.sensors
@@ -63,7 +66,9 @@ class TestAnApuWithoutIt(unittest.TestCase):
         window, section = _section(snapshot)
         self.addCleanup(window.__exit__, None, None, None)
         self.assertFalse(section.tile_power.isVisibleTo(section))
-        self.assertIn(_("gpu.na.apu"), section.sensors_pie.text())
+        # Why there's no power of its own, on its card's title (interfaz
+        # 1.6, D2: what it doesn't have).
+        self.assertIn(_("gpu.na.apu"), section.sensor_card._title_label.toolTip())
 
 
 if __name__ == "__main__":

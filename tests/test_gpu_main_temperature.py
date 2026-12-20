@@ -56,7 +56,9 @@ def _temperature_rows(dump):
     """The main temperature's rows of every «Consumo y temperaturas» of the
     dump's Graphics page: not the tiles, also named «Temperatura»."""
     cards = section(dump, "Gráficos").split(f"#### {_('gpu.card.sensors')}")[1:]
-    return [line.split(":")[0] for card in cards for line in card.split("\n\n", 2)[1].splitlines()
+    # Each card's rows, up to the next heading: under its title there may be
+    # a line first, what the card doesn't have (its title's tooltip).
+    return [line.split(":")[0] for card in cards for line in card.split("\n#", 1)[0].splitlines()
             if any(line.startswith(f"- {_(k)}:") for k in NAMES)]
 
 
@@ -64,8 +66,9 @@ def _sensor_rows(dump):
     """The rows of the first «Consumo y temperaturas» of the dump's
     Graphics page, as its reference has them."""
     text = section(dump, "Gráficos")
-    start = text.index(f"#### {_('gpu.card.sensors')}")
-    block = text[start:].split("\n\n", 2)[1]
+    start = text.index(f"#### {_('gpu.card.sensors')}") + 1
+    # Up to the next heading: a line under the title may come first.
+    block = text[start:].split("\n#", 1)[0]
     return [line for line in block.splitlines() if line.startswith("- ")]
 
 

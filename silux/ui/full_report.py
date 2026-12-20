@@ -207,6 +207,11 @@ def _texto_de_etiqueta(etiqueta) -> str:
     texto = etiqueta.full_text() if isinstance(etiqueta, ElidingLabel) else etiqueta.text()
     # Where a long word may break on screen (a BIOS version) is not text.
     texto = texto.replace(ZERO_WIDTH_SPACE, "")
+    # A «—» with its why on hover (interfaz 1.6): the report has no hover,
+    # so the why goes beside it.
+    if isinstance(etiqueta, ElidingLabel) and texto == "—" and etiqueta.explained():
+        why = etiqueta.explanation().removeprefix("—").strip()
+        return f"— ({' '.join(why.split())})" if why else texto
     if etiqueta.textFormat() == Qt.TextFormat.RichText or (
             etiqueta.textFormat() == Qt.TextFormat.AutoText and QtGui.mightBeRichText(texto)):
         documento = QTextDocument()
@@ -372,6 +377,10 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
         titulo = getattr(widget, "_title_label", None)
         if titulo is not None and titulo.isVisibleTo(raiz) and titulo.text().strip():
             lineas += ["", f"{'#' * level} {_texto_de_etiqueta(titulo)}", ""]
+            # What the card leaves out, on its title's tooltip (interfaz
+            # 1.6): the report has no hover, so it goes under the title.
+            if titulo.toolTip().strip():
+                lineas += [" ".join(titulo.toolTip().split()), ""]
     if isinstance(widget, Plegable):
         lineas += ["", f"{'#' * (level + 1)} {widget._titulo}", ""]
     if isinstance(widget, QScrollArea) and widget.widget() is not None:

@@ -369,6 +369,42 @@ DISPLAY_HEADERS = ("gpu.display.output", "gpu.display.monitor", "gpu.display.res
                    "gpu.display.color", "gpu.display.made")
 
 
+# What a rule names that the card has, but its driver doesn't publish: the
+# row stays, «—», with the rule's phrase in its tooltip. The rest of a rule's
+# fields don't exist on that card: no row, the phrase in the card title's
+# tooltip (the author's decision, interfaz 1.6, D2). By the rule's phrase,
+# as a rule may name both kinds (NVIDIA's clocks: no SoC, and a memory clock
+# NVML doesn't give).
+UNPUBLISHED = {
+    "gpu.na.nvidia.card": {"gpu.field.rops", "gpu.field.shaders"},
+    "gpu.na.nvidia.memory": {"gpu.vram.type", "gpu.vram.bandwidth", "gpu.vram.datarate",
+                             "gpu.vram.visible", "gpu.vram.rebar", "gpu.vram.chips",
+                             "gpu.vram.shared"},
+    "gpu.na.nvidia.clocks": {"gpu.clock.memavg"},
+    "gpu.na.nvidia.sensors": {"gpu.sensor.hotspot", "gpu.sensor.memtemp", "gpu.sensor.vrgfx",
+                              "gpu.sensor.vrmem", "gpu.sensor.voltage", "gpu.sensor.vmem",
+                              "gpu.sensor.vmemphy"},
+    "gpu.na.intel.card": {"gpu.field.rops", "gpu.field.shaders"},
+    "gpu.na.intel.sensors": {"gpu.sensor.voltage"},
+    "gpu.na.intel.throttle": {"gpu.sensor.state"},
+    # The graphics' own hotspot; its power is a big figure, and a big figure
+    # with a dash looked broken: it stays hidden.
+    "gpu.na.apu": {"gpu.sensor.hotspot"},
+    "gpu.na.apu.ownpower": {"gpu.sensor.hotspot"},
+    "gpu.na.radeon.integrated": {"gpu.sensor.hotspot"},
+    # What `AMD_SILENT` names; what it hides unnamed (the PHY's voltage off
+    # RDNA 3, the video engine's use) the card doesn't have.
+    "gpu.na.amd.silent": {"gpu.vram.chips", "SoC", "gpu.sensor.state", "gpu.sensor.hotspot",
+                          "gpu.sensor.memtemp", "gpu.sensor.vrgfx", "gpu.sensor.vrsoc",
+                          "gpu.sensor.vrmem", "gpu.sensor.voltage", "gpu.sensor.vsoc",
+                          "gpu.sensor.vmem"},
+}
+
+
+def _phrase_key(frase) -> str:
+    return frase if isinstance(frase, str) else frase[0]
+
+
 def no_aplica(gpu: Gpu) -> tuple[dict[str, set[str]], dict[str, str]]:
     """Qué campos no existen en esta tarjeta y con qué frase se explica.
 
@@ -383,7 +419,53 @@ def no_aplica(gpu: Gpu) -> tuple[dict[str, set[str]], dict[str, str]]:
     la VRAM y por ahí una GTX 1050 acababa marcada como integrada—, y entonces
     no se esconde nada: quitarle la memoria a una dedicada sería peor que
     dejar un guion de más.
+
+    What the card has but its driver doesn't publish isn't hidden: it's
+    `sin_publicar`'s, a «—» with its why (interfaz 1.6, D2).
     """
+    tarjetas = ("card", "memory", "clocks", "sensors")
+    ocultos: dict[str, set[str]] = {tarjeta: set() for tarjeta in tarjetas}
+    frases: dict[str, list[str]] = {tarjeta: [] for tarjeta in tarjetas}
+    for regla in _reglas(gpu):
+        for tarjeta, (claves, frase) in regla.items():
+            shown = _unpublished_of(frase, claves)
+            absent = tuple(c for c in claves if c not in shown)
+            ocultos[tarjeta].update(absent)
+            # amdgpu's rule names only what it doesn't publish (on its «—»);
+            # what it hides besides, it hides unnamed (`AMD_SILENT`).
+            if frase and absent and _phrase_key(frase) != "gpu.na.amd.silent":
+                frases[tarjeta].append(frase)
+    return ocultos, {t: " ".join(_texto(f) for f in v) for t, v in frases.items()}
+
+
+def sin_publicar(gpu: Gpu) -> dict[str, dict[str, str]]:
+    """By card, the fields this card has and its driver doesn't publish, each
+    with its rule's phrase: their row shows «—» with it in the tooltip."""
+    dashes: dict[str, dict[str, str]] = {}
+    for regla in _reglas(gpu):
+        for tarjeta, (claves, frase) in regla.items():
+            for clave in _unpublished_of(frase, claves):
+                dashes.setdefault(tarjeta, {})[clave] = _texto(frase)
+    return dashes
+
+
+def _unpublished_of(frase, claves) -> tuple:
+    if not frase or _phrase_key(frase) not in UNPUBLISHED:
+        return ()
+    named = UNPUBLISHED[_phrase_key(frase)]
+    return tuple(c for c in claves if named is None or c in named)
+
+
+def _texto(frase) -> str:
+    # A key, or a key with the pieces it names.
+    if isinstance(frase, str):
+        return _(frase)
+    clave, nombres = frase
+    return _(clave).format(campos=render.enumeration([_(n) for n in nombres], "list.nor"))
+
+
+def _reglas(gpu: Gpu) -> list:
+    """The rules that apply to this card (`no_aplica`)."""
     reglas = []
     if gpu.virtual:
         reglas.append(NA_VIRTUAL)
@@ -416,23 +498,7 @@ def no_aplica(gpu: Gpu) -> tuple[dict[str, set[str]], dict[str, str]]:
         reglas.append(NA_INTEL_VBIOS)
         if gpu.throttled is None:
             reglas.append(NA_INTEL_SIN_MOTIVOS)
-
-    tarjetas = ("card", "memory", "clocks", "sensors")
-    ocultos: dict[str, set[str]] = {tarjeta: set() for tarjeta in tarjetas}
-    frases: dict[str, list[str]] = {tarjeta: [] for tarjeta in tarjetas}
-    for regla in reglas:
-        for tarjeta, (claves, frase) in regla.items():
-            ocultos[tarjeta].update(claves)
-            if frase:
-                frases[tarjeta].append(frase)
-
-    def texto(frase) -> str:
-        # A key, or a key with the pieces it names.
-        if isinstance(frase, str):
-            return _(frase)
-        clave, nombres = frase
-        return _(clave).format(campos=render.enumeration([_(n) for n in nombres], "list.nor"))
-    return ocultos, {t: " ".join(texto(f) for f in v) for t, v in frases.items()}
+    return reglas
 
 
 def pie_de_sensores(ocultos: set[str]) -> str:
@@ -811,6 +877,9 @@ class GpuSection(QWidget):
         for field in CALCULATED_FIELDS:
             value, tip = calculated.get(field, (d, ""))
             c(_(field), value, tooltip=tip)
+        # That they are worked out, said once under the card (interfaz 1.6,
+        # D1), not in each value; `_apply_no_aplica` puts it there.
+        self._figures_line = render.gpu_figures_line(figures)
         # Un identificador todo a ceros no identifica nada: es lo que da un
         # driver que no lo tiene, y lo que deja una captura anónima. La fila
         # se va entera; con un guion parecería un dato que falta.
@@ -1021,10 +1090,18 @@ class GpuSection(QWidget):
         def grid_of(grids, clave):
             return next(g for g in grids if _(clave) in g._values)
 
+        # What the card has and its driver doesn't publish: «—», its why in
+        # the tooltip (interfaz 1.6, D2). What it doesn't have is hidden, and
+        # its why goes to the card title's tooltip (`pies`).
+        dashes = sin_publicar(gpu)
+        # The memory's voltage is the PHY's on an RDNA 3 card, and no rail
+        # anyone knows on some: there, no row of its own (`AMD_SILENT`).
+        if gpu.voltage_memory_phy_v is not None or gpu.memory_voltage_rail_unknown:
+            if dashes.get("sensors", {}).pop("gpu.sensor.vmem", None) is not None:
+                escondidos["sensors"].add("gpu.sensor.vmem")
         # What no rule above names and still holds a dash on an awake card:
         # this driver or the PCI database doesn't give it (a GT1 Ivy Bridge's
-        # unit count, a G98M under nouveau). Hidden and named at the foot.
-        globos: dict[str, str] = {}
+        # unit count, a G98M under nouveau): it exists, so «—» with its why.
         # What only some drivers give goes when empty, on any card: asleep
         # or emulated, the rule below doesn't run.
         escondidos["card"].update(c for c in ONLY_SOME
@@ -1037,41 +1114,34 @@ class GpuSection(QWidget):
         # An emulated card too: a field its driver gives nothing for (a
         # Virtio GPU's video BIOS) goes and is named, like on any other.
         if not gpu.resting:
+            # The units without a clock: what `gpu_figures` decides for a
+            # dedicated RDNA card, whose top step isn't AMD's boost. Its
+            # worked-out figures exist and can't be worked out: «—» with why.
+            if (figures := gpu_figures.of(gpu)) is not None and figures.clock_hz is None:
+                for clave in CALCULATED_FIELDS:
+                    if grid_of(grupos[0][1], clave).is_blank(_(clave)):
+                        escondidos["card"].discard(clave)
+                        dashes.setdefault("card", {})[clave] = _("gpu.na.amd.noboost")
             for nombre, grids, campos, _pie in grupos:
                 mudos = [c for c in campos if c not in escondidos[nombre]
+                         and c not in dashes.get(nombre, {})
                          and grid_of(grids, c).is_blank(_(c))]
-                escondidos[nombre].update(mudos)
-                propias = []
-                # The units without a clock: what `gpu_figures` decides for a
-                # dedicated RDNA card, whose top step isn't AMD's boost.
-                if (nombre == "card" and (figures := gpu_figures.of(gpu)) is not None
-                        and figures.clock_hz is None):
-                    propias.append(_("gpu.na.amd.noboost"))
-                if nombre == "card" and gpu.driver == "amdgpu" and gpu.apis:
-                    if "gpu.field.l2" in mudos:
-                        propias.append(_("gpu.na.amd.caches"))
-                    elif "gpu.field.mall" in mudos:
-                        propias.append(_("gpu.na.amd.nomall"))
                 # No library uses the card: theirs is the reason, not the driver.
                 # The ISA is only read from them on an AMD.
                 sin_apis = [c for c in mudos if c in FROM_THE_APIS and not gpu.apis
                             and (c != "gpu.field.isa" or gpu.driver == "amdgpu")]
-                mudos = [c for c in mudos if c not in ONLY_SOME]
-                mudos = [c for c in mudos if c not in sin_apis]
-                frases = list(propias)
                 if sin_apis:
-                    campos = render.enumeration([_(FROM_THE_APIS[c]) for c in sin_apis])
-                    frases.append(
-                        _("gpu.na.noapi.noanswer").format(fields=campos) if self._apis_no_answer
-                        else _("gpu.na.noapi.notasked" if self._apis_not_asked
-                               else "gpu.na.noapi").format(campos=campos))
+                    campos_api = render.enumeration([_(FROM_THE_APIS[c]) for c in sin_apis])
+                    frase = (_("gpu.na.noapi.noanswer").format(fields=campos_api)
+                             if self._apis_no_answer
+                             else _("gpu.na.noapi.notasked" if self._apis_not_asked
+                                    else "gpu.na.noapi").format(campos=campos_api))
+                    dashes.setdefault(nombre, {}).update(dict.fromkeys(sin_apis, frase))
+                mudos = [c for c in mudos if c not in ONLY_SOME and c not in sin_apis]
                 if mudos:
-                    frase, globo = render.silent_gpu_rows(
+                    frase, _globo = render.silent_gpu_rows(
                         [_(c) for c in mudos], gpu.driver, nombre)
-                    frases.append(frase)
-                    globos[nombre] = globo
-                if frases:
-                    pies[nombre] = " ".join(p for p in (pies[nombre], *frases) if p)
+                    dashes.setdefault(nombre, {}).update(dict.fromkeys(mudos, frase))
 
         # La ficha de la temperatura, donde la tarjeta no la publica: una
         # ficha grande con un guion para siempre era el hueco más visible de
@@ -1092,13 +1162,36 @@ class GpuSection(QWidget):
 
         for nombre, grids, campos, pie in grupos:
             for clave in campos:
-                grid_of(grids, clave).set_visible(_(clave), clave not in escondidos[nombre])
-            pie.setText(pies[nombre])
-            pie.setToolTip(globos.get(nombre, ""))
-            pie.setVisible(bool(pies[nombre]))
-        # A card with no row left goes: the notice above says why.
-        empty = {nombre for nombre, _grids, campos, _pie in grupos
-                 if all(c in escondidos[nombre] for c in campos)}
+                grid = grid_of(grids, clave)
+                shown = clave not in escondidos[nombre]
+                grid.set_visible(_(clave), shown)
+                # Only a blank: a value from another source stays, as it is.
+                if (shown and (why := dashes.get(nombre, {}).get(clave)) is not None
+                        and grid.is_blank(_(clave))):
+                    grid.set(_(clave), render.DASH, tooltip=why)
+            # No paragraph under the card any more: what it doesn't have, on
+            # its title's tooltip; what it has and isn't published, on its «—».
+            # Under «Tarjeta», only what of it is worked out (D1).
+            line = ""
+            # Only while some worked-out figure shows with its value.
+            if nombre == "card" and any(
+                    c not in escondidos[nombre] and not grid_of(grids, c).is_blank(_(c))
+                    for c in CALCULATED_FIELDS):
+                line = getattr(self, "_figures_line", "")
+            pie.setText(line)
+            pie.setVisible(bool(line))
+            card = grids[0].parentWidget()
+            while card is not None and not isinstance(card, Card):
+                card = card.parentWidget()
+            if card is not None:
+                card.set_title_tooltip(pies[nombre])
+        # A card with no row left goes: the notice above says why. Nor does a
+        # card whose rows are all «—» with their why stay (an integrated GPU's
+        # memory, with nothing of its own): dashes alone said nothing.
+        empty = {nombre for nombre, grids, campos, _pie in grupos
+                 if all(c in escondidos[nombre]
+                        or (c in dashes.get(nombre, {}) and grid_of(grids, c).is_blank(_(c)))
+                        for c in campos)}
 
         # En una integrada de Intel, de «Consumo y temperaturas» solo queda el
         # uso del motor de video, que ya es una fila de la tabla de motores:
@@ -1106,8 +1199,12 @@ class GpuSection(QWidget):
         # va, y lo que no hay se nombra al pie de la fila, en una frase; por
         # qué falta cada cosa, en el globo. Vuelve en cuanto tenga algo suyo
         # (el estado de una Intel reciente, o cualquier AMD).
+        # A row with only a «—» isn't one of its own: a card of dashes alone
+        # said nothing more than the line.
+        sin_dato = set(dashes.get("sensors", {}))
         propios = [c for c in SENSOR_FIELDS
-                   if c not in escondidos["sensors"] and c != "gpu.sensor.videouse"]
+                   if c not in escondidos["sensors"] and c not in sin_dato
+                   and c != "gpu.sensor.videouse"]
         solo_el_video = bool(gpu.engines) and not propios
         self.sensor_card.setVisible(not solo_el_video and not asleep and "sensors" not in empty)
         # Asleep, the cards that would only hold dashes wait for it to wake.
@@ -1115,9 +1212,11 @@ class GpuSection(QWidget):
         self.clocks.parentWidget().setVisible(not asleep and "clocks" not in empty)
         self.api_card.setVisible(not (asleep and not gpu.apis))
         self.display_card.setVisible(not (asleep and not gpu.displays))
-        fuera = pie_de_sensores(ocultos["sensors"]) if solo_el_video else ""
+        fuera = pie_de_sensores(ocultos["sensors"] | sin_dato) if solo_el_video else ""
         self.sensors_outside.setText(fuera)
-        self.sensors_outside.setToolTip(pies["sensors"] if fuera else "")
+        whys = " ".join(dict.fromkeys(p for p in (pies["sensors"], *dashes.get("sensors", {}).values())
+                                      if p))
+        self.sensors_outside.setToolTip(whys if fuera else "")
         self.sensors_outside.setVisible(bool(fuera))
 
     def _apply_expert(self, gpu: Gpu) -> None:

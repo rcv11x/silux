@@ -189,7 +189,12 @@ class TestTheOtherPages(unittest.TestCase):
             for campo in campos:
                 with self.subTest(campo=campo):
                     self.assertFalse(grid._values[_(campo)].isVisibleTo(grid))
-        self.assertIn(_("gpu.na.virtual.clocks"), seccion.clocks_pie.text())
+        # What it doesn't have, on its card's title (interfaz 1.6, D2).
+        from silux.ui.widgets import Card
+        card = seccion.clocks.parentWidget()
+        while not isinstance(card, Card):
+            card = card.parentWidget()
+        self.assertIn(_("gpu.na.virtual.clocks"), card._title_label.toolTip())
 
     def test_the_board_page_says_it_is_a_virtual_machine(self):
         from silux.ui.pages.board import BoardPage

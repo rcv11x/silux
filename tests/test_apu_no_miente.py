@@ -81,7 +81,7 @@ class TestElHwmonDeUnaApu(BancoDrm):
 
 
 class TestLaPagina(unittest.TestCase):
-    def test_se_esconde_y_se_dice_al_pie(self):
+    def test_se_esconde_y_se_dice_en_el_titulo(self):
         from silux.settings import Preferences
         from silux.ui import theme
         from silux.ui.pages.graphics import GraphicsPage
@@ -96,7 +96,10 @@ class TestLaPagina(unittest.TestCase):
         seccion = pagina._sections[0]
         self.assertTrue(seccion.tile_power.isHidden())
         self.assertFalse(seccion.tile_temp.isHidden())
-        self.assertIn(_("gpu.na.apu"), seccion.sensors_pie.text() + seccion.sensors_outside.toolTip())
+        # On its card's title (interfaz 1.6, D2: the graphics has no power
+        # of its own to show), or on the line that stands for that card.
+        self.assertIn(_("gpu.na.apu"), seccion.sensor_card._title_label.toolTip()
+                      + seccion.sensors_outside.toolTip())
 
 
 if __name__ == "__main__":

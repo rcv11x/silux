@@ -2206,33 +2206,45 @@ FP32_TIPS = {"top": "gpu.tip.fp32", "boost": "gpu.tip.fp32.boost",
 
 
 def gpu_figure_rows(figures) -> list[tuple[str, str, str]]:
-    """A card's calculated figures as (field, value, how it was worked out),
-    each value saying it is calculated."""
-    calculated = _("gpu.calculated")
+    """A card's calculated figures as (field, value, how it was worked out).
+    That they are calculated, and with what clock, the card says once
+    (`gpu_figures_line`, interfaz 1.6, D1), not each value."""
     clock = hz(figures.clock_hz)
-    # A figure that depends on the clock says which one, in its own text.
-    at_clock = _("gpu.calculated.at").format(clock=clock)
     rows = []
     # Units the driver gives are already on the page, and aren't calculated.
     if not figures.units_read:
-        rows.append(("gpu.field.units", f"{thousands(figures.shading_units)} {calculated}",
+        rows.append(("gpu.field.units", thousands(figures.shading_units),
                      _("gpu.tip.units").format(cus=thousands(figures.shading_units // 64))))
     if figures.texture_units:
-        rows.append(("gpu.field.tmus", f"{thousands(figures.texture_units)} {calculated}",
-                     _("gpu.tip.tmus")))
+        rows.append(("gpu.field.tmus", thousands(figures.texture_units), _("gpu.tip.tmus")))
     if figures.tflops is not None:
-        rows.append(("gpu.field.fp32", f"{tflops(figures.tflops)} {at_clock}",
+        rows.append(("gpu.field.fp32", tflops(figures.tflops),
                      _(FP32_TIPS[figures.clock_source]).format(
                          units=thousands(figures.shading_units), ops=figures.operations,
                          clock=clock)))
     if figures.gigapixels is not None:
-        rows.append(("gpu.field.pixels",
-                     f"{fill_rate(figures.gigapixels, 'gpu.pixels')} {at_clock}",
+        rows.append(("gpu.field.pixels", fill_rate(figures.gigapixels, "gpu.pixels"),
                      _("gpu.tip.pixels").format(clock=clock)))
     if figures.gigatexels is not None:
-        rows.append(("gpu.field.texels", f"{fill_rate(figures.gigatexels, 'gpu.texels')} {at_clock}",
+        rows.append(("gpu.field.texels", fill_rate(figures.gigatexels, "gpu.texels"),
                      _("gpu.tip.texels").format(clock=clock)))
     return rows
+
+
+def gpu_figures_line(figures) -> str:
+    """«Se calculan, no se leen: unidades de proceso, cálculo FP32 y relleno
+    de píxeles, con el reloj de 2.97 GHz»: what of the card is worked out,
+    said once under it (interfaz 1.6, D1), or "" when nothing is."""
+    if figures is None:
+        return ""
+    fields = [field for field, _value, _tip in gpu_figure_rows(figures)]
+    if not fields:
+        return ""
+    names = [_(field)[:1].lower() + _(field)[1:] for field in fields]
+    with_clock = figures.clock_hz is not None and any(
+        f in fields for f in ("gpu.field.fp32", "gpu.field.pixels", "gpu.field.texels"))
+    key = "gpu.calculated.line.clock" if with_clock else "gpu.calculated.line"
+    return _(key).format(fields=enumeration(names), clock=hz(figures.clock_hz))
 
 
 def compute_units(gpu) -> str:

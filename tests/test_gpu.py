@@ -1780,7 +1780,13 @@ class TestNoAplicaEnPantalla(unittest.TestCase):
         self.assertTrue(seccion.memory._values[_("gpu.vram.bus")].isHidden())
         # Y la que sí es suya se queda.
         self.assertFalse(seccion.memory._values[_("gpu.vram.shared")].isHidden())
-        self.assertTrue(seccion.memory_pie.text())
+        # El porqué, en el título de su ficha (interfaz 1.6, D2), no al pie.
+        from silux.ui.widgets import Card
+        ficha = seccion.memory.parentWidget()
+        while not isinstance(ficha, Card):
+            ficha = ficha.parentWidget()
+        self.assertIn(_("gpu.na.novram"), ficha._title_label.toolTip())
+        self.assertFalse(seccion.memory_pie.text())
 
     def test_y_vuelve_si_el_sitio_lo_ocupa_una_dedicada(self):
         """Las secciones se reutilizan entre muestreos, no se recrean."""

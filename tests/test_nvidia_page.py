@@ -1,7 +1,9 @@
 """An NVIDIA's page, from what NVML answered for a tester's RTX 4060.
 
-About twenty rows read «—»: what NVML does not publish on a GeForce and what
-an NVIDIA does not have. The card is the one in that report: AD107, 3072
+About twenty rows read «—» with nothing said: what NVML does not publish on a
+GeForce and what an NVIDIA does not have. Now what it doesn't have goes and
+what NVML doesn't publish is «—» with its why on hover (interfaz 1.6, D2).
+The card is the one in that report: AD107, 3072
 CUDA cores, 8 GB on a 128-bit bus, 37 °C, its fan stopped, 115 W of limit.
 """
 
@@ -55,26 +57,36 @@ class TestTheNvidiaPage(unittest.TestCase):
         self.app.processEvents()
         return pagina._sections[0]
 
-    def test_what_nvml_does_not_publish_is_said_not_dashed(self):
+    def test_what_nvml_does_not_publish_is_dashed_with_its_why(self):
+        # The card has them and NVML doesn't publish them: «—», the why in
+        # the tooltip (interfaz 1.6, D2). What a NVIDIA card doesn't have (a
+        # SoC clock) goes, its why on the card title's tooltip.
         seccion = self._section()
-        for grid, clave in ((seccion.card, "gpu.field.rops"), (seccion.memory, "gpu.vram.type"),
-                            (seccion.clocks, "SoC"), (seccion.sensors, "gpu.sensor.vrgfx"),
-                            (seccion.sensors, "gpu.sensor.voltage")):
+        for grid, clave, why in (
+                (seccion.card, "gpu.field.rops", "gpu.na.nvidia.card"),
+                (seccion.memory, "gpu.vram.type", "gpu.na.nvidia.memory"),
+                (seccion.sensors, "gpu.sensor.vrgfx", "gpu.na.nvidia.sensors"),
+                (seccion.sensors, "gpu.sensor.voltage", "gpu.na.nvidia.sensors")):
             with self.subTest(fila=clave):
-                self.assertFalse(grid._values[_(clave)].isVisibleTo(grid))
-        self.assertIn(_("gpu.na.nvidia.sensors"), seccion.sensors_pie.text())
-        self.assertIn(_("gpu.na.nvidia.memory"), seccion.memory_pie.text())
+                value = grid._values[_(clave)]
+                self.assertTrue(value.isVisibleTo(grid))
+                self.assertEqual(value.full_text(), "—")
+                self.assertIn(_(why), value.toolTip())
+        self.assertFalse(seccion.clocks._values[_("SoC")].isVisibleTo(seccion.clocks))
+        self.assertFalse(seccion.sensors_pie.isVisibleTo(seccion))
+        self.assertFalse(seccion.memory_pie.isVisibleTo(seccion))
 
-    def test_the_foot_does_not_assume_the_cards_family(self):
+    def test_the_why_does_not_assume_the_cards_family(self):
         # A professional RTX A1000 read «On a GeForce» at the foot of its sensors.
         from silux import i18n
         self.addCleanup(i18n.set_language, i18n.current())
         for language in ("es", "en"):
             i18n.set_language(language)
-            foot = self._section().sensors_pie.text()
+            seccion = self._section()
+            why = seccion.sensors._values[_("gpu.sensor.voltage")].toolTip()
             with self.subTest(language=language):
-                self.assertIn("NVML", foot)
-                self.assertNotIn("GeForce", foot)
+                self.assertIn("NVML", why)
+                self.assertNotIn("GeForce", why)
 
     def test_what_it_does_publish_stays(self):
         seccion = self._section()

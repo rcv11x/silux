@@ -1,5 +1,6 @@
-"""What a machine doesn't have hides and is named at the foot, not dashed,
-or, on the CPU page, is dashed with the why in the dash's tooltip.
+"""What a machine doesn't have hides and is named, not dashed; what it has
+and doesn't publish, on the CPU and Graphics pages, is dashed with the why
+in the dash's tooltip (interfaz 1.6, D2).
 
 Rule 5, on every dump: the clocks a processor doesn't publish, an energy
 preference its frequency driver doesn't offer, what a virtual interface has
@@ -120,10 +121,13 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
                 for section, gpu in zip(sections, snapshot.gpus):
                     if gpu.suspended or gpu.virtual:
                         continue
+                    # A «—» only with its why on hover (interfaz 1.6, D2):
+                    # what the card has and its driver doesn't publish.
                     for grid in (section.card, section.inventory, section.memory,
                                  section.clocks, section.sensors):
-                        self.assertEqual(_dashed(grid, [k for k in grid._values]), [],
-                                         render.gpu_name(gpu))
+                        silent = [k for k in _dashed(grid, [k for k in grid._values])
+                                  if not grid._values[_(k)].explained()]
+                        self.assertEqual(silent, [], render.gpu_name(gpu))
                     if gpu.driver == "nouveau":
                         self.assertTrue(section.tile_usage.isHidden())
 

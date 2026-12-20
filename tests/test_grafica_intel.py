@@ -103,10 +103,14 @@ class TestEnLaPagina(unittest.TestCase):
         self.assertEqual(seccion.clocks._values[_("gpu.clock.limits")].full_text(),
                          "350 MHz – 900 MHz")
 
-    def test_sin_motivos_el_estado_se_esconde_y_se_dice(self):
+    def test_sin_motivos_el_estado_dice_por_que_falta(self):
+        # Lo tiene y esta generación no lo publica: «—», con el porqué al
+        # pasar el ratón (interfaz 1.6, D2), y no un párrafo al pie.
         seccion = self._seccion(self.intel)
-        self.assertFalse(self._visible(seccion.sensors, "gpu.sensor.state"))
-        self.assertIn(_("gpu.na.intel.throttle"), seccion.sensors_pie.text())
+        estado = seccion.sensors._values[_("gpu.sensor.state")]
+        self.assertEqual(estado.full_text(), "—")
+        self.assertIn(_("gpu.na.intel.throttle"), estado.toolTip())
+        self.assertFalse(seccion.sensors_pie.text())
 
     def test_una_intel_que_dice_por_que_se_frena(self):
         seccion = self._seccion(self._con_gpu(
