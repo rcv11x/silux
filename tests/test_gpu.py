@@ -2005,7 +2005,7 @@ class TestEachResolutionUnderItsName(unittest.TestCase):
         self.assertEqual(cell, display.preferred_resolution)
 
     def test_with_it_the_column_is_the_resolution(self):
-        snapshot, header, cell = self._table("5800x3d")
+        snapshot, header, cell = self._table("5800x3d-noviembre")
         self.assertEqual(header, _("gpu.display.res").upper())
         self.assertIn(cell, {d.resolution for g in snapshot.gpus for d in g.displays})
 

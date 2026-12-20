@@ -70,7 +70,7 @@ class TestTheNotice(unittest.TestCase):
                              {"drivetemp", "spd5118", "(Super I/O)"})
 
     def test_load_now_and_the_line_to_copy(self):
-        photo = shared_snapshot(EQUIPOS / "5800x3d")
+        photo = shared_snapshot(EQUIPOS / "5800x3d-noviembre")
         with pantalla.Ventana(photo) as window:
             notice = self._notices(window, "Almacenamiento")["drivetemp"]
             self.assertEqual(notice.action_button.text(), _("module.load.now"))
@@ -88,7 +88,7 @@ class TestTheNotice(unittest.TestCase):
             self.assertNotIn(_("module.load.always"), pantalla.textos_de(notice))
 
     def test_the_click_goes_to_the_sampler_and_every_page_says_so(self):
-        photo = shared_snapshot(EQUIPOS / "5800x3d")
+        photo = shared_snapshot(EQUIPOS / "5800x3d-noviembre")
         with pantalla.Ventana(photo) as window:
             storage = self._notices(window, "Almacenamiento")["drivetemp"]
             with mock.patch.object(window.sampler, "request_module_load") as asked:
@@ -100,7 +100,7 @@ class TestTheNotice(unittest.TestCase):
                 self.assertEqual(notice.action_button.text(), _("module.load.loading"))
 
     def test_what_comes_back(self):
-        photo = shared_snapshot(EQUIPOS / "5800x3d")
+        photo = shared_snapshot(EQUIPOS / "5800x3d-noviembre")
         with pantalla.Ventana(photo) as window:
             notice = self._notices(window, "Almacenamiento")["drivetemp"]
             window._on_module_load("drivetemp")
@@ -134,7 +134,7 @@ class TestTheNotice(unittest.TestCase):
             self.assertEqual(notice.action_button.text(), _("module.load.loading"))
 
     def test_once_loaded_the_notice_goes(self):
-        photo = shared_snapshot(EQUIPOS / "5800x3d")
+        photo = shared_snapshot(EQUIPOS / "5800x3d-noviembre")
         with pantalla.Ventana(photo) as window:
             self.assertTrue(self._notices(window, "Almacenamiento"))
             window._on_sample(dataclasses.replace(photo, driver_hints=()))

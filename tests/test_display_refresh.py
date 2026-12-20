@@ -60,7 +60,8 @@ class TestOnThePage(unittest.TestCase):
         from silux.ui.pages.graphics import DISPLAY_HEADERS
 
         qt.app()
-        with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window:
+        # Dumped with both monitors on: at night they were asleep.
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d-noviembre")) as window:
             window.select_section("Gráficos")
             table = window.graphics_page.findChildren(GpuSection)[0].displays
             column = DISPLAY_HEADERS.index("gpu.display.refresh")

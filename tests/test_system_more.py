@@ -318,7 +318,7 @@ class TestOnThePage(unittest.TestCase):
                          "usb 1-5: 1:1: cannot get freq at ep 0x82")
 
     def test_what_couldnt_be_read_is_not_a_row(self):
-        page = self.page_of(shared_snapshot(EQUIPOS / "5800x3d"))
+        page = self.page_of(shared_snapshot(EQUIPOS / "5800x3d-noviembre"))
         for grid, key in ((page.os, "sys.os.packages"), (page.os, "sys.os.timezone"),
                           (page.kernel, "sys.kernel.access"), (page.activity, "sys.act.failed"),
                           (page.activity, "sys.act.kernelerrors")):

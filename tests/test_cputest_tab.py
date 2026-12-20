@@ -79,7 +79,7 @@ class TestThePreferredCores(Case):
         from silux.ui import theme
         from silux.ui.pages.cputest import CoreMosaic
 
-        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d-noviembre")
         palette = theme.tinted(theme.DARK, "green")
         mosaic = CoreMosaic(palette, Preferences().normalized())
         self.addCleanup(mosaic.deleteLater)

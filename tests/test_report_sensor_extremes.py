@@ -17,7 +17,7 @@ from tests import pantalla, qt
 from tests.interval import later
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
-DUMP = "5800x3d"
+DUMP = "5800x3d-noviembre"
 
 
 def _sensores(report: str) -> list[str]:

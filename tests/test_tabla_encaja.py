@@ -300,7 +300,7 @@ class TestLasUnidadesEnCompacto(unittest.TestCase):
         self.addCleanup(ventana.close)
         ventana.resize(900, 680)
         ventana.show()
-        muestra = shared_snapshot(EQUIPOS / "5800x3d")
+        muestra = shared_snapshot(EQUIPOS / "5800x3d-noviembre")
         self.assertEqual(len(muestra.disks), 5)
         for _vuelta in range(3):
             ventana._on_sample(muestra)

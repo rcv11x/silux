@@ -21,7 +21,7 @@ class TestElVolcadoNuevo(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.foto = shared_snapshot(EQUIPOS / "5800x3d")
+        cls.foto = shared_snapshot(EQUIPOS / "5800x3d-noviembre")
 
     def test_los_dispositivos_pci_con_el_nombre_de_su_pagina(self):
         por_tipo = {}
@@ -86,7 +86,7 @@ class TestElVolcadoNuevo(unittest.TestCase):
         self.assertEqual(anonima.sound_cards, self.foto.sound_cards)
 
     def test_en_el_volcado_no_hay_archivos_que_digan_de_quien_es_cada_cosa(self):
-        raiz = EQUIPOS / "5800x3d"
+        raiz = EQUIPOS / "5800x3d-noviembre"
         delatores = [str(p.relative_to(raiz)) for p in raiz.rglob("*")
                      if p.name in ("product", "manufacturer") and "/usb" in str(p)]
         self.assertEqual(delatores, [])

@@ -32,7 +32,7 @@ class TestPerCore(unittest.TestCase):
     def setUp(self):
         self.addCleanup(i18n.set_language, i18n.current())
         i18n.set_language(i18n.TERMINAL)
-        self.snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        self.snapshot = shared_snapshot(EQUIPOS / "5800x3d-noviembre")
 
     def _with(self, **changes):
         cpu = self.snapshot.cpu

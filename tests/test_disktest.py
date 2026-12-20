@@ -183,7 +183,8 @@ class TestTheSystemsFileSystem(unittest.TestCase):
         for dump, system, others in (
                 ("athlon-3000g", ("/",), ("/boot", "/media/unidad1")),
                 # /media/unidad1 is a subvolume of the btrfs of / and /home.
-                ("5800x3d", ("/", "/home", "/media/unidad1"), ("/boot", "/media/unidad2"))):
+                ("5800x3d-noviembre", ("/", "/home", "/media/unidad1"),
+                 ("/boot", "/media/unidad2"))):
             with self.subTest(dump=dump), _herramienta().mounted(EQUIPOS / dump), \
                     mock.patch.object(os.path, "realpath", lambda p, **_k: p):
                 sysroot.forget()

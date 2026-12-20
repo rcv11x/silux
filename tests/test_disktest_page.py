@@ -70,7 +70,7 @@ class TabCase(unittest.TestCase):
     """Each test, on the dump of the machine the recorded runs came from,
     or on another's."""
 
-    DUMP = "5800x3d"
+    DUMP = "5800x3d-noviembre"
 
     @classmethod
     def setUpClass(cls):

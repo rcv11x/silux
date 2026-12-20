@@ -29,7 +29,7 @@ class Case(unittest.TestCase):
     def setUp(self):
         self.addCleanup(i18n.set_language, i18n.current())
         i18n.set_language(i18n.TERMINAL)
-        self.snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        self.snapshot = shared_snapshot(EQUIPOS / "5800x3d-noviembre")
 
     def view(self, snapshot=None, only=None):
         return cli.dump(snapshot or self.snapshot, PLAIN, only)

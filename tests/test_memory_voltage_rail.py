@@ -56,7 +56,8 @@ class TestOnScreen(unittest.TestCase):
         rdna3 = full_report.build(shared_snapshot(EQUIPOS / "7800x3d"), sections=["graficos"])
         self.assertIn(f"- {_('gpu.sensor.vmemphy')}: 0.691 V", rdna3)
         self.assertNotIn(f"- {_('gpu.sensor.vmem')}:", rdna3)
-        rdna4 = full_report.build(shared_snapshot(EQUIPOS / "5800x3d"), sections=["graficos"])
+        rdna4 = full_report.build(shared_snapshot(EQUIPOS / "5800x3d-noviembre"),
+                                  sections=["graficos"])
         self.assertIn(f"- {_('gpu.sensor.vmem')}: 1.350 V", rdna4)
         self.assertNotIn(_("gpu.sensor.vmemphy"), rdna4)
 

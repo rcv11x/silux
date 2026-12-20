@@ -23,7 +23,8 @@ except ImportError:                                    # pragma: no cover
     QApplication = None
 
 APAGADO, ENCENDIDO = "i5-10400", "i5-10400-turbo"
-AMD = "5800x3d"
+# Dumped by day: every thread with a clock (the December one rested).
+AMD = "5800x3d-noviembre"
 
 
 @unittest.skipIf(QApplication is None, "sin PySide6")

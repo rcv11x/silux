@@ -151,7 +151,8 @@ class TestNetwork(_Page):
 
 
 class TestStorage(_Page):
-    dump = "5800x3d"
+    # Without drivetemp: only the NVMe have a temperature.
+    dump = "5800x3d-noviembre"
     section = "Almacenamiento"
 
     def base(self, f): return _disks(f, {"nvme0n1": 45.0, "nvme1n1": 40.0})

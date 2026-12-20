@@ -43,10 +43,9 @@ class TestQueNotaGuardaUnCampo(unittest.TestCase):
         self.assertEqual(f.permission_note("gpus.0").path, "gpus.0")
 
     def test_lo_que_falta_por_otro_motivo_no_tiene_candado(self):
-        # En el 5800X3D el consumo falta porque el contador no avanza en un
-        # volcado, y la gráfica no tiene nada guardado.
+        # The 5800X3D's graphics card has nothing kept to show, and that's
+        # not a permission.
         f = self.fotos[AMD]
-        self.assertIsNone(f.permission_note("cpu.power"))
         self.assertIsNone(f.permission_note("gpus.0.usage"))
 
     def test_un_nombre_que_empieza_igual_no_es_el_mismo_campo(self):

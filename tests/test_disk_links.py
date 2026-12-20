@@ -38,7 +38,7 @@ class TestReadFromTheDumps(unittest.TestCase):
     def test_without_the_files_there_is_nothing_made_up(self):
         """The 5800X3D's dump carries no `sata_spd` nor IDENTIFY."""
         for name in ("sda", "sdb", "sdc"):
-            found = disk("5800x3d", name)
+            found = disk("5800x3d-noviembre", name)
             self.assertEqual((found.sata_gbps, found.sata_max_gbps), (None, None))
 
 

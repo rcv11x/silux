@@ -1,17 +1,17 @@
-"""A dump doesn't show a notice the machine itself wouldn't.
+"""Every energy counter a dump could read has its second reading.
 
 A dump is a photo, and a counter that isn't read twice stands still in it.
 RAPL's energy counter, read without permissions (a udev rule, as on the
 author's machines), standing still between the two samples of a reference
-gave «El contador de energía del procesador no avanza» on 5800x3d,
-i5-10400 and i5-10400-turbo, which on the machines themselves never shows:
-they were dumped on 16 November, before the dump read its counters twice
-(22 November) and RAPL's among them (24 November). 5800x3d was dumped
-again on 20 December.
+gave «El contador de energía del procesador no avanza», which on the
+machines themselves never shows. Now a counter a dump read once says
+nothing (`sysroot.read_once`), but without its second reading the dump
+shows no power either: a new dump reads it twice.
 
-Every energy counter a dump could read has its second reading. Other
-counters standing still only give a rate of zero, not a notice; this is
-about what says something false.
+The ones dumped on 16 November, before the dump read its counters twice
+(22 November) and RAPL's among them (24 November), are known: the two
+i5-10400, and 5800x3d's November dump, kept for the cases it holds (the
+machine was dumped again on 20 December).
 """
 
 import json
@@ -20,8 +20,9 @@ import unittest
 from silux.sysroot import SECOND_READING
 from tests.per_dump import per_dump
 
-# Dumped before the second reading; dumped again on Monday, at the office.
-KNOWN = frozenset({"i5-10400", "i5-10400-turbo"})
+# Dumped before the second reading. The i5-10400s, dumped again on Monday at
+# the office; 5800x3d-noviembre stays as it is, for its cases.
+KNOWN = frozenset({"i5-10400", "i5-10400-turbo", "5800x3d-noviembre"})
 
 
 def _readable_energy(folder):

@@ -166,7 +166,7 @@ class TestAUsbBridge(unittest.TestCase):
               "../../../devices/pci0000:00/0000:00:08.1/0000:0b:00.3/usb4/4-3")
 
     def test_its_padded_serial_is_covered_and_the_annex_goes(self):
-        with _machine("5800x3d") as (root, out):
+        with _machine("5800x3d-noviembre") as (root, out):
             self._add(root)
             folder, manifest, everything = _dump(out, propios={
                 self.SERIAL: "el número de serie de un disco"})
@@ -246,7 +246,7 @@ class TestAUsbBridge(unittest.TestCase):
         self.assertNotIn(_("storage.na.kind.usb"), texts)
 
     def test_the_dump_keeps_the_udev_keys_read_and_no_identifier(self):
-        with _machine("5800x3d") as (root, out):
+        with _machine("5800x3d-noviembre") as (root, out):
             self._add(root)
             self._add_udev(root)
             folder, manifest, everything = _dump(out)
@@ -286,7 +286,7 @@ class TestAGamepadCalledController(unittest.TestCase):
     PAD = "/sys/devices/pci0000:00/0000:00:08.1/0000:0b:00.3/usb4/4-4"
 
     def test_a_word_for_what_it_is_points_to_nobody(self):
-        with _machine("5800x3d") as (root, out):
+        with _machine("5800x3d-noviembre") as (root, out):
             for name, value in (("idVendor", "045e"), ("idProduct", "0b12"), ("speed", "12"),
                                 ("manufacturer", "Microsoft"), ("product", "Controller"),
                                 ("bDeviceClass", "ff"), ("version", " 2.00")):
@@ -418,12 +418,15 @@ class TestNvidiaCards(unittest.TestCase):
                 "driver_version": driver, "cuda_cores": cuda, "memory_total_bytes": gib << 30,
                 "memory_bus_bits": bus, "throttle_reasons": []}
 
+    # Dumps that recorded NVML whole (`nvml`), before it was recorded call by
+    # call (`nvml_calls`), which is read first: the cards go in the old form.
     CASES = {
         "laptop": ("i5-10400", [("0000:01:00.0", "GPU-5c2b6d0e-8f41-4a7d-b3e9-1f0c2a7d9e64",
                                  "NVIDIA GeForce RTX 4050 Laptop GPU", "550.163.01", 2560, 6, 96)]),
-        "desktop": ("5800x3d", [("0000:2d:00.0", "GPU-91d3a7c4-0b2e-4f6a-9c18-7e5d2a4b6c80",
-                                 "NVIDIA GeForce RTX 4060", "595.104.02", 3072, 8, 128)]),
-        "two": ("5800x3d", [("0000:2d:00.0", "GPU-91d3a7c4-0b2e-4f6a-9c18-7e5d2a4b6c80",
+        "desktop": ("5800x3d-noviembre", [
+            ("0000:2d:00.0", "GPU-91d3a7c4-0b2e-4f6a-9c18-7e5d2a4b6c80",
+             "NVIDIA GeForce RTX 4060", "595.104.02", 3072, 8, 128)]),
+        "two": ("5800x3d-noviembre", [("0000:2d:00.0", "GPU-91d3a7c4-0b2e-4f6a-9c18-7e5d2a4b6c80",
                              "NVIDIA GeForce RTX 4060", "595.104.02", 3072, 8, 128),
                             ("0000:2e:00.0", "GPU-0a7e6b5c-4d3f-4e2a-8b1c-9d0e1f2a3b4c",
                              "NVIDIA GeForce RTX 3060", "595.104.02", 3584, 12, 192)]),
@@ -462,7 +465,7 @@ class TestNetworkConnections(unittest.TestCase):
         _link(root, f"/sys/class/net/{name}", f"../../devices/virtual/net/{name}")
 
     def test_the_systems_stay_and_what_names_someone_goes(self):
-        with _machine("5800x3d") as (root, out):
+        with _machine("5800x3d-noviembre") as (root, out):
             for name in self.SYSTEMS:
                 self._add(root, name)
             self._add(root, self.ENX, self.MAC)
@@ -527,7 +530,7 @@ class TestNetworkConnections(unittest.TestCase):
         laptop's report, December 2026): the name is the system's, but it
         says which network, as an «enx» name says which adapter."""
         network = "ztcf" + "wv4v3o"
-        with _machine("5800x3d") as (root, out):
+        with _machine("5800x3d-noviembre") as (root, out):
             self._add(root, network)
             folder, manifest, everything = _dump(out, propios={
                 network: "una interfaz de red con nombre puesto a mano"})

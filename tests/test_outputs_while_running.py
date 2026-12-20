@@ -18,7 +18,7 @@ from silux.providers.base import Draft
 from silux.uevents import REDISCOVER_S, DeviceChanges
 from tests.test_equipos import EQUIPOS
 
-DUMP = "5800x3d"
+DUMP = "5800x3d-noviembre"
 CARD = "card1"
 
 

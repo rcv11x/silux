@@ -30,7 +30,8 @@ class TestLaFichaDeCadaDisco(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.amd = shared_snapshot(EQUIPOS / "5800x3d")
+        # Without drivetemp: the SATA disks' temperature needs permissions.
+        cls.amd = shared_snapshot(EQUIPOS / "5800x3d-noviembre")
         cls.intel = shared_snapshot(EQUIPOS / "i5-10400")
 
     def _pagina(self, f):

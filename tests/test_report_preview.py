@@ -32,7 +32,7 @@ class TestReportPreview(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = qt.app()
-        cls.snapshot = foto(EQUIPOS / "5800x3d")[0]
+        cls.snapshot = foto(EQUIPOS / "5800x3d-noviembre")[0]
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

@@ -19,7 +19,7 @@ class TestTheRadeon(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         qt.app()
-        cls.snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        cls.snapshot = shared_snapshot(EQUIPOS / "5800x3d-noviembre")
         cls.gpu = cls.snapshot.gpus[0]
 
     def test_the_model(self):

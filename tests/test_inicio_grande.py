@@ -20,7 +20,7 @@ try:
 except ImportError:                                    # pragma: no cover
     QApplication = None
 
-INTEL, AMD = "i5-10400", "5800x3d"
+INTEL, AMD = "i5-10400", "5800x3d-noviembre"
 
 
 @unittest.skipIf(QApplication is None, "sin PySide6")

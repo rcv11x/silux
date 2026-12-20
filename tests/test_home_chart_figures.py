@@ -37,9 +37,9 @@ class TestHomeChartFigures(unittest.TestCase):
 
     def test_each_chart_with_its_unit(self):
         from silux import render
-        home = self._home("5800x3d")
+        home = self._home("5800x3d-noviembre")
         expected = {"cpu": render.percent(8.9), "gpu": render.percent(8.0),
-                    "temperaturas": render.temperature(self._headline_degrees(home, "5800x3d")),
+                    "temperaturas": render.temperature(self._headline_degrees(home, "5800x3d-noviembre")),
                     "red": render.rate(42148.0)}
         for card, figure in expected.items():
             with self.subTest(card=card):
@@ -47,8 +47,8 @@ class TestHomeChartFigures(unittest.TestCase):
 
     def test_in_fahrenheit_and_bits(self):
         from silux import render
-        home = self._home("5800x3d", temperature_unit="f", network_unit="bits")
-        self.assertIn(render.temperature(self._headline_degrees(home, "5800x3d"), True),
+        home = self._home("5800x3d-noviembre", temperature_unit="f", network_unit="bits")
+        self.assertIn(render.temperature(self._headline_degrees(home, "5800x3d-noviembre"), True),
                       self._under_the_cursor(home.temperaturas.grafica))
         self.assertIn(render.rate(42148.0, True), self._under_the_cursor(home.red.grafica))
 
@@ -59,7 +59,7 @@ class TestHomeChartFigures(unittest.TestCase):
 
     def test_the_peak_keeps_no_figure(self):
         from silux.charts import Series
-        home = self._home("5800x3d")
+        home = self._home("5800x3d-noviembre")
         chart = home.cpu.grafica
         start = chart._shown.since + 10 * 10**9
         for second, value in enumerate((10.0, 60.0, 12.0, 11.0, 10.0, 12.0, 11.0)):

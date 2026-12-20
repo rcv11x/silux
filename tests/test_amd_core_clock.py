@@ -39,7 +39,7 @@ def photo(readings_mhz, sclk=None):
     """Two samples a second apart; between them `readings_mhz` of the core
     clock, the last one at the sample."""
     clock = _Clock()
-    with volcado.mounted(EQUIPOS / "5800x3d") as root, \
+    with volcado.mounted(EQUIPOS / "5800x3d-noviembre") as root, \
             mock.patch("silux.providers.drm.time.monotonic", clock):
         if sclk is not None:
             (root / CARD / "pp_dpm_sclk").write_text(sclk)
@@ -62,7 +62,7 @@ def radeon(snapshot):
 
 class TestTheDeepSleepLine(unittest.TestCase):
     def test_the_dump_has_it(self):
-        text = (EQUIPOS / "5800x3d" / CARD / "pp_dpm_sclk").read_text()
+        text = (EQUIPOS / "5800x3d-noviembre" / CARD / "pp_dpm_sclk").read_text()
         self.assertTrue(text.startswith("S: 68Mhz *"))
 
     def test_is_the_clock_in_use(self):

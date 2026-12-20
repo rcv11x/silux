@@ -27,7 +27,8 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
     def setUpClass(cls):
         cls.app = qt.app()
         cls.fotos = {n: shared_snapshot(EQUIPOS / n)
-                     for n in ("5800x3d", "i5-10400", "7800x3d", "ryzen-ai9-hx370")}
+                     for n in ("5800x3d", "5800x3d-noviembre", "i5-10400", "7800x3d",
+                               "ryzen-ai9-hx370")}
         # An Intel with no temperature at all: coretemp not loaded.
         from tests.test_igpu_temperature import photo
         cls.fotos["i5-10400 sin coretemp"] = photo("i5-10400", without_coretemp=True)
@@ -254,8 +255,8 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
     def test_ahora_mismo_junta_las_barras_cada_una_con_su_nombre(self):
         """Las tres de la memoria y el consumo, y debajo las de los motores
         que esta tarjeta deja medir (test_barras_de_motores)."""
-        ficha = self._ficha("5800x3d")
-        gpu = self.fotos["5800x3d"].gpus[0]
+        ficha = self._ficha("5800x3d-noviembre")
+        gpu = self.fotos["5800x3d-noviembre"].gpus[0]
         self.assertTrue(ficha.now_card.isVisible())
         self.assertEqual(ficha.now.visible_rows(),
                          [_("gpu.now.vram"), _("gpu.now.power"), _("gpu.now.bus"),

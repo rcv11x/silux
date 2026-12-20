@@ -23,7 +23,7 @@ class TestLaFichaDeUnDisco(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = qt.app()
-        cls.foto = shared_snapshot(EQUIPOS / "5800x3d")
+        cls.foto = shared_snapshot(EQUIPOS / "5800x3d-noviembre")
 
     def _pagina(self, ventana):
         ventana.select_section("Almacenamiento")

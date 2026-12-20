@@ -31,7 +31,7 @@ class TestDetalles(unittest.TestCase):
     def setUpClass(cls):
         qt.app()
         cls.i5 = foto(EQUIPOS / "i5-10400")[0]
-        cls.amd = foto(EQUIPOS / "5800x3d")[0]
+        cls.amd = foto(EQUIPOS / "5800x3d-noviembre")[0]
 
     def test_la_tarjeta_de_red_empieza_por_su_marca(self):
         # «RTL8111/8168/8211/8411 PCI Express…» no decía que es una Realtek.

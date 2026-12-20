@@ -104,7 +104,7 @@ class TestEnLaPagina(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = qt.app()
-        base = shared_snapshot(EQUIPOS / "5800x3d")
+        base = shared_snapshot(EQUIPOS / "5800x3d-noviembre")
         # Lo que el proveedor dio en esa máquina para cada disco.
         visto = {"nvme0n1": (True, True), "nvme1n1": (True, False), "sda": (True, False),
                  "sdb": (False, False), "sdc": (True, False)}

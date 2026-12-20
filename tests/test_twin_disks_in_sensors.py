@@ -35,7 +35,7 @@ class TestTwinDisks(unittest.TestCase):
             self.assertEqual(len(labels), len(set(labels)), labels)
 
     def test_disks_of_different_models_keep_their_plain_names(self):
-        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d-noviembre")
         devices = {s.device for s in snapshot.sensors if s.device_kind == DeviceKind.DISK}
         self.assertEqual(devices, {"Samsung SSD 970 EVO Plus 2TB", "WD_BLACK SN850X HS 1000GB"})
 

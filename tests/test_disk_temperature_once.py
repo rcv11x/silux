@@ -35,7 +35,8 @@ class TestOnceAndKept(unittest.TestCase):
         return paths, draft
 
     def test_the_second_sample_reads_only_the_temperature(self):
-        with _herramienta().mounted(EQUIPOS / "5800x3d"):
+        # Without drivetemp: only the NVMe have a temperature to read.
+        with _herramienta().mounted(EQUIPOS / "5800x3d-noviembre"):
             _first, before = self.sample()
             paths, after = self.sample()
         limits = [p for p in paths if p.endswith(("/temp1_max", "/temp1_crit"))]

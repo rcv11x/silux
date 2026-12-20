@@ -15,7 +15,7 @@ class TestTheRadeonsMemoryClock(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         qt.app()
-        cls.snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        cls.snapshot = shared_snapshot(EQUIPOS / "5800x3d-noviembre")
 
     def test_on_its_page(self):
         gpu = self.snapshot.gpus[0]

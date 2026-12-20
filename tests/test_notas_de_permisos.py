@@ -40,9 +40,8 @@ class TestLoQueFaltaPorPermisos(unittest.TestCase):
                 self.assertEqual(len(nombres), len(set(nombres)), nombres)
 
     def test_las_que_no_son_de_permisos_no_entran(self):
-        # En el 5800X3D el consumo falta porque el contador no avanza en un
-        # volcado, y el SPD porque el kernel no activó el SMBus: ninguna de
-        # las dos se arregla con una contraseña.
+        # On the 5800X3D the SPD is missing because the kernel didn't enable
+        # the SMBus: a password doesn't fix that.
         f = self.fotos["5800x3d"]
         self.assertEqual({n.path for n in f.permission_notes},
                          {"modules", "disks.health", "cpu.voltage_v"})
