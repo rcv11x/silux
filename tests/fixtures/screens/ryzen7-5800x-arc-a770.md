@@ -47,7 +47,7 @@ AMD X570
 BIOS 4403 · 2022-04-27
 UEFI (64 bits) · TPM 2.0
 
-> **Faltan 4 datos que este equipo sí tiene**
+> **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
 > Salud de los discos
 > Consumo del procesador
@@ -131,10 +131,10 @@ Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
 
 SMT · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · FMA3 · AES-NI · SHA · CLMUL · VAES · BMI1 · BMI2 · ADX · RDRAND · RDSEED · AMD-V
 61 banderas detectadas por CPUID · 39 no destacadas
-
-> **Hace falta elevar permisos**
-> El consumo del procesador se lee con permisos de administrador.
-> El voltaje del núcleo se lee con permisos de administrador.
+Hace falta elevar permisos
+Faltan 2 datos que necesitan permisos de administrador
+El consumo del procesador se lee con permisos de administrador.
+El voltaje del núcleo se lee con permisos de administrador.
 
 ## Cachés
 
@@ -219,6 +219,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 16 GiB instalados · 15.5 GiB utilizables
 2 módulos leídos de su chip SPD, catalogados a 3200 MT/s · el zócalo y a cuánto van, con permisos
+Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
+El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
 DDR4 · 3200 MT/s
 Aplicaciones 8.0 GiB · Caché 6.7 GiB · Buffers 429.9 MiB · Libre 473.3 MiB
 Disponible 7.2 GiB · intercambio 2.2 GiB de 32.6 GiB
@@ -283,11 +285,6 @@ Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la 
 
 Sin medir todavía.
 
-### Lo que falta necesita permisos
-
-Los 2 módulos de arriba salen de su propio chip SPD, que se lee sin permisos. En qué zócalo va cada uno, cuántos quedan libres y a qué velocidad los ha puesto la BIOS están en la tabla SMBIOS, que el kernel reserva al administrador.
-El ayudante que se lanza solo sabe leer esa tabla y unos registros del procesador: no ejecuta órdenes ni escribe nada.
-
 > **Esta versión no lo conoce todavía**
 > Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
@@ -303,8 +300,8 @@ i915 · Mesa 26.3.2 · 15.9 GiB · 512 EU · principal
 - Consumo: 44 W (de 190 W)
 
 > **Este equipo no lo expone**
-> El uso de esta gráfica todavía no se lee: el ayudante de permisos solo abre el contador de la integrada.
-> Leer el de una Arc pide cambiar el ayudante, y eso está propuesto aparte. Mejor sin dato que con el uso de la otra gráfica.
+> El uso de esta gráfica todavía no se lee.
+> El ayudante de permisos solo abre el contador de la integrada. Leer el de una Arc pide cambiar el ayudante, y eso está propuesto aparte. Mejor sin dato que con el uso de la otra gráfica.
 
 #### Ahora mismo
 
@@ -387,6 +384,7 @@ i915 no da más sensores.
 6 salidas libres: DP-1, DP-2, DP-3, HDMI-A-1, HDMI-A-2, HDMI-A-3
 
 > **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
 > Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
 
 ## Almacenamiento
@@ -401,8 +399,7 @@ Unidad Todas las unidades
 - Espacio libre: 1.6 TB (en 4 particiones)
 - Más caliente: 40 °C (sdb)
 
-### Estado de los discos
-
+Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
 
@@ -752,7 +749,8 @@ SENSORES · 52 en 8 dispositivos
 drivetemp: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 > **Falta un driver del kernel**
-> Con el driver del chip Super I/O de la placa tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
+> Falta el driver del chip Super I/O de la placa.
+> Con él tendrías ventiladores, voltajes de la placa y temperaturas del chipset.
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect
 
@@ -765,9 +763,9 @@ drivetemp: el driver numera las temperaturas sin decir dónde está cada sonda. 
 
 **Datos que faltan:**
 
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó. (opencl=platforms, vaapi=initialize; vaapi: libva info: va_openDriver() returns -1 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so | libva info: va_openDriver() returns -1)
+- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL y VA-API. (opencl=platforms, vaapi=initialize; vaapi: libva info: va_openDriver() returns -1 | libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so | libva info: va_openDriver() returns -1)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
-- `gpus.0.usage` (este equipo no lo expone): El uso de esta gráfica todavía no se lee: el ayudante de permisos solo abre el contador de la integrada.
+- `gpus.0.usage` (este equipo no lo expone): El uso de esta gráfica todavía no se lee.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
