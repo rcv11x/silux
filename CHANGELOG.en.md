@@ -22,6 +22,7 @@ versions in Spanish.
 - CPU: what your machine doesn't publish (the base clock, the BCLK, voltage…) is no longer a notice. Each one shows "—", and hovering over it tells you why. One folded line sums them up, power included, such as "5 details of this processor can't be read on this machine". Only notices that ask you to do something stay at the top, and that the kernel doesn't publish AMD's power limits is shown when you hover over the TDP
 - CPU: with the base clock raised by hand, "Maximum (silicon)" shows AMD's figure, as the terminal already did
 - The bottom bar says "4 readings missing in total": it counts the whole app's, not just the open page's
+- Values with an explanation on hover (where they come from, or why they're missing) have a dotted underline
 
 ### 🐛 Fixed
 

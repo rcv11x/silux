@@ -30,6 +30,7 @@ que hace falta.
 - CPU: lo que tu equipo no publica (el reloj base, el BCLK, el voltaje…) ya no sale como aviso. Cada dato aparece con «—», y al pasar el ratón por encima ves el porqué. Una línea plegada los reúne, consumo incluido, por ejemplo «5 datos de este procesador no se pueden leer en este equipo». Arriba solo quedan los avisos que te piden algo, y que el kernel no publica los límites de potencia de AMD se dice al pasar el ratón por el TDP
 - CPU: con la base subida a mano, «Máxima (silicio)» enseña la de AMD, como ya hacía la terminal
 - La barra de abajo dice «Faltan 4 datos en total»: cuenta los de toda la app, no solo los de la página abierta
+- Los datos que tienen una explicación al pasar el ratón (de dónde salen o por qué faltan) van subrayados con puntos
 
 ### 🐛 Arreglos
 
