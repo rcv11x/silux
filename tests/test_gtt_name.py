@@ -18,8 +18,9 @@ class TestGttName(unittest.TestCase):
         self.assertEqual(_("sensor.gtt"), _("gpu.vram.shared"))
         sensors = screens.section(EQUIPOS / "custom-apu-0405-steamos", "Sensores")
         graphics = screens.section(EQUIPOS / "custom-apu-0405-steamos", "Gráficos")
-        self.assertIn("- Memoria del sistema (GTT) · ", sensors)
-        self.assertIn("- Memoria del sistema (GTT): ", graphics)
+        # «RAM del sistema (GTT)» since the terminal's column (22) needed it.
+        self.assertIn("- RAM del sistema (GTT) · ", sensors)
+        self.assertIn("- RAM del sistema (GTT): ", graphics)
         self.assertNotIn("prestada al sistema", sensors)
 
 

@@ -62,8 +62,22 @@ class Style:
 LABEL_WIDTH = 22
 
 
+def _label_cell(label: str, width: int, indent: str) -> str:
+    """A name in its column of `width`, after `indent`. One longer than the
+    column is a device's own (a Bluetooth adapter, a camera, a sensor the
+    chip names): whole on its line, and what follows under the column, where
+    every other figure starts, not pushed out of line."""
+    if len(label) > width:
+        return f"{label}\n{indent}{' ' * width}"
+    return label.ljust(width)
+
+
 def _row(style: Style, label: str, value: str, width: int = LABEL_WIDTH) -> str:
-    return f"  {style.dim(label.ljust(width))} {value}"
+    if len(label) > width and not value:
+        return f"  {style.dim(label)}"
+    if len(label) > width:
+        return f"  {style.dim(label)}\n  {' ' * width} {value}"
+    return f"  {style.dim(_label_cell(label, width, '  '))} {value}"
 
 
 class _Marked(list):
@@ -331,7 +345,8 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
                 lines.append(f"    {style.dim(_(category))}")
                 for sensor in sensors:
                     mark = style.warn(" ⚠") if sensor.alarm else ""
-                    lines.append(f"      {sensor.label:<22} {_reading(sensor):>13}{mark}")
+                    lines.append(f"      {_label_cell(sensor.label, 22, '      ')} "
+                                 f"{_reading(sensor):>13}{mark}")
         lines.append("")
 
     if snapshot.driver_hints:
@@ -769,7 +784,8 @@ def sensors_text(snapshot: Snapshot, style: Style) -> str:
             lines.append(f"  {style.dim(_(category))}")
             for sensor in sensors:
                 mark = style.warn(" ⚠") if sensor.alarm else ""
-                lines.append(f"    {sensor.label:<24} {_reading(sensor):>14}{mark}")
+                lines.append(f"    {_label_cell(sensor.label, 24, '    ')} "
+                                 f"{_reading(sensor):>14}{mark}")
     return "\n".join(lines)
 
 

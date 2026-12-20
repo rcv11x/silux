@@ -566,8 +566,9 @@ FIRMWARE_FAN_CHIPS = EC_CHIPS | frozenset(("dell_smm", "hp", "thinkpad", "system
 # the EC's firmware (EC_CMD_TEMP_SENSOR_GET_INFO) and stay as they are.
 STEAMDECK_EC_LABELS = {
     "System Fan": "sensor.steamdeck.fan", "Battery Temp": "sensor.steamdeck.battery",
-    "PD Contract Voltage": "sensor.steamdeck.pd_voltage",
-    "PD Contract Current": "sensor.steamdeck.pd_current",
+    # The USB-C PD contract, named as the charger's elsewhere (`CONTRACT_LABELS`).
+    "PD Contract Voltage": "sensor.contract.voltage",
+    "PD Contract Current": "sensor.contract.current",
 }
 
 
