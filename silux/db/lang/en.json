@@ -1328,7 +1328,7 @@
   "gpu.tip.bandwidth": "How much data fits through the bus in a second: the memory rate times the bus width. It limits a card before raw compute power does.",
   "gpu.tip.busy": "How much of the time the video memory controller was busy. It's not the share of the bandwidth in use, nor how much memory is occupied.",
   "gpu.tip.compute": "Each vendor counts them its own way and they are not equivalent: one AMD compute unit groups dozens of the cores NVIDIA counts one by one.",
-  "gpu.tip.datarate": "The real speed the data travels at. It is not the clock: GDDR6 at 1258 MHz moves sixteen transfers per cycle, that is 20 Gbps.",
+  "gpu.tip.datarate": "The real speed the data travels at. It is not the clock: GDDR6 at 1258 MHz moves sixteen transfers per cycle, that is 20 Gb/s.",
   "gpu.tip.efficient": "The frequency that gets the most work per watt (RP1). Below it, power barely drops and performance does; above it, each megahertz costs more.",
   "gpu.tip.engineflags": "What the kernel flags on each engine. hevc: that video engine handles HEVC. sfc: it has scaling and format conversion. It isn't the card's list of codecs: that comes from VA-API, under «Hardware video codecs».",
   "gpu.tip.fan.first": "The speed in RPM is the first fan's.",

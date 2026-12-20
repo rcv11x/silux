@@ -26,9 +26,9 @@ class TestTheRadeonsMemoryClock(unittest.TestCase):
             section = window.stack.currentWidget()._sections[0]
             clocks = section.clocks._values
             self.assertEqual(clocks[_("gpu.clock.memory")].full_text(),
-                             _("gpu.clock.memrate").format(clock="2516 MHz", rate="20.1 Gbps"))
+                             _("gpu.clock.memrate").format(clock="2516 MHz", rate="20.1 Gb/s"))
             self.assertEqual(clocks[_("gpu.clock.memmax")].full_text(),
-                             _("gpu.clock.memrate").format(clock="2516 MHz", rate="20.1 Gbps"))
+                             _("gpu.clock.memrate").format(clock="2516 MHz", rate="20.1 Gb/s"))
             self.assertEqual(section.tile_clock.detail.full_text(),
                              _("gpu.tile.memclock").format(valor="2516 MHz"))
 
@@ -43,7 +43,7 @@ class TestTheRadeonsMemoryClock(unittest.TestCase):
             index = next(i for i, g in enumerate(snapshot.gpus) if g.vendor == "AMD")
             clocks = page._sections[index].clocks._values
             self.assertEqual(clocks[_("gpu.clock.memmax")].full_text(),
-                             _("gpu.clock.memrate").format(clock="2248 MHz", rate="18.0 Gbps"))
+                             _("gpu.clock.memrate").format(clock="2248 MHz", rate="18.0 Gb/s"))
 
     def test_an_nvidia_stays_as_nvidia_smi_gives_it(self):
         gpu = next(g for g in shared_snapshot(EQUIPOS / "i7-12700kf").gpus

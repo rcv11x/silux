@@ -24,10 +24,10 @@ class TestLpddr5Rate(unittest.TestCase):
                 self.assertNotIn("efectivos", graphics)
 
     def test_ddr5_on_an_apu_keeps_it(self):
-        # DDR5-5600 at 2800 MHz: 5.6 Gbps, as SMBIOS says in the same dump.
+        # DDR5-5600 at 2800 MHz: 5.6 Gb/s, as SMBIOS says in the same dump.
         self.assertEqual(amdgpu.TRANSFERS["DDR5"], 2)
         graphics = screens.section(EQUIPOS / "ryzen7-8745hs", "Gráficos")
-        self.assertIn("2800 MHz · 5.6 Gbps efectivos", graphics)
+        self.assertIn("2800 MHz · 5.6 Gb/s efectivos", graphics)
 
 
 if __name__ == "__main__":

@@ -1446,8 +1446,7 @@ class GpuSection(QWidget):
         m(_("gpu.vram.bus"), render.vram_bus(memoria))
         m(_("gpu.vram.bandwidth"), render.bandwidth(memoria.bandwidth_bytes),
           tooltip=_("gpu.tip.bandwidth"))
-        m(_("gpu.vram.datarate"), f"{memoria.data_rate_hz / 1e9:.1f} Gbps"
-          if memoria.data_rate_hz else d,
+        m(_("gpu.vram.datarate"), render.data_rate(memoria.data_rate_hz),
           tooltip=_("gpu.tip.datarate"))
         m(_("gpu.vram.visible"), render.size(memoria.visible_bytes)
           if memoria.visible_bytes else d,

@@ -3820,9 +3820,17 @@ def gpu_sleep(gpu) -> str:
     return percent(gpu.sleep_percent)
 
 
+def data_rate(per_second: Optional[float]) -> str:
+    """The rate a memory's pins move data at: «20.1 Gb/s», written as every
+    other rate in Silux (a link's «5 Gb/s»), not «Gbps»."""
+    if _none(per_second) or not per_second:
+        return DASH
+    return f"{float(per_second) / 1e9:.1f} Gb/s"
+
+
 def gpu_memory_clock(gpu, driver_hz: Optional[int], rate: bool = False) -> str:
     """A memory clock the driver gives, as GPU-Z writes it: «2516 MHz»; with
-    `rate`, the rate data moves at beside it, «2516 MHz · 20.1 Gbps
+    `rate`, the rate data moves at beside it, «2516 MHz · 20.1 Gb/s
     efectivos». Only where the memory type is known: NVML says none, and an
     NVIDIA's stays as nvidia-smi gives it."""
     from .amdgpu import TRANSFERS
@@ -3834,7 +3842,7 @@ def gpu_memory_clock(gpu, driver_hz: Optional[int], rate: bool = False) -> str:
     text = f"{driver_hz * gpu.memory_clock_scale / 1e6:.0f} MHz"
     if rate and (transfers := TRANSFERS.get(gpu.memory.kind or "")):
         return _("gpu.clock.memrate").format(
-            clock=text, rate=f"{driver_hz * transfers / 1e9:.1f} Gbps")
+            clock=text, rate=data_rate(driver_hz * transfers))
     return text
 
 
