@@ -73,7 +73,7 @@ Con permisos se lee de la tabla del firmware (SMBIOS), que suele decirlo.
 
 - Frecuencia: 0.61 GHz (800 MHz – 2.27 GHz)
 - Uso: —
-- Temperatura: 34 °C
+- Temperatura: 34.0 °C
 
 ### Núcleos lógicos
 
@@ -138,7 +138,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 1 hilo |
 | L1 instr. | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 1 hilo |
@@ -198,7 +198,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | Quadro NVS 160M | PCIe 1.0 × 16 | PCIe 1.0 × 16 | nouveau |
 | Ethernet | Intel 82567LM Gigabit Network Connection | en la placa |  | e1000e |
@@ -267,7 +267,7 @@ nouveau · Mesa 25.0.7 · principal
 > nouveau no da las frecuencias, el consumo ni el uso de la tarjeta.
 > Para jugar y ver todos los datos, el driver propietario de NVIDIA, si tu tarjeta aún lo admite: de él salen los relojes, los vatios y los recortes. Con nouveau quedan la temperatura y el enlace PCIe.
 
-- Temperatura: 49 °C
+- Temperatura: 49.0 °C
 
 #### Ahora mismo
 
@@ -299,6 +299,7 @@ nouveau no da más relojes.
 
 #### Consumo y temperaturas
 
+- Temperatura: 49.0 °C
 - Ventilador: al 31.0 %
 - Voltaje: 0.900 V
 
@@ -306,13 +307,13 @@ nouveau no da más sensores.
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | OpenGL | 3.3 | 25.0.7-2 | GLSL 3.30 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | LVDS-1 | LG Philips | 1440 × 900 | 60.15 Hz | 14.1" | — | 2008 |
 
@@ -342,14 +343,14 @@ Unidad Todas las unidades
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sda | WDC WD5000LPVX-2 | HDD | 500 GB | 44.2 GB | — | 0 B/s | 0 B/s |
 | sdb | SSD PLUS 240 GB | SSD | 240 GB | 92.0 GB | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sda2 | ext4 | / | 500 GB | 44.2 GB (9 %) | 422 GB |
 | sdb1 | ext4 | /media/unidad1 | 216 GB | 92.0 GB (43 %) | 109 GB |
@@ -416,7 +417,7 @@ puerta 192.168.1.1 · 1 de 3 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlan1 | 0 B/s | 0 B/s | 83.8 kB | 4.0 kB | 228 | 0 |
 | eth0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -458,7 +459,7 @@ puerta 192.168.1.1 · 1 de 3 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 240 B | 240 B | 8 | 0 |
 
@@ -481,15 +482,15 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · VELOCIDAD*
-- Almacenamiento · Alta velocidad · 480 Mb/s
-- Dispositivo · Velocidad completa · 12 Mb/s
+*Dispositivo · Velocidad*
+- Almacenamiento · 480 Mb/s
+- Dispositivo · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | Placa base · IDT 92HD71B7X | en la placa |
 
@@ -539,7 +540,7 @@ Esta distribución no declara variante.
 - Carga media: 1.14 · 0.86 · 0.38 (de 2 hilos)
 - Procesos: 190
 - Hilos: 214
-- Archivos abiertos: 2 112
+- Archivos abiertos: 2112
 
 ### Vulnerabilidades del procesador
 
@@ -598,15 +599,15 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
-SENSORES · 19 en 5 dispositivos
+Sensores: 19 en 5 dispositivos
 *Sensor · Actual*
 - Intel Core2 Duo P8400
   - Temperaturas
     - Núcleo 0 · 34.0 °C
     - Núcleo 1 · 34.0 °C
   - Relojes
-    - CPU 0 · 607.1 MHz
-    - CPU 1 · 605.3 MHz
+    - CPU 0 · 607 MHz
+    - CPU 1 · 605 MHz
 - Dell Latitude E6400
   - Temperaturas
     - Temperatura 1 · 35.5 °C
@@ -615,7 +616,7 @@ SENSORES · 19 en 5 dispositivos
     - Otra temperatura · 37.0 °C
     - Gráfica · 48.0 °C
   - Ventiladores
-    - Ventilador del procesador · 0 RPM
+    - Ventilador de la CPU · 0 RPM
 - Memoria
   - Uso
     - RAM usada · 18.6 %

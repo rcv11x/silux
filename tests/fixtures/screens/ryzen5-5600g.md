@@ -64,7 +64,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 3.51 GHz (404 MHz – 4.47 GHz)
 - Uso: —
-- Temperatura: 49 °C
+- Temperatura: 49.2 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -144,7 +144,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 6 | 192 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 6 | 192 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -198,7 +198,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | GeForce RTX 4060 | PCIe 2.0 × 8 | PCIe 3.0 × 8 | nvidia |
 | NVMe | KINGSTON SNV2S1000G | PCIe 3.0 × 4 | PCIe 3.0 × 4 | nvme |
@@ -303,7 +303,7 @@ Disponible 25.8 GiB · intercambio 1.4 MiB de 31.1 GiB
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 2400 MT/s | 17 | 13.75 ns | 17 | 17 | 39 | 55 | 1.20 V |
 | Módulo 1 · XMP 1 | 3200 MT/s | 16 | 10 ns | 18 | 18 | 36 | 74 | 1.35 V |
@@ -328,7 +328,7 @@ MSI · AD107 · PCIe 3.0 × 8
 nvidia · 620.73.04 · 8.0 GiB · 3072 CUDA · principal
 - Uso: 0 %
 - Frecuencia: 1980 MHz (memoria 8.50 GHz)
-- Temperatura: 48 °C
+- Temperatura: 48.0 °C
 - Consumo: Sin sensor (límite 115 W)
 
 #### Ahora mismo
@@ -379,6 +379,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 
 #### Consumo y temperaturas
 
+- Temperatura (chip): 48.0 °C
 - Estado: no está limitada
 - Límite de potencia: 115 W
 - Ventilador: al 0.0 %
@@ -387,7 +388,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.357 | 620.73.04 | — |
 | OpenGL | 4.6.0 | 620.73.04 | GLSL 4.60 NVIDIA |
@@ -395,7 +396,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | DP-3 | LG ULTRAGEAR | 1920 × 1080 | 180 Hz | 23.8" | HDR10 (PQ) · BT.2020 RGB | semana 4 de 2024 |
 
@@ -421,18 +422,18 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 2 unidades)
 - Escribiendo: 0 B/s (suma de 2 unidades)
 - Espacio libre: 1.8 TB (en 3 particiones)
-- Más caliente: 34 °C (nvme0n1)
+- Más caliente: 33.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | KINGSTON SNV2S1000G | NVMe | 1.0 TB | 214 GB | 33.9 °C | 0 B/s | 0 B/s |
 | sda | WDC WD10JPCX-24U | HDD | 1.0 TB | 13.6 GB | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot | 4.3 GB | 392 MB (9 %) | 3.9 GB |
 | nvme0n1p2 | btrfs | / | 996 GB | 214 GB (22 %) | 780 GB |
@@ -500,7 +501,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp7s0 | 0 B/s | 0 B/s | 850 MB | 22.4 MB | 776 999 | 0 |
 
@@ -521,7 +522,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 6.7 MB | 6.7 MB | 40 624 | 0 |
 
@@ -544,16 +545,16 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · VELOCIDAD*
-- Mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- Teclado · Velocidad completa · 12 Mb/s
-- Ratón · Velocidad completa · 12 Mb/s
+*Dispositivo · Velocidad*
+- Mando o dispositivo de entrada · 12 Mb/s
+- Teclado · 12 Mb/s
+- Ratón · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · GeForce RTX 4060 | en la gráfica |
 | HDMI de la gráfica | en la gráfica |
@@ -599,7 +600,7 @@ Esta distribución no declara versión ni variante.
 - Tiempo encendido: 29 min
 - Carga media: 1.14 · 1.35 · 1.41 (de 12 hilos)
 - Procesos: 337
-- Hilos: 1 130
+- Hilos: 1130
 - Archivos abiertos: 12 117
 
 ### Vulnerabilidades del procesador
@@ -669,39 +670,39 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
-SENSORES · 28 en 5 dispositivos
+Sensores: 28 en 5 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 5 5600G
   - Temperaturas
     - Tctl · 49.2 °C
   - Relojes
-    - CPU 0 · 4449.7 MHz
-    - CPU 1 · 3746.8 MHz
-    - CPU 2 · 4138.5 MHz
-    - CPU 3 · 3555.5 MHz
-    - CPU 4 · 3595.8 MHz
-    - CPU 5 · 3567.1 MHz
-    - CPU 6 · 2367.5 MHz
-    - CPU 7 · 2367.5 MHz
-    - CPU 8 · 3611.9 MHz
-    - CPU 9 · 3556.8 MHz
-    - CPU 10 · 3652.1 MHz
-    - CPU 11 · 3559.7 MHz
+    - CPU 0 · 4450 MHz
+    - CPU 1 · 3747 MHz
+    - CPU 2 · 4138 MHz
+    - CPU 3 · 3556 MHz
+    - CPU 4 · 3596 MHz
+    - CPU 5 · 3567 MHz
+    - CPU 6 · 2368 MHz
+    - CPU 7 · 2368 MHz
+    - CPU 8 · 3612 MHz
+    - CPU 9 · 3557 MHz
+    - CPU 10 · 3652 MHz
+    - CPU 11 · 3560 MHz
 - Memoria
   - Uso
     - RAM usada · 17.0 %
     - Intercambio usado · 0.0 %
 - GeForce RTX 4060
   - Temperaturas
-    - Núcleo · 48.0 °C
+    - Chip · 48.0 °C
   - Uso
     - Uso del núcleo · 0.0 %
     - Controlador de memoria · 1.0 %
     - Ventilador · 0.0 %
     - Memoria de vídeo · 10.6 %
   - Relojes
-    - Núcleo · 1980.0 MHz
-    - Memoria · 8501.0 MHz
+    - Núcleo · 1980 MHz
+    - Memoria · 8501 MHz
   - Ocupación
     - Memoria de vídeo · 866.0 MiB
 - KINGSTON SNV2S1000G

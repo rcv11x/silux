@@ -66,7 +66,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 2.80 GHz (800 MHz – 2.80 GHz)
 - Uso: 14 % (carga 1.19)
-- Temperatura: 31 °C (núcleos 30 °C)
+- Temperatura: 31.0 °C (núcleos 30.0 °C)
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -140,7 +140,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 1 hilo |
 | L1 instr. | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 1 hilo |
@@ -193,7 +193,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | HD Graphics 510 | en el procesador |  | i915 |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
@@ -243,7 +243,7 @@ El chip SPD del módulo 1 no declara la fecha de fabricación.
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 2133 MT/s | 15 | 13.5 ns | 15 | 15 | 35 | 50 | 1.20 V |
 
@@ -273,7 +273,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 - Uso: (necesita permisos)
 - Frecuencia: 350 MHz (en reposo el 98.6 % del tiempo)
-- Temperatura del paquete: 31 °C (la de la CPU)
+- Temperatura del paquete: 31.0 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
 #### Ahora mismo
@@ -302,7 +302,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 
 #### Memoria de vídeo
 
-- Memoria del sistema (GTT): hasta 1.8 GiB
+- RAM del sistema (GTT): hasta 1.8 GiB
 
 Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
 
@@ -324,7 +324,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 - En reposo: 98.6 %
 
-| MOTOR | FUNCIÓN | USO |
+| Motor | Función | Uso |
 |---|---|---|
 | bcs0 | copia | (necesita permisos) |
 | rcs0 | render | (necesita permisos) |
@@ -333,7 +333,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | HEVC | ✓ | ✗ | 8 bits | Main |
 | H.264 | ✓ | ✓ | 8 bits | Main, High, Constrained Baseline |
@@ -343,14 +343,14 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.318 | 25.2.8 | — |
 | OpenGL | 4.6 | 25.2.8-0ubuntu0.24.04.5 | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | HDMI-A-1 | SONY TV | 1920 × 1080 | 60 Hz | no lo dice (solo 16:9) | — | semana 1 de 2010 |
 
@@ -381,14 +381,14 @@ Unidad Todas las unidades
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sda | CT250MX500SSD1 | SSD | 250 GB | 49.4 GB | — | 0 B/s | 0 B/s |
 | sdb | TOSHIBA DT01ACA050 | HDD | 500 GB | — | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sda1 | vfat | /boot/efi | 537 MB | 6.4 MB (1 %) | 529 MB |
 | sda2 | ext4 | / | 250 GB | 49.4 GB (20 %) | 183 GB |
@@ -454,7 +454,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlx00005e0053b0 | 228 B/s | 0 B/s | 138 MB | 4.7 MB | 139 220 | 8 |
 | enp2s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -485,9 +485,9 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
-| lo | 0 B/s | 0 B/s | 50.9 kB | 50.9 kB | 1 008 | 0 |
+| lo | 0 B/s | 0 B/s | 50.9 kB | 50.9 kB | 1008 | 0 |
 
 ### lo
 
@@ -508,16 +508,16 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- 802.11n NIC · Realtek · propio del fabricante · Alta velocidad · 480 Mb/s
-- USB OPTICAL MOUSE · Pixart Imaging · ratón · Baja velocidad · 1.5 Mb/s
-- USB Multimedia Keyboard · Lite-On Technology · teclado · Baja velocidad · 1.5 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- 802.11n NIC · Realtek · propio del fabricante · 480 Mb/s
+- USB OPTICAL MOUSE · Pixart Imaging · ratón · 1.5 Mb/s
+- USB Multimedia Keyboard · Lite-On Technology · teclado · 1.5 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | Placa base · Realtek ALC887-VD | en la placa |
 
@@ -541,7 +541,7 @@ Linux 7.0.0-43-generic · Cinnamon · x11
 - Versión: 22.3
 - Identificador: linuxmint
 - Nombre del equipo: silux-pc
-- Paquetes: 2 417 (dpkg)
+- Paquetes: 2417 (dpkg)
 - Idioma y región: es_ES.UTF-8
 
 Esta distribución no declara variante.
@@ -566,13 +566,13 @@ Esta distribución no declara variante.
 - Carga media: 1.19 · 1.09 · 0.58 (de 2 hilos)
 - Procesos: 205
 - Hilos: 521
-- Archivos abiertos: 8 146
+- Archivos abiertos: 8146
 - Servicios con fallos: ninguno
 - Errores del kernel: 2 desde el arranque
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | x86/cpu: VMX (outside TXT) disabled by BIOS | 1 |
 | x86/cpu: SGX disabled or unsupported by BIOS. | 1 |
@@ -647,7 +647,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
-SENSORES · 16 en 4 dispositivos
+Sensores: 16 en 4 dispositivos
 *Sensor · Actual*
 - Intel Celeron G3900
   - Temperaturas
@@ -659,8 +659,8 @@ SENSORES · 16 en 4 dispositivos
     - CPU 0 · 8.2 %
     - CPU 1 · 20.2 %
   - Relojes
-    - CPU 0 · 2800.5 MHz
-    - CPU 1 · 2800.0 MHz
+    - CPU 0 · 2800 MHz
+    - CPU 1 · 2800 MHz
 - ASUS H110M-D
   - Valores fijos del firmware · 2
     - Temperatura 1 · 27.8 °C (fijo, no es una medida)

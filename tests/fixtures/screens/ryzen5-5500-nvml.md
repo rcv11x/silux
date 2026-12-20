@@ -63,7 +63,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 3.16 GHz (411 MHz – 4.27 GHz)
 - Uso: 3 % (carga 0.51)
-- Temperatura: 30 °C
+- Temperatura: 29.9 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -143,7 +143,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 6 | 192 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 6 | 192 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -198,7 +198,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | GeForce RTX 3060 Ti | PCIe 3.0 × 16 | PCIe 3.0 × 16 | nvidia |
 | NVMe | KINGSTON SNV3S1000G | PCIe 3.0 × 4 | PCIe 3.0 × 4 | nvme |
@@ -253,7 +253,7 @@ Gigabyte · GA104 · PCIe 3.0 × 16
 nvidia · 620.85.02 · 8 GiB · 4864 CUDA · principal
 - Uso: 0 %
 - Frecuencia: 1950 MHz (memoria 7.00 GHz)
-- Temperatura: 29 °C
+- Temperatura: 29.0 °C
 - Consumo: 31 W (de 220 W)
 
 #### Ahora mismo
@@ -306,6 +306,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 
 #### Consumo y temperaturas
 
+- Temperatura (chip): 29.0 °C
 - Estado: no está limitada
 - Límite de potencia: 220 W
 - Ventilador: al 0.0 %
@@ -314,7 +315,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | — | 10 bits | Profile 0 |
 | HEVC | ✓ | — | 12 bits | Main, Main 10, Main 12, Main 4:4:4, Main 4:4:4 10, Main 4:4:4 12 |
@@ -329,7 +330,7 @@ El driver VA-API de NVIDIA solo decodifica. La tarjeta codifica con NVENC, que S
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.357 | 620.85.02 | — |
 | OpenGL | 4.6.0 | 620.85.02 | GLSL 4.60 NVIDIA |
@@ -337,7 +338,7 @@ El driver VA-API de NVIDIA solo decodifica. La tarjeta codifica con NVENC, que S
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | HDMI-A-1 | AP Designs NW3814 | 1920 × 1080 | 60 Hz | 15.6" | HDR10 (PQ) · BT.2020 RGB | semana 24 de 2026 |
 | HDMI-A-2 | Acer KB242Y G0 | 1920 × 1080 | 120 Hz | 23.8" | xvYCC709 | semana 12 de 2025 |
@@ -357,18 +358,18 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 2 unidades)
 - Escribiendo: 0 B/s (suma de 2 unidades)
 - Espacio libre: 787 GB (en 3 particiones)
-- Más caliente: 28 °C (nvme0n1)
+- Más caliente: 27.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | KINGSTON SNV3S1000G | NVMe | 1.0 TB | 206 GB | 27.9 °C | 0 B/s | 0 B/s |
 | sda | DataTraveler 3.0 | Memoria flash | 124 GB | 63.6 GB | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot | 4.3 GB | 190 MB (4 %) | 4.1 GB |
 | nvme0n1p2 | ext4 | / | 996 GB | 206 GB (21 %) | 723 GB |
@@ -434,7 +435,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp4s0 | 500 B/s | 126 B/s | 93.0 GB | 7.2 GB | 87 089 486 | 658 |
 
@@ -455,7 +456,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 142 MB | 142 MB | 1 624 210 | 0 |
 
@@ -478,19 +479,19 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- USB Keyboard · ZXZK YSX-68 · teclado · Baja velocidad · 1.5 Mb/s
-- Android GamePad · shanwan · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- DataTraveler 3.0 · Kingston · almacenamiento · Alta velocidad · 480 Mb/s
-- ITE Device · ITE Tech · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- Razer Basilisk V3 X HyperSpeed · Razer · teclado y ratón · Velocidad completa · 12 Mb/s
-- TONOR TD510 Dynamic Mic · TONOR · audio · Velocidad completa · 12 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- USB Keyboard · ZXZK YSX-68 · teclado · 1.5 Mb/s
+- Android GamePad · shanwan · mando o dispositivo de entrada · 12 Mb/s
+- DataTraveler 3.0 · Kingston · almacenamiento · 480 Mb/s
+- ITE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
+- Razer Basilisk V3 X HyperSpeed · Razer · teclado y ratón · 12 Mb/s
+- TONOR TD510 Dynamic Mic · TONOR · audio · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · GeForce RTX 3060 Ti | en la gráfica |
 | HDMI de la gráfica | en la gráfica |
@@ -516,7 +517,7 @@ Linux 7.3.7-2-cachyos-eac · KDE · wayland
 - Distribución: CachyOS
 - Identificador: cachyos
 - Nombre del equipo: silux-pc
-- Paquetes: 1 405 (pacman) · 2 (Flatpak)
+- Paquetes: 1405 (pacman) · 2 (Flatpak)
 - Idioma y región: es_ES.UTF-8
 
 Esta distribución no declara versión ni variante.
@@ -540,14 +541,14 @@ Esta distribución no declara versión ni variante.
 - Tiempo encendido: 5 h 33 min
 - Carga media: 0.51 · 0.65 · 1.69 (de 12 hilos)
 - Procesos: 375
-- Hilos: 1 593
+- Hilos: 1593
 - Archivos abiertos: 17 311
 - Servicios con fallos: ninguno
 - Errores del kernel: 2 desde el arranque
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | virt/tdx: TDX not supported by the host platform | 1 |
 | NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64 620.85.02 Release Build (ptr1337@silux-pc) Do 3. Dez 10:37:40 CET 2026 | 1 |
@@ -613,7 +614,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect
 
-SENSORES · 53 en 6 dispositivos
+Sensores: 53 en 6 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 5 5500
   - Temperaturas
@@ -633,18 +634,18 @@ SENSORES · 53 en 6 dispositivos
     - CPU 10 · 1.0 %
     - CPU 11 · 0.0 %
   - Relojes
-    - CPU 0 · 3344.6 MHz
-    - CPU 1 · 3354.6 MHz
-    - CPU 2 · 4241.9 MHz
-    - CPU 3 · 3460.0 MHz
-    - CPU 4 · 3398.3 MHz
-    - CPU 5 · 3395.5 MHz
-    - CPU 6 · 3392.7 MHz
-    - CPU 7 · 2391.4 MHz
-    - CPU 8 · 2391.4 MHz
-    - CPU 9 · 3711.4 MHz
-    - CPU 10 · 2391.4 MHz
-    - CPU 11 · 2391.4 MHz
+    - CPU 0 · 3345 MHz
+    - CPU 1 · 3355 MHz
+    - CPU 2 · 4242 MHz
+    - CPU 3 · 3460 MHz
+    - CPU 4 · 3398 MHz
+    - CPU 5 · 3396 MHz
+    - CPU 6 · 3393 MHz
+    - CPU 7 · 2391 MHz
+    - CPU 8 · 2391 MHz
+    - CPU 9 · 3711 MHz
+    - CPU 10 · 2391 MHz
+    - CPU 11 · 2391 MHz
 - Gigabyte B550M AORUS ELITE
   - Temperaturas
     - Temperatura 1 · 21.0 °C
@@ -662,7 +663,7 @@ SENSORES · 53 en 6 dispositivos
     - Intercambio usado · 15.0 %
 - GeForce RTX 3060 Ti
   - Temperaturas
-    - Núcleo · 29.0 °C
+    - Chip · 29.0 °C
   - Potencias
     - Potencia · 31.3 W
   - Uso
@@ -671,8 +672,8 @@ SENSORES · 53 en 6 dispositivos
     - Ventilador · 0.0 %
     - Memoria de vídeo · 24.5 %
   - Relojes
-    - Núcleo · 1950.0 MHz
-    - Memoria · 7001.0 MHz
+    - Núcleo · 1950 MHz
+    - Memoria · 7001 MHz
   - Ocupación
     - Memoria de vídeo · 2010.0 MiB
 - KINGSTON SNV3S1000G

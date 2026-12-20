@@ -64,7 +64,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 2.49 GHz (412 MHz – 3.50 GHz)
 - Uso: 4 % (carga 1.37)
-- Temperatura: 60 °C
+- Temperatura: 60.0 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -137,7 +137,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 4 | 128 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 4 | 128 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -200,7 +200,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Custom GPU 0405 | en el procesador |  | amdgpu |
 | NVMe | NX-1TB 2230 | PCIe 3.0 × 4 | PCIe 3.0 × 4 | nvme |
@@ -255,7 +255,7 @@ amdgpu · Mesa 26.2.6 · 1 GiB · 8 CU · integrada · principal
 
 - Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 200 MHz (memoria 687 MHz)
-- Temperatura: 45 °C
+- Temperatura: 45.0 °C
 
 #### Ahora mismo
 
@@ -293,7 +293,7 @@ amdgpu · Mesa 26.2.6 · 1 GiB · 8 CU · integrada · principal
 - Tipo: LPDDR5
 - Bus: 128 bits
 - Visible por la CPU: 1 GiB
-- Memoria del sistema (GTT): 236.8 MiB de 7.2 GiB
+- RAM del sistema (GTT): 236.8 MiB de 7.2 GiB
 
 Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
 
@@ -322,6 +322,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 45.0 °C
 - Límite de potencia: de fábrica 15 W
 - Voltaje: 0.015 V
 
@@ -329,7 +330,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✗ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
@@ -341,7 +342,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.354 | radv (Mesa 26.2.6) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.2.6) | GLSL 4.60 |
@@ -349,7 +350,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | eDP-1 | Valve ANX7530 U | 800 × 1280 | 60 Hz | ≈ 7" | — | semana 30 de 2018 |
 
@@ -368,18 +369,18 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 2 unidades)
 - Escribiendo: 0 B/s (suma de 2 unidades)
 - Espacio libre: 1.1 TB (en 3 particiones)
-- Más caliente: 41 °C (nvme0n1)
+- Más caliente: 40.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | NX-1TB 2230 | NVMe | 1.0 TB | 88.0 GB | 40.9 °C | 0 B/s | 0 B/s |
 | mmcblk0 | — | SSD | 256 GB | 56.4 GB | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot | 4.3 GB | 232 MB (5 %) | 4.1 GB |
 | nvme0n1p2 | btrfs | / | 1.0 TB | 87.8 GB (9 %) | 931 GB |
@@ -445,7 +446,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlan0 | 1.0 kB/s | 486 B/s | 1.1 GB | 14.4 MB | 816 778 | 0 |
 
@@ -465,7 +466,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | vmnet1 | 0 B/s | 0 B/s | 0 B | 0 B | 259 | 0 |
 | vmnet8 | 0 B/s | 0 B/s | 0 B | 0 B | 253 | 0 |
@@ -514,15 +515,15 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- Steam Controller · Valve Software · teclado y ratón · Velocidad completa · 12 Mb/s
-- Bluetooth Radio · Realtek · inalámbrico · Velocidad completa · 12 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- Steam Controller · Valve Software · teclado y ratón · 12 Mb/s
+- Bluetooth Radio · Realtek · inalámbrico · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · AMD Custom GPU 0405 | en el procesador |
 | acp5x | en la placa |
@@ -569,7 +570,7 @@ Linux 7.3.3-1-cachyos-deckify · KDE · wayland
 - Distribución: CachyOS
 - Identificador: cachyos
 - Nombre del equipo: silux-pc
-- Paquetes: 1 479 (pacman) · 10 (Flatpak)
+- Paquetes: 1479 (pacman) · 10 (Flatpak)
 - Idioma y región: es_ES.UTF-8
 
 Esta distribución no declara versión ni variante.
@@ -593,14 +594,14 @@ Esta distribución no declara versión ni variante.
 - Tiempo encendido: 5 min
 - Carga media: 1.37 · 1.46 · 0.74 (de 8 hilos)
 - Procesos: 375
-- Hilos: 1 403
+- Hilos: 1403
 - Archivos abiertos: 13 323
 - Servicios con fallos: ninguno
 - Errores del kernel: 7 desde el arranque, de 5 tipos
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | spi_master spi0: failed to transfer one message from queue | 3 |
 | virt/tdx: TDX not supported by the host platform | 1 |
@@ -663,7 +664,7 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 48 en 10 dispositivos
+Sensores: 48 en 10 dispositivos
 *Sensor · Actual*
 - AMD Custom APU 0405
   - Temperaturas
@@ -679,23 +680,23 @@ SENSORES · 48 en 10 dispositivos
     - CPU 6 · 4.1 %
     - CPU 7 · 0.0 %
   - Relojes
-    - CPU 0 · 2820.1 MHz
-    - CPU 1 · 1702.6 MHz
-    - CPU 2 · 3499.9 MHz
-    - CPU 3 · 1702.6 MHz
-    - CPU 4 · 1702.6 MHz
-    - CPU 5 · 2799.6 MHz
-    - CPU 6 · 2795.5 MHz
-    - CPU 7 · 2877.0 MHz
+    - CPU 0 · 2820 MHz
+    - CPU 1 · 1703 MHz
+    - CPU 2 · 3500 MHz
+    - CPU 3 · 1703 MHz
+    - CPU 4 · 1703 MHz
+    - CPU 5 · 2800 MHz
+    - CPU 6 · 2796 MHz
+    - CPU 7 · 2877 MHz
 - EC de la Steam Deck
   - Temperaturas
-    - Temperatura de la batería · 28.0 °C
+    - Batería · 28.0 °C
   - Ventiladores
     - Ventilador · 2382 RPM
   - Voltajes
-    - Voltaje negociado (USB-C PD) · 15.000 V
+    - Voltaje acordado · 15.000 V
   - Corrientes
-    - Corriente negociada (USB-C PD) · 3.00 A
+    - Corriente acordada · 3.00 A
 - Valve Aerith
   - Temperaturas
     - Temperatura 1 · 60.0 °C
@@ -716,10 +717,10 @@ SENSORES · 48 en 10 dispositivos
     - Núcleo · 0.015 V
     - Northbridge · 0.655 V
   - Relojes
-    - Núcleo · 200.0 MHz
+    - Núcleo · 200 MHz
   - Ocupación
     - Memoria de vídeo · 769.0 MiB
-    - Memoria del sistema (GTT) · 237.0 MiB
+    - RAM del sistema (GTT) · 237.0 MiB
 - NX-1TB 2230
   - Temperaturas
     - Del disco · 40.9 °C

@@ -66,7 +66,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - Frecuencia: 4.02 GHz (625 MHz – 5.19 GHz)
 - Uso: 2 % (carga 0.63)
-- Temperatura: 49 °C
+- Temperatura: 48.9 °C
 - Consumo: 15 W
 
 ### Núcleos lógicos
@@ -165,7 +165,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 48 KiB | 16 | 768 KiB | 12 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 16 | 512 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -229,7 +229,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Radeon 8060S Graphics | en el procesador |  | amdgpu |
 | NVMe | WD_BLACK SN850X 4000GB | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
@@ -291,7 +291,7 @@ Strix Halo · en el procesador
 amdgpu · Mesa 25.2.8 · 512 MiB · 40 CU · integrada
 - Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 633 MHz
-- Temperatura: 34 °C
+- Temperatura: 34.0 °C
 - Consumo: 1.5 W (solo la gráfica)
 
 #### Ahora mismo
@@ -311,7 +311,7 @@ amdgpu · Mesa 25.2.8 · 512 MiB · 40 CU · integrada
 - Motores de sombreado: 2
 - Caché L2: 2 MiB
 - Infinity Cache: 32 MiB
-- Unidades de sombreado: 2 560 (calculado)
+- Unidades de sombreado: 2560 (calculado)
 - Unidades de texturas: 160 (calculado)
 - Cálculo FP32: 29.7 TFLOPS (calculado a 2.90 GHz)
 - Relleno de píxeles: 185.6 Gpíxeles/s (calculado a 2.90 GHz)
@@ -333,7 +333,7 @@ amdgpu · Mesa 25.2.8 · 512 MiB · 40 CU · integrada
 - Tipo: LPDDR5
 - Bus: 256 bits
 - Visible por la CPU: 512 MiB
-- Memoria del sistema (GTT): 2.8 GiB de 61.4 GiB
+- RAM del sistema (GTT): 2.8 GiB de 61.4 GiB
 
 Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
 
@@ -358,9 +358,15 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 ▸ marca el escalón en uso.
 
+#### Consumo y temperaturas
+
+- Temperatura (borde): 34.0 °C
+
+Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, la segunda temperatura que da el driver es la del SoC, no la de la gráfica. El consumo de arriba es el de la gráfica sola, de la telemetría del firmware; el del procesador entero está en CPU. amdgpu no da más sensores.
+
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✓ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
@@ -370,14 +376,14 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.318 | radv (Mesa 25.2.8) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 25.2.8) | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | HDMI-A-1 | LG Ultra HD | 3840 × 2160 | 60 Hz | 27.2" | — | semana 9 de 2017 |
 
@@ -396,11 +402,11 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 3 unidades)
 - Escribiendo: 0 B/s (suma de 3 unidades)
 - Espacio libre: 2.7 TB (en 6 particiones)
-- Más caliente: 47 °C (nvme1n1)
+- Más caliente: 46.9 °C (nvme1n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | WD_BLACK SN850X 4000GB | NVMe | 4.0 TB | 1.9 TB | 39.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | WD_BLACK SN850X 8000GB | NVMe | 8.0 TB | 6.7 TB | 46.9 °C | 0 B/s | 0 B/s |
@@ -408,7 +414,7 @@ Unidad Todas las unidades
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot/efi | 1.1 GB | 6.6 MB (1 %) | 1.1 GB |
 | nvme0n1p2 | ext4 | /boot | 2.1 GB | 220 MB (10 %) | 1.7 GB |
@@ -502,7 +508,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp192s0 | 0 B/s | 0 B/s | 4.5 GB | 292 MB | 5 813 483 | 0 |
 | enp191s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -532,7 +538,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | br-6b2aac3d15c3 | 0 B/s | 0 B/s | 91.7 kB | 5.6 MB | 39 191 | 6 |
 | interfaz1 | 0 B/s | 0 B/s | 308 kB | 6.6 MB | 47 106 | 5 |
@@ -635,25 +641,25 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- 2-Port USB 2.0 Hub · Realtek · concentrador · Alta velocidad · 480 Mb/s
-  - USB 2.0 Hub · Terminus Technology · concentrador · Alta velocidad · 480 Mb/s
-    - Das Keyboard P13 · Das Keyboard · teclado · Velocidad completa · 12 Mb/s
-    - Razer Viper 8KHz · Razer · teclado y ratón · Velocidad completa · 12 Mb/s
-    - USB2.1 Hub · GenesysLogic · concentrador · Alta velocidad · 480 Mb/s
-      - Griffin PowerMate · Griffin Technology · ratón · Baja velocidad · 1.5 Mb/s
-      - USB Storage · Genesys Logic · almacenamiento · Alta velocidad · 480 Mb/s
-    - CORSAIR HS70 Pro Wireless Gaming Headset · Corsair · audio · Velocidad completa · 12 Mb/s
-- 2-Port USB 3.0 Hub · Realtek · concentrador · SuperSpeed+ · 10 Gb/s
-- USB2.1 Hub · GenesysLogic · concentrador · Alta velocidad · 480 Mb/s
-- Wireless_Device · MediaTek · inalámbrico · Alta velocidad · 480 Mb/s
-- USB3.2 Hub · GenesysLogic · concentrador · SuperSpeed · 5 Gb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- 2-Port USB 2.0 Hub · Realtek · concentrador · 480 Mb/s
+  - USB 2.0 Hub · Terminus Technology · concentrador · 480 Mb/s
+    - Das Keyboard P13 · Das Keyboard · teclado · 12 Mb/s
+    - Razer Viper 8KHz · Razer · teclado y ratón · 12 Mb/s
+    - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
+      - Griffin PowerMate · Griffin Technology · ratón · 1.5 Mb/s
+      - USB Storage · Genesys Logic · almacenamiento · 480 Mb/s
+    - CORSAIR HS70 Pro Wireless Gaming Headset · Corsair · audio · 12 Mb/s
+- 2-Port USB 3.0 Hub · Realtek · concentrador · 10 Gb/s
+- USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
+- Wireless_Device · MediaTek · inalámbrico · 480 Mb/s
+- USB3.2 Hub · GenesysLogic · concentrador · 5 Gb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · AMD Radeon 8060S Graphics | en el procesador |
 | CORSAIR HS70 Pro Wireless Gamin | por USB |
@@ -681,7 +687,7 @@ Linux 6.18.18-061818-generic · GNOME · wayland
 - Versión: 25.10
 - Identificador: ubuntu
 - Nombre del equipo: silux-pc
-- Paquetes: 4 980 (dpkg) · 193 (Flatpak) · 36 (Snap)
+- Paquetes: 4980 (dpkg) · 193 (Flatpak) · 36 (Snap)
 - Idioma y región: en_US.UTF-8
 
 Esta distribución no declara variante.
@@ -705,14 +711,14 @@ Esta distribución no declara variante.
 - Tiempo encendido: 18 h 27 min
 - Carga media: 0.63 · 1.50 · 1.41 (de 32 hilos)
 - Procesos: 802
-- Hilos: 3 330
+- Hilos: 3330
 - Archivos abiertos: 21 006
 - Servicios con fallos: ninguno
 - Errores del kernel: 5 desde el arranque, de 4 tipos
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | amdxdna 0000:c4:00.1: [drm] *ERROR* aie2_get_info: Not supported request parameter 12 | 2 |
 | i8042: Can't read CTR while initializing i8042 | 1 |
@@ -772,7 +778,7 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 117 en 13 dispositivos
+Sensores: 117 en 13 dispositivos
 *Sensor · Actual*
 - AMD RYZEN AI MAX+ 395
   - Temperaturas
@@ -814,10 +820,10 @@ SENSORES · 117 en 13 dispositivos
     - CPU 30 · 0.0 %
     - CPU 31 · 0.0 %
   - Relojes · 32
-    - CPU 0 · 5118.7 MHz
-    - CPU 1 · 5110.9 MHz
-    - CPU 2 · 2934.8 MHz
-    - CPU 3 · 2910.4 MHz
+    - CPU 0 · 5119 MHz
+    - CPU 1 · 5111 MHz
+    - CPU 2 · 2935 MHz
+    - CPU 3 · 2910 MHz
     - CPU 4 · en reposo
     - CPU 5 · en reposo
     - CPU 6 · en reposo
@@ -828,10 +834,10 @@ SENSORES · 117 en 13 dispositivos
     - CPU 11 · en reposo
     - CPU 12 · en reposo
     - CPU 13 · en reposo
-    - CPU 14 · 2948.9 MHz
+    - CPU 14 · 2949 MHz
     - CPU 15 · en reposo
     - CPU 16 · en reposo
-    - CPU 17 · 5070.0 MHz
+    - CPU 17 · 5070 MHz
     - CPU 18 · en reposo
     - CPU 19 · en reposo
     - CPU 20 · en reposo
@@ -879,11 +885,11 @@ SENSORES · 117 en 13 dispositivos
     - Uso del motor de vídeo · 0.0 %
     - Memoria de vídeo · 96.0 %
   - Relojes
-    - Núcleo · 633.0 MHz
-    - SoC · 623.0 MHz
+    - Núcleo · 633 MHz
+    - SoC · 623 MHz
   - Ocupación
     - Memoria de vídeo · 492.0 MiB
-    - Memoria del sistema (GTT) · 2902.0 MiB
+    - RAM del sistema (GTT) · 2902.0 MiB
 - WD_BLACK SN850X 4000GB
   - Temperaturas
     - Del disco · 39.9 °C

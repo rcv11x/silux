@@ -63,7 +63,7 @@ Ryzen 7 (Granite Ridge) · AM5 (LGA-1718) · TSMC N4 · x86_64
 
 - Frecuencia: 5.17 GHz (613 MHz – 5.65 GHz)
 - Uso: 2 % (carga 0.68)
-- Temperatura: 54 °C
+- Temperatura: 53.9 °C
 - Consumo: 40 W
 
 ### Núcleos lógicos
@@ -148,7 +148,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 48 KiB | 8 | 384 KiB | 12 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -206,7 +206,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | GeForce RTX 4080 SUPER | PCIe 4.0 × 16 | PCIe 4.0 × 16 | nvidia |
 | NVMe | HP SSD EX950 2TB | PCIe 3.0 × 4 | PCIe 3.0 × 4 | nvme |
@@ -291,7 +291,7 @@ Disponible 48.2 GiB · intercambio 0 B de 8.0 GiB
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 4800 MT/s | 40 | 16.666 ns | 40 | 40 | 77 | 117 | 1.10 V |
 | Módulo 2 · JEDEC | 4800 MT/s | 40 | 16.666 ns | 40 | 40 | 77 | 117 | 1.10 V |
@@ -310,7 +310,7 @@ Gigabyte · AD103 · PCIe 4.0 × 16
 nvidia · 620.85.02 · 16.0 GiB · 10240 CUDA · principal
 - Uso: 3 %
 - Frecuencia: 2550 MHz (memoria 11.25 GHz)
-- Temperatura: 47 °C
+- Temperatura: 47.0 °C
 - Consumo: 72 W (de 320 W)
 
 #### Ahora mismo
@@ -363,6 +363,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 
 #### Consumo y temperaturas
 
+- Temperatura (chip): 47.0 °C
 - Estado: no está limitada
 - Límite de potencia: 320 W
 - Ventilador: parado (0 RPM) · 2 ventiladores
@@ -371,7 +372,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | — | 10 bits | Profile 0 |
 | HEVC | ✓ | — | 12 bits | Main, Main 10, Main 12, Main 4:4:4, Main 4:4:4 10, Main 4:4:4 12 |
@@ -386,7 +387,7 @@ El driver VA-API de NVIDIA solo decodifica. La tarjeta codifica con NVENC, que S
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.357 | 620.85.02 | — |
 | OpenGL | 4.6.0 | 620.85.02 | GLSL 4.60 NVIDIA |
@@ -394,7 +395,7 @@ El driver VA-API de NVIDIA solo decodifica. La tarjeta codifica con NVENC, que S
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | DP-3 | Samsung Odyssey G60SD | 2560 × 1440 | 120 Hz | 27.0" | HDR10 (PQ) · BT.2020 RGB | semana 12 de 2024 |
 | HDMI-A-1 | Samsung Odyssey G60SF | 2560 × 1440 | 500 Hz | 27.0" | HDR10 (PQ) · BT.2020 RGB | — |
@@ -414,11 +415,11 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 6 unidades)
 - Escribiendo: 0 B/s (suma de 6 unidades)
 - Espacio libre: 3.2 TB (en 6 particiones)
-- Más caliente: 37 °C (nvme0n1)
+- Más caliente: 36.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sdb | Samsung SSD 860 EVO 1TB | SSD | 1.0 TB | 275 GB | 35.0 °C | 0 B/s | 0 B/s |
 | nvme0n1 | HP SSD EX950 2TB | NVMe | 2.0 TB | — | 36.9 °C | 0 B/s | 0 B/s |
@@ -429,7 +430,7 @@ Unidad Todas las unidades
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sdb1 | vfat | /boot/efi | 629 MB | 21.1 MB (3 %) | 607 MB |
 | sdb2 | ext4 | /boot | 2.1 GB | 953 MB (44 %) | 963 MB |
@@ -599,7 +600,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp14s0 | 848.5 kB/s | 946 B/s | 23.5 GB | 258 MB | 18 546 846 | 10 |
 | wlp15s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -631,7 +632,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 77.8 MB | 77.8 MB | 292 468 | 0 |
 
@@ -655,26 +656,26 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- Terra Nova 2.4G · Terra Nova · teclado y ratón · Velocidad completa · 12 Mb/s
-- MYSTIC LIGHT · MSI · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- Nollie8 · nollie.cn · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- USB2.1 Hub · GenesysLogic · concentrador · Alta velocidad · 480 Mb/s
-  - Razer Basilisk V3 Pro · Razer · teclado y ratón · Velocidad completa · 12 Mb/s
-- Dispositivo USB 0489:e10a · Hon Hai · inalámbrico · Velocidad completa · 12 Mb/s
-- E30 II Lite · Topping · audio · Alta velocidad · 480 Mb/s
-- Elgato Wave:3 · Elgato Systems · audio · Velocidad completa · 12 Mb/s
-- CP1600EPFCLCD · CPS · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- Vaydeer Multimedia Console · Vaydeer · teclado · Velocidad completa · 12 Mb/s
-- USB3.1 Hub · GenesysLogic · concentrador · SuperSpeed · 5 Gb/s
-- Razer Basilisk V3 Pro · Razer USA · teclado y ratón · Velocidad completa · 12 Mb/s
-- Logitech BRIO · Logitech · vídeo · SuperSpeed · 5 Gb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- Terra Nova 2.4G · Terra Nova · teclado y ratón · 12 Mb/s
+- MYSTIC LIGHT · MSI · mando o dispositivo de entrada · 12 Mb/s
+- Nollie8 · nollie.cn · mando o dispositivo de entrada · 12 Mb/s
+- USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
+  - Razer Basilisk V3 Pro · Razer · teclado y ratón · 12 Mb/s
+- Dispositivo USB 0489:e10a · Hon Hai · inalámbrico · 12 Mb/s
+- E30 II Lite · Topping · audio · 480 Mb/s
+- Elgato Wave:3 · Elgato Systems · audio · 12 Mb/s
+- CP1600EPFCLCD · CPS · mando o dispositivo de entrada · 12 Mb/s
+- Vaydeer Multimedia Console · Vaydeer · teclado · 12 Mb/s
+- USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
+- Razer Basilisk V3 Pro · Razer USA · teclado y ratón · 12 Mb/s
+- Logitech BRIO · Logitech · vídeo · 5 Gb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | E30 II Lite | por USB |
 | HDMI · GeForce RTX 4080 SUPER | en la gráfica |
@@ -683,7 +684,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | Logitech BRIO | conectada |
 
@@ -706,7 +707,7 @@ Linux 7.3.9-300.fc45.x86_64 · KDE · wayland
 - Variante: KDE Plasma Desktop Edition
 - Identificador: fedora
 - Nombre del equipo: silux-pc
-- Paquetes: 3 306 (RPM) · 15 (Flatpak)
+- Paquetes: 3306 (RPM) · 15 (Flatpak)
 - Idioma y región: en_US.UTF-8
 
 ### Kernel y entorno
@@ -728,14 +729,14 @@ Linux 7.3.9-300.fc45.x86_64 · KDE · wayland
 - Tiempo encendido: 8 h 22 min
 - Carga media: 0.68 · 0.60 · 0.97 (de 16 hilos)
 - Procesos: 512
-- Hilos: 1 959
+- Hilos: 1959
 - Archivos abiertos: 23 494
 - Servicios con fallos: ninguno
 - Errores del kernel: 1 desde el arranque
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | virt/tdx: TDX not supported by the host platform | 1 |
 
@@ -793,7 +794,7 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 95 en 10 dispositivos
+Sensores: 95 en 10 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 9850X3D
   - Temperaturas
@@ -820,22 +821,22 @@ SENSORES · 95 en 10 dispositivos
     - CPU 14 · 0.0 %
     - CPU 15 · 1.0 %
   - Relojes · 16
-    - CPU 0 · 4646.4 MHz
-    - CPU 1 · 4457.0 MHz
-    - CPU 2 · 4400.4 MHz
+    - CPU 0 · 4646 MHz
+    - CPU 1 · 4457 MHz
+    - CPU 2 · 4400 MHz
     - CPU 3 · en reposo
-    - CPU 4 · 5625.3 MHz
-    - CPU 5 · 5607.5 MHz
-    - CPU 6 · 4617.4 MHz
-    - CPU 7 · 5165.7 MHz
+    - CPU 4 · 5625 MHz
+    - CPU 5 · 5608 MHz
+    - CPU 6 · 4617 MHz
+    - CPU 7 · 5166 MHz
     - CPU 8 · en reposo
     - CPU 9 · en reposo
     - CPU 10 · en reposo
-    - CPU 11 · 5478.7 MHz
-    - CPU 12 · 5626.1 MHz
+    - CPU 11 · 5479 MHz
+    - CPU 12 · 5626 MHz
     - CPU 13 · en reposo
-    - CPU 14 · 5613.2 MHz
-    - CPU 15 · 5589.1 MHz
+    - CPU 14 · 5613 MHz
+    - CPU 15 · 5589 MHz
 - MSI X870E GAMING PLUS WIFI (MS-7E70)
   - Temperaturas
     - CPU · 54.0 °C
@@ -879,7 +880,7 @@ SENSORES · 95 en 10 dispositivos
     - Intercambio usado · 0.0 %
 - GeForce RTX 4080 SUPER
   - Temperaturas
-    - Núcleo · 47.0 °C
+    - Chip · 47.0 °C
   - Potencias
     - Potencia · 72.4 W
   - Uso
@@ -888,8 +889,8 @@ SENSORES · 95 en 10 dispositivos
     - Ventilador · 0.0 %
     - Memoria de vídeo · 16.9 %
   - Relojes
-    - Núcleo · 2550.0 MHz
-    - Memoria · 11251.0 MHz
+    - Núcleo · 2550 MHz
+    - Memoria · 11251 MHz
   - Ocupación
     - Memoria de vídeo · 2775.0 MiB
 - HP SSD EX950 2TB

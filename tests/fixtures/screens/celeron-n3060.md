@@ -73,7 +73,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - Frecuencia: 0.59 GHz (480 MHz – 2.48 GHz)
 - Uso: 53 % (carga 2.47)
-- Temperatura: 40 °C
+- Temperatura: 39.5 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -143,7 +143,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 24 KiB | 2 | 48 KiB | 6 | 64 B | 64 | 1 hilo |
 | L1 instr. | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 1 hilo |
@@ -197,7 +197,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | HD Graphics 400 | en el procesador |  | i915 |
 | Wi-Fi | Intel Wireless 7265 | PCIe 1.0 × 1 | PCIe 1.0 × 1 | iwlwifi |
@@ -286,7 +286,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 
 #### Memoria de vídeo
 
-- Memoria del sistema (GTT): hasta 1.9 GiB
+- RAM del sistema (GTT): hasta 1.9 GiB
 
 Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
 
@@ -304,7 +304,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 - En reposo: 100.0 %
 
-| MOTOR | FUNCIÓN | USO |
+| Motor | Función | Uso |
 |---|---|---|
 | bcs0 | copia | (necesita permisos) |
 | rcs0 | render | (necesita permisos) |
@@ -313,7 +313,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | HEVC | ✓ | ✗ | 8 bits | Main |
 | H.264 | ✓ | ✓ | 8 bits | Constrained Baseline, Main, High, Multiview High, Stereo High |
@@ -324,14 +324,14 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.2.305 | 25.0.7 | — |
 | OpenGL | 4.6 | 25.0.7-2 | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | HDMI-A-3 | Kingston 32'TV | 1280 × 720 | 60 Hz | 32.0" | — | semana 44 de 2019 |
 
@@ -354,14 +354,14 @@ Unidad Todas las unidades
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sda | KINGSTON SKC600/512G | SSD | 512 GB | 16.4 GB | — | 4.1 kB/s | 24.6 kB/s |
 | mmcblk0 | — | SSD | 31.3 GB | — | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sda1 | vfat | /boot/efi | 315 MB | 7.4 MB (2 %) | 306 MB |
 | sda2 | ext4 | / | 503 GB | 16.4 GB (3 %) | 452 GB |
@@ -423,7 +423,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp2s0 | 0 B/s | 0 B/s | 1.2 GB | 23.4 MB | 1 065 153 | 4 |
 
@@ -443,7 +443,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 10.1 kB | 10.1 kB | 236 | 0 |
 
@@ -467,18 +467,18 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- USB2.0 Hub · Genesys Logic · concentrador · Alta velocidad · 480 Mb/s
-  - USB Gamepad · Personal Communication Systems · mando o dispositivo de entrada · Baja velocidad · 1.5 Mb/s
-  - USB Composite Device · XING WEI 2.4G USB · teclado y ratón · Velocidad completa · 12 Mb/s
-- Bluetooth wireless interface · Intel · inalámbrico · Velocidad completa · 12 Mb/s
-- Ugreen Storage Device · Ugreen · almacenamiento · SuperSpeed · 5 Gb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
+  - USB Gamepad · Personal Communication Systems · mando o dispositivo de entrada · 1.5 Mb/s
+  - USB Composite Device · XING WEI 2.4G USB · teclado y ratón · 12 Mb/s
+- Bluetooth wireless interface · Intel · inalámbrico · 12 Mb/s
+- Ugreen Storage Device · Ugreen · almacenamiento · 5 Gb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · HD Graphics 400 | en el procesador |
 | chtmax98090 | en la placa |
@@ -505,7 +505,7 @@ Linux 6.12.118+deb13-amd64 · LXQt · x11
 - Versión: 13
 - Identificador: debian
 - Nombre del equipo: silux-pc
-- Paquetes: 2 021 (dpkg) · 4 (Flatpak)
+- Paquetes: 2021 (dpkg) · 4 (Flatpak)
 - Idioma y región: es_MX.UTF-8
 
 Esta distribución no declara variante.
@@ -530,7 +530,7 @@ Esta distribución no declara variante.
 - Carga media: 2.47 · 1.87 · 1.72 (de 2 hilos)
 - Procesos: 198
 - Hilos: 400
-- Archivos abiertos: 6 944
+- Archivos abiertos: 6944
 - Servicios con fallos: ninguno
 - Errores del kernel: no se pudieron leer: el registro del sistema es solo de los grupos adm y systemd-journal
 
@@ -586,7 +586,7 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 21 en 5 dispositivos
+Sensores: 21 en 5 dispositivos
 *Sensor · Actual*
 - Intel Celeron N3060
   - Temperaturas
@@ -597,8 +597,8 @@ SENSORES · 21 en 5 dispositivos
     - CPU 0 · 79.6 %
     - CPU 1 · 27.0 %
   - Relojes
-    - CPU 0 · 480.0 MHz
-    - CPU 1 · 691.6 MHz
+    - CPU 0 · 480 MHz
+    - CPU 1 · 692 MHz
 - EC de ChromeOS
   - Temperaturas
     - TMP432_Internal · 30.9 °C

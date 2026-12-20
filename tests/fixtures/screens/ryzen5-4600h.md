@@ -71,7 +71,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - Frecuencia: 2.23 GHz (1.40 GHz – 4.00 GHz)
 - Uso: 4 % (carga 0.78)
-- Temperatura: 42 °C
+- Temperatura: 42.4 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -148,7 +148,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 6 | 192 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 6 | 192 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -210,7 +210,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | NVIDIA GeForce GTX 1650 | PCIe 1.0 × 8 | PCIe 3.0 × 8 | nvidia |
 | Gráfica | Radeon Vega Series / Radeon Vega Mobile Series | en el procesador |  | amdgpu |
@@ -284,7 +284,7 @@ Disponible 9.6 GiB · intercambio 0 B de 15.0 GiB
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 3200 MT/s | 22 | 13.75 ns | 22 | 22 | 52 | 74 | 1.20 V |
 | Módulo 2 · JEDEC | 3200 MT/s | 22 | 13.75 ns | 22 | 22 | 52 | 74 | 1.20 V |
@@ -307,7 +307,7 @@ HP · TU117M · PCIe 3.0 × 8
 nvidia · 620.73.04 · 4 GiB · 896 CUDA
 - Uso: 3 %
 - Frecuencia: 660 MHz (memoria 810 MHz)
-- Temperatura: 31 °C
+- Temperatura: 31.0 °C
 - Consumo: 14 W (de 50 W)
 
 #### Ahora mismo
@@ -361,6 +361,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 
 #### Consumo y temperaturas
 
+- Temperatura (chip): 31.0 °C
 - Estado: no está limitada
 - Límite de potencia: 50 W
 
@@ -368,14 +369,14 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.357 | 620.73.04 | — |
 | OpenGL | 4.6.0 | 620.73.04 | GLSL 4.60 NVIDIA |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | HDMI-A-1 | BenQ GW2490 | 1920 × 1080 | 100 Hz | 23.8" | — | semana 5 de 2024 |
 
@@ -390,7 +391,7 @@ amdgpu · 512 MiB · 6 CU · integrada · principal
 
 - Uso: 2 % (vídeo 0.0 %)
 - Frecuencia: 400 MHz (memoria 1600 MHz)
-- Temperatura: 31 °C
+- Temperatura: 31.0 °C
 
 #### Ahora mismo
 
@@ -429,9 +430,9 @@ Ni Vulkan ni OpenGL usan esta tarjeta en este equipo, y de ellos sale la versió
 - Tipo: DDR4
 - Bus: 128 bits
 - Ancho de banda: 51 GB/s
-- Tasa de datos: 3.2 Gbps
+- Tasa de datos: 3.2 Gb/s
 - Visible por la CPU: 512 MiB
-- Memoria del sistema (GTT): 114.3 MiB de 7.5 GiB
+- RAM del sistema (GTT): 114.3 MiB de 7.5 GiB
 
 Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
 
@@ -439,8 +440,8 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 
 - Núcleo: 400 MHz
 - Núcleo (máximo): 1.50 GHz
-- Memoria: 1600 MHz · 3.2 Gbps efectivos
-- Memoria (máximo): 1600 MHz · 3.2 Gbps efectivos
+- Memoria: 1600 MHz · 3.2 Gb/s efectivos
+- Memoria (máximo): 1600 MHz · 3.2 Gb/s efectivos
 - Perfil de rendimiento: auto
 
 Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
@@ -458,13 +459,14 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 31.0 °C
 - Voltaje: 0.999 V
 
 Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
 | H.264 | ✓ | ✓ | 8 bits | Constrained Baseline, Main, High |
@@ -479,7 +481,7 @@ Ni Vulkan ni OpenGL la usan en este equipo.
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN PREFERIDA | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución preferida | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | eDP-1 | Chimei Innolux | 1920 × 1080 | 60 Hz (la preferida) | 15.5" | — | semana 46 de 2017 |
 
@@ -497,18 +499,18 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 2 unidades)
 - Escribiendo: 0 B/s (suma de 2 unidades)
 - Espacio libre: —
-- Más caliente: 26 °C (nvme0n1)
+- Más caliente: 25.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | WD_BLACK SN7100 1TB | NVMe | 1.0 TB | — | 25.9 °C | 0 B/s | 0 B/s |
 | sda | KINGSTON SA400S37240G | SSD | 240 GB | — | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | Ninguna montada | — | — | — | — | — |
 
@@ -570,13 +572,13 @@ puerta 192.168.1.1 · 1 de 3 activas
 - Bajando: 220 B/s (2 paquetes descartados)
 - Subiendo: 0 B/s
 - Recibido: 102 MB (70 894 paquetes)
-- Enviado: 1.1 MB (7 422 paquetes)
+- Enviado: 1.1 MB (7422 paquetes)
 
 ### Tráfico por interfaz
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp5s0f4u1 | 220 B/s | 0 B/s | 102 MB | 1.1 MB | 78 316 | 2 |
 | eno1 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -619,7 +621,7 @@ puerta 192.168.1.1 · 1 de 3 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 14.4 kB | 14.4 kB | 216 | 0 |
 
@@ -643,27 +645,27 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- USB2.0 Hub · Genesys Logic · concentrador · Alta velocidad · 480 Mb/s
-  - USB Optical Mouse · Logitech · ratón · Baja velocidad · 1.5 Mb/s
-  - USB NetVista Full Width Keyboard. · LITE-ON Technology · teclado · Baja velocidad · 1.5 Mb/s
-  - External · JMicron · almacenamiento · Alta velocidad · 480 Mb/s
-- Bluetooth Radio · Realtek · inalámbrico · Velocidad completa · 12 Mb/s
-- USB 10/100/1G/2.5G LAN · Realtek · propio del fabricante · Alta velocidad · 480 Mb/s
-- HP TrueVision HD Camera · Azurewave · vídeo · Alta velocidad · 480 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
+  - USB Optical Mouse · Logitech · ratón · 1.5 Mb/s
+  - USB NetVista Full Width Keyboard. · LITE-ON Technology · teclado · 1.5 Mb/s
+  - External · JMicron · almacenamiento · 480 Mb/s
+- Bluetooth Radio · Realtek · inalámbrico · 12 Mb/s
+- USB 10/100/1G/2.5G LAN · Realtek · propio del fabricante · 480 Mb/s
+- HP TrueVision HD Camera · Azurewave · vídeo · 480 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · NVIDIA GeForce GTX 1650 | en la gráfica |
 | Placa base · Realtek ALC285 | en la placa |
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | HP TrueVision HD Camera | conectada |
 
@@ -704,7 +706,7 @@ Linux 7.3.5-2-cachyos · KDE · wayland
 - Distribución: CachyOS
 - Identificador: cachyos
 - Nombre del equipo: silux-pc
-- Paquetes: 1 008 (pacman)
+- Paquetes: 1008 (pacman)
 - Idioma y región: C.UTF-8
 
 Esta distribución no declara versión ni variante.
@@ -729,13 +731,13 @@ Esta distribución no declara versión ni variante.
 - Carga media: 0.78 · 0.75 · 0.34 (de 12 hilos)
 - Procesos: 381
 - Hilos: 944
-- Archivos abiertos: 2 857
+- Archivos abiertos: 2857
 - Servicios con fallos: pacman-init.service
 - Errores del kernel: 20 desde el arranque, de 12 tipos
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | Invalid ELF header magic: != \x7fELF | 9 |
 | virt/tdx: TDX not supported by the host platform | 1 |
@@ -802,7 +804,7 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 57 en 8 dispositivos
+Sensores: 57 en 8 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 5 4600H
   - Temperaturas
@@ -822,18 +824,18 @@ SENSORES · 57 en 8 dispositivos
     - CPU 10 · 0.0 %
     - CPU 11 · 0.0 %
   - Relojes
-    - CPU 0 · 1400.0 MHz
-    - CPU 1 · 1556.0 MHz
-    - CPU 2 · 1396.8 MHz
-    - CPU 3 · 2839.9 MHz
-    - CPU 4 · 3986.7 MHz
-    - CPU 5 · 3000.0 MHz
-    - CPU 6 · 1400.0 MHz
-    - CPU 7 · 3979.1 MHz
-    - CPU 8 · 3000.0 MHz
-    - CPU 9 · 1400.0 MHz
-    - CPU 10 · 1400.0 MHz
-    - CPU 11 · 1400.0 MHz
+    - CPU 0 · 1400 MHz
+    - CPU 1 · 1556 MHz
+    - CPU 2 · 1397 MHz
+    - CPU 3 · 2840 MHz
+    - CPU 4 · 3987 MHz
+    - CPU 5 · 3000 MHz
+    - CPU 6 · 1400 MHz
+    - CPU 7 · 3979 MHz
+    - CPU 8 · 3000 MHz
+    - CPU 9 · 1400 MHz
+    - CPU 10 · 1400 MHz
+    - CPU 11 · 1400 MHz
 - HP Pavilion Gaming Laptop 15-ec1xxx
   - Temperaturas
     - Temperatura 1 · 35.0 °C
@@ -846,7 +848,7 @@ SENSORES · 57 en 8 dispositivos
     - Intercambio usado · 0.0 %
 - NVIDIA GeForce GTX 1650
   - Temperaturas
-    - Núcleo · 31.0 °C
+    - Chip · 31.0 °C
   - Potencias
     - Potencia · 14.4 W
   - Uso
@@ -854,8 +856,8 @@ SENSORES · 57 en 8 dispositivos
     - Controlador de memoria · 7.0 %
     - Memoria de vídeo · 10.1 %
   - Relojes
-    - Núcleo · 660.0 MHz
-    - Memoria · 810.0 MHz
+    - Núcleo · 660 MHz
+    - Memoria · 810 MHz
   - Ocupación
     - Memoria de vídeo · 413.0 MiB
 - Radeon Vega Series / Radeon Vega Mobile Series
@@ -871,10 +873,10 @@ SENSORES · 57 en 8 dispositivos
     - Núcleo · 0.999 V
     - Northbridge · 0.924 V
   - Relojes
-    - Núcleo · 400.0 MHz
+    - Núcleo · 400 MHz
   - Ocupación
     - Memoria de vídeo · 371.0 MiB
-    - Memoria del sistema (GTT) · 114.0 MiB
+    - RAM del sistema (GTT) · 114.0 MiB
 - WD_BLACK SN7100 1TB
   - Temperaturas
     - Del disco · 25.9 °C

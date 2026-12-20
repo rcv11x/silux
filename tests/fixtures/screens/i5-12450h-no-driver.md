@@ -67,7 +67,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 0.72 GHz (400 MHz – 4.40 GHz)
 - Uso: 3 % (carga 0.83)
-- Temperatura: 47 °C (núcleos 44 °C)
+- Temperatura: 47.0 °C (núcleos 44.1 °C)
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -89,7 +89,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - Límite sostenido (PL1): 100 W · ventana de 56.0 s
 - Límite de pico (PL2): 135 W · ventana de 2.4 ms
-- Frenos por temperatura: 2 456 en los núcleos (12.2 s) · 2 436 del procesador entero (10.8 s)
+- Frenos por temperatura: 2456 en los núcleos (12.2 s) · 2436 del procesador entero (10.8 s)
 
 ### Núcleos P (rendimiento)
 
@@ -203,7 +203,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos P | 48 KiB | 4 | 192 KiB | 12 | 64 B | 64 | 2 hilos |
 | L1 datos E | 32 KiB | 4 | 128 KiB | 8 | 64 B | 64 | 1 hilo |
@@ -270,7 +270,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | UHD Graphics | en el procesador |  | i915 |
 | Gráfica | GeForce RTX 4050 Max-Q / Mobile | PCIe 4.0 × 8 | PCIe 4.0 × 8 | — |
@@ -319,7 +319,7 @@ El fabricante, los chips, la referencia, la capacidad, los rangos, los perfiles 
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
 
@@ -353,7 +353,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 - Uso: (necesita permisos)
 - Frecuencia: en reposo
-- Temperatura del paquete: 47 °C (la de la CPU)
+- Temperatura del paquete: 47.0 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
 #### Ahora mismo
@@ -383,7 +383,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 
 #### Memoria de vídeo
 
-- Memoria del sistema (GTT): hasta 7.7 GiB
+- RAM del sistema (GTT): hasta 7.7 GiB
 
 Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
 
@@ -410,7 +410,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 
 - En reposo: 98.7 %
 
-| MOTOR | FUNCIÓN | USO |
+| Motor | Función | Uso |
 |---|---|---|
 | bcs0 | copia | (necesita permisos) |
 | rcs0 | render | (necesita permisos) |
@@ -419,14 +419,14 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.305 | 25.0.7 | — |
 | OpenGL | 4.6 | 25.0.7-2 | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | eDP-1 | BOE | 1920 × 1080 | 144 Hz | 15.5" | — | semana 48 de 2021 |
 
@@ -488,17 +488,17 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
 - Escribiendo: 0 B/s (suma de 1 unidad)
 - Espacio libre: 452 GB (en 2 particiones)
-- Más caliente: 39 °C (nvme0n1)
+- Más caliente: 38.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | SKHynix_HFS512GEJ4X112N | NVMe | 512 GB | 25.4 GB | 38.9 °C | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p2 | vfat | /boot/efi | 537 MB | 8.5 MB (2 %) | 527 MB |
 | nvme0n1p3 | ext4 | / | 512 GB | 25.4 GB (5 %) | 451 GB |
@@ -542,7 +542,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp0s20f3 | 166 B/s | 575 B/s | 979 MB | 102 MB | 1 260 276 | 9 |
 | enp7s0 | 0 B/s | 0 B/s | 24.0 GB | 205 MB | 18 556 857 | 105 |
@@ -573,7 +573,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 1.3 MB | 1.3 MB | 17 250 | 0 |
 
@@ -596,23 +596,23 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- Integrated Camera · Chicony Electronics · vídeo · Alta velocidad · 480 Mb/s
-- ITE Device(8176) · ITE Tech · teclado · Velocidad completa · 12 Mb/s
-- Dispositivo USB 8087:0026 · inalámbrico · Velocidad completa · 12 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- Integrated Camera · Chicony Electronics · vídeo · 480 Mb/s
+- ITE Device(8176) · ITE Tech · teclado · 12 Mb/s
+- Dispositivo USB 8087:0026 · inalámbrico · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | Placa base · Realtek ALC257 | en la placa |
 | HDMI · GeForce RTX 4050 Max-Q / Mobile | en la gráfica |
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | Integrated Camera | conectada |
 
@@ -660,7 +660,7 @@ Linux 6.12.118+deb13-amd64 · LordOS · wayland
 - Versión: 13
 - Identificador: debian
 - Nombre del equipo: silux-pc
-- Paquetes: 1 168 (dpkg)
+- Paquetes: 1168 (dpkg)
 - Idioma y región: es_ES.UTF-8
 
 Esta distribución no declara variante.
@@ -684,8 +684,8 @@ Esta distribución no declara variante.
 - Tiempo encendido: 23 h 35 min
 - Carga media: 0.83 · 0.99 · 0.78 (de 12 hilos)
 - Procesos: 308
-- Hilos: 1 444
-- Archivos abiertos: 8 278
+- Hilos: 1444
+- Archivos abiertos: 8278
 - Servicios con fallos: nvidia-persistenced.service, systemd-modules-load.service
 - Errores del kernel: no se pudieron leer: el registro del sistema es solo de los grupos adm y systemd-journal
 
@@ -740,7 +740,7 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 48 en 7 dispositivos
+Sensores: 48 en 7 dispositivos
 *Sensor · Actual*
 - Intel Core i5-12450H
   - Temperaturas
@@ -768,18 +768,18 @@ SENSORES · 48 en 7 dispositivos
     - CPU 10 · 1.0 %
     - CPU 11 · 0.0 %
   - Relojes
-    - CPU 0 · 399.9 MHz
-    - CPU 1 · 625.4 MHz
-    - CPU 2 · 400.0 MHz
-    - CPU 3 · 835.7 MHz
-    - CPU 4 · 979.5 MHz
-    - CPU 5 · 1153.6 MHz
-    - CPU 6 · 961.4 MHz
-    - CPU 7 · 400.0 MHz
+    - CPU 0 · 400 MHz
+    - CPU 1 · 625 MHz
+    - CPU 2 · 400 MHz
+    - CPU 3 · 836 MHz
+    - CPU 4 · 980 MHz
+    - CPU 5 · 1154 MHz
+    - CPU 6 · 961 MHz
+    - CPU 7 · 400 MHz
     - CPU 8 · en reposo
-    - CPU 9 · 841.5 MHz
-    - CPU 10 · 400.0 MHz
-    - CPU 11 · 400.0 MHz
+    - CPU 9 · 842 MHz
+    - CPU 10 · 400 MHz
+    - CPU 11 · 400 MHz
 - Lenovo LOQ 15IRH8
   - Valores fijos del firmware · 1
     - Temperatura 1 · 27.8 °C (fijo, no es una medida)

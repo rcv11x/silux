@@ -62,7 +62,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 3.84 GHz (411 MHz – 4.55 GHz)
 - Uso: 6 % (carga 2.06)
-- Temperatura: 76 °C
+- Temperatura: 76.1 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -146,7 +146,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -203,7 +203,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Radeon Graphics | en el procesador |  | amdgpu |
 | NVMe | ADATA LEGEND 710 | PCIe 3.0 × 4 | PCIe 3.0 × 4 | nvme |
@@ -275,7 +275,7 @@ Disponible 11.2 GiB · sin intercambio
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 3200 MT/s | 22 | 13.75 ns | 22 | 22 | 52 | 74 | 1.20 V |
 | Módulo 2 · JEDEC | 3200 MT/s | 22 | 13.75 ns | 22 | 22 | 52 | 74 | 1.20 V |
@@ -303,7 +303,7 @@ amdgpu · Mesa 26.2.8 · 512 MiB · 8 CU · integrada · principal
 
 - Uso: 10 % (vídeo 0.0 %)
 - Frecuencia: 2000 MHz (memoria 1200 MHz)
-- Temperatura: 50 °C
+- Temperatura: 50.0 °C
 
 #### Ahora mismo
 
@@ -341,9 +341,9 @@ amdgpu · Mesa 26.2.8 · 512 MiB · 8 CU · integrada · principal
 - Tipo: DDR4
 - Bus: 128 bits
 - Ancho de banda: 43 GB/s
-- Tasa de datos: 2.7 Gbps
+- Tasa de datos: 2.7 Gb/s
 - Visible por la CPU: 512 MiB
-- Memoria del sistema (GTT): 429.3 MiB de 7.5 GiB
+- RAM del sistema (GTT): 429.3 MiB de 7.5 GiB
 
 Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
 
@@ -351,8 +351,8 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 
 - Núcleo: 2.00 GHz
 - Núcleo (máximo): 2.00 GHz
-- Memoria: 1200 MHz · 2.4 Gbps efectivos
-- Memoria (máximo): 1333 MHz · 2.7 Gbps efectivos
+- Memoria: 1200 MHz · 2.4 Gb/s efectivos
+- Memoria (máximo): 1333 MHz · 2.7 Gb/s efectivos
 - Perfil de rendimiento: auto
 
 Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
@@ -370,13 +370,14 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 50.0 °C
 - Voltaje: 1.081 V
 
 Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
 | H.264 | ✓ | ✓ | 8 bits | Constrained Baseline, Main, High |
@@ -387,14 +388,14 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.354 | radv (Mesa 26.2.8) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.2.8) | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | HDMI-A-1 | CQ32G4 | 2560 × 1440 | 60 Hz | 31.5" | HDR gamma · HDR10 (PQ) · BT.2020 RGB | semana 27 de 2025 |
 
@@ -420,11 +421,11 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 3 unidades)
 - Escribiendo: 0 B/s (suma de 3 unidades)
 - Espacio libre: 77.9 GB (en 3 particiones)
-- Más caliente: 41 °C (nvme0n1)
+- Más caliente: 40.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | ADATA LEGEND 710 | NVMe | 512 GB | 434 GB | 40.9 °C | 0 B/s | 0 B/s |
 | sda | SSD 512GB | SSD | 512 GB | — | — | 0 B/s | 0 B/s |
@@ -432,7 +433,7 @@ Unidad Todas las unidades
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot/efi | 512 MB | 156 kB (0 %) | 511 MB |
 | nvme0n1p2 | xfs | / | 49.4 GB | 16.6 GB (34 %) | 32.8 GB |
@@ -523,7 +524,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp2s0 | 1.5 MB/s | 17.2 kB/s | 43.8 GB | 321 MB | 31 835 029 | 0 |
 | wlp1s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -555,7 +556,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
 
@@ -579,23 +580,23 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- Wireless_Device · MediaTek · inalámbrico · Alta velocidad · 480 Mb/s
-- USB2.1 Hub · GenesysLogic · concentrador · Alta velocidad · 480 Mb/s
-  - USB2.1 Hub · GenesysLogic · concentrador · Alta velocidad · 480 Mb/s
-    - USB Webcam gadget · Linux Foundation · vídeo · Alta velocidad · 480 Mb/s
-    - USB2.0 HUB · Huasheng Electronics · concentrador · Alta velocidad · 480 Mb/s
-      - USB Keyboard · SEMICO · teclado y ratón · Baja velocidad · 1.5 Mb/s
-      - USB GAMING MOUSE · INSTANT · teclado y ratón · Baja velocidad · 1.5 Mb/s
-- USB3.1 Hub · GenesysLogic · concentrador · SuperSpeed · 5 Gb/s
-  - USB3.1 Hub · GenesysLogic · concentrador · SuperSpeed · 5 Gb/s
-- USB3.0 External HDD · JMicron · almacenamiento · SuperSpeed · 5 Gb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- Wireless_Device · MediaTek · inalámbrico · 480 Mb/s
+- USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
+  - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
+    - USB Webcam gadget · Linux Foundation · vídeo · 480 Mb/s
+    - USB2.0 HUB · Huasheng Electronics · concentrador · 480 Mb/s
+      - USB Keyboard · SEMICO · teclado y ratón · 1.5 Mb/s
+      - USB GAMING MOUSE · INSTANT · teclado y ratón · 1.5 Mb/s
+- USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
+  - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
+- USB3.0 External HDD · JMicron · almacenamiento · 5 Gb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · AMD Radeon Graphics | en el procesador |
 | Placa base · Realtek ALC269VC | en la placa |
@@ -603,7 +604,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | USB Webcam gadget | conectada |
 
@@ -647,8 +648,8 @@ Esta distribución no declara versión ni variante.
 - Tiempo encendido: 12 h 01 min
 - Carga media: 2.06 · 1.90 · 1.89 (de 16 hilos)
 - Procesos: 359
-- Hilos: 1 015
-- Archivos abiertos: 4 433
+- Hilos: 1015
+- Archivos abiertos: 4433
 
 ### Vulnerabilidades del procesador
 
@@ -715,7 +716,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
-SENSORES · 51 en 6 dispositivos
+Sensores: 51 en 6 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 5825U
   - Temperaturas
@@ -739,21 +740,21 @@ SENSORES · 51 en 6 dispositivos
     - CPU 14 · 2.1 %
     - CPU 15 · 0.0 %
   - Relojes · 16
-    - CPU 0 · 4416.9 MHz
+    - CPU 0 · 4417 MHz
     - CPU 1 · en reposo
-    - CPU 2 · 3729.8 MHz
+    - CPU 2 · 3730 MHz
     - CPU 3 · en reposo
-    - CPU 4 · 4089.3 MHz
-    - CPU 5 · 4043.2 MHz
-    - CPU 6 · 3475.5 MHz
+    - CPU 4 · 4089 MHz
+    - CPU 5 · 4043 MHz
+    - CPU 6 · 3476 MHz
     - CPU 7 · en reposo
-    - CPU 8 · 3884.1 MHz
+    - CPU 8 · 3884 MHz
     - CPU 9 · en reposo
-    - CPU 10 · 3514.0 MHz
+    - CPU 10 · 3514 MHz
     - CPU 11 · en reposo
-    - CPU 12 · 3949.7 MHz
+    - CPU 12 · 3950 MHz
     - CPU 13 · en reposo
-    - CPU 14 · 3493.0 MHz
+    - CPU 14 · 3493 MHz
     - CPU 15 · en reposo
 - Memoria
   - Uso
@@ -771,10 +772,10 @@ SENSORES · 51 en 6 dispositivos
     - Núcleo · 1.081 V
     - Northbridge · 0.768 V
   - Relojes
-    - Núcleo · 2000.0 MHz
+    - Núcleo · 2000 MHz
   - Ocupación
     - Memoria de vídeo · 457.0 MiB
-    - Memoria del sistema (GTT) · 429.0 MiB
+    - RAM del sistema (GTT) · 429.0 MiB
 - ADATA LEGEND 710
   - Temperaturas
     - Del disco · 40.9 °C

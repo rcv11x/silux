@@ -68,7 +68,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - Frecuencia: 4.20 GHz
 - Uso: 4 % (carga 0.94)
-- Temperatura: 43 °C
+- Temperatura: 43.2 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -149,7 +149,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -203,7 +203,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | GeForce RTX 3070 LHR | PCIe 1.0 × 16 | PCIe 4.0 × 16 | nvidia |
 | NVMe | Corsair MP700 ELITE | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
@@ -307,7 +307,7 @@ Los chips SPD de los módulos 1, 2, 3 y 4 no declaran la fecha de fabricación.
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 2133 MT/s | 15 | 13.5 ns | 15 | 15 | 36 | 50 | 1.20 V |
 | Módulo 1 · XMP 1 | 3200 MT/s | 16 | 9.99 ns | 18 | 18 | 36 | 54 | 1.35 V |
@@ -336,7 +336,7 @@ MSI · GA104 · PCIe 4.0 × 16
 nvidia · 595.112.07 · 8 GiB · 5888 CUDA · principal
 - Uso: 0 %
 - Frecuencia: 225 MHz (memoria 405 MHz)
-- Temperatura: 37 °C
+- Temperatura: 37.0 °C
 - Consumo: 15 W (de 220 W)
 
 #### Ahora mismo
@@ -389,6 +389,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 
 #### Consumo y temperaturas
 
+- Temperatura (chip): 37.0 °C
 - Estado: no está limitada
 - Límite de potencia: 220 W
 - Ventilador: al 30.0 %
@@ -397,7 +398,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.329 | 595.112.07 | — |
 | OpenGL | 4.6.0 | 595.112.07 | GLSL 4.60 NVIDIA |
@@ -405,7 +406,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN PREFERIDA | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución preferida | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | DP-3 | ASUS VG32VQ1B | 2560 × 1440 | 48–165 Hz (admite) | 31.5" | HDR gamma · HDR10 (PQ) · BT.2020 RGB | semana 43 de 2022 |
 
@@ -425,17 +426,17 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
 - Escribiendo: 0 B/s (suma de 1 unidad)
 - Espacio libre: 626 GB (en 2 particiones)
-- Más caliente: 42 °C (nvme0n1)
+- Más caliente: 41.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | Corsair MP700 ELITE | NVMe | 1.0 TB | 364 GB | 41.9 °C | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot/efi | 513 MB | 6.4 MB (1 %) | 505 MB |
 | nvme0n1p2 | btrfs | / | 1000 GB | 364 GB (36 %) | 625 GB |
@@ -479,7 +480,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp4s0 | 0 B/s | 140 B/s | 489 MB | 15.7 MB | 464 568 | 0 |
 | enp5s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -510,7 +511,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | br-1ef30eb41dfc | 0 B/s | 0 B/s | 84 B | 87.1 kB | 458 | 6 |
 | docker0 | 0 B/s | 0 B/s | 84 B | 87.1 kB | 457 | 5 |
@@ -582,18 +583,18 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- USB DEVICE · SONiX · teclado y ratón · Velocidad completa · 12 Mb/s
-- USB OPTICAL MOUSE · teclado y ratón · Baja velocidad · 1.5 Mb/s
-- Wireless-AC 9260 Bluetooth Adapter · Intel · inalámbrico · Velocidad completa · 12 Mb/s
-- AURA LED Controller · ASUS · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- CP1500PFCLCDa · CPS · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- USB DEVICE · SONiX · teclado y ratón · 12 Mb/s
+- USB OPTICAL MOUSE · teclado y ratón · 1.5 Mb/s
+- Wireless-AC 9260 Bluetooth Adapter · Intel · inalámbrico · 12 Mb/s
+- AURA LED Controller · ASUS · mando o dispositivo de entrada · 12 Mb/s
+- CP1500PFCLCDa · CPS · mando o dispositivo de entrada · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · GeForce RTX 3070 LHR | en la gráfica |
 | Placa base · Realtek ALCS1200A | en la placa |
@@ -620,7 +621,7 @@ Linux 7.0.0-44-generic · bspwm · x11
 - Versión: 24.04
 - Identificador: ubuntu
 - Nombre del equipo: silux-pc
-- Paquetes: 3 716 (dpkg) · 36 (Flatpak) · 9 (Snap)
+- Paquetes: 3716 (dpkg) · 36 (Flatpak) · 9 (Snap)
 - Idioma y región: en_US.UTF-8
 
 Esta distribución no declara variante.
@@ -644,14 +645,14 @@ Esta distribución no declara variante.
 - Tiempo encendido: 2 h 45 min
 - Carga media: 0.94 · 0.98 · 1.63 (de 16 hilos)
 - Procesos: 612
-- Hilos: 1 551
+- Hilos: 1551
 - Archivos abiertos: 10 603
 - Servicios con fallos: python3-validity.service
 - Errores del kernel: 6 desde el arranque, de 4 tipos
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | kvm_intel: VMX not supported by CPU 12 | 3 |
 | Failed to mount dev-binderfs.mount - /dev/binderfs. | 1 |
@@ -719,7 +720,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect
 
-SENSORES · 65 en 9 dispositivos
+Sensores: 65 en 9 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 5800X
   - Temperaturas
@@ -744,21 +745,21 @@ SENSORES · 65 en 9 dispositivos
     - CPU 14 · 1.9 %
     - CPU 15 · 0.0 %
   - Relojes · 16
-    - CPU 0 · 4199.8 MHz
-    - CPU 1 · 4202.0 MHz
-    - CPU 2 · 4200.2 MHz
-    - CPU 3 · 4199.1 MHz
-    - CPU 4 · 4200.1 MHz
-    - CPU 5 · 4197.4 MHz
-    - CPU 6 · 4201.0 MHz
+    - CPU 0 · 4200 MHz
+    - CPU 1 · 4202 MHz
+    - CPU 2 · 4200 MHz
+    - CPU 3 · 4199 MHz
+    - CPU 4 · 4200 MHz
+    - CPU 5 · 4197 MHz
+    - CPU 6 · 4201 MHz
     - CPU 7 · en reposo
-    - CPU 8 · 4199.2 MHz
-    - CPU 9 · 4194.4 MHz
+    - CPU 8 · 4199 MHz
+    - CPU 9 · 4194 MHz
     - CPU 10 · en reposo
-    - CPU 11 · 4190.0 MHz
+    - CPU 11 · 4190 MHz
     - CPU 12 · en reposo
     - CPU 13 · en reposo
-    - CPU 14 · 4201.7 MHz
+    - CPU 14 · 4202 MHz
     - CPU 15 · en reposo
 - Memoria
   - Uso
@@ -766,7 +767,7 @@ SENSORES · 65 en 9 dispositivos
     - Intercambio usado · 0.0 %
 - GeForce RTX 3070 LHR
   - Temperaturas
-    - Núcleo · 37.0 °C
+    - Chip · 37.0 °C
   - Potencias
     - Potencia · 15.1 W
   - Uso
@@ -775,8 +776,8 @@ SENSORES · 65 en 9 dispositivos
     - Ventilador · 30.0 %
     - Memoria de vídeo · 7.8 %
   - Relojes
-    - Núcleo · 225.0 MHz
-    - Memoria · 405.0 MHz
+    - Núcleo · 225 MHz
+    - Memoria · 405 MHz
   - Ocupación
     - Memoria de vídeo · 640.0 MiB
 - Corsair MP700 ELITE

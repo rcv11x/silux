@@ -63,7 +63,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 3.78 GHz (1.40 GHz – 4.11 GHz)
 - Uso: 26 % (carga 2.24)
-- Temperatura: 42 °C
+- Temperatura: 42.4 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -139,7 +139,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 4 | 128 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 4 | 128 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -192,7 +192,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Radeon RX 550 / 550 Series | PCIe 3.0 × 4 | PCIe 3.0 × 8 | amdgpu |
 | NVMe | WDC WDS240G2G0C-00AJM0 | PCIe 3.0 × 4 | PCIe 3.0 × 4 | nvme |
@@ -253,7 +253,7 @@ ASRock · Lexa PRO · PCIe 3.0 × 4
 amdgpu · Mesa 26.2.6 · 2 GiB · 8 CU · principal
 - Uso: 41 %
 - Frecuencia: 1183 MHz (memoria 300 MHz)
-- Temperatura: 43 °C
+- Temperatura: 43.0 °C
 - Consumo: 7.9 W (de 35 W)
 
 #### Ahora mismo
@@ -296,10 +296,10 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 - Tipo: GDDR5
 - Bus: 128 bits
 - Ancho de banda: 96 GB/s
-- Tasa de datos: 6.0 Gbps
+- Tasa de datos: 6.0 Gb/s
 - Visible por la CPU: 256 MiB
 - Resizable BAR: desactivado: la CPU solo alcanza 256 MiB
-- Memoria del sistema (GTT): 699.1 MiB de 7.7 GiB
+- RAM del sistema (GTT): 699.1 MiB de 7.7 GiB
 
 En esta tarjeta, amdgpu no publica el fabricante de sus chips de memoria.
 
@@ -307,8 +307,8 @@ En esta tarjeta, amdgpu no publica el fabricante de sus chips de memoria.
 
 - Núcleo: 1.18 GHz
 - Núcleo (máximo): 1.18 GHz
-- Memoria: 300 MHz · 1.2 Gbps efectivos
-- Memoria (máximo): 1500 MHz · 6.0 Gbps efectivos
+- Memoria: 300 MHz · 1.2 Gb/s efectivos
+- Memoria (máximo): 1500 MHz · 6.0 Gb/s efectivos
 - Perfil de rendimiento: auto
 - Enlace: PCIe 3.0 × 4
 - Enlace (máximo): PCIe 3.0 × 8
@@ -328,6 +328,7 @@ En esta tarjeta, amdgpu no publica el reloj del SoC.
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 43.0 °C
 - Límite de potencia: 35 W
 - Ventilador: 1059 RPM (19.2 %)
 - Voltaje: 0.925 V
@@ -336,7 +337,7 @@ En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la t
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | MPEG-2 | ✓ | ✗ | 8 bits | Simple, Main |
 | JPEG | ✓ | ✗ | 8 bits | Baseline |
@@ -345,14 +346,14 @@ La Mesa de Fedora viene sin los códecs con patentes (H.264, HEVC y VC-1): la ta
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.354 | radv (Mesa 26.2.6) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.2.6) | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | HDMI-A-1 | MStar Demo | 1366 × 768 | 59.79 Hz | ≈ 52" | — | semana 3 de 2020 |
 
@@ -371,17 +372,17 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
 - Escribiendo: 0 B/s (suma de 1 unidad)
 - Espacio libre: 129 GB (en 3 particiones)
-- Más caliente: 36 °C (nvme0n1)
+- Más caliente: 35.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | WDC WDS240G2G0C-00AJM0 | NVMe | 240 GB | 109 GB | 35.9 °C | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot/efi | 629 MB | 21.1 MB (3 %) | 607 MB |
 | nvme0n1p2 | ext4 | /boot | 2.1 GB | 527 MB (25 %) | 1.4 GB |
@@ -426,7 +427,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp8s0f4u2 | 14.5 kB/s | 4.2 kB/s | 2.7 GB | 106 MB | 2 669 088 | 32 |
 | enp5s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -457,7 +458,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 1.5 MB | 1.5 MB | 17 716 | 0 |
 
@@ -480,17 +481,17 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- USB Gaming Mouse · Holtek Semiconductor · teclado y ratón · Velocidad completa · 12 Mb/s
-- C270 HD WEBCAM · Logitech · vídeo · Alta velocidad · 480 Mb/s
-- USB-HID Gaming Keyboard · SEMITEK · teclado · Velocidad completa · 12 Mb/s
-- 802.11ac WLAN Adapter · Realtek · propio del fabricante · Alta velocidad · 480 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- USB Gaming Mouse · Holtek Semiconductor · teclado y ratón · 12 Mb/s
+- C270 HD WEBCAM · Logitech · vídeo · 480 Mb/s
+- USB-HID Gaming Keyboard · SEMITEK · teclado · 12 Mb/s
+- 802.11ac WLAN Adapter · Realtek · propio del fabricante · 480 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | C270 HD WEBCAM | por USB |
 | HDMI · AMD Radeon RX 550 / 550 Series | en la gráfica |
@@ -499,7 +500,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | C270 HD WEBCAM | conectada |
 
@@ -520,7 +521,7 @@ Linux 7.2.15-200.fc44.x86_64 · KDE · wayland
 - Variante: KDE Plasma Desktop Edition
 - Identificador: fedora
 - Nombre del equipo: silux-pc
-- Paquetes: 2 615 (RPM) · 3 (Flatpak) · 7 (Snap)
+- Paquetes: 2615 (RPM) · 3 (Flatpak) · 7 (Snap)
 - Idioma y región: es_ES.UTF-8
 
 ### Kernel y entorno
@@ -542,14 +543,14 @@ Linux 7.2.15-200.fc44.x86_64 · KDE · wayland
 - Tiempo encendido: 5 h 29 min
 - Carga media: 2.24 · 1.58 · 1.55 (de 8 hilos)
 - Procesos: 404
-- Hilos: 1 399
+- Hilos: 1399
 - Archivos abiertos: 23 291
 - Servicios con fallos: ninguno
 - Errores del kernel: 76 desde el arranque, de 8 tipos
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | amdgpu 0000:01:00.0: [drm] *ERROR* Unsupported screen format RA24 little-endian (0x34324152) | 67 |
 | ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220) | 2 |
@@ -621,7 +622,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect
 
-SENSORES · 45 en 6 dispositivos
+Sensores: 45 en 6 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 3 4100
   - Temperaturas
@@ -637,14 +638,14 @@ SENSORES · 45 en 6 dispositivos
     - CPU 6 · 35.3 %
     - CPU 7 · 17.5 %
   - Relojes
-    - CPU 0 · 3792.0 MHz
-    - CPU 1 · 3792.6 MHz
-    - CPU 2 · 3786.4 MHz
-    - CPU 3 · 3792.1 MHz
-    - CPU 4 · 3772.0 MHz
-    - CPU 5 · 3733.6 MHz
-    - CPU 6 · 3791.7 MHz
-    - CPU 7 · 3796.8 MHz
+    - CPU 0 · 3792 MHz
+    - CPU 1 · 3793 MHz
+    - CPU 2 · 3786 MHz
+    - CPU 3 · 3792 MHz
+    - CPU 4 · 3772 MHz
+    - CPU 5 · 3734 MHz
+    - CPU 6 · 3792 MHz
+    - CPU 7 · 3797 MHz
 - Gigabyte B450M DS3H V2
   - Temperaturas
     - Temperatura 1 · 34.0 °C
@@ -675,11 +676,11 @@ SENSORES · 45 en 6 dispositivos
   - Voltajes
     - Núcleo · 0.925 V
   - Relojes
-    - Núcleo · 1183.0 MHz
-    - Memoria · 300.0 MHz
+    - Núcleo · 1183 MHz
+    - Memoria · 300 MHz
   - Ocupación
     - Memoria de vídeo · 627.0 MiB
-    - Memoria del sistema (GTT) · 699.0 MiB
+    - RAM del sistema (GTT) · 699.0 MiB
 - WDC WDS240G2G0C-00AJM0
   - Temperaturas
     - Del disco · 35.9 °C

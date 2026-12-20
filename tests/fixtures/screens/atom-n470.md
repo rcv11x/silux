@@ -70,7 +70,7 @@ Atom (Pineview) · BGA (soldado) · 45 nm · x86_64
 
 - Frecuencia: 1.41 GHz (1.00 GHz – 1.83 GHz)
 - Uso: 56 % (carga 1.90)
-- Temperatura: 72 °C
+- Temperatura: 72.0 °C
 
 ### Núcleos lógicos
 
@@ -135,7 +135,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 24 KiB | 1 | 24 KiB | 6 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 1 | 32 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -189,7 +189,7 @@ Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics | en el procesador |  | i915 |
 | Gráfica | Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics Controller | en el procesador |  | — |
@@ -293,19 +293,19 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 - En reposo: —
 
-| MOTOR | FUNCIÓN | USO |
+| Motor | Función | Uso |
 |---|---|---|
 | rcs0 | render | (necesita permisos) |
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | OpenGL | 2.1 | 25.0.7-2 | GLSL 1.20 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | LVDS-1 | HannStar Display HSD100IFW1 | 1024 × 600 | 60 Hz | 10.0" | — | semana 20 de 2010 |
 
@@ -335,13 +335,13 @@ Unidad Todas las unidades
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sda | WDC WD3200BEVT-22A23T0 | HDD | 320 GB | 16.9 GB | — | 12.3 kB/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sda1 | ext4 | / | 320 GB | 16.9 GB (5 %) | 281 GB |
 
@@ -382,7 +382,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlan0 | 0 B/s | 0 B/s | 150 MB | 2.0 MB | 128 404 | 0 |
 | eth0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -413,7 +413,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 7.0 kB | 7.0 kB | 96 | 0 |
 
@@ -436,20 +436,20 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · QUÉ ES · VELOCIDAD*
-- USB2.0 Webcam · vídeo · Alta velocidad · 480 Mb/s
+*Dispositivo · Qué es · Velocidad*
+- USB2.0 Webcam · vídeo · 480 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | Placa base · Realtek ALC269VB | en la placa |
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | USB2.0 Webcam | conectada |
 
@@ -490,7 +490,7 @@ Linux 6.12.118+deb13-amd64 · lightdm-xsession · x11
 - Versión: 13
 - Identificador: debian
 - Nombre del equipo: silux-pc
-- Paquetes: 2 066 (dpkg)
+- Paquetes: 2066 (dpkg)
 - Idioma y región: es_AR.UTF-8
 
 Esta distribución no declara variante.
@@ -515,7 +515,7 @@ Esta distribución no declara variante.
 - Carga media: 1.90 · 1.95 · 1.54 (de 2 hilos)
 - Procesos: 170
 - Hilos: 299
-- Archivos abiertos: 4 000
+- Archivos abiertos: 4000
 - Errores del kernel: ninguno desde el arranque
 
 ### Vulnerabilidades del procesador
@@ -564,7 +564,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
-SENSORES · 12 en 3 dispositivos
+Sensores: 12 en 3 dispositivos
 *Sensor · Actual*
 - Intel Atom N470
   - Temperaturas
@@ -574,8 +574,8 @@ SENSORES · 12 en 3 dispositivos
     - CPU 0 · 40.6 %
     - CPU 1 · 71.4 %
   - Relojes
-    - CPU 0 · 1828.9 MHz
-    - CPU 1 · 1000.0 MHz
+    - CPU 0 · 1829 MHz
+    - CPU 1 · 1000 MHz
 - Memoria
   - Uso
     - RAM usada · 34.6 %

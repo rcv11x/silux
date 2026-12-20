@@ -64,7 +64,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 5.07 GHz (425 MHz – 5.88 GHz)
 - Uso: 1 % (carga 1.91)
-- Temperatura: 68 °C
+- Temperatura: 68.0 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -164,7 +164,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 16 | 512 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 16 | 512 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -219,7 +219,7 @@ El firmware de esta placa no dice el fabricante del chasis. Es una placa suelta:
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Radeon RX 7900 XTX | PCIe 4.0 × 16 | PCIe 4.0 × 16 | amdgpu |
 | NVMe | Samsung SSD 980 PRO 2TB | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
@@ -335,7 +335,7 @@ Disponible 42.6 GiB · intercambio 11.4 GiB de 31.2 GiB
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
 | Módulo 2 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
@@ -368,7 +368,7 @@ Gigabyte · Navi 31 · PCIe 4.0 × 16
 amdgpu · Mesa 26.3.1 · 24.0 GiB · 96 CU · principal
 - Uso: 3 % (vídeo 0.0 %)
 - Frecuencia: 72 MHz (memoria 912 MHz)
-- Temperatura: 48 °C (punto caliente 56.0 °C)
+- Temperatura: 48.0 °C (punto caliente 56.0 °C)
 - Consumo: 32 W (de 303 W)
 
 #### Ahora mismo
@@ -391,7 +391,7 @@ amdgpu · Mesa 26.3.1 · 24.0 GiB · 96 CU · principal
 - Motores de sombreado: 6
 - Caché L2: 6 MiB
 - Infinity Cache: 96 MiB
-- Unidades de sombreado: 6 144 (calculado)
+- Unidades de sombreado: 6144 (calculado)
 - Unidades de texturas: 384 (calculado)
 
 Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
@@ -411,18 +411,18 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Tipo: GDDR6
 - Bus: 384 bits
 - Ancho de banda: 959 GB/s
-- Tasa de datos: 20.0 Gbps
+- Tasa de datos: 20.0 Gb/s
 - Visible por la CPU: 24.0 GiB
 - Resizable BAR: activo
 - Chips: Samsung
-- Memoria del sistema (GTT): 538.2 MiB de 31.2 GiB
+- RAM del sistema (GTT): 538.2 MiB de 31.2 GiB
 
 #### Relojes y enlace
 
 - Núcleo: 72 MHz
 - Núcleo (máximo): 2.37 GHz
-- Memoria: 912 MHz · 7.3 Gbps efectivos
-- Memoria (máximo): 2498 MHz · 20.0 Gbps efectivos
+- Memoria: 912 MHz · 7.3 Gb/s efectivos
+- Memoria (máximo): 2498 MHz · 20.0 Gb/s efectivos
 - SoC: 600 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 16
@@ -448,6 +448,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 48.0 °C
 - Estado: limitada: temperatura del punto caliente
 - Límite de potencia: 303 W
 - Punto caliente: 56.0 °C
@@ -464,7 +465,7 @@ En esta tarjeta, amdgpu no publica el voltaje de la memoria.
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✓ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
@@ -474,14 +475,14 @@ En esta tarjeta, amdgpu no publica el voltaje de la memoria.
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.363 | radv (Mesa 26.3.1) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.3.1) | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | DP-2 | Samsung LC49G95T | 5120 × 1440 | 120 Hz | 48.8" | HDR10 (PQ) · BT.2020 RGB | semana 46 de 2020 |
 
@@ -501,11 +502,11 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 3 unidades)
 - Escribiendo: 0 B/s (suma de 3 unidades)
 - Espacio libre: 392 GB (en 2 particiones)
-- Más caliente: 52 °C (nvme0n1)
+- Más caliente: 51.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | Samsung SSD 980 PRO 2TB | NVMe | 2.0 TB | — | 51.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | Samsung SSD 980 PRO 2TB | NVMe | 2.0 TB | — | 42.9 °C | 0 B/s | 0 B/s |
@@ -513,7 +514,7 @@ Unidad Todas las unidades
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme2n1p1 | vfat | /boot | 1.1 GB | 375 MB (35 %) | 696 MB |
 | nvme2n1p2 | btrfs | /nix | 499 GB | 105 GB (21 %) | 391 GB |
@@ -605,7 +606,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp11s0 | 628 B/s | 570 B/s | 102 GB | 9.3 GB | 109 259 762 | 180 |
 
@@ -625,9 +626,9 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
-| interfaz1 | 0 B/s | 0 B/s | 42.0 kB | 154 kB | 3 595 | 5 822 (+103 con error) |
+| interfaz1 | 0 B/s | 0 B/s | 42.0 kB | 154 kB | 3595 | 5822 (+103 con error) |
 | lo | 0 B/s | 0 B/s | 4.4 GB | 4.4 GB | 17 000 768 | 0 |
 
 ### interfaz1
@@ -660,40 +661,40 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- USB2.1 Hub · GenesysLogic · concentrador · Alta velocidad · 480 Mb/s
-  - USB2.0 Hub · VIA Labs · concentrador · Alta velocidad · 480 Mb/s
-    - Samson G-Track Pro · Samson Technologies · audio · Velocidad completa · 12 Mb/s
-    - Lemokey L5 HE 8K · Lemokey · teclado · Alta velocidad · 480 Mb/s
-    - USB Receiver · Logitech · teclado y ratón · Velocidad completa · 12 Mb/s
-    - USB2.1 Hub · concentrador · Alta velocidad · 480 Mb/s
-      - Keychron Link · Keychron · teclado y ratón · Velocidad completa · 12 Mb/s
-- USB3.2 Hub · GenesysLogic · concentrador · SuperSpeed+ · 10 Gb/s
-  - USB3.1 Hub · VIA Labs · concentrador · SuperSpeed+ · 10 Gb/s
-    - USB3.2 Hub · concentrador · SuperSpeed · 5 Gb/s
-- Razer Goliathus Extended Chroma · Razer · teclado y ratón · Velocidad completa · 12 Mb/s
-- USB2.0 Hub · concentrador · Alta velocidad · 480 Mb/s
-  - Commander PRO · Corsair · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-  - USB2.0 Hub · concentrador · Alta velocidad · 480 Mb/s
-    - Commander PRO · Corsair · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-    - USB2.0 Hub · concentrador · Alta velocidad · 480 Mb/s
-  - LCD Cap for Elite Capellix coolers · Corsair · mando o dispositivo de entrada · Alta velocidad · 480 Mb/s
-- 1000D · Corsair · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- 8BitDo Ultimate 2 Controller · 8BitDo · teclado · Velocidad completa · 12 Mb/s
-- Wireless_Device · MediaTek · inalámbrico · Alta velocidad · 480 Mb/s
-- USB2.0 Hub · VIA Labs · concentrador · Alta velocidad · 480 Mb/s
-  - USB2.0 Hub · VIA Labs · concentrador · Alta velocidad · 480 Mb/s
-- AURA LED Controller · ASUS · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- Dispositivo USB 1b1c:1c0d · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- CORSAIR iCUE COMMANDER Core · Corsair · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- USB3.0 Hub · VIA Labs · concentrador · SuperSpeed · 5 Gb/s
-  - USB3.0 Hub · VIA Labs · concentrador · SuperSpeed · 5 Gb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
+  - USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s
+    - Samson G-Track Pro · Samson Technologies · audio · 12 Mb/s
+    - Lemokey L5 HE 8K · Lemokey · teclado · 480 Mb/s
+    - USB Receiver · Logitech · teclado y ratón · 12 Mb/s
+    - USB2.1 Hub · concentrador · 480 Mb/s
+      - Keychron Link · Keychron · teclado y ratón · 12 Mb/s
+- USB3.2 Hub · GenesysLogic · concentrador · 10 Gb/s
+  - USB3.1 Hub · VIA Labs · concentrador · 10 Gb/s
+    - USB3.2 Hub · concentrador · 5 Gb/s
+- Razer Goliathus Extended Chroma · Razer · teclado y ratón · 12 Mb/s
+- USB2.0 Hub · concentrador · 480 Mb/s
+  - Commander PRO · Corsair · mando o dispositivo de entrada · 12 Mb/s
+  - USB2.0 Hub · concentrador · 480 Mb/s
+    - Commander PRO · Corsair · mando o dispositivo de entrada · 12 Mb/s
+    - USB2.0 Hub · concentrador · 480 Mb/s
+  - LCD Cap for Elite Capellix coolers · Corsair · mando o dispositivo de entrada · 480 Mb/s
+- 1000D · Corsair · mando o dispositivo de entrada · 12 Mb/s
+- 8BitDo Ultimate 2 Controller · 8BitDo · teclado · 12 Mb/s
+- Wireless_Device · MediaTek · inalámbrico · 480 Mb/s
+- USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s
+  - USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s
+- AURA LED Controller · ASUS · mando o dispositivo de entrada · 12 Mb/s
+- Dispositivo USB 1b1c:1c0d · mando o dispositivo de entrada · 12 Mb/s
+- CORSAIR iCUE COMMANDER Core · Corsair · mando o dispositivo de entrada · 12 Mb/s
+- USB3.0 Hub · VIA Labs · concentrador · 5 Gb/s
+  - USB3.0 Hub · VIA Labs · concentrador · 5 Gb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · AMD Radeon RX 7900 XTX | en la gráfica |
 | Samson G-Track Pro | por USB |
@@ -744,14 +745,14 @@ Esta distribución no declara variante.
 - Tiempo encendido: 4 d 23 h 21 min
 - Carga media: 1.91 · 1.44 · 1.24 (de 32 hilos)
 - Procesos: 713
-- Hilos: 3 523
+- Hilos: 3523
 - Archivos abiertos: 28 142
 - Servicios con fallos: ninguno
 - Errores del kernel: 69 desde el arranque, de 10 tipos
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | kvm [1564041]: vcpu0, guest rIP: 0xffffffffa8512eef Unhandled WRMSR(0xc0010007) = 0xffff | 44 |
 | usbhid 8-1:1.1: can't add hid device: -110 | 7 |
@@ -825,7 +826,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect
 
-SENSORES · 160 en 13 dispositivos
+Sensores: 160 en 13 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 9 7950X
   - Temperaturas
@@ -867,14 +868,14 @@ SENSORES · 160 en 13 dispositivos
     - CPU 30 · 0.0 %
     - CPU 31 · 0.0 %
   - Relojes · 32
-    - CPU 0 · 3993.1 MHz
-    - CPU 1 · 5471.9 MHz
-    - CPU 2 · 5222.9 MHz
+    - CPU 0 · 3993 MHz
+    - CPU 1 · 5472 MHz
+    - CPU 2 · 5223 MHz
     - CPU 3 · en reposo
     - CPU 4 · en reposo
     - CPU 5 · en reposo
     - CPU 6 · en reposo
-    - CPU 7 · 5429.9 MHz
+    - CPU 7 · 5430 MHz
     - CPU 8 · en reposo
     - CPU 9 · en reposo
     - CPU 10 · en reposo
@@ -885,13 +886,13 @@ SENSORES · 160 en 13 dispositivos
     - CPU 15 · en reposo
     - CPU 16 · en reposo
     - CPU 17 · en reposo
-    - CPU 18 · 5467.9 MHz
-    - CPU 19 · 5464.4 MHz
-    - CPU 20 · 4869.2 MHz
-    - CPU 21 · 5439.6 MHz
-    - CPU 22 · 5442.0 MHz
-    - CPU 23 · 5437.9 MHz
-    - CPU 24 · 3582.2 MHz
+    - CPU 18 · 5468 MHz
+    - CPU 19 · 5464 MHz
+    - CPU 20 · 4869 MHz
+    - CPU 21 · 5440 MHz
+    - CPU 22 · 5442 MHz
+    - CPU 23 · 5438 MHz
+    - CPU 24 · 3582 MHz
     - CPU 25 · en reposo
     - CPU 26 · en reposo
     - CPU 27 · en reposo
@@ -996,13 +997,13 @@ SENSORES · 160 en 13 dispositivos
     - SoC · 0.705 V
     - PHY de memoria · 0.703 V
   - Relojes
-    - Núcleo · 72.0 MHz
-    - Memoria · 912.0 MHz
-    - Memoria (media) · 909.0 MHz
-    - SoC · 600.0 MHz
+    - Núcleo · 72 MHz
+    - Memoria · 912 MHz
+    - Memoria (media) · 909 MHz
+    - SoC · 600 MHz
   - Ocupación
     - Memoria de vídeo · 4453.0 MiB
-    - Memoria del sistema (GTT) · 538.0 MiB
+    - RAM del sistema (GTT) · 538.0 MiB
 - Samsung SSD 980 PRO 2TB (nvme0n1)
   - Temperaturas
     - Del disco · 51.9 °C

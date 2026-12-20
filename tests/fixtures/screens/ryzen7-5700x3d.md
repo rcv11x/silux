@@ -65,7 +65,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - Frecuencia: 2.97 GHz (555 MHz – 3.41 GHz)
 - Uso: 4 % (carga 4.05)
-- Temperatura: 38 °C
+- Temperatura: 38.0 °C
 - Consumo: 32 W
 
 ### Núcleos lógicos
@@ -152,7 +152,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -207,7 +207,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | Radeon RX 9060 XT | PCIe 4.0 × 16 | PCIe 4.0 × 16 | amdgpu |
 | NVMe | KINGSTON SFYRD2000G | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
@@ -260,7 +260,7 @@ ASUS · Navi 44 · PCIe 4.0 × 16
 amdgpu · Mesa 26.3.2 · 15.9 GiB · 32 CU · principal
 - Uso: 1 % (vídeo 0.0 %)
 - Frecuencia: en reposo (memoria 192 MHz)
-- Temperatura: 50 °C (punto caliente 51.0 °C)
+- Temperatura: 50.0 °C (punto caliente 51.0 °C)
 - Consumo: 11 W (de 160 W)
 
 #### Ahora mismo
@@ -283,7 +283,7 @@ amdgpu · Mesa 26.3.2 · 15.9 GiB · 32 CU · principal
 - Motores de sombreado: 2
 - Caché L2: 4 MiB
 - Infinity Cache: 32 MiB
-- Unidades de sombreado: 2 048 (calculado)
+- Unidades de sombreado: 2048 (calculado)
 - Unidades de texturas: 128 (calculado)
 
 Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
@@ -304,18 +304,18 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Tipo: GDDR6
 - Bus: 128 bits
 - Ancho de banda: 322 GB/s
-- Tasa de datos: 20.1 Gbps
+- Tasa de datos: 20.1 Gb/s
 - Visible por la CPU: 15.9 GiB
 - Resizable BAR: activo
 - Chips: Samsung
-- Memoria del sistema (GTT): 126.4 MiB de 7.8 GiB
+- RAM del sistema (GTT): 126.4 MiB de 7.8 GiB
 
 #### Relojes y enlace
 
 - Núcleo: en reposo
 - Núcleo (máximo): 2.62 GHz
-- Memoria: 192 MHz · 1.5 Gbps efectivos
-- Memoria (máximo): 2516 MHz · 20.1 Gbps efectivos
+- Memoria: 192 MHz · 1.5 Gb/s efectivos
+- Memoria (máximo): 2516 MHz · 20.1 Gb/s efectivos
 - SoC: 417 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 16
@@ -339,6 +339,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 50.0 °C
 - Estado: no está limitada
 - Límite de potencia: 160 W
 - Punto caliente: 51.0 °C
@@ -353,7 +354,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✓ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
@@ -363,7 +364,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.363 | radv (Mesa 26.3.2) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.3.2) | GLSL 4.60 |
@@ -371,7 +372,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | HDMI-A-1 | ASUS VA24E | 1920 × 1080 | 75 Hz | 23.8" | — | semana 51 de 2021 |
 
@@ -390,17 +391,17 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
 - Escribiendo: 0 B/s (suma de 1 unidad)
 - Espacio libre: 1.1 TB (en 3 particiones)
-- Más caliente: 39 °C (nvme0n1)
+- Más caliente: 38.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | KINGSTON SFYRD2000G | NVMe | 2.0 TB | 902 GB | 38.9 °C | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot/efi | 629 MB | 13.8 MB (2 %) | 614 MB |
 | nvme0n1p2 | ext4 | /boot | 1.1 GB | 576 MB (54 %) | 375 MB |
@@ -445,7 +446,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | eno1 | 0 B/s | 0 B/s | 136 GB | 3.6 GB | 131 862 234 | 0 |
 
@@ -466,7 +467,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 1.1 GB | 1.1 GB | 30 110 858 | 0 |
 
@@ -490,18 +491,18 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- USB2.0 Hub · Genesys Logic · concentrador · Alta velocidad · 480 Mb/s
-- ITE Device · ITE Tech · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- Creative Stage SE · Creative Technology · audio · Velocidad completa · 12 Mb/s
-- HyperX Alloy Origins Core · HP · teclado · Velocidad completa · 12 Mb/s
-- Razer Naga Trinity · Razer · teclado y ratón · Velocidad completa · 12 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
+- ITE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
+- Creative Stage SE · Creative Technology · audio · 12 Mb/s
+- HyperX Alloy Origins Core · HP · teclado · 12 Mb/s
+- Razer Naga Trinity · Razer · teclado y ratón · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · Radeon RX 9060 XT | en la gráfica |
 | Placa base · Realtek ALCS1200A | en la placa |
@@ -509,7 +510,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | OBS Virtual Camera | virtual |
 
@@ -530,7 +531,7 @@ Linux 7.3.9-ogc1.1.fc45.x86_64 · KDE · wayland
 - Variante: KDE
 - Identificador: bazzite
 - Nombre del equipo: silux-pc
-- Paquetes: 2 469 (RPM) · 39 (Flatpak)
+- Paquetes: 2469 (RPM) · 39 (Flatpak)
 - Idioma y región: es_ES.UTF-8
 
 ### Kernel y entorno
@@ -552,14 +553,14 @@ Linux 7.3.9-ogc1.1.fc45.x86_64 · KDE · wayland
 - Tiempo encendido: 2 h 45 min
 - Carga media: 4.05 · 6.97 · 6.38 (de 16 hilos)
 - Procesos: 392
-- Hilos: 1 008
-- Archivos abiertos: 4 182
+- Hilos: 1008
+- Archivos abiertos: 4182
 - Servicios con fallos: logrotate.service
 - Errores del kernel: 2 desde el arranque
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | virt/tdx: TDX not supported by the host platform | 1 |
 | amdgpu: Overdrive is enabled, please disable it before reporting any bugs unrelated to overdrive. | 1 |
@@ -625,7 +626,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect
 
-SENSORES · 83 en 6 dispositivos
+Sensores: 83 en 6 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 5700X3D
   - Temperaturas
@@ -652,19 +653,19 @@ SENSORES · 83 en 6 dispositivos
     - CPU 14 · 0.0 %
     - CPU 15 · 0.0 %
   - Relojes · 16
-    - CPU 0 · 2966.4 MHz
-    - CPU 1 · 2969.5 MHz
-    - CPU 2 · 2974.3 MHz
+    - CPU 0 · 2966 MHz
+    - CPU 1 · 2970 MHz
+    - CPU 2 · 2974 MHz
     - CPU 3 · en reposo
     - CPU 4 · en reposo
     - CPU 5 · en reposo
     - CPU 6 · en reposo
     - CPU 7 · en reposo
-    - CPU 8 · 2969.5 MHz
+    - CPU 8 · 2970 MHz
     - CPU 9 · en reposo
     - CPU 10 · en reposo
-    - CPU 11 · 2969.4 MHz
-    - CPU 12 · 2968.5 MHz
+    - CPU 11 · 2969 MHz
+    - CPU 12 · 2968 MHz
     - CPU 13 · en reposo
     - CPU 14 · en reposo
     - CPU 15 · en reposo
@@ -716,12 +717,12 @@ SENSORES · 83 en 6 dispositivos
     - Memoria · 1.250 V
   - Relojes
     - Núcleo · en reposo
-    - Memoria · 192.0 MHz
-    - Memoria (media) · 1.0 MHz
-    - SoC · 417.0 MHz
+    - Memoria · 192 MHz
+    - Memoria (media) · 1 MHz
+    - SoC · 417 MHz
   - Ocupación
     - Memoria de vídeo · 621.0 MiB
-    - Memoria del sistema (GTT) · 126.0 MiB
+    - RAM del sistema (GTT) · 126.0 MiB
 - KINGSTON SFYRD2000G
   - Temperaturas
     - Del disco · 38.9 °C

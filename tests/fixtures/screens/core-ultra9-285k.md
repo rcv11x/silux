@@ -67,7 +67,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 3.06 GHz (800 MHz – 5.70 GHz)
 - Uso: 8 % (carga 2.02)
-- Temperatura: 45 °C (núcleos 39 °C)
+- Temperatura: 45.0 °C (núcleos 38.8 °C)
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -219,7 +219,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos P | 48 KiB | 8 | 384 KiB | 12 | 64 B | 64 | 1 hilo |
 | L1 datos E | 32 KiB | 16 | 512 KiB | 8 | 64 B | 64 | 1 hilo |
@@ -284,7 +284,7 @@ La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | Intel Graphics | en el procesador |  | i915 |
 | Gráfica | GeForce RTX 5080 | PCIe 5.0 × 16 | PCIe 5.0 × 16 | nvidia |
@@ -340,7 +340,7 @@ Dell · GB203 · PCIe 5.0 × 16
 nvidia · 620.73.04 · 15.9 GiB · 10752 CUDA · principal
 - Uso: 1 %
 - Frecuencia: 2647 MHz (memoria 15.00 GHz)
-- Temperatura: 42 °C
+- Temperatura: 42.0 °C
 - Consumo: 39 W (de 360 W)
 
 #### Ahora mismo
@@ -393,6 +393,7 @@ Una NVIDIA no tiene reloj de SoC, y NVML no da la frecuencia efectiva de la memo
 
 #### Consumo y temperaturas
 
+- Temperatura (chip): 42.0 °C
 - Estado: no está limitada
 - Límite de potencia: 360 W
 - Ventilador: parado (0 RPM) · 2 ventiladores
@@ -405,7 +406,7 @@ Las bibliotecas gráficas no contestaron.
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | DP-5 | Lenovo T32p-30 | 3840 × 2160 | 60 Hz | 31.5" | HDR10 (PQ) · BT.2020 RGB | semana 29 de 2023 |
 
@@ -425,7 +426,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 - Uso: (necesita permisos)
 - Frecuencia: en reposo
-- Temperatura del paquete: 45 °C (la de la CPU)
+- Temperatura del paquete: 45.0 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
 #### Ahora mismo
@@ -475,7 +476,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 
 - En reposo: 100.0 %
 
-| MOTOR | FUNCIÓN | USO |
+| Motor | Función | Uso |
 |---|---|---|
 | bcs0 | copia | (necesita permisos) |
 | ccs0 | cómputo | (necesita permisos) |
@@ -506,17 +507,17 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
 - Escribiendo: 0 B/s (suma de 1 unidad)
 - Espacio libre: 809 GB (en 2 particiones)
-- Más caliente: 27 °C (nvme0n1)
+- Más caliente: 26.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | PM9E1 SED Samsung 1024GB | NVMe | 1.0 TB | 96.4 GB | 26.9 °C | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p2 | ext4 | /media/unidad1 | 105 GB | 27.1 GB (26 %) | 70.2 GB |
 | nvme0n1p4 | ext4 | /media/unidad2 | 866 GB | 69.2 GB (8 %) | 739 GB |
@@ -561,7 +562,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | eth0 | 97.7 kB/s | 106.8 kB/s | 33.7 GB | 35.3 GB | 99 817 184 | 12 |
 | eth1 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 4 |
@@ -593,7 +594,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 8.8 MB | 8.8 MB | 165 348 | 0 |
 
@@ -617,24 +618,24 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- USB2.0 Hub · Genesys Logic · concentrador · Alta velocidad · 480 Mb/s
-- USB2.1 Hub · Lenovo · concentrador · Alta velocidad · 480 Mb/s
-  - USB 10/100/1000 LAN · Realtek · propio del fabricante · Alta velocidad · 480 Mb/s
-  - USB2.1 Hub · Lenovo · concentrador · Alta velocidad · 480 Mb/s
-    - 24.1" LCD Monitor v4 / FID-638 Mouse · Fujitsu Component · concentrador · Velocidad completa · 12 Mb/s
-      - USB Laser Mouse · Logitech · ratón · Baja velocidad · 1.5 Mb/s
-      - Sun USB Keyboard · Fujitsu Component · teclado · Velocidad completa · 12 Mb/s
-    - USB Optical Mouse · Sunplus Innovation Technology · ratón · Baja velocidad · 1.5 Mb/s
-    - Logitech Webcam C925e · Logitech · vídeo · Alta velocidad · 480 Mb/s
-  - HID Device · Realtek · mando o dispositivo de entrada · Alta velocidad · 480 Mb/s
-- ROCCAT Vulcan Pro · ROCCAT · teclado · Velocidad completa · 12 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
+- USB2.1 Hub · Lenovo · concentrador · 480 Mb/s
+  - USB 10/100/1000 LAN · Realtek · propio del fabricante · 480 Mb/s
+  - USB2.1 Hub · Lenovo · concentrador · 480 Mb/s
+    - 24.1" LCD Monitor v4 / FID-638 Mouse · Fujitsu Component · concentrador · 12 Mb/s
+      - USB Laser Mouse · Logitech · ratón · 1.5 Mb/s
+      - Sun USB Keyboard · Fujitsu Component · teclado · 12 Mb/s
+    - USB Optical Mouse · Sunplus Innovation Technology · ratón · 1.5 Mb/s
+    - Logitech Webcam C925e · Logitech · vídeo · 480 Mb/s
+  - HID Device · Realtek · mando o dispositivo de entrada · 480 Mb/s
+- ROCCAT Vulcan Pro · ROCCAT · teclado · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · GeForce RTX 5080 | en la gráfica |
 | Logitech Webcam C925e | por USB |
@@ -642,7 +643,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | Logitech Webcam C925e | conectada |
 
@@ -662,7 +663,7 @@ Linux 7.0.0-48-generic · KDE · wayland
 - Versión: 26.04
 - Identificador: ubuntu
 - Nombre del equipo: silux-pc
-- Paquetes: 4 242 (dpkg) · 23 (Flatpak)
+- Paquetes: 4242 (dpkg) · 23 (Flatpak)
 - Idioma y región: en_US.UTF-8
 
 Esta distribución no declara variante.
@@ -686,7 +687,7 @@ Esta distribución no declara variante.
 - Tiempo encendido: 4 d 0 h 52 min
 - Carga media: 2.02 · 1.63 · 1.52 (de 24 hilos)
 - Procesos: 595
-- Hilos: 3 317
+- Hilos: 3317
 - Archivos abiertos: 10 158
 - Servicios con fallos: ninguno
 - Errores del kernel: no se pudieron leer: el registro del sistema es solo de los grupos adm y systemd-journal
@@ -741,7 +742,7 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 123 en 7 dispositivos
+Sensores: 123 en 7 dispositivos
 *Sensor · Actual*
 - Intel Core Ultra 9 285K
   - Temperaturas · 25
@@ -797,30 +798,30 @@ SENSORES · 123 en 7 dispositivos
     - CPU 22 · 5.1 %
     - CPU 23 · 3.0 %
   - Relojes · 24
-    - CPU 0 · 5379.1 MHz
-    - CPU 1 · 3488.2 MHz
-    - CPU 2 · 1770.1 MHz
-    - CPU 3 · 2791.6 MHz
-    - CPU 4 · 2100.2 MHz
-    - CPU 5 · 5378.4 MHz
-    - CPU 6 · 1733.4 MHz
-    - CPU 7 · 1816.0 MHz
-    - CPU 8 · 1214.6 MHz
-    - CPU 9 · 1208.2 MHz
-    - CPU 10 · 4616.9 MHz
-    - CPU 11 · 4601.5 MHz
-    - CPU 12 · 1600.3 MHz
-    - CPU 13 · 1600.1 MHz
-    - CPU 14 · 1603.7 MHz
+    - CPU 0 · 5379 MHz
+    - CPU 1 · 3488 MHz
+    - CPU 2 · 1770 MHz
+    - CPU 3 · 2792 MHz
+    - CPU 4 · 2100 MHz
+    - CPU 5 · 5378 MHz
+    - CPU 6 · 1733 MHz
+    - CPU 7 · 1816 MHz
+    - CPU 8 · 1215 MHz
+    - CPU 9 · 1208 MHz
+    - CPU 10 · 4617 MHz
+    - CPU 11 · 4602 MHz
+    - CPU 12 · 1600 MHz
+    - CPU 13 · 1600 MHz
+    - CPU 14 · 1604 MHz
     - CPU 15 · en reposo
-    - CPU 16 · 1603.2 MHz
-    - CPU 17 · 1439.9 MHz
-    - CPU 18 · 1134.3 MHz
-    - CPU 19 · 1863.2 MHz
-    - CPU 20 · 1836.5 MHz
-    - CPU 21 · 1592.0 MHz
-    - CPU 22 · 2786.9 MHz
-    - CPU 23 · 1100.8 MHz
+    - CPU 16 · 1603 MHz
+    - CPU 17 · 1440 MHz
+    - CPU 18 · 1134 MHz
+    - CPU 19 · 1863 MHz
+    - CPU 20 · 1836 MHz
+    - CPU 21 · 1592 MHz
+    - CPU 22 · 2787 MHz
+    - CPU 23 · 1101 MHz
 - Dell Pro Max Desktops
   - Temperaturas
     - Temperatura 1 · 41.0 °C
@@ -865,7 +866,7 @@ SENSORES · 123 en 7 dispositivos
     - Intercambio usado · 0.0 %
 - GeForce RTX 5080
   - Temperaturas
-    - Núcleo · 42.0 °C
+    - Chip · 42.0 °C
   - Potencias
     - Potencia · 39.2 W
   - Uso
@@ -874,8 +875,8 @@ SENSORES · 123 en 7 dispositivos
     - Ventilador · 0.0 %
     - Memoria de vídeo · 25.8 %
   - Relojes
-    - Núcleo · 2647.0 MHz
-    - Memoria · 15001.0 MHz
+    - Núcleo · 2647 MHz
+    - Memoria · 15001 MHz
   - Ocupación
     - Memoria de vídeo · 4212.0 MiB
 - PM9E1 SED Samsung 1024GB

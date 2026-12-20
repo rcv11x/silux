@@ -73,7 +73,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - Frecuencia: 2.91 GHz
 - Uso: 6 % (carga 1.39)
-- Temperatura: 28 °C
+- Temperatura: 27.8 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -135,7 +135,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 64 KiB | 2 | 128 KiB | 4 | 64 B | 256 | 2 hilos |
@@ -190,7 +190,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Radeon Vega 3 Graphics | en el procesador |  | amdgpu |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
@@ -244,7 +244,7 @@ Disponible 1.6 GiB · sin intercambio
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 2400 MT/s | 17 | 13.75 ns | 17 | 17 | 39 | 55 | 1.20 V |
 
@@ -262,7 +262,7 @@ Picasso/Raven 2 · en el procesador
 amdgpu · Mesa 26.3.1 · 512 MiB · 3 CU · integrada · principal
 - Uso: 0 %
 - Frecuencia: 400 MHz (memoria 933 MHz)
-- Temperatura: 27 °C (la de la CPU)
+- Temperatura: 27.0 °C (la de la CPU)
 
 #### Ahora mismo
 
@@ -301,9 +301,9 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 - Tipo: DDR4
 - Bus: 64 bits
 - Ancho de banda: 19 GB/s
-- Tasa de datos: 2.4 Gbps
+- Tasa de datos: 2.4 Gb/s
 - Visible por la CPU: 512 MiB
-- Memoria del sistema (GTT): 139.8 MiB de 1.6 GiB
+- RAM del sistema (GTT): 139.8 MiB de 1.6 GiB
 
 Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
 
@@ -311,8 +311,8 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 
 - Núcleo: 400 MHz
 - Núcleo (máximo): 1.10 GHz
-- Memoria: 933 MHz · 1.9 Gbps efectivos
-- Memoria (máximo): 1200 MHz · 2.4 Gbps efectivos
+- Memoria: 933 MHz · 1.9 Gb/s efectivos
+- Memoria (máximo): 1200 MHz · 2.4 Gb/s efectivos
 - Perfil de rendimiento: auto
 
 Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
@@ -329,7 +329,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
 | H.264 | ✓ | ✓ | 8 bits | Constrained Baseline, Main, High |
@@ -340,14 +340,14 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.363 | radv (Mesa 26.3.1) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.3.1) | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | HDMI-A-1 | BLUSENS TV | 1920 × 1080 | 60 Hz | ≈ 46" | — | semana 6 de 2012 |
 
@@ -377,14 +377,14 @@ Unidad Todas las unidades
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sda | WDC WD5000LPVX-0 | HDD | 500 GB | 8.3 GB | — | 0 B/s | 8.4 MB/s |
 | sdb | DataTraveler 3.0 | Memoria flash | 124 GB | 63.6 GB | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sda1 | vfat | /boot | 1.1 GB | 84.2 MB (8 %) | 987 MB |
 | sda2 | ext4 | / | 499 GB | 8.2 GB (2 %) | 457 GB |
@@ -448,9 +448,9 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
-| enp37s0 | 0 B/s | 0 B/s | 231 kB | 74.0 kB | 1 075 | 7 |
+| enp37s0 | 0 B/s | 0 B/s | 231 kB | 74.0 kB | 1075 | 7 |
 
 ### enp37s0
 
@@ -469,7 +469,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 3.6 kB | 3.6 kB | 64 | 0 |
 
@@ -492,16 +492,16 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- DataTraveler 100 G3/G4/SE9 G2/50 Kyson · Kingston · almacenamiento · Alta velocidad · 480 Mb/s
-- Dispositivo USB 248a:8514 · teclado y ratón · Velocidad completa · 12 Mb/s
-- Dispositivo USB c0f4:0201 · teclado · Baja velocidad · 1.5 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- DataTraveler 100 G3/G4/SE9 G2/50 Kyson · Kingston · almacenamiento · 480 Mb/s
+- Dispositivo USB 248a:8514 · teclado y ratón · 12 Mb/s
+- Dispositivo USB c0f4:0201 · teclado · 1.5 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · AMD Radeon Vega 3 Graphics | en el procesador |
 | Placa base · Realtek ALC892 | en la placa |
@@ -547,7 +547,7 @@ Esta distribución no declara versión ni variante.
 - Carga media: 1.39 · 1.03 · 0.47 (de 4 hilos)
 - Procesos: 244
 - Hilos: 515
-- Archivos abiertos: 6 790
+- Archivos abiertos: 6790
 
 ### Vulnerabilidades del procesador
 
@@ -615,7 +615,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
-SENSORES · 21 en 4 dispositivos
+Sensores: 21 en 4 dispositivos
 *Sensor · Actual*
 - AMD Athlon 3000G
   - Temperaturas
@@ -627,10 +627,10 @@ SENSORES · 21 en 4 dispositivos
     - CPU 2 · 1.0 %
     - CPU 3 · 4.0 %
   - Relojes
-    - CPU 0 · 3491.0 MHz
-    - CPU 1 · 2332.5 MHz
-    - CPU 2 · 3481.7 MHz
-    - CPU 3 · 2333.3 MHz
+    - CPU 0 · 3491 MHz
+    - CPU 1 · 2332 MHz
+    - CPU 2 · 3482 MHz
+    - CPU 3 · 2333 MHz
 - Memoria
   - Uso
     - RAM usada · 49.7 %
@@ -641,10 +641,10 @@ SENSORES · 21 en 4 dispositivos
     - Uso del núcleo · 0.0 %
     - Memoria de vídeo · 72.7 %
   - Relojes
-    - Núcleo · 400.0 MHz
+    - Núcleo · 400 MHz
   - Ocupación
     - Memoria de vídeo · 372.0 MiB
-    - Memoria del sistema (GTT) · 140.0 MiB
+    - RAM del sistema (GTT) · 140.0 MiB
 - Red (enp37s0)
   - Tráfico
     - Bajada · 0.0 kB/s

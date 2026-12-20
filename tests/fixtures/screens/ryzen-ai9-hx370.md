@@ -64,7 +64,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 1.13 GHz (605 MHz – 5.16 GHz)
 - Uso: 2 % (carga 5.38)
-- Temperatura: 45 °C
+- Temperatura: 44.8 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -159,7 +159,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 48 KiB | 12 | 576 KiB | 12 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 12 | 384 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -222,7 +222,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Radeon 890M Graphics | en el procesador |  | amdgpu |
 | NVMe | WD Blue SN5100 1TB | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
@@ -298,7 +298,7 @@ Disponible 25.6 GiB · intercambio 0 B de 8.0 GiB
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 5600 MT/s | 46 | 16 ns | 45 | 45 | 90 | 135 | 1.10 V |
 | Módulo 2 · JEDEC | 5600 MT/s | 46 | 16 ns | 45 | 45 | 90 | 135 | 1.10 V |
@@ -317,7 +317,7 @@ Strix · en el procesador
 amdgpu · Mesa 26.1.6 · 512 MiB · 16 CU · integrada
 - Uso: 1 % (vídeo 0.0 %)
 - Frecuencia: 687 MHz
-- Temperatura: 35 °C
+- Temperatura: 35.0 °C
 - Consumo: 2.1 W (solo la gráfica)
 
 #### Ahora mismo
@@ -336,7 +336,7 @@ amdgpu · Mesa 26.1.6 · 512 MiB · 16 CU · integrada
 - ROPs (unidades de salida de render): 32
 - Motores de sombreado: 1
 - Caché L2: 2 MiB
-- Unidades de sombreado: 1 024 (calculado)
+- Unidades de sombreado: 1024 (calculado)
 - Unidades de texturas: 64 (calculado)
 - Cálculo FP32: 11.9 TFLOPS (calculado a 2.90 GHz)
 - Relleno de píxeles: 92.8 Gpíxeles/s (calculado a 2.90 GHz)
@@ -357,9 +357,9 @@ amdgpu · Mesa 26.1.6 · 512 MiB · 16 CU · integrada
 - Tipo: DDR5
 - Bus: 128 bits
 - Ancho de banda: 90 GB/s
-- Tasa de datos: 5.6 Gbps
+- Tasa de datos: 5.6 Gb/s
 - Visible por la CPU: 512 MiB
-- Memoria del sistema (GTT): 588.3 MiB de 15.2 GiB
+- RAM del sistema (GTT): 588.3 MiB de 15.2 GiB
 
 Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
 
@@ -367,7 +367,7 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 
 - Núcleo: 687 MHz
 - Núcleo (máximo): 2.90 GHz
-- Memoria (máximo): 2800 MHz · 5.6 Gbps efectivos
+- Memoria (máximo): 2800 MHz · 5.6 Gb/s efectivos
 - SoC: 684 MHz
 - Perfil de rendimiento: auto
 
@@ -386,9 +386,15 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 ▸ marca el escalón en uso.
 
+#### Consumo y temperaturas
+
+- Temperatura (borde): 35.0 °C
+
+Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, la segunda temperatura que da el driver es la del SoC, no la de la gráfica. El consumo de arriba es el de la gráfica sola, de la telemetría del firmware; el del procesador entero está en CPU. amdgpu no da más sensores.
+
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✓ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
@@ -398,14 +404,14 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.354 | radv (Mesa 26.1.6) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.1.6) | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | eDP-1 | BOE NE153QDM-NZ2 | 2560 × 1600 | 300 Hz | 15.3" | HDR10 (PQ) · BT.2020 RGB | semana 42 de 2024 |
 
@@ -424,17 +430,17 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
 - Escribiendo: 0 B/s (suma de 1 unidad)
 - Espacio libre: 552 GB (en 2 particiones)
-- Más caliente: 18 °C (nvme0n1)
+- Más caliente: 17.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | WD Blue SN5100 1TB | NVMe | 1.0 TB | 374 GB | 17.9 °C | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot/efi | 537 MB | 7.5 MB (1 %) | 528 MB |
 | nvme0n1p2 | ext4 | / | 991 GB | 374 GB (38 %) | 551 GB |
@@ -478,7 +484,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | eno1 | 279 B/s | 437 B/s | 332 MB | 5.7 MB | 288 645 | 388 |
 | wlp98s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -509,9 +515,9 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
-| lo | 0 B/s | 0 B/s | 58.6 kB | 58.6 kB | 1 386 | 0 |
+| lo | 0 B/s | 0 B/s | 58.6 kB | 58.6 kB | 1386 | 0 |
 | virbr0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 27 |
 
 ### lo
@@ -544,25 +550,25 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- FHD WebCam · Kingcome · vídeo · Alta velocidad · 480 Mb/s
-- USB2.1 Hub · GenesysLogic · concentrador · Alta velocidad · 480 Mb/s
-  - YubiKey OTP+FIDO+CCID · Yubico · llave o lector de tarjetas · Velocidad completa · 12 Mb/s
-- Wireless_Device · MediaTek · inalámbrico · Alta velocidad · 480 Mb/s
-- USB3.2 Hub · GenesysLogic · concentrador · SuperSpeed · 5 Gb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- FHD WebCam · Kingcome · vídeo · 480 Mb/s
+- USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
+  - YubiKey OTP+FIDO+CCID · Yubico · llave o lector de tarjetas · 12 Mb/s
+- Wireless_Device · MediaTek · inalámbrico · 480 Mb/s
+- USB3.2 Hub · GenesysLogic · concentrador · 5 Gb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · AMD Radeon 890M Graphics | en el procesador |
 | Placa base · sin códec | en la placa |
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | FHD WebCam | conectada |
 
@@ -604,7 +610,7 @@ Linux 7.0.0-114044-tuxedo · KDE · wayland
 - Versión: 24.04
 - Identificador: tuxedo
 - Nombre del equipo: silux-pc
-- Paquetes: 3 206 (dpkg) · 3 (Flatpak)
+- Paquetes: 3206 (dpkg) · 3 (Flatpak)
 - Idioma y región: es_ES.UTF-8
 
 Esta distribución no declara variante.
@@ -628,14 +634,14 @@ Esta distribución no declara variante.
 - Tiempo encendido: 6 min
 - Carga media: 5.38 · 2.41 · 1.00 (de 24 hilos)
 - Procesos: 479
-- Hilos: 1 479
+- Hilos: 1479
 - Archivos abiertos: 18 072
 - Servicios con fallos: ninguno
 - Errores del kernel: 14 desde el arranque, de 12 tipos
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20251212/psobject-220) | 2 |
 | ACPI Error: Aborting method \_SB.PCI0.SBRG.EC0._Q83 due to previous error (AE_NOT_FOUND) (20251212/psparse-543) | 2 |
@@ -702,7 +708,7 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 76 en 9 dispositivos
+Sensores: 76 en 9 dispositivos
 *Sensor · Actual*
 - AMD Ryzen AI 9 HX 370
   - Temperaturas
@@ -734,30 +740,30 @@ SENSORES · 76 en 9 dispositivos
     - CPU 22 · 0.0 %
     - CPU 23 · 1.0 %
   - Relojes · 24
-    - CPU 0 · 2427.3 MHz
-    - CPU 1 · 5139.6 MHz
-    - CPU 2 · 1726.1 MHz
-    - CPU 3 · 605.3 MHz
-    - CPU 4 · 605.3 MHz
-    - CPU 5 · 1623.6 MHz
-    - CPU 6 · 605.3 MHz
-    - CPU 7 · 605.3 MHz
-    - CPU 8 · 1968.0 MHz
-    - CPU 9 · 605.3 MHz
-    - CPU 10 · 605.3 MHz
-    - CPU 11 · 605.3 MHz
-    - CPU 12 · 605.3 MHz
-    - CPU 13 · 605.3 MHz
-    - CPU 14 · 605.3 MHz
-    - CPU 15 · 2419.1 MHz
-    - CPU 16 · 605.3 MHz
-    - CPU 17 · 605.3 MHz
-    - CPU 18 · 605.3 MHz
-    - CPU 19 · 605.3 MHz
-    - CPU 20 · 605.3 MHz
-    - CPU 21 · 1442.8 MHz
-    - CPU 22 · 605.3 MHz
-    - CPU 23 · 605.3 MHz
+    - CPU 0 · 2427 MHz
+    - CPU 1 · 5140 MHz
+    - CPU 2 · 1726 MHz
+    - CPU 3 · 605 MHz
+    - CPU 4 · 605 MHz
+    - CPU 5 · 1624 MHz
+    - CPU 6 · 605 MHz
+    - CPU 7 · 605 MHz
+    - CPU 8 · 1968 MHz
+    - CPU 9 · 605 MHz
+    - CPU 10 · 605 MHz
+    - CPU 11 · 605 MHz
+    - CPU 12 · 605 MHz
+    - CPU 13 · 605 MHz
+    - CPU 14 · 605 MHz
+    - CPU 15 · 2419 MHz
+    - CPU 16 · 605 MHz
+    - CPU 17 · 605 MHz
+    - CPU 18 · 605 MHz
+    - CPU 19 · 605 MHz
+    - CPU 20 · 605 MHz
+    - CPU 21 · 1443 MHz
+    - CPU 22 · 605 MHz
+    - CPU 23 · 605 MHz
 - TUXEDO INFINITYBOOK PRO
   - Temperaturas
     - Temperatura 1 · 44.0 °C
@@ -780,11 +786,11 @@ SENSORES · 76 en 9 dispositivos
     - Uso del motor de vídeo · 0.0 %
     - Memoria de vídeo · 94.2 %
   - Relojes
-    - Núcleo · 687.0 MHz
-    - SoC · 684.0 MHz
+    - Núcleo · 687 MHz
+    - SoC · 684 MHz
   - Ocupación
     - Memoria de vídeo · 482.0 MiB
-    - Memoria del sistema (GTT) · 588.0 MiB
+    - RAM del sistema (GTT) · 588.0 MiB
 - WD Blue SN5100 1TB
   - Temperaturas
     - Del disco · 17.9 °C

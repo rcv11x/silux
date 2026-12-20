@@ -64,7 +64,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 1.90 GHz (405 MHz – 4.97 GHz)
 - Uso: 3 % (carga 0.39)
-- Temperatura: 46 °C
+- Temperatura: 45.6 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -148,7 +148,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -210,7 +210,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Radeon 780M Graphics | en el procesador |  | amdgpu |
 | NVMe | Lexar SSD NM790 1TB | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
@@ -286,7 +286,7 @@ Disponible 21.5 GiB · intercambio 0 B de 8.0 GiB
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 5600 MT/s | 46 | 16 ns | 45 | 45 | 90 | 135 | 1.10 V |
 | Módulo 2 · JEDEC | 5600 MT/s | 46 | 16 ns | 45 | 45 | 90 | 135 | 1.10 V |
@@ -309,7 +309,7 @@ HawkPoint1 · en el procesador
 amdgpu · Mesa 26.2.8 · 3 GiB · 12 CU · integrada · principal
 - Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 800 MHz (memoria 2800 MHz)
-- Temperatura: 32 °C
+- Temperatura: 32.0 °C
 
 #### Ahora mismo
 
@@ -348,9 +348,9 @@ amdgpu · Mesa 26.2.8 · 3 GiB · 12 CU · integrada · principal
 - Tipo: DDR5
 - Bus: 128 bits
 - Ancho de banda: 90 GB/s
-- Tasa de datos: 5.6 Gbps
+- Tasa de datos: 5.6 Gb/s
 - Visible por la CPU: 3 GiB
-- Memoria del sistema (GTT): 202.4 MiB de 14.1 GiB
+- RAM del sistema (GTT): 202.4 MiB de 14.1 GiB
 
 Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
 
@@ -358,8 +358,8 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 
 - Núcleo: 800 MHz
 - Núcleo (máximo): 2.60 GHz
-- Memoria: 2800 MHz · 5.6 Gbps efectivos
-- Memoria (máximo): 2800 MHz · 5.6 Gbps efectivos
+- Memoria: 2800 MHz · 5.6 Gb/s efectivos
+- Memoria (máximo): 2800 MHz · 5.6 Gb/s efectivos
 - Perfil de rendimiento: auto
 
 Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
@@ -379,6 +379,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 32.0 °C
 - Estado: no está limitada
 - Voltaje: 0.789 V
 
@@ -386,7 +387,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✓ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
@@ -395,14 +396,14 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.354 | radv (Mesa 26.2.8) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.2.8) | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | DP-2 | HP E34m G4 | 3440 × 1440 | 75 Hz | 34.0" | — | semana 27 de 2024 |
 
@@ -421,17 +422,17 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
 - Escribiendo: 0 B/s (suma de 1 unidad)
 - Espacio libre: 829 GB (en 4 particiones)
-- Más caliente: 34 °C (nvme0n1)
+- Más caliente: 33.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | Lexar SSD NM790 1TB | NVMe | 1.0 TB | 82.1 GB | 33.9 °C | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot/efi | 629 MB | 21.1 MB (3 %) | 607 MB |
 | nvme0n1p2 | ext4 | /boot | 1.0 GB | 634 MB (60 %) | 309 MB |
@@ -477,7 +478,7 @@ puerta 192.168.1.1 · 1 de 3 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp1s0 | 180 B/s | 0 B/s | 943 MB | 28.1 MB | 1 013 966 | 20 907 |
 | enp103s0f3u1u2 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -520,9 +521,9 @@ puerta 192.168.1.1 · 1 de 3 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
-| lo | 0 B/s | 0 B/s | 72.3 kB | 72.3 kB | 1 192 | 0 |
+| lo | 0 B/s | 0 B/s | 72.3 kB | 72.3 kB | 1192 | 0 |
 
 ### lo
 
@@ -544,23 +545,23 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- AX200 Bluetooth · Intel · inalámbrico · Velocidad completa · 12 Mb/s
-- USB2.1 Hub · GenesysLogic · concentrador · Alta velocidad · 480 Mb/s
-  - USB2.1 Hub · GenesysLogic · concentrador · Alta velocidad · 480 Mb/s
-    - USB Receiver · Logitech · teclado y ratón · Velocidad completa · 12 Mb/s
-    - USB Receiver · Logitech · teclado y ratón · Velocidad completa · 12 Mb/s
-  - HP Display Camera · Quanta · vídeo · Alta velocidad · 480 Mb/s
-  - HP E34m G4 USB Audio · HP · audio · Velocidad completa · 12 Mb/s
-- USB3.2 Hub · GenesysLogic · concentrador · SuperSpeed · 5 Gb/s
-  - USB3.2 Hub · GenesysLogic · concentrador · SuperSpeed · 5 Gb/s
-  - USB 10/100/1000 LAN · Realtek · propio del fabricante · SuperSpeed · 5 Gb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- AX200 Bluetooth · Intel · inalámbrico · 12 Mb/s
+- USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
+  - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
+    - USB Receiver · Logitech · teclado y ratón · 12 Mb/s
+    - USB Receiver · Logitech · teclado y ratón · 12 Mb/s
+  - HP Display Camera · Quanta · vídeo · 480 Mb/s
+  - HP E34m G4 USB Audio · HP · audio · 12 Mb/s
+- USB3.2 Hub · GenesysLogic · concentrador · 5 Gb/s
+  - USB3.2 Hub · GenesysLogic · concentrador · 5 Gb/s
+  - USB 10/100/1000 LAN · Realtek · propio del fabricante · 5 Gb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · AMD Radeon 780M Graphics | en el procesador |
 | Placa base · Realtek ALC897 | en la placa |
@@ -568,7 +569,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | HP Display Camera | conectada |
 
@@ -591,7 +592,7 @@ Linux 7.3.8-300.fc45.x86_64 · KDE · wayland
 - Variante: KDE Plasma Desktop Edition
 - Identificador: fedora
 - Nombre del equipo: silux-pc
-- Paquetes: 2 500 (RPM) · 11 (Flatpak)
+- Paquetes: 2500 (RPM) · 11 (Flatpak)
 - Idioma y región: de_DE.UTF-8
 
 ### Kernel y entorno
@@ -613,14 +614,14 @@ Linux 7.3.8-300.fc45.x86_64 · KDE · wayland
 - Tiempo encendido: 2 h 53 min
 - Carga media: 0.39 · 0.60 · 0.52 (de 16 hilos)
 - Procesos: 492
-- Hilos: 1 964
+- Hilos: 1964
 - Archivos abiertos: 26 925
 - Servicios con fallos: NetworkManager-wait-online.service
 - Errores del kernel: 3 desde el arranque
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | virt/tdx: TDX not supported by the host platform | 1 |
 | ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.GPP5.RTL8._S0W], AE_ALREADY_EXISTS (20260408/dswload2-326) | 1 |
@@ -686,7 +687,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect
 
-SENSORES · 58 en 6 dispositivos
+Sensores: 58 en 6 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 8745HS
   - Temperaturas
@@ -710,22 +711,22 @@ SENSORES · 58 en 6 dispositivos
     - CPU 14 · 8.3 %
     - CPU 15 · 1.0 %
   - Relojes · 16
-    - CPU 0 · 1463.8 MHz
-    - CPU 1 · 1115.0 MHz
-    - CPU 2 · 1885.7 MHz
-    - CPU 3 · 1115.0 MHz
-    - CPU 4 · 1886.0 MHz
-    - CPU 5 · 4693.6 MHz
-    - CPU 6 · 4694.5 MHz
-    - CPU 7 · 1115.0 MHz
-    - CPU 8 · 1115.0 MHz
-    - CPU 9 · 1115.0 MHz
-    - CPU 10 · 1115.0 MHz
-    - CPU 11 · 1115.0 MHz
-    - CPU 12 · 1115.0 MHz
-    - CPU 13 · 1115.0 MHz
-    - CPU 14 · 4694.4 MHz
-    - CPU 15 · 1115.0 MHz
+    - CPU 0 · 1464 MHz
+    - CPU 1 · 1115 MHz
+    - CPU 2 · 1886 MHz
+    - CPU 3 · 1115 MHz
+    - CPU 4 · 1886 MHz
+    - CPU 5 · 4694 MHz
+    - CPU 6 · 4694 MHz
+    - CPU 7 · 1115 MHz
+    - CPU 8 · 1115 MHz
+    - CPU 9 · 1115 MHz
+    - CPU 10 · 1115 MHz
+    - CPU 11 · 1115 MHz
+    - CPU 12 · 1115 MHz
+    - CPU 13 · 1115 MHz
+    - CPU 14 · 4694 MHz
+    - CPU 15 · 1115 MHz
 - AZW SER8
   - Temperaturas
     - Temperatura 1 · 20.0 °C
@@ -749,11 +750,11 @@ SENSORES · 58 en 6 dispositivos
     - Núcleo · 0.789 V
     - Northbridge · 0.752 V
   - Relojes
-    - Núcleo · 800.0 MHz
-    - Memoria (media) · 2800.0 MHz
+    - Núcleo · 800 MHz
+    - Memoria (media) · 2800 MHz
   - Ocupación
     - Memoria de vídeo · 1613.0 MiB
-    - Memoria del sistema (GTT) · 202.0 MiB
+    - RAM del sistema (GTT) · 202.0 MiB
 - Lexar SSD NM790 1TB
   - Temperaturas
     - Del disco · 33.9 °C

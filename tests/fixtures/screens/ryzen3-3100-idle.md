@@ -69,7 +69,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - Frecuencia: 4.06 GHz
 - Uso: 13 % (carga 1.68)
-- Temperatura: 50 °C
+- Temperatura: 50.0 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -143,7 +143,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 4 | 128 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 4 | 128 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -199,7 +199,7 @@ El firmware de esta placa no dice su revisión. Es una placa suelta: el firmware
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Radeon RX 570 Series | PCIe 3.0 × 4 | PCIe 3.0 × 16 | amdgpu |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
@@ -269,7 +269,7 @@ Disponible 10.7 GiB · intercambio 0 B de 15.6 GiB
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 2400 MT/s | 16 | 13.32 ns | 16 | 16 | 39 | 55 | 1.20 V |
 | Módulo 1 · XMP 1 | 3000 MT/s | 16 | 10.625 ns | 18 | 18 | 38 | 56 | 1.35 V |
@@ -290,7 +290,7 @@ ASUS · Ellesmere · PCIe 3.0 × 4
 amdgpu · Mesa 26.3.2 · 4 GiB · 32 CU · principal
 - Uso: 0 %
 - Frecuencia: 1137 MHz (memoria 300 MHz)
-- Temperatura: 51 °C
+- Temperatura: 51.0 °C
 - Consumo: 45 W (de 108 W)
 
 #### Ahora mismo
@@ -312,7 +312,7 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 - Unidades de proceso: 32 unidades de cómputo
 - ROPs (unidades de salida de render): 32
 - Motores de sombreado: 4
-- Unidades de sombreado: 2 048 (calculado)
+- Unidades de sombreado: 2048 (calculado)
 - Unidades de texturas: 128 (calculado)
 - Cálculo FP32: 5.1 TFLOPS (calculado a 1.26 GHz)
 - Relleno de píxeles: 40.2 Gpíxeles/s (calculado a 1.26 GHz)
@@ -333,10 +333,10 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 - Tipo: GDDR5
 - Bus: 256 bits
 - Ancho de banda: 224 GB/s
-- Tasa de datos: 7.0 Gbps
+- Tasa de datos: 7.0 Gb/s
 - Visible por la CPU: 4 GiB
 - Resizable BAR: activo
-- Memoria del sistema (GTT): 81.5 MiB de 7.8 GiB
+- RAM del sistema (GTT): 81.5 MiB de 7.8 GiB
 
 En esta tarjeta, amdgpu no publica el fabricante de sus chips de memoria.
 
@@ -344,8 +344,8 @@ En esta tarjeta, amdgpu no publica el fabricante de sus chips de memoria.
 
 - Núcleo: 1.14 GHz
 - Núcleo (máximo): 1.26 GHz
-- Memoria: 300 MHz · 1.2 Gbps efectivos
-- Memoria (máximo): 1750 MHz · 7.0 Gbps efectivos
+- Memoria: 300 MHz · 1.2 Gb/s efectivos
+- Memoria (máximo): 1750 MHz · 7.0 Gb/s efectivos
 - Perfil de rendimiento: auto
 - Enlace: PCIe 3.0 × 4
 - Enlace (máximo): PCIe 3.0 × 16
@@ -366,6 +366,7 @@ En esta tarjeta, amdgpu no publica el reloj del SoC.
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 51.0 °C
 - Límite de potencia: 108 W · de fábrica 120 W
 - Ventilador: 1199 RPM
 - Voltaje: 0.987 V
@@ -374,7 +375,7 @@ En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la t
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
 | H.264 | ✓ | ✓ | 8 bits | Constrained Baseline, Main, High |
@@ -384,7 +385,7 @@ En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la t
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.363 | radv (Mesa 26.3.2) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.3.2) | GLSL 4.60 |
@@ -392,7 +393,7 @@ En esta tarjeta, amdgpu no publica si se está frenando, su punto caliente, la t
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | HDMI-A-1 | CVTE TV | 1920 × 1080 | 60 Hz | ≈ 32" | — | semana 32 de 2007 |
 
@@ -411,18 +412,18 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 2 unidades)
 - Escribiendo: 8.2 kB/s (suma de 2 unidades)
 - Espacio libre: 963 GB (en 3 particiones)
-- Más caliente: 34 °C (sdb)
+- Más caliente: 34.0 °C (sdb)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sdb | WDC WDS500G2B0A-00SM50 | SSD | 500 GB | 202 GB | 34.0 °C | 0 B/s | 8.2 kB/s |
 | sda | ST1000LM024 HN-M101MBB | HDD | 1.0 TB | 317 GB | 34.0 °C | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sdb1 | vfat | /boot | 2.1 GB | 110 MB (5 %) | 2.0 GB |
 | sdb2 | btrfs | / | 498 GB | 202 GB (40 %) | 294 GB |
@@ -491,7 +492,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp4s0 | 581.3 kB/s | 21.7 kB/s | 1.1 GB | 50.8 MB | 1 322 340 | 11 |
 
@@ -512,7 +513,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 4.5 kB | 4.5 kB | 60 | 0 |
 
@@ -535,17 +536,17 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- BT DONGLE10 · Cambridge Silicon Radio · inalámbrico · Velocidad completa · 12 Mb/s
-- Microsoft Basic Optical Mouse v2.0 · Microsoft · ratón · Baja velocidad · 1.5 Mb/s
-- G733 Gaming Headset · Logitech · audio · Velocidad completa · 12 Mb/s
-- Gaming KB · SINO WEALTH · teclado · Velocidad completa · 12 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- BT DONGLE10 · Cambridge Silicon Radio · inalámbrico · 12 Mb/s
+- Microsoft Basic Optical Mouse v2.0 · Microsoft · ratón · 1.5 Mb/s
+- G733 Gaming Headset · Logitech · audio · 12 Mb/s
+- Gaming KB · SINO WEALTH · teclado · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · AMD Radeon RX 570 Series | en la gráfica |
 | Placa base · Realtek ALC891 | en la placa |
@@ -572,7 +573,7 @@ Linux 7.3.8-1-cachyos · KDE · wayland
 - Distribución: CachyOS
 - Identificador: cachyos
 - Nombre del equipo: silux-pc
-- Paquetes: 1 476 (pacman) · 2 (Flatpak)
+- Paquetes: 1476 (pacman) · 2 (Flatpak)
 - Idioma y región: es_MX.UTF-8
 
 Esta distribución no declara versión ni variante.
@@ -596,14 +597,14 @@ Esta distribución no declara versión ni variante.
 - Tiempo encendido: 28 min
 - Carga media: 1.68 · 1.81 · 1.50 (de 8 hilos)
 - Procesos: 330
-- Hilos: 1 087
+- Hilos: 1087
 - Archivos abiertos: 11 444
 - Servicios con fallos: ninguno
 - Errores del kernel: 2 desde el arranque
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | virt/tdx: TDX not supported by the host platform | 1 |
 | amdgpu: Overdrive is enabled, please disable it before reporting any bugs unrelated to overdrive. | 1 |
@@ -670,7 +671,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect
 
-SENSORES · 40 en 7 dispositivos
+Sensores: 40 en 7 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 3 3100
   - Temperaturas
@@ -687,14 +688,14 @@ SENSORES · 40 en 7 dispositivos
     - CPU 6 · 15.6 %
     - CPU 7 · 17.7 %
   - Relojes
-    - CPU 0 · 4059.5 MHz
-    - CPU 1 · 4067.1 MHz
-    - CPU 2 · 4067.2 MHz
-    - CPU 3 · 4067.4 MHz
-    - CPU 4 · 4062.9 MHz
-    - CPU 5 · 4053.5 MHz
-    - CPU 6 · 4066.7 MHz
-    - CPU 7 · 4067.2 MHz
+    - CPU 0 · 4060 MHz
+    - CPU 1 · 4067 MHz
+    - CPU 2 · 4067 MHz
+    - CPU 3 · 4067 MHz
+    - CPU 4 · 4063 MHz
+    - CPU 5 · 4054 MHz
+    - CPU 6 · 4067 MHz
+    - CPU 7 · 4067 MHz
 - Biostar B450MH
   - Temperaturas
     - Temperatura 1 · 50.0 °C
@@ -717,11 +718,11 @@ SENSORES · 40 en 7 dispositivos
   - Voltajes
     - Núcleo · 0.987 V
   - Relojes
-    - Núcleo · 1137.0 MHz
-    - Memoria · 300.0 MHz
+    - Núcleo · 1137 MHz
+    - Memoria · 300 MHz
   - Ocupación
     - Memoria de vídeo · 539.0 MiB
-    - Memoria del sistema (GTT) · 82.0 MiB
+    - RAM del sistema (GTT) · 82.0 MiB
 - ST1000LM024 HN-M101MBB
   - Temperaturas
     - Del disco · 34.0 °C

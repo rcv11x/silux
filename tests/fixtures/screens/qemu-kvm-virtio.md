@@ -109,7 +109,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 1 hilo |
 | L1 instr. | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 1 hilo |
@@ -167,7 +167,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | Virtio 1.0 GPU | emulado |  | virtio-pci |
 | Ethernet | Red Hat Virtio network device | emulado |  | virtio-pci |
@@ -237,13 +237,13 @@ Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades 
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | OpenGL | 4.2 | 26.3.1-arch1.3 | GLSL 4.20 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | Virtual-1 | Red Hat QEMU Monitor | 1280 × 800 | 75 Hz |  | — |  |
 
@@ -261,13 +261,13 @@ Unidad Todas las unidades
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sda | QEMU HARDDISK | Virtual | 107 GB | 7.9 GB | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sda1 | vfat | /boot | 1.1 GB | 48.6 MB (4 %) | 1.0 GB |
 | sda2 | btrfs | / | 106 GB | 7.9 GB (7 %) | 97.4 GB |
@@ -307,7 +307,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | ens18 | 0 B/s | 0 B/s | 122 MB | 3.4 MB | 125 409 | 0 |
 
@@ -327,7 +327,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
 
@@ -350,14 +350,14 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- QEMU USB Tablet · QEMU · mando o dispositivo de entrada · Alta velocidad · 480 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- QEMU USB Tablet · QEMU · mando o dispositivo de entrada · 480 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | Placa base · sin códec | en la placa |
 
@@ -404,13 +404,13 @@ Esta distribución no declara versión ni variante.
 - Carga media: 0.77 · 0.96 · 0.55 (de 2 hilos)
 - Procesos: 184
 - Hilos: 556
-- Archivos abiertos: 5 202
+- Archivos abiertos: 5202
 - Servicios con fallos: ninguno
 - Errores del kernel: 10 desde el arranque, de 4 tipos
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | shpchp 0000:05:01.0: pci_hp_register failed with error -16 | 4 |
 | shpchp 0000:05:01.0: Slot initialization failed | 4 |
@@ -472,7 +472,7 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 9 en 3 dispositivos
+Sensores: 9 en 3 dispositivos
 *Sensor · Actual*
 - Intel Core i5-3210M
   - Uso

@@ -67,7 +67,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 1.91 GHz (800 MHz – 5.20 GHz)
 - Uso: 4 % (carga 0.65)
-- Temperatura: 38 °C (núcleos 36 °C)
+- Temperatura: 38.0 °C (núcleos 36.0 °C)
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -205,7 +205,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos P | 48 KiB | 6 | 288 KiB | 12 | 64 B | 64 | 1 hilo |
 | L1 datos E | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 1 hilo |
@@ -263,7 +263,7 @@ La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | Intel Graphics | en el procesador |  | i915 |
 | Gráfica | HELLHOUND RX 7900 GRE | PCIe 4.0 × 16 | PCIe 4.0 × 16 | amdgpu |
@@ -327,7 +327,7 @@ El fabricante, los chips, la referencia, la capacidad, los rangos, los perfiles 
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
 | Módulo 2 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
@@ -350,7 +350,7 @@ PowerColor · Navi 31 · PCIe 4.0 × 16
 amdgpu · Mesa 26.2.8 · 16.0 GiB · 80 CU · principal
 - Uso: 2 % (vídeo 0.0 %)
 - Frecuencia: 48 MHz (memoria 912 MHz)
-- Temperatura: 43 °C (punto caliente 51.0 °C)
+- Temperatura: 43.0 °C (punto caliente 51.0 °C)
 - Consumo: 26 W (de 236 W)
 
 #### Ahora mismo
@@ -373,7 +373,7 @@ amdgpu · Mesa 26.2.8 · 16.0 GiB · 80 CU · principal
 - Motores de sombreado: 6
 - Caché L2: 6 MiB
 - Infinity Cache: 64 MiB
-- Unidades de sombreado: 5 120 (calculado)
+- Unidades de sombreado: 5120 (calculado)
 - Unidades de texturas: 320 (calculado)
 
 Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
@@ -393,18 +393,18 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Tipo: GDDR6
 - Bus: 256 bits
 - Ancho de banda: 575 GB/s
-- Tasa de datos: 18.0 Gbps
+- Tasa de datos: 18.0 Gb/s
 - Visible por la CPU: 16.0 GiB
 - Resizable BAR: activo
 - Chips: Samsung
-- Memoria del sistema (GTT): 238.8 MiB de 7.5 GiB
+- RAM del sistema (GTT): 238.8 MiB de 7.5 GiB
 
 #### Relojes y enlace
 
 - Núcleo: 48 MHz
 - Núcleo (máximo): 2.01 GHz
-- Memoria: 912 MHz · 7.3 Gbps efectivos
-- Memoria (máximo): 2248 MHz · 18.0 Gbps efectivos
+- Memoria: 912 MHz · 7.3 Gb/s efectivos
+- Memoria (máximo): 2248 MHz · 18.0 Gb/s efectivos
 - SoC: 600 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 16
@@ -429,6 +429,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 43.0 °C
 - Estado: limitada: temperatura del punto caliente
 - Límite de potencia: 236 W
 - Punto caliente: 51.0 °C
@@ -445,7 +446,7 @@ En esta tarjeta, amdgpu no publica el voltaje de la memoria.
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✓ | 10 bits | Profile 0 |
 | VP9 | ✓ | ✗ | 10 bits | Profile 0, Profile 2 |
@@ -455,14 +456,14 @@ La Mesa de este sistema viene sin los códecs con patentes (H.264, HEVC y VC-1):
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.354 | radv (Mesa 26.2.8) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.2.8) | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | DP-6 | LG ULTRAWIDE | 3440 × 1440 | 100 Hz | 34.1" | HDR10 (PQ) · BT.2020 RGB | semana 10 de 2023 |
 | HDMI-A-3 | SAMSUNG | 1920 × 1080 | 60 Hz | ≈ 46" | — | 2011 |
@@ -483,7 +484,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 - Uso: (necesita permisos)
 - Frecuencia: en reposo
-- Temperatura del paquete: 38 °C (la de la CPU)
+- Temperatura del paquete: 38.0 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
 #### Ahora mismo
@@ -514,7 +515,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 
 #### Memoria de vídeo
 
-- Memoria del sistema (GTT): hasta 11.3 GiB
+- RAM del sistema (GTT): hasta 11.3 GiB
 
 Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
 
@@ -540,7 +541,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 
 - En reposo: 100.0 %
 
-| MOTOR | FUNCIÓN | USO |
+| Motor | Función | Uso |
 |---|---|---|
 | bcs0 | copia | (necesita permisos) |
 | ccs0 | cómputo | (necesita permisos) |
@@ -551,7 +552,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✓ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 12 bits | Main, Main 10, Main 12, Main 4:2:2 10, Main 4:2:2 12, Main 4:4:4, Main 4:4:4 10, Main 4:4:4 12, SCC Main, SCC Main 10, SCC Main 4:4:4, SCC Main 4:4:4 10 |
@@ -563,7 +564,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.354 | 26.2.8 | — |
 
@@ -592,11 +593,11 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 3 unidades)
 - Escribiendo: 0 B/s (suma de 3 unidades)
 - Espacio libre: 1.9 TB (en 5 particiones)
-- Más caliente: 40 °C (nvme0n1)
+- Más caliente: 39.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | Vi3000 Internal PCIe NVMe M.2 SSD 1TB | NVMe | 1.0 TB | 685 GB | 39.9 °C | 0 B/s | 0 B/s |
 | sdb | KINGSTON SA400S37480G | SSD | 480 GB | 289 GB | — | 0 B/s | 0 B/s |
@@ -604,7 +605,7 @@ Unidad Todas las unidades
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot/efi | 2.1 GB | 1.8 GB (82 %) | 384 MB |
 | nvme0n1p2 | btrfs | / | 107 GB | 46.0 GB (43 %) | 61.2 GB |
@@ -700,7 +701,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp129s0 | 1.5 kB/s | 1.7 kB/s | 3.0 GB | 47.9 MB | 2 684 195 | 12 035 |
 | enp130s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -731,7 +732,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 347 MB | 347 MB | 12 034 852 | 0 |
 
@@ -755,24 +756,24 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- JBL Quantum Stream Studio · C-Media Electronics · audio · Alta velocidad · 480 Mb/s
-- IDLE · 8BitDo · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- CORSAIR SLIPSTREAM WIRELESS USB Receiver · Corsair · teclado y ratón · Velocidad completa · 12 Mb/s
-- USB2.0 Hub · Genesys Logic · concentrador · Alta velocidad · 480 Mb/s
-  - Gaming Keyboard · BY Tech · teclado · Velocidad completa · 12 Mb/s
-  - Creative Live! Cam Sync 4K · Creative Technology · vídeo · Alta velocidad · 480 Mb/s
-- USB2.0 Hub · Genesys Logic · concentrador · Alta velocidad · 480 Mb/s
-- GIGABYTE Device · ITE Tech · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- Wireless_Device · MediaTek · inalámbrico · Alta velocidad · 480 Mb/s
-- USB3 Video · MACROSILICON · vídeo · SuperSpeed · 5 Gb/s
-- USB2.0 Hub · VIA Labs · concentrador · Alta velocidad · 480 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- JBL Quantum Stream Studio · C-Media Electronics · audio · 480 Mb/s
+- IDLE · 8BitDo · mando o dispositivo de entrada · 12 Mb/s
+- CORSAIR SLIPSTREAM WIRELESS USB Receiver · Corsair · teclado y ratón · 12 Mb/s
+- USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
+  - Gaming Keyboard · BY Tech · teclado · 12 Mb/s
+  - Creative Live! Cam Sync 4K · Creative Technology · vídeo · 480 Mb/s
+- USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
+- GIGABYTE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
+- Wireless_Device · MediaTek · inalámbrico · 480 Mb/s
+- USB3 Video · MACROSILICON · vídeo · 5 Gb/s
+- USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | USB3 Video | por USB |
 | HDMI · HELLHOUND RX 7900 GRE | en la gráfica |
@@ -782,7 +783,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | OBS Virtual Camera | virtual |
 | USB3 Video | conectada |
@@ -806,7 +807,7 @@ Linux 7.3.5-2-default · KDE · wayland
 - Versión: 20261202
 - Identificador: opensuse-tumbleweed
 - Nombre del equipo: silux-pc
-- Paquetes: 3 753 (RPM) · 10 (Flatpak)
+- Paquetes: 3753 (RPM) · 10 (Flatpak)
 - Idioma y región: es_ES.UTF-8
 
 Esta distribución no declara variante.
@@ -830,7 +831,7 @@ Esta distribución no declara variante.
 - Tiempo encendido: 3 h 26 min
 - Carga media: 0.65 · 0.53 · 0.62 (de 14 hilos)
 - Procesos: 490
-- Hilos: 2 287
+- Hilos: 2287
 - Archivos abiertos: 23 282
 - Servicios con fallos: ninguno
 - Errores del kernel: no se pudieron leer: el registro del sistema es solo de los grupos adm y systemd-journal
@@ -900,7 +901,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
-SENSORES · 87 en 7 dispositivos
+Sensores: 87 en 7 dispositivos
 *Sensor · Actual*
 - Intel Core Ultra 5 245K
   - Temperaturas · 15
@@ -936,20 +937,20 @@ SENSORES · 87 en 7 dispositivos
     - CPU 12 · 2.0 %
     - CPU 13 · 1.0 %
   - Relojes · 14
-    - CPU 0 · 2382.5 MHz
-    - CPU 1 · 1799.6 MHz
-    - CPU 2 · 5074.6 MHz
-    - CPU 3 · 800.0 MHz
-    - CPU 4 · 600.2 MHz
-    - CPU 5 · 800.0 MHz
-    - CPU 6 · 1256.8 MHz
-    - CPU 7 · 1198.6 MHz
-    - CPU 8 · 1260.0 MHz
-    - CPU 9 · 1401.3 MHz
-    - CPU 10 · 1307.7 MHz
-    - CPU 11 · 1184.3 MHz
-    - CPU 12 · 1209.8 MHz
-    - CPU 13 · 800.0 MHz
+    - CPU 0 · 2382 MHz
+    - CPU 1 · 1800 MHz
+    - CPU 2 · 5075 MHz
+    - CPU 3 · 800 MHz
+    - CPU 4 · 600 MHz
+    - CPU 5 · 800 MHz
+    - CPU 6 · 1257 MHz
+    - CPU 7 · 1199 MHz
+    - CPU 8 · 1260 MHz
+    - CPU 9 · 1401 MHz
+    - CPU 10 · 1308 MHz
+    - CPU 11 · 1184 MHz
+    - CPU 12 · 1210 MHz
+    - CPU 13 · 800 MHz
 - Gigabyte Z890 GAMING X WIFI7
   - Temperaturas
     - Temperatura 1 · 29.0 °C
@@ -991,13 +992,13 @@ SENSORES · 87 en 7 dispositivos
     - SoC · 0.751 V
     - PHY de memoria · 0.717 V
   - Relojes
-    - Núcleo · 48.0 MHz
-    - Memoria · 912.0 MHz
-    - Memoria (media) · 909.0 MHz
-    - SoC · 600.0 MHz
+    - Núcleo · 48 MHz
+    - Memoria · 912 MHz
+    - Memoria (media) · 909 MHz
+    - SoC · 600 MHz
   - Ocupación
     - Memoria de vídeo · 2392.0 MiB
-    - Memoria del sistema (GTT) · 239.0 MiB
+    - RAM del sistema (GTT) · 239.0 MiB
 - Vi3000 Internal PCIe NVMe M.2 SSD 1TB
   - Temperaturas
     - Del disco · 39.9 °C

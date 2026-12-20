@@ -61,7 +61,7 @@ Hace falta elevar permisos
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 3.94 GHz (576 MHz – 4.55 GHz)
 - Uso: 9 % (carga 2.40)
-- Temperatura: 48 °C
+- Temperatura: 47.8 °C
 - Consumo: —
 
 ### Núcleos lógicos
@@ -146,7 +146,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -202,7 +202,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | Radeon RX 9070 XT 16GB | PCIe 4.0 × 16 | PCIe 4.0 × 16 | amdgpu |
 | NVMe | WD_BLACK SN850X HS 1000GB | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
@@ -259,7 +259,7 @@ PowerColor · Navi 48 · PCIe 4.0 × 16
 amdgpu · Mesa 26.3.1 · 15.9 GiB · 64 CU · principal
 - Uso: 8 % (vídeo 0.0 %)
 - Frecuencia: 1612 MHz (memoria 2516 MHz)
-- Temperatura: 51 °C (punto caliente 53.0 °C)
+- Temperatura: 51.0 °C (punto caliente 53.0 °C)
 - Consumo: 47 W (de 340 W)
 
 #### Ahora mismo
@@ -282,7 +282,7 @@ amdgpu · Mesa 26.3.1 · 15.9 GiB · 64 CU · principal
 - Motores de sombreado: 4
 - Caché L2: 8 MiB
 - Infinity Cache: 64 MiB
-- Unidades de sombreado: 4 096 (calculado)
+- Unidades de sombreado: 4096 (calculado)
 - Unidades de texturas: 256 (calculado)
 
 Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
@@ -303,18 +303,18 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Tipo: GDDR6
 - Bus: 256 bits
 - Ancho de banda: 644 GB/s
-- Tasa de datos: 20.1 Gbps
+- Tasa de datos: 20.1 Gb/s
 - Visible por la CPU: 15.9 GiB
 - Resizable BAR: activo
 - Chips: SK Hynix
-- Memoria del sistema (GTT): 352.4 MiB de 15.6 GiB
+- RAM del sistema (GTT): 352.4 MiB de 15.6 GiB
 
 #### Relojes y enlace
 
 - Núcleo: 1.61 GHz
 - Núcleo (máximo): 2.52 GHz
-- Memoria: 2516 MHz · 20.1 Gbps efectivos
-- Memoria (máximo): 2516 MHz · 20.1 Gbps efectivos
+- Memoria: 2516 MHz · 20.1 Gb/s efectivos
+- Memoria (máximo): 2516 MHz · 20.1 Gb/s efectivos
 - SoC: 1.28 GHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 16
@@ -337,6 +337,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 51.0 °C
 - Estado: no está limitada
 - Límite de potencia: 340 W · de fábrica 330 W
 - Punto caliente: 53.0 °C
@@ -351,7 +352,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✓ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
@@ -361,7 +362,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.363 | radv (Mesa 26.3.1) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.3.1) | GLSL 4.60 |
@@ -369,7 +370,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | DP-1 | Gigabyte AORUS FO27Q2 | 2560 × 1440 | 240 Hz | 26.7" | HDR10 (PQ) · HLG · BT.2020 RGB | semana 16 de 2024 |
 | DP-2 | LG 27GL850 | 2560 × 1440 | 144 Hz | 27.0" | HDR10 (PQ) · BT.2020 RGB | semana 4 de 2020 |
@@ -396,11 +397,11 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 5 unidades)
 - Escribiendo: 0 B/s (suma de 5 unidades)
 - Espacio libre: 4.9 TB (en 4 particiones)
-- Más caliente: 45 °C (nvme0n1)
+- Más caliente: 44.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | WD_BLACK SN850X HS 1000GB | NVMe | 1.0 TB | 449 GB | 44.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | Samsung SSD 970 EVO Plus 2TB | NVMe | 2.0 TB | 939 GB | 38.9 °C | 0 B/s | 0 B/s |
@@ -410,7 +411,7 @@ Unidad Todas las unidades
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot | 4.4 GB | 449 MB (10 %) | 3.9 GB |
 | nvme0n1p2 | btrfs | / | 996 GB | 449 GB (45 %) | 537 GB |
@@ -549,7 +550,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp6s0 | 5.8 kB/s | 36.3 kB/s | 8.5 GB | 758 MB | 10 469 094 | 29 399 |
 | enp5s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -581,9 +582,9 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
-| tailscale0 | 0 B/s | 196 B/s | 86 B | 1.6 MB | 4 643 | 0 |
+| tailscale0 | 0 B/s | 196 B/s | 86 B | 1.6 MB | 4643 | 0 |
 | veth05b00f1 | 0 B/s | 210 B/s | 40.5 MB | 63.0 MB | 316 820 | 0 |
 | lo | 0 B/s | 0 B/s | 48.4 MB | 48.4 MB | 853 136 | 0 |
 | br-0e27aa78e95b | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 2 |
@@ -664,30 +665,30 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- Hub · Genesys Logic · concentrador · Alta velocidad · 480 Mb/s
-  - Dispositivo USB 2dc8:6013 · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-  - RTS5411 Hub · Realtek · concentrador · Alta velocidad · 480 Mb/s
-    - Dispositivo USB 0bda:1100 · mando o dispositivo de entrada · Alta velocidad · 480 Mb/s
-  - Dispositivo USB 8968:4e4b · teclado · Velocidad completa · 12 Mb/s
-- IT8297 RGB LED Controller · Integrated Technology Express · teclado · Velocidad completa · 12 Mb/s
-- Dispositivo USB 19f7:004a · audio · Velocidad completa · 12 Mb/s
-- Hub · Genesys Logic · concentrador · Alta velocidad · 480 Mb/s
-- Dispositivo USB 2972:0047 · audio · Alta velocidad · 480 Mb/s
-- Hub · Genesys Logic · concentrador · Alta velocidad · 480 Mb/s
-  - Hub · Genesys Logic · concentrador · Alta velocidad · 480 Mb/s
-    - Dispositivo USB 3564:fefe · vídeo · Alta velocidad · 480 Mb/s
-  - Yubikey 4/5 OTP+U2F+CCID · Yubico.com · llave o lector de tarjetas · Velocidad completa · 12 Mb/s
-  - Dispositivo USB 2357:0604 · inalámbrico · Velocidad completa · 12 Mb/s
-  - Dispositivo USB 046d:c54d · teclado y ratón · Alta velocidad · 480 Mb/s
-- Hub · Genesys Logic · concentrador · SuperSpeed · 5 Gb/s
-  - Hub · Genesys Logic · concentrador · SuperSpeed · 5 Gb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- Hub · Genesys Logic · concentrador · 480 Mb/s
+  - Dispositivo USB 2dc8:6013 · mando o dispositivo de entrada · 12 Mb/s
+  - RTS5411 Hub · Realtek · concentrador · 480 Mb/s
+    - Dispositivo USB 0bda:1100 · mando o dispositivo de entrada · 480 Mb/s
+  - Dispositivo USB 8968:4e4b · teclado · 12 Mb/s
+- IT8297 RGB LED Controller · Integrated Technology Express · teclado · 12 Mb/s
+- Dispositivo USB 19f7:004a · audio · 12 Mb/s
+- Hub · Genesys Logic · concentrador · 480 Mb/s
+- Dispositivo USB 2972:0047 · audio · 480 Mb/s
+- Hub · Genesys Logic · concentrador · 480 Mb/s
+  - Hub · Genesys Logic · concentrador · 480 Mb/s
+    - Dispositivo USB 3564:fefe · vídeo · 480 Mb/s
+  - Yubikey 4/5 OTP+U2F+CCID · Yubico.com · llave o lector de tarjetas · 12 Mb/s
+  - Dispositivo USB 2357:0604 · inalámbrico · 12 Mb/s
+  - Dispositivo USB 046d:c54d · teclado y ratón · 480 Mb/s
+- Hub · Genesys Logic · concentrador · 5 Gb/s
+  - Hub · Genesys Logic · concentrador · 5 Gb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · Radeon RX 9070 XT 16GB | en la gráfica |
 | Placa base · Realtek ALCS1200A | en la placa |
@@ -697,7 +698,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | Cámara | virtual |
 | Cámara | conectada |
@@ -740,7 +741,7 @@ Esta distribución no declara versión ni variante.
 - Tiempo encendido: 11 h 59 min
 - Carga media: 2.40 · 1.80 · 1.29 (de 16 hilos)
 - Procesos: 504
-- Hilos: 2 444
+- Hilos: 2444
 - Archivos abiertos: 19 885
 
 ### Vulnerabilidades del procesador
@@ -804,7 +805,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
-SENSORES · 99 en 9 dispositivos
+Sensores: 99 en 9 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 5800X3D
   - Temperaturas
@@ -829,22 +830,22 @@ SENSORES · 99 en 9 dispositivos
     - CPU 14 · 3.1 %
     - CPU 15 · 2.1 %
   - Relojes · 16
-    - CPU 0 · 4449.2 MHz
-    - CPU 1 · 3554.0 MHz
-    - CPU 2 · 3556.2 MHz
-    - CPU 3 · 4458.0 MHz
-    - CPU 4 · 4418.2 MHz
-    - CPU 5 · 4449.3 MHz
-    - CPU 6 · 3560.6 MHz
-    - CPU 7 · 4049.7 MHz
-    - CPU 8 · 3559.0 MHz
-    - CPU 9 · 3590.7 MHz
-    - CPU 10 · 3513.0 MHz
-    - CPU 11 · 4449.9 MHz
-    - CPU 12 · 4449.1 MHz
-    - CPU 13 · 3560.8 MHz
-    - CPU 14 · 3532.7 MHz
-    - CPU 15 · 3829.4 MHz
+    - CPU 0 · 4449 MHz
+    - CPU 1 · 3554 MHz
+    - CPU 2 · 3556 MHz
+    - CPU 3 · 4458 MHz
+    - CPU 4 · 4418 MHz
+    - CPU 5 · 4449 MHz
+    - CPU 6 · 3561 MHz
+    - CPU 7 · 4050 MHz
+    - CPU 8 · 3559 MHz
+    - CPU 9 · 3591 MHz
+    - CPU 10 · 3513 MHz
+    - CPU 11 · 4450 MHz
+    - CPU 12 · 4449 MHz
+    - CPU 13 · 3561 MHz
+    - CPU 14 · 3533 MHz
+    - CPU 15 · 3829 MHz
 - Gigabyte X570 AORUS ELITE
   - Temperaturas
     - System 1 · 30.0 °C
@@ -901,13 +902,13 @@ SENSORES · 99 en 9 dispositivos
     - SoC · 0.844 V
     - Memoria · 1.350 V
   - Relojes
-    - Núcleo · 1612.0 MHz
-    - Memoria · 2516.0 MHz
-    - Memoria (media) · 2505.0 MHz
-    - SoC · 1280.0 MHz
+    - Núcleo · 1612 MHz
+    - Memoria · 2516 MHz
+    - Memoria (media) · 2505 MHz
+    - SoC · 1280 MHz
   - Ocupación
     - Memoria de vídeo · 2456.0 MiB
-    - Memoria del sistema (GTT) · 352.0 MiB
+    - RAM del sistema (GTT) · 352.0 MiB
 - Samsung SSD 970 EVO Plus 2TB
   - Temperaturas
     - Del disco · 38.9 °C

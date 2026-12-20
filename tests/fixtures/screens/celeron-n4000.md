@@ -73,7 +73,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - Frecuencia: 2.54 GHz (800 MHz – 2.60 GHz)
 - Uso: —
-- Temperatura: 41 °C (núcleos 40 °C)
+- Temperatura: 41.0 °C (núcleos 40.5 °C)
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -143,7 +143,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 24 KiB | 2 | 48 KiB | 6 | 64 B | 64 | 1 hilo |
 | L1 instr. | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 1 hilo |
@@ -205,7 +205,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | UHD Graphics 600 | en el procesador |  | i915 |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | en la placa |  | r8169 |
@@ -269,7 +269,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 - Uso: (necesita permisos)
 - Frecuencia: 100 MHz (en reposo el 0.0 % del tiempo)
-- Temperatura del paquete: 41 °C (la de la CPU)
+- Temperatura del paquete: 41.0 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
 #### Ahora mismo
@@ -299,7 +299,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 
 #### Memoria de vídeo
 
-- Memoria del sistema (GTT): hasta 5.7 GiB
+- RAM del sistema (GTT): hasta 5.7 GiB
 
 Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
 
@@ -322,7 +322,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 - En reposo: 0.0 %
 
-| MOTOR | FUNCIÓN | USO |
+| Motor | Función | Uso |
 |---|---|---|
 | bcs0 | copia | (necesita permisos) |
 | rcs0 | render | (necesita permisos) |
@@ -331,7 +331,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
 | H.264 | ✓ | ✓ | 8 bits | Main, High, Constrained Baseline |
@@ -343,14 +343,14 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.348 | 26.1.2 | — |
 | OpenGL | 4.6 | 25.2.6-1 | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN PREFERIDA | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución preferida | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | eDP-1 | Chimei Innolux | 1366 × 768 | 60 Hz (la preferida) | 15.5" | — | semana 45 de 2015 |
 
@@ -381,14 +381,14 @@ Unidad Todas las unidades
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sda | SAMSUNG MZ7LN256 | SSD | 256 GB | 35.4 GB | — | 0 B/s | 0 B/s |
 | sdb | DataTraveler 3.0 | Memoria flash | 124 GB | — | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sda4 | ext4 | / | 100.0 GB | 35.4 GB (35 %) | 57.4 GB |
 | sda6 | vfat | /boot/efi | 10.0 GB | 9.5 MB (0 %) | 10.0 GB |
@@ -451,7 +451,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp2s0 | 0 B/s | 0 B/s | 8.5 kB | 8.5 kB | 171 | 3 |
 | enp3s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -482,7 +482,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 8.7 kB | 8.7 kB | 198 | 0 |
 
@@ -505,22 +505,22 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · VELOCIDAD*
-- Vídeo · Alta velocidad · 480 Mb/s
-- Inalámbrico · Velocidad completa · 12 Mb/s
-- Almacenamiento · SuperSpeed · 5 Gb/s
+*Dispositivo · Velocidad*
+- Vídeo · 480 Mb/s
+- Inalámbrico · 12 Mb/s
+- Almacenamiento · 5 Gb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | Placa base · Conexant CX20751/2 | en la placa |
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | Cámara | conectada |
 
@@ -584,7 +584,7 @@ Esta distribución no declara variante.
 - Carga media: 1.32 · 0.69 · 0.27 (de 2 hilos)
 - Procesos: 195
 - Hilos: 455
-- Archivos abiertos: 7 635
+- Archivos abiertos: 7635
 
 ### Vulnerabilidades del procesador
 
@@ -644,7 +644,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
-SENSORES · 16 en 6 dispositivos
+Sensores: 16 en 6 dispositivos
 *Sensor · Actual*
 - Intel Celeron N4000
   - Temperaturas
@@ -652,8 +652,8 @@ SENSORES · 16 en 6 dispositivos
     - Núcleo 0 · 41.0 °C
     - Núcleo 1 · 40.0 °C
   - Relojes
-    - CPU 0 · 2487.3 MHz
-    - CPU 1 · 2585.5 MHz
+    - CPU 0 · 2487 MHz
+    - CPU 1 · 2586 MHz
 - Lenovo V130-15IGM
   - Temperaturas
     - Temperatura 1 (acpitz_0) · 42.0 °C

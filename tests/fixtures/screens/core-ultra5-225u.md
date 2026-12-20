@@ -78,7 +78,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - Frecuencia: 1.43 GHz (400 MHz – 4.80 GHz)
 - Uso: 6 % (carga 0.72)
-- Temperatura: 52 °C (núcleos 51 °C)
+- Temperatura: 52.0 °C (núcleos 51.4 °C)
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -265,7 +265,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos P | 48 KiB | 2 | 96 KiB | 12 | 64 B | 64 | 2 hilos |
 | L1 datos E | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 1 hilo |
@@ -334,7 +334,7 @@ La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | Intel Graphics | en el procesador |  | i915 |
 | NVMe | SAMSUNG MZAL8512HDLU-00BLL | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
@@ -384,7 +384,7 @@ El fabricante, los chips, la referencia, la capacidad, los rangos, los perfiles 
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 5600 MT/s | 46 | 16 ns | 45 | 45 | 90 | 135 | 1.10 V |
 
@@ -410,7 +410,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 - Uso: (necesita permisos)
 - Frecuencia: en reposo
-- Temperatura del paquete: 52 °C (la de la CPU)
+- Temperatura del paquete: 52.0 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
 #### Ahora mismo
@@ -441,7 +441,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 
 #### Memoria de vídeo
 
-- Memoria del sistema (GTT): hasta 10.9 GiB
+- RAM del sistema (GTT): hasta 10.9 GiB
 
 Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
 
@@ -467,7 +467,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 
 - En reposo: 87.7 %
 
-| MOTOR | FUNCIÓN | USO |
+| Motor | Función | Uso |
 |---|---|---|
 | bcs0 | copia | (necesita permisos) |
 | ccs0 | cómputo | (necesita permisos) |
@@ -478,7 +478,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✓ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 12 bits | Main, Main 10, Main 12, Main 4:2:2 10, Main 4:2:2 12, Main 4:4:4, Main 4:4:4 10, Main 4:4:4 12, SCC Main, SCC Main 10, SCC Main 4:4:4, SCC Main 4:4:4 10 |
@@ -490,7 +490,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.363 | 26.3.1 | — |
 | OpenGL | 4.6 | 26.3.1-arch1.3 | GLSL 4.60 |
@@ -498,7 +498,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | eDP-1 | AU Optronics B140UAN08.0 | 1920 × 1200 | 60 Hz | 14.0" | — | semana 12 de 2024 |
 
@@ -518,18 +518,18 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 2 unidades)
 - Escribiendo: 0 B/s (suma de 2 unidades)
 - Espacio libre: 603 GB (en 2 particiones)
-- Más caliente: 41 °C (nvme0n1)
+- Más caliente: 40.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | KINGSTON SNV2S1000G | NVMe | 1.0 TB | 332 GB | 40.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | SAMSUNG MZAL8512HDLU-00BLL | NVMe | 512 GB | — | 29.9 °C | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot/efi | 2.1 GB | 46.6 MB (2 %) | 2.1 GB |
 | nvme0n1p2 | ext4 | / | 998 GB | 332 GB (33 %) | 601 GB |
@@ -591,13 +591,13 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Bajando: 0 B/s (5 paquetes descartados)
 - Subiendo: 0 B/s
 - Recibido: 80.4 MB (61 518 paquetes)
-- Enviado: 2.8 MB (8 363 paquetes)
+- Enviado: 2.8 MB (8363 paquetes)
 
 ### Tráfico por interfaz
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlp0s20f3 | 0 B/s | 0 B/s | 80.4 MB | 2.8 MB | 69 881 | 5 |
 | enp0s31f6 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -628,11 +628,11 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | vmnet1 | 0 B/s | 0 B/s | 0 B | 0 B | 75 | 0 |
 | vmnet8 | 0 B/s | 0 B/s | 0 B | 0 B | 63 | 0 |
-| lo | 0 B/s | 0 B/s | 65.4 kB | 65.4 kB | 1 720 | 0 |
+| lo | 0 B/s | 0 B/s | 65.4 kB | 65.4 kB | 1720 | 0 |
 
 ### vmnet1
 
@@ -677,23 +677,23 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- Razer DeathAdder Essential · Razer · teclado y ratón · Velocidad completa · 12 Mb/s
-- ELAN:ARM-M4 · ELAN · propio del fabricante · Velocidad completa · 12 Mb/s
-- Integrated Camera · Chicony Electronics · vídeo · Alta velocidad · 480 Mb/s
-- AX211 Bluetooth · Intel · inalámbrico · Velocidad completa · 12 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- Razer DeathAdder Essential · Razer · teclado y ratón · 12 Mb/s
+- ELAN:ARM-M4 · ELAN · propio del fabricante · 12 Mb/s
+- Integrated Camera · Chicony Electronics · vídeo · 480 Mb/s
+- AX211 Bluetooth · Intel · inalámbrico · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | Placa base · Conexant SN6140 | en la placa |
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | Integrated Camera | conectada |
 
@@ -705,7 +705,7 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 
 ### Sin driver
 
-| DISPOSITIVO | QUÉ ES | ID |
+| Dispositivo | Qué es | ID |
 |---|---|---|
 | ELAN:ARM-M4 | propio del fabricante · USB | 04f3:0c8c |
 
@@ -750,7 +750,7 @@ Linux 7.3.6-zen1-2-zen · KDE · wayland
 - Distribución: Arch Linux
 - Identificador: arch
 - Nombre del equipo: silux-pc
-- Paquetes: 2 117 (pacman) · 15 (Flatpak)
+- Paquetes: 2117 (pacman) · 15 (Flatpak)
 - Idioma y región: es_ES.UTF-8
 
 Esta distribución no declara versión ni variante.
@@ -774,14 +774,14 @@ Esta distribución no declara versión ni variante.
 - Tiempo encendido: 5 min
 - Carga media: 0.72 · 0.60 · 0.30 (de 14 hilos)
 - Procesos: 370
-- Hilos: 1 137
+- Hilos: 1137
 - Archivos abiertos: 14 341
 - Servicios con fallos: ira-power-monitor.service, syncthing@….service
 - Errores del kernel: 2 desde el arranque
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | virt/tdx: TDX not supported by the host platform | 1 |
 | kvm_amd: CPU 9 isn't AMD or Hygon | 1 |
@@ -840,7 +840,7 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 71 en 11 dispositivos
+Sensores: 71 en 11 dispositivos
 *Sensor · Actual*
 - Intel Core Ultra 5 225U
   - Temperaturas · 13
@@ -874,20 +874,20 @@ SENSORES · 71 en 11 dispositivos
     - CPU 12 · 0.0 %
     - CPU 13 · 0.0 %
   - Relojes · 14
-    - CPU 0 · 1500.0 MHz
-    - CPU 1 · 1500.0 MHz
-    - CPU 2 · 1399.0 MHz
-    - CPU 3 · 1327.6 MHz
-    - CPU 4 · 1199.5 MHz
-    - CPU 5 · 1200.1 MHz
-    - CPU 6 · 1198.8 MHz
-    - CPU 7 · 1201.1 MHz
-    - CPU 8 · 1200.9 MHz
-    - CPU 9 · 1200.4 MHz
-    - CPU 10 · 1237.9 MHz
-    - CPU 11 · 1199.6 MHz
-    - CPU 12 · 1099.6 MHz
-    - CPU 13 · 1100.2 MHz
+    - CPU 0 · 1500 MHz
+    - CPU 1 · 1500 MHz
+    - CPU 2 · 1399 MHz
+    - CPU 3 · 1328 MHz
+    - CPU 4 · 1200 MHz
+    - CPU 5 · 1200 MHz
+    - CPU 6 · 1199 MHz
+    - CPU 7 · 1201 MHz
+    - CPU 8 · 1201 MHz
+    - CPU 9 · 1200 MHz
+    - CPU 10 · 1238 MHz
+    - CPU 11 · 1200 MHz
+    - CPU 12 · 1100 MHz
+    - CPU 13 · 1100 MHz
 - Lenovo ThinkPad E14 Gen 7
   - Temperaturas
     - Temperatura 1 · 48.0 °C

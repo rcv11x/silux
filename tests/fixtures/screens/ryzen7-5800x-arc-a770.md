@@ -64,7 +64,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 3.98 GHz (556 MHz – 4.85 GHz)
 - Uso: 2 % (carga 0.45)
-- Temperatura: 54 °C
+- Temperatura: 53.8 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -148,7 +148,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -201,7 +201,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | Arc A770 | PCIe 4.0 × 16 | PCIe 4.0 × 16 | i915 |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
@@ -274,7 +274,7 @@ Disponible 7.2 GiB · intercambio 2.2 GiB de 32.6 GiB
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 2666 MT/s | 19 | 13.75 ns | 19 | 19 | 43 | 61 | 1.20 V |
 | Módulo 1 · XMP 1 | 3200 MT/s | 16 | 10 ns | 18 | 18 | 38 | 54 | 1.35 V |
@@ -304,7 +304,7 @@ i915 · Mesa 26.3.2 · 15.9 GiB · 512 EU · principal
 
 - Uso: —
 - Frecuencia: en reposo
-- Temperatura: 53 °C
+- Temperatura: 53.0 °C
 - Consumo: 44 W (de 190 W)
 
 #### Ahora mismo
@@ -352,6 +352,7 @@ i915 no da más relojes.
 
 #### Consumo y temperaturas
 
+- Temperatura (paquete): 53.0 °C
 - Estado: no está limitada
 - Ventilador: 900 RPM
 - Voltaje: 0.680 V
@@ -362,7 +363,7 @@ i915 no da más sensores.
 
 - En reposo: 66.5 %
 
-| MOTOR | FUNCIÓN | USO |
+| Motor | Función | Uso |
 |---|---|---|
 | bcs0 | copia | — |
 | ccs0 | cómputo | — |
@@ -374,14 +375,14 @@ i915 no da más sensores.
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.363 | 26.3.2 | — |
 | OpenGL | 4.6 | 26.3.2-2 | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | DP-4 | Philips Consumer Electronics Company PHL 346E2C | 3440 × 1440 | 100 Hz | 34.0" | — | semana 40 de 2025 |
 
@@ -400,18 +401,18 @@ Unidad Todas las unidades
 - Leyendo: 4.1 kB/s (suma de 2 unidades)
 - Escribiendo: 159.7 kB/s (suma de 2 unidades)
 - Espacio libre: 1.6 TB (en 4 particiones)
-- Más caliente: 40 °C (sdb)
+- Más caliente: 40.0 °C (sdb)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sda | Crucial_CT525MX300SSD1 | SSD | 525 GB | 44.9 GB | 36.0 °C | 4.1 kB/s | 0 B/s |
 | sdb | TOSHIBA DT01ACA200 | HDD | 2.0 TB | 568 GB | 40.0 °C | 0 B/s | 159.7 kB/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sda1 | vfat | /boot/efi | 1.0 GB | 100 MB (10 %) | 921 MB |
 | sda2 | ext4 | / | 489 GB | 44.8 GB (9 %) | 411 GB |
@@ -481,7 +482,7 @@ puerta 192.168.1.1 · 2 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp4s0 | 2.9 kB/s | 1.3 kB/s | 8.8 GB | 2.2 GB | 10 717 958 | 211 |
 | wlp3s0 | 0 B/s | 0 B/s | 31.0 MB | 4.8 MB | 171 206 | 279 |
@@ -517,7 +518,7 @@ puerta 192.168.1.1 · 2 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 203 MB | 203 MB | 131 146 | 0 |
 
@@ -541,25 +542,25 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- CHERRY Corded Device · Cherry · teclado · Baja velocidad · 1.5 Mb/s
-- Intel ARC RGB Controller · Intel · teclado · Velocidad completa · 12 Mb/s
-- Wireless-AC 9260 Bluetooth Adapter · Intel · inalámbrico · Velocidad completa · 12 Mb/s
-- AURA LED Controller · ASUS · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- 2.4G Receiver · Compx · teclado y ratón · Velocidad completa · 12 Mb/s
-- USB2.1 Hub · GenesysLogic · concentrador · Alta velocidad · 480 Mb/s
-  - HL-L2400DWE · Brother · impresora · Alta velocidad · 480 Mb/s
-  - EasyCam 502 · Image+ · vídeo · Alta velocidad · 480 Mb/s
-  - USB2.1 Hub · GenesysLogic · concentrador · Alta velocidad · 480 Mb/s
-    - T.Flight Hotas X · Thrustmaster · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- USB3.1 Hub · GenesysLogic · concentrador · SuperSpeed · 5 Gb/s
-  - USB3.1 Hub · GenesysLogic · concentrador · SuperSpeed · 5 Gb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- CHERRY Corded Device · Cherry · teclado · 1.5 Mb/s
+- Intel ARC RGB Controller · Intel · teclado · 12 Mb/s
+- Wireless-AC 9260 Bluetooth Adapter · Intel · inalámbrico · 12 Mb/s
+- AURA LED Controller · ASUS · mando o dispositivo de entrada · 12 Mb/s
+- 2.4G Receiver · Compx · teclado y ratón · 12 Mb/s
+- USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
+  - HL-L2400DWE · Brother · impresora · 480 Mb/s
+  - EasyCam 502 · Image+ · vídeo · 480 Mb/s
+  - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
+    - T.Flight Hotas X · Thrustmaster · mando o dispositivo de entrada · 12 Mb/s
+- USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
+  - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | EasyCam 502 | por USB |
 | HDMI · Arc A770 | en la gráfica |
@@ -567,7 +568,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | EasyCam 502 | conectada |
 
@@ -588,7 +589,7 @@ Linux 7.3.4+deb14-amd64 · KDE · wayland
 - Distribución: Debian GNU/Linux forky/sid
 - Identificador: debian
 - Nombre del equipo: silux-pc
-- Paquetes: 3 503 (dpkg) · 18 (Flatpak)
+- Paquetes: 3503 (dpkg) · 18 (Flatpak)
 - Idioma y región: es_ES.UTF-8
 
 Esta distribución no declara versión ni variante.
@@ -612,7 +613,7 @@ Esta distribución no declara versión ni variante.
 - Tiempo encendido: 1 d 5 h 54 min
 - Carga media: 0.45 · 0.40 · 0.38 (de 16 hilos)
 - Procesos: 427
-- Hilos: 1 955
+- Hilos: 1955
 - Archivos abiertos: 26 549
 - Servicios con fallos: ninguno
 - Errores del kernel: no se pudieron leer: el registro del sistema es solo de los grupos adm y systemd-journal
@@ -675,7 +676,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect
 
-SENSORES · 52 en 8 dispositivos
+Sensores: 52 en 8 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 5800X
   - Temperaturas
@@ -700,17 +701,17 @@ SENSORES · 52 en 8 dispositivos
     - CPU 14 · 0.0 %
     - CPU 15 · 0.9 %
   - Relojes · 16
-    - CPU 0 · 3386.5 MHz
+    - CPU 0 · 3386 MHz
     - CPU 1 · en reposo
     - CPU 2 · en reposo
     - CPU 3 · en reposo
     - CPU 4 · en reposo
     - CPU 5 · en reposo
-    - CPU 6 · 3858.5 MHz
+    - CPU 6 · 3858 MHz
     - CPU 7 · en reposo
     - CPU 8 · en reposo
-    - CPU 9 · 4815.8 MHz
-    - CPU 10 · 3867.4 MHz
+    - CPU 9 · 4816 MHz
+    - CPU 10 · 3867 MHz
     - CPU 11 · en reposo
     - CPU 12 · en reposo
     - CPU 13 · en reposo
@@ -722,7 +723,7 @@ SENSORES · 52 en 8 dispositivos
     - Intercambio usado · 6.8 %
 - Arc A770
   - Temperaturas
-    - Temperatura 1 · 53.0 °C
+    - Paquete · 53.0 °C
   - Ventiladores
     - Ventilador 1 · 900 RPM
   - Voltajes

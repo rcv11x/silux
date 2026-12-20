@@ -65,7 +65,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 2.80 GHz (800 MHz – 2.80 GHz)
 - Uso: —
-- Temperatura: 42 °C (núcleos 40 °C)
+- Temperatura: 42.0 °C (núcleos 40.0 °C)
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -139,7 +139,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 1 hilo |
 | L1 instr. | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 1 hilo |
@@ -192,7 +192,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | HD Graphics 510 | en el procesador |  | i915 |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
@@ -242,7 +242,7 @@ El chip SPD del módulo 1 no declara la fecha de fabricación.
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 2133 MT/s | 15 | 13.5 ns | 15 | 15 | 35 | 50 | 1.20 V |
 
@@ -268,7 +268,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 - Uso: (necesita permisos)
 - Frecuencia: 350 MHz (en reposo el 0.0 % del tiempo)
-- Temperatura del paquete: 42 °C (la de la CPU)
+- Temperatura del paquete: 42.0 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
 #### Ahora mismo
@@ -297,7 +297,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 
 #### Memoria de vídeo
 
-- Memoria del sistema (GTT): hasta 1.8 GiB
+- RAM del sistema (GTT): hasta 1.8 GiB
 
 Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
 
@@ -319,7 +319,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 - En reposo: 0.0 %
 
-| MOTOR | FUNCIÓN | USO |
+| Motor | Función | Uso |
 |---|---|---|
 | bcs0 | copia | (necesita permisos) |
 | rcs0 | render | (necesita permisos) |
@@ -328,7 +328,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | HEVC | ✓ | ✗ | 8 bits | Main |
 | H.264 | ✓ | ✓ | 8 bits | Main, High, Constrained Baseline |
@@ -338,14 +338,14 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.318 | 25.2.8 | — |
 | OpenGL | 4.6 | 25.2.8-0ubuntu0.24.04.5 | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | HDMI-A-1 | sin datos del monitor (EDID) | — | — | — | — | — |
 
@@ -375,14 +375,14 @@ Unidad Todas las unidades
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sda | CT250MX500SSD1 | SSD | 250 GB | 46.3 GB | — | 0 B/s | 0 B/s |
 | sdb | TOSHIBA DT01ACA0 | HDD | 500 GB | — | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sda1 | vfat | /boot/efi | 537 MB | 6.4 MB (1 %) | 529 MB |
 | sda2 | ext4 | / | 250 GB | 46.2 GB (18 %) | 186 GB |
@@ -445,7 +445,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlx00005e0053af | 0 B/s | 0 B/s | 2.1 GB | 21.8 MB | no cuadran | 35 |
 | enp2s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -477,9 +477,9 @@ El kernel no publica modelo de esta interfaz. Sus paquetes no se enseñan: su dr
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
-| lo | 0 B/s | 0 B/s | 87.5 kB | 87.5 kB | 1 622 | 0 |
+| lo | 0 B/s | 0 B/s | 87.5 kB | 87.5 kB | 1622 | 0 |
 
 ### lo
 
@@ -500,16 +500,16 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · VELOCIDAD*
-- Propio del fabricante · Alta velocidad · 480 Mb/s
-- Ratón · Baja velocidad · 1.5 Mb/s
-- Teclado · Baja velocidad · 1.5 Mb/s
+*Dispositivo · Velocidad*
+- Propio del fabricante · 480 Mb/s
+- Ratón · 1.5 Mb/s
+- Teclado · 1.5 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | Placa base · Realtek ALC887-VD | en la placa |
 
@@ -627,7 +627,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
-SENSORES · 13 en 4 dispositivos
+Sensores: 13 en 4 dispositivos
 *Sensor · Actual*
 - Intel Celeron G3900
   - Temperaturas
@@ -635,8 +635,8 @@ SENSORES · 13 en 4 dispositivos
     - Núcleo 0 · 38.0 °C
     - Núcleo 1 · 42.0 °C
   - Relojes
-    - CPU 0 · 2800.0 MHz
-    - CPU 1 · 2800.0 MHz
+    - CPU 0 · 2800 MHz
+    - CPU 1 · 2800 MHz
 - ASUS H110M-D
   - Valores fijos del firmware · 2
     - Temperatura 1 · 27.8 °C (fijo, no es una medida)

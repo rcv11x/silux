@@ -65,7 +65,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 4.09 GHz (423 MHz – 5.18 GHz)
 - Uso: 3 % (carga 1.52)
-- Temperatura: 72 °C
+- Temperatura: 71.5 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -149,7 +149,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -204,7 +204,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Radeon RX 6600 | PCIe 4.0 × 8 | PCIe 4.0 × 8 | amdgpu |
 | Gráfica | Radeon 780M | en el procesador |  | amdgpu |
@@ -263,7 +263,7 @@ Gigabyte · Navi 23 · PCIe 4.0 × 8
 amdgpu · Mesa 26.3.1 · 8.0 GiB · 28 CU · principal
 - Uso: 15 % (vídeo 0.0 %)
 - Frecuencia: 698 MHz (memoria 1750 MHz)
-- Temperatura: 47 °C (punto caliente 48.0 °C)
+- Temperatura: 47.0 °C (punto caliente 48.0 °C)
 - Consumo: 23 W (de 100 W)
 
 #### Ahora mismo
@@ -285,7 +285,7 @@ amdgpu · Mesa 26.3.1 · 8.0 GiB · 28 CU · principal
 - ROPs (unidades de salida de render): 64
 - Motores de sombreado: 2
 - Infinity Cache: 32 MiB
-- Unidades de sombreado: 1 792 (calculado)
+- Unidades de sombreado: 1792 (calculado)
 - Unidades de texturas: 112 (calculado)
 
 Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
@@ -305,18 +305,18 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Tipo: GDDR6
 - Bus: 128 bits
 - Ancho de banda: 224 GB/s
-- Tasa de datos: 14.0 Gbps
+- Tasa de datos: 14.0 Gb/s
 - Visible por la CPU: 8.0 GiB
 - Resizable BAR: activo
 - Chips: Micron
-- Memoria del sistema (GTT): 434.7 MiB de 15.2 GiB
+- RAM del sistema (GTT): 434.7 MiB de 15.2 GiB
 
 #### Relojes y enlace
 
 - Núcleo: 698 MHz
 - Núcleo (máximo): 2.75 GHz
-- Memoria: 1750 MHz · 14.0 Gbps efectivos
-- Memoria (máximo): 1750 MHz · 14.0 Gbps efectivos
+- Memoria: 1750 MHz · 14.0 Gb/s efectivos
+- Memoria (máximo): 1750 MHz · 14.0 Gb/s efectivos
 - SoC: 800 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 8
@@ -339,6 +339,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 47.0 °C
 - Estado: no está limitada
 - Límite de potencia: 100 W
 - Punto caliente: 48.0 °C
@@ -352,7 +353,7 @@ En esta tarjeta, amdgpu no publica la temperatura del regulador de la memoria ni
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✗ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
@@ -364,14 +365,14 @@ En esta tarjeta, amdgpu no publica la temperatura del regulador de la memoria ni
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.363 | radv (Mesa 26.3.1) | — |
 | OpenCL | 3.1 | rusticl (Mesa 26.3.1) | 28 unidades de cómputo de OpenCL |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | HDMI-A-1 | Xiaomi Mi Monitor | 1920 × 1080 | 144 Hz | 23.8" | HDR10 (PQ) · BT.2020 RGB | semana 29 de 2026 |
 
@@ -383,7 +384,7 @@ Phoenix1 · en el procesador
 amdgpu · Mesa 26.3.1 · 512 MiB · 12 CU · integrada
 - Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 800 MHz (memoria 2800 MHz)
-- Temperatura: 50 °C
+- Temperatura: 50.0 °C
 
 #### Ahora mismo
 
@@ -422,9 +423,9 @@ amdgpu · Mesa 26.3.1 · 512 MiB · 12 CU · integrada
 - Tipo: DDR5
 - Bus: 64 bits
 - Ancho de banda: 45 GB/s
-- Tasa de datos: 5.6 Gbps
+- Tasa de datos: 5.6 Gb/s
 - Visible por la CPU: 512 MiB
-- Memoria del sistema (GTT): 14.2 MiB de 15.2 GiB
+- RAM del sistema (GTT): 14.2 MiB de 15.2 GiB
 
 Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
 
@@ -432,8 +433,8 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 
 - Núcleo: 800 MHz
 - Núcleo (máximo): 2.90 GHz
-- Memoria: 2800 MHz · 5.6 Gbps efectivos
-- Memoria (máximo): 2800 MHz · 5.6 Gbps efectivos
+- Memoria: 2800 MHz · 5.6 Gb/s efectivos
+- Memoria (máximo): 2800 MHz · 5.6 Gb/s efectivos
 - Perfil de rendimiento: auto
 
 Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
@@ -453,6 +454,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 50.0 °C
 - Estado: no está limitada
 - Voltaje: 1.089 V
 
@@ -460,7 +462,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✓ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
@@ -470,7 +472,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.363 | radv (Mesa 26.3.1) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.3.1) | GLSL 4.60 |
@@ -501,11 +503,11 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 5 unidades)
 - Escribiendo: 0 B/s (suma de 5 unidades)
 - Espacio libre: 433 GB (en 3 particiones)
-- Más caliente: 41 °C (nvme1n1)
+- Más caliente: 40.9 °C (nvme1n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme1n1 | CT1000T500SSD8 | NVMe | 1.0 TB | 700 GB | 40.9 °C | 0 B/s | 0 B/s |
 | nvme0n1 | KINGSTON SNV2S500G | NVMe | 500 GB | 330 GB | 39.9 °C | 0 B/s | 0 B/s |
@@ -515,7 +517,7 @@ Unidad Todas las unidades
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme1n1p1 | vfat | /boot | 1.1 GB | 150 MB (14 %) | 922 MB |
 | nvme1n1p2 | btrfs | / | 999 GB | 699 GB (70 %) | 296 GB |
@@ -648,7 +650,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp14s0 | 7.9 kB/s | 2.8 kB/s | 9.6 GB | 686 MB | 10 280 898 | 1 |
 
@@ -669,7 +671,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 16.5 MB | 16.5 MB | 397 788 | 0 |
 
@@ -693,20 +695,20 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- USB2.0 Hub · Genesys Logic · concentrador · Alta velocidad · 480 Mb/s
-  - Disk 2.0 · almacenamiento · Alta velocidad · 480 Mb/s
-  - Gaming KB · SINOWEALTH · teclado · Velocidad completa · 12 Mb/s
-  - DT 101 II · Kingston · almacenamiento · Alta velocidad · 480 Mb/s
-- AULA-G7 · THI Headphone · audio · Velocidad completa · 12 Mb/s
-- G502 HERO Gaming Mouse · Logitech · ratón · Velocidad completa · 12 Mb/s
-- ITE Device · ITE Tech · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
+  - Disk 2.0 · almacenamiento · 480 Mb/s
+  - Gaming KB · SINOWEALTH · teclado · 12 Mb/s
+  - DT 101 II · Kingston · almacenamiento · 480 Mb/s
+- AULA-G7 · THI Headphone · audio · 12 Mb/s
+- G502 HERO Gaming Mouse · Logitech · ratón · 12 Mb/s
+- ITE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | AULA-G7 | por USB |
 | HDMI · AMD Radeon RX 6600 | en la gráfica |
@@ -732,7 +734,7 @@ Linux 7.3.7-2-cachyos · Hyprland · wayland
 - Distribución: Arch Linux
 - Identificador: arch
 - Nombre del equipo: silux-pc
-- Paquetes: 2 245 (pacman) · 42 (Flatpak)
+- Paquetes: 2245 (pacman) · 42 (Flatpak)
 - Idioma y región: es_AR.UTF-8
 
 Esta distribución no declara versión ni variante.
@@ -756,14 +758,14 @@ Esta distribución no declara versión ni variante.
 - Tiempo encendido: 4 h 36 min
 - Carga media: 1.52 · 1.71 · 1.70 (de 16 hilos)
 - Procesos: 463
-- Hilos: 1 712
+- Hilos: 1712
 - Archivos abiertos: 12 202
 - Servicios con fallos: waydroid-container.service
 - Errores del kernel: 2 desde el arranque
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | virt/tdx: TDX not supported by the host platform | 1 |
 | kvm_intel: VMX not supported by CPU 1 | 1 |
@@ -834,7 +836,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
-SENSORES · 82 en 8 dispositivos
+Sensores: 82 en 8 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 8700G
   - Temperaturas
@@ -858,22 +860,22 @@ SENSORES · 82 en 8 dispositivos
     - CPU 14 · 2.0 %
     - CPU 15 · 1.0 %
   - Relojes · 16
-    - CPU 0 · 3943.1 MHz
-    - CPU 1 · 3924.8 MHz
-    - CPU 2 · 3933.5 MHz
-    - CPU 3 · 3929.4 MHz
+    - CPU 0 · 3943 MHz
+    - CPU 1 · 3925 MHz
+    - CPU 2 · 3934 MHz
+    - CPU 3 · 3929 MHz
     - CPU 4 · en reposo
-    - CPU 5 · 4889.9 MHz
-    - CPU 6 · 3502.0 MHz
-    - CPU 7 · 3939.7 MHz
+    - CPU 5 · 4890 MHz
+    - CPU 6 · 3502 MHz
+    - CPU 7 · 3940 MHz
     - CPU 8 · en reposo
-    - CPU 9 · 3915.4 MHz
+    - CPU 9 · 3915 MHz
     - CPU 10 · en reposo
-    - CPU 11 · 4454.4 MHz
-    - CPU 12 · 3931.0 MHz
-    - CPU 13 · 4925.4 MHz
-    - CPU 14 · 3933.4 MHz
-    - CPU 15 · 3929.0 MHz
+    - CPU 11 · 4454 MHz
+    - CPU 12 · 3931 MHz
+    - CPU 13 · 4925 MHz
+    - CPU 14 · 3933 MHz
+    - CPU 15 · 3929 MHz
 - Gigabyte B650M DS3H
   - Temperaturas
     - Temperatura 1 · 43.0 °C
@@ -909,13 +911,13 @@ SENSORES · 82 en 8 dispositivos
   - Voltajes
     - Núcleo · 0.743 V
   - Relojes
-    - Núcleo · 698.0 MHz
-    - Memoria · 1750.0 MHz
-    - Memoria (media) · 1740.0 MHz
-    - SoC · 800.0 MHz
+    - Núcleo · 698 MHz
+    - Memoria · 1750 MHz
+    - Memoria (media) · 1740 MHz
+    - SoC · 800 MHz
   - Ocupación
     - Memoria de vídeo · 1243.0 MiB
-    - Memoria del sistema (GTT) · 435.0 MiB
+    - RAM del sistema (GTT) · 435.0 MiB
 - Radeon 780M
   - Temperaturas
     - Borde · 50.0 °C
@@ -929,11 +931,11 @@ SENSORES · 82 en 8 dispositivos
     - Núcleo · 1.089 V
     - Northbridge · 1.218 V
   - Relojes
-    - Núcleo · 800.0 MHz
-    - Memoria (media) · 2800.0 MHz
+    - Núcleo · 800 MHz
+    - Memoria (media) · 2800 MHz
   - Ocupación
     - Memoria de vídeo · 87.0 MiB
-    - Memoria del sistema (GTT) · 14.0 MiB
+    - RAM del sistema (GTT) · 14.0 MiB
 - CT1000T500SSD8
   - Temperaturas
     - Del disco · 40.9 °C

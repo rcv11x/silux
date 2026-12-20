@@ -110,7 +110,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 4 | 128 KiB | 8 | 64 B | 64 | 1 hilo |
 | L1 instr. | 32 KiB | 4 | 128 KiB | 8 | 64 B | 64 | 1 hilo |
@@ -167,7 +167,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | QEMU Standard VGA | emulado |  | bochs-drm |
 | Ethernet | Intel 82540EM Gigabit Ethernet Controller | emulado |  | e1000 |
@@ -229,7 +229,7 @@ Este equipo no tiene bibliotecas gráficas.
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN PREFERIDA | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución preferida | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | Virtual-1 | Red Hat QEMU Monitor | 1280 × 800 | 50–125 Hz (admite) |  | — |  |
 
@@ -249,13 +249,13 @@ Unidad Todas las unidades
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sda | QEMU HARDDISK | Virtual | 34.4 GB | 2.8 GB | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sda1 | ext4 | / | 34.2 GB | 2.8 GB (8 %) | 30.8 GB |
 | sda15 | vfat | /boot/efi | 130 MB | 9.3 MB (7 %) | 120 MB |
@@ -288,13 +288,13 @@ puerta 192.168.1.1 · 1 de 1 activa
 - Bajando: 0 B/s (ninguno descartado)
 - Subiendo: 0 B/s
 - Recibido: 115 MB (79 087 paquetes)
-- Enviado: 903 kB (6 177 paquetes)
+- Enviado: 903 kB (6177 paquetes)
 
 ### Tráfico por interfaz
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | ens4 | 0 B/s | 0 B/s | 115 MB | 903 kB | 85 264 | 0 |
 
@@ -315,7 +315,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 7.1 kB | 7.1 kB | 172 | 0 |
 
@@ -338,8 +338,8 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · VELOCIDAD*
-- Mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
+*Dispositivo · Velocidad*
+- Mando o dispositivo de entrada · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
@@ -441,7 +441,7 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 5 en 2 dispositivos
+Sensores: 5 en 2 dispositivos
 *Sensor · Actual*
 - Memoria
   - Uso

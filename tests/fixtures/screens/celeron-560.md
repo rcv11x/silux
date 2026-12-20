@@ -78,7 +78,7 @@ x86_64
 
 - Frecuencia: 1.63 GHz
 - Uso: 98 % (carga 0.95)
-- Temperatura: 63 °C
+- Temperatura: 63.0 °C
 
 ### Núcleos lógicos
 
@@ -135,7 +135,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 1 | 32 KiB | 8 | 64 B | 64 | 1 hilo |
 | L1 instr. | 32 KiB | 1 | 32 KiB | 8 | 64 B | 64 | 1 hilo |
@@ -195,7 +195,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | Mobile GM965/GL960 Integrated Graphics | en el chipset |  | i915 |
 | Gráfica | Mobile GM965/GL960 Integrated Graphics Controller (secondary) | en el chipset |  | — |
@@ -257,7 +257,7 @@ El SPD de una DDR2 no tiene campo para el fabricante de los chips.
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 667 MT/s | 5 | 15 ns | 5 | 5 | 15 | 20 | 1.80 V |
 
@@ -311,19 +311,19 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 
 - En reposo: —
 
-| MOTOR | FUNCIÓN | USO |
+| Motor | Función | Uso |
 |---|---|---|
 | rcs0 | render | (necesita permisos) |
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | OpenGL | 2.1 | 25.0.7-0ubuntu0.24.04.2 | GLSL 1.20 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | LVDS-1 | Seiko Epson | 1280 × 800 | 60 Hz | 14.1" | — | 2008 |
 
@@ -353,7 +353,7 @@ Unidad Todas las unidades
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sdc | SanDisk SSD PLUS 240 GB | SSD | 240 GB | 95.7 GB | — | 0 B/s | 0 B/s |
 | sda | ST9160827AS | HDD | 160 GB | — | — | 0 B/s | 0 B/s |
@@ -361,7 +361,7 @@ Unidad Todas las unidades
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sdc1 | ext4 | /media/unidad1 | 216 GB | 95.7 GB (44 %) | 105 GB |
 
@@ -442,7 +442,7 @@ Ninguna interfaz tiene salida a la red.
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp9s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
 | wlp12s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -469,7 +469,7 @@ Ninguna interfaz tiene salida a la red.
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 770 kB | 770 kB | 21 656 | 0 |
 
@@ -492,15 +492,15 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · VELOCIDAD*
-- Dispositivo USB 0bda:9201 · Alta velocidad · 480 Mb/s
-- Dispositivo USB 0781:55a5 · Alta velocidad · 480 Mb/s
+*Dispositivo · Velocidad*
+- Dispositivo USB 0bda:9201 · 480 Mb/s
+- Dispositivo USB 0781:55a5 · 480 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | Placa base · Conexant CX20561 (Hermosa) | en la placa |
 
@@ -551,7 +551,7 @@ Esta distribución no declara variante.
 - Carga media: 0.95 · 0.50 · 0.73 (de 1 hilo)
 - Procesos: 177
 - Hilos: 427
-- Archivos abiertos: 1 888
+- Archivos abiertos: 1888
 
 ### Vulnerabilidades del procesador
 
@@ -612,7 +612,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
-SENSORES · 10 en 3 dispositivos
+Sensores: 10 en 3 dispositivos
 *Sensor · Actual*
 - Intel Celeron 560
   - Temperaturas
@@ -621,7 +621,7 @@ SENSORES · 10 en 3 dispositivos
     - Total · 97.8 %
     - CPU 0 · 97.8 %
   - Relojes
-    - CPU 0 · 1627.3 MHz
+    - CPU 0 · 1627 MHz
 - Dell Vostro A840
   - Temperaturas
     - Temperatura 1 · 69.5 °C
@@ -629,7 +629,7 @@ SENSORES · 10 en 3 dispositivos
     - CPU 2 · 60.0 °C
     - Otra temperatura · 47.0 °C
   - Ventiladores
-    - Ventilador del procesador · 4618 RPM
+    - Ventilador de la CPU · 4618 RPM
 - Memoria
   - Uso
     - RAM usada · 48.7 %

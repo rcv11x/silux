@@ -63,7 +63,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 4.55 GHz (605 MHz – 4.56 GHz)
 - Uso: 2 % (carga 1.73)
-- Temperatura: 56 °C
+- Temperatura: 56.0 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -189,7 +189,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos P | 48 KiB | 1 | 48 KiB | 12 | 64 B | 64 | 2 hilos |
 | L1 datos E | 48 KiB | 3 | 144 KiB | 12 | 64 B | 64 | 2 hilos |
@@ -255,7 +255,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Radeon 840M Graphics | en el procesador |  | amdgpu |
 | NVMe | Sandisk PC SN5100S SDFQNSM-512G-1002 | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
@@ -314,7 +314,7 @@ Krackan2 · en el procesador
 amdgpu · Mesa 26.3.1 · 512 MiB · 4 CU · integrada
 - Uso: 1 % (vídeo 0.0 %)
 - Frecuencia: 796 MHz (memoria 937 MHz)
-- Temperatura: 47 °C
+- Temperatura: 47.0 °C
 - Consumo: 0.9 W (solo la gráfica)
 
 #### Ahora mismo
@@ -355,7 +355,7 @@ amdgpu · Mesa 26.3.1 · 512 MiB · 4 CU · integrada
 - Tipo: LPDDR5
 - Bus: 128 bits
 - Visible por la CPU: 512 MiB
-- Memoria del sistema (GTT): 398.4 MiB de 7.4 GiB
+- RAM del sistema (GTT): 398.4 MiB de 7.4 GiB
 
 Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
 
@@ -382,9 +382,15 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 ▸ marca el escalón en uso.
 
+#### Consumo y temperaturas
+
+- Temperatura (borde): 47.0 °C
+
+Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, la segunda temperatura que da el driver es la del SoC, no la de la gráfica. El consumo de arriba es el de la gráfica sola, de la telemetría del firmware; el del procesador entero está en CPU. amdgpu no da más sensores.
+
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✓ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
@@ -394,14 +400,14 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.363 | radv (Mesa 26.3.1) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.3.1) | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | eDP-1 | Samsung ATNA40CT06-0 | 1920 × 1200 | 60 Hz | 14.0" | — | 2024 |
 
@@ -420,17 +426,17 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
 - Escribiendo: 0 B/s (suma de 1 unidad)
 - Espacio libre: 464 GB (en 3 particiones)
-- Más caliente: 35 °C (nvme0n1)
+- Más caliente: 34.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | Sandisk PC SN5100S SDFQNSM-512G-1002 | NVMe | 512 GB | 12.7 GB | 34.9 °C | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot | 1.1 GB | 84.2 MB (8 %) | 987 MB |
 | nvme0n1p2 | ext4 | / | 50.5 GB | 10.5 GB (21 %) | 36.3 GB |
@@ -475,7 +481,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlan0 | 602 B/s | 144 B/s | 370 MB | 65.1 MB | 377 736 | 0 |
 
@@ -495,7 +501,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 7.3 kB | 7.3 kB | 192 | 0 |
 
@@ -518,22 +524,22 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- USB2.0 FHD UVC WebCam · Shinetech · vídeo · Alta velocidad · 480 Mb/s
-- Wireless_Device · MediaTek · inalámbrico · Alta velocidad · 480 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- USB2.0 FHD UVC WebCam · Shinetech · vídeo · 480 Mb/s
+- Wireless_Device · MediaTek · inalámbrico · 480 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · AMD Radeon 840M Graphics | en el procesador |
 | Placa base · Realtek ALC294 | en la placa |
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | USB2.0 FHD UVC WebCam | conectada |
 
@@ -599,13 +605,13 @@ Esta distribución no declara versión ni variante.
 - Carga media: 1.73 · 4.19 · 2.77 (de 8 hilos)
 - Procesos: 292
 - Hilos: 992
-- Archivos abiertos: 9 748
+- Archivos abiertos: 9748
 - Servicios con fallos: ninguno
 - Errores del kernel: 12 desde el arranque, de 11 tipos
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | ACPI Error: AE_NOT_FOUND, While resolving a named reference package element - \_SB_.PLTF.C008 (20260408/dspkginit-438) | 2 |
 | virt/tdx: TDX not supported by the host platform | 1 |
@@ -673,7 +679,7 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 46 en 9 dispositivos
+Sensores: 46 en 9 dispositivos
 *Sensor · Actual*
 - AMD Ryzen AI 5 430
   - Uso
@@ -687,12 +693,12 @@ SENSORES · 46 en 9 dispositivos
     - CPU 6 · 1.0 %
     - CPU 7 · 0.0 %
   - Relojes
-    - CPU 0 · 4549.4 MHz
-    - CPU 1 · 3051.0 MHz
+    - CPU 0 · 4549 MHz
+    - CPU 1 · 3051 MHz
     - CPU 2 · en reposo
     - CPU 3 · en reposo
     - CPU 4 · en reposo
-    - CPU 5 · 3394.6 MHz
+    - CPU 5 · 3395 MHz
     - CPU 6 · en reposo
     - CPU 7 · en reposo
 - ASUS Zenbook 14
@@ -701,7 +707,7 @@ SENSORES · 46 en 9 dispositivos
     - Temperatura 2 · 56.0 °C
     - Temperatura 3 · 20.0 °C
   - Ventiladores
-    - Ventilador del procesador · 0 RPM
+    - Ventilador de la CPU · 0 RPM
     - Ventilador de la gráfica · 0 RPM
 - Ventilador del firmware (ACPI)
   - Ventiladores
@@ -721,11 +727,11 @@ SENSORES · 46 en 9 dispositivos
     - Uso del motor de vídeo · 0.0 %
     - Memoria de vídeo · 84.8 %
   - Relojes
-    - Núcleo · 796.0 MHz
-    - SoC · 673.0 MHz
+    - Núcleo · 796 MHz
+    - SoC · 673 MHz
   - Ocupación
     - Memoria de vídeo · 434.0 MiB
-    - Memoria del sistema (GTT) · 398.0 MiB
+    - RAM del sistema (GTT) · 398.0 MiB
 - Sandisk PC SN5100S SDFQNSM-512G-1002
   - Temperaturas
     - Del disco · 34.9 °C

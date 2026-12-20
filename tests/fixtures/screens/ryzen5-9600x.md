@@ -64,7 +64,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 3.43 GHz (600 MHz – 5.48 GHz)
 - Uso: 2 % (carga 0.31)
-- Temperatura: 52 °C
+- Temperatura: 52.1 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -144,7 +144,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 48 KiB | 6 | 288 KiB | 12 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 6 | 192 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -200,7 +200,7 @@ El firmware de esta placa no dice el fabricante del chasis. Es una placa suelta:
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | RX 9060 XT | PCIe 4.0 × 16 | PCIe 4.0 × 16 | amdgpu |
 | NVMe | KINGSTON SNV3S500G | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
@@ -278,7 +278,7 @@ Disponible 54.2 GiB · sin intercambio
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
 | Módulo 2 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
@@ -297,7 +297,7 @@ PowerColor · Navi 44 · PCIe 4.0 × 16
 amdgpu · Mesa 25.0.7 · 15.9 GiB · 32 CU · principal
 - Uso: 4 % (vídeo 0.0 %)
 - Frecuencia: 52 MHz (memoria 912 MHz)
-- Temperatura: 35 °C (punto caliente 37.0 °C)
+- Temperatura: 35.0 °C (punto caliente 37.0 °C)
 - Consumo: 13 W (de 175 W)
 
 #### Ahora mismo
@@ -320,7 +320,7 @@ amdgpu · Mesa 25.0.7 · 15.9 GiB · 32 CU · principal
 - Motores de sombreado: 2
 - Caché L2: 4 MiB
 - Infinity Cache: 32 MiB
-- Unidades de sombreado: 2 048 (calculado)
+- Unidades de sombreado: 2048 (calculado)
 - Unidades de texturas: 128 (calculado)
 
 Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
@@ -341,18 +341,18 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Tipo: GDDR6
 - Bus: 128 bits
 - Ancho de banda: 322 GB/s
-- Tasa de datos: 20.1 Gbps
+- Tasa de datos: 20.1 Gb/s
 - Visible por la CPU: 15.9 GiB
 - Resizable BAR: activo
 - Chips: Samsung
-- Memoria del sistema (GTT): 199.7 MiB de 31.2 GiB
+- RAM del sistema (GTT): 199.7 MiB de 31.2 GiB
 
 #### Relojes y enlace
 
 - Núcleo: 52 MHz
 - Núcleo (máximo): 2.79 GHz
-- Memoria: 912 MHz · 7.3 Gbps efectivos
-- Memoria (máximo): 2516 MHz · 20.1 Gbps efectivos
+- Memoria: 912 MHz · 7.3 Gb/s efectivos
+- Memoria (máximo): 2516 MHz · 20.1 Gb/s efectivos
 - SoC: 505 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 16
@@ -375,6 +375,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 35.0 °C
 - Estado: no está limitada
 - Límite de potencia: 175 W
 - Punto caliente: 37.0 °C
@@ -389,7 +390,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✓ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
@@ -399,14 +400,14 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.305 | radv (Mesa 25.0.7) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 25.0.7) | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | HDMI-A-1 | Vestel 70UHD_LCD_TV | 1920 × 1080 | 60 Hz | ≈ 70" | HDR gamma · HDR10 (PQ) · HLG · BT.2020 RGB | semana 7 de 2023 |
 
@@ -426,11 +427,11 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 3 unidades)
 - Escribiendo: 0 B/s (suma de 3 unidades)
 - Espacio libre: 109 GB (en 4 particiones)
-- Más caliente: 35 °C (nvme0n1)
+- Más caliente: 34.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | KINGSTON SNV3S500G | NVMe | 500 GB | 443 GB | 34.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | KINGSTON SNV3S500G | NVMe | 500 GB | 426 GB | 32.9 °C | 0 B/s | 0 B/s |
@@ -438,7 +439,7 @@ Unidad Todas las unidades
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot/efi | 315 MB | 7.4 MB (2 %) | 307 MB |
 | nvme0n1p2 | ext4 | / | 500 GB | 443 GB (89 %) | 23.0 GB |
@@ -533,7 +534,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | eno1 | 78 B/s | 0 B/s | 718 MB | 26.6 MB | 782 404 | 0 |
 | wlp11s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -565,9 +566,9 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
-| lo | 0 B/s | 0 B/s | 46.2 kB | 46.2 kB | 1 010 | 0 |
+| lo | 0 B/s | 0 B/s | 46.2 kB | 46.2 kB | 1010 | 0 |
 
 ### lo
 
@@ -588,18 +589,18 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- Dispositivo USB 4c4a:4155 · audio · Velocidad completa · 12 Mb/s
-- Dispositivo USB 0b05:19af · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- Keyboard · China Resource Semico · teclado · Baja velocidad · 1.5 Mb/s
-- ASM1051E SATA 6Gb/s bridge, ASM1053E SATA 6Gb/s bridge, ASM1153 SATA 3Gb/s bridge, ASM1153E SATA 6Gb/s bridge · ASMedia Technology · almacenamiento · SuperSpeed · 5 Gb/s
-- Dispositivo USB 32c2:0012 · teclado y ratón · Velocidad completa · 12 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- Dispositivo USB 4c4a:4155 · audio · 12 Mb/s
+- Dispositivo USB 0b05:19af · mando o dispositivo de entrada · 12 Mb/s
+- Keyboard · China Resource Semico · teclado · 1.5 Mb/s
+- ASM1051E SATA 6Gb/s bridge, ASM1053E SATA 6Gb/s bridge, ASM1153 SATA 3Gb/s bridge, ASM1153E SATA 6Gb/s bridge · ASMedia Technology · almacenamiento · 5 Gb/s
+- Dispositivo USB 32c2:0012 · teclado y ratón · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | Audio USB | por USB |
 | HDMI · RX 9060 XT | en la gráfica |
@@ -646,7 +647,7 @@ Esta distribución no declara variante.
 - Tiempo encendido: 4 h 13 min
 - Carga media: 0.31 · 0.35 · 0.31 (de 12 hilos)
 - Procesos: 379
-- Hilos: 1 975
+- Hilos: 1975
 - Archivos abiertos: 25 472
 
 ### Vulnerabilidades del procesador
@@ -707,7 +708,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect
 
-SENSORES · 61 en 6 dispositivos
+Sensores: 61 en 6 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 5 9600X
   - Temperaturas
@@ -727,18 +728,18 @@ SENSORES · 61 en 6 dispositivos
     - CPU 10 · 0.0 %
     - CPU 11 · 0.0 %
   - Relojes
-    - CPU 0 · 4239.3 MHz
-    - CPU 1 · 2487.2 MHz
-    - CPU 2 · 4235.8 MHz
-    - CPU 3 · 2122.7 MHz
-    - CPU 4 · 4163.7 MHz
-    - CPU 5 · 3846.6 MHz
-    - CPU 6 · 4098.7 MHz
-    - CPU 7 · 4230.0 MHz
-    - CPU 8 · 624.0 MHz
-    - CPU 9 · 4237.0 MHz
-    - CPU 10 · 2686.6 MHz
-    - CPU 11 · 4233.7 MHz
+    - CPU 0 · 4239 MHz
+    - CPU 1 · 2487 MHz
+    - CPU 2 · 4236 MHz
+    - CPU 3 · 2123 MHz
+    - CPU 4 · 4164 MHz
+    - CPU 5 · 3847 MHz
+    - CPU 6 · 4099 MHz
+    - CPU 7 · 4230 MHz
+    - CPU 8 · 624 MHz
+    - CPU 9 · 4237 MHz
+    - CPU 10 · 2687 MHz
+    - CPU 11 · 4234 MHz
 - Memoria
   - Temperaturas
     - Módulo 1 (0x51) · 34.8 °C
@@ -768,13 +769,13 @@ SENSORES · 61 en 6 dispositivos
     - SoC · 0.704 V
     - Memoria · 1.254 V
   - Relojes
-    - Núcleo · 52.0 MHz
-    - Memoria · 912.0 MHz
-    - Memoria (media) · 908.0 MHz
-    - SoC · 505.0 MHz
+    - Núcleo · 52 MHz
+    - Memoria · 912 MHz
+    - Memoria (media) · 908 MHz
+    - SoC · 505 MHz
   - Ocupación
     - Memoria de vídeo · 1976.0 MiB
-    - Memoria del sistema (GTT) · 200.0 MiB
+    - RAM del sistema (GTT) · 200.0 MiB
 - KINGSTON SNV3S500G (nvme0n1)
   - Temperaturas
     - Del disco · 34.9 °C

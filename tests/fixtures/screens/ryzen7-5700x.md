@@ -65,7 +65,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - Frecuencia: 3.35 GHz (562 MHz – 4.67 GHz)
 - Uso: 3 % (carga 0.98)
-- Temperatura: 49 °C
+- Temperatura: 49.1 °C
 - Consumo: 33 W
 
 ### Núcleos lógicos
@@ -149,7 +149,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -203,7 +203,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Radeon RX 7800 XT | PCIe 4.0 × 16 | PCIe 4.0 × 16 | amdgpu |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
@@ -273,7 +273,7 @@ Los chips SPD de los módulos 1 y 2 no declaran la referencia.
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 2133 MT/s | 15 | 14.061 ns | 15 | 15 | 36 | 51 | 1.20 V |
 | Módulo 1 · XMP 1 | 3200 MT/s | 16 | 10 ns | 20 | 20 | 40 | 55 | 1.35 V |
@@ -294,7 +294,7 @@ XFX · Navi 32 · PCIe 4.0 × 16
 amdgpu · Mesa 26.2.7 · 16.0 GiB · 60 CU · principal
 - Uso: 8 % (vídeo 49.0 %)
 - Frecuencia: 174 MHz (memoria 912 MHz)
-- Temperatura: 39 °C (punto caliente 47.0 °C)
+- Temperatura: 39.0 °C (punto caliente 47.0 °C)
 - Consumo: 25 W (de 212 W)
 
 #### Ahora mismo
@@ -317,7 +317,7 @@ amdgpu · Mesa 26.2.7 · 16.0 GiB · 60 CU · principal
 - Motores de sombreado: 3
 - Caché L2: 4 MiB
 - Infinity Cache: 64 MiB
-- Unidades de sombreado: 3 840 (calculado)
+- Unidades de sombreado: 3840 (calculado)
 - Unidades de texturas: 240 (calculado)
 
 Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
@@ -338,18 +338,18 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Tipo: GDDR6
 - Bus: 256 bits
 - Ancho de banda: 624 GB/s
-- Tasa de datos: 19.5 Gbps
+- Tasa de datos: 19.5 Gb/s
 - Visible por la CPU: 16.0 GiB
 - Resizable BAR: activo
 - Chips: Samsung
-- Memoria del sistema (GTT): 160.6 MiB de 15.6 GiB
+- RAM del sistema (GTT): 160.6 MiB de 15.6 GiB
 
 #### Relojes y enlace
 
 - Núcleo: 174 MHz
 - Núcleo (máximo): 2.12 GHz
-- Memoria: 912 MHz · 7.3 Gbps efectivos
-- Memoria (máximo): 2436 MHz · 19.5 Gbps efectivos
+- Memoria: 912 MHz · 7.3 Gb/s efectivos
+- Memoria (máximo): 2436 MHz · 19.5 Gb/s efectivos
 - SoC: 600 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 4.0 × 16
@@ -374,6 +374,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 39.0 °C
 - Estado: no está limitada
 - Límite de potencia: 212 W
 - Punto caliente: 47.0 °C
@@ -390,7 +391,7 @@ En esta tarjeta, amdgpu no publica el voltaje de la memoria.
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✓ | 10 bits | Profile 0 |
 | VP9 | ✓ | ✗ | 10 bits | Profile 0, Profile 2 |
@@ -400,7 +401,7 @@ La Mesa de Fedora viene sin los códecs con patentes (H.264, HEVC y VC-1): la ta
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.354 | radv (Mesa 26.2.7) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.2.7) | GLSL 4.60 |
@@ -408,7 +409,7 @@ La Mesa de Fedora viene sin los códecs con patentes (H.264, HEVC y VC-1): la ta
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | DP-1 | Acer X193HQL | 1366 × 768 | 59.79 Hz | 18.5" | — | semana 52 de 2009 |
 | HDMI-A-1 | Samsung S24C31x | 1920 × 1080 | 75 Hz | 23.5" | — | semana 6 de 2023 |
@@ -439,14 +440,14 @@ Unidad Todas las unidades
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sdb | KINGSTON SA400S37480G | SSD | 480 GB | 263 GB | — | 0 B/s | 483.3 kB/s |
 | sda | CT480BX500SSD1 | SSD | 480 GB | 410 GB | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sdb1 | vfat | /boot/efi | 629 MB | 21.1 MB (3 %) | 607 MB |
 | sdb2 | ext4 | /boot | 2.1 GB | 700 MB (33 %) | 1.2 GB |
@@ -515,7 +516,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp1s0f0u8 | 42.9 kB/s | 13.8 kB/s | 30.1 GB | 1.6 GB | 33 447 266 | 0 |
 | enp3s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -546,7 +547,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 2.2 MB | 2.2 MB | 21 306 | 0 |
 
@@ -569,17 +570,17 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- USB Keyboard · SONiX · teclado · Baja velocidad · 1.5 Mb/s
-- Gaming Mouse G402 · Logitech · ratón · Velocidad completa · 12 Mb/s
-- Redmi Note 9S · Xiaomi · comunicaciones · Alta velocidad · 480 Mb/s
-- USB Audio Device · C-Media Electronics · audio · Velocidad completa · 12 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- USB Keyboard · SONiX · teclado · 1.5 Mb/s
+- Gaming Mouse G402 · Logitech · ratón · 12 Mb/s
+- Redmi Note 9S · Xiaomi · comunicaciones · 480 Mb/s
+- USB Audio Device · C-Media Electronics · audio · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · AMD Radeon RX 7800 XT | en la gráfica |
 | Placa base · sin códec | en la placa |
@@ -606,7 +607,7 @@ Linux 7.3.6-300.fc45.x86_64 · GNOME · wayland
 - Variante: Workstation Edition
 - Identificador: fedora
 - Nombre del equipo: silux-pc
-- Paquetes: 2 602 (RPM) · 8 (Flatpak)
+- Paquetes: 2602 (RPM) · 8 (Flatpak)
 - Idioma y región: es_ES.UTF-8
 
 ### Kernel y entorno
@@ -628,14 +629,14 @@ Linux 7.3.6-300.fc45.x86_64 · GNOME · wayland
 - Tiempo encendido: 4 h 11 min
 - Carga media: 0.98 · 1.67 · 2.45 (de 16 hilos)
 - Procesos: 495
-- Hilos: 1 961
+- Hilos: 1961
 - Archivos abiertos: 16 004
 - Servicios con fallos: ninguno
 - Errores del kernel: 2 desde el arranque
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | virt/tdx: TDX not supported by the host platform | 1 |
 | snd_hda_intel 0000:08:00.4: no codecs found! | 1 |
@@ -706,7 +707,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
-SENSORES · 64 en 4 dispositivos
+Sensores: 64 en 4 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 5700X
   - Temperaturas
@@ -733,22 +734,22 @@ SENSORES · 64 en 4 dispositivos
     - CPU 14 · 0.0 %
     - CPU 15 · 14.6 %
   - Relojes · 16
-    - CPU 0 · 3711.7 MHz
-    - CPU 1 · 1742.7 MHz
-    - CPU 2 · 4478.3 MHz
-    - CPU 3 · 1742.7 MHz
-    - CPU 4 · 3693.0 MHz
-    - CPU 5 · 3667.3 MHz
-    - CPU 6 · 3271.0 MHz
-    - CPU 7 · 4593.8 MHz
-    - CPU 8 · 3676.7 MHz
-    - CPU 9 · 3709.2 MHz
-    - CPU 10 · 3712.9 MHz
-    - CPU 11 · 3710.6 MHz
-    - CPU 12 · 3712.0 MHz
-    - CPU 13 · 1742.7 MHz
-    - CPU 14 · 1742.7 MHz
-    - CPU 15 · 4640.1 MHz
+    - CPU 0 · 3712 MHz
+    - CPU 1 · 1743 MHz
+    - CPU 2 · 4478 MHz
+    - CPU 3 · 1743 MHz
+    - CPU 4 · 3693 MHz
+    - CPU 5 · 3667 MHz
+    - CPU 6 · 3271 MHz
+    - CPU 7 · 4594 MHz
+    - CPU 8 · 3677 MHz
+    - CPU 9 · 3709 MHz
+    - CPU 10 · 3713 MHz
+    - CPU 11 · 3711 MHz
+    - CPU 12 · 3712 MHz
+    - CPU 13 · 1743 MHz
+    - CPU 14 · 1743 MHz
+    - CPU 15 · 4640 MHz
 - Memoria
   - Uso
     - RAM usada · 20.1 %
@@ -776,13 +777,13 @@ SENSORES · 64 en 4 dispositivos
     - SoC · 0.702 V
     - PHY de memoria · 0.704 V
   - Relojes
-    - Núcleo · 174.0 MHz
-    - Memoria · 912.0 MHz
-    - Memoria (media) · 909.0 MHz
-    - SoC · 600.0 MHz
+    - Núcleo · 174 MHz
+    - Memoria · 912 MHz
+    - Memoria (media) · 909 MHz
+    - SoC · 600 MHz
   - Ocupación
     - Memoria de vídeo · 1959.0 MiB
-    - Memoria del sistema (GTT) · 161.0 MiB
+    - RAM del sistema (GTT) · 161.0 MiB
 - Red (enp1s0f0u8)
   - Tráfico
     - Bajada · 42.9 kB/s

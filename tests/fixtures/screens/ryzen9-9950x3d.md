@@ -67,7 +67,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - Frecuencia: 4.88 GHz (624 MHz – 5.76 GHz)
 - Uso: 3 % (carga 1.69)
-- Temperatura: 64 °C
+- Temperatura: 63.8 °C
 - Consumo: 85 W
 
 ### Núcleos lógicos
@@ -169,7 +169,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 48 KiB | 16 | 768 KiB | 12 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 16 | 512 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -227,7 +227,7 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Radeon RX 9070 XT | PCIe 5.0 × 16 | PCIe 5.0 × 16 | amdgpu |
 | Gráfica | Radeon 610M | en el procesador |  | amdgpu |
@@ -311,7 +311,7 @@ Disponible 14.8 GiB · intercambio 4.0 GiB de 30.4 GiB
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
 | Módulo 2 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
@@ -330,7 +330,7 @@ XFX · Navi 48 · PCIe 5.0 × 16
 amdgpu · Mesa 26.3.2 · 15.9 GiB · 64 CU · principal
 - Uso: 8 % (vídeo 0.0 %)
 - Frecuencia: 1578 MHz (memoria 2516 MHz)
-- Temperatura: 51 °C (punto caliente 53.0 °C)
+- Temperatura: 51.0 °C (punto caliente 53.0 °C)
 - Consumo: 47 W (de 304 W)
 
 #### Ahora mismo
@@ -353,7 +353,7 @@ amdgpu · Mesa 26.3.2 · 15.9 GiB · 64 CU · principal
 - Motores de sombreado: 4
 - Caché L2: 8 MiB
 - Infinity Cache: 64 MiB
-- Unidades de sombreado: 4 096 (calculado)
+- Unidades de sombreado: 4096 (calculado)
 - Unidades de texturas: 256 (calculado)
 
 Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
@@ -374,18 +374,18 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Tipo: GDDR6
 - Bus: 256 bits
 - Ancho de banda: 644 GB/s
-- Tasa de datos: 20.1 Gbps
+- Tasa de datos: 20.1 Gb/s
 - Visible por la CPU: 15.9 GiB
 - Resizable BAR: activo
 - Chips: SK Hynix
-- Memoria del sistema (GTT): 265.0 MiB de 15.2 GiB
+- RAM del sistema (GTT): 265.0 MiB de 15.2 GiB
 
 #### Relojes y enlace
 
 - Núcleo: 1.58 GHz
 - Núcleo (máximo): 2.40 GHz
-- Memoria: 2516 MHz · 20.1 Gbps efectivos
-- Memoria (máximo): 2516 MHz · 20.1 Gbps efectivos
+- Memoria: 2516 MHz · 20.1 Gb/s efectivos
+- Memoria (máximo): 2516 MHz · 20.1 Gb/s efectivos
 - SoC: 1.28 GHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 5.0 × 16
@@ -408,6 +408,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 51.0 °C
 - Estado: no está limitada
 - Límite de potencia: 304 W
 - Punto caliente: 53.0 °C
@@ -422,7 +423,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✓ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
@@ -432,7 +433,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.363 | radv (Mesa 26.3.2) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.3.2) | GLSL 4.60 |
@@ -441,7 +442,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | DP-1 | Lenovo R24s | 1920 × 1080 | 143.85 Hz | 23.8" | — | semana 3 de 2026 |
 | DP-2 | Samsung U28E590 | 3840 × 2160 | 60 Hz | 27.5" | — | semana 15 de 2017 |
@@ -456,7 +457,7 @@ Granite Ridge · en el procesador
 amdgpu · Mesa 26.3.2 · 512 MiB · 2 CU · integrada
 - Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 600 MHz (memoria 3000 MHz)
-- Temperatura: 47 °C
+- Temperatura: 47.0 °C
 
 #### Ahora mismo
 
@@ -494,9 +495,9 @@ amdgpu · Mesa 26.3.2 · 512 MiB · 2 CU · integrada
 - Tipo: DDR5
 - Bus: 128 bits
 - Ancho de banda: 96 GB/s
-- Tasa de datos: 6.0 Gbps
+- Tasa de datos: 6.0 Gb/s
 - Visible por la CPU: 512 MiB
-- Memoria del sistema (GTT): 25.3 MiB de 15.2 GiB
+- RAM del sistema (GTT): 25.3 MiB de 15.2 GiB
 
 Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
 
@@ -504,8 +505,8 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 
 - Núcleo: 600 MHz
 - Núcleo (máximo): 2.20 GHz
-- Memoria: 3000 MHz · 6.0 Gbps efectivos
-- Memoria (máximo): 3000 MHz · 6.0 Gbps efectivos
+- Memoria: 3000 MHz · 6.0 Gb/s efectivos
+- Memoria (máximo): 3000 MHz · 6.0 Gb/s efectivos
 - Perfil de rendimiento: auto
 
 Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
@@ -524,6 +525,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 47.0 °C
 - Estado: limitada; el driver no dice por qué
 - Voltaje: 1.365 V
 
@@ -531,7 +533,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✗ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
@@ -541,13 +543,13 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.363 | radv (Mesa 26.3.2) | — |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | DP-4 | 12.3FHD | 1920 × 720 | 60 Hz | — | HDR10 (PQ) · BT.2020 RGB | semana 52 de 2023 |
 
@@ -573,18 +575,18 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 2 unidades)
 - Escribiendo: 0 B/s (suma de 2 unidades)
 - Espacio libre: 5.6 TB (en 3 particiones)
-- Más caliente: 39 °C (nvme0n1)
+- Más caliente: 38.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | CT2000E100SSD8 | NVMe | 2.0 TB | 1.6 TB | 38.9 °C | 0 B/s | 0 B/s |
 | sda | ST8000VN004-3CP101 | HDD | 8.0 TB | 2.9 TB | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot/efi | 315 MB | 72.0 MB (23 %) | 242 MB |
 | nvme0n1p2 | btrfs | / | 2.0 TB | 1.6 TB (78 %) | 429 GB |
@@ -653,7 +655,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp16s0 | 555 B/s | 499 B/s | 8.7 GB | 180 MB | 7 440 733 | 100 |
 | wlan0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -684,7 +686,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 35.1 MB | 35.1 MB | 332 294 | 0 |
 | virbr0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 56 |
@@ -719,32 +721,32 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- TouchScreen · wch.cn · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- YubiKey FIDO · Yubico · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- USB2.0 Hub · VIA Labs · concentrador · Alta velocidad · 480 Mb/s
-  - FiiO USB DAC-E10 · GuangZhou FiiO Electronics · audio · Velocidad completa · 12 Mb/s
-- MYSTIC LIGHT · MSI · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- iCUE LINK System Hub · Corsair · mando o dispositivo de entrada · Alta velocidad · 480 Mb/s
-- USB3.1 Hub · VIA Labs · concentrador · SuperSpeed · 5 Gb/s
-- USB2.1 Hub · GenesysLogic · concentrador · Alta velocidad · 480 Mb/s
-  - USB2.0 HUB · concentrador · Alta velocidad · 480 Mb/s
-    - HyperX QuadCast S · Kingston · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-    - HyperX QuadCast S · Kingston · audio · Velocidad completa · 12 Mb/s
-  - UGREEN Camera 4K · Image+ · vídeo · Alta velocidad · 480 Mb/s
-  - Webcam C310 · Logitech · vídeo · Alta velocidad · 480 Mb/s
-- 8BitDo Retro 18 Numpad · teclado y ratón · Velocidad completa · 12 Mb/s
-- Dispositivo USB 0489:e10a · inalámbrico · Velocidad completa · 12 Mb/s
-- 8BitDo Retro 87 Keyboard X · 8BitDo · teclado y ratón · Velocidad completa · 12 Mb/s
-- 8BitDo Retro R8 Mouse Adapter · ratón · Alta velocidad · 480 Mb/s
-- Stream Deck · Elgato · mando o dispositivo de entrada · Alta velocidad · 480 Mb/s
-- USB3.1 Hub · GenesysLogic · concentrador · SuperSpeed · 5 Gb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- TouchScreen · wch.cn · mando o dispositivo de entrada · 12 Mb/s
+- YubiKey FIDO · Yubico · mando o dispositivo de entrada · 12 Mb/s
+- USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s
+  - FiiO USB DAC-E10 · GuangZhou FiiO Electronics · audio · 12 Mb/s
+- MYSTIC LIGHT · MSI · mando o dispositivo de entrada · 12 Mb/s
+- iCUE LINK System Hub · Corsair · mando o dispositivo de entrada · 480 Mb/s
+- USB3.1 Hub · VIA Labs · concentrador · 5 Gb/s
+- USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
+  - USB2.0 HUB · concentrador · 480 Mb/s
+    - HyperX QuadCast S · Kingston · mando o dispositivo de entrada · 12 Mb/s
+    - HyperX QuadCast S · Kingston · audio · 12 Mb/s
+  - UGREEN Camera 4K · Image+ · vídeo · 480 Mb/s
+  - Webcam C310 · Logitech · vídeo · 480 Mb/s
+- 8BitDo Retro 18 Numpad · teclado y ratón · 12 Mb/s
+- Dispositivo USB 0489:e10a · inalámbrico · 12 Mb/s
+- 8BitDo Retro 87 Keyboard X · 8BitDo · teclado y ratón · 12 Mb/s
+- 8BitDo Retro R8 Mouse Adapter · ratón · 480 Mb/s
+- Stream Deck · Elgato · mando o dispositivo de entrada · 480 Mb/s
+- USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · AMD Radeon RX 9070 XT | en la gráfica |
 | HDMI · Radeon 610M | en el procesador |
@@ -756,7 +758,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | UGREEN Camera 4K | conectada |
 | Webcam C310 | conectada |
@@ -778,7 +780,7 @@ Linux 7.3.8-1-cachyos · KDE · wayland
 - Distribución: CachyOS
 - Identificador: cachyos
 - Nombre del equipo: silux-pc
-- Paquetes: 1 826 (pacman) · 35 (Flatpak)
+- Paquetes: 1826 (pacman) · 35 (Flatpak)
 - Idioma y región: en_US.UTF-8
 
 Esta distribución no declara versión ni variante.
@@ -802,7 +804,7 @@ Esta distribución no declara versión ni variante.
 - Tiempo encendido: 9 h 47 min
 - Carga media: 1.69 · 1.52 · 1.40 (de 32 hilos)
 - Procesos: 659
-- Hilos: 3 535
+- Hilos: 3535
 - Archivos abiertos: 23 806
 - Servicios con fallos: ninguno
 - Errores del kernel: ninguno desde el arranque
@@ -867,7 +869,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
-SENSORES · 145 en 7 dispositivos
+Sensores: 145 en 7 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 9 9950X3D
   - Temperaturas
@@ -911,22 +913,22 @@ SENSORES · 145 en 7 dispositivos
     - CPU 30 · 0.0 %
     - CPU 31 · 1.0 %
   - Relojes · 32
-    - CPU 0 · 5499.4 MHz
-    - CPU 1 · 5498.0 MHz
-    - CPU 2 · 2774.6 MHz
+    - CPU 0 · 5499 MHz
+    - CPU 1 · 5498 MHz
+    - CPU 2 · 2775 MHz
     - CPU 3 · en reposo
     - CPU 4 · en reposo
-    - CPU 5 · 4480.5 MHz
+    - CPU 5 · 4480 MHz
     - CPU 6 · en reposo
     - CPU 7 · en reposo
-    - CPU 8 · 5495.7 MHz
-    - CPU 9 · 5513.9 MHz
+    - CPU 8 · 5496 MHz
+    - CPU 9 · 5514 MHz
     - CPU 10 · en reposo
-    - CPU 11 · 5519.1 MHz
-    - CPU 12 · 5518.7 MHz
-    - CPU 13 · 5528.3 MHz
+    - CPU 11 · 5519 MHz
+    - CPU 12 · 5519 MHz
+    - CPU 13 · 5528 MHz
     - CPU 14 · en reposo
-    - CPU 15 · 3750.9 MHz
+    - CPU 15 · 3751 MHz
     - CPU 16 · en reposo
     - CPU 17 · en reposo
     - CPU 18 · en reposo
@@ -935,14 +937,14 @@ SENSORES · 145 en 7 dispositivos
     - CPU 21 · en reposo
     - CPU 22 · en reposo
     - CPU 23 · en reposo
-    - CPU 24 · 5510.8 MHz
-    - CPU 25 · 4511.2 MHz
-    - CPU 26 · 5511.1 MHz
-    - CPU 27 · 5509.9 MHz
-    - CPU 28 · 5505.9 MHz
-    - CPU 29 · 5490.2 MHz
-    - CPU 30 · 3548.7 MHz
-    - CPU 31 · 2752.8 MHz
+    - CPU 24 · 5511 MHz
+    - CPU 25 · 4511 MHz
+    - CPU 26 · 5511 MHz
+    - CPU 27 · 5510 MHz
+    - CPU 28 · 5506 MHz
+    - CPU 29 · 5490 MHz
+    - CPU 30 · 3549 MHz
+    - CPU 31 · 2753 MHz
 - MSI X870E GAMING PLUS WIFI (MS-7E70)
   - Temperaturas
     - AMD TSI Addr 98h · 64.0 °C
@@ -1010,13 +1012,13 @@ SENSORES · 145 en 7 dispositivos
     - SoC · 0.834 V
     - Memoria · 1.350 V
   - Relojes
-    - Núcleo · 1578.0 MHz
-    - Memoria · 2516.0 MHz
-    - Memoria (media) · 2505.0 MHz
-    - SoC · 1280.0 MHz
+    - Núcleo · 1578 MHz
+    - Memoria · 2516 MHz
+    - Memoria (media) · 2505 MHz
+    - SoC · 1280 MHz
   - Ocupación
     - Memoria de vídeo · 2870.0 MiB
-    - Memoria del sistema (GTT) · 265.0 MiB
+    - RAM del sistema (GTT) · 265.0 MiB
 - Radeon 610M
   - Temperaturas
     - Borde · 47.0 °C
@@ -1030,11 +1032,11 @@ SENSORES · 145 en 7 dispositivos
     - Núcleo · 1.365 V
     - Northbridge · 1.204 V
   - Relojes
-    - Núcleo · 600.0 MHz
-    - Memoria (media) · 3000.0 MHz
+    - Núcleo · 600 MHz
+    - Memoria (media) · 3000 MHz
   - Ocupación
     - Memoria de vídeo · 41.0 MiB
-    - Memoria del sistema (GTT) · 25.0 MiB
+    - RAM del sistema (GTT) · 25.0 MiB
 - CT2000E100SSD8
   - Temperaturas
     - Del disco · 38.9 °C

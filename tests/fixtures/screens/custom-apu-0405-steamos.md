@@ -64,7 +64,7 @@ El consumo del procesador se lee con permisos de administrador.
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 1.95 GHz (412 MHz – 3.50 GHz)
 - Uso: 17 % (carga 3.36)
-- Temperatura: 61 °C
+- Temperatura: 61.2 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -137,7 +137,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 4 | 128 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 4 | 128 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -200,7 +200,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Custom GPU 0405 | en el procesador |  | amdgpu |
 | NVMe | WD PC SN740 SDDPTQD-1T00 | PCIe 3.0 × 4 | PCIe 3.0 × 4 | nvme |
@@ -260,7 +260,7 @@ amdgpu · Mesa 26.1.2 · 1 GiB · 8 CU · integrada · principal
 
 - Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 200 MHz (memoria 400 MHz)
-- Temperatura: 58 °C
+- Temperatura: 58.0 °C
 
 #### Ahora mismo
 
@@ -298,7 +298,7 @@ amdgpu · Mesa 26.1.2 · 1 GiB · 8 CU · integrada · principal
 - Tipo: LPDDR5
 - Bus: 128 bits
 - Visible por la CPU: 1 GiB
-- Memoria del sistema (GTT): 179.4 MiB de 8 GiB
+- RAM del sistema (GTT): 179.4 MiB de 8 GiB
 
 Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
 
@@ -327,6 +327,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 58.0 °C
 - Límite de potencia: de fábrica 15 W
 - Voltaje: 0.015 V
 
@@ -334,7 +335,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✗ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
@@ -346,14 +347,14 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.350 | radv (Mesa 26.1.2) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 26.1.2) | GLSL 4.60 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | eDP-1 | Valve ANX7530 U | 800 × 1280 | 60 Hz | ≈ 7" | — | semana 30 de 2018 |
 
@@ -372,17 +373,17 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
 - Escribiendo: 0 B/s (suma de 1 unidad)
 - Espacio libre: 449 GB (en 5 particiones)
-- Más caliente: 62 °C (nvme0n1)
+- Más caliente: 61.9 °C (nvme0n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | WD PC SN740 SDDPTQD-1T00 | NVMe | 1.0 TB | 564 GB | 61.9 °C | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /media/unidad1 | 67.1 MB | 2.9 MB (4 %) | 64.1 MB |
 | nvme0n1p3 | vfat | /efi | 33.6 MB | 846 kB (2 %) | 32.6 MB |
@@ -429,7 +430,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | wlan0 | 28.7 MB/s | 147.8 kB/s | 4.3 GB | 59.7 MB | 3 334 203 | 478 |
 
@@ -449,9 +450,9 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
-| lo | 70.7 kB/s | 70.7 kB/s | 1.6 MB | 1.6 MB | 9 406 | 0 |
+| lo | 70.7 kB/s | 70.7 kB/s | 1.6 MB | 1.6 MB | 9406 | 0 |
 
 ### lo
 
@@ -472,15 +473,15 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- Steam Deck Controller · Valve Software · teclado y ratón · Velocidad completa · 12 Mb/s
-- Bluetooth Radio · Realtek · inalámbrico · Velocidad completa · 12 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- Steam Deck Controller · Valve Software · teclado y ratón · 12 Mb/s
+- Bluetooth Radio · Realtek · inalámbrico · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · AMD Custom GPU 0405 | en el procesador |
 | acp5x | en la placa |
@@ -552,14 +553,14 @@ Esta distribución no declara variante.
 - Tiempo encendido: 6 min
 - Carga media: 3.36 · 2.42 · 1.06 (de 8 hilos)
 - Procesos: 456
-- Hilos: 1 101
+- Hilos: 1101
 - Archivos abiertos: 13 417
 - Servicios con fallos: systemd-repart.service
 - Errores del kernel: 5 desde el arranque
 
 ### Errores del kernel desde el arranque
 
-| MENSAJE | VECES |
+| Mensaje | Veces |
 |---|---|
 | virt/tdx: TDX not supported by the host platform | 1 |
 | opt3001 i2c-PRP0001:00: failed to read register 7e | 1 |
@@ -621,7 +622,7 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 44 en 8 dispositivos
+Sensores: 44 en 8 dispositivos
 *Sensor · Actual*
 - AMD Custom APU 0405
   - Temperaturas
@@ -637,23 +638,23 @@ SENSORES · 44 en 8 dispositivos
     - CPU 6 · 13.1 %
     - CPU 7 · 11.8 %
   - Relojes
-    - CPU 0 · 2424.0 MHz
-    - CPU 1 · 2424.9 MHz
-    - CPU 2 · 1901.9 MHz
+    - CPU 0 · 2424 MHz
+    - CPU 1 · 2425 MHz
+    - CPU 2 · 1902 MHz
     - CPU 3 · en reposo
-    - CPU 4 · 1672.8 MHz
-    - CPU 5 · 1968.4 MHz
-    - CPU 6 · 1665.5 MHz
-    - CPU 7 · 1619.7 MHz
+    - CPU 4 · 1673 MHz
+    - CPU 5 · 1968 MHz
+    - CPU 6 · 1666 MHz
+    - CPU 7 · 1620 MHz
 - EC de la Steam Deck
   - Temperaturas
-    - Temperatura de la batería · 37.0 °C
+    - Batería · 37.0 °C
   - Ventiladores
     - Ventilador · 3011 RPM
   - Voltajes
-    - Voltaje negociado (USB-C PD) · 15.000 V
+    - Voltaje acordado · 15.000 V
   - Corrientes
-    - Corriente negociada (USB-C PD) · 3.00 A
+    - Corriente acordada · 3.00 A
 - Valve Aerith
   - Temperaturas
     - Temperatura 1 · 61.0 °C
@@ -674,10 +675,10 @@ SENSORES · 44 en 8 dispositivos
     - Núcleo · 0.015 V
     - Northbridge · 0.655 V
   - Relojes
-    - Núcleo · 200.0 MHz
+    - Núcleo · 200 MHz
   - Ocupación
     - Memoria de vídeo · 386.0 MiB
-    - Memoria del sistema (GTT) · 179.0 MiB
+    - RAM del sistema (GTT) · 179.0 MiB
 - WD PC SN740 SDDPTQD-1T00
   - Temperaturas
     - Del disco · 61.9 °C

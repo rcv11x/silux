@@ -67,7 +67,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - Frecuencia: 1.94 GHz
 - Uso: 1 % (carga 0.14)
-- Temperatura: 40 °C
+- Temperatura: 40.2 °C
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -149,7 +149,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -203,7 +203,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | GeForce RTX 3070 LHR | PCIe 4.0 × 16 | PCIe 4.0 × 16 | nouveau |
 | Ethernet | Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
@@ -305,7 +305,7 @@ Los chips SPD de los módulos 1, 2, 3 y 4 no declaran la fecha de fabricación.
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 2133 MT/s | 15 | 13.5 ns | 15 | 15 | 36 | 50 | 1.20 V |
 | Módulo 1 · XMP 1 | 3200 MT/s | 16 | 9.99 ns | 18 | 18 | 36 | 54 | 1.35 V |
@@ -370,14 +370,14 @@ nouveau no da más relojes.
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.305 | nvk (Mesa 25.0.7) | — |
 | OpenGL | 4.3 | 25.0.7-0ubuntu0.24.04.2 | GLSL 4.30 |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | DP-3 | ASUS VG32VQ1B | 2560 × 1440 | 164.55 Hz | 31.5" | HDR gamma · HDR10 (PQ) · BT.2020 RGB | semana 43 de 2022 |
 
@@ -400,14 +400,14 @@ Unidad Todas las unidades
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sdb | SanDisk SSD PLUS 240 GB | SSD | 240 GB | 95.7 GB | — | 0 B/s | 0 B/s |
 | sda | Cruzer U | Memoria flash | 8.0 GB | — | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sdb1 | ext4 | /media/unidad1 | 216 GB | 95.7 GB (44 %) | 105 GB |
 
@@ -465,7 +465,7 @@ Ninguna interfaz tiene salida a la red.
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp4s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
 | wlp3s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -492,9 +492,9 @@ Ninguna interfaz tiene salida a la red.
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
-| lo | 0 B/s | 0 B/s | 127 kB | 127 kB | 3 550 | 0 |
+| lo | 0 B/s | 0 B/s | 127 kB | 127 kB | 3550 | 0 |
 
 ### lo
 
@@ -515,19 +515,19 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- Dispositivo USB 4e53:5407 · teclado y ratón · Baja velocidad · 1.5 Mb/s
-- Dispositivo USB 0c45:7697 · teclado y ratón · Velocidad completa · 12 Mb/s
-- Wireless-AC 9260 Bluetooth Adapter · Intel · inalámbrico · Velocidad completa · 12 Mb/s
-- Dispositivo USB 0b05:18f3 · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- Dispositivo USB 0781:55a5 · almacenamiento · Alta velocidad · 480 Mb/s
-- Dispositivo USB 0bda:9201 · almacenamiento · SuperSpeed · 5 Gb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- Dispositivo USB 4e53:5407 · teclado y ratón · 1.5 Mb/s
+- Dispositivo USB 0c45:7697 · teclado y ratón · 12 Mb/s
+- Wireless-AC 9260 Bluetooth Adapter · Intel · inalámbrico · 12 Mb/s
+- Dispositivo USB 0b05:18f3 · mando o dispositivo de entrada · 12 Mb/s
+- Dispositivo USB 0781:55a5 · almacenamiento · 480 Mb/s
+- Dispositivo USB 0bda:9201 · almacenamiento · 5 Gb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · GeForce RTX 3070 LHR | en la gráfica |
 | Placa base · Realtek ALCS1200A | en la placa |
@@ -576,7 +576,7 @@ Esta distribución no declara variante.
 - Carga media: 0.14 · 0.73 · 0.43 (de 16 hilos)
 - Procesos: 328
 - Hilos: 617
-- Archivos abiertos: 2 016
+- Archivos abiertos: 2016
 
 ### Vulnerabilidades del procesador
 
@@ -637,7 +637,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > sensors-detect dice cuál cargar en esta placa: el que no es puede dar lecturas falsas.
 > sudo sensors-detect
 
-SENSORES · 37 en 3 dispositivos
+Sensores: 37 en 3 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 7 5800X
   - Temperaturas
@@ -662,22 +662,22 @@ SENSORES · 37 en 3 dispositivos
     - CPU 14 · 0.0 %
     - CPU 15 · 0.0 %
   - Relojes · 16
-    - CPU 0 · 1938.0 MHz
-    - CPU 1 · 1938.0 MHz
-    - CPU 2 · 1938.0 MHz
-    - CPU 3 · 1938.0 MHz
-    - CPU 4 · 1938.0 MHz
-    - CPU 5 · 1938.0 MHz
-    - CPU 6 · 1938.0 MHz
-    - CPU 7 · 1938.0 MHz
-    - CPU 8 · 1938.0 MHz
-    - CPU 9 · 1938.0 MHz
-    - CPU 10 · 1938.0 MHz
-    - CPU 11 · 1938.0 MHz
-    - CPU 12 · 1938.0 MHz
-    - CPU 13 · 1938.0 MHz
-    - CPU 14 · 1938.0 MHz
-    - CPU 15 · 1938.0 MHz
+    - CPU 0 · 1938 MHz
+    - CPU 1 · 1938 MHz
+    - CPU 2 · 1938 MHz
+    - CPU 3 · 1938 MHz
+    - CPU 4 · 1938 MHz
+    - CPU 5 · 1938 MHz
+    - CPU 6 · 1938 MHz
+    - CPU 7 · 1938 MHz
+    - CPU 8 · 1938 MHz
+    - CPU 9 · 1938 MHz
+    - CPU 10 · 1938 MHz
+    - CPU 11 · 1938 MHz
+    - CPU 12 · 1938 MHz
+    - CPU 13 · 1938 MHz
+    - CPU 14 · 1938 MHz
+    - CPU 15 · 1938 MHz
 - Memoria
   - Uso
     - RAM usada · 4.3 %

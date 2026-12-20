@@ -72,7 +72,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - Frecuencia: 1.82 GHz (400 MHz – 6.30 GHz)
 - Uso: 2 % (carga 1.50)
-- Temperatura: 51 °C (núcleos 48 °C)
+- Temperatura: 51.0 °C (núcleos 48.4 °C)
 - Consumo: (necesita permisos)
 
 ### Núcleos lógicos
@@ -256,7 +256,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos P | 48 KiB | 4 | 192 KiB | 12 | 64 B | 64 | — |
 | L1 datos E | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | — |
@@ -320,7 +320,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | Intel(R) Graphics (ARL) | en el procesador |  | i915 |
 | NVMe | FIKWOT FN955 4TB | PCIe 4.0 × 4 | PCIe 4.0 × 4 | nvme |
@@ -370,7 +370,7 @@ El fabricante, los chips, la referencia, la capacidad, los rangos, los perfiles 
 
 ### Perfiles y temporizaciones
 
-| PERFIL | VELOCIDAD | CL | LATENCIA | TRCD | TRP | TRAS | TRC | VOLTAJE |
+| Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 4800 MT/s | 40 | 16.666 ns | 40 | 40 | 77 | 117 | 1.10 V |
 
@@ -396,7 +396,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 - Uso: (necesita permisos)
 - Frecuencia: en reposo
-- Temperatura del paquete: 51 °C (la de la CPU)
+- Temperatura del paquete: 51.0 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
 #### Ahora mismo
@@ -427,7 +427,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 
 #### Memoria de vídeo
 
-- Memoria del sistema (GTT): hasta 46.8 GiB
+- RAM del sistema (GTT): hasta 46.8 GiB
 
 Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
 
@@ -453,7 +453,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 
 - En reposo: 92.1 %
 
-| MOTOR | FUNCIÓN | USO |
+| Motor | Función | Uso |
 |---|---|---|
 | bcs0 | copia | (necesita permisos) |
 | ccs0 | cómputo | (necesita permisos) |
@@ -464,7 +464,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | AV1 | ✓ | ✓ | 10 bits | Profile 0 |
 | HEVC | ✓ | ✓ | 12 bits | Main, Main 10, Main 12, Main 4:2:2 10, Main 4:2:2 12, Main 4:4:4, Main 4:4:4 10, Main 4:4:4 12, SCC Main, SCC Main 10, SCC Main 4:4:4, SCC Main 4:4:4 10 |
@@ -476,7 +476,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.363 | 26.3.2 | — |
 | OpenGL | 4.6 | 26.3.2-2 | GLSL 4.60 |
@@ -485,7 +485,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | eDP-1 | AU Optronics | 1920 × 1200 | 40 Hz | 14.0" | — | semana 24 de 2024 |
 
@@ -504,18 +504,18 @@ Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 2 unidades)
 - Escribiendo: 0 B/s (suma de 2 unidades)
 - Espacio libre: 3.7 TB (en 4 particiones)
-- Más caliente: 36 °C (nvme1n1)
+- Más caliente: 35.9 °C (nvme1n1)
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | FIKWOT FN955 4TB | NVMe | 4.0 TB | 1.2 TB | 30.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | Samsung SSD 990 PRO 2TB | NVMe | 2.0 TB | 1.1 TB | 35.9 °C | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | nvme0n1p1 | vfat | /boot/efi | 1.1 GB | 49.1 MB (5 %) | 1.0 GB |
 | nvme0n1p2 | ext4 | /boot | 1.1 GB | 431 MB (40 %) | 519 MB |
@@ -587,7 +587,7 @@ Intel Ethernet Connection (18) I219-LM · 100 Mb/s · dúplex completo
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | eno0 | 192 B/s | 0 B/s | 1.9 GB | 178 MB | 2 258 340 | 6 |
 | wlp47s0f0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
@@ -617,7 +617,7 @@ Intel Ethernet Connection (18) I219-LM · 100 Mb/s · dúplex completo
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 1.6 GB | 1.6 GB | 2 506 700 | 0 |
 
@@ -640,24 +640,24 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- Keychron Link-KM · Keychron · teclado y ratón · Velocidad completa · 12 Mb/s
-- Keychron Link · Keychron · teclado y ratón · Velocidad completa · 12 Mb/s
-- Pixel 6 · Google · audio · Alta velocidad · 480 Mb/s
-- Chicony USB2.0 Camera · CHICONY · vídeo · Alta velocidad · 480 Mb/s
-- BE200 Bluetooth · Intel · inalámbrico · Velocidad completa · 12 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- Keychron Link-KM · Keychron · teclado y ratón · 12 Mb/s
+- Keychron Link · Keychron · teclado y ratón · 12 Mb/s
+- Pixel 6 · Google · audio · 480 Mb/s
+- Chicony USB2.0 Camera · CHICONY · vídeo · 480 Mb/s
+- BE200 Bluetooth · Intel · inalámbrico · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | Placa base · Realtek ALC245 | en la placa |
 
 ### Cámaras
 
-| CÁMARA | TIPO |
+| Cámara | Tipo |
 |---|---|
 | Chicony USB2.0 Camera | conectada |
 
@@ -669,7 +669,7 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 
 ### Sin driver
 
-| DISPOSITIVO | QUÉ ES | ID |
+| Dispositivo | Qué es | ID |
 |---|---|---|
 | Pixel 6 | audio · USB | 18d1:4eea |
 
@@ -713,7 +713,7 @@ Linux 6.18.68-silux-pc · Hyprland · wayland
 - Distribución: Debian GNU/Linux forky/sid
 - Identificador: debian
 - Nombre del equipo: silux-pc
-- Paquetes: 3 499 (dpkg)
+- Paquetes: 3499 (dpkg)
 - Idioma y región: en_US.UTF-8
 
 Esta distribución no declara versión ni variante.
@@ -737,7 +737,7 @@ Esta distribución no declara versión ni variante.
 - Tiempo encendido: 1 d 1 h 46 min
 - Carga media: 1.50 · 1.41 · 1.28 (de 14 hilos)
 - Procesos: 403
-- Hilos: 1 625
+- Hilos: 1625
 - Archivos abiertos: 13 048
 - Servicios con fallos: sep5.service
 - Errores del kernel: no se pudieron leer: el registro del sistema es solo de los grupos adm y systemd-journal
@@ -793,7 +793,7 @@ Aún no has hecho ninguna prueba.
 
 Solo el valor de ahora: este informe salió de la terminal, que ve una sola muestra, y el mínimo, el máximo y la media serían ese mismo valor. Salen en el informe hecho desde la ventana.
 
-SENSORES · 62 en 7 dispositivos
+Sensores: 62 en 7 dispositivos
 *Sensor · Actual*
 - Intel Core Ultra 5 225H
   - Temperaturas · 15
@@ -829,17 +829,17 @@ SENSORES · 62 en 7 dispositivos
     - CPU 12 · 1.0 %
     - CPU 13 · 0.0 %
   - Relojes · 14
-    - CPU 0 · 1836.3 MHz
+    - CPU 0 · 1836 MHz
     - CPU 1 · en reposo
     - CPU 2 · en reposo
-    - CPU 3 · 1800.2 MHz
-    - CPU 4 · 3712.1 MHz
-    - CPU 5 · 3059.3 MHz
+    - CPU 3 · 1800 MHz
+    - CPU 4 · 3712 MHz
+    - CPU 5 · 3059 MHz
     - CPU 6 · en reposo
     - CPU 7 · en reposo
     - CPU 8 · en reposo
-    - CPU 9 · 4269.8 MHz
-    - CPU 10 · 4193.4 MHz
+    - CPU 9 · 4270 MHz
+    - CPU 10 · 4193 MHz
     - CPU 11 · en reposo
     - CPU 12 · en reposo
     - CPU 13 · en reposo

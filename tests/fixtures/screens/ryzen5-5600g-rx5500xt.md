@@ -66,7 +66,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - Frecuencia: 4.44 GHz (404 MHz – 4.47 GHz)
 - Uso: 4 % (carga 0.78)
-- Temperatura: 42 °C
+- Temperatura: 42.2 °C
 - Consumo: 3.9 W
 
 ### Núcleos lógicos
@@ -146,7 +146,7 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 ### Detalle por nivel
 
-| NIVEL | TAMAÑO | Nº | TOTAL | VÍAS | LÍNEA | CONJUNTOS | COMPARTEN |
+| Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
 | L1 datos | 32 KiB | 6 | 192 KiB | 8 | 64 B | 64 | 2 hilos |
 | L1 instr. | 32 KiB | 6 | 192 KiB | 8 | 64 B | 64 | 2 hilos |
@@ -200,7 +200,7 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 ### Dispositivos PCIe
 
-| TIPO | DISPOSITIVO | ENLACE | MÁXIMO | DRIVER |
+| Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | AMD Radeon RX 5500 XT | PCIe 3.0 × 8 | PCIe 3.0 × 8 | amdgpu |
 | Gráfica | AMD Radeon Graphics | en el procesador |  | amdgpu |
@@ -259,7 +259,7 @@ PowerColor · Navi 14 · PCIe 3.0 × 8
 amdgpu · Mesa 25.2.8 · 8.0 GiB · 22 CU · principal
 - Uso: 0 %
 - Frecuencia: en reposo (memoria 200 MHz)
-- Temperatura: 33 °C (punto caliente 33.0 °C)
+- Temperatura: 33.0 °C (punto caliente 33.0 °C)
 - Consumo: 3.0 W (de 121 W)
 
 #### Ahora mismo
@@ -281,7 +281,7 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 - Unidades de proceso: 22 unidades de cómputo
 - ROPs (unidades de salida de render): 32
 - Motores de sombreado: 1
-- Unidades de sombreado: 1 408 (calculado)
+- Unidades de sombreado: 1408 (calculado)
 - Unidades de texturas: 88 (calculado)
 
 Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.
@@ -301,18 +301,18 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 - Tipo: GDDR6
 - Bus: 128 bits
 - Ancho de banda: 224 GB/s
-- Tasa de datos: 14.0 Gbps
+- Tasa de datos: 14.0 Gb/s
 - Visible por la CPU: 256 MiB
 - Resizable BAR: desactivado: la CPU solo alcanza 256 MiB
 - Chips: Micron
-- Memoria del sistema (GTT): 86.5 MiB de 6.8 GiB
+- RAM del sistema (GTT): 86.5 MiB de 6.8 GiB
 
 #### Relojes y enlace
 
 - Núcleo: en reposo
 - Núcleo (máximo): 1.90 GHz
-- Memoria: 200 MHz · 1.6 Gbps efectivos
-- Memoria (máximo): 1750 MHz · 14.0 Gbps efectivos
+- Memoria: 200 MHz · 1.6 Gb/s efectivos
+- Memoria (máximo): 1750 MHz · 14.0 Gb/s efectivos
 - SoC: 506 MHz
 - Perfil de rendimiento: auto
 - Enlace: PCIe 3.0 × 8
@@ -335,6 +335,7 @@ Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo 
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 33.0 °C
 - Estado: no está limitada
 - Límite de potencia: 121 W
 - Punto caliente: 33.0 °C
@@ -345,7 +346,7 @@ En esta tarjeta, amdgpu no publica la temperatura de su memoria, la temperatura 
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
 | H.264 | ✓ | ✓ | 8 bits | Constrained Baseline, Main, High |
@@ -356,13 +357,13 @@ En esta tarjeta, amdgpu no publica la temperatura de su memoria, la temperatura 
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.318 | radv (Mesa 25.2.8) | — |
 
 #### Monitores y salidas de vídeo
 
-| SALIDA | MONITOR | RESOLUCIÓN | REFRESCO | TAMAÑO | COLOR Y HDR | FABRICADO |
+| Salida | Monitor | Resolución | Refresco | Tamaño | Color y HDR | Fabricado |
 |---|---|---|---|---|---|---|
 | HDMI-A-1 | HP 23xi | 1920 × 1080 | 60 Hz | 23.0" | — | semana 45 de 2013 |
 
@@ -379,7 +380,7 @@ amdgpu · Mesa 25.2.8 · 2 GiB · 7 CU · integrada
 
 - Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 400 MHz (memoria 1600 MHz)
-- Temperatura: 30 °C
+- Temperatura: 30.0 °C
 
 #### Ahora mismo
 
@@ -417,9 +418,9 @@ amdgpu · Mesa 25.2.8 · 2 GiB · 7 CU · integrada
 - Tipo: DDR4
 - Bus: 128 bits
 - Ancho de banda: 51 GB/s
-- Tasa de datos: 3.2 Gbps
+- Tasa de datos: 3.2 Gb/s
 - Visible por la CPU: 2 GiB
-- Memoria del sistema (GTT): 16.2 MiB de 6.8 GiB
+- RAM del sistema (GTT): 16.2 MiB de 6.8 GiB
 
 Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
 
@@ -427,8 +428,8 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgp
 
 - Núcleo: 400 MHz
 - Núcleo (máximo): 1.90 GHz
-- Memoria: 1600 MHz · 3.2 Gbps efectivos
-- Memoria (máximo): 1600 MHz · 3.2 Gbps efectivos
+- Memoria: 1600 MHz · 3.2 Gb/s efectivos
+- Memoria (máximo): 1600 MHz · 3.2 Gb/s efectivos
 - Perfil de rendimiento: auto
 
 Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
@@ -445,13 +446,14 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Consumo y temperaturas
 
+- Temperatura (borde): 30.0 °C
 - Voltaje: 1.193 V
 
 Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
 
 #### Códecs de vídeo por hardware
 
-| CÓDEC | DECODIFICA | CODIFICA | PROFUNDIDAD | PERFILES |
+| Códec | Decodifica | Codifica | Profundidad | Perfiles |
 |---|---|---|---|---|
 | HEVC | ✓ | ✓ | 10 bits | Main, Main 10 |
 | H.264 | ✓ | ✓ | 8 bits | Constrained Baseline, Main, High |
@@ -462,7 +464,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 
 #### Bibliotecas gráficas
 
-| API | VERSIÓN | DRIVER | DETALLE |
+| API | Versión | Driver | Detalle |
 |---|---|---|---|
 | Vulkan | 1.4.318 | radv (Mesa 25.2.8) | — |
 | OpenGL | 4.6 | radeonsi (Mesa 25.2.8) | GLSL 4.60 |
@@ -496,7 +498,7 @@ Unidad Todas las unidades
 
 ### Unidades
 
-| UNIDAD | MODELO | TIPO | CAPACIDAD | OCUPADO | TEMPERATURA | LEYENDO | ESCRIBIENDO |
+| Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sda | TOSHIBA-TR200 | SSD | 480 GB | 295 GB | — | 225.3 kB/s | 5.3 MB/s |
 | sdb | CT500MX500SSD1 | SSD | 500 GB | — | — | 0 B/s | 0 B/s |
@@ -504,7 +506,7 @@ Unidad Todas las unidades
 
 ### Particiones montadas
 
-| PARTICIÓN | SISTEMA | MONTADA EN | TAMAÑO | USADO | LIBRE |
+| Partición | Sistema | Montada en | Tamaño | Usado | Libre |
 |---|---|---|---|---|---|
 | sda1 | vfat | /boot/efi | 537 MB | 7.4 MB (1 %) | 528 MB |
 | sda2 | ext4 | / | 480 GB | 295 GB (61 %) | 152 GB |
@@ -593,7 +595,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 1 MB/s son 8 Mb/s: los tests de velocidad usan bits.
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | enp6s0 | 0 B/s | 0 B/s | 143 MB | 2.2 MB | 118 124 | 0 |
 
@@ -614,7 +616,7 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### Interfaces virtuales
 
-| INTERFAZ | BAJANDO | SUBIENDO | RECIBIDO | ENVIADO | PAQUETES | DESCARTADOS |
+| Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
 | lo | 0 B/s | 0 B/s | 46.8 kB | 46.8 kB | 900 | 0 |
 
@@ -637,16 +639,16 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
-*DISPOSITIVO · FABRICANTE · QUÉ ES · VELOCIDAD*
-- ITE Device · ITE Tech · mando o dispositivo de entrada · Velocidad completa · 12 Mb/s
-- TP-Link UB500 Adapter · TP-Link · inalámbrico · Velocidad completa · 12 Mb/s
-- USB Receiver · Logitech · teclado y ratón · Velocidad completa · 12 Mb/s
+*Dispositivo · Fabricante · Qué es · Velocidad*
+- ITE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
+- TP-Link UB500 Adapter · TP-Link · inalámbrico · 12 Mb/s
+- USB Receiver · Logitech · teclado y ratón · 12 Mb/s
 
 Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
-| TARJETA | DÓNDE |
+| Tarjeta | Dónde |
 |---|---|
 | HDMI · AMD Radeon RX 5500 XT | en la gráfica |
 | HDMI · AMD Radeon Graphics | en el procesador |
@@ -674,7 +676,7 @@ Linux 7.0.0-43-generic · Cinnamon · x11
 - Versión: 22.3
 - Identificador: linuxmint
 - Nombre del equipo: silux-pc
-- Paquetes: 2 356 (dpkg) · 35 (Flatpak)
+- Paquetes: 2356 (dpkg) · 35 (Flatpak)
 - Idioma y región: es_ES.UTF-8
 
 Esta distribución no declara variante.
@@ -698,8 +700,8 @@ Esta distribución no declara variante.
 - Tiempo encendido: 13 min
 - Carga media: 0.78 · 0.55 · 0.39 (de 12 hilos)
 - Procesos: 359
-- Hilos: 1 104
-- Archivos abiertos: 9 741
+- Hilos: 1104
+- Archivos abiertos: 9741
 - Servicios con fallos: casper-md5check.service
 - Errores del kernel: ninguno desde el arranque
 
@@ -768,7 +770,7 @@ Solo el valor de ahora: este informe salió de la terminal, que ve una sola mues
 > Para que se cargue siempre:
 > echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
 
-SENSORES · 66 en 6 dispositivos
+Sensores: 66 en 6 dispositivos
 *Sensor · Actual*
 - AMD Ryzen 5 5600G
   - Temperaturas
@@ -790,7 +792,7 @@ SENSORES · 66 en 6 dispositivos
     - CPU 10 · 0.0 %
     - CPU 11 · 0.0 %
   - Relojes
-    - CPU 0 · 4441.8 MHz
+    - CPU 0 · 4442 MHz
     - CPU 1 · en reposo
     - CPU 2 · en reposo
     - CPU 3 · en reposo
@@ -829,10 +831,10 @@ SENSORES · 66 en 6 dispositivos
     - Núcleo · 1.193 V
     - Northbridge · 0.999 V
   - Relojes
-    - Núcleo · 400.0 MHz
+    - Núcleo · 400 MHz
   - Ocupación
     - Memoria de vídeo · 32.0 MiB
-    - Memoria del sistema (GTT) · 16.0 MiB
+    - RAM del sistema (GTT) · 16.0 MiB
 - AMD Radeon RX 5500 XT
   - Temperaturas
     - Borde · 33.0 °C
@@ -851,12 +853,12 @@ SENSORES · 66 en 6 dispositivos
     - Núcleo · 0.006 V
   - Relojes
     - Núcleo · en reposo
-    - Memoria · 200.0 MHz
-    - Memoria (media) · 198.0 MHz
-    - SoC · 506.0 MHz
+    - Memoria · 200 MHz
+    - Memoria (media) · 198 MHz
+    - SoC · 506 MHz
   - Ocupación
     - Memoria de vídeo · 575.0 MiB
-    - Memoria del sistema (GTT) · 86.0 MiB
+    - RAM del sistema (GTT) · 86.0 MiB
 - Red (enp6s0)
   - Tráfico
     - Bajada · 0.0 kB/s
