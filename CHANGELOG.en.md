@@ -13,6 +13,7 @@ versions in Spanish.
 - Graphics, on a Radeon: "For experts" says where the power figure comes from (the card's energy counter, the mean between samples or a single reading) and whether the counter matches the mean. It's also in the report, the JSON and the terminal
 - Graphics, on a dedicated Intel card (Arc): its video memory shows even without the Vulkan driver installed, since it's asked of the kernel driver
 - Graphics: Vulkan and OpenGL say which driver answers on Intel cards too, by the name the driver gives itself
+- Notices: on every page they sit at the top, right under the header, with at most three in view. Those that ask you to do something come first; the rest are under "and N more notices"
 - Headers and legends without pills: each page header's labels ("AM4 (PGA-1331) · TSMC N7FF") show as text, and the bars' legends as their colour square, name and figure
 - Notices: each one says what's happening in one short line, with its button beside it. The why, the command to copy and "Not now" are under "More information". On Memory and Storage, what permissions would bring no longer takes half the page. On wide screens, the content stays next to the sidebar, up to about 1600 px, instead of stretching from edge to edge
 

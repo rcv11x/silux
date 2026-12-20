@@ -21,6 +21,7 @@ que hace falta.
 - Gráficos, en una Radeon: «Para expertos» dice de dónde sale el consumo (el contador de energía de la tarjeta, la media entre muestras o una lectura suelta) y si el contador coincide con la media. También sale en el informe, en el JSON y en la terminal
 - Gráficos, en una Intel dedicada (Arc): la memoria de vídeo sale aunque no tengas instalado el driver de Vulkan, porque se le pregunta al driver del kernel
 - Gráficos: Vulkan y OpenGL dicen qué driver responde también en las Intel, con el nombre que se da el propio driver
+- Avisos: en todas las páginas van arriba, justo debajo de la cabecera, y como mucho tres a la vista. Primero los que piden algo; el resto, en «y N avisos más»
 - Cabeceras y leyendas sin pastillas: las etiquetas de la cabecera de cada página («AM4 (PGA-1331) · TSMC N7FF») salen como texto, y las leyendas de las barras, con su cuadrado de color, su nombre y su cifra
 - Avisos: cada uno dice en una línea corta qué pasa, con su botón al lado. El porqué, la orden para copiar y «Ahora no» están en «Más información». En Memoria y Almacenamiento, lo que piden los permisos ya no ocupa media página. En pantallas anchas, el contenido se queda junto a la barra lateral, hasta unos 1600 px, en vez de estirarse de lado a lado
 
