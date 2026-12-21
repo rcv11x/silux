@@ -3830,6 +3830,10 @@ def engine_gaps(gpu) -> list[str]:
     expected = (("engine.render", "engine.decode", "engine.encode")
                  if gpu.vendor == "NVIDIA" else ("engine.render", "engine.video"))
     measured = {key for key, _level in engine_levels(gpu)}
+    if gpu.driver == "nvidia" and not measured:
+        # NVIDIA's driver publishes them through NVML: none measured means
+        # the library gave nothing this sample, not that the card hides them.
+        return []
     return [key for key in expected if key not in measured]
 
 

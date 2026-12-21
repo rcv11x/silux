@@ -860,17 +860,20 @@ class GpuSection(QWidget):
 
     def apply(self, gpu: Gpu, recorte: str = "", apis_on_this_machine: bool = False,
               apis_not_asked: bool = False, codecs_note: str = "",
-              usb_outputs: tuple = (), apis_no_answer: bool = False) -> None:
+              usb_outputs: tuple = (), apis_no_answer: bool = False,
+              nvml_missing: bool = False) -> None:
         """`apis_not_asked`: OpenGL and Vulkan weren't asked yet, to keep a
         card asleep; that a card has none of them says nothing then.
         `apis_no_answer`: they were asked and didn't answer, which isn't
-        having none either.
+        having none either. `nvml_missing`: NVIDIA's library isn't installed,
+        so its driver's cards have no bar to show.
         `codecs_note` goes under the codecs (`render.patented_codecs`), and
         `usb_outputs` under the outputs: a USB adapter's, which this GPU
         draws."""
         self._apis_en_el_equipo = apis_on_this_machine
         self._apis_not_asked = apis_not_asked
         self._apis_no_answer = apis_no_answer
+        self._nvml_missing = nvml_missing
         self._usb_outputs = usb_outputs
         d = render.DASH
         self.title.setText(render.gpu_name(gpu))
@@ -1576,11 +1579,13 @@ class GpuSection(QWidget):
                if huecos else "")
         # Without a bar the card goes (the author's decision):
         # what it would say of the engines it can't measure goes to the
-        # folded grey line, so it isn't lost. Not on NVIDIA's driver, whose
-        # bars come from NVML, a library that can fail one sample: that
-        # doesn't swap the card for the line. Decided from this sample alone,
-        # as a page opened now would.
-        keep = bool(self.now.visible_rows()) or (gpu.driver == "nvidia" and not gpu.resting)
+        # folded grey line, so it isn't lost. Not on NVIDIA's driver with its
+        # library installed: its bars come from NVML, which can fail one
+        # sample, and that doesn't swap the card for the line. Without NVML
+        # there is never a bar, and its notice says why. Decided from this
+        # sample alone, as a page opened now would.
+        keep = bool(self.now.visible_rows()) or (
+            gpu.driver == "nvidia" and not gpu.resting and not self._nvml_missing)
         self.now_pie.setText(pie if keep else "")
         self.now_pie.setVisible(bool(pie) and keep)
         self.now_card.setVisible(keep)
@@ -1826,6 +1831,7 @@ class GraphicsPage(ScrollPage):
                 apis_on_this_machine=any(g.apis for g in snapshot.gpus),
                 apis_not_asked=any(n.key == "prov.apis.asleep" for n in snapshot.notes),
                 apis_no_answer=any(n.key == "prov.apis.noanswer" for n in snapshot.notes),
+                nvml_missing=any(n.path == "gpus.packages.nvml" for n in snapshot.notes),
                 codecs_note=render.codecs_note(gpu, snapshot.system),
                 usb_outputs=(snapshot.usb_display_outputs
                              if gpu.index == snapshot.working_gpu else ()))

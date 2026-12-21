@@ -167,6 +167,40 @@ class TestNvidia(_Pagina, unittest.TestCase):
         said = " ".join(label.text() for label in line.findChildren(QLabel))
         self.assertIn(_("gpu.now.gap.render"), said)
 
+    def test_nvidias_driver_without_its_library_has_no_empty_card(self):
+        """NVIDIA's driver installed without NVML: the RTX 3060 Ti of a real
+        dump, with the library missing and so no NVML provider. No bar ever:
+        «Ahora mismo» goes, and nothing says the card doesn't publish its
+        engines, since it does through NVML; the library's notice says why."""
+        from unittest import mock
+
+        from PySide6.QtWidgets import QLabel
+
+        from silux import system_deps, volcado
+        from silux.collector import Collector
+        from silux.providers.nvidia import NvidiaGpus
+        from silux.ui.widgets import Plegable
+        from tests.interval import second_snapshot
+
+        present = system_deps.present
+        with volcado.mounted(EQUIPOS / "ryzen5-5500-nvml"), mock.patch.object(
+                system_deps, "present", lambda key: False if key == "nvml" else present(key)):
+            collector = Collector()
+            collector.providers = [p for p in collector.providers
+                                   if not isinstance(p, NvidiaGpus)]
+            try:
+                snapshot = second_snapshot(collector)
+            finally:
+                collector.close()
+        self.assertEqual((snapshot.gpus[0].driver, snapshot.gpus[0].resting), ("nvidia", False))
+        self.assertIn("gpus.packages.nvml", [n.path for n in snapshot.notes])
+        seccion = self.seccion(snapshot)
+        self.assertFalse(seccion.now_card.isVisible())
+        self.assertEqual(render.engine_gaps(snapshot.gpus[0]), [])
+        lines = [p for p in seccion.findChildren(Plegable) if p.objectName() == "UnreadLine"]
+        said = " ".join(label.text() for line in lines for label in line.findChildren(QLabel))
+        self.assertNotIn(_("gpu.now.gap.render"), said)
+
     def test_one_sample_without_nvml_keeps_the_card(self):
         # A card that had its bars and loses them for a sample (NVML failing
         # once) keeps «Ahora mismo», as before: no swap to the grey line.
