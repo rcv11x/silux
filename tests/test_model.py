@@ -56,6 +56,9 @@ class TestPropiedadesExportadas(unittest.TestCase):
         # Whether the chassis is one only a maker builds, for the board page's
         # sentence: from `chassis`, already in the JSON.
         ("Board", "maker_built"),
+        # Whose of the two makers, `vendor` and `system_vendor`, both already
+        # in the JSON, `display_name` starts with: the page's logo.
+        ("Board", "named_vendor"),
         # Whether a disk has a SMART to ask for: from `kind` and `transport`,
         # already in the JSON.
         ("Disk", "keeps_smart"),

@@ -1455,20 +1455,31 @@ class Board:
         the datum itself: on a loose board that field carries «1.0» or
         «Default string», and on a branded machine its name.
         """
+        return self._named()[0]
+
+    @property
+    def named_vendor(self) -> Optional[str]:
+        """The maker of what `display_name` names, as the firmware writes it:
+        the machine's where the machine gives the name (an HP on a Pegatron
+        board is HP's), the board's on a self-built computer."""
+        return self._named()[1]
+
+    def _named(self) -> tuple[Optional[str], Optional[str]]:
+        """`display_name` and `named_vendor`, one rule for both."""
         if self.system_display_name:
             machine = _branded(short_vendor(self.system_vendor), self.system_display_name)
             # Only if it adds something: some makers repeat the board code there.
             if machine and (self.name or "") not in machine:
-                return machine
+                return machine, self.system_vendor
         joined = _branded(short_vendor(self.vendor), self.name)
         if joined:
-            return joined
+            return joined, self.vendor
         # No board at all (a virtual machine: QEMU declares no baseboard):
         # the machine as the firmware calls it, «QEMU Standard PC (i440FX +
         # PIIX, 1996)». And if not even that, `render.board_name` says so.
         machine = " ".join(p for p in (short_vendor(self.system_vendor),
                                       clean_dmi(self.system_name)) if p)
-        return machine or None
+        return machine or None, self.system_vendor
 
 
 

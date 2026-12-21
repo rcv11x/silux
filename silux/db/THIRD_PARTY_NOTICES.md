@@ -300,11 +300,13 @@ DEALINGS IN THE SOFTWARE.
 
 ## Logos de los fabricantes
 
-En `silux/ui/assets/logo-*.svg`, los logos de Intel, AMD, NVIDIA, Apple,
-Qualcomm y Arm, para nombrar al fabricante de un procesador o de una gráfica
-junto a su nombre, como hacen CPU-Z y CPU-X. Son marcas registradas de sus
+En `silux/ui/assets/logo-*.svg`, los logos de los fabricantes de
+procesadores, gráficas, placas y equipos, para nombrar a cada uno junto al
+nombre de lo que hace, como hacen CPU-Z y CPU-X. Son marcas registradas de sus
 dueños; Silux no está asociado con ninguno de ellos. Los archivos salen de
-Wikimedia Commons, con la licencia de derechos de autor que dice cada página:
+Wikimedia Commons, con la licencia de derechos de autor que dice cada página.
+Los que son de un solo color, Silux los pinta de blanco en el tema oscuro (o
+de negro en el claro, el de Razer) donde el suyo no se vería:
 
 | Archivo | Página de Wikimedia Commons | Licencia |
 |---|---|---|
@@ -318,6 +320,46 @@ Wikimedia Commons, con la licencia de derechos de autor que dice cada página:
 | `logo-apple-dark.svg` | File:Apple logo white.svg | Dominio público |
 | `logo-qualcomm.svg` | File:Qualcomm-Logo.svg | Dominio público |
 | `logo-arm.svg` | File:Arm logo 2017.svg | Dominio público |
+| `logo-acer.svg` | File:Acer 2011.svg | Dominio público |
+| `logo-asrock.svg` | File:ASRock logo.svg | Dominio público |
+| `logo-asus.svg` | File:ASUS Logo.svg | Dominio público |
+| `logo-compaq.svg` | File:Compaq logo new.svg | Dominio público |
+| `logo-dell.svg` | File:Dell logo 2016.svg | Dominio público |
+| `logo-dynabook.svg` | File:Dynabook wordmark logo.svg | Dominio público |
+| `logo-emachines.svg` | File:EMachines.svg, sin la ruta que llevaba en sus metadatos | Dominio público |
+| `logo-emachines-dark.svg` | File:EMachines.svg, el mismo trazado con lo azul en blanco | Dominio público |
+| `logo-framework.svg` | File:Framework Computer logo icon.svg | Dominio público |
+| `logo-fujitsu.svg` | File:Fujitsu-Logo.svg | Dominio público |
+| `logo-gateway.svg` | File:Gw2k 2004 logo.svg | Dominio público |
+| `logo-gigabyte.svg` | File:Gigabyte Technology logo 20080107.svg | Dominio público |
+| `logo-honor.svg` | File:Honor Logo (2020).svg | Dominio público |
+| `logo-hp.svg` | File:HP logo 2025.svg | Dominio público |
+| `logo-huawei.svg` | File:Huawei wordmark 2019.svg | Dominio público |
+| `logo-ibm.svg` | File:IBM logo.svg | Dominio público |
+| `logo-lenovo.svg` | File:Lenovo logo 2015.svg | Dominio público |
+| `logo-lg.svg` | File:LG logo (2014).svg | Dominio público |
+| `logo-medion.svg` | File:MD Logo sb.svg | Dominio público |
+| `logo-medion-dark.svg` | File:MD Logo sb.svg, el mismo trazado con lo negro en blanco | Dominio público |
+| `logo-microsoft.svg` | File:Microsoft logo (2012).svg | Dominio público |
+| `logo-msi.svg` | File:Micro-Star International logo2020.svg | Dominio público |
+| `logo-nec.svg` | File:NEC logo.svg | Dominio público |
+| `logo-packardbell.svg` | File:Packard Bell logo 2009.svg | Dominio público |
+| `logo-packardbell-dark.svg` | File:Packard Bell logo 2009.svg, el mismo trazado con lo negro en blanco | Dominio público |
+| `logo-positivo.svg` | File:Logotipo da Positivo Tecnologia (2025).svg | Dominio público |
+| `logo-positivo-dark.svg` | File:Logotipo da Positivo Tecnologia (2025).svg, el mismo trazado con el blanco y el negro cambiados | Dominio público |
+| `logo-razer.svg` | File:Razer wordmark.svg, sin dos trazados vacíos | Dominio público |
+| `logo-samsung.svg` | File:Samsung wordmark.svg | Dominio público |
+| `logo-sharp.svg` | File:Logo of the Sharp Corporation.svg | Dominio público |
+| `logo-sony.svg` | File:Sony logo.svg | Dominio público |
+| `logo-supermicro.svg` | File:Super Micro Computer Logo.svg | Dominio público |
+| `logo-system76.svg` | File:System76 logo.svg | Dominio público |
+| `logo-system76-dark.svg` | File:System76-logo primary white.svg | Dominio público |
+| `logo-toshiba.svg` | File:Toshiba logo.svg | Dominio público |
+| `logo-tuxedo.svg` | File:TUXEDO Computers logo.svg | Dominio público |
+| `logo-tuxedo-dark.svg` | File:TUXEDO Computers logo.svg, el mismo trazado con lo negro en blanco | Dominio público |
+| `logo-valve.svg` | File:Valve logo.svg | Dominio público |
+| `logo-xiaomi.svg` | File:Xiaomi logo (2021-).svg | Dominio público |
+| `logo-zotac.svg` | File:Logo of Zotac International.svg | Dominio público |
 
 # Solo en el repositorio
 

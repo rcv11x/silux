@@ -1,0 +1,274 @@
+"""Who made the board or the machine, by its logo in Motherboard's header.
+
+The logo is of whoever makes what the title names, from the DMI, and only
+where that is sure. The cases:
+- a self-built computer: the board's maker (Gigabyte, ASUS, ASRock, MSI),
+  whatever the system's fields say or leave unfilled;
+- a laptop, a branded desktop, an all-in-one, a Steam Deck, a Framework:
+  the machine's maker, also on another's board (an HP on a Pegatron one, a
+  TUXEDO on a Clevo one);
+- a mini PC with nothing but fillers, and no DMI at all (an ARM board): the
+  section's icon;
+- «INTEL», left on a nameless board, and «GOOGLE», on every maker's
+  Chromebooks: the section's icon; a NUC is Intel's;
+- «Microsoft Corporation» on a Surface, and on a Hyper-V machine: only the
+  Surface is Microsoft's;
+- a virtual machine (QEMU, VMware, VirtualBox, Hyper-V), also one that
+  carries its host's names: the section's icon;
+- a container sees its host's DMI, and the title names the host: no case of
+  its own;
+- a server (Supermicro);
+- the same maker in capitals, with other punctuation or legal form, or
+  misspelt, as the kernel's own tables have it; a name that contains another
+  maker's;
+- a maker without a freely licensed logo (Biostar, AZW): the section's icon;
+- AORUS and ROG boards: Gigabyte's and ASUS's, as neither has a freely
+  licensed logo of its own;
+- the narrowest window, the light and dark themes, a screen at 125 %,
+  150 % and 300 %.
+"""
+
+import dataclasses
+import re
+import unittest
+
+from PySide6.QtCore import QPoint, QSize
+from PySide6.QtGui import QColor
+
+from silux.model import Board
+from silux.ui import brand, icons, theme
+from tests import pantalla, qt
+from tests.test_equipos import EQUIPOS, shared_snapshot
+
+
+def _logo(board: Board):
+    return brand.board_maker(board.named_vendor, board.display_name)
+
+
+class TestTheTable(unittest.TestCase):
+
+    def test_as_each_firmware_writes_it(self):
+        for vendor, logo in (
+                ("Gigabyte Technology Co., Ltd.", "gigabyte"),
+                ("Gigabyte Technology Co.,Ltd.", "gigabyte"),
+                ("GIGABYTE", "gigabyte"),
+                ("ASUSTeK COMPUTER INC.", "asus"),
+                ("ASUSTek Computer INC.", "asus"),
+                ("ASUS", "asus"),
+                ("ASRock", "asrock"),
+                ("Micro-Star International Co., Ltd.", "msi"),
+                ("MICRO-STAR INTERNATIONAL CO., LTD", "msi"),
+                ("MICRO-STAR INT'L CO.,LTD.", "msi"),
+                # Misspelt so on MSI's own boards (the kernel's ahci.c).
+                ("MICRO-STAR INTERANTIONAL CO.,LTD", "msi"),
+                ("MSI", "msi"),
+                ("Dell Inc.", "dell"), ("Dell Computer Corporation", "dell"),
+                ("HP", "hp"), ("Hewlett-Packard", "hp"),
+                ("LENOVO", "lenovo"), ("Acer", "acer"),
+                ("Apple Inc.", "apple"), ("Apple Computer, Inc.", "apple"),
+                ("SAMSUNG ELECTRONICS CO., LTD.", "samsung"),
+                ("Samsung Electronics", "samsung"),
+                ("LG Electronics Inc.", "lg"),
+                ("Supermicro", "supermicro"), ("Valve", "valve"),
+                ("Framework", "framework"), ("HUAWEI", "huawei"),
+                ("FUJITSU CLIENT COMPUTING LIMITED", "fujitsu")):
+            with self.subTest(vendor):
+                self.assertEqual(brand.board_maker(vendor, "X"), logo)
+
+    def test_a_filler_or_another_company_is_nobody(self):
+        for vendor in (None, "", " ", "To Be Filled By O.E.M.", "System manufacturer",
+                       "Default string", "Co., Ltd.",
+                       # Each contains a maker's name.
+                       "Hewlett Packard Enterprise", "HPE", "Micro Electronics Inc",
+                       "Micro Computer (HK) Tech Limited", "Intelbras", "ASRockRack",
+                       "FUJITSU SIEMENS", "Pineapple Inc.", "Dellorto",
+                       # Hypervisors'.
+                       "QEMU", "VMware, Inc.", "innotek GmbH", "Xen",
+                       # Without a freely licensed logo.
+                       "BIOSTAR Group", "AZW", "Alienware", "HUANANZHI",
+                       # Which every maker's Chromebooks declare.
+                       "GOOGLE", "Google"):
+            with self.subTest(vendor):
+                self.assertIsNone(brand.board_maker(vendor, "X"))
+
+    def test_a_name_others_write_too_needs_the_model_s(self):
+        for vendor, name, logo in (
+                ("Microsoft Corporation", "Microsoft Corporation Surface Pro 4", "microsoft"),
+                ("Microsoft Corporation", "Microsoft Corporation Virtual Machine", None),
+                ("Microsoft Corporation", None, None),
+                ("Intel Corporation", "Intel Corporation NUC8BEB", "intel"),
+                ("Intel(R) Client Systems", "Intel(R) Client Systems LAPBC710", "intel"),
+                ("Intel Corporation", "Intel Corporation VALLEYVIEW C0 PLATFORM", None),
+                ("INTEL", "INTEL H81", None)):
+            with self.subTest(name):
+                self.assertEqual(brand.board_maker(vendor, name), logo)
+
+    def test_every_entry_has_its_logo(self):
+        self.assertLessEqual(set(brand.BOARD_MAKERS.values()), set(brand.LOGOS))
+        for name in brand.BOARD_MAKERS:
+            # Written as it is compared, or it would never match.
+            self.assertEqual(brand._plain(name), name)
+        self.assertLessEqual(set(brand.ONLY_WHEN_NAMED), set(brand.BOARD_MAKERS))
+
+
+class TestOnTheDumps(unittest.TestCase):
+
+    def test_whoever_makes_what_the_title_names(self):
+        for dump, logo in (
+                # Self-built: the board's.
+                ("celeron-g3900", "asus"), ("i5-10400", "msi"), ("ryzen7-5700x", "asrock"),
+                ("i5-3330", "positivo"),
+                # AORUS and ROG, by their makers'.
+                ("5800x3d", "gigabyte"), ("i5-8600k", "asus"),
+                # Branded: the machine's.
+                ("i5-8350u", "lenovo"), ("i5-4570", "dell"), ("i7-4710hq", "asus"),
+                ("ryzen-ai-max-395", "framework"), ("custom-apu-0405", "valve"),
+                # On another maker's board.
+                ("athlon-ii-x2-250u", "hp"), ("ryzen-ai9-hx370", "tuxedo"),
+                # Without one, or not sure whose.
+                ("ryzen3-3100", None), ("ryzen7-8745hs", None), ("celeron-n3060", None),
+                ("i7-4790-void", None), ("n100", None), ("ryzen7-5825u", None),
+                ("qemu-kvm", None)):
+            with self.subTest(dump):
+                self.assertEqual(_logo(shared_snapshot(EQUIPOS / dump).board), logo)
+
+    def test_the_maker_goes_with_the_title(self):
+        # An HP all-in-one on a Pegatron board: the title is the machine's,
+        # and so is the maker; the board's own card keeps Pegatron.
+        board = shared_snapshot(EQUIPOS / "athlon-ii-x2-250u").board
+        self.assertEqual((board.named_vendor, board.vendor),
+                         ("Hewlett-Packard", "PEGATRON CORPORATION"))
+        # A board bought on its own, its system unfilled.
+        board = shared_snapshot(EQUIPOS / "ryzen7-5700x").board
+        self.assertEqual(board.named_vendor, "ASRock")
+
+    def test_it_is_not_in_the_json(self):
+        from silux.model import to_jsonable
+
+        board = shared_snapshot(EQUIPOS / "5800x3d").board
+        self.assertNotIn("named_vendor", to_jsonable(board))
+
+
+def _page(snapshot, palette=theme.LIGHT):
+    from silux.settings import Preferences
+    from silux.ui.pages.board import BoardPage
+
+    qt.app()
+    page = BoardPage(palette, Preferences().normalized())
+    page.apply(snapshot)
+    return page
+
+
+class TestOnThePage(unittest.TestCase):
+
+    def _shown(self, snapshot):
+        page = _page(snapshot)
+        self.addCleanup(page.deleteLater)
+        self.assertFalse(page.brand.pixmap().isNull())
+        return page.brand.shown
+
+    def test_the_makers_or_the_section_s_icon(self):
+        self.assertEqual(self._shown(shared_snapshot(EQUIPOS / "i5-10400")), "msi")
+        self.assertIsNone(self._shown(shared_snapshot(EQUIPOS / "n100")))
+
+    def test_a_virtual_machine_with_its_host_s_names(self):
+        # VirtualBox, VMware and libvirt (`<sysinfo>` or «host») can pass the
+        # host's own DMI to the guest.
+        guest = shared_snapshot(EQUIPOS / "qemu-kvm")
+        host = shared_snapshot(EQUIPOS / "i5-4570")
+        self.assertIsNone(self._shown(dataclasses.replace(guest, board=host.board)))
+        self.assertEqual(self._shown(host), "dell")
+
+    def test_without_dmi(self):
+        snapshot = dataclasses.replace(shared_snapshot(EQUIPOS / "n100"), board=Board())
+        self.assertIsNone(self._shown(snapshot))
+
+    def test_the_logo_never_over_the_name_in_the_narrowest_window(self):
+        # The dumps' longest machine name.
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "i9-12900k")) as window:
+            window.resize(theme.METRICS.min_window_w, theme.METRICS.min_window_h)
+            window.select_section("Placa base")
+            qt.app().processEvents()
+            page = window.stack.currentWidget()
+            logo, title = page.brand, page.title
+            left = title.mapTo(window, QPoint(0, 0)).x()
+            if logo.isVisible():
+                self.assertLessEqual(logo.mapTo(window, QPoint(0, 0)).x() + logo.width(), left)
+            self.assertGreaterEqual(title.height(), title.heightForWidth(title.width()))
+            self.assertLessEqual(left + title.width(),
+                                 page.mapTo(window, QPoint(0, 0)).x() + page.width())
+
+
+class TestEachFile(unittest.TestCase):
+
+    def _box(self) -> QSize:
+        qt.app()
+        height = brand.header_height()
+        return QSize(round(height * brand.BOX_WIDTH), height)
+
+    def test_seen_on_both_themes(self):
+        box = self._box()
+        for key in brand.LOGOS:
+            for palette in (theme.LIGHT, theme.DARK):
+                dark = palette is theme.DARK
+                with self.subTest(key, dark=dark):
+                    image = brand.logo_pixmap(key, dark, box).toImage()
+                    self.assertGreaterEqual(brand.shown_share(image, QColor(palette.bg)),
+                                            brand.SHOWS_FROM)
+
+    def test_painted_only_where_it_is_of_one_colour(self):
+        """Painted whole, what a logo has inside in another colour (the «IA»
+        in Positivo's box) would be gone."""
+        box = self._box()
+        painted = 0
+        for key in brand.LOGOS:
+            for dark in (False, True):
+                if brand.logo_file(key, dark)[1] is None:
+                    continue
+                painted += 1
+                with self.subTest(key):
+                    image = brand.logo_pixmap(key, not dark, box).toImage()
+                    solid = {image.pixelColor(x, y).rgb()
+                             for x in range(image.width()) for y in range(image.height())
+                             if image.pixelColor(x, y).alpha() == 255}
+                    self.assertTrue(solid)
+                    for channel in (QColor.red, QColor.green, QColor.blue):
+                        values = [channel(QColor(colour)) for colour in solid]
+                        self.assertLessEqual(max(values) - min(values), 3)
+        self.assertTrue(painted)
+
+    def test_the_same_size_on_any_screen(self):
+        box = self._box()
+        for key in ("gigabyte", "dell", "msi"):
+            sizes = [brand.logo_pixmap(key, False, box, scale).deviceIndependentSize()
+                     for scale in (1.25, 1.5, 2.0, 3.0)]
+            for size in sizes[1:]:
+                with self.subTest(key, size=size):
+                    self.assertAlmostEqual(size.width(), sizes[0].width(), delta=1)
+                    self.assertAlmostEqual(size.height(), sizes[0].height(), delta=1)
+
+    def test_only_a_drawing(self):
+        """From outside: no script, link, picture inside nor anything that
+        loads another file."""
+        files = {f for pair in brand.LOGOS.values() for f in pair if f and f.endswith(".svg")}
+        self.assertEqual(files, {p.name for p in icons.ASSETS.glob("logo-*.svg")})
+        for name in sorted(files):
+            text = (icons.ASSETS / name).read_text(encoding="utf-8")
+            with self.subTest(name):
+                self.assertNotRegex(text, re.compile(
+                    r"<script|<image|<foreignObject|<use|href\s*=|@import|data:|javascript:"
+                    r"|\son\w+\s*=|url\((?!#)", re.IGNORECASE))
+                # An empty path, which Qt complains of on the terminal, and a
+                # folder of whoever drew it, in the editor's own notes.
+                self.assertNotRegex(text, r"\sd=\"\"|/home/|[A-Z]:\\")
+
+    def test_each_one_s_origin_is_written_down(self):
+        notices = (icons.ASSETS.parents[1] / "db" / "THIRD_PARTY_NOTICES.md").read_text(
+            encoding="utf-8")
+        for path in icons.ASSETS.glob("logo-*.svg"):
+            with self.subTest(path.name):
+                self.assertTrue(f"`{path.name}`" in notices, "not in the notices")
+
+
+if __name__ == "__main__":
+    unittest.main()

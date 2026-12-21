@@ -20,6 +20,7 @@ from ...i18n import _
 from ...model import Board, Snapshot
 from ...settings import Preferences
 from .. import theme
+from ..brand import BrandLogo, LogoHeader
 from ..theme import Palette, ui_font
 from ..widgets import (
     Button,
@@ -134,7 +135,7 @@ class BoardPage(ScrollPage):
         self.pci_foot.make_inline()
         self.pci_foot.add_button(self.elevation_button)
         # A line of the header, as what permissions would bring on every page.
-        header.body.addWidget(self.pci_foot)
+        self.brand_header.column.addWidget(self.pci_foot)
         # That the firmware doesn't say each device's slot asks for nothing:
         # a folded grey line, as what a page can't read on every other page.
         self.pci_unread = Plegable(_("board.unread"))
@@ -144,7 +145,7 @@ class BoardPage(ScrollPage):
         unknown.setWordWrap(True)
         self.pci_unread.body.addWidget(unknown)
         self.pci_unread.hide()
-        header.body.addWidget(self.pci_unread)
+        self.brand_header.column.addWidget(self.pci_unread)
         self.pci_card.hide()
         layout.addWidget(self.pci_card)
 
@@ -180,8 +181,13 @@ class BoardPage(ScrollPage):
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
 
-        card.body.addWidget(self.title)
-        card.body.addWidget(self.subtitle)
+        # The maker's logo at the left of the whole header, as on CPU's.
+        self.brand = BrandLogo("nav.board", self._p)
+        self.brand_header = LogoHeader(self.brand)
+        self.brand_header.column.setSpacing(card.body.spacing())
+        self.brand_header.column.addWidget(self.title)
+        self.brand_header.column.addWidget(self.subtitle)
+        card.body.addWidget(self.brand_header)
         return card
 
     # -- actualización ------------------------------------------------------
@@ -190,6 +196,10 @@ class BoardPage(ScrollPage):
         board = snapshot.board
 
         self.title.setText(render.board_name(board))
+        # Whoever makes what the title names. A virtual machine's firmware
+        # may carry its host's names: the section's own icon.
+        guest = snapshot.cpu.in_virtual_machine
+        self.brand.set_board(None if guest else board.named_vendor, board.display_name)
         self.subtitle.setText(self._subtitle(board))
         self.subtitle.setVisible(bool(self.subtitle.text()))
 

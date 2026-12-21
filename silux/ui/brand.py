@@ -1,11 +1,12 @@
-"""The maker's logo beside a CPU's or a graphics card's name.
+"""The maker's logo beside a processor's, a graphics card's, a board's or a
+machine's name.
 
-One logo per maker (Intel, AMD, NVIDIA, Apple, Qualcomm, Arm), in full
-colour, as CPU-Z shows them; CPU-X, GPL-3 and for Linux, shows Intel's and
-AMD's the same way. Where a logo doesn't read on a dark background (AMD's
-is black), the dark theme takes its light version. A maker without one here
-gets the section's own icon. Where each file comes from, and under which
-licence, is in `silux/db/THIRD_PARTY_NOTICES.md`.
+One logo per maker, in full colour, as CPU-Z shows them; CPU-X, GPL-3 and
+for Linux, shows Intel's and AMD's the same way. Where a logo doesn't read
+on a dark background (AMD's is black), the dark theme takes its light
+version. A maker without one here gets the section's own icon. Where each
+file comes from, and under which licence, is in
+`silux/db/THIRD_PARTY_NOTICES.md`.
 
 The files are read as the sidebar's icons are (`icons._read_svg`, by
 QImageReader's SVG plugin): the AppImage doesn't ship QtSvg.
@@ -13,6 +14,7 @@ QImageReader's SVG plugin): the AppImage doesn't ship QtSvg.
 
 from __future__ import annotations
 
+import re
 from typing import Optional
 
 from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt
@@ -23,8 +25,10 @@ from .. import sysroot
 from . import icons, theme
 from .theme import Palette
 
+WHITE, BLACK = "#FFFFFF", "#000000"
 # Each maker's file for a light background and for a dark one; None where
-# the same reads on both.
+# the same reads on both. A logo of a single colour that wouldn't is painted
+# white (black, on the light theme) instead of having a second file.
 LOGOS = {
     "intel": ("logo-intel.svg", "logo-intel-dark.svg"),
     "amd": ("logo-amd.svg", "logo-amd-dark.svg"),
@@ -32,6 +36,41 @@ LOGOS = {
     "apple": ("logo-apple.svg", "logo-apple-dark.svg"),
     "qualcomm": ("logo-qualcomm.svg", None),
     "arm": ("logo-arm.svg", None),
+    # Boards' and machines'.
+    "acer": ("logo-acer.svg", None),
+    "asrock": ("logo-asrock.svg", None),
+    "asus": ("logo-asus.svg", WHITE),
+    "compaq": ("logo-compaq.svg", None),
+    "dell": ("logo-dell.svg", None),
+    "dynabook": ("logo-dynabook.svg", WHITE),
+    "emachines": ("logo-emachines.svg", "logo-emachines-dark.svg"),
+    "framework": ("logo-framework.svg", WHITE),
+    "fujitsu": ("logo-fujitsu.svg", None),
+    "gateway": ("logo-gateway.svg", None),
+    "gigabyte": ("logo-gigabyte.svg", WHITE),
+    "honor": ("logo-honor.svg", WHITE),
+    "hp": ("logo-hp.svg", WHITE),
+    "huawei": ("logo-huawei.svg", WHITE),
+    "ibm": ("logo-ibm.svg", None),
+    "lenovo": ("logo-lenovo.svg", None),
+    "lg": ("logo-lg.svg", None),
+    "medion": ("logo-medion.svg", "logo-medion-dark.svg"),
+    "microsoft": ("logo-microsoft.svg", None),
+    "msi": ("logo-msi.svg", WHITE),
+    "nec": ("logo-nec.svg", WHITE),
+    "packardbell": ("logo-packardbell.svg", "logo-packardbell-dark.svg"),
+    "positivo": ("logo-positivo.svg", "logo-positivo-dark.svg"),
+    "razer": (BLACK, "logo-razer.svg"),
+    "samsung": ("logo-samsung.svg", WHITE),
+    "sharp": ("logo-sharp.svg", None),
+    "sony": ("logo-sony.svg", WHITE),
+    "supermicro": ("logo-supermicro.svg", None),
+    "system76": ("logo-system76.svg", "logo-system76-dark.svg"),
+    "toshiba": ("logo-toshiba.svg", None),
+    "tuxedo": ("logo-tuxedo.svg", "logo-tuxedo-dark.svg"),
+    "valve": ("logo-valve.svg", None),
+    "xiaomi": ("logo-xiaomi.svg", None),
+    "zotac": ("logo-zotac.svg", None),
 }
 
 # A maker's name as the kernel, CPUID or pci.ids write it, by its logo.
@@ -55,18 +94,104 @@ def maker(vendor: Optional[str]) -> Optional[str]:
                                      if name.startswith(key + " ")), None)
 
 
-def logo_file(key: str, dark: bool) -> str:
-    """The file of `key`'s logo for the theme: its light version on a dark
-    background, where it has one."""
+# A machine's or a board's maker as its firmware writes it in the DMI, by its
+# logo: in lower case, only its words, without the legal form at the end
+# (`_plain`). From the DMI match tables of the kernel's drivers (Linux v7.3,
+# `DMI_SYS_VENDOR` and `DMI_BOARD_VENDOR` in drivers/, sound/ and arch/x86)
+# and, those marked, from a machine Silux has read. Compared whole: a name
+# that only starts like another's is another company («Hewlett Packard
+# Enterprise», «Micro Electronics»).
+#
+# Left out, as their name doesn't say who made it: «Google», which other
+# makers' Chromebooks declare too, HP's and Samsung's among them (iwlwifi's
+# fw/regulatory.c), and «FUJITSU SIEMENS», a brand of its own.
+BOARD_MAKERS = {
+    "gigabyte technology": "gigabyte", "gigabyte": "gigabyte",
+    "asustek computer": "asus", "asus": "asus",
+    "asrock": "asrock",                                     # read
+    "micro star international": "msi", "msi": "msi",
+    # Misspelt so on some boards (ahci.c), and shortened, «MICRO-STAR INT'L
+    # CO.,LTD.» (msi-laptop.c).
+    "micro star interantional": "msi", "micro star int": "msi", "micro star int l": "msi",
+    "supermicro": "supermicro",
+    "intel": "intel", "intel r client systems": "intel",
+    "dell": "dell", "dell computer": "dell",
+    "hp": "hp", "hewlett packard": "hp",
+    "lenovo": "lenovo",
+    "acer": "acer",
+    "apple": "apple", "apple computer": "apple",
+    "framework": "framework",
+    "valve": "valve",
+    "microsoft": "microsoft",
+    "samsung electronics": "samsung",
+    "lg electronics": "lg",
+    "sony": "sony",
+    "system76": "system76",
+    "tuxedo": "tuxedo",
+    "toshiba": "toshiba",
+    "dynabook": "dynabook",
+    "fujitsu": "fujitsu", "fujitsu client computing": "fujitsu",
+    "huawei": "huawei",
+    "honor": "honor",
+    "xiaomi": "xiaomi",
+    "razer": "razer",
+    "medion": "medion",
+    "ibm": "ibm",
+    "nec": "nec",
+    "sharp": "sharp",
+    "packard bell": "packardbell",
+    "gateway": "gateway",
+    "emachines": "emachines",
+    "compaq": "compaq",
+    "zotac": "zotac",
+    "positivo": "positivo", "positivo informatica": "positivo",   # read
+}
+# Makers' names others write too, by what the machine must be called to be
+# theirs. «Intel Corporation» is what a tablet's or a nameless board's
+# firmware is left with («VALLEYVIEW C0 PLATFORM» in hci_bcm.c, a Chinese
+# «INTEL H81»), and «Microsoft Corporation», a Hyper-V machine's.
+ONLY_WHEN_NAMED = {
+    "intel": re.compile(r"\bNUC", re.IGNORECASE),
+    "microsoft": re.compile(r"\bSurface\b", re.IGNORECASE),
+}
+_LEGAL_WORDS = frozenset(("inc", "co", "ltd", "corp", "corporation", "company", "limited",
+                          "llc", "gmbh", "ag", "sa"))
+
+
+def _plain(vendor: str) -> str:
+    """«ASUSTeK COMPUTER INC.» → «asustek computer»."""
+    words = re.findall(r"[a-z0-9]+", vendor.lower())
+    while len(words) > 1 and words[-1] in _LEGAL_WORDS:
+        words.pop()
+    return " ".join(words)
+
+
+def board_maker(vendor: Optional[str], name: Optional[str]) -> Optional[str]:
+    """The logo of who made a machine or a board, from its DMI vendor and
+    what it is called; None where that isn't sure."""
+    plain = _plain(vendor or "")
+    if plain in ONLY_WHEN_NAMED and not ONLY_WHEN_NAMED[plain].search(name or ""):
+        return None
+    return BOARD_MAKERS.get(plain)
+
+
+def logo_file(key: str, dark: bool) -> tuple[str, Optional[str]]:
+    """The file of `key`'s logo for the theme, and the colour to paint it in
+    where the theme takes the other's in one colour."""
     light_bg, dark_bg = LOGOS[key]
-    return dark_bg if dark and dark_bg else light_bg
+    if dark:
+        return (light_bg, dark_bg) if dark_bg in (None, WHITE) else (dark_bg, None)
+    return (dark_bg, light_bg) if light_bg == BLACK else (light_bg, None)
 
 
 # The box's width, in heights: the name starts this far from the margin on
 # every page. Wider, a square logo leaves a wide gap before the name;
 # narrower, the makers' come out too small.
 BOX_WIDTH = 1.8
-# The longest of `LOGOS`, in heights: Qualcomm's, and NVIDIA's just under it.
+# The longest of a processor's or a card's makers, in heights: Qualcomm's,
+# and NVIDIA's just under it. A board maker's longer one (Gigabyte's, 8) is
+# as wide as the box, and lower: thin letters in one line weigh less for it
+# than every other logo would by shrinking to its area.
 LONGEST = 5.5
 # A logo's area, as a share of its box's height squared: the same for every
 # maker's, so a short one (Intel's) and a long one weigh alike, which filling
@@ -188,13 +313,24 @@ def _read_logo(path: str, box: QSize, area: float, scale: float) -> QImage:
     return image.convertToFormat(QImage.Format.Format_ARGB32).copy(QRect(corner, wanted))
 
 
+def _paint(image: QImage, colour: str) -> None:
+    """All that is drawn in `image`, in one colour."""
+    painter = QPainter(image)
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+    painter.fillRect(image.rect(), QColor(colour))
+    painter.end()
+
+
 def logo_pixmap(key: str, dark: bool, box: QSize, scale: float = 2.0) -> QPixmap:
     """`key`'s logo at the area every maker's has (`LIGHTER` apart), sharp
     on dense screens. An empty pixmap where it can't be read."""
-    image = _read_logo(str(icons.ASSETS / logo_file(key, dark)), box,
+    file, colour = logo_file(key, dark)
+    image = _read_logo(str(icons.ASSETS / file), box,
                        MAKER_AREA * LIGHTER.get(key, 1.0), scale)
     if image.isNull():
         return QPixmap()
+    if colour is not None:
+        _paint(image, colour)
     pixmap = QPixmap.fromImage(image)
     pixmap.setDevicePixelRatio(scale)
     return pixmap
@@ -339,10 +475,7 @@ def distro_pixmap(files, palette: Palette, box: QSize, scale: float = 2.0) -> QP
         stem = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
         symbolic = stem.endswith("-symbolic")
         if symbolic:
-            painter = QPainter(image)
-            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-            painter.fillRect(image.rect(), QColor(palette.ink))
-            painter.end()
+            _paint(image, palette.ink)
         variant = 2 if symbolic else 1 if stem.endswith(("-dark", "-light")) else 0
         ink = _ink(image, background)
         found.append((variant, _shown(ink), _lost(ink), image, path))
@@ -373,7 +506,9 @@ class BrandLogo(QLabel):
         self.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         height = header_height()
         self.setFixedSize(round(height * BOX_WIDTH), height)
-        self._vendor: Optional[str] = "\0"
+        # What is shown, not to draw it again with every reading: a maker and
+        # its logo, or a distribution's files.
+        self._vendor: Optional[tuple] = None
         # The key of the logo shown, None for the section's icon (tests).
         self.shown: Optional[str] = None
         # Nothing to show at all (a distribution without its icon): the
@@ -381,10 +516,16 @@ class BrandLogo(QLabel):
         self.absent = False
 
     def set_vendor(self, vendor: Optional[str]) -> None:
-        if vendor == self._vendor:
+        self._show(vendor, maker(vendor))
+
+    def set_board(self, vendor: Optional[str], name: Optional[str]) -> None:
+        """The logo of who made the machine or board called `name`."""
+        self._show(vendor, board_maker(vendor, name))
+
+    def _show(self, vendor: Optional[str], key: Optional[str]) -> None:
+        if (vendor, key) == self._vendor:
             return
-        self._vendor = vendor
-        key = maker(vendor)
+        self._vendor = (vendor, key)
         dark = self._palette.bg == theme.DARK.bg
         # Sharp on the screen it is on, and never under 2× (a window moved
         # to a denser screen keeps it until the next maker).

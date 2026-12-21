@@ -1,4 +1,4 @@
-"""The maker's logo beside CPU's and Graphics' names.
+"""The maker's logo beside CPU's, Graphics' and Motherboard's names.
 
 Every logo weighs the same: filling one box made Intel's, nearly square,
 twice NVIDIA's, long. A virtual CPU and an emulated card show the section's
@@ -30,10 +30,11 @@ def _first_card(page):
 
 
 class TestTheSameWeight(unittest.TestCase):
-    """Every maker's logo has the same area, the largest at which the longest
-    fits the box: with each as large as the box allowed, Intel's looked
-    twice AMD's, and NVIDIA's small. A distribution's icon, alone on its
-    page, takes the header's whole height."""
+    """Every maker's logo has the same area, the largest at which a processor
+    maker's longest fits the box, and a longer one (Gigabyte's) the box's
+    whole width: with each as large as the box allowed, Intel's looked twice
+    AMD's, and NVIDIA's small. A distribution's icon, alone on its page,
+    takes the header's whole height."""
 
     def _box(self) -> QSize:
         qt.app()
@@ -50,9 +51,13 @@ class TestTheSameWeight(unittest.TestCase):
                     size = pixmap.deviceIndependentSize()
                     self.assertLessEqual(size.width(), box.width())
                     self.assertLessEqual(size.height(), box.height())
-                    self.assertAlmostEqual(size.width() * size.height() / box.height() ** 2,
-                                           brand.MAKER_AREA * brand.LIGHTER.get(key, 1),
-                                           delta=0.04)
+                    if size.width() < box.width() - 1:
+                        self.assertAlmostEqual(size.width() * size.height() / box.height() ** 2,
+                                               brand.MAKER_AREA * brand.LIGHTER.get(key, 1),
+                                               delta=0.04)
+                    else:
+                        self.assertGreaterEqual(size.width() / size.height(),
+                                                brand.LONGEST * 0.97)
         # Room isn't wasted: the longest takes the box's whole width.
         longest = max(brand.logo_pixmap(key, False, box).deviceIndependentSize().width()
                       for key in brand.LOGOS)
@@ -161,9 +166,9 @@ class TestTheLogoBesideTheName(unittest.TestCase):
     does. atom-n470's card has the dumps' longest name (54 characters)."""
 
     def _headers(self, window):
-        for section in ("CPU", "Gráficos"):
+        for section in ("CPU", "Gráficos", "Placa base"):
             page = _page(window, section)
-            yield section, page, (page if section == "CPU" else _first_card(page))
+            yield section, page, (_first_card(page) if section == "Gráficos" else page)
 
     def test_wide_every_line_starts_where_the_name_does(self):
         from PySide6.QtWidgets import QWidget
