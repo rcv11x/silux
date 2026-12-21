@@ -4186,6 +4186,11 @@ class Table(QScrollArea):
                     cell.setProperty("picked", mark)
                     cell.style().unpolish(cell)
                     cell.style().polish(cell)
+                    # In bold here: each cell's font is set by hand, and a
+                    # style sheet's weight doesn't reach it.
+                    font = cell.font()
+                    font.setWeight(QFont.Weight.DemiBold if mark else QFont.Weight.Normal)
+                    cell.setFont(font)
 
     def eventFilter(self, watched, event) -> bool:  # noqa: N802
         if (self._pick_rows and event.type() == QEvent.Type.MouseButtonRelease

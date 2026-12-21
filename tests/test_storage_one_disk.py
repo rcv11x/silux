@@ -81,6 +81,24 @@ class TestChoosing(Case):
         self.assertIn("nvme1n1", page.choice_box.currentText())
         self.assertEqual(page.tile_temp.caption.text(), _("storage.tile.temperature"))
 
+    def test_the_picked_row_in_bold_not_in_the_accent(self):
+        # In the accent it read as a link, or a warning (the author's review).
+        from PySide6.QtGui import QPalette
+
+        window = self.window()
+        page = self.page(window)
+        row = next(i for i, d in enumerate(page._discos) if d.name == "sda")
+        page.disks.row_picked.emit(row)
+        geometry.settle(self.app)
+        picked, other = page.disks._cells[row][0], page.disks._cells[row - 1 or 1][0]
+        accent = window._palette.accent if hasattr(window, "_palette") else None
+        color = picked.palette().color(QPalette.ColorRole.WindowText).name()
+        self.assertEqual(color, other.palette().color(QPalette.ColorRole.WindowText).name())
+        if accent:
+            self.assertNotEqual(color.lower(), str(accent).lower())
+        self.assertGreaterEqual(picked.font().weight(), 600)
+        self.assertLess(other.font().weight(), 600)
+
     def test_a_row_chooses_its_drive_and_again_every_drive(self):
         from silux.ui.pages.storage import ALL_DISKS
 

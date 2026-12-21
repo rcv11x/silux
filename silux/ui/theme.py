@@ -692,8 +692,10 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
     QToolButton#RowMenu::menu-indicator {{ image: none; width: 0px; }}
     QListWidget#Nav::item:disabled {{ color: {p.disabled}; }}
 
-    /* A table's row picked (a drive in Storage): in the accent. */
-    QLabel#FieldValue[picked="true"], QLabel#FieldName[picked="true"] {{ color: {p.accent}; }}
+    /* A table's row picked (a drive in Storage): in the page's ink, and in
+       bold (`Table._mark_picked`). In the accent it read as a link, or as a
+       warning. */
+    QLabel#FieldValue[picked="true"], QLabel#FieldName[picked="true"] {{ color: {p.ink}; }}
 
     QScrollArea {{ background: transparent; border: none; }}
     QScrollArea > QWidget > QWidget {{ background: transparent; }}
