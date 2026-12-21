@@ -1441,16 +1441,13 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   del `atom-n470`, `bat.power.impossible`) sale en el informe como «Potencia: —
   (Cargando)»: el estado entre paréntesis se lee como el porqué, y el porqué de
   verdad solo está al pasar el ratón.
-* `ui` · media · **sin decidir, para el autor** (punto a de su revisión del
-  prototipo): «nada de palabras donde va una cifra» en los núcleos de CPU y
-  en la frecuencia de Gráficos. Choca con dos cosas. En la CPU, un hilo en
-  reposo no tiene cifra: `freq_hz` es None y la que da el kernel es su
-  relleno (`sysfs_cpu.rest_fill_in_khz`), no una medida. Propuesta: «—» en
-  gris con «en reposo» y el porqué en el tooltip, que es el caso 2 de la
-  regla. En Gráficos, a 0 el driver sí da una cifra, pero una decisión
-  anterior dice «Parado no es una frecuencia: «0 MHz» se lee como un fallo
-  de lectura», y la línea pequeña de su ficha ya la ocupa la frecuencia de
-  la memoria.
+* `ui` · media · «nada de palabras donde va una cifra» en los núcleos de CPU
+  y en la frecuencia de Gráficos, ya decidido. En la CPU, un hilo en reposo no
+  tiene cifra (`freq_hz` es None; lo que da el kernel es su relleno,
+  `sysfs_cpu.rest_fill_in_khz`): «—» en gris con «en reposo» y el porqué en
+  el tooltip, el caso 2 de la regla. En Gráficos, los 0 MHz que da el driver
+  son un dato: «0 MHz», con «en reposo» en la línea pequeña de su ficha. Lo
+  mismo en Sensores, la terminal y el informe.
 * `providers/gpu_apis.py` · baja · el aviso «Sin OpenCL: no hay ningún
   driver instalado» no dice qué instalar. Para decirlo hace falta una tabla
   por fabricante, generación y distribución, con su fuente: el runtime de
