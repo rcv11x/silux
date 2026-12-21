@@ -756,6 +756,8 @@ def _system(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
         (_("sys.kernel.name"), system.kernel),
         (_("sys.kernel.arch"), system.architecture),
         (_("sys.kernel.init"), system.init),
+        (_("sys.kernel.container"),
+         render.container_name(system.container) if system.container else None),
         (_("sys.kernel.desktop"), " ".join(x for x in (system.desktop, system.desktop_version)
                                            if x)),
         (_("sys.field.session"), system.session_type),

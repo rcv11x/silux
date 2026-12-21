@@ -15,7 +15,7 @@ import subprocess
 import time
 from typing import Optional
 
-from .. import kernel, privacidad, sysroot, system_deps
+from .. import container, kernel, privacidad, sysroot, system_deps
 from ..i18n import _
 from ..model import Boot, DeviceKind, Memory, Need, Sensor, SensorKind, Swap, System, Vulnerability
 from ..system_env import system_environment
@@ -171,6 +171,7 @@ class SystemIdentity(Provider):
 
             hostname=read_text("/proc/sys/kernel/hostname") or uname.get("node"),
             init=on_its_own(draft, "system.init", self._init_system),
+            container=container.kind(),
             desktop=desktop_name,
             session_type=session_type(environment),
             shell=os.path.basename(environment.get("SHELL") or "") or None,

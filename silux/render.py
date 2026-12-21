@@ -4788,6 +4788,12 @@ def system_header_line(system) -> str:
     return " · ".join(p for p in (kernel, desktop_name, up) if p)
 
 
+def container_name(kind: str, translate=_) -> str:
+    """The container Silux runs in, as `silux.container` names it: «docker»,
+    «toolbx»…; one nothing names, «yes, unidentified»."""
+    return translate("report.head.container.unknown") if kind == "container-other" else kind
+
+
 def desktop(name: Optional[str], version: Optional[str]) -> Optional[str]:
     """«KDE Plasma 6.8.3»: the version is Plasma's, not KDE's."""
     if not name:

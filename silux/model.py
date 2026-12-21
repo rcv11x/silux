@@ -767,6 +767,11 @@ class System:
 
     hostname: Optional[str] = None
     init: Optional[str] = None
+    # The container Silux runs in, as systemd names its manager («docker»,
+    # «podman», «lxc», «systemd-nspawn», «container-other»…), or the tool on
+    # top («toolbx», «distrobox»); None outside one (`silux.container`). Its
+    # disks, sensors and permissions are the host's.
+    container: Optional[str] = None
     desktop: Optional[str] = None
     session_type: Optional[str] = None
     shell: Optional[str] = None

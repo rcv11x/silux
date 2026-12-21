@@ -41,7 +41,8 @@ OS_FIELDS = ("sys.field.distro", "sys.field.version", "sys.os.variant",
              "sys.os.id", "sys.field.hostname", "sys.os.packages", "sys.os.timezone",
              "sys.os.locale")
 KERNEL_FIELDS = ("sys.kernel.name", "sys.kernel.arch", "sys.field.build",
-                 "sys.kernel.init", "sys.kernel.desktop", "sys.field.session",
+                 "sys.kernel.init", "sys.kernel.container", "sys.kernel.desktop",
+                 "sys.field.session",
                  "sys.kernel.shell", "sys.kernel.graphics", "sys.kernel.access",
                  "sys.kernel.tainted")
 ACTIVITY_FIELDS = ("sys.field.since", "sys.field.uptime", "sys.act.load", "sys.act.processes",
@@ -220,6 +221,12 @@ class SystemPage(ScrollPage):
         k(_("sys.kernel.arch"), system.architecture or d)
         k(_("sys.field.build"), system.kernel_build or d)
         k(_("sys.kernel.init"), system.init or d)
+        # Only inside one (docs/convenciones.md): its disks, sensors and
+        # permissions are the host's.
+        k(_("sys.kernel.container"),
+          render.container_name(system.container) if system.container else d,
+          tooltip=_("sys.tip.container") if system.container else None)
+        self.kernel.set_visible(_("sys.kernel.container"), bool(system.container))
         k(_("sys.kernel.desktop"), render.desktop(system.desktop, system.desktop_version) or d)
         k(_("sys.field.session"), system.session_type or d)
         # Not declared by the environment Silux was opened from: there is a
