@@ -31,8 +31,8 @@ que hace falta.
 - CPU: con la base subida a mano, «Máxima (silicio)» enseña la de AMD, como ya hacía la terminal
 - La barra de abajo dice «Faltan 4 datos en total»: cuenta los de toda la app, no solo los de la página abierta
 - Los datos que tienen una explicación al pasar el ratón (de dónde salen o por qué faltan) van subrayados con puntos
-- Gráficos: sin párrafos debajo de las fichas. Lo que la tarjeta tiene pero su driver no publica aparece con «—» y el porqué al pasar el ratón; lo que no tiene no sale, y el porqué está en el título de su ficha. Las cifras calculadas (TFLOPS, rellenos, unidades) ya no llevan «(calculado)» en cada valor: una línea debajo de la ficha dice cuáles son y con qué reloj
-- Informe: cada «—» lleva su porqué entre paréntesis, porque en un informe no se puede pasar el ratón
+- Gráficos: sin párrafos debajo de las fichas. Lo que se sabe que la tarjeta tiene y su driver no publica aparece con «—» y el porqué al pasar el ratón; lo demás que falta no sale, y el porqué está en el título de su ficha. Las cifras calculadas (TFLOPS, rellenos, unidades) ya no llevan «(calculado)» en cada valor: una línea debajo de la ficha dice cuáles son y con qué reloj
+- Informe: lo que la ventana explica al pasar el ratón también está en el informe, entre paréntesis detrás de su «—» o, si lo explica el título de una ficha, debajo de ese título
 - Memoria: lo que tu equipo no publica (cuánto tráfico mueve el controlador de memoria) ya no es un aviso, sino una línea plegada que dice por qué. Lo que declara el chip SPD de cada módulo se explica al pasar el ratón por el título de su tabla
 - Almacenamiento: sin párrafo debajo de cada disco. Lo que el disco tiene pero no da (su fabricante, su tipo por USB, su temperatura, lo escrito, la vida restante, también la de un disco de platos) aparece con «—» y el porqué al pasar el ratón; lo que no tiene (el diagnóstico de un disco virtual, de una eMMC o de una memoria USB) se explica en el título del disco. El aviso de un USB lento se queda donde estaba
 

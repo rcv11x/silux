@@ -23,8 +23,8 @@ versions in Spanish.
 - CPU: with the base clock raised by hand, "Maximum (silicon)" shows AMD's figure, as the terminal already did
 - The bottom bar says "4 readings missing in total": it counts the whole app's, not just the open page's
 - Values with an explanation on hover (where they come from, or why they're missing) have a dotted underline
-- Graphics: no more paragraphs under the cards. What the card has but its driver doesn't publish shows "—", with the reason on hover; what it doesn't have isn't shown, and the reason is on its card's title. Worked-out figures (TFLOPS, fill rates, units) no longer say "(calculated)" one by one: a line under the card says which they are and at what clock
-- Report: every "—" gives its reason in brackets, since a report can't be hovered over
+- Graphics: no more paragraphs under the cards. What the card is known to have but its driver doesn't publish shows "—", with the reason on hover; anything else missing isn't shown, and the reason is on its card's title. Worked-out figures (TFLOPS, fill rates, units) no longer say "(calculated)" one by one: a line under the card says which they are and at what clock
+- Report: what the window explains on hover is in the report too, in brackets after its "—" or, when a card's title explains it, under that title
 - Memory: what your machine doesn't publish (how much traffic the memory controller moves) is no longer a notice but a folded line that says why. What each module's SPD chip declares is explained when you hover over its table's title
 - Storage: no more paragraph under each drive. What the drive has but doesn't give (its maker, its type over USB, its temperature, what it has written, its remaining life, a hard disk's too) shows "—", with the reason on hover; what it doesn't have (a virtual disk's, an eMMC's or a USB stick's health data) is explained on the drive's title. The slow USB warning stays where it was
 
