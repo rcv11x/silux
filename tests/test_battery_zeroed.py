@@ -109,9 +109,11 @@ class TestTheZeroedBattery(unittest.TestCase):
         self.assertIn(f"- {_('bat.health')}: {render.DASH} ({why})", report)
         self.assertIn(f"- {_('bat.voltage')}: {render.DASH} ({why})", report)
         self.assertIn(f"- {_('bat.capacity')}: {render.DASH}\n", report + "\n")
-        # Once after the tiles' first «—», once after the cell's, and after
-        # the power's state, which makes its bracket another one.
-        self.assertEqual(report.count(why), 3)
+        # Once per card, the tiles' and the cell's: the power's bracket keeps
+        # only its state.
+        self.assertEqual(report.count(why), 2)
+        self.assertIn(f"- {_('bat.power')}: {render.DASH} ({_('bat.status.notcharging')}.)",
+                      report)
 
 
 if __name__ == "__main__":

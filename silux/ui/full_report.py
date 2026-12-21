@@ -428,15 +428,19 @@ _DASH_WHY = re.compile(r": — \((.+)\)$")
 def _why_once(lines: list[str]) -> list[str]:
     """A card's rows with the same why after their «—» (a battery that gives
     nothing), in a widget that asks for it (`report_why_once`): the why
-    written once, after the first."""
-    seen: set[str] = set()
+    written once, after the first. A why that holds one already written
+    keeps only what it adds («Enchufada, sin cargar.»)."""
+    seen: list[str] = []
     out = []
     for line in lines:
         found = _DASH_WHY.search(line)
         if found is not None:
-            if found.group(1) in seen:
-                line = line[:found.start()] + ": —"
-            seen.add(found.group(1))
+            why = rest = found.group(1)
+            for said in seen:
+                rest = rest.replace(said, "")
+            rest = " ".join(rest.split())
+            line = line[:found.start()] + (f": — ({rest})" if rest else ": —")
+            seen.append(why)
         out.append(line)
     return out
 
