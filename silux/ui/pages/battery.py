@@ -211,8 +211,8 @@ class _SeccionBateria(QWidget):
               tooltip=None if value else _("bat.cell.unnamed").format(campos=_(piece)))
         # Of a battery that gives nothing, the voltage and the capacity say
         # why they're missing; what its design was, the firmware doesn't
-        # give (`piece`). With figures again, an old why doesn't stay on a
-        # «—» left unchanged.
+        # give (`piece`). With figures again, the label drops the old why
+        # with the value it explained (`ElidingLabel.set_full_text`).
         for key, value, piece, now in (
                 ("bat.voltage", f"{bateria.voltage_v:.2f} V" if bateria.voltage_v else None,
                  "bat.piece.voltage", True),
@@ -228,8 +228,6 @@ class _SeccionBateria(QWidget):
                 why = (empty_why if now and empty_why
                        else _("bat.cell.unnamed").format(campos=_(piece)))
             c(_(key), shown, tooltip=why or None)
-            if not why:
-                self.celda._values[_(key)].setToolTip("")
 
         # La tarjeta de límites solo si el portátil los trae y están puestos.
         # Un ThinkPad publica 0 y 100 cuando no hay tope configurado, y

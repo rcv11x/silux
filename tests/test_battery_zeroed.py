@@ -56,6 +56,33 @@ class TestTheZeroedBattery(unittest.TestCase):
             self.assertEqual(view.carga.toolTip(), _("bat.nodata.zeroed"))
         self.assertNotIn(_("bat.nodata.zeroed"), texts)
 
+    @unittest.skipIf(QApplication is None, "no PySide6")
+    def test_a_why_goes_when_the_battery_answers(self):
+        # The zeroed pack, then one that answers in the same window: no dump
+        # records a pack coming back, so it's i5-8350u's, as a battery swapped
+        # while running. A row with its figure keeps no why of the empty one.
+        import dataclasses
+
+        app = qt.app()
+        zeroed = shared_snapshot(DUMP)
+        answering = dataclasses.replace(
+            zeroed, batteries=shared_snapshot(EQUIPOS / "i5-8350u").batteries)
+        with pantalla.Ventana(zeroed) as window:
+            self.assertTrue(window.select_section("Batería"))
+            app.processEvents()
+            page = window.stack.currentWidget()
+            view = next(w for w in page.findChildren(object) if hasattr(w, "celda"))
+            stale = {name for name, label in view.celda._values.items()
+                     if label.full_text() == render.DASH and label.explanation()}
+            self.assertTrue(stale)
+            window._on_sample(answering)
+            app.processEvents()
+            for name in stale:
+                label = view.celda._values[name]
+                with self.subTest(name):
+                    if label.full_text() != render.DASH:
+                        self.assertEqual(label.explanation(), "")
+
     def test_no_charge_is_not_held_at_the_top(self):
         # celeron-560's pack says «Not charging» with no charge to read: «at
         # the top» would be said of nothing. Plugged in, not charging.
