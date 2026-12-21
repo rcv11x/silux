@@ -1216,6 +1216,7 @@
   "gpu.now.gap": "Esta gráfica no publica cuánto se usa {motores}.",
   "gpu.now.gap.decode": "su decodificador de vídeo",
   "gpu.now.gap.encode": "su codificador de vídeo",
+  "gpu.now.gap.line": "El uso de {engines}.",
   "gpu.now.gap.render": "su motor gráfico",
   "gpu.now.gap.video": "su motor de vídeo",
   "gpu.now.of": "{actual} de {total}",

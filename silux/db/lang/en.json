@@ -1216,6 +1216,7 @@
   "gpu.now.gap": "This GPU does not report how busy {motores} is.",
   "gpu.now.gap.decode": "its video decoder",
   "gpu.now.gap.encode": "its video encoder",
+  "gpu.now.gap.line": "The usage of {engines}.",
   "gpu.now.gap.render": "its graphics engine",
   "gpu.now.gap.video": "its video engine",
   "gpu.now.of": "{actual} of {total}",

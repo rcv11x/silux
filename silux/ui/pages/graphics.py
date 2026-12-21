@@ -97,6 +97,10 @@ DEDICATED_ROWS = frozenset({"gpu.clock.core", "gpu.clock.memory"})
 # grey line under the header, not a notice (the author's decision).
 FOLDED_NOTES = frozenset({"prov.drm.nouveau"})
 
+# The page's notes about one driver's own library, by path: they go with
+# that driver's card (`GraphicsPage._apply_notices`).
+PAGE_NOTE_DRIVERS = {"gpus.packages.nvml": "nvidia"}
+
 # Lo que está pasando ahora, en una barra por medida: cuánta memoria de video
 # hay ocupada, cuánto consume de lo que puede y cuánto bus se mueve. Juntas
 # debajo de las fichas: repartidas por las tarjetas de abajo, cada una con su
@@ -567,7 +571,9 @@ class GpuSection(QWidget):
         layout.addLayout(self._unread_host)
         self._folded_notes: tuple = ()
         self._now_gap = ""
+        self._now_had_bars = False
         self._unread_signature: tuple = ()
+        self._unread_line: Optional[Plegable] = None
         layout.addWidget(self._build_tiles())
 
         self.now_card = Card(_("gpu.card.now"))
@@ -1571,12 +1577,16 @@ class GpuSection(QWidget):
                if huecos else "")
         # Without a bar the card goes (the author's decision, interfaz 1.6):
         # what it would say of the engines it can't measure goes to the
-        # folded grey line, so it isn't lost.
-        has_bars = bool(self.now.visible_rows())
-        self.now_pie.setText(pie if has_bars else "")
-        self.now_pie.setVisible(bool(pie) and has_bars)
-        self.now_card.setVisible(has_bars)
-        self._now_gap = "" if has_bars else pie
+        # folded grey line, so it isn't lost. Once it has had a bar it stays:
+        # a sample where NVML fails doesn't swap it for the line.
+        self._now_had_bars = self._now_had_bars or bool(self.now.visible_rows())
+        keep = self._now_had_bars
+        self.now_pie.setText(pie if keep else "")
+        self.now_pie.setVisible(bool(pie) and keep)
+        self.now_card.setVisible(keep)
+        # Under the line's title, «Esta gráfica no publica…» said it twice.
+        self._now_gap = ("" if keep or not huecos else _("gpu.now.gap.line").format(
+            engines=render.enumeration(huecos, "list.and")))
         self._apply_unread()
 
     def _apply_unread(self) -> None:
@@ -1590,7 +1600,10 @@ class GpuSection(QWidget):
         if signature == self._unread_signature:
             return
         self._unread_signature = signature
+        # Opened, it stays open when what it says changes.
+        was_open = self._unread_line is not None and self._unread_line.abierto()
         clear_layout(self._unread_host)
+        self._unread_line = None
         if not whys:
             return
         line = Plegable(_("gpu.unread"))
@@ -1600,7 +1613,9 @@ class GpuSection(QWidget):
             row.setObjectName("Muted")
             row.setWordWrap(True)
             line.body.addWidget(row)
+        line.set_abierto(was_open)
         self._unread_host.addWidget(line)
+        self._unread_line = line
 
     def _reservar(self, nombre: str, tope, formato) -> None:
         """El ancho de lo más largo que puede decir la cifra de esa barra
@@ -1849,9 +1864,21 @@ class GraphicsPage(ScrollPage):
         # decision): only without any card does it stay at the top.
         first = (self._sections_host.itemAt(0).widget()
                  if snapshot.gpus and self._sections_host.count() else None)
+        # One about a driver's own library goes with that driver's card: NVML
+        # with the GeForce, not under a laptop's UHD that draws the screen.
+        page_notes: dict[int, list] = {}
+        for note in sueltos:
+            driver = PAGE_NOTE_DRIVERS.get(note.path)
+            owner = next((i for i, gpu in enumerate(snapshot.gpus)
+                          if driver is not None and gpu.driver == driver
+                          and i < len(self._sections)), None)
+            if owner is None and first is not None:
+                owner = self._sections.index(first)
+            if owner is not None:
+                page_notes.setdefault(owner, []).append(note)
         for indice, seccion in enumerate(self._sections):
             seccion.set_notes(por_seccion.get(indice, []),
-                              page_notes=sueltos if seccion is first else ())
+                              page_notes=page_notes.get(indice, ()))
         if first is not None:
             sueltos = []
 

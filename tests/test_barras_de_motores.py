@@ -158,6 +158,42 @@ class TestNvidia(_Pagina, unittest.TestCase):
         said = " ".join(label.text() for label in line.findChildren(QLabel))
         self.assertIn(_("gpu.now.gap.render"), said)
 
+    def test_one_sample_without_nvml_keeps_the_card(self):
+        # A card that had its bars and loses them for a sample (NVML failing
+        # once) keeps «Ahora mismo», as before: no swap to the grey line.
+        from silux.settings import Preferences
+        from silux.ui import theme
+        from silux.ui.pages.graphics import GraphicsPage
+
+        page = GraphicsPage(theme.palette_for(self.app, "dark"), Preferences().normalized())
+        self.addCleanup(page.deleteLater)
+        page.resize(1200, 900)
+        page.show()
+        page.apply(self.foto((UNA_4070,)))
+        page.apply(self.foto(()))
+        self.app.processEvents()
+        section = page._sections[0]
+        self.assertTrue(section.now_card.isVisible())
+        self.assertEqual(section._now_gap, "")
+
+    def test_the_grey_line_stays_open_when_it_changes(self):
+        from silux.model import Need, Note
+
+        section = self.seccion(self.foto(()))
+        line = section._unread_line
+        line.set_abierto(True)
+        section._folded_notes = (Note("gpus.0", Need.DRIVER, "Otra razón."),)
+        section._apply_unread()
+        self.assertIsNot(section._unread_line, line)
+        self.assertTrue(section._unread_line.abierto())
+
+    def test_the_grey_line_doesnt_repeat_its_title(self):
+        # «Lo que esta gráfica no publica en este equipo» and then «Esta
+        # gráfica no publica cuánto se usa…» said it twice.
+        section = self.seccion(self.foto(()))
+        self.assertNotIn(_("gpu.now.gap").split("{")[0], section._now_gap)
+        self.assertIn(_("gpu.now.gap.render"), section._now_gap)
+
     def test_nvml_escribe_dos_enteros(self):
         """El uso de NVENC y NVDEC viene con su periodo de medida: la llamada
         lleva dos punteros, o la biblioteca escribiría en memoria de nadie."""

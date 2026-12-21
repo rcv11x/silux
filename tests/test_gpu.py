@@ -737,6 +737,26 @@ class TestDondeSePintanLosAvisos(unittest.TestCase):
         pagina = self._pagina_con([Gpu(name="UHD 630")], notas)
         self.assertEqual(self._cuantos_avisos(pagina._sections[0]._notices_host), 1)
 
+    def test_nvml_missing_goes_with_the_nvidia_card(self):
+        # A laptop with Optimus (i5-12450h: a UHD and an RTX on NVIDIA's
+        # driver), the RTX asleep, as it is most of the time: the UHD draws
+        # the screen and comes first. The note that NVML is missing is the
+        # GeForce's, not the UHD's.
+        import dataclasses
+
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        gpus = shared_snapshot(EQUIPOS / "i5-12450h").gpus
+        nvidia = next(i for i, g in enumerate(gpus) if g.driver == "nvidia")
+        gpus = tuple(dataclasses.replace(g, suspended=True) if i == nvidia else g
+                     for i, g in enumerate(gpus))
+        nota = Note("gpus.packages.nvml", Need.PACKAGE, "Falta NVML.")
+        pagina = self._pagina_con(gpus, [nota])
+        self.assertEqual(self._cuantos_avisos(pagina._sections[nvidia]._notices_host), 1)
+        for indice, seccion in enumerate(pagina._sections[:len(gpus)]):
+            if indice != nvidia:
+                self.assertEqual(self._cuantos_avisos(seccion._notices_host), 0)
+
     def test_without_any_card_it_stays_at_the_top(self):
         notas = [Note("gpus", Need.DRIVER, "No se encontró ninguna gráfica.")]
         pagina = self._pagina_con([], notas)
