@@ -1162,7 +1162,7 @@
   "gpu.na.dedicated": "Every dedicated card has this, but {driver} doesn't publish it.",
   "gpu.na.dedicated.nodriver": "Every dedicated card has this, but with no driver the system doesn't publish it.",
   "gpu.na.integrated": "Voltage regulators and the fan belong to a separate card: this one is powered and cooled along with the rest of the machine.",
-  "gpu.na.intel.card": "i915 does not count ROPs or shader engines: Intel counts execution units.",
+  "gpu.na.intel.card": "{driver} does not count ROPs or shader engines: Intel counts execution units.",
   "gpu.na.intel.clocks": "It has no SoC clock or performance profile, and it lives inside the processor: it does not hang off a PCIe link.",
   "gpu.na.intel.clocks.link": "It has no SoC clock or performance profile.",
   "gpu.na.intel.sensors": "An Intel integrated GPU does not report its voltage, and has no separate SoC.",

@@ -108,7 +108,8 @@ class TestTheClockOverTheInterval(unittest.TestCase):
         # with «en reposo» under it in the tile (the author's point a).
         self.assertIn(render.gpu_clock(0), texts)
         self.assertIn("0", texts)
-        self.assertIn(_("gpu.clock.idle"), texts)
+        # «en reposo», with the memory's clock after it when it is read.
+        self.assertTrue([t for t in texts if t.startswith(_("gpu.clock.idle"))], texts)
 
 
 class TestSensorsSaysTheSame(unittest.TestCase):

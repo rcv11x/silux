@@ -171,7 +171,7 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
         rops = ficha.card._values[_("gpu.field.rops")]
         self.assertTrue(rops.isVisible())
         self.assertEqual(rops.full_text(), render.DASH)
-        self.assertIn(_("gpu.na.intel.card"), rops.toolTip())
+        self.assertIn(_("gpu.na.intel.card").format(driver="i915"), rops.toolTip())
         self.assertFalse(ficha.card._values[_("gpu.field.shaders")].isVisible())
         for clave in ("SoC", "gpu.clock.profile", "gpu.clock.link", "gpu.clock.linkmax"):
             with self.subTest(campo=clave):
@@ -179,7 +179,7 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
                 self.assertFalse(ficha.clocks._names[_(clave)].isVisible())
         self.assertIn(_("gpu.na.intel.clocks"), card_of(ficha.clocks)._title_label.toolTip())
         # Under «Tarjeta» only what is worked out; no why under a card.
-        self.assertNotIn(_("gpu.na.intel.card"), ficha.card_pie.text())
+        self.assertNotIn(_("gpu.na.intel.card").format(driver="i915"), ficha.card_pie.text())
         self.assertFalse(ficha.clocks_pie.isVisible())
         # «Consumo y temperaturas» se va entera en esta pieza (no le queda
         # nada propio: un «—» solo no cuenta) y su línea pasa debajo de la
@@ -196,6 +196,31 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
             mudos = [v for v in rejilla._values.values()
                      if v.isVisible() and v.full_text() == render.DASH and not v.explained()]
             self.assertEqual(mudos, [])
+
+    def test_a_cero_la_ficha_sigue_con_el_reloj_de_la_memoria(self):
+        """La 9070 XT del 5800X3D, con el núcleo a 0 y la memoria a 192 MHz:
+        las dos cosas son lecturas, y la ficha dice las dos."""
+        ficha = self._ficha("5800x3d")
+        gpu = self.fotos["5800x3d"].gpus[0]
+        self.assertEqual(gpu.clocks.core_hz, 0)
+        self.assertTrue(gpu.clocks.memory_hz)
+        detalle = ficha.tile_clock.detail._full
+        self.assertTrue(detalle.startswith(_("gpu.clock.idle") + " · "), detalle)
+        self.assertIn(render.gpu_memory_clock(gpu, gpu.clocks.memory_hz), detalle)
+
+    def test_la_misma_integrada_con_xe_nombra_xe(self):
+        """Lunar Lake y Panther Lake van con xe, y una Meteor Lake puede
+        forzarse a él: el porqué de sus ROPs nombra el driver que la lleva,
+        no i915. La de un Lunar Lake (8086:64A0, que xe lleva desde Linux
+        6.11; no hay volcado con xe)."""
+        from silux.model import Gpu
+        from silux.ui.pages.graphics import sin_publicar
+
+        gpu = Gpu(vendor="Intel", vendor_id=0x8086, device_id=0x64A0, driver="xe",
+                  integrated=True)
+        why = sin_publicar(gpu)["card"]["gpu.field.rops"]
+        self.assertEqual(why, _("gpu.na.intel.card").format(driver="xe"))
+        self.assertNotIn("i915", why)
 
     def test_en_la_amd_esas_filas_siguen_con_su_dato(self):
         ficha = self._ficha("5800x3d")

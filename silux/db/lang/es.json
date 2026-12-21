@@ -1162,7 +1162,7 @@
   "gpu.na.dedicated": "Toda gráfica dedicada lo tiene, pero {driver} no lo publica.",
   "gpu.na.dedicated.nodriver": "Toda gráfica dedicada lo tiene, pero sin driver el sistema no lo publica.",
   "gpu.na.integrated": "Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo.",
-  "gpu.na.intel.card": "i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.",
+  "gpu.na.intel.card": "{driver} no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.",
   "gpu.na.intel.clocks": "No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.",
   "gpu.na.intel.clocks.link": "No tiene reloj de SoC ni perfil de rendimiento.",
   "gpu.na.intel.sensors": "Una integrada de Intel no publica su voltaje, y no tiene un SoC aparte.",

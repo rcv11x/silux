@@ -488,10 +488,12 @@ def _unpublished_of(frase, claves) -> tuple:
 
 
 def _texto(frase) -> str:
-    # A key, or a key with the pieces it names.
+    # A key, a key with the pieces it names, or a key with its values.
     if isinstance(frase, str):
         return _(frase)
     clave, nombres = frase
+    if isinstance(nombres, dict):
+        return _(clave).format(**nombres)
     return _(clave).format(campos=render.enumeration([_(n) for n in nombres], "list.nor"))
 
 
@@ -520,6 +522,9 @@ def _reglas(gpu: Gpu) -> list:
         reglas.append(_silent_on_this_amd(gpu))
     if gpu.integrated and gpu.driver in ("i915", "xe"):
         regla = dict(NA_INTEL_INTEGRADA)
+        # Its ROPs' why names the driver that has it: i915 or xe.
+        claves, frase = regla["card"]
+        regla["card"] = (claves, (frase, {"driver": gpu.driver}))
         if render.pcie_link(gpu.link) != render.DASH:
             # Si alguna publicase un enlace de verdad, se enseña.
             claves, frase = regla["clocks"]
@@ -1529,18 +1534,21 @@ class GpuSection(QWidget):
         dormida = relojes.core_hz == 0
         # At 0 the driver read 0: the figure, and «en reposo» under it.
         self.tile_clock.update_value(render.figure(nucleo_mhz))
-        if dormida:
-            self.tile_clock.set_detail(_("gpu.clock.idle"))
+        memoria = None
         # The same figure as Clocks' memory row, as GPU-Z writes it.
-        elif relojes.memory_hz:
-            self.tile_clock.set_detail(_("gpu.tile.memclock").format(
-                valor=render.gpu_memory_clock(gpu, relojes.memory_hz)))
+        if relojes.memory_hz:
+            memoria = _("gpu.tile.memclock").format(
+                valor=render.gpu_memory_clock(gpu, relojes.memory_hz))
         elif gpu.memory_average_hz:
             # Where the instant isn't, the firmware's average of the same clock.
-            self.tile_clock.set_detail(
-                _("gpu.tile.memclock").format(
-                    valor=render.hz(gpu.memory_average_hz)))
-        elif gpu.sleep_percent is not None and not dormida:
+            memoria = _("gpu.tile.memclock").format(valor=render.hz(gpu.memory_average_hz))
+        if dormida:
+            # At rest, and its memory's clock still: both are readings.
+            self.tile_clock.set_detail(" · ".join(
+                p for p in (_("gpu.clock.idle"), memoria) if p))
+        elif memoria:
+            self.tile_clock.set_detail(memoria)
+        elif gpu.sleep_percent is not None:
             # Awake, its clock is the mean of when it ran; how long it slept
             # is told here, not averaged into it as 0 MHz. Short, «99.0 % en
             # reposo»: «…el 99.0 % del tiempo» was cut in a narrow tile.
