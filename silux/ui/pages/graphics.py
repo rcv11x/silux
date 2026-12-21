@@ -634,6 +634,8 @@ class GpuSection(QWidget):
         self.sensors_outside.setWordWrap(True)
         self.sensors_outside.setFont(ui_font(theme.METRICS.small_pt))
         self.sensors_outside.setVisible(False)
+        # Its whole, on hover, goes under it in the report.
+        self.sensors_outside.setProperty("report_tooltip", True)
         layout.addWidget(self.sensors_outside)
 
         # Una tarjeta moderna no es un bloque «al 40 %»: son varias unidades
@@ -1267,7 +1269,9 @@ class GpuSection(QWidget):
                     for c in CALCULATED_FIELDS):
                 line = getattr(self, "_figures_line", "")
             pie.setText(line)
-            # Short in view; the clock it's worked out with, on hover.
+            # Short in view; the clock it's worked out with, on hover, and
+            pie.setProperty("report_tooltip", True)
+            # under it in the report, which has no hover.
             pie.setToolTip(getattr(self, "_figures_tip", "") if line else "")
             pie.setVisible(bool(line))
             card = grids[0].parentWidget()

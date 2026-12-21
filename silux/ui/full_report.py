@@ -362,7 +362,13 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
         return _arbol(widget)
     if isinstance(widget, QLabel):
         texto = _texto_de_etiqueta(widget)
-        return texto.splitlines() if texto else []
+        lines = texto.splitlines() if texto else []
+        # A short line whose whole is on hover (`report_tooltip`, set by its
+        # page): the report has no hover, so the whole goes under it.
+        tip = " ".join(widget.toolTip().split()) if widget.property("report_tooltip") else ""
+        if lines and tip and tip != " ".join(texto.split()):
+            lines.append(tip)
+        return lines
     if isinstance(widget, QComboBox):
         return [widget.currentText()] if widget.currentText() else []
     if widget.objectName() == "Notice":

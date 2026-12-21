@@ -546,6 +546,9 @@ class CpuPage(ScrollPage):
         self.idle_note.setObjectName("Muted")
         self.idle_note.setWordWrap(True)
         self.idle_note.setFont(ui_font(theme.METRICS.small_pt))
+        # The deepest state and its share, on hover, go under it in the
+        # report, which has no hover.
+        self.idle_note.setProperty("report_tooltip", True)
         self.energy_card.body.addWidget(self.idle_note)
         self.energy_card.hide()
         self._layout.addWidget(self.energy_card)
