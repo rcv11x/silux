@@ -12,6 +12,8 @@ WIDER_FONT = 1.25
 
 import unittest
 
+from silux import render
+from silux.i18n import _
 from silux.ui import theme
 from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
@@ -33,7 +35,9 @@ class TestAtRestUnderTheClock(unittest.TestCase):
             detail = card.tile_clock.detail
             qt.app().processEvents()
             self.assertTrue(detail.isVisible())
-            self.assertIn("reposo", detail._full)
+            gpu = next(g for g in snapshot.gpus if g.sleep_percent is not None)
+            self.assertEqual(detail._full, _("gpu.tile.asleep").format(
+                pct=render.percent(gpu.sleep_percent)))
             self.assertEqual(detail.text(), detail._full)
             needed = detail.fontMetrics().horizontalAdvance(detail._full) * WIDER_FONT
             self.assertLessEqual(needed, detail.width())

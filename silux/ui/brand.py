@@ -121,7 +121,10 @@ class BrandLogo(QLabel):
         self._vendor = vendor
         key = maker(vendor)
         dark = self._palette.bg == theme.DARK.bg
-        pixmap = logo_pixmap(key, dark, self.size()) if key is not None else QPixmap()
+        # Sharp on the screen it is on, and never under 2× (a window moved
+        # to a denser screen keeps it until the next maker).
+        scale = max(2.0, self.devicePixelRatioF())
+        pixmap = logo_pixmap(key, dark, self.size(), scale) if key is not None else QPixmap()
         if pixmap.isNull():
             key = None
             pixmap = icons.nav_pixmap(self._section, self._palette.muted,

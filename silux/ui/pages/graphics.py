@@ -411,9 +411,10 @@ UNPUBLISHED = {
     # The PHY's rail is an RDNA 3 card's, not an NVIDIA's.
     "gpu.na.nvidia.sensors": {"gpu.sensor.hotspot", "gpu.sensor.memtemp", "gpu.sensor.vrgfx",
                               "gpu.sensor.vrmem", "gpu.sensor.voltage", "gpu.sensor.vmem"},
-    # Not Intel's ROPs and shader engines: its count is execution units, and
-    # those rows don't apply (the author's review): hidden, the why on the
-    # card's title.
+    # Not Intel's ROPs and shader engines, hidden by the author's choice:
+    # shader engines are AMD's grouping and don't exist on Intel; its ROPs
+    # do (the pixel back-ends), but i915 and xe don't count them, and Intel
+    # counts execution units. The why stays on the card's title.
     "gpu.na.intel.sensors": {"gpu.sensor.voltage"},
     "gpu.na.intel.throttle": {"gpu.sensor.state"},
     # The graphics' own hotspot; its power is a big figure, and a big figure
