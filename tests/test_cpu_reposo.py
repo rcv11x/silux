@@ -164,8 +164,10 @@ class TestEnLaPagina(unittest.TestCase):
             self.assertEqual(pagina.energy_card._title_label.toolTip(), _("cpu.limit.amd"))
             self.assertNotIn(_("cpu.limit.amd"), " ".join(pantalla.textos_de(pagina.energy_card)))
             self.assertTrue(pagina.idle_bar.isVisible())
+            # What the states are in view, the deepest's time on hover.
+            self.assertEqual(pagina.idle_note.text(), render.idle_line(self.reposo))
             self.assertIn("C2", pagina.idle_note.text())
-            self.assertIn("73", pagina.idle_note.text())
+            self.assertIn("73", pagina.idle_note.toolTip())
 
     def test_el_reposo_llega_con_la_pagina_abierta(self):
         """La primera muestra no lo trae: sale en la segunda, sin salir."""

@@ -53,8 +53,11 @@ class TestTheBoardsAcpiStates(unittest.TestCase):
         with pantalla.Ventana(f) as ventana:
             ventana.select_section("CPU")
             self.app.processEvents()
-            nota = ventana.cpu_page.idle_note.text()
-        self.assertEqual(nota, _("cpu.idle.deepest.acpi").format(
+            nota = ventana.cpu_page.idle_note
+            texto, tip = nota.text(), nota.toolTip()
+        # Short in view; that the number is ACPI's, on hover.
+        self.assertEqual(texto, render.idle_line(self.estados))
+        self.assertEqual(tip, _("cpu.idle.deepest.acpi").format(
                              nombre="C2", tiempo=_("cpu.idle.share.one").format(pct="80").capitalize()))
 
     def test_a_processors_own_states_keep_their_wording(self):

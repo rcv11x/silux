@@ -724,7 +724,11 @@ class CpuPage(ScrollPage):
         if estados:
             self.idle_bar.set_segments(render.idle_segments(estados), 100.0,
                                        formatter=lambda v: f"{v:.0f} %")
-            self.idle_note.setText(render.idle_deepest(estados) or "")
+            # What the states are, short, in view; how long the deepest
+            # lasts (the bar shows it too) and an ACPI table's numbering, on
+            # hover.
+            self.idle_note.setText(render.idle_line(estados) or "")
+            self.idle_note.setToolTip(render.idle_deepest(estados) or "")
         self.energy_card.setVisible(hay_limites or bool(estados) or frenos is not None
                                     or bool(potencia.tdp_w))
 

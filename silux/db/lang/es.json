@@ -518,6 +518,8 @@
   "cpu.idle.active": "Activo",
   "cpu.idle.deepest": "{nombre} es el reposo más hondo de este procesador: {tiempo}.",
   "cpu.idle.deepest.acpi": "{nombre} es el más hondo de los estados de reposo que declara la placa en su tabla ACPI, que son los que usa Linux aquí: su número es el de ACPI, no el del procesador. {tiempo}.",
+  "cpu.idle.line": "{names} son estados de reposo: cuanto más alto el número, más partes del procesador apaga y más ahorra, pero más tarda en despertar.",
+  "cpu.idle.line.one": "{names} es un estado de reposo: el procesador apaga partes de sí mismo para ahorrar, y tarda un poco en despertar.",
   "cpu.idle.share.one": "el {pct} % del tiempo",
   "cpu.idle.share.range": "entre el {bajo} % y el {alto} % del tiempo, según el hilo",
   "cpu.idle.title": "En el último intervalo, de media entre todos los hilos",

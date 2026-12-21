@@ -913,6 +913,16 @@ def idle_segments(states) -> list[Segment]:
     return spans
 
 
+def idle_line(states) -> Optional[str]:
+    """«C1 y C2 son estados de reposo: cuanto más alto el número…»: what the
+    bar's states are, in one short line. How long the deepest one lasts,
+    and whose numbering it is, goes on hover (`idle_deepest`)."""
+    names = [idle_name(e.name) for e in states if e.percent > 0 and e.name != "POLL"]
+    if not names:
+        return None
+    return counted("cpu.idle.line", len(names), names=enumeration(names))
+
+
 def idle_deepest(states) -> Optional[str]:
     """«C2, the deepest idle: between 54 % and 73 % depending on the thread.»"""
     if not states:

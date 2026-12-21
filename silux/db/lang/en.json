@@ -518,6 +518,8 @@
   "cpu.idle.active": "Active",
   "cpu.idle.deepest": "{nombre} is this processor's deepest idle state: {tiempo}.",
   "cpu.idle.deepest.acpi": "{nombre} is the deepest of the idle states the board declares in its ACPI table, which are the ones Linux uses here: its number is ACPI's, not the processor's. {tiempo}.",
+  "cpu.idle.line": "{names} are idle states: the higher the number, the more of the processor is switched off and the more power is saved, but the longer it takes to wake up.",
+  "cpu.idle.line.one": "{names} is an idle state: the processor switches parts of itself off to save power, and takes a moment to wake up.",
   "cpu.idle.share.one": "{pct} % of the time",
   "cpu.idle.share.range": "between {bajo} % and {alto} % of the time, depending on the thread",
   "cpu.idle.title": "Over the last interval, averaged across all threads",
