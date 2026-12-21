@@ -499,6 +499,11 @@ lo necesita.
   uso de una gráfica Intel por la PMU de i915, sale «—» sin nota (el
   consumo ya lo dice, con lo que contestó). Pasó en un Braswell con
   permisos (`celeron-n3060`); falta la causa, que dirá su próximo informe.
+* `providers/nvidia.py` · media · NVML instalada que no arranca
+  (`nvmlInit` da `LIB_RM_VERSION_MISMATCH` tras actualizar el driver sin
+  reiniciar) no deja nota: la NVIDIA despierta se queda con «Ahora mismo»
+  vacío y sin porqué. Distinguirlo de una muestra que falla pide que el
+  provider guarde por qué no abrió y lo diga en una nota.
 * `providers/storage.py` · baja · un eMMC sale sin modelo, como «SSD» y con
   la frase de las cajas USB. El kernel publica sin permisos su `name`,
   `manfid`, `type` y, desde eMMC 5.0, `life_time` y `pre_eol_info`
