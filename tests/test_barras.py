@@ -176,7 +176,7 @@ class TestLasBarras(unittest.TestCase):
             arriba = widget.mapTo(pagina, QPoint(0, 0)).y()
             return arriba, arriba + widget.height()
 
-        _tipos_arriba, tipos_abajo = caja(pagina.badges)
+        _tipos_arriba, tipos_abajo = caja(pagina.subtitle)
         barra_arriba, _fin = caja(barra)
         tramo_abajo = barra_arriba + barra.BAR_HEIGHT
         leyenda_arriba, _fin = caja(barra._legend)

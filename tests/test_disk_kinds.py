@@ -40,8 +40,8 @@ class TestOnThePages(unittest.TestCase):
             window.select_section("Inicio")
             self.assertIn("1 × SSD", " ".join(visible_texts(window.stack.currentWidget())))
             window.select_section("Almacenamiento")
-            badges = [text for text, _loud in window.stack.currentWidget().badges._chips]
-            self.assertEqual(badges, counts)
+            line = window.stack.currentWidget().subtitle.text()
+            self.assertTrue(line.startswith(" · ".join(counts)), line)
 
 
 if __name__ == "__main__":

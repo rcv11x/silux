@@ -33,7 +33,6 @@ from ..theme import Palette, ui_font
 from ..widgets import (
     Button,
     Card,
-    ChipRow,
     ElidingComboBox,
     FoldingNotice,
     FoldingRow,
@@ -263,7 +262,6 @@ class StoragePage(ScrollPage):
         layout.addStretch(1)
 
         self._orden_actual: tuple = ()
-        self._chip_signature: tuple = ()
         self._avisos_signature: tuple = ()
 
     # -- construcción -------------------------------------------------------
@@ -276,16 +274,14 @@ class StoragePage(ScrollPage):
         self.subtitle = QLabel("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
-        self.badges = ChipRow(as_text=True)
         self.total_bar = StackedBar(self._p)
 
         card.body.addWidget(self.title)
         card.body.addWidget(self.subtitle)
-        card.body.addWidget(self.badges)
-        # Un hueco de verdad entre las insignias de tipo y la barra: en
-        # compacto quedaban a cinco píxeles y, con la leyenda debajo, la barra
-        # parecía una insignia más entre dos filas de insignias. Un widget y
-        # no un `addSpacing`, que Qt comprime cuando falta alto.
+        # A real gap between the header's line and the bar: in compact mode
+        # they were five pixels apart and, with its legend below, the bar
+        # read as one more line of text. A widget and not an `addSpacing`,
+        # which Qt squeezes when height runs short.
         hueco = QWidget()
         hueco.setFixedHeight(theme.METRICS.card_gap // 2)
         card.body.addWidget(hueco)
@@ -558,22 +554,14 @@ class StoragePage(ScrollPage):
                              else "storage.title").format(
             tam=render.decimal_size(total), n=len(discos)))
         self.title.setToolTip(render.size(total))
+        # One line (the author's review of the headers): the kinds and what
+        # is used, «2 × NVMe · 2 × SSD · 2 × HDD · 1.8 TB ocupados». The
+        # mounted partitions are in their table.
         montadas = sum(len(x.mounted_partitions) for x in discos)
-        if montadas:
-            self.subtitle.setText(
-                _("storage.subtitle.one" if montadas == 1
-                  else "storage.subtitle").format(tam=render.decimal_size(usado), n=montadas)
-            )
-            self.subtitle.setToolTip(render.size(usado))
-        else:
-            self.subtitle.setText(_("storage.subtitle.none"))
-            self.subtitle.setToolTip("")
-
-        chips = []
-        chips.extend(render.disk_kinds(discos))
-        if tuple(chips) != self._chip_signature:
-            self._chip_signature = tuple(chips)
-            self.badges.set_chips(chips, highlight_first=True)
+        used = (_("storage.header.used").format(tam=render.decimal_size(usado)) if montadas
+                else _("storage.subtitle.none"))
+        self.subtitle.setText(" · ".join((*render.disk_kinds(discos), used)))
+        self.subtitle.setToolTip(render.size(usado) if montadas else "")
 
         if total and usado:
             # Tres trozos, no dos. Restarle lo ocupado a la capacidad da un

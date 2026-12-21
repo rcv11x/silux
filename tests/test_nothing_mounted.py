@@ -24,7 +24,7 @@ class TestNothingMounted(unittest.TestCase):
 
     def test_storage_says_nothing_is_mounted(self):
         storage = section(LIVE, "Almacenamiento")
-        self.assertNotIn(_("storage.subtitle").format(tam="0 B", n=0), storage)
+        self.assertNotIn(_("storage.header.used").format(tam="0 B"), storage)
         self.assertIn(_("storage.subtitle.none"), storage)
 
     def test_with_partitions_mounted_the_free_space_stays(self):
