@@ -491,7 +491,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 6 dispositivos USB
-4 tarjetas de sonido · 0 cámaras · sin Bluetooth
+4 tarjetas de sonido
 
 ### USB
 
@@ -513,14 +513,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | HDMI de la gráfica | en la gráfica |
 | Placa base · Realtek ALC897 | en la placa |
 | TONOR TD510 Dynamic Mic | por USB |
-
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
-
-### Bluetooth
-
-Este equipo no tiene adaptador Bluetooth.
 
 ## Sistema
 

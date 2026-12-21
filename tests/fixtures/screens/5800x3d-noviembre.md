@@ -508,7 +508,6 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 
@@ -531,7 +530,6 @@ Ocupado 272 GB · Libre 3.5 TB · Reservado 264 GB
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 

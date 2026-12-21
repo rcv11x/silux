@@ -472,7 +472,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 2 dispositivos USB
-2 tarjetas de sonido · 0 cámaras · 1 adaptador Bluetooth
+2 tarjetas de sonido · 1 adaptador Bluetooth
 
 ### USB
 
@@ -488,10 +488,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 |---|---|
 | HDMI · AMD Custom GPU 0405 | en el procesador |
 | acp5x | en la placa |
-
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 
@@ -511,14 +507,13 @@ Cargando
 
 ### La celda
 
+- Fabricante: — (El firmware no da el fabricante de la celda.)
 - Modelo: GETAC
-- Tecnología: —
+- Tecnología: — (El firmware no da la tecnología de la celda.)
 - Voltaje: 8.71 V
 - Voltaje nominal: 7.70 V
 - Capacidad: 38.5 Wh
 - Capacidad de diseño: 40.0 Wh
-
-El firmware no da el fabricante de la celda.
 
 ## Sistema
 

@@ -408,7 +408,6 @@ Ocupado 8.3 GB · Libre 458 GB · Reservado 34.0 GB
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 
@@ -494,7 +493,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 3 dispositivos USB
-2 tarjetas de sonido · 0 cámaras · sin Bluetooth
+2 tarjetas de sonido
 
 ### USB
 
@@ -511,14 +510,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 |---|---|
 | HDMI · AMD Radeon Vega 3 Graphics | en el procesador |
 | Placa base · Realtek ALC892 | en la placa |
-
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
-
-### Bluetooth
-
-Este equipo no tiene adaptador Bluetooth.
 
 ## Sistema
 

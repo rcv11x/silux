@@ -570,7 +570,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 4 dispositivos USB
-3 tarjetas de sonido · 0 cámaras · sin Bluetooth
+3 tarjetas de sonido
 
 ### USB
 
@@ -589,14 +589,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | HDMI · AMD Radeon RX 7800 XT | en la gráfica |
 | Placa base · sin códec | en la placa |
 | USB Audio Device | por USB |
-
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
-
-### Bluetooth
-
-Este equipo no tiene adaptador Bluetooth.
 
 ## Sistema
 

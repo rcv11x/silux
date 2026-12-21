@@ -27,10 +27,6 @@ Aplicaciones 2.0 GiB · Caché 2.3 GiB · Buffers 4.7 MiB · Libre 1.5 GiB
 98.4 GB libres
 Ocupado 7.9 GB · Libre 98.4 GB · Reservado 1.1 GB
 
-### Temperaturas
-
-Sin sensores de temperatura
-
 ### Red
 
 ens18 · 192.168.1.120
@@ -346,7 +342,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 1 dispositivo USB
-1 tarjeta de sonido · 0 cámaras · sin Bluetooth
+1 tarjeta de sonido
 
 ### USB
 
@@ -360,14 +356,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | Tarjeta | Dónde |
 |---|---|
 | Placa base · sin códec | en la placa |
-
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
-
-### Bluetooth
-
-Este equipo no tiene adaptador Bluetooth.
 
 ## Sistema
 

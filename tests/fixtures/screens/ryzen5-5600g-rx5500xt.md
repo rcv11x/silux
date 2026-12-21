@@ -649,7 +649,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 3 dispositivos USB
-3 tarjetas de sonido · 0 cámaras · 1 adaptador Bluetooth
+3 tarjetas de sonido · 1 adaptador Bluetooth
 
 ### USB
 
@@ -667,10 +667,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | HDMI · AMD Radeon RX 5500 XT | en la gráfica |
 | HDMI · AMD Radeon Graphics | en el procesador |
 | Placa base · Realtek ALC897 | en la placa |
-
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 

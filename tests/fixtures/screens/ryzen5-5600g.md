@@ -332,7 +332,6 @@ nvidia · 620.73.04 · 8.0 GiB · 3072 CUDA · principal
 - Uso: 0 %
 - Frecuencia: 1980 MHz (memoria 8.50 GHz)
 - Temperatura: 48.0 °C
-- Consumo: Sin sensor (límite 115 W)
 
 #### Ahora mismo
 
@@ -491,7 +490,6 @@ Ocupado 13.6 GB · Libre 987 GB
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 
@@ -554,7 +552,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 3 dispositivos USB
-3 tarjetas de sonido · 0 cámaras · sin Bluetooth
+3 tarjetas de sonido
 
 ### USB
 
@@ -572,14 +570,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | HDMI · GeForce RTX 4060 | en la gráfica |
 | HDMI de la gráfica | en la gráfica |
 | Placa base · Realtek ALC897 | en la placa |
-
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
-
-### Bluetooth
-
-Este equipo no tiene adaptador Bluetooth.
 
 ## Sistema
 

@@ -594,13 +594,13 @@ Li-ion · 99.1 Wh
 
 ### La celda
 
+- Fabricante: — (El firmware no da el fabricante de la celda.)
+- Modelo: — (El firmware no da el modelo de la celda.)
 - Tecnología: Li-ion
 - Voltaje: 16.63 V
 - Voltaje nominal: 15.48 V
 - Capacidad: 99.1 Wh
 - Capacidad de diseño: 99.1 Wh
-
-El firmware no da el fabricante ni el modelo de la celda.
 
 ## Sistema
 

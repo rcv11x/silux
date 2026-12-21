@@ -479,7 +479,6 @@ Ocupado 317 GB · Libre 667 GB · Reservado 16.9 GB
 - Límites: aviso 80 °C · crítica 85 °C
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 
@@ -542,7 +541,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 4 dispositivos USB
-3 tarjetas de sonido · 0 cámaras · 1 adaptador Bluetooth
+3 tarjetas de sonido · 1 adaptador Bluetooth
 
 ### USB
 
@@ -561,10 +560,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | HDMI · AMD Radeon RX 570 Series | en la gráfica |
 | Placa base · Realtek ALC891 | en la placa |
 | G733 Gaming Headset | por USB |
-
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 

@@ -464,7 +464,6 @@ Ocupado 568 GB · Libre 1.2 TB · Reservado 125 GB · Sin montar 136 GB
 - Temperatura: 40.0 °C
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 

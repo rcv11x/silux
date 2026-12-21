@@ -590,7 +590,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 5 dispositivos USB
-3 tarjetas de sonido · 0 cámaras · sin Bluetooth
+3 tarjetas de sonido
 
 ### USB
 
@@ -610,14 +610,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | Audio USB | por USB |
 | HDMI · RX 9060 XT | en la gráfica |
 | Placa base · Realtek ALC897 | en la placa |
-
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
-
-### Bluetooth
-
-Este equipo no tiene adaptador Bluetooth.
 
 ## Sistema
 

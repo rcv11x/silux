@@ -643,7 +643,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 6 dispositivos USB
-3 tarjetas de sonido · 0 cámaras · 1 adaptador Bluetooth
+3 tarjetas de sonido · 1 adaptador Bluetooth
 6 concentradores
 
 ### USB
@@ -671,10 +671,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | HDMI · AMD Radeon 8060S Graphics | en el procesador |
 | CORSAIR HS70 Pro Wireless Gamin | por USB |
 | Placa base · Realtek ALC623 | en la placa |
-
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 

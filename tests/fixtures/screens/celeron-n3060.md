@@ -249,12 +249,13 @@ Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
-> **Este equipo no lo expone**
-> Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio.
-
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: OpenCL.
 > Sin OpenCL: no hay ningún driver instalado.
+
+#### Lo que esta gráfica no publica en este equipo
+
+* Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio.
 
 - Uso: (necesita permisos)
 - Frecuencia: 200 MHz (en reposo el 100.0 % del tiempo)
@@ -401,7 +402,7 @@ Un eMMC o una tarjeta SD no guarda un diagnóstico SMART: no tiene temperatura, 
 
 ● Sin datos
 Un eMMC o una tarjeta SD no guarda un diagnóstico SMART: no hay nada que leer, tampoco con permisos.
-- Modelo: —
+- Modelo: — (El disco no dice su modelo.)
 - Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
 - Tipo: SSD
 - Conexión: MMC
@@ -468,7 +469,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 4 dispositivos USB
-2 tarjetas de sonido · 0 cámaras · 1 adaptador Bluetooth
+2 tarjetas de sonido · 1 adaptador Bluetooth
 1 concentrador
 
 ### USB
@@ -488,10 +489,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 |---|---|
 | HDMI · HD Graphics 400 | en el procesador |
 | chtmax98090 | en la placa |
-
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 

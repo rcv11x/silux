@@ -246,9 +246,6 @@ El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
 > **Este equipo no lo expone**
-> Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio.
-
-> **Este equipo no lo expone**
 > Su consumo sale del contador RAPL del procesador, que aquí no se lee.
 > Esta CPU no expone contadores de energía RAPL.
 
@@ -259,6 +256,10 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 > **Falta un paquete del sistema**
 > Falta pnp.ids: cada monitor sale con el código de su fabricante.
 > Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
+
+#### Lo que esta gráfica no publica en este equipo
+
+* Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio.
 
 - Uso: (necesita permisos)
 - Frecuencia: —
@@ -290,8 +291,6 @@ Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware de
 Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria propia. Esta no publica su temperatura, su voltaje ni si se está frenando.
 
 #### Motores gráficos
-
-- En reposo: —
 
 | Motor | Función | Uso |
 |---|---|---|
@@ -358,7 +357,6 @@ Ocupado 16.9 GB · Libre 281 GB · Reservado 22.2 GB
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 
@@ -431,7 +429,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 1 dispositivo USB
-1 tarjeta de sonido · 1 cámara · sin Bluetooth
+1 tarjeta de sonido · 1 cámara
 
 ### USB
 
@@ -452,10 +450,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 |---|---|
 | USB2.0 Webcam | conectada |
 
-### Bluetooth
-
-Este equipo no tiene adaptador Bluetooth.
-
 ## Batería
 
 Batería
@@ -469,13 +463,12 @@ Li-ion · 41.0 Wh
 ### La celda
 
 - Fabricante: Sony Corp.
+- Modelo: — (El firmware no da el modelo de la celda.)
 - Tecnología: Li-ion
 - Voltaje: —
 - Voltaje nominal: 114.54 V
 - Capacidad: 22.6 Wh
 - Capacidad de diseño: 41.0 Wh
-
-El firmware no da el modelo de la celda.
 
 ## Sistema
 

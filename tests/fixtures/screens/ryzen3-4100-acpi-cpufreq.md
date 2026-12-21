@@ -487,7 +487,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 4 dispositivos USB
-4 tarjetas de sonido · 1 cámara · sin Bluetooth
+4 tarjetas de sonido · 1 cámara
 
 ### USB
 
@@ -513,10 +513,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | Cámara | Tipo |
 |---|---|
 | C270 HD WEBCAM | conectada |
-
-### Bluetooth
-
-Este equipo no tiene adaptador Bluetooth.
 
 ## Sistema
 

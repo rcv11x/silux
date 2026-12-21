@@ -273,8 +273,9 @@ Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
-> **Este equipo no lo expone**
-> Esta gráfica va en el chipset y no tiene sensor de temperatura propio.
+#### Lo que esta gráfica no publica en este equipo
+
+* Esta gráfica va en el chipset y no tiene sensor de temperatura propio.
 
 - Uso: (necesita permisos)
 - Frecuencia: —
@@ -306,8 +307,6 @@ Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware de
 Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria propia. Esta no publica su temperatura, su voltaje ni si se está frenando.
 
 #### Motores gráficos
-
-- En reposo: —
 
 | Motor | Función | Uso |
 |---|---|---|
@@ -401,7 +400,6 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 
@@ -488,7 +486,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 2 dispositivos USB
-1 tarjeta de sonido · 0 cámaras · sin Bluetooth
+1 tarjeta de sonido
 
 ### USB
 
@@ -504,18 +502,25 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 |---|---|
 | Placa base · Conexant CX20561 (Hermosa) | en la placa |
 
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
-
-### Bluetooth
-
-Este equipo no tiene adaptador Bluetooth.
-
 ## Batería
 
-Batería sin datos
-El firmware declara una batería, pero su voltaje y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.
+Batería
+SMP · Retenida en el tope
+Li-ion
+- Salud: — (El firmware declara una batería, pero su voltaje y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.)
+- Carga: — (El firmware declara una batería, pero su voltaje y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.)
+- Potencia: — (Retenida en el tope. El firmware declara una batería, pero su voltaje y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.)
+- Autonomía: con el cargador
+
+### La celda
+
+- Fabricante: SMP
+- Modelo: — (El firmware no da el modelo de la celda.)
+- Tecnología: Li-ion
+- Voltaje: — (El firmware declara una batería, pero su voltaje y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.)
+- Voltaje nominal: 14.80 V
+- Capacidad: — (El firmware declara una batería, pero su voltaje y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.)
+- Capacidad de diseño: — (El firmware declara una batería, pero su voltaje y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.)
 
 ## Sistema
 

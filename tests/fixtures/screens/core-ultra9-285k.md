@@ -432,9 +432,9 @@ Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
-> **Este equipo no lo expone**
-> Sin sensor de temperatura propio: se muestra la del procesador.
-> Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
+#### Lo que esta gráfica no publica en este equipo
+
+* Sin sensor de temperatura propio: se muestra la del procesador. Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 
 - Uso: (necesita permisos)
 - Frecuencia: en reposo
@@ -630,7 +630,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 7 dispositivos USB
-3 tarjetas de sonido · 1 cámara · sin Bluetooth
+3 tarjetas de sonido · 1 cámara
 4 concentradores
 
 ### USB
@@ -663,10 +663,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | Cámara | Tipo |
 |---|---|
 | Logitech Webcam C925e | conectada |
-
-### Bluetooth
-
-Este equipo no tiene adaptador Bluetooth.
 
 ## Sistema
 

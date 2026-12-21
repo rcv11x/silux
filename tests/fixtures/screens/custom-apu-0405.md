@@ -421,7 +421,7 @@ Un eMMC o una tarjeta SD no guarda un diagnóstico SMART: no tiene temperatura, 
 ● Sin datos
 Un eMMC o una tarjeta SD no guarda un diagnóstico SMART: no hay nada que leer, tampoco con permisos.
 Ocupado 56.4 GB · Libre 195 GB · Reservado 5.2 GB
-- Modelo: —
+- Modelo: — (El disco no dice su modelo.)
 - Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
 - Tipo: SSD
 - Conexión: MMC
@@ -514,7 +514,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 2 dispositivos USB
-2 tarjetas de sonido · 0 cámaras · 1 adaptador Bluetooth
+2 tarjetas de sonido · 1 adaptador Bluetooth
 
 ### USB
 
@@ -530,10 +530,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 |---|---|
 | HDMI · AMD Custom GPU 0405 | en el procesador |
 | acp5x | en la placa |
-
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 
@@ -553,14 +549,13 @@ Cargando
 
 ### La celda
 
+- Fabricante: — (El firmware no da el fabricante de la celda.)
 - Modelo: HF8095
-- Tecnología: —
+- Tecnología: — (El firmware no da la tecnología de la celda.)
 - Voltaje: 7.91 V
 - Voltaje nominal: 7.80 V
 - Capacidad: 40.5 Wh
 - Capacidad de diseño: 40.6 Wh
-
-El firmware no da el fabricante de la celda.
 
 ## Sistema
 

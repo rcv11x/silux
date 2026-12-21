@@ -500,7 +500,6 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 
@@ -646,7 +645,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 11 dispositivos USB
-4 tarjetas de sonido · 1 cámara · sin Bluetooth
+4 tarjetas de sonido · 1 cámara
 12 concentradores
 
 ### USB
@@ -692,10 +691,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | Cámara | Tipo |
 |---|---|
 | Dell Webcam WB3023 | conectada |
-
-### Bluetooth
-
-Este equipo no tiene adaptador Bluetooth.
 
 ## Sistema
 

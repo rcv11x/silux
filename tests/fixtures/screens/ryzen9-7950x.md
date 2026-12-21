@@ -660,7 +660,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 14 dispositivos USB
-2 tarjetas de sonido · 0 cámaras · 1 adaptador Bluetooth
+2 tarjetas de sonido · 1 adaptador Bluetooth
 13 concentradores
 
 ### USB
@@ -702,10 +702,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 |---|---|
 | HDMI · AMD Radeon RX 7900 XTX | en la gráfica |
 | Samson G-Track Pro | por USB |
-
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 

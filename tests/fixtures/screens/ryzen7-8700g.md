@@ -704,7 +704,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 6 dispositivos USB
-4 tarjetas de sonido · 0 cámaras · sin Bluetooth
+4 tarjetas de sonido
 1 concentrador
 
 ### USB
@@ -728,14 +728,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | HDMI · AMD Radeon RX 6600 | en la gráfica |
 | HDMI · Radeon 780M | en el procesador |
 | Placa base · Realtek ALC897 | en la placa |
-
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
-
-### Bluetooth
-
-Este equipo no tiene adaptador Bluetooth.
 
 ## Sistema
 

@@ -259,13 +259,13 @@ Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
-> **Este equipo no lo expone**
-> Sin sensor de temperatura propio: se muestra la del procesador.
-> Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
-
 > **Falta un paquete del sistema**
 > Falta pnp.ids: cada monitor sale con el código de su fabricante.
 > Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
+
+#### Lo que esta gráfica no publica en este equipo
+
+* Sin sensor de temperatura propio: se muestra la del procesador. Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 
 - Uso: (necesita permisos)
 - Frecuencia: 100 MHz (en reposo el 0.0 % del tiempo)

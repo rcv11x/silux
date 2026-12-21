@@ -597,7 +597,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 5 dispositivos USB
-2 tarjetas de sonido · 0 cámaras · 1 adaptador Bluetooth
+2 tarjetas de sonido · 1 adaptador Bluetooth
 
 ### USB
 
@@ -616,10 +616,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 |---|---|
 | HDMI · GeForce RTX 3070 LHR | en la gráfica |
 | Placa base · Realtek ALCS1200A | en la placa |
-
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 

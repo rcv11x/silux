@@ -482,9 +482,9 @@ Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
-> **Este equipo no lo expone**
-> Sin sensor de temperatura propio: se muestra la del procesador.
-> Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
+#### Lo que esta gráfica no publica en este equipo
+
+* Sin sensor de temperatura propio: se muestra la del procesador. Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 
 - Uso: (necesita permisos)
 - Frecuencia: en reposo
@@ -685,7 +685,6 @@ Ocupado 1.3 TB · Libre 1.5 TB · Reservado 198 GB
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 

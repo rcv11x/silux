@@ -264,9 +264,9 @@ Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
-> **Este equipo no lo expone**
-> Sin sensor de temperatura propio: se muestra la del procesador.
-> Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
+#### Lo que esta gráfica no publica en este equipo
+
+* Sin sensor de temperatura propio: se muestra la del procesador. Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 
 - Uso: (necesita permisos)
 - Frecuencia: 350 MHz (en reposo el 0.0 % del tiempo)
@@ -428,7 +428,6 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 
@@ -500,7 +499,7 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 ## Dispositivos
 
 3 dispositivos USB
-1 tarjeta de sonido · 0 cámaras · sin Bluetooth
+1 tarjeta de sonido
 
 ### USB
 
@@ -516,14 +515,6 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 | Tarjeta | Dónde |
 |---|---|
 | Placa base · Realtek ALC887-VD | en la placa |
-
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
-
-### Bluetooth
-
-Este equipo no tiene adaptador Bluetooth.
 
 ## Sistema
 
