@@ -196,6 +196,30 @@ class TestWhatEveryDedicatedCardHas(unittest.TestCase):
                         and claim in grid._values[_(key)].explanation()}
                     self.assertLessEqual(claimed, clocks)
 
+    def test_not_on_a_sleeping_virtual_or_unclassified_card(self):
+        # A sleeping card's rows wait for it to wake (i7-3517u's radeon,
+        # i7-4710hq's nouveau); one whose kind isn't known claims nothing
+        # (i7-9700t's amdgpu, asleep too); an emulated one has no silicon
+        # (qemu-kvm, qemu-kvm-virtio). None says «Toda gráfica dedicada».
+        app = qt.app()
+        claim = _("gpu.na.dedicated").split("{")[0]
+        for dump in ("i7-3517u", "i7-4710hq", "i7-9700t", "qemu-kvm", "qemu-kvm-virtio"):
+            snapshot = shared_snapshot(EQUIPOS / dump)
+            self.assertTrue(any(g.resting or g.virtual or g.integrated is None
+                                for g in snapshot.gpus), dump)
+            with self.subTest(dump), pantalla.Ventana(snapshot) as window:
+                window.select_section("Gráficos")
+                geometry.settle(app)
+                # The page's sections, in the cards' order.
+                for section, gpu in zip(window.graphics_page._sections, snapshot.gpus):
+                    if not (gpu.resting or gpu.virtual or gpu.integrated is None):
+                        continue
+                    claimed = [key for grid in (section.card, section.memory, section.clocks,
+                                                section.sensors)
+                               for key, label in grid._values.items()
+                               if claim in label.explanation()]
+                    self.assertEqual(claimed, [], gpu.name)
+
     def test_on_an_integrated_gpu_they_stay_hidden(self):
         snapshot = shared_snapshot(EQUIPOS / "i5-10400")
         self.assertTrue(snapshot.gpus[0].integrated)

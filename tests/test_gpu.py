@@ -493,6 +493,41 @@ class TestIntegradaODedicada(unittest.TestCase):
             vendor="AMD", pci_slot="0000:05:00.0", _is_apu=True,
             memory_total=512 * 1024**2), True)
 
+    def test_an_nvidia_chipset_gpu_is_integrated(self):
+        # nForce, MCP7x and ION use the system's RAM; pci.ids names them by
+        # the chipset's codename (hwdata 0.414): «C61 [GeForce 6150SE nForce
+        # 430]», «C79 [ION]», «MCP89 [GeForce 320M]». No dump has one.
+        for codename in ("C51PV", "C61", "C68", "C73", "C77", "C79", "MCP79", "MCP89"):
+            with self.subTest(codename):
+                self.assertIs(self._clasificar(vendor="NVIDIA", pci_slot="0000:02:00.0",
+                                               driver="nouveau", codename=codename), True)
+        # A card's codename is its GPU's.
+        for codename in ("G96C", "G98M", "GT218", "GA104", "AD107M"):
+            with self.subTest(codename):
+                self.assertIs(self._clasificar(vendor="NVIDIA", pci_slot="0000:01:00.0",
+                                               driver="nouveau", codename=codename), False)
+
+    def test_an_intel_virtual_function_is_integrated(self):
+        # SR-IOV's virtual functions of the iGPU, at 00:02.1 to 00:02.7.
+        self.assertIs(self._clasificar(vendor="Intel", pci_slot="0000:00:02.3"), True)
+
+    def test_an_intel_gpu_elsewhere_without_hwmon_is_unknown(self):
+        # i915 and xe register hwmon only on a dedicated card: an i915 GPU
+        # off 00:02 without it may be an iGPU passed through to a virtual
+        # machine. Not dedicated by elimination. No dump has one.
+        import pathlib
+        import tempfile
+
+        from silux.providers.drm import _is_integrated
+
+        with tempfile.TemporaryDirectory() as folder:
+            device = pathlib.Path(folder) / "0000:01:00.0"
+            device.mkdir()
+            gpu = dict(vendor="Intel", pci_slot=device.name, driver="i915")
+            self.assertIsNone(_is_integrated(gpu, device))
+            (device / "hwmon" / "hwmon3").mkdir(parents=True)
+            self.assertIs(_is_integrated(gpu, device), False)
+
     def test_lo_que_no_se_sabe_se_queda_sin_saber(self):
         """Mejor no decirlo que decirlo por descarte."""
         self.assertIsNone(self._clasificar(vendor="Matrox", pci_slot="0000:04:00.0"))

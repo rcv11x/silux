@@ -312,7 +312,7 @@ class DrmGpus(Provider):
                 gpu["link"] = _link(device)
                 gpu["memory"] = _total_memory(device)
                 self._ask_the_driver(gpu, device)
-            gpu["integrated"] = _is_integrated(gpu)
+            gpu["integrated"] = _is_integrated(gpu, device)
             _apu_codename_apart(gpu)
             if gpu["driver"] in VIRTUAL_DRIVERS:
                 gpu["virtual"] = True
@@ -360,7 +360,7 @@ class DrmGpus(Provider):
             self._identity(gpu, device, draft, asleep)
             if not asleep:
                 gpu["link"] = _link(device)
-            gpu["integrated"] = _is_integrated(gpu)
+            gpu["integrated"] = _is_integrated(gpu, device)
             card = gpu.get("name") or _("prov.drm.thiscard")
             if gpu["driver"] is None:
                 draft.note(f"gpus.{index}", Need.DRIVER,
@@ -390,7 +390,7 @@ class DrmGpus(Provider):
         # from the real device, which has them.
         if not is_suspended(device):
             gpu["link"] = _link(device)
-        gpu["integrated"] = _is_integrated(gpu)
+        gpu["integrated"] = _is_integrated(gpu, device)
         draft.note(f"gpus.{index}", Need.DRIVER,
                    _("prov.drm.nodriver").format(
                        tarjeta=gpu.get("name") or _("prov.drm.thiscard")),
@@ -566,7 +566,7 @@ def _apu_codename_apart(gpu: dict) -> None:
         gpu["codename"], gpu["name"] = name, None
 
 
-def _is_integrated(gpu: dict) -> Optional[bool]:
+def _is_integrated(gpu: dict, device: Optional[pathlib.Path] = None) -> Optional[bool]:
     """Whether the GPU is built into the processor or a separate card.
 
     Not reading memory does not mean there is none (nouveau reads none), so
@@ -589,16 +589,33 @@ def _is_integrated(gpu: dict) -> Optional[bool]:
         return gpu["device_id"] in RADEON_APUS | RADEON_CHIPSET_IGPS
 
     if maker == "Intel":
-        # Intel's integrated GPU always lives at function 0 of device 2 on bus 0.
+        # Intel's integrated GPU lives at device 2 of bus 0: function 0, and
+        # its SR-IOV virtual functions at 1 to 7.
+        if re.search(r":00:02\.[0-7]$", slot):
+            return True
+        # Elsewhere, i915 and xe register hwmon only on a dedicated card
+        # (IS_DGFX in i915_hwmon_register and xe_hwmon_register, Linux 6.2).
+        # Without it: an iGPU passed through to a virtual machine, or an Arc
+        # on an older kernel, which can't be told apart. Unknown, not
+        # dedicated by elimination.
+        if device is not None and gpu.get("driver") in ("i915", "xe"):
+            return False if _hwmon(device) is not None else None
         # A dedicated Arc is on another bus, behind a bridge.
-        return slot.endswith(":00:02.0")
-
-    if maker == "NVIDIA":
-        # A PC has no NVIDIA integrated GPU; those built into a processor are
-        # Tegra, which do not use this driver.
         return False
 
+    if maker == "NVIDIA":
+        # NVIDIA's chipset GPUs (nForce, MCP7x, ION) use the system's RAM:
+        # pci.ids names them by their chipset's codename, «C51» to «C79» or
+        # «MCP89», where a card's is its GPU's («G96C», «GA104») (pci.ids of
+        # hwdata 0.414). Those built into a processor are Tegra, which don't
+        # use this driver.
+        return NVIDIA_CHIPSET_CODENAME.fullmatch(gpu.get("codename") or "") is not None
+
     return None
+
+
+# The codename pci.ids gives an NVIDIA chipset's GPU (`_is_integrated`).
+NVIDIA_CHIPSET_CODENAME = re.compile(r"(C\d{2}|MCP\d{2})[A-Z]*")
 
 
 def _note_asleep(draft: Draft, index: int, gpu: dict) -> None:
