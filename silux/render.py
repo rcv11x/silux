@@ -4763,6 +4763,20 @@ def packages(counts) -> Optional[str]:
     return " · ".join(f"{thousands(n)} ({PACKAGE_MANAGERS.get(m, m)})" for m, n in counts)
 
 
+def system_header_line(system) -> str:
+    """System's header, one line: «Linux 7.3.9 · KDE Plasma · encendido
+    15 h 06 min». The kernel's whole release, the session, the machine's
+    name and the desktop's version are in the page's cards."""
+    kernel = None
+    if system.kernel:
+        found = re.search(r"\d+\.\d+(?:\.\d+)?", system.kernel)
+        kernel = f"Linux {found.group(0)}" if found else system.kernel
+    desktop_name = ("KDE Plasma" if system.desktop == "KDE" else system.desktop) or None
+    up = (_("sys.header.uptime").format(tiempo=uptime(system.uptime_seconds))
+          if system.uptime_seconds else None)
+    return " · ".join(p for p in (kernel, desktop_name, up) if p)
+
+
 def desktop(name: Optional[str], version: Optional[str]) -> Optional[str]:
     """«KDE Plasma 6.8.3»: the version is Plasma's, not KDE's."""
     if not name:

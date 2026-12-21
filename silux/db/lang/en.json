@@ -2992,7 +2992,7 @@
   "sys.os.timezone": "Time zone",
   "sys.os.undeclared": "This distribution does not declare {campos}.",
   "sys.os.variant": "Variant",
-  "sys.subtitle": "{equipo} · up {tiempo}",
+  "sys.header.uptime": "up {tiempo}",
   "sys.swap.file": "{nombre} (file)",
   "sys.swap.label": "Swap",
   "sys.swap.none": "none",

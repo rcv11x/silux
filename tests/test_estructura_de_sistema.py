@@ -95,14 +95,21 @@ class TestSistemaYElUsoDeLaMemoria(unittest.TestCase):
             self.assertEqual(version.full_text(), f.system.version_id)
             self.assertNotIn("versión", pagina.os.parentWidget()._title_label.toolTip())
 
-    def test_las_insignias_no_repiten_la_ficha_de_abajo(self):
+    def test_the_header_is_one_line_that_repeats_no_card(self):
+        # «Linux 7.3.9 · KDE Plasma · encendido 15 h 06 min» (the author's
+        # review): the machine's name, the session, the architecture and
+        # the init are in the cards below.
         f = self.fotos["5800x3d"]
         with pantalla.Ventana(f) as ventana:
             pagina = self._abrir(ventana, "Sistema")
-            insignias = pantalla.textos_de(pagina.badges)
-            self.assertIn(f.system.kernel, insignias)
-            self.assertNotIn(f.system.architecture, insignias)
-            self.assertNotIn(f.system.init, insignias)
+            linea = pagina.subtitle.text()
+        self.assertTrue(linea.startswith("Linux 7.3"), linea)
+        self.assertIn("KDE Plasma", linea)
+        self.assertIn(_("sys.header.uptime").split("{")[0], linea)
+        for repetido in (f.system.hostname, f.system.session_type, f.system.architecture,
+                         f.system.init):
+            with self.subTest(repetido):
+                self.assertNotIn(repetido, linea)
 
 
 if __name__ == "__main__":

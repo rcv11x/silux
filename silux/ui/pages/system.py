@@ -22,7 +22,6 @@ from .. import theme
 from ..theme import Palette, ui_font
 from ..widgets import (
     Card,
-    ChipRow,
     InfoGrid,
     Notice,
     NoticeBlock,
@@ -158,7 +157,6 @@ class SystemPage(ScrollPage):
         layout.addWidget(self.extra_pie)
 
         layout.addStretch(1)
-        self._badge_signature: tuple = ()
 
     @staticmethod
     def _grid_card(host: ResponsiveRow, title: str, fields: tuple[str, ...]) -> InfoGrid:
@@ -178,11 +176,9 @@ class SystemPage(ScrollPage):
         self.subtitle = QLabel("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
-        self.badges = ChipRow(as_text=True)
 
         card.body.addWidget(self.title)
         card.body.addWidget(self.subtitle)
-        card.body.addWidget(self.badges)
         return card
 
     # -- actualización ------------------------------------------------------
@@ -192,12 +188,8 @@ class SystemPage(ScrollPage):
         d = render.DASH
 
         self.title.setText(system.distribution or _("sys.unknown"))
-        self.subtitle.setText(
-            _("sys.subtitle").format(
-                equipo=system.hostname or d,
-                tiempo=format_uptime(system.uptime_seconds))
-        )
-        self._apply_badges(system)
+        # One line of what sets it apart (the author's review of the headers).
+        self.subtitle.setText(render.system_header_line(system))
         self._apply_notices(snapshot)
 
         o = self.os.set
@@ -395,14 +387,3 @@ class SystemPage(ScrollPage):
         let_go(vieja)
         return nueva
 
-    def _apply_badges(self, system: System) -> None:
-        session = None
-        if system.desktop:
-            session = f"{system.desktop} · {system.session_type}" if system.session_type else system.desktop
-        # El kernel y la sesión, que es lo que se pregunta de un sistema. La
-        # arquitectura y el init están dos renglones más abajo, en su ficha.
-        wanted = tuple(x for x in (system.kernel, session) if x)
-        if wanted == self._badge_signature:
-            return
-        self._badge_signature = wanted
-        self.badges.set_chips(wanted, highlight_first=True)

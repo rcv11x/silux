@@ -2992,7 +2992,7 @@
   "sys.os.timezone": "Zona horaria",
   "sys.os.undeclared": "Esta distribución no declara {campos}.",
   "sys.os.variant": "Variante",
-  "sys.subtitle": "{equipo} · encendido {tiempo}",
+  "sys.header.uptime": "encendido {tiempo}",
   "sys.swap.file": "{nombre} (archivo)",
   "sys.swap.label": "Intercambio",
   "sys.swap.none": "no hay",

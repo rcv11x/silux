@@ -24,7 +24,6 @@ from ..theme import Palette, ui_font
 from ..widgets import (
     Button,
     Card,
-    ChipRow,
     FoldingNotice,
     InfoGrid,
     Notice,
@@ -158,7 +157,6 @@ class BoardPage(ScrollPage):
         bottom.add(self.platform_card)
         layout.addStretch(1)
 
-        self._badge_signature: tuple = ()
         self._notice_signature: tuple = ()
 
     @staticmethod
@@ -181,11 +179,9 @@ class BoardPage(ScrollPage):
         self.subtitle = QLabel("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
-        self.badges = ChipRow(as_text=True)
 
         card.body.addWidget(self.title)
         card.body.addWidget(self.subtitle)
-        card.body.addWidget(self.badges)
         return card
 
     # -- actualización ------------------------------------------------------
@@ -196,7 +192,6 @@ class BoardPage(ScrollPage):
         self.title.setText(render.board_name(board))
         self.subtitle.setText(self._subtitle(board))
         self.subtitle.setVisible(bool(self.subtitle.text()))
-        self._apply_badges(board)
 
         d = render.DASH
         # What the firmware leaves unfilled the board still has (a revision,
@@ -385,10 +380,13 @@ class BoardPage(ScrollPage):
 
     @staticmethod
     def _subtitle(board: Board) -> str:
-        # The chipset and the firmware are in the chips below.
-        if board.chassis:
-            return _(board.chassis)
-        if board.chipset or render.firmware_type(board):
+        # One line of what sets it apart: «Sobremesa · AMD X570». The
+        # firmware, TPM and Secure Boot are in their card's rows (the
+        # author's review of the headers).
+        parts = [_(board.chassis) if board.chassis else None, board.chipset]
+        if any(parts):
+            return " · ".join(p for p in parts if p)
+        if render.firmware_type(board):
             return ""
         return _("board.nofirmware")
 
@@ -396,18 +394,6 @@ class BoardPage(ScrollPage):
     def _secure_boot(board: Board) -> str:
         return {True: _("board.on"), False: _("board.off"),
                 None: _("board.unreadable")}[board.secure_boot]
-
-    def _apply_badges(self, board: Board) -> None:
-        wanted = tuple(x for x in (
-            board.chipset,
-            render.firmware_type(board),
-            board.tpm_version,
-            _("board.field.secureboot") if board.secure_boot else None,
-        ) if x)
-        if wanted == self._badge_signature:
-            return
-        self._badge_signature = wanted
-        self.badges.set_chips(wanted, highlight_first=True)
 
     def _apply_notices(self, snapshot: Snapshot) -> None:
         notes = snapshot.notes_for("board")
