@@ -18,8 +18,8 @@ que hace falta.
 
 ### ✨ Mejoras
 
-- Sistema: dentro de un contenedor (Docker, Podman, Toolbx, Distrobox, LXC…) dice en cuál, porque los discos, los sensores y los permisos que ve Silux son los del equipo que lo aloja. También lo dicen la cabecera del informe, la terminal y el JSON
-- Inicio: la tarjeta de la gráfica ya no dice «Sin gráfica detectada» sin más. Si el equipo no tiene ninguna, como un servidor sin salida de vídeo, no sale; si la gráfica no se puede ver, sale «—» y, al pasar el ratón, por qué
+- Sistema: dentro de un contenedor (Docker, Podman, Toolbx, Distrobox, LXC…) dice en cuál, porque la distribución es la del contenedor, y el kernel, el hardware y los sensores, los del equipo. También lo dicen la cabecera del informe, la terminal y el JSON
+- Inicio: la ficha de la gráfica ya no dice «Sin gráfica detectada» sin más. Si el equipo no tiene ninguna, como una máquina virtual sin gráfica emulada, no sale; si la gráfica no se puede ver, sale «—» y, al pasar el ratón, por qué. Una gráfica con el driver sin cargar sale con su nombre
 - Gráficos, en una Radeon: «Para expertos» dice de dónde sale el consumo (el contador de energía de la tarjeta, la media entre muestras o una lectura suelta) y si el contador coincide con la media. También sale en el informe, en el JSON y en la terminal
 - Gráficos, en una Intel dedicada (Arc): la memoria de vídeo sale aunque no tengas instalado el driver de Vulkan, porque se le pregunta al driver del kernel
 - Gráficos: Vulkan y OpenGL dicen qué driver responde también en las Intel, con el nombre que se da el propio driver

@@ -4798,10 +4798,20 @@ def no_gpu_why(notes) -> str:
     return ""
 
 
+# How each container `silux.container` names is written: its project's
+# own spelling. The JSON keeps the raw name.
+CONTAINER_NAMES = {"docker": "Docker", "podman": "Podman", "toolbx": "Toolbx",
+                   "distrobox": "Distrobox", "lxc": "LXC", "lxc-libvirt": "LXC (libvirt)",
+                   "systemd-nspawn": "systemd-nspawn", "flatpak": "Flatpak",
+                   "openvz": "OpenVZ", "rkt": "rkt", "proot": "PRoot", "pouch": "Pouch"}
+
+
 def container_name(kind: str, translate=_) -> str:
-    """The container Silux runs in, as `silux.container` names it: «docker»,
-    «toolbx»…; one nothing names, «yes, unidentified»."""
-    return translate("report.head.container.unknown") if kind == "container-other" else kind
+    """The container Silux runs in, as its project writes it: «Docker»,
+    «Toolbx»…; one nothing names, «yes, an unidentified container»."""
+    if kind == "container-other":
+        return translate("report.head.container.unknown")
+    return CONTAINER_NAMES.get(kind, kind)
 
 
 def desktop(name: Optional[str], version: Optional[str]) -> Optional[str]:

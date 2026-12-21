@@ -77,7 +77,7 @@ class TestPagina(unittest.TestCase):
 
     def test_a_machine_without_graphics_has_no_card(self):
         # Nothing says it can't be seen: the machine has none, and the card
-        # goes (docs/convenciones.md; tests/test_container_in_the_snapshot.py
+        # goes (docs/convenciones.md; tests/test_home_no_graphics.py
         # has the real cases).
         import dataclasses
         muestra = dataclasses.replace(muestras.foto_real(), gpus=())

@@ -1,7 +1,7 @@
 """The container Silux runs in, said where it changes how the rest reads.
 
-In a container the disks, sensors and permissions Silux sees are the
-host's: the snapshot says which container (`system.container`, in the JSON
+In a container the distribution is the container's, and the kernel, the
+hardware and the sensors the host's: the snapshot says which container (`system.container`, in the JSON
 and `--get`), the report's header has a row for it as for a virtual machine,
 and System and the terminal show it. No dump comes from a container: each
 case is a real dump with the file its runtime leaves (Docker's `/.dockerenv`,
@@ -96,7 +96,8 @@ class TestWhereItIsSaid(unittest.TestCase):
         cls.outside = shared_snapshot(EQUIPOS / "i5-10400")
 
     def test_the_reports_header(self):
-        row = f"- **{_('report.head.container')}:** toolbx"
+        # As the project writes it; the JSON keeps «toolbx».
+        row = f"- **{_('report.head.container')}:** Toolbx"
         self.assertIn(row, report.header(self.inside, anonymous=True, translate=_))
         self.assertNotIn(_("report.head.container"),
                          report.header(self.outside, anonymous=True, translate=_))
@@ -123,7 +124,7 @@ class TestWhereItIsSaid(unittest.TestCase):
                 label = page.kernel._values[_("sys.kernel.container")]
                 self.assertEqual(not label.isHidden(), shown)
                 if shown:
-                    self.assertEqual(label.full_text(), "toolbx")
+                    self.assertEqual(label.full_text(), "Toolbx")
                     self.assertIn(_("sys.tip.container"), label.toolTip())
 
 

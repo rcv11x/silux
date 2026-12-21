@@ -110,7 +110,8 @@ def header(snapshot: Snapshot, anonymous: bool, translate=in_spanish,
     # there's no such machine.
     if virt := _hypervisor(snapshot, t):
         lines.append(f"- **{t('report.head.vm')}:** {virt}")
-    # So too a container: its disks, sensors and permissions are the host's.
+    # So too a container: its distribution is its own, its kernel, hardware
+    # and sensors the host's.
     if system.container:
         lines.append(f"- **{t('report.head.container')}:** "
                      f"{render.container_name(system.container, t)}")

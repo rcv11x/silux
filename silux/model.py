@@ -770,7 +770,7 @@ class System:
     # The container Silux runs in, as systemd names its manager («docker»,
     # «podman», «lxc», «systemd-nspawn», «container-other»…), or the tool on
     # top («toolbx», «distrobox»); None outside one (`silux.container`). Its
-    # disks, sensors and permissions are the host's.
+    # distribution is its own; the kernel, hardware and sensors, the host's.
     container: Optional[str] = None
     desktop: Optional[str] = None
     session_type: Optional[str] = None
