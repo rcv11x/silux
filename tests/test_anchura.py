@@ -265,6 +265,28 @@ def _cut_paragraphs(page) -> list[str]:
     return cut
 
 
+def _cut_details(page) -> list[str]:
+    """The line under a big figure's name, cut: «en reposo · memoria 1544 …»."""
+    from silux.ui.widgets import StatTile
+
+    return [f"{tile.caption.text()}: {tile.detail.text()}" for tile in page.findChildren(StatTile)
+            if tile.detail.isVisibleTo(page) and tile.detail.text().endswith("…")
+            and not tile.detail.full_text().endswith("…")]
+
+
+def _broken_bar_names(page) -> list[str]:
+    """The names of the bars in more than one line."""
+    from silux.ui.widgets import LevelList
+
+    broken = []
+    for bars in page.findChildren(LevelList):
+        for name, row in bars._rows.items():
+            if (row[0].isVisibleTo(page)
+                    and row[0].heightForWidth(row[0].width()) > row[0].fontMetrics().height() * 1.5):
+                broken.append(name)
+    return broken
+
+
 def _short_controls(page) -> list[str]:
     """The buttons, lists and boxes shown lower than their own text: a fixed
     height that didn't grow with the font cuts them."""
@@ -325,7 +347,10 @@ class _EveryPageAt:
         cls.app = _app()
 
     def _check(self, folder, density: str = "normal", scale: str = "máximo",
-               width: int | None = None, snapshot=None, height: int = ALTO):
+               width: int | None = None, snapshot=None, height: int = ALTO,
+               whole_lines: bool = False):
+        """`whole_lines`: that no short line is cut or broken either, which
+        a window much narrower than a screen may do."""
         from silux.ui.app import MainWindow
         from tests.test_equipos import shared_snapshot
 
@@ -375,6 +400,9 @@ class _EveryPageAt:
                     self.assertEqual(_cut_paragraphs(window.stack.currentWidget()), [])
                     self.assertEqual(_short_controls(window.stack.currentWidget()), [])
                     self.assertEqual(_stretched_lists(window.stack.currentWidget()), [])
+                    if whole_lines:
+                        self.assertEqual(_cut_details(window.stack.currentWidget()), [])
+                        self.assertEqual(_broken_bar_names(window.stack.currentWidget()), [])
         finally:
             qt.close_and_delete(window)
 
@@ -455,7 +483,7 @@ class TestEveryScreen(_EveryPageAt, unittest.TestCase):
             height -= PANEL_AND_TITLE
             with self.subTest(screen=name):
                 self._check(folder, scale=letter_size("auto", width, height),
-                            width=width, height=height)
+                            width=width, height=height, whole_lines=True)
 
     def test_with_the_desktops_scaling(self):
         """In a process of its own, since Qt reads the scale as it starts:

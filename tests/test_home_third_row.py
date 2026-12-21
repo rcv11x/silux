@@ -68,7 +68,8 @@ per_dump(TestEveryDump, "third_row", _check)
 
 class TestThe245K(unittest.TestCase):
     def test_two_columns_and_the_board_across(self):
-        home = _home(self, shared_snapshot(EQUIPOS / "core-ultra5-245k"))
+        # Its network's headline asks for 412 px, half the row from here on.
+        home = _home(self, shared_snapshot(EQUIPOS / "core-ultra5-245k"), width=1140)
         row = home.tercera
         self.assertEqual(row._columns, 2)
         self.assertTrue(_one_line(home.red))

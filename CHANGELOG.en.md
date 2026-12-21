@@ -10,7 +10,7 @@ versions in Spanish.
 
 ### ✨ Improved
 
-- System: your distribution's logo beside its name, using the icon your system already has (the one `LOGO=` names in `/etc/os-release`), in whichever version shows best on the light or dark theme. If there isn't one, nothing is shown
+- System: your distribution's logo beside its name, using the icon your system already has (the one `LOGO=` names in `/etc/os-release`), in whichever version shows best on the light or dark theme. If none shows well, it goes on a background of the opposite colour. If there isn't one, nothing is shown
 - CPU and Graphics: the maker's logo (Intel, AMD, NVIDIA, Apple, Qualcomm, Arm) sits in the margin, to the left of the processor's header and each card's, in colour, with its light version on the dark theme. Every logo takes the same room and the name always starts in the same place; in a very narrow window or with very large text, the logo goes before the text gets squeezed. A virtual machine and an emulated card get the section's icon, since the maker they declare needn't be the machine's
 - Graphics: "0.0 % at rest" under an integrated GPU's clock, instead of "at rest 0.0 % of the time", which got cut off in a narrow window. Time at rest reads the same on every page: the figure first, with one decimal
 - Graphics: an integrated GPU's header is a full line, like a card's: which processor it's in, how many units it has and that it uses system RAM, with only what can be read, instead of a bare "in the processor". A card's memory drops the ".0" when it's a round figure, and shows its type (GDDR6…) when it can be read
@@ -48,6 +48,7 @@ versions in Spanish.
 
 ### 🐛 Fixed
 
+- The text under the big figures is no longer cut short ("no drive reports its tem…") on a small or scaled screen: it goes on two lines. On Graphics, the bars' names stay on one line when there's room
 - Sensors: while recording to CSV, changing the theme, the density or the text size stopped the recording without a word. It now goes on in the same file, and the page keeps your search and your place
 - Battery: a voltage no computer's battery can have (over 60 V, like 114.54 V) is no longer shown: it reads "—", and hovering shows the value the firmware gave
 - Settings: changing a setting no longer undoes what is saved on its own: the folded sidebar, what you open, close or pin in Sensors, the drive chosen in Storage, the choices made in the welcome, and the version last opened, which brought "What's new" and the report request back. "Reset" also puts the sampling interval back to its default, resets the sidebar, the drive picked and the Sensors view at once, and no longer shows the welcome, "What's new" or the report request again

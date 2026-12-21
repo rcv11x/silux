@@ -20,7 +20,7 @@ def main(width: int, height: int, dumps: list[str]) -> int:
         def runTest(self):  # noqa: N802
             for dump in dumps:
                 self._check(EQUIPOS / dump, scale=letter_size("auto", width, height),
-                            width=width, height=height)
+                            width=width, height=height, whole_lines=True)
 
     print(f"scale {qt.app().devicePixelRatio():g}")
     suite = unittest.TestSuite([AtThisScale()])

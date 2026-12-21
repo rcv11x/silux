@@ -1543,9 +1543,10 @@ class GpuSection(QWidget):
             # Where the instant isn't, the firmware's average of the same clock.
             memoria = _("gpu.tile.memclock").format(valor=render.hz(gpu.memory_average_hz))
         if dormida:
-            # At rest, and its memory's clock still: both are readings.
+            # At rest, and its memory's clock still: both are readings. In a
+            # narrow tile, at rest: the memory's is in its own row below.
             self.tile_clock.set_detail(" · ".join(
-                p for p in (_("gpu.clock.idle"), memoria) if p))
+                p for p in (_("gpu.clock.idle"), memoria) if p), shorter=_("gpu.clock.idle"))
         elif memoria:
             self.tile_clock.set_detail(memoria)
         elif gpu.sleep_percent is not None:

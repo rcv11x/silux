@@ -194,7 +194,16 @@ class ElidingLabel(QLabel):
         self._of_the_row = False
         self._copiable = False
         self._lineas = 1
+        # What to say where the whole doesn't fit, instead of cutting it.
+        self._shorter = ""
         self.set_full_text(text)
+
+    def set_shorter(self, text: str) -> None:
+        """What to show where the whole text doesn't fit, whole itself: the
+        rest stays on hover. Set before the whole one."""
+        if text != self._shorter:
+            self._shorter = text
+            self._refresh()
 
     def permitir_lineas(self, cuantas: int) -> None:
         """Deja que el texto ocupe varias líneas antes de recortarlo.
@@ -373,7 +382,11 @@ class ElidingLabel(QLabel):
     def _refresh(self) -> None:
         available = max(self.width(), 1)
         metricas = self.fontMetrics()
-        if self._lineas > 1:
+        if self._shorter:
+            whole = metricas.horizontalAdvance(self._full) <= available
+            elided = self._full if whole else metricas.elidedText(
+                self._shorter, Qt.TextElideMode.ElideRight, available)
+        elif self._lineas > 1:
             # Entero si cabe en sus líneas partiendo por palabras; si no, se
             # recorta lo que cabría en ellas, con algo de margen porque las
             # líneas no se llenan hasta el borde.
@@ -2641,6 +2654,9 @@ class StatTile(Card):
         self.detail = ElidingLabel("")
         self.detail.setObjectName("Muted")
         self.detail.setFont(ui_font(max(7, theme.METRICS.small_pt - 1)))
+        # A sentence («ningún disco publica su temperatura») goes on two
+        # lines in a narrow tile before it is cut.
+        self.detail.permitir_lineas(2)
         self.detail.hide()
 
         self.chart = Sparkline(palette, TILE_SAMPLES)
@@ -2696,7 +2712,10 @@ class StatTile(Card):
         if self.caption.text() != texto:
             self.caption.setText(texto)
 
-    def set_detail(self, text: str, tooltip: str = "") -> None:
+    def set_detail(self, text: str, tooltip: str = "", shorter: str = "") -> None:
+        """What goes under the figure's name; `shorter`, what it says in a
+        tile too narrow for the whole."""
+        self.detail.set_shorter(shorter)
         self.detail.set_full_text(text)
         self.detail.setVisible(bool(text))
         if tooltip:
@@ -4944,6 +4963,23 @@ class LevelList(QWidget):
         self._grid.setColumnStretch(1, 1)
         self._rows: dict[str, tuple] = {}
 
+    # The names go on one line while the longest takes no more than this
+    # share of the row; past it, on two, so the bars keep their room.
+    NAMES_SHARE = 0.3
+
+    def _fit_the_names(self) -> None:
+        """A label that may wrap asks for less than its text's width, and
+        «Controlador de memoria» went in two lines beside an empty row. Of
+        every row, hidden ones too: the bars don't move when one comes back."""
+        longest = max((math.ceil(_laid_out_width(row[0].font(), name)) + 1
+                       for name, row in self._rows.items()), default=0)
+        self._grid.setColumnMinimumWidth(
+            0, longest if longest <= self.width() * self.NAMES_SHARE else 0)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._fit_the_names()
+
     def add(self, name: str) -> None:
         fila = len(self._rows)
         nombre = QLabel(name)
@@ -4968,6 +5004,7 @@ class LevelList(QWidget):
         for columna, widget in enumerate((nombre, barra, cifra, porcentaje)):
             self._grid.addWidget(widget, fila, columna)
         self._rows[name] = (nombre, barra, cifra, porcentaje)
+        self._fit_the_names()
 
     def set(self, name: str, fraction: Optional[float], text: str = "",
             tooltip: str = "", share: Optional[float] = None) -> None:

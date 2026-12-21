@@ -27,8 +27,9 @@ class TestShortHelps(unittest.TestCase):
 
     def test_only_what_changes_a_choice(self):
         # Obvious ones, or ones explaining what the user doesn't decide, went.
+        # The text size's came back with «Automatic», which isn't obvious.
         helps = _helps("es")
-        for row in ("language", "accent", "density", "fontsize", "updates", "welcome",
+        for row in ("language", "accent", "density", "updates", "welcome",
                     "shortcut.desktop"):
             self.assertNotIn(f"settings.{row}.help", helps)
 

@@ -18,7 +18,7 @@ que hace falta.
 
 ### ✨ Mejoras
 
-- Sistema: el logo de tu distribución junto a su nombre, con el icono que ya trae el sistema (el que nombra `LOGO=` en `/etc/os-release`), en la versión que mejor se ve en el tema claro o en el oscuro. Si no hay, no sale nada
+- Sistema: el logo de tu distribución junto a su nombre, con el icono que ya trae el sistema (el que nombra `LOGO=` en `/etc/os-release`), en la versión que mejor se ve en el tema claro o en el oscuro. Si ninguna se ve bien, va sobre un fondo del color contrario. Si no hay, no sale nada
 - CPU y Gráficos: el logo del fabricante (Intel, AMD, NVIDIA, Apple, Qualcomm, Arm) sale en el margen, a la izquierda de la cabecera del procesador y de cada gráfica, en color y con su versión clara en el tema oscuro. Todos ocupan lo mismo y el nombre empieza siempre en el mismo sitio; con la ventana muy estrecha o la letra muy grande, el logo se quita antes de apretar el texto. Una máquina virtual y una gráfica emulada llevan el icono de la sección, porque el fabricante que declaran no tiene por qué ser el del equipo
 - Gráficos: «0.0 % en reposo» bajo la frecuencia de una integrada, en vez de «en reposo el 0.0 % del tiempo», que se cortaba con la ventana estrecha. El tiempo en reposo se escribe igual en todas las páginas: primero la cifra, con un decimal
 - Gráficos: la cabecera de una integrada es una línea completa, como la de una tarjeta: en qué procesador está, cuántas unidades tiene y que usa la RAM del sistema, solo con lo que se lee, en vez de «en el procesador» a secas. La memoria de una tarjeta sale sin «.0» cuando es redonda, y con su tipo (GDDR6…) si se lee
@@ -56,6 +56,7 @@ que hace falta.
 
 ### 🐛 Arreglos
 
+- Los textos bajo las cifras grandes ya no salen cortados («ningún disco publica su tem…») en una pantalla pequeña o escalada: pasan a dos líneas. En Gráficos, los nombres de las barras van en una sola línea cuando hay sitio
 - Sensores: grabando a CSV, cambiar el tema, la densidad o el tamaño de la letra cortaba la grabación sin avisar. Ahora sigue en el mismo archivo, y la página conserva lo que buscabas y por dónde ibas
 - Batería: si el firmware da un voltaje que ninguna batería de un equipo puede tener (más de 60 V, como 114,54 V), ya no se enseña: sale «—», y al pasar el ratón se ve el valor que dio
 - Ajustes: cambiar un ajuste ya no deshace lo que se guarda solo: la barra lateral plegada, lo que abres, cierras o fijas en Sensores, el disco elegido en Almacenamiento, lo elegido en la bienvenida, y la última versión abierta, que hacía salir otra vez «Qué hay de nuevo» y la petición del informe. «Restablecer» deja también el intervalo de muestreo en su valor de fábrica, deja al momento en su valor de fábrica la barra lateral, el disco elegido y la vista de Sensores, y ya no vuelve a sacar la bienvenida, «Qué hay de nuevo» ni la petición del informe
