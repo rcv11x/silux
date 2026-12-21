@@ -51,10 +51,11 @@ class TestOnTheStoragePage(unittest.TestCase):
                 window.select_section("Almacenamiento")
                 texts = pantalla.textos_de(window.storage_page)
                 self.assertIn(_("disk.health.mmc.text"), texts)
-                # On its card's title, with whatever else it doesn't have.
+                # Said once, in view: not again on its card's title, which
+                # the report writes under it.
                 titles = [card._title_label.toolTip()
                           for card in window.storage_page._cards.values()]
-                self.assertTrue(any(_("storage.na.mmc") in title for title in titles))
+                self.assertFalse(any("SMART" in title for title in titles))
 
 
 if __name__ == "__main__":

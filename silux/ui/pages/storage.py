@@ -886,7 +886,6 @@ class StoragePage(ScrollPage):
         # A virtual disk has no diagnosis, temperature or wear: what QEMU
         # answers is made up. An eMMC or an SD card keeps no SMART either.
         virtual = disco.kind == "Virtual"
-        mmc = disco.transport == "mmc"
         without_smart = not disco.keeps_smart
         # A counter in a unit nobody knows is not shown: it said less was
         # written than the disk holds.
@@ -937,9 +936,10 @@ class StoragePage(ScrollPage):
                 _("storage.na.written.unit") if sin_unidad else "",
                 _("storage.na.written.unchecked") if sin_comprobar else "",
                 _("storage.na.written") if no_lo_cuenta else "") if t))
+        # An eMMC's or SD card's, its health block says in view
+        # (`disk.health.mmc.text`): not again on the title.
         card.set_title_tooltip(" ".join(t for t in (
             _("storage.na.virtual") if virtual else "",
-            _("storage.na.mmc") if mmc else "",
             _("storage.na.flash") if flash_sin_smart else "",
             _("storage.na.read.unchecked") if salud.read_unchecked else "") if t))
         # A slow USB link stays under the card: not a gap, something the user
