@@ -97,10 +97,16 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
                     if card is None:
                         continue
                     grid = card.grid
-                    self.assertEqual(_dashed(grid, INTERFACE_ROWS), [], interface.name)
-                    foot = card.foot
-                    self.assertEqual(foot.isVisibleTo(page),
-                                     bool(render.interface_missing(interface)), interface.name)
+                    # A «—» only with its why on hover (interfaz 1.6): what
+                    # the kernel doesn't publish of a device. A virtual
+                    # interface's missing rows hide; why, on the card's title.
+                    silent = [k for k in _dashed(grid, INTERFACE_ROWS)
+                              if not grid._values[_(k)].explained()]
+                    self.assertEqual(silent, [], interface.name)
+                    missing = bool(render.interface_missing(interface))
+                    virtual = render.interface_is_virtual(interface)
+                    self.assertEqual(bool(card._title_label.toolTip()), missing and virtual,
+                                     interface.name)
 
     def test_disks(self):
         for name, snapshot in self.snapshots.items():

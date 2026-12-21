@@ -1416,8 +1416,19 @@ def interface_footnote(interface) -> Optional[str]:
     if not missing:
         return None
     fields = enumeration([_(INTERFACE_DEVICE_FIELDS[key]) for key in missing], "list.nor")
-    virtual = interface.kind in ("virtual", "loopback", "puente")
-    return _("net.na.virtual" if virtual else "net.na.device").format(fields=fields)
+    return _("net.na.virtual" if interface_is_virtual(interface)
+             else "net.na.device").format(fields=fields)
+
+
+def interface_is_virtual(interface) -> bool:
+    """A software interface, with no card behind it."""
+    return interface.kind in ("virtual", "loopback", "puente")
+
+
+def interface_unpublished(key: str) -> str:
+    """Why one of a device's fields (`INTERFACE_DEVICE_FIELDS`) shows «—»:
+    «El kernel no publica el modelo de esta interfaz.»"""
+    return _("net.na.device").format(fields=_(INTERFACE_DEVICE_FIELDS[key]))
 
 
 def network_name(interface) -> str:

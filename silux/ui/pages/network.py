@@ -24,7 +24,7 @@ from ...i18n import _
 from ...model import NetworkInterface, Snapshot
 from ...settings import Preferences
 from .. import theme
-from ..theme import Palette, ui_font
+from ..theme import Palette
 from ..widgets import (
     Button,
     Card,
@@ -123,12 +123,6 @@ class _InterfaceCard(Card):
         for campo in INTERFACE_FIELDS:
             self.grid.add(_(campo))
         self.body.addWidget(self.grid)
-        self.foot = QLabel("")
-        self.foot.setObjectName("Muted")
-        self.foot.setWordWrap(True)
-        self.foot.setFont(ui_font(theme.METRICS.small_pt))
-        self.foot.hide()
-        self.body.addWidget(self.foot)
 
 
 class NetworkPage(ScrollPage):
@@ -326,7 +320,8 @@ class NetworkPage(ScrollPage):
         self._apply_tiles(principal)
         fisicas = [i for i in interfaces if is_physical(i)]
         virtuales = [i for i in interfaces if not is_physical(i)]
-        self.traffic.set_rows(self._filas_de_trafico(fisicas))
+        self.traffic.set_rows(self._filas_de_trafico(fisicas),
+                              cell_tips=self._packet_tips(fisicas))
         self._apply_cards(fisicas, self._cards_host, "fisicas")
         self._apply_virtuales(virtuales)
         self._apply_notices(snapshot)
@@ -428,7 +423,8 @@ class NetworkPage(ScrollPage):
         if self._virtuales_abiertas:
             # Solo se pintan abiertas: plegadas, veinte tarjetas que nadie ve
             # no se montan ni se reescriben cada segundo.
-            self.virtual_traffic.set_rows(self._filas_de_trafico(virtuales))
+            self.virtual_traffic.set_rows(self._filas_de_trafico(virtuales),
+                                          cell_tips=self._packet_tips(virtuales))
             self._apply_cards(virtuales, self._virtual_cards_host, "virtuales")
 
     def _filas_de_trafico(self, interfaces) -> list:
@@ -443,15 +439,25 @@ class NetworkPage(ScrollPage):
                              self._first_reading),
              render.decimal_size(interfaz.traffic.rx_bytes),
              render.decimal_size(interfaz.traffic.tx_bytes),
+             # Packets that don't add up: «—», why in its tooltip
+             # (`_packet_tips`), not words where a figure goes.
              render.thousands(interfaz.traffic.rx_packets + interfaz.traffic.tx_packets)
              if interfaz.received_packets_fit and interfaz.sent_packets_fit
-             else _("net.packets.misfit.short"),
+             else d,
              render.thousands(interfaz.traffic.dropped)
              + (" " + _("net.errors.short").format(n=render.thousands(interfaz.traffic.errors))
                 if interfaz.traffic.errors else ""))
             for interfaz in interfaces
         ]
         return filas or [(_("net.none"), d, d, d, d, d, d)]
+
+    @staticmethod
+    def _packet_tips(interfaces) -> dict:
+        """Why a row's packets show «—»: its driver counts more bytes per
+        packet than fit in one (`render.packets_misfit`)."""
+        column = TRAFFIC_HEADERS.index("net.col.packets")
+        return {(index, column): why for index, interface in enumerate(interfaces)
+                if (why := render.packets_misfit(interface))}
 
     def card(self, name: str) -> Optional[_InterfaceCard]:
         """The card of interface `name`, in whichever group it is."""
@@ -497,17 +503,19 @@ class NetworkPage(ScrollPage):
             f(_("storage.col.model"), render.with_maker(interfaz.vendor, interfaz.model) or d)
             f(_("net.field.slot"), interfaz.pci_slot or d)
             f(_("net.field.usbport"), render.usb_port(interfaz.usb_port) or d)
-            # What the interface doesn't have hides, and its foot says so.
+            # A virtual interface has no card behind it: what it doesn't have
+            # hides, and why goes on the card's title (interfaz 1.6, D2). A
+            # device's the kernel doesn't publish shows «—», with why.
             missing = render.interface_missing(interfaz)
+            virtual = render.interface_is_virtual(interfaz)
             for key in render.INTERFACE_DEVICE_FIELDS:
+                if key in missing and not virtual:
+                    f(_(key), d, tooltip=render.interface_unpublished(key))
                 if key != "net.field.slot":
-                    grid.set_visible(_(key), key not in missing)
+                    grid.set_visible(_(key), key not in missing or not virtual)
             # Where it is plugged: a PCI slot or a USB port, each in its row.
             grid.set_visible(_("net.field.slot"),
                              bool(interfaz.pci_slot) or not interfaz.usb_port
-                             and "net.field.slot" not in missing)
+                             and ("net.field.slot" not in missing or not virtual))
             grid.set_visible(_("net.field.usbport"), bool(interfaz.usb_port))
-            text = " ".join(t for t in (render.interface_footnote(interfaz),
-                                        render.packets_misfit(interfaz)) if t)
-            card.foot.setText(text)
-            card.foot.setVisible(bool(text))
+            card.set_title_tooltip(render.interface_footnote(interfaz) if virtual else "")

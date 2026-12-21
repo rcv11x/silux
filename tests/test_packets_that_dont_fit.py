@@ -11,6 +11,7 @@ import unittest
 from silux import render
 from silux.i18n import _
 from silux.model import FRAME_OVERHEAD, NetworkInterface, NetworkTraffic
+from silux.ui.pages.network import TRAFFIC_HEADERS
 from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, foto, shared_snapshot, volcados
 from tests.test_interface_language import visible_texts
@@ -37,23 +38,34 @@ class TestOnTheNetworkPage(unittest.TestCase):
     def setUpClass(cls):
         cls.app = qt.app()
 
-    def _texts(self, snapshot):
+    def _read(self, snapshot):
+        """The page's visible texts, and each traffic row's packets cell by
+        interface: its text and its tooltip."""
         with pantalla.Ventana(snapshot) as window:
             window.select_section("Red")
-            for _vez in range(3):
+            for _turn in range(3):
                 self.app.processEvents()
-            return visible_texts(window.stack.currentWidget())
+            page = window.stack.currentWidget()
+            column = TRAFFIC_HEADERS.index("net.col.packets")
+            cells = {}
+            for table in (page.traffic, page.virtual_traffic):
+                for row in table._cells[:table._rows]:
+                    cells[row[0].full_text()] = (row[column].full_text(),
+                                                 row[column].explanation())
+            return visible_texts(page), cells
 
     def test_in_every_dump(self):
         for folder in volcados():
             snapshot = shared_snapshot(folder)
-            texts = self._texts(snapshot)
+            texts, cells = self._read(snapshot)
             for interface in snapshot.network:
                 why = render.packets_misfit(interface)
                 with self.subTest(folder.name, interface=interface.name):
-                    if why is None:
+                    if why is None or interface.name not in cells:
                         continue
-                    self.assertIn(why, " ".join(texts))
+                    # «—», and why in its tooltip (interfaz 1.6): not a word
+                    # where a figure goes, nor a count nobody can trust.
+                    self.assertEqual(cells[interface.name], (render.DASH, why))
                     count = render.thousands(interface.traffic.rx_packets
                                              + interface.traffic.tx_packets)
                     self.assertNotIn(count, texts)
@@ -62,9 +74,9 @@ class TestOnTheNetworkPage(unittest.TestCase):
         snapshot = shared_snapshot(EQUIPOS / "celeron-g3900")
         wifi = next(i for i in snapshot.network if i.driver == "rtl8192eu")
         self.assertFalse(wifi.received_packets_fit)
-        texts = self._texts(snapshot)
+        texts, cells = self._read(snapshot)
         self.assertIn(_("net.packets.misfit"), texts)
-        self.assertIn(_("net.packets.misfit.short"), texts)
+        self.assertEqual(cells[wifi.name], (render.DASH, render.packets_misfit(wifi)))
         self.assertNotIn(_("net.packets2").format(n=render.thousands(wifi.traffic.rx_packets)),
                          texts)
         self.assertIn("rtl8192eu", render.packets_misfit(wifi))
