@@ -53,7 +53,7 @@ que hace falta.
 - Lo que tu equipo no tiene ya no sale: sin cámaras o sin Bluetooth no hay sección ni «sin Bluetooth» en la cabecera, y aparecen en cuanto los enchufas. Tampoco la vida restante de un disco de platos, el consumo de una gráfica sin sensor, sus salidas de vídeo si no tiene, ni «En reposo» en una Intel antigua sin ese estado
 - Lo que existe y no se puede leer sale con «—» y el porqué al pasar el ratón: una batería que el firmware declara a cero, la tecnología o el modelo de la celda, el fabricante de una eMMC o de una tarjeta SD. Si el driver radeon no publica la temperatura de la gráfica, Gráficos y Sensores lo dicen en su línea gris plegada
 - Almacenamiento: el modelo de una eMMC o de una tarjeta SD ya sale; antes salía «—»
-- Gráficas grandes: lo que ya pasó se queda quieto y la curva solo se desliza, con la media como línea y una banda del mínimo al máximo donde los picos cortos se ven bien. La escala va en cifras redondas, a la derecha y sin tapar la curva, y no cambia con cada lectura; los porcentajes van siempre de 0 a 100. Lo que no se midió, con Silux cerrado o el equipo suspendido, sale sombreado y con «sin datos». Al ir atrás con la rueda en una gráfica pequeña, cada punto está en su hora
+- Gráficas grandes: lo que ya pasó se queda quieto y la curva solo se desliza, con la media como línea y una banda del mínimo al máximo donde los picos cortos se ven bien. La escala va en cifras redondas, a la derecha y sin tapar la curva, y no cambia con cada lectura; los porcentajes van siempre de 0 a 100. Lo que no se midió, con Silux cerrado o el equipo suspendido, sale sombreado y con «sin datos». Al pasar el ratón se lee de qué hora a qué hora es cada cifra, con el día si miras más de 24 horas atrás. Al ir atrás con la rueda en una gráfica pequeña, cada punto está en su hora
 
 ### 🐛 Arreglos
 
@@ -73,6 +73,7 @@ que hace falta.
 - Gráficos: el driver de OpenGL de una Arc ya no sale como «tm»
 - Gráficos: lo que el kernel marca en cada motor de una Intel («hevc, sfc») pasa a «Para expertos», con lo que significa. En la tabla parecía la lista de códecs
 - Terminal: los motores de una gráfica Intel salen con su nombre («copia», «vídeo») y no como «engine.copy»
+- Historial de las gráficas: si el reloj del equipo se atrasa mientras Silux está abierto (pasa al arrancar con Windows y Linux en el mismo equipo), ya no se pierde lo que se mide después
 
 ## 2026.12.19 (2026-12-19)
 
