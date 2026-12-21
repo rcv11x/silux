@@ -531,8 +531,17 @@ class HomePage(ScrollPage):
 
     def _grafica(self, snapshot: Snapshot) -> None:
         if not snapshot.gpus:
-            self.gpu.poner(_("home.gpu.none"), "", "")
+            # None found (docs/convenciones.md): on a machine that has none to
+            # show, a server or a virtual machine with no emulated graphics,
+            # the card goes. Where the graphics can't be seen (no DRM in sysfs,
+            # a device tree's with its driver not loaded): «—», why on hover.
+            why = render.no_gpu_why(snapshot.notes)
+            self.gpu.setVisible(bool(why))
+            self.gpu.poner(render.DASH, "", "")
+            self.gpu.nombre.setToolTip(why)
             return
+        self.gpu.setVisible(True)
+        self.gpu.nombre.setToolTip("")
         indice = snapshot.working_gpu
         gpu = snapshot.gpus[indice]
         piezas, moldes, temp_at, _chart = self._gpu_figures(snapshot)

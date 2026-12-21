@@ -4788,6 +4788,16 @@ def system_header_line(system) -> str:
     return " · ".join(p for p in (kernel, desktop_name, up) if p)
 
 
+def no_gpu_why(notes) -> str:
+    """Why no graphics card was found when that doesn't mean there is none:
+    the notes on «gpus» that say it can't be seen (no DRM in sysfs) or may
+    not be loaded (a device tree's). "" when the machine has none to show."""
+    for note in notes:
+        if note.path == "gpus" and note.need is not Need.HARDWARE:
+            return " ".join(part for part in (note.message, note.hint) if part)
+    return ""
+
+
 def container_name(kind: str, translate=_) -> str:
     """The container Silux runs in, as `silux.container` names it: «docker»,
     «toolbx»…; one nothing names, «yes, unidentified»."""

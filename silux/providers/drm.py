@@ -60,6 +60,7 @@ from .rapl import Discarded, package_ceiling_w
 
 SYS_DRM = "/sys/class/drm"
 SYS_PCI = "/sys/bus/pci/devices"
+DEVICE_TREE = "/sys/firmware/devicetree"
 
 # Who makes the chip, not always who sells the card.
 VENDORS = {
@@ -270,10 +271,18 @@ class DrmGpus(Provider):
         # card takes the first one on the bus.
         no_driver = _gpus_on_bus()
         if not nodes and not no_driver:
-            draft.note(
-                "gpus", Need.HARDWARE,
-                _("prov.drm.nogpu"), _("prov.drm.nogpu.hint"),
-            )
+            if os.path.isdir(sysroot.path(DEVICE_TREE)):
+                # A machine described by a device tree (ARM's, most of them)
+                # has its GPU on the platform bus, not PCI (vc4, panfrost,
+                # lima, msm, etnaviv): with its driver not loaded, nothing
+                # lists it, and none being seen says nothing about none.
+                draft.note("gpus", Need.DRIVER, _("prov.drm.nogpu"),
+                           _("prov.drm.nogpu.devicetree"), key="prov.drm.nogpu.devicetree")
+            else:
+                draft.note(
+                    "gpus", Need.HARDWARE,
+                    _("prov.drm.nogpu"), _("prov.drm.nogpu.hint"),
+                )
             return
 
         if nodes:

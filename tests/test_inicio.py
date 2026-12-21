@@ -75,11 +75,14 @@ class TestPagina(unittest.TestCase):
         self.pagina.gpu.mouseReleaseEvent(evento)
         self.assertEqual(pedidas, ["Gráficos"])
 
-    def test_un_equipo_sin_grafica_no_deja_la_tarjeta_muda(self):
+    def test_a_machine_without_graphics_has_no_card(self):
+        # Nothing says it can't be seen: the machine has none, and the card
+        # goes (docs/convenciones.md; tests/test_container_in_the_snapshot.py
+        # has the real cases).
         import dataclasses
         muestra = dataclasses.replace(muestras.foto_real(), gpus=())
         self.pagina.apply(muestra)
-        self.assertIn("Sin gráfica", self.pagina.gpu.nombre.text())
+        self.assertFalse(self.pagina.gpu.isVisibleTo(self.pagina))
 
     def test_ni_uno_sin_discos(self):
         import dataclasses
