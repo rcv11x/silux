@@ -9,8 +9,8 @@ theme's background. No LOGO=, or no icon: nothing, not a stand-in.
 The cases:
 - the dumps' own LOGO=: read (cachyos, fedora-logo-icon…), and no file
   found, as no dump carries the system's artwork;
-- a dump whose LOGO= the anonymiser changed (ryzen7-8700g's, with the
-  machine's name in it): no file, nothing shown;
+- ryzen7-8700g's, which an older anonymiser had rewritten and is put back
+  as Arch publishes it: «archlinux-logo»;
 - an icon put in a dump's copy, with a light and a dark variant: both
   found, the dark one on the light theme and the other way round;
 - a «-symbolic» one, painted in the text's colour;
@@ -84,9 +84,12 @@ class TestTheDumpsLogo(unittest.TestCase):
         self.assertEqual(system.logo, "cachyos")
         self.assertEqual(system.logo_files, ())
 
-    def test_a_logo_the_anonymiser_changed_finds_nothing(self):
+    def test_arch_s_logo_read_as_arch_names_it(self):
+        """ryzen7-8700g's machine is called «archlinux», and an older
+        anonymiser had rewritten its os-release (LOGO=silux-pc-logo): put
+        back as Arch publishes it, its logo is Arch's own name."""
         system = shared_snapshot(EQUIPOS / "ryzen7-8700g").system
-        self.assertEqual(system.logo, "silux-pc-logo")
+        self.assertEqual(system.logo, "archlinux-logo")
         self.assertEqual(system.logo_files, ())
 
     def test_only_a_plain_icon_name_is_looked_for(self):
