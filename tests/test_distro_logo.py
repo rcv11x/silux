@@ -116,6 +116,21 @@ class TestTheIconOnItsTheme(unittest.TestCase):
                     self.assertEqual(_centre(page).red(), wanted)
 
 
+class TestTheColourOneFirst(unittest.TestCase):
+
+    def test_a_colour_logo_wins_over_its_symbolic_one(self):
+        # Painted in the text's colour, the symbolic one always had the most
+        # contrast, and a flat grey glyph took the logo's place (the
+        # distribution logo's review). Fedora's blue shows on both themes.
+        icons = {"cachyos.png": "#3C6EB4", "cachyos-symbolic.png": "#808080"}
+        with _with_icons("5800x3d", icons) as snapshot:
+            for dark in (True, False):
+                with self.subTest(dark=dark):
+                    page = _header(snapshot, dark)
+                    self.addCleanup(page.deleteLater)
+                    self.assertEqual(_centre(page).name().upper(), "#3C6EB4")
+
+
 class TestASymbolicIcon(unittest.TestCase):
 
     def test_painted_in_the_texts_colour(self):

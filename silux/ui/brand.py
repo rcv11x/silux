@@ -143,27 +143,38 @@ def _read_icon(path: str, box: QSize) -> QImage:
     return image.convertToFormat(QImage.Format.Format_ARGB32) if not image.isNull() else image
 
 
+# The contrast a logo needs to show (WCAG 2.1's for graphics, 1.4.11).
+CONTRAST_FLOOR = 3.0
+
+
 def distro_pixmap(files, palette: Palette, box: QSize, scale: float = 2.0) -> QPixmap:
-    """The distribution's logo from the system's own icon files: of the
-    variants it has, the one that shows best on the page's background, a
-    «-symbolic» one painted in the text's colour as its specification asks.
-    An empty pixmap where there is none."""
+    """The distribution's logo from the system's own icon files: the plain
+    one, in its colours, while it shows on the page's background; else the
+    «-dark» or «-light» variant that shows best; a «-symbolic» one, painted
+    in the text's colour as its specification asks, only when nothing else
+    shows. An empty pixmap where there is none."""
     background = QColor(palette.bg)
-    best, best_contrast = QImage(), -1.0
+    found = []
     for path in files:
         image = _read_icon(path, box * scale)
         if image.isNull():
             continue
-        if path.rsplit("/", 1)[-1].rsplit(".", 1)[0].endswith("-symbolic"):
+        stem = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+        symbolic = stem.endswith("-symbolic")
+        if symbolic:
             painter = QPainter(image)
             painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
             painter.fillRect(image.rect(), QColor(palette.ink))
             painter.end()
-        contrast = _contrast(image, background)
-        if contrast > best_contrast:
-            best, best_contrast = image, contrast
-    if best.isNull():
+        variant = 2 if symbolic else 1 if stem.endswith(("-dark", "-light")) else 0
+        found.append((variant, _contrast(image, background), image))
+    if not found:
         return QPixmap()
+    # The plain one first, then the variants, then the symbolic one: the
+    # first that shows; with none showing, the one that shows best.
+    showing = sorted((f for f in found if f[1] >= CONTRAST_FLOOR),
+                     key=lambda f: (f[0], -f[1]))
+    best = (showing[0] if showing else max(found, key=lambda f: f[1]))[2]
     pixmap = QPixmap.fromImage(best)
     pixmap.setDevicePixelRatio(scale)
     return pixmap

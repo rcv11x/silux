@@ -102,8 +102,9 @@ def _os_release() -> dict[str, str]:
 ICON_FOLDERS = tuple(
     f"{base}/icons/hicolor/{size}/apps"
     for base in ("/usr/share", "/usr/local/share")
+    # «symbolic» last: where the specification puts the «-symbolic» ones.
     for size in ("scalable", "512x512", "256x256", "192x192", "128x128", "96x96", "64x64",
-                 "48x48")
+                 "48x48", "symbolic")
 ) + ("/usr/share/pixmaps", "/usr/local/share/pixmaps")
 ICON_VARIANTS = ("", "-dark", "-light", "-symbolic")
 ICON_FORMATS = (".svg", ".png")
