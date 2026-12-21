@@ -46,7 +46,7 @@ from ..model import Snapshot
 from ..tracking import HISTORY_LENGTH
 from . import theme
 from .theme import Palette, ui_font, value_font
-from .widgets import CurveImages, Glide, from_the_right, glide_offset
+from .widgets import CurveImages, Glide, _rango_redondo, from_the_right, glide_offset
 
 
 def _cifra(texto: str) -> float:
@@ -242,7 +242,7 @@ class SparklineDelegate(QStyledItemDelegate):
         where the line crosses it."""
         coming = placing.offset / placing.step
         value = series[-1] - (series[-1] - series[-2]) * coming
-        low, high = min(series), max(series)
+        low, high = self._heights(series)
         box = placing.box
         if high - low < self.PLANO:
             height = box.center().y()
@@ -252,8 +252,16 @@ class SparklineDelegate(QStyledItemDelegate):
         painter.setBrush(QBrush(self._p.q("accent")))
         painter.drawEllipse(QPointF(box.right(), top + height), 1.8, 1.8)
 
-    def _draw_curve(self, painter: QPainter, series: tuple, box: QRectF) -> None:
+    @classmethod
+    def _heights(cls, series: tuple) -> tuple[float, float]:
+        """The two ends of a curve's scale: its own minimum and maximum, on
+        round values. Fitted to the last decimal, the whole curve moved each
+        time one of them came or went."""
         low, high = min(series), max(series)
+        return (low, high) if high - low < cls.PLANO else _rango_redondo(low, high)
+
+    def _draw_curve(self, painter: QPainter, series: tuple, box: QRectF) -> None:
+        low, high = self._heights(series)
         span = high - low
         start, step = from_the_right(box.left(), box.width(), HISTORY_LENGTH, len(series))
         if span < self.PLANO:

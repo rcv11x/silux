@@ -77,6 +77,21 @@ class TestWhileItFills(unittest.TestCase):
                 self.assertGreaterEqual(last, width - 3)
 
 
+class TestItsScale(unittest.TestCase):
+
+    def test_an_extreme_that_goes_leaves_the_curve_where_it_was(self):
+        """Fitted to the last decimal, a tenth of a degree out of sight
+        moved the whole curve."""
+        from silux.ui.sensortree import SparklineDelegate
+
+        series = (44.3, 45.0, 51.8, 47.0, 46.0, 51.2, 44.9)
+        self.assertEqual(SparklineDelegate._heights(series),
+                         SparklineDelegate._heights(series[3:]))
+        low, high = SparklineDelegate._heights(series)
+        self.assertTrue(low <= min(series) and high >= max(series))
+        self.assertEqual(SparklineDelegate._heights((12.0, 12.0)), (12.0, 12.0))
+
+
 class TestTheWindow(unittest.TestCase):
     """The whole window, with the 5800X3D's dump and its hundred sensors."""
 
