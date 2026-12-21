@@ -1433,6 +1433,13 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   después, experimental, el mapa del 5800X3D verificado en la pieza.
 * **El uso de una Arc con `i915` y el de `xe`**: el ayudante tendría que
   abrir también el PMU de esas gráficas. Toca privilegios: va como propuesta.
+  Con `xe` tampoco se leen sus motores (`engines` cuelga de
+  `device/tile0/gt0/`, no del nodo DRM como en i915), así que la ficha de
+  motores no sale, y con ella el tiempo «En reposo», que sí se lee
+  (`gtidle/idle_residency_ms`). Sin volcado con `xe`: el primero lo dirá.
+* La gráfica integrada del `i7-6700k` está en `vfio-pci` y su clase PCI es
+  0x038000 («Display controller»): `drm.GRAPHICS_CLASSES` solo mira 0x0300 y
+  0x0302, y no sale en Gráficos. Decidir si esa clase cuenta como gráfica.
 * **Ni hecho ni propuesto todavía**, cada uno con el sitio que ya le da la
   regla 10 cuando lo tiene:
   - Thunderbolt y USB4, en Dispositivos: leer sus dominios, dispositivos,

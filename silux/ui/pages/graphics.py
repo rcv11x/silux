@@ -1383,8 +1383,9 @@ class GpuSection(QWidget):
         # i915 creates `rc6_enable` only on a GPU with RC6: without it (before
         # Sandy Bridge: an Atom's, a GMA X4500) the row isn't there, not «—»
         # (docs/convenciones.md). Decided by that file, the same every
-        # sample, not by the figure, which the first sample lacks. Not xe:
-        # it has RC6 and publishes no `rc6_enable`.
+        # sample, not by the figure, which the first sample lacks. Only i915:
+        # xe has RC6 and publishes no `rc6_enable`, though its engines aren't
+        # read yet, so this card doesn't show for it (docs/pendientes.md).
         self.engine_summary.set_visible(
             _("gpu.engines.idle"), not (gpu.driver == "i915" and gpu.sleep_enabled is None))
         # El uso de cada motor sale del contador que piden los permisos: con

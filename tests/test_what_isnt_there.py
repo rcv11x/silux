@@ -53,36 +53,33 @@ class TestGraphics(unittest.TestCase):
             section = _open(window, "Gráficos")._sections[0]
             self.assertTrue(section.tile_temp.isVisible())
 
-    def test_xe_keeps_its_idle_row(self):
-        # xe publishes no `rc6_enable`, and its cards aren't from before RC6:
-        # core-ultra5-225h's Arc graphics, which xe can drive too, as xe
-        # gives it before its time is read.
-        import dataclasses
-
-        qt.app()
-        snapshot = shared_snapshot(EQUIPOS / "core-ultra5-225h")
-        gpu = dataclasses.replace(snapshot.gpus[0], driver="xe", sleep_enabled=None,
-                                  sleep_percent=None)
-        with pantalla.Ventana(dataclasses.replace(snapshot, gpus=(gpu,))) as window:
-            section = _open(window, "Gráficos")._sections[0]
-            row = section.engine_summary._values[_("gpu.engines.idle")]
-            self.assertFalse(row.isHidden())
-
     def test_a_card_kept_for_a_virtual_machine_says_why_it_lists_no_outputs(self):
         # i5-12450h-no-driver's RTX has no driver and no DRM node; bound to
-        # vfio-pci, as for a virtual machine, its outputs are there, unlisted.
-        import dataclasses
+        # vfio-pci in a copy of the dump, as for a virtual machine, the
+        # provider sees it so: its outputs are there, unlisted.
+        from silux import volcado
+        from silux.collector import Collector
+        from tests.interval import second_snapshot
 
         qt.app()
-        snapshot = shared_snapshot(EQUIPOS / "i5-12450h-no-driver")
-        index = next(i for i, g in enumerate(snapshot.gpus) if not g.driver)
-        gpus = list(snapshot.gpus)
-        gpus[index] = dataclasses.replace(gpus[index], driver="vfio-pci")
-        self.assertIsNone(gpus[index].drm_node)
-        with pantalla.Ventana(dataclasses.replace(snapshot, gpus=tuple(gpus))) as window:
+        slot = next(g.pci_slot for g in shared_snapshot(EQUIPOS / "i5-12450h-no-driver").gpus
+                    if not g.driver)
+        with volcado.mounted(EQUIPOS / "i5-12450h-no-driver") as root:
+            drivers = root / "sys" / "bus" / "pci" / "drivers" / "vfio-pci"
+            drivers.mkdir(parents=True)
+            (root / "sys" / "bus" / "pci" / "devices" / slot).resolve().joinpath(
+                "driver").symlink_to(drivers)
+            collector = Collector()
+            try:
+                snapshot = second_snapshot(collector)
+            finally:
+                collector.close()
+        card = next(g for g in snapshot.gpus if g.pci_slot == slot)
+        self.assertEqual((card.driver, card.drm_node), ("vfio-pci", None))
+        with pantalla.Ventana(snapshot) as window:
             page = _open(window, "Gráficos")
             section = next(s for s in page._sections if s.title.text()
-                           == render.gpu_name(gpus[index]))
+                           == render.gpu_name(card))
             self.assertTrue(section.display_card.isVisibleTo(page))
             self.assertEqual(section.displays_none.text(),
                              _("gpu.displays.nodrm").format(driver="vfio-pci"))
