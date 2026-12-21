@@ -33,6 +33,9 @@ class TestNouveauWithoutSensors(unittest.TestCase):
                 window.select_section(page)
                 geometry.settle(app)
                 seen[page] = "\n".join(visible_texts(window.stack.currentWidget()))
+                # Sensors says it in its folded grey line (interfaz 1.6).
+                if page == "Sensores":
+                    seen[page] += "\n" + window.monitor_page.absent.text()
                 with self.subTest(page=page):
                     self.assertNotIn(has_none, seen[page])
                     self.assertNotIn(_("sensors.absent.gputemp").format(
@@ -163,6 +166,35 @@ class TestWhatEveryDedicatedCardHas(unittest.TestCase):
                 self.assertTrue(shown)
                 self.assertEqual(text, render.DASH)
                 self.assertIn(why, tip)
+
+    def test_only_the_clocks_claim_it(self):
+        # «Toda gráfica dedicada lo tiene» only where it is true of any card:
+        # its two clocks. Not its memory's type or bus (a chipset GPU
+        # nouveau drives passes for dedicated and has no memory of its
+        # own), its temperature (radeon has no sensor on R100-R500), its
+        # shader engines (AMD's count) or its ROPs.
+        from silux.ui.pages.graphics import GpuSection
+
+        clocks = {"gpu.clock.core", "gpu.clock.memory"}
+        app = qt.app()
+        # The sentence's own words, before the driver's name.
+        claim = _("gpu.na.dedicated").split("{")[0]
+        for dump in ("core2-e7400", "core2-p8400", "fx-8150", "i7-6700k",
+                     "ryzen7-5800x-arc-a770", "i5-12450h-no-driver"):
+            snapshot = shared_snapshot(EQUIPOS / dump)
+            with self.subTest(dump), pantalla.Ventana(snapshot) as window:
+                window.select_section("Gráficos")
+                geometry.settle(app)
+                for section in window.stack.currentWidget().findChildren(GpuSection):
+                    claimed = {
+                        key for grid in (section.card, section.memory, section.clocks,
+                                         section.sensors)
+                        for key in clocks | {
+                            "gpu.vram.type", "gpu.vram.bus", "gpu.field.shaders",
+                            "gpu.field.rops", "gpu.sensor.temp", "gpu.sensor.voltage"}
+                        if _(key) in grid._values
+                        and claim in grid._values[_(key)].explanation()}
+                    self.assertLessEqual(claimed, clocks)
 
     def test_on_an_integrated_gpu_they_stay_hidden(self):
         snapshot = shared_snapshot(EQUIPOS / "i5-10400")

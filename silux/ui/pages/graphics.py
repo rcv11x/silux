@@ -83,15 +83,15 @@ EXPERT_FIELDS = ("gpu.expert.sclk", "gpu.expert.mclk", "gpu.expert.fclk", "gpu.e
 ONLY_SOME = frozenset({"gpu.field.isa", "gpu.field.l2", "gpu.field.mall", "gpu.field.vbiosver",
                        *CALCULATED_FIELDS})
 
-# What every dedicated card has, whatever its driver publishes: a core and a
-# memory clock, a memory type and bus width, shaders and ROPs, a temperature
-# and a core voltage. Where its driver gives no value and no rule names the
+# What every graphics card has, whatever its driver publishes: a core clock
+# and a memory clock. Where its driver gives no value and no rule names the
 # row, it shows «—» with why instead of hiding (the author's decision,
-# interfaz 1.6): hidden, nouveau's core and memory clocks read as parts the
-# card doesn't have. Not on an integrated GPU, whose memory isn't its own.
-DEDICATED_ROWS = frozenset({"gpu.clock.core", "gpu.clock.memory", "gpu.vram.type",
-                            "gpu.vram.bus", "gpu.field.shaders", "gpu.field.rops",
-                            "gpu.sensor.temp", "gpu.sensor.voltage"})
+# interfaz 1.6): hidden, nouveau's clocks read as parts the card doesn't
+# have. Only those two: a chipset GPU nouveau drives (nForce, MCP79, ION)
+# passes for dedicated (`drm._is_integrated`) and has no memory of its own,
+# radeon registers no sensor on R100-R500 cards, and «shader engines» is
+# AMD's count, not every card's.
+DEDICATED_ROWS = frozenset({"gpu.clock.core", "gpu.clock.memory"})
 
 # A card's notes that only say what its driver doesn't give: folded in a
 # grey line under the header, not a notice (the author's decision).
@@ -1168,8 +1168,10 @@ class GpuSection(QWidget):
                                     else "gpu.na.noapi").format(campos=campos_api))
                     dashes.setdefault(nombre, {}).update(dict.fromkeys(sin_apis, frase))
                 mudos = [c for c in mudos if c not in ONLY_SOME and c not in sin_apis]
-                # What a dedicated card has for sure: «—», with why.
-                if gpu.integrated is False and not gpu.virtual:
+                # What a dedicated card has for sure: «—», with why. Not on
+                # NVIDIA's own driver: there what is missing is NVML, a
+                # library, and its notice says so.
+                if gpu.integrated is False and not gpu.virtual and gpu.driver != "nvidia":
                     has_them = [c for c in mudos if c in DEDICATED_ROWS]
                     why = render.unpublished_by_driver(gpu.driver)
                     dashes.setdefault(nombre, {}).update(dict.fromkeys(has_them, why))
