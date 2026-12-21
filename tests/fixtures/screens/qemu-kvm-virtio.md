@@ -274,6 +274,8 @@ Unidad Todas las unidades
 
 ### sda · QEMU HARDDISK
 
+Es un disco virtual: no tiene temperatura, horas, lo escrito ni desgaste propios, y lo que contestaría a un diagnóstico se lo inventa el hipervisor.
+
 ● Sin datos
 Un disco virtual no tiene diagnóstico propio: lo tiene el disco del equipo que lo aloja.
 Ocupado 7.9 GB · Libre 98.4 GB · Reservado 1.1 GB
@@ -282,8 +284,6 @@ Ocupado 7.9 GB · Libre 98.4 GB · Reservado 1.1 GB
 - Tipo: Virtual
 - Conexión: virtio-scsi
 - Capacidad: 107 GB
-
-Es un disco virtual: no tiene temperatura, horas, lo escrito ni desgaste propios, y lo que contestaría a un diagnóstico se lo inventa el hipervisor.
 
 #### Firmware y sectores
 

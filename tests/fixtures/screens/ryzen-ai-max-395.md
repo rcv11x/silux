@@ -272,8 +272,9 @@ Disponible 103.8 GiB · intercambio 212 KiB de 8.0 GiB
 > Hay un chip SPD registrado, pero ningún driver lo ha leído.
 > Según la gráfica integrada, la memoria es LPDDR5, que casi siempre va soldada. Por eso no se propone cargar el driver del chip SPD: la memoria soldada no lo lleva.
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Última prueba de memoria
 
@@ -489,6 +490,8 @@ Ocupado 6.7 TB · Libre 851 GB · Reservado 461 GB
 
 ### sda · STORAGE DEVICE
 
+Una memoria flash por USB no da temperatura ni diagnóstico.
+
 ● Sin datos
 Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 Ocupado 1.7 GB · Libre 30.3 GB
@@ -499,7 +502,7 @@ Ocupado 1.7 GB · Libre 30.3 GB
 - Enlace: USB 480 Mb/s
 - Capacidad: 32.0 GB
 
-Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es USB 3, en un puerto USB 3 y con un cable USB 3 iría más rápido. Una memoria flash por USB no da temperatura ni diagnóstico.
+Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es USB 3, en un puerto USB 3 y con un cable USB 3 iría más rápido.
 
 #### Firmware y sectores
 

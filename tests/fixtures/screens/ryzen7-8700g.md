@@ -248,8 +248,9 @@ Disponible 20.5 GiB · intercambio 1.5 GiB de 4.0 GiB
 > El driver i2c_piix4 está cargado, pero no se ha quedado con el bus de los chips SPD.
 > El registro del kernel dice por qué: sudo dmesg | grep -i smbus. Si es que el firmware de la placa se reserva el bus, se puede forzar al arrancar (acpi_enforce_resources=lax), pero con riesgo: en algunas placas da lecturas falsas o cuelgues. No compensa solo por este dato.
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Última prueba de memoria
 
@@ -611,6 +612,8 @@ La salud la guarda cada disco y solo la lee el administrador.
 
 ### sdb · DT 101 II
 
+Una memoria flash por USB no da temperatura ni diagnóstico.
+
 ● Sin datos
 Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 - Modelo: DT 101 II
@@ -620,7 +623,7 @@ Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 - Enlace: USB 480 Mb/s
 - Capacidad: 8.0 GB
 
-El disco o su caja es USB 2 (480 Mb/s): no pasa de unos 40 MB/s, en cualquier puerto. Una memoria flash por USB no da temperatura ni diagnóstico.
+El disco o su caja es USB 2 (480 Mb/s): no pasa de unos 40 MB/s, en cualquier puerto.
 
 #### Firmware y sectores
 
@@ -631,6 +634,8 @@ El disco o su caja es USB 2 (480 Mb/s): no pasa de unos 40 MB/s, en cualquier pu
 
 ### sdc · ProductCode
 
+Una memoria flash por USB no da temperatura ni diagnóstico.
+
 ● Sin datos
 Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 - Modelo: ProductCode
@@ -640,7 +645,7 @@ Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 - Enlace: USB 480 Mb/s
 - Capacidad: 115 GB
 
-El disco o su caja es USB 2 (480 Mb/s): no pasa de unos 40 MB/s, en cualquier puerto. Una memoria flash por USB no da temperatura ni diagnóstico.
+El disco o su caja es USB 2 (480 Mb/s): no pasa de unos 40 MB/s, en cualquier puerto.
 
 #### Firmware y sectores
 

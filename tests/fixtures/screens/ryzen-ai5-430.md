@@ -295,8 +295,9 @@ Disponible 10.8 GiB · intercambio 0 B de 4.0 GiB
 > Hay un chip SPD registrado, pero ningún driver lo ha leído.
 > Según la gráfica integrada, la memoria es LPDDR5, que casi siempre va soldada. Por eso no se propone cargar el driver del chip SPD: la memoria soldada no lo lleva.
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Última prueba de memoria
 

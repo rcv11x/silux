@@ -258,8 +258,9 @@ Disponible 17.8 GiB · intercambio 6.3 GiB de 32.0 GiB
 > El driver i2c_piix4 está cargado, pero no se ha quedado con el bus de los chips SPD.
 > El registro del kernel dice por qué: sudo dmesg | grep -i smbus. Si es que el firmware de la placa se reserva el bus, se puede forzar al arrancar (acpi_enforce_resources=lax), pero con riesgo: en algunas placas da lecturas falsas o cuelgues. No compensa solo por este dato.
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Última prueba de memoria
 
@@ -496,8 +497,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-
-Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.
+- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 
@@ -513,6 +513,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 Ocupado 49.2 GB · Libre 884 GB · Reservado 66.9 GB
 - Modelo: Portable
 - Fabricante: Seagate
+- Tipo: — (Por USB no se sabe si un disco es de platos o SSD: el kernel marca casi todo lo que va por ese bus como si girara.)
 - Conexión: USB
 - Enlace: USB 5 Gb/s
 - Capacidad: 1.0 TB
@@ -520,8 +521,6 @@ Ocupado 49.2 GB · Libre 884 GB · Reservado 66.9 GB
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
 - Vida restante: (necesita permisos)
-
-Por USB no se sabe si un disco es de platos o SSD: el kernel marca casi todo lo que va por ese bus como si girara.
 
 #### Firmware y sectores
 

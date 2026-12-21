@@ -327,12 +327,12 @@ El fabricante, los chips, la referencia, la capacidad, los rangos, los perfiles 
 
 ### Perfiles y temporizaciones
 
+Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS. El SPD es un chip que lleva cada módulo con sus características. Aquí solo sale el perfil de JEDEC: los perfiles rápidos, si los tiene, están en las páginas del chip que este equipo no deja leer.
+
 | Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
 | Módulo 2 · JEDEC | 4800 MT/s | 40 | 16 ns | 39 | 39 | 77 | 116 | 1.10 V |
-
-Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS.
 
 ### Última prueba de memoria
 
@@ -625,6 +625,7 @@ Unidad Todas las unidades
 La salud la guarda cada disco y solo la lee el administrador.
 Ocupado 685 GB · Libre 269 GB · Reservado 61.0 GB · Intercambio 8.7 GB
 - Modelo: Vi3000 Internal PCIe NVMe M.2 SSD 1TB
+- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
 - Tipo: NVMe
 - Conexión: NVMe
 - Enlace: PCIe 3.0 × 4
@@ -634,8 +635,6 @@ Ocupado 685 GB · Libre 269 GB · Reservado 61.0 GB · Intercambio 8.7 GB
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
 - Vida restante: (necesita permisos)
-
-El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.
 
 #### Firmware y sectores
 
@@ -683,8 +682,7 @@ Ocupado 1.3 TB · Libre 1.5 TB · Reservado 198 GB
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-
-Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.
+- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 

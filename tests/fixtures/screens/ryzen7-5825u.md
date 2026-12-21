@@ -238,8 +238,9 @@ Disponible 11.2 GiB · sin intercambio
 - Libre: 5.1 GiB
 - Intercambio: sin swap
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -275,12 +276,12 @@ Disponible 11.2 GiB · sin intercambio
 
 ### Perfiles y temporizaciones
 
+Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS. El SPD es un chip que lleva cada módulo con sus características. Estos módulos no traen perfiles rápidos: la velocidad más alta que declaran es la de JEDEC, y a cuál van de verdad lo decide la BIOS.
+
 | Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 3200 MT/s | 22 | 13.75 ns | 22 | 22 | 52 | 74 | 1.20 V |
 | Módulo 2 · JEDEC | 3200 MT/s | 22 | 13.75 ns | 22 | 22 | 52 | 74 | 1.20 V |
-
-Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS.
 
 ### Última prueba de memoria
 
@@ -479,6 +480,7 @@ Ocupado 434 GB · Libre 77.9 GB
 ● Con permisos
 La salud la guarda cada disco y solo la lee el administrador.
 - Modelo: SSD 512GB
+- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
 - Tipo: SSD
 - Conexión: SATA
 - Enlace: SATA 6 Gb/s
@@ -487,8 +489,6 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
 - Vida restante: (necesita permisos)
-
-El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.
 
 #### Firmware y sectores
 
@@ -503,6 +503,8 @@ El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.
 ● Con permisos
 La salud la guarda cada disco y solo la lee el administrador.
 - Modelo: EMTEC X150 240GB
+- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
+- Tipo: — (Por USB no se sabe si un disco es de platos o SSD: el kernel marca casi todo lo que va por ese bus como si girara.)
 - Conexión: USB
 - Enlace: USB 5 Gb/s
 - Capacidad: 240 GB
@@ -510,8 +512,6 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
 - Vida restante: (necesita permisos)
-
-El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel. Por USB no se sabe si un disco es de platos o SSD: el kernel marca casi todo lo que va por ese bus como si girara.
 
 #### Firmware y sectores
 

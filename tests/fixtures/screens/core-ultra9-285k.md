@@ -546,6 +546,7 @@ Unidad Todas las unidades
 La salud la guarda cada disco y solo la lee el administrador.
 Ocupado 96.4 GB · Libre 809 GB · Reservado 65.6 GB · Intercambio 52.4 GB
 - Modelo: PM9E1 SED Samsung 1024GB
+- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
 - Tipo: NVMe
 - Conexión: NVMe
 - Enlace: PCIe 5.0 × 4
@@ -555,8 +556,6 @@ Ocupado 96.4 GB · Libre 809 GB · Reservado 65.6 GB · Intercambio 52.4 GB
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
 - Vida restante: (necesita permisos)
-
-El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.
 
 #### Firmware y sectores
 

@@ -239,8 +239,9 @@ Disponible 29.9 GiB · sin intercambio
 - Libre: 26.5 GiB
 - Intercambio: sin swap
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -306,6 +307,8 @@ Los chips SPD de los módulos 1, 2, 3 y 4 no declaran la fecha de fabricación.
 
 ### Perfiles y temporizaciones
 
+Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS. El SPD es un chip que lleva cada módulo con sus características. Dice a qué velocidad puede ir, mientras que la BIOS decide a cuál va de verdad: sin XMP activado se queda en los valores conservadores de JEDEC.
+
 | Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 2133 MT/s | 15 | 13.5 ns | 15 | 15 | 36 | 50 | 1.20 V |
@@ -316,8 +319,6 @@ Los chips SPD de los módulos 1, 2, 3 y 4 no declaran la fecha de fabricación.
 | Módulo 3 · XMP 1 | 3200 MT/s | 16 | 9.99 ns | 18 | 18 | 36 | 54 | 1.35 V |
 | Módulo 4 · JEDEC | 2133 MT/s | 15 | 13.5 ns | 15 | 15 | 36 | 50 | 1.20 V |
 | Módulo 4 · XMP 1 | 3200 MT/s | 16 | 9.99 ns | 18 | 18 | 36 | 54 | 1.35 V |
-
-Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS.
 
 ### Última prueba de memoria
 
@@ -451,6 +452,8 @@ Ocupado 95.7 GB · Libre 105 GB · Reservado 15.3 GB · Sin montar 24.0 GB
 
 ### sda · Cruzer U
 
+Una memoria flash por USB no da temperatura ni diagnóstico.
+
 ● Sin datos
 Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 - Modelo: Cruzer U
@@ -460,7 +463,7 @@ Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 - Enlace: USB 480 Mb/s
 - Capacidad: 8.0 GB
 
-El disco o su caja es USB 2 (480 Mb/s): no pasa de unos 40 MB/s, en cualquier puerto. Una memoria flash por USB no da temperatura ni diagnóstico.
+El disco o su caja es USB 2 (480 Mb/s): no pasa de unos 40 MB/s, en cualquier puerto.
 
 #### Firmware y sectores
 

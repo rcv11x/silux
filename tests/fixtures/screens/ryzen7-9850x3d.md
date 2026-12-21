@@ -250,8 +250,9 @@ Disponible 48.2 GiB · intercambio 0 B de 8.0 GiB
 - Intercambio: 8.0 GiB
 - Intercambio usado: 0 B (0 %)
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -291,12 +292,12 @@ Disponible 48.2 GiB · intercambio 0 B de 8.0 GiB
 
 ### Perfiles y temporizaciones
 
+Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS. El SPD es un chip que lleva cada módulo con sus características. Dice a qué velocidad puede ir, mientras que la BIOS decide a cuál va de verdad: sin XMP activado se queda en los valores conservadores de JEDEC.
+
 | Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 4800 MT/s | 40 | 16.666 ns | 40 | 40 | 77 | 117 | 1.10 V |
 | Módulo 2 · JEDEC | 4800 MT/s | 40 | 16.666 ns | 40 | 40 | 77 | 117 | 1.10 V |
-
-Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS.
 
 ### Última prueba de memoria
 
@@ -481,6 +482,7 @@ Ocupado 275 GB · Libre 724 GB
 ● Con permisos
 La salud la guarda cada disco y solo la lee el administrador.
 - Modelo: HP SSD EX950 2TB
+- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
 - Tipo: NVMe
 - Conexión: NVMe
 - Enlace: PCIe 3.0 × 4
@@ -490,8 +492,6 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
 - Vida restante: (necesita permisos)
-
-El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.
 
 #### Firmware y sectores
 
@@ -588,8 +588,7 @@ Ocupado 36.9 kB · Libre 888 GB · Reservado 63.7 GB · Sin montar 1.0 TB
 - Temperatura: 36.0 °C
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-
-Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.
+- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 

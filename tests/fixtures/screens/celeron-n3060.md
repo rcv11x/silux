@@ -230,9 +230,9 @@ Disponible 2.7 GiB · intercambio 188.8 MiB de 10.2 GiB
 > Esta placa no expone el SMBus, el bus por el que se leen los chips SPD.
 > Pasa en portátiles y en placas donde el firmware lo reserva para sí mismo. No hay forma de leerlo desde el sistema.
 
-> **Este equipo no lo expone**
-> Este equipo no publica cuánto tráfico mueve el controlador de memoria.
-> El kernel no tiene ese contador para el controlador de memoria de este procesador.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Este equipo no publica cuánto tráfico mueve el controlador de memoria. El kernel no tiene ese contador para el controlador de memoria de este procesador.
 
 ### Última prueba de memoria
 
@@ -397,14 +397,15 @@ Ocupado 16.4 GB · Libre 453 GB · Reservado 34.2 GB · Intercambio 8.9 GB
 
 ### mmcblk0
 
+Un eMMC o una tarjeta SD no guarda un diagnóstico SMART: no tiene temperatura, horas ni lo escrito que leer, tampoco con permisos.
+
 ● Sin datos
 Un eMMC o una tarjeta SD no guarda un diagnóstico SMART: no hay nada que leer, tampoco con permisos.
 - Modelo: —
+- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
 - Tipo: SSD
 - Conexión: MMC
 - Capacidad: 31.3 GB
-
-El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel. Un eMMC o una tarjeta SD no guarda un diagnóstico SMART: no tiene temperatura, horas ni lo escrito que leer, tampoco con permisos.
 
 #### Firmware y sectores
 

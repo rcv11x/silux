@@ -230,8 +230,9 @@ Disponible 5.0 GiB · intercambio 0 B de 7.7 GiB
 > El kernel no ha registrado ningún chip SPD en el bus de la memoria.
 > Sin un chip registrado no hay driver que cargar: cargar ee1004 o spd5118 no cambiaría nada.
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Última prueba de memoria
 

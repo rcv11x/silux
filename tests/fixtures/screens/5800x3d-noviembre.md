@@ -244,8 +244,9 @@ Disponible 21.5 GiB · intercambio 3.7 GiB de 31.3 GiB
 > El driver i2c_piix4 está cargado, pero no se ha quedado con el bus de los chips SPD.
 > El registro del kernel dice por qué: sudo dmesg | grep -i smbus. Si es que el firmware de la placa se reserva el bus, se puede forzar al arrancar (acpi_enforce_resources=lax), pero con riesgo: en algunas placas da lecturas falsas o cuelgues. No compensa solo por este dato.
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Última prueba de memoria
 
@@ -505,8 +506,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-
-Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.
+- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 
@@ -529,8 +529,7 @@ Ocupado 272 GB · Libre 3.5 TB · Reservado 264 GB
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-
-Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.
+- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 

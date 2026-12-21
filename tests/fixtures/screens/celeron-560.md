@@ -230,9 +230,9 @@ Disponible 1002.2 MiB · sin intercambio
 
 En este equipo la memoria la controla el chipset de la placa, no el procesador: hasta qué velocidad llega lo decide la placa.
 
-> **Este equipo no lo expone**
-> Este equipo no publica cuánto tráfico mueve el controlador de memoria.
-> En este equipo el controlador de memoria está en el chipset, no en el procesador, y el kernel no tiene ese contador para él.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Este equipo no publica cuánto tráfico mueve el controlador de memoria. En este equipo el controlador de memoria está en el chipset, no en el procesador, y el kernel no tiene ese contador para él.
 
 ### Módulo 1
 
@@ -253,11 +253,11 @@ El SPD de una DDR2 no tiene campo para el fabricante de los chips.
 
 ### Perfiles y temporizaciones
 
+Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS. El SPD es un chip que lleva cada módulo con sus características. Estos módulos no traen perfiles rápidos: la velocidad más alta que declaran es la de JEDEC, y a cuál van de verdad lo decide la BIOS.
+
 | Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 667 MT/s | 5 | 15 ns | 5 | 5 | 15 | 20 | 1.80 V |
-
-Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS.
 
 ### Última prueba de memoria
 
@@ -395,6 +395,7 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 ● Con permisos
 La salud la guarda cada disco y solo la lee el administrador.
 - Modelo: ST9160827AS
+- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
 - Tipo: HDD
 - Conexión: SATA
 - Enlace: SATA 3 Gb/s
@@ -402,8 +403,7 @@ La salud la guarda cada disco y solo la lee el administrador.
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-
-El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel. Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.
+- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 
@@ -414,6 +414,8 @@ El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel. 
 
 ### sdb · Cruzer U
 
+Una memoria flash por USB no da temperatura ni diagnóstico.
+
 ● Sin datos
 Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 - Modelo: Cruzer U
@@ -423,7 +425,7 @@ Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 - Enlace: USB 480 Mb/s
 - Capacidad: 8.0 GB
 
-El disco o su caja es USB 2 (480 Mb/s): no pasa de unos 40 MB/s, en cualquier puerto. Una memoria flash por USB no da temperatura ni diagnóstico.
+El disco o su caja es USB 2 (480 Mb/s): no pasa de unos 40 MB/s, en cualquier puerto.
 
 #### Firmware y sectores
 

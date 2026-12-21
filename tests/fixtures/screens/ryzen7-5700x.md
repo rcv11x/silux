@@ -236,8 +236,9 @@ Disponible 25.0 GiB · intercambio 37.7 MiB de 8.0 GiB
 - Intercambio: 8.0 GiB
 - Intercambio usado: 37.7 MiB (0 %)
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -273,14 +274,14 @@ Los chips SPD de los módulos 1 y 2 no declaran la referencia.
 
 ### Perfiles y temporizaciones
 
+Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS. El SPD es un chip que lleva cada módulo con sus características. Dice a qué velocidad puede ir, mientras que la BIOS decide a cuál va de verdad: sin XMP activado se queda en los valores conservadores de JEDEC.
+
 | Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 2133 MT/s | 15 | 14.061 ns | 15 | 15 | 36 | 51 | 1.20 V |
 | Módulo 1 · XMP 1 | 3200 MT/s | 16 | 10 ns | 20 | 20 | 40 | 55 | 1.35 V |
 | Módulo 2 · JEDEC | 2133 MT/s | 15 | 14.061 ns | 15 | 15 | 36 | 51 | 1.20 V |
 | Módulo 2 · XMP 1 | 3200 MT/s | 16 | 10 ns | 20 | 20 | 40 | 55 | 1.35 V |
-
-Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS.
 
 ### Última prueba de memoria
 

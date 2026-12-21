@@ -240,9 +240,9 @@ Disponible 6.4 GiB · intercambio 0 B de 8.3 GiB
 > El kernel no ha registrado ningún chip SPD en el bus de la memoria.
 > Sin un chip registrado no hay driver que cargar: cargar ee1004 o spd5118 no cambiaría nada.
 
-> **Este equipo no lo expone**
-> Este equipo no publica cuánto tráfico mueve el controlador de memoria.
-> El kernel no tiene ese contador para el controlador de memoria de este procesador.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Este equipo no publica cuánto tráfico mueve el controlador de memoria. El kernel no tiene ese contador para el controlador de memoria de este procesador.
 
 ### Última prueba de memoria
 
@@ -422,6 +422,8 @@ Ocupado 35.4 GB · Libre 67.4 GB · Reservado 7.2 GB · Intercambio 4.9 GB · Si
 
 ### sdb · DataTraveler 3.0
 
+Una memoria flash por USB no da temperatura ni diagnóstico.
+
 ● Sin datos
 Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 - Modelo: DataTraveler 3.0
@@ -430,8 +432,6 @@ Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 - Conexión: USB
 - Enlace: USB 5 Gb/s
 - Capacidad: 124 GB
-
-Una memoria flash por USB no da temperatura ni diagnóstico.
 
 #### Firmware y sectores
 

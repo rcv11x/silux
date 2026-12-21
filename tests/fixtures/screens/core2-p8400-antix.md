@@ -240,9 +240,9 @@ En este equipo la memoria la controla el chipset de la placa, no el procesador: 
 > El kernel no ha registrado ningún chip SPD en el bus de la memoria.
 > Sin un chip registrado no hay driver que cargar: cargar ee1004 o spd5118 no cambiaría nada.
 
-> **Este equipo no lo expone**
-> Este equipo no publica cuánto tráfico mueve el controlador de memoria.
-> En este equipo el controlador de memoria está en el chipset, no en el procesador, y el kernel no tiene ese contador para él.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Este equipo no publica cuánto tráfico mueve el controlador de memoria. En este equipo el controlador de memoria está en el chipset, no en el procesador, y el kernel no tiene ese contador para él.
 
 ### Última prueba de memoria
 
@@ -379,8 +379,7 @@ Ocupado 44.2 GB · Libre 422 GB · Reservado 34.0 GB
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-
-Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.
+- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 

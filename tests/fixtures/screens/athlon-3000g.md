@@ -224,8 +224,9 @@ Disponible 1.6 GiB · sin intercambio
 - Libre: 203.6 MiB
 - Intercambio: sin swap
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -245,11 +246,11 @@ Disponible 1.6 GiB · sin intercambio
 
 ### Perfiles y temporizaciones
 
+Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS. El SPD es un chip que lleva cada módulo con sus características. Estos módulos no traen perfiles rápidos: la velocidad más alta que declaran es la de JEDEC, y a cuál van de verdad lo decide la BIOS.
+
 | Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 2400 MT/s | 17 | 13.75 ns | 17 | 17 | 39 | 55 | 1.20 V |
-
-Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS.
 
 ### Última prueba de memoria
 
@@ -408,8 +409,7 @@ Ocupado 8.3 GB · Libre 458 GB · Reservado 34.0 GB
 - Temperatura: (necesita permisos)
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-
-Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.
+- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 
@@ -419,6 +419,8 @@ Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de u
 - Planificador: mq-deadline
 
 ### sdb · DataTraveler 3.0
+
+Una memoria flash por USB no da temperatura ni diagnóstico.
 
 ● Sin datos
 Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
@@ -430,7 +432,7 @@ Ocupado 63.6 GB · Libre 60.1 GB
 - Enlace: USB 480 Mb/s
 - Capacidad: 124 GB
 
-Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es USB 3, en un puerto USB 3 y con un cable USB 3 iría más rápido. Una memoria flash por USB no da temperatura ni diagnóstico.
+Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es USB 3, en un puerto USB 3 y con un cable USB 3 iría más rápido.
 
 #### Firmware y sectores
 

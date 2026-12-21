@@ -235,8 +235,9 @@ Disponible 10.1 GiB · intercambio 724 KiB de 14.5 GiB
 > No se puede leer el chip SPD de los módulos.
 > El driver spd5118 no se ha quedado con lo que contesta: puede no ser un chip SPD.
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Última prueba de memoria
 
@@ -404,6 +405,7 @@ Unidad Todas las unidades
 La salud la guarda cada disco y solo la lee el administrador.
 Ocupado 88.0 GB · Libre 935 GB
 - Modelo: NX-1TB 2230
+- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
 - Tipo: NVMe
 - Conexión: NVMe
 - Enlace: PCIe 3.0 × 4
@@ -413,8 +415,6 @@ Ocupado 88.0 GB · Libre 935 GB
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
 - Vida restante: (necesita permisos)
-
-El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.
 
 #### Firmware y sectores
 
@@ -426,15 +426,16 @@ El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.
 
 ### mmcblk0
 
+Un eMMC o una tarjeta SD no guarda un diagnóstico SMART: no tiene temperatura, horas ni lo escrito que leer, tampoco con permisos.
+
 ● Sin datos
 Un eMMC o una tarjeta SD no guarda un diagnóstico SMART: no hay nada que leer, tampoco con permisos.
 Ocupado 56.4 GB · Libre 195 GB · Reservado 5.2 GB
 - Modelo: —
+- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
 - Tipo: SSD
 - Conexión: MMC
 - Capacidad: 256 GB
-
-El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel. Un eMMC o una tarjeta SD no guarda un diagnóstico SMART: no tiene temperatura, horas ni lo escrito que leer, tampoco con permisos.
 
 #### Firmware y sectores
 

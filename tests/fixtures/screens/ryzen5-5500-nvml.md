@@ -238,8 +238,9 @@ Disponible 12.9 GiB · intercambio 2.9 GiB de 19.4 GiB
 > El driver i2c_piix4 está cargado, pero no se ha quedado con el bus de los chips SPD.
 > El registro del kernel dice por qué: sudo dmesg | grep -i smbus. Si es que el firmware de la placa se reserva el bus, se puede forzar al arrancar (acpi_enforce_resources=lax), pero con riesgo: en algunas placas da lecturas falsas o cuelgues. No compensa solo por este dato.
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Última prueba de memoria
 
@@ -414,6 +415,8 @@ Ocupado 206 GB · Libre 727 GB · Reservado 66.6 GB
 
 ### sda · DataTraveler 3.0
 
+Una memoria flash por USB no da temperatura ni diagnóstico.
+
 ● Sin datos
 Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 Ocupado 63.6 GB · Libre 60.1 GB
@@ -424,7 +427,7 @@ Ocupado 63.6 GB · Libre 60.1 GB
 - Enlace: USB 480 Mb/s
 - Capacidad: 124 GB
 
-Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es USB 3, en un puerto USB 3 y con un cable USB 3 iría más rápido. Una memoria flash por USB no da temperatura ni diagnóstico.
+Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es USB 3, en un puerto USB 3 y con un cable USB 3 iría más rápido.
 
 #### Firmware y sectores
 

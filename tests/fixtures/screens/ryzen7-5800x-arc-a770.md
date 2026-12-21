@@ -237,8 +237,9 @@ Disponible 7.2 GiB · intercambio 2.2 GiB de 32.6 GiB
 - Intercambio: 32.6 GiB
 - Intercambio usado: 2.2 GiB (7 %)
 
-> **Esta versión no lo conoce todavía**
-> Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+#### 1 dato de la memoria no se puede leer en este equipo
+
+Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -274,14 +275,14 @@ Disponible 7.2 GiB · intercambio 2.2 GiB de 32.6 GiB
 
 ### Perfiles y temporizaciones
 
+Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS. El SPD es un chip que lleva cada módulo con sus características. Dice a qué velocidad puede ir, mientras que la BIOS decide a cuál va de verdad: sin XMP activado se queda en los valores conservadores de JEDEC.
+
 | Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 2666 MT/s | 19 | 13.75 ns | 19 | 19 | 43 | 61 | 1.20 V |
 | Módulo 1 · XMP 1 | 3200 MT/s | 16 | 10 ns | 18 | 18 | 38 | 54 | 1.35 V |
 | Módulo 2 · JEDEC | 2666 MT/s | 19 | 13.75 ns | 19 | 19 | 43 | 61 | 1.20 V |
 | Módulo 2 · XMP 1 | 3200 MT/s | 16 | 10 ns | 18 | 18 | 38 | 54 | 1.35 V |
-
-Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS.
 
 ### Última prueba de memoria
 
@@ -476,8 +477,7 @@ Ocupado 568 GB · Libre 1.2 TB · Reservado 125 GB · Sin montar 136 GB
 - Temperatura: 40.0 °C
 - Horas encendido: (necesita permisos)
 - Escrito en total: (necesita permisos)
-
-Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.
+- Vida restante: — (Un disco de platos no tiene «vida restante»: es el desgaste de las celdas de un SSD.)
 
 #### Firmware y sectores
 
