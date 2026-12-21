@@ -306,14 +306,15 @@ class DrmGpus(Provider):
                 gpu["no_temperature_sensor"] = not (
                     hwmon is not None and any(hwmon.glob("temp*_input")))
             elif gpu["driver"] == "radeon" and not asleep:
-                # radeon registers hwmon only for a chip with a thermal sensor
-                # it reads (radeon_hwmon_init, by int_thermal_type, Linux
-                # 6.x): without it, as on R100-R500 and some chipset GPUs, the
-                # chip has none. Not nouveau's case: a 3070 has its sensor and
-                # nouveau doesn't publish it (`temperature_unpublished`). A
-                # sleeping card decides nothing: a dump doesn't keep its hwmon.
+                # radeon registers hwmon only for the internal sensors it reads
+                # (radeon_hwmon_init, by int_thermal_type, Linux 6.x). Without
+                # it the chip may still have one: an ADT7473's or an EMC2103's
+                # with internal, an external one on the card's I2C bus, an old
+                # BIOS table that names none. So not «it has no sensor», as
+                # nouveau on a 3070: radeon doesn't publish its temperature. A
+                # sleeping card decides nothing.
                 hwmon = _hwmon(device)
-                gpu["no_temperature_sensor"] = not (
+                gpu["temperature_unpublished"] = not (
                     hwmon is not None and any(hwmon.glob("temp*_input")))
             gpu["displays"] = _outputs(node.name, ask_modes=not asleep)
             if asleep:

@@ -1,10 +1,10 @@
 """What doesn't exist on a machine isn't shown; what exists and can't be
-read is «—» with why (interfaz 1.8c, cases 1 and 2), on real dumps.
+read is «—» with why (docs/convenciones.md), on real dumps.
 
-A radeon chipset GPU with no thermal sensor had a temperature tile of «—»;
-an Atom's GPU, without RC6, a row «En reposo: —»; a virtual machine, a
-Home card «Sin sensores de temperatura». They go. An eMMC that doesn't say
-its model keeps its row, with why.
+An Atom's GPU, without RC6, had a row «En reposo: —»; a virtual machine, a
+Home card «Sin sensores de temperatura». They go. A radeon that registers
+no hwmon doesn't publish its temperature, as nouveau on a 3070; an eMMC's
+model is its CID's name.
 """
 
 import unittest
@@ -23,20 +23,27 @@ def _open(window, section):
 
 class TestGraphics(unittest.TestCase):
 
-    def test_a_radeon_without_a_sensor_has_no_temperature_tile(self):
-        # athlon-ii-x2-250u's RS880M: radeon registers no hwmon for it.
+    def test_a_radeon_without_hwmon_doesnt_publish_its_temperature(self):
+        # athlon-ii-x2-250u's RS880M: radeon registers no hwmon for it. That
+        # isn't «no sensor» (an external one on the card's I2C bus, an old
+        # BIOS table): radeon doesn't publish it, as nouveau on a 3070.
         qt.app()
         snapshot = shared_snapshot(EQUIPOS / "athlon-ii-x2-250u")
-        self.assertTrue(snapshot.gpus[0].no_temperature_sensor)
+        gpu = snapshot.gpus[0]
+        self.assertTrue(gpu.temperature_unpublished)
+        self.assertFalse(gpu.no_temperature_sensor)
         with pantalla.Ventana(snapshot) as window:
             section = _open(window, "Gráficos")._sections[0]
             self.assertFalse(section.tile_temp.isVisible())
+            said = _open(window, "Sensores").absent.text()
+        self.assertIn(_("sensors.absent.gputemp.driver").format(
+            nombre=render.gpu_name(gpu), driver="radeon"), said)
 
     def test_a_radeon_with_its_sensor_keeps_it(self):
         # a8-6410's Mullins has one, read by hwmon.
         qt.app()
         snapshot = shared_snapshot(EQUIPOS / "a8-6410")
-        self.assertFalse(snapshot.gpus[0].no_temperature_sensor)
+        self.assertFalse(snapshot.gpus[0].temperature_unpublished)
         with pantalla.Ventana(snapshot) as window:
             section = _open(window, "Gráficos")._sections[0]
             self.assertTrue(section.tile_temp.isVisible())

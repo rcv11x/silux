@@ -101,7 +101,7 @@ FOLDED_NOTES = frozenset({"prov.drm.nouveau"})
 def is_folded(note) -> bool:
     """Whether a card's note goes to its grey line: nouveau's, and what is
     said of its temperature that asks for nothing (no sensor of its own; the
-    processor's shown instead). The author's decision, interfaz 1.8c."""
+    processor's shown instead): they ask for nothing (docs/convenciones.md)."""
     return note.key in FOLDED_NOTES or (
         note.path.endswith(".temp_c") and render.is_informative(note))
 
@@ -1103,8 +1103,12 @@ class GpuSection(QWidget):
         # Only NVML gives a performance state.
         if gpu.clocks.performance_state is None:
             escondidos["clocks"].add("gpu.clock.pstate")
-        # Only cards whose driver publishes a factory limit have one to show.
-        if gpu.power_cap_default_w is None and gpu.power_cap_max_w is None:
+        # Only cards whose driver publishes a factory limit have one to show;
+        # or one with no power sensor and a limit in force, which its power
+        # tile, gone, no longer says (a GTX 1050 Ti's 75 W).
+        no_power_sensor = gpu.power_w is None and gpu.power_sensor is False
+        if (gpu.power_cap_default_w is None and gpu.power_cap_max_w is None
+                and not (no_power_sensor and gpu.power_cap_w is not None)):
             escondidos["sensors"].add("gpu.sensor.powercap")
         # Only where the driver estimates what it does not measure.
         if gpu.power_estimate_w is None:
@@ -1216,7 +1220,7 @@ class GpuSection(QWidget):
         blind = gpu.driver == "nouveau"
         blind = blind or asleep
         # A card with no power sensor (a GTX 1050 Ti) has no tile for it: not
-        # «Sin sensor» where a figure goes (interfaz 1.8c, case 1).
+        # «Sin sensor» where a figure goes (docs/convenciones.md).
         no_power_sensor = gpu.power_w is None and gpu.power_sensor is False
         self.tile_power.setVisible("gpu.tile.power" not in ocultos["sensors"]
                                    and not (blind and gpu.power_w is None)
@@ -1277,11 +1281,13 @@ class GpuSection(QWidget):
         self.memory.parentWidget().setVisible(not asleep and "memory" not in empty)
         self.clocks.parentWidget().setVisible(not asleep and "clocks" not in empty)
         self.api_card.setVisible(not (asleep and not gpu.apis))
-        # A card its driver lists no connector for has no video outputs (a
-        # compute card, a laptop's render-only GPU): no section for them
-        # (interfaz 1.8c, case 1). Not NVIDIA's driver without modesetting,
-        # nor a card with no driver: their outputs are there, unlisted.
-        no_outputs = not gpu.displays and bool(gpu.driver) and gpu.driver != "nvidia"
+        # A card its DRM driver lists no connector for has no video outputs
+        # (a compute card, a laptop's render-only GPU): no section for them
+        # (docs/convenciones.md). Not NVIDIA's driver without modesetting, a
+        # card with no driver, nor one bound to vfio-pci or pci-stub, with no
+        # DRM node: their outputs are there, unlisted.
+        no_outputs = (not gpu.displays and bool(gpu.driver) and gpu.driver != "nvidia"
+                      and bool(gpu.drm_node))
         self.display_card.setVisible(not (asleep and not gpu.displays) and not no_outputs)
         fuera = pie_de_sensores(ocultos["sensors"] | sin_dato) if solo_el_video else ""
         self.sensors_outside.setText(fuera)
@@ -1368,12 +1374,13 @@ class GpuSection(QWidget):
         self.engine_summary.set(_("gpu.engines.idle"), render.first_or(
             gpu.sleep_percent if gpu.sleep_enabled is not False else 0,
             render.gpu_sleep(gpu), getattr(self, "first_reading", False)))
-        # i915 publishes neither RC6's state nor its time on a GPU without it
-        # (before Sandy Bridge: an Atom's, a GMA X4500): no row, not «—»
-        # (interfaz 1.8c, case 1).
+        # i915 creates `rc6_enable` only on a GPU with RC6: without it (before
+        # Sandy Bridge: an Atom's, a GMA X4500) the row isn't there, not «—»
+        # (docs/convenciones.md). Decided by that file, the same every
+        # sample, not by the figure, which the first sample lacks. Not xe:
+        # it has RC6 and publishes no `rc6_enable`.
         self.engine_summary.set_visible(
-            _("gpu.engines.idle"),
-            not (gpu.sleep_enabled is None and gpu.sleep_percent is None))
+            _("gpu.engines.idle"), not (gpu.driver == "i915" and gpu.sleep_enabled is None))
         # El uso de cada motor sale del contador que piden los permisos: con
         # candado, como en la ficha de arriba, y no con guion.
         candado = getattr(self, "_candado", None)

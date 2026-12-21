@@ -246,11 +246,12 @@ class TestACardWithNoSensor(unittest.TestCase):
                 window.select_section("nav.graphics")
                 section = window.stack.currentWidget()._sections[0]
                 # No power sensor: no tile at all, not «Sin sensor» where a
-                # figure goes (interfaz 1.8c, case 1); its limit stays in the
-                # sensors card.
+                # figure goes (docs/convenciones.md); its limit in force shows
+                # among its sensors.
                 self.assertFalse(section.tile_power.isVisible())
-                self.assertIn(render.limit_watts(75.0),
-                              section.sensors._values[_("gpu.sensor.powercap")].full_text())
+                row = section.sensors._values[_("gpu.sensor.powercap")]
+                self.assertTrue(row.isVisibleTo(section))
+                self.assertIn(render.limit_watts(75.0), row.full_text())
                 for key, page_texts in texts.items():
                     self.assertFalse([t for t in page_texts if "36" in t and "W" in t], key)
 
