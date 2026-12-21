@@ -54,8 +54,10 @@ TRAIL_OPACITY = 0.7
 TRAIL = 3
 # How many frames' boxes are kept before starting again.
 FRAMES_KEPT = 4096
-# How much of the picture's width the line before a test may take.
+# How much of the picture's width the line before a test takes when it has to
+# be broken, and how it is laid out.
 TEASER_WIDTH = 0.5
+TEASER_FLAGS = int(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap)
 # The grain where no tile has arrived yet: a square of it, repeated.
 GRAIN_SIDE = 128
 
@@ -571,6 +573,23 @@ class RenderView(QWidget):
         painter.drawText(label, Qt.AlignmentFlag.AlignCenter, str(cpu))
         painter.setOpacity(1.0)
 
+    def _teaser_font(self) -> QFont:
+        return ui_font(theme.METRICS.base_pt, QFont.Weight.DemiBold)
+
+    def _teaser_words(self) -> QRect:
+        """The room the line before a test takes: one line while it fits the
+        picture with some air at its sides, else about half its width."""
+        metrics = QFontMetrics(self._teaser_font())
+        width = self._target().width()
+        room = max(1, round(width - 4 * metrics.height()))
+        if metrics.size(0, self._teaser_text).width() > room:
+            room = max(1, round(min(width * TEASER_WIDTH, room)))
+        return metrics.boundingRect(0, 0, room, 10_000, TEASER_FLAGS, self._teaser_text)
+
+    def teaser_in_one_line(self) -> bool:
+        """Whether the line before a test isn't broken (tests)."""
+        return self._teaser_words().height() < 1.5 * QFontMetrics(self._teaser_font()).height()
+
     def _paint_teaser(self, painter: QPainter) -> None:
         """The finished scene, dimmed, and the line over it."""
         target = self._target()
@@ -581,13 +600,10 @@ class RenderView(QWidget):
             return
         # On a plate, in the middle: over the scene itself the words crossed
         # the S and read badly.
-        font = ui_font(theme.METRICS.base_pt, QFont.Weight.DemiBold)
+        font, flags = self._teaser_font(), TEASER_FLAGS
         painter.setFont(font)
-        metrics = QFontMetrics(font)
-        pad = metrics.height()
-        flags = int(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap)
-        widest = max(1, round(min(target.width() * TEASER_WIDTH, target.width() - 4 * pad)))
-        words = metrics.boundingRect(0, 0, widest, 10_000, flags, self._teaser_text)
+        pad = QFontMetrics(font).height()
+        words = self._teaser_words()
         plate = QRectF(0, 0, words.width() + 1.5 * pad, words.height() + pad)
         plate.moveCenter(target.center())
         painter.setPen(Qt.PenStyle.NoPen)

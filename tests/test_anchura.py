@@ -287,6 +287,16 @@ def _broken_bar_names(page) -> list[str]:
     return broken
 
 
+def _broken_picture_lines(page) -> list[str]:
+    """«Pulsa Empezar para hacer la prueba.», painted over the render, in
+    more than one line."""
+    from silux.ui.renderview import RenderView
+
+    return [view._teaser_text for view in page.findChildren(RenderView)
+            if view.isVisibleTo(page) and view._teaser is not None and view._teaser_text
+            and not view.teaser_in_one_line()]
+
+
 def _short_controls(page) -> list[str]:
     """The buttons, lists and boxes shown lower than their own text: a fixed
     height that didn't grow with the font cuts them."""
@@ -403,6 +413,7 @@ class _EveryPageAt:
                     if whole_lines:
                         self.assertEqual(_cut_details(window.stack.currentWidget()), [])
                         self.assertEqual(_broken_bar_names(window.stack.currentWidget()), [])
+                        self.assertEqual(_broken_picture_lines(window.stack.currentWidget()), [])
         finally:
             qt.close_and_delete(window)
 
