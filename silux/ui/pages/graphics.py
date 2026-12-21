@@ -377,13 +377,14 @@ DISPLAY_HEADERS = ("gpu.display.output", "gpu.display.monitor", "gpu.display.res
 # NVML doesn't give).
 UNPUBLISHED = {
     "gpu.na.nvidia.card": {"gpu.field.rops", "gpu.field.shaders"},
+    # What its sentence names; Resizable BAR and the GTT it doesn't name, and
+    # the GTT is a TTM driver's (amdgpu's), not NVIDIA's.
     "gpu.na.nvidia.memory": {"gpu.vram.type", "gpu.vram.bandwidth", "gpu.vram.datarate",
-                             "gpu.vram.visible", "gpu.vram.rebar", "gpu.vram.chips",
-                             "gpu.vram.shared"},
+                             "gpu.vram.visible", "gpu.vram.chips"},
     "gpu.na.nvidia.clocks": {"gpu.clock.memavg"},
+    # The PHY's rail is an RDNA 3 card's, not an NVIDIA's.
     "gpu.na.nvidia.sensors": {"gpu.sensor.hotspot", "gpu.sensor.memtemp", "gpu.sensor.vrgfx",
-                              "gpu.sensor.vrmem", "gpu.sensor.voltage", "gpu.sensor.vmem",
-                              "gpu.sensor.vmemphy"},
+                              "gpu.sensor.vrmem", "gpu.sensor.voltage", "gpu.sensor.vmem"},
     "gpu.na.intel.card": {"gpu.field.rops", "gpu.field.shaders"},
     "gpu.na.intel.sensors": {"gpu.sensor.voltage"},
     "gpu.na.intel.throttle": {"gpu.sensor.state"},
@@ -1101,7 +1102,7 @@ class GpuSection(QWidget):
                 escondidos["sensors"].add("gpu.sensor.vmem")
         # What no rule above names and still holds a dash on an awake card:
         # this driver or the PCI database doesn't give it (a GT1 Ivy Bridge's
-        # unit count, a G98M under nouveau): it exists, so «—» with its why.
+        # unit count, a G98M under nouveau). Hidden, its why on the title.
         # What only some drivers give goes when empty, on any card: asleep
         # or emulated, the rule below doesn't run.
         escondidos["card"].update(c for c in ONLY_SOME
@@ -1139,9 +1140,15 @@ class GpuSection(QWidget):
                     dashes.setdefault(nombre, {}).update(dict.fromkeys(sin_apis, frase))
                 mudos = [c for c in mudos if c not in ONLY_SOME and c not in sin_apis]
                 if mudos:
+                    # What no rule names can't be told apart: a datum the card
+                    # has and its driver doesn't give, or one it doesn't have
+                    # at all (an AMD SoC clock on nouveau, an RDNA 3 rail on an
+                    # Arc, a carve-out's VRAM maker on an APU). Hidden, as
+                    # before, the driver's sentence on the card's title.
                     frase, _globo = render.silent_gpu_rows(
                         [_(c) for c in mudos], gpu.driver, nombre)
-                    dashes.setdefault(nombre, {}).update(dict.fromkeys(mudos, frase))
+                    escondidos[nombre].update(mudos)
+                    pies[nombre] = " ".join(p for p in (pies[nombre], frase) if p)
 
         # La ficha de la temperatura, donde la tarjeta no la publica: una
         # ficha grande con un guion para siempre era el hueco más visible de

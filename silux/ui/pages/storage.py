@@ -970,7 +970,15 @@ class StoragePage(ScrollPage):
         if disco.temp_c is not None:
             return ("" if disco.temp_high_c is not None or disco.temp_critical_c is not None
                     else _("storage.tip.nolimits"))
-        return _("storage.tip.notemp.nvme" if disco.kind == "NVMe" else "storage.tip.notemp")
+        if disco.kind == "NVMe":
+            return _("storage.tip.notemp.nvme")
+        # Its sentence is a SATA disk's (SMART or drivetemp). A flash drive,
+        # a virtual disk, an eMMC or a disk behind USB has neither road: a
+        # bare «—», its card says what it lacks.
+        if (disco.transport == "usb" or disco.kind == "Flash"
+                or not disco.keeps_smart):
+            return ""
+        return _("storage.tip.notemp")
 
     def _candados_de(self, disco: Disk) -> set[str]:
         """Los campos que llevan candado, y no guion: lo que el diagnóstico

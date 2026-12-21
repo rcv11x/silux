@@ -381,6 +381,17 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
             # 1.6): the report has no hover, so it goes under the title.
             if titulo.toolTip().strip():
                 lineas += [" ".join(titulo.toolTip().split()), ""]
+    if isinstance(widget, Plegable) and widget.objectName() == "UnreadLine":
+        # What can't be read, one why each: a list closed by a blank line.
+        # As bare lines Markdown ran them, and the figures after, into one
+        # paragraph under the heading.
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QLabel
+
+        filas = [" ".join(w.text().split()) for w in widget._caja.findChildren(
+            QLabel, options=Qt.FindChildOption.FindDirectChildrenOnly)]
+        return lineas + ["", f"{'#' * (level + 1)} {widget._titulo}", ""] + [
+            f"- {fila}" for fila in filas if fila] + [""]
     if isinstance(widget, Plegable):
         lineas += ["", f"{'#' * (level + 1)} {widget._titulo}", ""]
     if isinstance(widget, QScrollArea) and widget.widget() is not None:

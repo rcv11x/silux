@@ -175,6 +175,9 @@ class ElidingLabel(QLabel):
         # El tooltip que puso quien usa la etiqueta: de dónde sale el dato,
         # por qué falta. Manda sobre el del recorte.
         self._explicacion = ""
+        # Whether that tooltip is a table row's, on each of its cells (a
+        # device's PCI address, a cache's CPUs): it says nothing of this value.
+        self._of_the_row = False
         self._copiable = False
         self._lineas = 1
         self.set_full_text(text)
@@ -245,8 +248,17 @@ class ElidingLabel(QLabel):
 
     def setToolTip(self, texto: str) -> None:  # noqa: N802
         self._explicacion = texto or ""
+        self._of_the_row = False
         self._poner_tooltip()
         self._mark_explained()
+
+    def set_row_tooltip(self, texto: str) -> None:
+        """A tooltip of the whole row this cell is in: shown, but not this
+        value's explanation, so neither underlined nor written in the report
+        after a «—»."""
+        self.setToolTip(texto)
+        self._of_the_row = bool(texto)
+        self.update()
 
     def explanation(self) -> str:
         """The tooltip set by whoever shows it, not the cut text's."""
@@ -254,8 +266,9 @@ class ElidingLabel(QLabel):
 
     def explained(self) -> bool:
         """Whether its tooltip says something of the datum (where it comes
-        from, why it's missing), not just the whole of a cut text."""
-        return bool(self._explicacion) and bool(self._full)
+        from, why it's missing), not just the whole of a cut text or its
+        row's."""
+        return bool(self._explicacion) and bool(self._full) and not self._of_the_row
 
     def _mark_explained(self) -> None:
         """A tooltip with something to say isn't found by itself (the
@@ -4250,7 +4263,7 @@ class Table(QScrollArea):
         for index, column in self._cell_tipped - cell_tips.keys():
             if index < len(self._cells):
                 row_tip = tooltips[index] if index < len(tooltips) else ""
-                self._cells[index][column].setToolTip(row_tip)
+                self._cells[index][column].set_row_tooltip(row_tip)
         for (index, column), tip in cell_tips.items():
             if index < len(self._cells) and (index, column) not in (locked or {}):
                 self._cells[index][column].setToolTip(tip)
@@ -4277,7 +4290,7 @@ class Table(QScrollArea):
                     cell = self._cells[index][column]
                     cell.set_full_text(str(value))
                     if tip:
-                        cell.setToolTip(tip)
+                        cell.set_row_tooltip(tip)
             self._poner_candados(locked)
             self._ajustar_anchos(rows)
             return
@@ -4308,7 +4321,7 @@ class Table(QScrollArea):
                 if column < len(self._numeric) and self._numeric[column]:
                     label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 if tip:
-                    label.setToolTip(tip)
+                    label.set_row_tooltip(tip)
                 self._grid.addWidget(label, index + 1, column)
                 fila.append(label)
             self._cells.append(fila)
