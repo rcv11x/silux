@@ -499,6 +499,15 @@ lo necesita.
   uso de una gráfica Intel por la PMU de i915, sale «—» sin nota (el
   consumo ya lo dice, con lo que contestó). Pasó en un Braswell con
   permisos (`celeron-n3060`); falta la causa, que dirá su próximo informe.
+* `providers/drm.py` · baja · `simpledrm` y los nuevos `efidrm`, `vesadrm` y
+  `ofdrm` (drivers/gpu/drm/sysfb) cuentan como tarjeta: solo `simpledrm`
+  está en `GENERIC_FRAMEBUFFER`, aunque a los otros los caza el «sin
+  `vendor_id`». No esconden ninguna gráfica (con `nomodeset`, el bus nombra
+  la de verdad); falta un volcado real arrancando con `nomodeset` y el de
+  una placa ARM con el framebuffer del firmware.
+* `ui/pages/home.py` · baja · el «—» de la ficha de la gráfica (sin DRM ni
+  bus PCI) no lleva el subrayado de puntos: `nombre` es un `QLabel`, no un
+  `ElidingLabel`, y su porqué solo está en el tooltip.
 * `providers/nvidia.py` · media · NVML instalada que no arranca
   (`nvmlInit` da `LIB_RM_VERSION_MISMATCH` tras actualizar el driver sin
   reiniciar) no deja nota: la NVIDIA despierta se queda con «Ahora mismo»
