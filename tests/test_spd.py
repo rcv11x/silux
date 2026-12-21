@@ -499,7 +499,8 @@ class TestAnXmpThatCannotBeRead(unittest.TestCase):
         pagina = MemoryPage(theme.palette_for(app, "dark"), Preferences())
         self.addCleanup(pagina.deleteLater)
         pagina.apply(dataclasses.replace(foto(EQUIPOS / "i5-10400")[0], modules=modulos))
-        self.assertEqual(pagina.spd_note.toolTip(), _("memory.spd.note.xmpunread"))
+        self.assertTrue(pagina.timings_card._title_label.toolTip().endswith(
+            _("memory.spd.note.xmpunread")))
 
 
 if __name__ == "__main__":

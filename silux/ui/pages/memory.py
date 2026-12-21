@@ -146,6 +146,11 @@ class MemoryPage(ScrollPage):
         self.notices.add_widget(self.spd_reason)
         self._notices_host = self.notices.add_host()
         layout.addWidget(self.notices)
+        # What can't be read on this machine, folded in one grey line: not a
+        # notice, it asks for nothing (interfaz 1.6, as on the CPU page).
+        self._unread_host = QVBoxLayout()
+        self._unread_host.setContentsMargins(0, 0, 0, 0)
+        layout.addLayout(self._unread_host)
 
         self._slots_host = ResponsiveRow(min_item_width=290)
         layout.addWidget(self._slots_host)
@@ -469,6 +474,22 @@ class MemoryPage(ScrollPage):
         self._notice_signature = signature
 
         clear_layout(self._notices_host)
+        clear_layout(self._unread_host)
+        # What only says a datum can't be read (the traffic this machine
+        # doesn't publish, a soldered memory's SPD): its why in a folded grey
+        # line, not a notice (interfaz 1.6). What asks for something stays.
+        told = [n for n in notes if render.is_informative(n) and n.key != UNREADABLE]
+        notes = [n for n in notes if n not in told]
+        if told:
+            line = Plegable(render.counted("memory.unread", len(told)))
+            line.setObjectName("UnreadLine")
+            for note in told:
+                # The hint too: the report reads this, not the tooltips.
+                row = QLabel(" ".join(p for p in (note.message, note.hint) if p))
+                row.setObjectName("Muted")
+                row.setWordWrap(True)
+                line.body.addWidget(row)
+            self._unread_host.addWidget(line)
         for note in notes:
             if note.key == UNREADABLE:
                 # What happens in one line; the driver and the bus, folded.
@@ -1088,5 +1109,7 @@ class MemoryPage(ScrollPage):
             nota = "memory.spd.note.xmpunread"
         else:
             nota = "memory.spd.note.noxmp"
-        self.spd_note.setText(_("memory.spd.note.short"))
-        self.spd_note.setToolTip(_(nota))
+        # On the card's title, not a paragraph under the table (interfaz
+        # 1.6): what each module declares, and what XMP/EXPO it has.
+        self.spd_note.hide()
+        self.timings_card.set_title_tooltip(f'{_("memory.spd.note.short")}\n\n{_(nota)}')

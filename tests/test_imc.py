@@ -416,7 +416,7 @@ class TestElTraficoEnPantalla(unittest.TestCase):
         self.assertTrue(self._celda(pagina, "memory.traffic.cpu").isHidden())
         self.assertFalse(self._celda(pagina, "memory.traffic.read").isHidden())
 
-    def test_el_aviso_de_que_no_lo_hay_sale_en_gris(self):
+    def test_que_no_lo_hay_sale_en_la_linea_gris(self):
         """Ámbar es lo accionable; esto no lo arregla nadie."""
         from silux.model import CpuInfo, CpuType, Note, Snapshot
         from silux.settings import Preferences
@@ -433,8 +433,13 @@ class TestElTraficoEnPantalla(unittest.TestCase):
         ))
         self.app.processEvents()
         self._viva = pagina
-        avisos = [n for n in pagina.findChildren(Notice) if not n.isHidden()]
-        self.assertTrue(avisos, "el dato desaparecería sin decir por qué")
+        # No es un aviso (no pide nada): va en la línea plegada de lo que no
+        # se puede leer (interfaz 1.6), con su porqué dentro.
+        from PySide6.QtWidgets import QLabel
+        self.assertFalse([n for n in pagina.findChildren(Notice) if not n.isHidden()])
+        textos = [label.text() for label in pagina.findChildren(QLabel)]
+        self.assertTrue(any("No lo publica." in t for t in textos),
+                        "el dato desaparecería sin decir por qué")
 
 
 class TestElTraficoEnElArbolDeLaVentana(unittest.TestCase):

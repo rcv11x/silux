@@ -1683,6 +1683,8 @@
   "memory.traffic.read": "Lectura",
   "memory.traffic.write": "Escritura",
   "memory.type.deduced": "{type} (deducido)",
+  "memory.unread": "{n} datos de la memoria no se pueden leer en este equipo",
+  "memory.unread.one": "1 dato de la memoria no se puede leer en este equipo",
   "memory.usage.fold": "Desglose del uso",
   "memory.usage.line": "Disponible {disponible} · intercambio {usado} de {total}",
   "memory.usage.line.noswap": "Disponible {disponible} · sin intercambio",

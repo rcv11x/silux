@@ -813,12 +813,12 @@ class TestModulosSinPerfilesRapidos(unittest.TestCase):
         pagina = self._pagina()
         for ficha in pagina._slot_grids:
             self.assertFalse(ficha._values[_("memory.field.profiles")].isVisibleTo(pagina))
-        # Once, on hovering the timings table's note: not at the cards' foot
-        # nor repeated anywhere else on the page.
+        # Once, on hovering the timings table's title (interfaz 1.6): not at
+        # the cards' foot nor repeated anywhere else on the page.
         self.assertFalse(pagina.spd_missing.isVisibleTo(pagina))
         textos = " ".join(pantalla.textos_de(pagina))
         self.assertEqual(textos.count("no traen perfiles rápidos"), 0)
-        self.assertIn("no traen perfiles rápidos", pagina.spd_note.toolTip())
+        self.assertIn("no traen perfiles rápidos", pagina.timings_card._title_label.toolTip())
 
     def test_ningun_guion_en_las_fichas(self):
         from silux import render
@@ -833,8 +833,9 @@ class TestModulosSinPerfilesRapidos(unittest.TestCase):
         from silux.i18n import _
 
         pagina = self._pagina()
-        self.assertEqual(pagina.spd_note.toolTip(), _("memory.spd.note.noxmp"))
-        self.assertNotIn("activado", pagina.spd_note.toolTip())
+        nota = pagina.timings_card._title_label.toolTip()
+        self.assertTrue(nota.endswith(_("memory.spd.note.noxmp")))
+        self.assertNotIn("activado", nota)
 
 
 class TestElFabricanteNoCambiaAlDarPermisos(unittest.TestCase):

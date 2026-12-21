@@ -1683,6 +1683,8 @@
   "memory.traffic.read": "Read",
   "memory.traffic.write": "Write",
   "memory.type.deduced": "{type} (deduced)",
+  "memory.unread": "{n} details of the memory can't be read on this machine",
+  "memory.unread.one": "1 detail of the memory can't be read on this machine",
   "memory.usage.fold": "Usage breakdown",
   "memory.usage.line": "Available {disponible} · swap {usado} of {total}",
   "memory.usage.line.noswap": "Available {disponible} · no swap",
