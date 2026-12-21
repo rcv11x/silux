@@ -10,6 +10,8 @@ versions in Spanish.
 
 ### ✨ Improved
 
+- System: inside a container (Docker, Podman, Toolbx, Distrobox, LXC…) it says which one, since the disks, sensors and permissions Silux sees are those of the machine hosting it. The report's header, the terminal and the JSON say it too
+- Home: the graphics card no longer just says "No graphics card detected". On a machine that has none, like a server with no video output, the card isn't shown; when the graphics can't be seen, it reads "—", and hovering says why
 - Graphics, on a Radeon: "For experts" says where the power figure comes from (the card's energy counter, the mean between samples or a single reading) and whether the counter matches the mean. It's also in the report, the JSON and the terminal
 - Graphics, on a dedicated Intel card (Arc): its video memory shows even without the Vulkan driver installed, since it's asked of the kernel driver
 - Graphics: Vulkan and OpenGL say which driver answers on Intel cards too, by the name the driver gives itself
