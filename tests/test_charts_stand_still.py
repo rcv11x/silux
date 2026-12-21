@@ -2,7 +2,8 @@
 
 Asked by the author: the stretches fixed to the clock, so that only the last
 one changes; the mean as a line and a band from the minimum to the maximum;
-and the scale on round steps that don't move with each sample.
+the scale on round steps that don't move with each sample; and a stretch
+without data, shaded and named.
 """
 
 import os
@@ -13,7 +14,7 @@ import unittest
 from unittest import mock
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
-from PySide6.QtGui import QWheelEvent
+from PySide6.QtGui import QColor, QWheelEvent
 from PySide6.QtWidgets import QApplication
 
 from silux import render
@@ -337,6 +338,20 @@ class ViewTest(ClockedTest):
         # The room its scale's figures take is known after the first one.
         view.refresh()
 
+    def drawn(self, plot) -> list[str]:
+        """The texts a paint writes."""
+        from PySide6.QtGui import QPainter
+
+        written = []
+        write = QPainter.drawText
+
+        def noted(painter, *args):
+            written.append(args[-1])
+            return write(painter, *args)
+
+        with mock.patch.object(QPainter, "drawText", noted):
+            plot.grab()
+        return written
 
 
 class TestTheViewSlides(ViewTest):
@@ -406,6 +421,144 @@ class TestTheViewSlides(ViewTest):
         shown = [mark * 9 / 5 + 32 for mark in view.plot._scale.marks]
         self.assertAlmostEqual(shown[1] - shown[0], 10)
         self.assertAlmostEqual(shown[0] % 10, 0)
+
+
+class TestWhatIsNotKnownIsSaid(ViewTest):
+
+    def back(self, view) -> list[tuple[int, int]]:
+        """The gaps in minutes before now, from and to."""
+        return [(round((NOW - start) / 60), round((NOW - end) / 60))
+                for start, end in view.plot.gaps]
+
+    def test_a_gap_is_shaded_and_named(self):
+        for theme_name in ("light", "dark"):
+            with self.subTest(theme=theme_name):
+                self.folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-gap-"))
+                store = self.store()
+                self.fill(store, USAGE, 40 * MINUTE, 20 * MINUTE)
+                self.fill(store, USAGE, 10 * MINUTE, 0)
+                view = self.view(store, theme_name=theme_name)
+                self.show(view, "history.span.30m")
+                self.assertEqual(self.back(view), [(20, 10)])
+                self.assertIn(_("history.gap"), self.drawn(view.plot))
+                plot, area = view.plot, view.plot._area()
+                image = plot.grab().toImage()
+                row = int(area.top()) + 6
+                inside, outside = (QColor(image.pixel(int(plot._x(NOW - back * 60, area)), row))
+                                   for back in (16.3, 6.3))
+                self.assertNotEqual(inside, outside)
+                view.close()
+
+    def test_one_too_narrow_for_the_words_is_only_shaded(self):
+        store = self.store()
+        self.fill(store, USAGE, 40 * MINUTE, 6 * MINUTE)
+        self.fill(store, USAGE, 5 * MINUTE, 0)
+        view = self.view(store)
+        self.show(view, "history.span.30m")
+        self.assertEqual(self.back(view), [(6, 5)])
+        self.assertNotIn(_("history.gap"), self.drawn(view.plot))
+
+    def test_just_opened_the_rest_is_without_data(self):
+        store = self.store()
+        self.fill(store, USAGE, 20, 0)
+        view = self.view(store)
+        self.show(view, "history.span.15m")
+        self.assertEqual(self.back(view), [(15, 0)])
+        self.assertLess(view.plot.gaps[0][1], NOW - 15)
+
+    def test_with_nothing_kept_it_says_there_is_no_history(self):
+        view = self.view(self.store())
+        self.show(view, "history.span.1h")
+        self.assertEqual(self.back(view), [(60, 0)])
+        written = self.drawn(view.plot)
+        self.assertIn(_("history.empty"), written)
+        self.assertNotIn(_("history.gap"), written)
+
+    def test_a_sensor_that_is_gone_ends_where_it_did(self):
+        store = self.store()
+        self.fill(store, USAGE, 40 * MINUTE, 10 * MINUTE)
+        view = self.view(store)
+        self.show(view, "history.span.30m")
+        self.assertEqual(self.back(view), [(10, 0)])
+
+    def test_up_to_now_there_is_no_gap(self):
+        store = self.store()
+        self.fill(store, USAGE, 40 * MINUTE, 0)
+        view = self.view(store)
+        for key in ("history.span.live", "history.span.15m", "history.span.30m"):
+            self.show(view, key)
+            self.assertEqual(self.back(view), [], key)
+
+    def test_a_short_one_beside_the_minutes_of_before(self):
+        """With minutes in the view, two minutes asleep were joined."""
+        first = HistoryStore(self.folder, clock=self.clock)
+        self.fill(first, USAGE, 20 * MINUTE, 10 * MINUTE + NOW % 60)
+        first.close()
+        store = self.store()
+        self.fill(store, USAGE, 10 * MINUTE + NOW % 60, 5 * MINUTE)
+        self.fill(store, USAGE, 3 * MINUTE, 0)
+        view = self.view(store)
+        self.show(view, "history.span.15m")
+        self.assertEqual({bucket.span for bucket in view.plot._buckets}, {60, 3})
+        self.assertEqual(self.back(view), [(5, 3)])
+
+    def test_dragged_and_zoomed_into_a_gap(self):
+        store = self.store()
+        self.fill(store, USAGE, 3 * HOUR, 2 * HOUR)
+        self.fill(store, USAGE, HOUR, 0)
+        view = self.view(store)
+        self.show(view, "history.span.1h")
+        view._drag(-HOUR)
+        self.assertEqual(self.back(view), [(120, 60)])
+        view._zoom(1.5, NOW - 1.5 * HOUR)
+        self.assertEqual(self.back(view), [(120, 60)])
+        self.assertEqual(len(view.plot._runs), 2)
+
+    def test_what_another_silux_writes_and_this_one_s_last_points(self):
+        """Two windows: this one reads the other's file and draws its own
+        last points; asleep in between, they stay where they were."""
+        writer = self.store()
+        self.fill(writer, USAGE, HOUR, 10 * MINUTE)
+        self.assertTrue(writer.flush_now())
+        reader = self.store()
+        self.assertEqual(reader.mode, "read")
+        charts = ChartHistory()
+        with mock.patch("silux.charts.time") as clock:
+            for back in range(60, 0, -1):
+                clock.time.return_value = NOW - back
+                clock.monotonic.return_value = 5000.0 - back
+                charts.record(USAGE, 30.0, at=(5000 - back) * 10**9)
+        view = self.view(reader, charts=charts)
+        self.show(view, "history.span.30m")
+        self.assertEqual(self.back(view), [(10, 1)])
+        self.assertEqual(sum(b.n for b in view.plot._runs[-1]), 60)
+
+    def test_a_peak_of_a_second_is_seen(self):
+        """Thirty minutes at 5 %, a second at 95: the mean of its stretch
+        hardly rises, and the band's tint alone was barely there."""
+        store = self.store()
+        self.fill(store, USAGE, 30 * MINUTE, 0, lambda back: 95.0 if back == 700 else 5.0)
+        view = self.view(store)
+        self.show(view, "history.span.30m")
+        plot, area = view.plot, view.plot._area()
+        peak = max(plot._buckets, key=lambda b: b.high)
+        self.assertLess(peak.mean, 60.0)
+        image = plot.grab().toImage()
+        x = round(plot._middle(peak, area))
+        row = int(area.bottom() - 0.85 * area.height())
+        background = QColor(image.pixel(x + 40, row)).getRgb()
+        contrast = max(abs(one - other) for d in (-2, -1, 0, 1, 2)
+                       for one, other in zip(QColor(image.pixel(x + d, row)).getRgb(), background))
+        self.assertGreater(contrast, 40)
+
+    def test_a_very_narrow_view_paints(self):
+        store = self.store()
+        self.fill(store, USAGE, 20 * MINUTE, 10 * MINUTE)
+        self.fill(store, USAGE, 5 * MINUTE, 0)
+        view = self.view(store, size=(260, 260))
+        for button in view._pills.buttons():
+            button.click()
+            self.assertFalse(view.plot.grab().isNull())
 
 
 class TestTheWheelsStretches(ClockedTest):

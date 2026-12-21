@@ -45,6 +45,7 @@ versions in Spanish.
 - What your machine doesn't have no longer shows: without cameras or Bluetooth there's no section for them and no "no Bluetooth" in the header, and they appear as soon as you plug them in. Nor a spinning disk's remaining life, the power of a GPU with no power sensor, its video outputs if it has none, or "Idle" on an old Intel GPU without that state
 - What exists but can't be read shows "—", with the reason on hover: a battery the firmware declares at zero, the cell's technology or model, the maker of an eMMC or an SD card. When the radeon driver doesn't publish the graphics card's temperature, Graphics and Sensors say so in their folded grey line
 - Storage: the model of an eMMC or an SD card now shows; it used to show "—"
+- Large charts: the past stays put and the curve just slides, with the average as a line and a band from minimum to maximum where short spikes are easy to see. The scale uses round figures, on the right and clear of the curve, and doesn't change with every reading; percentages always go from 0 to 100. Whatever wasn't measured, with Silux closed or the machine asleep, is shaded and marked "no data". When you scroll back in a small chart, each point sits at its own time
 
 ### 🐛 Fixed
 

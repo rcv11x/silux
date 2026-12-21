@@ -13,8 +13,8 @@ A click on a chart opens it over the window (`MainWindow.open_history`):
   (`history_store.fixed_width`), so from one refresh to the next only the
   last one changes and the curve just slides.
 - **The scale stays too** (`next_scale`), on round values.
-- **A gap cuts the line** (Silux closed, the machine asleep): nothing is
-  filled in nor drawn across it.
+- **A gap cuts the line** (Silux closed, the machine asleep) and is shaded,
+  with «sin datos» where it fits: nothing is filled in nor drawn across it.
 
 It reads the file (`history_store.HistoryStore.read`) and adds the last
 points still in memory (`charts.ChartHistory.recent`), which the writer
@@ -36,6 +36,7 @@ from PySide6.QtGui import (
     QFontMetrics,
     QLinearGradient,
     QPainter,
+    QPainterPath,
     QPen,
     QPolygonF,
 )
@@ -227,6 +228,7 @@ class HistoryPlot(QWidget):
         self._scale_shown = shown()
         self._buckets: list[Bucket] = []
         self._runs: list[list[Bucket]] = []
+        self._gaps: list[tuple[float, float]] = []
         self._start = 0.0
         self._end = 1.0
         self._silence = 0.0
@@ -239,13 +241,33 @@ class HistoryPlot(QWidget):
         self.setMouseTracking(True)
         self.setCursor(Qt.CursorShape.OpenHandCursor)
 
-    def set_data(self, buckets: list[Bucket], start: float, end: float, silence: float) -> None:
+    def set_data(self, buckets: list[Bucket], start: float, end: float, silence: float,
+                 now: Optional[float] = None) -> None:
         """What to draw: `silence` is the most seconds with nothing between
-        two neighbours that are still joined."""
+        two neighbours that are still joined, and `now`, how far there could
+        be data (`end` if None)."""
         self._buckets, self._start, self._end, self._silence = buckets, start, end, silence
         self._runs = runs(buckets, silence)
+        self._gaps = self._find_gaps(end if now is None else min(now, end))
         self._set_scale()
         self.update()
+
+    def _find_gaps(self, now: float) -> list[tuple[float, float]]:
+        """The stretches in sight with no data, each from when to when: before
+        the first run, between two, and after the last one."""
+        ends = [(run[0].at, run[-1].at + run[-1].span) for run in self._runs]
+        if not ends:
+            return [(self._start, self._end)]
+        gaps = [(self._start, ends[0][0])] if ends[0][0] - self._start > self._silence else []
+        gaps += [(before[1], after[0]) for before, after in zip(ends, ends[1:])]
+        if now - ends[-1][1] > self._silence:
+            gaps.append((ends[-1][1], self._end))
+        return gaps
+
+    @property
+    def gaps(self) -> list[tuple[float, float]]:
+        """The stretches without data, from when to when."""
+        return list(self._gaps)
 
     def forget_scale(self) -> None:
         """Another stretch was asked for: its scale starts afresh."""
@@ -336,6 +358,8 @@ class HistoryPlot(QWidget):
         area = self._area()
         p = self._p
         painter.setFont(self._small_font())
+        for gap in self._gaps:
+            painter.fillRect(self._gap_rect(gap, area), p.q("muted", self.SHADE))
         marks = time_marks(self._start, self._end,
                            max(2, min(MOST_MARKS, int(area.width() // 80))))
         painter.setPen(QPen(QColor(p.line_soft), 1))
@@ -375,6 +399,7 @@ class HistoryPlot(QWidget):
             middle = y(value) + (painter.fontMetrics().ascent()
                                  - painter.fontMetrics().descent()) / 2
             painter.drawText(QPointF(self.width() - 8 - width, middle), text)
+        self._name_the_gaps(painter, area)
 
         # The first stretch can start before what is in sight.
         painter.setClipRect(area.adjusted(-0.5, -2, 2, 1))
@@ -406,8 +431,16 @@ class HistoryPlot(QWidget):
                     painter.drawLine(QPointF(x, y(max(b.high for b in run))),
                                      QPointF(x, y(min(b.low for b in run))))
                 else:
-                    self._fill_between(painter, [QPointF(x, y(b.high)) for x, b in points],
-                                       [QPointF(x, y(b.low)) for x, b in points], QBrush(band))
+                    highs = [QPointF(x, y(b.high)) for x, b in points]
+                    self._fill_between(painter, highs, [QPointF(x, y(b.low)) for x, b in points],
+                                       QBrush(band))
+                    # A peak of a second in a long stretch is a needle, and
+                    # the band's tint alone hardly showed it.
+                    top = QPainterPath(highs[0])
+                    for point in highs[1:]:
+                        top.lineTo(point)
+                    painter.setPen(QPen(p.q("accent", 0.4), 1))
+                    painter.drawPath(top)
             # Piece by piece: Qt works out the outline of a line wider than a
             # pixel against all of itself, and a noisy one took a tenth of a
             # second to draw.
@@ -438,11 +471,37 @@ class HistoryPlot(QWidget):
 
     # Under this many pixels a run is a dot, not a line.
     LONE_WIDTH = 3.0
+    # How strong a stretch without data is shaded.
+    SHADE = 0.10
 
     def _figure_on_scale(self, value: float) -> str:
         # A clock's own formatter says «0 MHz · en reposo»: true of a
         # reading, not of the scale.
         return render.hz(value) if self._unit == "Hz" else self._formatter(value)
+
+    def _gap_rect(self, gap: tuple[float, float], area: QRectF) -> QRectF:
+        left = max(area.left(), self._x(gap[0], area))
+        right = min(area.right(), self._x(gap[1], area))
+        return QRectF(left, area.top(), max(0.0, right - left), area.height())
+
+    def _name_the_gaps(self, painter: QPainter, area: QRectF) -> None:
+        """«sin datos» in each gap it fits in, between two of the scale's
+        lines."""
+        marks = self._scale.marks
+        middle = area.center().y()
+        if len(marks) > 1:
+            step = area.height() * (marks[1] - marks[0]) / (self._scale.high - self._scale.low)
+            above = math.floor((area.bottom() - middle) / step) if step > 0 else 0
+            middle = area.bottom() - (above + 0.5) * step
+        text = _("history.gap")
+        width = painter.fontMetrics().horizontalAdvance(text)
+        height = painter.fontMetrics().height()
+        for gap in self._gaps:
+            rect = self._gap_rect(gap, area)
+            if rect.width() >= width + 12:
+                rect.setTop(middle - height / 2)
+                rect.setHeight(height)
+                painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
 
     def _nearest(self) -> Optional[Bucket]:
         """The stretch under the pointer, or the nearest one in the same
@@ -701,12 +760,13 @@ class HistoryView(QDialog):
             self.refresh()
 
     def refresh(self) -> None:
-        start, end = self.window_shown()
+        start, now = self.window_shown()
+        end = now
         if self.following:
             # Following now, the curve slides by whole pixels: in between it
             # would be smoothed anew each time, and shimmer.
             pixel = self._span / self.plot.pixels_across()
-            end = math.ceil(end / pixel) * pixel
+            end = math.ceil(now / pixel) * pixel
             start = end - self._span
         buckets = max(10, self.plot.width() // PIXELS_PER_BUCKET)
         read = self._store.read(self._series.key, self._series.unit, start, end, buckets)
@@ -720,7 +780,7 @@ class HistoryView(QDialog):
                 recent.setdefault(int(at // read.width), []).append(value)
         found += [Bucket(b * read.width, min(values), sum(values) / len(values), max(values),
                          len(values), read.width) for b, values in sorted(recent.items())]
-        self.plot.set_data(found, start, end, silence_allowed(found, self._interval_s))
+        self.plot.set_data(found, start, end, silence_allowed(found, self._interval_s), now)
         self.back.setVisible(not self.following)
         self._show_stats(found)
 

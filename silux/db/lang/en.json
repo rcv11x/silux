@@ -1453,6 +1453,7 @@
   "history.device.gpu": "Graphics card",
   "history.device.network": "Network",
   "history.empty": "No history in this stretch.",
+  "history.gap": "no data",
   "history.mark.day": "{day} {month_name}",
   "history.month.1": "Jan",
   "history.month.10": "Oct",

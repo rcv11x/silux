@@ -1453,6 +1453,7 @@
   "history.device.gpu": "Gráfica",
   "history.device.network": "Red",
   "history.empty": "Sin historial en este tramo.",
+  "history.gap": "sin datos",
   "history.mark.day": "{day:02d}/{month:02d}",
   "history.month.1": "ene",
   "history.month.10": "oct",
