@@ -1520,7 +1520,6 @@
   "home.thispc": "This machine",
   "home.threads.many": "{n} threads",
   "home.threads.one": "{n} thread",
-  "home.uptime": "up {tiempo}",
   "kernel.belowminimum": "Your kernel ({tuyo}) is older than Linux {minimo}, Silux's minimum.",
   "kernel.belowminimum.why": "Some values may be missing without saying why.",
   "kernel.belowminimum.title": "Kernel older than {minimo}",

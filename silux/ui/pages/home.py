@@ -406,23 +406,20 @@ class HomePage(ScrollPage):
         self.tercera.recheck()
 
     def _cabecera_con(self, snapshot: Snapshot) -> None:
-        from .system import format_uptime
-
         sistema = snapshot.system
         equipo = snapshot.board.display_name if snapshot.board else None
         self.title.setText(equipo or sistema.hostname or _("home.thispc"))
 
-        partes = [sistema.distribution, sistema.kernel]
-        if sistema.desktop:
-            partes.append(f"{sistema.desktop} · {sistema.session_type or ''}".strip(" ·"))
-        if sistema.uptime_seconds:
-            partes.append(_("home.uptime").format(
-                tiempo=format_uptime(sistema.uptime_seconds)))
+        # The machine's name first, then System's line (the author's review
+        # of the headers): «silux-pc · CachyOS · Linux 7.3.9 · KDE Plasma ·
+        # encendido 15 h 06 min». The session and the kernel's whole release
+        # are on System.
+        # Not twice: without a board's name the title is the machine's.
+        host = sistema.hostname if equipo else None
+        partes = [host, sistema.distribution, render.system_header_line(sistema)]
         self.subtitle.setText(" · ".join(p for p in partes if p))
 
         chips = []
-        if sistema.hostname:
-            chips.append(sistema.hostname)
         # La arquitectura no: está en CPU y en Sistema, y aquí era la tercera.
         if snapshot.cpu.types:
             chips.append(render.virtual_machine(snapshot.cpu.types[0]) or "")
