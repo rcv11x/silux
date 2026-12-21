@@ -1201,6 +1201,7 @@
   "gpu.na.piece.vsoc": "el voltaje del SoC",
   "gpu.na.radeon.integrated": "Con el driver radeon, esta gráfica no publica su consumo ni su punto caliente.",
   "gpu.na.sensors.absent": "Una integrada no tiene {campos}.",
+  "gpu.na.sensors.short": "Una integrada no tiene, o no publica, los sensores de una tarjeta aparte.",
   "gpu.na.sensors.silent": "Esta no publica {campos}.",
   "gpu.na.silent.card": "{driver} no da más datos de esta tarjeta.",
   "gpu.na.silent.clocks": "{driver} no da más relojes.",

@@ -411,7 +411,9 @@ UNPUBLISHED = {
     # The PHY's rail is an RDNA 3 card's, not an NVIDIA's.
     "gpu.na.nvidia.sensors": {"gpu.sensor.hotspot", "gpu.sensor.memtemp", "gpu.sensor.vrgfx",
                               "gpu.sensor.vrmem", "gpu.sensor.voltage", "gpu.sensor.vmem"},
-    "gpu.na.intel.card": {"gpu.field.rops", "gpu.field.shaders"},
+    # Not Intel's ROPs and shader engines: its count is execution units, and
+    # those rows don't apply (the author's review): hidden, the why on the
+    # card's title.
     "gpu.na.intel.sensors": {"gpu.sensor.voltage"},
     "gpu.na.intel.throttle": {"gpu.sensor.state"},
     # The graphics' own hotspot; its power is a big figure, and a big figure
@@ -929,6 +931,7 @@ class GpuSection(QWidget):
         # That they are worked out, said once under the card, not in each
         # value; `_apply_no_aplica` puts it there.
         self._figures_line = render.gpu_figures_line(figures)
+        self._figures_tip = render.gpu_figures_tip(figures)
         # Un identificador todo a ceros no identifica nada: es lo que da un
         # driver que no lo tiene, y lo que deja una captura anónima. La fila
         # se va entera; con un guion parecería un dato que falta.
@@ -1255,6 +1258,8 @@ class GpuSection(QWidget):
                     for c in CALCULATED_FIELDS):
                 line = getattr(self, "_figures_line", "")
             pie.setText(line)
+            # Short in view; the clock it's worked out with, on hover.
+            pie.setToolTip(getattr(self, "_figures_tip", "") if line else "")
             pie.setVisible(bool(line))
             card = grids[0].parentWidget()
             while card is not None and not isinstance(card, Card):
@@ -1296,9 +1301,11 @@ class GpuSection(QWidget):
                       and bool(gpu.drm_node))
         self.display_card.setVisible(not (asleep and not gpu.displays) and not no_outputs)
         fuera = pie_de_sensores(ocultos["sensors"] | sin_dato) if solo_el_video else ""
-        self.sensors_outside.setText(fuera)
-        whys = " ".join(dict.fromkeys(p for p in (pies["sensors"], *dashes.get("sensors", {}).values())
-                                      if p))
+        # One short line in view; what it doesn't have and doesn't publish,
+        # and why, on hover.
+        self.sensors_outside.setText(_("gpu.na.sensors.short") if fuera else "")
+        whys = " ".join(dict.fromkeys(p for p in (fuera, pies["sensors"],
+                                                  *dashes.get("sensors", {}).values()) if p))
         self.sensors_outside.setToolTip(whys if fuera else "")
         self.sensors_outside.setVisible(bool(fuera))
 

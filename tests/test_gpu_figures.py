@@ -117,10 +117,11 @@ class TestOnThePage(unittest.TestCase):
         clock = render.hz(figures.clock_hz)
         self.assertEqual(section.card.value_label(_("gpu.field.fp32")).full_text(),
                          render.tflops(figures.tflops))
-        # The clock, said once under the card with what is worked out,
-        # and in each figure's tooltip.
+        # What is worked out, said once under the card; the clock on its
+        # hover, and in each figure's tooltip.
         line = section.card_pie.text()
-        self.assertIn(clock, line)
+        self.assertNotIn(clock, line)
+        self.assertIn(clock, section.card_pie.toolTip())
         for field in ("gpu.field.fp32", "gpu.field.texels", "gpu.field.pixels"):
             with self.subTest(field=field):
                 self.assertIn(_(field)[1:], line)

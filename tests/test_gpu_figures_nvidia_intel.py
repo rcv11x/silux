@@ -81,8 +81,9 @@ class TestOnThePage(unittest.TestCase):
             fp32 = values[_("gpu.field.fp32")]
             self.assertTrue(fp32.isVisibleTo(section))
             self.assertEqual(fp32.full_text(), "1.7 TFLOPS")
-            # Worked out, and with what clock: once under the card.
-            self.assertIn("1.30 GHz", section.card_pie.text())
+            # Worked out, once under the card; with what clock, on its hover.
+            self.assertNotIn("1.30 GHz", section.card_pie.text())
+            self.assertIn("1.30 GHz", section.card_pie.toolTip())
             for field in ("gpu.field.units", "gpu.field.tmus", "gpu.field.pixels",
                           "gpu.field.texels"):
                 self.assertFalse(values[_(field)].isVisibleTo(section), field)

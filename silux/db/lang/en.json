@@ -1201,6 +1201,7 @@
   "gpu.na.piece.vsoc": "the SoC voltage",
   "gpu.na.radeon.integrated": "Under the radeon driver, this GPU doesn't publish its power or its hotspot.",
   "gpu.na.sensors.absent": "An integrated GPU has no {campos}.",
+  "gpu.na.sensors.short": "An integrated GPU doesn't have, or doesn't publish, a separate card's sensors.",
   "gpu.na.sensors.silent": "This one does not report {campos}.",
   "gpu.na.silent.card": "{driver} gives nothing more about this card.",
   "gpu.na.silent.clocks": "{driver} gives no more clocks.",

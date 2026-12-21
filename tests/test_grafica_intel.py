@@ -133,16 +133,17 @@ class TestEnLaPagina(unittest.TestCase):
 
     def test_lo_que_no_tiene_se_nombra_en_una_frase(self):
         """Revisión del autor: el párrafo suelto sobre chips de memoria,
-        reguladores y ventilador sobraba. Lo escondido se nombra al pie en
-        una frase, sin explicar cada hueco; el porqué, al pasar el ratón."""
+        reguladores y ventilador sobraba. A la vista, una línea corta; lo
+        escondido, nombrado, y el porqué, al pasar el ratón."""
         pie = self._seccion(self.intel).sensors_outside
-        self.assertEqual(pie.text(), " ".join((
+        self.assertEqual(pie.text(), _("gpu.na.sensors.short"))
+        self.assertIn(" ".join((
             _("gpu.na.sensors.absent").format(campos=render.enumeration(
                 [_("gpu.na.piece.vr"), _("gpu.na.piece.fan"), _("gpu.na.piece.soc"),
                  _("gpu.na.piece.vram")], "list.nor")),
             _("gpu.na.sensors.silent").format(campos=render.enumeration(
                 [_("gpu.na.piece.temp"), _("gpu.na.piece.voltage"), _("gpu.na.piece.state")],
-                "list.nor")))))
+                "list.nor")))), pie.toolTip())
         self.assertIn(_("gpu.na.intel.throttle"), pie.toolTip())
 
     def test_en_una_intel_no_se_nombra_el_driver_de_amd(self):

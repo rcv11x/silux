@@ -2277,18 +2277,29 @@ def gpu_figure_rows(figures) -> list[tuple[str, str, str]]:
 
 def gpu_figures_line(figures) -> str:
     """«Se calculan, no se leen: unidades de proceso, cálculo FP32 y relleno
-    de píxeles, con el reloj de 2.97 GHz»: what of the card is worked out,
-    said once under it, or "" when nothing is."""
+    de píxeles»: what of the card is worked out, said once under it, or ""
+    when nothing is. The clock they're worked out with, on hover
+    (`gpu_figures_tip`)."""
     if figures is None:
         return ""
     fields = [field for field, _value, _tip in gpu_figure_rows(figures)]
     if not fields:
         return ""
     names = [_(field)[:1].lower() + _(field)[1:] for field in fields]
-    with_clock = figures.clock_hz is not None and any(
-        f in fields for f in ("gpu.field.fp32", "gpu.field.pixels", "gpu.field.texels"))
-    key = "gpu.calculated.line.clock" if with_clock else "gpu.calculated.line"
-    return _(key).format(fields=enumeration(names), clock=hz(figures.clock_hz))
+    return _("gpu.calculated.line").format(fields=enumeration(names))
+
+
+def gpu_figures_tip(figures) -> str:
+    """«…, con el reloj de 2.97 GHz»: the worked-out figures' line with its
+    clock, for its tooltip; "" when no figure goes by a clock."""
+    if figures is None or figures.clock_hz is None:
+        return ""
+    fields = [field for field, _value, _tip in gpu_figure_rows(figures)]
+    if not any(f in fields for f in ("gpu.field.fp32", "gpu.field.pixels", "gpu.field.texels")):
+        return ""
+    names = [_(field)[:1].lower() + _(field)[1:] for field in fields]
+    return _("gpu.calculated.line.clock").format(fields=enumeration(names),
+                                                 clock=hz(figures.clock_hz))
 
 
 def compute_units(gpu) -> str:
