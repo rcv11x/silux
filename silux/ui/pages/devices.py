@@ -93,11 +93,9 @@ class DevicesPage(ScrollPage):
         self.usb.itemExpanded.connect(lambda _item: self._ajustar_alto())
         self.usb.itemCollapsed.connect(lambda _item: self._ajustar_alto())
         self.usb_card.body.addWidget(self.usb)
-        self.usb_pie = QLabel(_("dev.usb.pie"))
-        self.usb_pie.setObjectName("Muted")
-        self.usb_pie.setWordWrap(True)
-        self.usb_pie.setFont(ui_font(m.small_pt))
-        self.usb_card.body.addWidget(self.usb_pie)
+        # How the tree is read, on its title's tooltip, not a paragraph
+        # under it (interfaz 1.6).
+        self.usb_card.set_title_tooltip(_("dev.usb.pie"))
         layout.addWidget(self.usb_card)
         self._usb_signature: tuple | None = None
         self._usb_items: dict[str, QTreeWidgetItem] = {}
@@ -123,8 +121,7 @@ class DevicesPage(ScrollPage):
         self._bt_signature: tuple = ()
         self.bluetooth_none = self._nota(_("dev.bt.none.long"))
         bluetooth.body.addWidget(self.bluetooth_none)
-        self.bluetooth_pie = self._nota(_("dev.bt.pie"))
-        bluetooth.body.addWidget(self.bluetooth_pie)
+        self.bluetooth_card = bluetooth
         fila.add(bluetooth)
         layout.addWidget(fila)
 
@@ -137,8 +134,6 @@ class DevicesPage(ScrollPage):
         self.nodriver_card.body.addWidget(self.nodriver_hints)
         self.nodriver_what = self._nota(_("dev.nodriver.what"))
         self.nodriver_card.body.addWidget(self.nodriver_what)
-        self.nodriver_vendor = self._nota(_("dev.nodriver.usb.vendor"))
-        self.nodriver_card.body.addWidget(self.nodriver_vendor)
         self.nodriver_card.hide()
         layout.addWidget(self.nodriver_card)
         layout.addStretch(1)
@@ -202,19 +197,22 @@ class DevicesPage(ScrollPage):
 
         sin_driver = snapshot.driverless_pci
         usb = snapshot.driverless_usb
+        # A USB device with only its maker's own interface: why it may need no
+        # driver, on its row's tooltip, not a paragraph (interfaz 1.6).
         self.nodriver.set_rows([
             (d.name or render.DASH, _(PCI_KINDS[d.kind]) if d.kind in PCI_KINDS else d.kind,
              render.pci_id(d))
             for d in sin_driver] + [
             (render.usb_name(u), f"{render.usb_kind(u)} · USB", u.usb_id or render.DASH)
-            for u in usb])
+            for u in usb],
+            tooltips=[""] * len(sin_driver) + [
+                _("dev.nodriver.usb.vendor") if u.vendor_class_only else "" for u in usb])
         hints = [render.driver_hint(d) for d in sin_driver]
         known = "\n".join(h for h in hints if h)
         if self.nodriver_hints.text() != known:
             self.nodriver_hints.setText(known)
         self.nodriver_hints.setVisible(bool(known))
         self.nodriver_what.setVisible(any(h is None for h in hints) or bool(usb))
-        self.nodriver_vendor.setVisible(any(u.vendor_class_only for u in usb))
         self.nodriver_card.setVisible(bool(sin_driver or usb))
 
     def _apply_usb(self, usb) -> None:
@@ -348,5 +346,6 @@ class DevicesPage(ScrollPage):
             for nombre, valor in filas:
                 self.bluetooth.set(nombre, valor)
         self.bluetooth.setVisible(bool(filas))
-        self.bluetooth_pie.setVisible(bool(filas))
+        # What paired devices aren't shown, on the card's title (interfaz 1.6).
+        self.bluetooth_card.set_title_tooltip(_("dev.bt.pie") if filas else "")
         self.bluetooth_none.setVisible(not filas)
