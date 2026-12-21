@@ -45,14 +45,35 @@ class TestWhichContainer(unittest.TestCase):
             self.assertEqual(container.kind(), "docker")
 
     def test_toolbx_and_distrobox_by_their_own_names(self):
-        # Both are Podman containers (Distrobox, Docker's too): their own
-        # file says which, before the engine's mark.
-        with machine({"/run/.containerenv": "", "/run/.toolboxenv": ""}):
-            self.assertEqual(container.kind(), "toolbx")
-        with machine({"/run/.containerenv": "", "/run/.containersetupdone": ""}):
-            self.assertEqual(container.kind(), "distrobox")
-        with machine({"/.dockerenv": "", "/run/.containersetupdone": ""}):
-            self.assertEqual(container.kind(), "distrobox")
+        # Each with the marks its version leaves: Distrobox 1.6 on, its own
+        # /.containersetupdone and Toolbx's /run/.toolboxenv, so it goes
+        # first; 1.5, /run/.containersetupdone; Toolbx 0.4, /run/.toolbxenv
+        # and the old /run/.toolboxenv; before 0.4, the old one alone.
+        for marks, expected in (
+                (("/run/.containerenv", "/.containersetupdone", "/run/.toolboxenv"), "distrobox"),
+                (("/.dockerenv", "/.containersetupdone", "/run/.toolboxenv"), "distrobox"),
+                (("/run/.containerenv", "/run/.containersetupdone"), "distrobox"),
+                (("/run/.containerenv", "/run/.toolbxenv", "/run/.toolboxenv"), "toolbx"),
+                (("/run/.containerenv", "/run/.toolbxenv"), "toolbx"),
+                (("/run/.containerenv", "/run/.toolboxenv"), "toolbx")):
+            with self.subTest(marks=marks), machine({m: "" for m in marks}):
+                self.assertEqual(container.kind(), expected)
+
+    def test_named_as_systemd_names_them(self):
+        # «oci» by the engine's marks, as systemd's translate_name; a name
+        # its table doesn't know, «container-other» (src/basic/virt.c).
+        with machine({"/run/systemd/container": "oci\n", "/run/.containerenv": ""}):
+            self.assertEqual(container.kind(), "podman")
+        with machine({"/run/systemd/container": "oci\n"}):
+            self.assertEqual(container.kind(), "container-other")
+        with machine({"/run/systemd/container": "someones-box\n"}):
+            self.assertEqual(container.kind(), "container-other")
+
+    def test_wsl_is_left_out(self):
+        # A virtual machine of its own; its PID namespace isn't a container.
+        with machine({"/proc/sys/kernel/osrelease": "6.6.36.6-microsoft-standard-WSL2\n",
+                      "/run/systemd/container": "wsl\n"}):
+            self.assertIsNone(container.kind())
 
     def test_openvz_without_its_hosts_folder(self):
         with machine({"/proc/vz/veinfo": ""}):

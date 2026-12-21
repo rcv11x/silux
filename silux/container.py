@@ -3,12 +3,17 @@ read: the files `systemd-detect-virt --container` looks at (systemd 258,
 src/basic/virt.c, `detect_container`), read through the sysroot so that a
 dump answers for its own machine.
 
+Names as systemd's: what its table doesn't know is «container-other»
+(`KNOWN`). Two tools on top of Podman or Docker go by their own names,
+Toolbx and Distrobox, and Flatpak, which names itself, keeps its name.
+
 Left out on purpose:
 - PID 1's environment (`container=`), which systemd reads as a last resort:
   only root can read it outside a container, and inside one it may hold
   secrets that a dump copies (a dump keeps every file Silux opens);
-- WSL and proot, which systemd also calls containers: neither shares the
-  kernel of a machine Silux could ask to load a driver on.
+- WSL, which systemd also calls a container: it's a virtual machine of its
+  own (the processor says so), and its distributions' PID namespace would
+  pass for an unnamed container. Looked for first, and not called one.
 """
 
 from __future__ import annotations
@@ -28,10 +33,24 @@ NAMED_BY = ("/run/host/container-manager", "/run/systemd/container")
 # opened: Podman's holds the container's name and id.
 MARKS = (("/run/.containerenv", "podman"), ("/.dockerenv", "docker"))
 # The tools that run a whole distribution in a Podman or Docker container,
-# by the empty file each one leaves, looked at first: Toolbx's
-# (toolbox-create(1): «identified by … the /run/.toolboxenv file») and the
-# one distrobox-init writes once it has set the container up.
-TOOLS = (("/run/.toolboxenv", "toolbx"), ("/run/.containersetupdone", "distrobox"))
+# by the empty file each one leaves, looked at first and in this order.
+# Distrobox's distrobox-init writes /.containersetupdone once it has set the
+# container up (from 1.6; /run/.containersetupdone before), and also touches
+# /run/.toolboxenv for Toolbx's tools: so Distrobox goes first. Toolbx leaves
+# /run/.toolbxenv (0.4, toolbox-create(1)) and /run/.toolboxenv (before, and
+# kept «for legacy compatibility»). /.containersetupdone survives a `podman
+# commit`: an image made from a Distrobox, run by Podman alone, still says
+# Distrobox.
+TOOLS = (("/.containersetupdone", "distrobox"), ("/run/.containersetupdone", "distrobox"),
+         ("/run/.toolbxenv", "toolbx"), ("/run/.toolboxenv", "toolbx"))
+# systemd's container names (src/basic/virt.c, container_table, systemd
+# 258), and Flatpak's, which names itself in /run/host/container-manager.
+# Any other name in those files is «container-other», as systemd says it.
+KNOWN = frozenset({"lxc", "lxc-libvirt", "systemd-nspawn", "docker", "podman", "rkt",
+                   "proot", "pouch", "flatpak"})
+# WSL's kernel names itself in its release (systemd's detect_container
+# looks here first).
+OSRELEASE = "/proc/sys/kernel/osrelease"
 # OpenVZ: its own folder in /proc, without the one its host has.
 OPENVZ = ("/proc/vz", "/proc/bc")
 # systemd's last resort: a PID namespace that isn't the machine's first one,
@@ -45,19 +64,25 @@ def kind() -> Optional[str]:
     """The container's manager, as systemd names it; None outside one, or
     where nothing a user can read says so. Toolbx and Distrobox by their own
     names, not their engine's."""
+    if _in_wsl():
+        return None
     if tool := next((name for mark, name in TOOLS if _there(mark)), None):
         return tool
     if _there(OPENVZ[0]) and not _there(OPENVZ[1]):
         return "openvz"
+    marked = next((manager for mark, manager in MARKS if _there(mark)), None)
     for name in NAMED_BY:
         try:
             with open(sysroot.path(name), encoding="utf-8") as handle:
                 said = handle.readline().strip()
         except (OSError, UnicodeDecodeError):
             continue
+        if said == "oci":
+            # As systemd's translate_name: an OCI runtime, by its marks.
+            return marked or "container-other"
         if said:
-            return said
-    if marked := next((manager for mark, manager in MARKS if _there(mark)), None):
+            return said if said in KNOWN else "container-other"
+    if marked:
         return marked
     try:
         namespace = os.readlink(sysroot.path(PID_NAMESPACE))
@@ -73,3 +98,14 @@ def inside() -> bool:
 
 def _there(location: str) -> bool:
     return pathlib.Path(sysroot.path(location)).exists()
+
+
+def _in_wsl() -> bool:
+    """WSL's kernel, by its release («…-microsoft-standard-WSL2»), as
+    systemd's detect_container looks first."""
+    try:
+        with open(sysroot.path(OSRELEASE), encoding="utf-8") as handle:
+            release = handle.readline().lower()
+    except (OSError, UnicodeDecodeError):
+        return False
+    return "microsoft" in release or "wsl" in release
