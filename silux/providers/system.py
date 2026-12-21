@@ -96,16 +96,19 @@ def _os_release() -> dict[str, str]:
 
 # Where a system keeps its application icons, by the icon theme
 # specification (freedesktop.org, 0.13): the «hicolor» theme every theme
-# falls back to, its scalable folder first and then the largest sizes, and
-# the old pixmaps folder. Only these: inside a mounted dump they answer
-# from it (`sysroot.NOT_DUMPED`), never from the machine running the tests.
+# falls back to, its scalable folder first and then the largest sizes; then
+# its last lookup (LookupFallbackIcon), the icons' base folders themselves,
+# where CachyOS puts its logo, and the old pixmaps folder. Only these:
+# inside a mounted dump they answer from it (`sysroot.NOT_DUMPED`), never
+# from the machine running the tests.
 ICON_FOLDERS = tuple(
     f"{base}/icons/hicolor/{size}/apps"
     for base in ("/usr/share", "/usr/local/share")
     # «symbolic» last: where the specification puts the «-symbolic» ones.
     for size in ("scalable", "512x512", "256x256", "192x192", "128x128", "96x96", "64x64",
                  "48x48", "symbolic")
-) + ("/usr/share/pixmaps", "/usr/local/share/pixmaps")
+) + ("/usr/share/icons", "/usr/local/share/icons",
+     "/usr/share/pixmaps", "/usr/local/share/pixmaps")
 ICON_VARIANTS = ("", "-dark", "-light", "-symbolic")
 ICON_FORMATS = (".svg", ".png")
 

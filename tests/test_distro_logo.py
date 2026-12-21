@@ -98,6 +98,22 @@ class TestTheDumpsLogo(unittest.TestCase):
                 self.assertEqual(system_provider.logo_files(name), ())
 
 
+class TestAnIconAtTheTopOfTheIconsFolder(unittest.TestCase):
+    """CachyOS's own package (cachyos-settings) puts its logo straight in
+    /usr/share/icons («cachyos.svg»), not in a theme: where the icon theme
+    specification's last lookup finds it (LookupFallbackIcon, 0.13: each
+    base folder, then pixmaps). A theme's copy still comes first."""
+
+    def test_found_where_cachyos_puts_it(self):
+        with volcado.mounted(EQUIPOS / "5800x3d") as root:
+            _icon(pathlib.Path(root) / "usr/share/icons/cachyos.png", "#00aa88")
+            self.assertEqual(system_provider.logo_files("cachyos"),
+                             ("/usr/share/icons/cachyos.png",))
+            _icon(pathlib.Path(root) / APPS / "cachyos.png", "#00aa88")
+            self.assertEqual(system_provider.logo_files("cachyos"),
+                             (f"/{APPS}/cachyos.png",))
+
+
 def _centre(page) -> QColor:
     image = page.brand.pixmap().toImage()
     return image.pixelColor(image.width() // 2, image.height() // 2)
