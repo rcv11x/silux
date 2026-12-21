@@ -168,12 +168,15 @@ def _read(entry: pathlib.Path) -> Battery:
     # «Not charging» is held at the top only when it is at the top: below its
     # stop threshold it waits to drop under the start one, and below full it
     # is a conservation mode, or a charger that doesn't charge.
+    # Without a charge to read, «at the top» would be said of nothing.
     if status == "bat.status.held":
         if conservation:
             status = "bat.status.conservation"
-        elif end and percent is not None and percent < end - 1:
+        elif percent is None:
+            status = "bat.status.notcharging"
+        elif end and percent < end - 1:
             status = "bat.status.paused"
-        elif not end and percent is not None and percent < 99:
+        elif not end and percent < 99:
             status = "bat.status.notcharging"
 
     # A drained-flat or disconnected pack reads 0 V and no charge.

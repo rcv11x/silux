@@ -27,7 +27,7 @@ class TestFillersAreNoName(unittest.TestCase):
             view = next(w for w in page.findChildren(object) if hasattr(w, "celda"))
             self.assertEqual(view.title.text(), _("bat.unnamed"))
             # The cell has a model the firmware doesn't say: «—», why on
-            # hover (interfaz 1.8c, case 2), not a hidden row and a footnote.
+            # hover (docs/convenciones.md), not a hidden row and a footnote.
             model = view.celda._values[_("bat.model")]
             self.assertTrue(model.isVisibleTo(view))
             self.assertEqual(model.full_text(), "—")

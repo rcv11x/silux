@@ -1,7 +1,7 @@
 """A battery whose voltage and charge both read zero says so, without a
 «0 %»: the pack isn't answering, and the kernel's percentage is that zero
 divided by its capacity. Its figures are «—», each with why on hover and in
-the report (interfaz 1.8c, case 2).
+the report (docs/convenciones.md).
 """
 
 import unittest
@@ -51,10 +51,17 @@ class TestTheZeroedBattery(unittest.TestCase):
             texts = visible_texts(page)
             view = next(w for w in page.findChildren(object) if hasattr(w, "carga"))
             # The battery is there and gives nothing: its figures are «—»,
-            # why on hover (interfaz 1.8c, case 2), not «Batería sin datos».
+            # why on hover, not «Batería sin datos» (docs/convenciones.md).
             self.assertEqual(view.carga.value.text(), render.DASH)
             self.assertEqual(view.carga.toolTip(), _("bat.nodata.zeroed"))
         self.assertNotIn(_("bat.nodata.zeroed"), texts)
+
+    def test_no_charge_is_not_held_at_the_top(self):
+        # celeron-560's pack says «Not charging» with no charge to read: «at
+        # the top» would be said of nothing. Plugged in, not charging.
+        battery = shared_snapshot(EQUIPOS / "celeron-560").batteries[0]
+        self.assertIsNone(battery.percent)
+        self.assertEqual(battery.status, "bat.status.notcharging")
 
     @unittest.skipIf(QApplication is None, "no PySide6")
     def test_the_report_says_why_each_dash(self):

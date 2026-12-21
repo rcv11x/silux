@@ -118,7 +118,7 @@ class _SeccionBateria(QWidget):
     def apply(self, bateria: Battery) -> None:
         d = render.DASH
         # Declared and empty: the battery is there and its figures can't be
-        # read. «—», why on hover (interfaz 1.8c, case 2), not a page titled
+        # read. «—», why on hover (docs/convenciones.md), not a page titled
         # «Batería sin datos» with nothing under it.
         empty_why = ""
         if bateria.without_data:
@@ -208,21 +208,33 @@ class _SeccionBateria(QWidget):
 
         c = self.celda.set
         # The cell has a maker, a model and a technology; the firmware may not
-        # say them: «—», why on hover (interfaz 1.8c, case 2).
+        # say them: «—», why on hover (docs/convenciones.md).
         for key, value, piece in (("bat.vendor", bateria.manufacturer, "bat.piece.vendor"),
                                   ("bat.model", bateria.model, "bat.piece.model"),
                                   ("bat.tech", bateria.technology, "bat.piece.tech")):
             c(_(key), value or d,
               tooltip=None if value else _("bat.cell.unnamed").format(campos=_(piece)))
-        # Of a battery that gives nothing, each missing figure says why.
-        for key, value in (
-                ("bat.voltage", f"{bateria.voltage_v:.2f} V" if bateria.voltage_v else None),
+        # Of a battery that gives nothing, the voltage and the capacity say
+        # why they're missing; what its design was, the firmware doesn't
+        # give (`piece`). With figures again, an old why doesn't stay on a
+        # «—» left unchanged.
+        for key, value, piece, now in (
+                ("bat.voltage", f"{bateria.voltage_v:.2f} V" if bateria.voltage_v else None,
+                 "bat.piece.voltage", True),
                 ("bat.voltage.design", f"{bateria.design_voltage_v:.2f} V"
-                 if bateria.design_voltage_v else None),
-                ("bat.capacity", render.watt_hours(bateria.full_wh or None)),
-                ("bat.design", render.watt_hours(bateria.design_wh or None))):
+                 if bateria.design_voltage_v else None, "bat.piece.designvoltage", False),
+                ("bat.capacity", render.watt_hours(bateria.full_wh or None),
+                 "bat.piece.capacity", True),
+                ("bat.design", render.watt_hours(bateria.design_wh or None),
+                 "bat.piece.design", False)):
             shown = value if value and value != d else d
-            c(_(key), shown, tooltip=empty_why if shown == d and empty_why else None)
+            why = ""
+            if shown == d:
+                why = (empty_why if now and empty_why
+                       else _("bat.cell.unnamed").format(campos=_(piece)))
+            c(_(key), shown, tooltip=why or None)
+            if not why:
+                self.celda._values[_(key)].setToolTip("")
 
         # La tarjeta de límites solo si el portátil los trae y están puestos.
         # Un ThinkPad publica 0 y 100 cuando no hay tope configurado, y

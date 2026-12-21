@@ -120,8 +120,8 @@ class TestOnThePage(unittest.TestCase):
                 self.app.processEvents()
             page = window.stack.currentWidget()
             view = next(w for w in page.findChildren(object) if hasattr(w, "carga"))
-            # The visible texts, and why the charge's «—» is (interfaz 1.8c,
-            # case 2: on hover, not a page titled «Batería sin datos»).
+            # The visible texts, and why the charge's «—» is: on hover, not a
+            # page titled «Batería sin datos» (docs/convenciones.md).
             return visible_texts(page) + [view.carga.toolTip()]
 
     def test_the_impossible_voltage_is_said_not_shown(self):
