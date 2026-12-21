@@ -134,6 +134,8 @@ class DevicesPage(ScrollPage):
         self.nodriver_card.body.addWidget(self.nodriver_hints)
         self.nodriver_what = self._nota(_("dev.nodriver.what"))
         self.nodriver_card.body.addWidget(self.nodriver_what)
+        self.nodriver_vendor = self._nota(_("dev.nodriver.usb.vendor"))
+        self.nodriver_card.body.addWidget(self.nodriver_vendor)
         self.nodriver_card.hide()
         layout.addWidget(self.nodriver_card)
         layout.addStretch(1)
@@ -197,22 +199,21 @@ class DevicesPage(ScrollPage):
 
         sin_driver = snapshot.driverless_pci
         usb = snapshot.driverless_usb
-        # A USB device with only its maker's own interface: why it may need no
-        # driver, on its row's tooltip, not a paragraph (interfaz 1.6).
         self.nodriver.set_rows([
             (d.name or render.DASH, _(PCI_KINDS[d.kind]) if d.kind in PCI_KINDS else d.kind,
              render.pci_id(d))
             for d in sin_driver] + [
             (render.usb_name(u), f"{render.usb_kind(u)} · USB", u.usb_id or render.DASH)
-            for u in usb],
-            tooltips=[""] * len(sin_driver) + [
-                _("dev.nodriver.usb.vendor") if u.vendor_class_only else "" for u in usb])
+            for u in usb])
         hints = [render.driver_hint(d) for d in sin_driver]
         known = "\n".join(h for h in hints if h)
         if self.nodriver_hints.text() != known:
             self.nodriver_hints.setText(known)
         self.nodriver_hints.setVisible(bool(known))
         self.nodriver_what.setVisible(any(h is None for h in hints) or bool(usb))
+        # It qualifies the sentence above: hidden on hover, that sentence
+        # alone was false for a fingerprint reader libfprint drives.
+        self.nodriver_vendor.setVisible(any(u.vendor_class_only for u in usb))
         self.nodriver_card.setVisible(bool(sin_driver or usb))
 
     def _apply_usb(self, usb) -> None:
