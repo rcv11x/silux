@@ -78,7 +78,7 @@ COMMUNITY_URL = "https://discord.gg/YEctcwHZCQ"
 COFFEE_URL = "https://ko-fi.com/rcv11x"
 
 # The names in these tables that are said in the interface's language.
-TRANSLATED_NAMES = ("about.claude.name", "about.ctypes.name")
+TRANSLATED_NAMES = ("about.claude.name", "about.ctypes.name", "about.logos.name")
 AUTORIA = (
     ("rcv11x", "about.author"),
     ("about.claude.name", "about.claude"),
@@ -106,6 +106,7 @@ DATOS_DE_TERCEROS = (
     ("libdrm", "about.libdrm"),
     ("it87", "about.it87"),
     ("PyO3", "about.pyo3"),
+    ("about.logos.name", "about.logos"),
 )
 
 AVISOS = pathlib.Path(db.__file__).parent / "THIRD_PARTY_NOTICES.md"

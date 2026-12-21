@@ -57,6 +57,13 @@ class TestTheSameLinkEverywhere(unittest.TestCase):
                 ventana.select_section("Inicio")
                 inicio = "\n".join(pantalla.textos_de(ventana.stack.currentWidget()))
                 for gpu, cabecera in zip(f.gpus, cabeceras):
+                    # An integrated GPU has no link: its header's whole line
+                    # says where it is (the author's review of the headers).
+                    if gpu.built_in:
+                        from silux.ui.pages.graphics import _processor_of_integrated
+                        place = render.integrated_place(gpu, _processor_of_integrated(f))
+                        self.assertTrue(cabecera.startswith(place), cabecera)
+                        continue
                     enlace = render.gpu_link(gpu)
                     if enlace != render.DASH:
                         self.assertIn(enlace, cabecera)

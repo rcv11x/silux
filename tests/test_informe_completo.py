@@ -55,10 +55,15 @@ def _visibles(pagina) -> list[str]:
                 fila += 1
     for etiqueta in pagina.findChildren(QLabel):
         if etiqueta.isVisibleTo(pagina) and id(etiqueta) not in left_out:
+            texto = _texto_de_etiqueta(etiqueta)
+            # A short line whose hover only adds to it (`report_tooltip`) is
+            # written in the report as its hover says it, whole.
+            tip = " ".join(etiqueta.toolTip().split())
+            if etiqueta.property("report_tooltip") and tip.startswith(texto.rstrip(".")):
+                texto = tip
             # Line by line: a multi-line label keeps its lines in the report,
             # and inside a notice each one is quoted.
-            textos += [line for line in _texto_de_etiqueta(etiqueta).splitlines()
-                       if line.strip()]
+            textos += [line for line in texto.splitlines() if line.strip()]
     return textos
 
 

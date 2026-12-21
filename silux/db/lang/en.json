@@ -21,6 +21,8 @@
   "about.libcpuid": "codenames, process nodes and patterns to recognize each processor · © 2008 Veselin Georgiev · BSD-2",
   "about.libdrm": "the retail name of an AMD graphics card by its revision · MIT",
   "about.linux": "the microarchitecture of the Intel chips libcpuid lacks: intel-family.h · GPL-2.0",
+  "about.logos": "those of the processors and graphics cards, from Wikimedia Commons · public domain and Apache-2.0 · their owners' trademarks",
+  "about.logos.name": "Makers' logos",
   "about.mesa": "the retail name of each Intel graphics card · MIT",
   "about.network": "Silux only goes on the network to look for new versions (you can turn that off here, in Settings) and when you press \"Send\" on the report: it comes to me and is kept on my server and in a private Discord channel. Your IP isn't stored.",
   "about.notices.button": "License notices",
