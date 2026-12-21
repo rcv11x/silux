@@ -807,13 +807,16 @@ class StoragePage(ScrollPage):
 
         f = grid.set
         f(_("storage.col.model"), disco.model or d)
-        f(_("gpu.field.vendor"), disco.vendor or d)
-        grid.set_visible(_("gpu.field.vendor"), bool(disco.vendor))
-        f(_("gpu.vram.type"), render.disk_kind(disco.kind),
-          tooltip=_("storage.tip.kind"))
-        # Over USB a fixed disk's kind can't be known: hidden, and said below.
+        # A disk has a maker and a kind even when it doesn't say them: «—»,
+        # the why on hover (interfaz 1.6, D2). A virtual disk has no maker.
+        virtual_disk = disco.kind == "Virtual"
+        f(_("gpu.field.vendor"), disco.vendor or d,
+          tooltip=None if disco.vendor else _("storage.na.vendor"))
+        grid.set_visible(_("gpu.field.vendor"), bool(disco.vendor) or not virtual_disk)
+        # Over USB a fixed disk's kind can't be known.
         kind_unknown = disco.kind is None and disco.transport == "usb"
-        grid.set_visible(_("gpu.vram.type"), not kind_unknown)
+        f(_("gpu.vram.type"), render.disk_kind(disco.kind),
+          tooltip=_("storage.na.kind.usb") if kind_unknown else _("storage.tip.kind"))
         # What the disk said of itself behind a USB bridge: how fast it spins
         # (a disk that doesn't spin has no row), and the bridge apart.
         spins = bool(disco.rotation_rpm)
@@ -891,42 +894,52 @@ class StoragePage(ScrollPage):
         # given: it keeps none, so its rows aren't dashes but absent.
         flash_sin_smart = (disco.kind == "Flash" and not bloqueados
                            and salud.power_on_hours is None and disco.temp_c is None)
-        grid.set_visible(_("storage.field.written"),
-                         not (sin_unidad or sin_comprobar or without_smart or no_lo_cuenta
-                              or flash_sin_smart))
+        # What the disk doesn't have (a virtual disk's, an eMMC's or an SD
+        # card's diagnosis, a flash drive's) goes, its why on the card's title;
+        # what it has and doesn't give is «—», its why on hover (interfaz 1.6,
+        # D2). Decided once per sample: shown and then hidden, a pen drive's
+        # row moved on every sample.
+        absent = without_smart or flash_sin_smart
+        grid.set_visible(_("storage.field.written"), not absent)
         for clave in ("gpu.sensor.temp", "storage.field.hours"):
-            grid.set_visible(_(clave), not (without_smart or flash_sin_smart))
+            grid.set_visible(_(clave), not absent)
         # Its diagnosis read and no temperature in it: the disk doesn't give
-        # one there, hidden and said below.
+        # one there.
         no_temperature = (salud.power_on_hours is not None and disco.temp_c is None
-                          and not (without_smart or flash_sin_smart))
-        if no_temperature:
-            grid.set_visible(_("gpu.sensor.temp"), False)
+                          and not absent)
         # drivetemp reads a SATA disk by another command that some support.
         sata = disco.kind != "NVMe" and disco.transport != "usb"
         # An SSD whose SMART was read and gives no wear the way the standard
-        # counts it (a KIOXIA's 173 at 141 % says nothing): said, not a dash.
+        # counts it (a KIOXIA's 173 at 141 % says nothing).
         sin_vida = (salud.power_on_hours is not None and salud.life_left_percent is None
-                    and not (de_platos or without_smart or flash_sin_smart))
-        # Decided once per sample: shown and then hidden, a pen drive's row
-        # moved on every sample.
-        grid.set_visible(_("storage.field.life"),
-                         not (de_platos or without_smart or flash_sin_smart or sin_vida))
-        texto = " ".join(t for t in (
-            # A slow USB link, said where it is seen, not only on the link.
-            (note or "") if disco.transport == "usb" else "",
-            _("storage.na.vendor") if not disco.vendor and not virtual else "",
-            _("storage.na.temp.sata" if sata else "storage.na.temp") if no_temperature else "",
-            _("storage.na.hdd.life") if de_platos else "",
-            render.disk_life_missing(salud) if sin_vida else "",
+                    and not (de_platos or absent))
+        grid.set_visible(_("storage.field.life"), not absent)
+
+        def dash(clave: str, why: str) -> None:
+            if why and clave not in bloqueados:
+                grid.set(_(clave), d, tooltip=why)
+
+        if no_temperature:
+            dash("gpu.sensor.temp", _("storage.na.temp.sata" if sata else "storage.na.temp"))
+        # The author's example: a disk of platters has no «remaining life»,
+        # and its row says so on hover rather than going.
+        if de_platos:
+            dash("storage.field.life", _("storage.na.hdd.life"))
+        elif sin_vida:
+            dash("storage.field.life", render.disk_life_missing(salud))
+        if not virtual:
+            dash("storage.field.written", " ".join(t for t in (
+                _("storage.na.written.unit") if sin_unidad else "",
+                _("storage.na.written.unchecked") if sin_comprobar else "",
+                _("storage.na.written") if no_lo_cuenta else "") if t))
+        card.set_title_tooltip(" ".join(t for t in (
             _("storage.na.virtual") if virtual else "",
             _("storage.na.mmc") if mmc else "",
             _("storage.na.flash") if flash_sin_smart else "",
-            _("storage.na.kind.usb") if disco.kind is None and disco.transport == "usb" else "",
-            _("storage.na.written.unit") if sin_unidad else "",
-            _("storage.na.written.unchecked") if sin_comprobar else "",
-            _("storage.na.read.unchecked") if salud.read_unchecked else "",
-            _("storage.na.written") if no_lo_cuenta and not virtual else "") if t)
+            _("storage.na.read.unchecked") if salud.read_unchecked else "") if t))
+        # A slow USB link stays under the card: not a gap, something the user
+        # can fix (another port).
+        texto = (note or "") if disco.transport == "usb" else ""
         card.pie.setText(texto)
         card.pie.setVisible(bool(texto))
 

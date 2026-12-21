@@ -64,7 +64,9 @@ class TestLaFichaDeUnDisco(unittest.TestCase):
 
     def test_un_disco_de_platos_no_tiene_vida_restante(self):
         """«Vida restante» con candado en un HDD prometía un dato que, con
-        permisos, era un guion: el desgaste es de las celdas de un SSD."""
+        permisos, era un guion: el desgaste es de las celdas de un SSD. Sin
+        candado: «—», con el porqué al pasar el ratón (el ejemplo del autor,
+        interfaz 1.6)."""
         vida = _("storage.field.life")
         platos = [d.name for d in self.foto.disks if d.rotational]
         solidos = [d.name for d in self.foto.disks if d.rotational is False]
@@ -74,11 +76,11 @@ class TestLaFichaDeUnDisco(unittest.TestCase):
             for nombre in platos:
                 with self.subTest(disco=nombre):
                     rejilla = pagina._cards[nombre].grid
-                    self.assertFalse(rejilla._names[vida].isVisible())
-                    self.assertFalse(rejilla._values[vida].isVisible())
+                    self.assertTrue(rejilla._values[vida].isVisible())
+                    self.assertEqual(rejilla._values[vida].full_text(), "—")
                     self.assertFalse(rejilla.is_locked(vida))
-                    self.assertTrue(pagina._cards[nombre].pie.isVisible())
-                    self.assertEqual(pagina._cards[nombre].pie.text(), _("storage.na.hdd.life"))
+                    self.assertIn(_("storage.na.hdd.life"), rejilla._values[vida].toolTip())
+                    self.assertFalse(pagina._cards[nombre].pie.isVisible())
                     # Lo demás del diagnóstico sigue con su candado.
                     self.assertTrue(rejilla.is_locked(_("storage.field.hours")))
             for nombre in solidos:
@@ -88,12 +90,13 @@ class TestLaFichaDeUnDisco(unittest.TestCase):
                     self.assertFalse(pagina._cards[nombre].pie.isVisible())
 
     def test_en_la_ficha_no_queda_un_guion_que_no_sea_no_lo_se(self):
-        # Sin permisos, lo del diagnóstico lleva candado; lo demás tiene dato.
+        # Sin permisos, lo del diagnóstico lleva candado; lo demás tiene dato,
+        # o un «—» con su porqué (interfaz 1.6).
         with pantalla.Ventana(self.foto) as ventana:
             pagina = self._pagina(ventana)
             for nombre, rejilla in ((n, c.grid) for n, c in pagina._cards.items()):
                 guiones = [n for n, e in rejilla._values.items()
-                           if e.isVisible() and e.full_text() == "—"]
+                           if e.isVisible() and e.full_text() == "—" and not e.explained()]
                 self.assertEqual(guiones, [], nombre)
 
 

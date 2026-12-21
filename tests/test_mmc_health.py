@@ -51,8 +51,11 @@ class TestOnTheStoragePage(unittest.TestCase):
                 window.select_section("Almacenamiento")
                 texts = pantalla.textos_de(window.storage_page)
                 self.assertIn(_("disk.health.mmc.text"), texts)
-                # At its foot, with whatever else it doesn't have.
-                self.assertTrue(any(_("storage.na.mmc") in text for text in texts))
+                # On its card's title, with whatever else it doesn't have
+                # (interfaz 1.6, D2).
+                titles = [card._title_label.toolTip()
+                          for card in window.storage_page._cards.values()]
+                self.assertTrue(any(_("storage.na.mmc") in title for title in titles))
 
 
 if __name__ == "__main__":

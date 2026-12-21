@@ -893,10 +893,11 @@ class TestNotLessThanWhatItHolds(unittest.TestCase):
         pagina.apply(Snapshot(monotonic_ns=0, cpu=CpuInfo(), disks=(disco,)))
         app.processEvents()
         grid = pagina._cards["sda"].grid
-        self.assertFalse(grid._values[_("storage.field.written")].isVisibleTo(grid))
-        pie = pagina._cards["sda"].pie
-        self.assertTrue(pie.isVisibleTo(pagina))
-        self.assertIn(_("storage.na.written.unit"), pie.text())
+        # «—», the why on hover (interfaz 1.6, D2), not a paragraph.
+        written = grid._values[_("storage.field.written")]
+        self.assertEqual(written.full_text(), "—")
+        self.assertIn(_("storage.na.written.unit"), written.toolTip())
+        self.assertFalse(pagina._cards["sda"].pie.isVisibleTo(pagina))
 
     def test_a_disk_whose_smart_does_not_count_it_says_so(self):
         # A WD Blue HDD's SMART, read with permissions: hours, no total written.
@@ -914,5 +915,6 @@ class TestNotLessThanWhatItHolds(unittest.TestCase):
         pagina.apply(Snapshot(monotonic_ns=0, cpu=CpuInfo(), disks=(disco,)))
         app.processEvents()
         grid = pagina._cards["sdb"].grid
-        self.assertFalse(grid._values[_("storage.field.written")].isVisibleTo(grid))
-        self.assertIn(_("storage.na.written"), pagina._cards["sdb"].pie.text())
+        written = grid._values[_("storage.field.written")]
+        self.assertEqual(written.full_text(), "—")
+        self.assertIn(_("storage.na.written"), written.toolTip())

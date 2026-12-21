@@ -69,7 +69,9 @@ class TestTheStoragePage(unittest.TestCase):
                       "storage.field.life"):
             with self.subTest(fila=clave):
                 self.assertFalse(grid._values[_(clave)].isVisibleTo(grid))
-        self.assertEqual(pagina._cards["sda"].pie.text(), _("storage.na.virtual"))
+        # What it doesn't have, on the disk's title (interfaz 1.6, D2).
+        self.assertIn(_("storage.na.virtual"), pagina._cards["sda"]._title_label.toolTip())
+        self.assertFalse(pagina._cards["sda"].pie.text())
         # Nor a card asking for permissions to read it.
         self.assertFalse(pagina.elevation_card.isVisibleTo(pagina))
 

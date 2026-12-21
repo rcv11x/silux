@@ -230,11 +230,12 @@ class TestOnThePage(unittest.TestCase):
         page.apply(Snapshot(monotonic_ns=0, cpu=CpuInfo(), disks=(disk,)))
         app.processEvents()
         card = page._cards["sda"]
-        return card.grid, card.pie.text()
+        # Why there's no life, on its «—» (interfaz 1.6, D2).
+        return card.grid, card.grid._values[_("storage.field.life")].toolTip()
 
     def test_an_unknown_family_says_why_there_is_no_life(self):
         grid, footer = self._footer(health(SMI_512, "FTM51N325H", "X0108A0"))
-        self.assertFalse(grid._values[_("storage.field.life")].isVisibleTo(grid))
+        self.assertEqual(grid._values[_("storage.field.life")].full_text(), "—")
         self.assertIn(_("storage.na.life.family"), footer)
 
     def test_the_note_names_smartmontools_database(self):

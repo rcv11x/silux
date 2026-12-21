@@ -1,5 +1,6 @@
-"""A disk whose diagnosis was read and has no temperature: the row goes and
-the foot says so, instead of «Temperatura —».
+"""A disk whose diagnosis was read and has no temperature: «Temperatura —»
+said nothing; the row went and the foot said why. Since the 1.6 (D2) the row
+stays, «—» with that why on hover.
 
 The diagnosis is the one its report showed with permissions: a Samsung
 PM830 mSATA with no temperature attribute, beside a Kingston SA400 whose
@@ -50,7 +51,9 @@ def _read():
 @unittest.skipIf(QApplication is None, "no PySide6")
 class TestThePm830(unittest.TestCase):
 
-    def test_its_temperature_row_goes_and_the_foot_says_why(self):
+    def test_its_temperature_row_says_why_it_has_none(self):
+        # The disk has a temperature and doesn't give it: «—», the why on
+        # hover (interfaz 1.6, D2), not a hidden row and a paragraph.
         app = qt.app()
         with pantalla.Ventana(_read()) as window:
             window.select_section("Almacenamiento")
@@ -58,8 +61,10 @@ class TestThePm830(unittest.TestCase):
             page = window.storage_page
             temperature = _("gpu.sensor.temp")
             pm830, sa400 = page._cards["sdb"], page._cards["sda"]
-            self.assertFalse(pm830.grid.value_label(temperature).isVisibleTo(page))
-            self.assertIn(_("storage.na.temp.sata"), pm830.pie.text())
+            value = pm830.grid.value_label(temperature)
+            self.assertTrue(value.isVisibleTo(page))
+            self.assertEqual(value.full_text(), "—")
+            self.assertIn(_("storage.na.temp.sata"), value.toolTip())
             self.assertTrue(sa400.grid.value_label(temperature).isVisibleTo(page))
             self.assertNotIn(_("storage.na.temp.sata"), sa400.pie.text())
 

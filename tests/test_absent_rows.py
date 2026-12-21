@@ -1,5 +1,5 @@
 """What a machine doesn't have hides and is named, not dashed; what it has
-and doesn't publish, on the CPU and Graphics pages, is dashed with the why
+and doesn't publish, on CPU, Graphics and Storage, is dashed with the why
 in the dash's tooltip (interfaz 1.6, D2).
 
 Rule 5, on every dump: the clocks a processor doesn't publish, an energy
@@ -107,8 +107,11 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
                     if card is None:
                         continue
                     grid = card.grid
-                    self.assertEqual(
-                        _dashed(grid, ("gpu.field.vendor", "storage.field.life")), [], disk.name)
+                    # A «—» only with its why on hover (interfaz 1.6, D2): a
+                    # maker the disk doesn't say, a platter disk's life.
+                    silent = [k for k in _dashed(grid, ("gpu.field.vendor", "storage.field.life"))
+                              if not grid._values[_(k)].explained()]
+                    self.assertEqual(silent, [], disk.name)
 
 
     def test_graphics_cards(self):

@@ -124,9 +124,10 @@ class TestLaFichaDeCadaDisco(unittest.TestCase):
         # Lo que ese disco no cuenta ni con permisos vuelve a ser un guion.
         self.assertFalse(rejilla.is_locked(_("storage.field.life")))
 
-    def test_with_permissions_and_no_temperature_the_foot_says_why(self):
+    def test_with_permissions_and_no_temperature_the_dash_says_why(self):
         # A SATA disk whose diagnosis has no temperature: nothing left to
-        # unlock, so the row goes and the foot names the other way.
+        # unlock, so the row is «—» and its tooltip names the other way
+        # (interfaz 1.6, D2).
         leida = dataclasses.replace(
             self.amd,
             disks=tuple(dataclasses.replace(d, health=DiskHealth(power_on_hours=1200))
@@ -135,8 +136,9 @@ class TestLaFichaDeCadaDisco(unittest.TestCase):
         pagina = self._pagina(leida)
         tarjeta = pagina._cards["sda"]
         self.assertFalse(tarjeta.grid.is_locked(_("gpu.sensor.temp")))
-        self.assertFalse(tarjeta.grid.value_label(_("gpu.sensor.temp")).isVisibleTo(pagina))
-        self.assertIn("drivetemp", tarjeta.pie.text())
+        temperatura = tarjeta.grid.value_label(_("gpu.sensor.temp"))
+        self.assertEqual(temperatura.full_text(), "—")
+        self.assertIn("drivetemp", temperatura.toolTip())
 
     def test_el_sata_del_intel_que_si_la_publica_no_cambia(self):
         pagina = self._pagina(self.intel)

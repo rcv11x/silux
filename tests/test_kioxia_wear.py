@@ -36,8 +36,10 @@ class TestTheKioxiaCard(unittest.TestCase):
             page = window.storage_page
             disk = snapshot.disks[0].name
             grid = page._cards[disk].grid
-            self.assertFalse(grid.value_label(_("storage.field.life")).isVisibleTo(page))
-            self.assertIn(_("storage.na.life"), page._cards[disk].pie.text())
+            # «—», the why on hover (interfaz 1.6, D2).
+            life = grid.value_label(_("storage.field.life"))
+            self.assertEqual(life.full_text(), "—")
+            self.assertIn(_("storage.na.life"), life.toolTip())
 
 
 if __name__ == "__main__":
