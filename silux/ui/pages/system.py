@@ -337,40 +337,40 @@ class SystemPage(ScrollPage):
                 self.swap.set(nombre, valor)
 
     def _apply_boot(self, system: System) -> None:
-        arranque = system.boot
-        fases = dict(render.boot_phases(arranque))
-        hay = bool(arranque.loader or arranque.entry or fases or arranque.cmdline)
-        self.boot_card.setVisible(hay)
+        boot = system.boot
+        phases = dict(render.boot_phases(boot))
+        has_any = bool(boot.loader or boot.entry or phases or boot.cmdline)
+        self.boot_card.setVisible(has_any)
         # Only what is really missing. Fedora's GRUB doesn't publish its
         # times, but the firmware does (FPDT), and from the kernel on systemd
         # gives them with any loader. A phase that took place and isn't
         # published: «—», why in its tooltip (interfaz 1.6). Without a boot
         # card at all, the line under the page says why.
         whys: dict[str, str] = {}
-        if hay:
-            if arranque.firmware_s is None:
+        if has_any:
+            if boot.firmware_s is None:
                 # Without a loader's name, not «Gestor de arranque no lo
                 # publica» with the generic word standing in for one.
-                why = (_("sys.boot.nofirmware").format(gestor=arranque.loader)
-                       if arranque.loader else _("sys.boot.nofirmware.unknown"))
+                why = (_("sys.boot.nofirmware").format(gestor=boot.loader)
+                       if boot.loader else _("sys.boot.nofirmware.unknown"))
                 whys.update(dict.fromkeys(("sys.boot.phase.firmware", "sys.boot.phase.loader"),
                                           why))
-            if arranque.kernel_s is None:
+            if boot.kernel_s is None:
                 # Only systemd measures those: on OpenRC there is nobody that
                 # «did not answer».
                 why = (_("sys.boot.nosystemd") if system.init in (None, "systemd")
                        else _("sys.boot.notsystemd").format(init=system.init))
                 whys.update(dict.fromkeys(("sys.boot.phase.kernel", "sys.boot.phase.userspace"),
                                           why))
-            elif arranque.userspace_s is None:
+            elif boot.userspace_s is None:
                 whys["sys.boot.phase.userspace"] = _("sys.boot.unfinished")
-        line = "" if hay else _("sys.boot.unpublished")
+        line = "" if has_any else _("sys.boot.unpublished")
         self.extra_pie.setText(line)
         self.extra_pie.setVisible(bool(line))
         # One row per phase: in a single line the six figures didn't fit in
         # the card and were cut.
-        values = {"sys.boot.loader": arranque.loader, "sys.boot.entry": arranque.entry, **fases,
-                  "sys.boot.cmdline": " ".join(arranque.cmdline)}
+        values = {"sys.boot.loader": boot.loader, "sys.boot.entry": boot.entry, **phases,
+                  "sys.boot.cmdline": " ".join(boot.cmdline)}
         # The total adds only the phases measured: with one missing it read as
         # the whole boot, under its «—». Then it isn't shown.
         if whys:
