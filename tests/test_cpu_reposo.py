@@ -115,7 +115,7 @@ class TestLaResidencia(unittest.TestCase):
         self.assertEqual(render.idle_deepest(estados),
                          _("cpu.idle.deepest.acpi").format(
                              nombre="C2", tiempo=_("cpu.idle.share.range").format(
-                                 bajo="66", alto="100").capitalize()))
+                                 bajo="66.0", alto="100.0").capitalize()))
         # Lo que no es esa etiqueta se queda como está.
         self.assertEqual(render.idle_name("C1E"), "C1E")
         self.assertEqual(render.idle_name("C6"), "C6")

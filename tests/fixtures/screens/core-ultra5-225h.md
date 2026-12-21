@@ -222,7 +222,7 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 
 #### Relojes
 
-- Frecuencia: — en reposo
+- Frecuencia: — en reposo (Un hilo que duerme no tiene frecuencia: la que publica el kernel entonces es un valor de relleno, no una medida.)
 - Base: 700 MHz × 7.0
 - Mínima: 400 MHz × 4.0
 - Máxima (kernel): 2.50 GHz × 25.0

@@ -210,9 +210,11 @@ def _texto_de_etiqueta(etiqueta) -> str:
     texto = texto.replace(ZERO_WIDTH_SPACE, "")
     # A «—» with its why on hover: the report has no hover,
     # so the why goes beside it.
-    if isinstance(etiqueta, ElidingLabel) and texto == "—" and etiqueta.explained():
-        why = etiqueta.explanation().removeprefix("—").strip()
-        return f"— ({' '.join(why.split())})" if why else texto
+    # The same for a dash with its word, «— en reposo».
+    if (isinstance(etiqueta, ElidingLabel) and (texto == "—" or texto.startswith("— "))
+            and etiqueta.explained()):
+        why = etiqueta.explanation().removeprefix(texto).strip()
+        return f"{texto} ({' '.join(why.split())})" if why else texto
     if etiqueta.textFormat() == Qt.TextFormat.RichText or (
             etiqueta.textFormat() == Qt.TextFormat.AutoText and QtGui.mightBeRichText(texto)):
         documento = QTextDocument()

@@ -712,8 +712,9 @@ class CpuPage(ScrollPage):
         for widget in (self.idle_title, self.idle_bar, self.idle_note):
             widget.setVisible(bool(estados))
         if estados:
+            # One decimal, as every share of time at rest (docs/convenciones.md).
             self.idle_bar.set_segments(render.idle_segments(estados), 100.0,
-                                       formatter=lambda v: f"{v:.0f} %")
+                                       formatter=render.percent)
             # What the states are, short, in view; how long the deepest
             # lasts (the bar shows it too) and an ACPI table's numbering, on
             # hover.

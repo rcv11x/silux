@@ -332,7 +332,8 @@ class CoreMatrix(QWidget):
             if detail:
                 # An idle thread's «— en reposo» in the labels' grey: no
                 # figure to read there.
-                painter.setPen(self._p.q("muted" if core.get("resting") else "ink_dim"))
+                painter.setPen(self._resting_ink() if core.get("resting")
+                               else self._p.q("ink_dim"))
                 painter.drawText(
                     QRectF(inner.left() + name_width, inner.top(),
                            inner.width() - name_width, text_height),
@@ -349,6 +350,19 @@ class CoreMatrix(QWidget):
 
         # The cell's fill is its use: no bar to slide on top.
         return pistas
+
+    # How far the labels' grey goes towards the dimmer ink for an idle
+    # thread's «— en reposo»: on the cell's ground the grey alone gives
+    # 4.46:1 in the light theme, under the 4.5 small text needs (WCAG 2.1
+    # AA); at 15 % it is 4.9 light and 5.5 dark, and still reads as grey.
+    RESTING_TOWARDS_INK = 0.15
+
+    def _resting_ink(self) -> QColor:
+        grey, ink = self._p.q("muted"), self._p.q("ink_dim")
+        t = self.RESTING_TOWARDS_INK
+        return QColor.fromRgbF(*(g * (1 - t) + i * t for g, i in (
+            (grey.redF(), ink.redF()), (grey.greenF(), ink.greenF()),
+            (grey.blueF(), ink.blueF()))))
 
     def _draw_history(self, painter: QPainter, rect: QRectF, values, hilo: int) -> None:
         """Curva de uso reciente, siempre en escala 0-100 para que las celdas
