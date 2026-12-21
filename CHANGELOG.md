@@ -18,6 +18,8 @@ que hace falta.
 
 ### ✨ Mejoras
 
+- CPU y Gráficos: el logo del fabricante (Intel, AMD, NVIDIA, Apple, Qualcomm, Arm) sale junto al nombre del procesador y de cada gráfica, en color y con su versión clara en el tema oscuro. Una máquina virtual y una gráfica emulada llevan el icono de la sección, porque el fabricante que declaran no tiene por qué ser el del equipo
+- Gráficos: «en reposo 0.0 %» bajo la frecuencia de una integrada, en vez de «en reposo el 0.0 % del tiempo», que se cortaba con la ventana estrecha
 - Sistema: dentro de un contenedor (Docker, Podman, Toolbx, Distrobox, LXC…) dice en cuál, porque la distribución es la del contenedor, y el kernel, el hardware y los sensores, los del equipo. También lo dicen la cabecera del informe, la terminal y el JSON
 - Inicio: la ficha de la gráfica ya no dice «Sin gráfica detectada» sin más. Si el equipo no tiene ninguna, como una máquina virtual sin gráfica emulada, no sale; si la gráfica no se puede ver, sale «—» y, al pasar el ratón, por qué. Una gráfica con el driver sin cargar sale con su nombre
 - Gráficos, en una Radeon: «Para expertos» dice de dónde sale el consumo (el contador de energía de la tarjeta, la media entre muestras o una lectura suelta) y si el contador coincide con la media. También sale en el informe, en el JSON y en la terminal

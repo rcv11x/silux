@@ -10,6 +10,8 @@ versions in Spanish.
 
 ### ✨ Improved
 
+- CPU and Graphics: the maker's logo (Intel, AMD, NVIDIA, Apple, Qualcomm, Arm) sits beside the processor's name and each card's, in colour, with its light version on the dark theme. A virtual machine and an emulated card get the section's icon, since the maker they declare needn't be the machine's
+- Graphics: "at rest 0.0 %" under an integrated GPU's clock, instead of "at rest 0.0 % of the time", which got cut off in a narrow window
 - System: inside a container (Docker, Podman, Toolbx, Distrobox, LXC…) it says which one, since the distribution is the container's, and the kernel, the hardware and the sensors the machine's. The report's header, the terminal and the JSON say it too
 - Home: the graphics tile no longer just says "No graphics card detected". On a machine that has none, like a virtual machine with no emulated graphics, the tile isn't shown; when the graphics can't be seen, it reads "—", and hovering says why. A GPU whose driver isn't loaded shows by its name
 - Graphics, on a Radeon: "For experts" says where the power figure comes from (the card's energy counter, the mean between samples or a single reading) and whether the counter matches the mean. It's also in the report, the JSON and the terminal
