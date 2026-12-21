@@ -466,7 +466,7 @@ Li-ion · 41.0 Wh
 - Modelo: — (El firmware no da el modelo de la celda.)
 - Tecnología: Li-ion
 - Voltaje: — (El firmware no da el voltaje de la celda.)
-- Voltaje nominal: 114.54 V
+- Voltaje nominal: — (El firmware da 114.54 V como voltaje nominal, y la batería de un equipo no puede tenerlo: no se enseña.)
 - Capacidad: 22.6 Wh
 - Capacidad de diseño: 41.0 Wh
 

@@ -509,7 +509,7 @@ SMP · Enchufada, sin cargar
 Li-ion
 - Salud: — (El firmware declara una batería, pero su voltaje y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.)
 - Carga: —
-- Potencia: — (Enchufada, sin cargar. El firmware declara una batería, pero su voltaje y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.)
+- Potencia: — (Enchufada, sin cargar.)
 - Autonomía: con el cargador
 
 ### La celda

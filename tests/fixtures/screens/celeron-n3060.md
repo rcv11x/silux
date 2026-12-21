@@ -398,12 +398,10 @@ Ocupado 16.4 GB · Libre 453 GB · Reservado 34.2 GB · Intercambio 8.9 GB
 
 ### mmcblk0
 
-Un eMMC o una tarjeta SD no guarda un diagnóstico SMART: no tiene temperatura, horas ni lo escrito que leer, tampoco con permisos.
-
 ● Sin datos
-Un eMMC o una tarjeta SD no guarda un diagnóstico SMART: no hay nada que leer, tampoco con permisos.
+Una eMMC o una tarjeta SD no guarda un diagnóstico SMART: no tiene temperatura, horas ni lo escrito que leer, tampoco con permisos.
 - Modelo: — (El kernel no publica su modelo.)
-- Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
+- Fabricante: — (El kernel da el fabricante como un número, y Silux todavía no sabe de quién es cada uno.)
 - Tipo: SSD
 - Conexión: MMC
 - Capacidad: 31.3 GB
