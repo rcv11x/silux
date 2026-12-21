@@ -19,6 +19,9 @@ from .model import plausible
 # The widest chart's ninety points and the one going out by the left while
 # it glides.
 POINTS_KEPT = 91
+# How far the clock moves against the monotonic one before a point's time is
+# worked out anew: less is the clock being kept in step.
+CLOCK_MOVED_S = 0.5
 
 
 class Series(NamedTuple):
@@ -62,6 +65,11 @@ class ChartHistory:
         # (`history_store.HistoryStore.record_monotonic`), as (key, unit,
         # value, monotonic ns).
         self._sink = sink
+        # What turns a point's time into the clock's, each from when it holds
+        # (monotonic ns, seconds to add): it changes when the machine is
+        # suspended, which the monotonic clock doesn't count, and when the
+        # clock is set.
+        self._clock_offsets: deque[tuple[int, float]] = deque(maxlen=POINTS_KEPT)
 
     def add(self, chart: str, series: Series, value: Optional[float],
             limits: Optional[tuple] = None, at: Optional[int] = None) -> None:
@@ -102,6 +110,9 @@ class ChartHistory:
             points[-1] = (at, float(value))
             return True
         points.append((at, float(value)))
+        offset = time.time() - time.monotonic()
+        if not self._clock_offsets or abs(offset - self._clock_offsets[-1][1]) > CLOCK_MOVED_S:
+            self._clock_offsets.append((at, offset))
         if self._sink is not None:
             self._sink(series.key, series.unit, float(value), at)
         return True
@@ -110,11 +121,18 @@ class ChartHistory:
         """Where each point goes from now on besides memory (see `__init__`)."""
         self._sink = sink
 
-    def recent(self, series: Series) -> list[tuple[int, float]]:
-        """The points of `series` kept in memory, (monotonic ns, value),
-        oldest first: the last ones, which the history on disk may not have
-        written yet."""
-        return list(self._points.get(series, ()))
+    def recent(self, series: Series) -> list[tuple[float, float]]:
+        """The points of `series` kept in memory, (seconds since the epoch,
+        value), oldest first: the last ones, which the history on disk may
+        not have. Each at the time it was when it came: with today's offset,
+        those from before a suspension landed where the machine slept."""
+        found = []
+        offsets = list(self._clock_offsets)
+        for at, value in self._points.get(series, ()):
+            while len(offsets) > 1 and offsets[1][0] <= at:
+                offsets.pop(0)
+            found.append((at / 1e9 + offsets[0][1], value))
+        return found
 
     def show(self, chart: str, series: Series) -> None:
         """`chart` shows `series` with all the history it has: a series kept

@@ -585,11 +585,9 @@ class HistoryView(QDialog):
         read = self._store.read(self._series.key, self._series.unit, start, end, buckets)
         found = list(read.buckets)
         # The last seconds, still in memory and not yet in the file.
-        offset = time.time() - time.monotonic()
         last = found[-1].at if found else start
         width = (end - start) / buckets
-        for at_ns, value in self._charts.recent(self._series):
-            at = at_ns / 1e9 + offset
+        for at, value in self._charts.recent(self._series):
             if last + max(width, 1.0) <= at <= end and at >= start:
                 found.append(Bucket(at, value, value, value, 1))
                 last = at
