@@ -72,25 +72,25 @@ class TestEnLasTresPaginas(unittest.TestCase):
             self.app.processEvents()
         return ventana.graphics_page._sections[0]
 
-    def test_en_graficos_no_hay_ficha_con_guion(self):
+    def test_in_graphics_no_tile_holds_a_dash(self):
         from silux.i18n import _
 
-        ficha = self._ficha_de_graficos(self._ventana(INTEL))
+        section = self._ficha_de_graficos(self._ventana(INTEL))
         # Its own it has none; the package's, named as that, is no dash.
         from silux import render
-        self.assertTrue(ficha.tile_temp.isVisible())
-        self.assertEqual(ficha.tile_temp.caption.text(), _("gpu.tile.temp.package"))
-        self.assertNotEqual(ficha.tile_temp.value.text(), render.DASH)
-        self.assertFalse(ficha.sensors._values[_("gpu.sensor.hotspot")].isVisible())
-        # En esta integrada «Consumo y temperaturas» no tiene nada propio y
-        # se va: una línea corta debajo de la fila de tarjetas, y lo que no
-        # tiene ni publica, al pasar el ratón.
-        self.assertTrue(ficha.sensors_outside.isVisible())
-        self.assertEqual(ficha.sensors_outside.text(), _("gpu.na.sensors.short"))
-        self.assertIn(_("gpu.na.piece.temp"), ficha.sensors_outside.toolTip())
-        self.assertIn(_("gpu.na.notemp"), ficha.sensors_outside.toolTip())
-        # Las otras fichas de una integrada siguen: uso, reloj y consumo.
-        self.assertTrue(ficha.tile_clock.isVisible())
+        self.assertTrue(section.tile_temp.isVisible())
+        self.assertEqual(section.tile_temp.caption.text(), _("gpu.tile.temp.package"))
+        self.assertNotEqual(section.tile_temp.value.text(), render.DASH)
+        self.assertFalse(section.sensors._values[_("gpu.sensor.hotspot")].isVisible())
+        # On this integrated card «Consumo y temperaturas» has nothing of its
+        # own and goes: a short line under the row of cards, and what it
+        # neither has nor publishes, on hover.
+        self.assertTrue(section.sensors_outside.isVisible())
+        self.assertEqual(section.sensors_outside.text(), _("gpu.na.sensors.short"))
+        self.assertIn(_("gpu.na.piece.temp"), section.sensors_outside.toolTip())
+        self.assertIn(_("gpu.na.notemp"), section.sensors_outside.toolTip())
+        # An integrated card's other tiles stay: use, clock and power.
+        self.assertTrue(section.tile_clock.isVisible())
 
     def test_en_graficos_la_radeon_la_ensena(self):
         from silux.i18n import _

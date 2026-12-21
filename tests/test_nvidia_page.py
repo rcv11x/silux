@@ -49,32 +49,32 @@ class TestTheNvidiaPage(unittest.TestCase):
         from silux.ui.pages.graphics import GraphicsPage
 
         f = dataclasses.replace(shared_snapshot(EQUIPOS / "5800x3d"), gpus=(rtx_4060(),))
-        pagina = GraphicsPage(theme.palette_for(self.app, "dark"), Preferences().normalized())
-        self.addCleanup(pagina.deleteLater)
-        pagina.resize(1200, 900)
-        pagina.show()
-        pagina.apply(f)
+        page = GraphicsPage(theme.palette_for(self.app, "dark"), Preferences().normalized())
+        self.addCleanup(page.deleteLater)
+        page.resize(1200, 900)
+        page.show()
+        page.apply(f)
         self.app.processEvents()
-        return pagina._sections[0]
+        return page._sections[0]
 
     def test_what_nvml_does_not_publish_is_dashed_with_its_why(self):
         # The card has them and NVML doesn't publish them: «—», the why in
         # the tooltip. What a NVIDIA card doesn't have (a
         # SoC clock) goes, its why on the card title's tooltip.
-        seccion = self._section()
-        for grid, clave, why in (
-                (seccion.card, "gpu.field.rops", "gpu.na.nvidia.card"),
-                (seccion.memory, "gpu.vram.type", "gpu.na.nvidia.memory"),
-                (seccion.sensors, "gpu.sensor.vrgfx", "gpu.na.nvidia.sensors"),
-                (seccion.sensors, "gpu.sensor.voltage", "gpu.na.nvidia.sensors")):
-            with self.subTest(fila=clave):
-                value = grid._values[_(clave)]
+        section = self._section()
+        for grid, key, why in (
+                (section.card, "gpu.field.rops", "gpu.na.nvidia.card"),
+                (section.memory, "gpu.vram.type", "gpu.na.nvidia.memory"),
+                (section.sensors, "gpu.sensor.vrgfx", "gpu.na.nvidia.sensors"),
+                (section.sensors, "gpu.sensor.voltage", "gpu.na.nvidia.sensors")):
+            with self.subTest(row=key):
+                value = grid._values[_(key)]
                 self.assertTrue(value.isVisibleTo(grid))
                 self.assertEqual(value.full_text(), "—")
                 self.assertIn(_(why), value.toolTip())
-        self.assertFalse(seccion.clocks._values[_("SoC")].isVisibleTo(seccion.clocks))
-        self.assertFalse(seccion.sensors_pie.isVisibleTo(seccion))
-        self.assertFalse(seccion.memory_pie.isVisibleTo(seccion))
+        self.assertFalse(section.clocks._values[_("SoC")].isVisibleTo(section.clocks))
+        self.assertFalse(section.sensors_pie.isVisibleTo(section))
+        self.assertFalse(section.memory_pie.isVisibleTo(section))
 
     def test_the_why_does_not_assume_the_cards_family(self):
         # A professional RTX A1000 read «On a GeForce» at the foot of its sensors.
@@ -82,18 +82,18 @@ class TestTheNvidiaPage(unittest.TestCase):
         self.addCleanup(i18n.set_language, i18n.current())
         for language in ("es", "en"):
             i18n.set_language(language)
-            seccion = self._section()
-            why = seccion.sensors._values[_("gpu.sensor.voltage")].toolTip()
+            section = self._section()
+            why = section.sensors._values[_("gpu.sensor.voltage")].toolTip()
             with self.subTest(language=language):
                 self.assertIn("NVML", why)
                 self.assertNotIn("GeForce", why)
 
     def test_what_it_does_publish_stays(self):
-        seccion = self._section()
-        for grid, clave in ((seccion.card, "gpu.field.compute"), (seccion.memory, "gpu.vram.bus"),
-                            (seccion.clocks, "gpu.clock.coremax"), (seccion.sensors, "gpu.sensor.fan")):
-            with self.subTest(fila=clave):
-                self.assertTrue(grid._values[_(clave)].isVisibleTo(grid))
+        section = self._section()
+        for grid, key in ((section.card, "gpu.field.compute"), (section.memory, "gpu.vram.bus"),
+                          (section.clocks, "gpu.clock.coremax"), (section.sensors, "gpu.sensor.fan")):
+            with self.subTest(row=key):
+                self.assertTrue(grid._values[_(key)].isVisibleTo(grid))
 
 
 if __name__ == "__main__":

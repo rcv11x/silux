@@ -300,21 +300,21 @@ class TestEnLaPagina(unittest.TestCase):
     def test_with_nothing_plugged_by_usb_the_tree_goes(self):
         # Only the machine's own hubs: «Nada enchufado por USB» in the header,
         # as a state, and no tree of empty hubs.
-        with pantalla.Ventana(self.foto) as ventana:
-            pagina = self._pagina(ventana)
+        with pantalla.Ventana(self.foto) as window:
+            page = self._pagina(window)
             only_hubs = dataclasses.replace(self.foto, usb_devices=tuple(
                 u for u in self.foto.usb_devices if u.is_hub))
-            ventana._on_sample(only_hubs)
+            window._on_sample(only_hubs)
             for _turn in range(4):
                 self.app.processEvents()
-            self.assertEqual(pagina.title.text(), _("dev.title.none"))
-            self.assertFalse(pagina.usb_card.isVisible())
+            self.assertEqual(page.title.text(), _("dev.title.none"))
+            self.assertFalse(page.usb_card.isVisible())
             # Nor the count of the machine's own hubs.
-            self.assertFalse(pagina.badges.isVisible())
-            ventana._on_sample(self.foto)
+            self.assertFalse(page.badges.isVisible())
+            window._on_sample(self.foto)
             for _turn in range(4):
                 self.app.processEvents()
-            self.assertTrue(pagina.usb_card.isVisible())
+            self.assertTrue(page.usb_card.isVisible())
 
     @staticmethod
     def _tree_state(page) -> tuple:

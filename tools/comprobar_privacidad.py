@@ -1,28 +1,29 @@
 #!/usr/bin/env python3
-"""Busca en lo que se va a publicar datos de una máquina de verdad.
+"""Looks for a real machine's data in what is about to be published.
 
-Se escribió después de encontrar el nombre del equipo, la dirección física de
-la tarjeta de red y el número de serie de la gráfica dentro de los archivos de
-prueba, puestos ahí sin pensar al montar un caso. Uno de esos archivos era,
-precisamente, el que comprueba que el informe de fallos no publica nada de eso.
+Written after finding the machine's name, the network card's hardware address
+and the graphics card's serial number in the test files, put there without a
+thought while setting up a case. One of those files was the very one that
+checks that a bug report publishes none of it.
 
     python3 tools/comprobar_privacidad.py
 
-Mira dos cosas, porque cada una caza lo que la otra no ve:
+It looks at two things, each catching what the other doesn't see:
 
-- **Lo de esta máquina**: su nombre, sus direcciones IPv4 e IPv6 (también la
-  mitad de una, que ya identifica), sus MAC, los números de serie que se leen
-  sin permisos (discos, USB, monitores, la gráfica), el `machine-id`, las
-  interfaces con nombre puesto a mano y la carpeta personal. Solo sirve donde
-  se trabaja: en un runner de GitHub no se mira, porque no es de nadie.
-- **Lo que no es de documentación**, sea de la máquina que sea: IP privadas,
-  MAC, IPv6 globales o de enlace con identificador, claves y tokens, correos,
-  y en los volcados de `tests/fixtures`, números de serie, EDID y nombres de
-  equipo que no estén puestos a cero. Esto es lo que vigila el CI.
+- **What is this machine's**: its name, its IPv4 and IPv6 addresses (half of
+  one too, which already identifies), its MACs, the serial numbers read
+  without permissions (disks, USB, monitors, the graphics card), the
+  `machine-id`, the interfaces named by hand and the home folder. Only of use
+  where the work is done: on a runner GitHub hosts it isn't looked for, since
+  the machine is no one's.
+- **What isn't for documentation**, whatever machine it's from: private IPs,
+  MACs, global or link-local IPv6 with an identifier, keys and tokens, email
+  addresses, and in the dumps of `tests/fixtures`, serial numbers, EDIDs and
+  machine names that aren't zeroed. This is what the CI watches.
 
-Siempre mira el repositorio donde está el propio archivo, se lance desde
-donde se lance, y si no encuentra nada versionado sale con 2: un visto bueno
-sin haber mirado no es un visto bueno. Devuelve 1 si encuentra algo.
+It always looks at the repository this file is in, wherever it is run from,
+and with nothing versioned there it exits with 2: a pass without looking is
+no pass. It returns 1 if it finds something.
 """
 
 from __future__ import annotations
@@ -89,7 +90,7 @@ def _on_a_github_runner() -> bool:
 
 
 def _de_esta_maquina() -> dict[str, str]:
-    """Lo de esta máquina, y lo de `.privado`."""
+    """What is this machine's, and what `.privado` lists."""
     own = {} if _on_a_github_runner() else privacidad.of_this_machine()
     return {**own, **_privados()}
 

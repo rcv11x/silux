@@ -112,13 +112,13 @@ class TestLaMaqueta(unittest.TestCase):
 
     def test_the_table_goes_folded_with_the_third_parties(self):
         # A paragraph of figures in view: now inside «Licencias de terceros».
-        pagina = _pagina(self.app)
-        self.addCleanup(pagina.deleteLater)
-        widget = pagina.db_info.parentWidget()
-        while widget is not None and widget is not pagina.third_party:
+        page = _pagina(self.app)
+        self.addCleanup(page.deleteLater)
+        widget = page.db_info.parentWidget()
+        while widget is not None and widget is not page.third_party:
             widget = widget.parentWidget()
-        self.assertIs(widget, pagina.third_party)
-        self.assertFalse(pagina.third_party.abierto())
+        self.assertIs(widget, page.third_party)
+        self.assertFalse(page.third_party.abierto())
 
     def test_each_number_of_the_table_says_where_it_comes_from(self):
         pagina = _pagina(self.app)

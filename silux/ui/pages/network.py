@@ -343,12 +343,11 @@ class NetworkPage(ScrollPage):
             self.title.setText(_("net.offline" if offline else "net.none"))
             self.subtitle.setText(_("net.none.body"))
             return
-        # El titular es la conexión, no el chip: por qué interfaz se sale y
-        # con qué dirección. «RTL8125 2.5GbE Controller» arriba del todo era
-        # el nombre de una pieza donde se busca «¿tengo red?». Debajo, one
-        # line (the author's review of the headers): the part and its speed.
-        # The duplex, the gateway and each interface's state are in their
-        # cards.
+        # The headline is the connection, not the chip: the interface it goes
+        # out by and its address. «RTL8125 2.5GbE Controller» at the very top
+        # named a part where one looks for «am I online?». Under it, one line
+        # (the author's review of the headers): the part and its speed. The
+        # duplex, the gateway and each interface's state are in their cards.
         self.title.setText(" · ".join(p for p in (principal.name, principal.ipv4) if p))
         self.subtitle.setText(" · ".join(p for p in (
             render.network_name(principal) if principal.model else None,

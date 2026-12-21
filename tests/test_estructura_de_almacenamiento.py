@@ -86,14 +86,15 @@ class TestLaFichaDeUnDisco(unittest.TestCase):
                     self.assertFalse(pagina._cards[nombre].pie.isVisible())
 
     def test_en_la_ficha_no_queda_un_guion_que_no_sea_no_lo_se(self):
-        # Sin permisos, lo del diagnóstico lleva candado; lo demás tiene dato,
-        # o un «—» con su porqué.
-        with pantalla.Ventana(self.foto) as ventana:
-            pagina = self._pagina(ventana)
-            for nombre, rejilla in ((n, c.grid) for n, c in pagina._cards.items()):
-                guiones = [n for n, e in rejilla._values.items()
-                           if e.isVisible() and e.full_text() == "—" and not e.explained()]
-                self.assertEqual(guiones, [], nombre)
+        # Without permissions the diagnosis has its padlock; the rest has its
+        # datum, or a «—» with its why.
+        with pantalla.Ventana(self.foto) as window:
+            page = self._pagina(window)
+            for name, grid in ((n, c.grid) for n, c in page._cards.items()):
+                bare = [n for n, value in grid._values.items()
+                        if value.isVisible() and value.full_text() == "—"
+                        and not value.explained()]
+                self.assertEqual(bare, [], name)
 
 
 if __name__ == "__main__":

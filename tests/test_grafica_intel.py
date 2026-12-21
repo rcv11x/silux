@@ -104,14 +104,14 @@ class TestEnLaPagina(unittest.TestCase):
         self.assertEqual(seccion.clocks._values[_("gpu.clock.limits")].full_text(),
                          "350 MHz – 900 MHz")
 
-    def test_sin_motivos_el_estado_dice_por_que_falta(self):
-        # Lo tiene y esta generación no lo publica: «—», con el porqué al
-        # pasar el ratón, y no un párrafo al pie.
-        seccion = self._seccion(self.intel)
-        estado = seccion.sensors._values[_("gpu.sensor.state")]
-        self.assertEqual(estado.full_text(), "—")
-        self.assertIn(_("gpu.na.intel.throttle"), estado.toolTip())
-        self.assertFalse(seccion.sensors_pie.text())
+    def test_without_reasons_the_state_says_why_its_missing(self):
+        # It has one and this generation doesn't publish it: «—», the why on
+        # hover, and no paragraph under the card.
+        section = self._seccion(self.intel)
+        state = section.sensors._values[_("gpu.sensor.state")]
+        self.assertEqual(state.full_text(), "—")
+        self.assertIn(_("gpu.na.intel.throttle"), state.toolTip())
+        self.assertFalse(section.sensors_pie.text())
 
     def test_una_intel_que_dice_por_que_se_frena(self):
         seccion = self._seccion(self._con_gpu(
@@ -132,20 +132,20 @@ class TestEnLaPagina(unittest.TestCase):
         video = [i for i, m in enumerate(self.intel.gpus[0].engines) if m.kind == "engine.video"]
         self.assertTrue(video, "el uso del video tiene que seguir en la tabla")
 
-    def test_lo_que_no_tiene_se_nombra_en_una_frase(self):
-        """Revisión del autor: el párrafo suelto sobre chips de memoria,
-        reguladores y ventilador sobraba. A la vista, una línea corta; lo
-        escondido, nombrado, y el porqué, al pasar el ratón."""
-        pie = self._seccion(self.intel).sensors_outside
-        self.assertEqual(pie.text(), _("gpu.na.sensors.short"))
+    def test_what_it_lacks_is_named_in_one_sentence(self):
+        """The author's review: the loose paragraph about memory chips,
+        regulators and fan was too much. In view, one short line; what is
+        hidden, named, and the why, on hover."""
+        line = self._seccion(self.intel).sensors_outside
+        self.assertEqual(line.text(), _("gpu.na.sensors.short"))
         self.assertIn(" ".join((
             _("gpu.na.sensors.absent").format(campos=render.enumeration(
                 [_("gpu.na.piece.vr"), _("gpu.na.piece.fan"), _("gpu.na.piece.soc"),
                  _("gpu.na.piece.vram")], "list.nor")),
             _("gpu.na.sensors.silent").format(campos=render.enumeration(
                 [_("gpu.na.piece.temp"), _("gpu.na.piece.voltage"), _("gpu.na.piece.state")],
-                "list.nor")))), pie.toolTip())
-        self.assertIn(_("gpu.na.intel.throttle"), pie.toolTip())
+                "list.nor")))), line.toolTip())
+        self.assertIn(_("gpu.na.intel.throttle"), line.toolTip())
 
     def test_en_una_intel_no_se_nombra_el_driver_de_amd(self):
         from PySide6.QtWidgets import QLabel

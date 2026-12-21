@@ -233,11 +233,11 @@ class TestOnThePage(unittest.TestCase):
         # clock. Hidden with its card today; the rule, read directly.
         # The chipset's graphics under radeon (an RS880) the same, and none of
         # an APU's: it isn't in the processor.
-        from silux.ui.pages.graphics import no_aplica
+        from silux.ui.pages.graphics import not_applicable
 
         for dump, apu in (("a8-6410", True), ("athlon-ii-x2-250u", False)):
             with self.subTest(dump=dump):
-                hidden, feet = no_aplica(_card(dump, "radeon"))
+                hidden, feet = not_applicable(_card(dump, "radeon"))
                 self.assertIn(_("gpu.na.radeon.integrated"), feet["sensors"])
                 self.assertNotIn(_("gpu.na.apu"), feet["sensors"])
                 self.assertIn("gpu.tile.power", hidden["sensors"])

@@ -842,16 +842,16 @@ class StoragePage(ScrollPage):
         t(_("storage.field.trim"), descartes or d, tooltip=_("storage.tip.trim"))
         card.detail.set_visible(_("storage.field.trim"), bool(descartes))
         self._fill_smart(card, disco)
-        # Cada campo lleva su dato o su candado, no los dos en la misma
-        # muestra: quitarlo y volverlo a poner recolocaba la página entera
-        # cada segundo.
-        bloqueados = self._candados_de(disco)
+        # Each field has its datum or its padlock, never both in one sample:
+        # taken away and put back, it laid the whole page out again every
+        # second.
+        locked = self._candados_de(disco)
 
-        def g(clave: str, valor: str, tooltip: Optional[str] = None) -> None:
-            if clave in bloqueados:
-                grid.set_locked(_(clave), self._p.info, render.lock_tooltip(self._candado))
+        def g(key: str, value: str, tooltip: Optional[str] = None) -> None:
+            if key in locked:
+                grid.set_locked(_(key), self._p.info, render.lock_tooltip(self._candado))
             else:
-                grid.set(_(clave), valor, tooltip=tooltip)
+                grid.set(_(key), value, tooltip=tooltip)
 
         g("gpu.sensor.temp", render.temperature(disco.temp_c, self._prefs.fahrenheit),
           tooltip=self._por_que_sin_temperatura(disco))
@@ -862,79 +862,80 @@ class StoragePage(ScrollPage):
                  tooltip=_("storage.tip.templimits"))
         grid.set_visible(_("storage.field.templimits"), bool(limits))
 
-        salud = disco.health
-        g("storage.field.hours", f"{render.thousands(salud.power_on_hours)} h" if salud.power_on_hours else d)
+        health = disco.health
+        g("storage.field.hours",
+          f"{render.thousands(health.power_on_hours)} h" if health.power_on_hours else d)
         g("storage.field.written",
-          render.decimal_size(salud.written_bytes) if salud.written_bytes else d,
+          render.decimal_size(health.written_bytes) if health.written_bytes else d,
           tooltip=_("storage.tip.written"))
-        g("storage.field.life", render.disk_life(salud), tooltip=_("storage.tip.life"))
-        # La vida restante es el desgaste de las celdas de un SSD. Un disco
-        # de platos no lleva esa cuenta: ni guion ni candado, no existe.
-        de_platos = disco.kind == "HDD"
+        g("storage.field.life", render.disk_life(health), tooltip=_("storage.tip.life"))
+        # The remaining life is the wear of an SSD's cells. A disk of platters
+        # keeps no such count: neither a dash nor a padlock, it doesn't exist.
+        platters = disco.kind == "HDD"
         # A virtual disk has no diagnosis, temperature or wear: what QEMU
         # answers is made up. An eMMC or an SD card keeps no SMART either.
         virtual = disco.kind == "Virtual"
         without_smart = not disco.keeps_smart
         # A counter in a unit nobody knows is not shown: it said less was
         # written than the disk holds.
-        sin_unidad = salud.counters_unit_unknown
+        unit_unknown = health.counters_unit_unknown
         # A unit only guessed, and nothing mounted to check it against.
-        sin_comprobar = salud.counters_unchecked
+        unchecked = health.counters_unchecked
         # With its SMART read and no such counter, the disk does not keep it:
         # rule 5, hidden and named below instead of a dash.
-        no_lo_cuenta = (salud.power_on_hours is not None and salud.written_bytes is None
-                        and not sin_unidad and not sin_comprobar)
+        not_counted = (health.power_on_hours is not None and health.written_bytes is None
+                       and not unit_unknown and not unchecked)
         # A flash drive over USB answered no diagnosis with the permissions
         # given: it keeps none, so its rows aren't dashes but absent.
-        flash_sin_smart = (disco.kind == "Flash" and not bloqueados
-                           and salud.power_on_hours is None and disco.temp_c is None)
+        flash_without_smart = (disco.kind == "Flash" and not locked
+                               and health.power_on_hours is None and disco.temp_c is None)
         # What the disk doesn't have (a virtual disk's, an eMMC's or an SD
         # card's diagnosis, a flash drive's) goes, its why on the card's title;
         # what it has and doesn't give is «—», its why on hover. Decided
         # once per sample: shown and then hidden, a pen drive's
         # row moved on every sample.
-        absent = without_smart or flash_sin_smart
+        absent = without_smart or flash_without_smart
         grid.set_visible(_("storage.field.written"), not absent)
-        for clave in ("gpu.sensor.temp", "storage.field.hours"):
-            grid.set_visible(_(clave), not absent)
+        for key in ("gpu.sensor.temp", "storage.field.hours"):
+            grid.set_visible(_(key), not absent)
         # Its diagnosis read and no temperature in it: the disk doesn't give
         # one there.
-        no_temperature = (salud.power_on_hours is not None and disco.temp_c is None
+        no_temperature = (health.power_on_hours is not None and disco.temp_c is None
                           and not absent)
         # drivetemp reads a SATA disk by another command that some support.
         sata = disco.kind != "NVMe" and disco.transport != "usb"
         # An SSD whose SMART was read and gives no wear the way the standard
         # counts it (a KIOXIA's 173 at 141 % says nothing).
-        sin_vida = (salud.power_on_hours is not None and salud.life_left_percent is None
-                    and not (de_platos or absent))
+        no_life = (health.power_on_hours is not None and health.life_left_percent is None
+                   and not (platters or absent))
         # A disk of platters has no «remaining life», which is an SSD's
         # cells' wear: the row isn't there (docs/convenciones.md).
-        grid.set_visible(_("storage.field.life"), not (absent or de_platos))
+        grid.set_visible(_("storage.field.life"), not (absent or platters))
 
-        def dash(clave: str, why: str) -> None:
-            if why and clave not in bloqueados:
-                grid.set(_(clave), d, tooltip=why)
+        def dash(key: str, why: str) -> None:
+            if why and key not in locked:
+                grid.set(_(key), d, tooltip=why)
 
         if no_temperature:
             dash("gpu.sensor.temp", _("storage.na.temp.sata" if sata else "storage.na.temp"))
-        if sin_vida:
-            dash("storage.field.life", render.disk_life_missing(salud))
+        if no_life:
+            dash("storage.field.life", render.disk_life_missing(health))
         if not virtual:
             dash("storage.field.written", " ".join(t for t in (
-                _("storage.na.written.unit") if sin_unidad else "",
-                _("storage.na.written.unchecked") if sin_comprobar else "",
-                _("storage.na.written") if no_lo_cuenta else "") if t))
+                _("storage.na.written.unit") if unit_unknown else "",
+                _("storage.na.written.unchecked") if unchecked else "",
+                _("storage.na.written") if not_counted else "") if t))
         # An eMMC's or SD card's, its health block says in view
         # (`disk.health.mmc.text`): not again on the title.
         card.set_title_tooltip(" ".join(t for t in (
             _("storage.na.virtual") if virtual else "",
-            _("storage.na.flash") if flash_sin_smart else "",
-            _("storage.na.read.unchecked") if salud.read_unchecked else "") if t))
+            _("storage.na.flash") if flash_without_smart else "",
+            _("storage.na.read.unchecked") if health.read_unchecked else "") if t))
         # A slow USB link stays under the card: not a gap, something the user
         # can fix (another port).
-        texto = (note or "") if disco.transport == "usb" else ""
-        card.pie.setText(texto)
-        card.pie.setVisible(bool(texto))
+        text = (note or "") if disco.transport == "usb" else ""
+        card.pie.setText(text)
+        card.pie.setVisible(bool(text))
 
     def _fill_smart(self, card: _DiskCard, disco: Disk) -> None:
         """La tabla entera del diagnóstico, plegada, cuando hay permisos."""

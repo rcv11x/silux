@@ -45,26 +45,26 @@ def _visibles(pagina) -> list[str]:
     left_out |= {id(label) for widget in pagina.findChildren(QWidget)
                   if callable(getattr(widget, "report_lines", None))
                   for label in widget.findChildren(QLabel)}
-    textos = []
-    for arbol in pagina.findChildren(QTreeWidget):
-        if arbol.isVisibleTo(pagina):
-            fila = QTreeWidgetItemIterator(arbol)
-            while fila.value() is not None:
-                if fila.value().text(0).strip():
-                    textos.append(fila.value().text(0).strip())
-                fila += 1
-    for etiqueta in pagina.findChildren(QLabel):
-        if etiqueta.isVisibleTo(pagina) and id(etiqueta) not in left_out:
-            texto = _texto_de_etiqueta(etiqueta)
+    texts = []
+    for tree in pagina.findChildren(QTreeWidget):
+        if tree.isVisibleTo(pagina):
+            row = QTreeWidgetItemIterator(tree)
+            while row.value() is not None:
+                if row.value().text(0).strip():
+                    texts.append(row.value().text(0).strip())
+                row += 1
+    for label in pagina.findChildren(QLabel):
+        if label.isVisibleTo(pagina) and id(label) not in left_out:
+            text = _texto_de_etiqueta(label)
             # A short line whose hover only adds to it (`report_tooltip`) is
             # written in the report as its hover says it, whole.
-            tip = " ".join(etiqueta.toolTip().split())
-            if etiqueta.property("report_tooltip") and tip.startswith(texto.rstrip(".")):
-                texto = tip
+            tip = " ".join(label.toolTip().split())
+            if label.property("report_tooltip") and tip.startswith(text.rstrip(".")):
+                text = tip
             # Line by line: a multi-line label keeps its lines in the report,
             # and inside a notice each one is quoted.
-            textos += [line for line in texto.splitlines() if line.strip()]
-    return textos
+            texts += [line for line in text.splitlines() if line.strip()]
+    return texts
 
 
 @unittest.skipIf(QApplication is None, "sin PySide6")

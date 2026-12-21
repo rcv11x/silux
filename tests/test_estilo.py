@@ -139,19 +139,19 @@ class TestElEstilo(unittest.TestCase):
         anchos = {medida.horizontalAdvance(str(n) * 4) for n in range(10)}
         self.assertEqual(len(anchos), 1, anchos)
 
-    def test_las_tarjetas_no_llevan_un_borde_que_pese(self):
+    def test_the_cards_have_no_heavy_border(self):
         from silux.ui import theme
 
         # Design A: a section has no box; only Home's cards keep one, and
         # its border is the soft line.
-        for tema in ("dark", "light"):
-            paleta = theme.palette_for(self.app, tema)
-            hoja = theme.stylesheet(paleta)
-            seccion = hoja.split("QFrame#Card {")[1].split("}")[0]
-            self.assertIn("border: none;", seccion)
-            regla = hoja.split('QFrame#Card[keepcard="true"] {')[1].split("}")[0]
-            self.assertIn(f"border: 1px solid {paleta.line_soft};", regla)
-            self.assertNotEqual(paleta.line_soft, paleta.line)
+        for name in ("dark", "light"):
+            palette = theme.palette_for(self.app, name)
+            sheet = theme.stylesheet(palette)
+            section = sheet.split("QFrame#Card {")[1].split("}")[0]
+            self.assertIn("border: none;", section)
+            rule = sheet.split('QFrame#Card[keepcard="true"] {')[1].split("}")[0]
+            self.assertIn(f"border: 1px solid {palette.line_soft};", rule)
+            self.assertNotEqual(palette.line_soft, palette.line)
 
 
 if __name__ == "__main__":

@@ -165,25 +165,25 @@ class TestLasBarras(unittest.TestCase):
     def test_en_compacto_nada_se_monta_sobre_la_barra_de_almacenamiento(self):
         from PySide6.QtCore import QPoint
 
-        ventana = self._ventana(density="compact", window_width=900, window_height=680)
-        ventana.select_section("Almacenamiento")
-        for _vez in range(4):
+        window = self._ventana(density="compact", window_width=900, window_height=680)
+        window.select_section("Almacenamiento")
+        for _turn in range(4):
             self.app.processEvents()
-        pagina = ventana.storage_page
-        barra = pagina.total_bar
+        page = window.storage_page
+        bar = page.total_bar
 
-        def caja(widget):
-            arriba = widget.mapTo(pagina, QPoint(0, 0)).y()
-            return arriba, arriba + widget.height()
+        def edges(widget):
+            top = widget.mapTo(page, QPoint(0, 0)).y()
+            return top, top + widget.height()
 
-        _tipos_arriba, tipos_abajo = caja(pagina.subtitle)
-        barra_arriba, _fin = caja(barra)
-        tramo_abajo = barra_arriba + barra.BAR_HEIGHT
-        leyenda_arriba, _fin = caja(barra._legend)
-        self.assertGreaterEqual(barra_arriba - tipos_abajo, 6,
-                                "las insignias de tipo van pegadas a la barra")
-        self.assertGreaterEqual(leyenda_arriba - tramo_abajo, 4,
-                                "la leyenda va pegada a la barra")
+        _kinds_top, kinds_bottom = edges(page.subtitle)
+        bar_top, _bottom = edges(bar)
+        segments_bottom = bar_top + bar.BAR_HEIGHT
+        legend_top, _bottom = edges(bar._legend)
+        self.assertGreaterEqual(bar_top - kinds_bottom, 6,
+                                "the line of kinds touches the bar")
+        self.assertGreaterEqual(legend_top - segments_bottom, 4,
+                                "the legend touches the bar")
 
 
 if __name__ == "__main__":

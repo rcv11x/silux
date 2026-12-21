@@ -127,17 +127,17 @@ class TestLaFichaDeCadaDisco(unittest.TestCase):
     def test_with_permissions_and_no_temperature_the_dash_says_why(self):
         # A SATA disk whose diagnosis has no temperature: nothing left to
         # unlock, so the row is «—» and its tooltip names the other way.
-        leida = dataclasses.replace(
+        diagnosed = dataclasses.replace(
             self.amd,
             disks=tuple(dataclasses.replace(d, health=DiskHealth(power_on_hours=1200))
                         for d in self.amd.disks),
             notes=tuple(n for n in self.amd.notes if n.path != "disks.health"))
-        pagina = self._pagina(leida)
-        tarjeta = pagina._cards["sda"]
-        self.assertFalse(tarjeta.grid.is_locked(_("gpu.sensor.temp")))
-        temperatura = tarjeta.grid.value_label(_("gpu.sensor.temp"))
-        self.assertEqual(temperatura.full_text(), "—")
-        self.assertIn("drivetemp", temperatura.toolTip())
+        page = self._pagina(diagnosed)
+        card = page._cards["sda"]
+        self.assertFalse(card.grid.is_locked(_("gpu.sensor.temp")))
+        temperature = card.grid.value_label(_("gpu.sensor.temp"))
+        self.assertEqual(temperature.full_text(), "—")
+        self.assertIn("drivetemp", temperature.toolTip())
 
     def test_el_sata_del_intel_que_si_la_publica_no_cambia(self):
         pagina = self._pagina(self.intel)

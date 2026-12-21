@@ -161,9 +161,9 @@ class TestNvidia(_Pagina, unittest.TestCase):
         from PySide6.QtWidgets import QLabel
         from silux.ui.widgets import Plegable
 
-        seccion = self.seccion(self.nouveau())
-        self.assertFalse(seccion.now_card.isVisible())
-        line = next(p for p in seccion.findChildren(Plegable) if p.objectName() == "UnreadLine")
+        section = self.seccion(self.nouveau())
+        self.assertFalse(section.now_card.isVisible())
+        line = next(p for p in section.findChildren(Plegable) if p.objectName() == "UnreadLine")
         said = " ".join(label.text() for label in line.findChildren(QLabel))
         self.assertIn(_("gpu.now.gap.render"), said)
 
@@ -194,10 +194,10 @@ class TestNvidia(_Pagina, unittest.TestCase):
                 collector.close()
         self.assertEqual((snapshot.gpus[0].driver, snapshot.gpus[0].resting), ("nvidia", False))
         self.assertIn("gpus.packages.nvml", [n.path for n in snapshot.notes])
-        seccion = self.seccion(snapshot)
-        self.assertFalse(seccion.now_card.isVisible())
+        section = self.seccion(snapshot)
+        self.assertFalse(section.now_card.isVisible())
         self.assertEqual(render.engine_gaps(snapshot.gpus[0]), [])
-        lines = [p for p in seccion.findChildren(Plegable) if p.objectName() == "UnreadLine"]
+        lines = [p for p in section.findChildren(Plegable) if p.objectName() == "UnreadLine"]
         said = " ".join(label.text() for line in lines for label in line.findChildren(QLabel))
         self.assertNotIn(_("gpu.now.gap.render"), said)
 
@@ -205,12 +205,12 @@ class TestNvidia(_Pagina, unittest.TestCase):
         # NVML answers for the card (memory, power) and gives NOT_SUPPORTED
         # for its engines, as on an old GeForce: nvml.py leaves the three at
         # None. That the card doesn't publish them is true, and said.
-        tarjeta = dataclasses.replace(UNA_4070, busy_percent=None,
-                                      decode_busy_percent=None, encode_busy_percent=None)
-        foto = self.foto((tarjeta,))
-        foto = dataclasses.replace(foto, capabilities=foto.capabilities | {"nvml"})
-        seccion = self.seccion(foto)
-        self.assertEqual(seccion.now_pie.text(), _("gpu.now.gap").format(
+        card = dataclasses.replace(UNA_4070, busy_percent=None,
+                                   decode_busy_percent=None, encode_busy_percent=None)
+        snapshot = self.foto((card,))
+        snapshot = dataclasses.replace(snapshot, capabilities=snapshot.capabilities | {"nvml"})
+        section = self.seccion(snapshot)
+        self.assertEqual(section.now_pie.text(), _("gpu.now.gap").format(
             motores=render.enumeration([_("gpu.now.gap.render"), _("gpu.now.gap.decode"),
                                         _("gpu.now.gap.encode")], "list.nor")))
 

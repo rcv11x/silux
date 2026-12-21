@@ -69,42 +69,42 @@ SIDEBAR = {
 }
 
 
-def _leer(svg: bytes, lado: int, escala: float = 2.0) -> QPixmap:
-    """Un SVG pintado a `lado` píxeles, nítido también en pantallas densas."""
-    bufer = QBuffer()
-    bufer.setData(QByteArray(svg))
-    bufer.open(QBuffer.OpenModeFlag.ReadOnly)
-    lector = QImageReader(bufer, b"svg")
-    real = max(1, round(lado * escala))
-    lector.setScaledSize(QSize(real, real))
-    imagen = lector.read()
-    if imagen.isNull():
-        # Sin el complemento de SVG no hay icono, y eso no puede tumbar la
-        # ventana: se queda el hueco.
-        imagen = QImage(real, real, QImage.Format.Format_ARGB32)
-        imagen.fill(0)
-    pixmap = QPixmap.fromImage(imagen)
-    pixmap.setDevicePixelRatio(escala)
+def _read_svg(svg: bytes, side: int, scale: float = 2.0) -> QPixmap:
+    """An SVG painted at `side` pixels, sharp on a dense screen too."""
+    buffer = QBuffer()
+    buffer.setData(QByteArray(svg))
+    buffer.open(QBuffer.OpenModeFlag.ReadOnly)
+    reader = QImageReader(buffer, b"svg")
+    real = max(1, round(side * scale))
+    reader.setScaledSize(QSize(real, real))
+    image = reader.read()
+    if image.isNull():
+        # Without the SVG plugin there is no icon, and that can't take the
+        # window down: its gap stays.
+        image = QImage(real, real, QImage.Format.Format_ARGB32)
+        image.fill(0)
+    pixmap = QPixmap.fromImage(image)
+    pixmap.setDevicePixelRatio(scale)
     return pixmap
 
 
-def _de_trazo(cuerpo: str, color: str, lado: int) -> QPixmap:
+def _stroked(body: str, color: str, side: int) -> QPixmap:
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" '
            f'stroke="{color}" stroke-width="1.5" stroke-linecap="round" '
-           f'stroke-linejoin="round">{cuerpo}</svg>')
-    return _leer(svg.encode(), lado)
+           f'stroke-linejoin="round">{body}</svg>')
+    return _read_svg(svg.encode(), side)
 
 
-def nav_icon(seccion: str, color: str, color_abierta: str, lado: int) -> QIcon:
-    """El icono de una sección: en `color`, y en `color_abierta` si es la
-    que está abierta. Vacío si la sección no tiene uno dibujado."""
-    cuerpo = NAV.get(seccion)
-    icono = QIcon()
-    if cuerpo is None:
-        return icono
-    icono.addPixmap(_de_trazo(cuerpo, color, lado), QIcon.Mode.Normal)
-    icono.addPixmap(_de_trazo(cuerpo, color_abierta, lado), QIcon.Mode.Selected)
-    return icono
+def nav_icon(section: str, color: str, open_color: str, side: int) -> QIcon:
+    """A section's icon: in `color`, and in `open_color` when it's the one
+    open. Empty if the section has none drawn."""
+    body = NAV.get(section)
+    icon = QIcon()
+    if body is None:
+        return icon
+    icon.addPixmap(_stroked(body, color, side), QIcon.Mode.Normal)
+    icon.addPixmap(_stroked(body, open_color, side), QIcon.Mode.Selected)
+    return icon
 
 
 # The sidebar's foot: where people who use Silux talk, and the report to send;
@@ -156,33 +156,33 @@ KINDS = {
 }
 
 
-def kind_pixmap(kind: str, color: str, lado: int) -> Optional[QPixmap]:
+def kind_pixmap(kind: str, color: str, side: int) -> Optional[QPixmap]:
     """A kind's icon (`KINDS`) as a picture; None for a kind without one,
     so a row never gets another kind's."""
-    cuerpo = KINDS.get(kind)
-    return _de_trazo(cuerpo, color, lado) if cuerpo is not None else None
+    body = KINDS.get(kind)
+    return _stroked(body, color, side) if body is not None else None
 
 
-def foot_icon(name: str, color: str, lado: int) -> QIcon:
+def foot_icon(name: str, color: str, side: int) -> QIcon:
     """An icon of the sidebar's foot, in the bar's own strokes."""
-    return QIcon(_de_trazo(FOOT[name], color, lado))
+    return QIcon(_stroked(FOOT[name], color, side))
 
 
-def nav_pixmap(seccion: str, color: str, lado: int) -> Optional[QPixmap]:
+def nav_pixmap(section: str, color: str, side: int) -> Optional[QPixmap]:
     """A section's icon as a picture, for a card's title; None without one."""
-    cuerpo = NAV.get(seccion)
-    return _de_trazo(cuerpo, color, lado) if cuerpo is not None else None
+    body = NAV.get(section)
+    return _stroked(body, color, side) if body is not None else None
 
 
-def sidebar_icon(folded: bool, color: str, lado: int) -> QIcon:
+def sidebar_icon(folded: bool, color: str, side: int) -> QIcon:
     """The fold button's icon: to fold the bar, or to open it again."""
-    return QIcon(_de_trazo(SIDEBAR["unfold" if folded else "fold"], color, lado))
+    return QIcon(_stroked(SIDEBAR["unfold" if folded else "fold"], color, side))
 
 
-def mark(oscuro: bool, lado: int) -> QPixmap:
-    """La marca suelta, sin ficha, para ponerla junto al nombre."""
-    archivo = ASSETS / ("silux-mark-dark.svg" if oscuro else "silux-mark-light.svg")
+def mark(dark: bool, side: int) -> QPixmap:
+    """The mark alone, without its tile, to go beside the name."""
+    path = ASSETS / ("silux-mark-dark.svg" if dark else "silux-mark-light.svg")
     try:
-        return _leer(archivo.read_bytes(), lado)
+        return _read_svg(path.read_bytes(), side)
     except OSError:
         return QPixmap()

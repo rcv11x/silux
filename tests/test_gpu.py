@@ -725,17 +725,17 @@ class TestDondeSePintanLosAvisos(unittest.TestCase):
     def test_one_about_no_card_goes_under_the_first_cards_header(self):
         # Not above the card's name (the author's decision):
         # with the first card's notices, under its header.
-        notas = [Note("gpus", Need.DRIVER, "No se encontró ninguna gráfica.")]
-        pagina = self._pagina_con([Gpu(name="UHD 630")], notas)
-        self.assertEqual(self._cuantos_avisos(pagina._sections[0]._notices_host), 1)
-        self.assertEqual(self._cuantos_avisos(pagina._notices_host), 0)
+        notes = [Note("gpus", Need.DRIVER, "No se encontró ninguna gráfica.")]
+        page = self._pagina_con([Gpu(name="UHD 630")], notes)
+        self.assertEqual(self._cuantos_avisos(page._sections[0]._notices_host), 1)
+        self.assertEqual(self._cuantos_avisos(page._notices_host), 0)
 
     def test_one_with_a_number_that_doesnt_exist_isnt_lost_either(self):
         # If the provider numbers more cards than the page built, the notice
         # goes with the first card's instead of vanishing.
-        notas = [Note("gpus.7.utilization", Need.DRIVER, "Falta un driver.")]
-        pagina = self._pagina_con([Gpu(name="UHD 630")], notas)
-        self.assertEqual(self._cuantos_avisos(pagina._sections[0]._notices_host), 1)
+        notes = [Note("gpus.7.utilization", Need.DRIVER, "Falta un driver.")]
+        page = self._pagina_con([Gpu(name="UHD 630")], notes)
+        self.assertEqual(self._cuantos_avisos(page._sections[0]._notices_host), 1)
 
     def test_nvml_missing_goes_with_the_nvidia_card(self):
         # A laptop with Optimus (i5-12450h: a UHD and an RTX on NVIDIA's
@@ -750,17 +750,17 @@ class TestDondeSePintanLosAvisos(unittest.TestCase):
         nvidia = next(i for i, g in enumerate(gpus) if g.driver == "nvidia")
         gpus = tuple(dataclasses.replace(g, suspended=True) if i == nvidia else g
                      for i, g in enumerate(gpus))
-        nota = Note("gpus.packages.nvml", Need.PACKAGE, "Falta NVML.")
-        pagina = self._pagina_con(gpus, [nota])
-        self.assertEqual(self._cuantos_avisos(pagina._sections[nvidia]._notices_host), 1)
-        for indice, seccion in enumerate(pagina._sections[:len(gpus)]):
-            if indice != nvidia:
-                self.assertEqual(self._cuantos_avisos(seccion._notices_host), 0)
+        note = Note("gpus.packages.nvml", Need.PACKAGE, "Falta NVML.")
+        page = self._pagina_con(gpus, [note])
+        self.assertEqual(self._cuantos_avisos(page._sections[nvidia]._notices_host), 1)
+        for index, section in enumerate(page._sections[:len(gpus)]):
+            if index != nvidia:
+                self.assertEqual(self._cuantos_avisos(section._notices_host), 0)
 
     def test_without_any_card_it_stays_at_the_top(self):
-        notas = [Note("gpus", Need.DRIVER, "No se encontró ninguna gráfica.")]
-        pagina = self._pagina_con([], notas)
-        self.assertEqual(self._cuantos_avisos(pagina._notices_host), 1)
+        notes = [Note("gpus", Need.DRIVER, "No se encontró ninguna gráfica.")]
+        page = self._pagina_con([], notes)
+        self.assertEqual(self._cuantos_avisos(page._notices_host), 1)
 
 
 class ClienteFalso:
@@ -1723,18 +1723,18 @@ class TestNoAplica(unittest.TestCase):
         return Gpu(**base)
 
     def test_una_integrada_sin_memoria_propia_esconde_lo_que_no_tiene(self):
-        from silux.ui.pages.graphics import no_aplica
+        from silux.ui.pages.graphics import not_applicable
 
-        ocultos, _pies = no_aplica(self._iris_xe())
+        ocultos, _pies = not_applicable(self._iris_xe())
         self.assertIn("gpu.vram.type", ocultos["memory"])
         self.assertIn("gpu.vram.bus", ocultos["memory"])
         self.assertIn("gpu.clock.memory", ocultos["clocks"])
         self.assertIn("gpu.sensor.fan", ocultos["sensors"])
 
     def test_pero_deja_lo_que_sí_es_suyo(self):
-        from silux.ui.pages.graphics import no_aplica
+        from silux.ui.pages.graphics import not_applicable
 
-        ocultos, _pies = no_aplica(self._iris_xe())
+        ocultos, _pies = not_applicable(self._iris_xe())
         # La memoria que toma del sistema es justo lo que sí tiene.
         self.assertNotIn("gpu.vram.shared", ocultos["memory"])
         self.assertNotIn("gpu.clock.core", ocultos["clocks"])
@@ -1743,37 +1743,37 @@ class TestNoAplica(unittest.TestCase):
     def test_an_apus_link_is_internal(self):
         """The Radeon 740M is integrated and publishes «PCIe 4.0 × 16»: the
         processor's own wiring, not a slot (test_built_in_gpu)."""
-        from silux.ui.pages.graphics import no_aplica
+        from silux.ui.pages.graphics import not_applicable
 
         radeon = Gpu(index=0, name="Radeon 740M", vendor="AMD", driver="amdgpu",
                      integrated=True)
-        ocultos, pies = no_aplica(radeon)
+        ocultos, pies = not_applicable(radeon)
         self.assertIn("gpu.clock.link", ocultos["clocks"])
         self.assertIn("gpu.clock.linkmax", ocultos["clocks"])
         self.assertIn(_("gpu.na.apu.link"), pies["clocks"])
 
     def test_pero_la_de_intel_va_dentro_del_procesador_y_no_tiene_enlace(self):
         import dataclasses
-        from silux.ui.pages.graphics import no_aplica
+        from silux.ui.pages.graphics import not_applicable
 
         iris = dataclasses.replace(self._iris_xe(), driver="i915")
-        ocultos, pies = no_aplica(iris)
+        ocultos, pies = not_applicable(iris)
         self.assertIn("gpu.clock.link", ocultos["clocks"])
         self.assertIn("gpu.clock.linkmax", ocultos["clocks"])
         self.assertIn("PCIe", pies["clocks"])
         # Con el driver sin identificar no se afirma nada.
-        ocultos, _pies = no_aplica(dataclasses.replace(iris, driver=None))
+        ocultos, _pies = not_applicable(dataclasses.replace(iris, driver=None))
         self.assertNotIn("gpu.clock.link", ocultos["clocks"])
 
     def test_una_integrada_con_memoria_propia_conserva_su_ficha(self):
         """La 740M reserva 512 MB de DDR5 y los publica por el ioctl."""
-        from silux.ui.pages.graphics import no_aplica
+        from silux.ui.pages.graphics import not_applicable
 
         radeon = Gpu(index=0, name="Radeon 740M", vendor="AMD", driver="amdgpu",
                      integrated=True,
                      memory=GpuMemory(total_bytes=512 * 1024**2, kind="DDR5",
                                       bus_bits=64))
-        ocultos, _pies = no_aplica(radeon)
+        ocultos, _pies = not_applicable(radeon)
         # All but a Resizable BAR: the processor sees all of its memory.
         self.assertEqual(ocultos["memory"], {"gpu.vram.rebar"})
         self.assertFalse({"gpu.clock.memory", "gpu.clock.memmax"} & ocultos["clocks"])
@@ -1781,11 +1781,11 @@ class TestNoAplica(unittest.TestCase):
         self.assertIn("gpu.sensor.fan", ocultos["sensors"])
 
     def test_una_dedicada_no_esconde_nada(self):
-        from silux.ui.pages.graphics import no_aplica
+        from silux.ui.pages.graphics import not_applicable
 
         rx = Gpu(index=0, name="Radeon RX 9070 XT", vendor="AMD", integrated=False,
                  memory=GpuMemory(total_bytes=16 * 1024**3))
-        ocultos, pies = no_aplica(rx)
+        ocultos, pies = not_applicable(rx)
         self.assertEqual(ocultos, {"card": set(), "memory": set(), "clocks": set(),
                                    "sensors": set()})
         self.assertEqual(set(pies.values()), {""})
@@ -1795,18 +1795,18 @@ class TestNoAplica(unittest.TestCase):
 
         Quitarle la memoria a una dedicada sería peor que un guion de más.
         """
-        from silux.ui.pages.graphics import no_aplica
+        from silux.ui.pages.graphics import not_applicable
 
         dudosa = Gpu(index=0, name="GeForce GTX 1050", integrated=None)
-        ocultos, _pies = no_aplica(dudosa)
+        ocultos, _pies = not_applicable(dudosa)
         self.assertEqual(ocultos["memory"], set())
 
     def test_lo_escondido_se_dice_al_pie(self):
         """Nada desaparece en silencio: si a alguien le falta un campo que su
         tarjeta sí tiene, lo lee ahí y lo puede reportar."""
-        from silux.ui.pages.graphics import no_aplica
+        from silux.ui.pages.graphics import not_applicable
 
-        _ocultos, pies = no_aplica(self._iris_xe())
+        _ocultos, pies = not_applicable(self._iris_xe())
         self.assertIn("memoria propia", pies["memory"])
         self.assertTrue(pies["sensors"])
 
@@ -1835,20 +1835,20 @@ class TestNoAplicaEnPantalla(unittest.TestCase):
     # mostrado nunca es invisible aunque nadie lo haya escondido, así que
     # `isVisible` daría falso para todo y el test pasaría sin comprobar nada.
     # `isHidden` dice si se le llamó a `setVisible(False)`, que es la causa.
-    def test_la_fila_del_bus_desaparece_en_una_iris_xe(self):
-        seccion = self._seccion(Gpu(
+    def test_the_bus_row_goes_on_an_iris_xe(self):
+        section = self._seccion(Gpu(
             index=0, name="Iris Xe Graphics", vendor="Intel", driver="i915",
             integrated=True, memory=GpuMemory(gtt_total_bytes=11_500_000_000)))
-        self.assertTrue(seccion.memory._values[_("gpu.vram.bus")].isHidden())
-        # Y la que sí es suya se queda.
-        self.assertFalse(seccion.memory._values[_("gpu.vram.shared")].isHidden())
-        # El porqué, en el título de su ficha, no al pie.
+        self.assertTrue(section.memory._values[_("gpu.vram.bus")].isHidden())
+        # And the one that is its own stays.
+        self.assertFalse(section.memory._values[_("gpu.vram.shared")].isHidden())
+        # The why, on its card's title, not under it.
         from silux.ui.widgets import Card
-        ficha = seccion.memory.parentWidget()
-        while not isinstance(ficha, Card):
-            ficha = ficha.parentWidget()
-        self.assertIn(_("gpu.na.novram"), ficha._title_label.toolTip())
-        self.assertFalse(seccion.memory_pie.text())
+        card = section.memory.parentWidget()
+        while not isinstance(card, Card):
+            card = card.parentWidget()
+        self.assertIn(_("gpu.na.novram"), card._title_label.toolTip())
+        self.assertFalse(section.memory_pie.text())
 
     def test_y_vuelve_si_el_sitio_lo_ocupa_una_dedicada(self):
         """Las secciones se reutilizan entre muestreos, no se recrean."""

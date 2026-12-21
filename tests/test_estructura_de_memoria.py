@@ -69,12 +69,12 @@ class TestElOrdenDeMemoria(unittest.TestCase):
         from PySide6.QtGui import QFontInfo
         from silux.ui.widgets import InfoGrid
 
-        with pantalla.Ventana(self.fotos["i5-10400"]) as ventana:
-            pagina, _alto = self._alturas(ventana)
-            self.assertEqual(pagina.test_summary.text(), _("memory.lasttest.none"))
-            valor = next(iter(pagina.findChildren(InfoGrid)[0]._values.values()))
-            self.assertEqual(QFontInfo(pagina.test_summary.font()).pointSizeF(),
-                             QFontInfo(valor.font()).pointSizeF())
+        with pantalla.Ventana(self.fotos["i5-10400"]) as window:
+            page, _height = self._alturas(window)
+            self.assertEqual(page.test_summary.text(), _("memory.lasttest.none"))
+            value = next(iter(page.findChildren(InfoGrid)[0]._values.values()))
+            self.assertEqual(QFontInfo(page.test_summary.font()).pointSizeF(),
+                             QFontInfo(value.font()).pointSizeF())
 
     def test_the_notices_go_under_the_header(self):
         # They closed the page, under the timings: now every page has them
@@ -158,21 +158,22 @@ class TestSinSpd(unittest.TestCase):
                                     "fecha de fabricación salen")
                 for w in pagina.spd_reason.findChildren(QLabel)))
 
-    def test_con_spd_solo_se_esconde_lo_que_esos_modulos_no_traen(self):
-        # En el i5-10400 el SPD se lee sin permisos: sus fichas salen de él.
-        # Sus Crucial no traen XMP: eso, y solo eso, va al pie.
+    def test_with_spd_only_what_those_modules_lack_is_hidden(self):
+        # On the i5-10400 the SPD is read without permissions: its cards come
+        # from it. Its Crucial modules carry no XMP: that, and only that, is
+        # said.
         f = shared_snapshot(EQUIPOS / "i5-10400")
-        with pantalla.Ventana(f) as ventana:
-            pagina = self._pagina(f, ventana)
-            self.assertTrue(pagina._slot_grids)
-            # Que no traen perfiles se dice una vez, en el título de su tabla
-            # (al pasar el ratón, no un párrafo debajo).
-            self.assertFalse(pagina.spd_missing.isVisible())
-            self.assertTrue(pagina.timings_card._title_label.toolTip().endswith(
+        with pantalla.Ventana(f) as window:
+            page = self._pagina(f, window)
+            self.assertTrue(page._slot_grids)
+            # That they carry no profiles is said once, on their table's title
+            # (on hover, not a paragraph under it).
+            self.assertFalse(page.spd_missing.isVisible())
+            self.assertTrue(page.timings_card._title_label.toolTip().endswith(
                 _("memory.spd.note.noxmp")))
-            for rejilla in pagina._slot_grids:
-                self.assertTrue(rejilla._values[_("memory.field.chips")].isVisible())
-                self.assertTrue(rejilla._values[_("memory.field.made")].isVisible())
+            for grid in page._slot_grids:
+                self.assertTrue(grid._values[_("memory.field.chips")].isVisible())
+                self.assertTrue(grid._values[_("memory.field.made")].isVisible())
 
 
 if __name__ == "__main__":

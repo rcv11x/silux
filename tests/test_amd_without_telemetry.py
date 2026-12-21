@@ -20,10 +20,10 @@ from tests.test_equipos import EQUIPOS, foto, shared_snapshot
 def _section(f):
     from silux.ui.pages.graphics import GpuSection
     qt.app()
-    gestor = pantalla.Ventana(f)
-    ventana = gestor.__enter__()
-    ventana.select_section("Gráficos")
-    return gestor, ventana.stack.currentWidget().findChildren(GpuSection)[0]
+    manager = pantalla.Ventana(f)
+    window = manager.__enter__()
+    window.select_section("Gráficos")
+    return manager, window.stack.currentWidget().findChildren(GpuSection)[0]
 
 
 class TestAPolaris(unittest.TestCase):
@@ -31,37 +31,37 @@ class TestAPolaris(unittest.TestCase):
     def setUp(self):
         self.f = shared_snapshot(EQUIPOS / "ryzen3-4100")
         self.gpu = self.f.gpus[0]
-        self.gestor, self.section = _section(self.f)
+        self.manager, self.section = _section(self.f)
 
     def tearDown(self):
-        self.gestor.__exit__(None, None, None)
+        self.manager.__exit__(None, None, None)
 
     def test_what_its_driver_doesnt_publish_is_dashed_with_its_why(self):
         # The card has them and amdgpu doesn't publish them: «—», the why on
         # hover. What it doesn't have (its video engine's
         # use, said in «Ahora mismo»; a second memory clock) stays hidden.
         silent = _("gpu.na.amd.silent").split("{")[0]
-        for tarjeta, claves in ((self.section.sensors, ("gpu.sensor.state", "gpu.sensor.hotspot",
-                                                          "gpu.sensor.vrgfx", "gpu.sensor.vsoc")),
-                                (self.section.clocks, ("SoC",)),
-                                (self.section.memory, ("gpu.vram.chips",))):
-            for clave in claves:
-                with self.subTest(campo=clave):
-                    valor = tarjeta._values[_(clave)]
-                    self.assertTrue(valor.isVisibleTo(self.section))
-                    self.assertEqual(valor.full_text(), "—")
-                    self.assertIn(silent, valor.toolTip())
-        for tarjeta, clave in ((self.section.sensors, "gpu.sensor.videouse"),
-                               (self.section.clocks, "gpu.clock.memavg")):
-            with self.subTest(campo=clave):
-                self.assertFalse(tarjeta._values[_(clave)].isVisibleTo(self.section))
+        for card, keys in ((self.section.sensors, ("gpu.sensor.state", "gpu.sensor.hotspot",
+                                                   "gpu.sensor.vrgfx", "gpu.sensor.vsoc")),
+                           (self.section.clocks, ("SoC",)),
+                           (self.section.memory, ("gpu.vram.chips",))):
+            for key in keys:
+                with self.subTest(field=key):
+                    value = card._values[_(key)]
+                    self.assertTrue(value.isVisibleTo(self.section))
+                    self.assertEqual(value.full_text(), "—")
+                    self.assertIn(silent, value.toolTip())
+        for card, key in ((self.section.sensors, "gpu.sensor.videouse"),
+                          (self.section.clocks, "gpu.clock.memavg")):
+            with self.subTest(field=key):
+                self.assertFalse(card._values[_(key)].isVisibleTo(self.section))
         why = self.section.sensors._values[_("gpu.sensor.hotspot")].toolTip()
-        for nombre in ("gpu.na.piece.hotspot", "gpu.na.piece.vrs", "gpu.na.piece.state"):
-            self.assertIn(_(nombre), why)
+        for piece in ("gpu.na.piece.hotspot", "gpu.na.piece.vrs", "gpu.na.piece.state"):
+            self.assertIn(_(piece), why)
         self.assertFalse(self.section.sensors_pie.text())
         # And what it does publish stays.
-        for clave in ("gpu.sensor.fan", "gpu.sensor.voltage"):
-            self.assertTrue(self.section.sensors._values[_(clave)].isVisibleTo(self.section))
+        for key in ("gpu.sensor.fan", "gpu.sensor.voltage"):
+            self.assertTrue(self.section.sensors._values[_(key)].isVisibleTo(self.section))
 
     def test_a_link_at_full_speed_with_fewer_lanes_is_not_put_down_to_idling(self):
         self.assertTrue(self.gpu.link.fewer_lanes_at_full_speed)
@@ -75,11 +75,11 @@ class TestAPolaris(unittest.TestCase):
 class TestAnAmdThatPublishesAll(unittest.TestCase):
 
     def test_nothing_hidden_nor_said(self):
-        gestor, section = _section(shared_snapshot(EQUIPOS / "5800x3d"))
+        manager, section = _section(shared_snapshot(EQUIPOS / "5800x3d"))
         try:
             self.assertNotIn(_("gpu.na.amd.silent").split("{")[0], section.sensors_pie.text())
         finally:
-            gestor.__exit__(None, None, None)
+            manager.__exit__(None, None, None)
 
 
 
@@ -108,10 +108,10 @@ class TestARegulatorItDoesPublish(unittest.TestCase):
     def test_one_missing_is_named(self):
         import dataclasses
 
-        from silux.ui.pages.graphics import sin_publicar
+        from silux.ui.pages.graphics import unpublished
         f = shared_snapshot(EQUIPOS / "i7-6700k")
         gpu = next(g for g in f.gpus if g.vendor == "AMD")
-        why = sin_publicar(dataclasses.replace(gpu, vr_soc_c=40.0))["sensors"]["gpu.sensor.vrmem"]
+        why = unpublished(dataclasses.replace(gpu, vr_soc_c=40.0))["sensors"]["gpu.sensor.vrmem"]
         self.assertIn(_("gpu.na.piece.vrmem"), why)
         self.assertNotIn(_("gpu.na.piece.vrs.rest"), why)
 

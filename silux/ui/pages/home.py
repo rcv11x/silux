@@ -406,18 +406,18 @@ class HomePage(ScrollPage):
         self.tercera.recheck()
 
     def _cabecera_con(self, snapshot: Snapshot) -> None:
-        sistema = snapshot.system
-        equipo = snapshot.board.display_name if snapshot.board else None
-        self.title.setText(equipo or sistema.hostname or _("home.thispc"))
+        system = snapshot.system
+        machine = snapshot.board.display_name if snapshot.board else None
+        self.title.setText(machine or system.hostname or _("home.thispc"))
 
         # The machine's name first, then System's line (the author's review
         # of the headers): «silux-pc · CachyOS · Linux 7.3.9 · KDE Plasma ·
         # encendido 15 h 06 min». The session and the kernel's whole release
         # are on System.
         # Not twice: without a board's name the title is the machine's.
-        host = sistema.hostname if equipo else None
-        partes = [host, sistema.distribution, render.system_header_line(sistema)]
-        self.subtitle.setText(" · ".join(p for p in partes if p))
+        host = system.hostname if machine else None
+        parts = [host, system.distribution, render.system_header_line(system)]
+        self.subtitle.setText(" · ".join(p for p in parts if p))
 
         chips = []
         # La arquitectura no: está en CPU y en Sistema, y aquí era la tercera.

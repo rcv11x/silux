@@ -67,13 +67,13 @@ class TestThePackagesTemperature(unittest.TestCase):
         self.assertTrue(gpu.no_temperature_sensor)
 
     def test_graphics_shows_it_labelled(self):
-        en_pantalla = textos(self.foto, "Gráficos")
-        self.assertIn(_("gpu.tile.temp.package"), en_pantalla)
-        self.assertIn(_("gpu.tile.package"), en_pantalla)
+        on_screen = textos(self.foto, "Gráficos")
+        self.assertIn(_("gpu.tile.temp.package"), on_screen)
+        self.assertIn(_("gpu.tile.package"), on_screen)
         # Whose it is, said in view: in the sensors card's grey line, with the
         # card's other whys after it (point g of the author's review).
-        nota = _("gpu.temp.package.note")
-        self.assertTrue([t for t in en_pantalla if nota in t], en_pantalla)
+        note = _("gpu.temp.package.note")
+        self.assertTrue([t for t in on_screen if note in t], on_screen)
         # Nothing on screen calls it the card's own: its own temperature's
         # row («Consumo y temperaturas») is there, hidden.
         from PySide6.QtWidgets import QLabel

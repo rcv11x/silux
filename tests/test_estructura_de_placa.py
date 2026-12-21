@@ -45,8 +45,8 @@ class TestLaPaginaDeLaPlaca(unittest.TestCase):
                 self.assertNotIn("-CF", textos)
 
     @staticmethod
-    def _title_tip(pagina) -> str:
-        return pagina.board.parentWidget()._title_label.toolTip()
+    def _title_tip(page) -> str:
+        return page.board.parentWidget()._title_label.toolTip()
 
     def test_what_the_firmware_leaves_unfilled_is_a_dash_with_why(self):
         # The board has a revision and its chassis a maker; the firmware
@@ -54,18 +54,18 @@ class TestLaPaginaDeLaPlaca(unittest.TestCase):
         f = self.fotos["5800x3d"]
         self.assertIsNone(f.board.version)
         self.assertIsNone(f.board.chassis_vendor)
-        with pantalla.Ventana(f) as ventana:
-            pagina = self._pagina(ventana)
+        with pantalla.Ventana(f) as window:
+            page = self._pagina(window)
             for key, piece in (("board.field.revision", "board.na.revision"),
                                ("board.field.chassis", "board.na.chassis")):
                 with self.subTest(key=key):
-                    value = pagina.board._values[_(key)]
+                    value = page.board._values[_(key)]
                     self.assertTrue(value.isVisible())
                     self.assertEqual(value.full_text(), "—")
                     self.assertIn(_("board.unfilled").format(campos=_(piece)),
                                   value.explanation())
-            self.assertTrue(pagina.board._values[_("storage.col.model")].isVisible())
-            self.assertFalse(pagina.board_pie.isVisible())
+            self.assertTrue(page.board._values[_("storage.col.model")].isVisible())
+            self.assertFalse(page.board_pie.isVisible())
 
     def test_lo_que_si_rellena_sale(self):
         f = self.fotos["i5-10400"]

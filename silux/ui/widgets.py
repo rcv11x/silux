@@ -263,24 +263,24 @@ class ElidingLabel(QLabel):
         if text == self._full:
             return
         self._full = text
-        # La explicación era del valor anterior: quien cambia el valor pone
-        # después la suya, si la tiene.
+        # The explanation was the previous value's: whoever changes the value
+        # sets its own afterwards, if it has one.
         self._explicacion = ""
         self._refresh()
         self._mark_explained()
 
-    def setToolTip(self, texto: str) -> None:  # noqa: N802
-        self._explicacion = texto or ""
+    def setToolTip(self, text: str) -> None:  # noqa: N802
+        self._explicacion = text or ""
         self._of_the_row = False
         self._poner_tooltip()
         self._mark_explained()
 
-    def set_row_tooltip(self, texto: str) -> None:
+    def set_row_tooltip(self, text: str) -> None:
         """A tooltip of the whole row this cell is in: shown, but not this
         value's explanation, so neither underlined nor written in the report
         after a «—»."""
-        self.setToolTip(texto)
-        self._of_the_row = bool(texto)
+        self.setToolTip(text)
+        self._of_the_row = bool(text)
         self.update()
 
     def explanation(self) -> str:

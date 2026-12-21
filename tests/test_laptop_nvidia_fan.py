@@ -71,10 +71,10 @@ class TestALaptopsNvidiaFan(unittest.TestCase):
     def test_in_a_laptop_it_is_the_machines(self):
         photo = _photo("10")
         self.assertTrue(self._nvidia(photo).fan_of_the_machine)
-        from silux.ui.pages.graphics import no_aplica
-        ocultos, pies = no_aplica(self._nvidia(photo))
-        self.assertIn("gpu.sensor.fan", ocultos["sensors"])
-        self.assertIn(_("gpu.na.laptop.fan"), pies["sensors"])
+        from silux.ui.pages.graphics import not_applicable
+        hidden, feet = not_applicable(self._nvidia(photo))
+        self.assertIn("gpu.sensor.fan", hidden["sensors"])
+        self.assertIn(_("gpu.na.laptop.fan"), feet["sensors"])
 
     def test_in_a_desktop_a_card_without_it_is_not(self):
         # A desktop GeForce does publish its fan: its absence is not this.

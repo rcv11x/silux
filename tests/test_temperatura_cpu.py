@@ -166,22 +166,22 @@ class TestElConsumoQueFaltaSeExplica(unittest.TestCase):
             return ([l.text() for l in ventana.cpu_page.findChildren(QLabel)],
                     ventana.cpu_page.live.tile_power.value.text())
 
-    def test_la_pagina_cpu_ensena_por_que(self):
+    def test_the_cpu_page_shows_why(self):
         from silux.i18n import _
         from tests.test_equipos import snapshot_with_a_stuck_counter
 
-        textos, power = self._texts(snapshot_with_a_stuck_counter(EQUIPOS / "i5-10400"))
+        texts, power = self._texts(snapshot_with_a_stuck_counter(EQUIPOS / "i5-10400"))
         # In the folded line of what can't be read («Consumo: …»), not as a
         # notice of its own.
-        self.assertTrue(any(_("prov.rapl.frozen") in texto for texto in textos), textos)
+        self.assertTrue(any(_("prov.rapl.frozen") in text for text in texts), texts)
         self.assertEqual(power, "—")
 
     def test_read_once_in_a_dump_says_nothing(self):
         # i5-10400 was dumped before its counters were read twice.
         from silux.i18n import _
 
-        textos, power = self._texts(foto(EQUIPOS / "i5-10400")[0])
-        self.assertNotIn(_("prov.rapl.frozen"), textos)
+        texts, power = self._texts(foto(EQUIPOS / "i5-10400")[0])
+        self.assertNotIn(_("prov.rapl.frozen"), texts)
         self.assertEqual(power, "—")
 
 

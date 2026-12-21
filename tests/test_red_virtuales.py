@@ -106,14 +106,14 @@ class TestLasVirtualesVanAparte(unittest.TestCase):
         self.assertFalse(pagina.virtual_toggle.isVisible())
         self.assertFalse(pagina.virtual_box.isVisible())
 
-    def test_la_cabecera_habla_de_las_fisicas(self):
+    def test_the_header_is_about_the_physical_ones(self):
         # «4 de 24 activas» counted Docker's bridges; now the header is one
         # line of the physical interface out (the author's review).
-        pagina = self._pagina(self.fotos["i5-10400"])
-        linea = pagina.subtitle.text()
-        self.assertNotIn("24", linea)
-        self.assertNotIn("docker", linea.lower())
-        self.assertNotIn("br-", linea)
+        page = self._pagina(self.fotos["i5-10400"])
+        line = page.subtitle.text()
+        self.assertNotIn("24", line)
+        self.assertNotIn("docker", line.lower())
+        self.assertNotIn("br-", line)
 
 
 class TestAVirtualInterfaceHasNoLinkSpeed(unittest.TestCase):

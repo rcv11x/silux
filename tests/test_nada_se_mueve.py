@@ -329,14 +329,14 @@ class TestNadaSeMueve(unittest.TestCase):
             asentar()
             pagina = ventana.stack.currentWidget()
             seccion = pagina.findChildren(GpuSection)[0]
-            original = seccion._apply_no_aplica
+            original = seccion._apply_not_applicable
 
             def con_parpadeo(gpu):
                 original(gpu)
                 seccion.clocks.set_visible(_("gpu.clock.memory"), False)
                 seccion.clocks.set_visible(_("gpu.clock.memory"), True)
 
-            seccion._apply_no_aplica = con_parpadeo
+            seccion._apply_not_applicable = con_parpadeo
             ventana._on_sample(primera)
             asentar()
             with Visibilidad(pagina) as visibilidad:

@@ -141,7 +141,7 @@ class TestLaFichaLoEnseña(unittest.TestCase):
         self.assertTrue(self.cpu.subtitle.text().startswith("Máquina virtual · VMware · "),
                         self.cpu.subtitle.text())
 
-    def test_en_hierro_la_ficha_no_lo_dice(self):
+    def test_on_bare_metal_the_cpu_page_doesnt_say_it(self):
         self.cpu.apply(_foto(_tipo()))
         self.assertNotIn("Máquina virtual", self.cpu.subtitle.text())
 

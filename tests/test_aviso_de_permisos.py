@@ -467,12 +467,12 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
 
         ventana = self._ventana(permission_notice_dismissed=True)
         self.assertEqual(set(self._de_permisos(ventana).values()), {True})
-        # El enlace de la barra, el candado del voltaje…
+        # The bar's link, the voltage's padlock…
         self.assertFalse(ventana._blocked.isHidden())
-        rejilla = next(iter(ventana.cpu_page._sections.values())).processor
-        self.assertTrue(rejilla.is_locked(_("cpu.field.voltage")))
-        # …y lo que no es de permisos, que no se aparta: lo que no se puede
-        # leer va en la línea plegada de la página.
+        grid = next(iter(ventana.cpu_page._sections.values())).processor
+        self.assertTrue(grid.is_locked(_("cpu.field.voltage")))
+        # …and what isn't about permissions, which isn't put aside: what
+        # can't be read goes in the page's folded line.
         self.assertIn("cpu.power", [n.path for n in self.foto.notes])
         host = ventana.cpu_page._notices_host
         self.assertGreater(host.count() + ventana.cpu_page._unread_host.count(), 0)

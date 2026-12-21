@@ -98,17 +98,17 @@ class TestAPenDrive(unittest.TestCase):
             ventana.__exit__(None, None, None)
 
     def test_a_fixed_usb_disk_has_no_kind_and_says_why(self):
-        ventana, pagina = _page(_snapshot(removable=False, permissions=True))
+        window, page = _page(_snapshot(removable=False, permissions=True))
         try:
-            ficha = pagina._cards["sdb"].grid
+            grid = page._cards["sdb"].grid
             # It has a kind, which can't be known over USB: «—» with why.
-            tipo = ficha._values[_("gpu.vram.type")]
+            kind = grid._values[_("gpu.vram.type")]
             # The row itself: in this window the cards aren't laid out yet.
-            self.assertFalse(tipo.isHidden())
-            self.assertEqual(tipo.full_text(), "—")
-            self.assertIn(_("storage.na.kind.usb"), tipo.toolTip())
+            self.assertFalse(kind.isHidden())
+            self.assertEqual(kind.full_text(), "—")
+            self.assertIn(_("storage.na.kind.usb"), kind.toolTip())
         finally:
-            ventana.__exit__(None, None, None)
+            window.__exit__(None, None, None)
 
     def test_the_badge_names_it(self):
         self.assertEqual(render.disk_kind("Flash"), _("storage.kind.flash"))

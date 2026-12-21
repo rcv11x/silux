@@ -100,16 +100,16 @@ class TestSistemaYElUsoDeLaMemoria(unittest.TestCase):
         # review): the machine's name, the session, the architecture and
         # the init are in the cards below.
         f = self.fotos["5800x3d"]
-        with pantalla.Ventana(f) as ventana:
-            pagina = self._abrir(ventana, "Sistema")
-            linea = pagina.subtitle.text()
-        self.assertTrue(linea.startswith("Linux 7.3"), linea)
-        self.assertIn("KDE Plasma", linea)
-        self.assertIn(_("sys.header.uptime").split("{")[0], linea)
-        for repetido in (f.system.hostname, f.system.session_type, f.system.architecture,
+        with pantalla.Ventana(f) as window:
+            page = self._abrir(window, "Sistema")
+            line = page.subtitle.text()
+        self.assertTrue(line.startswith("Linux 7.3"), line)
+        self.assertIn("KDE Plasma", line)
+        self.assertIn(_("sys.header.uptime").split("{")[0], line)
+        for repeated in (f.system.hostname, f.system.session_type, f.system.architecture,
                          f.system.init):
-            with self.subTest(repetido):
-                self.assertNotIn(repetido, linea)
+            with self.subTest(repeated):
+                self.assertNotIn(repeated, line)
 
     def test_a_release_candidate_keeps_its_rc(self):
         # 7.4.0-rc5-1-MANJARO: «Linux 7.4.0» alone would be a release.

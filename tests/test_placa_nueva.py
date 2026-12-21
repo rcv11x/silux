@@ -211,16 +211,16 @@ class TestEnLaPagina(unittest.TestCase):
         # nothing to ask, so not the notice but a folded grey line.
         from silux.ui.widgets import Plegable
 
-        leida = dataclasses.replace(
+        permitted = dataclasses.replace(
             self.foto, notes=tuple(n for n in self.foto.notes if n not in self.foto.permission_notes),
             privileged=dataclasses.replace(self.foto.privileged, connected=True))
-        self.assertFalse(leida.permission_notes)
-        with pantalla.Ventana(leida) as ventana:
-            pagina = self._pagina(ventana)
-            self.assertFalse(pagina.pci_foot.isVisible())
-            self.assertTrue(pagina.pci_unread.isVisible())
-            self.assertIsInstance(pagina.pci_unread, Plegable)
-            self.assertEqual(pagina.pci_unread.objectName(), "UnreadLine")
+        self.assertFalse(permitted.permission_notes)
+        with pantalla.Ventana(permitted) as window:
+            page = self._pagina(window)
+            self.assertFalse(page.pci_foot.isVisible())
+            self.assertTrue(page.pci_unread.isVisible())
+            self.assertIsInstance(page.pci_unread, Plegable)
+            self.assertEqual(page.pci_unread.objectName(), "UnreadLine")
 
     def test_a_slot_name_with_the_firmwares_separators(self):
         """A laptop's table names its Wi-Fi slot «J98;M.2 WLAN slot;»: the

@@ -344,14 +344,14 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
         if widget.is_locked():
             # Its detail on screen says the same: «with permissions».
             return [f"- {widget.caption.text()}: ({_('report.locked')})"]
-        valor = widget.figure_text()
-        detalle = (_texto_de_etiqueta(widget.detail)
-                   if widget.detail.isVisibleTo(raiz) else "")
+        figure = widget.figure_text()
+        detail = (_texto_de_etiqueta(widget.detail)
+                  if widget.detail.isVisibleTo(raiz) else "")
         # A tile's «—» with a why on hover (`dash_why`, set by its page): the
         # report has no hover, so it goes in brackets, as a row's does.
-        if valor == render.DASH and (why := widget.property("dash_why") or ""):
-            detalle = ". ".join(p for p in (detalle, why) if p)
-        return [f"- {widget.caption.text()}: {valor}" + (f" ({detalle})" if detalle else "")]
+        if figure == render.DASH and (why := widget.property("dash_why") or ""):
+            detail = ". ".join(p for p in (detail, why) if p)
+        return [f"- {widget.caption.text()}: {figure}" + (f" ({detail})" if detail else "")]
     if isinstance(widget, ChipRow):
         chips = [_texto_de_etiqueta(c) for c in widget.findChildren(QLabel)
                  if c.isVisibleTo(raiz) and c.text().strip()]
@@ -364,12 +364,12 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
     if isinstance(widget, QTreeWidget):
         return _arbol(widget)
     if isinstance(widget, QLabel):
-        texto = _texto_de_etiqueta(widget)
-        lines = texto.splitlines() if texto else []
+        text = _texto_de_etiqueta(widget)
+        lines = text.splitlines() if text else []
         # A short line whose whole is on hover (`report_tooltip`, set by its
         # page): the report has no hover, so the whole goes under it.
         tip = " ".join(widget.toolTip().split()) if widget.property("report_tooltip") else ""
-        short = " ".join(texto.split())
+        short = " ".join(text.split())
         if lines and tip and tip != short:
             # The whole that only adds to the line («…: cálculo FP32, con el
             # reloj de 1.10 GHz.») takes its place; another goes under it.
@@ -386,20 +386,20 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
         return [line for label in widget.told() if not label.isHidden()
                 for line in _texto_de_etiqueta(label).splitlines()]
 
-    lineas: list[str] = []
+    out: list[str] = []
     section_title = getattr(widget, "report_title_label", None)
     if (section_title is not None and section_title.isVisibleTo(raiz)
             and section_title.text().strip()):
-        lineas += ["", f"{'#' * level} {_texto_de_etiqueta(section_title)}", ""]
+        out += ["", f"{'#' * level} {_texto_de_etiqueta(section_title)}", ""]
         level += 1
     if isinstance(widget, Card):
-        titulo = getattr(widget, "_title_label", None)
-        if titulo is not None and titulo.isVisibleTo(raiz) and titulo.text().strip():
-            lineas += ["", f"{'#' * level} {_texto_de_etiqueta(titulo)}", ""]
-            # What the card leaves out, on its title's tooltip (interfaz
-            # 1.6): the report has no hover, so it goes under the title.
-            if titulo.toolTip().strip():
-                lineas += [" ".join(titulo.toolTip().split()), ""]
+        title = getattr(widget, "_title_label", None)
+        if title is not None and title.isVisibleTo(raiz) and title.text().strip():
+            out += ["", f"{'#' * level} {_texto_de_etiqueta(title)}", ""]
+            # What the card leaves out, on its title's tooltip: the report
+            # has no hover, so it goes under the title.
+            if title.toolTip().strip():
+                out += [" ".join(title.toolTip().split()), ""]
     if isinstance(widget, Plegable) and widget.objectName() == "UnreadLine":
         # What can't be read, one why each, as a list. As bare lines Markdown
         # ran them, and the figures after, into one paragraph under the
@@ -410,29 +410,29 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
         from PySide6.QtWidgets import QLabel
 
         # A label holding one why per line (Sensors') gives one row each.
-        filas = [" ".join(line.split()) for w in widget._caja.findChildren(
+        rows = [" ".join(line.split()) for w in widget._caja.findChildren(
             QLabel, options=Qt.FindChildOption.FindDirectChildrenOnly)
             for line in w.text().split("\n")]
         # At its sibling cards' level: it sits beside them, not inside one.
-        return lineas + ["", f"{'#' * level} {widget._titulo}", ""] + [
-            f"* {fila}" for fila in filas if fila] + [""]
+        return out + ["", f"{'#' * level} {widget._titulo}", ""] + [
+            f"* {row}" for row in rows if row] + [""]
     if isinstance(widget, Plegable):
-        lineas += ["", f"{'#' * (level + 1)} {widget._titulo}", ""]
+        out += ["", f"{'#' * (level + 1)} {widget._titulo}", ""]
     if isinstance(widget, QScrollArea) and widget.widget() is not None:
-        return lineas + _lineas(widget.widget(), raiz, level)
+        return out + _lineas(widget.widget(), raiz, level)
     # Placed by hand, without a layout to walk: it says what it holds.
     if callable(getattr(widget, "report_children", None)):
         for child in widget.report_children():
-            lineas += _lineas(child, raiz, level)
-        return lineas
+            out += _lineas(child, raiz, level)
+        return out
 
-    disposicion = widget.layout()
-    if disposicion is not None:
-        lineas += _de_layout(disposicion, raiz, saltar=getattr(widget, "_title_label", None),
-                             level=level)
+    layout = widget.layout()
+    if layout is not None:
+        out += _de_layout(layout, raiz, saltar=getattr(widget, "_title_label", None),
+                          level=level)
     if widget.property("report_why_once"):
-        lineas = _why_once(lineas)
-    return lineas
+        out = _why_once(out)
+    return out
 
 
 # A row's «—» with its why in brackets, as `_texto_de_etiqueta` writes it.

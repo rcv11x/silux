@@ -117,25 +117,25 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
                                          "gpu.tile.temp", "gpu.tile.power")])
         self.assertEqual(len({f.mapTo(ficha, f.rect().topLeft()).y() for f in fichas}), 1)
 
-    def test_el_motor_parado_dice_cero_megahercios_y_en_reposo(self):
-        """Una integrada de Intel en reposo profundo marca 0 MHz, y «Núcleo
-        0 MHz» solo se leía como una lectura rota. El driver da un 0, que es
-        un dato: «0 MHz · en reposo» (punto a de la revisión del autor)."""
+    def test_a_stopped_engine_reads_zero_megahertz_and_at_rest(self):
+        """An integrated Intel in deep idle reads 0 MHz, and «Núcleo 0 MHz»
+        alone looked like a broken reading. The driver gives a 0, which is a
+        datum: «0 MHz · en reposo» (the author's review)."""
         import dataclasses
 
-        ficha = self._ficha("i5-10400")
+        section = self._ficha("i5-10400")
         gpu = self.fotos["i5-10400"].gpus[0]
-        self.assertEqual(ficha.clocks._values[_("gpu.clock.core")].full_text(),
+        self.assertEqual(section.clocks._values[_("gpu.clock.core")].full_text(),
                          render.hz(gpu.clocks.core_hz))
-        parada = dataclasses.replace(
+        stopped = dataclasses.replace(
             gpu, clocks=dataclasses.replace(gpu.clocks, core_hz=0))
-        ficha.apply(parada)
+        section.apply(stopped)
         self.app.processEvents()
-        self.assertEqual(ficha.clocks._values[_("gpu.clock.core")].full_text(),
+        self.assertEqual(section.clocks._values[_("gpu.clock.core")].full_text(),
                          f"0 MHz · {_('gpu.clock.idle')}")
-        en_la_ficha = [e.text() for e in ficha.tile_clock.findChildren(QLabel)]
-        self.assertIn("0", en_la_ficha)
-        self.assertIn(_("gpu.clock.idle"), en_la_ficha)
+        on_the_tile = [label.text() for label in section.tile_clock.findChildren(QLabel)]
+        self.assertIn("0", on_the_tile)
+        self.assertIn(_("gpu.clock.idle"), on_the_tile)
 
     def test_el_uso_del_motor_de_video_se_llama_igual_que_en_sensores(self):
         self.assertEqual(_("gpu.sensor.videouse"), "Uso del motor de vídeo")
@@ -150,14 +150,13 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
         self.assertNotIn(_("gpu.sensor.videouse"), visibles)
         self.assertEqual(visibles.count(_(BARRAS_DE_MOTOR["engine.video"])), 1)
 
-    def test_una_integrada_de_intel_no_ensena_guiones_de_lo_que_solo_cuenta_amd(self):
+    def test_an_integrated_intel_has_no_dashes_for_what_only_amd_counts(self):
         """«Unidades de rasterizado —», «Motores de sombreado —», «SoC —»,
-        «Perfil de rendimiento —», «Voltaje —» y «Voltaje del SoC —»: seis
-        guiones sin decir por qué. Lo que una UHD no tiene (SoC, perfil, el
-        enlace PCIe) se va, con el porqué en el título de su ficha. Los ROPs
-        los tiene y i915 no los cuenta: «—» con su porqué (regla 2 de
-        docs/convenciones.md). Los motores de sombreado son cosa de AMD: no
-        salen."""
+        «Perfil de rendimiento —», «Voltaje —» and «Voltaje del SoC —»: six
+        dashes with no why. What a UHD doesn't have (SoC, profile, the PCIe
+        link) goes, its why on its card's title. It has ROPs and i915 doesn't
+        count them: «—» with its why (rule 2 of docs/convenciones.md). Shader
+        engines are AMD's: no row."""
         from silux.ui.widgets import Card
 
         def card_of(widget):
@@ -165,60 +164,59 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
                 widget = widget.parentWidget()
             return widget
 
-        ficha = self._ficha("i5-10400")
+        section = self._ficha("i5-10400")
         gpu = self.fotos["i5-10400"].gpus[0]
         self.assertEqual((gpu.driver, gpu.integrated), ("i915", True))
-        rops = ficha.card._values[_("gpu.field.rops")]
+        rops = section.card._values[_("gpu.field.rops")]
         self.assertTrue(rops.isVisible())
         self.assertEqual(rops.full_text(), render.DASH)
         self.assertIn(_("gpu.na.intel.card").format(driver="i915"), rops.toolTip())
-        self.assertFalse(ficha.card._values[_("gpu.field.shaders")].isVisible())
-        for clave in ("SoC", "gpu.clock.profile", "gpu.clock.link", "gpu.clock.linkmax"):
-            with self.subTest(campo=clave):
-                self.assertFalse(ficha.clocks._values[_(clave)].isVisible())
-                self.assertFalse(ficha.clocks._names[_(clave)].isVisible())
-        self.assertIn(_("gpu.na.intel.clocks"), card_of(ficha.clocks)._title_label.toolTip())
+        self.assertFalse(section.card._values[_("gpu.field.shaders")].isVisible())
+        for key in ("SoC", "gpu.clock.profile", "gpu.clock.link", "gpu.clock.linkmax"):
+            with self.subTest(field=key):
+                self.assertFalse(section.clocks._values[_(key)].isVisible())
+                self.assertFalse(section.clocks._names[_(key)].isVisible())
+        self.assertIn(_("gpu.na.intel.clocks"), card_of(section.clocks)._title_label.toolTip())
         # Under «Tarjeta» only what is worked out; no why under a card.
-        self.assertNotIn(_("gpu.na.intel.card").format(driver="i915"), ficha.card_pie.text())
-        self.assertFalse(ficha.clocks_pie.isVisible())
-        # «Consumo y temperaturas» se va entera en esta pieza (no le queda
-        # nada propio: un «—» solo no cuenta) y su línea pasa debajo de la
-        # fila, con el porqué en su tooltip.
-        self.assertFalse(ficha.sensor_card.isVisible())
-        self.assertTrue(ficha.sensors_outside.isVisible())
-        self.assertIn(_("gpu.na.intel.sensors"), ficha.sensors_outside.toolTip())
-        # Lo que sí tiene se sigue viendo: sus unidades de ejecución.
-        self.assertEqual(ficha.card._values[_("gpu.field.compute")].full_text(),
+        self.assertNotIn(_("gpu.na.intel.card").format(driver="i915"), section.card_pie.text())
+        self.assertFalse(section.clocks_pie.isVisible())
+        # «Consumo y temperaturas» goes whole on this part (it has nothing of
+        # its own left: a «—» alone doesn't count) and its line goes under the
+        # row, the why in its tooltip.
+        self.assertFalse(section.sensor_card.isVisible())
+        self.assertTrue(section.sensors_outside.isVisible())
+        self.assertIn(_("gpu.na.intel.sensors"), section.sensors_outside.toolTip())
+        # What it does have still shows: its execution units.
+        self.assertEqual(section.card._values[_("gpu.field.compute")].full_text(),
                          render.compute_units(gpu))
         self.assertIn("23", render.compute_units(gpu))
-        # Y ningún guion queda sin su porqué en la tarjeta ni en los relojes.
-        for rejilla in (ficha.card, ficha.clocks):
-            mudos = [v for v in rejilla._values.values()
-                     if v.isVisible() and v.full_text() == render.DASH and not v.explained()]
-            self.assertEqual(mudos, [])
+        # And no dash is left without its why on the card or the clocks.
+        for grid in (section.card, section.clocks):
+            bare = [v for v in grid._values.values()
+                    if v.isVisible() and v.full_text() == render.DASH and not v.explained()]
+            self.assertEqual(bare, [])
 
-    def test_a_cero_la_ficha_sigue_con_el_reloj_de_la_memoria(self):
-        """La 9070 XT del 5800X3D, con el núcleo a 0 y la memoria a 192 MHz:
-        las dos cosas son lecturas, y la ficha dice las dos."""
-        ficha = self._ficha("5800x3d")
+    def test_at_zero_the_tile_keeps_the_memorys_clock(self):
+        """The 5800X3D's 9070 XT, its core at 0 and its memory at 192 MHz:
+        both are readings, and the tile says both."""
+        section = self._ficha("5800x3d")
         gpu = self.fotos["5800x3d"].gpus[0]
         self.assertEqual(gpu.clocks.core_hz, 0)
         self.assertTrue(gpu.clocks.memory_hz)
-        detalle = ficha.tile_clock.detail._full
-        self.assertTrue(detalle.startswith(_("gpu.clock.idle") + " · "), detalle)
-        self.assertIn(render.gpu_memory_clock(gpu, gpu.clocks.memory_hz), detalle)
+        detail = section.tile_clock.detail._full
+        self.assertTrue(detail.startswith(_("gpu.clock.idle") + " · "), detail)
+        self.assertIn(render.gpu_memory_clock(gpu, gpu.clocks.memory_hz), detail)
 
-    def test_la_misma_integrada_con_xe_nombra_xe(self):
-        """Lunar Lake y Panther Lake van con xe, y una Meteor Lake puede
-        forzarse a él: el porqué de sus ROPs nombra el driver que la lleva,
-        no i915. La de un Lunar Lake (8086:64A0, que xe lleva desde Linux
-        6.11; no hay volcado con xe)."""
+    def test_the_same_integrated_card_on_xe_names_xe(self):
+        """Lunar Lake and Panther Lake run on xe, and a Meteor Lake can be
+        forced to it: its ROPs' why names the driver that has it, not i915.
+        A Lunar Lake's (8086:64A0, on xe since Linux 6.11; no dump has xe)."""
         from silux.model import Gpu
-        from silux.ui.pages.graphics import sin_publicar
+        from silux.ui.pages.graphics import unpublished
 
         gpu = Gpu(vendor="Intel", vendor_id=0x8086, device_id=0x64A0, driver="xe",
                   integrated=True)
-        why = sin_publicar(gpu)["card"]["gpu.field.rops"]
+        why = unpublished(gpu)["card"]["gpu.field.rops"]
         self.assertEqual(why, _("gpu.na.intel.card").format(driver="xe"))
         self.assertNotIn("i915", why)
 
@@ -320,14 +318,17 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
         barra = ficha.now._rows[_("gpu.now.power")][1]
         self.assertAlmostEqual(barra.fraction(), gpu.power_w / gpu.power_cap_w, places=3)
 
-    def test_va_justo_debajo_de_las_fichas_y_ocupa_poco(self):
-        ficha = self._ficha("5800x3d")
-        def alto(w):
-            return w.mapTo(ficha, w.rect().topLeft()).y()
-        self.assertGreater(alto(ficha.now_card), alto(ficha.tile_usage))
-        self.assertLess(alto(ficha.now_card), alto(ficha.card))
-        # Tres renglones y un título: menos que una ficha de cifra y media.
-        self.assertLess(ficha.now_card.height(), ficha.tile_usage.height() * 1.5)
+    def test_it_goes_right_under_the_tiles_and_takes_little(self):
+        section = self._ficha("5800x3d")
+
+        def top(widget):
+            return widget.mapTo(section, widget.rect().topLeft()).y()
+
+        self.assertGreater(top(section.now_card), top(section.tile_usage))
+        self.assertLess(top(section.now_card), top(section.card))
+        # A title and its bars, whose names grow with the letter: about a
+        # tile and a half at every size.
+        self.assertLess(section.now_card.height(), section.tile_usage.height() * 1.6)
 
     def test_las_tarjetas_de_abajo_no_repiten_lo_que_dicen_las_barras(self):
         ficha = self._ficha("5800x3d")

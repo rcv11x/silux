@@ -80,26 +80,26 @@ class TestElHwmonDeUnaApu(BancoDrm):
         self.assertEqual(gpu["power_w"], 28.0)
 
 
-class TestLaPagina(unittest.TestCase):
-    def test_se_esconde_y_se_dice_en_el_titulo(self):
+class TestThePage(unittest.TestCase):
+    def test_it_hides_and_the_title_says_so(self):
         from silux.settings import Preferences
         from silux.ui import theme
         from silux.ui.pages.graphics import GraphicsPage
         from silux.i18n import _
         from tests import qt
         app = qt.app()
-        pagina = GraphicsPage(theme.palette_for(app, "dark"), Preferences().normalized())
-        borrador = Draft()
-        borrador.gpu(0).update(name="Radeon 780M", vendor="AMD", driver="amdgpu",
-                               integrated=True, temp_c=42.0)
-        pagina.apply(borrador.freeze())
-        seccion = pagina._sections[0]
-        self.assertTrue(seccion.tile_power.isHidden())
-        self.assertFalse(seccion.tile_temp.isHidden())
+        page = GraphicsPage(theme.palette_for(app, "dark"), Preferences().normalized())
+        draft = Draft()
+        draft.gpu(0).update(name="Radeon 780M", vendor="AMD", driver="amdgpu",
+                            integrated=True, temp_c=42.0)
+        page.apply(draft.freeze())
+        section = page._sections[0]
+        self.assertTrue(section.tile_power.isHidden())
+        self.assertFalse(section.tile_temp.isHidden())
         # On its card's title (the graphics has no power
         # of its own to show), or on the line that stands for that card.
-        self.assertIn(_("gpu.na.apu"), seccion.sensor_card._title_label.toolTip()
-                      + seccion.sensors_outside.toolTip())
+        self.assertIn(_("gpu.na.apu"), section.sensor_card._title_label.toolTip()
+                      + section.sensors_outside.toolTip())
 
 
 if __name__ == "__main__":

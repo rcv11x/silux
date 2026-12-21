@@ -832,10 +832,10 @@ class TestModulosSinPerfilesRapidos(unittest.TestCase):
     def test_la_nota_no_habla_de_activar_xmp(self):
         from silux.i18n import _
 
-        pagina = self._pagina()
-        nota = pagina.timings_card._title_label.toolTip()
-        self.assertTrue(nota.endswith(_("memory.spd.note.noxmp")))
-        self.assertNotIn("activado", nota)
+        page = self._pagina()
+        note = page.timings_card._title_label.toolTip()
+        self.assertTrue(note.endswith(_("memory.spd.note.noxmp")))
+        self.assertNotIn("activado", note)
 
 
 class TestElFabricanteNoCambiaAlDarPermisos(unittest.TestCase):

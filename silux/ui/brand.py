@@ -7,7 +7,7 @@ is black), the dark theme takes its light version. A maker without one here
 gets the section's own icon. Where each file comes from, and under which
 licence, is in `silux/db/THIRD_PARTY_NOTICES.md`.
 
-The files are read as the sidebar's icons are (`icons._leer`, by
+The files are read as the sidebar's icons are (`icons._read_svg`, by
 QImageReader's SVG plugin): the AppImage doesn't ship QtSvg.
 """
 

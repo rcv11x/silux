@@ -416,30 +416,30 @@ class TestElTraficoEnPantalla(unittest.TestCase):
         self.assertTrue(self._celda(pagina, "memory.traffic.cpu").isHidden())
         self.assertFalse(self._celda(pagina, "memory.traffic.read").isHidden())
 
-    def test_que_no_lo_hay_sale_en_la_linea_gris(self):
-        """Ámbar es lo accionable; esto no lo arregla nadie."""
+    def test_that_there_is_none_goes_in_the_grey_line(self):
+        """Amber is for what can be acted on; nobody can fix this."""
         from silux.model import CpuInfo, CpuType, Note, Snapshot
         from silux.settings import Preferences
         from silux.ui import theme
         from silux.ui.pages.memory import MemoryPage
         from silux.ui.widgets import Notice
 
-        pagina = MemoryPage(theme.palette_for(self.app, "dark"), Preferences())
-        self.addCleanup(pagina.deleteLater)
-        pagina.apply(Snapshot(
+        page = MemoryPage(theme.palette_for(self.app, "dark"), Preferences())
+        self.addCleanup(page.deleteLater)
+        page.apply(Snapshot(
             monotonic_ns=0,
             cpu=CpuInfo(types=(CpuType(key="general", label="g"),)),
             notes=(Note("memory.traffic", Need.HARDWARE, "No lo publica."),),
         ))
         self.app.processEvents()
-        self._viva = pagina
-        # No es un aviso (no pide nada): va en la línea plegada de lo que no
-        # se puede leer, con su porqué dentro.
+        self._viva = page
+        # Not a notice (it asks for nothing): in the folded line of what can't
+        # be read, its why inside.
         from PySide6.QtWidgets import QLabel
-        self.assertFalse([n for n in pagina.findChildren(Notice) if not n.isHidden()])
-        textos = [label.text() for label in pagina.findChildren(QLabel)]
-        self.assertTrue(any("No lo publica." in t for t in textos),
-                        "el dato desaparecería sin decir por qué")
+        self.assertFalse([n for n in page.findChildren(Notice) if not n.isHidden()])
+        texts = [label.text() for label in page.findChildren(QLabel)]
+        self.assertTrue(any("No lo publica." in t for t in texts),
+                        "the datum would go without saying why")
 
 
 class TestElTraficoEnElArbolDeLaVentana(unittest.TestCase):
