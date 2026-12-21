@@ -83,6 +83,20 @@ EXPERT_FIELDS = ("gpu.expert.sclk", "gpu.expert.mclk", "gpu.expert.fclk", "gpu.e
 ONLY_SOME = frozenset({"gpu.field.isa", "gpu.field.l2", "gpu.field.mall", "gpu.field.vbiosver",
                        *CALCULATED_FIELDS})
 
+# What every dedicated card has, whatever its driver publishes: a core and a
+# memory clock, a memory type and bus width, shaders and ROPs, a temperature
+# and a core voltage. Where its driver gives no value and no rule names the
+# row, it shows «—» with why instead of hiding (the author's decision,
+# interfaz 1.6): hidden, nouveau's core and memory clocks read as parts the
+# card doesn't have. Not on an integrated GPU, whose memory isn't its own.
+DEDICATED_ROWS = frozenset({"gpu.clock.core", "gpu.clock.memory", "gpu.vram.type",
+                            "gpu.vram.bus", "gpu.field.shaders", "gpu.field.rops",
+                            "gpu.sensor.temp", "gpu.sensor.voltage"})
+
+# A card's notes that only say what its driver doesn't give: folded in a
+# grey line under the header, not a notice (the author's decision).
+FOLDED_NOTES = frozenset({"prov.drm.nouveau"})
+
 # Lo que está pasando ahora, en una barra por medida: cuánta memoria de video
 # hay ocupada, cuánto consume de lo que puede y cuánto bus se mueve. Juntas
 # debajo de las fichas: repartidas por las tarjetas de abajo, cada una con su
@@ -546,6 +560,14 @@ class GpuSection(QWidget):
         self._notices_host = self.notices.add_host()
         layout.addWidget(self.notices)
         self._notice_signature: tuple = ()
+        # What this card's driver doesn't give, folded in one grey line: not a
+        # notice, it asks for nothing (`_apply_unread`).
+        self._unread_host = QVBoxLayout()
+        self._unread_host.setContentsMargins(0, 0, 0, 0)
+        layout.addLayout(self._unread_host)
+        self._folded_notes: tuple = ()
+        self._now_gap = ""
+        self._unread_signature: tuple = ()
         layout.addWidget(self._build_tiles())
 
         self.now_card = Card(_("gpu.card.now"))
@@ -793,9 +815,16 @@ class GpuSection(QWidget):
 
     # -- actualización ------------------------------------------------------
 
-    def set_notes(self, notes) -> None:
+    def set_notes(self, notes, page_notes=()) -> None:
         """The card's notes. What permissions would bring stays, with its
-        button, even with Home's notice put away: it is a line of the page."""
+        button, even with Home's notice put away: it is a line of the page.
+        `page_notes`, those about no card in particular (the graphics
+        libraries'): under the first card's header, like the rest, not above
+        its name. What only says what the driver doesn't give goes to the
+        folded grey line (`FOLDED_NOTES`)."""
+        self._folded_notes = tuple(n for n in notes if n.key in FOLDED_NOTES)
+        self._apply_unread()
+        notes = [n for n in notes if n.key not in FOLDED_NOTES] + list(page_notes)
         signature = tuple((n.path, n.need, n.title, n.message, n.hint, n.helper_outdated)
                           for n in notes)
         if signature == self._notice_signature:
@@ -1139,6 +1168,12 @@ class GpuSection(QWidget):
                                     else "gpu.na.noapi").format(campos=campos_api))
                     dashes.setdefault(nombre, {}).update(dict.fromkeys(sin_apis, frase))
                 mudos = [c for c in mudos if c not in ONLY_SOME and c not in sin_apis]
+                # What a dedicated card has for sure: «—», with why.
+                if gpu.integrated is False and not gpu.virtual:
+                    has_them = [c for c in mudos if c in DEDICATED_ROWS]
+                    why = render.unpublished_by_driver(gpu.driver)
+                    dashes.setdefault(nombre, {}).update(dict.fromkeys(has_them, why))
+                    mudos = [c for c in mudos if c not in has_them]
                 if mudos:
                     # What no rule names can't be told apart: a datum the card
                     # has and its driver doesn't give, or one it doesn't have
@@ -1532,11 +1567,38 @@ class GpuSection(QWidget):
         huecos = [_(MOTORES_AL_PIE[clave]) for clave in render.engine_gaps(gpu)]
         pie = (_("gpu.now.gap").format(motores=render.enumeration(huecos, "list.nor"))
                if huecos else "")
-        self.now_pie.setText(pie)
-        self.now_pie.setVisible(bool(pie))
-        # Sin barras pero con algo que decir de las que faltan, la tarjeta se
-        # queda: es donde se busca el uso, y sin ella desaparecería en silencio.
-        self.now_card.setVisible(bool(self.now.visible_rows()) or bool(pie))
+        # Without a bar the card goes (the author's decision, interfaz 1.6):
+        # what it would say of the engines it can't measure goes to the
+        # folded grey line, so it isn't lost.
+        has_bars = bool(self.now.visible_rows())
+        self.now_pie.setText(pie if has_bars else "")
+        self.now_pie.setVisible(bool(pie) and has_bars)
+        self.now_card.setVisible(has_bars)
+        self._now_gap = "" if has_bars else pie
+        self._apply_unread()
+
+    def _apply_unread(self) -> None:
+        """The folded grey line: what this card's driver doesn't give
+        (`FOLDED_NOTES`), and what «Ahora mismo» would have said had it any
+        bar. Rebuilt only when what it says changes."""
+        whys = [" ".join(p for p in (n.message, n.hint) if p) for n in self._folded_notes]
+        if self._now_gap:
+            whys.append(self._now_gap)
+        signature = tuple(whys)
+        if signature == self._unread_signature:
+            return
+        self._unread_signature = signature
+        clear_layout(self._unread_host)
+        if not whys:
+            return
+        line = Plegable(_("gpu.unread"))
+        line.setObjectName("UnreadLine")
+        for why in whys:
+            row = QLabel(why)
+            row.setObjectName("Muted")
+            row.setWordWrap(True)
+            line.body.addWidget(row)
+        self._unread_host.addWidget(line)
 
     def _reservar(self, nombre: str, tope, formato) -> None:
         """El ancho de lo más largo que puede decir la cifra de esa barra
@@ -1780,8 +1842,16 @@ class GraphicsPage(ScrollPage):
             else:
                 sueltos.append(note)
 
+        # What is about no card in particular goes under the first card's
+        # header, with its notices, not above its name (the author's
+        # decision): only without any card does it stay at the top.
+        first = (self._sections_host.itemAt(0).widget()
+                 if snapshot.gpus and self._sections_host.count() else None)
         for indice, seccion in enumerate(self._sections):
-            seccion.set_notes(por_seccion.get(indice, []))
+            seccion.set_notes(por_seccion.get(indice, []),
+                              page_notes=sueltos if seccion is first else ())
+        if first is not None:
+            sueltos = []
 
         signature = tuple((n.path, n.need, n.title, n.message, n.hint) for n in sueltos)
         if signature == self._notice_signature:

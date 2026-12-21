@@ -1381,6 +1381,14 @@ def silent_gpu_rows(labels: list[str], driver: Optional[str], group: str) -> tup
     return sentence, "\n".join(labels)
 
 
+def unpublished_by_driver(driver: Optional[str]) -> str:
+    """The why of a «—» on a row every dedicated card has: the card has it,
+    its driver doesn't publish it."""
+    if not driver:
+        return _("gpu.na.dedicated.nodriver")
+    return _("gpu.na.dedicated").format(driver=driver)
+
+
 def interface_missing(interface) -> list[str]:
     """The fields of INTERFACE_DEVICE_FIELDS this interface doesn't have."""
     values = {

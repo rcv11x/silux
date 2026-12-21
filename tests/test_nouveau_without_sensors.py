@@ -109,24 +109,67 @@ class TestTheOpenDriversNotice(unittest.TestCase):
     """The notice read «Falta un driver» over a card that has one: nouveau,
     the open driver."""
 
-    def test_titled_by_the_driver_it_has(self):
+    def test_folded_in_the_grey_line_not_a_notice(self):
+        # It only says what the open driver doesn't give: the folded grey
+        # line under the header (the author's decision, interfaz 1.6), not a
+        # notice, and never under the generic «needs a driver».
         app = qt.app()
         snapshot, _gpu = nouveau_card("ryzen7-5800x-nouveau")
         note = next(n for n in snapshot.notes if n.key == "prov.drm.nouveau")
         self.assertEqual(note.title, _("prov.drm.nouveau.title"))
-        from silux.ui.widgets import Notice
+        from PySide6.QtWidgets import QLabel
+        from silux.ui.widgets import Notice, Plegable
 
         with pantalla.Ventana(snapshot) as window:
             window.select_section("Gráficos")
             geometry.settle(app)
             page = window.stack.currentWidget()
-            # The title may be folded under «More information»: what each
-            # notice says, folded or not.
-            texts = "\n".join([*visible_texts(page),
-                               *(label.text() for notice in page.findChildren(Notice)
-                                 if notice.isVisibleTo(page) for label in notice.told())])
-        self.assertIn(_("prov.drm.nouveau.title"), texts)
-        self.assertNotIn(_("note.needsdriver"), texts)
+            notices = "\n".join(label.text() for notice in page.findChildren(Notice)
+                                if notice.isVisibleTo(page) for label in notice.told())
+            line = next(p for p in page.findChildren(Plegable)
+                        if p.objectName() == "UnreadLine" and p.isVisibleTo(page))
+            folded = " ".join(label.text() for label in line.findChildren(QLabel))
+            texts = "\n".join(visible_texts(page))
+        self.assertIn(note.message, folded)
+        self.assertNotIn(note.message, notices)
+        self.assertNotIn(_("note.needsdriver"), texts + notices)
+
+
+class TestWhatEveryDedicatedCardHas(unittest.TestCase):
+    """nouveau gives no clock: «Núcleo» and «Memoria» hid, and read as parts
+    the card doesn't have. Every dedicated card has them: «—», and why on
+    hover (the author's decision, interfaz 1.6). An integrated GPU's memory
+    isn't its own: there they stay hidden."""
+
+    @staticmethod
+    def _clocks(snapshot):
+        from silux.ui.pages.graphics import GpuSection
+
+        app = qt.app()
+        with pantalla.Ventana(snapshot) as window:
+            window.select_section("Gráficos")
+            geometry.settle(app)
+            section = window.stack.currentWidget().findChildren(GpuSection)[0]
+            return {key: (not section.clocks._values[_(key)].isHidden(),
+                          section.clocks._values[_(key)].full_text(),
+                          section.clocks._values[_(key)].explanation())
+                    for key in ("gpu.clock.core", "gpu.clock.memory")}
+
+    def test_on_nouveau_they_are_dashes_with_why(self):
+        snapshot, _gpu = nouveau_card("ryzen7-5800x-nouveau")
+        why = _("gpu.na.dedicated").format(driver="nouveau")
+        for key, (shown, text, tip) in self._clocks(snapshot).items():
+            with self.subTest(key=key):
+                self.assertTrue(shown)
+                self.assertEqual(text, render.DASH)
+                self.assertIn(why, tip)
+
+    def test_on_an_integrated_gpu_they_stay_hidden(self):
+        snapshot = shared_snapshot(EQUIPOS / "i5-10400")
+        self.assertTrue(snapshot.gpus[0].integrated)
+        for key, (shown, text, _tip) in self._clocks(snapshot).items():
+            with self.subTest(key=key):
+                self.assertFalse(shown and text == render.DASH)
 
 
 if __name__ == "__main__":

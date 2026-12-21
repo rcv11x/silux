@@ -146,11 +146,17 @@ class TestNvidia(_Pagina, unittest.TestCase):
             motores=render.enumeration([_("gpu.now.gap.decode"), _("gpu.now.gap.encode")],
                                        "list.nor")))
 
-    def test_sin_nvml_no_hay_barras_pero_si_pie(self):
-        """nouveau: ni uso ni nada. La tarjeta se queda para decirlo."""
+    def test_without_nvml_the_card_goes_and_the_grey_line_says_why(self):
+        """nouveau: no bar at all. «Ahora mismo» goes (the author's decision,
+        interfaz 1.6), and what it would have said is in the folded line."""
+        from PySide6.QtWidgets import QLabel
+        from silux.ui.widgets import Plegable
+
         seccion = self.seccion(self.foto(()))
-        self.assertTrue(seccion.now_card.isVisible())
-        self.assertIn(_("gpu.now.gap.render"), seccion.now_pie.text())
+        self.assertFalse(seccion.now_card.isVisible())
+        line = next(p for p in seccion.findChildren(Plegable) if p.objectName() == "UnreadLine")
+        said = " ".join(label.text() for label in line.findChildren(QLabel))
+        self.assertIn(_("gpu.now.gap.render"), said)
 
     def test_nvml_escribe_dos_enteros(self):
         """El uso de NVENC y NVDEC viene con su periodo de medida: la llamada

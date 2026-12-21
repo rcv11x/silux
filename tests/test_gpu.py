@@ -687,17 +687,24 @@ class TestDondeSePintanLosAvisos(unittest.TestCase):
         self.assertEqual(self._cuantos_avisos(pagina._sections[0]._notices_host), 0)
         self.assertEqual(self._cuantos_avisos(pagina._sections[1]._notices_host), 1)
 
-    def test_el_que_no_lleva_numero_se_queda_al_pie(self):
+    def test_one_about_no_card_goes_under_the_first_cards_header(self):
+        # Not above the card's name (the author's decision, interfaz 1.6):
+        # with the first card's notices, under its header.
         notas = [Note("gpus", Need.DRIVER, "No se encontró ninguna gráfica.")]
         pagina = self._pagina_con([Gpu(name="UHD 630")], notas)
-        self.assertEqual(self._cuantos_avisos(pagina._sections[0]._notices_host), 0)
-        self.assertEqual(self._cuantos_avisos(pagina._notices_host), 1)
+        self.assertEqual(self._cuantos_avisos(pagina._sections[0]._notices_host), 1)
+        self.assertEqual(self._cuantos_avisos(pagina._notices_host), 0)
 
-    def test_uno_con_un_numero_que_no_existe_tampoco_se_pierde(self):
-        # Si el proveedor numera más gráficas de las que la página montó, el
-        # aviso baja al pie en vez de desaparecer.
+    def test_one_with_a_number_that_doesnt_exist_isnt_lost_either(self):
+        # If the provider numbers more cards than the page built, the notice
+        # goes with the first card's instead of vanishing.
         notas = [Note("gpus.7.utilization", Need.DRIVER, "Falta un driver.")]
         pagina = self._pagina_con([Gpu(name="UHD 630")], notas)
+        self.assertEqual(self._cuantos_avisos(pagina._sections[0]._notices_host), 1)
+
+    def test_without_any_card_it_stays_at_the_top(self):
+        notas = [Note("gpus", Need.DRIVER, "No se encontró ninguna gráfica.")]
+        pagina = self._pagina_con([], notas)
         self.assertEqual(self._cuantos_avisos(pagina._notices_host), 1)
 
 
