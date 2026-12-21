@@ -731,8 +731,18 @@ def _battery(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
             (_("bat.tech"), battery.technology),
             (_("bat.voltage"), render.volts(battery.voltage_v) if battery.voltage_v else None),
             (_("bat.voltage.design"), render.volts(battery.design_voltage_v)
-             if battery.design_voltage_v else None)))
+             if battery.design_voltage_v else _impossible_design(battery))))
         lines.append("")
+
+
+def _impossible_design(battery) -> Optional[str]:
+    """«— (why)» for a design voltage no computer's pack can have, as the
+    window says it on hover; None, and no row, for one not given."""
+    if not battery.impossible_design_voltage_v:
+        return None
+    why = _("bat.na.designvoltage.impossible").format(
+        voltage=f"{battery.impossible_design_voltage_v:.2f} V")
+    return f"{render.DASH} ({why})"
 
 
 def _system(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:

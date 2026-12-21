@@ -510,6 +510,10 @@ def battery_empty_why(battery) -> str:
         return _("bat.nodata.impossible").format(
             tension=f"{battery.impossible_voltage_v:.2f} V",
             nominal=f"{battery.design_voltage_v:.2f} V")
+    if battery.impossible_voltage_v:
+        # No nominal to set it against: above what any computer's pack has.
+        return _("bat.nodata.impossible.any").format(
+            tension=f"{battery.impossible_voltage_v:.2f} V")
     if battery.zeroed:
         return _("bat.nodata.zeroed")
     return _("bat.nodata")

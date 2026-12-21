@@ -227,6 +227,10 @@ class _SeccionBateria(QWidget):
             if shown == d and key == "bat.voltage.design" and bateria.impossible_design_voltage_v:
                 why = _("bat.na.designvoltage.impossible").format(
                     voltage=f"{bateria.impossible_design_voltage_v:.2f} V")
+            elif (shown == d and key == "bat.voltage" and bateria.impossible_voltage_v
+                    and not empty_why):
+                why = _("bat.na.voltage.impossible").format(
+                    voltage=f"{bateria.impossible_voltage_v:.2f} V")
             elif shown == d:
                 why = (empty_why if now and empty_why
                        else _("bat.cell.unnamed").format(campos=_(piece)))

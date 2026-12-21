@@ -53,7 +53,7 @@ VOLTAGE_RANGE = (0.6, 1.25)
 MAX_C_RATE = 10
 # A computer's battery stays within the voltage a person may touch: 60 V DC,
 # ES1's limit (IEC 62368-1:2018, table 4). A design voltage above it is the
-# firmware's unit gone wrong (114.54 V for an 11.1 V pack), not the pack's.
+# firmware's unit gone wrong (114.54 V for a 41 Wh pack), not the pack's.
 MAX_PACK_VOLTS = 60.0
 
 
@@ -89,7 +89,13 @@ def _firmware_text(raw: Optional[str]) -> Optional[str]:
 
 
 def _plausible(volts: Optional[float], nominal: Optional[float]) -> bool:
-    if not volts or not nominal:
+    """Whether a pack of that nominal can read `volts`. Above
+    `MAX_PACK_VOLTS` no computer's pack can, with or without a nominal."""
+    if not volts:
+        return True
+    if volts > MAX_PACK_VOLTS:
+        return False
+    if not nominal:
         return True
     low, high = VOLTAGE_RANGE
     return low * nominal <= volts <= high * nominal

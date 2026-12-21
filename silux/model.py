@@ -2200,8 +2200,10 @@ class Battery:
     # have it: dropped from `voltage_v`, kept to say so.
     impossible_voltage_v: Optional[float] = None
     # What the firmware gave as the design voltage when no computer's pack
-    # can have it (above 60 V): dropped from `design_voltage_v`, kept to say so.
-    impossible_design_voltage_v: Optional[float] = None
+    # can have it (above 60 V): dropped from `design_voltage_v`, kept to say
+    # so on the page and in the report. Not for other programs: the raw
+    # value is in a dump and the report's annex.
+    impossible_design_voltage_v: Optional[float] = field(default=None, metadata=REPORT_ONLY)
     # Voltage and charge both read zero: the pack isn't answering, so the
     # kernel's percentage (that zero over the capacity) isn't kept.
     zeroed: bool = False

@@ -173,6 +173,51 @@ class TestAnImpossibleDesignVoltage(unittest.TestCase):
         self.assertEqual(battery.design_voltage_v, 14.8)
         self.assertIsNone(battery.impossible_design_voltage_v)
 
+    def _atom(self, **changed):
+        """atom-n470's battery as its dump has it, with `changed` written
+        over its files (None takes one out)."""
+        folder = EQUIPOS / "atom-n470" / "sys" / "class" / "power_supply" / "BAT0"
+        fields = {p.name: p.read_text().strip() for p in folder.resolve().iterdir()
+                  if p.is_file()}
+        fields.update(changed)
+        return _read(**{k: v for k, v in fields.items() if v is not None})
+
+    def test_a_voltage_now_above_any_pack_is_dropped_too(self):
+        # The same firmware giving the voltage now in the same wrong unit:
+        # with its nominal dropped, nothing else would catch it.
+        pack = self._atom(voltage_now="114540000")
+        self.assertIsNone(pack.voltage_v)
+        self.assertEqual(pack.impossible_voltage_v, 114.54)
+
+    def test_no_capacity_worked_out_from_an_impossible_voltage(self):
+        # The same pack in mAh: with both voltages impossible there is no
+        # nominal to turn charge into energy, and none is made up.
+        pack = self._atom(voltage_now="114540000", energy_full_design=None,
+                          energy_full=None, energy_now=None,
+                          charge_full_design="3600000", charge_full="2000000",
+                          charge_now="1800000")
+        self.assertIsNone(pack.design_voltage_v)
+        self.assertIsNone(pack.design_wh)
+        self.assertIsNone(pack.full_wh)
+
+    def test_not_for_other_programs(self):
+        from silux import cli
+        from silux.model import to_jsonable
+        from tests.test_equipos import shared_snapshot
+
+        snapshot = shared_snapshot(EQUIPOS / "atom-n470")
+        self.assertNotIn("impossible_design_voltage_v", to_jsonable(snapshot)["batteries"][0])
+        values, _missing = cli.got(snapshot, ["batteries.0.impossible_design_voltage_v"],
+                                   identifiers=False)
+        self.assertNotIn("114.54", " ".join(str(v) for v in values))
+
+    def test_the_terminal_says_why(self):
+        from silux import cli
+        from tests.test_equipos import shared_snapshot
+
+        text = cli.dump(shared_snapshot(EQUIPOS / "atom-n470"), cli.Style(enabled=False))
+        self.assertIn(_("bat.na.designvoltage.impossible").format(voltage="114.54 V"), text)
+
     @unittest.skipIf(QApplication is None, "no PySide6")
     def test_on_the_page(self):
         from tests.test_equipos import shared_snapshot
