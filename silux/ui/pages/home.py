@@ -527,7 +527,8 @@ class HomePage(ScrollPage):
                 moldes.append((piezas[-1],))
                 chart = (*chart[:2], (0.0, gpu.clocks.core_max_hz))
         elif not piezas and gpu.clocks.core_hz == 0:
-            piezas.append(render.gpu_clock(0))
+            # In a line of pieces between «·», one piece: «0 MHz en reposo».
+            piezas.append(f"{render.hz(0)} {_('gpu.clock.idle')}")
             moldes.append((piezas[-1], *_relojes()))
         return piezas, moldes, temp_at, chart
 

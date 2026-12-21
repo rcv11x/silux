@@ -454,7 +454,7 @@
   "cpu.card.identity": "Identification (CPUID)",
   "cpu.card.processor": "Processor",
   "cpu.clock.at_rest": "at rest",
-  "cpu.clock.at_rest.why": "At rest, a thread has no clock: what the kernel publishes while it sleeps is a placeholder, not a reading.",
+  "cpu.clock.at_rest.why": "A sleeping thread has no clock: what the kernel publishes then is a placeholder, not a reading.",
   "cpu.clock.base": "Base",
   "cpu.clock.base.cppc": "{base} · per the firmware (CPPC)",
   "cpu.clock.base.set": "{base} · set in the BIOS (factory {factory}, per AMD)",

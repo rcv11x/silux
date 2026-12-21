@@ -162,6 +162,9 @@ class LogoHeader(QWidget):
     def _show_logo(self, shown: bool) -> None:
         self.logo.setVisible(shown)
         self.column.setContentsMargins(self._room if shown else 0, 0, 0, 0)
+        # Laid by hand, the logo isn't counted in the column's height: a
+        # header of one short line would cut its bottom.
+        self.setMinimumHeight(self.logo.height() if shown else 0)
         # Another width for the column is another height for what wraps in
         # it: the card above asks again.
         self.updateGeometry()

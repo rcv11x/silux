@@ -122,6 +122,18 @@ class TestTheLogoBesideTheName(unittest.TestCase):
                         names.add(_x(header.title, window) - _x(box, window))
         self.assertEqual(len(names), 1, names)
 
+    def test_never_lower_than_its_logo(self):
+        # Laid by hand, the logo wasn't counted in the header's height: QEMU's
+        # icon lost its bottom pixels under a one-line header.
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "qemu-kvm")) as window:
+            window.resize(1920, 1080)
+            for section, _page, header in self._headers(window):
+                qt.app().processEvents()
+                with self.subTest(section):
+                    box = header.brand.parentWidget()
+                    self.assertTrue(header.brand.isVisible())
+                    self.assertGreaterEqual(box.height(), header.brand.height())
+
     def test_it_never_covers_the_name_at_the_smallest_window(self):
         snapshot = shared_snapshot(EQUIPOS / "atom-n470")
         with pantalla.Ventana(snapshot) as window:

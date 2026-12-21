@@ -2318,8 +2318,19 @@ def gpu_figures_line(figures) -> str:
     fields = [field for field, _value, _tip in gpu_figure_rows(figures)]
     if not fields:
         return ""
-    names = [_(field)[:1].lower() + _(field)[1:] for field in fields]
-    return _("gpu.calculated.line").format(fields=enumeration(names))
+    return _("gpu.calculated.line").format(fields=enumeration(_in_a_sentence(fields)))
+
+
+def _in_a_sentence(fields) -> list[str]:
+    """Rows' names inside a sentence: «cálculo FP32», not «Cálculo FP32»;
+    a name that opens with an acronym keeps it («FP32 compute», not «fP32
+    compute»)."""
+    names = []
+    for field in fields:
+        name = _(field)
+        keep = len(name) > 1 and name[1].isupper()
+        names.append(name if keep else name[:1].lower() + name[1:])
+    return names
 
 
 def gpu_figures_tip(figures) -> str:
@@ -2330,8 +2341,7 @@ def gpu_figures_tip(figures) -> str:
     fields = [field for field, _value, _tip in gpu_figure_rows(figures)]
     if not any(f in fields for f in ("gpu.field.fp32", "gpu.field.pixels", "gpu.field.texels")):
         return ""
-    names = [_(field)[:1].lower() + _(field)[1:] for field in fields]
-    return _("gpu.calculated.line.clock").format(fields=enumeration(names),
+    return _("gpu.calculated.line.clock").format(fields=enumeration(_in_a_sentence(fields)),
                                                  clock=hz(figures.clock_hz))
 
 

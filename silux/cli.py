@@ -245,8 +245,12 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
             if gpu.memory.vendor else None) if p)
         if detail_text:
             lines.append(_row(style, "", style.dim(detail_text)))
-        lines.append(_row(style, _("gpu.clock.core"), _("cli.dump.of").format(
-            value=render.gpu_clock(gpu.clocks.core_hz), max=render.hz(gpu.clocks.core_max_hz))))
+        # At 0, «0 MHz de 2.52 GHz · en reposo»: «en reposo de 2.52 GHz» isn't said.
+        core = _("cli.dump.of").format(value=render.hz(gpu.clocks.core_hz),
+                                       max=render.hz(gpu.clocks.core_max_hz))
+        if gpu.clocks.core_hz == 0:
+            core = f"{core} · {_('gpu.clock.idle')}"
+        lines.append(_row(style, _("gpu.clock.core"), core))
         lines.append(_row(style, _("cli.dump.memclock"), _("cli.dump.of").format(
             value=render.gpu_memory_clock(gpu, gpu.clocks.memory_hz),
             max=render.gpu_memory_clock(gpu, gpu.clocks.memory_max_hz))))
