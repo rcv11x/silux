@@ -701,6 +701,43 @@ class TestWhatIsNotKnownIsSaid(ViewTest):
         self.show(view, "history.span.live")
         self.assertAlmostEqual(view.window_shown()[1] - view.window_shown()[0], 910)
 
+    def test_the_time_marks_dont_cross_the_words(self):
+        """«sin datos» with a line of the clock through it."""
+        store = self.store()
+        self.fill(store, USAGE, 3 * HOUR, 2 * HOUR)
+        self.fill(store, USAGE, 40 * MINUTE, 0)
+        view = self.view(store)
+        self.show(view, "history.span.4h")
+        plot = view.plot
+        lines = []
+        for _step in range(80):
+            # Dragged a little at a time, a mark goes under the words.
+            view._drag(-30)
+            words = plot._words(plot._area())
+            self.assertTrue(words)
+            lines = self.vertical_lines(plot)
+            for place, _text in words:
+                self.assertFalse([line for line in lines
+                                  if place.left() < line.x1() < place.right()
+                                  and line.y1() < place.center().y() < line.y2()])
+        self.assertTrue(lines)
+
+    def vertical_lines(self, plot) -> list:
+        from PySide6.QtCore import QLineF
+        from PySide6.QtGui import QPainter
+
+        drawn = []
+        draw = QPainter.drawLine
+
+        def noted(painter, first, last):
+            if first.x() == last.x():
+                drawn.append(QLineF(first, last))
+            return draw(painter, first, last)
+
+        with mock.patch.object(QPainter, "drawLine", noted):
+            plot.grab()
+        return drawn
+
     def test_a_peak_of_a_second_is_seen(self):
         """Thirty minutes at 5 %, a second at 95: the mean of its stretch
         hardly rises, and the band's tint alone was barely there."""

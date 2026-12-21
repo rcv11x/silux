@@ -358,10 +358,16 @@ class HistoryPlot(QWidget):
             painter.fillRect(self._gap_rect(gap, area), p.q("muted", self.SHADE))
         marks = time_marks(self._start, self._end,
                            max(2, min(MOST_MARKS, int(area.width() // 80))))
+        words = self._words(area)
         painter.setPen(QPen(QColor(p.line_soft), 1))
         for at, _text in marks:
-            x = self._x(at, area)
-            painter.drawLine(QPointF(x, area.top()), QPointF(x, area.bottom()))
+            # Broken around the words it would go through.
+            x, top = self._x(at, area), area.top()
+            for place, _said in words:
+                if place.left() - 4 <= x <= place.right() + 4:
+                    painter.drawLine(QPointF(x, top), QPointF(x, place.top()))
+                    top = place.bottom()
+            painter.drawLine(QPointF(x, top), QPointF(x, area.bottom()))
         painter.drawLine(QPointF(area.left(), area.bottom()), QPointF(area.right(), area.bottom()))
 
         painter.setPen(QColor(p.muted))
@@ -372,8 +378,9 @@ class HistoryPlot(QWidget):
             painter.drawText(QPointF(left, area.bottom() + painter.fontMetrics().ascent() + 4),
                              text)
 
+        for place, text in words:
+            painter.drawText(place, Qt.AlignmentFlag.AlignCenter, text)
         if not self._buckets:
-            painter.drawText(area, Qt.AlignmentFlag.AlignCenter, _("history.empty"))
             return
         low, high = self._range()
 
@@ -395,7 +402,6 @@ class HistoryPlot(QWidget):
             middle = y(value) + (painter.fontMetrics().ascent()
                                  - painter.fontMetrics().descent()) / 2
             painter.drawText(QPointF(self.width() - 8 - width, middle), text)
-        self._name_the_gaps(painter, area)
 
         # The first stretch can start before what is in sight.
         painter.setClipRect(area.adjusted(-0.5, -2, 2, 1))
@@ -480,9 +486,17 @@ class HistoryPlot(QWidget):
         right = min(area.right(), self._x(gap[1], area))
         return QRectF(left, area.top(), max(0.0, right - left), area.height())
 
-    def _name_the_gaps(self, painter: QPainter, area: QRectF) -> None:
-        """«sin datos» in each gap it fits in, between two of the scale's
-        lines."""
+    def _words(self, area: QRectF) -> list[tuple[QRectF, str]]:
+        """What is written over the curve's room, and where: «sin datos» in
+        each gap it fits in, between two of the scale's lines; or, with
+        nothing at all, that there is no history."""
+        metrics = QFontMetrics(self._small_font())
+        height = metrics.height()
+        if not self._buckets:
+            width = metrics.horizontalAdvance(_("history.empty"))
+            center = area.center()
+            return [(QRectF(center.x() - width / 2, center.y() - height / 2, width, height),
+                     _("history.empty"))]
         marks = self._scale.marks
         middle = area.center().y()
         if len(marks) > 1:
@@ -490,14 +504,10 @@ class HistoryPlot(QWidget):
             above = math.floor((area.bottom() - middle) / step) if step > 0 else 0
             middle = area.bottom() - (above + 0.5) * step
         text = _("history.gap")
-        width = painter.fontMetrics().horizontalAdvance(text)
-        height = painter.fontMetrics().height()
-        for gap in self._gaps:
-            rect = self._gap_rect(gap, area)
-            if rect.width() >= width + 12:
-                rect.setTop(middle - height / 2)
-                rect.setHeight(height)
-                painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
+        width = metrics.horizontalAdvance(text)
+        rects = [self._gap_rect(gap, area) for gap in self._gaps]
+        return [(QRectF(rect.center().x() - width / 2, middle - height / 2, width, height), text)
+                for rect in rects if rect.width() >= width + 12]
 
     def _nearest(self) -> Optional[Bucket]:
         """The stretch under the pointer, or the nearest one in the same
