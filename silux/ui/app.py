@@ -1265,8 +1265,14 @@ class MainWindow(QMainWindow):
         # «Procesador · Frecuencia»: the chart's own title says only what it
         # measures, and the view is seen apart from its page.
         title = view_title(chart.title(), device_name(series.key, self._last_snapshot))
+        # As the chart's own figures are written: in °F, and the network's
+        # rates in bits, by the preferences.
         view = HistoryView(store, self._charts, series, title, chart.formatter,
-                           self._palette, chart.interval_s, parent=self)
+                           self._palette, chart.interval_s, parent=self,
+                           shown=lambda: render.shown_unit(
+                               series.unit, self.prefs.fahrenheit,
+                               bits=series.key.startswith("net:")
+                               and self.prefs.network_unit == "bits"))
         view.show()
         self._history_view = view
         self._history_views[(series.key, series.unit)] = view

@@ -1,8 +1,8 @@
 """The big charts' past stands still, and what isn't known is said.
 
 Asked by the author: the stretches fixed to the clock, so that only the last
-one changes; and the mean as a line and a band from the minimum to the
-maximum.
+one changes; the mean as a line and a band from the minimum to the maximum;
+and the scale on round steps that don't move with each sample.
 """
 
 import os
@@ -27,13 +27,14 @@ from silux.history_store import (
     silence_allowed,
 )
 from silux.i18n import _
-from silux.ui.history_view import SPANS
+from silux.ui.history_view import PERCENT_SCALE, SPANS, next_scale, round_scale
 from tests import pantalla, qt
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 # Not on a round time: a view opens whenever.
 NOW = 1_800_000_000.0 + 7 * 3600 + 23 * 60 + 41.3
 USAGE = Series("cpu/usage", "%")
+HEAT = Series("cpu/temp", "°C")
 MINUTE, HOUR, DAY = 60, 3600, 24 * 3600
 
 
@@ -236,6 +237,78 @@ class TestTheLastPointsInMemory(unittest.TestCase):
             self.assertAlmostEqual(at, expected, places=3)
 
 
+class TestTheScale(unittest.TestCase):
+
+    def test_round_ends_with_room_and_a_few_marks(self):
+        for low, high, unit in ((45.2, 61.7, "°C"), (0, 9e6, "B/s"), (3.6e9, 4.4e9, "Hz"),
+                                (29.0, 55.0, "W"), (-12.0, 4.0, "°C"), (0.4, 0.9, "W"),
+                                (1.02e6, 1.09e6, "B/s")):
+            with self.subTest(low=low, high=high, unit=unit):
+                scale = round_scale(low, high, unit)
+                self.assertLess(scale.low, low)
+                self.assertGreater(scale.high, high)
+                self.assertTrue(3 <= len(scale.marks) <= 9, scale.marks)
+                self.assertEqual((scale.marks[0], scale.marks[-1]), (scale.low, scale.high))
+                step = scale.marks[1] - scale.marks[0]
+                self.assertIn(float(f"{step:.6e}"[0:8]), (1.0, 2.0, 5.0))
+                self.assertLess(abs(scale.low / step - round(scale.low / step)), 1e-6)
+
+    def test_every_mark_reads_differently(self):
+        for low, high, unit, text in ((1.02e6, 1.09e6, "B/s", render.rate),
+                                      (46.0, 46.1, "°C", render.temperature),
+                                      (12.0, 12.4, "W", render.watts),
+                                      (4.41e9, 4.42e9, "Hz", render.hz),
+                                      (0.0, 0.0, "W", render.watts)):
+            with self.subTest(low=low, unit=unit):
+                figures = [text(mark) for mark in round_scale(low, high, unit).marks]
+                self.assertEqual(len(figures), len(set(figures)), figures)
+
+    def test_a_constant_and_a_zero_have_height(self):
+        for value in (0.0, 47.0, -3.0, 1e9):
+            for unit in ("°C", "W", "B/s", "Hz", ""):
+                with self.subTest(value=value, unit=unit):
+                    scale = round_scale(value, value, unit)
+                    self.assertGreater(scale.high, scale.low)
+                    self.assertTrue(scale.low <= value <= scale.high)
+
+    def test_nothing_past_what_the_unit_can_hold(self):
+        scale = round_scale(0.0, 118e6, "B/s", (0.0, 125e6))
+        self.assertEqual((scale.low, scale.high), (0.0, 125e6))
+        self.assertTrue(all(0 <= mark <= 125e6 for mark in scale.marks))
+
+    def test_round_as_it_is_read(self):
+        """20 °C is 68 °F: a scale round in what is kept isn't in what is
+        read. The same with the network's bits."""
+        for unit, options in (("°C", {"fahrenheit": True}), ("B/s", {"bits": True})):
+            factor, plus = render.shown_unit(unit, **options)
+            low, high = (45.0, 62.0) if unit == "°C" else (0.0, 9e6)
+            shown = [mark * factor + plus for mark in
+                     round_scale(low, high, unit, None, (factor, plus)).marks]
+            step = shown[1] - shown[0]
+            with self.subTest(unit=unit):
+                self.assertTrue(all(abs(mark / step - round(mark / step)) < 1e-6
+                                    for mark in shown), shown)
+        self.assertEqual(render.shown_unit("°C"), (1.0, 0.0))
+        self.assertEqual(render.shown_unit("W", True, True), (1.0, 0.0))
+
+    def after(self, before, low, high):
+        return next_scale(before, round_scale(low, high, "°C"), low, high)
+
+    def test_it_stays_while_the_curve_fits(self):
+        scale = self.after(None, 45.0, 62.0)
+        for high in (62.4, 61.0, 58.0, 63.0, 57.5):
+            self.assertEqual(self.after(scale, 45.5, high), scale)
+
+    def test_it_grows_at_once_and_shrinks_only_when_far_too_large(self):
+        quiet = self.after(None, 45.0, 52.0)
+        peak = self.after(quiet, 45.0, 88.0)
+        self.assertGreater(peak.high, 88.0)
+        # Half its height is still in use: it stays.
+        self.assertEqual(self.after(peak, 45.0, 70.0), peak)
+        # The peak out of sight: the scale of before.
+        self.assertEqual(self.after(peak, 45.0, 52.0), quiet)
+
+
 class ViewTest(ClockedTest):
     """The big view on the test's clock."""
 
@@ -261,6 +334,8 @@ class ViewTest(ClockedTest):
     def show(self, view, key: str) -> None:
         next(b for b in view._pills.buttons() if b.text() == _(key)).click()
         self.app.processEvents()
+        # The room its scale's figures take is known after the first one.
+        view.refresh()
 
 
 
@@ -290,6 +365,47 @@ class TestTheViewSlides(ViewTest):
                         self.assertLess(max(moved) - min(moved), 0.01)
                         self.assertAlmostEqual(max(moved), round(max(moved)), places=2)
 
+    def test_its_scale_doesnt_move_with_each_sample(self):
+        store = self.store()
+        self.fill(store, HEAT, 40 * MINUTE, 0, lambda back: 46 + int(back * 13) % 60 / 10)
+        view = self.view(store, HEAT, render.temperature)
+        self.show(view, "history.span.15m")
+        scales = set()
+        for later in range(1, 60):
+            self.clock.now = NOW + later
+            store.record(HEAT.key, HEAT.unit, 46 + later * 13 % 63 / 10, self.clock.now)
+            view.refresh()
+            scales.add(view.plot._range())
+        self.assertEqual(len(scales), 1)
+
+    def test_a_percentage_is_seen_whole(self):
+        store = self.store()
+        self.fill(store, USAGE, 10 * MINUTE, 0, lambda back: 2 + back % 3)
+        view = self.view(store)
+        self.assertEqual(view.plot._range(), (0.0, 100.0))
+        self.assertEqual(view.plot._scale, PERCENT_SCALE)
+
+    def test_a_clock_s_scale_starts_at_a_plain_zero(self):
+        """A card at rest reads «0 MHz · en reposo»: said of a reading, not
+        of the foot of the scale."""
+        clock = Series("gpu/clock", "Hz")
+        store = self.store()
+        self.fill(store, clock, 10 * MINUTE, 0, lambda back: 0.0 if back % 2 else 500e6)
+        view = self.view(store, clock, render.gpu_clock)
+        figures = [view.plot._figure_on_scale(mark) for mark in view.plot._scale.marks]
+        self.assertEqual(figures[0], render.hz(0))
+
+    def test_another_unit_makes_its_own_scale(self):
+        """°F chosen in Settings with the view open."""
+        unit = {"shown": (1.0, 0.0)}
+        store = self.store()
+        self.fill(store, HEAT, 10 * MINUTE, 0, lambda back: 45 + back % 17)
+        view = self.view(store, HEAT, render.temperature, shown=lambda: unit["shown"])
+        unit["shown"] = render.shown_unit("°C", fahrenheit=True)
+        view.refresh()
+        shown = [mark * 9 / 5 + 32 for mark in view.plot._scale.marks]
+        self.assertAlmostEqual(shown[1] - shown[0], 10)
+        self.assertAlmostEqual(shown[0] % 10, 0)
 
 
 class TestTheWheelsStretches(ClockedTest):
@@ -367,6 +483,31 @@ class TestTheWheelsStretches(ClockedTest):
                 self.assertIsNone(chart._index_at(chart.width() - 3))
                 QApplication.sendEvent(chart, QEvent(QEvent.Type.Leave))
                 self.assertIsNone(chart.span_s)
+
+
+class TestAsTheWindowOpensIt(unittest.TestCase):
+
+    def test_its_scale_is_in_the_unit_chosen(self):
+        import dataclasses
+
+        folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-still-window-"))
+        app = qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window:
+            window.keep_history(HistoryStore(folder))
+            for page, chart, options in (
+                    ("CPU", lambda: window.cpu_page.live.tile_temp.chart, {"fahrenheit": True}),
+                    ("Red", lambda: window.network_page.tile_down.chart, {"bits": True}),
+                    ("Almacenamiento", lambda: window.storage_page.tile_read.chart, {})):
+                window.select_section(page)
+                app.processEvents()
+                window.prefs = dataclasses.replace(window.prefs, temperature_unit="f",
+                                                   network_unit="bits")
+                window.open_history(chart())
+                with self.subTest(page=page):
+                    view = window._history_view
+                    self.assertEqual(view.plot._shown(),
+                                     render.shown_unit(view._series.unit, **options))
+                view.close()
 
 
 if __name__ == "__main__":

@@ -12,6 +12,7 @@ A click on a chart opens it over the window (`MainWindow.open_history`):
 - **The past stays still**: the stretches are fixed to the clock
   (`history_store.fixed_width`), so from one refresh to the next only the
   last one changes and the curve just slides.
+- **The scale stays too** (`next_scale`), on round values.
 - **A gap cuts the line** (Silux closed, the machine asleep): nothing is
   filled in nor drawn across it.
 
@@ -25,7 +26,7 @@ from __future__ import annotations
 import datetime
 import math
 import time
-from typing import Callable, Optional
+from typing import Callable, NamedTuple, Optional
 
 from PySide6.QtCore import QLineF, QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import (
@@ -80,25 +81,73 @@ MARK_STEPS = (10, 15, 30, 60, 5 * 60, 15 * 60, 3600, 3 * 3600, 6 * 3600, 12 * 36
 MOST_MARKS = 8
 
 
-def value_marks(low: float, high: float, most: int = 4) -> list[float]:
-    """Round values between `low` and `high` for the scale at the side, no
-    more than `most`: a step of 1, 2, 2.5 or 5 times a power of ten, the
-    finest that gives at most `most` and at least two."""
-    span = high - low
-    if not span > 0 or not math.isfinite(span):
-        return []
-    power = 10 ** math.floor(math.log10(span / most))
-    for multiple in (1, 2, 2.5, 5, 10, 20):
-        step = multiple * power
-        first = math.ceil(low / step) * step
-        marks = []
-        value = first
-        while value <= high + step * 1e-9:
-            marks.append(round(value, 12))
-            value += step
-        if len(marks) <= most:
-            return marks if len(marks) >= 2 else [low, high]
-    return [low, high]
+class Scale(NamedTuple):
+    """The height of the curve: its two ends, and the round values between
+    them that carry a line and a figure."""
+
+    low: float
+    high: float
+    marks: tuple[float, ...]
+
+
+# A percentage is always seen whole: 3 % looks like little beside its 100.
+PERCENT_SCALE = Scale(0.0, 100.0, (0.0, 25.0, 50.0, 75.0, 100.0))
+# The least a scale covers, by unit: closer than this, a sensor's noise would
+# look like a rise, and two marks would read the same.
+LEAST_COVERED = {"°C": 5.0, "W": 5.0, "Hz": 200e6, "B/s": 100e3}
+# And the least share of its highest value, so that the marks of «1.1 MB/s»
+# differ in the decimal it is written with.
+LEAST_SHARE = {"B/s": 0.4}
+# The room left between the curve and the ends, as a share of what it covers.
+SCALE_ROOM = 0.06
+# Into how many steps a scale is divided, about.
+SCALE_STEPS = 5
+# A scale shrinks once it covers this many times what it would now.
+TOO_LARGE = 2.5
+
+
+def _round_step(least: float) -> float:
+    """The first of 1, 2 and 5 by a power of ten that is at least `least`."""
+    power = 10.0 ** math.floor(math.log10(least))
+    return next((multiple * power for multiple in (1, 2, 5)
+                 if multiple * power >= least * (1 - 1e-9)), 10 * power)
+
+
+def round_scale(low: float, high: float, unit: str = "",
+                bounds: Optional[tuple[float, float]] = None,
+                shown: tuple[float, float] = (1.0, 0.0)) -> Scale:
+    """A scale with `low` and `high` inside, on round values with some room,
+    and within `bounds`, what the unit can hold. Round as they are read:
+    `shown` is what the figure on screen is of the value kept, by how much
+    and plus how much (`render.shown_unit`)."""
+    factor, plus = shown
+    covered = max(high - low, LEAST_COVERED.get(unit, 0.0),
+                  LEAST_SHARE.get(unit, 0.0) * high) * factor
+    if covered <= 0:
+        covered = abs(low * factor) * 0.1 or 1.0
+    middle = (low + high) / 2 * factor + plus
+    step = _round_step(covered * (1 + 2 * SCALE_ROOM) / SCALE_STEPS)
+    reach = covered * (0.5 + SCALE_ROOM)
+    first, last = math.floor((middle - reach) / step), math.ceil((middle + reach) / step)
+    marks = [(n * step - plus) / factor for n in range(first, last + 1)]
+    bottom, top = marks[0], marks[-1]
+    if bounds is not None:
+        bottom, top = max(bottom, bounds[0]), min(top, bounds[1])
+        marks = [mark for mark in marks if bottom <= mark <= top]
+    return Scale(bottom, top, tuple(marks))
+
+
+def next_scale(before: Optional[Scale], needed: Scale, low: float, high: float) -> Scale:
+    """The scale after `before`, now that the curve goes from `low` to
+    `high` and would take `needed`. It stays while the curve fits, grows at
+    once when it doesn't, and shrinks only when it covers much more than it
+    needs: a scale that moves with each sample moves the whole curve."""
+    if before is None:
+        return needed
+    fits = before.low <= low and high <= before.high
+    if fits and before.high - before.low <= TOO_LARGE * (needed.high - needed.low):
+        return before
+    return needed
 
 
 def device_name(key: str, snapshot) -> Optional[str]:
@@ -162,13 +211,20 @@ class HistoryPlot(QWidget):
 
     def __init__(self, palette: Palette, formatter: Callable[[float], str],
                  bounds: Optional[tuple[float, float]] = None,
-                 parent: Optional[QWidget] = None) -> None:
+                 parent: Optional[QWidget] = None, unit: str = "",
+                 shown: Callable[[], tuple[float, float]] = lambda: (1.0, 0.0)) -> None:
         super().__init__(parent)
         self._p = palette
         self._formatter = formatter
         # What the unit can hold (`model.PLAUSIBLE`): the room around the
         # curve stays inside it, so no edge reads «108 %».
         self._bounds = bounds
+        self._unit = unit
+        # What the figures shown are of the values kept (`render.shown_unit`),
+        # asked each time: the unit can be changed with the view open.
+        self._shown = shown
+        self._scale: Optional[Scale] = None
+        self._scale_shown = shown()
         self._buckets: list[Bucket] = []
         self._runs: list[list[Bucket]] = []
         self._start = 0.0
@@ -188,7 +244,26 @@ class HistoryPlot(QWidget):
         two neighbours that are still joined."""
         self._buckets, self._start, self._end, self._silence = buckets, start, end, silence
         self._runs = runs(buckets, silence)
+        self._set_scale()
         self.update()
+
+    def forget_scale(self) -> None:
+        """Another stretch was asked for: its scale starts afresh."""
+        self._scale = None
+
+    def _set_scale(self) -> None:
+        if not self._buckets:
+            return
+        if self._unit == "%":
+            self._scale = PERCENT_SCALE
+            return
+        shown = self._shown()
+        if shown != self._scale_shown:
+            # Round in the unit of before, not in this one.
+            self._scale, self._scale_shown = None, shown
+        low, high = self._extremes()
+        self._scale = next_scale(
+            self._scale, round_scale(low, high, self._unit, self._bounds, shown), low, high)
 
     # -- geometry -------------------------------------------------------------
 
@@ -202,8 +277,17 @@ class HistoryPlot(QWidget):
         pointer, so it never covers the curve, and over the time marks."""
         m = theme.METRICS
         top = 8 + QFontMetrics(self._small_font()).height() + 4
-        return QRectF(8, top, max(1, self.width() - 16),
+        return QRectF(8, top, max(1, self.width() - 16 - self._figures_width()),
                       max(1, self.height() - top - 8 - 2 * m.small_pt - 6))
+
+    def _figures_width(self) -> int:
+        """The room at the right for the scale's figures: over the curve,
+        neither could be read where it was busy, which is now."""
+        if self._scale is None:
+            return 0
+        metrics = QFontMetrics(self._small_font())
+        return 6 + max((metrics.horizontalAdvance(self._figure_on_scale(value))
+                        for value in self._scale.marks), default=0)
 
     def pixels_across(self) -> float:
         """How many of the screen's own pixels the curve is wide."""
@@ -221,15 +305,8 @@ class HistoryPlot(QWidget):
         return min(b.low for b in self._buckets), max(b.high for b in self._buckets)
 
     def _range(self) -> tuple[float, float]:
-        """The height drawn: the extremes with some room, within the unit."""
-        low, high = self._extremes()
-        if high - low < 1e-9:
-            low, high = low - 1, high + 1
-        pad = (high - low) * 0.08
-        low, high = low - pad, high + pad
-        if self._bounds is not None:
-            low, high = max(low, self._bounds[0]), min(high, self._bounds[1])
-        return low, high
+        """The height drawn (`Scale`): only with something to draw."""
+        return self._scale.low, self._scale.high
 
     def _until(self, bucket: Bucket) -> float:
         """Where a stretch ends in sight: the last one is still filling."""
@@ -287,16 +364,17 @@ class HistoryPlot(QWidget):
         # tenths isn't read as a peak for want of knowing what the height is.
         # Their figures at the right; the real extremes are in the line
         # under the curve.
-        scale = [value for value in value_marks(low, high) if low <= value <= high]
+        scale = self._scale.marks
         painter.setPen(QPen(QColor(p.line_soft), 1))
         for value in scale:
             painter.drawLine(QPointF(area.left(), y(value)), QPointF(area.right(), y(value)))
         painter.setPen(QColor(p.muted))
         for value in scale:
-            text = self._formatter(value)
+            text = self._figure_on_scale(value)
             width = painter.fontMetrics().horizontalAdvance(text)
-            top = max(area.top() + painter.fontMetrics().ascent(), y(value) - 3)
-            painter.drawText(QPointF(area.right() - width - 4, top), text)
+            middle = y(value) + (painter.fontMetrics().ascent()
+                                 - painter.fontMetrics().descent()) / 2
+            painter.drawText(QPointF(self.width() - 8 - width, middle), text)
 
         # The first stretch can start before what is in sight.
         painter.setClipRect(area.adjusted(-0.5, -2, 2, 1))
@@ -360,6 +438,11 @@ class HistoryPlot(QWidget):
 
     # Under this many pixels a run is a dot, not a line.
     LONE_WIDTH = 3.0
+
+    def _figure_on_scale(self, value: float) -> str:
+        # A clock's own formatter says «0 MHz · en reposo»: true of a
+        # reading, not of the scale.
+        return render.hz(value) if self._unit == "Hz" else self._formatter(value)
 
     def _nearest(self) -> Optional[Bucket]:
         """The stretch under the pointer, or the nearest one in the same
@@ -503,7 +586,8 @@ class HistoryView(QDialog):
 
     def __init__(self, store: HistoryStore, charts: ChartHistory, series: Series, title: str,
                  formatter: Optional[Callable[[float], str]], palette: Palette,
-                 interval_s: float = 1.0, parent: Optional[QWidget] = None) -> None:
+                 interval_s: float = 1.0, parent: Optional[QWidget] = None,
+                 shown: Callable[[], tuple[float, float]] = lambda: (1.0, 0.0)) -> None:
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle(title)
@@ -547,7 +631,7 @@ class HistoryView(QDialog):
         bounds = PLAUSIBLE.get(series.unit)
         if bounds is not None and series.ceiling is not None:
             bounds = (bounds[0], min(bounds[1], series.ceiling))
-        self.plot = HistoryPlot(palette, self._formatter, bounds)
+        self.plot = HistoryPlot(palette, self._formatter, bounds, unit=series.unit, shown=shown)
         self.plot.dragged = self._drag
         self.plot.zoomed = self._zoom
         layout.addWidget(self.plot, 1)
@@ -582,6 +666,7 @@ class HistoryView(QDialog):
         self._pill = button.property("span")
         self._span = self._live_span() if self._pill is None else float(self._pill)
         self._end = None
+        self.plot.forget_scale()
         self.refresh()
 
     def go_live(self) -> None:

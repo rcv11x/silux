@@ -1266,6 +1266,17 @@ def rate(value: Optional[float], bits: bool = False) -> str:
     return f"{value:.0f} {'b/s' if bits else 'B/s'}"
 
 
+def shown_unit(unit: str, fahrenheit: bool = False, bits: bool = False) -> tuple[float, float]:
+    """What a figure on screen is of the value a chart keeps in its base
+    unit: by how much, and plus how much. A chart's scale is round in what
+    is read: 60, 80 and 100 °F, and not the 68 °F that 20 °C are."""
+    if unit == "°C" and fahrenheit:
+        return 9 / 5, 32.0
+    if unit == "B/s" and bits:
+        return 8.0, 0.0
+    return 1.0, 0.0
+
+
 def interface_state(interface: NetworkInterface) -> str:
     """The link's state, in one word."""
     if not interface.up:

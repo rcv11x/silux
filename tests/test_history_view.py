@@ -130,30 +130,27 @@ class TestTheBigView(_ViewTest):
     def test_the_figures_drawn_are_the_scale_s_alone(self):
         """Decided by the author on 16 December: the lowest and the highest
         at the left went, as the line under the curve says them."""
-        from silux.ui.history_view import value_marks
-
         drawn = []
         formatter = self.view.plot._formatter
         self.view.plot._formatter = lambda value: drawn.append(value) or formatter(value)
         self.pill("history.span.4h").click()
         self.view.plot.grab()
-        low, high = self.view.plot._range()
-        self.assertEqual(sorted(set(drawn)),
-                         [value for value in value_marks(low, high) if low <= value <= high])
+        self.assertEqual(sorted(set(drawn)), list(self.view.plot._scale.marks))
 
     def test_a_scale_says_what_the_height_is(self):
         """A rise of 0.3 GHz looked like a huge peak with no scale to read
-        it by: three or four round values, with their lines."""
-        from silux.ui.history_view import value_marks
+        it by: a few round values, with their lines."""
+        from silux.ui.history_view import round_scale
 
-        self.assertEqual(value_marks(3.6e9, 4.4e9), [3.75e9, 4.0e9, 4.25e9])
+        self.assertEqual(round_scale(3.65e9, 4.35e9, "Hz").marks,
+                         (3.6e9, 3.8e9, 4.0e9, 4.2e9, 4.4e9))
         for low, high in ((0, 100), (19.4, 27.3), (3.6e9, 3.9e9), (-5, 5), (0.001, 0.004)):
             with self.subTest(low=low, high=high):
-                marks = value_marks(low, high)
-                self.assertTrue(2 <= len(marks) <= 4, marks)
-                self.assertTrue(all(low <= mark <= high for mark in marks), marks)
-                steps = {round(b - a, 9) for a, b in zip(marks, marks[1:])}
-                self.assertEqual(len(steps), 1, marks)
+                scale = round_scale(low, high)
+                self.assertTrue(3 <= len(scale.marks) <= 9, scale)
+                self.assertTrue(scale.low < low and high < scale.high, scale)
+                steps = {round(b - a, 9) for a, b in zip(scale.marks, scale.marks[1:])}
+                self.assertEqual(len(steps), 1, scale)
 
     def test_the_curve_has_its_fill(self):
         """The soft fill under the curve the small charts have: the column
@@ -333,10 +330,12 @@ class TestWithTheMouse(_ViewTest):
         QTest.mouseRelease(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
                            self.at(0.75))
         self.app.processEvents()
-        # A quarter of the width to the right: a quarter of the hour back.
+        # A quarter of the curve's width to the right would be a quarter of
+        # the hour back; the scale's figures are at its right.
         self.assertFalse(self.view.following)
         _new_start, new_end = self.view.window_shown()
-        self.assertAlmostEqual(end - new_end, 900, delta=30)
+        plot = self.view.plot
+        self.assertAlmostEqual(end - new_end, 900 * plot.width() / plot._area().width(), delta=30)
 
     def test_a_notch_of_the_wheel_zooms_in_where_the_pointer_is(self):
         self.pill("history.span.1h").click()
