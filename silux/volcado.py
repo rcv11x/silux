@@ -69,7 +69,7 @@ class DumpError(ValueError):
 
 # Files whose content identifies one specific part and says nothing about
 # the model: replaced with zeros of the same length.
-SERIAL_FILES = {"serial", "serial_number", "wwid", "vpd_pg80", "vpd_pg83",
+SERIAL_FILES = {"serial", "serial_number", "serial-number", "wwid", "vpd_pg80", "vpd_pg83",
             "unique_id", "product_uuid", "product_serial", "board_serial",
             "chassis_serial", "uuid", "eui", "nguid", "perm_addr"}
 ADDRESS_FILES = {"address", "perm_address"}
@@ -1349,11 +1349,14 @@ class _Anonymizer:
                 path.write_text(privacidad.HOST_NAME + "\n")
                 continue
             if relative == "/proc/cpuinfo":
-                # A Raspberry Pi's board serial: zeroed, and looked for in
-                # every other file, as the disks' and USB devices' are.
+                # A board's serial (a Raspberry Pi's, a 32-bit ARM board's):
+                # always zeroed, and looked for in every other file, as the
+                # disks' and USB devices' are, when long enough not to turn
+                # up by chance in some other number.
                 text = data.decode(errors="replace")
                 for serial in privacidad.cpuinfo_serials(text):
-                    self._secret(serial, "serial")
+                    if len(serial) >= 8:
+                        self._secret(serial, "serial")
                 path.write_text(self._replace_text(privacidad.cpuinfo_without_serial(text)))
                 continue
             if relative == "/proc/cmdline":

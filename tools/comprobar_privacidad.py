@@ -119,9 +119,10 @@ def _usb_device_name(texto: str, start: int, match: str) -> bool:
 _MAC = re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])")
 _IPV6_TEXTO = re.compile(r"(?<![0-9A-Za-z:.])(?:fe80|[23][0-9a-f]{3}):[0-9a-f:]*[0-9a-f](?![0-9A-Za-z:])", re.I)
 _IPV6_HEXA = re.compile(r"\b(?:fe80[0-9a-f]{28}|[23][0-9a-f]{31})\b")
-# A Raspberry Pi's board serial in /proc/cpuinfo, as a dump holds it or as a
-# report's annex quotes it («| Serial : …»); a zeroed one names nobody.
-_CPUINFO_SERIAL = re.compile(r"^(?:\|[ \"]?)?Serial\s*:\s*([0-9A-Fa-f]+)[ \t]*$", re.M)
+# A board's serial in /proc/cpuinfo (a Raspberry Pi's, a 32-bit ARM board's,
+# letters too), as a dump holds it or as a report's annex quotes it
+# («| Serial : …»); a zeroed one names nobody.
+_CPUINFO_SERIAL = re.compile(r"^(?:\|[ \"]?)?Serial[ \t]*:[ \t]*(\S.*?)[ \t]*$", re.M)
 _BUILD_HOST = "mockbuild@"
 _SECRETOS = (
     (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "una clave privada"),

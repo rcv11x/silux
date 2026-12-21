@@ -108,11 +108,13 @@ def is_system_mount(path: str) -> bool:
 # OpenZFS's initramfs script (zfs-2.4.5, contrib/initramfs/scripts/zfs), `zfs`
 # for Arch's hook (archzfs, src/zfs-utils/zfs-utils.initcpio.hook), and
 # `root`'s own forms. `spl.spl_hostid` is the host id the pools are tied to.
+# `ifname` names an interface by its address («eth0:b8:27:eb:…», dracut.cmdline
+# (7)), and `BOOTIF` is the address PXE booted from («01-b8-27-eb-…»).
 _IDENTIFYING_PARAMETERS = {
     "root", "resume", "cryptdevice", "cryptkey", "rd.luks.uuid", "rd.luks.name",
     "luks.uuid", "luks.name", "rd.md.uuid", "rd.lvm.lv", "ip", "hostname",
     "systemd.hostname", "systemd.machine_id", "netroot", "nfsroot",
-    "zfs", "rpool", "bootfs", "zfs-bootfs", "spl.spl_hostid",
+    "zfs", "rpool", "bootfs", "zfs-bootfs", "spl.spl_hostid", "ifname", "BOOTIF",
 }
 # What a board's firmware adds to the command line about that one unit: a
 # serial number under any module's name, and a network card's address. The
@@ -122,10 +124,12 @@ _UNIT_PARAMETER = re.compile(r"(?:^|\.)(?:serial(?:no|_?number)?|macaddr|ethaddr
 # With colons, as the Pi's firmware and U-Boot write it: with dashes, an Arch
 # ISO's date (archisosearchuuid=2026-11-23-00-22-34-00) would pass for one.
 _MAC_VALUE = re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])")
-# The board's serial number the Raspberry Pi kernel adds at the end of
-# /proc/cpuinfo («Serial : 10000000a1b2c3d4»). The same file's «Revision»
-# names the model, its memory and its factory, shared by every such board.
-CPUINFO_SERIAL = re.compile(r"^Serial\s*:\s*([0-9A-Fa-f]+)[ \t]*$", re.M)
+# The board's serial number in /proc/cpuinfo: the Raspberry Pi kernel adds it
+# («Serial : 10000000a1b2c3d4»), and a 32-bit ARM kernel writes the device
+# tree's `serial-number` there on any board, as free text U-Boot may fill
+# with letters (arch/arm/kernel/setup.c). The same file's «Revision» names
+# the model, its memory and its factory, shared by every such board.
+CPUINFO_SERIAL = re.compile(r"^Serial[ \t]*:[ \t]*(\S.*?)[ \t]*$", re.M)
 _TAGGED = re.compile(r"\b(UUID|PARTUUID|LABEL|PARTLABEL)=[^\s,:]+")
 # NixOS starts its system from `/nix/store/<hash>-nixos-system-<name>-<label>`,
 # and `<name>` is `system.name`, the host name unless set otherwise
@@ -185,7 +189,7 @@ def hide_cmdline_identifiers(cmdline: str, token: Optional[str] = None) -> tuple
 
 def cpuinfo_serials(text: str) -> list[str]:
     """The board serial numbers in /proc/cpuinfo's text."""
-    return CPUINFO_SERIAL.findall(text)
+    return [serial for serial in CPUINFO_SERIAL.findall(text) if serial.strip("0")]
 
 
 def cpuinfo_without_serial(text: str) -> str:
