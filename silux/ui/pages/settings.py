@@ -1016,15 +1016,16 @@ class SettingsPage(ScrollPage):
         for start in range(0, len(DATOS_DE_TERCEROS), size):
             third.add(self._bloque(None, DATOS_DE_TERCEROS[start:start + size]))
         self.third_party.body.addWidget(third)
-        card.body.addWidget(self.third_party)
-        card.body.addWidget(Divider())
-
+        # What the processor table holds and where from: with the sources it
+        # counts, folded, not a paragraph of figures in view.
         self.db_info = QLabel(self._texto_de_la_base())
         self.db_info.setObjectName("Muted")
         self.db_info.setWordWrap(True)
         self.db_info.setFont(ui_font(m.small_pt))
         self.db_info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        card.body.addWidget(self.db_info)
+        self.third_party.body.addWidget(self.db_info)
+        card.body.addWidget(self.third_party)
+        card.body.addWidget(Divider())
 
         # Los avisos enteros, como piden las licencias de lo que va dentro: en
         # un AppImage el archivo está en un montaje temporal, así que una ruta
