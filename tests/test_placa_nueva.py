@@ -206,6 +206,22 @@ class TestEnLaPagina(unittest.TestCase):
             self.assertFalse(pagina.pci_pie.isVisible())
             self.assertTrue(pagina.pci.isVisible())
 
+    def test_a_firmware_that_names_no_slot_goes_to_the_grey_line(self):
+        # With permissions, as an MSI H510M whose table matches no device:
+        # nothing to ask, so not the notice but a folded grey line.
+        from silux.ui.widgets import Plegable
+
+        leida = dataclasses.replace(
+            self.foto, notes=tuple(n for n in self.foto.notes if n not in self.foto.permission_notes),
+            privileged=dataclasses.replace(self.foto.privileged, connected=True))
+        self.assertFalse(leida.permission_notes)
+        with pantalla.Ventana(leida) as ventana:
+            pagina = self._pagina(ventana)
+            self.assertFalse(pagina.pci_foot.isVisible())
+            self.assertTrue(pagina.pci_unread.isVisible())
+            self.assertIsInstance(pagina.pci_unread, Plegable)
+            self.assertEqual(pagina.pci_unread.objectName(), "UnreadLine")
+
     def test_a_slot_name_with_the_firmwares_separators(self):
         """A laptop's table names its Wi-Fi slot «J98;M.2 WLAN slot;»: the
         board's reference and the slot, joined as the firmware keeps them."""

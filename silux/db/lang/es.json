@@ -218,6 +218,7 @@
   "board.tip.memctl": "En los procesadores modernos va integrado en la propia CPU, no en el chipset.",
   "board.unfilled": "El firmware de esta placa no dice {campos}.",
   "board.unnamed": "Placa base",
+  "board.unread": "Lo que el firmware de esta placa no dice",
   "board.unreadable": "no se puede leer",
   "board.virtual": "Es una máquina virtual: no tiene placa base, y lo que se ve es lo que declara el hipervisor.",
   "cache.l3.part": "{tam} para las CPU {donde}",

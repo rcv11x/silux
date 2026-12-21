@@ -218,6 +218,7 @@
   "board.tip.memctl": "On modern processors it is built into the CPU itself, not the chipset.",
   "board.unfilled": "This board's firmware does not give {campos}.",
   "board.unnamed": "Motherboard",
+  "board.unread": "What this board's firmware doesn't say",
   "board.unreadable": "cannot be read",
   "board.virtual": "This is a virtual machine: it has no motherboard, and what shows is what the hypervisor declares.",
   "cache.l3.part": "{tam} for CPUs {donde}",

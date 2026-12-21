@@ -29,6 +29,7 @@ from ..widgets import (
     InfoGrid,
     Notice,
     NoticeBlock,
+    Plegable,
     ResponsiveRow,
     ScrollPage,
     Table,
@@ -135,6 +136,16 @@ class BoardPage(ScrollPage):
         self.pci_foot.add_button(self.elevation_button)
         # A line of the header, as what permissions would bring on every page.
         header.body.addWidget(self.pci_foot)
+        # That the firmware doesn't say each device's slot asks for nothing:
+        # a folded grey line, as what a page can't read on every other page.
+        self.pci_unread = Plegable(_("board.unread"))
+        self.pci_unread.setObjectName("UnreadLine")
+        unknown = QLabel(_("board.pci.slots.unknown"))
+        unknown.setObjectName("Muted")
+        unknown.setWordWrap(True)
+        self.pci_unread.body.addWidget(unknown)
+        self.pci_unread.hide()
+        header.body.addWidget(self.pci_unread)
         self.pci_card.hide()
         layout.addWidget(self.pci_card)
 
@@ -349,14 +360,11 @@ class BoardPage(ScrollPage):
             pistas.append(_("board.pci.address").format(direccion=d.slot))
         self.pci.set_rows(filas, tooltips=pistas)
         locked = not con_ranura and bool(snapshot.permission_notes)
-        if locked:
-            pie = _("board.pci.slots.locked")
-        elif not con_ranura and snapshot.privileged.connected:
-            pie = _("board.pci.slots.unknown")
-        else:
-            pie = ""
+        pie = _("board.pci.slots.locked") if locked else ""
         self.pci_pie.setText(pie)
         self.pci_foot.setVisible(bool(pie))
+        self.pci_unread.setVisible(
+            not locked and not con_ranura and snapshot.privileged.connected)
         state = snapshot.privileged
         self.elevation_button.setVisible(
             locked and state.supported and not (state.already_root or state.outdated))
