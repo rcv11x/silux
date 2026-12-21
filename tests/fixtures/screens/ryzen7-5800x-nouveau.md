@@ -63,7 +63,8 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 #### 1 dato de este procesador no se puede leer en este equipo
 
-Máxima (kernel): Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz. Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
+- Máxima (kernel): Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz. Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
+
 - Frecuencia: 1.94 GHz
 - Uso: 1 % (carga 0.14)
 - Temperatura: 40.2 °C
@@ -241,7 +242,7 @@ Disponible 29.9 GiB · sin intercambio
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -341,14 +342,13 @@ Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de v
 
 #### Tarjeta
 
+nouveau no da más datos de esta tarjeta.
+
 - Fabricante: NVIDIA
 - Ensamblada por: MSI
 - Nombre en clave: GA104
 - Driver: nouveau
 - Versión del driver: Mesa 25.0.7
-- Unidades de proceso: — (nouveau no da más datos de esta tarjeta.)
-- ROPs (unidades de salida de render): — (nouveau no da más datos de esta tarjeta.)
-- Motores de sombreado: — (nouveau no da más datos de esta tarjeta.)
 
 ##### Identificadores
 
@@ -356,29 +356,17 @@ Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de v
 - Subsistema: 1462:3909
 - Ranura PCI: 0000:08:00.0
 - Nodo DRM: card1
-- BIOS de vídeo: — (nouveau no da más datos de esta tarjeta.)
 
 #### Memoria de vídeo
 
+nouveau no da más datos de su memoria.
+
 - Total: 8 GiB
-- Tipo: — (nouveau no da más datos de su memoria.)
-- Bus: — (nouveau no da más datos de su memoria.)
-- Ancho de banda: — (nouveau no da más datos de su memoria.)
-- Tasa de datos: — (nouveau no da más datos de su memoria.)
-- Visible por la CPU: — (nouveau no da más datos de su memoria.)
-- Resizable BAR: — (nouveau no da más datos de su memoria.)
-- Chips: — (nouveau no da más datos de su memoria.)
-- RAM del sistema (GTT): — (nouveau no da más datos de su memoria.)
 
 #### Relojes y enlace
 
-- Núcleo: — (nouveau no da más relojes.)
-- Núcleo (máximo): — (nouveau no da más relojes.)
-- Memoria: — (nouveau no da más relojes.)
-- Memoria (media): — (nouveau no da más relojes.)
-- Memoria (máximo): — (nouveau no da más relojes.)
-- SoC: — (nouveau no da más relojes.)
-- Perfil de rendimiento: — (nouveau no da más relojes.)
+nouveau no da más relojes.
+
 - Enlace: PCIe 4.0 × 16
 - Enlace (máximo): PCIe 4.0 × 16
 - Errores del enlace: ninguno desde el arranque
@@ -417,8 +405,8 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sdb | SanDisk SSD PLUS 240 GB | SSD | 240 GB | 95.7 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
-| sda | Cruzer U | Memoria flash | 8.0 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sdb | SanDisk SSD PLUS 240 GB | SSD | 240 GB | 95.7 GB | — | 0 B/s | 0 B/s |
+| sda | Cruzer U | Memoria flash | 8.0 GB | — | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

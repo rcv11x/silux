@@ -240,7 +240,7 @@ Disponible 12.9 GiB · intercambio 2.9 GiB de 19.4 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Última prueba de memoria
 
@@ -287,15 +287,15 @@ nvidia · 620.85.02 · 8 GiB · 4864 CUDA · principal
 
 #### Memoria de vídeo
 
+El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.
+
 - Total: 8 GiB
 - Tipo: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Bus: 256 bits
 - Ancho de banda: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Tasa de datos: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Visible por la CPU: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
-- Resizable BAR: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Chips: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
-- RAM del sistema (GTT): — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 
 #### Relojes y enlace
 
@@ -324,7 +324,6 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 - Ventilador: al 0.0 %
 - Voltaje: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
 - Voltaje de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
-- Voltaje del PHY de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
 
 #### Códecs de vídeo por hardware
 
@@ -378,7 +377,7 @@ Unidad Todas las unidades
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | KINGSTON SNV3S1000G | NVMe | 1.0 TB | 206 GB | 27.9 °C | 0 B/s | 0 B/s |
-| sda | DataTraveler 3.0 | Memoria flash | 124 GB | 63.6 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | DataTraveler 3.0 | Memoria flash | 124 GB | 63.6 GB | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

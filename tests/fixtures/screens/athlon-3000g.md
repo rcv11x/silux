@@ -70,7 +70,8 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 #### 1 dato de este procesador no se puede leer en este equipo
 
-Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+- Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+
 - Frecuencia: 2.91 GHz
 - Uso: 6 % (carga 1.39)
 - Temperatura: 27.8 °C
@@ -226,7 +227,7 @@ Disponible 1.6 GiB · sin intercambio
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -301,7 +302,7 @@ Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo F
 
 #### Memoria de vídeo
 
-Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria.
+Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
 
 - Total: 512 MiB
 - Tipo: DDR4
@@ -309,18 +310,16 @@ Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria.
 - Ancho de banda: 19 GB/s
 - Tasa de datos: 2.4 Gb/s
 - Visible por la CPU: 512 MiB
-- Chips: — (amdgpu no da más datos de su memoria.)
 - RAM del sistema (GTT): 139.8 MiB de 1.6 GiB
 
 #### Relojes y enlace
 
-Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura.
+Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
 
 - Núcleo: 400 MHz
 - Núcleo (máximo): 1.10 GHz
 - Memoria: 933 MHz · 1.9 Gb/s efectivos
 - Memoria (máximo): 1200 MHz · 2.4 Gb/s efectivos
-- SoC: — (amdgpu no da más relojes.)
 - Perfil de rendimiento: auto
 
 ##### Para expertos
@@ -386,7 +385,7 @@ Unidad Todas las unidades
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sda | WDC WD5000LPVX-0 | HDD | 500 GB | 8.3 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 8.4 MB/s |
-| sdb | DataTraveler 3.0 | Memoria flash | 124 GB | 63.6 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sdb | DataTraveler 3.0 | Memoria flash | 124 GB | 63.6 GB | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

@@ -373,15 +373,15 @@ nvidia · 620.73.04 · 15.9 GiB · 10752 CUDA · principal
 
 #### Memoria de vídeo
 
+El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.
+
 - Total: 15.9 GiB
 - Tipo: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Bus: 256 bits
 - Ancho de banda: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Tasa de datos: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Visible por la CPU: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
-- Resizable BAR: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Chips: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
-- RAM del sistema (GTT): — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 
 #### Relojes y enlace
 
@@ -410,7 +410,6 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 - Ventilador: parado (0 RPM) · 2 ventiladores
 - Voltaje: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
 - Voltaje de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
-- Voltaje del PHY de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
 
 #### Bibliotecas gráficas
 

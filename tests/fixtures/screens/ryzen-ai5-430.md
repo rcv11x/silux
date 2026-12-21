@@ -297,7 +297,7 @@ Disponible 10.8 GiB · intercambio 0 B de 4.0 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Última prueba de memoria
 
@@ -354,15 +354,12 @@ Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo F
 
 #### Memoria de vídeo
 
-Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria.
+Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
 
 - Total: 512 MiB
 - Tipo: LPDDR5
 - Bus: 128 bits
-- Ancho de banda: — (amdgpu no da más datos de su memoria.)
-- Tasa de datos: — (amdgpu no da más datos de su memoria.)
 - Visible por la CPU: 512 MiB
-- Chips: — (amdgpu no da más datos de su memoria.)
 - RAM del sistema (GTT): 398.4 MiB de 7.4 GiB
 
 #### Relojes y enlace
@@ -390,16 +387,10 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Consumo y temperaturas
 
-Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo.
+Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. amdgpu no da más sensores.
 
 - Temperatura (borde): 47.0 °C
-- Estado: — (amdgpu no da más sensores.)
 - Punto caliente: — (En una APU, la segunda temperatura que da el driver es la del SoC, no la de la gráfica. El consumo de arriba es el de la gráfica sola, de la telemetría del firmware; el del procesador entero está en CPU.)
-- Chips de memoria: — (amdgpu no da más sensores.)
-- Voltaje: — (amdgpu no da más sensores.)
-- Voltaje del SoC: — (amdgpu no da más sensores.)
-- Voltaje de memoria: — (amdgpu no da más sensores.)
-- Voltaje del PHY de memoria: — (amdgpu no da más sensores.)
 
 #### Códecs de vídeo por hardware
 

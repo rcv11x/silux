@@ -68,9 +68,10 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 #### 3 datos de este procesador no se pueden leer en este equipo
 
-Base: Esta máquina no publica su reloj base por ninguna vía.
-Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
-Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
+- Base: Esta máquina no publica su reloj base por ninguna vía.
+- Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+- Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
+
 - Frecuencia: 1.43 GHz (400 MHz – 4.80 GHz)
 - Uso: 6 % (carga 0.72)
 - Temperatura: 52.0 °C (núcleos 51.4 °C)

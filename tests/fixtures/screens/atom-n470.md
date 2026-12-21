@@ -59,9 +59,10 @@ Atom (Pineview) · BGA (soldado) · 45 nm · x86_64
 
 #### 3 datos de este procesador no se pueden leer en este equipo
 
-Voltaje: Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.
-Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
-Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+- Voltaje: Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.
+- Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+- Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+
 - Frecuencia: 1.41 GHz (1.00 GHz – 1.83 GHz)
 - Uso: 56 % (carga 1.90)
 - Temperatura: 72.0 °C
@@ -188,7 +189,7 @@ Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics | en el procesador |  | i915 |
-| Gráfica | Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics Controller | en el procesador |  | — (Dirección PCI 0000:00:02.1) |
+| Gráfica | Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics Controller | en el procesador |  | — |
 | Ethernet | JMicron Technology JMC260 PCI Express Fast Ethernet Controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | jme |
 | Wi-Fi | Ralink RT3090 Wireless 802.11n 1T/1R PCIe | PCIe 1.0 × 1 | PCIe 1.0 × 1 | rt2800pci |
 | USB | NM10/ICH7 Family USB UHCI Controller #1 | en la placa |  | uhci_hcd |
@@ -227,7 +228,7 @@ Disponible 1.3 GiB · intercambio 1.0 MiB de 2.0 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-Este equipo no publica cuánto tráfico mueve el controlador de memoria. El kernel no tiene ese contador para el controlador de memoria de este procesador.
+- Este equipo no publica cuánto tráfico mueve el controlador de memoria. El kernel no tiene ese contador para el controlador de memoria de este procesador.
 
 ### Última prueba de memoria
 
@@ -270,13 +271,11 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 
 #### Tarjeta
 
-Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo. i915 no da más datos de esta tarjeta.
 
 - Fabricante: Intel
-- Nombre en clave: — (i915 no da más datos de esta tarjeta.)
 - Driver: i915
 - Versión del driver: Mesa 25.0.7
-- Unidades de proceso: — (i915 no da más datos de esta tarjeta.)
 - ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 - Motores de sombreado: — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 

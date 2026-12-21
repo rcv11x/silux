@@ -64,7 +64,8 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 #### 2 datos de este procesador no se pueden leer en este equipo
 
-Máxima (kernel) y Mínima: Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz. Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
+- Máxima (kernel) y Mínima: Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz. Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
+
 - Frecuencia: 4.20 GHz
 - Uso: 4 % (carga 0.94)
 - Temperatura: 43.2 °C
@@ -244,7 +245,7 @@ Disponible 24.6 GiB · intercambio 96 KiB de 82.9 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -372,15 +373,15 @@ nvidia · 595.112.07 · 8 GiB · 5888 CUDA · principal
 
 #### Memoria de vídeo
 
+El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.
+
 - Total: 8 GiB
 - Tipo: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Bus: 256 bits
 - Ancho de banda: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Tasa de datos: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Visible por la CPU: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
-- Resizable BAR: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 - Chips: — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
-- RAM del sistema (GTT): — (El driver de NVIDIA no publica el tipo de memoria, su ancho de banda, cuánta ve el procesador ni de quién son los chips.)
 
 #### Relojes y enlace
 
@@ -409,7 +410,6 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 - Ventilador: al 30.0 %
 - Voltaje: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
 - Voltaje de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
-- Voltaje del PHY de memoria: — (NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni los voltajes de esta tarjeta. El uso del vídeo está en «Ahora mismo».)
 
 #### Bibliotecas gráficas
 

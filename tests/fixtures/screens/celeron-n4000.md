@@ -66,8 +66,9 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 #### 2 datos de este procesador no se pueden leer en este equipo
 
-Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
-Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
+- Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+- Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
+
 - Frecuencia: 2.54 GHz (800 MHz – 2.60 GHz)
 - Uso: —
 - Temperatura: 41.0 °C (núcleos 40.5 °C)
@@ -242,7 +243,7 @@ Disponible 6.4 GiB · intercambio 0 B de 8.3 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-Este equipo no publica cuánto tráfico mueve el controlador de memoria. El kernel no tiene ese contador para el controlador de memoria de este procesador.
+- Este equipo no publica cuánto tráfico mueve el controlador de memoria. El kernel no tiene ese contador para el controlador de memoria de este procesador.
 
 ### Última prueba de memoria
 
@@ -387,7 +388,7 @@ Unidad Todas las unidades
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | sda | SAMSUNG MZ7LN256 | SSD | 256 GB | 35.4 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
-| sdb | DataTraveler 3.0 | Memoria flash | 124 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sdb | DataTraveler 3.0 | Memoria flash | 124 GB | — | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

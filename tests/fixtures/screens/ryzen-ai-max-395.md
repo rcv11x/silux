@@ -274,7 +274,7 @@ Disponible 103.8 GiB · intercambio 212 KiB de 8.0 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Última prueba de memoria
 
@@ -332,25 +332,20 @@ Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo F
 
 #### Memoria de vídeo
 
-Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria.
+Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
 
 - Total: 512 MiB
 - Tipo: LPDDR5
 - Bus: 256 bits
-- Ancho de banda: — (amdgpu no da más datos de su memoria.)
-- Tasa de datos: — (amdgpu no da más datos de su memoria.)
 - Visible por la CPU: 512 MiB
-- Chips: — (amdgpu no da más datos de su memoria.)
 - RAM del sistema (GTT): 2.8 GiB de 61.4 GiB
 
 #### Relojes y enlace
 
-Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura.
+Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
 
 - Núcleo: 633 MHz
 - Núcleo (máximo): 2.90 GHz
-- Memoria: — (amdgpu no da más relojes.)
-- Memoria (media): — (amdgpu no da más relojes.)
 - Memoria (máximo): 1000 MHz
 - SoC: 623 MHz
 - Perfil de rendimiento: auto
@@ -368,16 +363,10 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Consumo y temperaturas
 
-Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo.
+Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. amdgpu no da más sensores.
 
 - Temperatura (borde): 34.0 °C
-- Estado: — (amdgpu no da más sensores.)
 - Punto caliente: — (En una APU, la segunda temperatura que da el driver es la del SoC, no la de la gráfica. El consumo de arriba es el de la gráfica sola, de la telemetría del firmware; el del procesador entero está en CPU.)
-- Chips de memoria: — (amdgpu no da más sensores.)
-- Voltaje: — (amdgpu no da más sensores.)
-- Voltaje del SoC: — (amdgpu no da más sensores.)
-- Voltaje de memoria: — (amdgpu no da más sensores.)
-- Voltaje del PHY de memoria: — (amdgpu no da más sensores.)
 
 #### Códecs de vídeo por hardware
 
@@ -425,7 +414,7 @@ Unidad Todas las unidades
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | WD_BLACK SN850X 4000GB | NVMe | 4.0 TB | 1.9 TB | 39.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | WD_BLACK SN850X 8000GB | NVMe | 8.0 TB | 6.7 TB | 46.9 °C | 0 B/s | 0 B/s |
-| sda | STORAGE DEVICE | Memoria flash | 32.0 GB | 1.7 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | STORAGE DEVICE | Memoria flash | 32.0 GB | 1.7 GB | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

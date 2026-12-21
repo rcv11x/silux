@@ -239,7 +239,7 @@ Disponible 7.2 GiB · intercambio 2.2 GiB de 32.6 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -314,13 +314,13 @@ i915 · Mesa 26.3.2 · 15.9 GiB · 512 EU · principal
 
 #### Tarjeta
 
+i915 no da más datos de esta tarjeta.
+
 - Fabricante: Intel
 - Nombre en clave: DG2
 - Driver: i915
 - Versión del driver: Mesa 26.3.2
 - Unidades de proceso: 512 unidades de ejecución
-- ROPs (unidades de salida de render): — (i915 no da más datos de esta tarjeta.)
-- Motores de sombreado: — (i915 no da más datos de esta tarjeta.)
 - Cálculo FP32: 19.7 TFLOPS
 
 Se calculan, no se leen: cálculo FP32, con el reloj de 2.40 GHz.
@@ -331,31 +331,21 @@ Se calculan, no se leen: cálculo FP32, con el reloj de 2.40 GHz.
 - Subsistema: 8086:1020
 - Ranura PCI: 0000:0a:00.0
 - Nodo DRM: card0
-- BIOS de vídeo: — (i915 no da más datos de esta tarjeta.)
 
 #### Memoria de vídeo
 
+i915 no da más datos de su memoria.
+
 - Total: 15.9 GiB
-- Tipo: — (i915 no da más datos de su memoria.)
-- Bus: — (i915 no da más datos de su memoria.)
-- Ancho de banda: — (i915 no da más datos de su memoria.)
-- Tasa de datos: — (i915 no da más datos de su memoria.)
-- Visible por la CPU: — (i915 no da más datos de su memoria.)
-- Resizable BAR: — (i915 no da más datos de su memoria.)
-- Chips: — (i915 no da más datos de su memoria.)
-- RAM del sistema (GTT): — (i915 no da más datos de su memoria.)
 
 #### Relojes y enlace
+
+i915 no da más relojes.
 
 - Núcleo: en reposo
 - Máxima (silicio): 2.40 GHz
 - Eficiente: 600 MHz
 - Mínima (silicio): 300 MHz
-- Memoria: — (i915 no da más relojes.)
-- Memoria (media): — (i915 no da más relojes.)
-- Memoria (máximo): — (i915 no da más relojes.)
-- SoC: — (i915 no da más relojes.)
-- Perfil de rendimiento: — (i915 no da más relojes.)
 - Enlace: PCIe 4.0 × 16
 - Enlace (máximo): PCIe 4.0 × 16
 
@@ -365,18 +355,12 @@ Se calculan, no se leen: cálculo FP32, con el reloj de 2.40 GHz.
 
 #### Consumo y temperaturas
 
+i915 no da más sensores.
+
 - Temperatura (paquete): 53.0 °C
 - Estado: no está limitada
-- Punto caliente: — (i915 no da más sensores.)
-- Chips de memoria: — (i915 no da más sensores.)
-- Regulador gráfico: — (i915 no da más sensores.)
-- Regulador del SoC: — (i915 no da más sensores.)
-- Regulador de memoria: — (i915 no da más sensores.)
 - Ventilador: 900 RPM
 - Voltaje: 0.680 V
-- Voltaje del SoC: — (i915 no da más sensores.)
-- Voltaje de memoria: — (i915 no da más sensores.)
-- Voltaje del PHY de memoria: — (i915 no da más sensores.)
 
 #### Motores gráficos
 

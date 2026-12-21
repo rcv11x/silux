@@ -237,7 +237,7 @@ Disponible 10.1 GiB · intercambio 724 KiB de 14.5 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Última prueba de memoria
 
@@ -292,26 +292,22 @@ Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo F
 
 #### Memoria de vídeo
 
-Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria.
+Una integrada no tiene Resizable BAR: el procesador ya ve toda su memoria. amdgpu no da más datos de su memoria.
 
 - Total: 1 GiB
 - Tipo: LPDDR5
 - Bus: 128 bits
-- Ancho de banda: — (amdgpu no da más datos de su memoria.)
-- Tasa de datos: — (amdgpu no da más datos de su memoria.)
 - Visible por la CPU: 1 GiB
-- Chips: — (amdgpu no da más datos de su memoria.)
 - RAM del sistema (GTT): 236.8 MiB de 7.2 GiB
 
 #### Relojes y enlace
 
-Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura.
+Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el de una ranura. amdgpu no da más relojes.
 
 - Núcleo: 200 MHz
 - Núcleo (máximo): 1.60 GHz
 - Memoria: 687 MHz
 - Memoria (máximo): 687 MHz
-- SoC: — (amdgpu no da más relojes.)
 - Perfil de rendimiento: auto
 
 ##### Para expertos
@@ -329,17 +325,12 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 
 #### Consumo y temperaturas
 
-Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.
+Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica. amdgpu no da más sensores.
 
 - Temperatura (borde): 45.0 °C
-- Estado: — (amdgpu no da más sensores.)
 - Límite de potencia: de fábrica 15 W
 - Punto caliente: — (En una APU, el consumo que da el driver es el del procesador entero y su segunda temperatura es la del SoC: ninguna de las dos es de la gráfica.)
-- Chips de memoria: — (amdgpu no da más sensores.)
 - Voltaje: 0.015 V
-- Voltaje del SoC: — (amdgpu no da más sensores.)
-- Voltaje de memoria: — (amdgpu no da más sensores.)
-- Voltaje del PHY de memoria: — (amdgpu no da más sensores.)
 
 #### Códecs de vídeo por hardware
 
@@ -389,7 +380,7 @@ Unidad Todas las unidades
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | NX-1TB 2230 | NVMe | 1.0 TB | 88.0 GB | 40.9 °C | 0 B/s | 0 B/s |
-| mmcblk0 | — | SSD | 256 GB | 56.4 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| mmcblk0 | — | SSD | 256 GB | 56.4 GB | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

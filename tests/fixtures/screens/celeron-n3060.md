@@ -66,8 +66,9 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 #### 2 datos de este procesador no se pueden leer en este equipo
 
-Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
-Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
+- Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+- Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
+
 - Frecuencia: 0.59 GHz (480 MHz – 2.48 GHz)
 - Uso: 53 % (carga 2.47)
 - Temperatura: 39.5 °C
@@ -232,7 +233,7 @@ Disponible 2.7 GiB · intercambio 188.8 MiB de 10.2 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-Este equipo no publica cuánto tráfico mueve el controlador de memoria. El kernel no tiene ese contador para el controlador de memoria de este procesador.
+- Este equipo no publica cuánto tráfico mueve el controlador de memoria. El kernel no tiene ese contador para el controlador de memoria de este procesador.
 
 ### Última prueba de memoria
 
@@ -268,10 +269,9 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 #### Tarjeta
 
-Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo. i915 no da más datos de esta tarjeta.
 
 - Fabricante: Intel
-- Nombre en clave: — (i915 no da más datos de esta tarjeta.)
 - Driver: i915
 - Versión del driver: Mesa 25.0.7
 - Unidades de proceso: 12 unidades de ejecución
@@ -361,8 +361,8 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sda | KINGSTON SKC600/512G | SSD | 512 GB | 16.4 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 4.1 kB/s | 24.6 kB/s |
-| mmcblk0 | — | SSD | 31.3 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | KINGSTON SKC600/512G | SSD | 512 GB | 16.4 GB | — | 4.1 kB/s | 24.6 kB/s |
+| mmcblk0 | — | SSD | 31.3 GB | — | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

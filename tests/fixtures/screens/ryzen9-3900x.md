@@ -71,7 +71,8 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 #### 1 dato de este procesador no se puede leer en este equipo
 
-Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+- Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+
 - Frecuencia: 4.22 GHz
 - Uso: 18 % (carga 4.27)
 - Temperatura: 61.0 °C
@@ -260,7 +261,7 @@ Disponible 17.8 GiB · intercambio 6.3 GiB de 32.0 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Última prueba de memoria
 
@@ -424,7 +425,7 @@ Unidad Todas las unidades
 | nvme0n1 | Samsung SSD 970 EVO Plus 500GB | NVMe | 500 GB | 177 MB | 37.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | Samsung SSD 970 EVO Plus 500GB | NVMe | 500 GB | 177 MB | 34.9 °C | 0 B/s | 0 B/s |
 | sda | WDC WD10EADS-65L5B1 | HDD | 1.0 TB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
-| sdc | Portable | — | 1.0 TB | 49.2 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sdc | Portable | — | 1.0 TB | 49.2 GB | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

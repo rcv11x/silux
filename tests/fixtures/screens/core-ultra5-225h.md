@@ -68,7 +68,8 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 #### 1 dato de este procesador no se puede leer en este equipo
 
-Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
+- Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
+
 - Frecuencia: 1.82 GHz (400 MHz – 6.30 GHz)
 - Uso: 2 % (carga 1.50)
 - Temperatura: 51.0 °C (núcleos 48.4 °C)
@@ -259,11 +260,11 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 
 | Nivel | Tamaño | Nº | Total | Vías | Línea | Conjuntos | Comparten |
 |---|---|---|---|---|---|---|---|
-| L1 datos P | 48 KiB | 4 | 192 KiB | 12 | 64 B | 64 | — (CPUs por instancia:) |
-| L1 datos E | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | — (CPUs por instancia:) |
+| L1 datos P | 48 KiB | 4 | 192 KiB | 12 | 64 B | 64 | — |
+| L1 datos E | 32 KiB | 8 | 256 KiB | 8 | 64 B | 64 | — |
 | L1 datos LP-E | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 1 hilo |
-| L1 instr. P | 64 KiB | 4 | 256 KiB | 16 | 64 B | 64 | — (CPUs por instancia:) |
-| L1 instr. E | 64 KiB | 8 | 512 KiB | 8 | 64 B | 128 | — (CPUs por instancia:) |
+| L1 instr. P | 64 KiB | 4 | 256 KiB | 16 | 64 B | 64 | — |
+| L1 instr. E | 64 KiB | 8 | 512 KiB | 8 | 64 B | 128 | — |
 | L1 instr. LP-E | 64 KiB | 2 | 128 KiB | 8 | 64 B | 128 | 1 hilo |
 | L2 P | 3 MiB | 4 | 12 MiB | 12 | 64 B | 4096 | 1 hilo |
 | L2 E | 4 MiB | 2 | 8 MiB | 16 | 64 B | 4096 | 4 hilos |

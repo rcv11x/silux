@@ -239,7 +239,7 @@ Disponible 54.2 GiB · sin intercambio
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -439,7 +439,7 @@ Unidad Todas las unidades
 |---|---|---|---|---|---|---|---|
 | nvme0n1 | KINGSTON SNV3S500G | NVMe | 500 GB | 443 GB | 34.9 °C | 0 B/s | 0 B/s |
 | nvme1n1 | KINGSTON SNV3S500G | NVMe | 500 GB | 426 GB | 32.9 °C | 0 B/s | 0 B/s |
-| sda | SanDisk SSD PLUS 1000GB | SSD | 1.0 TB | 955 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sda | SanDisk SSD PLUS 1000GB | SSD | 1.0 TB | 955 GB | — | 0 B/s | 0 B/s |
 
 ### Particiones montadas
 

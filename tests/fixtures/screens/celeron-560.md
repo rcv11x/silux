@@ -67,9 +67,10 @@ x86_64
 
 #### 3 datos de este procesador no se pueden leer en este equipo
 
-Voltaje: Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.
-Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
-Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+- Voltaje: Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.
+- Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+- Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+
 - Frecuencia: 1.63 GHz
 - Uso: 98 % (carga 0.95)
 - Temperatura: 63.0 °C
@@ -194,7 +195,7 @@ Su identificación PCI da el nombre en clave del chipset, no un modelo comercial
 | Tipo | Dispositivo | Enlace | Máximo | Driver |
 |---|---|---|---|---|
 | Gráfica | Mobile GM965/GL960 Integrated Graphics | en el chipset |  | i915 |
-| Gráfica | Mobile GM965/GL960 Integrated Graphics Controller (secondary) | en el chipset |  | — (Dirección PCI 0000:00:02.1) |
+| Gráfica | Mobile GM965/GL960 Integrated Graphics Controller (secondary) | en el chipset |  | — |
 | Ethernet | Realtek RTL810xE PCI Express Fast Ethernet controller | PCIe 1.0 × 1 | PCIe 1.0 × 1 | r8169 |
 | Wi-Fi | Qualcomm Atheros AR242x / AR542x Wireless Network Adapter (PCI-Express) | PCIe 1.0 × 1 | PCIe 1.0 × 1 | ath5k |
 | USB | 82801H (ICH8 Family) USB UHCI Controller #4 | en la placa |  | uhci_hcd |
@@ -232,7 +233,7 @@ En este equipo la memoria la controla el chipset de la placa, no el procesador: 
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-Este equipo no publica cuánto tráfico mueve el controlador de memoria. En este equipo el controlador de memoria está en el chipset, no en el procesador, y el kernel no tiene ese contador para él.
+- Este equipo no publica cuánto tráfico mueve el controlador de memoria. En este equipo el controlador de memoria está en el chipset, no en el procesador, y el kernel no tiene ese contador para él.
 
 ### Módulo 1
 
@@ -288,13 +289,11 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 
 #### Tarjeta
 
-Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo. i915 no da más datos de esta tarjeta.
 
 - Fabricante: Intel
-- Nombre en clave: — (i915 no da más datos de esta tarjeta.)
 - Driver: i915
 - Versión del driver: Mesa 25.0.7
-- Unidades de proceso: — (i915 no da más datos de esta tarjeta.)
 - ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 - Motores de sombreado: — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 
@@ -355,9 +354,9 @@ Unidad Todas las unidades
 
 | Unidad | Modelo | Tipo | Capacidad | Ocupado | Temperatura | Leyendo | Escribiendo |
 |---|---|---|---|---|---|---|---|
-| sdc | SanDisk SSD PLUS 240 GB | SSD | 240 GB | 95.7 GB | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
+| sdc | SanDisk SSD PLUS 240 GB | SSD | 240 GB | 95.7 GB | — | 0 B/s | 0 B/s |
 | sda | ST9160827AS | HDD | 160 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 0 B/s | 0 B/s |
-| sdb | Cruzer U | Memoria flash | 8.0 GB | — | — (Un disco SATA solo da su temperatura por dos caminos: su diagnóstico (SMART), que pide permisos, o el módulo drivetemp del kernel (sudo modprobe drivetemp).) | 32.8 kB/s | 0 B/s |
+| sdb | Cruzer U | Memoria flash | 8.0 GB | — | — | 32.8 kB/s | 0 B/s |
 
 ### Particiones montadas
 
