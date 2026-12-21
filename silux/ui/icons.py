@@ -176,13 +176,18 @@ KINDS["dev.storage"] = NAV["nav.storage"]
 # both; and «wireless», a class Bluetooth shares with other radios.
 USB_ICONS = {"audio": "dev.sound", "video": "dev.video", "keyboard": "dev.keyboard",
              "mouse": "dev.mouse", "storage": "dev.storage"}
-PCI_ICONS = {"ethernet": "net.ethernet", "wifi": "net.wifi", "audio": "dev.sound",
-             "usb": "dev.usb", "nvme": "drive.nvme"}
+# Nor do the PCI classes tell one network from another: some Wi-Fi cards say
+# they are Ethernet, and 0280 is any that isn't.
+PCI_ICONS = {"audio": "dev.sound", "usb": "dev.usb", "nvme": "drive.nvme"}
 
-# Drivers that give an Ethernet interface with no Ethernet port: a phone's
-# shared connection and a Thunderbolt cable between two machines
-# (drivers/net/usb and drivers/net/thunderbolt, Linux 7.3).
-PORTLESS_DRIVERS = frozenset({"rndis_host", "ipheth", "thunderbolt-net"})
+# The USB drivers of Ethernet adapters alone (drivers/net/usb, Linux 7.3).
+# The rest there give an Ethernet interface to phones, modems and cables
+# between two machines too, with no port: `cdc_ether`, `cdc_ncm`,
+# `rndis_host`, `qmi_wwan`…
+USB_ETHERNET_DRIVERS = frozenset({
+    "aqc111", "asix", "ax88179_178a", "catc", "ch9200", "dm9601", "kaweth", "lan78xx",
+    "mcs7830", "pegasus", "r8152", "r8153_ecm", "rtl8150", "smsc75xx", "smsc95xx",
+    "sr9700", "sr9800"})
 
 
 def drive_icon(disk) -> Optional[str]:
@@ -196,12 +201,16 @@ def drive_icon(disk) -> Optional[str]:
     return {"NVMe": "drive.nvme", "SSD": "drive.ssd", "HDD": "drive.hdd"}.get(disk.kind or "")
 
 
-def network_icon(interface) -> Optional[str]:
-    """An interface's icon, or None: only a cable's and Wi-Fi's. A bridge, a
-    tunnel, a container's, the loopback and mobile broadband have none."""
+def network_icon(interface, virtual_machine: bool = False) -> Optional[str]:
+    """An interface's icon, or None: only Wi-Fi's and that of a card with a
+    socket for a cable, on PCI or a USB adapter. Many more call themselves
+    Ethernet and have none: a phone's or a modem's connection, one shared
+    over Bluetooth or Thunderbolt, a virtual machine's card."""
     if interface.kind == "wifi":
         return "net.wifi"
-    if interface.kind == "ethernet" and interface.driver not in PORTLESS_DRIVERS:
+    if interface.kind != "ethernet" or virtual_machine or interface.driver == "virtio_net":
+        return None
+    if interface.pci_slot or interface.driver in USB_ETHERNET_DRIVERS:
         return "net.ethernet"
     return None
 

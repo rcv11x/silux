@@ -318,13 +318,15 @@ class NetworkPage(ScrollPage):
         self._apply_tiles(principal)
         fisicas = [i for i in interfaces if is_physical(i)]
         virtuales = [i for i in interfaces if not is_physical(i)]
-        kinds = [icons.network_icon(i) for i in fisicas]
+        kinds = [icons.network_icon(i, snapshot.cpu.in_virtual_machine) for i in fisicas]
         # The table has no column for the kind: its icon's word, on hover.
         words = {(index, 0): render.network_kind(interface.kind)
                  for index, (interface, kind) in enumerate(zip(fisicas, kinds)) if kind}
         self.traffic.set_rows(self._filas_de_trafico(fisicas), kinds=kinds,
                               cell_tips={**self._packet_tips(fisicas), **words})
         self._apply_cards(fisicas, self._cards_host, "fisicas")
+        for interface, kind in zip(fisicas, kinds):
+            self._groups["fisicas"][interface.name].set_kind(kind, self._p.muted)
         self._apply_virtuales(virtuales)
         self._apply_notices(snapshot)
 
@@ -467,7 +469,6 @@ class NetworkPage(ScrollPage):
         d = render.DASH
         for interfaz in interfaces:
             card = self._groups[grupo][interfaz.name]
-            card.set_kind(icons.network_icon(interfaz), self._p.muted)
             grid = card.grid
             f = grid.set
             f(_("gpu.sensor.state"), render.interface_state(interfaz))

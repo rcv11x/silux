@@ -116,14 +116,25 @@ class TestWhichKindEachIs(unittest.TestCase):
 
     def test_a_network_interface(self):
         for what, wanted, fields in (
-                ("a wired card", "net.ethernet", dict(kind="ethernet", driver="r8169")),
-                ("a USB adapter", "net.ethernet", dict(kind="ethernet", driver="r8152")),
-                ("a virtual machine's card", "net.ethernet",
-                 dict(kind="ethernet", driver="virtio_net")),
+                ("a wired card", "net.ethernet",
+                 dict(kind="ethernet", driver="r8169", pci_slot="0000:06:00.0")),
+                ("a USB adapter", "net.ethernet",
+                 dict(kind="ethernet", driver="r8152", usb_port="3-1")),
+                ("a virtual machine's card, on its bus", None,
+                 dict(kind="ethernet", driver="virtio_net", pci_slot="0000:01:00.0")),
                 ("Wi-Fi", "net.wifi", dict(kind="wifi", driver="iwlwifi")),
                 ("an Android phone's connection", None,
-                 dict(kind="ethernet", driver="rndis_host")),
-                ("an iPhone's", None, dict(kind="ethernet", driver="ipheth")),
+                 dict(kind="ethernet", driver="rndis_host", usb_port="1-8")),
+                ("an iPhone's", None, dict(kind="ethernet", driver="ipheth", usb_port="1-8")),
+                # A phone, a modem or a dock's own socket: they don't say.
+                ("CDC NCM", None, dict(kind="ethernet", driver="cdc_ncm", usb_port="1-8")),
+                ("CDC Ethernet", None, dict(kind="ethernet", driver="cdc_ether", usb_port="1-8")),
+                ("modems", None, dict(kind="ethernet", driver="cdc_mbim", usb_port="1-8")),
+                ("Qualcomm's", None, dict(kind="ethernet", driver="qmi_wwan", usb_port="1-8")),
+                ("Huawei's", None,
+                 dict(kind="ethernet", driver="huawei_cdc_ncm", usb_port="1-8")),
+                ("a Bluetooth tether (bnep0), with no driver nor port", None,
+                 dict(kind="ethernet")),
                 ("a Thunderbolt cable", None, dict(kind="ethernet", driver="thunderbolt-net")),
                 ("mobile broadband", None, dict(kind="mobile")),
                 ("a bridge", None, dict(kind="puente")),
@@ -132,6 +143,18 @@ class TestWhichKindEachIs(unittest.TestCase):
                 ("InfiniBand and what isn't known", None, dict(kind="otro"))):
             with self.subTest(what=what):
                 self.assertEqual(icons.network_icon(NetworkInterface("x", **fields)), wanted)
+
+    def test_a_virtual_machines_card_has_no_port(self):
+        """Even one emulated as a real card, with the real card's driver."""
+        card = NetworkInterface("ens4", kind="ethernet", driver="e1000", pci_slot="0000:00:04.0")
+        self.assertEqual(icons.network_icon(card), "net.ethernet")
+        self.assertIsNone(icons.network_icon(card, virtual_machine=True))
+
+    def test_a_pci_class_doesnt_say_which_network(self):
+        """Some Wi-Fi cards (an AR242x) declare Ethernet's class, and 0280 is
+        any other network: with no driver, nothing tells."""
+        for kind in ("ethernet", "wifi"):
+            self.assertNotIn(kind, icons.PCI_ICONS)
 
     def test_audio_and_video_say_no_more_than_their_class(self):
         """The USB classes tell sound from video, not a microphone from a
@@ -146,7 +169,7 @@ class TestWhichKindEachIs(unittest.TestCase):
                 (render.USB_KINDS, icons.USB_ICONS,
                  {"hub", "keyboard_mouse", "input", "wireless", "smartcard", "comm", "printer",
                   "vendor", "other"}),
-                (PCI_KINDS, icons.PCI_ICONS, {"gpu", "sata"})):
+                (PCI_KINDS, icons.PCI_ICONS, {"gpu", "sata", "ethernet", "wifi"})):
             self.assertEqual(set(drawn) | without, set(given))
             self.assertFalse(set(drawn) & without)
             self.assertLessEqual(set(drawn.values()), set(icons.KINDS))
@@ -182,7 +205,7 @@ def _check_storage(test, snapshot, page) -> None:
 def _check_network(test, snapshot, page) -> None:
     for name, card in page._groups["fisicas"].items():
         interface = next(i for i in snapshot.network if i.name == name)
-        kind = icons.network_icon(interface)
+        kind = icons.network_icon(interface, snapshot.cpu.in_virtual_machine)
         cell = next(r[0] for r in page.traffic._cells if r[0].full_text() == name)
         test.assertEqual(cell.kind, kind, name)
         # No column says the kind here: its word is on hover.
