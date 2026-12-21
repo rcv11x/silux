@@ -547,6 +547,7 @@
   "cpu.socket.soldered": "BGA (soldado)",
   "cpu.sockets.many": "{n} sockets",
   "cpu.thread.at_rest.tip": "En reposo ahora mismo. En el último intervalo estuvo ocupado el {usage} del tiempo.",
+  "cpu.thread.busy.tip": "Ocupado el {usage} del tiempo en el último intervalo. Cuanto más ocupado está el hilo, más intenso es el fondo.",
   "cpu.throttle": "Frenos por temperatura",
   "cpu.throttle.cores": "{n} en los núcleos ({tiempo})",
   "cpu.throttle.cores.untimed": "{n} en los núcleos",

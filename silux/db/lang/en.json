@@ -547,6 +547,7 @@
   "cpu.socket.soldered": "BGA (soldered)",
   "cpu.sockets.many": "{n} sockets",
   "cpu.thread.at_rest.tip": "At rest right now. Over the last interval it was busy {usage} of the time.",
+  "cpu.thread.busy.tip": "Busy {usage} of the time over the last interval. The busier the thread, the stronger its background.",
   "cpu.throttle": "Thermal throttling",
   "cpu.throttle.cores": "{n} on the cores ({tiempo})",
   "cpu.throttle.cores.untimed": "{n} on the cores",

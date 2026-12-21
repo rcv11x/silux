@@ -60,15 +60,12 @@ class CoreMatrix(QWidget):
     GAP = 6
 
     def __init__(self, palette: Palette, parent: Optional[QWidget] = None,
-                 history: bool = True, busy_colours: bool = True):
+                 history: bool = True):
         """`history`: room in each cell for its usage curve. Without it the
-        cells are lower, for a grid that has to fit beside something.
-        `busy_colours`: a busy core's bar in amber and red; without them, in
-        the accent, for where every core at 100 % is what was asked for."""
+        cells are lower, for a grid that has to fit beside something."""
         super().__init__(parent)
         self._p = palette
         self._history = history
-        self._busy_colours = busy_colours
         self._cores: list[dict] = []
         # El largo que se ve de la barra de uso de cada hilo (`Deslizador`).
         self._usos: list[Deslizador] = []
@@ -232,7 +229,7 @@ class CoreMatrix(QWidget):
             largo = self._usos[i].valor() if i < len(self._usos) else usage
             filled = QRectF(track)
             filled.setWidth(max(3.0, track.width() * min(100.0, max(0.0, largo)) / 100.0))
-            painter.setBrush(QBrush(self._colour_for(usage)))
+            painter.setBrush(QBrush(self._p.q("accent")))
             painter.drawRoundedRect(filled, 2, 2)
         painter.end()
 
@@ -285,9 +282,7 @@ class CoreMatrix(QWidget):
             painter.drawRoundedRect(cell, 4, 4)
             usage = core.get("usage")
             if usage is not None:
-                heat = QColor(self._colour_for(usage))
-                heat.setAlphaF(0.12 + 0.5 * min(100.0, max(0.0, usage)) / 100.0)
-                painter.setBrush(QBrush(heat))
+                painter.setBrush(QBrush(self._fill_for(usage)))
                 painter.drawRoundedRect(cell, 4, 4)
 
 
@@ -323,7 +318,9 @@ class CoreMatrix(QWidget):
             if name_width + metrics.horizontalAdvance(detail) > inner.width():
                 detail = ""
 
-            painter.setPen(self._p.q("muted"))
+            # Not in the grey of labels: over a busy cell's fill it read at
+            # under 3:1. The name in the dimmer ink, the figures in the ink.
+            painter.setPen(self._p.q("ink_dim"))
             painter.drawText(
                 QRectF(inner.left() + sangria, inner.top(),
                        name_width - sangria, text_height),
@@ -331,9 +328,9 @@ class CoreMatrix(QWidget):
             )
             if detail:
                 # An idle thread's «— en reposo» in the labels' grey: no
-                # figure to read there.
+                # figure to read there, and no fill under it.
                 painter.setPen(self._resting_ink() if core.get("resting")
-                               else self._p.q("ink_dim"))
+                               else self._p.q("ink"))
                 painter.drawText(
                     QRectF(inner.left() + name_width, inner.top(),
                            inner.width() - name_width, text_height),
@@ -384,11 +381,11 @@ class CoreMatrix(QWidget):
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawPath(line)
 
-    def _colour_for(self, usage: float) -> QColor:
-        if not self._busy_colours:
-            return self._p.q("accent")
-        if usage >= 85:
-            return self._p.q("crit")
-        if usage >= 55:
-            return self._p.q("warn")
-        return self._p.q("accent")
+    # How strong the accent fills a cell, idle to full: one tone, more or
+    # less of it, as busy is not a warning. At the top the cell's text keeps
+    # a contrast of 5:1 or more with every accent, in both themes.
+    FILL_IDLE, FILL_FULL = 0.04, 0.30
+
+    def _fill_for(self, usage: float) -> QColor:
+        share = min(100.0, max(0.0, usage)) / 100.0
+        return self._p.q("accent", self.FILL_IDLE + (self.FILL_FULL - self.FILL_IDLE) * share)

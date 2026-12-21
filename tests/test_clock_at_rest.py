@@ -188,12 +188,16 @@ class TestInTheCoreGrid(unittest.TestCase):
         from silux import render
         self.assertIn(render.percent(self.first.usage_percent), self.cells[0]["tooltip"])
 
-    def test_a_working_thread_keeps_its_bar_and_no_tooltip(self):
+    def test_a_working_thread_keeps_its_bar_and_says_what_its_fill_is(self):
+        # Its tooltip says how busy it was and that the fill is that (the
+        # author's review of the cores' colours), not the at-rest one.
+        from silux import render
         working = [i for i, cpu in enumerate(self.snapshot.cpu.logical) if not cpu.clock_at_rest]
         self.assertTrue(working)
-        self.assertEqual(self.cells[working[0]]["usage"],
-                         self.snapshot.cpu.logical[working[0]].usage_percent)
-        self.assertNotIn("tooltip", self.cells[working[0]])
+        logical = self.snapshot.cpu.logical[working[0]]
+        self.assertEqual(self.cells[working[0]]["usage"], logical.usage_percent)
+        self.assertEqual(self.cells[working[0]]["tooltip"], _("cpu.thread.busy.tip").format(
+            usage=render.percent(logical.usage_percent)))
 
     def _grid(self):
         from silux.ui import theme
@@ -208,7 +212,9 @@ class TestInTheCoreGrid(unittest.TestCase):
         grid = self._grid()
         self.assertEqual(grid.tooltip_at(grid.cell_rect(0).center().toPoint()),
                          self.cells[0]["tooltip"])
-        self.assertIsNone(grid.tooltip_at(grid.cell_rect(1).center().toPoint()))
+        # The next one, its own.
+        self.assertEqual(grid.tooltip_at(grid.cell_rect(1).center().toPoint()),
+                         self.cells[1].get("tooltip"))
 
     def test_the_report_line_says_only_at_rest(self):
         line = self._grid().report_lines()[0]

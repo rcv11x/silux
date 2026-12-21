@@ -73,6 +73,10 @@ def core_cells(snapshot: Snapshot, history: dict[int, deque],
             cell["usage"] = None
             cell["tooltip"] = " ".join((_("cpu.thread.at_rest.tip").format(
                 usage=render.percent(logical.usage_percent)), render.cpu_clock_why(True)))
+        elif logical.usage_percent is not None:
+            # What the cell's fill says: how busy, not how hot.
+            cell["tooltip"] = _("cpu.thread.busy.tip").format(
+                usage=render.percent(logical.usage_percent))
         cells.append(cell)
     return cells
 
