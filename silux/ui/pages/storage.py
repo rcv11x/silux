@@ -617,8 +617,9 @@ class StoragePage(ScrollPage):
             # Which one moves is in the table below.
             reading = _sum_known(disk.io.read_rate_bps for disk in disks)
             writing = _sum_known(disk.io.write_rate_bps for disk in disks)
-            how_many = _("storage.tile.sum.one" if len(disks) == 1
-                         else "storage.tile.sum").format(n=len(disks))
+            # Of a single one there is no sum: which it is.
+            how_many = (disks[0].name if len(disks) == 1
+                        else _("storage.tile.sum").format(n=len(disks)))
         read_series, write_series, _none = self._series(chosen.name if chosen else ALL_DISKS)
         self._charts.show("storage/read", read_series)
         self._charts.show("storage/write", write_series)

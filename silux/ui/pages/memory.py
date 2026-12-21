@@ -161,6 +161,8 @@ class MemoryPage(ScrollPage):
         self.spd_missing.setObjectName("Muted")
         self.spd_missing.setWordWrap(True)
         self.spd_missing.setFont(ui_font(theme.METRICS.small_pt))
+        # In line with the sections' content too.
+        self.spd_missing.setContentsMargins(side, 0, side, 0)
         self.spd_missing.hide()
         layout.addWidget(self.spd_missing)
 

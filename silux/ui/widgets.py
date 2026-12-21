@@ -1167,6 +1167,7 @@ class FoldButton(QPushButton):
     def __init__(self) -> None:
         super().__init__("")
         self._full = ""
+        self.setProperty("fold", True)
         # Below its preferred width: a QPushButton's own policy won't shrink.
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
@@ -2761,7 +2762,11 @@ class StatTile(Card):
         self.body.addLayout(row)
         self.body.addWidget(self.caption)
         self.body.addWidget(self.detail)
+        # At the foot of the tile: the row's charts are level, whether a
+        # tile has its line under the name or not.
+        self.body.addStretch(1)
         self.body.addWidget(self.chart)
+        self.layout().setStretchFactor(self.body, 1)
 
     def set_unit(self, unit: str) -> None:
         if self.unit.text() != unit:

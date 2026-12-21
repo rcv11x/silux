@@ -2895,7 +2895,6 @@
   "storage.tile.inparts.one": "en {n} partición",
   "storage.tile.reading": "Leyendo",
   "storage.tile.sum": "suma de {n} unidades",
-  "storage.tile.sum.one": "suma de {n} unidad",
   "storage.tile.temperature": "Temperatura",
   "storage.tile.writing": "Escribiendo",
   "storage.tip.kind": "No hay ningún campo que lo diga: se deduce de si el kernel considera que el disco gira y de por qué bus va conectado.",

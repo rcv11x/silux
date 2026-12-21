@@ -2895,7 +2895,6 @@
   "storage.tile.inparts.one": "in {n} partition",
   "storage.tile.reading": "Reading",
   "storage.tile.sum": "across {n} drives",
-  "storage.tile.sum.one": "on {n} drive",
   "storage.tile.temperature": "Temperature",
   "storage.tile.writing": "Writing",
   "storage.tip.kind": "No field states it: it is worked out from whether the kernel considers the drive rotational and which bus it hangs off.",

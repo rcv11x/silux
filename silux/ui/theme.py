@@ -848,6 +848,8 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
         border-radius: 6px;
     }}
     QPushButton#TextButton[small="true"] {{ padding: 1px 6px; }}
+    /* A fold's title starts where the text above and below it does. */
+    QPushButton#TextButton[fold="true"] {{ padding: 5px 8px 5px 0; text-align: left; }}
     /* A tab of a page (Performance's tests): its name. The accent's line
        under the open one is painted by its row (`benchmarks.TabStrip`), so
        that it can slide. Not Qt's tab bar, whose frame doesn't match the

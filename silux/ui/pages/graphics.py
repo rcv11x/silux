@@ -584,7 +584,9 @@ class GpuSection(QWidget):
         # What this card's driver doesn't give, folded in one grey line: not a
         # notice, it asks for nothing (`_apply_unread`).
         self._unread_host = QVBoxLayout()
-        self._unread_host.setContentsMargins(0, 0, 0, 0)
+        # In line with the sections' content, as in Memory.
+        side = theme.METRICS.card_pad_h
+        self._unread_host.setContentsMargins(side, 0, side, 0)
         layout.addLayout(self._unread_host)
         self._folded_notes: tuple = ()
         self._now_gap = ""
