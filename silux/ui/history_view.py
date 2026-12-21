@@ -24,7 +24,7 @@ import math
 import time
 from typing import Callable, Optional
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
+from PySide6.QtCore import QLineF, QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import (
     QBrush,
     QColor,
@@ -32,8 +32,8 @@ from PySide6.QtGui import (
     QFontMetrics,
     QLinearGradient,
     QPainter,
-    QPainterPath,
     QPen,
+    QPolygonF,
 )
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -289,13 +289,11 @@ class HistoryPlot(QWidget):
         lone_band = QColor(p.accent)
         lone_band.setAlphaF(0.45)
         for run in self._runs():
+            means = [QPointF(self._x(b.at, area), y(b.mean)) for b in run]
             if len(run) > 1:
-                under = QPainterPath(QPointF(self._x(run[0].at, area), area.bottom()))
-                for b in run:
-                    under.lineTo(self._x(b.at, area), y(b.mean))
-                under.lineTo(self._x(run[-1].at, area), area.bottom())
-                under.closeSubpath()
-                painter.fillPath(under, QBrush(fill))
+                self._fill_between(painter, means,
+                                   [QPointF(point.x(), area.bottom()) for point in means],
+                                   QBrush(fill))
             # The band, where a stretch holds more than one point. A lone
             # stretch has no width to fill: its band is a line up and down,
             # stronger than a band because it is only a few pixels wide.
@@ -304,24 +302,34 @@ class HistoryPlot(QWidget):
                 painter.setPen(QPen(lone_band, 4))
                 painter.drawLine(QPointF(x, y(run[0].high)), QPointF(x, y(run[0].low)))
             elif any(b.n > 1 and b.high > b.low for b in run):
-                outline = QPainterPath(QPointF(self._x(run[0].at, area), y(run[0].high)))
-                for b in run[1:]:
-                    outline.lineTo(self._x(b.at, area), y(b.high))
-                for b in reversed(run):
-                    outline.lineTo(self._x(b.at, area), y(b.low))
-                outline.closeSubpath()
-                painter.fillPath(outline, band)
-            line = QPainterPath(QPointF(self._x(run[0].at, area), y(run[0].mean)))
-            for b in run[1:]:
-                line.lineTo(self._x(b.at, area), y(b.mean))
+                self._fill_between(painter, [QPointF(self._x(b.at, area), y(b.high)) for b in run],
+                                   [QPointF(self._x(b.at, area), y(b.low)) for b in run],
+                                   QBrush(band))
+            # Piece by piece: Qt works out the outline of a line wider than a
+            # pixel against all of itself, and a noisy one took a tenth of a
+            # second to draw.
             painter.setPen(QPen(accent, 1.6))
-            painter.drawPath(line)
+            painter.drawLines([QLineF(a, b) for a, b in zip(means, means[1:])])
             if len(run) == 1:
                 painter.setBrush(accent)
                 painter.drawEllipse(QPointF(self._x(run[0].at, area), y(run[0].mean)), 2, 2)
 
         if self._hover is not None:
             self._paint_hover(painter, area)
+
+    @staticmethod
+    def _fill_between(painter: QPainter, above: list[QPointF], below: list[QPointF],
+                      brush: QBrush) -> None:
+        """Fills between two lines with the same x's, a few points at a time:
+        whole, a noisy one costs fifty times more. Without antialiasing, so
+        that no seam shows between two pieces."""
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(brush)
+        for n in range(0, len(above) - 1, 16):
+            painter.drawPolygon(QPolygonF(above[n:n + 17] + below[n:n + 17][::-1]))
+        painter.restore()
 
     def _nearest(self) -> Optional[Bucket]:
         """The point under the pointer: the nearest one, and none over a gap."""
