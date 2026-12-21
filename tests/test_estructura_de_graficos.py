@@ -326,9 +326,8 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
 
         self.assertGreater(top(section.now_card), top(section.tile_usage))
         self.assertLess(top(section.now_card), top(section.card))
-        # A title and its bars, whose names grow with the letter: about a
-        # tile and a half at every size.
-        self.assertLess(section.now_card.height(), section.tile_usage.height() * 1.6)
+        # A title and its bars: less than a tile and a half.
+        self.assertLess(section.now_card.height(), section.tile_usage.height() * 1.5)
 
     def test_las_tarjetas_de_abajo_no_repiten_lo_que_dicen_las_barras(self):
         ficha = self._ficha("5800x3d")

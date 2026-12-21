@@ -200,7 +200,12 @@ class TestTheWindow(_WithItsOwnSettings):
             window.benchmarks_page.render_test.show_big()
             return window.benchmarks_page.render_test.big
 
-        for opens in (dialog, welcome, big_render):
+        def whats_new(window):
+            # Over the window and no window itself: its text was left at the
+            # size before.
+            return window.show_whats_new()
+
+        for opens in (dialog, welcome, big_render, whats_new):
             with self.subTest(opens.__name__):
                 window = self._window(1280, 800)
                 page = window.home_page
@@ -262,6 +267,74 @@ class TestTheWindow(_WithItsOwnSettings):
         self._resized(window, 2560, 1440)
         self.assertEqual(window.monitor_page.search.text(), "cpu")
         self.assertEqual(window.benchmarks_page.tab, "disk")
+
+    def _scrolled_half_way(self, window, section):
+        window.select_section(section)
+        geometry.settle(self.app)
+        bar = window.stack.currentWidget().verticalScrollBar()
+        self.assertGreater(bar.maximum(), 0)
+        bar.setValue(bar.maximum() // 2)
+
+    def _share(self, window) -> float:
+        bar = window.stack.currentWidget().verticalScrollBar()
+        return bar.value() / bar.maximum() if bar.maximum() else 0.0
+
+    def test_the_scroll_comes_back_however_long_the_page_takes(self):
+        """Sensors fills its tree after it is laid out, a language change
+        takes longer than a theme's, and so does a slow machine: tried once,
+        50 ms later, the page stayed at its top."""
+        from silux import i18n
+
+        self.addCleanup(i18n.set_language, i18n.current())
+        for section, changes in (("Sensores", ({"language": "en"}, {"language": "es"},
+                                               {"theme": "light"})),
+                                 ("CPU", ({"language": "en"}, {"language": "es"}))):
+            window = self._window(1280, 800)
+            for change in changes:
+                with self.subTest(section=section, change=change):
+                    self._scrolled_half_way(window, section)
+                    window._on_preferences(dataclasses.replace(window.prefs, **change))
+                    QTest.qWait(500)
+                    self.assertAlmostEqual(self._share(window), 0.5, delta=0.1)
+            qt.close_and_delete(window)
+
+    def test_a_page_whose_height_comes_late(self):
+        window = self._window(1280, 800)
+        self._scrolled_half_way(window, "CPU")
+        window._keep_the_place()
+        content = window.stack.currentWidget().widget()
+        window.stack.currentWidget().verticalScrollBar().setValue(0)
+        content.setMinimumHeight(0)
+        window._give_back_the_place()
+        # It grows after the first tries.
+        QTest.qWait(120)
+        content.setMinimumHeight(content.height() + 900)
+        QTest.qWait(500)
+        self.assertAlmostEqual(self._share(window), 0.5, delta=0.1)
+
+    def test_twice_in_a_row_and_whoever_scrolls_meanwhile(self):
+        window = self._window(1280, 800)
+        self._scrolled_half_way(window, "CPU")
+        for theme_name in ("light", "dark"):
+            window._on_preferences(dataclasses.replace(window.prefs, theme=theme_name))
+        QTest.qWait(500)
+        self.assertAlmostEqual(self._share(window), 0.5, delta=0.1)
+        # Someone scrolls to the top before it has settled: it stays there.
+        window._on_preferences(dataclasses.replace(window.prefs, theme="light"))
+        QTest.qWait(80)
+        window.stack.currentWidget().verticalScrollBar().setValue(0)
+        QTest.qWait(500)
+        self.assertEqual(self._share(window), 0.0)
+
+    def test_a_minimised_big_render_holds_nothing(self):
+        window = self._window(1280, 800)
+        window.benchmarks_page.render_test.show_big()
+        big = window.benchmarks_page.render_test.big
+        self.addCleanup(big.close)
+        self.assertTrue(window._something_open())
+        big.showMinimized()
+        geometry.settle(self.app)
+        self.assertFalse(window._something_open())
 
     def test_full_hd_is_as_it_was_with_the_sidebar_folded_too(self):
         from silux.ui.widgets import PAGE_MAX_WIDTH

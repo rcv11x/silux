@@ -137,7 +137,11 @@ NAV_HIDE_BELOW = 620
 # On automatic, the letter changes once the window has kept its size this long.
 LETTER_AFTER_MS = 400
 # After building the pages anew, the one in sight goes back to where it was.
+# Tried each so many ms until it has had the same height this many times in a
+# row, and given up after so many.
 SCROLL_BACK_MS = 50
+SCROLL_SETTLED = 4
+SCROLL_BACK_TRIES = 60
 
 # Cada cuánto se mueven las gráficas de líneas con «Movimiento fluido». Una
 # curva avanza unos pocos píxeles por segundo, y a treinta fotogramas ya no
@@ -1362,17 +1366,19 @@ class MainWindow(QMainWindow):
 
     def _something_open(self) -> bool:
         """Whether a list, a menu, a dialog (the system's own file dialog
-        too), the welcome or the big render is open over this window: many
-        belong to a page, and go when it does."""
+        too), the welcome, «What's new» or the big render is open over this
+        window: many belong to a page, and go when it does. One minimised
+        isn't in anybody's way."""
         if (QApplication.activePopupWidget() is not None
-                or QApplication.activeModalWidget() is not None):
+                or QApplication.activeModalWidget() is not None
+                or getattr(self, "_whats_new", None) is not None):
             return True
         pages = getattr(self, "benchmarks_page", None)
         big = pages.render_test.big if pages is not None else None
-        if big is not None and big.isVisible():
+        if big is not None and big.isVisible() and not big.isMinimized():
             return True
         for window in QApplication.topLevelWidgets():
-            if (window is self or not window.isVisible()
+            if (window is self or not window.isVisible() or window.isMinimized()
                     or window.windowType() == Qt.WindowType.ToolTip):
                 continue
             owner = window.parentWidget()
@@ -1389,12 +1395,16 @@ class MainWindow(QMainWindow):
         for the new ones (`_give_back_the_place`). A recording to a file went
         with its page, and the file stopped growing without a word."""
         bar = self.stack.currentWidget().verticalScrollBar()
+        scrolled = (bar.value() / bar.maximum() if bar.maximum() else 0.0,
+                    self.nav.currentRow())
+        if self._scroll_tries and self._scrolled[1] == scrolled[1]:
+            # Rebuilt again before the page got back to its place: that one.
+            scrolled = self._scrolled
         self._place = {
             "recording": self.monitor_page.hand_over_recording(),
             "search": self.monitor_page.search.text(),
             "tab": self.benchmarks_page.tab,
-            "scrolled": (bar.value() / bar.maximum() if bar.maximum() else 0.0,
-                         self.nav.currentRow()),
+            "scrolled": scrolled,
         }
 
     def _give_back_the_place(self) -> None:
@@ -1405,16 +1415,43 @@ class MainWindow(QMainWindow):
         self.monitor_page.search.setText(place["search"])
         self.benchmarks_page.select_tab(place["tab"])
         self._scrolled = place["scrolled"]
-        if self._scrolled[0]:
-            # Once the new page has been laid out, which takes it a few turns
-            # of the event loop: before, it has nothing to scroll.
+        self._scroll_tries = SCROLL_BACK_TRIES if self._scrolled[0] else 0
+        self._scroll_range = 0
+        if self._scroll_tries:
             QTimer.singleShot(SCROLL_BACK_MS, self, self._scroll_back)
 
+    # What is left to try, where to (share, section), and how much there was
+    # to scroll last time.
+    _scroll_tries = 0
+    _scrolled = (0.0, 0)
+    _scroll_range = 0
+
     def _scroll_back(self) -> None:
+        """To where it was, until the page has its whole height: it takes it
+        a few turns of the event loop, more on a slow machine, and Sensors
+        fills its tree after that. Anyone who scrolls meanwhile stays."""
         share, row = self._scrolled
-        if self.nav.currentRow() == row:
-            bar = self.stack.currentWidget().verticalScrollBar()
-            bar.setValue(round(bar.maximum() * share))
+        if not self._scroll_tries or self.nav.currentRow() != row:
+            self._scroll_tries = 0
+            return
+        bar = self.stack.currentWidget().verticalScrollBar()
+        if self._scroll_range and bar.value() != min(round(self._scroll_range * share),
+                                                     bar.maximum()):
+            self._scroll_tries = 0
+            return
+        if bar.maximum() and bar.maximum() == self._scroll_range:
+            self._scroll_settled += 1
+        else:
+            self._scroll_settled = 0
+        self._scroll_range = bar.maximum()
+        bar.setValue(round(bar.maximum() * share))
+        self._scroll_tries -= 1
+        if self._scroll_settled >= SCROLL_SETTLED:
+            self._scroll_tries = 0
+        elif self._scroll_tries:
+            QTimer.singleShot(SCROLL_BACK_MS, self, self._scroll_back)
+
+    _scroll_settled = 0
 
     def select_section(self, name: str) -> bool:
         """Abre una sección por su nombre, en español o en el idioma de ahora.

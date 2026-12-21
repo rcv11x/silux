@@ -566,9 +566,9 @@ class TestWhatAResultShows(TabCase):
     def test_a_narrow_window_shows_the_history_whole(self):
         """It was cut at the right, behind a scroll bar. With its titles in
         words as large as its small text, on two lines at most, it fits
-        from the narrowest window's width; narrower, it leaves out the
-        hottest temperature, and takes it back. Its titles took four
-        lines."""
+        a tab as wide as the narrowest window; in one narrower, as that
+        window's own is, it leaves out the hottest temperature, and takes
+        it back. Its titles took four lines."""
         from PySide6.QtWidgets import QLabel
 
         from silux.ui import theme

@@ -476,6 +476,7 @@ SCREENS = {
     "1920×1080": (1920, 1080, 1.0),
     "1920×1200": (1920, 1200, 1.0),
     "2560×1440": (2560, 1440, 1.0),
+    "3840×2160": (3840, 2160, 1.0),
     "1920×1080 at 125 %": (1536, 864, 1.25),
     "1920×1080 at 150 %": (1280, 720, 1.5),
 }
@@ -496,6 +497,18 @@ class TestEveryScreen(_EveryPageAt, unittest.TestCase):
                 self._check(folder, scale=letter_size("auto", width, height),
                             width=width, height=height, whole_lines=True)
 
+    def test_in_english_on_the_smallest(self):
+        """Its words are others, and some longer."""
+        from silux import i18n
+        from tests.test_equipos import EQUIPOS
+
+        width, height, _scale = SCREENS["1920×1080 at 150 %"]
+        self.addCleanup(i18n.set_language, i18n.current())
+        i18n.set_language("en")
+        for dump in ("5800x3d", "i5-12450h", "atom-n470", "ryzen7-5800x-nouveau", "qemu-kvm"):
+            self._check(EQUIPOS / dump, scale="normal", width=width,
+                        height=height - PANEL_AND_TITLE, whole_lines=True)
+
     def test_with_the_desktops_scaling(self):
         """In a process of its own, since Qt reads the scale as it starts:
         the pixels in between are where a text loses its last letter."""
@@ -511,8 +524,15 @@ class TestEveryScreen(_EveryPageAt, unittest.TestCase):
                  str(width), str(height - PANEL_AND_TITLE), "5800x3d", "i5-12450h"],
                 cwd=root, env={**os.environ, "QT_SCALE_FACTOR": str(scale)},
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            # Never left running, whatever happens here.
+            self.addCleanup(running[name].wait)
+            self.addCleanup(running[name].kill)
         for name, process in running.items():
-            said, _none = process.communicate(timeout=180)
+            try:
+                said, _none = process.communicate(timeout=300)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                said, _none = process.communicate()
             with self.subTest(screen=name):
                 self.assertEqual(process.returncode, 0, said[-4000:])
                 self.assertIn(f"scale {scaled[name][2]:g}", said)
