@@ -1,4 +1,4 @@
-"""The report says the why the window gives on hover (interfaz 1.6).
+"""The report says the why the window gives on hover.
 
 What only says a datum can't be read moved from the page to the tooltip of
 its «—», and what a card doesn't have to its title's tooltip. The report

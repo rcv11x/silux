@@ -271,7 +271,7 @@ class CpuLiveSection(QWidget):
         power = cpu.power
         # No energy counter at all (a Core 2, ARM): the page's folded line of
         # what can't be read says so, and a big figure with a dash for ever
-        # looked broken (the author's decision, interfaz 1.6).
+        # looked broken (the author's decision).
         absent = power.package_w is None and any(
             n.path == "cpu.power" and n.need is not Need.ROOT for n in snapshot.notes)
         self.tile_power.setVisible(not absent)

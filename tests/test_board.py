@@ -298,7 +298,7 @@ class TestAChipsetPciIdsDoesNotKnow(unittest.TestCase):
                 qt.app().processEvents()
             page = window.board_page
             # Neither row has anything to say; why, on the card's title
-            # (interfaz 1.6), not a «—»: a SoC has no separate chipset.
+            # not a «—»: a SoC has no separate chipset.
             for row in ("board.field.chipset", "board.field.pciid"):
                 self.assertFalse(page.chipset._values[_(row)].isVisibleTo(page), row)
             self.assertEqual(page.chipset.parentWidget()._title_label.toolTip(),

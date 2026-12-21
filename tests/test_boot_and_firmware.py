@@ -87,7 +87,7 @@ class TestThePages(unittest.TestCase):
         self.addCleanup(pagina.deleteLater)
         pagina.apply(f)
         # What the page says of the boot: the line under it, and each
-        # phase's «—» tooltip (interfaz 1.6).
+        # phase's «—» tooltip.
         tips = [label.explanation() for label in pagina.boot._values.values()
                 if not label.isHidden() and label.full_text() == "—"]
         return " ".join([pagina.extra_pie.text(), *tips])

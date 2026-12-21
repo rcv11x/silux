@@ -399,7 +399,7 @@ class TestBeforeSandyBridge(unittest.TestCase):
 
     def test_on_the_cpu_page_a_dash_with_its_why(self):
         # Before Sandy Bridge it's «—», the why on hover and in the page's
-        # folded line (interfaz 1.6), not hidden with a notice.
+        # folded line, not hidden with a notice.
         from silux.i18n import _
         from tests import pantalla
         from tests.test_interface_language import visible_texts

@@ -272,7 +272,7 @@ class ElidingLabel(QLabel):
 
     def _mark_explained(self) -> None:
         """A tooltip with something to say isn't found by itself (the
-        author's decision, interfaz 1.6, D3): such a value is underlined with
+        author's decision): such a value is underlined with
         dots. Not reached with Tab yet: a label that takes focus gets a whole
         text document from QLabel, and the first one took a window's initial
         focus."""
@@ -4115,7 +4115,7 @@ class Table(QScrollArea):
         self._grid.setVerticalSpacing(theme.METRICS.grid_vspace + 3)
 
         # Titles as they are written, with a capital only at the start: in
-        # spaced capitals they were the template's look (interfaz 1.4).
+        # spaced capitals they were the template's look.
         for column, title in enumerate(self._headers):
             label = QLabel(title)
             label.setObjectName("ColumnTitle")

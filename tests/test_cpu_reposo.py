@@ -159,7 +159,7 @@ class TestEnLaPagina(unittest.TestCase):
             pagina = self._pagina(ventana)
             self.assertTrue(pagina.energy_card.isVisible())
             self.assertFalse(pagina.limits.isVisible())
-            # Said on hover, not as a paragraph (interfaz 1.6): with no TDP
+            # Said on hover, not as a paragraph: with no TDP
             # row to hold it, on the card's title.
             self.assertEqual(pagina.energy_card._title_label.toolTip(), _("cpu.limit.amd"))
             self.assertNotIn(_("cpu.limit.amd"), " ".join(pantalla.textos_de(pagina.energy_card)))

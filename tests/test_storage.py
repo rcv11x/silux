@@ -893,7 +893,7 @@ class TestNotLessThanWhatItHolds(unittest.TestCase):
         pagina.apply(Snapshot(monotonic_ns=0, cpu=CpuInfo(), disks=(disco,)))
         app.processEvents()
         grid = pagina._cards["sda"].grid
-        # «—», the why on hover (interfaz 1.6, D2), not a paragraph.
+        # «—», the why on hover, not a paragraph.
         written = grid._values[_("storage.field.written")]
         self.assertEqual(written.full_text(), "—")
         self.assertIn(_("storage.na.written.unit"), written.toolTip())

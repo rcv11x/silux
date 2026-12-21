@@ -154,7 +154,7 @@ class TestSinSpd(unittest.TestCase):
             pagina = self._pagina(f, ventana)
             self.assertTrue(pagina._slot_grids)
             # Que no traen perfiles se dice una vez, en el título de su tabla
-            # (interfaz 1.6: al pasar el ratón, no un párrafo debajo).
+            # (al pasar el ratón, no un párrafo debajo).
             self.assertFalse(pagina.spd_missing.isVisible())
             self.assertTrue(pagina.timings_card._title_label.toolTip().endswith(
                 _("memory.spd.note.noxmp")))

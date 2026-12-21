@@ -153,8 +153,7 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
         «Perfil de rendimiento —», «Voltaje —» y «Voltaje del SoC —»: seis
         guiones sin decir por qué. Lo que una UHD no tiene (SoC, perfil, el
         enlace PCIe) se va, con el porqué en el título de su ficha; lo que
-        tiene y i915 no cuenta (ROPs, sombreadores), «—» con su porqué
-        (interfaz 1.6, D2)."""
+        tiene y i915 no cuenta (ROPs, sombreadores), «—» con su porqué."""
         from silux.ui.widgets import Card
 
         def card_of(widget):
@@ -176,7 +175,7 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
                 self.assertFalse(ficha.clocks._values[_(clave)].isVisible())
                 self.assertFalse(ficha.clocks._names[_(clave)].isVisible())
         self.assertIn(_("gpu.na.intel.clocks"), card_of(ficha.clocks)._title_label.toolTip())
-        # Under «Tarjeta» only what is worked out (D1); no why under a card.
+        # Under «Tarjeta» only what is worked out; no why under a card.
         self.assertNotIn(_("gpu.na.intel.card"), ficha.card_pie.text())
         self.assertFalse(ficha.clocks_pie.isVisible())
         # «Consumo y temperaturas» se va entera en esta pieza (no le queda
@@ -205,7 +204,7 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
                 valor = rejilla._values[_(clave)]
                 self.assertTrue(valor.isVisible())
                 self.assertNotEqual(valor.full_text(), render.DASH)
-        # No why under the card (only what is worked out, D1): why a dedicated
+        # No why under the card (only what is worked out): why a dedicated
         # RDNA card has no TFLOPS is on its «—».
         self.assertNotIn(_("gpu.na.amd.noboost"), ficha.card_pie.text())
         self.assertIn(_("gpu.na.amd.noboost"),

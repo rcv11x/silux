@@ -147,7 +147,7 @@ class MemoryPage(ScrollPage):
         self._notices_host = self.notices.add_host()
         layout.addWidget(self.notices)
         # What can't be read on this machine, folded in one grey line: not a
-        # notice, it asks for nothing (interfaz 1.6, as on the CPU page).
+        # notice, it asks for nothing, as on the CPU page.
         self._unread_host = QVBoxLayout()
         self._unread_host.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(self._unread_host)
@@ -480,7 +480,7 @@ class MemoryPage(ScrollPage):
         clear_layout(self._unread_host)
         # What only says a datum can't be read (the traffic this machine
         # doesn't publish, a soldered memory's SPD): its why in a folded grey
-        # line, not a notice (interfaz 1.6). What asks for something stays.
+        # line, not a notice. What asks for something stays.
         told = [n for n in notes if render.is_informative(n) and n.key != UNREADABLE]
         notes = [n for n in notes if n not in told]
         if told:

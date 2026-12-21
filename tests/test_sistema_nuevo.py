@@ -239,7 +239,7 @@ class TestEnLaPagina(unittest.TestCase):
             self.assertEqual(pagina.boot._values[_("sys.boot.loader")].full_text(),
                              "Limine 12.10.0")
             # These files don't hold what systemd answered: said on the
-            # kernel's and userspace's «—» (interfaz 1.6), nothing of the
+            # kernel's and userspace's «—», nothing of the
             # firmware, which is there.
             for phase in ("sys.boot.phase.kernel", "sys.boot.phase.userspace"):
                 self.assertIn(_("sys.boot.nosystemd"),

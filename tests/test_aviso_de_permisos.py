@@ -472,7 +472,7 @@ class TestLosAvisosDeLasPaginas(unittest.TestCase):
         rejilla = next(iter(ventana.cpu_page._sections.values())).processor
         self.assertTrue(rejilla.is_locked(_("cpu.field.voltage")))
         # …y lo que no es de permisos, que no se aparta: lo que no se puede
-        # leer va en la línea plegada de la página (interfaz 1.6).
+        # leer va en la línea plegada de la página.
         self.assertIn("cpu.power", [n.path for n in self.foto.notes])
         host = ventana.cpu_page._notices_host
         self.assertGreater(host.count() + ventana.cpu_page._unread_host.count(), 0)

@@ -249,7 +249,7 @@ class TypeSection(QWidget):
         which AMD's sheet gives (`render.silicon_ceiling`); `why`, the
         informative notes by path (`render.is_informative`): a row whose datum
         one of them explains isn't hidden but shows «—», the why in its
-        tooltip (interfaz 1.6)."""
+        tooltip."""
         why = why or {}
         # The rows this call left at «—» with a note's why, by row key, for
         # the folded line that sums them up (`CpuPage._apply_unread`).
@@ -703,7 +703,7 @@ class CpuPage(ScrollPage):
             self.limits.set_visible(_(clave), shown)
         hay_limites = any(valor or unlimited for _clave, valor, _ventana, _otro, unlimited in limites)
         # On AMD the limits aren't missing a read: the kernel doesn't publish
-        # them. Said on hover, not as a paragraph (interfaz 1.6): in the TDP's
+        # them. Said on hover, not as a paragraph: in the TDP's
         # tooltip, or the card title's without a TDP.
         es_amd = bool(cpu.types) and cpu.types[0].vendor == "AMD"
         unpublished = _("cpu.limit.amd") if es_amd and not hay_limites else ""
@@ -785,7 +785,7 @@ class CpuPage(ScrollPage):
         clear_layout(self._notices_host)
         clear_layout(self._permission_host)
         # What only says a datum can't be read goes to its «—»'s tooltip, and
-        # one folded grey line sums them up (`_apply_unread`; interfaz 1.6).
+        # one folded grey line sums them up (`_apply_unread`).
         told = told_on_the_page(snapshot)
         notes = tuple(n for n in notes if n.path not in told)
         for note in render.one_permission_notice(notes):

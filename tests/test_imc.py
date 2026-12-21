@@ -434,7 +434,7 @@ class TestElTraficoEnPantalla(unittest.TestCase):
         self.app.processEvents()
         self._viva = pagina
         # No es un aviso (no pide nada): va en la línea plegada de lo que no
-        # se puede leer (interfaz 1.6), con su porqué dentro.
+        # se puede leer, con su porqué dentro.
         from PySide6.QtWidgets import QLabel
         self.assertFalse([n for n in pagina.findChildren(Notice) if not n.isHidden()])
         textos = [label.text() for label in pagina.findChildren(QLabel)]

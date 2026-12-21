@@ -43,7 +43,7 @@ class TestTheGraphicsOwnPower(unittest.TestCase):
         self.assertEqual(section.tile_power.value.text(), "2.1")
         self.assertEqual(section.tile_power.detail.text(), _("gpu.tile.power.graphics"))
         # The second temperature isn't the graphics': its «—» says why
-        # (interfaz 1.6, D2); nothing says the power is the processor's.
+        # on hover; nothing says the power is the processor's.
         hotspot = section.sensors.value_label(_("gpu.sensor.hotspot")).toolTip()
         self.assertIn(_("gpu.na.apu.ownpower"), hotspot)
         self.assertNotIn(_("gpu.na.apu"), hotspot)

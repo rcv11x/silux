@@ -63,7 +63,7 @@ class TestOnTheNetworkPage(unittest.TestCase):
                 with self.subTest(folder.name, interface=interface.name):
                     if why is None or interface.name not in cells:
                         continue
-                    # «—», and why in its tooltip (interfaz 1.6): not a word
+                    # «—», and why in its tooltip: not a word
                     # where a figure goes, nor a count nobody can trust.
                     self.assertEqual(cells[interface.name], (render.DASH, why))
                     count = render.thousands(interface.traffic.rx_packets

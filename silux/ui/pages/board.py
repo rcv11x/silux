@@ -189,7 +189,7 @@ class BoardPage(ScrollPage):
 
         d = render.DASH
         # What the firmware leaves unfilled the board still has (a revision,
-        # a chassis maker): «—», and why in its tooltip (interfaz 1.6). A
+        # a chassis maker): «—», and why in its tooltip. A
         # virtual machine has no board: there the rows go, and the line under
         # the card says why.
         virtual = snapshot.cpu.in_virtual_machine
@@ -215,7 +215,7 @@ class BoardPage(ScrollPage):
         self.firmware.set_visible(_("board.field.smbios"), revision is not None)
         f(_("board.field.secureboot"), self._secure_boot(board))
         # Secure Boot is UEFI's: with a legacy BIOS there is none. What doesn't
-        # exist has no row; why, on the card's title (interfaz 1.6, D2).
+        # exist has no row; why, on the card's title (docs/convenciones.md).
         legacy_bios = board.secure_boot is None and not board.firmware_uefi
         self.firmware.set_visible(_("board.field.secureboot"), not legacy_bios)
         self.firmware.parentWidget().set_title_tooltip(
@@ -235,7 +235,7 @@ class BoardPage(ScrollPage):
         # and doesn't know one newer than the file at all. No «—»: on a SoC
         # (an APU's FCH, an N100's PCH) and in a virtual machine there is no
         # separate chipset to be missing. The row hides, why on the card's
-        # title (interfaz 1.6).
+        # title.
         codename_only = not board.chipset and bool(board.chipset_full)
         unknown = not board.chipset and not board.chipset_full
         self.chipset.set_visible(_("board.field.chipset"), not (codename_only or unknown))
@@ -262,7 +262,7 @@ class BoardPage(ScrollPage):
                 self.system.set(nombre, valor or d)
                 self.system.set_visible(nombre, bool(valor))
         # Without it, the card «Equipo» isn't there: why, on the board card's
-        # title (interfaz 1.6, D2).
+        # title.
         self.board.parentWidget().set_title_tooltip(
             "" if de_marca or virtual
             else _("board.nosystem.built" if board.maker_built else "board.nosystem"))

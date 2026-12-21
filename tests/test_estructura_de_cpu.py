@@ -183,7 +183,7 @@ class TestEachCoreTypeIsASection(unittest.TestCase):
 class TestABaseTheMachineDoesntPublish(unittest.TestCase):
     """«Base: —» sat above a notice saying the machine doesn't publish it.
     Now the notice is gone and the dash says why in its tooltip (the
-    author's decision, interfaz 1.6); what needs permissions keeps its row,
+    author's decision); what needs permissions keeps its row,
     with its padlock."""
 
     def test_dashed_with_its_why_when_absent_kept_when_locked(self):

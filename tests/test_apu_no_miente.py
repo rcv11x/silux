@@ -96,7 +96,7 @@ class TestLaPagina(unittest.TestCase):
         seccion = pagina._sections[0]
         self.assertTrue(seccion.tile_power.isHidden())
         self.assertFalse(seccion.tile_temp.isHidden())
-        # On its card's title (interfaz 1.6, D2: the graphics has no power
+        # On its card's title (the graphics has no power
         # of its own to show), or on the line that stands for that card.
         self.assertIn(_("gpu.na.apu"), seccion.sensor_card._title_label.toolTip()
                       + seccion.sensors_outside.toolTip())

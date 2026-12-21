@@ -103,7 +103,7 @@ class TestTheRx5500xt(BancoDrm):
 
     def test_the_page_dashes_them_and_says_why(self):
         # The card has them and amdgpu publishes 0 for them: «—», the why on
-        # hover (interfaz 1.6, D2), no paragraph under the card.
+        # hover, no paragraph under the card.
         from silux.i18n import _
         from silux.settings import Preferences
         from silux.ui import theme

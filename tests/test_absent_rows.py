@@ -1,6 +1,6 @@
 """What a machine doesn't have hides and is named, not dashed; what it has
 and doesn't publish, on CPU, Graphics and Storage, is dashed with the why
-in the dash's tooltip (interfaz 1.6, D2).
+in the dash's tooltip (docs/convenciones.md).
 
 Rule 5, on every dump: the clocks a processor doesn't publish, an energy
 preference its frequency driver doesn't offer, what a virtual interface has
@@ -31,8 +31,8 @@ def _dashed(grid, keys) -> list[str]:
 
 def _unexplained(grid, keys, snapshot) -> list[str]:
     """`_dashed`, but for a «—» whose tooltip gives the why: on the CPU page,
-    what only says a datum can't be read on this machine is no longer a
-    notice but the tooltip of its dash (`cpu.told_on_the_page`)."""
+    what only says a datum can't be read on this machine isn't a notice
+    but the tooltip of its dash (`cpu.told_on_the_page`)."""
     from silux.ui.pages.cpu import told_on_the_page
 
     whys = [n.message for n in told_on_the_page(snapshot).values()]
@@ -96,8 +96,8 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
                     if card is None:
                         continue
                     grid = card.grid
-                    # Only a device's unknown model is «—», with why on hover
-                    # (interfaz 1.6): every device has one. A MAC, a driver or
+                    # Only a device's unknown model is «—», with why on hover:
+                    # every device has one. A MAC, a driver or
                     # a slot may not exist: hidden, why on the card's title.
                     virtual = render.interface_is_virtual(interface)
                     missing = render.interface_missing(interface)
@@ -144,8 +144,8 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
                     if card is None:
                         continue
                     grid = card.grid
-                    # A «—» only with its why on hover (interfaz 1.6, D2): a
-                    # maker the disk doesn't say, a platter disk's life.
+                    # A «—» only with its why on hover: a maker the disk
+                    # doesn't say, a platter disk's life.
                     silent = [k for k in _dashed(grid, ("gpu.field.vendor", "storage.field.life"))
                               if not grid._values[_(k)].explained()]
                     self.assertEqual(silent, [], disk.name)
@@ -161,8 +161,8 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
                 for section, gpu in zip(sections, snapshot.gpus):
                     if gpu.suspended or gpu.virtual:
                         continue
-                    # A «—» only with its why on hover (interfaz 1.6, D2):
-                    # what the card has and its driver doesn't publish.
+                    # A «—» only with its why on hover: what the card has
+                    # and its driver doesn't publish.
                     for grid in (section.card, section.inventory, section.memory,
                                  section.clocks, section.sensors):
                         silent = [k for k in _dashed(grid, [k for k in grid._values])

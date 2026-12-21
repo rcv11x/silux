@@ -190,7 +190,7 @@ class TestOnTheDump(unittest.TestCase):
         page.apply(Snapshot(monotonic_ns=0, cpu=CpuInfo(), disks=(disputed,)))
         app.processEvents()
         grid = page._cards["sda"].grid
-        # «—», the why on hover (interfaz 1.6, D2), not a paragraph.
+        # «—», the why on hover, not a paragraph.
         life = grid._values[_("storage.field.life")]
         self.assertEqual(life.full_text(), "—")
         self.assertIn(_("storage.na.life.disputed").format(left=72, other=28), life.toolTip())

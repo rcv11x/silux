@@ -69,7 +69,7 @@ class TestTheStoragePage(unittest.TestCase):
                       "storage.field.life"):
             with self.subTest(fila=clave):
                 self.assertFalse(grid._values[_(clave)].isVisibleTo(grid))
-        # What it doesn't have, on the disk's title (interfaz 1.6, D2).
+        # What it doesn't have, on the disk's title.
         self.assertIn(_("storage.na.virtual"), pagina._cards["sda"]._title_label.toolTip())
         self.assertFalse(pagina._cards["sda"].pie.text())
         # Nor a card asking for permissions to read it.
@@ -191,7 +191,7 @@ class TestTheOtherPages(unittest.TestCase):
             for campo in campos:
                 with self.subTest(campo=campo):
                     self.assertFalse(grid._values[_(campo)].isVisibleTo(grid))
-        # What it doesn't have, on its card's title (interfaz 1.6, D2).
+        # What it doesn't have, on its card's title.
         from silux.ui.widgets import Card
         card = seccion.clocks.parentWidget()
         while not isinstance(card, Card):
@@ -207,7 +207,7 @@ class TestTheOtherPages(unittest.TestCase):
         # Legacy BIOS: no Secure Boot to say «unreadable» about.
         self.assertFalse(pagina.firmware._values[_("board.field.secureboot")]
                          .isVisibleTo(pagina.firmware))
-        # Why, on the firmware card's title: it doesn't exist (interfaz 1.6, D2).
+        # Why, on the firmware card's title: it doesn't exist.
         self.assertEqual(pagina.firmware.parentWidget()._title_label.toolTip(),
                          _("board.na.secureboot.legacy"))
         # Nothing on the PCI table is on a board or in a processor.

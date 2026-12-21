@@ -54,7 +54,7 @@ SENSOR_DECIMALS = {
     SensorKind.CURRENT: 2,
     SensorKind.ENERGY: 0,
     # Clocks in MHz, whole: «4227 MHz», not «4227.3». A tenth of a megahertz
-    # says nothing (interfaz 1.4).
+    # says nothing.
     SensorKind.CLOCK: 0,
 }
 
@@ -1115,8 +1115,8 @@ def permission_title(note, title: str) -> str:
     return _("perm.outdated.title") if note.helper_outdated else title
 
 
-# What a note says when it asks for nothing (interfaz 1.6 and 1.8b, the
-# author's decision): this machine doesn't publish it, or Silux doesn't read
+# What a note says when it asks for nothing (docs/convenciones.md): this
+# machine doesn't publish it, or Silux doesn't read
 # it yet. Its datum shows «—» with the why in its tooltip, and a folded grey
 # line sums them up, instead of a notice. Permissions, a module to load, a
 # package to install or a kernel to update ask for something, and stay notices.
@@ -2222,7 +2222,7 @@ FP32_TIPS = {"top": "gpu.tip.fp32", "boost": "gpu.tip.fp32.boost",
 def gpu_figure_rows(figures) -> list[tuple[str, str, str]]:
     """A card's calculated figures as (field, value, how it was worked out).
     That they are calculated, and with what clock, the card says once
-    (`gpu_figures_line`, interfaz 1.6, D1), not each value."""
+    (`gpu_figures_line`), not each value."""
     clock = hz(figures.clock_hz)
     rows = []
     # Units the driver gives are already on the page, and aren't calculated.
@@ -2248,7 +2248,7 @@ def gpu_figure_rows(figures) -> list[tuple[str, str, str]]:
 def gpu_figures_line(figures) -> str:
     """«Se calculan, no se leen: unidades de proceso, cálculo FP32 y relleno
     de píxeles, con el reloj de 2.97 GHz»: what of the card is worked out,
-    said once under it (interfaz 1.6, D1), or "" when nothing is."""
+    said once under it, or "" when nothing is."""
     if figures is None:
         return ""
     fields = [field for field, _value, _tip in gpu_figure_rows(figures)]

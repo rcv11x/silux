@@ -126,8 +126,7 @@ class TestLaFichaDeCadaDisco(unittest.TestCase):
 
     def test_with_permissions_and_no_temperature_the_dash_says_why(self):
         # A SATA disk whose diagnosis has no temperature: nothing left to
-        # unlock, so the row is «—» and its tooltip names the other way
-        # (interfaz 1.6, D2).
+        # unlock, so the row is «—» and its tooltip names the other way.
         leida = dataclasses.replace(
             self.amd,
             disks=tuple(dataclasses.replace(d, health=DiskHealth(power_on_hours=1200))

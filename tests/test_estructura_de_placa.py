@@ -38,7 +38,7 @@ class TestLaPaginaDeLaPlaca(unittest.TestCase):
                 pagina = self._pagina(ventana)
                 self.assertIsNone(f.board.system_display_name)
                 self.assertFalse(pagina.system_card.isVisible())
-                # Why, on the board card's title, not under it (interfaz 1.6).
+                # Why, on the board card's title, not under it.
                 self.assertEqual(self._title_tip(pagina), _("board.nosystem"))
                 self.assertNotIn(_("board.nosystem"), pagina.board_pie.text())
                 textos = pantalla.textos_de(pagina)
@@ -50,7 +50,7 @@ class TestLaPaginaDeLaPlaca(unittest.TestCase):
 
     def test_what_the_firmware_leaves_unfilled_is_a_dash_with_why(self):
         # The board has a revision and its chassis a maker; the firmware
-        # doesn't say them: «—», why on hover (interfaz 1.6), no paragraph.
+        # doesn't say them: «—», why on hover, no paragraph.
         f = self.fotos["5800x3d"]
         self.assertIsNone(f.board.version)
         self.assertIsNone(f.board.chassis_vendor)

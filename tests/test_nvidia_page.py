@@ -2,7 +2,7 @@
 
 About twenty rows read «—» with nothing said: what NVML does not publish on a
 GeForce and what an NVIDIA does not have. Now what it doesn't have goes and
-what NVML doesn't publish is «—» with its why on hover (interfaz 1.6, D2).
+what NVML doesn't publish is «—» with its why on hover.
 The card is the one in that report: AD107, 3072
 CUDA cores, 8 GB on a 128-bit bus, 37 °C, its fan stopped, 115 W of limit.
 """
@@ -59,7 +59,7 @@ class TestTheNvidiaPage(unittest.TestCase):
 
     def test_what_nvml_does_not_publish_is_dashed_with_its_why(self):
         # The card has them and NVML doesn't publish them: «—», the why in
-        # the tooltip (interfaz 1.6, D2). What a NVIDIA card doesn't have (a
+        # the tooltip. What a NVIDIA card doesn't have (a
         # SoC clock) goes, its why on the card title's tooltip.
         seccion = self._section()
         for grid, clave, why in (

@@ -1,4 +1,4 @@
-"""Devices: what explains a table goes on hover, not under it (interfaz 1.6).
+"""Devices: what explains a table goes on hover, not under it.
 
 How the USB tree is read and that paired Bluetooth devices aren't shown
 were paragraphs under each card: they go to the card title's tooltip. Why

@@ -230,7 +230,7 @@ class TestOnThePage(unittest.TestCase):
         page.apply(Snapshot(monotonic_ns=0, cpu=CpuInfo(), disks=(disk,)))
         app.processEvents()
         card = page._cards["sda"]
-        # Why there's no life, on its «—» (interfaz 1.6, D2).
+        # Why there's no life, on its «—».
         return card.grid, card.grid._values[_("storage.field.life")].toolTip()
 
     def test_an_unknown_family_says_why_there_is_no_life(self):

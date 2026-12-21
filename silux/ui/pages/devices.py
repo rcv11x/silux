@@ -94,7 +94,7 @@ class DevicesPage(ScrollPage):
         self.usb.itemCollapsed.connect(lambda _item: self._ajustar_alto())
         self.usb_card.body.addWidget(self.usb)
         # How the tree is read, on its title's tooltip, not a paragraph
-        # under it (interfaz 1.6).
+        # under it.
         self.usb_card.set_title_tooltip(_("dev.usb.pie"))
         layout.addWidget(self.usb_card)
         self._usb_signature: tuple | None = None
@@ -347,6 +347,6 @@ class DevicesPage(ScrollPage):
             for nombre, valor in filas:
                 self.bluetooth.set(nombre, valor)
         self.bluetooth.setVisible(bool(filas))
-        # What paired devices aren't shown, on the card's title (interfaz 1.6).
+        # What paired devices aren't shown, on the card's title.
         self.bluetooth_card.set_title_tooltip(_("dev.bt.pie") if filas else "")
         self.bluetooth_none.setVisible(not filas)

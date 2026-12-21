@@ -31,7 +31,7 @@ class TestLaFuncion(unittest.TestCase):
 
     def test_four_figures_go_together(self):
         # «4096», «1439 RPM»: as most of Silux already wrote them, and as the
-        # SI allows for four figures (interfaz 1.4b, the author's decision).
+        # SI allows for four figures (the author's decision).
         self.assertEqual(render.thousands(4096), "4096")
         self.assertEqual(render.thousands(-4136), "-4136")
         self.assertEqual(render.thousands(10_000), f"10{ESPACIO_FINO}000")

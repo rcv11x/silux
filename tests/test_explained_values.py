@@ -1,5 +1,5 @@
 """A value whose tooltip says something is underlined with dots (the
-author's decision, interfaz 1.6, D3).
+author's decision).
 
 With the notices that only said a datum can't be read moved to the «—»'s
 tooltip, the why is no longer on the page: nothing said it was there. Now a

@@ -207,7 +207,7 @@ def _texto_de_etiqueta(etiqueta) -> str:
     texto = etiqueta.full_text() if isinstance(etiqueta, ElidingLabel) else etiqueta.text()
     # Where a long word may break on screen (a BIOS version) is not text.
     texto = texto.replace(ZERO_WIDTH_SPACE, "")
-    # A «—» with its why on hover (interfaz 1.6): the report has no hover,
+    # A «—» with its why on hover: the report has no hover,
     # so the why goes beside it.
     if isinstance(etiqueta, ElidingLabel) and texto == "—" and etiqueta.explained():
         why = etiqueta.explanation().removeprefix("—").strip()

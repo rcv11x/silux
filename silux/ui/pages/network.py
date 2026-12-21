@@ -503,10 +503,10 @@ class NetworkPage(ScrollPage):
             f(_("storage.col.model"), render.with_maker(interfaz.vendor, interfaz.model) or d)
             f(_("net.field.slot"), interfaz.pci_slot or d)
             f(_("net.field.usbport"), render.usb_port(interfaz.usb_port) or d)
-            # A device always has a model: unknown, «—» with why (interfaz
-            # 1.6). The rest may not exist (a raw-IP modem has no MAC, an SDIO
+            # A device always has a model: unknown, «—» with why. The rest
+            # may not exist (a raw-IP modem has no MAC, an SDIO
             # Wi-Fi no PCI slot, a virtual interface none of them): hidden,
-            # and why on the card's title (D2).
+            # and why on the card's title (docs/convenciones.md).
             missing = render.interface_missing(interfaz)
             virtual = render.interface_is_virtual(interfaz)
             dashed = [] if virtual else [k for k in missing if k == "storage.col.model"]

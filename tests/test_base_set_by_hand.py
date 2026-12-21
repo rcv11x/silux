@@ -49,7 +49,7 @@ class TestBaseSetByHand(unittest.TestCase):
             geometry.settle(app)
             texts = " ".join(visible_texts(window.stack.currentWidget()))
         # Only the note names the kernel's figure, to say what it is: its
-        # row is «—», the why on hover (interfaz 1.6), and the silicon's
+        # row is «—», the why on hover, and the silicon's
         # maximum is AMD's, said so (the author's decision).
         self.assertNotIn("5.36", texts)
         self.assertIn(f"{_('cpu.clock.maxkernel')} —", texts)

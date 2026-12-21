@@ -62,7 +62,7 @@ class TestReadability(unittest.TestCase):
     def test_multi_line_notes_keep_their_lines(self):
         # The foot's notes, each on its line: the chip's numbered voltages and
         # the ACPI zones' fixed values (its temperatures have Gigabyte's names).
-        # Each a row of the grey line's list (interfaz 1.6), marked «*».
+        # Each a row of the grey line's list, marked «*».
         sensors = self.section(_("nav.sensors"))
         notes = [line for line in sensors.splitlines()
                  if line.removeprefix("* ").startswith(("it8688:", "ACPI:"))]

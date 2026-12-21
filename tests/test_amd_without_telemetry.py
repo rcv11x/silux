@@ -4,8 +4,8 @@ The first Polaris in the suite (an RX 550) showed ten dashes with nothing
 said: hotspot, memory temperature, regulators, SoC and memory voltages,
 throttle state, SoC clock, effective memory rate and its memory chips'
 maker. Older AMD generations have no firmware telemetry: those never come,
-they aren't unread. They were hidden and named at the foot; since the 1.6
-(D2) each is «—» with that why on hover. And its link ran at full speed
+they aren't unread. They were hidden and named at the foot; now each is
+«—» with that why on hover. And its link ran at full speed
 with half the lanes, which the note put down to idling.
 """
 
@@ -38,7 +38,7 @@ class TestAPolaris(unittest.TestCase):
 
     def test_what_its_driver_doesnt_publish_is_dashed_with_its_why(self):
         # The card has them and amdgpu doesn't publish them: «—», the why on
-        # hover (interfaz 1.6, D2). What it doesn't have (its video engine's
+        # hover. What it doesn't have (its video engine's
         # use, said in «Ahora mismo»; a second memory clock) stays hidden.
         silent = _("gpu.na.amd.silent").split("{")[0]
         for tarjeta, claves in ((self.section.sensors, ("gpu.sensor.state", "gpu.sensor.hotspot",
@@ -100,7 +100,7 @@ class TestARegulatorItDoesPublish(unittest.TestCase):
             window.select_section("Gráficos")
             section = window.stack.currentWidget().findChildren(GpuSection)[index]
             self.assertTrue(section.sensors._values[_("gpu.sensor.vrgfx")].isVisibleTo(section))
-            # The why of the two it doesn't give, on their «—» (interfaz 1.6).
+            # The why of the two it doesn't give, on their «—».
             why = section.sensors._values[_("gpu.sensor.vrsoc")].toolTip()
         self.assertNotIn(_("gpu.na.piece.vrs") + " ", why)
         self.assertIn(_("gpu.na.piece.vrs.rest"), why)

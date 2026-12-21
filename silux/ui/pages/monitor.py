@@ -115,7 +115,7 @@ class MonitorPage(ScrollPage):
         # What this machine doesn't publish, so has no branch in the tree,
         # and what the tree's names don't say. Without it, whoever looks for
         # the GPU's temperature can't tell missing from not found. Folded in a
-        # grey line (interfaz 1.6): it asks for nothing.
+        # grey line: it asks for nothing.
         self.absent_fold = Plegable(_("sensors.unread"))
         self.absent_fold.setObjectName("UnreadLine")
         self.absent = QLabel("")
@@ -141,7 +141,7 @@ class MonitorPage(ScrollPage):
         row.set_margins(2, 4, 2, 0)
 
         # No page title: no other page has one, and the sidebar already says
-        # where you are (interfaz 1.4).
+        # where you are.
 
         # Se corta si no cabe. Es lo único de esta fila que puede ceder: con
         # una tipografía ancha y un equipo con muchos sensores, la cabecera

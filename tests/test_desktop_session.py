@@ -53,8 +53,8 @@ class TestTheFallbacks(unittest.TestCase):
 class TestOnTheSystemPage(unittest.TestCase):
 
     def test_a_dash_only_with_its_why(self):
-        # Unknown, the desktop or the session is «—» with why on hover
-        # (interfaz 1.6), never a bare dash.
+        # Unknown, the desktop or the session is «—» with why on hover,
+        # never a bare dash.
         qt.app()
         for folder in volcados():
             snapshot = shared_snapshot(folder)

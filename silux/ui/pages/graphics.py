@@ -85,11 +85,11 @@ ONLY_SOME = frozenset({"gpu.field.isa", "gpu.field.l2", "gpu.field.mall", "gpu.f
 
 # What every graphics card has, whatever its driver publishes: a core clock
 # and a memory clock. Where its driver gives no value and no rule names the
-# row, it shows «—» with why instead of hiding (the author's decision,
-# interfaz 1.6): hidden, nouveau's clocks read as parts the card doesn't
+# row, it shows «—» with why instead of hiding (the author's decision):
+# hidden, nouveau's clocks read as parts the card doesn't
 # have. Only those two: a chipset GPU nouveau drives (nForce, MCP79, ION)
 # passes for dedicated (`drm._is_integrated`) and has no memory of its own,
-# radeon registers no sensor on R100-R500 cards, and «shader engines» is
+# radeon publishes no temperature on some chips, and «shader engines» is
 # AMD's count, not every card's.
 DEDICATED_ROWS = frozenset({"gpu.clock.core", "gpu.clock.memory"})
 
@@ -390,7 +390,7 @@ DISPLAY_HEADERS = ("gpu.display.output", "gpu.display.monitor", "gpu.display.res
 # What a rule names that the card has, but its driver doesn't publish: the
 # row stays, «—», with the rule's phrase in its tooltip. The rest of a rule's
 # fields don't exist on that card: no row, the phrase in the card title's
-# tooltip (the author's decision, interfaz 1.6, D2). By the rule's phrase,
+# tooltip (docs/convenciones.md). By the rule's phrase,
 # as a rule may name both kinds (NVIDIA's clocks: no SoC, and a memory clock
 # NVML doesn't give).
 UNPUBLISHED = {
@@ -440,7 +440,7 @@ def no_aplica(gpu: Gpu) -> tuple[dict[str, set[str]], dict[str, str]]:
     dejar un guion de más.
 
     What the card has but its driver doesn't publish isn't hidden: it's
-    `sin_publicar`'s, a «—» with its why (interfaz 1.6, D2).
+    `sin_publicar`'s, a «—» with its why.
     """
     tarjetas = ("card", "memory", "clocks", "sensors")
     ocultos: dict[str, set[str]] = {tarjeta: set() for tarjeta in tarjetas}
@@ -912,8 +912,8 @@ class GpuSection(QWidget):
         for field in CALCULATED_FIELDS:
             value, tip = calculated.get(field, (d, ""))
             c(_(field), value, tooltip=tip)
-        # That they are worked out, said once under the card (interfaz 1.6,
-        # D1), not in each value; `_apply_no_aplica` puts it there.
+        # That they are worked out, said once under the card, not in each
+        # value; `_apply_no_aplica` puts it there.
         self._figures_line = render.gpu_figures_line(figures)
         # Un identificador todo a ceros no identifica nada: es lo que da un
         # driver que no lo tiene, y lo que deja una captura anónima. La fila
@@ -1126,7 +1126,7 @@ class GpuSection(QWidget):
             return next(g for g in grids if _(clave) in g._values)
 
         # What the card has and its driver doesn't publish: «—», its why in
-        # the tooltip (interfaz 1.6, D2). What it doesn't have is hidden, and
+        # the tooltip (docs/convenciones.md). What it doesn't have is hidden, and
         # its why goes to the card title's tooltip (`pies`).
         dashes = sin_publicar(gpu)
         # The memory's voltage is the PHY's on an RDNA 3 card, and no rail
@@ -1218,9 +1218,9 @@ class GpuSection(QWidget):
                 if (shown and (why := dashes.get(nombre, {}).get(clave)) is not None
                         and grid.is_blank(_(clave))):
                     grid.set(_(clave), render.DASH, tooltip=why)
-            # No paragraph under the card any more: what it doesn't have, on
+            # No paragraph under the card: what it doesn't have, on
             # its title's tooltip; what it has and isn't published, on its «—».
-            # Under «Tarjeta», only what of it is worked out (D1).
+            # Under «Tarjeta», only what of it is worked out.
             line = ""
             # Only while some worked-out figure shows with its value.
             if nombre == "card" and any(
@@ -1574,7 +1574,7 @@ class GpuSection(QWidget):
         huecos = [_(MOTORES_AL_PIE[clave]) for clave in render.engine_gaps(gpu)]
         pie = (_("gpu.now.gap").format(motores=render.enumeration(huecos, "list.nor"))
                if huecos else "")
-        # Without a bar the card goes (the author's decision, interfaz 1.6):
+        # Without a bar the card goes (the author's decision):
         # what it would say of the engines it can't measure goes to the
         # folded grey line, so it isn't lost. Not on NVIDIA's driver, whose
         # bars come from NVML, a library that can fail one sample: that

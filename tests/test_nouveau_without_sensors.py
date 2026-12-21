@@ -33,7 +33,7 @@ class TestNouveauWithoutSensors(unittest.TestCase):
                 window.select_section(page)
                 geometry.settle(app)
                 seen[page] = "\n".join(visible_texts(window.stack.currentWidget()))
-                # Sensors says it in its folded grey line (interfaz 1.6).
+                # Sensors says it in its folded grey line.
                 if page == "Sensores":
                     seen[page] += "\n" + window.monitor_page.absent.text()
                 with self.subTest(page=page):
@@ -114,7 +114,7 @@ class TestTheOpenDriversNotice(unittest.TestCase):
 
     def test_folded_in_the_grey_line_not_a_notice(self):
         # It only says what the open driver doesn't give: the folded grey
-        # line under the header (the author's decision, interfaz 1.6), not a
+        # line under the header (the author's decision), not a
         # notice, and never under the generic «needs a driver».
         app = qt.app()
         snapshot, _gpu = nouveau_card("ryzen7-5800x-nouveau")
@@ -141,7 +141,7 @@ class TestTheOpenDriversNotice(unittest.TestCase):
 class TestWhatEveryDedicatedCardHas(unittest.TestCase):
     """nouveau gives no clock: «Núcleo» and «Memoria» hid, and read as parts
     the card doesn't have. Every dedicated card has them: «—», and why on
-    hover (the author's decision, interfaz 1.6). An integrated GPU's memory
+    hover (the author's decision). An integrated GPU's memory
     isn't its own: there they stay hidden."""
 
     @staticmethod

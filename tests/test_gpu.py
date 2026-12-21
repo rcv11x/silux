@@ -723,7 +723,7 @@ class TestDondeSePintanLosAvisos(unittest.TestCase):
         self.assertEqual(self._cuantos_avisos(pagina._sections[1]._notices_host), 1)
 
     def test_one_about_no_card_goes_under_the_first_cards_header(self):
-        # Not above the card's name (the author's decision, interfaz 1.6):
+        # Not above the card's name (the author's decision):
         # with the first card's notices, under its header.
         notas = [Note("gpus", Need.DRIVER, "No se encontró ninguna gráfica.")]
         pagina = self._pagina_con([Gpu(name="UHD 630")], notas)
@@ -1842,7 +1842,7 @@ class TestNoAplicaEnPantalla(unittest.TestCase):
         self.assertTrue(seccion.memory._values[_("gpu.vram.bus")].isHidden())
         # Y la que sí es suya se queda.
         self.assertFalse(seccion.memory._values[_("gpu.vram.shared")].isHidden())
-        # El porqué, en el título de su ficha (interfaz 1.6, D2), no al pie.
+        # El porqué, en el título de su ficha, no al pie.
         from silux.ui.widgets import Card
         ficha = seccion.memory.parentWidget()
         while not isinstance(ficha, Card):

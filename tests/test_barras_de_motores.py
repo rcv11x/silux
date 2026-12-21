@@ -156,8 +156,8 @@ class TestNvidia(_Pagina, unittest.TestCase):
         return shared_snapshot(EQUIPOS / "ryzen7-5800x-nouveau")
 
     def test_without_nvml_the_card_goes_and_the_grey_line_says_why(self):
-        """nouveau: no bar at all. «Ahora mismo» goes (the author's decision,
-        interfaz 1.6), and what it would have said is in the folded line."""
+        """nouveau: no bar at all. «Ahora mismo» goes (the author's
+        decision), and what it would have said is in the folded line."""
         from PySide6.QtWidgets import QLabel
         from silux.ui.widgets import Plegable
 

@@ -1,7 +1,7 @@
 """The figures a GPU's spec sheet gives that are worked out from what the
 driver reads: shading and texture units, FP32 TFLOPS and fill rates. The
-card says once, under it, which are calculated and with what clock
-(interfaz 1.6, D1); each figure's tooltip, how.
+card says once, under it, which are calculated and with what clock; each
+figure's tooltip, how.
 
 The formulas are checked against AMD's own spec sheets, with the boost
 clock each one states: RX 9070 XT (64 CU, 2970 MHz) 48.7 TFLOPS; RX 9060 XT
@@ -89,14 +89,14 @@ class TestOnThePage(unittest.TestCase):
             with self.subTest(field=field):
                 self.assertTrue(label.isVisibleTo(section))
                 self.assertEqual(label.full_text(), render.thousands(value))
-        # That they are worked out, said once under the card (interfaz 1.6,
-        # D1): without a clock, these two and no clock in the sentence.
+        # That they are worked out, said once under the card: without a
+        # clock, these two and no clock in the sentence.
         line = section.card_pie.text()
         self.assertTrue(section.card_pie.isVisibleTo(section))
         self.assertEqual(line, render.gpu_figures_line(figures))
         self.assertNotIn("GHz", line)
         # The card has them and they can't be worked out without AMD's boost:
-        # «—», the why on hover (interfaz 1.6, D2).
+        # «—», the why on hover.
         for field in ("gpu.field.fp32", "gpu.field.pixels", "gpu.field.texels"):
             label = section.card.value_label(_(field))
             with self.subTest(field=field):
@@ -117,7 +117,7 @@ class TestOnThePage(unittest.TestCase):
         clock = render.hz(figures.clock_hz)
         self.assertEqual(section.card.value_label(_("gpu.field.fp32")).full_text(),
                          render.tflops(figures.tflops))
-        # The clock, said once under the card with what is worked out (D1),
+        # The clock, said once under the card with what is worked out,
         # and in each figure's tooltip.
         line = section.card_pie.text()
         self.assertIn(clock, line)

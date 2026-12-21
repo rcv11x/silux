@@ -105,7 +105,7 @@ class TestEnLaPagina(unittest.TestCase):
 
     def test_sin_motivos_el_estado_dice_por_que_falta(self):
         # Lo tiene y esta generación no lo publica: «—», con el porqué al
-        # pasar el ratón (interfaz 1.6, D2), y no un párrafo al pie.
+        # pasar el ratón, y no un párrafo al pie.
         seccion = self._seccion(self.intel)
         estado = seccion.sensors._values[_("gpu.sensor.state")]
         self.assertEqual(estado.full_text(), "—")

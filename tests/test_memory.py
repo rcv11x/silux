@@ -813,7 +813,7 @@ class TestModulosSinPerfilesRapidos(unittest.TestCase):
         pagina = self._pagina()
         for ficha in pagina._slot_grids:
             self.assertFalse(ficha._values[_("memory.field.profiles")].isVisibleTo(pagina))
-        # Once, on hovering the timings table's title (interfaz 1.6): not at
+        # Once, on hovering the timings table's title: not at
         # the cards' foot nor repeated anywhere else on the page.
         self.assertFalse(pagina.spd_missing.isVisibleTo(pagina))
         textos = " ".join(pantalla.textos_de(pagina))

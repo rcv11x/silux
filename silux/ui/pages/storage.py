@@ -808,7 +808,7 @@ class StoragePage(ScrollPage):
         f = grid.set
         f(_("storage.col.model"), disco.model or d)
         # A disk has a maker and a kind even when it doesn't say them: «—»,
-        # the why on hover (interfaz 1.6, D2). A virtual disk has no maker.
+        # the why on hover (docs/convenciones.md). A virtual disk has no maker.
         virtual_disk = disco.kind == "Virtual"
         f(_("gpu.field.vendor"), disco.vendor or d,
           tooltip=None if disco.vendor else _("storage.na.vendor"))
@@ -896,8 +896,8 @@ class StoragePage(ScrollPage):
                            and salud.power_on_hours is None and disco.temp_c is None)
         # What the disk doesn't have (a virtual disk's, an eMMC's or an SD
         # card's diagnosis, a flash drive's) goes, its why on the card's title;
-        # what it has and doesn't give is «—», its why on hover (interfaz 1.6,
-        # D2). Decided once per sample: shown and then hidden, a pen drive's
+        # what it has and doesn't give is «—», its why on hover. Decided
+        # once per sample: shown and then hidden, a pen drive's
         # row moved on every sample.
         absent = without_smart or flash_sin_smart
         grid.set_visible(_("storage.field.written"), not absent)

@@ -83,7 +83,7 @@ class TestAPenDrive(unittest.TestCase):
                           "storage.field.life"):
                 with self.subTest(campo=clave):
                     self.assertFalse(ficha._values[_(clave)].isVisibleTo(pagina))
-            # What it doesn't have, on its card's title (interfaz 1.6, D2).
+            # What it doesn't have, on its card's title.
             self.assertIn(_("storage.na.flash"), pagina._cards["sdb"]._title_label.toolTip())
         finally:
             ventana.__exit__(None, None, None)
@@ -101,8 +101,7 @@ class TestAPenDrive(unittest.TestCase):
         ventana, pagina = _page(_snapshot(removable=False, permissions=True))
         try:
             ficha = pagina._cards["sdb"].grid
-            # It has a kind, which can't be known over USB: «—» with why
-            # (interfaz 1.6, D2).
+            # It has a kind, which can't be known over USB: «—» with why.
             tipo = ficha._values[_("gpu.vram.type")]
             # The row itself: in this window the cards aren't laid out yet.
             self.assertFalse(tipo.isHidden())

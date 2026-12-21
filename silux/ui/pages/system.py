@@ -204,7 +204,7 @@ class SystemPage(ScrollPage):
         o(_("sys.field.distro"), system.distribution or d)
         # A rolling distribution has no version, and hardly any declares a
         # variant: not a datum missing, so no row; which, on the card's title
-        # (interfaz 1.6, D2).
+        # (docs/convenciones.md).
         o(_("sys.field.version"), system.version_id or d)
         o(_("sys.os.variant"), system.variant or d)
         self.os.set_visible(_("sys.field.version"), bool(system.version_id))
@@ -231,8 +231,7 @@ class SystemPage(ScrollPage):
         k(_("sys.kernel.desktop"), render.desktop(system.desktop, system.desktop_version) or d)
         k(_("sys.field.session"), system.session_type or d)
         # Not declared by the environment Silux was opened from: there is a
-        # desktop and a session, unknown here. «—», why in its tooltip
-        # (interfaz 1.6).
+        # desktop and a session, unknown here. «—», why in its tooltip.
         for key, value, what in (("sys.kernel.desktop", system.desktop, "sys.na.what.desktop"),
                                  ("sys.field.session", system.session_type,
                                   "sys.na.what.session")):
@@ -344,7 +343,7 @@ class SystemPage(ScrollPage):
         # Only what is really missing. Fedora's GRUB doesn't publish its
         # times, but the firmware does (FPDT), and from the kernel on systemd
         # gives them with any loader. A phase that took place and isn't
-        # published: «—», why in its tooltip (interfaz 1.6). Without a boot
+        # published: «—», why in its tooltip. Without a boot
         # card at all, the line under the page says why.
         whys: dict[str, str] = {}
         if has_any:

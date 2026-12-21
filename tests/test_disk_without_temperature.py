@@ -1,6 +1,6 @@
 """A disk whose diagnosis was read and has no temperature: «Temperatura —»
-said nothing; the row went and the foot said why. Since the 1.6 (D2) the row
-stays, «—» with that why on hover.
+said nothing. The disk has a temperature it doesn't give: the row stays, «—»
+with that why on hover.
 
 The diagnosis is the one its report showed with permissions: a Samsung
 PM830 mSATA with no temperature attribute, beside a Kingston SA400 whose
@@ -53,7 +53,7 @@ class TestThePm830(unittest.TestCase):
 
     def test_its_temperature_row_says_why_it_has_none(self):
         # The disk has a temperature and doesn't give it: «—», the why on
-        # hover (interfaz 1.6, D2), not a hidden row and a paragraph.
+        # hover, not a hidden row and a paragraph.
         app = qt.app()
         with pantalla.Ventana(_read()) as window:
             window.select_section("Almacenamiento")

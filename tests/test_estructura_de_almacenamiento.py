@@ -65,8 +65,8 @@ class TestLaFichaDeUnDisco(unittest.TestCase):
     def test_un_disco_de_platos_no_tiene_vida_restante(self):
         """«Vida restante» con candado en un HDD prometía un dato que, con
         permisos, era un guion: el desgaste es de las celdas de un SSD. Sin
-        candado: «—», con el porqué al pasar el ratón (el ejemplo del autor,
-        interfaz 1.6)."""
+        candado: «—», con el porqué al pasar el ratón (el ejemplo del
+        autor)."""
         vida = _("storage.field.life")
         platos = [d.name for d in self.foto.disks if d.rotational]
         solidos = [d.name for d in self.foto.disks if d.rotational is False]
@@ -91,7 +91,7 @@ class TestLaFichaDeUnDisco(unittest.TestCase):
 
     def test_en_la_ficha_no_queda_un_guion_que_no_sea_no_lo_se(self):
         # Sin permisos, lo del diagnóstico lleva candado; lo demás tiene dato,
-        # o un «—» con su porqué (interfaz 1.6).
+        # o un «—» con su porqué.
         with pantalla.Ventana(self.foto) as ventana:
             pagina = self._pagina(ventana)
             for nombre, rejilla in ((n, c.grid) for n, c in pagina._cards.items()):
