@@ -152,9 +152,10 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
         """«Unidades de rasterizado —», «Motores de sombreado —», «SoC —»,
         «Perfil de rendimiento —», «Voltaje —» y «Voltaje del SoC —»: seis
         guiones sin decir por qué. Lo que una UHD no tiene (SoC, perfil, el
-        enlace PCIe) se va, con el porqué en el título de su ficha. ROPs y
-        motores de sombreado, que i915 no cuenta (su recuento son las unidades
-        de ejecución), tampoco salen: no aplican (revisión del autor)."""
+        enlace PCIe) se va, con el porqué en el título de su ficha. Los ROPs
+        los tiene y i915 no los cuenta: «—» con su porqué (regla 2 de
+        docs/convenciones.md). Los motores de sombreado son cosa de AMD: no
+        salen."""
         from silux.ui.widgets import Card
 
         def card_of(widget):
@@ -165,10 +166,11 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
         ficha = self._ficha("i5-10400")
         gpu = self.fotos["i5-10400"].gpus[0]
         self.assertEqual((gpu.driver, gpu.integrated), ("i915", True))
-        for clave in ("gpu.field.rops", "gpu.field.shaders"):
-            with self.subTest(campo=clave):
-                self.assertFalse(ficha.card._values[_(clave)].isVisible())
-        self.assertIn(_("gpu.na.intel.card"), card_of(ficha.card)._title_label.toolTip())
+        rops = ficha.card._values[_("gpu.field.rops")]
+        self.assertTrue(rops.isVisible())
+        self.assertEqual(rops.full_text(), render.DASH)
+        self.assertIn(_("gpu.na.intel.card"), rops.toolTip())
+        self.assertFalse(ficha.card._values[_("gpu.field.shaders")].isVisible())
         for clave in ("SoC", "gpu.clock.profile", "gpu.clock.link", "gpu.clock.linkmax"):
             with self.subTest(campo=clave):
                 self.assertFalse(ficha.clocks._values[_(clave)].isVisible())
