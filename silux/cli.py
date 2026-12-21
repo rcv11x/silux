@@ -254,7 +254,7 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         lines.append(_row(style, _("cli.dump.memclock"), _("cli.dump.of").format(
             value=render.gpu_memory_clock(gpu, gpu.clocks.memory_hz),
             max=render.gpu_memory_clock(gpu, gpu.clocks.memory_max_hz))))
-        lines.append(_row(style, _("gpu.tile.usage"), render.percent(gpu.busy_percent)))
+        lines.append(_row(style, _("gpu.tile.usage"), render.gpu_usage(gpu, gpu.busy_percent)))
         if gpu.sleep_percent is not None:
             lines.append(_row(style, _("gpu.engines.idle"), render.percent(gpu.sleep_percent)))
         for engine in gpu.engines:

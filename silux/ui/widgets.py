@@ -1716,6 +1716,9 @@ class Sparkline(QWidget):
     algo y no cuánto. Con el cursor aparece la guía, el valor y hace cuánto fue.
     """
 
+    # It shows another stretch of time (`seconds_shown`).
+    span_changed = Signal()
+
     def __init__(self, palette: Palette, capacity: int = 90, parent: Optional[QWidget] = None):
         super().__init__(parent)
         self._p = palette
@@ -1797,7 +1800,13 @@ class Sparkline(QWidget):
         self._span = span
         self._escala = None
         self._told(new_point=False)
+        self.span_changed.emit()
         event.accept()
+
+    @property
+    def seconds_shown(self) -> float:
+        """How far back it goes: the wheel's stretch, or its samples live."""
+        return self.span_s or self._capacity * self._interval_s
 
     @property
     def span_s(self) -> Optional[int]:
@@ -1962,6 +1971,7 @@ class Sparkline(QWidget):
             self._span = 0
             self._escala = None
             self._told(new_point=False)
+            self.span_changed.emit()
 
     # -- the big view ---------------------------------------------------------
 

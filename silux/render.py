@@ -571,6 +571,33 @@ def whole_percent(value: Optional[float]) -> str:
     return DASH if _none(value) else f"{float(value):.0f} %"
 
 
+# The drivers whose usage Silux works out, from how long the kernel counts
+# each engine busy (their PMU). The others' own counters are whole: amdgpu's
+# `gpu_busy_percent` and NVML's utilization.
+COMPUTED_GPU_USAGE = frozenset({"i915", "xe"})
+
+
+def gpu_usage_is_whole(gpu) -> bool:
+    return gpu.driver not in COMPUTED_GPU_USAGE
+
+
+def gpu_usage(gpu, value: Optional[float]) -> str:
+    """A graphics card's usage, or one of its engines': «83 %» where its
+    driver counts in whole points, «83.4 %» where it is worked out."""
+    return whole_percent(value) if gpu_usage_is_whole(gpu) else percent(value)
+
+
+def chart_line(measure: str, seconds: float) -> str:
+    """What a small chart draws and how far back it goes: «uso · últimos
+    90 s», «uso · últimos 5 min»."""
+    if not measure:
+        return ""
+    whole = round(seconds)
+    span = (_("time.seconds").format(n=whole) if whole < 180 and whole % 60 or whole <= 60
+            else duration(whole))
+    return _("home.chart.label").format(medida=measure, tramo=span)
+
+
 def change(fraction: Optional[float]) -> str:
     """«▲ 3 %», «▼ 12 %»: how much a figure moved, as a fraction of the one
     before."""

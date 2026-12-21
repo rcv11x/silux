@@ -1024,7 +1024,7 @@ class GpuSection(QWidget):
             self.sensors.set_locked(_("gpu.sensor.videouse"), self._p.info,
                                     render.lock_tooltip(candado))
         else:
-            s(_("gpu.sensor.videouse"), render.percent(gpu.video_busy_percent),
+            s(_("gpu.sensor.videouse"), render.gpu_usage(gpu, gpu.video_busy_percent),
               tooltip=_("gpu.tip.videouse"))
 
         self._apply_not_applicable(gpu)
@@ -1523,7 +1523,7 @@ class GpuSection(QWidget):
         # El detalle del uso deja de repetir la memoria: ahora tiene su cuadro.
         self.tile_usage.set_detail(
             _("gpu.tile.video").format(
-                pct=render.percent(gpu.video_busy_percent))
+                pct=render.gpu_usage(gpu, gpu.video_busy_percent))
             if gpu.video_busy_percent is not None else "")
 
     def _apply_tiles_rest(self, gpu: Gpu, candado) -> None:
