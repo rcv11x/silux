@@ -11,11 +11,14 @@ dispositivos: nadie tiene «diecisiete dispositivos USB» por tener dos.
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QBrush
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QBrush, QFontMetrics
 from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -26,7 +29,7 @@ from ... import render
 from ...i18n import _
 from ...model import Snapshot
 from ...settings import Preferences
-from .. import theme
+from .. import icons, theme
 from ..theme import Palette, ui_font, value_font
 from ..widgets import Card, ChipRow, InfoGrid, ResponsiveRow, ScrollPage, Table, let_go
 from .board import PCI_KINDS
@@ -37,6 +40,74 @@ CAMERA_HEADERS = ("dev.col.camera", "dev.col.type")
 NODRIVER_HEADERS = ("dev.col.device", "dev.col.kind", "dev.col.id")
 DONDE_SUENA = {"hdmi": "dev.sound.where.gpu", "board": "dev.sound.where.board",
                "usb": "dev.sound.where.usb", "virtual": "dev.sound.where.virtual"}
+
+# Where a row of the USB tree keeps its icon (`icons.USB_ICONS`), if any.
+ROLE_KIND = int(Qt.ItemDataRole.UserRole) + 1
+
+
+class _KindDelegate(QStyledItemDelegate):
+    """The USB tree's first column: each device's icon before its name, and
+    the same room on a row without one, so that a level's names line up."""
+
+    def __init__(self, color: str, tree: QTreeWidget):
+        super().__init__(tree)
+        self._color = color
+        self._tree = tree
+        # Whether room is kept for the icons (`_DeviceTree.fit_icons`).
+        self.room = False
+
+    def initStyleOption(self, option, index) -> None:  # noqa: N802
+        super().initStyleOption(option, index)
+        if self.room:
+            side = icons.kind_side(QFontMetrics(option.font).height())
+            option.features |= QStyleOptionViewItem.ViewItemFeature.HasDecoration
+            # Qt adds its own margin after it, before the text.
+            option.decorationSize = QSize(side + 2, side)
+
+    def paint(self, painter, option, index) -> None:
+        super().paint(painter, option, index)
+        kind = index.data(ROLE_KIND)
+        if not kind or not self.room:
+            return
+        cell = QStyleOptionViewItem(option)
+        self.initStyleOption(cell, index)
+        box = self._tree.style().subElementRect(
+            QStyle.SubElement.SE_ItemViewItemDecoration, cell, self._tree)
+        icons.paint_kind(painter, kind, self._color, box.left(),
+                         box.top() + box.height() / 2, cell.decorationSize.height())
+
+
+class _DeviceTree(QTreeWidget):
+    """The USB tree, with its devices' icons while they fit: as in a table
+    (`widgets.Table`), they go before it has to scroll sideways."""
+
+    def __init__(self, color: str):
+        super().__init__()
+        self.icons = _KindDelegate(color, self)
+        self.setItemDelegateForColumn(0, self.icons)
+        self._any_icon = False
+
+    def set_any_icon(self, any_icon: bool) -> None:
+        """Whether any row has an icon; with none, the names keep the edge."""
+        self._any_icon = any_icon
+        self.fit_icons()
+
+    def fit_icons(self) -> None:
+        before = self.icons.room
+        self.icons.room = self._any_icon
+        if self._any_icon:
+            header = self.header()
+            widths = [max(self.sizeHintForColumn(c), header.sectionSizeHint(c))
+                      for c in range(self.columnCount()) if not self.isColumnHidden(c)]
+            # The last one stretches, and Qt never leaves it under this.
+            widths[-1] = max(widths[-1], header.defaultSectionSize())
+            self.icons.room = sum(widths) <= self.viewport().width()
+        if self.icons.room != before:
+            self.scheduleDelayedItemsLayout()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self.fit_icons()
 
 
 class DevicesPage(ScrollPage):
@@ -69,7 +140,7 @@ class DevicesPage(ScrollPage):
         layout.addWidget(cabecera)
 
         self.usb_card = Card(_("dev.card.usb"))
-        self.usb = QTreeWidget()
+        self.usb = _DeviceTree(self._p.muted)
         self.usb.setObjectName("DeviceTree")
         self.usb.setColumnCount(len(USB_HEADERS))
         # En mayúsculas pequeñas, como los títulos de columna de las demás
@@ -123,10 +194,16 @@ class DevicesPage(ScrollPage):
         self.bluetooth_card = bluetooth
         fila.add(bluetooth)
         layout.addWidget(fila)
+        # Each section holds one kind of thing: its icon goes on the title
+        # and not on every row, which would all carry the same.
+        for card, kind in ((self.usb_card, "dev.usb"), (sonido, "dev.audio"),
+                           (camaras, "dev.camera"), (bluetooth, "dev.bluetooth")):
+            card.set_kind(kind, self._p.muted)
 
         # What has no driver bound, and what can be done about it.
         self.nodriver_card = Card(_("dev.card.nodriver"))
-        self.nodriver = Table([_(h) for h in NODRIVER_HEADERS], cede=(0,))
+        self.nodriver = Table([_(h) for h in NODRIVER_HEADERS], cede=(0,),
+                              icon_color=self._p.muted)
         self.nodriver_card.body.addWidget(self.nodriver)
         # A known device's own way out; the general sentence for the rest.
         self.nodriver_hints = self._nota("")
@@ -202,7 +279,9 @@ class DevicesPage(ScrollPage):
              render.pci_id(d))
             for d in sin_driver] + [
             (render.usb_name(u), f"{render.usb_kind(u)} · USB", u.usb_id or render.DASH)
-            for u in usb])
+            for u in usb],
+            kinds=[icons.PCI_ICONS.get(d.kind) for d in sin_driver]
+            + [icons.USB_ICONS.get(u.kind) for u in usb])
         hints = [render.driver_hint(d) for d in sin_driver]
         known = "\n".join(h for h in hints if h)
         if self.nodriver_hints.text() != known:
@@ -248,6 +327,7 @@ class DevicesPage(ScrollPage):
         # teclado»), porque el nombre ya es lo que es.
         self.usb.setColumnHidden(1, not any(render.usb_maker(u) for u in usb))
         self.usb.setColumnHidden(2, not any(u.product or u.ids_product for u in usb))
+        self.usb.set_any_icon(any(u.kind in icons.USB_ICONS for u in usb))
         self._ajustar_alto()
 
     @staticmethod
@@ -278,6 +358,7 @@ class DevicesPage(ScrollPage):
             tip = f"{named}\n{tip}"
         tones = ["muted" if device.is_hub else "ink", "ink_dim", "ink_dim", speed_tone]
         # Qt ignores a value equal to the one the cell already has.
+        row.setData(0, ROLE_KIND, icons.USB_ICONS.get(device.kind))
         for column, (text, tone) in enumerate(zip(texts, tones)):
             row.setText(column, text)
             row.setToolTip(column, tip)

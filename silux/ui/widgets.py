@@ -75,7 +75,7 @@ from .. import render
 from ..charts import ChartHistory, Series, Shown
 from ..i18n import _
 from ..model import Need
-from . import theme
+from . import icons, theme
 from .theme import Palette, mono_font, ui_font, value_font
 
 # --------------------------------------------------------------------------
@@ -379,8 +379,12 @@ class ElidingLabel(QLabel):
                         if metrics.horizontalAdvance(word) > available else word
                         for word in text.split(" "))
 
+    def _text_room(self) -> int:
+        """How wide the text may be."""
+        return self.width()
+
     def _refresh(self) -> None:
-        available = max(self.width(), 1)
+        available = max(self._text_room(), 1)
         metricas = self.fontMetrics()
         if self._shorter:
             whole = metricas.horizontalAdvance(self._full) <= available
@@ -825,6 +829,32 @@ class ResponsiveRow(QWidget):
 # --------------------------------------------------------------------------
 
 
+class KindMark(QWidget):
+    """The icon of a kind of thing (`icons.KINDS`) beside a title, in the
+    middle of its first line. It says nothing the text doesn't."""
+
+    def __init__(self, color: str, parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self.kind: Optional[str] = None
+        self._color = color
+
+    def set_kind(self, kind: Optional[str]) -> None:
+        if kind != self.kind:
+            self.kind = kind
+            self.update()
+        self.setVisible(kind is not None)
+
+    def fit(self, line_height: int) -> None:
+        """Its size beside a line of text this tall."""
+        self.setFixedSize(icons.kind_side(line_height), line_height)
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        if self.kind is not None:
+            painter = QPainter(self)
+            icons.paint_kind(painter, self.kind, self._color, 0, self.height() / 2, self.width())
+            painter.end()
+
+
 class Card(QFrame):
     """Panel con título opcional. El contenido va en `body`."""
 
@@ -839,6 +869,8 @@ class Card(QFrame):
 
         self._title_label: Optional[QLabel] = None
         self._icon_label: Optional[QLabel] = None
+        # The icon of the kind of thing it is about (`set_kind`).
+        self.kind_mark: Optional[KindMark] = None
         # The section whose icon the title took.
         self.icon_section: Optional[str] = None
         if title:
@@ -866,6 +898,7 @@ class Card(QFrame):
             row.addWidget(self._icon_label, 0, Qt.AlignmentFlag.AlignTop)
             row.addWidget(self._title_label, 1)
             outer.addLayout(row)
+            self._title_row = row
             # Prototype: a section is its title and a rule under it.
             rule = QFrame()
             rule.setObjectName("SectionRule")
@@ -887,15 +920,31 @@ class Card(QFrame):
         if self._title_label is not None and self._title_label.toolTip() != text:
             self._title_label.setToolTip(text)
 
+    def set_kind(self, kind: Optional[str], color: str) -> None:
+        """The icon of what the card is about, a disk's or an interface's
+        kind (`icons.KINDS`), before its title; None for no icon."""
+        if self._title_label is None or (kind is None and self.kind_mark is None):
+            return
+        if self.kind_mark is None:
+            self.kind_mark = KindMark(color)
+            self._title_row.insertWidget(0, self.kind_mark, 0, Qt.AlignmentFlag.AlignTop)
+            self._fit_kind_mark()
+        self.kind_mark.set_kind(kind)
+
+    def _fit_kind_mark(self) -> None:
+        # The title's font is the style sheet's: known once polished.
+        self._title_label.ensurePolished()
+        self.kind_mark.fit(self._title_label.fontMetrics().height())
+
     def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
+        if self.kind_mark is not None:
+            self._fit_kind_mark()
         if self._icon_label is not None and self._icon_label.pixmap().isNull():
             self._take_icon()
 
     def _take_icon(self) -> None:
         """The section's icon of the nearest widget that names one."""
-        from . import icons
-
         holder: Optional[QWidget] = self
         while holder is not None and not holder.property("card_icon"):
             holder = holder.parentWidget()
@@ -4129,6 +4178,44 @@ def _laid_out_width(font: QFont, text: str) -> float:
     return line.naturalTextWidth()
 
 
+class IconCell(ElidingLabel):
+    """A table's cell with the icon of its row's kind before the text
+    (`Table.set_rows`). `lead` is the room kept for the icon, the same on
+    every row, with one or without: the texts start at one place. With no
+    room, no icon."""
+
+    # What the base class asks for while it is being built.
+    lead = 0
+
+    def __init__(self, text: str, color: str):
+        super().__init__(text)
+        self.kind: Optional[str] = None
+        self._color = color
+
+    def set_kind(self, kind: Optional[str]) -> None:
+        if kind != self.kind:
+            self.kind = kind
+            self.update()
+
+    def set_lead(self, lead: int) -> None:
+        if lead != self.lead:
+            self.lead = lead
+            self.setContentsMargins(lead, 0, 0, 0)
+            self._refresh()
+
+    def _text_room(self) -> int:
+        return self.width() - self.lead
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        super().paintEvent(event)
+        if self.kind is None or not self.lead:
+            return
+        painter = QPainter(self)
+        icons.paint_kind(painter, self.kind, self._color, 0, self.height() / 2,
+                         icons.kind_side(self.fontMetrics().height()))
+        painter.end()
+
+
 class Table(QScrollArea):
     """Tabla ligera de cabecera y filas, sin el peso de un QTableWidget.
 
@@ -4150,8 +4237,11 @@ class Table(QScrollArea):
     def __init__(self, headers: Sequence[str], numeric: Sequence[bool] = (),
                  parent: Optional[QWidget] = None, cede: Sequence[int] = (),
                  spare: Sequence[int] = (), short: Optional[dict[int, str]] = None,
-                 pick_rows: bool = False, roomy: Optional[int] = None):
-        """`cede`: las columnas de texto que pueden salir recortadas, con
+                 pick_rows: bool = False, roomy: Optional[int] = None, icon_color: str = ""):
+        """`icon_color`: the colour of the icons its rows may carry in their
+        first cell (`set_rows`); without it, the table takes none.
+
+        `cede`: las columnas de texto que pueden salir recortadas, con
         puntos suspensivos, cuando la tabla no cabe (`_encajar`).
 
         `roomy`: the column that takes the width left over, so the last one
@@ -4169,6 +4259,9 @@ class Table(QScrollArea):
         super().__init__(parent)
         self._headers = list(headers)
         self._pick_rows = pick_rows
+        self._icon_color = icon_color
+        # The room its icons ask for in the first column (`_place_icons`).
+        self._icon_room = 0
         self._picked: Optional[int] = None
         # (fila, columna) → su candado, para las celdas que lo han tenido.
         self._candados: dict[tuple[int, int], "LockMark"] = {}
@@ -4353,12 +4446,15 @@ class Table(QScrollArea):
 
     def set_rows(self, rows: Sequence[Sequence[str]], tooltips: Sequence[str] = (),
                  locked: Optional[dict[tuple[int, int], tuple[str, str]]] = None,
-                 cell_tips: Optional[dict[tuple[int, int], str]] = None) -> None:
+                 cell_tips: Optional[dict[tuple[int, int], str]] = None,
+                 kinds: Sequence[Optional[str]] = ()) -> None:
         """`locked`: las celdas que faltan por permisos, (fila, columna) →
         (color, globo). Llevan candado en vez de su texto, y las que lo
         llevaban y ya no están ahí lo pierden. `cell_tips`: (row, column) →
-        a tooltip of that cell alone, over its row's."""
-        self._set_rows(rows, tooltips, locked)
+        a tooltip of that cell alone, over its row's. `kinds`: each row's
+        icon (`icons.KINDS`), painted before its first cell's text; None
+        for a row without one."""
+        self._set_rows(rows, tooltips, locked, kinds)
         cell_tips = cell_tips or {}
         # A cell that had its own tip and no longer does goes back to its row's.
         for index, column in self._cell_tipped - cell_tips.keys():
@@ -4371,7 +4467,8 @@ class Table(QScrollArea):
         self._cell_tipped = set(cell_tips)
 
     def _set_rows(self, rows: Sequence[Sequence[str]], tooltips: Sequence[str],
-                  locked: Optional[dict[tuple[int, int], tuple[str, str]]]) -> None:
+                  locked: Optional[dict[tuple[int, int], tuple[str, str]]],
+                  kinds: Sequence[Optional[str]]) -> None:
         locked = locked or {}
         # Todas las filas, con tantas celdas como columnas. Una fila corta
         # («ningún monitor conectado» traía seis valores para siete columnas)
@@ -4393,6 +4490,7 @@ class Table(QScrollArea):
                     if tip:
                         cell.set_row_tooltip(tip)
             self._poner_candados(locked)
+            self._place_icons(kinds)
             self._ajustar_anchos(rows)
             return
 
@@ -4408,7 +4506,8 @@ class Table(QScrollArea):
             fila: list[ElidingLabel] = []
             tip = tooltips[index] if index < len(tooltips) else ""
             for column, value in enumerate(values):
-                label = ElidingLabel(str(value))
+                label = (IconCell(str(value), self._icon_color)
+                         if column == 0 and self._icon_color else ElidingLabel(str(value)))
                 label.setObjectName("FieldValue" if column == 0 else "FieldName")
                 label.setFont(value_font() if column else ui_font(theme.METRICS.small_pt))
                 label.setMinimumHeight(label.fontMetrics().height())
@@ -4429,8 +4528,31 @@ class Table(QScrollArea):
         self._rows = len(rows)
         self._mark_picked()
         self._poner_candados(locked)
+        self._place_icons(kinds)
         self._ajustar_anchos(rows)
         self._fit_height()
+
+    def _place_icons(self, kinds: Sequence[Optional[str]]) -> None:
+        """Each row's icon, and the room they ask for while any row has one."""
+        if not self._icon_color or not self._cells:
+            return
+        side = icons.kind_side(self._cells[0][0].fontMetrics().height())
+        self._icon_room = side + round(side * self.ICON_GAP) if any(kinds) else 0
+        for index, row in enumerate(self._cells):
+            row[0].set_kind(kinds[index] if index < len(kinds) else None)
+
+    def _fit_icons(self) -> int:
+        """The room kept for the icons, on every row alike. None where the
+        table would cut a text or scroll for them: the icon only helps, and
+        goes before a datum does."""
+        room = self._icon_room
+        width = self.viewport().width()
+        if room and width > 0 and self._width_in_two_lines(room) > width:
+            room = 0
+        if self._icon_color:
+            for row in self._cells:
+                row[0].set_lead(room)
+        return room
 
     def _poner_candados(self, locked: dict[tuple[int, int], tuple[str, str]]) -> None:
         for (fila, columna), (color, globo) in locked.items():
@@ -4487,6 +4609,7 @@ class Table(QScrollArea):
             self._leave_out(self._spare_to_leave_out(self.viewport().width()))
         out = self.left_out
         anchos = [0 if c in out else ancho for c, ancho in enumerate(self._anchos)]
+        anchos[0] += self._fit_icons()
         # The gaps between columns narrow first, down to a floor, before a
         # column is cut: a few pixels of air cost less than a word.
         gap = theme.METRICS.grid_hspace
@@ -4609,6 +4732,8 @@ class Table(QScrollArea):
     HOLGURA_MAXIMA = 14
     # The least air between two columns of a table that doesn't fit.
     MIN_COLUMN_GAP = 8
+    # The air between an icon and its text, of the icon's side.
+    ICON_GAP = 0.45
 
     def set_header(self, column: int, title: str, two_lines: bool = False) -> None:
         """Rename a column, for a datum whose name depends on what it holds.
@@ -4634,12 +4759,13 @@ class Table(QScrollArea):
         full = self._headers[column] if self._shortened and column in self._short else ""
         return "\n".join(text for text in (full, self._tips.get(column, "")) if text)
 
-    def _width_in_two_lines(self) -> int:
+    def _width_in_two_lines(self, icon_room: int = 0) -> int:
         """What the table takes with every column and its full title broken
-        into two lines at most, at the least air between columns."""
-        widths = [max(ancho, self._title_width(column, self._two_lines,
-                                               self._headers[column]
-                                               if column in self._short else None))
+        into two lines at most, at the least air between columns, and with
+        `icon_room` in the first one."""
+        widths = [max(ancho + (icon_room if column == 0 else 0),
+                      self._title_width(column, self._two_lines,
+                                        self._headers[column] if column in self._short else None))
                   for column, ancho in enumerate(self._anchos)]
         return sum(widths) + self.MIN_COLUMN_GAP * max(0, len(widths) - 1)
 

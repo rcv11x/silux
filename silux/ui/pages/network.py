@@ -23,7 +23,7 @@ from ...charts import ChartHistory, Series
 from ...i18n import _
 from ...model import NetworkInterface, Snapshot
 from ...settings import Preferences
-from .. import theme
+from .. import icons, theme
 from ..theme import Palette
 from ..widgets import (
     Button,
@@ -162,7 +162,8 @@ class NetworkPage(ScrollPage):
         traffic_card = Card(_("net.card.traffic"))
         traffic_card.body.addLayout(self._build_unit_switch())
         self.traffic = Table([_(h) for h in TRAFFIC_HEADERS],
-                             numeric=(False, True, True, True, True, True, True))
+                             numeric=(False, True, True, True, True, True, True),
+                             icon_color=palette.muted)
         traffic_card.body.addWidget(self.traffic)
         layout.addWidget(traffic_card)
 
@@ -317,8 +318,12 @@ class NetworkPage(ScrollPage):
         self._apply_tiles(principal)
         fisicas = [i for i in interfaces if is_physical(i)]
         virtuales = [i for i in interfaces if not is_physical(i)]
-        self.traffic.set_rows(self._filas_de_trafico(fisicas),
-                              cell_tips=self._packet_tips(fisicas))
+        kinds = [icons.network_icon(i) for i in fisicas]
+        # The table has no column for the kind: its icon's word, on hover.
+        words = {(index, 0): render.network_kind(interface.kind)
+                 for index, (interface, kind) in enumerate(zip(fisicas, kinds)) if kind}
+        self.traffic.set_rows(self._filas_de_trafico(fisicas), kinds=kinds,
+                              cell_tips={**self._packet_tips(fisicas), **words})
         self._apply_cards(fisicas, self._cards_host, "fisicas")
         self._apply_virtuales(virtuales)
         self._apply_notices(snapshot)
@@ -462,6 +467,7 @@ class NetworkPage(ScrollPage):
         d = render.DASH
         for interfaz in interfaces:
             card = self._groups[grupo][interfaz.name]
+            card.set_kind(icons.network_icon(interfaz), self._p.muted)
             grid = card.grid
             f = grid.set
             f(_("gpu.sensor.state"), render.interface_state(interfaz))

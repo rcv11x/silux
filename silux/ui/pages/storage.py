@@ -28,7 +28,7 @@ from ...charts import ChartHistory, Series
 from ...i18n import _
 from ...model import DISK_KINDS, Disk, Snapshot
 from ...settings import Preferences
-from .. import theme
+from .. import icons, theme
 from ..theme import Palette, ui_font
 from ..widgets import (
     Button,
@@ -246,7 +246,7 @@ class StoragePage(ScrollPage):
         self.disks = Table([_(h) for h in DISK_HEADERS],
                            numeric=(False, False, False, True, True, True, True, True),
                            cede=(1,),      # el modelo, antes que cortar las cifras
-                           pick_rows=True)
+                           pick_rows=True, icon_color=self._p.muted)
         self.disks.row_picked.connect(self._on_row_picked)
         disk_card.body.addWidget(self.disks)
         layout.addWidget(disk_card)
@@ -677,7 +677,8 @@ class StoragePage(ScrollPage):
              render.first_or(x.io.write_rate_bps, render.rate(x.io.write_rate_bps),
                              self._first_reading))
             for x in discos
-        ] or [(_("storage.none"), d, d, d, d, d, d, d)])
+        ] or [(_("storage.none"), d, d, d, d, d, d, d)],
+            kinds=[icons.drive_icon(x) for x in discos])
         self._mark_row(discos)
         for fila, x in enumerate(discos):
             self.disks.set_cell_tooltip(fila, COLUMNA_TEMPERATURA,
@@ -785,6 +786,7 @@ class StoragePage(ScrollPage):
         if card is None:
             return
         grid, barra = card.grid, card.bar
+        card.set_kind(icons.drive_icon(disco), self._p.muted)
 
         usado = disco.used_bytes
         if disco.size_bytes and usado:

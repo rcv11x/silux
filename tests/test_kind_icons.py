@@ -2,15 +2,28 @@
 
 Drawn in the sidebar's own strokes (`icons.KINDS`), one colour. Each one
 paints something, inside its box, and a kind without one gets none, never
-another kind's. Not yet on the pages: that, with its reviewer.
+another kind's. Which rows carry which, on the pages: what the system
+publishes decides, and a kind that isn't known has no icon.
 """
 
+import contextlib
+import dataclasses
 import unittest
+from unittest import mock
 
-from PySide6.QtGui import QColor
+from PySide6.QtCore import QPoint, QRect
+from PySide6.QtGui import QColor, QImage, QPainter
+from PySide6.QtWidgets import QApplication, QStyle, QStyleOptionViewItem
 
+from silux import render
+from silux.model import Disk, NetworkInterface, UsbDevice
 from silux.ui import icons
-from tests import qt
+from silux.ui.pages.board import PCI_KINDS
+from silux.ui.pages.devices import ROLE_KIND
+from silux.ui.widgets import Table
+from tests import pantalla, qt
+from tests.per_dump import per_dump
+from tests.test_equipos import EQUIPOS, shared_snapshot
 
 
 class TestTheKinds(unittest.TestCase):
@@ -19,9 +32,8 @@ class TestTheKinds(unittest.TestCase):
         qt.app()
         for kind in icons.KINDS:
             with self.subTest(kind=kind):
-                pixmap = icons.kind_pixmap(kind, "#336699", 20)
-                self.assertIsNotNone(pixmap)
-                image = pixmap.toImage()
+                image = icons.kind_image(kind, "#336699", 40)
+                self.assertIsNotNone(image)
                 painted = [image.pixelColor(x, y)
                            for y in range(image.height()) for x in range(image.width())
                            if image.pixelColor(x, y).alpha() > 200]
@@ -35,7 +47,286 @@ class TestTheKinds(unittest.TestCase):
 
     def test_a_kind_without_one_gets_none(self):
         qt.app()
-        self.assertIsNone(icons.kind_pixmap("drive.tape", "#336699", 20))
+        self.assertIsNone(icons.kind_image("drive.tape", "#336699", 20))
+
+    def test_sharp_on_a_scaled_desktop(self):
+        """At 100, 125, 150 and 200 % the pixels painted are the drawing's
+        own, not one stretched, wherever its widget falls."""
+        qt.app()
+        for scale in (1.0, 1.25, 1.5, 2.0):
+            with self.subTest(scale=scale):
+                screen = QImage(80, 80, QImage.Format.Format_ARGB32_Premultiplied)
+                screen.fill(0)
+                screen.setDevicePixelRatio(scale)
+                painter = QPainter(screen)
+                # A widget's corner that falls between two pixels at 125 %.
+                painter.translate(7, 3)
+                icons.paint_kind(painter, "drive.ssd", "#336699", 0, 11, 15)
+                painter.end()
+                screen.setDevicePixelRatio(1.0)
+                shown = QImage(80, 80, screen.format())
+                shown.fill(0)
+                painter = QPainter(shown)
+                painter.drawImage(QPoint(round(7 * scale), round((3 + 11 - 7.5) * scale)),
+                                  icons.kind_image("drive.ssd", "#336699", round(15 * scale)))
+                painter.end()
+                self.assertEqual(screen, shown)
+
+
+class TestWhichKindEachIs(unittest.TestCase):
+    """By what the system publishes, and never a guess."""
+
+    def test_a_disk(self):
+        for what, wanted, fields in (
+                ("an NVMe", "drive.nvme", dict(kind="NVMe", transport="nvme", rotational=False)),
+                ("a SATA SSD", "drive.ssd", dict(kind="SSD", transport="sata", rotational=False)),
+                ("a disk of platters", "drive.hdd",
+                 dict(kind="HDD", transport="sata", rotational=True)),
+                ("one of platters behind USB that says its speed", "drive.hdd",
+                 dict(kind="HDD", transport="usb", rotational=True, rotation_rpm=5400)),
+                ("an SSD behind USB that says it doesn't spin", "drive.ssd",
+                 dict(kind="SSD", transport="usb", rotational=True, rotation_rpm=0)),
+                ("an SSD behind USB that the kernel says doesn't spin", "drive.ssd",
+                 dict(kind="SSD", transport="usb", rotational=False)),
+                ("a disk behind USB only its name calls an SSD", None,
+                 dict(kind="SSD", transport="usb", rotational=True)),
+                ("an eMMC or an SD card", None,
+                 dict(kind="SSD", transport="mmc", rotational=False)),
+                ("a pen drive", None, dict(kind="Flash", transport="usb", rotational=True)),
+                ("a virtual disk", None, dict(kind="Virtual", transport="virtio-blk")),
+                ("one behind USB that may spin or not", None,
+                 dict(kind=None, transport="usb", rotational=True)),
+                ("one that says nothing", None, {})):
+            with self.subTest(what=what):
+                self.assertEqual(icons.drive_icon(Disk("sda", **fields)), wanted)
+
+    def test_a_network_interface(self):
+        for what, wanted, fields in (
+                ("a wired card", "net.ethernet", dict(kind="ethernet", driver="r8169")),
+                ("a USB adapter", "net.ethernet", dict(kind="ethernet", driver="r8152")),
+                ("a virtual machine's card", "net.ethernet",
+                 dict(kind="ethernet", driver="virtio_net")),
+                ("Wi-Fi", "net.wifi", dict(kind="wifi", driver="iwlwifi")),
+                ("an Android phone's connection", None,
+                 dict(kind="ethernet", driver="rndis_host")),
+                ("an iPhone's", None, dict(kind="ethernet", driver="ipheth")),
+                ("a Thunderbolt cable", None, dict(kind="ethernet", driver="thunderbolt-net")),
+                ("mobile broadband", None, dict(kind="mobile")),
+                ("a bridge", None, dict(kind="puente")),
+                ("a VPN's tunnel or a container's", None, dict(kind="virtual")),
+                ("the loopback", None, dict(kind="loopback")),
+                ("InfiniBand and what isn't known", None, dict(kind="otro"))):
+            with self.subTest(what=what):
+                self.assertEqual(icons.network_icon(NetworkInterface("x", **fields)), wanted)
+
+    def test_a_usb_or_pci_device(self):
+        """Every kind a provider gives, with an icon that is drawn or on
+        purpose without one."""
+        for given, drawn, without in (
+                (render.USB_KINDS, icons.USB_ICONS,
+                 {"hub", "keyboard_mouse", "input", "wireless", "smartcard", "comm", "printer",
+                  "vendor", "other"}),
+                (PCI_KINDS, icons.PCI_ICONS, {"gpu", "sata"})):
+            self.assertEqual(set(drawn) | without, set(given))
+            self.assertFalse(set(drawn) & without)
+            self.assertLessEqual(set(drawn.values()), set(icons.KINDS))
+
+
+@contextlib.contextmanager
+def _page(dump, section):
+    """The page of `section` in a window showing `dump`, wide enough for its
+    tables to fit with their icons."""
+    with pantalla.Ventana(shared_snapshot(EQUIPOS / dump)) as window:
+        window.resize(1600, 900)
+        window.select_section(section)
+        QApplication.processEvents()
+        yield window.stack.currentWidget()
+
+
+def _mark(card):
+    """The kind on a card's title, or None."""
+    return card.kind_mark.kind if card.kind_mark is not None else None
+
+
+def _check_storage(test, snapshot, page) -> None:
+    test.assertEqual(len(page._discos), len(snapshot.disks))
+    for row, disk in enumerate(page._discos):
+        kind = icons.drive_icon(disk)
+        cells = page.disks._cells[row]
+        test.assertEqual(cells[0].kind, kind, disk.name)
+        # The word is still there: the icon doesn't replace it.
+        test.assertEqual(cells[2].full_text(), render.disk_kind(disk.kind))
+        test.assertEqual(_mark(page._cards[disk.name]), kind)
+
+
+def _check_network(test, snapshot, page) -> None:
+    for name, card in page._groups["fisicas"].items():
+        interface = next(i for i in snapshot.network if i.name == name)
+        kind = icons.network_icon(interface)
+        cell = next(r[0] for r in page.traffic._cells if r[0].full_text() == name)
+        test.assertEqual(cell.kind, kind, name)
+        # No column says the kind here: its word is on hover.
+        test.assertEqual(cell.explanation(),
+                         render.network_kind(interface.kind) if kind else "")
+        test.assertEqual(_mark(card), kind)
+
+
+def _check_devices(test, snapshot, page) -> None:
+    test.assertEqual({port: item.data(0, ROLE_KIND) for port, item in page._usb_items.items()},
+                     {u.port: icons.USB_ICONS.get(u.kind) for u in snapshot.usb_devices})
+    test.assertEqual([row[0].kind for row in page.nodriver._cells],
+                     [icons.PCI_ICONS.get(d.kind) for d in snapshot.driverless_pci]
+                     + [icons.USB_ICONS.get(u.kind) for u in snapshot.driverless_usb])
+
+
+class TestOnThePages(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        qt.app()
+
+    def test_one_place_for_the_names_with_an_icon_or_without(self):
+        """This machine has drives with an icon and one without: every name
+        starts at the same place, whole, clear of the icon."""
+        with _page("i7-12700kf", "nav.storage") as page:
+            cells = [row[0] for row in page.disks._cells]
+            self.assertTrue(any(c.kind for c in cells) and not all(c.kind for c in cells))
+            starts = {c.x() + round(c._text_lines()[0][0]) - cells[0].x() for c in cells}
+            self.assertEqual(starts, {cells[0].lead})
+            for cell in cells:
+                self.assertEqual(cell.text(), cell.full_text())
+                side = icons.kind_side(cell.fontMetrics().height())
+                self.assertGreater(cell.lead, side)
+                self.assertLessEqual(side, cell.height())
+
+    def test_no_room_kept_where_no_row_has_one(self):
+        with _page("qemu-kvm", "nav.storage") as page:
+            self.assertEqual([row[0].lead for row in page.disks._cells], [0])
+
+    def test_the_icons_go_before_a_text_is_cut(self):
+        """Narrowed little by little, the table drops its icons before it
+        cuts a model or scrolls, and takes them back when widened."""
+        table = Table(["Unidad", "Modelo", "Capacidad"], cede=(1,), icon_color="#336699")
+        self.addCleanup(qt.close_and_delete, table)
+        table.set_rows([("nvme0n1", "Samsung SSD 970 EVO Plus 2TB", "2.0 TB"),
+                        ("sda", "ST2000DM008-2FR102", "2.0 TB")], kinds=["drive.nvme", None])
+        table.show()
+        seen = set()
+        for width in (*range(600, 200, -4), 600):
+            table.resize(width, table.height())
+            QApplication.processEvents()
+            cells = [cell for row in table._cells for cell in row]
+            whole = (table.horizontalScrollBar().maximum() == 0
+                     and all(cell.text() == cell.full_text() for cell in cells))
+            shown = {row[0].lead > 0 for row in table._cells}
+            self.assertEqual(len(shown), 1)
+            seen.add((*shown, whole))
+        self.assertEqual(shown, {True})
+        # With icons everything is whole; there are widths whole without them.
+        self.assertEqual(seen, {(True, True), (False, True), (False, False)})
+
+    def test_the_icon_is_painted_in_the_middle_of_the_text(self):
+        with _page("5800x3d", "nav.storage") as page:
+            cell = page.disks._cells[0][0]
+            self.assertEqual(cell.kind, "drive.nvme")
+            image = cell.grab(QRect(0, 0, cell.lead, cell.height())).toImage()
+            clear = image.pixelColor(0, 0)
+            rows = [y for y in range(image.height())
+                    if any(image.pixelColor(x, y) != clear for x in range(image.width()))]
+            self.assertTrue(rows)
+            self.assertLessEqual(abs((rows[0] + rows[-1] + 1) / 2 - image.height() / 2), 1.5)
+
+    def test_a_usb_name_starts_after_the_room_on_every_row(self):
+        """A hub, with no icon, keeps the same room."""
+        with _page("5800x3d", "nav.devices") as page:
+            starts = set()
+            for item in page._usb_items.values():
+                option = QStyleOptionViewItem()
+                option.rect = QRect(0, 0, 400, 30)
+                page.usb.icons.initStyleOption(option, page.usb.indexFromItem(item))
+                starts.add(page.usb.style().subElementRect(
+                    QStyle.SubElement.SE_ItemViewItemText, option, page.usb).left())
+            self.assertEqual(len(starts), 1)
+            self.assertGreater(starts.pop(), icons.kind_side(page.usb.fontMetrics().height()))
+
+    def test_the_usb_icons_go_before_the_tree_scrolls(self):
+        with _page("5800x3d", "nav.devices") as page:
+            window, seen = page.window(), set()
+            for width in (*range(1600, window.minimumWidth(), -20), 1600):
+                window.resize(width, 900)
+                for _round in range(3):
+                    QApplication.processEvents()
+                # The letter suits the window's size: its pages are new then.
+                usb = window.stack.currentWidget().usb
+                seen.add((usb.icons.room, usb.horizontalScrollBar().maximum() == 0))
+            self.assertTrue(usb.icons.room)
+            # With icons it never scrolls; there are widths it fits without.
+            self.assertEqual(seen, {(True, True), (False, True), (False, False)})
+
+    def test_each_section_of_devices_has_its_own(self):
+        """And none of their rows, which would all carry the same."""
+        with _page("5800x3d", "nav.devices") as page:
+            self.assertEqual([_mark(card) for card in (
+                page.usb_card, page.sound_card, page.cameras_card, page.bluetooth_card,
+                page.nodriver_card)],
+                ["dev.usb", "dev.audio", "dev.camera", "dev.bluetooth", None])
+
+    def test_a_drive_changed_for_another_kind_changes_its_icon(self):
+        """`sda` unplugged and another plugged in between two samples: the
+        cards aren't rebuilt, and say what is there now."""
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        with _page("5800x3d", "nav.storage") as page:
+            # The last one, which keeps its place as flash.
+            platters = page._discos[-1]
+            flash = dataclasses.replace(platters, kind="Flash", transport="usb")
+            card = page._cards[platters.name]
+            self.assertEqual(_mark(card), "drive.hdd")
+            self.assertFalse(card.kind_mark.isHidden())
+            page.apply(dataclasses.replace(snapshot, disks=tuple(
+                flash if d is platters else d for d in snapshot.disks)))
+            self.assertIs(page._cards[platters.name], card)
+            self.assertIsNone(_mark(card))
+            self.assertTrue(card.kind_mark.isHidden())
+            cell = next(r[0] for r in page.disks._cells if r[0].full_text() == platters.name)
+            self.assertIsNone(cell.kind)
+
+    def test_a_device_changed_in_its_port_changes_its_icon(self):
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        with _page("5800x3d", "nav.devices") as page:
+            for kind, wanted in (("mouse", "dev.mouse"), ("printer", None)):
+                page.apply(dataclasses.replace(
+                    snapshot, usb_devices=(UsbDevice("1-1", kind=kind),)))
+                self.assertEqual(page._usb_items["1-1"].data(0, ROLE_KIND), wanted)
+
+    def test_repainting_reads_no_drawing_again(self):
+        """These pages are repainted every second: each icon is read once per
+        size, colour and screen."""
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        for section in ("nav.storage", "nav.network", "nav.devices"):
+            with self.subTest(section=section), _page("5800x3d", section) as page:
+                page.grab()
+                with (mock.patch.object(icons, "_read_svg", wraps=icons._read_svg) as read,
+                      mock.patch.object(icons, "paint_kind", wraps=icons.paint_kind) as paint):
+                    page.apply(snapshot)
+                    page.grab()
+                    self.assertGreater(paint.call_count, 0)
+                    self.assertEqual(read.call_count, 0)
+
+
+def _each_dump(self, folder):
+    """Every row and card of the three pages carries the icon of what it is,
+    or none."""
+    snapshot = shared_snapshot(folder)
+    with pantalla.Ventana(snapshot) as window:
+        for section, check in (("nav.storage", _check_storage), ("nav.network", _check_network),
+                               ("nav.devices", _check_devices)):
+            with self.subTest(section=section):
+                self.assertTrue(window.select_section(section))
+                QApplication.processEvents()
+                check(self, snapshot, window.stack.currentWidget())
+
+
+per_dump(TestOnThePages, "each_row_its_icon", _each_dump)
 
 
 if __name__ == "__main__":

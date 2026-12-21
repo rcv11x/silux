@@ -13,11 +13,12 @@ empaquetador se para si ese complemento no entra en el AppImage.
 
 from __future__ import annotations
 
+import functools
 import pathlib
 from typing import Optional
 
-from PySide6.QtCore import QBuffer, QByteArray, QSize
-from PySide6.QtGui import QIcon, QImage, QImageReader, QPixmap
+from PySide6.QtCore import QBuffer, QByteArray, QPointF, QRectF, QSize
+from PySide6.QtGui import QIcon, QImage, QImageReader, QPainter, QPixmap
 
 ASSETS = pathlib.Path(__file__).parent / "assets"
 
@@ -88,11 +89,11 @@ def _read_svg(svg: bytes, side: int, scale: float = 2.0) -> QPixmap:
     return pixmap
 
 
-def _stroked(body: str, color: str, side: int) -> QPixmap:
+def _stroked(body: str, color: str, side: int, scale: float = 2.0) -> QPixmap:
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" '
            f'stroke="{color}" stroke-width="1.5" stroke-linecap="round" '
            f'stroke-linejoin="round">{body}</svg>')
-    return _read_svg(svg.encode(), side)
+    return _read_svg(svg.encode(), side, scale)
 
 
 def nav_icon(section: str, color: str, open_color: str, side: int) -> QIcon:
@@ -156,11 +157,80 @@ KINDS = {
 }
 
 
-def kind_pixmap(kind: str, color: str, side: int) -> Optional[QPixmap]:
-    """A kind's icon (`KINDS`) as a picture; None for a kind without one,
-    so a row never gets another kind's."""
+# Mass storage in the USB tree, a pen drive or an external disk of either
+# kind: the sidebar's own drive.
+KINDS["dev.storage"] = NAV["nav.storage"]
+
+
+# A USB device's kind (`providers/devices.py`) and a PCI one's
+# (`providers/pci.py`), as `KINDS` draws them. The ones left out have no icon:
+# hubs, printers, card readers, modems, a maker's own class; «input», which
+# may be a gamepad or anything else with buttons; «keyboard_mouse», which is
+# both; and «wireless», a class Bluetooth shares with other radios.
+USB_ICONS = {"audio": "dev.audio", "video": "dev.camera", "keyboard": "dev.keyboard",
+             "mouse": "dev.mouse", "storage": "dev.storage"}
+PCI_ICONS = {"ethernet": "net.ethernet", "wifi": "net.wifi", "audio": "dev.audio",
+             "usb": "dev.usb", "nvme": "drive.nvme"}
+
+# Drivers that give an Ethernet interface with no Ethernet port: a phone's
+# shared connection and a Thunderbolt cable between two machines
+# (drivers/net/usb and drivers/net/thunderbolt, Linux 7.3).
+PORTLESS_DRIVERS = frozenset({"rndis_host", "ipheth", "thunderbolt-net"})
+
+
+def drive_icon(disk) -> Optional[str]:
+    """A disk's icon, or None: flash, a virtual disk or one of a kind not
+    known have none. Nor does an eMMC or an SD card, a chip that isn't the
+    drive in its box an SSD's icon draws, nor a disk behind USB that only
+    its name calls an SSD (`providers/storage.py`, `_kind`)."""
+    if disk.kind == "SSD" and (disk.transport == "mmc" or (
+            disk.transport == "usb" and disk.rotational and disk.rotation_rpm is None)):
+        return None
+    return {"NVMe": "drive.nvme", "SSD": "drive.ssd", "HDD": "drive.hdd"}.get(disk.kind or "")
+
+
+def network_icon(interface) -> Optional[str]:
+    """An interface's icon, or None: only a cable's and Wi-Fi's. A bridge, a
+    tunnel, a container's, the loopback and mobile broadband have none."""
+    if interface.kind == "wifi":
+        return "net.wifi"
+    if interface.kind == "ethernet" and interface.driver not in PORTLESS_DRIVERS:
+        return "net.ethernet"
+    return None
+
+
+def kind_side(line_height: int) -> int:
+    """The side of a kind's icon beside a line of text this tall: its strokes
+    leave a margin in their box, and so end up as tall as the capitals."""
+    return max(12, round(line_height * 0.9))
+
+
+# One image per kind, size, colour and screen: a page repainted every second
+# doesn't read its drawings again. An image and not a `QPixmap`, which can't
+# outlive the application.
+@functools.lru_cache(maxsize=256)
+def kind_image(kind: str, color: str, pixels: int) -> Optional[QImage]:
+    """A kind's icon (`KINDS`), `pixels` of the screen on a side; None for a
+    kind without one, so a row never gets another kind's."""
     body = KINDS.get(kind)
-    return _stroked(body, color, side) if body is not None else None
+    return _stroked(body, color, pixels, 1.0).toImage() if body is not None else None
+
+
+def paint_kind(painter: QPainter, kind: str, color: str, left: float, middle: float,
+               side: int) -> None:
+    """Paint a kind's icon from `left`, centred on `middle`: drawn at the
+    screen's own pixels and set on one of them, so a desktop scaled to 125 %
+    or 150 % doesn't blur it."""
+    to_screen = painter.deviceTransform()
+    scale = to_screen.m11() or 1.0
+    pixels = max(1, round(side * scale))
+    image = kind_image(kind, color, pixels)
+    if image is None:
+        return
+    corner = to_screen.map(QPointF(left, middle - side / 2))
+    from_screen, _invertible = to_screen.inverted()
+    place = from_screen.mapRect(QRectF(round(corner.x()), round(corner.y()), pixels, pixels))
+    painter.drawImage(place, image, QRectF(image.rect()))
 
 
 def foot_icon(name: str, color: str, side: int) -> QIcon:
