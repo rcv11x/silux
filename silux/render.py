@@ -1821,6 +1821,24 @@ def instant(timestamp: float) -> str:
     return time.strftime("%H:%M:%S", time.localtime(timestamp))
 
 
+def stretch(start: float, end: float, with_day: bool = False) -> str:
+    """«de 14:00 a 14:15»: from when to when, in local time; to the second
+    when it lasts under a minute, and a second is a moment, «21:28:03».
+    `with_day`, «13/12 · de 14:00 a 14:15», and each its own day when they
+    are of two."""
+    if end - start <= 1:
+        text = instant(start)
+        return f"{time_mark(start, 24 * 3600)} · {text}" if with_day else text
+    step = 60 if end - start >= 60 else 1
+    first, last = time_mark(start, step), time_mark(end, step)
+    if not with_day:
+        return _("history.stretch").format(start=first, end=last)
+    days = [time_mark(at, 24 * 3600) for at in (start, end)]
+    if days[0] == days[1]:
+        return f"{days[0]} · " + _("history.stretch").format(start=first, end=last)
+    return _("history.stretch").format(start=f"{days[0]} {first}", end=f"{days[1]} {last}")
+
+
 def time_mark(timestamp: float, step: float) -> str:
     """A time mark under a curve whose marks go every `step` seconds:
     «21:33:15» under a minute, «21:30» under a day, and from a day the date

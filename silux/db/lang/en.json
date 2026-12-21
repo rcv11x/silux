@@ -1476,6 +1476,7 @@
   "history.span.7d": "7 days",
   "history.span.live": "Live",
   "history.stats": "Minimum {low} · Average {mean} · Maximum {high}",
+  "history.stretch": "from {start} to {end}",
   "history.view.title": "{device} · {measure}",
   "home.alarm.crit.many": "{n} sensors critical",
   "home.alarm.crit.one": "{n} sensor critical",

@@ -284,7 +284,7 @@ class TestWithTheMouse(_ViewTest):
         reading = plot.readout()
         self.assertIsNotNone(reading)
         self.assertTrue(reading.startswith(render.percent(nearest.mean)))
-        self.assertIn(time.strftime("%H:%M:%S", time.localtime(nearest.at)), reading)
+        self.assertIn(render.stretch(nearest.at, nearest.at + nearest.span), reading)
         if nearest.n > 1 and nearest.high > nearest.low:
             self.assertIn(render.between(render.percent(nearest.low),
                                          render.percent(nearest.high)), reading)

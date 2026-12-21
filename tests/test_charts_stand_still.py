@@ -729,6 +729,73 @@ class TestWhatIsNotKnownIsSaid(ViewTest):
             self.assertFalse(view.plot.grab().isNull())
 
 
+class TestTheReading(ViewTest):
+    """What is said of the stretch under the pointer, and where."""
+
+    def reading(self, view, back: float) -> str:
+        view.plot._hover = NOW - back
+        return view.plot.readout()
+
+    def test_it_says_from_when_to_when(self):
+        """It said when the stretch began, with the line at its middle: a
+        quarter of an hour off in «7 días»."""
+        store = self.store()
+        self.fill(store, USAGE, 8 * DAY, 5 * HOUR, every=30)
+        self.fill(store, USAGE, 5 * HOUR, 0)
+        view = self.view(store)
+        for key, back, width in (("history.span.live", 40, 1), ("history.span.30m", 600, 5),
+                                 ("history.span.4h", 2 * HOUR, MINUTE),
+                                 ("history.span.24h", 2 * HOUR, 4 * MINUTE),
+                                 ("history.span.7d", 3 * DAY, 30 * MINUTE)):
+            with self.subTest(span=key):
+                self.show(view, key)
+                start = (NOW - back) // width * width
+                with_day = key in ("history.span.24h", "history.span.7d")
+                self.assertIn(f" · {render.stretch(start, start + width, with_day)}",
+                              self.reading(view, back))
+        # The last one is still filling: up to now, no further.
+        start = NOW // (30 * MINUTE) * 30 * MINUTE
+        self.assertIn(render.stretch(start, NOW, True), self.reading(view, 1))
+
+    def test_its_words(self):
+        from silux import i18n
+
+        self.addCleanup(i18n.set_language, i18n.current())
+        start = time.mktime((2026, 12, 13, 14, 0, 0, 0, 0, -1))
+        for language, expected in (
+                ("es", ("14:00:00", "de 14:00:00 a 14:00:05", "de 14:00 a 14:15",
+                        "13/12 · de 14:00 a 14:15", "de 13/12 14:00 a 14/12 02:00",
+                        "13/12 · 14:00:00")),
+                ("en", ("14:00:00", "from 14:00:00 to 14:00:05", "from 14:00 to 14:15",
+                        "13 Dec · from 14:00 to 14:15", "from 13 Dec 14:00 to 14 Dec 02:00",
+                        "13 Dec · 14:00:00"))):
+            i18n.set_language(language)
+            with self.subTest(language=language):
+                self.assertEqual(expected, (
+                    render.stretch(start, start + 1), render.stretch(start, start + 5),
+                    render.stretch(start, start + 900), render.stretch(start, start + 900, True),
+                    render.stretch(start, start + 12 * HOUR, True),
+                    render.stretch(start, start + 1, True)))
+
+    def test_zoomed_into_an_hour_its_line_is_in_sight(self):
+        """A minute of what only the hours keep: the middle of the stretch
+        was eight thousand pixels to the left."""
+        store = self.store()
+        self.fill(store, USAGE, 9 * DAY, 8 * DAY, every=30)
+        store.close()
+        view = self.view(self.store())
+        view._span = 60.0
+        view._set_end(NOW - 8.5 * DAY)
+        plot, area = view.plot, view.plot._area()
+        plot._hover = plot._time_at(area.center().x())
+        x = plot._middle_in_sight(plot._nearest(), area)
+        self.assertTrue(area.left() <= x <= area.right(), x)
+        place = plot.readout_rect()
+        self.assertTrue(8 <= place.left() and place.right() <= plot.width() - 7, place)
+        start = (NOW - 8.5 * DAY) // HOUR * HOUR
+        self.assertIn(render.stretch(start, start + HOUR, True), plot.readout())
+
+
 class TestTheWheelsStretches(ClockedTest):
 
     def chart(self, window, store: HistoryStore):

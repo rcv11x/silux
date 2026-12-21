@@ -67,6 +67,7 @@ SPAN_KEYS = {None: "history.span.live", 15 * 60: "history.span.15m",
              7 * 24 * 3600: "history.span.7d"}
 # How close and how far the wheel goes: a minute, and the year the file keeps.
 NARROWEST_S = 60
+DAY_S = 24 * 3600
 WIDEST_S = 365 * 24 * 3600
 # Each notch of the wheel.
 ZOOM_STEP = 1.25
@@ -328,6 +329,11 @@ class HistoryPlot(QWidget):
         """The x of a stretch's point."""
         return self._x((bucket.at + self._until(bucket)) / 2, area)
 
+    def _middle_in_sight(self, bucket: Bucket, area: QRectF) -> float:
+        """The middle of what is seen of a stretch: zoomed into an hour that
+        is one stretch, its middle can be far out of the view."""
+        return self._x((max(bucket.at, self._start) + self._until(bucket)) / 2, area)
+
     def _outline(self, run: list[Bucket], area: QRectF) -> list[tuple[float, Bucket]]:
         """Where a run's line goes through, by its x: the middle of each
         stretch, and level to its two ends, since a stretch's mean is of all
@@ -510,13 +516,17 @@ class HistoryPlot(QWidget):
         return nearest if any(since <= self._hover < until for since, until in lines) else None
 
     def readout(self) -> Optional[str]:
-        """What the reading under the pointer says: the value and when, and
-        the band when its stretch holds several points. None when it isn't
-        shown."""
+        """What the reading under the pointer says: the value, from when to
+        when (with the day where more than one is seen, or could be: from 24
+        hours up, or looking further back than that), and the band when its
+        stretch holds several points. None when it isn't shown."""
         nearest = self._nearest()
         if nearest is None:
             return None
-        text = f"{self._formatter(nearest.mean)} · {render.instant(nearest.at)}"
+        now = time.time()
+        text = f"{self._formatter(nearest.mean)} · " + render.stretch(
+            nearest.at, max(nearest.at, min(nearest.at + nearest.span, now)),
+            with_day=now - self._start >= DAY_S * 0.999)
         if nearest.n > 1 and nearest.high > nearest.low:
             text += " · " + render.between(self._formatter(nearest.low),
                                            self._formatter(nearest.high))
@@ -532,15 +542,15 @@ class HistoryPlot(QWidget):
         area = self._area()
         metrics = QFontMetrics(self._small_font())
         width = metrics.horizontalAdvance(text)
-        x = self._middle(nearest, area)
-        left = min(max(x - width / 2, area.left()), area.right() - width)
+        x = self._middle_in_sight(nearest, area)
+        left = max(min(x - width / 2, self.width() - 8 - width), area.left())
         return QRectF(left, 8, width, metrics.height())
 
     def _paint_hover(self, painter: QPainter, area: QRectF) -> None:
         nearest, place, text = self._nearest(), self.readout_rect(), self.readout()
         if nearest is None or place is None or text is None:
             return
-        x = self._middle(nearest, area)
+        x = self._middle_in_sight(nearest, area)
         painter.setPen(QPen(QColor(self._p.ink_dim), 1, Qt.PenStyle.DashLine))
         painter.drawLine(QPointF(x, area.top()), QPointF(x, area.bottom()))
         # Plain text, like the extremes' figures: no box over the curve.
