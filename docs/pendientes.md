@@ -1441,6 +1441,22 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   del `atom-n470`, `bat.power.impossible`) sale en el informe como «Potencia: —
   (Cargando)»: el estado entre paréntesis se lee como el porqué, y el porqué de
   verdad solo está al pasar el ratón.
+* `ui` · media · **sin decidir, para el autor** (punto a de su revisión del
+  prototipo): «nada de palabras donde va una cifra» en los núcleos de CPU y
+  en la frecuencia de Gráficos. Choca con dos cosas. En la CPU, un hilo en
+  reposo no tiene cifra: `freq_hz` es None y la que da el kernel es su
+  relleno (`sysfs_cpu.rest_fill_in_khz`), no una medida. Propuesta: «—» en
+  gris con «en reposo» y el porqué en el tooltip, que es el caso 2 de la
+  regla. En Gráficos, a 0 el driver sí da una cifra, pero una decisión
+  anterior dice «Parado no es una frecuencia: «0 MHz» se lee como un fallo
+  de lectura», y la línea pequeña de su ficha ya la ocupa la frecuencia de
+  la memoria.
+* `providers/gpu_apis.py` · baja · el aviso «Sin OpenCL: no hay ningún
+  driver instalado» no dice qué instalar. Para decirlo hace falta una tabla
+  por fabricante, generación y distribución, con su fuente: el runtime de
+  Intel cubre de Broadwell en adelante, y varios volcados que dicen «Sin
+  OpenCL» (`atom-n470`, `core2-e7400`, `athlon-ii-x2-250u`) no tienen
+  ningún driver de OpenCL posible.
 * La gráfica integrada del `i7-6700k` está en `vfio-pci` y su clase PCI es
   0x038000 («Display controller»): `drm.GRAPHICS_CLASSES` solo mira 0x0300 y
   0x0302, y no sale en Gráficos. Decidir si esa clase cuenta como gráfica.
