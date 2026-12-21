@@ -36,6 +36,7 @@ versions in Spanish.
 
 ### 🐛 Fixed
 
+- Battery: a design voltage no computer's battery can have (over 60 V, like 114.54 V for an 11.1 V pack) is no longer shown: it reads "—", and hovering shows the value the firmware gave
 - Settings: changing a setting no longer undoes what is saved on its own: the folded sidebar, what you open, close or pin in Sensors, the drive chosen in Storage, the choices made in the welcome, and the version last opened, which brought "What's new" and the report request back. "Reset" also puts the sampling interval back to its default, resets the sidebar, the drive picked and the Sensors view at once, and no longer shows the welcome, "What's new" or the report request again
 - Permission notices: "Do not show again" hides only Home's. Each page keeps its line and its button to read with permissions, and Settings can bring Home's back
 - Memory: with the permission notices put away ("Do not show again"), the page was left with no way to give them. Now the button sits on the line that says they're missing, and on Motherboard, on the line about the slot names

@@ -44,6 +44,7 @@ que hace falta.
 
 ### 🐛 Arreglos
 
+- Batería: si el firmware da un voltaje nominal que ninguna batería de un equipo puede tener (más de 60 V, como 114,54 V en una de 11,1 V), ya no se enseña: sale «—», y al pasar el ratón se ve el valor que dio
 - Ajustes: cambiar un ajuste ya no deshace lo que se guarda solo: la barra lateral plegada, lo que abres, cierras o fijas en Sensores, el disco elegido en Almacenamiento, lo elegido en la bienvenida, y la última versión abierta, que hacía salir otra vez «Qué hay de nuevo» y la petición del informe. «Restablecer» deja también el intervalo de muestreo en su valor de fábrica, deja al momento en su valor de fábrica la barra lateral, el disco elegido y la vista de Sensores, y ya no vuelve a sacar la bienvenida, «Qué hay de nuevo» ni la petición del informe
 - Avisos de permisos: «No volver a mostrar» solo esconde el de Inicio. Cada página sigue con su línea y su botón para leer con permisos, y en Ajustes puedes volver a mostrar el de Inicio
 - Memoria: con los avisos de permisos apartados («No volver a mostrar»), la página se quedaba sin forma de darlos. Ahora el botón va en la línea que dice que faltan, y en Placa base, en la de los nombres de las ranuras
