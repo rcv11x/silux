@@ -176,6 +176,15 @@ class TestTheChecker(unittest.TestCase):
         found = [what for _line, what in _checker()._en_el_texto(CMDLINE)]
         self.assertIn("una dirección física", found)
 
+    def test_pxes_address_is_found(self):
+        pxe = "BOOTIF=01-" + PI_MAC.lower().replace(":", "-")
+        found = [what for _line, what in _checker()._en_el_texto(pxe)]
+        self.assertIn("una dirección física", found)
+        # An Arch ISO's date isn't one.
+        found = [what for _line, what in
+                 _checker()._en_el_texto("archisosearchuuid=2026-11-23-00-22-34-00")]
+        self.assertNotIn("una dirección física", found)
+
 
 if __name__ == "__main__":
     unittest.main()

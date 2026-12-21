@@ -117,6 +117,7 @@ def _usb_device_name(texto: str, start: int, match: str) -> bool:
     # At the start of the text, as after a line break.
     return bool(_USB_DEVICE_BEFORE.search(("\n" if start < _USB_NAME_LENGTH else "") + before))
 _MAC = re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])")
+_PXE_MAC = re.compile(r"\b01-((?:[0-9A-Fa-f]{2}-){5}[0-9A-Fa-f]{2})\b")
 _IPV6_TEXTO = re.compile(r"(?<![0-9A-Za-z:.])(?:fe80|[23][0-9a-f]{3}):[0-9a-f:]*[0-9a-f](?![0-9A-Za-z:])", re.I)
 _IPV6_HEXA = re.compile(r"\b(?:fe80[0-9a-f]{28}|[23][0-9a-f]{31})\b")
 # A board's serial in /proc/cpuinfo (a Raspberry Pi's, a 32-bit ARM board's,
@@ -173,6 +174,10 @@ def _en_el_texto(texto: str, de_aviso: tuple[str, ...] = ()) -> list[tuple[int, 
         baja = m.group().lower()
         if not (any(r.match(baja) for r in RANGOS_DE_DOCUMENTACION)
                 or baja in ("00:00:00:00:00:00", "ff:ff:ff:ff:ff:ff")):
+            hallazgos.append((linea(m.start()), "una dirección física"))
+    # The one PXE booted from, as its BOOTIF writes it: «01-» and dashes.
+    for m in _PXE_MAC.finditer(texto):
+        if m.group(1).lower().replace("-", ":") not in ("00:00:00:00:00:00", "ff:ff:ff:ff:ff:ff"):
             hallazgos.append((linea(m.start()), "una dirección física"))
     for patron in (_IPV6_TEXTO, _IPV6_HEXA):
         for m in patron.finditer(texto):
