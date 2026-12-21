@@ -21,7 +21,7 @@ from ...settings import Preferences
 from .. import theme
 from ..cachemap import CacheMap
 from ..theme import Palette, ui_font
-from ..widgets import Card, ChipRow, ResponsiveRow, ScrollPage, Table, let_go
+from ..widgets import Card, ChipRow, ScrollPage, Table, let_go
 
 
 def cache_axis(snapshot: Snapshot) -> list[int]:
@@ -64,7 +64,9 @@ class CachesPage(ScrollPage):
         self.subtitle = QLabel("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
-        self.chips = ChipRow()
+        # A header's labels: a line of text, not pills (a pill says a state
+        # or something to press).
+        self.chips = ChipRow(as_text=True)
         # Que la L3 no sea igual en todo el procesador es la razón de ser de un
         # X3D de dos chiplets, y en una tabla de tamaños se lee como dos filas
         # cualesquiera. Va escrito.
@@ -109,36 +111,23 @@ class CachesPage(ScrollPage):
         self.latency_note.setFont(ui_font(theme.METRICS.small_pt))
         self.latency_note.hide()
         detail.body.addWidget(self.latency_note)
+        # What the table's ways and line are, in one short line; how they
+        # work, on hover. They were two boxes of text under the table.
+        self.glossary = QLabel(_("caches.glossary"))
+        self.glossary.setObjectName("Muted")
+        self.glossary.setWordWrap(True)
+        self.glossary.setFont(ui_font(theme.METRICS.small_pt))
+        self.glossary.setToolTip(f"{_('caches.ways.note')}\n\n{_('caches.line.note')}")
+        detail.body.addWidget(self.glossary)
         layout.addWidget(detail)
         # La latencia medida en Memoria, por nivel («L1», «L2», «L3», «RAM»),
         # en nanosegundos. Vacío hasta que alguien mide.
         self._latencias: dict[str, float] = {}
         self._ultima: Optional[Snapshot] = None
 
-        # -- explicación ----------------------------------------------------
-        notes = ResponsiveRow(min_item_width=250)
-        notes.add(self._glossary(
-            _("caches.card.ways"),
-            _("caches.ways.note"),
-        ))
-        notes.add(self._glossary(
-            _("caches.col.line"),
-            _("caches.line.note"),
-        ))
-        layout.addWidget(notes)
         layout.addStretch(1)
 
         self._signature: tuple = ()
-
-    @staticmethod
-    def _glossary(title: str, body: str) -> Card:
-        card = Card(title, flat=True)
-        text = QLabel(body)
-        text.setObjectName("Muted")
-        text.setWordWrap(True)
-        text.setFont(ui_font(theme.METRICS.small_pt))
-        card.body.addWidget(text)
-        return card
 
     @staticmethod
     def _tabla(con_latencia: bool) -> Table:

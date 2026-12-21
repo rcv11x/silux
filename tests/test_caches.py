@@ -228,3 +228,38 @@ class TestABlocksTooltip(unittest.TestCase):
             self.assertIn(render.cache_size(32 * 1024), QToolTip.text())
             QToolTip.hideText()
             cache_map.event(QHelpEvent(QEvent.Type.ToolTip, QPoint(1, 1), cache_map.mapToGlobal(QPoint(1, 1))))
+
+
+class TestWhatThePageSaysAround(unittest.TestCase):
+    """The header's labels were pills, and ways and line two boxes of text
+    under the table (the author's review of the prototype)."""
+
+    def test_the_headers_labels_are_a_line_of_text(self):
+        from tests import pantalla
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window:
+            window.select_section("Cachés")
+            qt.app().processEvents()
+            page = window.stack.currentWidget()
+            self.assertTrue(page.chips._as_text)
+            self.assertTrue(page.chips._chips)
+
+    def test_ways_and_line_in_one_short_line(self):
+        from silux.i18n import _
+        from silux.ui.widgets import Card
+        from tests import pantalla
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window:
+            window.select_section("Cachés")
+            qt.app().processEvents()
+            page = window.stack.currentWidget()
+            self.assertEqual(page.glossary.text(), _("caches.glossary"))
+            self.assertIn(_("caches.ways.note"), page.glossary.toolTip())
+            self.assertIn(_("caches.line.note"), page.glossary.toolTip())
+            titles = [c._title_label.text() for c in page.findChildren(Card)
+                      if getattr(c, "_title_label", None) is not None]
+            self.assertNotIn(_("caches.col.line"), titles)
