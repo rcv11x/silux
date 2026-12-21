@@ -1387,6 +1387,7 @@
   "gpu.unnamed.card": "graphics card",
   "gpu.unnamed.integrated": "integrated graphics",
   "gpu.unread": "What this card doesn't publish on this machine",
+  "gpu.unread.temp": "{driver} doesn't publish its temperature.",
   "gpu.vram.bandwidth": "Bandwidth",
   "gpu.vram.bus": "Bus",
   "gpu.vram.chips": "Chips",

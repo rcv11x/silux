@@ -579,6 +579,7 @@ class GpuSection(QWidget):
         layout.addLayout(self._unread_host)
         self._folded_notes: tuple = ()
         self._now_gap = ""
+        self._temp_gap = ""
         self._unread_signature: tuple = ()
         self._unread_line: Optional[Plegable] = None
         layout.addWidget(self._build_tiles())
@@ -1627,13 +1628,20 @@ class GpuSection(QWidget):
         # Under the line's title, «Esta gráfica no publica…» said it twice.
         self._now_gap = ("" if keep or not huecos else _("gpu.now.gap.line").format(
             engines=render.enumeration(huecos, "list.and")))
+        # A driver that doesn't publish the card's temperature (radeon
+        # without hwmon): its tile and row go, and this says why.
+        self._temp_gap = (_("gpu.unread.temp").format(driver=gpu.driver)
+                          if gpu.temperature_unpublished and gpu.temp_c is None else "")
         self._apply_unread()
 
     def _apply_unread(self) -> None:
         """The folded grey line: what this card's driver doesn't give
-        (`FOLDED_NOTES`), and what «Ahora mismo» would have said had it any
-        bar. Rebuilt only when what it says changes."""
+        (`FOLDED_NOTES`), the temperature it doesn't publish unless one of
+        those says it (nouveau's), and what «Ahora mismo» would have said had
+        it any bar. Rebuilt only when what it says changes."""
         whys = [" ".join(p for p in (n.message, n.hint) if p) for n in self._folded_notes]
+        if self._temp_gap and not self._folded_notes:
+            whys.append(self._temp_gap)
         if self._now_gap:
             whys.append(self._now_gap)
         signature = tuple(whys)

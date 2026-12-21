@@ -35,6 +35,11 @@ class TestGraphics(unittest.TestCase):
         with pantalla.Ventana(snapshot) as window:
             section = _open(window, "Gráficos")._sections[0]
             self.assertFalse(section.tile_temp.isVisible())
+            # Graphics says so in its folded grey line, as for nouveau.
+            from PySide6.QtWidgets import QLabel
+            grey = " ".join(label.text() for label in
+                            section._unread_line.findChildren(QLabel))
+            self.assertIn(_("gpu.unread.temp").format(driver="radeon"), grey)
             said = _open(window, "Sensores").absent.text()
         self.assertIn(_("sensors.absent.gputemp.driver").format(
             nombre=render.gpu_name(gpu), driver="radeon"), said)
