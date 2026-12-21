@@ -1882,6 +1882,7 @@
   "net.na.driver": "driver",
   "net.na.mac": "dirección física",
   "net.na.model": "modelo",
+  "net.na.model.unknown": "Ni el aparato ni la base de datos de dispositivos de este sistema dicen su modelo.",
   "net.na.slot": "ranura PCI",
   "net.na.virtual": "No tiene {fields}: es una interfaz virtual, sin tarjeta detrás.",
   "net.nolost": "ninguno descartado",

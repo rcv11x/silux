@@ -503,19 +503,22 @@ class NetworkPage(ScrollPage):
             f(_("storage.col.model"), render.with_maker(interfaz.vendor, interfaz.model) or d)
             f(_("net.field.slot"), interfaz.pci_slot or d)
             f(_("net.field.usbport"), render.usb_port(interfaz.usb_port) or d)
-            # A virtual interface has no card behind it: what it doesn't have
-            # hides, and why goes on the card's title (interfaz 1.6, D2). A
-            # device's the kernel doesn't publish shows «—», with why.
+            # A device always has a model: unknown, «—» with why (interfaz
+            # 1.6). The rest may not exist (a raw-IP modem has no MAC, an SDIO
+            # Wi-Fi no PCI slot, a virtual interface none of them): hidden,
+            # and why on the card's title (D2).
             missing = render.interface_missing(interfaz)
             virtual = render.interface_is_virtual(interfaz)
+            dashed = [] if virtual else [k for k in missing if k == "storage.col.model"]
+            hidden = [k for k in missing if k not in dashed]
+            for key in dashed:
+                f(_(key), d, tooltip=_("net.na.model.unknown"))
             for key in render.INTERFACE_DEVICE_FIELDS:
-                if key in missing and not virtual:
-                    f(_(key), d, tooltip=render.interface_unpublished(key))
                 if key != "net.field.slot":
-                    grid.set_visible(_(key), key not in missing or not virtual)
+                    grid.set_visible(_(key), key not in hidden)
             # Where it is plugged: a PCI slot or a USB port, each in its row.
             grid.set_visible(_("net.field.slot"),
                              bool(interfaz.pci_slot) or not interfaz.usb_port
-                             and ("net.field.slot" not in missing or not virtual))
+                             and "net.field.slot" not in hidden)
             grid.set_visible(_("net.field.usbport"), bool(interfaz.usb_port))
-            card.set_title_tooltip(render.interface_footnote(interfaz) if virtual else "")
+            card.set_title_tooltip(render.interface_footnote(interfaz, hidden) or "")

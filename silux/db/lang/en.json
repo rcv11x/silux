@@ -1882,6 +1882,7 @@
   "net.na.driver": "driver",
   "net.na.mac": "physical address",
   "net.na.model": "model",
+  "net.na.model.unknown": "Neither the device nor this system's device database gives its model.",
   "net.na.slot": "PCI slot",
   "net.na.virtual": "It has no {fields}: it's a virtual interface, with no card behind it.",
   "net.nolost": "none dropped",

@@ -1409,10 +1409,11 @@ def usb_port(port: Optional[str]) -> Optional[str]:
     return _("net.usbport").format(bus=bus, puerto=path)
 
 
-def interface_footnote(interface) -> Optional[str]:
+def interface_footnote(interface, missing: Optional[list] = None) -> Optional[str]:
     """«No tiene dirección física, driver, modelo ni ranura PCI: es una
-    interfaz virtual, sin tarjeta detrás.»"""
-    missing = interface_missing(interface)
+    interfaz virtual, sin tarjeta detrás.» `missing`, the fields to name;
+    all it lacks when not given."""
+    missing = interface_missing(interface) if missing is None else missing
     if not missing:
         return None
     fields = enumeration([_(INTERFACE_DEVICE_FIELDS[key]) for key in missing], "list.nor")
@@ -1423,12 +1424,6 @@ def interface_footnote(interface) -> Optional[str]:
 def interface_is_virtual(interface) -> bool:
     """A software interface, with no card behind it."""
     return interface.kind in ("virtual", "loopback", "puente")
-
-
-def interface_unpublished(key: str) -> str:
-    """Why one of a device's fields (`INTERFACE_DEVICE_FIELDS`) shows «—»:
-    «El kernel no publica el modelo de esta interfaz.»"""
-    return _("net.na.device").format(fields=_(INTERFACE_DEVICE_FIELDS[key]))
 
 
 def network_name(interface) -> str:

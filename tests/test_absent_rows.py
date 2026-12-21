@@ -96,16 +96,32 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
                     if card is None:
                         continue
                     grid = card.grid
-                    # A «—» only with its why on hover (interfaz 1.6): what
-                    # the kernel doesn't publish of a device. A virtual
-                    # interface's missing rows hide; why, on the card's title.
-                    silent = [k for k in _dashed(grid, INTERFACE_ROWS)
-                              if not grid._values[_(k)].explained()]
-                    self.assertEqual(silent, [], interface.name)
-                    missing = bool(render.interface_missing(interface))
+                    # Only a device's unknown model is «—», with why on hover
+                    # (interfaz 1.6): every device has one. A MAC, a driver or
+                    # a slot may not exist: hidden, why on the card's title.
                     virtual = render.interface_is_virtual(interface)
-                    self.assertEqual(bool(card._title_label.toolTip()), missing and virtual,
+                    missing = render.interface_missing(interface)
+                    dashed = _dashed(grid, INTERFACE_ROWS)
+                    self.assertEqual(dashed, [] if virtual else
+                                     [k for k in missing if k == "storage.col.model"],
                                      interface.name)
+                    self.assertTrue(all(grid._values[_(k)].explained() for k in dashed))
+                    hidden = [k for k in missing if virtual or k != "storage.col.model"]
+                    self.assertEqual(bool(card._title_label.toolTip()), bool(hidden),
+                                     interface.name)
+
+    def test_a_raw_ip_modem_has_no_mac_row(self):
+        # i5-1135g7-zfs's wwan0 (mhi-pci-generic) is raw IP: it has no MAC
+        # to be missing. No row, no «—»; why on the card's title.
+        snapshot = shared_snapshot(EQUIPOS / "i5-1135g7-zfs")
+        modem = next(i for i in snapshot.network if i.name == "wwan0")
+        self.assertIsNone(modem.mac)
+        with pantalla.Ventana(snapshot) as window:
+            page = self._page(window, "Red")
+            card = page.card("wwan0")
+            self.assertIsNotNone(card)
+            self.assertTrue(card.grid._values[_("net.field.mac")].isHidden())
+            self.assertIn(_("net.na.mac"), card._title_label.toolTip())
 
     def test_disks(self):
         for name, snapshot in self.snapshots.items():
