@@ -248,7 +248,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 * Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio.
 
 - Uso: (necesita permisos)
-- Frecuencia: 200 MHz (en reposo el 100.0 % del tiempo)
+- Frecuencia: 200 MHz (en reposo 100.0 %)
 - Consumo: (necesita permisos)
 
 #### Ahora mismo
