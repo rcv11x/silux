@@ -366,7 +366,12 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
         # A short line whose whole is on hover (`report_tooltip`, set by its
         # page): the report has no hover, so the whole goes under it.
         tip = " ".join(widget.toolTip().split()) if widget.property("report_tooltip") else ""
-        if lines and tip and tip != " ".join(texto.split()):
+        short = " ".join(texto.split())
+        if lines and tip and tip != short:
+            # The whole that only adds to the line («…: cálculo FP32, con el
+            # reloj de 1.10 GHz.») takes its place; another goes under it.
+            if tip.startswith(short.rstrip(".")):
+                return [tip]
             lines.append(tip)
         return lines
     if isinstance(widget, QComboBox):

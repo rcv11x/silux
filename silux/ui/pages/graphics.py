@@ -11,6 +11,7 @@ núcleos P y los E.
 
 from __future__ import annotations
 
+import re
 from typing import Optional
 
 from PySide6.QtCore import Qt, Signal
@@ -1316,8 +1317,10 @@ class GpuSection(QWidget):
         # One short line in view; what it doesn't have and doesn't publish,
         # and why, on hover.
         self.sensors_outside.setText(_("gpu.na.sensors.short") if fuera else "")
-        whys = " ".join(dict.fromkeys(p for p in (fuera, pies["sensors"],
-                                                  *dashes.get("sensors", {}).values()) if p))
+        # Each sentence once: two rules' whys can say the same one.
+        whys = " ".join(dict.fromkeys(
+            sentence for p in (fuera, pies["sensors"], *dashes.get("sensors", {}).values()) if p
+            for sentence in re.split(r"(?<=[.!?])\s+", p.strip()) if sentence))
         self.sensors_outside.setToolTip(whys if fuera else "")
         self.sensors_outside.setVisible(bool(fuera))
 
