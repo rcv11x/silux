@@ -295,6 +295,11 @@ español: «Voltaje 3», «Voltaje nominal», «Voltaje acordado». En una misma
 pantalla salían las dos palabras para lo mismo. Lo vigila
 `tests/test_voltaje.py`. En inglés, «Voltage».
 
+**Un porcentaje lleva un decimal** (`render.percent`): «99.0 % en reposo»,
+igual en cada página y en la terminal. Sin decimales (`render.whole_percent`)
+solo donde un decimal diría más de lo que la cifra sabe: una estimación, un
+cambio entre dos medidas.
+
 **El separador decimal es el punto y no se toca**: «31.3 GB», «4.55 GHz».
 No es un descuido que quede por arreglar. Si algún día se cambia, no será por
 una coma fija: seguirá el idioma del sistema, que es quien sabe cómo escribe

@@ -45,7 +45,7 @@ class TestTheBoardsAcpiStates(unittest.TestCase):
         self.assertEqual(self.estados[-1].name, "C2_ACPI")
         self.assertEqual(render.idle_deepest(self.estados),
                          _("cpu.idle.deepest.acpi").format(
-                             nombre="C2", tiempo=_("cpu.idle.share.one").format(pct="80").capitalize()))
+                             nombre="C2", tiempo=_("cpu.idle.share.one").format(pct="80.0").capitalize()))
 
     def test_on_the_cpu_page(self):
         f = shared_snapshot(EQUIPOS / "i7-10700f")
@@ -58,14 +58,14 @@ class TestTheBoardsAcpiStates(unittest.TestCase):
         # Short in view; that the number is ACPI's, on hover.
         self.assertEqual(texto, render.idle_line(self.estados))
         self.assertEqual(tip, _("cpu.idle.deepest.acpi").format(
-                             nombre="C2", tiempo=_("cpu.idle.share.one").format(pct="80").capitalize()))
+                             nombre="C2", tiempo=_("cpu.idle.share.one").format(pct="80.0").capitalize()))
 
     def test_a_processors_own_states_keep_their_wording(self):
         estados = (IdleState(name="C1", percent=10, low=5, high=15),
                    IdleState(name="C10", percent=80, low=70, high=90))
         self.assertEqual(render.idle_deepest(estados),
                          _("cpu.idle.deepest").format(
-                             nombre="C10", tiempo=_("cpu.idle.share.range").format(bajo="70", alto="90")))
+                             nombre="C10", tiempo=_("cpu.idle.share.range").format(bajo="70.0", alto="90.0")))
 
 
 if __name__ == "__main__":

@@ -1534,8 +1534,8 @@ class GpuSection(QWidget):
                     valor=render.hz(gpu.memory_average_hz)))
         elif gpu.sleep_percent is not None and not dormida:
             # Awake, its clock is the mean of when it ran; how long it slept
-            # is told here, not averaged into it as 0 MHz. Short, «en reposo
-            # 0.0 %»: «…el 0.0 % del tiempo» was cut in a narrow tile.
+            # is told here, not averaged into it as 0 MHz. Short, «99.0 % en
+            # reposo»: «…el 99.0 % del tiempo» was cut in a narrow tile.
             self.tile_clock.set_detail(_("gpu.tile.asleep").format(
                 pct=render.percent(gpu.sleep_percent)))
         else:

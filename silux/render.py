@@ -933,7 +933,8 @@ def idle_deepest(states) -> Optional[str]:
     # processor's C-state. «C2 is this processor's deepest», on a Comet
     # Lake that goes far deeper, was not true.
     acpi = deepest.name.endswith("_ACPI")
-    low, high = f"{deepest.low:.0f}", f"{deepest.high:.0f}"
+    # One decimal, as every share of time at rest (docs/convenciones.md).
+    low, high = f"{deepest.low:.1f}", f"{deepest.high:.1f}"
     # One thread, or all alike: one figure, not «between 77 % and 77 %».
     share = (_("cpu.idle.share.one").format(pct=low) if low == high
              else _("cpu.idle.share.range").format(bajo=low, alto=high))

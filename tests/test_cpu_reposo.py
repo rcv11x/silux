@@ -96,8 +96,8 @@ class TestLaResidencia(unittest.TestCase):
                           ("C2", "C2", 63.0)])
         self.assertAlmostEqual(sum(s.value for s in tramos), 100.0)
         self.assertEqual(render.idle_deepest(estados),
-                         "C2 es el reposo más hondo de este procesador: entre el 45 % y el "
-                         "73 % del tiempo, según el hilo.")
+                         "C2 es el reposo más hondo de este procesador: entre el 45.0 % y el "
+                         "73.0 % del tiempo, según el hilo.")
 
     def test_sin_la_etiqueta_que_el_kernel_pone_a_lo_que_saca_del_firmware(self):
         """Así los publica un i5-10400 (kernel 7.3).
