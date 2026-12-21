@@ -21,7 +21,7 @@ Intel Core Ultra 5 225H
 
 Intel(R) Graphics (ARL)
 integrada · 112 unidades de ejecución
-0 MHz · en reposo
+0 MHz en reposo
 El uso y el consumo, con permisos.
 
 ### Memoria

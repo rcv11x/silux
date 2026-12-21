@@ -252,7 +252,7 @@ Sin medir todavía.
 
 ASUS · 15.9 GiB GDDR6 · PCIe 4.0 × 16
 - Uso: 1 % (vídeo 0.0 %)
-- Frecuencia: 0 MHz (en reposo)
+- Frecuencia: 0 MHz (en reposo · memoria 192 MHz)
 - Temperatura: 50.0 °C (punto caliente 51.0 °C)
 - Consumo: 11 W (de 160 W)
 

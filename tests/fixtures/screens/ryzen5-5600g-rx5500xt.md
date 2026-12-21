@@ -252,7 +252,7 @@ PowerColor · 8 GiB GDDR6 · PCIe 3.0 × 8 · principal
 > Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: 0 %
-- Frecuencia: 0 MHz (en reposo)
+- Frecuencia: 0 MHz (en reposo · memoria 200 MHz)
 - Temperatura: 33.0 °C (punto caliente 33.0 °C)
 - Consumo: 3.0 W (de 121 W)
 

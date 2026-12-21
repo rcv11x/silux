@@ -21,7 +21,7 @@ Intel Core Ultra 5 225U
 
 Intel Graphics
 integrada · 64 unidades de ejecución
-0 MHz · en reposo
+0 MHz en reposo
 El uso y el consumo, con permisos.
 
 ### Memoria

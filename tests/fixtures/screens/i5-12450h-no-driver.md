@@ -21,7 +21,7 @@ Intel Core i5-12450H
 
 UHD Graphics
 integrada · 48 unidades de ejecución
-0 MHz · en reposo
+0 MHz en reposo
 También: GeForce RTX 4050 Max-Q / Mobile. El uso y el consumo, con permisos.
 
 ### Memoria
