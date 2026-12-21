@@ -162,8 +162,11 @@ class DerivedSensors(Provider):
             where = Gpu(vendor=gpu.get("vendor"), vendor_id=gpu.get("vendor_id"),
                         device_id=gpu.get("device_id"), integrated=gpu.get("integrated"))
             if where.built_in == "chipset":
+                # Each driver's own reason: radeon's chipset GPUs have no
+                # thermal sensor; i915's has one it doesn't register.
                 draft.note(f"gpus.{index}.temp_c", Need.HARDWARE, _("gpu.temp.chipset.note"),
-                           detail=_("gpu.temp.detail.chipset"))
+                           detail=_("gpu.temp.detail.radeon" if gpu.get("driver") == "radeon"
+                                    else "gpu.temp.detail.chipset"))
                 continue
             gpu["package_temp_c"] = degrees
             if degrees is None:

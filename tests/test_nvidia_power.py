@@ -244,10 +244,13 @@ class TestACardWithNoSensor(unittest.TestCase):
             with pantalla.Ventana(snapshot) as window, self.subTest(card=card.fields or "samples"):
                 texts = {key: visible_texts(page) for key, page in pantalla.recorrer(window)}
                 window.select_section("nav.graphics")
-                tile = window.stack.currentWidget()._sections[0].tile_power
-                self.assertEqual(tile.value.text(), _("gpu.tile.nosensor"))
-                self.assertEqual(tile.detail.full_text(),
-                                 _("gpu.tile.limit").format(limit=render.limit_watts(75.0)))
+                section = window.stack.currentWidget()._sections[0]
+                # No power sensor: no tile at all, not «Sin sensor» where a
+                # figure goes (interfaz 1.8c, case 1); its limit stays in the
+                # sensors card.
+                self.assertFalse(section.tile_power.isVisible())
+                self.assertIn(render.limit_watts(75.0),
+                              section.sensors._values[_("gpu.sensor.powercap")].full_text())
                 for key, page_texts in texts.items():
                     self.assertFalse([t for t in page_texts if "36" in t and "W" in t], key)
 
@@ -289,8 +292,8 @@ class TestOnScreen(unittest.TestCase):
             page = window.stack.currentWidget()
             self.assertIsInstance(page, GraphicsPage)
             tile = page._sections[0].tile_power
-            # It has no sensor: said so, with no figure nor a dash.
-            self.assertEqual(tile.value.text(), _("gpu.tile.nosensor"))
+            # It has no sensor: no tile, neither a figure nor a dash.
+            self.assertFalse(tile.isVisible())
 
     def test_a_card_with_a_sensor_says_estimate_nowhere(self):
         snapshot, texts = self._window_texts(fake_nvml.rtx_4070())

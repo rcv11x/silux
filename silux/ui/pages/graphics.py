@@ -97,6 +97,14 @@ DEDICATED_ROWS = frozenset({"gpu.clock.core", "gpu.clock.memory"})
 # grey line under the header, not a notice (the author's decision).
 FOLDED_NOTES = frozenset({"prov.drm.nouveau"})
 
+
+def is_folded(note) -> bool:
+    """Whether a card's note goes to its grey line: nouveau's, and what is
+    said of its temperature that asks for nothing (no sensor of its own; the
+    processor's shown instead). The author's decision, interfaz 1.8c."""
+    return note.key in FOLDED_NOTES or (
+        note.path.endswith(".temp_c") and render.is_informative(note))
+
 # The page's notes about one driver's own library, by path: they go with
 # that driver's card (`GraphicsPage._apply_notices`).
 PAGE_NOTE_DRIVERS = {"gpus.packages.nvml": "nvidia"}
@@ -826,10 +834,10 @@ class GpuSection(QWidget):
         `page_notes`, those about no card in particular (the graphics
         libraries'): under the first card's header, like the rest, not above
         its name. What only says what the driver doesn't give goes to the
-        folded grey line (`FOLDED_NOTES`)."""
-        self._folded_notes = tuple(n for n in notes if n.key in FOLDED_NOTES)
+        folded grey line (`is_folded`)."""
+        self._folded_notes = tuple(n for n in notes if is_folded(n))
         self._apply_unread()
-        notes = [n for n in notes if n.key not in FOLDED_NOTES] + list(page_notes)
+        notes = [n for n in notes if not is_folded(n)] + list(page_notes)
         signature = tuple((n.path, n.need, n.title, n.message, n.hint, n.helper_outdated)
                           for n in notes)
         if signature == self._notice_signature:
@@ -1207,8 +1215,12 @@ class GpuSection(QWidget):
         # card says so: three big dashes said nothing more.
         blind = gpu.driver == "nouveau"
         blind = blind or asleep
+        # A card with no power sensor (a GTX 1050 Ti) has no tile for it: not
+        # «Sin sensor» where a figure goes (interfaz 1.8c, case 1).
+        no_power_sensor = gpu.power_w is None and gpu.power_sensor is False
         self.tile_power.setVisible("gpu.tile.power" not in ocultos["sensors"]
-                                   and not (blind and gpu.power_w is None))
+                                   and not (blind and gpu.power_w is None)
+                                   and not no_power_sensor)
         # An emulated device has no usage or clock to follow either.
         self.tile_usage.setVisible(not gpu.virtual and not (blind and gpu.busy_percent is None))
         self.tile_clock.setVisible(not gpu.virtual
@@ -1265,7 +1277,12 @@ class GpuSection(QWidget):
         self.memory.parentWidget().setVisible(not asleep and "memory" not in empty)
         self.clocks.parentWidget().setVisible(not asleep and "clocks" not in empty)
         self.api_card.setVisible(not (asleep and not gpu.apis))
-        self.display_card.setVisible(not (asleep and not gpu.displays))
+        # A card its driver lists no connector for has no video outputs (a
+        # compute card, a laptop's render-only GPU): no section for them
+        # (interfaz 1.8c, case 1). Not NVIDIA's driver without modesetting,
+        # nor a card with no driver: their outputs are there, unlisted.
+        no_outputs = not gpu.displays and bool(gpu.driver) and gpu.driver != "nvidia"
+        self.display_card.setVisible(not (asleep and not gpu.displays) and not no_outputs)
         fuera = pie_de_sensores(ocultos["sensors"] | sin_dato) if solo_el_video else ""
         self.sensors_outside.setText(fuera)
         whys = " ".join(dict.fromkeys(p for p in (pies["sensors"], *dashes.get("sensors", {}).values())
@@ -1351,6 +1368,12 @@ class GpuSection(QWidget):
         self.engine_summary.set(_("gpu.engines.idle"), render.first_or(
             gpu.sleep_percent if gpu.sleep_enabled is not False else 0,
             render.gpu_sleep(gpu), getattr(self, "first_reading", False)))
+        # i915 publishes neither RC6's state nor its time on a GPU without it
+        # (before Sandy Bridge: an Atom's, a GMA X4500): no row, not «—»
+        # (interfaz 1.8c, case 1).
+        self.engine_summary.set_visible(
+            _("gpu.engines.idle"),
+            not (gpu.sleep_enabled is None and gpu.sleep_percent is None))
         # El uso de cada motor sale del contador que piden los permisos: con
         # candado, como en la ficha de arriba, y no con guion.
         candado = getattr(self, "_candado", None)
@@ -1526,11 +1549,8 @@ class GpuSection(QWidget):
         elif (power_lock := getattr(self, "_power_lock", None)) is not None:
             self.tile_power.set_locked(_("lock.detail"), render.lock_tooltip(power_lock))
         else:
-            if gpu.power_w is None and gpu.power_sensor is False:
-                # No figure at all, nor a dash that reads as one missing.
-                self.tile_power.update_value(_("gpu.tile.nosensor"), word=True)
-            else:
-                self.tile_power.update_value(render.power_figure(gpu.power_w))
+            # Without a power sensor the tile hides (`_apply_no_aplica`).
+            self.tile_power.update_value(render.power_figure(gpu.power_w))
             # Without a measurement the limit goes by its name: «— of 115 W»
             # read as a figure out of 115 W.
             if not gpu.power_cap_w:
