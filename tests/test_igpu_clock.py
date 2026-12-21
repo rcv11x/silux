@@ -83,10 +83,13 @@ class TestOnThePage(unittest.TestCase):
             ventana.select_section("Gráficos")
             return pantalla.textos_de(ventana.graphics_page)
 
-    def test_asleep_is_a_word_not_zero_megahertz(self):
+    def test_asleep_is_zero_megahertz_and_said_so(self):
+        # The driver read 0, a figure, and what it means beside it (the
+        # author's point a).
         textos = self._texts(photo([0, 0, 0, 0, 0], asleep_ms=1000))
+        self.assertIn("0", textos)
         self.assertIn(_("gpu.clock.idle"), textos)
-        self.assertFalse([t for t in textos if t.startswith("0 MHz") or t == "0"])
+        self.assertIn(f"0 MHz · {_('gpu.clock.idle')}", textos)
 
     def test_awake_it_says_how_long_it_slept(self):
         textos = self._texts(photo([0, 1050, 0, 1100, 0], asleep_ms=820))

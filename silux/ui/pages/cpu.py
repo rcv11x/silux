@@ -322,7 +322,8 @@ class TypeSection(QWidget):
 
         c = self.clocks.set
         clocks = cpu_type.clocks
-        c(_("cpu.clock.current"), render.cpu_clock(clocks.current_hz, clocks.at_rest))
+        c(_("cpu.clock.current"), render.cpu_clock(clocks.current_hz, clocks.at_rest),
+          tooltip=render.cpu_clock_why(clocks.at_rest) or None)
         c(_("cpu.clock.multiplier"), render.multiplier(clocks.multiplier))
         self._base_hz = clocks.base_hz
         self._base_texto = render.base_clock(clocks)

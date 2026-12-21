@@ -465,8 +465,10 @@ class HomePage(ScrollPage):
             # once: kept for good, it took two lines in half a row.
             moldes.append(_porcentajes())
         if principal.clocks.current_hz or principal.clocks.at_rest:
-            piezas.append(render.cpu_clock(principal.clocks.current_hz,
-                                           principal.clocks.at_rest))
+            # In a line of pieces between «·», a dash between two reads as
+            # something missing: at rest, the word alone.
+            piezas.append(_("cpu.clock.at_rest") if principal.clocks.at_rest
+                          else render.hz(principal.clocks.current_hz))
             moldes.append(_relojes(max(filter(None, (
                 principal.clocks.max_turbo_hz, principal.clocks.max_hz,
                 principal.clocks.current_hz)), default=None)))
@@ -525,7 +527,7 @@ class HomePage(ScrollPage):
                 moldes.append((piezas[-1],))
                 chart = (*chart[:2], (0.0, gpu.clocks.core_max_hz))
         elif not piezas and gpu.clocks.core_hz == 0:
-            piezas.append(_("gpu.clock.idle"))
+            piezas.append(render.gpu_clock(0))
             moldes.append((piezas[-1], *_relojes()))
         return piezas, moldes, temp_at, chart
 

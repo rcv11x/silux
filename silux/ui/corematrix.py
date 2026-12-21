@@ -330,7 +330,9 @@ class CoreMatrix(QWidget):
                 int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), name,
             )
             if detail:
-                painter.setPen(self._p.q("ink_dim"))
+                # An idle thread's «— en reposo» in the labels' grey: no
+                # figure to read there.
+                painter.setPen(self._p.q("muted" if core.get("resting") else "ink_dim"))
                 painter.drawText(
                     QRectF(inner.left() + name_width, inner.top(),
                            inner.width() - name_width, text_height),

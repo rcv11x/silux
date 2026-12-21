@@ -9,6 +9,7 @@ pulled the average down.
 
 import unittest
 
+from silux.i18n import _
 from silux.providers import derived, sysfs_cpu
 from silux.providers.base import Draft
 from tests.arbol import arbol
@@ -150,7 +151,8 @@ class TestOnTheSensorsPage(unittest.TestCase):
             draft.sensors.extend(derived.DerivedSensors._clocks(draft, "CPU"))
             page.apply(draft.freeze())
         row = page.tree._rows["clock/cpu3"]
-        self.assertEqual(row.text(1).strip(), "en reposo")
+        # A dash where the figure goes, and the word (the author's point a).
+        self.assertEqual(row.text(1).strip(), "— en reposo")
         self.assertEqual((row.text(2), row.text(3)), ("4300", "4400"))
 
 
@@ -177,7 +179,10 @@ class TestInTheCoreGrid(unittest.TestCase):
         self.assertTrue(self.first.clock_at_rest)
         self.assertIsNotNone(self.first.usage_percent)
         self.assertIsNone(self.cells[0]["usage"])
-        self.assertTrue(self.cells[0]["detail"].startswith("en reposo"))
+        self.assertTrue(self.cells[0]["detail"].startswith("— en reposo"))
+        # In grey, and why on hover.
+        self.assertTrue(self.cells[0]["resting"])
+        self.assertIn(_("cpu.clock.at_rest.why"), self.cells[0]["tooltip"])
 
     def test_its_usage_is_in_the_tooltip(self):
         from silux import render
@@ -207,7 +212,7 @@ class TestInTheCoreGrid(unittest.TestCase):
 
     def test_the_report_line_says_only_at_rest(self):
         line = self._grid().report_lines()[0]
-        self.assertTrue(line.startswith("- CPU 0: en reposo"), line)
+        self.assertTrue(line.startswith("- CPU 0: — en reposo"), line)
         self.assertNotIn("%", line)
 
 

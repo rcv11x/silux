@@ -63,14 +63,16 @@ def core_cells(snapshot: Snapshot, history: dict[int, deque],
             "usage": logical.usage_percent,
             "history": tuple(history[logical.index]),
             "starred": logical.core_id in cabeza,
+            # «— en reposo» goes in grey: no figure, said quietly.
+            "resting": logical.clock_at_rest,
         }
         # «At rest» is this instant's and the usage the last interval's: true
         # both, and side by side a contradiction. The thread says it rests;
         # what it did over the interval goes in its tooltip.
         if logical.clock_at_rest and logical.usage_percent is not None:
             cell["usage"] = None
-            cell["tooltip"] = _("cpu.thread.at_rest.tip").format(
-                usage=render.percent(logical.usage_percent))
+            cell["tooltip"] = " ".join((_("cpu.thread.at_rest.tip").format(
+                usage=render.percent(logical.usage_percent)), render.cpu_clock_why(True)))
         cells.append(cell)
     return cells
 
@@ -205,6 +207,9 @@ class CpuLiveSection(QWidget):
         self.tile_temp.setVisible(not (cpu.temperature_c is None
                                        and self._absent(snapshot, "cpu.temp_c")))
 
+        # The why of an idle «—», only while it is one.
+        self.tile_freq.setProperty("dash_why", "")
+        self.tile_freq.set_tooltip("")
         if clocks.current_hz:
             self.tile_freq.update_value(render.figure(clocks.current_hz / 1e9, 2))
             suelo, techo = self._clock_range(clocks)
@@ -220,7 +225,13 @@ class CpuLiveSection(QWidget):
                 else:
                     self.tile_freq.set_detail(f"{render.hz(suelo)} – {render.hz(techo)}")
         elif clocks.at_rest:
-            self.tile_freq.update_value(render.cpu_clock(None, at_rest=True), word=True)
+            # No figure: a dash, «en reposo» under it, and why on hover and
+            # in the report.
+            self.tile_freq.update_value(render.DASH)
+            self.tile_freq.set_detail(_("cpu.clock.at_rest"))
+            why = render.cpu_clock_why(True)
+            self.tile_freq.setProperty("dash_why", why)
+            self.tile_freq.set_tooltip(why)
 
         if cpu.usage_percent is not None:
             self.tile_usage.update_value(render.figure(cpu.usage_percent))

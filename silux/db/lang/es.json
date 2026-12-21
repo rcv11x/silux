@@ -454,6 +454,7 @@
   "cpu.card.identity": "Identificación (CPUID)",
   "cpu.card.processor": "Procesador",
   "cpu.clock.at_rest": "en reposo",
+  "cpu.clock.at_rest.why": "En reposo, un hilo no tiene frecuencia: la que publica el kernel mientras duerme es un valor de relleno, no una medida.",
   "cpu.clock.base": "Base",
   "cpu.clock.base.cppc": "{base} · según el firmware (CPPC)",
   "cpu.clock.base.set": "{base} · fijada en la BIOS (de fábrica, {factory} según AMD)",

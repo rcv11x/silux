@@ -117,9 +117,10 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
                                          "gpu.tile.temp", "gpu.tile.power")])
         self.assertEqual(len({f.mapTo(ficha, f.rect().topLeft()).y() for f in fichas}), 1)
 
-    def test_el_motor_parado_dice_en_reposo_y_no_cero_megahercios(self):
+    def test_el_motor_parado_dice_cero_megahercios_y_en_reposo(self):
         """Una integrada de Intel en reposo profundo marca 0 MHz, y «Núcleo
-        0 MHz» se leía como una lectura rota."""
+        0 MHz» solo se leía como una lectura rota. El driver da un 0, que es
+        un dato: «0 MHz · en reposo» (punto a de la revisión del autor)."""
         import dataclasses
 
         ficha = self._ficha("i5-10400")
@@ -130,10 +131,11 @@ class TestLaPaginaDeGraficos(unittest.TestCase):
             gpu, clocks=dataclasses.replace(gpu.clocks, core_hz=0))
         ficha.apply(parada)
         self.app.processEvents()
-        self.assertEqual(ficha.clocks._values[_("gpu.clock.core")].full_text(), _("gpu.clock.idle"))
-        textos = [e.text() for e in ficha.findChildren(QLabel) if e.isVisible()]
-        self.assertNotIn("0 MHz", textos)
-        self.assertIn(_("gpu.clock.idle"), [e.text() for e in ficha.tile_clock.findChildren(QLabel)])
+        self.assertEqual(ficha.clocks._values[_("gpu.clock.core")].full_text(),
+                         f"0 MHz · {_('gpu.clock.idle')}")
+        en_la_ficha = [e.text() for e in ficha.tile_clock.findChildren(QLabel)]
+        self.assertIn("0", en_la_ficha)
+        self.assertIn(_("gpu.clock.idle"), en_la_ficha)
 
     def test_el_uso_del_motor_de_video_se_llama_igual_que_en_sensores(self):
         self.assertEqual(_("gpu.sensor.videouse"), "Uso del motor de vídeo")

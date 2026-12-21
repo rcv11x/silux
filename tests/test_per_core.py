@@ -10,7 +10,7 @@ import dataclasses
 import re
 import unittest
 
-from silux import cli, i18n
+from silux import cli, i18n, render
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 PLAIN = cli.Style(enabled=False)
@@ -53,7 +53,8 @@ class TestPerCore(unittest.TestCase):
 
     def test_at_rest_starts_where_the_clocks_start(self):
         block = _per_core(self._with(clock_at_rest=True, freq_hz=None))
-        at_rest = i18n._("cpu.clock.at_rest")
+        # «— en reposo»: the dash where a clock's figures start.
+        at_rest = render.cpu_clock(None, at_rest=True)
         first = block[0]
         rest_at = first.index(at_rest)
         # The next cell of the same line, a clock, starts at the same place

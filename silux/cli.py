@@ -197,7 +197,7 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         cells = []
         for logical in cpu.logical:
             cells.append(
-                f"  CPU{logical.index:<3} {_per_core_clock(logical):>9}"
+                f"  CPU{logical.index:<3}  {_per_core_clock(logical)}"
                 f" {render.percent(logical.usage_percent):>7}"
                 + (f" {render.temperature(logical.temp_c):>8}" if temperatures else "")
             )
@@ -778,10 +778,14 @@ CLOCK_WIDTH = 8
 
 
 def _per_core_clock(logical) -> str:
-    """A thread's clock for «Per core», right-aligned in its column: at
-    rest, said where the figures start, not pushed to their end."""
-    text = render.cpu_clock(logical.freq_hz, logical.clock_at_rest)
-    return text.ljust(CLOCK_WIDTH) if logical.clock_at_rest else text
+    """A thread's clock for «Per core», right-aligned in its first eight
+    places: at rest, «— en reposo» starts where the figures do, and the
+    column is as wide as it, in whatever language."""
+    at_rest = render.cpu_clock(None, at_rest=True)
+    width = max(CLOCK_WIDTH, len(at_rest))
+    if logical.clock_at_rest:
+        return at_rest.ljust(width)
+    return render.cpu_clock(logical.freq_hz, False).rjust(CLOCK_WIDTH).ljust(width)
 
 
 def sensors_text(snapshot: Snapshot, style: Style) -> str:

@@ -776,8 +776,7 @@ class GpuSection(QWidget):
         for tile in (self.tile_usage, self.tile_power):
             tile.reserve([render.figure(999)])
         self.tile_temp.reserve([render.temperature_figure(999.9)])
-        # «en reposo» too: going from it to a figure must not move the row.
-        self.tile_clock.reserve([render.figure(9999), render.gpu_clock(0)])
+        self.tile_clock.reserve([render.figure(9999)])
         self.tile_usage.chart.set_range(0, 100)
 
         intervalo = self._prefs.interval_s
@@ -1525,10 +1524,12 @@ class GpuSection(QWidget):
         relojes = gpu.clocks
         nucleo_mhz = relojes.core_hz / 1e6 if relojes.core_hz is not None else None
         dormida = relojes.core_hz == 0
-        self.tile_clock.update_value(
-            render.gpu_clock(0) if dormida else render.figure(nucleo_mhz), word=dormida)
+        # At 0 the driver read 0: the figure, and «en reposo» under it.
+        self.tile_clock.update_value(render.figure(nucleo_mhz))
+        if dormida:
+            self.tile_clock.set_detail(_("gpu.clock.idle"))
         # The same figure as Clocks' memory row, as GPU-Z writes it.
-        if relojes.memory_hz:
+        elif relojes.memory_hz:
             self.tile_clock.set_detail(_("gpu.tile.memclock").format(
                 valor=render.gpu_memory_clock(gpu, relojes.memory_hz)))
         elif gpu.memory_average_hz:

@@ -104,8 +104,11 @@ class TestTheClockOverTheInterval(unittest.TestCase):
         with pantalla.Ventana(snapshot) as window:
             window.select_section("Gráficos")
             texts = pantalla.textos_de(window.graphics_page)
+        # The driver read 0, a figure: «0 MHz · en reposo» in Clocks, and «0»
+        # with «en reposo» under it in the tile (the author's point a).
+        self.assertIn(render.gpu_clock(0), texts)
+        self.assertIn("0", texts)
         self.assertIn(_("gpu.clock.idle"), texts)
-        self.assertFalse([t for t in texts if t.startswith("0 MHz") or t == "0"])
 
 
 class TestSensorsSaysTheSame(unittest.TestCase):
@@ -124,4 +127,4 @@ class TestSensorsSaysTheSame(unittest.TestCase):
         self.assertEqual(sclk.value * 1_000_000, radeon(snapshot).clocks.core_hz)
 
     def test_off_the_whole_interval(self):
-        self.assertEqual(self.row(photo([0, 0, 0, 0])), _("gpu.clock.idle"))
+        self.assertEqual(self.row(photo([0, 0, 0, 0])), render.gpu_clock(0))

@@ -296,17 +296,25 @@ def made(year: Optional[int], week: Optional[int], translate=_) -> Optional[str]
 
 
 def cpu_clock(value_hz: Optional[float], at_rest: bool) -> str:
-    """A processor's clock, or that it is at rest: the kernel's fill-in for
-    an idle thread is no clock (`LogicalCpu.clock_at_rest`)."""
+    """A processor's clock, or «— en reposo»: an idle thread has no clock,
+    and the kernel's fill-in is no reading (`LogicalCpu.clock_at_rest`), so
+    a dash goes where the figure would, and why on hover
+    (`cpu_clock_why`)."""
     if at_rest:
-        return _("cpu.clock.at_rest")
+        return f"{DASH} {_('cpu.clock.at_rest')}"
     return hz(value_hz)
 
 
+def cpu_clock_why(at_rest: bool) -> str:
+    """Why an idle thread's clock is a dash; "" for one that has a figure."""
+    return _("cpu.clock.at_rest.why") if at_rest else ""
+
+
 def gpu_clock(value: Optional[float]) -> str:
-    """A GPU's engine clock: at 0 it is asleep, and asleep is not a clock."""
+    """A GPU's engine clock. At 0 the driver read 0, a figure, and it is
+    said with what it means: «0 MHz · en reposo»."""
     if value == 0:
-        return _("gpu.clock.idle")
+        return f"{hz(0)} · {_('gpu.clock.idle')}"
     return hz(value)
 
 
