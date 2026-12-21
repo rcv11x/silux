@@ -114,6 +114,18 @@ _IDENTIFYING_PARAMETERS = {
     "systemd.hostname", "systemd.machine_id", "netroot", "nfsroot",
     "zfs", "rpool", "bootfs", "zfs-bootfs", "spl.spl_hostid",
 }
+# What a board's firmware adds to the command line about that one unit: a
+# serial number under any module's name, and a network card's address. The
+# Raspberry Pi's firmware writes «smsc95xx.macaddr=B8:27:EB:…», and on a
+# Pi 3 or older the last three bytes are those of the board's serial.
+_UNIT_PARAMETER = re.compile(r"(?:^|\.)(?:serial(?:no|_?number)?|macaddr|ethaddr)$", re.I)
+# With colons, as the Pi's firmware and U-Boot write it: with dashes, an Arch
+# ISO's date (archisosearchuuid=2026-11-23-00-22-34-00) would pass for one.
+_MAC_VALUE = re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])")
+# The board's serial number the Raspberry Pi kernel adds at the end of
+# /proc/cpuinfo («Serial : 10000000a1b2c3d4»). The same file's «Revision»
+# names the model, its memory and its factory, shared by every such board.
+CPUINFO_SERIAL = re.compile(r"^Serial\s*:\s*([0-9A-Fa-f]+)[ \t]*$", re.M)
 _TAGGED = re.compile(r"\b(UUID|PARTUUID|LABEL|PARTLABEL)=[^\s,:]+")
 # NixOS starts its system from `/nix/store/<hash>-nixos-system-<name>-<label>`,
 # and `<name>` is `system.name`, the host name unless set otherwise
@@ -159,8 +171,9 @@ def hide_cmdline_identifiers(cmdline: str, token: Optional[str] = None) -> tuple
     ever holds it."""
     hidden = []
     for parameter in cmdline.split():
-        key, separator, _value = parameter.partition("=")
-        if separator and key in _IDENTIFYING_PARAMETERS:
+        key, separator, value = parameter.partition("=")
+        if separator and (key in _IDENTIFYING_PARAMETERS or _UNIT_PARAMETER.search(key)
+                          or _MAC_VALUE.search(value)):
             parameter = f"{key}=…"
         else:
             parameter = _UUID.sub("…", _TAGGED.sub(lambda m: f"{m.group(1)}=…", parameter))
@@ -168,6 +181,18 @@ def hide_cmdline_identifiers(cmdline: str, token: Optional[str] = None) -> tuple
             parameter = hide_boot_identifiers(parameter, token)
         hidden.append(parameter)
     return tuple(hidden)
+
+
+def cpuinfo_serials(text: str) -> list[str]:
+    """The board serial numbers in /proc/cpuinfo's text."""
+    return CPUINFO_SERIAL.findall(text)
+
+
+def cpuinfo_without_serial(text: str) -> str:
+    """/proc/cpuinfo with the board's serial number turned to zeros, its
+    length kept."""
+    return CPUINFO_SERIAL.sub(
+        lambda m: m.group(0)[:m.start(1) - m.start(0)] + "0" * len(m.group(1)), text)
 
 
 def is_system_name(name: str) -> bool:

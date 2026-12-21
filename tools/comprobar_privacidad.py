@@ -119,6 +119,9 @@ def _usb_device_name(texto: str, start: int, match: str) -> bool:
 _MAC = re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])")
 _IPV6_TEXTO = re.compile(r"(?<![0-9A-Za-z:.])(?:fe80|[23][0-9a-f]{3}):[0-9a-f:]*[0-9a-f](?![0-9A-Za-z:])", re.I)
 _IPV6_HEXA = re.compile(r"\b(?:fe80[0-9a-f]{28}|[23][0-9a-f]{31})\b")
+# A Raspberry Pi's board serial in /proc/cpuinfo, as a dump holds it or as a
+# report's annex quotes it («| Serial : …»); a zeroed one names nobody.
+_CPUINFO_SERIAL = re.compile(r"^(?:\|[ \"]?)?Serial\s*:\s*([0-9A-Fa-f]+)[ \t]*$", re.M)
 _BUILD_HOST = "mockbuild@"
 _SECRETOS = (
     (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "una clave privada"),
@@ -155,6 +158,9 @@ def _en_el_texto(texto: str, de_aviso: tuple[str, ...] = ()) -> list[tuple[int, 
         return texto.count("\n", 0, posicion) + 1
 
     hallazgos = []
+    for m in _CPUINFO_SERIAL.finditer(texto):
+        if m.group(1).strip("0"):
+            hallazgos.append((linea(m.start()), "el número de serie de la placa"))
     for m in _IPV4_PRIVADA.finditer(texto):
         if m.group() in _SUSTITUTOS:
             continue

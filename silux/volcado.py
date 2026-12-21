@@ -1348,6 +1348,14 @@ class _Anonymizer:
             if relative == "/proc/sys/kernel/hostname":
                 path.write_text(privacidad.HOST_NAME + "\n")
                 continue
+            if relative == "/proc/cpuinfo":
+                # A Raspberry Pi's board serial: zeroed, and looked for in
+                # every other file, as the disks' and USB devices' are.
+                text = data.decode(errors="replace")
+                for serial in privacidad.cpuinfo_serials(text):
+                    self._secret(serial, "serial")
+                path.write_text(self._replace_text(privacidad.cpuinfo_without_serial(text)))
+                continue
             if relative == "/proc/cmdline":
                 # The disks' UUIDs, an encrypted volume, the machine's name,
                 # its machine-id or entry token in systemd-boot's paths.
