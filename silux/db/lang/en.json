@@ -104,6 +104,7 @@
   "bat.limit.start": "Starts charging below",
   "bat.m": "{m} min",
   "bat.model": "Model",
+  "bat.na.designvoltage.impossible": "The firmware gives {voltage} as the design voltage, which no computer's battery can have, so it isn't shown.",
   "bat.nodata": "The firmware declares a battery but gives no capacity, charge or voltage.",
   "bat.nodata.impossible": "The firmware declares a battery, but gives neither its capacity nor its charge, and the voltage it reports, {tension}, is impossible for one of {nominal} nominal.",
   "bat.nodata.zeroed": "The firmware declares a battery, but its voltage and charge read zero: this usually means a fully drained or disconnected cell.",

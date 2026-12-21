@@ -224,7 +224,10 @@ class _SeccionBateria(QWidget):
                  "bat.piece.design", False)):
             shown = value if value and value != d else d
             why = ""
-            if shown == d:
+            if shown == d and key == "bat.voltage.design" and bateria.impossible_design_voltage_v:
+                why = _("bat.na.designvoltage.impossible").format(
+                    voltage=f"{bateria.impossible_design_voltage_v:.2f} V")
+            elif shown == d:
                 why = (empty_why if now and empty_why
                        else _("bat.cell.unnamed").format(campos=_(piece)))
             c(_(key), shown, tooltip=why or None)

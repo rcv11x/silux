@@ -150,6 +150,51 @@ class TestOnThePage(unittest.TestCase):
         self.assertIn(_("bat.nodata.zeroed"), texts)
 
 
+class TestAnImpossibleDesignVoltage(unittest.TestCase):
+    """atom-n470's firmware gives 114.54 V as the design voltage of a 41 Wh
+    pack, a unit gone wrong: no computer's battery is above 60 V (ES1, IEC
+    62368-1). It isn't shown; its «—» says what was given."""
+
+    def setUp(self):
+        from tests.test_equipos import shared_snapshot
+
+        self.battery, = shared_snapshot(EQUIPOS / "atom-n470").batteries
+
+    def test_dropped_and_kept_to_say_so(self):
+        self.assertIsNone(self.battery.design_voltage_v)
+        self.assertEqual(self.battery.impossible_design_voltage_v, 114.54)
+        # Its energy is in µWh: nothing was worked out from that voltage.
+        self.assertEqual(self.battery.design_wh, 41.04)
+
+    def test_a_plausible_one_stays(self):
+        from tests.test_equipos import shared_snapshot
+
+        battery, = shared_snapshot(VOSTRO).batteries
+        self.assertEqual(battery.design_voltage_v, 14.8)
+        self.assertIsNone(battery.impossible_design_voltage_v)
+
+    @unittest.skipIf(QApplication is None, "no PySide6")
+    def test_on_the_page(self):
+        from tests.test_equipos import shared_snapshot
+
+        app = qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "atom-n470")) as window:
+            self.assertTrue(window.select_section("Batería"))
+            app.processEvents()
+            page = window.stack.currentWidget()
+            view = next(w for w in page.findChildren(object) if hasattr(w, "celda"))
+            label = view.celda._values[_("bat.voltage.design")]
+            self.assertEqual(label.full_text(), "—")
+            self.assertIn(_("bat.na.designvoltage.impossible").format(voltage="114.54 V"),
+                          label.explanation())
+
+    def test_the_report_says_so(self):
+        from tests.test_equipos import shared_snapshot
+
+        self.assertIn("- Voltaje nominal descartado: 114.54 V",
+                      report.build(shared_snapshot(EQUIPOS / "atom-n470")))
+
+
 if __name__ == "__main__":
     unittest.main()
 

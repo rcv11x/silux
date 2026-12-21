@@ -500,6 +500,9 @@ def _battery(snapshot: Snapshot) -> str:
         if battery.impossible_voltage_v:
             lines.append(f"- Voltaje descartado: {battery.impossible_voltage_v:.2f} V, "
                          f"imposible con ese nominal")
+        if battery.impossible_design_voltage_v:
+            lines.append(f"- Voltaje nominal descartado: "
+                         f"{battery.impossible_design_voltage_v:.2f} V, más de 60 V")
         if battery.impossible_power_w:
             lines.append(f"- Potencia descartada: {battery.impossible_power_w:.2f} W, "
                          f"imposible para su capacidad")

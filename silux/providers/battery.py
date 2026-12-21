@@ -51,6 +51,20 @@ VOLTAGE_RANGE = (0.6, 1.25)
 # in six minutes, which no laptop pack does. Above it, the firmware gave the
 # figure in the wrong unit.
 MAX_C_RATE = 10
+# A computer's battery stays within the voltage a person may touch: 60 V DC,
+# ES1's limit (IEC 62368-1:2018, table 4). A design voltage above it is the
+# firmware's unit gone wrong (114.54 V for an 11.1 V pack), not the pack's.
+MAX_PACK_VOLTS = 60.0
+
+
+def _design_volts(entry: pathlib.Path) -> tuple[Optional[float], Optional[float]]:
+    """The pack's design voltage, and the one the firmware gave when no pack
+    can have it."""
+    design = read_int(str(entry / "voltage_min_design"))
+    volts = round(design / 1e6, 3) if design else None
+    if volts is not None and volts > MAX_PACK_VOLTS:
+        return None, volts
+    return volts, None
 
 
 def _technology(raw: Optional[str]) -> Optional[str]:
@@ -141,16 +155,14 @@ def readable_voltage(entry: pathlib.Path) -> Optional[float]:
     nominal has (Sensors leaves out what Batería says it can't read)."""
     voltage = read_int(str(entry / "voltage_now"))
     volts = round(voltage / 1e6, 3) if voltage else None
-    design = read_int(str(entry / "voltage_min_design"))
-    design_volts = round(design / 1e6, 3) if design else None
+    design_volts, _impossible = _design_volts(entry)
     return volts if _plausible(volts, design_volts) else None
 
 
 def _read(entry: pathlib.Path) -> Battery:
     voltage = read_int(str(entry / "voltage_now"))
     volts = round(voltage / 1e6, 3) if voltage else None
-    design = read_int(str(entry / "voltage_min_design"))
-    design_volts = round(design / 1e6, 3) if design else None
+    design_volts, impossible_design = _design_volts(entry)
     impossible = None
     if not _plausible(volts, design_volts):
         impossible, volts = volts, None
@@ -210,6 +222,7 @@ def _read(entry: pathlib.Path) -> Battery:
         voltage_v=volts,
         design_voltage_v=design_volts,
         impossible_voltage_v=impossible,
+        impossible_design_voltage_v=impossible_design,
         zeroed=zeroed,
         power_w=watts,
         impossible_power_w=impossible_watts,

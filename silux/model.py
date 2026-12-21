@@ -2199,6 +2199,9 @@ class Battery:
     # What the firmware gave as the voltage when a pack of that nominal can't
     # have it: dropped from `voltage_v`, kept to say so.
     impossible_voltage_v: Optional[float] = None
+    # What the firmware gave as the design voltage when no computer's pack
+    # can have it (above 60 V): dropped from `design_voltage_v`, kept to say so.
+    impossible_design_voltage_v: Optional[float] = None
     # Voltage and charge both read zero: the pack isn't answering, so the
     # kernel's percentage (that zero over the capacity) isn't kept.
     zeroed: bool = False
