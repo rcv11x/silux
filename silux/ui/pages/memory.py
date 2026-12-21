@@ -35,7 +35,7 @@ from ...model import (
 from ...providers.spd_modules import UNREADABLE
 from ...settings import Preferences
 from .. import theme
-from ..theme import Palette, ui_font
+from ..theme import Palette, ui_font, value_font
 from ..widgets import (
     Button,
     Card,
@@ -344,6 +344,9 @@ class MemoryPage(ScrollPage):
         self.test_when.setFont(ui_font(theme.METRICS.small_pt))
         self.test_summary = QLabel("")
         self.test_summary.setWordWrap(True)
+        # The size of the page's values: «Sin medir todavía.» read smaller,
+        # as a footnote.
+        self.test_summary.setFont(value_font())
         self.test_link = Button("")
         self.test_link.setObjectName("TextButton")
         self.test_link.setCursor(Qt.CursorShape.PointingHandCursor)

@@ -64,6 +64,18 @@ class TestElOrdenDeMemoria(unittest.TestCase):
                 if w.isVisible())
             self.assertIs(visibles[0][1], pagina._slots_host)
 
+    def test_not_measured_yet_at_the_values_size(self):
+        # «Sin medir todavía.» read as a footnote, smaller than the page.
+        from PySide6.QtGui import QFontInfo
+        from silux.ui.widgets import InfoGrid
+
+        with pantalla.Ventana(self.fotos["i5-10400"]) as ventana:
+            pagina, _alto = self._alturas(ventana)
+            self.assertEqual(pagina.test_summary.text(), _("memory.lasttest.none"))
+            valor = next(iter(pagina.findChildren(InfoGrid)[0]._values.values()))
+            self.assertEqual(QFontInfo(pagina.test_summary.font()).pointSizeF(),
+                             QFontInfo(valor.font()).pointSizeF())
+
     def test_the_notices_go_under_the_header(self):
         # They closed the page, under the timings: now every page has them
         # together right under its header (the author's review of the 1.5).
