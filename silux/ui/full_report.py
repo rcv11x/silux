@@ -388,8 +388,10 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
         from PySide6.QtCore import Qt
         from PySide6.QtWidgets import QLabel
 
-        filas = [" ".join(w.text().split()) for w in widget._caja.findChildren(
-            QLabel, options=Qt.FindChildOption.FindDirectChildrenOnly)]
+        # A label holding one why per line (Sensors') gives one row each.
+        filas = [" ".join(line.split()) for w in widget._caja.findChildren(
+            QLabel, options=Qt.FindChildOption.FindDirectChildrenOnly)
+            for line in w.text().split("\n")]
         return lineas + ["", f"{'#' * (level + 1)} {widget._titulo}", ""] + [
             f"- {fila}" for fila in filas if fila] + [""]
     if isinstance(widget, Plegable):

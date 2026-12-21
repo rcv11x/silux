@@ -71,7 +71,8 @@ class TestLosCanalesSinNombre(unittest.TestCase):
             ventana._on_sample(self.foto)
             ventana.select_section("Sensores")
             pie = ventana.monitor_page.absent
-            self.assertTrue(pie.isVisible())
+            # In the folded grey line (interfaz 1.6): the line shows, folded.
+            self.assertTrue(ventana.monitor_page.absent_fold.isVisible())
             chip = next(s.chip for s in self.foto.sensors if s.unnamed
                         and s.kind is SensorKind.VOLTAGE)
             # Por su nombre a secas, sin la dirección que le pega el kernel.

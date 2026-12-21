@@ -123,7 +123,8 @@ class TestEnLasTresPaginas(unittest.TestCase):
         for _vez in range(4):
             self.app.processEvents()
         pie = ventana.monitor_page.absent
-        self.assertTrue(pie.isVisible())
+        # In the folded grey line (interfaz 1.6): the line shows, folded.
+        self.assertTrue(ventana.monitor_page.absent_fold.isVisible())
         self.assertIn(self.fotos[INTEL].gpus[0].display_name, pie.text())
 
     def test_en_sensores_la_radeon_no_deja_nada_al_pie(self):

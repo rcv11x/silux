@@ -42,6 +42,7 @@ from ..widgets import (
     FoldingRow,
     ModuleNotices,
     NoticeBlock,
+    Plegable,
     ScrollPage,
 )
 
@@ -111,15 +112,18 @@ class MonitorPage(ScrollPage):
         self.tree.columnsResized.connect(self.columns_resized)
         self.tree.set_curves_shown(prefs.sensor_curves)
         sensors_card.body.addWidget(self.tree)
-        # Lo que este equipo no publica y por eso no tiene rama en el árbol.
-        # Sin esto, quien busca la temperatura de la gráfica entre los
-        # sensores no sabe si falta o si no la ha encontrado.
+        # What this machine doesn't publish, so has no branch in the tree,
+        # and what the tree's names don't say. Without it, whoever looks for
+        # the GPU's temperature can't tell missing from not found. Folded in a
+        # grey line (interfaz 1.6): it asks for nothing.
+        self.absent_fold = Plegable(_("sensors.unread"))
+        self.absent_fold.setObjectName("UnreadLine")
         self.absent = QLabel("")
         self.absent.setObjectName("Muted")
         self.absent.setWordWrap(True)
-        self.absent.setFont(ui_font(theme.METRICS.small_pt))
-        self.absent.hide()
-        sensors_card.body.addWidget(self.absent)
+        self.absent_fold.body.addWidget(self.absent)
+        self.absent_fold.hide()
+        sensors_card.body.addWidget(self.absent_fold)
         self._layout.addWidget(sensors_card)
 
         self._layout.addStretch(1)
@@ -339,7 +343,7 @@ class MonitorPage(ScrollPage):
         texto = "\n".join(faltan)
         if self.absent.text() != texto:
             self.absent.setText(texto)
-        self.absent.setVisible(bool(texto))
+        self.absent_fold.setVisible(bool(texto))
 
     def _registrar(self, snapshot: Snapshot) -> None:
         """La cabecera se escribe con el primer muestreo que llega después de
