@@ -160,12 +160,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 - Fabricante: Dell
 - Modelo: 0TN284
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Portátil
 - Fabricante del chasis: Dell
 
-El firmware de esta placa no dice su revisión.
-
 ### Firmware
+
+Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 
 - Tipo: BIOS heredada
 - Fabricante: Dell
@@ -174,14 +175,11 @@ El firmware de esta placa no dice su revisión.
 - Revisión de la BIOS: 3.4
 - TPM: no detectado
 
-Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
-
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: ICH9M-E LPC Interface Controller
 - Puente del host: Mobile 4 Series Chipset Memory Controller Hub
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Equipo
 
@@ -251,24 +249,21 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Falta un paquete del sistema**
-> Falta pnp.ids: cada monitor sale con el código de su fabricante.
-> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
-
 ### Quadro NVS 160M
 
 Dell · G98M · PCIe 1.0 × 16
 nouveau · Mesa 25.0.7 · principal
 
-> **Con nouveau, el driver libre**
-> nouveau no da las frecuencias, el consumo ni el uso de la tarjeta.
-> Para jugar y ver todos los datos, el driver propietario de NVIDIA, si tu tarjeta aún lo admite: de él salen los relojes, los vatios y los recortes. Con nouveau quedan la temperatura y el enlace PCIe.
+> **Falta un paquete del sistema**
+> Falta pnp.ids: cada monitor sale con el código de su fabricante.
+> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
+
+##### Lo que esta gráfica no publica en este equipo
+
+- nouveau no da las frecuencias, el consumo ni el uso de la tarjeta. Para jugar y ver todos los datos, el driver propietario de NVIDIA, si tu tarjeta aún lo admite: de él salen los relojes, los vatios y los recortes. Con nouveau quedan la temperatura y el enlace PCIe.
+- Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de vídeo ni su codificador de vídeo.
 
 - Temperatura: 49.0 °C
-
-#### Ahora mismo
-
-Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de vídeo ni su codificador de vídeo.
 
 #### Tarjeta
 
@@ -279,6 +274,8 @@ nouveau no da más datos de esta tarjeta.
 - Nombre en clave: G98M
 - Driver: nouveau
 - Versión del driver: Mesa 25.0.7
+- ROPs (unidades de salida de render): — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
+- Motores de sombreado: — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
 
 ##### Identificadores
 
@@ -291,6 +288,8 @@ nouveau no da más datos de esta tarjeta.
 
 nouveau no da más relojes.
 
+- Núcleo: — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
+- Memoria: — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
 - Enlace: PCIe 1.0 × 16
 - Enlace (máximo): PCIe 1.0 × 16
 
@@ -461,6 +460,8 @@ puerta 192.168.1.1 · 1 de 3 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -469,8 +470,6 @@ puerta 192.168.1.1 · 1 de 3 activas
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 2 dispositivos USB
@@ -478,11 +477,11 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Velocidad*
 - Almacenamiento · 480 Mb/s
 - Dispositivo · 12 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -510,12 +509,12 @@ Linux 5.10.240-antix.1-amd64-smp · icewm · x11
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: Debian GNU/Linux 13 (trixie)
 - Versión: 13
 - Identificador: debian
 - Nombre del equipo: silux-pc
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -562,9 +561,11 @@ Esta distribución no declara variante.
 
 ### Arranque
 
+- Firmware: — (Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican.)
+- Cargador: — (Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican.)
+- Kernel: — (Falta cuánto tardan el kernel y el espacio de usuario: eso lo mide systemd, y este sistema arranca con runit.)
+- Espacio de usuario: — (Falta cuánto tardan el kernel y el espacio de usuario: eso lo mide systemd, y este sistema arranca con runit.)
 - Línea de arranque: BOOT_IMAGE=/boot/vmlinuz-5.10.240-antix.1-amd64-smp root=… ro quiet selinux=0
-
-Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican. Falta cuánto tardan el kernel y el espacio de usuario: eso lo mide systemd, y este sistema arranca con runit.
 
 ## Rendimiento
 

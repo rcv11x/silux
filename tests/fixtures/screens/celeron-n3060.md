@@ -166,13 +166,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+El firmware no dice el nombre comercial de este equipo.
+
 - Fabricante: GOOGLE
 - Modelo: Cyan
 - Revisión: 1.0
 - Chasis: Portátil
 - Fabricante del chasis: GOOGLE
-
-El firmware no dice el nombre comercial de este equipo.
 
 ### Firmware
 
@@ -185,10 +185,9 @@ El firmware no dice el nombre comercial de este equipo.
 
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: Atom/Celeron/Pentium Processor x5-E8000/J3xxx/N3xxx Series PCU
 - Puente del host: Atom/Celeron/Pentium Processor x5-E8000/J3xxx/N3xxx Series SoC Transaction Register
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Plataforma
 
@@ -241,10 +240,6 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ### HD Graphics 400
 
 en el procesador
@@ -255,6 +250,10 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 > **Este equipo no lo expone**
 > Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio.
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: (necesita permisos)
 - Frecuencia: 200 MHz (en reposo el 100.0 % del tiempo)
@@ -455,6 +454,8 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -462,8 +463,6 @@ puerta 192.168.1.1 · 1 de 1 activa
 - Dirección IPv6: ::1
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
-
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 ## Dispositivos
 
@@ -473,14 +472,14 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
   - USB Gamepad · Personal Communication Systems · mando o dispositivo de entrada · 1.5 Mb/s
   - USB Composite Device · XING WEI 2.4G USB · teclado y ratón · 12 Mb/s
 - Bluetooth wireless interface · Intel · inalámbrico · 12 Mb/s
 - Ugreen Storage Device · Ugreen · almacenamiento · 5 Gb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -495,9 +494,9 @@ Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 
-- hci0: Bluetooth wireless interface · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Bluetooth wireless interface · por USB · encendido
 
 ## Sistema
 
@@ -507,14 +506,14 @@ Linux 6.12.118+deb13-amd64 · LXQt · x11
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: Debian GNU/Linux 13 (trixie)
 - Versión: 13
 - Identificador: debian
 - Nombre del equipo: silux-pc
 - Paquetes: 2021 (dpkg) · 4 (Flatpak)
 - Idioma y región: es_MX.UTF-8
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -563,11 +562,11 @@ Esta distribución no declara variante.
 ### Arranque
 
 - Gestor de arranque: GRUB 2.12-9+deb13u4
+- Firmware: — (Falta cuánto tardan el firmware y el cargador: GRUB 2.12-9+deb13u4 no lo publica, y el firmware tampoco.)
+- Cargador: — (Falta cuánto tardan el firmware y el cargador: GRUB 2.12-9+deb13u4 no lo publica, y el firmware tampoco.)
 - Kernel: 10.7 s
 - Espacio de usuario: 16.4 s
 - Línea de arranque: BOOT_IMAGE=/boot/vmlinuz-6.12.118+deb13-amd64 root=… ro quiet splash resume=…
-
-Falta cuánto tardan el firmware y el cargador: GRUB 2.12-9+deb13u4 no lo publica, y el firmware tampoco.
 
 ## Rendimiento
 
@@ -629,7 +628,9 @@ Sensores: 21 en 5 dispositivos
     - Recibido · 1226.0 MB
     - Enviado · 23.0 MB
 
-HD Graphics 400: no tiene sensor de temperatura propio.
+#### Lo que estos sensores no dicen
+
+- HD Graphics 400: no tiene sensor de temperatura propio.
 
 ## Diagnóstico
 

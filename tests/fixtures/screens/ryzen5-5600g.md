@@ -168,11 +168,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: ASUS
 - Modelo: PRIME A520M-A II
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Sobremesa
-
-El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es una placa suelta: el firmware no describe un equipo de marca.
+- Fabricante del chasis: — (El firmware de esta placa no dice el fabricante del chasis.)
 
 ### Firmware
 
@@ -539,6 +541,8 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -547,8 +551,6 @@ puerta 192.168.1.1 · 1 de 1 activa
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 3 dispositivos USB
@@ -556,12 +558,12 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Velocidad*
 - Mando o dispositivo de entrada · 12 Mb/s
 - Teclado · 12 Mb/s
 - Ratón · 12 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -587,11 +589,11 @@ Linux 7.3.5-2-cachyos · KDE · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara versión ni variante.
+
 - Distribución: CachyOS
 - Identificador: cachyos
 - Nombre del equipo: silux-pc
-
-Esta distribución no declara versión ni variante.
 
 ### Kernel y entorno
 

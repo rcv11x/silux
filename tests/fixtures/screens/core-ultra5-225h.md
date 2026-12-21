@@ -288,13 +288,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+El firmware no dice el nombre comercial de este equipo.
+
 - Fabricante: System76
 - Modelo: Darter Pro
 - Revisión: darp11-b
 - Chasis: Portátil
 - Fabricante del chasis: System76
-
-El firmware no dice el nombre comercial de este equipo.
 
 ### Firmware
 
@@ -308,10 +308,9 @@ El firmware no dice el nombre comercial de este equipo.
 
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: Arrow Lake-H eSPI Controller
 - Puente del host: — (En los procesadores modernos va integrado en la propia CPU, no en el chipset.)
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Plataforma
 
@@ -629,6 +628,8 @@ Intel Ethernet Connection (18) I219-LM · 100 Mb/s · dúplex completo
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -637,8 +638,6 @@ Intel Ethernet Connection (18) I219-LM · 100 Mb/s · dúplex completo
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 5 dispositivos USB
@@ -646,14 +645,14 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Keychron Link-KM · Keychron · teclado y ratón · 12 Mb/s
 - Keychron Link · Keychron · teclado y ratón · 12 Mb/s
 - Pixel 6 · Google · audio · 480 Mb/s
 - Chicony USB2.0 Camera · CHICONY · vídeo · 480 Mb/s
 - BE200 Bluetooth · Intel · inalámbrico · 12 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -669,9 +668,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Bluetooth
 
-- hci0: BE200 Bluetooth · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: BE200 Bluetooth · por USB · encendido
 
 ### Sin driver
 
@@ -716,13 +715,13 @@ Linux 6.18.68-silux-pc · Hyprland · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara versión ni variante.
+
 - Distribución: Debian GNU/Linux forky/sid
 - Identificador: debian
 - Nombre del equipo: silux-pc
 - Paquetes: 3499 (dpkg)
 - Idioma y región: en_US.UTF-8
-
-Esta distribución no declara versión ni variante.
 
 ### Kernel y entorno
 
@@ -770,11 +769,11 @@ Esta distribución no declara versión ni variante.
 ### Arranque
 
 - Gestor de arranque: GRUB 2.14-5
+- Firmware: — (Falta cuánto tardan el firmware y el cargador: GRUB 2.14-5 no lo publica, y el firmware tampoco.)
+- Cargador: — (Falta cuánto tardan el firmware y el cargador: GRUB 2.14-5 no lo publica, y el firmware tampoco.)
 - Kernel: 13.1 s
 - Espacio de usuario: 32.3 s
 - Línea de arranque: BOOT_IMAGE=/vmlinuz-6.18.68-avocado root=… ro rootflags=subvol=@rootfs
-
-Falta cuánto tardan el firmware y el cargador: GRUB 2.14-5 no lo publica, y el firmware tampoco.
 
 ## Rendimiento
 
@@ -883,7 +882,9 @@ Sensores: 62 en 7 dispositivos
   - Corrientes
     - Corriente · 0.00 A
 
-Intel(R) Graphics (ARL): no tiene sensor de temperatura propio.
+#### Lo que estos sensores no dicen
+
+- Intel(R) Graphics (ARL): no tiene sensor de temperatura propio.
 
 ## Diagnóstico
 

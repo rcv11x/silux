@@ -164,11 +164,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: ASUS
 - Modelo: H110M-D
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Sobremesa
-
-El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es una placa suelta: el firmware no describe un equipo de marca.
+- Fabricante del chasis: — (El firmware de esta placa no dice el fabricante del chasis.)
 
 ### Firmware
 
@@ -255,10 +257,6 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ### HD Graphics 510
 
 en el procesador
@@ -270,6 +268,10 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 > **Este equipo no lo expone**
 > Sin sensor de temperatura propio: se muestra la del procesador.
 > Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: (necesita permisos)
 - Frecuencia: 350 MHz (en reposo el 98.6 % del tiempo)
@@ -494,6 +496,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -502,8 +506,6 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 3 dispositivos USB
@@ -511,12 +513,12 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - 802.11n NIC · Realtek · propio del fabricante · 480 Mb/s
 - USB OPTICAL MOUSE · Pixart Imaging · ratón · 1.5 Mb/s
 - USB Multimedia Keyboard · Lite-On Technology · teclado · 1.5 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -540,14 +542,14 @@ Linux 7.0.0-43-generic · Cinnamon · x11
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: Linux Mint 22.3
 - Versión: 22.3
 - Identificador: linuxmint
 - Nombre del equipo: silux-pc
 - Paquetes: 2417 (dpkg)
 - Idioma y región: es_ES.UTF-8
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -679,8 +681,10 @@ Sensores: 16 en 4 dispositivos
     - Recibido · 138.0 MB
     - Enviado · 5.0 MB
 
-HD Graphics 510: no tiene sensor de temperatura propio.
-ACPI: 27.8 °C, 29.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
+#### Lo que estos sensores no dicen
+
+- HD Graphics 510: no tiene sensor de temperatura propio.
+- ACPI: 27.8 °C, 29.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
 
 ## Diagnóstico
 

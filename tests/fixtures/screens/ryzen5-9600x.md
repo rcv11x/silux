@@ -168,12 +168,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: ASUS
 - Modelo: TUF GAMING B650M-PLUS WIFI
 - Revisión: Rev 1.xx
 - Chasis: Sobremesa
-
-El firmware de esta placa no dice el fabricante del chasis. Es una placa suelta: el firmware no describe un equipo de marca.
+- Fabricante del chasis: — (El firmware de esta placa no dice el fabricante del chasis.)
 
 ### Firmware
 
@@ -576,6 +577,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -584,8 +587,6 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 5 dispositivos USB
@@ -593,14 +594,14 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Dispositivo USB 4c4a:4155 · audio · 12 Mb/s
 - Dispositivo USB 0b05:19af · mando o dispositivo de entrada · 12 Mb/s
 - Keyboard · China Resource Semico · teclado · 1.5 Mb/s
 - ASM1051E SATA 6Gb/s bridge, ASM1053E SATA 6Gb/s bridge, ASM1153 SATA 3Gb/s bridge, ASM1153E SATA 6Gb/s bridge · ASMedia Technology · almacenamiento · 5 Gb/s
 - Dispositivo USB 32c2:0012 · teclado y ratón · 12 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -626,12 +627,12 @@ Linux 6.12.118+deb13-amd64 · KDE · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: Debian GNU/Linux 13 (trixie)
 - Versión: 13
 - Identificador: debian
 - Nombre del equipo: silux-pc
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -677,11 +678,11 @@ Esta distribución no declara variante.
 ### Arranque
 
 - Gestor de arranque: GRUB 2.12-9+deb13u4
+- Firmware: — (Falta cuánto tardan el firmware y el cargador: GRUB 2.12-9+deb13u4 no lo publica, y el firmware tampoco.)
+- Cargador: — (Falta cuánto tardan el firmware y el cargador: GRUB 2.12-9+deb13u4 no lo publica, y el firmware tampoco.)
 - Kernel: 8.8 s
 - Espacio de usuario: 90.7 s
 - Línea de arranque: BOOT_IMAGE=/boot/vmlinuz-6.12.118+deb13-amd64 root=… ro quiet amd_iommu=on iommu=pt
-
-Falta cuánto tardan el firmware y el cargador: GRUB 2.12-9+deb13u4 no lo publica, y el firmware tampoco.
 
 ## Rendimiento
 
@@ -797,7 +798,9 @@ Sensores: 61 en 6 dispositivos
     - Recibido · 718.0 MB
     - Enviado · 27.0 MB
 
-spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+#### Lo que estos sensores no dicen
+
+- spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 ## Diagnóstico
 

@@ -173,11 +173,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: Gigabyte
 - Modelo: B650M DS3H
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Sobremesa
-
-El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es una placa suelta: el firmware no describe un equipo de marca.
+- Fabricante del chasis: — (El firmware de esta placa no dice el fabricante del chasis.)
 
 ### Firmware
 
@@ -689,6 +691,8 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -696,8 +700,6 @@ puerta 192.168.1.1 · 1 de 1 activa
 - Dirección IPv6: ::1
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
-
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 ## Dispositivos
 
@@ -707,6 +709,8 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
   - Disk 2.0 · almacenamiento · 480 Mb/s
@@ -715,8 +719,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - AULA-G7 · THI Headphone · audio · 12 Mb/s
 - G502 HERO Gaming Mouse · Logitech · ratón · 12 Mb/s
 - ITE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -743,13 +745,13 @@ Linux 7.3.7-2-cachyos · Hyprland · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara versión ni variante.
+
 - Distribución: Arch Linux
 - Identificador: arch
 - Nombre del equipo: silux-pc
 - Paquetes: 2245 (pacman) · 42 (Flatpak)
 - Idioma y región: es_AR.UTF-8
-
-Esta distribución no declara versión ni variante.
 
 ### Kernel y entorno
 
@@ -964,8 +966,10 @@ Sensores: 82 en 8 dispositivos
     - Recibido · 9603.0 MB
     - Enviado · 686.0 MB
 
-Gigabyte: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
+#### Lo que estos sensores no dicen
+
+- Gigabyte: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+- ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
 
 ## Diagnóstico
 

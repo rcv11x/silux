@@ -189,10 +189,9 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: FCH LPC Bridge
 - Puente del host: Phoenix/Phoenix2 Root Complex
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Equipo
 
@@ -300,14 +299,15 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ### AMD Radeon 780M Graphics
 
 HawkPoint1 · en el procesador
 amdgpu · Mesa 26.2.8 · 3 GiB · 12 CU · integrada · principal
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
+
 - Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 800 MHz (memoria 2800 MHz)
 - Temperatura: 32.0 °C
@@ -531,6 +531,8 @@ puerta 192.168.1.1 · 1 de 3 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -539,8 +541,6 @@ puerta 192.168.1.1 · 1 de 3 activas
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 6 dispositivos USB
@@ -548,6 +548,8 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 4 concentradores
 
 ### USB
+
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - AX200 Bluetooth · Intel · inalámbrico · 12 Mb/s
@@ -560,8 +562,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - USB3.2 Hub · GenesysLogic · concentrador · 5 Gb/s
   - USB3.2 Hub · GenesysLogic · concentrador · 5 Gb/s
   - USB 10/100/1000 LAN · Realtek · propio del fabricante · 5 Gb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -579,9 +579,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Bluetooth
 
-- hci0: AX200 Bluetooth · por USB · apagado
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: AX200 Bluetooth · por USB · apagado
 
 ## Sistema
 
@@ -773,7 +773,9 @@ Sensores: 58 en 6 dispositivos
     - Recibido · 943.0 MB
     - Enviado · 28.0 MB
 
-spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+#### Lo que estos sensores no dicen
+
+- spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 ## Diagnóstico
 

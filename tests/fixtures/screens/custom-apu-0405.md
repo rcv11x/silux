@@ -163,10 +163,9 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 - Fabricante: Valve
 - Modelo: Jupiter
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Portátil
 - Fabricante del chasis: Valve
-
-El firmware de esta placa no dice su revisión.
 
 ### Firmware
 
@@ -180,10 +179,9 @@ El firmware de esta placa no dice su revisión.
 
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: FCH LPC Bridge
 - Puente del host: VanGogh Root Complex
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Equipo
 
@@ -478,6 +476,8 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### vmnet1
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Virtual
 - Dirección IPv4: 192.168.1.120
@@ -486,9 +486,9 @@ puerta 192.168.1.1 · 1 de 1 activa
 - Dirección física: 00:00:5e:00:53:af
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### vmnet8
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Virtual
@@ -498,9 +498,9 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b0
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### lo
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Bucle local
@@ -510,8 +510,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 2 dispositivos USB
@@ -519,11 +517,11 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Steam Controller · Valve Software · teclado y ratón · 12 Mb/s
 - Bluetooth Radio · Realtek · inalámbrico · 12 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -538,9 +536,9 @@ Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 
-- hci0: Bluetooth Radio · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Bluetooth Radio · por USB · encendido
 
 ## Batería
 
@@ -571,13 +569,13 @@ Linux 7.3.3-1-cachyos-deckify · KDE · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara versión ni variante.
+
 - Distribución: CachyOS
 - Identificador: cachyos
 - Nombre del equipo: silux-pc
 - Paquetes: 1479 (pacman) · 10 (Flatpak)
 - Idioma y región: es_ES.UTF-8
-
-Esta distribución no declara versión ni variante.
 
 ### Kernel y entorno
 

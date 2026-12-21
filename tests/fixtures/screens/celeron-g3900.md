@@ -163,11 +163,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: ASUS
 - Modelo: H110M-D
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Sobremesa
-
-El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es una placa suelta: el firmware no describe un equipo de marca.
+- Fabricante del chasis: — (El firmware de esta placa no dice el fabricante del chasis.)
 
 ### Firmware
 
@@ -450,7 +452,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 | Interfaz | Bajando | Subiendo | Recibido | Enviado | Paquetes | Descartados |
 |---|---|---|---|---|---|---|
-| wlx00005e0053af | 0 B/s | 0 B/s | 2.1 GB | 21.8 MB | no cuadran | 35 |
+| wlx00005e0053af | 0 B/s | 0 B/s | 2.1 GB | 21.8 MB | — (Sus paquetes no se enseñan: su driver (rtl8192eu) cuenta 15.1 MB por paquete, y con una MTU de 1500 en un paquete caben 1522 bytes. Cuenta tramas agregadas, o cuenta mal.) | 35 |
 | enp2s0 | 0 B/s | 0 B/s | 0 B | 0 B | 0 | 0 |
 
 ### wlx00005e0053af
@@ -464,9 +466,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:5e:00:53:af
 - MTU: 1500
 - Driver: rtl8192eu
+- Modelo: — (El kernel no publica modelo de esta interfaz.)
 - Puerto USB: bus 1, puerto 3
-
-El kernel no publica modelo de esta interfaz. Sus paquetes no se enseñan: su driver (rtl8192eu) cuenta 15.1 MB por paquete, y con una MTU de 1500 en un paquete caben 1522 bytes. Cuenta tramas agregadas, o cuenta mal.
 
 ### enp2s0
 
@@ -486,6 +487,8 @@ El kernel no publica modelo de esta interfaz. Sus paquetes no se enseñan: su dr
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -494,8 +497,6 @@ El kernel no publica modelo de esta interfaz. Sus paquetes no se enseñan: su dr
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 3 dispositivos USB
@@ -503,12 +504,12 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Velocidad*
 - Propio del fabricante · 480 Mb/s
 - Ratón · 1.5 Mb/s
 - Teclado · 1.5 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -532,12 +533,12 @@ Linux 6.8.0-111-generic · Cinnamon · x11
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: Linux Mint 22.3
 - Versión: 22.3
 - Identificador: linuxmint
 - Nombre del equipo: silux-pc
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -655,8 +656,10 @@ Sensores: 13 en 4 dispositivos
     - Recibido · 2052.0 MB
     - Enviado · 22.0 MB
 
-HD Graphics 510: no tiene sensor de temperatura propio.
-ACPI: 27.8 °C, 29.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
+#### Lo que estos sensores no dicen
+
+- HD Graphics 510: no tiene sensor de temperatura propio.
+- ACPI: 27.8 °C, 29.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
 
 ## Diagnóstico
 

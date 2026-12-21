@@ -234,10 +234,9 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: FCH LPC Bridge
 - Puente del host: Krackan Root Complex
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Equipo
 
@@ -305,14 +304,15 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ### AMD Radeon 840M Graphics
 
 Krackan2 · en el procesador
 amdgpu · Mesa 26.3.1 · 512 MiB · 4 CU · integrada
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
+
 - Uso: 1 % (vídeo 0.0 %)
 - Frecuencia: 796 MHz (memoria 937 MHz)
 - Temperatura: 47.0 °C
@@ -511,6 +511,8 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -519,8 +521,6 @@ puerta 192.168.1.1 · 1 de 1 activa
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 2 dispositivos USB
@@ -528,11 +528,11 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - USB2.0 FHD UVC WebCam · Shinetech · vídeo · 480 Mb/s
 - Wireless_Device · MediaTek · inalámbrico · 480 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -549,9 +549,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Bluetooth
 
-- hci0: Wireless_Device · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Wireless_Device · por USB · encendido
 
 ## Batería
 
@@ -581,13 +581,13 @@ Linux 7.3.8-arch1-1 · KDE · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara versión ni variante.
+
 - Distribución: Arch Linux
 - Identificador: arch
 - Nombre del equipo: silux-pc
 - Paquetes: 828 (pacman)
 - Idioma y región: en_US.UTF-8
-
-Esta distribución no declara versión ni variante.
 
 ### Kernel y entorno
 
@@ -758,7 +758,9 @@ Sensores: 46 en 9 dispositivos
   - Corrientes
     - Corriente acordada · 3.40 A
 
-ACPI: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+#### Lo que estos sensores no dicen
+
+- ACPI: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 ## Diagnóstico
 

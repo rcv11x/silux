@@ -184,10 +184,9 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: Celeron/Pentium Silver Processor LPC Controller
 - Puente del host: Gemini Lake Host Bridge
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Equipo
 
@@ -251,10 +250,6 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Falta un paquete del sistema**
-> Falta pnp.ids: cada monitor sale con el código de su fabricante.
-> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
-
 ### UHD Graphics 600
 
 GeminiLake · en el procesador
@@ -266,6 +261,10 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 > **Este equipo no lo expone**
 > Sin sensor de temperatura propio: se muestra la del procesador.
 > Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
+
+> **Falta un paquete del sistema**
+> Falta pnp.ids: cada monitor sale con el código de su fabricante.
+> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
 - Uso: (necesita permisos)
 - Frecuencia: 100 MHz (en reposo el 0.0 % del tiempo)
@@ -492,6 +491,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -500,8 +501,6 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 3 dispositivos USB
@@ -509,12 +508,12 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Velocidad*
 - Vídeo · 480 Mb/s
 - Inalámbrico · 12 Mb/s
 - Almacenamiento · 5 Gb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -530,9 +529,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Bluetooth
 
-- hci0: Adaptador · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Adaptador · por USB · encendido
 
 ## Batería
 
@@ -562,12 +561,12 @@ Linux 7.1.8+deb13-amd64 · XFCE · x11
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: Debian GNU/Linux 13 (trixie)
 - Versión: 13
 - Identificador: debian
 - Nombre del equipo: silux-pc
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -612,11 +611,11 @@ Esta distribución no declara variante.
 
 ### Arranque
 
+- Firmware: — (Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican.)
+- Cargador: — (Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican.)
 - Kernel: 6.5 s
 - Espacio de usuario: 12.5 s
 - Línea de arranque: BOOT_IMAGE=/boot/vmlinuz-7.1.8+deb13-amd64 root=… ro quiet
-
-Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican.
 
 ## Rendimiento
 
@@ -681,7 +680,9 @@ Sensores: 16 en 6 dispositivos
   - Voltajes
     - Voltaje · 7.477 V
 
-UHD Graphics 600: no tiene sensor de temperatura propio.
+#### Lo que estos sensores no dicen
+
+- UHD Graphics 600: no tiene sensor de temperatura propio.
 
 ## Diagnóstico
 

@@ -170,11 +170,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: Gigabyte
 - Modelo: B550 GAMING X V2
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Sobremesa
-
-El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es una placa suelta: el firmware no describe un equipo de marca.
+- Fabricante del chasis: — (El firmware de esta placa no dice el fabricante del chasis.)
 
 ### Firmware
 
@@ -250,14 +252,15 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ### AMD Radeon RX 5500 XT
 
 PowerColor · Navi 14 · PCIe 3.0 × 8
 amdgpu · Mesa 25.2.8 · 8.0 GiB · 22 CU · principal
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
+
 - Uso: 0 %
 - Frecuencia: en reposo (memoria 200 MHz)
 - Temperatura: 33.0 °C (punto caliente 33.0 °C)
@@ -633,6 +636,8 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -641,8 +646,6 @@ puerta 192.168.1.1 · 1 de 1 activa
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 3 dispositivos USB
@@ -650,12 +653,12 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - ITE Device · ITE Tech · mando o dispositivo de entrada · 12 Mb/s
 - TP-Link UB500 Adapter · TP-Link · inalámbrico · 12 Mb/s
 - USB Receiver · Logitech · teclado y ratón · 12 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -671,9 +674,9 @@ Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 
-- hci0: TP-Link UB500 Adapter · por USB · apagado
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: TP-Link UB500 Adapter · por USB · apagado
 
 ## Sistema
 
@@ -683,14 +686,14 @@ Linux 7.0.0-43-generic · Cinnamon · x11
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: Linux Mint 22.3
 - Versión: 22.3
 - Identificador: linuxmint
 - Nombre del equipo: silux-pc
 - Paquetes: 2356 (dpkg) · 35 (Flatpak)
 - Idioma y región: es_ES.UTF-8
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -877,9 +880,11 @@ Sensores: 66 en 6 dispositivos
     - Recibido · 143.0 MB
     - Enviado · 2.0 MB
 
-Gigabyte: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
-amdgpu: un 0.0 °C que no se mueve no es una lectura, sino lo que da el chip en una entrada sin nada conectado.
+#### Lo que estos sensores no dicen
+
+- Gigabyte: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+- ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
+- amdgpu: un 0.0 °C que no se mueve no es una lectura, sino lo que da el chip en una entrada sin nada conectado.
 
 ## Diagnóstico
 

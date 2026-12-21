@@ -172,11 +172,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: ASUS
 - Modelo: TUF GAMING X570-PLUS (WI-FI)
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Sobremesa
-
-El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es una placa suelta: el firmware no describe un equipo de marca.
+- Fabricante del chasis: — (El firmware de esta placa no dice el fabricante del chasis.)
 
 ### Firmware
 
@@ -290,10 +292,6 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
-> Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
-
 ### Arc A770
 
 Intel · DG2 · PCIe 4.0 × 16
@@ -302,6 +300,10 @@ i915 · Mesa 26.3.2 · 15.9 GiB · 512 EU · principal
 > **Este equipo no lo expone**
 > El uso de esta gráfica todavía no se lee.
 > El ayudante de permisos solo abre el contador de la integrada. Leer el de una Arc pide cambiar el ayudante, y eso está propuesto aparte. Mejor sin dato que con el uso de la otra gráfica.
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
+> Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
 
 - Uso: —
 - Frecuencia: en reposo
@@ -321,6 +323,8 @@ i915 no da más datos de esta tarjeta.
 - Driver: i915
 - Versión del driver: Mesa 26.3.2
 - Unidades de proceso: 512 unidades de ejecución
+- ROPs (unidades de salida de render): — (Toda gráfica dedicada lo tiene, pero i915 no lo publica.)
+- Motores de sombreado: — (Toda gráfica dedicada lo tiene, pero i915 no lo publica.)
 - Cálculo FP32: 19.7 TFLOPS
 
 Se calculan, no se leen: cálculo FP32, con el reloj de 2.40 GHz.
@@ -337,6 +341,8 @@ Se calculan, no se leen: cálculo FP32, con el reloj de 2.40 GHz.
 i915 no da más datos de su memoria.
 
 - Total: 15.9 GiB
+- Tipo: — (Toda gráfica dedicada lo tiene, pero i915 no lo publica.)
+- Bus: — (Toda gráfica dedicada lo tiene, pero i915 no lo publica.)
 
 #### Relojes y enlace
 
@@ -346,6 +352,7 @@ i915 no da más relojes.
 - Máxima (silicio): 2.40 GHz
 - Eficiente: 600 MHz
 - Mínima (silicio): 300 MHz
+- Memoria: — (Toda gráfica dedicada lo tiene, pero i915 no lo publica.)
 - Enlace: PCIe 4.0 × 16
 - Enlace (máximo): PCIe 4.0 × 16
 
@@ -526,6 +533,8 @@ puerta 192.168.1.1 · 2 de 2 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -534,8 +543,6 @@ puerta 192.168.1.1 · 2 de 2 activas
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 8 dispositivos USB
@@ -543,6 +550,8 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 4 concentradores
 
 ### USB
+
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - CHERRY Corded Device · Cherry · teclado · 1.5 Mb/s
@@ -557,8 +566,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
     - T.Flight Hotas X · Thrustmaster · mando o dispositivo de entrada · 12 Mb/s
 - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
   - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -576,9 +583,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Bluetooth
 
-- hci0: Wireless-AC 9260 Bluetooth Adapter · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Wireless-AC 9260 Bluetooth Adapter · por USB · encendido
 
 ## Sistema
 
@@ -588,13 +595,13 @@ Linux 7.3.4+deb14-amd64 · KDE · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara versión ni variante.
+
 - Distribución: Debian GNU/Linux forky/sid
 - Identificador: debian
 - Nombre del equipo: silux-pc
 - Paquetes: 3503 (dpkg) · 18 (Flatpak)
 - Idioma y región: es_ES.UTF-8
-
-Esta distribución no declara versión ni variante.
 
 ### Kernel y entorno
 
@@ -643,11 +650,11 @@ Esta distribución no declara versión ni variante.
 ### Arranque
 
 - Gestor de arranque: GRUB 2.14-5
+- Firmware: — (Falta cuánto tardan el firmware y el cargador: GRUB 2.14-5 no lo publica, y el firmware tampoco.)
+- Cargador: — (Falta cuánto tardan el firmware y el cargador: GRUB 2.14-5 no lo publica, y el firmware tampoco.)
 - Kernel: 3.4 s
 - Espacio de usuario: 51.5 s
 - Línea de arranque: BOOT_IMAGE=/boot/vmlinuz-7.3.4+deb14-amd64 root=… ro quiet
-
-Falta cuánto tardan el firmware y el cargador: GRUB 2.14-5 no lo publica, y el firmware tampoco.
 
 ## Rendimiento
 
@@ -754,7 +761,9 @@ Sensores: 52 en 8 dispositivos
     - Recibido · 31.0 MB
     - Enviado · 5.0 MB
 
-drivetemp: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+#### Lo que estos sensores no dicen
+
+- drivetemp: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 ## Diagnóstico
 

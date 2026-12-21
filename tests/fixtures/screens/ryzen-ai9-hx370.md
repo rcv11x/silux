@@ -202,10 +202,9 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: FCH LPC Bridge
 - Puente del host: Strix/Strix Halo Root Complex
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Equipo
 
@@ -526,6 +525,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -533,9 +534,9 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### virbr0
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: parada
 - Tipo: Puente
@@ -543,8 +544,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Máscara: 255.255.255.0
 - Dirección física: 00:00:5e:00:53:b0
 - MTU: 1500
-
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 ## Dispositivos
 
@@ -554,14 +553,14 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - FHD WebCam · Kingcome · vídeo · 480 Mb/s
 - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
   - YubiKey OTP+FIDO+CCID · Yubico · llave o lector de tarjetas · 12 Mb/s
 - Wireless_Device · MediaTek · inalámbrico · 480 Mb/s
 - USB3.2 Hub · GenesysLogic · concentrador · 5 Gb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -578,9 +577,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Bluetooth
 
-- hci0: Wireless_Device · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Wireless_Device · por USB · encendido
 
 ## Batería
 
@@ -610,14 +609,14 @@ Linux 7.0.0-114044-tuxedo · KDE · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: TUXEDO OS
 - Versión: 24.04
 - Identificador: tuxedo
 - Nombre del equipo: silux-pc
 - Paquetes: 3206 (dpkg) · 3 (Flatpak)
 - Idioma y región: es_ES.UTF-8
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -817,7 +816,9 @@ Sensores: 76 en 9 dispositivos
   - Voltajes
     - Voltaje acordado · 20.000 V
 
-ACPI, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+#### Lo que estos sensores no dicen
+
+- ACPI, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 ## Diagnóstico
 

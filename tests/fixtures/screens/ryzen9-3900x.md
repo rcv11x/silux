@@ -185,11 +185,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: Gigabyte
 - Modelo: X570 AORUS ELITE
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Sobremesa
-
-El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es una placa suelta: el firmware no describe un equipo de marca.
+- Fabricante del chasis: — (El firmware de esta placa no dice el fabricante del chasis.)
 
 ### Firmware
 
@@ -572,6 +574,8 @@ puerta 192.168.1.1 · 0 de 1 activa
 
 ### br0
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Puente
 - Dirección IPv4: 192.168.1.120
@@ -582,9 +586,9 @@ puerta 192.168.1.1 · 0 de 1 activa
 - Velocidad del enlace: 1 Gb/s
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### br-16e622b4a40d
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Puente
@@ -594,9 +598,9 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:af
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### docker0
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Puente
@@ -606,9 +610,9 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b1
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### veth0ee0b9b
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Virtual
@@ -616,9 +620,9 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b3
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### lo
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Bucle local
@@ -628,9 +632,9 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### virbr0
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: parada
 - Tipo: Puente
@@ -639,8 +643,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b4
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 11 dispositivos USB
@@ -648,6 +650,8 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 12 concentradores
 
 ### USB
+
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
@@ -673,8 +677,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
     - USB5734 · Microchip Tech · concentrador · 5 Gb/s
 - Portable · Seagate · almacenamiento · 5 Gb/s
 - SanDisk 3.2Gen1 · SanDisk · almacenamiento · 5 Gb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -703,13 +705,13 @@ Linux 7.3.6-arch1-2 · KDE · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara versión ni variante.
+
 - Distribución: Arch Linux
 - Identificador: arch
 - Nombre del equipo: silux-pc
 - Paquetes: 3972 (pacman) · 7 (Flatpak)
 - Idioma y región: en_US.UTF-8
-
-Esta distribución no declara versión ni variante.
 
 ### Kernel y entorno
 
@@ -969,9 +971,11 @@ Sensores: 124 en 11 dispositivos
     - Recibido · 0.0 MB
     - Enviado · 5.0 MB
 
-it8688: el driver no dice qué mide cada voltaje numerado. Depende de cómo cableó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-Gigabyte repite las 6 temperaturas de it8688: es el mismo chip leído por otro driver. Se enseñan una vez, las de it8688.
-ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
+#### Lo que estos sensores no dicen
+
+- it8688: el driver no dice qué mide cada voltaje numerado. Depende de cómo cableó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+- Gigabyte repite las 6 temperaturas de it8688: es el mismo chip leído por otro driver. Se enseñan una vez, las de it8688.
+- ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
 
 ## Diagnóstico
 

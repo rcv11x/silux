@@ -140,20 +140,19 @@ Es una máquina virtual: no tiene placa base, y lo que se ve es lo que declara e
 
 ### Firmware
 
+Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
+
 - Tipo: BIOS heredada
 - Fabricante: SeaBIOS
 - Versión: Arch Linux 1.17.0-2-2
 - Fecha: 2014-04-01
 - TPM: no detectado
 
-Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
-
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: 82371SB PIIX3 ISA [Natoma/Triton II]
 - Puente del host: 440FX - 82441FX PMC [Natoma]
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Equipo
 
@@ -204,9 +203,9 @@ Sin medir todavía.
 Red Hat
 bochs-drm · principal
 
-#### Ahora mismo
+##### Lo que esta gráfica no publica en este equipo
 
-Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
+- Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
 
 #### Tarjeta
 
@@ -321,6 +320,8 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -329,8 +330,6 @@ puerta 192.168.1.1 · 1 de 1 activa
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 1 dispositivo USB
@@ -338,10 +337,10 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Velocidad*
 - Mando o dispositivo de entrada · 12 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Cámaras
 
@@ -359,12 +358,12 @@ Linux 6.12.117+deb13-amd64
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: Debian GNU/Linux 13 (trixie)
 - Versión: 13
 - Identificador: debian
 - Nombre del equipo: silux-pc
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -372,11 +371,10 @@ Esta distribución no declara variante.
 - Arquitectura: x86_64
 - Compilación: #1 SMP PREEMPT_DYNAMIC Debian 6.12.117-1 (2026-11-12) · gcc 14.2.0
 - Init: systemd
+- Escritorio: — (No se sabe el escritorio: el entorno con el que se abrió Silux no lo declara.)
 - Sesión: tty
 - Shell: bash
 - Kernel contaminado: no
-
-No se sabe el escritorio: el entorno con el que se abrió Silux no lo declara.
 
 ### Actividad
 
@@ -412,11 +410,11 @@ No se sabe el escritorio: el entorno con el que se abrió Silux no lo declara.
 
 ### Arranque
 
+- Firmware: — (Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican.)
+- Cargador: — (Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican.)
 - Kernel: 2.4 s
 - Espacio de usuario: 4.4 s
 - Línea de arranque: BOOT_IMAGE=/boot/vmlinuz-6.12.117+deb13-amd64 root=… ro console=tty0 console=ttyS0,115200 earlyprintk=ttyS0,115200 consoleblank=0
-
-Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican.
 
 ## Rendimiento
 

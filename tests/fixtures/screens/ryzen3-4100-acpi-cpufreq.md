@@ -163,11 +163,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: Gigabyte
 - Modelo: B450M DS3H V2
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Sobremesa
-
-El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es una placa suelta: el firmware no describe un equipo de marca.
+- Fabricante del chasis: — (El firmware de esta placa no dice el fabricante del chasis.)
 
 ### Firmware
 
@@ -244,14 +246,15 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ### AMD Radeon RX 550 / 550 Series
 
 ASRock · Lexa PRO · PCIe 3.0 × 4
 amdgpu · Mesa 26.2.6 · 2 GiB · 8 CU · principal
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
+
 - Uso: 41 %
 - Frecuencia: 1183 MHz (memoria 300 MHz)
 - Temperatura: 43.0 °C
@@ -471,6 +474,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -479,8 +484,6 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 4 dispositivos USB
@@ -488,13 +491,13 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - USB Gaming Mouse · Holtek Semiconductor · teclado y ratón · 12 Mb/s
 - C270 HD WEBCAM · Logitech · vídeo · 480 Mb/s
 - USB-HID Gaming Keyboard · SEMITEK · teclado · 12 Mb/s
 - 802.11ac WLAN Adapter · Realtek · propio del fabricante · 480 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -698,8 +701,10 @@ Sensores: 45 en 6 dispositivos
     - Recibido · 2749.0 MB
     - Enviado · 106.0 MB
 
-Gigabyte: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
+#### Lo que estos sensores no dicen
+
+- Gigabyte: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+- ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
 
 ## Diagnóstico
 

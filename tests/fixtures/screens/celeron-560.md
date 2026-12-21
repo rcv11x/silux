@@ -157,12 +157,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 - Fabricante: Dell
 - Modelo: 0G216H
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Portátil
 - Fabricante del chasis: Dell
 
-El firmware de esta placa no dice su revisión.
-
 ### Firmware
+
+Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 
 - Tipo: BIOS heredada
 - Fabricante: Dell
@@ -171,14 +172,11 @@ El firmware de esta placa no dice su revisión.
 - Revisión de la BIOS: 0.3
 - TPM: no detectado
 
-Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
-
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: 82801HM (ICH8M) LPC Interface Controller
 - Puente del host: Mobile PM965/GM965/GL960 Memory Controller Hub
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Equipo
 
@@ -476,6 +474,8 @@ Ninguna interfaz tiene salida a la red.
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -484,8 +484,6 @@ Ninguna interfaz tiene salida a la red.
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 2 dispositivos USB
@@ -493,11 +491,11 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Velocidad*
 - Dispositivo USB 0bda:9201 · 480 Mb/s
 - Dispositivo USB 0781:55a5 · 480 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -526,12 +524,12 @@ Linux 6.14.0-37-generic · XFCE · x11
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: Linux Mint 22.3
 - Versión: 22.3
 - Identificador: linuxmint
 - Nombre del equipo: silux-pc
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -578,11 +576,11 @@ Esta distribución no declara variante.
 
 ### Arranque
 
+- Firmware: — (Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican.)
+- Cargador: — (Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican.)
 - Kernel: 31.8 s
 - Espacio de usuario: 262.4 s
 - Línea de arranque: BOOT_IMAGE=/casper/vmlinuz boot=casper initrd=/casper/initrd.lz uuid=… username=mint hostname=… quiet splash --
-
-Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican.
 
 ## Rendimiento
 
@@ -635,7 +633,9 @@ Sensores: 10 en 3 dispositivos
   - Uso
     - RAM usada · 48.7 %
 
-Mobile GM965/GL960 Integrated Graphics: no tiene sensor de temperatura propio.
+#### Lo que estos sensores no dicen
+
+- Mobile GM965/GL960 Integrated Graphics: no tiene sensor de temperatura propio.
 
 ## Diagnóstico
 

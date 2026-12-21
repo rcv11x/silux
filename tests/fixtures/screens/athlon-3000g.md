@@ -161,13 +161,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: MSI
 - Modelo: A320M-A PRO (MS-7C51)
 - Revisión: 1.0
 - Chasis: Sobremesa
 - Fabricante del chasis: MSI
-
-Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Firmware
 
@@ -481,6 +481,8 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -489,8 +491,6 @@ puerta 192.168.1.1 · 1 de 1 activa
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 3 dispositivos USB
@@ -498,12 +498,12 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - DataTraveler 100 G3/G4/SE9 G2/50 Kyson · Kingston · almacenamiento · 480 Mb/s
 - Dispositivo USB 248a:8514 · teclado y ratón · 12 Mb/s
 - Dispositivo USB c0f4:0201 · teclado · 1.5 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -528,11 +528,11 @@ Linux 7.3.5-arch1-1 · KDE · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara versión ni variante.
+
 - Distribución: Arch Linux
 - Identificador: arch
 - Nombre del equipo: silux-pc
-
-Esta distribución no declara versión ni variante.
 
 ### Kernel y entorno
 

@@ -192,10 +192,9 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: FCH LPC Bridge
 - Puente del host: Renoir/Cezanne Root Complex
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Equipo
 
@@ -300,14 +299,15 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ### NVIDIA GeForce GTX 1650
 
 HP · TU117M · PCIe 3.0 × 8
 nvidia · 620.73.04 · 4 GiB · 896 CUDA
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
+
 - Uso: 3 %
 - Frecuencia: 660 MHz (memoria 810 MHz)
 - Temperatura: 31.0 °C
@@ -645,6 +645,8 @@ puerta 192.168.1.1 · 1 de 3 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -652,8 +654,6 @@ puerta 192.168.1.1 · 1 de 3 activas
 - Dirección IPv6: ::1
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
-
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 ## Dispositivos
 
@@ -663,6 +663,8 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
   - USB Optical Mouse · Logitech · ratón · 1.5 Mb/s
@@ -671,8 +673,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Bluetooth Radio · Realtek · inalámbrico · 12 Mb/s
 - USB 10/100/1G/2.5G LAN · Realtek · propio del fabricante · 480 Mb/s
 - HP TrueVision HD Camera · Azurewave · vídeo · 480 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -689,9 +689,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Bluetooth
 
-- hci0: Bluetooth Radio · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Bluetooth Radio · por USB · encendido
 
 ## Batería
 
@@ -721,13 +721,13 @@ Linux 7.3.5-2-cachyos · KDE · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara versión ni variante.
+
 - Distribución: CachyOS
 - Identificador: cachyos
 - Nombre del equipo: silux-pc
 - Paquetes: 1008 (pacman)
 - Idioma y región: C.UTF-8
-
-Esta distribución no declara versión ni variante.
 
 ### Kernel y entorno
 

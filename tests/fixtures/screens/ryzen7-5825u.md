@@ -174,9 +174,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
-- Chasis: Mini PC
+Es una placa suelta: el firmware no describe un equipo de marca.
 
-El firmware de esta placa no dice su fabricante, su modelo, su revisión ni el fabricante del chasis. Es una placa suelta: el firmware no describe un equipo de marca.
+- Fabricante: — (El firmware de esta placa no dice su fabricante.)
+- Modelo: — (El firmware de esta placa no dice su modelo.)
+- Revisión: — (El firmware de esta placa no dice su revisión.)
+- Chasis: Mini PC
+- Fabricante del chasis: — (El firmware de esta placa no dice el fabricante del chasis.)
 
 ### Firmware
 
@@ -190,10 +194,9 @@ El firmware de esta placa no dice su fabricante, su modelo, su revisión ni el f
 
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: FCH LPC Bridge
 - Puente del host: Renoir/Cezanne Root Complex
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Plataforma
 
@@ -289,10 +292,6 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ### AMD Radeon Graphics
 
 Barcelo · en el procesador
@@ -301,6 +300,10 @@ amdgpu · Mesa 26.2.8 · 512 MiB · 8 CU · integrada · principal
 > **Esta versión no lo conoce todavía**
 > Su telemetría viene en una versión (2.2) que Silux aún no lee.
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: 10 % (vídeo 0.0 %)
 - Frecuencia: 2000 MHz (memoria 1200 MHz)
@@ -565,6 +568,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -573,8 +578,6 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 5 dispositivos USB
@@ -582,6 +585,8 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 5 concentradores
 
 ### USB
+
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Wireless_Device · MediaTek · inalámbrico · 480 Mb/s
@@ -594,8 +599,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
   - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
 - USB3.0 External HDD · JMicron · almacenamiento · 5 Gb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -613,9 +616,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Bluetooth
 
-- hci0: Wireless_Device · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Wireless_Device · por USB · encendido
 
 ## Sistema
 
@@ -625,12 +628,12 @@ Linux 7.3.9_1 · umbriel · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara versión ni variante.
+
 - Distribución: Void Linux
 - Identificador: void
 - Nombre del equipo: silux-pc
 - Idioma y región: es_ES.UTF-8
-
-Esta distribución no declara versión ni variante.
 
 ### Kernel y entorno
 
@@ -679,10 +682,10 @@ Esta distribución no declara versión ni variante.
 - Gestor de arranque: GRUB 2.12
 - Firmware: 9.8 s
 - Cargador: 6.7 s
+- Kernel: — (Falta cuánto tardan el kernel y el espacio de usuario: eso lo mide systemd, y este sistema arranca con runit.)
+- Espacio de usuario: — (Falta cuánto tardan el kernel y el espacio de usuario: eso lo mide systemd, y este sistema arranca con runit.)
 - Total: 16.5 s
 - Línea de arranque: BOOT_IMAGE=/boot/vmlinuz-7.3.9_1 root=… ro loglevel=4
-
-Falta cuánto tardan el kernel y el espacio de usuario: eso lo mide systemd, y este sistema arranca con runit.
 
 ## Rendimiento
 

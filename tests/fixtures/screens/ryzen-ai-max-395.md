@@ -207,10 +207,9 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: FCH LPC Bridge
 - Puente del host: Strix/Strix Halo Root Complex
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Equipo
 
@@ -282,14 +281,15 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ### AMD Radeon 8060S Graphics
 
 Strix Halo · en el procesador
 amdgpu · Mesa 25.2.8 · 512 MiB · 40 CU · integrada
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
+
 - Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 633 MHz
 - Temperatura: 34.0 °C
@@ -557,6 +557,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### br-6b2aac3d15c3
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Puente
 - Dirección IPv4: 192.168.1.120
@@ -564,9 +566,9 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:5e:00:53:af
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### interfaz1
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Puente
@@ -575,9 +577,9 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b2
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### lo
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Bucle local
@@ -586,9 +588,9 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### docker0
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: parada
 - Tipo: Puente
@@ -597,9 +599,9 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b0
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### interfaz2
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: parada
 - Tipo: Puente
@@ -608,9 +610,9 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b3
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### interfaz3
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: parada
 - Tipo: Puente
@@ -619,25 +621,23 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b4
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### interfaz4
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: sin dirección
 - Tipo: Virtual
 - Dirección física: 00:00:5e:00:53:b5
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### veth05920e8
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: sin dirección
 - Tipo: Virtual
 - Dirección física: 00:00:5e:00:53:b6
 - MTU: 1500
-
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 ## Dispositivos
 
@@ -646,6 +646,8 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 6 concentradores
 
 ### USB
+
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - 2-Port USB 2.0 Hub · Realtek · concentrador · 480 Mb/s
@@ -661,8 +663,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Wireless_Device · MediaTek · inalámbrico · 480 Mb/s
 - USB3.2 Hub · GenesysLogic · concentrador · 5 Gb/s
 
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
-
 ### Sonido
 
 | Tarjeta | Dónde |
@@ -677,9 +677,9 @@ Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 
-- hci0: Wireless_Device · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Wireless_Device · por USB · encendido
 
 ## Sistema
 
@@ -689,14 +689,14 @@ Linux 6.18.18-061818-generic · GNOME · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: Ubuntu 25.10
 - Versión: 25.10
 - Identificador: ubuntu
 - Nombre del equipo: silux-pc
 - Paquetes: 4980 (dpkg) · 193 (Flatpak) · 36 (Snap)
 - Idioma y región: en_US.UTF-8
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -939,7 +939,9 @@ Sensores: 117 en 13 dispositivos
     - Recibido · 4546.0 MB
     - Enviado · 292.0 MB
 
-ACPI: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+#### Lo que estos sensores no dicen
+
+- ACPI: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 ## Diagnóstico
 

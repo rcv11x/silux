@@ -232,11 +232,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: Gigabyte
 - Modelo: Z890 GAMING X WIFI7
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Sobremesa
-
-El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es una placa suelta: el firmware no describe un equipo de marca.
+- Fabricante del chasis: — (El firmware de esta placa no dice el fabricante del chasis.)
 
 ### Firmware
 
@@ -250,9 +252,8 @@ El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es u
 
 ### Chipset
 
+- Chipset: — (La base de datos de dispositivos PCI de este sistema no conoce su chipset.)
 - Puente del host: Core Ultra 200S Series Processors with 6 P-Cores 8 E-Cores Host Bridge
-
-La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 
 ### Plataforma
 
@@ -340,14 +341,15 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ### HELLHOUND RX 7900 GRE
 
 PowerColor · Navi 31 · PCIe 4.0 × 16
 amdgpu · Mesa 26.2.8 · 16.0 GiB · 80 CU · principal
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
+
 - Uso: 2 % (vídeo 0.0 %)
 - Frecuencia: 48 MHz (memoria 912 MHz)
 - Temperatura: 43.0 °C (punto caliente 51.0 °C)
@@ -742,6 +744,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -750,8 +754,6 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 8 dispositivos USB
@@ -759,6 +761,8 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 3 concentradores
 
 ### USB
+
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - JBL Quantum Stream Studio · C-Media Electronics · audio · 480 Mb/s
@@ -772,8 +776,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Wireless_Device · MediaTek · inalámbrico · 480 Mb/s
 - USB3 Video · MACROSILICON · vídeo · 5 Gb/s
 - USB2.0 Hub · VIA Labs · concentrador · 480 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -795,9 +797,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Bluetooth
 
-- hci0: Wireless_Device · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Wireless_Device · por USB · encendido
 
 ## Sistema
 
@@ -807,14 +809,14 @@ Linux 7.3.5-2-default · KDE · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: openSUSE Tumbleweed
 - Versión: 20261202
 - Identificador: opensuse-tumbleweed
 - Nombre del equipo: silux-pc
 - Paquetes: 3753 (RPM) · 10 (Flatpak)
 - Idioma y región: es_ES.UTF-8
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -1020,9 +1022,11 @@ Sensores: 87 en 7 dispositivos
     - Recibido · 2995.0 MB
     - Enviado · 48.0 MB
 
-Intel Graphics: no tiene sensor de temperatura propio.
-Gigabyte, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-ACPI: 16.8 °C, 27.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
+#### Lo que estos sensores no dicen
+
+- Intel Graphics: no tiene sensor de temperatura propio.
+- Gigabyte, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+- ACPI: 16.8 °C, 27.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
 
 ## Diagnóstico
 

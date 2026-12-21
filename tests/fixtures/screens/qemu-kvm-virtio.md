@@ -148,10 +148,9 @@ Es una máquina virtual: no tiene placa base, y lo que se ve es lo que declara e
 
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: 82801IB (ICH9) LPC Interface Controller
 - Puente del host: 82G33/G31/P35/P31 Express DRAM Controller
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Equipo
 
@@ -208,18 +207,18 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: Vulkan, OpenCL y VA-API.
-> Sin Vulkan: ningún driver instalado ve ninguna de las gráficas de este equipo. Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no da ningún códec.
-
 ### Virtio 1.0 GPU
 
 Red Hat
 virtio_gpu · Mesa 26.3.1 · principal
 
-#### Ahora mismo
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: Vulkan, OpenCL y VA-API.
+> Sin Vulkan: ningún driver instalado ve ninguna de las gráficas de este equipo. Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no da ningún códec.
 
-Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
+##### Lo que esta gráfica no publica en este equipo
+
+- Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
 
 #### Tarjeta
 
@@ -333,6 +332,8 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -341,8 +342,6 @@ puerta 192.168.1.1 · 1 de 1 activa
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 1 dispositivo USB
@@ -350,10 +349,10 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - QEMU USB Tablet · QEMU · mando o dispositivo de entrada · 480 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -377,13 +376,13 @@ Linux 7.3.8-arch1-1 · Hyprland · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara versión ni variante.
+
 - Distribución: Arch Linux
 - Identificador: arch
 - Nombre del equipo: silux-pc
 - Paquetes: 874 (pacman)
 - Idioma y región: es_CO.UTF-8
-
-Esta distribución no declara versión ni variante.
 
 ### Kernel y entorno
 
@@ -443,11 +442,11 @@ Esta distribución no declara versión ni variante.
 
 - Gestor de arranque: systemd-boot 262.2-1-arch
 - Entrada elegida: arch-linux.efi
+- Firmware: — (Falta cuánto tardan el firmware y el cargador: systemd-boot 262.2-1-arch no lo publica, y el firmware tampoco.)
+- Cargador: — (Falta cuánto tardan el firmware y el cargador: systemd-boot 262.2-1-arch no lo publica, y el firmware tampoco.)
 - Kernel: 2.0 s
 - Espacio de usuario: 4.2 s
 - Línea de arranque: root=… zswap.enabled=0 rootflags=subvol=@ rw rootfstype=btrfs
-
-Falta cuánto tardan el firmware y el cargador: systemd-boot 262.2-1-arch no lo publica, y el firmware tampoco.
 
 ## Rendimiento
 

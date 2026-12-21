@@ -155,14 +155,17 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+El firmware no dice el nombre comercial de este equipo.
+
 - Fabricante: Sony
 - Modelo: VAIO
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Portátil
 - Fabricante del chasis: Sony
 
-El firmware de esta placa no dice su revisión. El firmware no dice el nombre comercial de este equipo.
-
 ### Firmware
+
+Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 
 - Tipo: BIOS heredada
 - Fabricante: AMI
@@ -170,8 +173,6 @@ El firmware de esta placa no dice su revisión. El firmware no dice el nombre co
 - Fecha: 2010-05-12
 - Revisión de la BIOS: 1.20
 - TPM: no detectado
-
-Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 
 ### Chipset
 
@@ -236,14 +237,6 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
-> Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
-
-> **Falta un paquete del sistema**
-> Falta pnp.ids: cada monitor sale con el código de su fabricante.
-> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
-
 ### Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics
 
 en el procesador
@@ -258,6 +251,14 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 > **Este equipo no lo expone**
 > Su consumo sale del contador RAPL del procesador, que aquí no se lee.
 > Esta CPU no expone contadores de energía RAPL.
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
+> Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
+
+> **Falta un paquete del sistema**
+> Falta pnp.ids: cada monitor sale con el código de su fabricante.
+> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
 - Uso: (necesita permisos)
 - Frecuencia: —
@@ -417,6 +418,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -425,8 +428,6 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 1 dispositivo USB
@@ -434,10 +435,10 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Qué es · Velocidad*
 - USB2.0 Webcam · vídeo · 480 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -484,14 +485,14 @@ Linux 6.12.118+deb13-amd64 · lightdm-xsession · x11
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: Debian GNU/Linux 13 (trixie)
 - Versión: 13
 - Identificador: debian
 - Nombre del equipo: silux-pc
 - Paquetes: 2066 (dpkg)
 - Idioma y región: es_AR.UTF-8
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -529,9 +530,11 @@ Esta distribución no declara variante.
 
 ### Arranque
 
+- Firmware: — (Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican.)
+- Cargador: — (Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican.)
+- Kernel: — (Falta cuánto tardan el kernel y el espacio de usuario: eso lo mide systemd, y este sistema arranca con init.)
+- Espacio de usuario: — (Falta cuánto tardan el kernel y el espacio de usuario: eso lo mide systemd, y este sistema arranca con init.)
 - Línea de arranque: BOOT_IMAGE=/boot/vmlinuz-6.12.118+deb13-amd64 root=… ro quiet splash
-
-Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican. Falta cuánto tardan el kernel y el espacio de usuario: eso lo mide systemd, y este sistema arranca con init.
 
 ## Rendimiento
 
@@ -585,7 +588,9 @@ Sensores: 12 en 3 dispositivos
     - Recibido · 150.0 MB
     - Enviado · 2.0 MB
 
-Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics: no tiene sensor de temperatura propio.
+#### Lo que estos sensores no dicen
+
+- Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics: no tiene sensor de temperatura propio.
 
 ## Diagnóstico
 

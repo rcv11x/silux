@@ -264,9 +264,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Chipset
 
+- Chipset: — (La base de datos de dispositivos PCI de este sistema no conoce su chipset.)
 - Puente del host: — (En los procesadores modernos va integrado en la propia CPU, no en el chipset.)
-
-La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 
 ### Equipo
 
@@ -330,14 +329,15 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> OpenGL, Vulkan y OpenCL no contestaron a la consulta.
-> Cómo acabó la consulta va en el informe, para poder arreglarlo.
-
 ### GeForce RTX 5080
 
 Dell · GB203 · PCIe 5.0 × 16
 nvidia · 620.73.04 · 15.9 GiB · 10752 CUDA · principal
+
+> **Bibliotecas gráficas que no contestaron**
+> OpenGL, Vulkan y OpenCL no contestaron a la consulta.
+> Cómo acabó la consulta va en el informe, para poder arreglarlo.
+
 - Uso: 1 %
 - Frecuencia: 2647 MHz (memoria 15.00 GHz)
 - Temperatura: 42.0 °C
@@ -616,6 +616,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -624,8 +626,6 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 7 dispositivos USB
@@ -633,6 +633,8 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 4 concentradores
 
 ### USB
+
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - USB2.0 Hub · Genesys Logic · concentrador · 480 Mb/s
@@ -646,8 +648,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
     - Logitech Webcam C925e · Logitech · vídeo · 480 Mb/s
   - HID Device · Realtek · mando o dispositivo de entrada · 480 Mb/s
 - ROCCAT Vulcan Pro · ROCCAT · teclado · 12 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -675,14 +675,14 @@ Linux 7.0.0-48-generic · KDE · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: Ubuntu 26.04.1 LTS
 - Versión: 26.04
 - Identificador: ubuntu
 - Nombre del equipo: silux-pc
 - Paquetes: 4242 (dpkg) · 23 (Flatpak)
 - Idioma y región: en_US.UTF-8
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -907,8 +907,10 @@ Sensores: 123 en 7 dispositivos
     - Recibido · 33670.0 MB
     - Enviado · 35331.0 MB
 
-Intel Graphics: no tiene sensor de temperatura propio.
-Dell: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+#### Lo que estos sensores no dicen
+
+- Intel Graphics: no tiene sensor de temperatura propio.
+- Dell: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 ## Diagnóstico
 

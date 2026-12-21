@@ -172,13 +172,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: MSI
 - Modelo: X870E GAMING PLUS WIFI (MS-7E70)
 - Revisión: 1.0
 - Chasis: Sobremesa
 - Fabricante del chasis: MSI
-
-Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Firmware
 
@@ -648,6 +648,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -656,8 +658,6 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 11 dispositivos USB
@@ -665,6 +665,8 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 2 concentradores
 
 ### USB
+
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Terra Nova 2.4G · Terra Nova · teclado y ratón · 12 Mb/s
@@ -680,8 +682,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
 - Razer Basilisk V3 Pro · Razer USA · teclado y ratón · 12 Mb/s
 - Logitech BRIO · Logitech · vídeo · 5 Gb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -700,9 +700,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Bluetooth
 
-- hci0: Adaptador · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Adaptador · por USB · encendido
 
 ## Sistema
 
@@ -934,8 +934,10 @@ Sensores: 95 en 10 dispositivos
     - Recibido · 23467.0 MB
     - Enviado · 258.0 MB
 
-drivetemp, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-nct6687: un 0.0 °C que no se mueve no es una lectura, sino lo que da el chip en una entrada sin nada conectado.
+#### Lo que estos sensores no dicen
+
+- drivetemp, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+- nct6687: un 0.0 °C que no se mueve no es una lectura, sino lo que da el chip en una entrada sin nada conectado.
 
 ## Diagnóstico
 

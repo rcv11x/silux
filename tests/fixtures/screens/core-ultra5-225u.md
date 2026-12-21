@@ -312,9 +312,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Chipset
 
+- Chipset: — (La base de datos de dispositivos PCI de este sistema no conoce su chipset.)
 - Puente del host: Core Ultra 200U Series Processors with 2 P-Cores 8 E-Cores Host Bridge
-
-La base de datos de dispositivos PCI de este sistema no conoce su chipset.
 
 ### Equipo
 
@@ -640,6 +639,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### vmnet1
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Virtual
 - Dirección IPv4: 192.168.1.120
@@ -648,9 +649,9 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:5e:00:53:b0
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### vmnet8
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Virtual
@@ -660,9 +661,9 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b1
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### lo
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Bucle local
@@ -672,8 +673,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 4 dispositivos USB
@@ -681,13 +680,13 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Razer DeathAdder Essential · Razer · teclado y ratón · 12 Mb/s
 - ELAN:ARM-M4 · ELAN · propio del fabricante · 12 Mb/s
 - Integrated Camera · Chicony Electronics · vídeo · 480 Mb/s
 - AX211 Bluetooth · Intel · inalámbrico · 12 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -703,9 +702,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Bluetooth
 
-- hci0: AX211 Bluetooth · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: AX211 Bluetooth · por USB · encendido
 
 ### Sin driver
 
@@ -714,7 +713,6 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 | ELAN:ARM-M4 | propio del fabricante · USB | 04f3:0c8c |
 
 Sin un driver del kernel no funcionan. Puede faltar un módulo que no se cargó, un firmware o un kernel más nuevo; buscar su ID junto al nombre de tu distribución suele decir cuál.
-Lo que va por USB con una interfaz propia del fabricante a veces lo maneja un programa sin driver del kernel: un lector de huellas, por ejemplo.
 
 ## Batería
 
@@ -751,13 +749,13 @@ Linux 7.3.6-zen1-2-zen · KDE · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara versión ni variante.
+
 - Distribución: Arch Linux
 - Identificador: arch
 - Nombre del equipo: silux-pc
 - Paquetes: 2117 (pacman) · 15 (Flatpak)
 - Idioma y región: es_ES.UTF-8
-
-Esta distribución no declara versión ni variante.
 
 ### Kernel y entorno
 
@@ -946,9 +944,11 @@ Sensores: 71 en 11 dispositivos
   - Voltajes
     - Voltaje · 15.694 V
 
-Intel Graphics: no tiene sensor de temperatura propio.
-ThinkPad: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-ThinkPad: un 0.0 °C que no se mueve no es una lectura, sino lo que da el chip en una entrada sin nada conectado.
+#### Lo que estos sensores no dicen
+
+- Intel Graphics: no tiene sensor de temperatura propio.
+- ThinkPad: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+- ThinkPad: un 0.0 °C que no se mueve no es una lectura, sino lo que da el chip en una entrada sin nada conectado.
 
 ## Diagnóstico
 

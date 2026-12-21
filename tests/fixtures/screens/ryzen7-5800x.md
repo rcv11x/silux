@@ -176,11 +176,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: ASUS
 - Modelo: TUF GAMING X570-PLUS (WI-FI)
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Sobremesa
-
-El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es una placa suelta: el firmware no describe un equipo de marca.
+- Fabricante del chasis: — (El firmware de esta placa no dice el fabricante del chasis.)
 
 ### Firmware
 
@@ -330,14 +332,15 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: VA-API.
-> VA-API: su driver no arrancó.
-
 ### GeForce RTX 3070 LHR
 
 MSI · GA104 · PCIe 4.0 × 16
 nvidia · 595.112.07 · 8 GiB · 5888 CUDA · principal
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: VA-API.
+> VA-API: su driver no arrancó.
+
 - Uso: 0 %
 - Frecuencia: 225 MHz (memoria 405 MHz)
 - Temperatura: 37.0 °C
@@ -536,6 +539,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### br-1ef30eb41dfc
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Puente
 - Dirección IPv4: 192.168.1.120
@@ -544,9 +549,9 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:5e:00:53:af
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### docker0
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Puente
@@ -556,9 +561,9 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b0
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### veth183f03b
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Virtual
@@ -566,9 +571,9 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b2
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### lo
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Bucle local
@@ -578,9 +583,9 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### virbr0
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: parada
 - Tipo: Puente
@@ -589,8 +594,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b3
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 5 dispositivos USB
@@ -598,14 +601,14 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - USB DEVICE · SONiX · teclado y ratón · 12 Mb/s
 - USB OPTICAL MOUSE · teclado y ratón · 1.5 Mb/s
 - Wireless-AC 9260 Bluetooth Adapter · Intel · inalámbrico · 12 Mb/s
 - AURA LED Controller · ASUS · mando o dispositivo de entrada · 12 Mb/s
 - CP1500PFCLCDa · CPS · mando o dispositivo de entrada · 12 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -620,9 +623,9 @@ Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 
-- hci0: Wireless-AC 9260 Bluetooth Adapter · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Wireless-AC 9260 Bluetooth Adapter · por USB · encendido
 
 ## Sistema
 
@@ -632,14 +635,14 @@ Linux 7.0.0-44-generic · bspwm · x11
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: Ubuntu 24.04.5 LTS
 - Versión: 24.04
 - Identificador: ubuntu
 - Nombre del equipo: silux-pc
 - Paquetes: 3716 (dpkg) · 36 (Flatpak) · 9 (Snap)
 - Idioma y región: en_US.UTF-8
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 

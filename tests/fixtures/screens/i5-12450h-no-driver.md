@@ -248,10 +248,9 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: Alder Lake PCH eSPI Controller
 - Puente del host: 12th Gen Core Processor Host Bridge/DRAM Registers
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Equipo
 
@@ -331,14 +330,6 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
-> Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
-
-> **Falta un paquete del sistema**
-> Falta pnp.ids: cada monitor sale con el código de su fabricante.
-> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
-
 ### UHD Graphics
 
 Alder Lake-P GT1 · en el procesador
@@ -350,6 +341,14 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 > **Este equipo no lo expone**
 > Sin sensor de temperatura propio: se muestra la del procesador.
 > Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL y VA-API.
+> Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
+
+> **Falta un paquete del sistema**
+> Falta pnp.ids: cada monitor sale con el código de su fabricante.
+> Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
 - Uso: (necesita permisos)
 - Frecuencia: en reposo
@@ -458,6 +457,8 @@ Sin driver, el sistema no da más datos de esta tarjeta.
 - Ensamblada por: Lenovo
 - Nombre en clave: AD107M
 - Versión del driver: — (Ni Vulkan ni OpenGL usan esta tarjeta en este equipo, y de ellos sale la versión del driver.)
+- ROPs (unidades de salida de render): — (Toda gráfica dedicada lo tiene, pero sin driver el sistema no lo publica.)
+- Motores de sombreado: — (Toda gráfica dedicada lo tiene, pero sin driver el sistema no lo publica.)
 
 ##### Identificadores
 
@@ -469,6 +470,8 @@ Sin driver, el sistema no da más datos de esta tarjeta.
 
 Sin driver, el sistema no da más relojes.
 
+- Núcleo: — (Toda gráfica dedicada lo tiene, pero sin driver el sistema no lo publica.)
+- Memoria: — (Toda gráfica dedicada lo tiene, pero sin driver el sistema no lo publica.)
 - Enlace: PCIe 4.0 × 8
 - Enlace (máximo): PCIe 4.0 × 8
 - Errores del enlace: ninguno desde el arranque
@@ -585,6 +588,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -593,8 +598,6 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 3 dispositivos USB
@@ -602,12 +605,12 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Integrated Camera · Chicony Electronics · vídeo · 480 Mb/s
 - ITE Device(8176) · ITE Tech · teclado · 12 Mb/s
 - Dispositivo USB 8087:0026 · inalámbrico · 12 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -624,9 +627,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Bluetooth
 
-- hci0: Adaptador · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Adaptador · por USB · encendido
 
 ## Batería
 
@@ -662,14 +665,14 @@ Linux 6.12.118+deb13-amd64 · LordOS · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: Debian GNU/Linux 13 (trixie)
 - Versión: 13
 - Identificador: debian
 - Nombre del equipo: silux-pc
 - Paquetes: 1168 (dpkg)
 - Idioma y región: es_ES.UTF-8
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -717,11 +720,11 @@ Esta distribución no declara variante.
 ### Arranque
 
 - Gestor de arranque: GRUB 2.12-9+deb13u2
+- Firmware: — (Falta cuánto tardan el firmware y el cargador: GRUB 2.12-9+deb13u2 no lo publica, y el firmware tampoco.)
+- Cargador: — (Falta cuánto tardan el firmware y el cargador: GRUB 2.12-9+deb13u2 no lo publica, y el firmware tampoco.)
 - Kernel: 3.0 s
 - Espacio de usuario: 3.2 s
 - Línea de arranque: BOOT_IMAGE=/boot/vmlinuz-6.12.118+deb13-amd64 root=… ro quiet splash vt.global_cursor_default=0 loglevel=3
-
-Falta cuánto tardan el firmware y el cargador: GRUB 2.12-9+deb13u2 no lo publica, y el firmware tampoco.
 
 ## Rendimiento
 
@@ -815,8 +818,10 @@ Sensores: 48 en 7 dispositivos
   - Voltajes
     - Voltaje · 16.903 V
 
-UHD Graphics: no tiene sensor de temperatura propio.
-ACPI: 27.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
+#### Lo que estos sensores no dicen
+
+- UHD Graphics: no tiene sensor de temperatura propio.
+- ACPI: 27.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
 
 ## Diagnóstico
 

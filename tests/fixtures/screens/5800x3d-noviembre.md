@@ -170,11 +170,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: Gigabyte
 - Modelo: X570 AORUS ELITE
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Sobremesa
-
-El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es una placa suelta: el firmware no describe un equipo de marca.
+- Fabricante del chasis: — (El firmware de esta placa no dice el fabricante del chasis.)
 
 ### Firmware
 
@@ -595,6 +597,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### tailscale0
 
+No tiene dirección física, driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Virtual
 - Dirección IPv4: 192.168.1.120
@@ -602,9 +606,9 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección IPv6: 2001:db8::11
 - MTU: 1280
 
-No tiene dirección física, driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### veth05b00f1
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Virtual
@@ -612,9 +616,9 @@ No tiene dirección física, driver, modelo ni ranura PCI: es una interfaz virtu
 - Dirección física: 00:00:5e:00:53:af
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### lo
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Bucle local
@@ -624,9 +628,9 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### br-0e27aa78e95b
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: parada
 - Tipo: Puente
@@ -634,11 +638,11 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Máscara: 255.255.0.0
 - Dirección física: 00:00:5e:00:53:af
 - MTU: 1500
-
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 ### docker0
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: parada
 - Tipo: Puente
 - Dirección IPv4: 192.168.1.120
@@ -646,9 +650,9 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:af
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### virbr0
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: parada
 - Tipo: Puente
@@ -657,8 +661,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:af
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 10 dispositivos USB
@@ -666,6 +668,8 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 7 concentradores
 
 ### USB
+
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Hub · Genesys Logic · concentrador · 480 Mb/s
@@ -686,8 +690,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Hub · Genesys Logic · concentrador · 5 Gb/s
   - Hub · Genesys Logic · concentrador · 5 Gb/s
 
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
-
 ### Sonido
 
 | Tarjeta | Dónde |
@@ -707,9 +709,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Bluetooth
 
-- hci0: Adaptador · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Adaptador · por USB · encendido
 
 ## Sistema
 
@@ -719,11 +721,11 @@ Linux 7.3.5-2-cachyos · KDE · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara versión ni variante.
+
 - Distribución: CachyOS
 - Identificador: cachyos
 - Nombre del equipo: silux-pc
-
-Esta distribución no declara versión ni variante.
 
 ### Kernel y entorno
 
@@ -940,9 +942,11 @@ Sensores: 99 en 9 dispositivos
     - Recibido · 40.0 MB
     - Enviado · 63.0 MB
 
-it8688: el driver no dice qué mide cada voltaje numerado. Depende de cómo cableó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-Gigabyte repite las 6 temperaturas de it8688: es el mismo chip leído por otro driver. Se enseñan una vez, las de it8688.
-ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
+#### Lo que estos sensores no dicen
+
+- it8688: el driver no dice qué mide cada voltaje numerado. Depende de cómo cableó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+- Gigabyte repite las 6 temperaturas de it8688: es el mismo chip leído por otro driver. Se enseñan una vez, las de it8688.
+- ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
 
 ## Diagnóstico
 

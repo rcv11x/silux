@@ -163,10 +163,9 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 - Fabricante: Valve
 - Modelo: Jupiter
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Portátil
 - Fabricante del chasis: Valve
-
-El firmware de esta placa no dice su revisión.
 
 ### Firmware
 
@@ -180,10 +179,9 @@ El firmware de esta placa no dice su revisión.
 
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: FCH LPC Bridge
 - Puente del host: VanGogh Root Complex
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Equipo
 
@@ -246,10 +244,6 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ### AMD Custom GPU 0405
 
 VanGogh · en el procesador
@@ -258,6 +252,10 @@ amdgpu · Mesa 26.1.2 · 1 GiB · 8 CU · integrada · principal
 > **Esta versión no lo conoce todavía**
 > Su telemetría viene en una versión (2.4) que Silux aún no lee.
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
+
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 200 MHz (memoria 400 MHz)
@@ -460,6 +458,8 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -468,8 +468,6 @@ puerta 192.168.1.1 · 1 de 1 activa
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 2 dispositivos USB
@@ -477,11 +475,11 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Steam Deck Controller · Valve Software · teclado y ratón · 12 Mb/s
 - Bluetooth Radio · Realtek · inalámbrico · 12 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -496,9 +494,9 @@ Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 
-- hci0: Bluetooth Radio · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Bluetooth Radio · por USB · encendido
 
 ## Batería
 
@@ -529,14 +527,14 @@ Linux 7.2.15-valve1-nofrl-1-neptune-72-g904927b2f2ed · KDE · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: SteamOS
 - Versión: 3.9.8
 - Identificador: steamos
 - Nombre del equipo: silux-pc
 - Paquetes: 14 (Flatpak)
 - Idioma y región: es_ES.UTF-8
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 

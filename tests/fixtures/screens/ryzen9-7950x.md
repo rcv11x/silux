@@ -188,12 +188,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: ASUS
 - Modelo: TUF GAMING X670E-PLUS WIFI
 - Revisión: Rev 1.xx
 - Chasis: Sobremesa
-
-El firmware de esta placa no dice el fabricante del chasis. Es una placa suelta: el firmware no describe un equipo de marca.
+- Fabricante del chasis: — (El firmware de esta placa no dice el fabricante del chasis.)
 
 ### Firmware
 
@@ -351,6 +352,11 @@ Sin medir todavía.
 
 ## Gráficos
 
+### AMD Radeon RX 7900 XTX
+
+Gigabyte · Navi 31 · PCIe 4.0 × 16
+amdgpu · Mesa 26.3.1 · 24.0 GiB · 96 CU · principal
+
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: OpenCL.
 > Sin OpenCL: no hay ningún driver instalado.
@@ -363,10 +369,6 @@ Sin medir todavía.
 > Faltan bibliotecas gráficas del sistema: OpenCL.
 > Lo que declararían no sale en «Bibliotecas gráficas». Viene en ocl-icd-libopencl1 (Debian, Ubuntu), ocl-icd (Fedora, Arch), dev-libs/opencl-icd-loader (Gentoo).
 
-### AMD Radeon RX 7900 XTX
-
-Gigabyte · Navi 31 · PCIe 4.0 × 16
-amdgpu · Mesa 26.3.1 · 24.0 GiB · 96 CU · principal
 - Uso: 3 % (vídeo 0.0 %)
 - Frecuencia: 72 MHz (memoria 912 MHz)
 - Temperatura: 48.0 °C (punto caliente 56.0 °C)
@@ -635,15 +637,17 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### interfaz1
 
+No tiene dirección física, driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Virtual
 - Dirección IPv4: 192.168.1.120
 - Máscara: 255.255.255.0
 - MTU: 1420
 
-No tiene dirección física, driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### lo
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Bucle local
@@ -653,8 +657,6 @@ No tiene dirección física, driver, modelo ni ranura PCI: es una interfaz virtu
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 14 dispositivos USB
@@ -662,6 +664,8 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 13 concentradores
 
 ### USB
+
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - USB2.1 Hub · GenesysLogic · concentrador · 480 Mb/s
@@ -692,8 +696,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - USB3.0 Hub · VIA Labs · concentrador · 5 Gb/s
   - USB3.0 Hub · VIA Labs · concentrador · 5 Gb/s
 
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
-
 ### Sonido
 
 | Tarjeta | Dónde |
@@ -707,9 +709,9 @@ Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 
-- hci0: Wireless_Device · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Wireless_Device · por USB · encendido
 
 ## Sistema
 
@@ -719,14 +721,14 @@ Linux 7.3.7-cachyos · KDE · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: NixOS 26.11 (Zokor)
 - Versión: 26.11
 - Identificador: nixos
 - Nombre del equipo: silux-pc
 - Paquetes: 1 (Flatpak)
 - Idioma y región: en_US.UTF-8
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -1036,7 +1038,9 @@ Sensores: 160 en 13 dispositivos
     - Recibido · 101780.0 MB
     - Enviado · 9345.0 MB
 
-corsaircpro, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+#### Lo que estos sensores no dicen
+
+- corsaircpro, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 ## Diagnóstico
 

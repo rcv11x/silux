@@ -175,11 +175,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: ASUS
 - Modelo: TUF GAMING X570-PLUS (WI-FI)
+- Revisión: — (El firmware de esta placa no dice su revisión.)
 - Chasis: Sobremesa
-
-El firmware de esta placa no dice su revisión ni el fabricante del chasis. Es una placa suelta: el firmware no describe un equipo de marca.
+- Fabricante del chasis: — (El firmware de esta placa no dice el fabricante del chasis.)
 
 ### Firmware
 
@@ -332,13 +334,10 @@ Sin medir todavía.
 MSI · GA104 · PCIe 4.0 × 16
 nouveau · Mesa 25.0.7 · 8 GiB · principal
 
-> **Con nouveau, el driver libre**
-> nouveau no da las frecuencias, el consumo ni el uso de la tarjeta.
-> Para jugar y ver todos los datos, el driver propietario de NVIDIA, si tu tarjeta aún lo admite: de él salen los relojes, los vatios y los recortes. En esta tarjeta nouveau no publica ningún sensor, ni la temperatura.
+##### Lo que esta gráfica no publica en este equipo
 
-#### Ahora mismo
-
-Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de vídeo ni su codificador de vídeo.
+- nouveau no da las frecuencias, el consumo ni el uso de la tarjeta. Para jugar y ver todos los datos, el driver propietario de NVIDIA, si tu tarjeta aún lo admite: de él salen los relojes, los vatios y los recortes. En esta tarjeta nouveau no publica ningún sensor, ni la temperatura.
+- Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de vídeo ni su codificador de vídeo.
 
 #### Tarjeta
 
@@ -349,6 +348,8 @@ nouveau no da más datos de esta tarjeta.
 - Nombre en clave: GA104
 - Driver: nouveau
 - Versión del driver: Mesa 25.0.7
+- ROPs (unidades de salida de render): — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
+- Motores de sombreado: — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
 
 ##### Identificadores
 
@@ -362,11 +363,15 @@ nouveau no da más datos de esta tarjeta.
 nouveau no da más datos de su memoria.
 
 - Total: 8 GiB
+- Tipo: — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
+- Bus: — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
 
 #### Relojes y enlace
 
 nouveau no da más relojes.
 
+- Núcleo: — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
+- Memoria: — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
 - Enlace: PCIe 4.0 × 16
 - Enlace (máximo): PCIe 4.0 × 16
 - Errores del enlace: ninguno desde el arranque
@@ -503,6 +508,8 @@ Ninguna interfaz tiene salida a la red.
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -511,14 +518,14 @@ Ninguna interfaz tiene salida a la red.
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 6 dispositivos USB
 2 tarjetas de sonido · 0 cámaras · 1 adaptador Bluetooth
 
 ### USB
+
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Dispositivo USB 4e53:5407 · teclado y ratón · 1.5 Mb/s
@@ -527,8 +534,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dispositivo USB 0b05:18f3 · mando o dispositivo de entrada · 12 Mb/s
 - Dispositivo USB 0781:55a5 · almacenamiento · 480 Mb/s
 - Dispositivo USB 0bda:9201 · almacenamiento · 5 Gb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -543,9 +548,9 @@ Este equipo no tiene ninguna cámara.
 
 ### Bluetooth
 
-- hci0: Wireless-AC 9260 Bluetooth Adapter · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Wireless-AC 9260 Bluetooth Adapter · por USB · encendido
 
 ## Sistema
 
@@ -555,12 +560,12 @@ Linux 6.14.0-37-generic · XFCE · x11
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: Linux Mint 22.3
 - Versión: 22.3
 - Identificador: linuxmint
 - Nombre del equipo: silux-pc
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -690,7 +695,9 @@ Sensores: 37 en 3 dispositivos
   - Temperaturas
     - Temperatura 1 · 34.0 °C
 
-GeForce RTX 3070 LHR: nouveau no publica su temperatura.
+#### Lo que estos sensores no dicen
+
+- GeForce RTX 3070 LHR: nouveau no publica su temperatura.
 
 ## Diagnóstico
 

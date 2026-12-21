@@ -194,13 +194,13 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Placa base
 
+Es una placa suelta: el firmware no describe un equipo de marca.
+
 - Fabricante: MSI
 - Modelo: X870E GAMING PLUS WIFI (MS-7E70)
 - Revisión: 1.0
 - Chasis: Sobremesa
 - Fabricante del chasis: MSI
-
-Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Firmware
 
@@ -699,6 +699,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -706,9 +708,9 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### virbr0
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: parada
 - Tipo: Puente
@@ -717,8 +719,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b0
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 14 dispositivos USB
@@ -726,6 +726,8 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 5 concentradores
 
 ### USB
+
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - TouchScreen · wch.cn · mando o dispositivo de entrada · 12 Mb/s
@@ -748,8 +750,6 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Stream Deck · Elgato · mando o dispositivo de entrada · 480 Mb/s
 - USB3.1 Hub · GenesysLogic · concentrador · 5 Gb/s
 
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
-
 ### Sonido
 
 | Tarjeta | Dónde |
@@ -771,9 +771,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Bluetooth
 
-- hci0: Adaptador · por USB · apagado
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: Adaptador · por USB · apagado
 
 ## Sistema
 
@@ -783,13 +783,13 @@ Linux 7.3.8-1-cachyos · KDE · wayland
 
 ### Sistema operativo
 
+Esta distribución no declara versión ni variante.
+
 - Distribución: CachyOS
 - Identificador: cachyos
 - Nombre del equipo: silux-pc
 - Paquetes: 1826 (pacman) · 35 (Flatpak)
 - Idioma y región: en_US.UTF-8
-
-Esta distribución no declara versión ni variante.
 
 ### Kernel y entorno
 
@@ -1056,7 +1056,9 @@ Sensores: 145 en 7 dispositivos
     - Recibido · 8688.0 MB
     - Enviado · 180.0 MB
 
-spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+#### Lo que estos sensores no dicen
+
+- spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 ## Diagnóstico
 

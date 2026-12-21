@@ -158,6 +158,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Firmware
 
+Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
+
 - Tipo: BIOS heredada
 - Fabricante: AMI
 - Versión: 6.04
@@ -165,14 +167,11 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 - Revisión de la BIOS: 8.15
 - TPM: no detectado
 
-Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
-
 ### Chipset
 
+- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
 - Identificación PCI: SB7x0/SB8x0/SB9x0 LPC host controller
 - Puente del host: RS880 Host Bridge
-
-Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
 
 ### Equipo
 
@@ -241,6 +240,11 @@ Sin medir todavía.
 
 ## Gráficos
 
+### Mobility Radeon HD 4225/4250
+
+RS880M · en el chipset
+radeon · Mesa 25.0.7 · integrada · principal
+
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: OpenCL.
 > Sin OpenCL: no hay ningún driver instalado.
@@ -249,17 +253,13 @@ Sin medir todavía.
 > Falta pnp.ids: cada monitor sale con el código de su fabricante.
 > Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
-### Mobility Radeon HD 4225/4250
+##### Lo que esta gráfica no publica en este equipo
 
-RS880M · en el chipset
-radeon · Mesa 25.0.7 · integrada · principal
+- Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
+
 - Uso: —
 - Frecuencia: —
 - Temperatura: —
-
-#### Ahora mismo
-
-Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
 
 #### Tarjeta
 
@@ -406,6 +406,8 @@ puerta 192.168.1.1 · 1 de 2 activas
 
 ### lo
 
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Bucle local
 - Dirección IPv4: 127.0.0.1
@@ -414,8 +416,6 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 4 dispositivos USB
@@ -423,13 +423,13 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 
 ### USB
 
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
+
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - Integrated Camera · IMC Networks · vídeo · 480 Mb/s
 - HP WebCam · Chicony Electronics · vídeo · 480 Mb/s
 - MERCUSYS Bluetooth Adapter · inalámbrico · 12 Mb/s
 - Wireless Device · YICHIP · teclado y ratón · 12 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -446,9 +446,9 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 
 ### Bluetooth
 
-- hci0: MERCUSYS Bluetooth Adapter · por USB · encendido
-
 Solo el adaptador. Lo emparejado no se enseña: es de otros.
+
+- hci0: MERCUSYS Bluetooth Adapter · por USB · encendido
 
 ## Sistema
 
@@ -458,14 +458,14 @@ Linux 6.12.118+deb13-amd64 · XFCE · x11
 
 ### Sistema operativo
 
+Esta distribución no declara variante.
+
 - Distribución: Debian GNU/Linux 13 (trixie)
 - Versión: 13
 - Identificador: debian
 - Nombre del equipo: silux-pc
 - Paquetes: 1499 (dpkg) · 10 (Flatpak)
 - Idioma y región: es_AR.UTF-8
-
-Esta distribución no declara variante.
 
 ### Kernel y entorno
 
@@ -509,11 +509,11 @@ Esta distribución no declara variante.
 
 ### Arranque
 
+- Firmware: — (Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican.)
+- Cargador: — (Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican.)
 - Kernel: 20.5 s
 - Espacio de usuario: 12.2 s
 - Línea de arranque: BOOT_IMAGE=/boot/vmlinuz-6.12.118+deb13-amd64 root=… ro quiet
-
-Falta cuánto tardan el firmware y el cargador: ni el gestor de arranque ni el firmware lo publican.
 
 ## Rendimiento
 
