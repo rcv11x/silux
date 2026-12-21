@@ -28,20 +28,38 @@ def _first_card(page):
 
 
 class TestTheSameWeight(unittest.TestCase):
+    """The author's look at CachyOS's logo in System: a square logo takes
+    the header's whole height, and the gap before the name is narrow. So
+    the box is as wide as `BOX_WIDTH` heights, and a wordmark longer than
+    that (AMD's, NVIDIA's, Qualcomm's) shrinks to fit and weighs less."""
 
-    def test_every_logo_has_the_same_area_inside_its_box(self):
+    def test_the_same_area_until_the_box_stops_it(self):
         qt.app()
-        height = int(theme.METRICS.base_pt * 4)
-        box = QSize(int(height * 2.6), height)
-        areas = {}
+        height = brand.header_height()
+        box = QSize(round(height * brand.BOX_WIDTH), height)
         for key in brand.LOGOS:
-            pixmap = brand.logo_pixmap(key, False, box)
-            self.assertFalse(pixmap.isNull(), key)
-            size = pixmap.deviceIndependentSize()
-            self.assertLessEqual(size.width(), box.width(), key)
-            self.assertLessEqual(size.height(), box.height(), key)
-            areas[key] = size.width() * size.height()
-        self.assertLess(max(areas.values()) / min(areas.values()), 1.1, areas)
+            with self.subTest(key):
+                pixmap = brand.logo_pixmap(key, False, box)
+                self.assertFalse(pixmap.isNull())
+                size = pixmap.deviceIndependentSize()
+                self.assertLessEqual(size.width(), box.width() + 1)
+                self.assertLessEqual(size.height(), box.height() + 1)
+                area = size.width() * size.height()
+                # At the area every logo has, or as wide or as tall as the box
+                # allows (a wordmark; Apple's, taller than wide).
+                at_area = abs(area / (brand.AREA * height ** 2) - 1) < 0.05
+                stopped = size.width() >= box.width() - 1 or size.height() >= box.height() - 1
+                self.assertTrue(at_area or stopped, (key, size))
+        # Intel's, the widest that isn't a wordmark, keeps its whole weight.
+        intel = brand.logo_pixmap("intel", False, box).deviceIndependentSize()
+        self.assertAlmostEqual(intel.width() * intel.height() / height ** 2, brand.AREA,
+                               delta=0.05)
+
+    def test_a_square_logo_takes_the_header_s_height(self):
+        qt.app()
+        height = brand.header_height()
+        box = QSize(round(height * brand.BOX_WIDTH), height)
+        self.assertEqual(brand.fitted_size(QSize(128, 128), box), QSize(height, height))
 
 
 class TestWhoseLogo(unittest.TestCase):

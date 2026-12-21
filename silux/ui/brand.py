@@ -63,10 +63,30 @@ def logo_file(key: str, dark: bool) -> str:
 
 
 # Each logo's area, as a share of its box's height squared: the same for
-# all, so a nearly square one (Intel's) and a long one (NVIDIA's) weigh
-# alike, which filling the box doesn't give. Small enough that neither the
-# tallest (Apple's) nor the longest (NVIDIA's, Qualcomm's) meets the box.
-AREA = 0.75
+# all, so a nearly square one (Intel's) and a long one weigh alike, which
+# filling the box doesn't give. A square one takes the header's whole
+# height (the name and the line under it).
+AREA = 1.0
+# The box's width, in heights: the name starts this far from the margin on
+# every page. A wordmark longer than it (NVIDIA's, AMD's, Qualcomm's) is
+# shrunk to fit and weighs less; wider, a square logo left a wide gap
+# before the name.
+BOX_WIDTH = 1.6
+
+
+def header_height() -> int:
+    """A header's name and the line under it, each on one line, and the
+    room between them: the height a square logo beside them takes."""
+    from PySide6.QtGui import QFont, QFontMetrics
+
+    m = theme.METRICS
+    name, line = QFont(), QFont()
+    name.setPixelSize(m.headline_px)
+    name.setWeight(QFont.Weight.DemiBold)
+    line.setPixelSize(m.small_pt + 3)
+    # A card's body puts this between its widgets (`widgets.Card`).
+    gap = max(4, m.card_gap - 2)
+    return QFontMetrics(name).height() + gap + QFontMetrics(line).height()
 
 
 def fitted_size(natural: QSize, box: QSize) -> QSize:
@@ -190,12 +210,11 @@ class BrandLogo(QLabel):
         self._section, self._palette = section, palette
         self.setObjectName("BrandLogo")
         # On the page's own left margin, whatever the logo's width. The box
-        # is as wide as the widest logo (NVIDIA's, at the area every logo
-        # has), so the name at its right starts in the same place on every
-        # page and with every maker.
+        # is as tall as the name and its line, and as wide on every page, so
+        # the name at its right starts in the same place with every maker.
         self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-        height = int(theme.METRICS.base_pt * 4)
-        self.setFixedSize(int(height * 2.05), height)
+        height = header_height()
+        self.setFixedSize(round(height * BOX_WIDTH), height)
         self._vendor: Optional[str] = "\0"
         # The key of the logo shown, None for the section's icon (tests).
         self.shown: Optional[str] = None
@@ -255,9 +274,9 @@ class LogoHeader(QWidget):
         self.column = QVBoxLayout(self)
         logo.setParent(self)
         logo.move(0, 0)
-        # The same gap as a card's content keeps from its edge: the logo
-        # and the name read as two things, side by side.
-        self._room = logo.width() + theme.METRICS.card_pad_h
+        # The gap between a card's widgets: close enough that a square logo
+        # reads as the name's, far enough to be two things.
+        self._room = logo.width() + theme.METRICS.card_gap
         self._show_logo(True)
 
     def _show_logo(self, shown: bool) -> None:

@@ -17,7 +17,7 @@ The cases:
 - a name with a path or spaces: not looked for;
 - where each system puts it: a theme, the icons folder's top (CachyOS),
   pixmaps alone (Arch), NixOS's system profile;
-- a wordmark four times as wide as tall: its shape kept, at the makers' area;
+- a wordmark four times as wide as tall: its shape kept, as wide as the box;
 - a dark logo with no variant on the dark theme: shown all the same;
 - its files are the window's alone: not in the JSON;
 - no LOGO= (the dumps without it): nothing, the title on the margin.
@@ -210,11 +210,9 @@ class TestWhereEachSystemPutsIt(unittest.TestCase):
 
 class TestAWideLogo(unittest.TestCase):
 
-    def test_kept_wide_at_the_makers_area(self):
-        """A wordmark, four times as wide as tall: its proportions kept, at
-        the area a maker's logo has, inside the box."""
-        from silux.ui.brand import AREA
-
+    def test_kept_wide_and_as_wide_as_the_box(self):
+        """A wordmark, four times as wide as tall: its proportions kept, and
+        as wide as the box, as a maker's wordmark (NVIDIA's)."""
         with _with_icons("5800x3d", {"cachyos.png": "#3C6EB4"}, size=(1024, 256)) as snapshot:
             page = _header(snapshot, dark=True)
             self.addCleanup(page.deleteLater)
@@ -223,9 +221,8 @@ class TestAWideLogo(unittest.TestCase):
             width, height = pixmap.width() / ratio, pixmap.height() / ratio
             self.assertAlmostEqual(width / height, 4.0, delta=0.1)
             box = page.brand.size()
-            self.assertLessEqual(width, box.width())
+            self.assertAlmostEqual(width, box.width(), delta=1)
             self.assertLessEqual(height, box.height())
-            self.assertAlmostEqual(width * height / (AREA * box.height() ** 2), 1.0, delta=0.1)
 
 
 class TestALowContrastOneWithoutAVariant(unittest.TestCase):
