@@ -300,7 +300,7 @@ def dump(snapshot: Snapshot, style: Style, only: Optional[list[str]] = None) -> 
         units = " · ".join(p for p in (
             render.compute_units(gpu) if gpu.compute_units else None,
             f"{gpu.rops} ROP" if gpu.rops else None,
-            _("cli.dump.engines").format(n=gpu.shader_engines)
+            render.counted("cli.dump.engines", gpu.shader_engines)
             if gpu.shader_engines else None) if p)
         lines.append(_row(style, _("cli.dump.units"), units or render.DASH))
 

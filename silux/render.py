@@ -4760,4 +4760,4 @@ def kernel_errors(groups, readable: Optional[bool] = None) -> Optional[str]:
     total = sum(times for _text, times in groups)
     if total == len(groups):
         return counted("sys.kerr.count", total)
-    return _("sys.kerr.kinds").format(n=thousands(total), kinds=len(groups))
+    return counted("sys.kerr.kinds", len(groups), n=thousands(total), kinds=len(groups))

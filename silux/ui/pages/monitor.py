@@ -332,7 +332,7 @@ class MonitorPage(ScrollPage):
                 par = (render.chip_name(s.chip), render.chip_name(s.mirror_of))
                 espejos[par] = espejos.get(par, 0) + 1
         for (espejo, chip), cuantas in sorted(espejos.items()):
-            faltan.append(_("sensors.mirror").format(espejo=espejo, chip=chip, n=cuantas))
+            faltan.append(render.counted("sensors.mirror", cuantas, espejo=espejo, chip=chip))
         relleno: dict[str, set[float]] = {}
         for s in snapshot.sensors:
             if s.placeholder:

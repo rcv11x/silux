@@ -128,7 +128,7 @@ def build(snapshot, sections: Optional[Iterable[str]] = None,
             aplicacion.processEvents()
             cuerpo = page_text(pagina)
             if clave == "nav.sensors" and cuerpo.strip():
-                said = (_("report.sensors.session").format(n=tracker.samples())
+                said = (render.counted("report.sensors.session", tracker.samples())
                         if tracker is not None else _("report.sensors.now"))
                 cuerpo = f"{said}\n\n{cuerpo}"
             if cuerpo.strip():
