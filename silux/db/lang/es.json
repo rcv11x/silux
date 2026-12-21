@@ -543,8 +543,6 @@
   "cpu.smt.on": "  (SMT activo)",
   "cpu.socket.soldered": "BGA (soldado)",
   "cpu.sockets.many": "{n} sockets",
-  "cpu.sockets.one": "{n} socket",
-  "cpu.subtitle": "{nucleos} · {hilos} · {sockets}",
   "cpu.thread.at_rest.tip": "En reposo ahora mismo. En el último intervalo estuvo ocupado el {usage} del tiempo.",
   "cpu.throttle": "Frenos por temperatura",
   "cpu.throttle.cores": "{n} en los núcleos ({tiempo})",

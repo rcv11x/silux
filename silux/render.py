@@ -1012,6 +1012,24 @@ def cores_by_type(cpu) -> str:
     return _("home.cores.split").format(nucleos=total, tipos=" + ".join(parts))
 
 
+def cpu_header_line(cpu) -> str:
+    """CPU's header, one line of what sets this machine apart: «8 núcleos ·
+    16 hilos · AM4». A virtual machine says so first; the sockets, only
+    above one. The codename, process, architecture and the package's pins
+    are in the page's tables, not repeated here."""
+    primary = cpu.types[0] if cpu.types else None
+    parts = []
+    if primary is not None and (vm := virtual_machine(primary)):
+        parts.append(vm)
+    parts += [cores_by_type(cpu), threads(cpu.total_threads)]
+    if cpu.sockets > 1:
+        parts.append(_("cpu.sockets.many").format(n=cpu.sockets))
+    if primary is not None and primary.socket:
+        # «AM4», not «AM4 (PGA-1331)»: the pins are in the table's row.
+        parts.append(cpu_socket(primary.socket).split(" (", 1)[0])
+    return " · ".join(p for p in parts if p)
+
+
 def threads(n: int) -> str:
     """«1 hilo», «16 hilos»."""
     return _("home.threads.one" if n == 1 else "home.threads.many").format(n=n)
@@ -4015,6 +4033,23 @@ def gpu_name(gpu) -> str:
         kind = "gpu.unnamed.integrated" if gpu.integrated else "gpu.unnamed.card"
         return _("gpu.unnamed").format(brand=brand, kind=_(kind))
     return _("sensor.dev.gpu").format(n=gpu.index)
+
+
+def gpu_header_line(gpu, several: bool = False) -> str:
+    """A card's header, one line of what sets it apart: «PowerColor · 16 GB
+    GDDR6 · PCIe 4.0 × 16»; an integrated GPU, who made the board and where
+    it is. «Principal» only where there's another card to tell it from
+    (`several`). Its driver, Mesa, units and codename are in its tables."""
+    memory = None
+    if not gpu.integrated and gpu.memory.total_bytes:
+        memory = " ".join(p for p in (size(gpu.memory.total_bytes), gpu.memory.kind) if p)
+    link = gpu_link(gpu)
+    parts = [gpu_card_maker(gpu), memory, link if link != DASH else None]
+    if gpu.integrated and not gpu.built_in:
+        parts.append(_("gpu.chip.integrated"))
+    if several and gpu.primary:
+        parts.append(_("gpu.chip.primary"))
+    return " · ".join(p for p in parts if p)
 
 
 def gpu_card_maker(gpu) -> Optional[str]:

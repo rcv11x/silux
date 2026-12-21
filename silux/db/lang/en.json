@@ -543,8 +543,6 @@
   "cpu.smt.on": "  (SMT on)",
   "cpu.socket.soldered": "BGA (soldered)",
   "cpu.sockets.many": "{n} sockets",
-  "cpu.sockets.one": "{n} socket",
-  "cpu.subtitle": "{nucleos} · {hilos} · {sockets}",
   "cpu.thread.at_rest.tip": "At rest right now. Over the last interval it was busy {usage} of the time.",
   "cpu.throttle": "Thermal throttling",
   "cpu.throttle.cores": "{n} on the cores ({tiempo})",

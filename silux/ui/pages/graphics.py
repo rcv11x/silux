@@ -26,7 +26,6 @@ from .. import theme
 from ..theme import Palette, ui_font
 from ..widgets import (
     Card,
-    ChipRow,
     Divider,
     InfoGrid,
     LevelList,
@@ -704,8 +703,9 @@ class GpuSection(QWidget):
         display_card.body.addWidget(self.displays_note)
         layout.addWidget(display_card)
 
-        self._chip_signature: tuple = ()
         self._usb_outputs: tuple = ()
+        # Another card on the machine: «principal» says which one draws.
+        self._several = False
 
     # -- construcción -------------------------------------------------------
 
@@ -732,11 +732,9 @@ class GpuSection(QWidget):
         self.subtitle = QLabel("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
-        self.badges = ChipRow(as_text=True)
 
         card.body.addWidget(self.title)
         card.body.addWidget(self.subtitle)
-        card.body.addWidget(self.badges)
         self.recorte = QLabel()
         self.recorte.setObjectName("NoticeHint")
         self.recorte.setWordWrap(True)
@@ -900,12 +898,10 @@ class GpuSection(QWidget):
         # `pcie_link` devuelve un guion cuando no hay enlace que contar, y una
         # integrada no lo tiene: el subtítulo salía «Apple Inc. · —». Un guion
         # entre dos datos se lee como si faltara algo en medio.
-        enlace = render.gpu_link(gpu)
-        self.subtitle.setText(" · ".join(
-            p for p in (render.gpu_card_maker(gpu), gpu.codename, enlace)
-            if p and p != render.DASH))
+        # One line of what sets it apart (the author's review of the
+        # headers); driver, Mesa, units and codename are in the tables.
+        self.subtitle.setText(render.gpu_header_line(gpu, several=self._several))
         self.subtitle.setToolTip(render.gpu_link_tip(gpu) or "")
-        self._apply_badges(gpu)
         self._apply_tiles(gpu)
 
         c = self.card.set
@@ -1442,21 +1438,6 @@ class GpuSection(QWidget):
                 self.codecs.set_cell_tooltip(
                     fila, columna, _("gpu.codec.yes" if puede else "gpu.codec.no"))
 
-    def _apply_badges(self, gpu: Gpu) -> None:
-        # The codename is in the subtitle, with the maker and the link.
-        chips = [c for c in (
-            " · ".join(p for p in (gpu.driver, render.gpu_driver_version(gpu)) if p)
-            if gpu.driver else None,
-            render.size(gpu.memory.total_bytes) if gpu.memory.total_bytes else None,
-            render.compute_units_short(gpu),
-            _("gpu.chip.integrated") if gpu.integrated else None,
-            _("gpu.chip.primary") if gpu.primary else None,
-        ) if c]
-        firma = tuple(chips)
-        if firma != self._chip_signature:
-            self._chip_signature = firma
-            self.badges.set_chips(chips, highlight_first=True)
-
     def set_lock(self, nota, power=None) -> None:
         """The permission notes that hold its usage and its power, or None
         (`Snapshot.gpu_power_lock`): not the same, as a chipset GPU's power
@@ -1877,6 +1858,8 @@ class GraphicsPage(ScrollPage):
         for seccion, gpu in zip(self._sections, snapshot.gpus):
             clave = gpu.pci_slot or f"gpu{gpu.index}"
             seccion.show()
+            # «Principal» only where another card is there to tell it from.
+            seccion._several = len(snapshot.gpus) > 1
             seccion.apply(gpu, render.throttle_episode(
                 self._recortes.relevant(clave, ahora), ahora) or "",
                 apis_on_this_machine=any(g.apis for g in snapshot.gpus),

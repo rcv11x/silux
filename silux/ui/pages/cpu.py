@@ -559,7 +559,6 @@ class CpuPage(ScrollPage):
         self._signature: tuple = ()
         self._notice_signature: tuple = ()
         self._unread_signature: tuple = ()
-        self._badge_signature: tuple = ()
 
     # -- construcción -------------------------------------------------------
 
@@ -574,13 +573,8 @@ class CpuPage(ScrollPage):
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
 
-        # Una fila fija de insignias impedía encoger la ventana: entre las
-        # cuatro sumaban más de 300 px y el contenido se recortaba en silencio.
-        self.badges = ChipRow(as_text=True)
-
         card.body.addWidget(self.title)
         card.body.addWidget(self.subtitle)
-        card.body.addWidget(self.badges)
         # What permissions would bring, a line of the header, as on Memory.
         self._permission_host = QVBoxLayout()
         self._permission_host.setContentsMargins(0, 0, 0, 0)
@@ -625,30 +619,12 @@ class CpuPage(ScrollPage):
         # y como lo dice el silicio.
         self.title.setText(render.cpu_short_name(primary.brand)
                            if primary.brand else _("cpu.unknown"))
-        self.subtitle.setText(
-            _("cpu.subtitle").format(
-                nucleos=render.cores_by_type(cpu), hilos=render.threads(cpu.total_threads),
-                sockets=_("cpu.sockets.one" if cpu.sockets == 1 else "cpu.sockets.many").format(
-                    n=cpu.sockets))
-        )
-        self._apply_badges(primary)
+        # One line of what sets this machine apart; the rest is in the tables
+        # (the author's review of the headers).
+        self.subtitle.setText(render.cpu_header_line(cpu))
         self._apply_sections(snapshot)
         # After the sections: it names the rows they left at «—».
         self._apply_unread(snapshot)
-
-    def _apply_badges(self, cpu_type: CpuType) -> None:
-        # La de máquina virtual va primera y se lleva el resaltado: sin ella,
-        # «2 núcleos · 2 hilos · 2 sockets» de un i5-10500T (que trae 6 y 12,
-        # y un solo socket) se lee como que el programa cuenta mal, cuando es
-        # la topología que le dio el hipervisor.
-        wanted = tuple(x for x in (render.virtual_machine(cpu_type),
-                                   cpu_type.codename,
-                                   cpu_type.socket and render.cpu_socket(cpu_type.socket),
-                                   cpu_type.technology, cpu_type.architecture) if x)
-        if wanted == self._badge_signature:
-            return
-        self._badge_signature = wanted
-        self.badges.set_chips(wanted, highlight_first=True)
 
     def _temp(self, celsius: float) -> float:
         return render.in_temperature_unit(celsius, self._prefs.fahrenheit)
