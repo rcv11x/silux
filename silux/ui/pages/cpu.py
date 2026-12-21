@@ -750,10 +750,14 @@ class CpuPage(ScrollPage):
         if signature == self._unread_signature:
             return
         self._unread_signature = signature
+        # Opened, it stays open when what it says changes.
+        was_open = any(p.abierto() for p in self.findChildren(Plegable)
+                       if p.objectName() == "UnreadLine")
         clear_layout(self._unread_host)
         if not by_note:
             return
         line = Plegable(render.counted("cpu.unread", count))
+        line.set_abierto(was_open)
         line.setObjectName("UnreadLine")
         for note, names in by_note.values():
             # The hint too: the report reads this, not the tooltips.

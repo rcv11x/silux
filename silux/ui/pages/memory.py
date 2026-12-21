@@ -474,6 +474,9 @@ class MemoryPage(ScrollPage):
         self._notice_signature = signature
 
         clear_layout(self._notices_host)
+        # Opened, the grey line stays open when what it says changes.
+        was_open = any(p.abierto() for p in self.findChildren(Plegable)
+                       if p.objectName() == "UnreadLine")
         clear_layout(self._unread_host)
         # What only says a datum can't be read (the traffic this machine
         # doesn't publish, a soldered memory's SPD): its why in a folded grey
@@ -483,6 +486,7 @@ class MemoryPage(ScrollPage):
         if told:
             line = Plegable(render.counted("memory.unread", len(told)))
             line.setObjectName("UnreadLine")
+            line.set_abierto(was_open)
             for note in told:
                 # The hint too: the report reads this, not the tooltips.
                 row = QLabel(" ".join(p for p in (note.message, note.hint) if p))
