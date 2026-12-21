@@ -35,6 +35,19 @@ class TestTheModem(unittest.TestCase):
         self.assertEqual(modem().driver, "mhi-pci-generic")
 
 
+class TestWhatItDoesntHave(unittest.TestCase):
+
+    def test_one_field_is_said_in_the_singular(self):
+        self.assertEqual(render.interface_footnote(modem(), ["net.field.mac"]),
+                         _("net.na.device").format(fields=_("net.na.mac")))
+
+    def test_two_fields_are_said_in_the_plural(self):
+        # It has no physical address, and its maker gives no model name.
+        fields = render.enumeration([_("net.na.mac"), _("net.na.model")], "list.nor")
+        self.assertEqual(render.interface_footnote(modem()),
+                         _("net.na.device.many").format(fields=fields))
+
+
 class TestEveryDump(unittest.TestCase):
 
     def test_a_pci_slot_is_a_pci_address(self):

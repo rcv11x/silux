@@ -1417,8 +1417,9 @@ def interface_footnote(interface, missing: Optional[list] = None) -> Optional[st
     if not missing:
         return None
     fields = enumeration([_(INTERFACE_DEVICE_FIELDS[key]) for key in missing], "list.nor")
-    return _("net.na.virtual" if interface_is_virtual(interface)
-             else "net.na.device").format(fields=fields)
+    if interface_is_virtual(interface):
+        return _("net.na.virtual").format(fields=fields)
+    return _("net.na.device.many" if len(missing) > 1 else "net.na.device").format(fields=fields)
 
 
 def interface_is_virtual(interface) -> bool:

@@ -1880,6 +1880,7 @@
   "net.lost": "{n} packets dropped",
   "net.lost.one": "1 packet dropped",
   "net.na.device": "It has no {fields}, or the system doesn't publish it.",
+  "net.na.device.many": "It has no {fields}, or the system doesn't publish them.",
   "net.na.driver": "driver",
   "net.na.mac": "physical address",
   "net.na.model": "model",
