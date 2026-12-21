@@ -184,7 +184,8 @@ class TestTheModelLast(unittest.TestCase):
             page = window.board_page
             chipset = page.chipset._values[_("board.field.chipset")]
             self.assertEqual(chipset.full_text(), "Intel H670")
-            self.assertNotIn(_("board.na.chipset.codename"), chipset.explanation())
+            self.assertNotIn(_("board.na.chipset.codename"),
+                             page.chipset.parentWidget()._title_label.toolTip())
 
 
 class TestElChipsetDeUnaPlacaAmd(unittest.TestCase):
@@ -296,13 +297,32 @@ class TestAChipsetPciIdsDoesNotKnow(unittest.TestCase):
             for _turn in range(4):
                 qt.app().processEvents()
             page = window.board_page
-            # The board has a chipset; this system's pci.ids doesn't know it:
-            # «—» with why (interfaz 1.6). Its PCI name, with nothing to say, goes.
-            chipset = page.chipset._values[_("board.field.chipset")]
-            self.assertTrue(chipset.isVisibleTo(page))
-            self.assertEqual(chipset.full_text(), "—")
-            self.assertIn(_("board.na.chipset.unknown"), chipset.explanation())
-            self.assertFalse(page.chipset._values[_("board.field.pciid")].isVisibleTo(page))
+            # Neither row has anything to say; why, on the card's title
+            # (interfaz 1.6), not a «—»: a SoC has no separate chipset.
+            for row in ("board.field.chipset", "board.field.pciid"):
+                self.assertFalse(page.chipset._values[_(row)].isVisibleTo(page), row)
+            self.assertEqual(page.chipset.parentWidget()._title_label.toolTip(),
+                             _("board.na.chipset.unknown"))
+
+    def test_on_a_soc_no_dash_and_why_on_the_title(self):
+        # An APU's FCH is in the processor: pci.ids gives its codename and
+        # there is no chipset model to be missing (ryzen7-5825u).
+        from silux.i18n import _
+        from tests import pantalla, qt
+        from tests.test_equipos import EQUIPOS, shared_snapshot
+
+        qt.app()
+        photo = shared_snapshot(EQUIPOS / "ryzen7-5825u")
+        self.assertFalse(photo.board.chipset)
+        self.assertTrue(photo.board.chipset_full)
+        with pantalla.Ventana(photo) as window:
+            window.select_section("Placa base")
+            for _turn in range(4):
+                qt.app().processEvents()
+            page = window.board_page
+            self.assertFalse(page.chipset._values[_("board.field.chipset")].isVisibleTo(page))
+            self.assertEqual(page.chipset.parentWidget()._title_label.toolTip(),
+                             _("board.na.chipset.codename"))
 
 
 class TestTheHostBridge(unittest.TestCase):

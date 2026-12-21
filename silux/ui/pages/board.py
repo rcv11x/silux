@@ -216,22 +216,14 @@ class BoardPage(ScrollPage):
         f(_("board.field.secureboot"), self._secure_boot(board))
         # Secure Boot is UEFI's: with a legacy BIOS there is none. What doesn't
         # exist has no row; why, on the card's title (interfaz 1.6, D2).
-        heredada = board.secure_boot is None and not board.firmware_uefi
-        self.firmware.set_visible(_("board.field.secureboot"), not heredada)
+        legacy_bios = board.secure_boot is None and not board.firmware_uefi
+        self.firmware.set_visible(_("board.field.secureboot"), not legacy_bios)
         self.firmware.parentWidget().set_title_tooltip(
-            _("board.na.secureboot.legacy") if heredada else "")
+            _("board.na.secureboot.legacy") if legacy_bios else "")
         f("TPM", board.tpm_version or _("board.notdetected"))
 
         c = self.chipset.set
-        # pci.ids gives some PCHs only their codename («Wildcat Point-LP»),
-        # and doesn't know a PCH newer than the file at all: the board has a
-        # chipset model, it just isn't known here. «—», with why.
-        sin_modelo = not board.chipset and bool(board.chipset_full)
-        unknown = not board.chipset and not board.chipset_full
-        chipset_why = (_("board.na.chipset.codename") if sin_modelo
-                       else _("board.na.chipset.unknown") if unknown else None)
-        c(_("board.field.chipset"), d if chipset_why else render.board_chipset(board),
-          tooltip=chipset_why)
+        c(_("board.field.chipset"), render.board_chipset(board))
         c(_("board.field.pciid"), board.chipset_full or d,
           tooltip=_("board.tip.chipset"))
         # 00:00.0 by its class: a host bridge, which pci.ids names as its
@@ -239,9 +231,18 @@ class BoardPage(ScrollPage):
         # always a memory controller.
         c(_("board.field.hostbridge"), board.host_bridge or d,
           tooltip=_("board.tip.memctl"))
-        # Unknown, the PCI name has nothing to say either: the chipset's «—»
-        # already says why.
+        # pci.ids gives some PCHs only their codename («Wildcat Point-LP»),
+        # and doesn't know one newer than the file at all. No «—»: on a SoC
+        # (an APU's FCH, an N100's PCH) and in a virtual machine there is no
+        # separate chipset to be missing. The row hides, why on the card's
+        # title (interfaz 1.6).
+        codename_only = not board.chipset and bool(board.chipset_full)
+        unknown = not board.chipset and not board.chipset_full
+        self.chipset.set_visible(_("board.field.chipset"), not (codename_only or unknown))
         self.chipset.set_visible(_("board.field.pciid"), not unknown)
+        self.chipset.parentWidget().set_title_tooltip(
+            _("board.na.chipset.codename") if codename_only
+            else _("board.na.chipset.unknown") if unknown else "")
 
         # «Equipo» es para los de marca, donde el firmware dice qué equipo es
         # («ThinkCentre M80q»). En una placa suelta esos campos son códigos de
