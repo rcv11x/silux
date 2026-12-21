@@ -309,6 +309,8 @@ class TestEnLaPagina(unittest.TestCase):
                 self.app.processEvents()
             self.assertEqual(pagina.title.text(), _("dev.title.none"))
             self.assertFalse(pagina.usb_card.isVisible())
+            # Nor the count of the machine's own hubs.
+            self.assertFalse(pagina.badges.isVisible())
             ventana._on_sample(self.foto)
             for _turn in range(4):
                 self.app.processEvents()

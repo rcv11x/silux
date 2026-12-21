@@ -167,7 +167,9 @@ class DevicesPage(ScrollPage):
         insignias = []
         if lentos:
             insignias.append(_("dev.chip.slow").format(n=len(lentos)))
-        if concentradores:
+        # With nothing plugged in, the machine's own hubs are no news: their
+        # tree goes, and so does their count.
+        if concentradores and n:
             insignias.append(_("dev.chip.hubs.one" if concentradores == 1
                                else "dev.chip.hubs.many").format(n=concentradores))
         self.badges.set_chips(insignias, highlight_first=bool(lentos))
