@@ -421,7 +421,7 @@ Un eMMC o una tarjeta SD no guarda un diagnóstico SMART: no tiene temperatura, 
 ● Sin datos
 Un eMMC o una tarjeta SD no guarda un diagnóstico SMART: no hay nada que leer, tampoco con permisos.
 Ocupado 56.4 GB · Libre 195 GB · Reservado 5.2 GB
-- Modelo: — (El disco no dice su modelo.)
+- Modelo: — (El kernel no publica su modelo.)
 - Fabricante: — (El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.)
 - Tipo: SSD
 - Conexión: MMC

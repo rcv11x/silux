@@ -465,7 +465,7 @@ Li-ion · 41.0 Wh
 - Fabricante: Sony Corp.
 - Modelo: — (El firmware no da el modelo de la celda.)
 - Tecnología: Li-ion
-- Voltaje: —
+- Voltaje: — (El firmware no da el voltaje de la celda.)
 - Voltaje nominal: 114.54 V
 - Capacidad: 22.6 Wh
 - Capacidad de diseño: 41.0 Wh

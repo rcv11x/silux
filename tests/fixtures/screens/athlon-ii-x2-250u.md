@@ -256,7 +256,6 @@ radeon · Mesa 25.0.7 · integrada · principal
 
 #### Lo que esta gráfica no publica en este equipo
 
-* Esta gráfica va en el chipset y no tiene sensor de temperatura propio.
 * El uso de su motor gráfico y su motor de vídeo.
 
 - Uso: —
@@ -576,7 +575,7 @@ Sensores: 12 en 3 dispositivos
 
 ### Lo que estos sensores no dicen
 
-* Mobility Radeon HD 4225/4250: no tiene sensor de temperatura propio.
+* Mobility Radeon HD 4225/4250: radeon no publica su temperatura.
 
 ## Diagnóstico
 
@@ -599,7 +598,6 @@ Sensores: 12 en 3 dispositivos
 - `cpu.power` (este equipo no lo expone): Esta CPU no expone contadores de energía RAPL.
 - `memory.traffic` (esta versión no lo conoce todavía): Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 - `cpu.voltage_v` (esta versión no lo conoce todavía): Este AMD guarda el voltaje del núcleo en un formato que Silux aún no lee.
-- `gpus.0.temp_c` (este equipo no lo expone): Esta gráfica va en el chipset y no tiene sensor de temperatura propio. (radeon solo registra hwmon en los chips con sensor de temperatura, y la temperatura del procesador no es la suya.)
 
 **Buscar actualizaciones**
 
