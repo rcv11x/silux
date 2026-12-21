@@ -342,7 +342,11 @@ def _identity(name: str) -> _Identity:
         # sd.c, Linux 6.x): MMC publishes no `model`.
         model = _clean(read_text(str(base / "device" / "name")))
     virtual = is_virtual(name, model, read_text(str(base / "device" / "vendor")))
-    vendor = _vendor(base, model)
+    # An eMMC's or SD card's maker is a number in its CID (`manfid`), not
+    # named here without a table whose source is cited. Its product name isn't
+    # an ATA one: the makers read from ATA names would take «CT64G» for
+    # Crucial's.
+    vendor = None if transport == "mmc" else _vendor(base, model)
     firmware = _clean(read_text(str(base / "device" / "firmware_rev"))
                       or read_text(str(base / "device" / "rev")))
     bridge = rotation_rpm = None

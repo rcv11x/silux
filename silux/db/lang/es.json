@@ -2865,6 +2865,7 @@
   "storage.na.temp": "Este disco no da su temperatura en su diagnóstico (SMART).",
   "storage.na.temp.sata": "Este disco no da su temperatura en su diagnóstico (SMART). El módulo drivetemp del kernel la lee por otro camino en los discos que lo admiten (sudo modprobe drivetemp).",
   "storage.na.vendor": "El disco no dice su fabricante, ni en su modelo ni en lo que publica el kernel.",
+  "storage.na.vendor.mmc": "El kernel da el fabricante como un número, y Silux todavía no sabe de quién es cada uno.",
   "storage.na.virtual": "Es un disco virtual: no tiene temperatura, horas, lo escrito ni desgaste propios, y lo que contestaría a un diagnóstico se lo inventa el hipervisor.",
   "storage.na.written": "Este disco no lleva en su SMART la cuenta de lo escrito.",
   "storage.na.written.unchecked": "Lo escrito y lo leído en total no se enseñan: no se sabe en qué unidad los cuenta este disco y, sin nada montado, no hay con qué comprobarlo.",

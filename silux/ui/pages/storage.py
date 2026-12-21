@@ -817,7 +817,8 @@ class StoragePage(ScrollPage):
         # the why on hover (docs/convenciones.md). A virtual disk has no maker.
         virtual_disk = disco.kind == "Virtual"
         f(_("gpu.field.vendor"), disco.vendor or d,
-          tooltip=None if disco.vendor else _("storage.na.vendor"))
+          tooltip=None if disco.vendor else _(
+              "storage.na.vendor.mmc" if disco.transport == "mmc" else "storage.na.vendor"))
         grid.set_visible(_("gpu.field.vendor"), bool(disco.vendor) or not virtual_disk)
         # Over USB a fixed disk's kind can't be known.
         kind_unknown = disco.kind is None and disco.transport == "usb"

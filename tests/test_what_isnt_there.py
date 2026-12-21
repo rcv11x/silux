@@ -89,6 +89,36 @@ class TestStorage(unittest.TestCase):
         emmc = next(d for d in snapshot.disks if d.name == "mmcblk0")
         self.assertEqual(emmc.model, "DF4032")
 
+    def test_an_emmcs_maker_isnt_guessed_from_its_name(self):
+        # A CID name is five or six characters its maker picks; «CT64G» is
+        # made up in that shape. The makers read from ATA names would say
+        # Crucial: an eMMC's or SD card's maker is a number Silux doesn't
+        # name (`manfid`).
+        from silux import volcado
+        from silux.collector import Collector
+
+        with volcado.mounted(EQUIPOS / "celeron-n3060") as root:
+            device = (root / "sys" / "block" / "mmcblk0").resolve() / "device"
+            (device / "name").write_text("CT64G\n", encoding="utf-8")
+            collector = Collector()
+            try:
+                snapshot = collector.snapshot()
+            finally:
+                collector.close()
+        emmc = next(d for d in snapshot.disks if d.name == "mmcblk0")
+        self.assertEqual((emmc.model, emmc.vendor), ("CT64G", None))
+
+    def test_an_emmcs_maker_says_why_without_blaming_the_disk(self):
+        qt.app()
+        for dump in ("celeron-n3060", "custom-apu-0405"):
+            snapshot = shared_snapshot(EQUIPOS / dump)
+            with self.subTest(dump), pantalla.Ventana(snapshot) as window:
+                grid = _open(window, "Almacenamiento")._cards["mmcblk0"].grid
+                maker = grid._values[_("gpu.field.vendor")]
+                self.assertEqual(maker.full_text(), render.DASH)
+                self.assertIn(_("storage.na.vendor.mmc"), maker.explanation())
+                self.assertNotIn(_("storage.na.vendor"), maker.explanation())
+
     def test_an_emmc_without_its_model_says_why(self):
         qt.app()
         snapshot = shared_snapshot(EQUIPOS / "celeron-n3060")
