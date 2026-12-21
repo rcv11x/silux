@@ -1045,7 +1045,8 @@ class GpuSection(QWidget):
             # may well have outputs.
             vacia = _("gpu.displays.nodriver")
         elif not gpu.drm_node:
-            # Bound to vfio-pci or pci-stub, which aren't display drivers.
+            # A driver that registers no DRM node: vfio-pci or pci-stub,
+            # keeping it for a virtual machine, or an old fbdev one.
             vacia = _("gpu.displays.nodrm").format(driver=gpu.driver)
         else:
             # Its section hides (`_apply_no_aplica`): it has no outputs.
