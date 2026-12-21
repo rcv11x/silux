@@ -181,6 +181,29 @@ mismas secciones y los mismos enlaces (`tests/test_readmes.py`):
 `docs/uso.md`, `docs/compatibility.md` y `docs/compatibilidad.md`. Si cambia
 uno, cambia el otro.
 
+## Lo que no hay y lo que no se puede leer
+
+Vale para todas las páginas, para la terminal y para el informe.
+
+1. **Lo que no existe o no aplica en ese equipo no se pone**: ni fila, ni
+   sección, ni en la cabecera. Sin cámaras o sin Bluetooth, fuera su sección
+   y fuera «sin Bluetooth» de la cabecera. Lo que se enchufa en caliente
+   (cámaras, Bluetooth, USB) sale en cuanto aparece y se va al
+   desenchufarlo. La pregunta que decide los dudosos: **¿le sirve a alguien
+   saber que no hay?** Si sí, es un dato y se queda (punto 3): «Turbo: no
+   tiene», «TPM: no detectado».
+2. **Lo que existe pero no se puede leer**: «—», subrayado de puntos (solo
+   los «—» llevan subrayado) y, al pasar el ratón, por qué. El informe, que
+   no tiene ratón, lo escribe entre paréntesis detrás.
+3. **Cuando el «nada» es el resultado de una medida, se queda**, porque es
+   el dato: frenos por temperatura, servicios con fallos, vulnerabilidades
+   sin mitigar, arranque seguro desactivado. Un estado va como estado en la
+   cabecera: «Nada enchufado por USB», como «sin cable» en Red.
+
+**Lo que necesita explicación**: una línea corta a la vista, con el mismo
+tono en todas las páginas; lo técnico, al tooltip. Nunca un párrafo largo en
+la página.
+
 ## El CHANGELOG
 
 Silux es rolling release: cada versión se llama por el día en que se publica,
