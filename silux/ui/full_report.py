@@ -21,6 +21,7 @@ import re
 import unicodedata
 from typing import Iterable, Optional
 
+from .. import render
 from ..i18n import _
 
 # Un título de Markdown: almohadillas y un espacio. «#1 SMP PREEMPT…», la
@@ -343,6 +344,10 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
         valor = widget.figure_text()
         detalle = (_texto_de_etiqueta(widget.detail)
                    if widget.detail.isVisibleTo(raiz) else "")
+        # A tile's «—» with a why on hover (`dash_why`, set by its page): the
+        # report has no hover, so it goes in brackets, as a row's does.
+        if valor == render.DASH and (why := widget.property("dash_why") or ""):
+            detalle = ". ".join(p for p in (detalle, why) if p)
         return [f"- {widget.caption.text()}: {valor}" + (f" ({detalle})" if detalle else "")]
     if isinstance(widget, ChipRow):
         chips = [_texto_de_etiqueta(c) for c in widget.findChildren(QLabel)

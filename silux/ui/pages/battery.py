@@ -100,12 +100,6 @@ class _SeccionBateria(QWidget):
         for campo in CELDA:
             self.celda.add(_(campo))
         celda.body.addWidget(self.celda)
-        # What the firmware leaves unnamed is hidden and said here.
-        self.celda_pie = QLabel("")
-        self.celda_pie.setObjectName("Muted")
-        self.celda_pie.setWordWrap(True)
-        self.celda_pie.setVisible(False)
-        celda.body.addWidget(self.celda_pie)
         columnas.add(celda)
 
         self.limites_card = Card(_("bat.card.limits"))
@@ -123,22 +117,19 @@ class _SeccionBateria(QWidget):
 
     def apply(self, bateria: Battery) -> None:
         d = render.DASH
-        # Declared and empty: one sentence instead of a page of dashes.
-        vacia = bateria.without_data
-        self.tiles.setVisible(not vacia)
-        self.columnas.setVisible(not vacia)
-        if vacia:
-            self.title.setText(_("bat.nodata.title"))
+        # Declared and empty: the battery is there and its figures can't be
+        # read. «—», why on hover (interfaz 1.8c, case 2), not a page titled
+        # «Batería sin datos» with nothing under it.
+        empty_why = ""
+        if bateria.without_data:
             if bateria.impossible_voltage_v and bateria.design_voltage_v:
-                self.subtitle.setText(_("bat.nodata.impossible").format(
+                empty_why = _("bat.nodata.impossible").format(
                     tension=f"{bateria.impossible_voltage_v:.2f} V",
-                    nominal=f"{bateria.design_voltage_v:.2f} V"))
+                    nominal=f"{bateria.design_voltage_v:.2f} V")
             elif bateria.zeroed:
-                self.subtitle.setText(_("bat.nodata.zeroed"))
+                empty_why = _("bat.nodata.zeroed")
             else:
-                self.subtitle.setText(_("bat.nodata"))
-            self.badges.set_chips([])
-            return
+                empty_why = _("bat.nodata")
         # Not the kernel's node («BAT0») when the firmware names none.
         self.title.setText(bateria.model or _("bat.unnamed"))
         self.subtitle.setText(" · ".join(x for x in (
@@ -204,25 +195,34 @@ class _SeccionBateria(QWidget):
         self.autonomia.set_detail(
             _("bat.atrate").format(w=f"{bateria.power_w:.1f}")
             if restante and bateria.power_w else "")
+        # A battery the firmware declares and gives nothing of: each figure's
+        # «—» says why on hover; with figures, each tile's own explanation.
+        for tile, hint in ((self.salud, _("bat.health.hint")), (self.carga, ""),
+                           (self.autonomia, _("bat.left.hint"))):
+            tile.set_tooltip(empty_why or hint)
+        if empty_why:
+            self.potencia.set_tooltip(empty_why)
+        # The report has no hover: it writes this after the tile's «—».
+        for tile in (self.salud, self.carga, self.potencia, self.autonomia):
+            tile.setProperty("dash_why", empty_why)
 
         c = self.celda.set
-        c(_("bat.vendor"), bateria.manufacturer or d)
-        c(_("bat.model"), bateria.model or d)
-        unnamed = [piece for piece, value in (("bat.piece.vendor", bateria.manufacturer),
-                                              ("bat.piece.model", bateria.model)) if not value]
-        self.celda.set_visible(_("bat.vendor"), bool(bateria.manufacturer))
-        self.celda.set_visible(_("bat.model"), bool(bateria.model))
-        self.celda_pie.setText(_("bat.cell.unnamed").format(
-            campos=render.enumeration([_(piece) for piece in unnamed], "list.nor"))
-            if unnamed else "")
-        self.celda_pie.setVisible(bool(unnamed))
-        c(_("bat.tech"), bateria.technology or d)
-        c(_("bat.voltage"), f"{bateria.voltage_v:.2f} V"
-          if bateria.voltage_v else d)
-        c(_("bat.voltage.design"), f"{bateria.design_voltage_v:.2f} V"
-          if bateria.design_voltage_v else d)
-        c(_("bat.capacity"), render.watt_hours(bateria.full_wh or None))
-        c(_("bat.design"), render.watt_hours(bateria.design_wh or None))
+        # The cell has a maker, a model and a technology; the firmware may not
+        # say them: «—», why on hover (interfaz 1.8c, case 2).
+        for key, value, piece in (("bat.vendor", bateria.manufacturer, "bat.piece.vendor"),
+                                  ("bat.model", bateria.model, "bat.piece.model"),
+                                  ("bat.tech", bateria.technology, "bat.piece.tech")):
+            c(_(key), value or d,
+              tooltip=None if value else _("bat.cell.unnamed").format(campos=_(piece)))
+        # Of a battery that gives nothing, each missing figure says why.
+        for key, value in (
+                ("bat.voltage", f"{bateria.voltage_v:.2f} V" if bateria.voltage_v else None),
+                ("bat.voltage.design", f"{bateria.design_voltage_v:.2f} V"
+                 if bateria.design_voltage_v else None),
+                ("bat.capacity", render.watt_hours(bateria.full_wh or None)),
+                ("bat.design", render.watt_hours(bateria.design_wh or None))):
+            shown = value if value and value != d else d
+            c(_(key), shown, tooltip=empty_why if shown == d and empty_why else None)
 
         # La tarjeta de límites solo si el portátil los trae y están puestos.
         # Un ThinkPad publica 0 y 100 cuando no hay tope configurado, y

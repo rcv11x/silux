@@ -118,13 +118,16 @@ class TestOnThePage(unittest.TestCase):
             window.select_section("Batería")
             for _turn in range(3):
                 self.app.processEvents()
-            return visible_texts(window.stack.currentWidget())
+            page = window.stack.currentWidget()
+            view = next(w for w in page.findChildren(object) if hasattr(w, "carga"))
+            # The visible texts, and why the charge's «—» is (interfaz 1.8c,
+            # case 2: on hover, not a page titled «Batería sin datos»).
+            return visible_texts(page) + [view.carga.toolTip()]
 
     def test_the_impossible_voltage_is_said_not_shown(self):
         earlier = vostro_at_20_v()
         self.addCleanup(__import__("shutil").rmtree, earlier.parent)
         texts = self._page(foto(earlier)[0])
-        self.assertIn(_("bat.nodata.title"), texts)
         self.assertIn(_("bat.nodata.impossible").format(tension="20.48 V",
                                                         nominal="14.80 V"), texts)
         self.assertFalse([t for t in texts if "Wh" in t], texts)
@@ -142,7 +145,6 @@ class TestOnThePage(unittest.TestCase):
                 collector.close()
         self.assertIsNone(snapshot.batteries[0].impossible_voltage_v)
         texts = self._page(snapshot)
-        self.assertIn(_("bat.nodata.title"), texts)
         # 0 V and no charge: the pack isn't answering.
         self.assertTrue(snapshot.batteries[0].zeroed)
         self.assertIn(_("bat.nodata.zeroed"), texts)

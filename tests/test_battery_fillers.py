@@ -24,10 +24,15 @@ class TestFillersAreNoName(unittest.TestCase):
             window.select_section("Batería")
             page = window.stack.currentWidget()
             texts = pantalla.textos_de(page)
-            view = next(w for w in page.findChildren(object) if hasattr(w, "celda_pie"))
+            view = next(w for w in page.findChildren(object) if hasattr(w, "celda"))
             self.assertEqual(view.title.text(), _("bat.unnamed"))
-            self.assertTrue(view.celda_pie.isVisibleTo(view))
-            self.assertFalse(view.celda._values[_("bat.model")].isVisibleTo(view))
+            # The cell has a model the firmware doesn't say: «—», why on
+            # hover (interfaz 1.8c, case 2), not a hidden row and a footnote.
+            model = view.celda._values[_("bat.model")]
+            self.assertTrue(model.isVisibleTo(view))
+            self.assertEqual(model.full_text(), "—")
+            self.assertIn(_("bat.cell.unnamed").format(campos=_("bat.piece.model")),
+                          model.explanation())
         joined = "\n".join(texts)
         self.assertNotIn("standard", joined)
         self.assertNotIn("BAT0", joined)
