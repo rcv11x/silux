@@ -1437,6 +1437,10 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
   `device/tile0/gt0/`, no del nodo DRM como en i915), así que la ficha de
   motores no sale, y con ella el tiempo «En reposo», que sí se lee
   (`gtidle/idle_residency_ms`). Sin volcado con `xe`: el primero lo dirá.
+* `ui/full_report.py` · baja · la potencia imposible de una batería (769,45 W
+  del `atom-n470`, `bat.power.impossible`) sale en el informe como «Potencia: —
+  (Cargando)»: el estado entre paréntesis se lee como el porqué, y el porqué de
+  verdad solo está al pasar el ratón.
 * La gráfica integrada del `i7-6700k` está en `vfio-pci` y su clase PCI es
   0x038000 («Display controller»): `drm.GRAPHICS_CLASSES` solo mira 0x0300 y
   0x0302, y no sale en Gráficos. Decidir si esa clase cuenta como gráfica.
