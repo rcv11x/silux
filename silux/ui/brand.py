@@ -15,9 +15,9 @@ from __future__ import annotations
 
 from typing import Optional
 
-from PySide6.QtCore import QBuffer, QByteArray, QSize, Qt
+from PySide6.QtCore import QBuffer, QByteArray, QEvent, QSize, Qt
 from PySide6.QtGui import QImageReader, QPixmap
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
+from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from . import icons, theme
 from .theme import Palette
@@ -108,9 +108,11 @@ class BrandLogo(QLabel):
         super().__init__(parent)
         self._section, self._palette = section, palette
         self.setObjectName("BrandLogo")
-        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        # Against the name at its right, whatever the logo's width: the
+        # widest, NVIDIA's, fills the box at the area every logo has.
+        self.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         height = int(theme.METRICS.base_pt * 4)
-        self.setFixedSize(int(height * 2.6), height)
+        self.setFixedSize(int(height * 2.05), height)
         self._vendor: Optional[str] = "\0"
         # The key of the logo shown, None for the section's icon (tests).
         self.shown: Optional[str] = None
@@ -134,12 +136,70 @@ class BrandLogo(QLabel):
         self.setToolTip(vendor or "")
 
 
-def beside(name_block: QWidget, logo: BrandLogo) -> QWidget:
-    """A header's name block, and the logo at its right, centred with it."""
-    row_widget = QWidget()
-    row = QHBoxLayout(row_widget)
-    row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(theme.METRICS.card_gap)
-    row.addWidget(name_block, 1)
-    row.addWidget(logo, 0, Qt.AlignmentFlag.AlignVCenter)
-    return row_widget
+class LogoHeader(QWidget):
+    """A page header with the maker's logo at its left: everything the
+    header says goes in `column`, which starts where the name does, so the
+    lines under the name (its line, what permissions would bring) line up
+    with it. A window too narrow for both lets the logo go: the name and
+    what it says come first."""
+
+    def __init__(self, logo: BrandLogo, parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self.logo = logo
+        # One plain column, its left margin the logo's room, and the logo laid
+        # in that room by hand: a row holding the column didn't pass on the
+        # height a wrapped button asks for, and cut it.
+        self.column = QVBoxLayout(self)
+        logo.setParent(self)
+        logo.move(0, 0)
+        self._room = logo.width() + theme.METRICS.card_gap
+        self._show_logo(True)
+
+    def _show_logo(self, shown: bool) -> None:
+        self.logo.setVisible(shown)
+        self.column.setContentsMargins(self._room if shown else 0, 0, 0, 0)
+        # Another width for the column is another height for what wraps in
+        # it: the card above asks again.
+        self.updateGeometry()
+
+    def _narrowest(self) -> int:
+        # The column's least width, without the logo's room.
+        margins = self.column.contentsMargins()
+        return self.column.minimumSize().width() - margins.left() - margins.right()
+
+    def _comfortable(self) -> int:
+        """The column's width with nothing but its wrapping text wrapped: a
+        line with a button (what permissions would bring) whole."""
+        widest = self._narrowest()
+        for index in range(self.column.count()):
+            item = self.column.itemAt(index)
+            widget = item.widget()
+            if widget is not None and (widget.isHidden()
+                                       or isinstance(widget, QLabel) and widget.wordWrap()):
+                continue
+            widest = max(widest, item.sizeHint().width())
+        return widest
+
+    def _fit_logo(self, width: int) -> None:
+        # The logo stays only while the whole column still fits beside it
+        # unwrapped: with large letters or a small window it goes before any
+        # line or button is squeezed or wrapped.
+        shown = width >= self._comfortable() + self._room
+        if self.logo.isVisibleTo(self) != shown:
+            self._show_logo(shown)
+
+    def event(self, event) -> bool:  # noqa: D102
+        # What the column holds changes after it is built (the permissions'
+        # line comes with the first reading): it is looked at again then.
+        if event.type() == QEvent.Type.LayoutRequest:
+            self._fit_logo(self.width())
+        return super().event(event)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._fit_logo(event.size().width())
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        # As narrow as the column alone: the logo goes before anything is cut.
+        hint = super().minimumSizeHint()
+        return QSize(self._narrowest(), hint.height())

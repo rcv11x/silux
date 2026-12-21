@@ -26,7 +26,7 @@ from ...i18n import _
 from ...model import CpuType, Need, Snapshot
 from ...settings import Preferences
 from .. import theme
-from ..brand import BrandLogo, beside
+from ..brand import BrandLogo, LogoHeader
 from ..theme import Palette, ui_font
 from ..widgets import (
     Card,
@@ -577,19 +577,17 @@ class CpuPage(ScrollPage):
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
 
-        # The name block, and the maker's logo at its right.
-        name_block = QWidget()
-        block = QVBoxLayout(name_block)
-        block.setContentsMargins(0, 0, 0, 0)
-        block.setSpacing(card.body.spacing())
-        for widget in (self.title, self.subtitle):
-            block.addWidget(widget)
+        # The maker's logo at the left of the whole header.
         self.brand = BrandLogo("nav.cpu", self._p)
-        card.body.addWidget(beside(name_block, self.brand))
+        header = LogoHeader(self.brand)
+        header.column.setSpacing(card.body.spacing())
+        for widget in (self.title, self.subtitle):
+            header.column.addWidget(widget)
         # What permissions would bring, a line of the header, as on Memory.
         self._permission_host = QVBoxLayout()
         self._permission_host.setContentsMargins(0, 0, 0, 0)
-        card.body.addLayout(self._permission_host)
+        header.column.addLayout(self._permission_host)
+        card.body.addWidget(header)
         return card
 
     # -- actualización ------------------------------------------------------

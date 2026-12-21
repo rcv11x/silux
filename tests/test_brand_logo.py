@@ -64,29 +64,59 @@ class TestWhoseLogo(unittest.TestCase):
         self.assertEqual(self._shown("qemu-kvm"), (None, None))
 
 
+def _x(widget, window) -> int:
+    return widget.mapTo(window, QPoint(0, 0)).x()
+
+
 class TestTheLogoBesideTheName(unittest.TestCase):
-    """atom-n470's card has the dumps' longest name (54 characters)."""
+    """The logo at the left of the whole header (the author's option B):
+    the name, its line and the permissions' line all start where the name
+    does. atom-n470's card has the dumps' longest name (54 characters)."""
+
+    def _headers(self, window):
+        for section in ("CPU", "Gráficos"):
+            page = _page(window, section)
+            yield section, page, (page if section == "CPU" else _first_card(page))
+
+    def test_wide_every_line_starts_where_the_name_does(self):
+        from PySide6.QtWidgets import QWidget
+
+        from silux.ui.widgets import Button
+
+        # The UHD 630 and the i5-10400 without permissions: each header has
+        # its permissions' line.
+        snapshot = shared_snapshot(EQUIPOS / "i5-10400")
+        with pantalla.Ventana(snapshot) as window:
+            window.resize(1920, 1080)
+            for section, page, header in self._headers(window):
+                qt.app().processEvents()
+                with self.subTest(section):
+                    logo, title = header.brand, header.title
+                    self.assertTrue(logo.isVisible())
+                    self.assertLessEqual(_x(logo, window) + logo.width(), _x(title, window))
+                    self.assertEqual(_x(header.subtitle, window), _x(title, window))
+                    line = next(w for w in header.findChildren(QWidget)
+                                if w.objectName() == "InlineNotice" and w.isVisible())
+                    self.assertTrue([b for b in line.findChildren(Button) if b.isVisible()])
+                    self.assertEqual(_x(line, window), _x(title, window))
 
     def test_it_never_covers_the_name_at_the_smallest_window(self):
         snapshot = shared_snapshot(EQUIPOS / "atom-n470")
         with pantalla.Ventana(snapshot) as window:
             window.resize(theme.METRICS.min_window_w, theme.METRICS.min_window_h)
-            for section in ("CPU", "Gráficos"):
-                page = _page(window, section)
-                header = page if section == "CPU" else _first_card(page)
+            for section, page, header in self._headers(window):
                 logo, title = header.brand, header.title
                 qt.app().processEvents()
-                self.assertTrue(logo.isVisible(), section)
-                left = logo.mapTo(window, QPoint(0, 0)).x()
-                right = title.mapTo(window, QPoint(title.width(), 0)).x()
-                self.assertLessEqual(right, left, section)
-                # Wrapped, not cut: the whole name fits in the lines it got.
-                self.assertGreaterEqual(title.height(), title.heightForWidth(title.width()),
-                                        section)
-                # And the logo inside the page, not past its right edge.
-                edge = page.mapTo(window, QPoint(page.width(), 0)).x()
-                self.assertLessEqual(logo.mapTo(window, QPoint(logo.width(), 0)).x(), edge,
-                                     section)
+                with self.subTest(section):
+                    # Beside the name or gone, never over it.
+                    if logo.isVisible():
+                        self.assertLessEqual(_x(logo, window) + logo.width(),
+                                             _x(title, window))
+                    # Wrapped, not cut: the whole name fits in the lines it got.
+                    self.assertGreaterEqual(title.height(),
+                                            title.heightForWidth(title.width()))
+                    edge = _x(page, window) + page.width()
+                    self.assertLessEqual(_x(title, window) + title.width(), edge)
 
 
 if __name__ == "__main__":
