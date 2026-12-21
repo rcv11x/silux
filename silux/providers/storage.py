@@ -336,6 +336,11 @@ def _identity(name: str) -> _Identity:
     removable = read_int(str(base / "removable")) == 1
 
     model = _clean(read_text(str(base / "device" / "model")))
+    if not model and transport == "mmc":
+        # An eMMC's or SD card's product name is its CID's, `name`
+        # (MMC_DEV_ATTR(name, …cid.prod_name) in drivers/mmc/core/mmc.c and
+        # sd.c, Linux 6.x): MMC publishes no `model`.
+        model = _clean(read_text(str(base / "device" / "name")))
     virtual = is_virtual(name, model, read_text(str(base / "device" / "vendor")))
     vendor = _vendor(base, model)
     firmware = _clean(read_text(str(base / "device" / "firmware_rev"))

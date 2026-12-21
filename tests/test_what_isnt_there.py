@@ -71,6 +71,24 @@ class TestHome(unittest.TestCase):
 
 class TestStorage(unittest.TestCase):
 
+    def test_an_emmc_gives_its_model_by_its_name(self):
+        # MMC publishes no `model`: an eMMC's product name is its CID's,
+        # `device/name` (drivers/mmc/core/mmc.c). celeron-n3060's dump
+        # predates reading it; here its kernel's file is put back.
+        from silux import volcado
+        from silux.collector import Collector
+
+        with volcado.mounted(EQUIPOS / "celeron-n3060") as root:
+            device = (root / "sys" / "block" / "mmcblk0").resolve() / "device"
+            (device / "name").write_text("DF4032\n", encoding="utf-8")
+            collector = Collector()
+            try:
+                snapshot = collector.snapshot()
+            finally:
+                collector.close()
+        emmc = next(d for d in snapshot.disks if d.name == "mmcblk0")
+        self.assertEqual(emmc.model, "DF4032")
+
     def test_an_emmc_without_its_model_says_why(self):
         qt.app()
         snapshot = shared_snapshot(EQUIPOS / "celeron-n3060")

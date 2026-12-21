@@ -809,8 +809,8 @@ class StoragePage(ScrollPage):
             barra.hide()
 
         f = grid.set
-        # Every disk has a model; one that doesn't say it (an eMMC's) shows
-        # «—», why on hover (interfaz 1.8c, case 2).
+        # Every disk has a model; one the kernel doesn't publish shows «—»,
+        # why on hover (docs/convenciones.md).
         f(_("storage.col.model"), disco.model or d,
           tooltip=None if disco.model else _("storage.na.model"))
         # A disk has a maker and a kind even when it doesn't say them: «—»,
@@ -919,8 +919,8 @@ class StoragePage(ScrollPage):
         # counts it (a KIOXIA's 173 at 141 % says nothing).
         sin_vida = (salud.power_on_hours is not None and salud.life_left_percent is None
                     and not (de_platos or absent))
-        # A disk of platters has no «remaining life»: the row isn't there
-        # (interfaz 1.8c, case 1; before it showed «—» with why).
+        # A disk of platters has no «remaining life», which is an SSD's
+        # cells' wear: the row isn't there (docs/convenciones.md).
         grid.set_visible(_("storage.field.life"), not (absent or de_platos))
 
         def dash(clave: str, why: str) -> None:

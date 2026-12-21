@@ -63,9 +63,8 @@ class TestLaFichaDeUnDisco(unittest.TestCase):
             self.assertIn("PCIe", pagina._cards["nvme0n1"].grid._values[enlace].full_text())
 
     def test_un_disco_de_platos_no_tiene_vida_restante(self):
-        """«Vida restante» con candado en un HDD prometía un dato que, con
-        permisos, era un guion: el desgaste es de las celdas de un SSD. A disk
-        of platters has none: no row at all (docs/convenciones.md)."""
+        """A disk of platters has no «remaining life»: that is the wear of an
+        SSD's cells. No row at all, locked or with «—» (docs/convenciones.md)."""
         vida = _("storage.field.life")
         platos = [d.name for d in self.foto.disks if d.rotational]
         solidos = [d.name for d in self.foto.disks if d.rotational is False]
