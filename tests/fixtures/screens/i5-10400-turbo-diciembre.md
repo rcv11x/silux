@@ -1,8 +1,7 @@
 ## Inicio
 
 MSI H510M PRO-E (MS-7D23)
-Fedora Linux 44 (KDE Plasma Desktop Edition) · Linux 7.3.8-200.fc44.x86_64 · KDE · wayland · encendido 22 min
-silux-pc
+silux-pc · Fedora Linux 44 (KDE Plasma Desktop Edition) · Linux 7.3.8 · KDE Plasma · encendido 22 min
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -58,8 +57,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 Intel Core i5-10400
-6 núcleos · 12 hilos · 1 socket
-Core i5 (Comet Lake-S) · LGA 1200 · 14++ nm · x86_64
+6 núcleos · 12 hilos · LGA 1200
 Hace falta elevar permisos
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 4.00 GHz (800 MHz – 4.30 GHz)
@@ -155,30 +153,23 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 256 KiB | 6 | 1.5 MiB | 4 | 64 B | 1024 | 2 hilos |
 | L3 | 12 MiB | 1 | 12 MiB | 16 | 64 B | 12288 | 12 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 MSI H510M PRO-E (MS-7D23)
-Sobremesa
-Intel H510 · UEFI (64 bits) · TPM 2.0
+Sobremesa · Intel H510
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
+
+Es una placa suelta: el firmware no describe un equipo de marca.
 
 - Fabricante: MSI
 - Modelo: H510M PRO-E (MS-7D23)
 - Revisión: 1.0
 - Chasis: Sobremesa
 - Fabricante del chasis: MSI
-
-Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Firmware
 
@@ -270,12 +261,12 @@ Disponible 10.8 GiB · intercambio 0 B de 8.0 GiB
 
 ### Perfiles y temporizaciones
 
+Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS. El SPD es un chip que lleva cada módulo con sus características. Estos módulos no traen perfiles rápidos: la velocidad más alta que declaran es la de JEDEC, y a cuál van de verdad lo decide la BIOS.
+
 | Perfil | Velocidad | CL | Latencia | tRCD | tRP | tRAS | tRC | Voltaje |
 |---|---|---|---|---|---|---|---|---|
 | Módulo 1 · JEDEC | 3200 MT/s | 22 | 13.75 ns | 22 | 22 | 52 | 74 | 1.20 V |
 | Módulo 2 · JEDEC | 3200 MT/s | 22 | 13.75 ns | 22 | 22 | 52 | 74 | 1.20 V |
-
-Lo que cada módulo declara en su chip SPD; a cuánto va de verdad lo decide la BIOS.
 
 ### Última prueba de memoria
 
@@ -283,24 +274,23 @@ Sin medir todavía.
 
 ## Gráficos
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
-
 ### UHD Graphics 630
 
-CometLake-S GT2 · en el procesador
-i915 · Mesa 26.2.8 · 23 EU · integrada · principal
+Integrada en el Core i5-10400 · 23 unidades de ejecución · usa la RAM del sistema
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
-> **Este equipo no lo expone**
-> Sin sensor de temperatura propio: se muestra la del procesador.
-> Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
+> **Bibliotecas gráficas que no contestaron**
+> Algunas bibliotecas gráficas no contestan: OpenCL.
+> Sin OpenCL: no hay ningún driver instalado.
+
+#### Lo que esta gráfica no publica en este equipo
+
+* Sin sensor de temperatura propio: se muestra la del procesador. Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 
 - Uso: (necesita permisos)
-- Frecuencia: 400 MHz (en reposo el 83.4 % del tiempo)
+- Frecuencia: 400 MHz (83.4 % en reposo)
 - Temperatura del paquete: 54.0 °C (la de la CPU)
 - Consumo: 0.6 W
 
@@ -313,14 +303,17 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 #### Tarjeta
 
+i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+
 - Fabricante: Intel
 - Nombre en clave: CometLake-S GT2
 - Driver: i915
 - Versión del driver: Mesa 26.2.8
 - Unidades de proceso: 23 unidades de ejecución
-- Cálculo FP32: 405 GFLOPS (calculado a 1.10 GHz)
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
+- Cálculo FP32: 405 GFLOPS
 
-i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+Se calculan, no se leen: cálculo FP32, con el reloj de 1.10 GHz.
 
 ##### Identificadores
 
@@ -331,23 +324,24 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 
 #### Memoria de vídeo
 
-- RAM del sistema (GTT): hasta 11.6 GiB
-
 Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo, bus, ancho de banda, tasa de datos ni Resizable BAR que contar.
 
+- RAM del sistema (GTT): hasta 11.6 GiB
+
 #### Relojes y enlace
+
+Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
 - Núcleo: 400 MHz
 - Máxima (silicio): 1.10 GHz
 - Mínima (silicio): 350 MHz
 
-Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
-
 ##### Para expertos
 
 - Marcas de los motores: vcs0: hevc, sfc
 
-Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria propia. Esta no publica su temperatura, su voltaje ni si se está frenando.
+Una integrada no tiene, o no publica, los sensores de una tarjeta aparte.
+Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria propia. Esta no publica su temperatura, su voltaje ni si se está frenando. Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. Esta gráfica no tiene sensor de temperatura propio. Una integrada de Intel no publica su voltaje, y no tiene un SoC aparte. Esta generación de Intel no publica si el motor gráfico se está frenando ni por qué; las más recientes sí.
 
 #### Motores gráficos
 
@@ -390,8 +384,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 ## Almacenamiento
 
 240 GB en 1 unidad
-101 GB ocupados en 3 particiones montadas
-1 × SSD
+1 × SSD · 101 GB ocupados
 Ocupado 101 GB · Libre 133 GB · Reservado 6.6 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -443,8 +436,7 @@ Ocupado 101 GB · Libre 133 GB · Reservado 6.6 GB
 ## Red
 
 enp1s0 · 192.168.1.120
-Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
-puerta 192.168.1.1 · 1 de 1 activa
+Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 - Bajando: 2.1 kB/s (ninguno descartado)
 - Subiendo: 264 B/s
 - Recibido: 338 MB (249 511 paquetes)
@@ -485,15 +477,17 @@ puerta 192.168.1.1 · 1 de 1 activa
 
 ### interfaz1
 
+No tiene dirección física, driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
+
 - Estado: activa
 - Tipo: Virtual
 - Dirección IPv4: 192.168.1.120
 - Máscara: 255.255.255.255
 - MTU: 1420
 
-No tiene dirección física, driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### tailscale0
+
+No tiene dirección física, driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Virtual
@@ -502,9 +496,9 @@ No tiene dirección física, driver, modelo ni ranura PCI: es una interfaz virtu
 - Dirección IPv6: 2001:db8::11
 - MTU: 1280
 
-No tiene dirección física, driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### lo
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: activa
 - Tipo: Bucle local
@@ -514,9 +508,9 @@ No tiene dirección física, driver, modelo ni ranura PCI: es una interfaz virtu
 - Dirección física: 00:00:00:00:00:00
 - MTU: 65536
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### br-138b9ec32a8c
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: parada
 - Tipo: Puente
@@ -525,9 +519,9 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:af
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ### docker0
+
+No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
 
 - Estado: parada
 - Tipo: Puente
@@ -536,20 +530,18 @@ No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detr
 - Dirección física: 00:00:5e:00:53:b0
 - MTU: 1500
 
-No tiene driver, modelo ni ranura PCI: es una interfaz virtual, sin tarjeta detrás.
-
 ## Dispositivos
 
 2 dispositivos USB
-1 tarjeta de sonido · 0 cámaras · sin Bluetooth
+1 tarjeta de sonido
 
 ### USB
+
+Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 *Dispositivo · Fabricante · Qué es · Velocidad*
 - NK65 · Yiancar-Designs · teclado · 12 Mb/s
 - USB Optical Mouse · Logitech · ratón · 1.5 Mb/s
-
-Cada cosa cuelga del concentrador al que está enchufada. El número de serie no se lee.
 
 ### Sonido
 
@@ -557,19 +549,10 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 |---|---|
 | Placa base · Realtek ALC892 | en la placa |
 
-### Cámaras
-
-Este equipo no tiene ninguna cámara.
-
-### Bluetooth
-
-Este equipo no tiene adaptador Bluetooth.
-
 ## Sistema
 
 Fedora Linux 44 (KDE Plasma Desktop Edition)
-silux-pc · encendido 22 min
-Linux 7.3.8-200.fc44.x86_64 · KDE · wayland
+Linux 7.3.8 · KDE Plasma · encendido 22 min
 
 ### Sistema operativo
 
@@ -749,8 +732,10 @@ Sensores: 52 en 7 dispositivos
     - Recibido · 0.0 MB
     - Enviado · 0.0 MB
 
-UHD Graphics 630: no tiene sensor de temperatura propio.
-ACPI: 27.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
+### Lo que estos sensores no dicen
+
+* UHD Graphics 630: no tiene sensor de temperatura propio.
+* ACPI: 27.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
 
 ## Diagnóstico
 
