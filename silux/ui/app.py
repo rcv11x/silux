@@ -2014,6 +2014,10 @@ class MainWindow(QMainWindow):
 
         if prefs.interval_ms != previous.interval_ms and hasattr(self, "sampler"):
             self.sampler.set_interval(prefs.interval_ms)
+        if prefs.interval_ms != previous.interval_ms:
+            self._forget_history_view()
+            for view in self._history_views.values():
+                view.set_interval(prefs.interval_s)
 
         if prefs.fluid_charts != previous.fluid_charts:
             self._aplicar_fluidez()

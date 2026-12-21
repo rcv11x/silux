@@ -394,7 +394,7 @@ class TestALoneStretch(unittest.TestCase):
         now = time.time()
 
         def grab(n: int):
-            plot.set_data([Bucket(now - 300, 10.0, 50.0, 90.0, n)], now - 600, now, 60.0)
+            plot.set_data([[Bucket(now - 300, 10.0, 50.0, 90.0, n)]], now - 600, now)
             app.processEvents()
             return plot.grab().toImage()
 
@@ -426,8 +426,8 @@ class TestALoneStretch(unittest.TestCase):
             """How far the band moves the pixel at 80 %, over its middle,
             from what is there with no band."""
             def grab(points: int):
-                plot.set_data([Bucket(at, 10.0, 50.0, 90.0, points) for at in buckets],
-                              now - 600, now, 600.0)
+                plot.set_data([[Bucket(at, 10.0, 50.0, 90.0, points) for at in buckets]],
+                              now - 600, now)
                 app.processEvents()
                 return plot.grab().toImage()
             bare, banded = grab(1), grab(n)

@@ -168,27 +168,40 @@ def fixed_width(least: float, step: int) -> int:
 QUIET_S = 5.0
 # The slowest Silux samples (`settings.Preferences.interval_s`).
 SLOWEST_INTERVAL_S = 10.0
+# How many stretches to each side say how often it was sampled there.
+BESIDE = 5
 
 
-def silence_allowed(buckets: list[Bucket], interval_s: float) -> float:
-    """The most seconds with nothing between two stretches of a line: past
-    it, there is no data. By the interval in use and, for what was kept with
-    a slower one, by how far apart the points themselves usually are."""
-    apart = sorted(after.at - before.at - before.span
-                   for before, after in zip(buckets, buckets[1:]))
-    usual = apart[len(apart) // 2] if apart else 0.0
-    return max(QUIET_S, 3 * interval_s, 3 * min(usual, SLOWEST_INTERVAL_S))
+def silence_allowed(buckets: list[Bucket], place: int, interval_s: float) -> float:
+    """The most seconds with nothing just before `buckets[place]` (after the
+    last one, with their count) that are still two samples of a line: past
+    it, there is no data. By how far apart the samples are on each side of
+    that place, since the interval can be changed: what came at ten seconds
+    is no gap beside what came at one. Where little has come after it, the
+    interval in use says."""
+    def usual(first: int, last: int) -> float:
+        apart = sorted((after.at - before.at) / before.n for before, after in
+                       zip(buckets[first:last], buckets[first + 1:last]))
+        return apart[len(apart) // 2] if apart else 0.0
+
+    spacing = max(usual(max(0, place - BESIDE - 1), place), usual(place, place + BESIDE + 1))
+    if len(buckets) - place <= BESIDE // 2 + 1:
+        spacing = max(spacing, interval_s)
+    return max(QUIET_S, 3 * min(spacing, SLOWEST_INTERVAL_S))
 
 
-def runs(buckets: list[Bucket], silence: float) -> list[list[Bucket]]:
-    """The stretches in runs with no more than `silence` seconds of nothing
-    between two of them: each run is a line."""
+def runs(buckets: list[Bucket], interval_s: float) -> list[list[Bucket]]:
+    """The stretches in runs with no gap inside (`silence_allowed`): each run
+    is a line."""
     found: list[list[Bucket]] = []
-    for bucket in buckets:
-        if found and bucket.at - found[-1][-1].at - found[-1][-1].span <= silence:
-            found[-1].append(bucket)
-        else:
-            found.append([bucket])
+    for place, bucket in enumerate(buckets):
+        if found:
+            before = found[-1][-1]
+            silence = bucket.at - before.at - before.span
+            if silence <= QUIET_S or silence <= silence_allowed(buckets, place, interval_s):
+                found[-1].append(bucket)
+                continue
+        found.append([bucket])
     return found
 
 

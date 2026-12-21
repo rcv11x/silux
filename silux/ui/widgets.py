@@ -1761,7 +1761,7 @@ class Sparkline(QWidget):
         would make one up. Each goes where its time is, now at the right,
         and the stretches are fixed to the clock (`history_store.read`): the
         curve steps to the left only when a new one starts."""
-        from ..history_store import runs, silence_allowed
+        from ..history_store import runs
 
         store, series, span = self._store(), self.series, self.span_s
         self._span_peak, self._span_back = None, []
@@ -1771,7 +1771,7 @@ class Sparkline(QWidget):
         read = store.read(series.key, series.unit, now - span, now, self._capacity)
         width = self._span_width = read.width
         slots = self._span_slots = min(span // width + 1, self._capacity)
-        found = runs(read.buckets, silence_allowed(read.buckets, self._interval_s))
+        found = runs(read.buckets, self._interval_s)
         values: list[float] = []
         highest = -math.inf
         for bucket in found[-1] if found else ():

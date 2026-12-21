@@ -25,7 +25,6 @@ from silux.history_store import (
     HistoryStore,
     fixed_width,
     runs,
-    silence_allowed,
 )
 from silux.i18n import _
 from silux.ui.history_view import PERCENT_SCALE, SPANS, next_scale, round_scale
@@ -136,7 +135,7 @@ class TestWhatIsAGap(ClockedTest):
 
     def lines(self, store: HistoryStore, span: float, interval_s: float = 1.0) -> list[list]:
         read = store.read(USAGE.key, USAGE.unit, NOW - span, NOW, 450)
-        return runs(read.buckets, silence_allowed(read.buckets, interval_s))
+        return runs(read.buckets, interval_s)
 
     def test_minutes_and_then_seconds_are_one_line(self):
         """Silux closed and opened at once: minutes before, seconds after."""
@@ -179,6 +178,30 @@ class TestWhatIsAGap(ClockedTest):
             for span in (91, 15 * MINUTE, 30 * MINUTE):
                 with self.subTest(interval_s=interval_s, span=span):
                     self.assertEqual(len(self.lines(store, span, interval_s)), 1)
+
+    def test_an_interval_changed_is_not_a_gap(self):
+        """From ten seconds to one and back, with either in use: judged by
+        the median of all the view, fifty gaps came out of nothing."""
+        for before, after in ((10.0, 1.0), (1.0, 10.0)):
+            self.folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-interval-"))
+            store = self.store()
+            self.fill(store, USAGE, 900, 400, every=before)
+            self.fill(store, USAGE, 400, 0, every=after)
+            for interval_s in (1.0, 10.0):
+                for span in (91, 840, 850, 895):
+                    with self.subTest(before=before, interval_s=interval_s, span=span):
+                        self.assertEqual(len(self.lines(store, span, interval_s)), 1)
+
+    def test_a_real_gap_stays_one_beside_slower_samples(self):
+        """Twenty seconds asleep: a gap among samples a second apart, even
+        with a slower stretch in the view and a slower interval in use."""
+        store = self.store()
+        self.fill(store, USAGE, 900, 600, every=10)
+        self.fill(store, USAGE, 600, 300)
+        self.fill(store, USAGE, 280, 0)
+        for interval_s in (1.0, 10.0):
+            with self.subTest(interval_s=interval_s):
+                self.assertEqual(len(self.lines(store, 895, interval_s)), 2)
 
     def test_closed_for_a_moment_isnt_a_minute_without_data(self):
         """Closed five seconds at the end of a minute, and the whole minute
@@ -602,6 +625,22 @@ class TestWhatIsNotKnownIsSaid(ViewTest):
         self.assertEqual(self.back(view), [(10, 1)])
         self.assertEqual(sum(b.n for b in view.plot._runs[-1]), 60)
 
+    def test_the_interval_changed_with_the_view_open(self):
+        """Every second to every ten: before the second point came, the end
+        of the view was shaded, and the timer still went by the old one."""
+        store = self.store()
+        self.fill(store, USAGE, 20 * MINUTE, 0)
+        view = self.view(store)
+        self.show(view, "history.span.15m")
+        view.set_interval(10.0)
+        self.assertEqual(view._timer.interval(), 10_000)
+        self.clock.now = NOW + 9
+        view.refresh()
+        self.assertEqual(self.back(view), [])
+        # «En vivo» is so many samples: it is longer with a slower one.
+        self.show(view, "history.span.live")
+        self.assertAlmostEqual(view.window_shown()[1] - view.window_shown()[0], 910)
+
     def test_a_peak_of_a_second_is_seen(self):
         """Thirty minutes at 5 %, a second at 95: the mean of its stretch
         hardly rises, and the band's tint alone was barely there."""
@@ -708,6 +747,21 @@ class TestTheWheelsStretches(ClockedTest):
 
 
 class TestAsTheWindowOpensIt(unittest.TestCase):
+
+    def test_settings_tells_it_the_new_interval(self):
+        import dataclasses
+
+        folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-still-interval-"))
+        app = qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / "5800x3d")) as window:
+            window.keep_history(HistoryStore(folder))
+            window.select_section("CPU")
+            app.processEvents()
+            window.open_history(window.cpu_page.live.tile_usage.chart)
+            view = window._history_view
+            window._on_settings_changed(dataclasses.replace(window.prefs, interval_s=5.0))
+            self.assertEqual(view._interval_s, 5.0)
+            view.close()
 
     def test_its_scale_is_in_the_unit_chosen(self):
         import dataclasses
