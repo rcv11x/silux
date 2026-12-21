@@ -12,6 +12,7 @@ daba su visto bueno sin haber mirado nada (F-M30).
 
 import importlib.util
 import ipaddress
+import os
 import pathlib
 import subprocess
 import sys
@@ -178,6 +179,33 @@ class TestLosSustitutosYLoPrivado(unittest.TestCase):
         self.assertEqual(_que(f"{privacidad.IPV4} por {privacidad.GATEWAY}"), [])
         # Y otra de la misma red no: sería de alguien.
         self.assertTrue(_que("192.168.1." + "77"))
+
+    def test_a_github_runner_is_nobody_s_machine(self):
+        """A hosted runner's disk once gave a filler serial («000001») that
+        matched 36 versioned files in one job out of eight. What identifies
+        a GitHub-hosted runner identifies no one; a self-hosted one is
+        someone's machine, and `.privado` is always looked for."""
+        from unittest import mock
+        runner_serial = "000" + "001"
+        own = "otro" + "-equipo-" + "de-prueba"
+        checker = _comprobador()
+        cases = {
+            "github-hosted": False,
+            "self-hosted": True,
+            None: True,
+        }
+        for environment, looked_for in cases.items():
+            with self.subTest(environment=environment), \
+                    mock.patch.dict("os.environ", {"SILUX_PRIVADO": own, "GITHUB_ACTIONS": "true"}), \
+                    mock.patch.object(checker.privacidad, "of_this_machine",
+                                      return_value={runner_serial: "el número de serie de un disco"}):
+                # The CI's own variable, set or taken away for this case.
+                os.environ.pop("RUNNER_ENVIRONMENT", None)
+                if environment:
+                    os.environ["RUNNER_ENVIRONMENT"] = environment
+                found = checker._de_esta_maquina()
+                self.assertEqual(runner_serial in found, looked_for)
+                self.assertIn(own, found)
 
     def test_lo_de_privado_se_busca_sin_escribirlo(self):
         from unittest import mock

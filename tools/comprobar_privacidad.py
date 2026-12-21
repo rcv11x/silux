@@ -14,7 +14,7 @@ Mira dos cosas, porque cada una caza lo que la otra no ve:
   mitad de una, que ya identifica), sus MAC, los números de serie que se leen
   sin permisos (discos, USB, monitores, la gráfica), el `machine-id`, las
   interfaces con nombre puesto a mano y la carpeta personal. Solo sirve donde
-  se trabaja: en el CI mira el runner.
+  se trabaja: en un runner de GitHub no se mira, porque no es de nadie.
 - **Lo que no es de documentación**, sea de la máquina que sea: IP privadas,
   MAC, IPv6 globales o de enlace con identificador, claves y tokens, correos,
   y en los volcados de `tests/fixtures`, números de serie, EDID y nombres de
@@ -77,9 +77,21 @@ def _privados() -> dict[str, str]:
 
 
 
+def _on_a_github_runner() -> bool:
+    """Whether this runs on a machine GitHub hosts for the CI.
+
+    What identifies such a runner identifies no one, and looking for it only
+    finds noise: a runner's virtual disk with a filler serial matched dozens
+    of versioned files. A self-hosted runner is someone's machine, so it is
+    still looked at."""
+    return (os.environ.get("GITHUB_ACTIONS") == "true"
+            and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted")
+
+
 def _de_esta_maquina() -> dict[str, str]:
     """Lo de esta máquina, y lo de `.privado`."""
-    return {**privacidad.of_this_machine(), **_privados()}
+    own = {} if _on_a_github_runner() else privacidad.of_this_machine()
+    return {**own, **_privados()}
 
 
 # -- lo que no es de documentación, sea de quien sea -----------------------------
