@@ -18,7 +18,10 @@ The cases:
 - where each system puts it: a theme, the icons folder's top (CachyOS),
   pixmaps alone (Arch), NixOS's system profile;
 - a wordmark four times as wide as tall: its shape kept, as wide as the box;
-- a dark logo with no variant on the dark theme: shown all the same;
+- a dark logo with no variant on the dark theme, or a white one on the
+  light theme: on a plate of the other theme's background;
+- one whose name is lost and one that only loses its edge;
+- a 24 px picture: never blown up to the header's height;
 - its files are the window's alone: not in the JSON;
 - no LOGO= (the dumps without it): nothing, the title on the margin.
 """
@@ -227,15 +230,83 @@ class TestAWideLogo(unittest.TestCase):
 
 class TestALowContrastOneWithoutAVariant(unittest.TestCase):
 
-    def test_shown_all_the_same(self):
-        """A dark logo with no light variant, on the dark theme: it is the
-        system's own logo and nothing shows better, so it is shown rather
-        than dropped (the reviewer's minor 3, the author's call)."""
-        with _with_icons("5800x3d", {"cachyos.png": "#151515"}) as snapshot:
+    def test_on_a_plate_of_the_other_theme(self):
+        """A dark logo with no light variant on the dark theme, or a white
+        one on the light theme: in its own colours, on a plate where it
+        shows. Without it, a hole beside the name."""
+        from silux.ui import theme
+
+        for colour, dark, plate in (("#151515", True, theme.LIGHT.bg),
+                                    ("#FFFFFF", False, theme.DARK.bg)):
+            with (self.subTest(colour=colour),
+                  _with_icons("5800x3d", {"cachyos.png": colour}) as snapshot):
+                page = _header(snapshot, dark=dark)
+                self.addCleanup(page.deleteLater)
+                self.assertEqual(page.brand.shown, "distribution")
+                self.assertEqual(_centre(page).name().upper(), colour)
+                image = page.brand.pixmap().toImage()
+                self.assertEqual(image.pixelColor(image.width() // 2, 4).name().upper(),
+                                 plate.upper())
+                # As tall as any other's, and inside its box.
+                self.assertAlmostEqual(image.height() / image.devicePixelRatio(),
+                                       page.brand.height(), delta=1)
+
+    def test_no_plate_where_it_shows(self):
+        """By its average contrast, most of the known ones didn't show on the
+        light theme (Fedora's 2.0, Ubuntu's 1.9), and gave way to a flat
+        symbolic one."""
+        icons = {"cachyos.png": "#51A2DA", "cachyos-symbolic.png": "#808080"}
+        with _with_icons("5800x3d", icons) as snapshot:
+            page = _header(snapshot, dark=False)
+            self.addCleanup(page.deleteLater)
+            self.assertEqual(_centre(page).name().upper(), "#51A2DA")
+
+
+class TestWhatIsLostOfALogo(unittest.TestCase):
+    """Each drawn as the ones it stands for, beside the page's background."""
+
+    def _share(self, parts, dark: bool = False) -> float:
+        from PySide6.QtCore import QRect
+        from PySide6.QtGui import QPainter
+
+        from silux.ui import brand, theme
+
+        qt.app()
+        image = QImage(400, 100, QImage.Format.Format_ARGB32)
+        image.fill(0)
+        painter = QPainter(image)
+        for x, y, width, height, colour in parts:
+            painter.fillRect(QRect(x, y, width, height), QColor(colour))
+        painter.end()
+        page = theme.DARK if dark else theme.LIGHT
+        return brand.shown_share(image, QColor(page.bg))
+
+    def test_a_name_that_is_lost_counts_and_an_edge_doesn_t(self):
+        from silux.ui.brand import SHOWS_FROM
+
+        # A coloured mark and its name in white (Bazzite's), and in black on
+        # the dark theme (Ubuntu's): the name is most of it.
+        name = [(0, 0, 90, 100, "#6D28D9"), (110, 20, 290, 60, "#FFFFFF")]
+        self.assertLess(self._share(name), SHOWS_FROM)
+        self.assertGreater(self._share(name, dark=True), SHOWS_FROM)
+        black = [(0, 20, 330, 60, "#1D1D1B"), (340, 0, 60, 60, "#E95420")]
+        self.assertLess(self._share(black, dark=True), SHOWS_FROM)
+        # Green in a white ring (Linux Mint's).
+        ring = [(0, 0, 400, 100, "#FFFFFF"), (32, 8, 336, 84, "#69B53F")]
+        self.assertGreater(self._share(ring), SHOWS_FROM)
+        self.assertEqual(self._share([(0, 0, 400, 100, "#FFFFFF")]), 0.0)
+
+
+class TestASmallPicture(unittest.TestCase):
+
+    def test_stays_small_rather_than_blurred(self):
+        with _with_icons("5800x3d", {"cachyos.png": "#7C3AED"}, size=(24, 24)) as snapshot:
             page = _header(snapshot, dark=True)
             self.addCleanup(page.deleteLater)
-            self.assertEqual(page.brand.shown, "distribution")
-            self.assertEqual(_centre(page).name().upper(), "#151515")
+            pixmap = page.brand.pixmap()
+            height = pixmap.height() / pixmap.devicePixelRatio()
+            self.assertLessEqual(height, 24 * 1.5 + 1)
+            self.assertGreater(height, 24)
 
 
 class TestWithoutOne(unittest.TestCase):

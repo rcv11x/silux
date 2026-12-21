@@ -51,7 +51,8 @@ class TestTheSameWeight(unittest.TestCase):
                     self.assertLessEqual(size.width(), box.width())
                     self.assertLessEqual(size.height(), box.height())
                     self.assertAlmostEqual(size.width() * size.height() / box.height() ** 2,
-                                           brand.MAKER_AREA, delta=0.04)
+                                           brand.MAKER_AREA * brand.LIGHTER.get(key, 1),
+                                           delta=0.04)
         # Room isn't wasted: the longest takes the box's whole width.
         longest = max(brand.logo_pixmap(key, False, box).deviceIndependentSize().width()
                       for key in brand.LOGOS)
@@ -59,8 +60,16 @@ class TestTheSameWeight(unittest.TestCase):
 
     def test_a_square_icon_takes_the_header_s_height(self):
         box = self._box()
-        self.assertEqual(brand.fitted_size(QSize(128, 128), box, brand.ICON_AREA),
-                         QSize(box.height(), box.height()))
+        # Fedora's and Arch's, square, and CachyOS's, a third wider: it came
+        # out lower than theirs.
+        for drawn in (QSize(128, 128), QSize(136, 100)):
+            with self.subTest(drawn=drawn):
+                self.assertEqual(brand.fitted_size(drawn, box, brand.ICON_AREA).height(),
+                                 box.height())
+        # A wordmark stays in the box, lower.
+        wide = brand.fitted_size(QSize(400, 100), box, brand.ICON_AREA)
+        self.assertLessEqual(wide.width(), box.width())
+        self.assertLess(wide.height(), box.height() / 2)
 
     def test_a_file_s_clear_margin_doesn_t_count(self):
         """CachyOS's icon, a quarter of its height clear, came out smaller
@@ -88,7 +97,7 @@ class TestTheSameWeight(unittest.TestCase):
         self.assertEqual(sizes[0].height(), box.height())
 
     def test_a_file_with_nothing_drawn_is_no_logo(self):
-        from PySide6.QtGui import QColor, QImage
+        from PySide6.QtGui import QColor, QImage, QImageReader
 
         box = self._box()
         folder = tempfile.TemporaryDirectory()
@@ -97,7 +106,15 @@ class TestTheSameWeight(unittest.TestCase):
         image.fill(QColor(0, 0, 0, 0))
         image.save(f"{folder.name}/clear.png")
         (pathlib.Path(folder.name) / "broken.svg").write_text("<svg")
-        for name in ("clear.png", "broken.svg", "missing.png"):
+        # Cut half way: it still says its size, and can't be read.
+        for x in range(64):
+            for y in range(64):
+                image.setPixelColor(x, y, QColor(x * 4, y * 4, x * y % 256))
+        image.save(f"{folder.name}/cut.png")
+        cut = pathlib.Path(folder.name) / "cut.png"
+        cut.write_bytes(cut.read_bytes()[:len(cut.read_bytes()) // 2])
+        self.assertTrue(QImageReader(str(cut)).size().isValid())
+        for name in ("clear.png", "broken.svg", "cut.png", "missing.png"):
             with self.subTest(name):
                 self.assertTrue(brand.distro_pixmap((f"{folder.name}/{name}",),
                                                     theme.LIGHT, box).isNull())
@@ -159,10 +176,11 @@ class TestTheLogoBesideTheName(unittest.TestCase):
                     self.assertTrue([b for b in line.findChildren(Button) if b.isVisible()])
                     self.assertEqual(_x(line, window), _x(title, window))
 
-    def test_on_the_pages_margin_and_the_name_always_in_one_place(self):
-        # The logo starts where the header does, on the page's margin; the
-        # name, at the same x whatever the logo: it doesn't move from page
+    def test_against_the_name_and_the_name_always_in_one_place(self):
+        # The logo's box starts where the header does, on the page's margin;
+        # the name, at the same x whatever the logo: it doesn't move from page
         # to page or from maker to maker (Intel, AMD, QEMU's generic icon).
+        # In its box, the logo is against the name: the same gap with all.
         from silux.ui.brand import LogoHeader
 
         names = set()
@@ -177,7 +195,7 @@ class TestTheLogoBesideTheName(unittest.TestCase):
                         self.assertTrue(header.brand.isVisible())
                         self.assertEqual(_x(header.brand, window), _x(box, window))
                         self.assertTrue(header.brand.alignment()
-                                        & Qt.AlignmentFlag.AlignLeft)
+                                        & Qt.AlignmentFlag.AlignRight)
                         names.add(_x(header.title, window) - _x(box, window))
         self.assertEqual(len(names), 1, names)
 

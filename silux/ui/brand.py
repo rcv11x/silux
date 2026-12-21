@@ -72,15 +72,21 @@ LONGEST = 5.5
 # maker's, so a short one (Intel's) and a long one weigh alike, which filling
 # the box doesn't give. The largest at which the longest still fits.
 MAKER_AREA = BOX_WIDTH ** 2 / LONGEST
+# Arm's three thick letters fill more of their area than any other's
+# drawing, and looked larger at the same one: its share of `MAKER_AREA`.
+LIGHTER = {"arm": 0.82}
 # A distribution's is an icon, nearly square, and alone on its page: it
-# takes the header's whole height (the name and the line under it).
-ICON_AREA = 1.0
+# takes the header's whole height (the name and the line under it), up to
+# one this much wider than tall (CachyOS's is 1.36). A wordmark, less.
+ICON_AREA = 1.4
 # Between the box and the name, at least: the longest logo fills its box.
 NAME_GAP = 16
 # Alpha, of 255, from which a pixel counts as drawn, and the side a logo is
 # looked at to find where its drawing starts.
 DRAWN_ALPHA = 12
 LOOKED_AT = 256
+# How much larger than its own pixels a picture (not a vector file) goes.
+ENLARGED_AT_MOST = 1.5
 
 
 def _header_metrics() -> tuple[QFontMetrics, QFontMetrics]:
@@ -154,10 +160,19 @@ def _read_logo(path: str, box: QSize, area: float, scale: float) -> QImage:
         return QImage()
     looked_at = natural.scaled(LOOKED_AT, LOOKED_AT, Qt.AspectRatioMode.KeepAspectRatio)
     reader.setScaledSize(looked_at.expandedTo(QSize(1, 1)))
-    drawn = drawn_rect(reader.read())
+    looked = reader.read()
+    # A damaged file can say its size and still not be read.
+    drawn = drawn_rect(looked) if not looked.isNull() else QRect()
     if drawn.isEmpty():
         return QImage()
-    wanted = fitted_size(drawn.size(), box, area) * scale
+    fitted = fitted_size(drawn.size(), box, area)
+    if not bytes(reader.format().data()).startswith(b"svg"):
+        # A small picture stays small rather than blurred.
+        most = drawn.height() * natural.height() / looked_at.height() * ENLARGED_AT_MOST
+        if fitted.height() > most:
+            fitted = fitted.scaled(fitted.width(), max(1, round(most)),
+                                   Qt.AspectRatioMode.KeepAspectRatio)
+    wanted = fitted * scale
     # The whole file as large as leaves its drawing at the size wanted, and
     # the drawing cut out of it: a vector file is drawn sharp at that size.
     across, down = wanted.width() / drawn.width(), wanted.height() / drawn.height()
@@ -172,9 +187,10 @@ def _read_logo(path: str, box: QSize, area: float, scale: float) -> QImage:
 
 
 def logo_pixmap(key: str, dark: bool, box: QSize, scale: float = 2.0) -> QPixmap:
-    """`key`'s logo at the area every maker's has, sharp on dense screens.
-    An empty pixmap where it can't be read."""
-    image = _read_logo(str(icons.ASSETS / logo_file(key, dark)), box, MAKER_AREA, scale)
+    """`key`'s logo at the area every maker's has (`LIGHTER` apart), sharp
+    on dense screens. An empty pixmap where it can't be read."""
+    image = _read_logo(str(icons.ASSETS / logo_file(key, dark)), box,
+                       MAKER_AREA * LIGHTER.get(key, 1.0), scale)
     if image.isNull():
         return QPixmap()
     pixmap = QPixmap.fromImage(image)
@@ -189,37 +205,71 @@ def _luminance(red: float, green: float, blue: float) -> float:
     return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
 
 
-def _contrast(image: QImage, background: QColor) -> float:
-    """How well an icon shows on a background: the contrast ratio between
-    the background and the icon's visible pixels, on the average of their
-    luminance weighted by how opaque each one is."""
+# The contrast from which a part of a logo is told from the page under it:
+# white on the light theme's grey is 1.1, and Fedora's blue on it, 2.
+TOLD_APART = 1.5
+# A logo shows when this much of its width and of its height has something
+# told apart. Not its average contrast: Linux Mint's, green in a white ring,
+# shows well on a light page at 1.4, and Bazzite's with white letters, at
+# 1.5, loses its name.
+SHOWS_FROM = 0.6
+
+
+def shown_share(image: QImage, background: QColor) -> float:
+    """How much of a logo is seen on a background, 0 to 1: of its columns
+    and of its rows, those with a part told apart, whichever is less."""
+    paper = _luminance(background.redF(), background.greenF(), background.blueF())
     step = max(1, min(image.width(), image.height()) // 48)
-    total = weight = 0.0
+    drawn, seen = (set(), set()), (set(), set())
     for y in range(0, image.height(), step):
         for x in range(0, image.width(), step):
             pixel = image.pixelColor(x, y)
-            alpha = pixel.alphaF()
-            if alpha > 0.1:
-                total += alpha * _luminance(pixel.redF(), pixel.greenF(), pixel.blueF())
-                weight += alpha
-    if not weight:
+            if pixel.alphaF() < 0.5:
+                continue
+            ink = _luminance(pixel.redF(), pixel.greenF(), pixel.blueF())
+            apart = (max(ink, paper) + 0.05) / (min(ink, paper) + 0.05) >= TOLD_APART
+            for axis, place in enumerate((x, y)):
+                drawn[axis].add(place)
+                if apart:
+                    seen[axis].add(place)
+    if not drawn[0]:
         return 0.0
-    ink = total / weight
-    paper = _luminance(background.redF(), background.greenF(), background.blueF())
-    light, dark = max(ink, paper), min(ink, paper)
-    return (light + 0.05) / (dark + 0.05)
+    return min(len(seen[axis]) / len(drawn[axis]) for axis in (0, 1))
 
 
-# The contrast a logo needs to show (WCAG 2.1's for graphics, 1.4.11).
-CONTRAST_FLOOR = 3.0
+def _on_a_plate(path: str, palette: Palette, box: QSize, scale: float) -> QImage:
+    """A logo that would be lost on the page (a white one on the light
+    theme, black letters on the dark one), in its own colours on a plate of
+    the other theme's background."""
+    margin = round(box.height() * PLATE_MARGIN)
+    logo = _read_logo(path, box - QSize(2 * margin, 2 * margin), ICON_AREA, scale)
+    if logo.isNull():
+        return logo
+    edge = round(margin * scale)
+    plate = QImage(logo.width() + 2 * edge, logo.height() + 2 * edge,
+                   QImage.Format.Format_ARGB32)
+    plate.fill(0)
+    painter = QPainter(plate)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    other = theme.LIGHT if palette.bg == theme.DARK.bg else theme.DARK
+    painter.setBrush(QColor(other.bg))
+    painter.drawRoundedRect(plate.rect(), edge, edge)
+    painter.drawImage(edge, edge, logo)
+    painter.end()
+    return plate
+
+
+# Between a plate's edge and the logo on it, as a share of the box's height.
+PLATE_MARGIN = 0.13
 
 
 def distro_pixmap(files, palette: Palette, box: QSize, scale: float = 2.0) -> QPixmap:
     """The distribution's logo from the system's own icon files: the plain
     one, in its colours, while it shows on the page's background; else the
-    «-dark» or «-light» variant that shows best; a «-symbolic» one, painted
-    in the text's colour as its specification asks, only when nothing else
-    shows. An empty pixmap where there is none."""
+    «-dark» or «-light» variant that does; then a «-symbolic» one, painted
+    in the text's colour as its specification asks; and where nothing
+    shows, the plain one on a plate. An empty pixmap where there is none."""
     background = QColor(palette.bg)
     found = []
     for path in files:
@@ -234,14 +284,14 @@ def distro_pixmap(files, palette: Palette, box: QSize, scale: float = 2.0) -> QP
             painter.fillRect(image.rect(), QColor(palette.ink))
             painter.end()
         variant = 2 if symbolic else 1 if stem.endswith(("-dark", "-light")) else 0
-        found.append((variant, _contrast(image, background), image))
+        found.append((variant, shown_share(image, background), image, path))
     if not found:
         return QPixmap()
-    # The plain one first, then the variants, then the symbolic one: the
-    # first that shows; with none showing, the one that shows best.
-    showing = sorted((f for f in found if f[1] >= CONTRAST_FLOOR),
-                     key=lambda f: (f[0], -f[1]))
-    best = (showing[0] if showing else max(found, key=lambda f: f[1]))[2]
+    # The plain one first, then the variants, then the symbolic one.
+    found.sort(key=lambda f: (f[0], -f[1]))
+    best = next((image for _variant, share, image, _path in found if share >= SHOWS_FROM), None)
+    if best is None:
+        best = _on_a_plate(sysroot.path(found[0][3]), palette, box, scale)
     pixmap = QPixmap.fromImage(best)
     pixmap.setDevicePixelRatio(scale)
     return pixmap
@@ -254,10 +304,11 @@ class BrandLogo(QLabel):
         super().__init__(parent)
         self._section, self._palette = section, palette
         self.setObjectName("BrandLogo")
-        # On the page's own left margin, whatever the logo's width. The box
-        # is as tall as the name and its line, and as wide on every page, so
-        # the name at its right starts in the same place with every maker.
-        self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        # The box is as tall as the name and its line, and as wide on every
+        # page, so the name at its right starts in the same place with every
+        # maker. The logo is against the box's right side: the same gap
+        # before the name with a narrow one (Apple's) as with a wide one.
+        self.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         height = header_height()
         self.setFixedSize(round(height * BOX_WIDTH), height)
         self._vendor: Optional[str] = "\0"
