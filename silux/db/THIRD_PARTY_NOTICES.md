@@ -298,6 +298,27 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
+## Logos de los fabricantes
+
+En `silux/ui/assets/logo-*.svg`, los logos de Intel, AMD, NVIDIA, Apple,
+Qualcomm y Arm, para nombrar al fabricante de un procesador o de una gráfica
+junto a su nombre, como hacen CPU-Z y CPU-X. Son marcas registradas de sus
+dueños; Silux no está asociado con ninguno de ellos. Los archivos salen de
+Wikimedia Commons, con la licencia de derechos de autor que dice cada página:
+
+| Archivo | Página de Wikimedia Commons | Licencia |
+|---|---|---|
+| `logo-intel.svg` | File:Intel logo (2020, dark blue).svg | Dominio público |
+| `logo-intel-dark.svg` | File:Intel logo (2020, light blue).svg | Dominio público |
+| `logo-amd.svg` | File:AMD Logo.svg | Dominio público |
+| `logo-amd-dark.svg` | File:AMD Logo.svg, el mismo trazado pintado de blanco, como lo usa AMD sobre fondo oscuro | Dominio público |
+| `logo-nvidia.svg` | File:NVIDIA logo.svg | Apache 2.0 |
+| `logo-nvidia-dark.svg` | File:NVIDIA logo white.svg | Apache 2.0 |
+| `logo-apple.svg` | File:Apple logo black.svg | Dominio público |
+| `logo-apple-dark.svg` | File:Apple logo white.svg | Dominio público |
+| `logo-qualcomm.svg` | File:Qualcomm-Logo.svg | Dominio público |
+| `logo-arm.svg` | File:Arm logo 2017.svg | Dominio público |
+
 # Solo en el repositorio
 
 Lo que sigue no va en el programa ni en ninguno de sus paquetes: lo usan los
@@ -321,24 +342,3 @@ a trademark of Bitstream, Inc.
 
 Copyright (c) 2006 by Tavmjong Bah. All Rights Reserved.
 ```
-
-## Logos de los fabricantes
-
-En `silux/ui/assets/logo-*.svg`, los logos de Intel, AMD, NVIDIA, Apple,
-Qualcomm y Arm, para nombrar al fabricante de un procesador o de una gráfica
-junto a su nombre, como hacen CPU-Z y CPU-X. Son marcas registradas de sus
-dueños; Silux no está asociado con ninguno de ellos. Los archivos salen de
-Wikimedia Commons, con la licencia de derechos de autor que dice cada página:
-
-| Archivo | Página de Wikimedia Commons | Licencia |
-|---|---|---|
-| `logo-intel.svg` | File:Intel logo (2020, dark blue).svg | Dominio público |
-| `logo-intel-dark.svg` | File:Intel logo (2020, light blue).svg | Dominio público |
-| `logo-amd.svg` | File:AMD Logo.svg | Dominio público |
-| `logo-amd-dark.svg` | File:AMD Logo.svg, el mismo trazado pintado de blanco, como lo usa AMD sobre fondo oscuro | Dominio público |
-| `logo-nvidia.svg` | File:NVIDIA logo.svg | Apache 2.0 |
-| `logo-nvidia-dark.svg` | File:NVIDIA logo white.svg | Apache 2.0 |
-| `logo-apple.svg` | File:Apple logo black.svg | Dominio público |
-| `logo-apple-dark.svg` | File:Apple logo white.svg | Dominio público |
-| `logo-qualcomm.svg` | File:Qualcomm-Logo.svg | Dominio público |
-| `logo-arm.svg` | File:Arm logo 2017.svg | Dominio público |
