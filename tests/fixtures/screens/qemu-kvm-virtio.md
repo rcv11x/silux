@@ -1,8 +1,8 @@
 ## Inicio
 
 QEMU Standard PC (Q35 + ICH9, 2009)
-Arch Linux · Linux 7.3.8-arch1-1 · Hyprland · wayland · encendido 17 min
-silux-pc · Máquina virtual · KVM
+silux-pc · Arch Linux · Linux 7.3.8 · Hyprland · encendido 17 min
+Máquina virtual · KVM
 
 ### Procesador
 
@@ -41,8 +41,7 @@ BIOS 4.2025.02-4~bpo12+1 · 2025-07-10
 ## CPU
 
 Intel Core i5-3210M
-2 núcleos · 2 hilos · 1 socket
-Máquina virtual · KVM · x86_64
+Máquina virtual · KVM · 2 núcleos · 2 hilos
 
 > **Este equipo no lo expone**
 > El hipervisor no expone la frecuencia del procesador.
@@ -112,19 +111,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 4 MiB | 2 | 8 MiB | 16 | 64 B | 4096 | 1 hilo |
 | L3 | 16 MiB | 1 | 16 MiB | 16 | 64 B | 16384 | 2 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 QEMU Standard PC (Q35 + ICH9, 2009)
 Otro
-UEFI (64 bits)
 
 ### Placa base
 
@@ -207,7 +199,6 @@ Sin medir todavía.
 ### Virtio 1.0 GPU
 
 Red Hat
-virtio_gpu · Mesa 26.3.1 · principal
 
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: Vulkan, OpenCL y VA-API.
@@ -246,8 +237,7 @@ Es una gráfica emulada por el hipervisor: no tiene nombre en clave ni unidades 
 ## Almacenamiento
 
 107 GB en 1 unidad
-7.9 GB ocupados en 2 particiones montadas
-1 × Virtual
+1 × Virtual · 7.9 GB ocupados
 Ocupado 7.9 GB · Libre 98.4 GB · Reservado 1.1 GB
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
@@ -293,7 +283,6 @@ Ocupado 7.9 GB · Libre 98.4 GB · Reservado 1.1 GB
 
 ens18 · 192.168.1.120
 Red Hat Virtio network device
-puerta 192.168.1.1 · 1 de 1 activa
 - Bajando: 0 B/s (ninguno descartado)
 - Subiendo: 0 B/s
 - Recibido: 122 MB (83 739 paquetes)
@@ -360,8 +349,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 ## Sistema
 
 Arch Linux
-silux-pc · encendido 17 min
-Linux 7.3.8-arch1-1 · Hyprland · wayland
+Linux 7.3.8 · Hyprland · encendido 17 min
 
 ### Sistema operativo
 

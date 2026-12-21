@@ -1,8 +1,7 @@
 ## Inicio
 
 ASUS H110M-D
-Linux Mint 22.3 · Linux 6.8.0-111-generic · Cinnamon · x11 · encendido 15 min
-silux-pc
+silux-pc · Linux Mint 22.3 · Linux 6.8.0 · Cinnamon · encendido 15 min
 
 > **Faltan 6 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -57,8 +56,7 @@ UEFI (64 bits)
 ## CPU
 
 Intel Celeron G3900
-2 núcleos · 2 hilos · 1 socket
-Celeron (Skylake) · LGA 1151 · 14 nm · x86_64
+2 núcleos · 2 hilos · LGA 1151
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -146,19 +144,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 256 KiB | 2 | 512 KiB | 4 | 64 B | 1024 | 1 hilo |
 | L3 | 2 MiB | 1 | 2 MiB | 8 | 64 B | 4096 | 2 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 ASUS H110M-D
-Sobremesa
-Intel H110 · UEFI (64 bits)
+Sobremesa · Intel H110
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -259,7 +250,6 @@ Sin medir todavía.
 ### HD Graphics 510
 
 en el procesador
-i915 · Mesa 25.2.8 · 12 EU · integrada · principal
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -282,17 +272,15 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 #### Tarjeta
 
-Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo. i915 no da más datos de esta tarjeta.
+i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo. i915 no da más datos de esta tarjeta.
 
 - Fabricante: Intel
 - Driver: i915
 - Versión del driver: Mesa 25.2.8
 - Unidades de proceso: 12 unidades de ejecución
-- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
-- Motores de sombreado: — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 - Cálculo FP32: 182 GFLOPS
 
-Se calculan, no se leen: cálculo FP32, con el reloj de 950 MHz.
+Se calculan, no se leen: cálculo FP32.
 
 ##### Identificadores
 
@@ -319,7 +307,7 @@ Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene relo
 
 - Marcas de los motores: vcs0: hevc, sfc
 
-Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria propia. Esta no publica su temperatura, su voltaje ni si se está frenando.
+Una integrada no tiene, o no publica, los sensores de una tarjeta aparte.
 
 #### Motores gráficos
 
@@ -360,8 +348,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 ## Almacenamiento
 
 750 GB en 2 unidades
-46.3 GB ocupados en 2 particiones montadas
-1 × SSD · 1 × HDD
+1 × SSD · 1 × HDD · 46.3 GB ocupados
 Ocupado 46.3 GB · Libre 186 GB · Reservado 17.5 GB · Sin montar 500 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -439,7 +426,6 @@ La salud la guarda cada disco y solo la lee el administrador.
 ## Red
 
 wlx00005e0053af · 192.168.1.120
-puerta 192.168.1.1 · 1 de 2 activas
 - Bajando: 0 B/s (35 paquetes descartados)
 - Subiendo: 0 B/s
 - Recibido: 2.1 GB (paquetes: no cuadran)
@@ -519,8 +505,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 ## Sistema
 
 Linux Mint 22.3
-silux-pc · encendido 15 min
-Linux 6.8.0-111-generic · Cinnamon · x11
+Linux 6.8.0 · Cinnamon · encendido 15 min
 
 ### Sistema operativo
 

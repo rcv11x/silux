@@ -1,8 +1,7 @@
 ## Inicio
 
 Lenovo V130-15IGM
-Debian GNU/Linux 13 (trixie) · Linux 7.1.8+deb13-amd64 · XFCE · x11 · encendido 1 min
-silux-pc
+silux-pc · Debian GNU/Linux 13 (trixie) · Linux 7.1.8 · XFCE · encendido 1 min
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -57,8 +56,7 @@ UEFI (64 bits) · TPM 2.0 · Arranque seguro
 ## CPU
 
 Intel Celeron N4000
-2 núcleos · 2 hilos · 1 socket
-Celeron (Gemini Lake) · BGA 1090 · 14 nm · x86_64
+2 núcleos · 2 hilos · BGA 1090
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -149,19 +147,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L1 instr. | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 1 hilo |
 | L2 | 4 MiB | 1 | 4 MiB | 16 | 64 B | 4096 | 2 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 Lenovo V130-15IGM
 Portátil
-UEFI (64 bits) · TPM 2.0 · Arranque seguro
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -253,8 +244,7 @@ Sin medir todavía.
 
 ### UHD Graphics 600
 
-GeminiLake · en el procesador
-i915 · Mesa 25.2.6 · 12 EU · integrada · principal
+en el procesador
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -281,18 +271,16 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 #### Tarjeta
 
-Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
 
 - Fabricante: Intel
 - Nombre en clave: GeminiLake
 - Driver: i915
 - Versión del driver: Mesa 25.2.6
 - Unidades de proceso: 12 unidades de ejecución
-- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
-- Motores de sombreado: — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 - Cálculo FP32: 125 GFLOPS
 
-Se calculan, no se leen: cálculo FP32, con el reloj de 650 MHz.
+Se calculan, no se leen: cálculo FP32.
 
 ##### Identificadores
 
@@ -320,7 +308,7 @@ Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene relo
 
 - Marcas de los motores: vcs0: hevc, sfc
 
-Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria propia. Esta no publica su temperatura, su voltaje ni si se está frenando.
+Una integrada no tiene, o no publica, los sensores de una tarjeta aparte.
 
 #### Motores gráficos
 
@@ -364,8 +352,7 @@ La resolución de eDP-1 es la preferida del monitor: no se ha podido preguntar c
 ## Almacenamiento
 
 380 GB en 2 unidades
-35.4 GB ocupados en 3 particiones montadas
-1 × SSD · 1 × Memoria flash
+1 × SSD · 1 × Memoria flash · 35.4 GB ocupados
 Ocupado 35.4 GB · Libre 67.4 GB · Reservado 131 GB · Intercambio 4.9 GB · Sin montar 141 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -445,7 +432,6 @@ Este disco no deja leer su diagnóstico por aquí (pasa con muchas cajas USB).
 
 wlp2s0 · 192.168.1.120
 Intel Dual Band Wireless-AC 3165 Plus Bluetooth
-puerta 192.168.1.1 · 1 de 2 activas
 - Bajando: 0 B/s (3 paquetes descartados)
 - Subiendo: 0 B/s
 - Recibido: 8.5 kB (105 paquetes)
@@ -557,8 +543,7 @@ Li-poly · 30.0 Wh
 ## Sistema
 
 Debian GNU/Linux 13 (trixie)
-silux-pc · encendido 1 min
-Linux 7.1.8+deb13-amd64 · XFCE · x11
+Linux 7.1.8 · XFCE · encendido 1 min
 
 ### Sistema operativo
 

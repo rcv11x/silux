@@ -1,8 +1,7 @@
 ## Inicio
 
 ASUS TUF GAMING B650M-PLUS WIFI
-Debian GNU/Linux 13 (trixie) · Linux 6.12.118+deb13-amd64 · KDE · wayland · encendido 4 h 13 min
-silux-pc
+silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · KDE Plasma · encendido 4 h 13 min
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -56,8 +55,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 AMD Ryzen 5 9600X
-6 núcleos · 12 hilos · 1 socket
-Ryzen 5 (Granite Ridge) · AM5 (LGA-1718) · TSMC N4 · x86_64
+6 núcleos · 12 hilos · AM5
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -151,19 +149,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 1 MiB | 6 | 6 MiB | 16 | 64 B | 1024 | 2 hilos |
 | L3 | 32 MiB | 1 | 32 MiB | 16 | 64 B | 32768 | 12 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 ASUS TUF GAMING B650M-PLUS WIFI
-Sobremesa
-AMD B650 · UEFI (64 bits) · TPM 2.0
+Sobremesa · AMD B650
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -295,8 +286,7 @@ Sin medir todavía.
 
 ### RX 9060 XT
 
-PowerColor · Navi 44 · PCIe 4.0 × 16
-amdgpu · Mesa 25.0.7 · 15.9 GiB · 32 CU · principal
+PowerColor · 15.9 GiB GDDR6 · PCIe 4.0 × 16
 - Uso: 4 % (vídeo 0.0 %)
 - Frecuencia: 52 MHz (memoria 912 MHz)
 - Temperatura: 35.0 °C (punto caliente 37.0 °C)
@@ -422,8 +412,7 @@ HDMI-A-1 prefiere 3840 × 2160.
 ## Almacenamiento
 
 2.0 TB en 3 unidades
-1.8 TB ocupados en 4 particiones montadas
-2 × NVMe · 1 × SSD
+2 × NVMe · 1 × SSD · 1.8 TB ocupados
 Ocupado 1.8 TB · Libre 109 GB · Reservado 68.0 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -528,8 +517,7 @@ Ocupado 955 GB · Libre 45.3 GB
 ## Red
 
 eno1 · 192.168.1.120
-Realtek RTL8125 2.5GbE Controller · 1 Gb/s · dúplex completo
-puerta 192.168.1.1 · 1 de 2 activas
+Realtek RTL8125 2.5GbE Controller · 1 Gb/s
 - Bajando: 78 B/s (ninguno descartado)
 - Subiendo: 0 B/s
 - Recibido: 718 MB (545 632 paquetes)
@@ -614,8 +602,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 ## Sistema
 
 Debian GNU/Linux 13 (trixie)
-silux-pc · encendido 4 h 13 min
-Linux 6.12.118+deb13-amd64 · KDE · wayland
+Linux 6.12.118 · KDE Plasma · encendido 4 h 13 min
 
 ### Sistema operativo
 

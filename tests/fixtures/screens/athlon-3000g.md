@@ -1,8 +1,7 @@
 ## Inicio
 
 MSI A320M-A PRO (MS-7C51)
-Arch Linux · Linux 7.3.5-arch1-1 · KDE · wayland · encendido 5 min
-silux-pc
+silux-pc · Arch Linux · Linux 7.3.5 · KDE Plasma · encendido 5 min
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador
@@ -56,8 +55,7 @@ UEFI (64 bits)
 ## CPU
 
 AMD Athlon 3000G
-2 núcleos · 4 hilos · 1 socket
-Athlon (Picasso) · AM4 · GF 12LP · x86_64
+2 núcleos · 4 hilos · AM4
 Hace falta elevar permisos
 Faltan 3 datos que necesitan permisos de administrador
 El reloj base lo dice el propio procesador, y leerlo pide permisos.
@@ -144,19 +142,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 512 KiB | 2 | 1 MiB | 8 | 64 B | 1024 | 2 hilos |
 | L3 | 4 MiB | 1 | 4 MiB | 16 | 64 B | 4096 | 4 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 MSI A320M-A PRO (MS-7C51)
-Sobremesa
-AMD A320 · UEFI (64 bits)
+Sobremesa · AMD A320
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -261,8 +252,7 @@ Sin medir todavía.
 
 ### AMD Radeon Vega 3 Graphics
 
-Picasso/Raven 2 · en el procesador
-amdgpu · Mesa 26.3.1 · 512 MiB · 3 CU · integrada · principal
+en el procesador
 - Uso: 0 %
 - Frecuencia: 400 MHz (memoria 933 MHz)
 - Temperatura: 27.0 °C (la de la CPU)
@@ -289,7 +279,7 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 - Relleno de píxeles: 4.4 Gpíxeles/s
 - Relleno de texturas: 13.2 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.10 GHz.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
 
 ##### Identificadores
 
@@ -361,8 +351,7 @@ Va dentro del procesador: el enlace PCIe que publica el kernel es interno, no el
 ## Almacenamiento
 
 624 GB en 2 unidades
-71.9 GB ocupados en 3 particiones montadas
-1 × HDD · 1 × Memoria flash
+1 × HDD · 1 × Memoria flash · 71.9 GB ocupados
 Ocupado 71.9 GB · Libre 518 GB · Reservado 34.0 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -442,8 +431,7 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 ## Red
 
 enp37s0 · 192.168.1.120
-Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
-puerta 192.168.1.1 · 1 de 1 activa
+Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 - Bajando: 0 B/s (7 paquetes descartados)
 - Subiendo: 0 B/s
 - Recibido: 231 kB (621 paquetes)
@@ -514,8 +502,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 ## Sistema
 
 Arch Linux
-silux-pc · encendido 5 min
-Linux 7.3.5-arch1-1 · KDE · wayland
+Linux 7.3.5 · KDE Plasma · encendido 5 min
 
 ### Sistema operativo
 

@@ -1,8 +1,7 @@
 ## Inicio
 
 ASUS Zenbook 14
-Arch Linux · Linux 7.3.8-arch1-1 · KDE · wayland · encendido 34 min
-silux-pc
+silux-pc · Arch Linux · Linux 7.3.8 · KDE Plasma · encendido 34 min
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -55,8 +54,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 AMD Ryzen AI 5 430
-4 núcleos (1 Zen 5 + 3 Zen 5c) · 8 hilos · 1 socket
-Gorgon Point · FP8 · TSMC 4nm FinFET · x86_64
+4 núcleos (1 Zen 5 + 3 Zen 5c) · 8 hilos · FP8
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -199,19 +197,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 E | 1 MiB | 3 | 3 MiB | 16 | 64 B | 1024 | 2 hilos |
 | L3 | 8 MiB | 1 | 8 MiB | 16 | 64 B | 8192 | 8 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 ASUS Zenbook 14
 Portátil
-UEFI (64 bits) · TPM 2.0
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -307,8 +298,7 @@ Sin medir todavía.
 
 ### AMD Radeon 840M Graphics
 
-Krackan2 · en el procesador
-amdgpu · Mesa 26.3.1 · 512 MiB · 4 CU · integrada
+en el procesador
 
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: OpenCL.
@@ -341,7 +331,7 @@ amdgpu · Mesa 26.3.1 · 512 MiB · 4 CU · integrada
 - Relleno de píxeles: 22.4 Gpíxeles/s
 - Relleno de texturas: 44.8 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.80 GHz.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
 
 ##### Identificadores
 
@@ -421,8 +411,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 ## Almacenamiento
 
 512 GB en 1 unidad
-12.7 GB ocupados en 3 particiones montadas
-1 × NVMe
+1 × NVMe · 12.7 GB ocupados
 Ocupado 12.7 GB · Libre 464 GB · Reservado 35.1 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -476,7 +465,6 @@ Ocupado 12.7 GB · Libre 464 GB · Reservado 35.1 GB
 
 wlan0 · 192.168.1.120
 MediaTek MT7922 802.11ax PCI Express Wireless Network Adapter
-puerta 192.168.1.1 · 1 de 1 activa
 - Bajando: 602 B/s (ninguno descartado)
 - Subiendo: 144 B/s
 - Recibido: 370 MB (273 353 paquetes)
@@ -577,8 +565,7 @@ Li-ion · 75.0 Wh
 ## Sistema
 
 Arch Linux
-silux-pc · encendido 34 min
-Linux 7.3.8-arch1-1 · KDE · wayland
+Linux 7.3.8 · KDE Plasma · encendido 34 min
 
 ### Sistema operativo
 

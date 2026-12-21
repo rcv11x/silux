@@ -1,8 +1,7 @@
 ## Inicio
 
 Framework Desktop
-Ubuntu 25.10 · Linux 6.18.18-061818-generic · GNOME · wayland · encendido 18 h 27 min
-silux-pc
+silux-pc · Ubuntu 25.10 · Linux 6.18.18 · GNOME · encendido 18 h 27 min
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -55,8 +54,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 AMD RYZEN AI MAX+ 395
-16 núcleos · 32 hilos · 1 socket
-Ryzen AI MAX+ (Strix Halo) · FP11 · TSMC N4P · x86_64
+16 núcleos · 32 hilos · FP11
 Hace falta elevar permisos
 El voltaje del núcleo se lee con permisos de administrador.
 
@@ -172,19 +170,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 1 MiB | 16 | 16 MiB | 16 | 64 B | 1024 | 2 hilos |
 | L3 | 32 MiB | 2 | 64 MiB | 16 | 64 B | 32768 | 16 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 Framework Desktop
 Mini PC
-UEFI (64 bits) · TPM 2.0
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -284,8 +275,7 @@ Sin medir todavía.
 
 ### AMD Radeon 8060S Graphics
 
-Strix Halo · en el procesador
-amdgpu · Mesa 25.2.8 · 512 MiB · 40 CU · integrada
+en el procesador
 
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: OpenCL.
@@ -319,7 +309,7 @@ amdgpu · Mesa 25.2.8 · 512 MiB · 40 CU · integrada
 - Relleno de píxeles: 185.6 Gpíxeles/s
 - Relleno de texturas: 464.0 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.90 GHz.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
 
 ##### Identificadores
 
@@ -397,8 +387,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 ## Almacenamiento
 
 12.0 TB en 3 unidades
-8.6 TB ocupados en 6 particiones montadas
-2 × NVMe · 1 × Memoria flash
+2 × NVMe · 1 × Memoria flash · 8.6 TB ocupados
 Ocupado 8.6 TB · Libre 2.7 TB · Reservado 725 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -505,7 +494,6 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 
 wlp192s0 · 192.168.1.120
 MediaTek MT7925 (RZ717) Wi-Fi 7 160MHz
-puerta 192.168.1.1 · 1 de 2 activas
 - Bajando: 0 B/s (ninguno descartado)
 - Subiendo: 0 B/s
 - Recibido: 4.5 GB (3 678 603 paquetes)
@@ -681,8 +669,7 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 ## Sistema
 
 Ubuntu 25.10
-silux-pc · encendido 18 h 27 min
-Linux 6.18.18-061818-generic · GNOME · wayland
+Linux 6.18.18 · GNOME · encendido 18 h 27 min
 
 ### Sistema operativo
 

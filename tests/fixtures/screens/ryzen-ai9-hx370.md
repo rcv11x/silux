@@ -1,8 +1,7 @@
 ## Inicio
 
 TUXEDO INFINITYBOOK PRO
-TUXEDO OS · Linux 7.0.0-114044-tuxedo · KDE · wayland · encendido 6 min
-silux-pc
+silux-pc · TUXEDO OS · Linux 7.0.0 · KDE Plasma · encendido 6 min
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -56,8 +55,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 AMD Ryzen AI 9 HX 370
-12 núcleos · 24 hilos · 1 socket
-Ryzen AI 9 (Strix Point) · FP8 · TSMC N4P · x86_64
+12 núcleos · 24 hilos · FP8
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -167,19 +165,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L3 | 16 MiB | 1 | 16 MiB | 16 | 64 B | 16384 | 8 hilos |
 | L3 | 8 MiB | 1 | 8 MiB | 16 | 64 B | 8192 | 16 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 TUXEDO INFINITYBOOK PRO
 Portátil
-UEFI (64 bits) · TPM 2.0
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -314,8 +305,7 @@ Sin medir todavía.
 
 ### AMD Radeon 890M Graphics
 
-Strix · en el procesador
-amdgpu · Mesa 26.1.6 · 512 MiB · 16 CU · integrada
+en el procesador
 - Uso: 1 % (vídeo 0.0 %)
 - Frecuencia: 687 MHz
 - Temperatura: 35.0 °C
@@ -343,7 +333,7 @@ amdgpu · Mesa 26.1.6 · 512 MiB · 16 CU · integrada
 - Relleno de píxeles: 92.8 Gpíxeles/s
 - Relleno de texturas: 185.6 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.90 GHz.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
 
 ##### Identificadores
 
@@ -424,8 +414,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 ## Almacenamiento
 
 1.0 TB en 1 unidad
-374 GB ocupados en 2 particiones montadas
-1 × NVMe
+1 × NVMe · 374 GB ocupados
 Ocupado 374 GB · Libre 552 GB · Reservado 66.3 GB · Intercambio 8.6 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -477,8 +466,7 @@ Ocupado 374 GB · Libre 552 GB · Reservado 66.3 GB · Intercambio 8.6 GB
 ## Red
 
 eno1 · 192.168.1.120
-Motorcomm YT6801 Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
-puerta 192.168.1.1 · 1 de 2 activas
+Motorcomm YT6801 Gigabit Ethernet Controller · 1 Gb/s
 - Bajando: 279 B/s (388 paquetes descartados)
 - Subiendo: 437 B/s
 - Recibido: 332 MB (235 580 paquetes)
@@ -605,8 +593,7 @@ Li-ion · 99.1 Wh
 ## Sistema
 
 TUXEDO OS
-silux-pc · encendido 6 min
-Linux 7.0.0-114044-tuxedo · KDE · wayland
+Linux 7.0.0 · KDE Plasma · encendido 6 min
 
 ### Sistema operativo
 

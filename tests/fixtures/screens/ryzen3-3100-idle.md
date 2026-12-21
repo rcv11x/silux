@@ -1,8 +1,7 @@
 ## Inicio
 
 Biostar B450MH
-CachyOS · Linux 7.3.8-1-cachyos · KDE · wayland · encendido 28 min
-silux-pc
+silux-pc · CachyOS · Linux 7.3.8 · KDE Plasma · encendido 28 min
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -56,8 +55,7 @@ UEFI (64 bits) · TPM 2.0 · Arranque seguro
 ## CPU
 
 AMD Ryzen 3 3100
-4 núcleos · 8 hilos · 1 socket
-Ryzen 3 (Matisse) · AM4 (PGA-1331) · TSMC N7FF · x86_64
+4 núcleos · 8 hilos · AM4
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -153,19 +151,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 512 KiB | 4 | 2 MiB | 8 | 64 B | 1024 | 2 hilos |
 | L3 | 8 MiB | 2 | 16 MiB | 16 | 64 B | 8192 | 4 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 Biostar B450MH
-Sobremesa
-AMD B450 · UEFI (64 bits) · TPM 2.0 · Arranque seguro
+Sobremesa · AMD B450
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -291,8 +282,7 @@ Sin medir todavía.
 
 ### AMD Radeon RX 570 Series
 
-ASUS · Ellesmere · PCIe 3.0 × 4
-amdgpu · Mesa 26.3.2 · 4 GiB · 32 CU · principal
+ASUS · 4 GiB GDDR5 · PCIe 3.0 × 4
 - Uso: 0 %
 - Frecuencia: 1137 MHz (memoria 300 MHz)
 - Temperatura: 51.0 °C
@@ -323,7 +313,7 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 - Relleno de píxeles: 40.2 Gpíxeles/s
 - Relleno de texturas: 160.8 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.26 GHz.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
 
 ##### Identificadores
 
@@ -413,8 +403,7 @@ Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo F
 ## Almacenamiento
 
 1.5 TB en 2 unidades
-519 GB ocupados en 3 particiones montadas
-1 × SSD · 1 × HDD
+1 × SSD · 1 × HDD · 519 GB ocupados
 Ocupado 519 GB · Libre 963 GB · Reservado 18.6 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -490,8 +479,7 @@ Ocupado 317 GB · Libre 667 GB · Reservado 16.9 GB
 ## Red
 
 enp4s0 · 192.168.1.120
-Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
-puerta 192.168.1.1 · 1 de 1 activa
+Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 - Bajando: 581.3 kB/s (11 paquetes descartados)
 - Subiendo: 21.7 kB/s
 - Recibido: 1.1 GB (869 924 paquetes)
@@ -570,8 +558,7 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 ## Sistema
 
 CachyOS
-silux-pc · encendido 28 min
-Linux 7.3.8-1-cachyos · KDE · wayland
+Linux 7.3.8 · KDE Plasma · encendido 28 min
 
 ### Sistema operativo
 

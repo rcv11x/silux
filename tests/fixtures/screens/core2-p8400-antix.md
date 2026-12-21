@@ -1,8 +1,7 @@
 ## Inicio
 
 Dell Latitude E6400
-Debian GNU/Linux 13 (trixie) · Linux 5.10.240-antix.1-amd64-smp · icewm · x11 · encendido 3 min
-silux-pc
+silux-pc · Debian GNU/Linux 13 (trixie) · Linux 5.10.240 · icewm · encendido 3 min
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -54,8 +53,7 @@ BIOS heredada
 ## CPU
 
 Intel Core2 Duo P8400
-2 núcleos · 2 hilos · 1 socket
-Core 2 Duo (Penryn-3M) · 45 nm · x86_64
+2 núcleos · 2 hilos
 Hace falta elevar permisos
 Esta versión de Silux no tiene el encapsulado de «Core 2 Duo (Penryn-3M)».
 Con permisos se lee de la tabla del firmware (SMBIOS), que suele decirlo.
@@ -141,19 +139,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L1 instr. | 32 KiB | 2 | 64 KiB | 8 | 64 B | 64 | 1 hilo |
 | L2 | 3 MiB | 1 | 3 MiB | 12 | 64 B | 4096 | 2 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 Dell Latitude E6400
 Portátil
-BIOS heredada
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -252,8 +243,7 @@ Sin medir todavía.
 
 ### Quadro NVS 160M
 
-Dell · G98M · PCIe 1.0 × 16
-nouveau · Mesa 25.0.7 · principal
+Dell · PCIe 1.0 × 16
 
 > **Falta un paquete del sistema**
 > Falta pnp.ids: cada monitor sale con el código de su fabricante.
@@ -317,8 +307,7 @@ nouveau no da más sensores.
 ## Almacenamiento
 
 740 GB en 2 unidades
-136 GB ocupados en 2 particiones montadas
-1 × SSD · 1 × HDD
+1 × SSD · 1 × HDD · 136 GB ocupados
 Ocupado 136 GB · Libre 530 GB · Reservado 49.4 GB · Sin montar 24.0 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -400,7 +389,6 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 
 wlan1 · 192.168.1.120
 Intel WiFi Link 5100
-puerta 192.168.1.1 · 1 de 3 activas
 - Bajando: 0 B/s (ninguno descartado)
 - Subiendo: 0 B/s
 - Recibido: 83.8 kB (199 paquetes)
@@ -490,8 +478,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 ## Sistema
 
 Debian GNU/Linux 13 (trixie)
-silux-pc · encendido 3 min
-Linux 5.10.240-antix.1-amd64-smp · icewm · x11
+Linux 5.10.240 · icewm · encendido 3 min
 
 > **Kernel anterior a 5.15**
 > Tu kernel (5.10) es anterior a Linux 5.15, el mínimo de Silux.

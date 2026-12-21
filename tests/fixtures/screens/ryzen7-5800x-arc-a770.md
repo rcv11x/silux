@@ -1,8 +1,7 @@
 ## Inicio
 
 ASUS TUF GAMING X570-PLUS (WI-FI)
-Debian GNU/Linux forky/sid · Linux 7.3.4+deb14-amd64 · KDE · wayland · encendido 1 d 5 h 54 min
-silux-pc
+silux-pc · Debian GNU/Linux forky/sid · Linux 7.3.4 · KDE Plasma · encendido 1 d 5 h 54 min
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -56,8 +55,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 AMD Ryzen 7 5800X
-8 núcleos · 16 hilos · 1 socket
-Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
+8 núcleos · 16 hilos · AM4
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -155,19 +153,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 512 KiB | 8 | 4 MiB | 8 | 64 B | 1024 | 2 hilos |
 | L3 | 32 MiB | 1 | 32 MiB | 16 | 64 B | 32768 | 16 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 ASUS TUF GAMING X570-PLUS (WI-FI)
-Sobremesa
-AMD X570 · UEFI (64 bits) · TPM 2.0
+Sobremesa · AMD X570
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -294,8 +285,7 @@ Sin medir todavía.
 
 ### Arc A770
 
-Intel · DG2 · PCIe 4.0 × 16
-i915 · Mesa 26.3.2 · 15.9 GiB · 512 EU · principal
+Intel · 15.9 GiB · PCIe 4.0 × 16
 
 > **Este equipo no lo expone**
 > El uso de esta gráfica todavía no se lee.
@@ -325,7 +315,7 @@ i915 no da más datos de esta tarjeta.
 - Unidades de proceso: 512 unidades de ejecución
 - Cálculo FP32: 19.7 TFLOPS
 
-Se calculan, no se leen: cálculo FP32, con el reloj de 2.40 GHz.
+Se calculan, no se leen: cálculo FP32.
 
 ##### Identificadores
 
@@ -397,8 +387,7 @@ i915 no da más sensores.
 ## Almacenamiento
 
 2.5 TB en 2 unidades
-613 GB ocupados en 4 particiones montadas
-1 × SSD · 1 × HDD
+1 × SSD · 1 × HDD · 613 GB ocupados
 Ocupado 613 GB · Libre 1.6 TB · Reservado 158 GB · Intercambio 35.1 GB · Sin montar 136 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -475,8 +464,7 @@ Ocupado 568 GB · Libre 1.2 TB · Reservado 125 GB · Sin montar 136 GB
 ## Red
 
 enp4s0 · 192.168.1.120
-Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
-puerta 192.168.1.1 · 2 de 2 activas
+Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 - Bajando: 2.9 kB/s (211 paquetes descartados)
 - Subiendo: 1.3 kB/s
 - Recibido: 8.8 GB (7 895 483 paquetes)
@@ -585,8 +573,7 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 ## Sistema
 
 Debian GNU/Linux forky/sid
-silux-pc · encendido 1 d 5 h 54 min
-Linux 7.3.4+deb14-amd64 · KDE · wayland
+Linux 7.3.4 · KDE Plasma · encendido 1 d 5 h 54 min
 
 ### Sistema operativo
 

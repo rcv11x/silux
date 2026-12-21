@@ -1,8 +1,7 @@
 ## Inicio
 
 Valve Aerith
-CachyOS · Linux 7.3.3-1-cachyos-deckify · KDE · wayland · encendido 5 min
-silux-pc
+silux-pc · CachyOS · Linux 7.3.3 · KDE Plasma · encendido 5 min
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -56,8 +55,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 AMD Custom APU 0405
-4 núcleos · 8 hilos · 1 socket
-Van Gogh · BGA (soldado) · TSMC N7FF · x86_64
+4 núcleos · 8 hilos · BGA
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -144,19 +142,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 512 KiB | 4 | 2 MiB | 8 | 64 B | 1024 | 2 hilos |
 | L3 | 4 MiB | 1 | 4 MiB | 16 | 64 B | 4096 | 8 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 Valve Aerith
 Portátil
-UEFI (64 bits) · TPM 2.0
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -246,8 +237,7 @@ Sin medir todavía.
 
 ### AMD Custom GPU 0405
 
-VanGogh · en el procesador
-amdgpu · Mesa 26.2.6 · 1 GiB · 8 CU · integrada · principal
+en el procesador
 
 > **Esta versión no lo conoce todavía**
 > Su telemetría viene en una versión (2.4) que Silux aún no lee.
@@ -278,7 +268,7 @@ amdgpu · Mesa 26.2.6 · 1 GiB · 8 CU · integrada · principal
 - Relleno de píxeles: 25.6 Gpíxeles/s
 - Relleno de texturas: 51.2 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.60 GHz.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
 
 ##### Identificadores
 
@@ -362,8 +352,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 ## Almacenamiento
 
 1.3 TB en 2 unidades
-144 GB ocupados en 3 particiones montadas
-1 × NVMe · 1 × SSD
+1 × NVMe · 1 × SSD · 144 GB ocupados
 Ocupado 144 GB · Libre 1.1 TB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -437,7 +426,6 @@ Ocupado 56.4 GB · Libre 195 GB · Reservado 5.2 GB
 
 wlan0 · 192.168.1.120
 Realtek RTL8822CE 802.11ac PCIe Wireless Network Adapter
-puerta 192.168.1.1 · 1 de 1 activa
 - Bajando: 1.0 kB/s (ninguno descartado)
 - Subiendo: 486 B/s
 - Recibido: 1.1 GB (752 204 paquetes)
@@ -558,8 +546,7 @@ Cargando
 ## Sistema
 
 CachyOS
-silux-pc · encendido 5 min
-Linux 7.3.3-1-cachyos-deckify · KDE · wayland
+Linux 7.3.3 · KDE Plasma · encendido 5 min
 
 ### Sistema operativo
 

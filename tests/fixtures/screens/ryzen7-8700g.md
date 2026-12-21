@@ -1,8 +1,7 @@
 ## Inicio
 
 Gigabyte B650M DS3H
-Arch Linux · Linux 7.3.7-2-cachyos · Hyprland · wayland · encendido 4 h 36 min
-silux-pc
+silux-pc · Arch Linux · Linux 7.3.7 · Hyprland · encendido 4 h 36 min
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -57,8 +56,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 AMD Ryzen 7 8700G
-8 núcleos · 16 hilos · 1 socket
-Ryzen 7 (Phoenix) · AM5 · TSMC N4 · x86_64
+8 núcleos · 16 hilos · AM5
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -156,19 +154,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 1 MiB | 8 | 8 MiB | 8 | 64 B | 2048 | 2 hilos |
 | L3 | 16 MiB | 1 | 16 MiB | 16 | 64 B | 16384 | 16 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 Gigabyte B650M DS3H
-Sobremesa
-AMD B650 · UEFI (64 bits) · TPM 2.0
+Sobremesa · AMD B650
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -262,8 +253,7 @@ Sin medir todavía.
 
 ### AMD Radeon RX 6600
 
-Gigabyte · Navi 23 · PCIe 4.0 × 8
-amdgpu · Mesa 26.3.1 · 8.0 GiB · 28 CU · principal
+Gigabyte · 8.0 GiB GDDR6 · PCIe 4.0 × 8 · principal
 - Uso: 15 % (vídeo 0.0 %)
 - Frecuencia: 698 MHz (memoria 1750 MHz)
 - Temperatura: 47.0 °C (punto caliente 48.0 °C)
@@ -387,8 +377,7 @@ Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 
 ### Radeon 780M
 
-Phoenix1 · en el procesador
-amdgpu · Mesa 26.3.1 · 512 MiB · 12 CU · integrada
+en el procesador
 - Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 800 MHz (memoria 2800 MHz)
 - Temperatura: 50.0 °C
@@ -415,7 +404,7 @@ amdgpu · Mesa 26.3.1 · 512 MiB · 12 CU · integrada
 - Relleno de píxeles: 92.8 Gpíxeles/s
 - Relleno de texturas: 139.2 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.90 GHz.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
 
 ##### Identificadores
 
@@ -496,8 +485,7 @@ Ningún monitor conectado.
 ## Almacenamiento
 
 1.9 TB en 5 unidades
-1.0 TB ocupados en 3 particiones montadas
-2 × NVMe · 1 × SSD · 2 × Memoria flash
+2 × NVMe · 1 × SSD · 2 × Memoria flash · 1.0 TB ocupados
 Ocupado 1.0 TB · Libre 433 GB · Reservado 37.6 GB · Sin montar 363 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -653,8 +641,7 @@ El disco o su caja es USB 2 (480 Mb/s): no pasa de unos 40 MB/s, en cualquier pu
 ## Red
 
 enp14s0 · 192.168.1.120
-Realtek RTL8125 2.5GbE Controller · 1 Gb/s · dúplex completo
-puerta 192.168.1.1 · 1 de 1 activa
+Realtek RTL8125 2.5GbE Controller · 1 Gb/s
 - Bajando: 7.9 kB/s (1 paquete descartado)
 - Subiendo: 2.8 kB/s
 - Recibido: 9.6 GB (7 352 770 paquetes)
@@ -732,8 +719,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 ## Sistema
 
 Arch Linux
-silux-pc · encendido 4 h 36 min
-Linux 7.3.7-2-cachyos · Hyprland · wayland
+Linux 7.3.7 · Hyprland · encendido 4 h 36 min
 
 ### Sistema operativo
 

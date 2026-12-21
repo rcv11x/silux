@@ -1,8 +1,7 @@
 ## Inicio
 
 MSI X870E GAMING PLUS WIFI (MS-7E70)
-CachyOS · Linux 7.3.8-1-cachyos · KDE · wayland · encendido 9 h 47 min
-silux-pc
+silux-pc · CachyOS · Linux 7.3.8 · KDE Plasma · encendido 9 h 47 min
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -56,8 +55,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 AMD Ryzen 9 9950X3D
-16 núcleos · 32 hilos · 1 socket
-Ryzen 9 (Granite Ridge) · AM5 (LGA-1718) · TSMC N4 · x86_64
+16 núcleos · 32 hilos · AM5
 Hace falta elevar permisos
 El voltaje del núcleo se lee con permisos de administrador.
 
@@ -177,19 +175,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L3 | 96 MiB | 1 | 96 MiB | 16 | 64 B | 98304 | 16 hilos |
 | L3 | 32 MiB | 1 | 32 MiB | 16 | 64 B | 32768 | 16 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 MSI X870E GAMING PLUS WIFI (MS-7E70)
-Sobremesa
-AMD X870E · UEFI (64 bits) · TPM 2.0
+Sobremesa · AMD X870E
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -327,8 +318,7 @@ Sin medir todavía.
 
 ### AMD Radeon RX 9070 XT
 
-XFX · Navi 48 · PCIe 5.0 × 16
-amdgpu · Mesa 26.3.2 · 15.9 GiB · 64 CU · principal
+XFX · 15.9 GiB GDDR6 · PCIe 5.0 × 16 · principal
 - Uso: 8 % (vídeo 0.0 %)
 - Frecuencia: 1578 MHz (memoria 2516 MHz)
 - Temperatura: 51.0 °C (punto caliente 53.0 °C)
@@ -457,8 +447,7 @@ HDMI-A-1: conectada, pero el sistema no le manda imagen. Su resolución es la pr
 
 ### Radeon 610M
 
-Granite Ridge · en el procesador
-amdgpu · Mesa 26.3.2 · 512 MiB · 2 CU · integrada
+en el procesador
 - Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 600 MHz (memoria 3000 MHz)
 - Temperatura: 47.0 °C
@@ -484,7 +473,7 @@ amdgpu · Mesa 26.3.2 · 512 MiB · 2 CU · integrada
 - Relleno de píxeles: 17.6 Gpíxeles/s
 - Relleno de texturas: 17.6 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.20 GHz.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
 
 ##### Identificadores
 
@@ -565,8 +554,7 @@ Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se al
 ## Almacenamiento
 
 10.0 TB en 2 unidades
-4.4 TB ocupados en 3 particiones montadas
-1 × NVMe · 1 × HDD
+1 × NVMe · 1 × HDD · 4.4 TB ocupados
 Ocupado 4.4 TB · Libre 5.6 TB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -649,8 +637,7 @@ Ocupado 2.9 TB · Libre 5.1 TB
 ## Red
 
 enp16s0 · 192.168.1.120
-Realtek RTL8126 5GbE Controller · 1 Gb/s · dúplex completo
-puerta 192.168.1.1 · 1 de 2 activas
+Realtek RTL8126 5GbE Controller · 1 Gb/s
 - Bajando: 555 B/s (100 paquetes descartados)
 - Subiendo: 499 B/s
 - Recibido: 8.7 GB (6 497 424 paquetes)
@@ -777,8 +764,7 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 ## Sistema
 
 CachyOS
-silux-pc · encendido 9 h 47 min
-Linux 7.3.8-1-cachyos · KDE · wayland
+Linux 7.3.8 · KDE Plasma · encendido 9 h 47 min
 
 ### Sistema operativo
 

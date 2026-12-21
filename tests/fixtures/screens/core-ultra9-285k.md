@@ -1,8 +1,7 @@
 ## Inicio
 
 Dell Pro Max Desktops
-Ubuntu 26.04.1 LTS · Linux 7.0.0-48-generic · KDE · wayland · encendido 4 d 0 h 52 min
-silux-pc
+silux-pc · Ubuntu 26.04.1 LTS · Linux 7.0.0 · KDE Plasma · encendido 4 d 0 h 52 min
 
 > **Faltan 6 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -59,8 +58,7 @@ UEFI (64 bits) · TPM 2.0 · Arranque seguro
 ## CPU
 
 Intel Core Ultra 9 285K
-24 núcleos (8 P + 16 E) · 24 hilos · 1 socket
-Core Ultra 9 (Arrow Lake-S) · LGA 1851 · TSMC N3B · x86_64
+24 núcleos (8 P + 16 E) · 24 hilos · LGA 1851
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -229,19 +227,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 E | 4 MiB | 4 | 16 MiB | 16 | 64 B | 4096 | 4 hilos |
 | L3 | 36 MiB | 1 | 36 MiB | 12 | 64 B | 49152 | 24 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 Dell Pro Max Desktops
 Sobremesa
-UEFI (64 bits) · TPM 2.0 · Arranque seguro
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -332,8 +323,7 @@ Sin medir todavía.
 
 ### GeForce RTX 5080
 
-Dell · GB203 · PCIe 5.0 × 16
-nvidia · 620.73.04 · 15.9 GiB · 10752 CUDA · principal
+Dell · 15.9 GiB · PCIe 5.0 × 16 · principal
 
 > **Bibliotecas gráficas que no contestaron**
 > OpenGL, Vulkan y OpenCL no contestaron a la consulta.
@@ -426,8 +416,7 @@ Las bibliotecas gráficas no contestaron.
 
 ### Intel Graphics
 
-Arrow Lake-S · en el procesador
-i915 · 64 EU · integrada
+en el procesador
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -451,18 +440,16 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 #### Tarjeta
 
-Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
 
 - Fabricante: Intel
 - Nombre en clave: Arrow Lake-S
 - Driver: i915
 - Versión del driver: — (De Vulkan y OpenGL sale la versión del driver, y esta vez no contestaron.)
 - Unidades de proceso: 64 unidades de ejecución
-- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
-- Motores de sombreado: — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 - Cálculo FP32: 2.0 TFLOPS
 
-Se calculan, no se leen: cálculo FP32, con el reloj de 2.00 GHz.
+Se calculan, no se leen: cálculo FP32.
 
 ##### Identificadores
 
@@ -515,8 +502,7 @@ Ningún monitor conectado.
 ## Almacenamiento
 
 1.0 TB en 1 unidad
-96.4 GB ocupados en 2 particiones montadas
-1 × NVMe
+1 × NVMe · 96.4 GB ocupados
 Ocupado 96.4 GB · Libre 809 GB · Reservado 65.6 GB · Intercambio 52.4 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -568,8 +554,7 @@ Ocupado 96.4 GB · Libre 809 GB · Reservado 65.6 GB · Intercambio 52.4 GB
 ## Red
 
 eth0 · 192.168.1.120
-Intel Ethernet Connection (19) I219-LM · 1 Gb/s · dúplex completo
-puerta 192.168.1.1 · 1 de 2 activas
+Intel Ethernet Connection (19) I219-LM · 1 Gb/s
 - Bajando: 97.7 kB/s (12 paquetes descartados)
 - Subiendo: 106.8 kB/s
 - Recibido: 33.7 GB (62 381 077 paquetes)
@@ -667,8 +652,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 ## Sistema
 
 Ubuntu 26.04.1 LTS
-silux-pc · encendido 4 d 0 h 52 min
-Linux 7.0.0-48-generic · KDE · wayland
+Linux 7.0.0 · KDE Plasma · encendido 4 d 0 h 52 min
 
 ### Sistema operativo
 

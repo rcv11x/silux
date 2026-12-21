@@ -1,8 +1,7 @@
 ## Inicio
 
 ASUS PRIME A520M-A II
-CachyOS · Linux 7.3.5-2-cachyos · KDE · wayland · encendido 29 min
-silux-pc
+silux-pc · CachyOS · Linux 7.3.5 · KDE Plasma · encendido 29 min
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -56,8 +55,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 AMD Ryzen 5 5600G
-6 núcleos · 12 hilos · 1 socket
-Cezanne · AM4 · TSMC 7nm FinFET · x86_64
+6 núcleos · 12 hilos · AM4
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -151,19 +149,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 512 KiB | 6 | 3 MiB | 8 | 64 B | 1024 | 2 hilos |
 | L3 | 16 MiB | 1 | 16 MiB | 16 | 64 B | 16384 | 12 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 ASUS PRIME A520M-A II
-Sobremesa
-AMD A520 · UEFI (64 bits) · TPM 2.0
+Sobremesa · AMD A520
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -327,8 +318,7 @@ Sin medir todavía.
 
 ### GeForce RTX 4060
 
-MSI · AD107 · PCIe 3.0 × 8
-nvidia · 620.73.04 · 8.0 GiB · 3072 CUDA · principal
+MSI · 8.0 GiB · PCIe 3.0 × 8
 - Uso: 0 %
 - Frecuencia: 1980 MHz (memoria 8.50 GHz)
 - Temperatura: 48.0 °C
@@ -418,8 +408,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 ## Almacenamiento
 
 2.0 TB en 2 unidades
-228 GB ocupados en 3 particiones montadas
-1 × NVMe · 1 × HDD
+1 × NVMe · 1 × HDD · 228 GB ocupados
 Ocupado 228 GB · Libre 1.8 TB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -501,8 +490,7 @@ Ocupado 13.6 GB · Libre 987 GB
 ## Red
 
 enp7s0 · 192.168.1.120
-Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
-puerta 192.168.1.1 · 1 de 1 activa
+Realtek RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller · 1 Gb/s
 - Bajando: 0 B/s (ninguno descartado)
 - Subiendo: 0 B/s
 - Recibido: 850 MB (608 640 paquetes)
@@ -574,8 +562,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 ## Sistema
 
 CachyOS
-silux-pc · encendido 29 min
-Linux 7.3.5-2-cachyos · KDE · wayland
+Linux 7.3.5 · KDE Plasma · encendido 29 min
 
 ### Sistema operativo
 

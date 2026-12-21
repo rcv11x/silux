@@ -1,8 +1,7 @@
 ## Inicio
 
 Gigabyte X570 AORUS ELITE
-CachyOS · Linux 7.3.5-2-cachyos · KDE · wayland · encendido 11 h 59 min
-silux-pc
+silux-pc · CachyOS · Linux 7.3.5 · KDE Plasma · encendido 11 h 59 min
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -55,8 +54,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 AMD Ryzen 7 5800X3D
-8 núcleos · 16 hilos · 1 socket
-Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
+8 núcleos · 16 hilos · AM4
 Hace falta elevar permisos
 El voltaje del núcleo se lee con permisos de administrador.
 - Frecuencia: 3.94 GHz (576 MHz – 4.55 GHz)
@@ -153,19 +151,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 512 KiB | 8 | 4 MiB | 8 | 64 B | 1024 | 2 hilos |
 | L3 | 96 MiB | 1 | 96 MiB | 16 | 64 B | 98304 | 16 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 Gigabyte X570 AORUS ELITE
-Sobremesa
-AMD X570 · UEFI (64 bits) · TPM 2.0
+Sobremesa · AMD X570
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -258,8 +249,7 @@ Sin medir todavía.
 
 ### Radeon RX 9070 XT 16GB
 
-PowerColor · Navi 48 · PCIe 4.0 × 16
-amdgpu · Mesa 26.3.1 · 15.9 GiB · 64 CU · principal
+PowerColor · 15.9 GiB GDDR6 · PCIe 4.0 × 16
 - Uso: 8 % (vídeo 0.0 %)
 - Frecuencia: 1612 MHz (memoria 2516 MHz)
 - Temperatura: 51.0 °C (punto caliente 53.0 °C)
@@ -386,8 +376,7 @@ Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 ## Almacenamiento
 
 9.5 TB en 5 unidades
-1.7 TB ocupados en 4 particiones montadas
-2 × NVMe · 1 × SSD · 2 × HDD
+2 × NVMe · 1 × SSD · 2 × HDD · 1.7 TB ocupados
 Ocupado 1.7 TB · Libre 4.9 TB · Reservado 407 GB · Sin montar 2.5 TB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -541,8 +530,7 @@ Ocupado 272 GB · Libre 3.5 TB · Reservado 264 GB
 ## Red
 
 enp6s0 · 192.168.1.120
-Realtek RTL8125 2.5GbE Controller · 2.5 Gb/s · dúplex completo
-puerta 192.168.1.1 · 1 de 2 activas
+Realtek RTL8125 2.5GbE Controller · 2.5 Gb/s
 - Bajando: 5.8 kB/s (29 399 paquetes descartados)
 - Subiendo: 36.3 kB/s
 - Recibido: 8.5 GB (8 009 852 paquetes)
@@ -714,8 +702,7 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 ## Sistema
 
 CachyOS
-silux-pc · encendido 11 h 59 min
-Linux 7.3.5-2-cachyos · KDE · wayland
+Linux 7.3.5 · KDE Plasma · encendido 11 h 59 min
 
 ### Sistema operativo
 

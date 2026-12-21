@@ -1,8 +1,7 @@
 ## Inicio
 
 ASUS TUF GAMING X670E-PLUS WIFI
-NixOS 26.11 (Zokor) · Linux 7.3.7-cachyos · KDE · wayland · encendido 4 d 23 h 21 min
-silux-pc
+silux-pc · NixOS 26.11 (Zokor) · Linux 7.3.7 · KDE Plasma · encendido 4 d 23 h 21 min
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -56,8 +55,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 AMD Ryzen 9 7950X
-16 núcleos · 32 hilos · 1 socket
-Ryzen 9 (Raphael) · AM5 (LGA-1718) · TSMC N5 · x86_64
+16 núcleos · 32 hilos · AM5
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -171,19 +169,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 1 MiB | 16 | 16 MiB | 8 | 64 B | 2048 | 2 hilos |
 | L3 | 32 MiB | 2 | 64 MiB | 16 | 64 B | 32768 | 16 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 ASUS TUF GAMING X670E-PLUS WIFI
-Sobremesa
-AMD X670E · UEFI (64 bits) · TPM 2.0
+Sobremesa · AMD X670E
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -354,8 +345,7 @@ Sin medir todavía.
 
 ### AMD Radeon RX 7900 XTX
 
-Gigabyte · Navi 31 · PCIe 4.0 × 16
-amdgpu · Mesa 26.3.1 · 24.0 GiB · 96 CU · principal
+Gigabyte · 24.0 GiB GDDR6 · PCIe 4.0 × 16
 
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: OpenCL.
@@ -496,8 +486,7 @@ DP-2 prefiere 3840 × 1080.
 ## Almacenamiento
 
 4.5 TB en 3 unidades
-105 GB ocupados en 2 particiones montadas
-3 × NVMe
+3 × NVMe · 105 GB ocupados
 Ocupado 105 GB · Libre 392 GB · Sin montar 4.0 TB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -600,7 +589,6 @@ Ocupado 105 GB · Libre 392 GB
 
 wlp11s0 · 192.168.1.120
 Qualcomm Technologies NCM8x5/WCN785x Wi-Fi 7(802.11be) 320MHz 2x2 [FastConnect 7800]
-puerta 192.168.1.1 · 1 de 1 activa
 - Bajando: 628 B/s (180 paquetes descartados)
 - Subiendo: 570 B/s
 - Recibido: 102 GB (80 581 975 paquetes)
@@ -712,8 +700,7 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 ## Sistema
 
 NixOS 26.11 (Zokor)
-silux-pc · encendido 4 d 23 h 21 min
-Linux 7.3.7-cachyos · KDE · wayland
+Linux 7.3.7 · KDE Plasma · encendido 4 d 23 h 21 min
 
 ### Sistema operativo
 

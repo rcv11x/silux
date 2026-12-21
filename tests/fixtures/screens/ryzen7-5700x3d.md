@@ -1,8 +1,7 @@
 ## Inicio
 
 Gigabyte B550 AORUS ELITE V2
-Bazzite · Linux 7.3.9-ogc1.1.fc45.x86_64 · KDE · wayland · encendido 2 h 45 min
-silux-pc
+silux-pc · Bazzite · Linux 7.3.9 · KDE Plasma · encendido 2 h 45 min
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -54,8 +53,7 @@ UEFI (64 bits)
 ## CPU
 
 AMD Ryzen 7 5700X3D
-8 núcleos · 16 hilos · 1 socket
-Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
+8 núcleos · 16 hilos · AM4
 Hace falta elevar permisos
 El voltaje del núcleo se lee con permisos de administrador.
 
@@ -159,19 +157,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 512 KiB | 8 | 4 MiB | 8 | 64 B | 1024 | 2 hilos |
 | L3 | 96 MiB | 1 | 96 MiB | 16 | 64 B | 98304 | 16 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 Gigabyte B550 AORUS ELITE V2
-Sobremesa
-AMD B550 · UEFI (64 bits)
+Sobremesa · AMD B550
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -259,8 +250,7 @@ Sin medir todavía.
 
 ### Radeon RX 9060 XT
 
-ASUS · Navi 44 · PCIe 4.0 × 16
-amdgpu · Mesa 26.3.2 · 15.9 GiB · 32 CU · principal
+ASUS · 15.9 GiB GDDR6 · PCIe 4.0 × 16
 - Uso: 1 % (vídeo 0.0 %)
 - Frecuencia: en reposo (memoria 192 MHz)
 - Temperatura: 50.0 °C (punto caliente 51.0 °C)
@@ -387,8 +377,7 @@ Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 ## Almacenamiento
 
 2.0 TB en 1 unidad
-902 GB ocupados en 3 particiones montadas
-1 × NVMe
+1 × NVMe · 902 GB ocupados
 Ocupado 902 GB · Libre 1.1 TB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -441,8 +430,7 @@ Ocupado 902 GB · Libre 1.1 TB
 ## Red
 
 eno1 · 192.168.1.120
-Realtek RTL8125 2.5GbE Controller · 1 Gb/s · dúplex completo
-puerta 192.168.1.1 · 1 de 1 activa
+Realtek RTL8125 2.5GbE Controller · 1 Gb/s
 - Bajando: 0 B/s (ninguno descartado)
 - Subiendo: 0 B/s
 - Recibido: 136 GB (90 744 738 paquetes)
@@ -523,8 +511,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 ## Sistema
 
 Bazzite
-silux-pc · encendido 2 h 45 min
-Linux 7.3.9-ogc1.1.fc45.x86_64 · KDE · wayland
+Linux 7.3.9 · KDE Plasma · encendido 2 h 45 min
 
 ### Sistema operativo
 

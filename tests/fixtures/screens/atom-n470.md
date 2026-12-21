@@ -1,8 +1,7 @@
 ## Inicio
 
 Sony VAIO
-Debian GNU/Linux 13 (trixie) · Linux 6.12.118+deb13-amd64 · lightdm-xsession · x11 · encendido 28 min
-silux-pc
+silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · lightdm-xsession · encendido 28 min
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -54,8 +53,7 @@ BIOS heredada
 ## CPU
 
 Intel Atom N470
-1 núcleo · 2 hilos · 1 socket
-Atom (Pineview) · BGA (soldado) · 45 nm · x86_64
+1 núcleo · 2 hilos · BGA
 
 ### 3 datos de este procesador no se pueden leer en este equipo
 
@@ -138,19 +136,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L1 instr. | 32 KiB | 1 | 32 KiB | 8 | 64 B | 64 | 2 hilos |
 | L2 | 512 KiB | 1 | 512 KiB | 8 | 64 B | 1024 | 2 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 Sony VAIO
-Portátil
-Intel NM10 · BIOS heredada
+Portátil · Intel NM10
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -240,7 +231,6 @@ Sin medir todavía.
 ### Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics
 
 en el procesador
-i915 · Mesa 25.0.7 · integrada · principal
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -273,13 +263,11 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 
 #### Tarjeta
 
-Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo. i915 no da más datos de esta tarjeta.
+i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo. i915 no da más datos de esta tarjeta.
 
 - Fabricante: Intel
 - Driver: i915
 - Versión del driver: Mesa 25.0.7
-- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
-- Motores de sombreado: — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 
 ##### Identificadores
 
@@ -288,7 +276,7 @@ Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware de
 - Ranura PCI: 0000:00:02.0
 - Nodo DRM: card0
 
-Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria propia. Esta no publica su temperatura, su voltaje ni si se está frenando.
+Una integrada no tiene, o no publica, los sensores de una tarjeta aparte.
 
 #### Motores gráficos
 
@@ -313,8 +301,7 @@ Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria
 ## Almacenamiento
 
 320 GB en 1 unidad
-16.9 GB ocupados en 1 partición montada
-1 × HDD
+1 × HDD · 16.9 GB ocupados
 Ocupado 16.9 GB · Libre 281 GB · Reservado 22.2 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -369,7 +356,6 @@ Ocupado 16.9 GB · Libre 281 GB · Reservado 22.2 GB
 
 wlan0 · 192.168.1.120
 Ralink RT3090 Wireless 802.11n 1T/1R PCIe
-puerta 192.168.1.1 · 1 de 2 activas
 - Bajando: 0 B/s (ninguno descartado)
 - Subiendo: 0 B/s
 - Recibido: 150 MB (107 238 paquetes)
@@ -473,8 +459,7 @@ Li-ion · 41.0 Wh
 ## Sistema
 
 Debian GNU/Linux 13 (trixie)
-silux-pc · encendido 28 min
-Linux 6.12.118+deb13-amd64 · lightdm-xsession · x11
+Linux 6.12.118 · lightdm-xsession · encendido 28 min
 
 ### Sistema operativo
 

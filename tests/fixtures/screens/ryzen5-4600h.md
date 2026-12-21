@@ -1,8 +1,7 @@
 ## Inicio
 
 HP Pavilion Gaming Laptop 15-ec1xxx
-CachyOS · Linux 7.3.5-2-cachyos · KDE · wayland · encendido 4 min
-silux-pc
+silux-pc · CachyOS · Linux 7.3.5 · KDE Plasma · encendido 4 min
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador
@@ -58,8 +57,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 AMD Ryzen 5 4600H
-6 núcleos · 12 hilos · 1 socket
-Ryzen 5 (Renoir) · FP6 (BGA-1140) · TSMC N7FF · x86_64
+6 núcleos · 12 hilos · FP6
 Hace falta elevar permisos
 Faltan 3 datos que necesitan permisos de administrador
 El reloj base lo dice el propio procesador, y leerlo pide permisos.
@@ -157,19 +155,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 512 KiB | 6 | 3 MiB | 8 | 64 B | 1024 | 2 hilos |
 | L3 | 4 MiB | 2 | 8 MiB | 16 | 64 B | 4096 | 6 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 HP Pavilion Gaming Laptop 15-ec1xxx
 Portátil
-UEFI (64 bits) · TPM 2.0
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -302,8 +293,7 @@ Sin medir todavía.
 
 ### NVIDIA GeForce GTX 1650
 
-HP · TU117M · PCIe 3.0 × 8
-nvidia · 620.73.04 · 4 GiB · 896 CUDA
+HP · 4 GiB · PCIe 3.0 × 8
 
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: OpenCL.
@@ -335,7 +325,7 @@ nvidia · 620.73.04 · 4 GiB · 896 CUDA
 - Motores de sombreado: — (NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.)
 - Cálculo FP32: 3.2 TFLOPS
 
-Se calculan, no se leen: cálculo FP32, con el reloj de 1.78 GHz.
+Se calculan, no se leen: cálculo FP32.
 
 ##### Identificadores
 
@@ -399,8 +389,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 
 ### Radeon Vega Series / Radeon Vega Mobile Series
 
-Renoir · en el procesador
-amdgpu · 512 MiB · 6 CU · integrada · principal
+en el procesador · principal
 
 > **Esta versión no lo conoce todavía**
 > Su telemetría viene en una versión (2.2) que Silux aún no lee.
@@ -431,7 +420,7 @@ amdgpu · 512 MiB · 6 CU · integrada · principal
 - Relleno de píxeles: 12.0 Gpíxeles/s
 - Relleno de texturas: 36.0 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.50 GHz.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
 
 ##### Identificadores
 
@@ -509,8 +498,7 @@ eDP-1: conectada, pero el sistema no le manda imagen. Su resolución es la prefe
 ## Almacenamiento
 
 1.2 TB en 2 unidades
-Ninguna partición montada
-1 × NVMe · 1 × SSD
+1 × NVMe · 1 × SSD · ninguna partición montada
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
 El ayudante que se lanza solo sabe pedir diagnóstico y leer unas tablas del sistema: no ejecuta órdenes ni escribe nada.
@@ -586,8 +574,7 @@ Va por USB 2 (480 Mb/s), que no pasa de unos 40 MB/s. Si el disco o su caja es U
 ## Red
 
 enp5s0f4u1 · 192.168.1.120
-Realtek USB 10/100/1G/2.5G LAN · 1 Gb/s · dúplex completo
-puerta 192.168.1.1 · 1 de 3 activas
+Realtek USB 10/100/1G/2.5G LAN · 1 Gb/s
 - Bajando: 220 B/s (2 paquetes descartados)
 - Subiendo: 0 B/s
 - Recibido: 102 MB (70 894 paquetes)
@@ -717,8 +704,7 @@ Li-ion · 365 ciclos · 40.7 Wh
 ## Sistema
 
 CachyOS
-silux-pc · encendido 4 min
-Linux 7.3.5-2-cachyos · KDE · wayland
+Linux 7.3.5 · KDE Plasma · encendido 4 min
 
 ### Sistema operativo
 

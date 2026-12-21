@@ -1,8 +1,7 @@
 ## Inicio
 
 Gigabyte X570 AORUS ELITE
-Arch Linux · Linux 7.3.6-arch1-2 · KDE · wayland · encendido 4 d 23 h 12 min
-silux-pc
+silux-pc · Arch Linux · Linux 7.3.6 · KDE Plasma · encendido 4 d 23 h 12 min
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador
@@ -57,8 +56,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 AMD Ryzen 9 3900X
-12 núcleos · 24 hilos · 1 socket
-Ryzen 9 (Matisse) · AM4 (PGA-1331) · TSMC N7FF · x86_64
+12 núcleos · 24 hilos · AM4
 Hace falta elevar permisos
 Faltan 3 datos que necesitan permisos de administrador
 El reloj base lo dice el propio procesador, y leerlo pide permisos.
@@ -168,19 +166,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 512 KiB | 12 | 6 MiB | 8 | 64 B | 1024 | 2 hilos |
 | L3 | 16 MiB | 4 | 64 MiB | 16 | 64 B | 16384 | 6 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 Gigabyte X570 AORUS ELITE
-Sobremesa
-AMD X570 · UEFI (64 bits) · TPM 2.0
+Sobremesa · AMD X570
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -273,8 +264,7 @@ Sin medir todavía.
 
 ### AMD Radeon RX 6900 XT
 
-ASRock · Navi 21 · PCIe 4.0 × 16
-amdgpu · Mesa 26.3.1 · 16.0 GiB · 80 CU · principal
+ASRock · 16.0 GiB GDDR6 · PCIe 4.0 × 16
 
 > **Esta versión no lo conoce todavía**
 > No se sabe todavía de qué es el voltaje de memoria que da amdgpu.
@@ -408,8 +398,7 @@ Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 ## Almacenamiento
 
 3.0 TB en 4 unidades
-49.6 GB ocupados en 3 particiones montadas
-2 × NVMe · 1 × HDD · 1 × sin tipo conocido
+2 × NVMe · 1 × HDD · 1 × sin tipo conocido · 49.6 GB ocupados
 Ocupado 49.6 GB · Libre 886 GB · Reservado 66.9 GB · En un pool ZFS 2.0 TB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -535,7 +524,6 @@ Ocupado 49.2 GB · Libre 884 GB · Reservado 66.9 GB
 
 br0 · 192.168.1.120
 1 Gb/s
-puerta 192.168.1.1 · 0 de 1 activa
 - Bajando: 4.2 MB/s (111 paquetes descartados)
 - Subiendo: 2.7 MB/s
 - Recibido: 738 GB (1 160 464 709 paquetes)
@@ -695,8 +683,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 ## Sistema
 
 Arch Linux
-silux-pc · encendido 4 d 23 h 12 min
-Linux 7.3.6-arch1-2 · KDE · wayland
+Linux 7.3.6 · KDE Plasma · encendido 4 d 23 h 12 min
 
 ### Sistema operativo
 

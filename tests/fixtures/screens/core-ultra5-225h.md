@@ -1,8 +1,7 @@
 ## Inicio
 
 System76 Darter Pro
-Debian GNU/Linux forky/sid · Linux 6.18.68-silux-pc · Hyprland · wayland · encendido 1 d 1 h 46 min
-silux-pc
+silux-pc · Debian GNU/Linux forky/sid · Linux 6.18.68 · Hyprland · encendido 1 d 1 h 46 min
 
 > **Faltan 6 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -59,8 +58,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 Intel Core Ultra 5 225H
-14 núcleos (4 P + 8 E + 2 LP-E) · 14 hilos · 1 socket
-Core Ultra 5 (Arrow Lake-H) · BGA (soldado) · TSMC N3B · x86_64
+14 núcleos (4 P + 8 E + 2 LP-E) · 14 hilos · BGA
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -271,19 +269,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 LP-E | 2 MiB | 1 | 2 MiB | 16 | 64 B | 2048 | 2 hilos |
 | L3 | 18 MiB | 1 | 18 MiB | 12 | 64 B | 24576 | 12 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 System76 Darter Pro
 Portátil
-UEFI (64 bits) · TPM 2.0
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -386,8 +377,7 @@ Sin medir todavía.
 
 ### Intel(R) Graphics (ARL)
 
-Arrow Lake-P · en el procesador
-i915 · Mesa 26.3.2 · 112 EU · integrada · principal
+en el procesador
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -411,18 +401,16 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 
 #### Tarjeta
 
-Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
+i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución. Una integrada de Intel no tiene BIOS de vídeo propia: va dentro del firmware del equipo.
 
 - Fabricante: Intel
 - Nombre en clave: Arrow Lake-P
 - Driver: i915
 - Versión del driver: Mesa 26.3.2
 - Unidades de proceso: 112 unidades de ejecución
-- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
-- Motores de sombreado: — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 - Cálculo FP32: 3.9 TFLOPS
 
-Se calculan, no se leen: cálculo FP32, con el reloj de 2.20 GHz.
+Se calculan, no se leen: cálculo FP32.
 
 ##### Identificadores
 
@@ -501,8 +489,7 @@ Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los regul
 ## Almacenamiento
 
 6.0 TB en 2 unidades
-2.3 TB ocupados en 4 particiones montadas
-2 × NVMe
+2 × NVMe · 2.3 TB ocupados
 Ocupado 2.3 TB · Libre 3.7 TB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -582,8 +569,7 @@ Ocupado 1.1 TB · Libre 894 GB
 ## Red
 
 eno0 · 192.168.1.120
-Intel Ethernet Connection (18) I219-LM · 100 Mb/s · dúplex completo
-1 de 2 activas
+Intel Ethernet Connection (18) I219-LM · 100 Mb/s
 - Bajando: 192 B/s (6 paquetes descartados)
 - Subiendo: 0 B/s
 - Recibido: 1.9 GB (1 601 429 paquetes)
@@ -711,8 +697,7 @@ Tu portátil permite no cargar del todo. Quedarse en el 60 u 80 % alarga bastant
 ## Sistema
 
 Debian GNU/Linux forky/sid
-silux-pc · encendido 1 d 1 h 46 min
-Linux 6.18.68-silux-pc · Hyprland · wayland
+Linux 6.18.68 · Hyprland · encendido 1 d 1 h 46 min
 
 ### Sistema operativo
 

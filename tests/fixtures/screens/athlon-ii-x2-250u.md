@@ -1,8 +1,7 @@
 ## Inicio
 
 HP 100-5010la
-Debian GNU/Linux 13 (trixie) · Linux 6.12.118+deb13-amd64 · XFCE · x11 · encendido 1 d 1 h 36 min
-silux-pc
+silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · XFCE · encendido 1 d 1 h 36 min
 
 > **Faltan 2 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -52,8 +51,7 @@ BIOS heredada
 ## CPU
 
 AMD Athlon II X2 250u
-2 núcleos · 2 hilos · 1 socket
-Athlon II X2 (Regor) · AM3 (PGA-938) · 45 nm · x86_64
+2 núcleos · 2 hilos · AM3
 
 ### 4 datos de este procesador no se pueden leer en este equipo
 
@@ -133,19 +131,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L1 instr. | 64 KiB | 2 | 128 KiB | 2 | 64 B | 512 | 1 hilo |
 | L2 | 1 MiB | 2 | 2 MiB | 16 | 64 B | 1024 | 1 hilo |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 HP 100-5010la
 Sobremesa
-BIOS heredada
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -243,8 +234,7 @@ Sin medir todavía.
 
 ### Mobility Radeon HD 4225/4250
 
-RS880M · en el chipset
-radeon · Mesa 25.0.7 · integrada · principal
+en el chipset
 
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: OpenCL.
@@ -301,8 +291,7 @@ radeon no da más datos de esta tarjeta.
 ## Almacenamiento
 
 240 GB en 1 unidad
-17.3 GB ocupados en 1 partición montada
-1 × SSD
+1 × SSD · 17.3 GB ocupados
 Ocupado 17.3 GB · Libre 198 GB · Reservado 16.4 GB · Intercambio 8.3 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -360,7 +349,6 @@ Ocupado 17.3 GB · Libre 198 GB · Reservado 16.4 GB · Intercambio 8.3 GB
 
 wlp2s0 · 192.168.1.120
 Ralink RT3090 Wireless 802.11n 1T/1R PCIe
-puerta 192.168.1.1 · 1 de 2 activas
 - Bajando: 1.3 kB/s (5 paquetes descartados)
 - Subiendo: 580 B/s
 - Recibido: 2.2 GB (2 039 989 paquetes)
@@ -454,8 +442,7 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 ## Sistema
 
 Debian GNU/Linux 13 (trixie)
-silux-pc · encendido 1 d 1 h 36 min
-Linux 6.12.118+deb13-amd64 · XFCE · x11
+Linux 6.12.118 · XFCE · encendido 1 d 1 h 36 min
 
 ### Sistema operativo
 

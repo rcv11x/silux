@@ -1,8 +1,7 @@
 ## Inicio
 
 Gigabyte B450M DS3H V2
-Fedora Linux 44 (KDE Plasma Desktop Edition) · Linux 7.2.15-200.fc44.x86_64 · KDE · wayland · encendido 5 h 29 min
-silux-pc
+silux-pc · Fedora Linux 44 (KDE Plasma Desktop Edition) · Linux 7.2.15 · KDE Plasma · encendido 5 h 29 min
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -55,8 +54,7 @@ UEFI (64 bits) · TPM 2.0 · Arranque seguro
 ## CPU
 
 AMD Ryzen 3 4100
-4 núcleos · 8 hilos · 1 socket
-Ryzen 3 (Renoir) · AM4 · TSMC N7FF · x86_64
+4 núcleos · 8 hilos · AM4
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -146,19 +144,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 512 KiB | 4 | 2 MiB | 8 | 64 B | 1024 | 2 hilos |
 | L3 | 4 MiB | 1 | 4 MiB | 16 | 64 B | 4096 | 8 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 Gigabyte B450M DS3H V2
-Sobremesa
-AMD B450 · UEFI (64 bits) · TPM 2.0 · Arranque seguro
+Sobremesa · AMD B450
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -248,8 +239,7 @@ Sin medir todavía.
 
 ### AMD Radeon RX 550 / 550 Series
 
-ASRock · Lexa PRO · PCIe 3.0 × 4
-amdgpu · Mesa 26.2.6 · 2 GiB · 8 CU · principal
+ASRock · 2 GiB GDDR5 · PCIe 3.0 × 4
 
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: OpenCL.
@@ -285,7 +275,7 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 - Relleno de píxeles: 18.9 Gpíxeles/s
 - Relleno de texturas: 37.9 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.18 GHz.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
 
 ##### Identificadores
 
@@ -372,8 +362,7 @@ La Mesa de Fedora viene sin los códecs con patentes (H.264, HEVC y VC-1): la ta
 ## Almacenamiento
 
 240 GB en 1 unidad
-109 GB ocupados en 3 particiones montadas
-1 × NVMe
+1 × NVMe · 109 GB ocupados
 Ocupado 109 GB · Libre 129 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -427,7 +416,6 @@ Ocupado 109 GB · Libre 129 GB
 
 wlp8s0f4u2 · 192.168.1.120
 TP-Link Archer T2U PLUS [RTL8821AU]
-puerta 192.168.1.1 · 1 de 2 activas
 - Bajando: 14.5 kB/s (32 paquetes descartados)
 - Subiendo: 4.2 kB/s
 - Recibido: 2.7 GB (1 990 138 paquetes)
@@ -517,8 +505,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 ## Sistema
 
 Fedora Linux 44 (KDE Plasma Desktop Edition)
-silux-pc · encendido 5 h 29 min
-Linux 7.2.15-200.fc44.x86_64 · KDE · wayland
+Linux 7.2.15 · KDE Plasma · encendido 5 h 29 min
 
 ### Sistema operativo
 

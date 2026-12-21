@@ -1,8 +1,7 @@
 ## Inicio
 
 ASUS TUF GAMING X570-PLUS (WI-FI)
-Linux Mint 22.3 · Linux 6.14.0-37-generic · XFCE · x11 · encendido 5 min
-silux-pc
+silux-pc · Linux Mint 22.3 · Linux 6.14.0 · XFCE · encendido 5 min
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -54,8 +53,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 AMD Ryzen 7 5800X
-8 núcleos · 16 hilos · 1 socket
-Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
+8 núcleos · 16 hilos · AM4
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -158,19 +156,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 512 KiB | 8 | 4 MiB | 8 | 64 B | 1024 | 2 hilos |
 | L3 | 32 MiB | 1 | 32 MiB | 16 | 64 B | 32768 | 16 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 ASUS TUF GAMING X570-PLUS (WI-FI)
-Sobremesa
-AMD X570 · UEFI (64 bits) · TPM 2.0
+Sobremesa · AMD X570
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -331,8 +322,7 @@ Sin medir todavía.
 
 ### GeForce RTX 3070 LHR
 
-MSI · GA104 · PCIe 4.0 × 16
-nouveau · Mesa 25.0.7 · 8 GiB · principal
+MSI · 8 GiB · PCIe 4.0 × 16
 
 #### Lo que esta gráfica no publica en este equipo
 
@@ -390,8 +380,7 @@ nouveau no da más relojes.
 ## Almacenamiento
 
 248 GB en 2 unidades
-95.7 GB ocupados en 1 partición montada
-1 × SSD · 1 × Memoria flash
+1 × SSD · 1 × Memoria flash · 95.7 GB ocupados
 Ocupado 95.7 GB · Libre 105 GB · Reservado 15.3 GB · Sin montar 32.0 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -465,7 +454,6 @@ El disco o su caja es USB 2 (480 Mb/s): no pasa de unos 40 MB/s, en cualquier pu
 
 Sin conexión
 Ninguna interfaz tiene salida a la red.
-0 de 2 activas
 
 ### Tráfico por interfaz
 
@@ -547,8 +535,7 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 ## Sistema
 
 Linux Mint 22.3
-silux-pc · encendido 5 min
-Linux 6.14.0-37-generic · XFCE · x11
+Linux 6.14.0 · XFCE · encendido 5 min
 
 ### Sistema operativo
 

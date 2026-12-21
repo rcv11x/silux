@@ -1,8 +1,7 @@
 ## Inicio
 
 ASRock B550M-HDV
-Fedora Linux 45 (Workstation Edition) · Linux 7.3.6-300.fc45.x86_64 · GNOME · wayland · encendido 4 h 11 min
-silux-pc
+silux-pc · Fedora Linux 45 (Workstation Edition) · Linux 7.3.6 · GNOME · encendido 4 h 11 min
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -54,8 +53,7 @@ UEFI (64 bits) · TPM 2.0 · Arranque seguro
 ## CPU
 
 AMD Ryzen 7 5700X
-8 núcleos · 16 hilos · 1 socket
-Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
+8 núcleos · 16 hilos · AM4
 Hace falta elevar permisos
 El voltaje del núcleo se lee con permisos de administrador.
 
@@ -156,19 +154,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 512 KiB | 8 | 4 MiB | 8 | 64 B | 1024 | 2 hilos |
 | L3 | 32 MiB | 1 | 32 MiB | 16 | 64 B | 32768 | 16 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 ASRock B550M-HDV
-Sobremesa
-AMD B550 · UEFI (64 bits) · TPM 2.0 · Arranque seguro
+Sobremesa · AMD B550
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -293,8 +284,7 @@ Sin medir todavía.
 
 ### AMD Radeon RX 7800 XT
 
-XFX · Navi 32 · PCIe 4.0 × 16
-amdgpu · Mesa 26.2.7 · 16.0 GiB · 60 CU · principal
+XFX · 16.0 GiB GDDR6 · PCIe 4.0 × 16
 - Uso: 8 % (vídeo 49.0 %)
 - Frecuencia: 174 MHz (memoria 912 MHz)
 - Temperatura: 39.0 °C (punto caliente 47.0 °C)
@@ -423,8 +413,7 @@ La Mesa de Fedora viene sin los códecs con patentes (H.264, HEVC y VC-1): la ta
 ## Almacenamiento
 
 960 GB en 2 unidades
-673 GB ocupados en 4 particiones montadas
-2 × SSD
+2 × SSD · 673 GB ocupados
 Ocupado 673 GB · Libre 254 GB · Reservado 33.6 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -510,7 +499,6 @@ Ocupado 410 GB · Libre 37.6 GB · Reservado 32.7 GB
 
 enp1s0f0u8 · 192.168.1.120
 Xiaomi Mi/Redmi series (RNDIS)
-puerta 192.168.1.1 · 1 de 2 activas
 - Bajando: 42.9 kB/s (ninguno descartado)
 - Subiendo: 13.8 kB/s
 - Recibido: 30.1 GB (21 302 661 paquetes)
@@ -593,8 +581,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 ## Sistema
 
 Fedora Linux 45 (Workstation Edition)
-silux-pc · encendido 4 h 11 min
-Linux 7.3.6-300.fc45.x86_64 · GNOME · wayland
+Linux 7.3.6 · GNOME · encendido 4 h 11 min
 
 ### Sistema operativo
 

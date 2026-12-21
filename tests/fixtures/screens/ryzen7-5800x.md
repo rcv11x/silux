@@ -1,8 +1,7 @@
 ## Inicio
 
 ASUS TUF GAMING X570-PLUS (WI-FI)
-Ubuntu 24.04.5 LTS · Linux 7.0.0-44-generic · bspwm · x11 · encendido 2 h 45 min
-silux-pc
+silux-pc · Ubuntu 24.04.5 LTS · Linux 7.0.0 · bspwm · encendido 2 h 45 min
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -55,8 +54,7 @@ UEFI (64 bits) · TPM 2.0
 ## CPU
 
 AMD Ryzen 7 5800X
-8 núcleos · 16 hilos · 1 socket
-Ryzen 7 (Vermeer) · AM4 (PGA-1331) · TSMC N7FF · x86_64
+8 núcleos · 16 hilos · AM4
 Hace falta elevar permisos
 Faltan 2 datos que necesitan permisos de administrador
 El consumo del procesador se lee con permisos de administrador.
@@ -159,19 +157,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 512 KiB | 8 | 4 MiB | 8 | 64 B | 1024 | 2 hilos |
 | L3 | 32 MiB | 1 | 32 MiB | 16 | 64 B | 32768 | 16 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 ASUS TUF GAMING X570-PLUS (WI-FI)
-Sobremesa
-AMD X570 · UEFI (64 bits) · TPM 2.0
+Sobremesa · AMD X570
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -334,8 +325,7 @@ Sin medir todavía.
 
 ### GeForce RTX 3070 LHR
 
-MSI · GA104 · PCIe 4.0 × 16
-nvidia · 595.112.07 · 8 GiB · 5888 CUDA · principal
+MSI · 8 GiB · PCIe 4.0 × 16
 
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: VA-API.
@@ -434,8 +424,7 @@ La resolución de DP-3 es la preferida del monitor: no se ha podido preguntar cu
 ## Almacenamiento
 
 1.0 TB en 1 unidad
-364 GB ocupados en 2 particiones montadas
-1 × NVMe
+1 × NVMe · 364 GB ocupados
 Ocupado 364 GB · Libre 626 GB · Reservado 10.2 GB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -488,7 +477,6 @@ Ocupado 364 GB · Libre 626 GB · Reservado 10.2 GB
 
 wlp4s0 · 192.168.1.120
 Intel Wi-Fi 5(802.11ac) Wireless-AC 9x6x [Thunder Peak]
-puerta 192.168.1.1 · 1 de 2 activas
 - Bajando: 0 B/s (ninguno descartado)
 - Subiendo: 140 B/s
 - Recibido: 489 MB (388 404 paquetes)
@@ -626,8 +614,7 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 ## Sistema
 
 Ubuntu 24.04.5 LTS
-silux-pc · encendido 2 h 45 min
-Linux 7.0.0-44-generic · bspwm · x11
+Linux 7.0.0 · bspwm · encendido 2 h 45 min
 
 ### Sistema operativo
 

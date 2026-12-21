@@ -1,8 +1,8 @@
 ## Inicio
 
 QEMU Standard PC (i440FX + PIIX, 1996)
-Debian GNU/Linux 13 (trixie) · Linux 6.12.117+deb13-amd64 · encendido 11 min
-silux-pc · Máquina virtual · KVM
+silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.117 · encendido 11 min
+Máquina virtual · KVM
 
 ### Procesador
 
@@ -40,8 +40,7 @@ BIOS Arch Linux 1.17.0-2-2 · 2014-04-01
 ## CPU
 
 QEMU Virtual CPU version 2.5+
-4 núcleos · 4 hilos · 1 socket
-Máquina virtual · KVM · x86_64
+Máquina virtual · KVM · 4 núcleos · 4 hilos
 
 > **Este equipo no lo expone**
 > El hipervisor no expone la frecuencia del procesador.
@@ -113,19 +112,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 4 MiB | 4 | 16 MiB | 16 | 64 B | 4096 | 1 hilo |
 | L3 | 16 MiB | 1 | 16 MiB | 16 | 64 B | 16384 | 4 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 QEMU Standard PC (i440FX + PIIX, 1996)
 Otro
-BIOS heredada
 
 ### Placa base
 
@@ -198,7 +190,6 @@ Sin medir todavía.
 ### QEMU Standard VGA
 
 Red Hat
-bochs-drm · principal
 
 #### Lo que esta gráfica no publica en este equipo
 
@@ -234,8 +225,7 @@ La resolución de Virtual-1 es la preferida del monitor: no se ha podido pregunt
 ## Almacenamiento
 
 34.4 GB en 1 unidad
-2.8 GB ocupados en 2 particiones montadas
-1 × Virtual
+1 × Virtual · 2.8 GB ocupados
 Ocupado 2.8 GB · Libre 30.9 GB · Reservado 622 MB
 Unidad Todas las unidades
 - Leyendo: 0 B/s (suma de 1 unidad)
@@ -279,8 +269,7 @@ Ocupado 2.8 GB · Libre 30.9 GB · Reservado 622 MB
 ## Red
 
 ens4 · 192.168.1.120
-Intel 82540EM Gigabit Ethernet Controller · 1 Gb/s · dúplex completo
-puerta 192.168.1.1 · 1 de 1 activa
+Intel 82540EM Gigabit Ethernet Controller · 1 Gb/s
 - Bajando: 0 B/s (ninguno descartado)
 - Subiendo: 0 B/s
 - Recibido: 115 MB (79 087 paquetes)
@@ -341,8 +330,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 ## Sistema
 
 Debian GNU/Linux 13 (trixie)
-silux-pc · encendido 11 min
-Linux 6.12.117+deb13-amd64
+Linux 6.12.117 · encendido 11 min
 
 ### Sistema operativo
 

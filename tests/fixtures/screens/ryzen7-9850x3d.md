@@ -1,8 +1,7 @@
 ## Inicio
 
 MSI X870E GAMING PLUS WIFI (MS-7E70)
-Fedora Linux 45 (KDE Plasma Desktop Edition) · Linux 7.3.9-300.fc45.x86_64 · KDE · wayland · encendido 8 h 22 min
-silux-pc
+silux-pc · Fedora Linux 45 (KDE Plasma Desktop Edition) · Linux 7.3.9 · KDE Plasma · encendido 8 h 22 min
 
 > **Faltan 2 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -54,8 +53,7 @@ UEFI (64 bits) · TPM 2.0 · Arranque seguro
 ## CPU
 
 AMD Ryzen 7 9850X3D
-8 núcleos · 16 hilos · 1 socket
-Ryzen 7 (Granite Ridge) · AM5 (LGA-1718) · TSMC N4 · x86_64
+8 núcleos · 16 hilos · AM5
 
 > **Este equipo no lo expone**
 > El consumo de los núcleos no se enseña en este procesador.
@@ -155,19 +153,12 @@ Cada bloque es una instancia física de caché; su anchura son las CPUs lógicas
 | L2 | 1 MiB | 8 | 8 MiB | 16 | 64 B | 1024 | 2 hilos |
 | L3 | 96 MiB | 1 | 96 MiB | 16 | 64 B | 98304 | 16 hilos |
 
-### Vías y conjuntos
-
-Una caché de N vías guarda cada dirección en uno de N sitios posibles. Más vías reducen los choques entre datos que compiten por el mismo conjunto, a costa de una búsqueda más cara.
-
-### Línea
-
-La unidad mínima que viaja entre memoria y caché. Leer un solo byte trae la línea entera, y por eso recorrer datos contiguos es mucho más rápido que saltar por la memoria.
+Vías: en cuántos sitios de la caché puede ir cada dato. Línea: lo que viaja de una vez entre la memoria y la caché.
 
 ## Placa base
 
 MSI X870E GAMING PLUS WIFI (MS-7E70)
-Sobremesa
-AMD X870E · UEFI (64 bits) · TPM 2.0 · Arranque seguro
+Sobremesa · AMD X870E
 Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale al dar permisos.
 
 ### Placa base
@@ -307,8 +298,7 @@ Sin medir todavía.
 
 ### GeForce RTX 4080 SUPER
 
-Gigabyte · AD103 · PCIe 4.0 × 16
-nvidia · 620.85.02 · 16.0 GiB · 10240 CUDA · principal
+Gigabyte · 16.0 GiB · PCIe 4.0 × 16
 - Uso: 3 %
 - Frecuencia: 2550 MHz (memoria 11.25 GHz)
 - Temperatura: 47.0 °C
@@ -417,8 +407,7 @@ El driver VA-API de NVIDIA solo decodifica. La tarjeta codifica con NVENC, que S
 ## Almacenamiento
 
 11.1 TB en 6 unidades
-2.3 TB ocupados en 6 particiones montadas
-3 × NVMe · 2 × SSD · 1 × HDD
+3 × NVMe · 2 × SSD · 1 × HDD · 2.3 TB ocupados
 Ocupado 2.3 TB · Libre 3.2 TB · Reservado 180 GB · Sin montar 5.5 TB
 Las horas, lo escrito y el desgaste de los discos necesitan permisos
 Las horas de encendido, los terabytes escritos y el desgaste los guarda cada disco en sus propios contadores de diagnóstico. El kernel reserva esos comandos al administrador porque son los mismos que sirven para borrar un disco.
@@ -598,8 +587,7 @@ Ocupado 36.9 kB · Libre 888 GB · Reservado 63.7 GB · Sin montar 1.0 TB
 ## Red
 
 enp14s0 · 192.168.1.120
-Realtek RTL8126 5GbE Controller · 2.5 Gb/s · dúplex completo
-puerta 192.168.1.1 · 1 de 2 activas
+Realtek RTL8126 5GbE Controller · 2.5 Gb/s
 - Bajando: 848.5 kB/s (10 paquetes descartados)
 - Subiendo: 946 B/s
 - Recibido: 23.5 GB (16 799 336 paquetes)
@@ -706,8 +694,7 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 ## Sistema
 
 Fedora Linux 45 (KDE Plasma Desktop Edition)
-silux-pc · encendido 8 h 22 min
-Linux 7.3.9-300.fc45.x86_64 · KDE · wayland
+Linux 7.3.9 · KDE Plasma · encendido 8 h 22 min
 
 ### Sistema operativo
 
