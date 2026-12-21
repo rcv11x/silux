@@ -382,9 +382,11 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
             if titulo.toolTip().strip():
                 lineas += [" ".join(titulo.toolTip().split()), ""]
     if isinstance(widget, Plegable) and widget.objectName() == "UnreadLine":
-        # What can't be read, one why each: a list closed by a blank line.
-        # As bare lines Markdown ran them, and the figures after, into one
-        # paragraph under the heading.
+        # What can't be read, one why each, as a list. As bare lines Markdown
+        # ran them, and the figures after, into one paragraph under the
+        # heading. Marked with «*»: a blank line doesn't end a list in
+        # CommonMark, and the card's «- Temperatura: …» after it joined it;
+        # another marker starts another list.
         from PySide6.QtCore import Qt
         from PySide6.QtWidgets import QLabel
 
@@ -393,7 +395,7 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
             QLabel, options=Qt.FindChildOption.FindDirectChildrenOnly)
             for line in w.text().split("\n")]
         return lineas + ["", f"{'#' * (level + 1)} {widget._titulo}", ""] + [
-            f"- {fila}" for fila in filas if fila] + [""]
+            f"* {fila}" for fila in filas if fila] + [""]
     if isinstance(widget, Plegable):
         lineas += ["", f"{'#' * (level + 1)} {widget._titulo}", ""]
     if isinstance(widget, QScrollArea) and widget.widget() is not None:

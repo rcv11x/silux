@@ -45,14 +45,31 @@ class TestTheReportSaysWhy(unittest.TestCase):
 
     def test_the_folded_line_is_a_list_of_its_own(self):
         # Each why a bullet and a blank line after: bare lines ran, with the
-        # figures under them, into one Markdown paragraph.
+        # figures under them, into one Markdown paragraph. Marked «*», not
+        # «-»: a blank line doesn't end a list in CommonMark, so the card's
+        # «- …» rows after it joined it; another marker starts another list.
         lines = self.report.splitlines()
         title = next(i for i, line in enumerate(lines)
                      if line.startswith("#### ") and "no se pueden leer" in line)
         rows = lines[title + 2:title + 7]
-        self.assertTrue(all(row.startswith("- ") for row in rows), rows)
+        self.assertTrue(all(row.startswith("* ") for row in rows), rows)
         self.assertEqual(lines[title + 7], "")
-        self.assertTrue(rows[0].startswith(f"- {_('cpu.field.voltage')}: "), rows[0])
+        self.assertTrue(rows[0].startswith(f"* {_('cpu.field.voltage')}: "), rows[0])
+
+    def test_a_card_after_the_grey_line_is_not_in_its_list(self):
+        # core2-e7400's GeForce 9500 GT on nouveau: its temperature, the row
+        # after the grey line, read as one more why.
+        from silux.ui import full_report
+
+        report = full_report.build(shared_snapshot(EQUIPOS / "core2-e7400"),
+                                   sections=["graficos"], anonymous=True)
+        lines = report.splitlines()
+        title = next(i for i, line in enumerate(lines) if line.endswith(_("gpu.unread")))
+        rows = [line for line in lines[title + 1:] if line][:3]
+        whys = [row for row in rows if row.startswith("* ")]
+        after = next(row for row in rows if not row.startswith("* "))
+        self.assertTrue(whys)
+        self.assertTrue(after.startswith("- "), after)
 
     def test_a_row_the_card_may_not_have_is_no_dash(self):
         # A GeForce 210 under nouveau has no AMD SoC clock nor its rails:
