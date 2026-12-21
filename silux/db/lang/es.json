@@ -1324,7 +1324,7 @@
   "gpu.throttle.nv.sync": "sincronización entre tarjetas",
   "gpu.throttle.some": "limitada; el driver no dice por qué",
   "gpu.throttle.why": "limitada: {motivos}",
-  "gpu.tile.asleep": "en reposo el {pct} del tiempo",
+  "gpu.tile.asleep": "en reposo {pct}",
   "gpu.tile.clock": "Frecuencia",
   "gpu.tile.hotspot": "punto caliente {valor}",
   "gpu.tile.limit": "límite {limit}",
