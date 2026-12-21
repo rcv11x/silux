@@ -19,6 +19,7 @@ from ...i18n import _
 from ...model import Snapshot, System
 from ...settings import Preferences
 from .. import theme
+from ..brand import BrandLogo, LogoHeader
 from ..theme import Palette, ui_font
 from ..widgets import (
     Card,
@@ -178,8 +179,15 @@ class SystemPage(ScrollPage):
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
 
-        card.body.addWidget(self.title)
-        card.body.addWidget(self.subtitle)
+        # The distribution's logo at the left of the header, as CPU's and
+        # Graphics' makers; none until one is found.
+        self.brand = BrandLogo("nav.system", self._p)
+        self.brand.set_distribution(())
+        header = LogoHeader(self.brand)
+        header.column.setSpacing(card.body.spacing())
+        header.column.addWidget(self.title)
+        header.column.addWidget(self.subtitle)
+        card.body.addWidget(header)
         return card
 
     # -- actualización ------------------------------------------------------
@@ -189,6 +197,9 @@ class SystemPage(ScrollPage):
         d = render.DASH
 
         self.title.setText(system.distribution or _("sys.unknown"))
+        # The icon the system has for itself (os-release's LOGO=); nothing
+        # where it names none or doesn't have it.
+        self.brand.set_distribution(system.logo_files)
         # One line of what sets it apart (the author's review of the headers).
         self.subtitle.setText(render.system_header_line(system))
         self._apply_notices(snapshot)

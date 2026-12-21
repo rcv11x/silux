@@ -760,6 +760,13 @@ class System:
     distribution_like: tuple[str, ...] = ()
     version_id: Optional[str] = None
     variant: Optional[str] = None
+    # os-release's LOGO=: the name of the icon the system has for its
+    # distribution (os-release(5), systemd 258).
+    logo: Optional[str] = None
+    # Where that icon was found, each variant it has («-dark», «-light»,
+    # «-symbolic»), for the window to take the one that shows on its theme.
+    # Paths of the system's own artwork: nothing for other programs.
+    logo_files: tuple[str, ...] = field(default=(), metadata=REPORT_ONLY)
 
     kernel: Optional[str] = None
     kernel_build: Optional[str] = None

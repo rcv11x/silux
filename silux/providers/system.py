@@ -94,6 +94,38 @@ def _os_release() -> dict[str, str]:
     return values
 
 
+# Where a system keeps its application icons, by the icon theme
+# specification (freedesktop.org, 0.13): the «hicolor» theme every theme
+# falls back to, its scalable folder first and then the largest sizes, and
+# the old pixmaps folder. Only these: inside a mounted dump they answer
+# from it (`sysroot.NOT_DUMPED`), never from the machine running the tests.
+ICON_FOLDERS = tuple(
+    f"{base}/icons/hicolor/{size}/apps"
+    for base in ("/usr/share", "/usr/local/share")
+    for size in ("scalable", "512x512", "256x256", "192x192", "128x128", "96x96", "64x64",
+                 "48x48")
+) + ("/usr/share/pixmaps", "/usr/local/share/pixmaps")
+ICON_VARIANTS = ("", "-dark", "-light", "-symbolic")
+ICON_FORMATS = (".svg", ".png")
+
+
+def logo_files(name: Optional[str]) -> tuple[str, ...]:
+    """The files of os-release's LOGO= icon: for each variant the first one
+    found, the largest; none when the system doesn't have it. A name with a
+    path or anything but a plain icon name is not looked for."""
+    if not name or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]*", name):
+        return ()
+    found = []
+    for variant in ICON_VARIANTS:
+        for folder in ICON_FOLDERS:
+            hit = next((f"{folder}/{name}{variant}{ext}" for ext in ICON_FORMATS
+                        if os.path.isfile(sysroot.path(f"{folder}/{name}{variant}{ext}"))), None)
+            if hit:
+                found.append(hit)
+                break
+    return tuple(found)
+
+
 def desktop(environment: dict) -> Optional[str]:
     """The desktop: XDG's variable, and else what the display manager set.
     Without logind (runit, sysvinit) the first is often missing."""
@@ -164,6 +196,8 @@ class SystemIdentity(Provider):
             distribution_like=tuple(release.get("ID_LIKE", "").split()),
             version_id=release.get("VERSION_ID"),
             variant=release.get("VARIANT"),
+            logo=release.get("LOGO") or None,
+            logo_files=logo_files(release.get("LOGO")),
 
             kernel=" ".join(p for p in (uname.get("system"), uname.get("release")) if p) or None,
             kernel_build=on_its_own(draft, "system.kernel_build", self._kernel_build),

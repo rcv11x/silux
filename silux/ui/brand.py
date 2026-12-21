@@ -16,9 +16,10 @@ from __future__ import annotations
 from typing import Optional
 
 from PySide6.QtCore import QBuffer, QByteArray, QEvent, QSize, Qt
-from PySide6.QtGui import QImageReader, QPixmap
+from PySide6.QtGui import QColor, QImage, QImageReader, QPainter, QPixmap
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
+from .. import sysroot
 from . import icons, theme
 from .theme import Palette
 
@@ -101,6 +102,73 @@ def logo_pixmap(key: str, dark: bool, box: QSize, scale: float = 2.0) -> QPixmap
     return pixmap
 
 
+def _luminance(red: float, green: float, blue: float) -> float:
+    """WCAG 2.1's relative luminance of a colour given 0 to 1 per channel."""
+    def linear(c: float) -> float:
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+
+
+def _contrast(image: QImage, background: QColor) -> float:
+    """How well an icon shows on a background: the contrast ratio between
+    the background and the icon's visible pixels, on the average of their
+    luminance weighted by how opaque each one is."""
+    step = max(1, min(image.width(), image.height()) // 48)
+    total = weight = 0.0
+    for y in range(0, image.height(), step):
+        for x in range(0, image.width(), step):
+            pixel = image.pixelColor(x, y)
+            alpha = pixel.alphaF()
+            if alpha > 0.1:
+                total += alpha * _luminance(pixel.redF(), pixel.greenF(), pixel.blueF())
+                weight += alpha
+    if not weight:
+        return 0.0
+    ink = total / weight
+    paper = _luminance(background.redF(), background.greenF(), background.blueF())
+    light, dark = max(ink, paper), min(ink, paper)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def _read_icon(path: str, box: QSize) -> QImage:
+    """An icon file as large as fits in `box`, without stretching it."""
+    reader = QImageReader(sysroot.path(path))
+    natural = reader.size()
+    if natural.isValid() and not natural.isEmpty():
+        reader.setScaledSize(natural.scaled(box, Qt.AspectRatioMode.KeepAspectRatio))
+    image = reader.read()
+    if not image.isNull() and image.size() != image.size().boundedTo(box):
+        image = image.scaled(box, Qt.AspectRatioMode.KeepAspectRatio,
+                             Qt.TransformationMode.SmoothTransformation)
+    return image.convertToFormat(QImage.Format.Format_ARGB32) if not image.isNull() else image
+
+
+def distro_pixmap(files, palette: Palette, box: QSize, scale: float = 2.0) -> QPixmap:
+    """The distribution's logo from the system's own icon files: of the
+    variants it has, the one that shows best on the page's background, a
+    «-symbolic» one painted in the text's colour as its specification asks.
+    An empty pixmap where there is none."""
+    background = QColor(palette.bg)
+    best, best_contrast = QImage(), -1.0
+    for path in files:
+        image = _read_icon(path, box * scale)
+        if image.isNull():
+            continue
+        if path.rsplit("/", 1)[-1].rsplit(".", 1)[0].endswith("-symbolic"):
+            painter = QPainter(image)
+            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+            painter.fillRect(image.rect(), QColor(palette.ink))
+            painter.end()
+        contrast = _contrast(image, background)
+        if contrast > best_contrast:
+            best, best_contrast = image, contrast
+    if best.isNull():
+        return QPixmap()
+    pixmap = QPixmap.fromImage(best)
+    pixmap.setDevicePixelRatio(scale)
+    return pixmap
+
+
 class BrandLogo(QLabel):
     """The maker's logo in a box of fixed size, or the section's icon."""
 
@@ -118,6 +186,9 @@ class BrandLogo(QLabel):
         self._vendor: Optional[str] = "\0"
         # The key of the logo shown, None for the section's icon (tests).
         self.shown: Optional[str] = None
+        # Nothing to show at all (a distribution without its icon): the
+        # header gives it no room.
+        self.absent = False
 
     def set_vendor(self, vendor: Optional[str]) -> None:
         if vendor == self._vendor:
@@ -136,6 +207,23 @@ class BrandLogo(QLabel):
         self.shown = key
         self.setPixmap(pixmap)
         self.setToolTip(vendor or "")
+
+    def set_distribution(self, files) -> None:
+        """The distribution's logo from the system's icon files, or nothing
+        where it has none: no section icon stands in for a distribution."""
+        files = tuple(files)
+        if files == self._vendor:
+            return
+        self._vendor = files
+        scale = max(2.0, self.devicePixelRatioF())
+        # Square, as a distribution's icon is, the box's height each way.
+        pixmap = distro_pixmap(files, self._palette, QSize(self.height(), self.height()), scale)
+        self.shown = "distribution" if not pixmap.isNull() else None
+        self.absent = pixmap.isNull()
+        self.setPixmap(pixmap)
+        self.setToolTip("")
+        if isinstance(self.parentWidget(), LogoHeader):
+            self.parentWidget().refit()
 
 
 class LogoHeader(QWidget):
@@ -191,9 +279,13 @@ class LogoHeader(QWidget):
         # The logo stays only while the whole column still fits beside it
         # unwrapped: with large letters or a small window it goes before any
         # line or button is squeezed or wrapped.
-        shown = width >= self._comfortable() + self._room
+        shown = not self.logo.absent and width >= self._comfortable() + self._room
         if self.logo.isVisibleTo(self) != shown:
             self._show_logo(shown)
+
+    def refit(self) -> None:
+        """Look again at whether the logo has room, its picture changed."""
+        self._fit_logo(self.width())
 
     def event(self, event) -> bool:  # noqa: D102
         # What the column holds changes after it is built (the permissions'

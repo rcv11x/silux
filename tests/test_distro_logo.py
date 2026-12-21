@@ -1,0 +1,145 @@
+"""The distribution's logo in System's header: the icon the system has.
+
+os-release's LOGO= names an icon of the system's own theme
+(os-release(5)); Silux looks for it where the icon theme specification
+puts application icons and paints it, copying nothing. Of its variants
+(«-dark», «-light», «-symbolic») it takes the one that shows best on the
+theme's background. No LOGO=, or no icon: nothing, not a stand-in.
+
+The cases:
+- the dumps' own LOGO=: read (cachyos, fedora-logo-icon…), and no file
+  found, as no dump carries the system's artwork;
+- a dump whose LOGO= the anonymiser changed (ryzen7-8700g's, with the
+  machine's name in it): no file, nothing shown;
+- an icon put in a dump's copy, with a light and a dark variant: both
+  found, the dark one on the light theme and the other way round;
+- a «-symbolic» one, painted in the text's colour;
+- a name with a path or spaces: not looked for;
+- no LOGO= (the dumps without it): nothing, the title on the margin.
+"""
+
+import contextlib
+import pathlib
+import unittest
+
+from PySide6.QtGui import QColor, QImage
+
+from silux import volcado
+from silux.collector import Collector
+from silux.providers import system as system_provider
+from tests import pantalla, qt
+from tests.interval import second_snapshot
+from tests.test_equipos import EQUIPOS, shared_snapshot
+
+APPS = "usr/share/icons/hicolor/256x256/apps"
+
+
+def _icon(path: pathlib.Path, colour: str) -> None:
+    """A square icon file of one colour, a disc on a transparent ground."""
+    qt.app()
+    image = QImage(256, 256, QImage.Format.Format_ARGB32)
+    image.fill(QColor(0, 0, 0, 0))
+    for y in range(256):
+        for x in range(256):
+            if (x - 128) ** 2 + (y - 128) ** 2 < 110 ** 2:
+                image.setPixelColor(x, y, QColor(colour))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(str(path), "PNG")
+
+
+@contextlib.contextmanager
+def _with_icons(dump: str, icons: dict):
+    """The dump's snapshot with these icon files in its copy, mounted while
+    the window reads them, as a live system has them while Silux runs."""
+    with volcado.mounted(EQUIPOS / dump) as root:
+        for name, colour in icons.items():
+            _icon(pathlib.Path(root) / APPS / name, colour)
+        collector = Collector()
+        try:
+            snapshot = second_snapshot(collector)
+        finally:
+            collector.close()
+        yield snapshot
+
+
+def _header(snapshot, dark: bool):
+    from silux.settings import Preferences
+    from silux.ui import theme
+    from silux.ui.pages.system import SystemPage
+
+    app = qt.app()
+    page = SystemPage(theme.palette_for(app, "dark" if dark else "light"),
+                      Preferences().normalized())
+    page.resize(1400, 900)
+    page.show()
+    page.apply(snapshot)
+    app.processEvents()
+    return page
+
+
+class TestTheDumpsLogo(unittest.TestCase):
+
+    def test_read_from_os_release_and_no_artwork_in_a_dump(self):
+        system = shared_snapshot(EQUIPOS / "5800x3d").system
+        self.assertEqual(system.logo, "cachyos")
+        self.assertEqual(system.logo_files, ())
+
+    def test_a_logo_the_anonymiser_changed_finds_nothing(self):
+        system = shared_snapshot(EQUIPOS / "ryzen7-8700g").system
+        self.assertEqual(system.logo, "silux-pc-logo")
+        self.assertEqual(system.logo_files, ())
+
+    def test_only_a_plain_icon_name_is_looked_for(self):
+        for name in ("../etc/passwd", "/usr/share/x", "two words", ""):
+            with self.subTest(name=name):
+                self.assertEqual(system_provider.logo_files(name), ())
+
+
+def _centre(page) -> QColor:
+    image = page.brand.pixmap().toImage()
+    return image.pixelColor(image.width() // 2, image.height() // 2)
+
+
+class TestTheIconOnItsTheme(unittest.TestCase):
+
+    def test_both_variants_found_and_the_one_that_shows_on_each_theme(self):
+        icons = {"cachyos.png": "#101010", "cachyos-dark.png": "#F0F0F0"}
+        with _with_icons("5800x3d", icons) as snapshot:
+            self.assertEqual([f.rsplit("/", 1)[-1] for f in snapshot.system.logo_files],
+                             ["cachyos.png", "cachyos-dark.png"])
+            for dark, wanted in ((True, 240), (False, 16)):
+                with self.subTest(dark=dark):
+                    page = _header(snapshot, dark)
+                    self.addCleanup(page.deleteLater)
+                    self.assertEqual(page.brand.shown, "distribution")
+                    self.assertTrue(page.brand.isVisible())
+                    self.assertEqual(_centre(page).red(), wanted)
+
+
+class TestASymbolicIcon(unittest.TestCase):
+
+    def test_painted_in_the_texts_colour(self):
+        from silux.ui import theme
+
+        with _with_icons("5800x3d", {"cachyos-symbolic.png": "#808080"}) as snapshot:
+            page = _header(snapshot, dark=True)
+            self.addCleanup(page.deleteLater)
+            self.assertEqual(_centre(page).name().upper(), theme.DARK.ink.upper())
+
+
+class TestWithoutOne(unittest.TestCase):
+
+    def test_nothing_and_the_title_on_the_margin(self):
+        from silux.ui.brand import LogoHeader
+
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        page = _header(snapshot, dark=True)
+        self.addCleanup(page.deleteLater)
+        self.assertIsNone(page.brand.shown)
+        self.assertFalse(page.brand.isVisible())
+        header = page.findChild(LogoHeader)
+        self.assertEqual(page.title.mapTo(header, page.title.rect().topLeft()).x(), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

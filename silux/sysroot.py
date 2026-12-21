@@ -41,7 +41,11 @@ PREFIXES = ("/sys/", "/proc/", "/etc/", "/run/udev/data/",
 # from an annex (only `PREFIXES` are): the running kernel's module tables, a
 # megabyte that says what that kernel knows. A dump has none and answers
 # nothing, as a machine without them; a test can put them in its copy.
-NOT_DUMPED = ("/lib/modules/",)
+NOT_DUMPED = ("/lib/modules/",
+               # The distribution's logo (`providers.system.logo_files`):
+               # its artwork is a trademark, not a dump's to carry.
+               "/usr/share/icons/", "/usr/share/pixmaps/",
+               "/usr/local/share/icons/", "/usr/local/share/pixmaps/")
 
 T = TypeVar("T")
 
