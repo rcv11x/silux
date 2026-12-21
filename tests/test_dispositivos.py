@@ -283,7 +283,8 @@ class TestEnLaPagina(unittest.TestCase):
             self.assertNotIn("Disco externo", nombres)
             self.assertEqual(pagina.title.text(), "5 dispositivos USB")
             # Unplugged live, the camera's and Bluetooth's sections go, and
-            # the header doesn't name what there's none of (interfaz 1.8c).
+            # the header doesn't name what there's none of
+            # (docs/convenciones.md).
             self.assertFalse(pagina.cameras_card.isVisible())
             self.assertFalse(pagina.bluetooth_card.isVisible())
             self.assertNotIn(render.counted("dev.cameras", 0), pagina.subtitle.text())
@@ -301,9 +302,9 @@ class TestEnLaPagina(unittest.TestCase):
         # as a state, and no tree of empty hubs.
         with pantalla.Ventana(self.foto) as ventana:
             pagina = self._pagina(ventana)
-            solo_hubs = dataclasses.replace(self.foto, usb_devices=tuple(
+            only_hubs = dataclasses.replace(self.foto, usb_devices=tuple(
                 u for u in self.foto.usb_devices if u.is_hub))
-            ventana._on_sample(solo_hubs)
+            ventana._on_sample(only_hubs)
             for _turn in range(4):
                 self.app.processEvents()
             self.assertEqual(pagina.title.text(), _("dev.title.none"))

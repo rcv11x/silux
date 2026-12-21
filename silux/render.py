@@ -2681,7 +2681,7 @@ def graphics_where(gpu: Gpu) -> str:
 
 def devices_summary(sound_cards: int, cameras: int, bluetooth: int) -> str:
     """Devices' header line, «2 tarjetas de sonido · 1 cámara»: only what
-    there is. What there's none of isn't named (interfaz 1.8c, case 1)."""
+    there is. What there's none of isn't named (docs/convenciones.md)."""
     return " · ".join(counted(key, n) for key, n in (
         ("dev.sound", sound_cards), ("dev.cameras", cameras), ("dev.bt", bluetooth)) if n)
 

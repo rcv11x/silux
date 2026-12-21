@@ -108,7 +108,7 @@ class DevicesPage(ScrollPage):
         fila.add(sonido)
 
         # Without cameras or Bluetooth their section isn't there at all
-        # (interfaz 1.8c, case 1); they come and go live as they're plugged.
+        # (docs/convenciones.md); they come and go live as they're plugged.
         camaras = Card(_("dev.card.cameras"))
         self.cameras = Table([_(h) for h in CAMERA_HEADERS], cede=(0,))
         camaras.body.addWidget(self.cameras)
