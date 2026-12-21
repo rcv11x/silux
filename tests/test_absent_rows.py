@@ -123,6 +123,18 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
             self.assertTrue(card.grid._values[_("net.field.mac")].isHidden())
             self.assertIn(_("net.na.mac"), card._title_label.toolTip())
 
+    def test_a_wifi_off_the_pci_bus_has_no_slot_row(self):
+        # core2-t5550's b43 hangs from the SSB bus, not a PCI slot, as an SDIO
+        # or platform Wi-Fi would: no row, no «—»; why on the card's title.
+        # (A CAN interface's missing MAC takes the same way; no dump has one.)
+        snapshot = shared_snapshot(EQUIPOS / "core2-t5550")
+        wifi = next(i for i in snapshot.network if i.driver == "b43")
+        self.assertIsNone(wifi.pci_slot)
+        with pantalla.Ventana(snapshot) as window:
+            card = self._page(window, "Red").card(wifi.name)
+            self.assertTrue(card.grid._values[_("net.field.slot")].isHidden())
+            self.assertIn(_("net.na.slot"), card._title_label.toolTip())
+
     def test_disks(self):
         for name, snapshot in self.snapshots.items():
             with self.subTest(name), pantalla.Ventana(snapshot) as window:

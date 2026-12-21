@@ -1879,7 +1879,7 @@
   "net.loading": "Leyendo la red…",
   "net.lost": "{n} paquetes descartados",
   "net.lost.one": "1 paquete descartado",
-  "net.na.device": "El kernel no publica {fields} de esta interfaz.",
+  "net.na.device": "No tiene {fields}, o el sistema no lo publica.",
   "net.na.driver": "driver",
   "net.na.mac": "dirección física",
   "net.na.model": "modelo",

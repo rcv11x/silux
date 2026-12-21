@@ -1879,7 +1879,7 @@
   "net.loading": "Reading the network…",
   "net.lost": "{n} packets dropped",
   "net.lost.one": "1 packet dropped",
-  "net.na.device": "The kernel publishes no {fields} for this interface.",
+  "net.na.device": "It has no {fields}, or the system doesn't publish it.",
   "net.na.driver": "driver",
   "net.na.mac": "physical address",
   "net.na.model": "model",
