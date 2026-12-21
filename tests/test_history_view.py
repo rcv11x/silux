@@ -198,7 +198,7 @@ class TestTheBigView(_ViewTest):
         self.pill("history.span.4h").click()
         self.app.processEvents()
         self.assertEqual(max(b.high for b in self.view.plot._buckets), 99.0)
-        runs = self.view.plot._runs()
+        runs = self.view.plot._runs
         self.assertGreaterEqual(len(runs), 2)
         start, _end = self.view.window_shown()
         # The line stops before the gap and starts after it, never across.
@@ -283,7 +283,7 @@ class TestWithTheMouse(_ViewTest):
         self.move_to(self.at(0.8))
         # 80 % of the last hour: twelve minutes ago, where there are points.
         pointer = plot._time_at(int(plot.width() * 0.8))
-        nearest = min(plot._buckets, key=lambda b: abs(b.at - pointer))
+        nearest = next(b for b in plot._buckets if b.at <= pointer < b.at + b.span)
         reading = plot.readout()
         self.assertIsNotNone(reading)
         self.assertTrue(reading.startswith(render.percent(nearest.mean)))
@@ -373,7 +373,8 @@ class TestUpToNow(unittest.TestCase):
         self.addCleanup(lambda: qt.close_and_delete(view))
         next(b for b in view._pills.buttons() if b.text() == _("history.span.15m")).click()
         app.processEvents()
-        self.assertGreaterEqual(view.plot._buckets[-1].at, now - 3)
+        last = view.plot._buckets[-1]
+        self.assertGreaterEqual(last.at + last.span, now - 1)
         self.assertEqual(sum(b.n for b in view.plot._buckets), 300)
 
 

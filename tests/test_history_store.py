@@ -182,18 +182,20 @@ class TestReadingBack(StoreTest):
         self.assertEqual(min(b.low for b in read.buckets), 5.0)
         self.assertEqual(sum(b.n for b in read.buckets), 600)
 
-    def test_a_stretch_from_mid_second_holds_nothing_from_before(self):
+    def test_a_view_from_mid_second_starts_with_a_whole_stretch(self):
         # The view asks from «now minus its span», fraction and all. The
         # second before that crept into the first stretch, two points where
-        # there was one: the band drawn at the left edge of «En vivo».
+        # there was one: the band drawn at the left edge of «En vivo». The
+        # first one is whole, and holds only its own.
         store = self.store()
         for second in range(45):
             store.record("cpu/usage", "%", float(second), NOW - 45 + second)
         store.close()
-        read = store.read("cpu/usage", "%", NOW - 40.5, NOW, 40)
-        self.assertEqual(sum(b.n for b in read.buckets), 40)
+        read = store.read("cpu/usage", "%", NOW - 40.5, NOW, 90)
+        self.assertEqual(read.width, 1)
+        self.assertEqual(sum(b.n for b in read.buckets), 41)
         self.assertTrue(all(b.n == 1 for b in read.buckets))
-        self.assertEqual(read.buckets[0].low, 5.0)
+        self.assertEqual(read.buckets[0].low, 4.0)
 
     def test_what_waits_to_be_written_is_read_too(self):
         # With a batch every minute or every ten, «En vivo» and «15 min»

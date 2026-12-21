@@ -120,22 +120,76 @@ TO_BASE = {"MHz": ("Hz", 1e6)}
 
 class Bucket(NamedTuple):
     """A stretch of a series as read back: when it starts (seconds since the
-    epoch), the minimum, mean and maximum of what it holds, and how many
-    samples that is (to weigh its mean)."""
+    epoch), the minimum, mean and maximum of what it holds, how many samples
+    that is (to weigh its mean), and how many seconds it covers: more than
+    its neighbours when it was read from a coarser tier."""
 
     at: float
     low: float
     mean: float
     high: float
     n: int = 1
+    span: float = 0
 
 
 class Read(NamedTuple):
-    """What `HistoryStore.read` gives: the stretches that have points, and
-    the tier's step, below which two neighbours are not a gap."""
+    """What `HistoryStore.read` gives: the stretches that have points, the
+    step of the coarsest tier they came from, and how wide each is asked to
+    be (`fixed_width`)."""
 
     buckets: list[Bucket]
     step: int
+    width: int = 1
+
+
+# How wide a stretch can be, in seconds. Each divides the day, those under a
+# minute divide the minute and those under an hour the hour, so a tier's
+# point always falls whole in one stretch.
+WIDTHS = (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60, 2 * 60, 3 * 60, 4 * 60, 5 * 60, 6 * 60,
+          10 * 60, 12 * 60, 15 * 60, 20 * 60, 30 * 60, 3600, 2 * 3600, 3 * 3600, 4 * 3600,
+          6 * 3600, 8 * 3600, 12 * 3600, 24 * 3600)
+
+
+def fixed_width(least: float, step: int) -> int:
+    """How wide the stretches of a view are: the first of `WIDTHS` that is at
+    least `least` seconds and holds whole points of a tier of `step`, and
+    whole days past the last. They start at multiples of it since the epoch,
+    so they stay put while the view slides."""
+    # What a view asks is worked out from two clock readings: a hair over a
+    # width is that width, or it would change from one refresh to the next.
+    least *= 0.999
+    day = WIDTHS[-1]
+    return next((width for width in WIDTHS if width >= least and width % step == 0),
+                math.ceil(least / day) * day)
+
+
+# Between two samples there can be up to three intervals, and never less than
+# this: a sample that took long isn't Silux closed.
+QUIET_S = 5.0
+# The slowest Silux samples (`settings.Preferences.interval_s`).
+SLOWEST_INTERVAL_S = 10.0
+
+
+def silence_allowed(buckets: list[Bucket], interval_s: float) -> float:
+    """The most seconds with nothing between two stretches of a line: past
+    it, there is no data. By the interval in use and, for what was kept with
+    a slower one, by how far apart the points themselves usually are."""
+    apart = sorted(after.at - before.at - before.span
+                   for before, after in zip(buckets, buckets[1:]))
+    usual = apart[len(apart) // 2] if apart else 0.0
+    return max(QUIET_S, 3 * interval_s, 3 * min(usual, SLOWEST_INTERVAL_S))
+
+
+def runs(buckets: list[Bucket], silence: float) -> list[list[Bucket]]:
+    """The stretches in runs with no more than `silence` seconds of nothing
+    between two of them: each run is a line."""
+    found: list[list[Bucket]] = []
+    for bucket in buckets:
+        if found and bucket.at - found[-1][-1].at - found[-1][-1].span <= silence:
+            found[-1].append(bucket)
+        else:
+            found.append([bucket])
+    return found
 
 
 class _Seconds:
@@ -1000,10 +1054,14 @@ class HistoryStore:
 
     def read(self, key: str, unit: str, start: float, end: float, buckets: int) -> Read:
         """A series between `start` and `end` (seconds since the epoch), in
-        at most `buckets` stretches, from the finest tier that still keeps
-        `start`; past what that tier has been rolled up to, from the finer
-        ones; and the seconds in memory, up to the last one. Stretches with
-        no point aren't there."""
+        about `buckets` stretches at most, from the finest tier that still
+        keeps `start`; past what that tier has been rolled up to, from the
+        finer ones; and the seconds in memory, up to the last one. Stretches
+        with no point aren't there.
+
+        The stretches are fixed to the clock (`fixed_width`): two reads a
+        moment apart give the same ones, and only the last differs. The first
+        is whole, so it can start a little before `start`."""
         unit, _factor = TO_BASE.get(unit, (unit, 1.0))
         age = self._clock() - start
         # The finest tier that keeps that far back, a little past its span:
@@ -1012,9 +1070,10 @@ class HistoryStore:
         kept = [t for t in TIERS if self._keeps[t.table] > 0] or [TIERS[0]]
         tier = next((t for t in kept if age <= self._keeps[t.table] * 1.01 + 2 * FLUSH_S),
                     kept[-1])
+        width = fixed_width((end - start) / max(1, buckets), tier.step)
         if self.mode == "off" or end <= start or buckets <= 0:
-            return Read([], tier.step)
-        width = max((end - start) / buckets, tier.step)
+            return Read([], tier.step, width)
+        start = math.floor(start / width) * width
         stretches: dict[int, list[float]] = {}
         try:
             connection = self._reading()
@@ -1037,30 +1096,32 @@ class HistoryStore:
                     connection, row[0], tier, start, end, width, mark))
         except sqlite3.Error as exc:
             log.warning("history: reading failed (%s)", exc)
-            return Read([], tier.step)
-        # Filled from a coarser tier, its stretches are that far apart: with
-        # the tier's own step, every one of them looked like a gap.
-        step = self._coarser(tier).step if before else tier.step
+            return Read([], tier.step, width)
         for b, low, mean, high, n in found:
             _join(stretches, b, low, mean, high, n)
         for second, value, n in memory:
-            _join(stretches, int((second - start) / width), value, value, value, n)
-        return Read([Bucket(start + b * width, low, total / n, high, n)
-                     for b, (low, total, high, n) in sorted(stretches.items())], step)
+            _join(stretches, second // width, value, value, value, n)
+        # Filled from a coarser tier, a stretch covers that tier's step: with
+        # the view's width, every one of them looked like a gap.
+        step = self._coarser(tier).step if before else tier.step
+        coarse = {row[0] for row in before}
+        return Read([Bucket(b * width, low, total / n, high, n,
+                            max(width, step) if b in coarse else width)
+                     for b, (low, total, high, n) in sorted(stretches.items())], step, width)
 
     def _coarser(self, tier: Tier) -> Optional[Tier]:
         """The next tier after `tier` that keeps anything."""
         index = TIERS.index(tier)
         return next((t for t in TIERS[index + 1:] if self._keeps[t.table] > 0), None)
 
-    def _before(self, connection: sqlite3.Connection, series: int, tier: Tier, start: float,
-                end: float, width: float, oldest_second: Optional[int]) -> list[tuple]:
-        """What the next tier that keeps anything has from `start` to where
-        `tier` begins for the series, its whole stretches only: a tier just
-        lengthened in Settings, or cut by the cap, holds less than its span,
-        and the coarser one has the rest. The seconds begin where memory
-        does (`oldest_second`): before Silux last opened, a view of seconds
-        shows minutes."""
+    def _before(self, connection: sqlite3.Connection, series: int, tier: Tier, start: int,
+                end: float, width: int, oldest_second: Optional[int]) -> list[tuple]:
+        """What the next tier that keeps anything has from `start` (the
+        point it falls in included) to where `tier` begins for the series,
+        its whole stretches only: a tier just lengthened in Settings, or cut
+        by the cap, holds less than its span, and the coarser one has the
+        rest. The seconds begin where memory does (`oldest_second`): before
+        Silux last opened, a view of seconds shows minutes."""
         coarser = self._coarser(tier)
         if coarser is None:
             return []
@@ -1073,14 +1134,14 @@ class HistoryStore:
         if until <= start:
             return []
         return connection.execute(
-            f"SELECT CAST((t - ?) / ? AS INTEGER) AS b, min(low), sum(mean * n) / sum(n), "
-            f"max(high), sum(n) FROM {coarser.table} WHERE series = ? AND t >= ? "
+            f"SELECT t / ? AS b, min(low), sum(mean * n) / sum(n), "
+            f"max(high), sum(n) FROM {coarser.table} WHERE series = ? AND t > ? "
             f"AND t + ? <= ? GROUP BY b",
-            (start, width, series, start, coarser.step, until)).fetchall()
+            (width, series, start - coarser.step, coarser.step, until)).fetchall()
 
     @staticmethod
-    def _rows(connection: sqlite3.Connection, series: int, tier: Tier, start: float,
-              end: float, width: float, mark: Optional[int]) -> list[tuple]:
+    def _rows(connection: sqlite3.Connection, series: int, tier: Tier, start: int,
+              end: float, width: int, mark: Optional[int]) -> list[tuple]:
         """A series' rows in the file by stretch: from `tier` up to where it
         has been rolled up, and on from the minutes up to `mark`, where the
         minutes still in memory begin (`read` takes those). Without that, a
@@ -1096,13 +1157,10 @@ class HistoryStore:
                 until = min(end, row[0]) if row else boundary
             if until <= boundary:
                 continue
-            # From `start` itself, fraction and all: from int(start), the
-            # second before the window fell in the first stretch, because
-            # CAST takes its -0.5 to 0.
             found += connection.execute(
-                f"SELECT CAST((t - ?) / ? AS INTEGER) AS b, min(low), sum(mean * n) / sum(n), "
+                f"SELECT t / ? AS b, min(low), sum(mean * n) / sum(n), "
                 f"max(high), sum(n) FROM {each.table} WHERE series = ? AND t >= ? AND t < ? "
-                f"GROUP BY b", (start, width, series, boundary, until)).fetchall()
+                f"GROUP BY b", (width, series, boundary, until)).fetchall()
             boundary = until
         return found
 

@@ -1713,6 +1713,11 @@ class Sparkline(QWidget):
         # sample of all was, with its value.
         self._span = 0
         self._span_peak: Optional[tuple[int, float]] = None
+        # How many stretches before now's each of its points is there, how
+        # many fit across, and how many seconds each covers (`_read_span`).
+        self._span_back: list[int] = []
+        self._span_slots = 1
+        self._span_width = 1
 
     # The wheel over a small chart (decided by the author on 13 December):
     # live, then 5, 15 and 30 minutes from the history on disk, each point the
@@ -1741,6 +1746,7 @@ class Sparkline(QWidget):
             event.ignore()
             return
         self._span = span
+        self._escala = None
         self._told(new_point=False)
         event.accept()
 
@@ -1751,26 +1757,35 @@ class Sparkline(QWidget):
 
     def _read_span(self) -> list[float]:
         """The stretch's means, from the history on disk: the last run
-        without a gap, at the right as the live curve fills, since a gap
-        can't be drawn here and joining across it would make one up."""
+        without a gap, since a gap can't be drawn here and joining across it
+        would make one up. Each goes where its time is, now at the right,
+        and the stretches are fixed to the clock (`history_store.read`): the
+        curve steps to the left only when a new one starts."""
+        from ..history_store import runs, silence_allowed
+
         store, series, span = self._store(), self.series, self.span_s
-        self._span_peak = None
+        self._span_peak, self._span_back = None, []
         if store is None or series is None or span is None:
             return []
         now = time.time()
         read = store.read(series.key, series.unit, now - span, now, self._capacity)
-        # Read from a coarser tier (the minutes, before Silux last opened),
-        # neighbours are its step apart: not a gap.
-        width = max(span / self._capacity, read.step)
-        run: list = []
-        for bucket in read.buckets:
-            if run and bucket.at - run[-1].at > 1.5 * width:
-                run = []
-            run.append(bucket)
-        if run:
-            highest = max(range(len(run)), key=lambda i: run[i].high)
-            self._span_peak = (highest, run[highest].high)
-        return [bucket.mean for bucket in run]
+        width = self._span_width = read.width
+        slots = self._span_slots = min(span // width + 1, self._capacity)
+        found = runs(read.buckets, silence_allowed(read.buckets, self._interval_s))
+        values: list[float] = []
+        highest = -math.inf
+        for bucket in found[-1] if found else ():
+            # Read from a coarser tier (the minutes, before Silux last
+            # opened), one covers several places: its mean is of all of them.
+            first = int(now // width) - int(bucket.at // width)
+            places = [back for back in range(first, first - int(bucket.span // width), -1)
+                      if 0 <= back < slots]
+            if places and bucket.high > highest:
+                highest = bucket.high
+                self._span_peak = (len(values) + len(places) // 2, highest)
+            values += [bucket.mean] * len(places)
+            self._span_back += places
+        return values
 
     def follow(self, history: ChartHistory, chart: str) -> None:
         """Draw what `history` keeps for `chart` from now on: a chart built
@@ -1790,7 +1805,6 @@ class Sparkline(QWidget):
         if self._span:
             # Back in time with the wheel: still, each point a stretch.
             self._values = self._read_span()
-            self._escala = None
             new_point = False
             self._phase = 1.0
         else:
@@ -1897,6 +1911,7 @@ class Sparkline(QWidget):
         # Gone from it, the wheel's stretch goes back to live.
         if self._span:
             self._span = 0
+            self._escala = None
             self._told(new_point=False)
 
     # -- the big view ---------------------------------------------------------
@@ -1984,8 +1999,15 @@ class Sparkline(QWidget):
         # (`_dibujar_eje`). A marked chart ends its halo's width before the
         # edge, so that the point of now shows whole.
         halo = self.END_HALO if self._marked else 0.0
-        return from_the_right(0.5, max(1.0, self.width() - 1.0 - halo),
-                              max(1, self._capacity), len(self._values))
+        room = max(1.0, self.width() - 1.0 - halo)
+        if self._span:
+            return from_the_right(0.5, room, self._span_slots, self._span_slots)
+        return from_the_right(0.5, room, max(1, self._capacity), len(self._values))
+
+    def _place_of(self, index: int) -> int:
+        """How many steps from the first place a point goes: in the wheel's
+        stretch, by its time."""
+        return self._span_slots - 1 - self._span_back[index] if self._span else index
 
     def _first_shown(self) -> int:
         """The index of the oldest point in sight at rest: the one before it
@@ -1997,6 +2019,11 @@ class Sparkline(QWidget):
             return None
         origin, step = self._geometria()
         index = round((x - origin) / step)
+        if self._span:
+            back = self._span_slots - 1 - index
+            if not self._span_back[-1] <= back <= self._span_back[0]:
+                return None
+            return min(range(len(self._span_back)), key=lambda i: abs(self._span_back[i] - back))
         # While the chart fills, on the left there is only the axis: no
         # sample to read there.
         if not self._first_shown() <= index < len(self._values):
@@ -2005,8 +2032,10 @@ class Sparkline(QWidget):
 
     def _hover_text(self, valor: float, indice: int) -> str:
         cifra = self._formatter(valor) if self._formatter else f"{valor:g}"
-        interval = self.span_s / self._capacity if self._span else self._interval_s
-        atras = (len(self._values) - 1 - indice) * interval
+        if self._span:
+            atras = self._span_back[indice] * self._span_width
+        else:
+            atras = (len(self._values) - 1 - indice) * self._interval_s
         if atras < 1:
             return _("chart.now").format(cifra=cifra)
         if atras < 60:
@@ -2122,7 +2151,8 @@ class Sparkline(QWidget):
 
         def point(i: int, v: float) -> QPointF:
             y = rect.bottom() - (v - low) / (high - low) * rect.height()
-            return QPointF(origen + i * step, max(rect.top(), min(rect.bottom(), y)))
+            return QPointF(origen + self._place_of(i) * step,
+                           max(rect.top(), min(rect.bottom(), y)))
 
         points = [point(i, v) for i, v in enumerate(values)]
         base = {"rect": rect, "points": points, "values": values, "escala": (low, high),
