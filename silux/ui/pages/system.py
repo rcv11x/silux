@@ -371,6 +371,10 @@ class SystemPage(ScrollPage):
         # the card and were cut.
         values = {"sys.boot.loader": arranque.loader, "sys.boot.entry": arranque.entry, **fases,
                   "sys.boot.cmdline": " ".join(arranque.cmdline)}
+        # The total adds only the phases measured: with one missing it read as
+        # the whole boot, under its «—». Then it isn't shown.
+        if whys:
+            values.pop("sys.boot.phase.total", None)
         for key in BOOT_FIELDS:
             value = values.get(key)
             why = None if value else whys.get(key)

@@ -232,7 +232,10 @@ class TestEnLaPagina(unittest.TestCase):
                               "10.9 MiB de 31.3 GiB · zstd · comprime 3.4 a 1 · prioridad 100"})
             self.assertEqual(self._fases(pagina),
                              {"Firmware": "13.3 s", "Cargador": "5.3 s", "Kernel": "—",
-                              "Espacio de usuario": "—", "Total": "18.6 s"})
+                              "Espacio de usuario": "—"})
+            # With phases missing, the total would add only the measured ones
+            # and read as the whole boot: it isn't shown.
+            self.assertTrue(pagina.boot._values[_("sys.boot.phase.total")].isHidden())
             self.assertEqual(pagina.boot._values[_("sys.boot.loader")].full_text(),
                              "Limine 12.10.0")
             # These files don't hold what systemd answered: said on the
