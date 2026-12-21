@@ -45,7 +45,10 @@ NOT_DUMPED = ("/lib/modules/",
                # The distribution's logo (`providers.system.logo_files`):
                # its artwork is a trademark, not a dump's to carry.
                "/usr/share/icons/", "/usr/share/pixmaps/",
-               "/usr/local/share/icons/", "/usr/local/share/pixmaps/")
+               "/usr/local/share/icons/", "/usr/local/share/pixmaps/",
+               # NixOS's, in its system profile.
+               "/run/current-system/sw/share/icons/",
+               "/run/current-system/sw/share/pixmaps/")
 
 T = TypeVar("T")
 

@@ -15,6 +15,11 @@ The cases:
   found, the dark one on the light theme and the other way round;
 - a «-symbolic» one, painted in the text's colour;
 - a name with a path or spaces: not looked for;
+- where each system puts it: a theme, the icons folder's top (CachyOS),
+  pixmaps alone (Arch), NixOS's system profile;
+- a wordmark four times as wide as tall: its shape kept, at the makers' area;
+- a dark logo with no variant on the dark theme: shown all the same;
+- its files are the window's alone: not in the JSON;
 - no LOGO= (the dumps without it): nothing, the title on the margin.
 """
 
@@ -34,26 +39,28 @@ from tests.test_equipos import EQUIPOS, shared_snapshot
 APPS = "usr/share/icons/hicolor/256x256/apps"
 
 
-def _icon(path: pathlib.Path, colour: str) -> None:
-    """A square icon file of one colour, a disc on a transparent ground."""
+def _icon(path: pathlib.Path, colour: str, width: int = 256, height: int = 256) -> None:
+    """An icon file of one colour, an ellipse filling most of it on a
+    transparent ground: a disc when square, a wordmark's shape when wide."""
     qt.app()
-    image = QImage(256, 256, QImage.Format.Format_ARGB32)
+    image = QImage(width, height, QImage.Format.Format_ARGB32)
     image.fill(QColor(0, 0, 0, 0))
-    for y in range(256):
-        for x in range(256):
-            if (x - 128) ** 2 + (y - 128) ** 2 < 110 ** 2:
+    a, b = width / 2, height / 2
+    for y in range(height):
+        for x in range(width):
+            if ((x - a) / a) ** 2 + ((y - b) / b) ** 2 < 0.75:
                 image.setPixelColor(x, y, QColor(colour))
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(str(path), "PNG")
 
 
 @contextlib.contextmanager
-def _with_icons(dump: str, icons: dict):
+def _with_icons(dump: str, icons: dict, folder: str = APPS, size=(256, 256)):
     """The dump's snapshot with these icon files in its copy, mounted while
     the window reads them, as a live system has them while Silux runs."""
     with volcado.mounted(EQUIPOS / dump) as root:
         for name, colour in icons.items():
-            _icon(pathlib.Path(root) / APPS / name, colour)
+            _icon(pathlib.Path(root) / folder / name, colour, *size)
         collector = Collector()
         try:
             snapshot = second_snapshot(collector)
@@ -172,6 +179,66 @@ class TestASymbolicIcon(unittest.TestCase):
             page = _header(snapshot, dark=True)
             self.addCleanup(page.deleteLater)
             self.assertEqual(_centre(page).name().upper(), theme.DARK.ink.upper())
+
+
+class TestWhereEachSystemPutsIt(unittest.TestCase):
+
+    def test_arch_s_only_in_pixmaps(self):
+        """Arch's filesystem package ships archlinux-logo in pixmaps alone."""
+        icons = {"archlinux-logo.png": "#1793D1"}
+        with _with_icons("ryzen7-8700g", icons, folder="usr/share/pixmaps") as snapshot:
+            self.assertEqual(snapshot.system.logo_files,
+                             ("/usr/share/pixmaps/archlinux-logo.png",))
+            page = _header(snapshot, dark=True)
+            self.addCleanup(page.deleteLater)
+            self.assertEqual(page.brand.shown, "distribution")
+            self.assertEqual(_centre(page).name().upper(), "#1793D1")
+
+    def test_nixos_s_in_its_system_profile(self):
+        """NixOS (LOGO=nix-snowflake) has no /usr/share: its icons are in
+        the system profile, and inside a dump they come from the dump."""
+        from silux import sysroot
+
+        nix = "run/current-system/sw/share/icons/hicolor/256x256/apps"
+        with volcado.mounted(EQUIPOS / "5800x3d") as root:
+            self.assertTrue(str(sysroot.path(f"/{nix}/nix-snowflake.png")).startswith(str(root)))
+            self.assertEqual(system_provider.logo_files("nix-snowflake"), ())
+            _icon(pathlib.Path(root) / nix / "nix-snowflake.png", "#7EBAE4")
+            self.assertEqual(system_provider.logo_files("nix-snowflake"),
+                             (f"/{nix}/nix-snowflake.png",))
+
+
+class TestAWideLogo(unittest.TestCase):
+
+    def test_kept_wide_at_the_makers_area(self):
+        """A wordmark, four times as wide as tall: its proportions kept, at
+        the area a maker's logo has, inside the box."""
+        from silux.ui.brand import AREA
+
+        with _with_icons("5800x3d", {"cachyos.png": "#3C6EB4"}, size=(1024, 256)) as snapshot:
+            page = _header(snapshot, dark=True)
+            self.addCleanup(page.deleteLater)
+            pixmap = page.brand.pixmap()
+            ratio = pixmap.devicePixelRatio()
+            width, height = pixmap.width() / ratio, pixmap.height() / ratio
+            self.assertAlmostEqual(width / height, 4.0, delta=0.1)
+            box = page.brand.size()
+            self.assertLessEqual(width, box.width())
+            self.assertLessEqual(height, box.height())
+            self.assertAlmostEqual(width * height / (AREA * box.height() ** 2), 1.0, delta=0.1)
+
+
+class TestALowContrastOneWithoutAVariant(unittest.TestCase):
+
+    def test_shown_all_the_same(self):
+        """A dark logo with no light variant, on the dark theme: it is the
+        system's own logo and nothing shows better, so it is shown rather
+        than dropped (the reviewer's minor 3, the author's call)."""
+        with _with_icons("5800x3d", {"cachyos.png": "#151515"}) as snapshot:
+            page = _header(snapshot, dark=True)
+            self.addCleanup(page.deleteLater)
+            self.assertEqual(page.brand.shown, "distribution")
+            self.assertEqual(_centre(page).name().upper(), "#151515")
 
 
 class TestWithoutOne(unittest.TestCase):
