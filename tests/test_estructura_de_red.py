@@ -40,13 +40,13 @@ class TestLaPaginaDeRed(unittest.TestCase):
                 pagina = self._pagina(ventana)
                 principal, _todas = main_interface(f.network)
                 self.assertEqual(pagina.title.text(), f"{principal.name} · {principal.ipv4}")
+                # One line: the part and its speed (the author's review);
+                # the duplex and the gateway are in its card.
                 self.assertIn(principal.model, pagina.subtitle.text())
-                self.assertIn(render.link_summary(principal), pagina.subtitle.text())
-                # Las insignias no repiten ni el titular ni el subtítulo.
-                insignias = pantalla.textos_de(pagina.badges)
-                self.assertNotIn(principal.name, insignias)
-                self.assertNotIn(render.link_summary(principal), insignias)
-                self.assertTrue(insignias)
+                self.assertIn(render.link_speed(principal), pagina.subtitle.text())
+                self.assertNotIn(_("net.duplex.full"), pagina.subtitle.text())
+                if principal.gateway:
+                    self.assertNotIn(principal.gateway, pagina.subtitle.text())
 
     def test_una_tarjeta_sin_cable_no_ensena_guiones(self):
         f = self.fotos["5800x3d"]

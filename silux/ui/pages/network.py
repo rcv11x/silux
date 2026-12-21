@@ -28,7 +28,6 @@ from ..theme import Palette
 from ..widgets import (
     Button,
     Card,
-    ChipRow,
     FoldButton,
     InfoGrid,
     Notice,
@@ -208,7 +207,6 @@ class NetworkPage(ScrollPage):
         # Each group's cards (the physical interfaces' and the virtual ones'),
         # by name, replaced whole when its interfaces change.
         self._groups: dict[str, dict[str, _InterfaceCard]] = {}
-        self._chip_signature: tuple = ()
 
     # -- construcción -------------------------------------------------------
 
@@ -221,11 +219,9 @@ class NetworkPage(ScrollPage):
         self.subtitle = QLabel("")
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
-        self.badges = ChipRow(as_text=True)
 
         card.body.addWidget(self.title)
         card.body.addWidget(self.subtitle)
-        card.body.addWidget(self.badges)
         return card
 
     def _build_unit_switch(self) -> QHBoxLayout:
@@ -313,8 +309,8 @@ class NetworkPage(ScrollPage):
         self._refresh_formatters()
         principal, interfaces = main_interface(snapshot.network)
 
-        # La cabecera cuenta las físicas: «4 de 24 activas» contaba los
-        # puentes de Docker, que no son de lo que se viene a mirar.
+        # The header looks at the physical ones: Docker's bridges aren't
+        # what one comes to look at.
         self._apply_header(principal, [i for i in interfaces if is_physical(i)]
                            or interfaces)
         self._apply_tiles(principal)
@@ -340,34 +336,22 @@ class NetworkPage(ScrollPage):
         self.notices.settle()
 
     def _apply_header(self, principal, interfaces) -> None:
-        activas = sum(1 for i in interfaces if i.active)
         if principal is None:
             # Interfaces there are, with no way out: offline, not «none».
             offline = any(i.kind != "loopback" for i in interfaces)
             self.title.setText(_("net.offline" if offline else "net.none"))
             self.subtitle.setText(_("net.none.body"))
-            chips = [render.counted("net.active2", len(interfaces), n=activas, total=len(interfaces))] if offline else []
-            if tuple(chips) != self._chip_signature:
-                self._chip_signature = tuple(chips)
-                self.badges.set_chips(chips, highlight_first=True)
             return
         # El titular es la conexión, no el chip: por qué interfaz se sale y
         # con qué dirección. «RTL8125 2.5GbE Controller» arriba del todo era
-        # el nombre de una pieza donde se busca «¿tengo red?». La pieza y su
-        # enlace van debajo, y las insignias no repiten ni lo uno ni lo otro.
+        # el nombre de una pieza donde se busca «¿tengo red?». Debajo, one
+        # line (the author's review of the headers): the part and its speed.
+        # The duplex, the gateway and each interface's state are in their
+        # cards.
         self.title.setText(" · ".join(p for p in (principal.name, principal.ipv4) if p))
         self.subtitle.setText(" · ".join(p for p in (
             render.network_name(principal) if principal.model else None,
-            render.link_summary(principal)) if p))
-
-        chips = [c for c in (
-            (_("net.gateway2").format(ip=principal.gateway)
-             if principal.gateway else None),
-            render.counted("net.active2", len(interfaces), n=activas, total=len(interfaces)),
-        ) if c]
-        if tuple(chips) != self._chip_signature:
-            self._chip_signature = tuple(chips)
-            self.badges.set_chips(chips, highlight_first=True)
+            render.link_speed(principal)) if p))
 
     def _apply_tiles(self, principal) -> None:
         # Offline there is no connection to measure: the header says so, and

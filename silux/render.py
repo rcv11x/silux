@@ -1212,14 +1212,20 @@ def one_permission_notice(notes) -> list:
 DUPLEX = {"full": "net.duplex.full", "half": "net.duplex.half"}
 
 
-def link_summary(interface) -> Optional[str]:
-    """«2.5 Gb/s · dúplex completo»: how the link was negotiated."""
+def link_speed(interface) -> Optional[str]:
+    """«2.5 Gb/s»: the speed the link was negotiated at."""
     if not interface.speed_mbps:
         return None
     if interface.speed_mbps >= 1000:
-        speed = f"{interface.speed_mbps / 1000:g} Gb/s"
-    else:
-        speed = f"{interface.speed_mbps} Mb/s"
+        return f"{interface.speed_mbps / 1000:g} Gb/s"
+    return f"{interface.speed_mbps} Mb/s"
+
+
+def link_summary(interface) -> Optional[str]:
+    """«2.5 Gb/s · dúplex completo»: how the link was negotiated."""
+    speed = link_speed(interface)
+    if speed is None:
+        return None
     key = DUPLEX.get((interface.duplex or "").lower())
     return f"{speed} · {_(key)}" if key else speed
 
