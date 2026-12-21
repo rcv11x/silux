@@ -41,9 +41,7 @@ class TestNarrowStatusBar(unittest.TestCase):
         self.addCleanup(i18n.set_language, language)
         snapshot = shared_snapshot(EQUIPOS / "i5-10400")
         for code in ("es", "en"):
-            # The larger ones don't get this narrow: their narrowest window
-            # still has the sidebar.
-            for scale in ("normal",):
+            for scale in theme.FONT_SCALES:
                 i18n.set_language(code)
                 prefs = Preferences(language=code, font_scale=scale).normalized()
                 theme.apply(app, "dark", prefs.density, scale)
@@ -54,8 +52,10 @@ class TestNarrowStatusBar(unittest.TestCase):
                 window.resize(1100, 800)
                 geometry.settle(app)
                 window._on_sample(snapshot)
+                # As narrow as it goes, which is wider with a larger letter.
                 window.resize(480, 800)
                 geometry.settle(app)
+                self.assertEqual(window.width(), window.minimumWidth())
                 combo = window._compact_nav
                 self.assertTrue(combo.isVisible())
                 for index in range(combo.count()):

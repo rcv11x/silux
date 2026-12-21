@@ -2572,7 +2572,7 @@
   "settings.desktop.working": "One moment…",
   "settings.fluid.help": "Charts, bars and the marks of the sidebar and the tabs glide instead of jumping. Uses a little more processor.",
   "settings.fluid.label": "Smooth motion",
-  "settings.fontsize.help": "On automatic, everything gets a bit bigger when the window is very large, as on a 1440p or 4K monitor.",
+  "settings.fontsize.help": "On automatic, everything gets a bit bigger when the window is very large, such as full screen on a 1440p monitor. If your desktop already scales the screen, it may not need to and stays the same.",
   "settings.fontsize.label": "Text size",
   "settings.group.desktop": "Shortcuts",
   "settings.group.general": "General",

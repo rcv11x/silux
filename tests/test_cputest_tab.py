@@ -118,6 +118,9 @@ class TestTheLatestResult(Case):
         latest = standard(1010.0, "one", timestamp=2.0)
         cputest.save_history([latest, standard(987.0)])
         section = self.section()
+        # As tall as it asks, as in the page that scrolls it.
+        section.resize(section.width(), 2400)
+        self.app.processEvents()
         card = section.last_card
         self.assertTrue(card.isVisibleTo(section))
         self.assertEqual(card.when.text(), render.cpu_test_last_when(latest))

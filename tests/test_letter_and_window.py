@@ -14,6 +14,7 @@ from tests.test_equipos import EQUIPOS, shared_snapshot
 
 try:
     from PySide6.QtGui import QFontInfo
+    from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QAbstractButton, QApplication, QComboBox, QLabel
 except ImportError:                                    # pragma: no cover
     QApplication = None
@@ -180,6 +181,100 @@ class TestTheWindow(_WithItsOwnSettings):
             self.assertTrue(window._resized.isActive())
         window._suit_the_letter()
         self.assertIsNot(window.home_page, page)
+
+    def test_it_waits_for_what_is_open_over_the_window(self):
+        """A file dialog went with the page it belonged to; the welcome kept
+        half its text at the old size; the big render closed."""
+        from PySide6.QtWidgets import QDialog
+
+        def dialog(window):
+            opened = QDialog(window.monitor_page)
+            opened.setModal(True)
+            opened.show()
+            return opened
+
+        def welcome(window):
+            return window.show_welcome()
+
+        def big_render(window):
+            window.benchmarks_page.render_test.show_big()
+            return window.benchmarks_page.render_test.big
+
+        for opens in (dialog, welcome, big_render):
+            with self.subTest(opens.__name__):
+                window = self._window(1280, 800)
+                page = window.home_page
+                opened = opens(window)
+                self.assertTrue(opened.isVisible())
+                window.resize(2560, 1440)
+                geometry.settle(self.app)
+                window._suit_the_letter()
+                self.assertIs(window.home_page, page)
+                self.assertTrue(opened.isVisible())
+                self.assertTrue(window._resized.isActive())
+                opened.close()
+                geometry.settle(self.app)
+                window._suit_the_letter()
+                self.assertIsNot(window.home_page, page)
+                qt.close_and_delete(window)
+
+    def test_a_recording_goes_on(self):
+        """The page that records is built anew with the letter, and with the
+        theme: the file stopped growing and nothing said so."""
+        from silux.registro import SensorLog
+
+        window = self._window(1280, 800)
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        log = SensorLog(os.path.join(folder.name, "session.csv"))
+        window.monitor_page._registro = log
+        window.monitor_page._pendiente_abrir = True
+        self.addCleanup(log.close)
+        # Each a sample of its own: the same one twice is written once.
+        window._on_sample(dataclasses.replace(snapshot))
+        self.assertEqual(log.rows, 1)
+        self._resized(window, 2560, 1440)
+        window._on_sample(dataclasses.replace(snapshot))
+        self.assertEqual(log.rows, 2)
+        window._on_preferences(dataclasses.replace(window.prefs, theme="light"))
+        geometry.settle(self.app)
+        window._on_sample(dataclasses.replace(snapshot))
+        self.assertEqual(log.rows, 3)
+        # Its button still says it is recording.
+        self.assertEqual(window.monitor_page.record_button.objectName(), "Danger")
+
+    def test_it_leaves_everyone_where_they_were(self):
+        window = self._window(1280, 800)
+        window.monitor_page.search.setText("cpu")
+        window.benchmarks_page.select_tab("disk")
+        window.select_section("CPU")
+        geometry.settle(self.app)
+        bar = window.stack.currentWidget().verticalScrollBar()
+        self.assertGreater(bar.maximum(), 0)
+        bar.setValue(bar.maximum() // 2)
+        # The theme takes the same path, in a window this page doesn't fit.
+        window._on_preferences(dataclasses.replace(window.prefs, theme="light"))
+        QTest.qWait(150)
+        bar = window.stack.currentWidget().verticalScrollBar()
+        self.assertGreater(bar.maximum(), 0)
+        self.assertAlmostEqual(bar.value() / bar.maximum(), 0.5, delta=0.1)
+        self._resized(window, 2560, 1440)
+        self.assertEqual(window.monitor_page.search.text(), "cpu")
+        self.assertEqual(window.benchmarks_page.tab, "disk")
+
+    def test_full_hd_is_as_it_was_with_the_sidebar_folded_too(self):
+        from silux.ui.widgets import PAGE_MAX_WIDTH
+        for size in ((1920, 1080), (1920, 1200)):
+            for folded in (False, True):
+                for density in ("compact", "normal", "spacious"):
+                    window = self._window(*size, nav_folded=folded, density=density)
+                    window.select_section("CPU")
+                    geometry.settle(self.app)
+                    with self.subTest(window=size, folded=folded, density=density):
+                        self.assertLessEqual(window.stack.currentWidget().widget().width(),
+                                             PAGE_MAX_WIDTH)
+                    qt.close_and_delete(window)
 
     def test_the_sensor_columns_someone_widened_grow_too(self):
         window = self._window(1280, 800, sensor_columns=(300, 100, 100, 100, 100))

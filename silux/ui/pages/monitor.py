@@ -247,6 +247,18 @@ class MonitorPage(ScrollPage):
         if self._registro is not None:
             self._registro.close()
 
+    def hand_over_recording(self) -> tuple:
+        """The recording under way, for the page that takes this one's place
+        (`take_over_recording`): a new theme or letter builds every page
+        anew, and the file has to go on."""
+        recording = (self._registro, self._pendiente_abrir)
+        self._registro, self._pendiente_abrir = None, False
+        return recording
+
+    def take_over_recording(self, recording: tuple) -> None:
+        self._registro, self._pendiente_abrir = recording
+        self._pintar_estado_registro()
+
     def _buscar(self, texto: str) -> None:
         self.tree.set_filter(texto)
         self._actualizar_cuenta()

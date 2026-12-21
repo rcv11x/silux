@@ -136,6 +136,8 @@ NAV_HIDE_BELOW = 620
 
 # On automatic, the letter changes once the window has kept its size this long.
 LETTER_AFTER_MS = 400
+# After building the pages anew, the one in sight goes back to where it was.
+SCROLL_BACK_MS = 50
 
 # Cada cuánto se mueven las gráficas de líneas con «Movimiento fluido». Una
 # curva avanza unos pocos píxeles por segundo, y a treinta fotogramas ya no
@@ -572,6 +574,8 @@ class MainWindow(QMainWindow):
         # El suelo depende de la densidad, así que se reajusta al reconstruir.
         self.setMinimumSize(m.min_window_w, m.min_window_h)
         if current_row is None:
+            if hasattr(self, "nav"):
+                self._keep_the_place()
             current_row = self.nav.currentRow() if hasattr(self, "nav") else 0
             if hasattr(self, "settings_page"):
                 # Lo mismo con la entrada de menú que se está instalando.
@@ -700,6 +704,8 @@ class MainWindow(QMainWindow):
 
         if self._last_snapshot is not None:
             self._distribute(self._last_snapshot)
+        # After the last sample is shown again: it is in the file already.
+        self._give_back_the_place()
 
     MARGEN_DE_LA_BARRA = 2
 
@@ -1343,10 +1349,9 @@ class MainWindow(QMainWindow):
                                    self._letter)
         if letter == self._letter:
             return
-        if (self.benchmarks_page.running() is not None
-                or QApplication.activePopupWidget() is not None):
+        if self.benchmarks_page.running() is not None or self._something_open():
             # Building the pages would spoil what the test measures, and
-            # close the list someone has open.
+            # close the list or the dialog someone has open.
             self._resized.start()
             return
         # The columns someone widened keep what they show.
@@ -1354,6 +1359,62 @@ class MainWindow(QMainWindow):
         self._keep_prefs(replace(self.prefs, sensor_columns=tuple(
             round(width * growth) for width in self.prefs.sensor_columns)), save=False)
         self._apply_appearance()
+
+    def _something_open(self) -> bool:
+        """Whether a list, a menu, a dialog (the system's own file dialog
+        too), the welcome or the big render is open over this window: many
+        belong to a page, and go when it does."""
+        if (QApplication.activePopupWidget() is not None
+                or QApplication.activeModalWidget() is not None):
+            return True
+        pages = getattr(self, "benchmarks_page", None)
+        big = pages.render_test.big if pages is not None else None
+        if big is not None and big.isVisible():
+            return True
+        for window in QApplication.topLevelWidgets():
+            if (window is self or not window.isVisible()
+                    or window.windowType() == Qt.WindowType.ToolTip):
+                continue
+            owner = window.parentWidget()
+            while owner is not None and owner is not self:
+                owner = owner.parentWidget()
+            if owner is self:
+                return True
+        return False
+
+    # -- what a rebuild keeps -------------------------------------------------
+
+    def _keep_the_place(self) -> None:
+        """Before the pages are thrown away: what someone was doing on them,
+        for the new ones (`_give_back_the_place`). A recording to a file went
+        with its page, and the file stopped growing without a word."""
+        bar = self.stack.currentWidget().verticalScrollBar()
+        self._place = {
+            "recording": self.monitor_page.hand_over_recording(),
+            "search": self.monitor_page.search.text(),
+            "tab": self.benchmarks_page.tab,
+            "scrolled": (bar.value() / bar.maximum() if bar.maximum() else 0.0,
+                         self.nav.currentRow()),
+        }
+
+    def _give_back_the_place(self) -> None:
+        place, self._place = getattr(self, "_place", None), None
+        if place is None:
+            return
+        self.monitor_page.take_over_recording(place["recording"])
+        self.monitor_page.search.setText(place["search"])
+        self.benchmarks_page.select_tab(place["tab"])
+        self._scrolled = place["scrolled"]
+        if self._scrolled[0]:
+            # Once the new page has been laid out, which takes it a few turns
+            # of the event loop: before, it has nothing to scroll.
+            QTimer.singleShot(SCROLL_BACK_MS, self, self._scroll_back)
+
+    def _scroll_back(self) -> None:
+        share, row = self._scrolled
+        if self.nav.currentRow() == row:
+            bar = self.stack.currentWidget().verticalScrollBar()
+            bar.setValue(round(bar.maximum() * share))
 
     def select_section(self, name: str) -> bool:
         """Abre una sección por su nombre, en español o en el idioma de ahora.
@@ -2002,6 +2063,7 @@ class MainWindow(QMainWindow):
         polishing them just before throwing them away took four fifths of
         the change."""
         self._appearance_pending = False
+        self._keep_the_place()
         self._letting_go_of_the_pages()
         row = self.nav.currentRow()
         self.settings_page.wait_for_tasks()

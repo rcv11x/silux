@@ -151,20 +151,25 @@ MILISEGUNDOS_DEL_AVISO = 1400
 # A break opportunity that isn't seen: where a word may be split.
 ZERO_WIDTH_SPACE = "\u200b"
 
-# The widest a page's content goes (`page_width`): this much up to a Full HD
-# window, and in a larger one this share of the page, so it doesn't leave a
-# third of the screen empty. Never past `PAGE_WIDEST` with the normal letter,
-# and more with a larger one: on an ultrawide screen the bars ran the whole
-# width and a notice's buttons ended up far from its text.
+# The widest a page's content goes (`page_width`): this much in a page up to
+# a Full HD screen's width, sidebar folded or not, and in a wider one this
+# share of the page, so it doesn't leave a third of the screen empty: it gets
+# there `PAGE_GROWTH` px for each one the page gains. Never past `PAGE_WIDEST`
+# with the normal letter, and more with a larger one: on an ultrawide screen
+# the bars ran the whole width and a notice's buttons ended up far from its
+# text.
 PAGE_MAX_WIDTH = 1600
 PAGE_SHARE = 0.94
+PAGE_GROWTH = 1.5
 PAGE_WIDEST = 2400
 
 
 def page_width(room: int) -> int:
     """The widest the content of a page `room` px wide goes."""
     letter = theme.METRICS.base_pt / theme.NORMAL_LETTER.base_pt
-    return max(PAGE_MAX_WIDTH, min(round(room * PAGE_SHARE), round(PAGE_WIDEST * letter)))
+    growing = PAGE_MAX_WIDTH + max(0, room - theme.FULL_HD[0]) * PAGE_GROWTH
+    return max(PAGE_MAX_WIDTH,
+               round(min(room * PAGE_SHARE, growing, PAGE_WIDEST * letter)))
 
 
 class ElidingLabel(QLabel):

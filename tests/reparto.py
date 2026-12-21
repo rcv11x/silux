@@ -14,7 +14,7 @@ import json
 import pathlib
 
 # Classes whose tests are width tests, as they appear in a test's node id.
-WIDTH_CLASSES = ("TestEveryFontAt720", "TestTheLargestFontInANarrowWindow")
+WIDTH_CLASSES = ("TestEveryFontAt720", "TestEveryScreen", "TestTheLargestFontInANarrowWindow")
 
 # What each test took, in seconds, by node id: `pytest --save-durations`.
 DURATIONS = pathlib.Path(__file__).resolve().parent / "fixtures" / "test_durations.json"

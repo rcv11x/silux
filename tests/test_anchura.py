@@ -17,6 +17,7 @@ cualquier hardware: no depende de que haya algo concreto que encontrar.
 
 import dataclasses
 import os
+import pathlib
 import unittest
 from unittest import mock
 
@@ -324,7 +325,7 @@ class _EveryPageAt:
         cls.app = _app()
 
     def _check(self, folder, density: str = "normal", scale: str = "máximo",
-               width: int | None = None, snapshot=None):
+               width: int | None = None, snapshot=None, height: int = ALTO):
         from silux.ui.app import MainWindow
         from tests.test_equipos import shared_snapshot
 
@@ -347,13 +348,13 @@ class _EveryPageAt:
         metrics = theme.set_density(density, scale)
         width = width or metrics.min_window_w
         prefs = Preferences(density=density, font_scale=scale, window_width=width,
-                            window_height=ALTO).normalized()
+                            window_height=height).normalized()
         theme.apply(self.app, prefs.theme, prefs.density, prefs.font_scale)
         window = MainWindow(prefs)
         # Deleted once checked, before the next theme is applied
         # (`qt.close_and_delete`).
         try:
-            window.resize(width, ALTO)
+            window.resize(width, height)
             window.show()
             snapshot = snapshot or shared_snapshot(folder)
             for _vuelta in range(2):
@@ -364,7 +365,9 @@ class _EveryPageAt:
             self.assertEqual(window.width(), width)
             for row in range(window.nav.count()):
                 window.nav.setCurrentRow(row)
-                _asentar(self.app)
+                # A button that breaks into three lines in a notice takes
+                # five rounds to get their height.
+                _asentar(self.app, 6)
                 with self.subTest(dump=folder.name, density=density, scale=scale,
                                   section=window.nav.item(row).text()):
                     self.assertEqual(probe._desbordados()[:12], [])
@@ -425,6 +428,58 @@ class TestEveryFontAt720(_EveryPageAt, unittest.TestCase):
 
 
 per_dump(TestEveryFontAt720, "every_page", TestEveryFontAt720._every_page)
+
+
+# The screens Silux is checked on, as the desktop gives them to a program: a
+# scaled one is that much smaller, with its pixels that much denser.
+SCREENS = {
+    "1366×768": (1366, 768, 1.0),
+    "1920×1080": (1920, 1080, 1.0),
+    "1920×1200": (1920, 1200, 1.0),
+    "2560×1440": (2560, 1440, 1.0),
+    "1920×1080 at 125 %": (1536, 864, 1.25),
+    "1920×1080 at 150 %": (1280, 720, 1.5),
+}
+# What the desktop's panel and the window's title bar take of the height.
+PANEL_AND_TITLE = 76
+
+
+class TestEveryScreen(_EveryPageAt, unittest.TestCase):
+    """Every page of every dump fits a window maximised on each screen of
+    `SCREENS`, with the letter that comes by default."""
+
+    def _every_page(self, folder):
+        from silux.ui.theme import letter_size
+
+        for name, (width, height, _scale) in SCREENS.items():
+            height -= PANEL_AND_TITLE
+            with self.subTest(screen=name):
+                self._check(folder, scale=letter_size("auto", width, height),
+                            width=width, height=height)
+
+    def test_with_the_desktops_scaling(self):
+        """In a process of its own, since Qt reads the scale as it starts:
+        the pixels in between are where a text loses its last letter."""
+        import subprocess
+        import sys
+
+        root = pathlib.Path(__file__).resolve().parent.parent
+        scaled = {name: screen for name, screen in SCREENS.items() if screen[2] != 1.0}
+        running = {}
+        for name, (width, height, scale) in scaled.items():
+            running[name] = subprocess.Popen(
+                [sys.executable, "-W", "ignore", "-m", "tests.scaled_screen",
+                 str(width), str(height - PANEL_AND_TITLE), "5800x3d", "i5-12450h"],
+                cwd=root, env={**os.environ, "QT_SCALE_FACTOR": str(scale)},
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        for name, process in running.items():
+            said, _none = process.communicate(timeout=180)
+            with self.subTest(screen=name):
+                self.assertEqual(process.returncode, 0, said[-4000:])
+                self.assertIn(f"scale {scaled[name][2]:g}", said)
+
+
+per_dump(TestEveryScreen, "every_page", TestEveryScreen._every_page)
 
 
 def _first_snapshot(folder):

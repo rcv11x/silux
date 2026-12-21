@@ -2572,7 +2572,7 @@
   "settings.desktop.working": "Un momento…",
   "settings.fluid.help": "Las gráficas, las barras y las marcas de la barra lateral y de las pestañas se deslizan en vez de saltar. Gasta un poco más de procesador.",
   "settings.fluid.label": "Movimiento fluido",
-  "settings.fontsize.help": "En automático, todo se agranda un poco cuando la ventana es muy grande, como en un monitor 1440p o 4K.",
+  "settings.fontsize.help": "En automático, todo se agranda un poco cuando la ventana es muy grande, como a pantalla completa en un monitor 1440p. Si tu escritorio ya escala la pantalla, puede que no haga falta y se quede igual.",
   "settings.fontsize.label": "Tamaño de la letra",
   "settings.group.desktop": "Accesos directos",
   "settings.group.general": "General",
