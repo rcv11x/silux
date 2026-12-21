@@ -62,9 +62,11 @@ class TestAnApu(unittest.TestCase):
     def test_no_slot_link(self):
         for text in (self.graphics, self.home, self.board):
             self.assertNotIn("PCIe 3.0 × 16", text)
-        # Where it is, in the header's line; its codename, in its table
-        # (point f of the author's review).
-        self.assertIn(f"\n{_('board.pci.oncpu')}\n", self.graphics)
+        # Where it is, in the header's whole line, in the processor it is in
+        # (the author's review); its codename, in its table.
+        self.assertIn("\n" + " · ".join((
+            _("gpu.header.in").format(processor="Athlon 3000G"),
+            f"3 {_('gpu.units.cu')}", _("gpu.header.system_ram"))) + "\n", self.graphics)
         self.assertIn("Picasso/Raven 2", self.graphics)
         self.assertIn(_("gpu.na.apu.link"), self.graphics)
         self.assertIn(f"| AMD Radeon Vega 3 Graphics | {_('board.pci.oncpu')} |", self.board)

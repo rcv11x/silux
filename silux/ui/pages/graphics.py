@@ -708,8 +708,6 @@ class GpuSection(QWidget):
         layout.addWidget(display_card)
 
         self._usb_outputs: tuple = ()
-        # Another card on the machine: «principal» says which one draws.
-        self._several = False
 
     # -- construcción -------------------------------------------------------
 
@@ -879,7 +877,8 @@ class GpuSection(QWidget):
     def apply(self, gpu: Gpu, recorte: str = "", apis_on_this_machine: bool = False,
               apis_not_asked: bool = False, codecs_note: str = "",
               usb_outputs: tuple = (), apis_no_answer: bool = False,
-              nvml_missing: bool = False, nvml_answered: bool = False) -> None:
+              nvml_missing: bool = False, nvml_answered: bool = False,
+              several: bool = False, processor: Optional[str] = None) -> None:
         """`apis_not_asked`: OpenGL and Vulkan weren't asked yet, to keep a
         card asleep; that a card has none of them says nothing then.
         `apis_no_answer`: they were asked and didn't answer, which isn't
@@ -888,7 +887,9 @@ class GpuSection(QWidget):
         answered this sample, so engines it gave none of aren't published.
         `codecs_note` goes under the codecs (`render.patented_codecs`), and
         `usb_outputs` under the outputs: a USB adapter's, which this GPU
-        draws."""
+        draws. `several`: another card is there, so «principal» says which
+        one this is. `processor`: the short name of the processor an
+        integrated GPU is in, when that is known."""
         self._apis_en_el_equipo = apis_on_this_machine
         self._apis_not_asked = apis_not_asked
         self._apis_no_answer = apis_no_answer
@@ -913,7 +914,8 @@ class GpuSection(QWidget):
         # entre dos datos se lee como si faltara algo en medio.
         # One line of what sets it apart (the author's review of the
         # headers); driver, Mesa, units and codename are in the tables.
-        self.subtitle.setText(render.gpu_header_line(gpu, several=self._several))
+        self.subtitle.setText(render.gpu_header_line(gpu, several=several,
+                                                     processor=processor))
         self.subtitle.setToolTip(render.gpu_link_tip(gpu) or "")
         self._apply_tiles(gpu)
 
@@ -1738,6 +1740,19 @@ class GpuSection(QWidget):
           tooltip=_("gpu.tip.shared"))
 
 
+def _processor_of_integrated(snapshot: Snapshot) -> Optional[str]:
+    """The short name of the processor an integrated GPU is in, «Core
+    i5-10400»: one socket, named, and not a virtual machine's (whose name is
+    the hypervisor's). Without its maker, which the GPU's own logo says."""
+    cpu = snapshot.cpu
+    primary = cpu.types[0] if cpu.types else None
+    if cpu.sockets != 1 or primary is None or not primary.brand or primary.in_virtual_machine:
+        return None
+    name = render.cpu_short_name(primary.brand)
+    maker = f"{primary.vendor} " if primary.vendor else None
+    return name[len(maker):] if maker and name.startswith(maker) else name
+
+
 def _fila_de_salida(salida, virtual: bool = False, preferred: bool = False) -> tuple[str, ...]:
     """Una línea de la tabla de monitores; la mitad se queda vacía si no hay.
 
@@ -1874,8 +1889,6 @@ class GraphicsPage(ScrollPage):
         for seccion, gpu in zip(self._sections, snapshot.gpus):
             clave = gpu.pci_slot or f"gpu{gpu.index}"
             seccion.show()
-            # «Principal» only where another card is there to tell it from.
-            seccion._several = len(snapshot.gpus) > 1
             seccion.apply(gpu, render.throttle_episode(
                 self._recortes.relevant(clave, ahora), ahora) or "",
                 apis_on_this_machine=any(g.apis for g in snapshot.gpus),
@@ -1885,7 +1898,10 @@ class GraphicsPage(ScrollPage):
                 nvml_answered="nvml" in snapshot.capabilities,
                 codecs_note=render.codecs_note(gpu, snapshot.system),
                 usb_outputs=(snapshot.usb_display_outputs
-                             if gpu.index == snapshot.working_gpu else ()))
+                             if gpu.index == snapshot.working_gpu else ()),
+                # «Principal» only where another card is there to tell it from.
+                several=len(snapshot.gpus) > 1,
+                processor=_processor_of_integrated(snapshot))
 
         self._apply_notices(snapshot)
 

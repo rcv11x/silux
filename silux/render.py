@@ -4042,21 +4042,45 @@ def gpu_name(gpu) -> str:
     return _("sensor.dev.gpu").format(n=gpu.index)
 
 
-def gpu_header_line(gpu, several: bool = False) -> str:
-    """A card's header, one line of what sets it apart: «PowerColor · 16 GB
-    GDDR6 · PCIe 4.0 × 16»; an integrated GPU, who made the board and where
-    it is. «Principal» only where there's another card to tell it from
-    (`several`). Its driver, Mesa, units and codename are in its tables."""
-    memory = None
-    if not gpu.integrated and gpu.memory.total_bytes:
-        memory = " ".join(p for p in (size(gpu.memory.total_bytes), gpu.memory.kind) if p)
-    link = gpu_link(gpu)
-    parts = [gpu_card_maker(gpu), memory, link if link != DASH else None]
-    if gpu.integrated and not gpu.built_in:
-        parts.append(_("gpu.chip.integrated"))
+def gpu_header_line(gpu, several: bool = False, processor: Optional[str] = None) -> str:
+    """A card's header, one line of what sets it apart: «PowerColor · 16 GiB
+    GDDR6 · PCIe 4.0 × 16». An integrated GPU's says where it is and what it
+    has: «Integrada en el Core i5-10400 · 23 unidades de ejecución · usa la
+    RAM del sistema», with `processor` the short name of the one it is in
+    when that is known. «Principal» only where there's another card to tell
+    it from (`several`). Its driver, Mesa and codename are in its tables."""
+    if gpu.integrated:
+        parts = [integrated_place(gpu, processor),
+                 compute_units(gpu) if gpu.compute_units else None]
+        # A processor's GPU has no memory of its own. A chipset's could have
+        # had (AMD's RS780 «sideport»), and nothing published tells.
+        if gpu.built_in == "cpu":
+            parts.append(_("gpu.header.system_ram"))
+    else:
+        memory = None
+        if gpu.memory.total_bytes:
+            memory = " ".join(p for p in (size_rounded(gpu.memory.total_bytes),
+                                          gpu.memory.kind) if p)
+        link = gpu_link(gpu)
+        parts = [gpu_card_maker(gpu), memory, link if link != DASH else None]
     if several and gpu.primary:
         parts.append(_("gpu.chip.primary"))
     return " · ".join(p for p in parts if p)
+
+
+def integrated_place(gpu, processor: Optional[str] = None) -> str:
+    """«Integrada en el Core i5-10400», or in the processor or the chipset
+    when which one isn't known."""
+    if gpu.built_in == "cpu":
+        return (_("gpu.header.in").format(processor=processor) if processor
+                else _("gpu.header.in.cpu"))
+    return _("gpu.header.in.chipset")
+
+
+def size_rounded(value: Optional[int]) -> str:
+    """`size` for a figure said in passing: «6 GiB», not «6.0 GiB», where
+    the tenth is a zero."""
+    return re.sub(r"\.0(?= )", "", size(value))
 
 
 def gpu_card_maker(gpu) -> Optional[str]:
