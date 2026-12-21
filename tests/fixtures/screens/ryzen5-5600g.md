@@ -1,7 +1,7 @@
 ## Inicio
 
 ASUS PRIME A520M-A II
-silux-pc · CachyOS · Linux 7.3.5 · KDE Plasma · encendido 29 min
+silux-pc · CachyOS · Linux 7.3.5 · KDE · encendido 29 min
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -562,7 +562,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 ## Sistema
 
 CachyOS
-Linux 7.3.5 · KDE Plasma · encendido 29 min
+Linux 7.3.5 · KDE · encendido 29 min
 
 ### Sistema operativo
 

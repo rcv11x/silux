@@ -1,7 +1,7 @@
 ## Inicio
 
 ASUS TUF GAMING B650M-PLUS WIFI
-silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · KDE Plasma · encendido 4 h 13 min
+silux-pc · Debian GNU/Linux 13 (trixie) · Linux 6.12.118 · KDE · encendido 4 h 13 min
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -602,7 +602,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 ## Sistema
 
 Debian GNU/Linux 13 (trixie)
-Linux 6.12.118 · KDE Plasma · encendido 4 h 13 min
+Linux 6.12.118 · KDE · encendido 4 h 13 min
 
 ### Sistema operativo
 

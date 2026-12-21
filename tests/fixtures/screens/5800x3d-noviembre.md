@@ -1,7 +1,7 @@
 ## Inicio
 
 Gigabyte X570 AORUS ELITE
-silux-pc · CachyOS · Linux 7.3.5 · KDE Plasma · encendido 11 h 59 min
+silux-pc · CachyOS · Linux 7.3.5 · KDE · encendido 11 h 59 min
 
 > **Faltan 3 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -702,7 +702,7 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 ## Sistema
 
 CachyOS
-Linux 7.3.5 · KDE Plasma · encendido 11 h 59 min
+Linux 7.3.5 · KDE · encendido 11 h 59 min
 
 ### Sistema operativo
 

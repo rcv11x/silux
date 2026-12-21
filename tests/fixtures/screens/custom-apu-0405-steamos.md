@@ -1,7 +1,7 @@
 ## Inicio
 
 Valve Aerith
-silux-pc · SteamOS · Linux 7.2.15 · KDE Plasma · encendido 6 min
+silux-pc · SteamOS · Linux 7.2.15 · KDE · encendido 6 min
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -506,7 +506,7 @@ Cargando
 ## Sistema
 
 SteamOS
-Linux 7.2.15 · KDE Plasma · encendido 6 min
+Linux 7.2.15 · KDE · encendido 6 min
 
 ### Sistema operativo
 

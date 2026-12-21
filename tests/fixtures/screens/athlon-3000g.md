@@ -1,7 +1,7 @@
 ## Inicio
 
 MSI A320M-A PRO (MS-7C51)
-silux-pc · Arch Linux · Linux 7.3.5 · KDE Plasma · encendido 5 min
+silux-pc · Arch Linux · Linux 7.3.5 · KDE · encendido 5 min
 
 > **Faltan 5 datos que necesitan permisos de administrador**
 > Reloj base del procesador
@@ -502,7 +502,7 @@ Cada cosa cuelga del concentrador al que está enchufada. El número de serie no
 ## Sistema
 
 Arch Linux
-Linux 7.3.5 · KDE Plasma · encendido 5 min
+Linux 7.3.5 · KDE · encendido 5 min
 
 ### Sistema operativo
 

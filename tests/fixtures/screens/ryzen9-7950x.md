@@ -1,7 +1,7 @@
 ## Inicio
 
 ASUS TUF GAMING X670E-PLUS WIFI
-silux-pc · NixOS 26.11 (Zokor) · Linux 7.3.7 · KDE Plasma · encendido 4 d 23 h 21 min
+silux-pc · NixOS 26.11 (Zokor) · Linux 7.3.7 · KDE · encendido 4 d 23 h 21 min
 
 > **Faltan 4 datos que necesitan permisos de administrador**
 > Detalle de los módulos de memoria
@@ -700,7 +700,7 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 ## Sistema
 
 NixOS 26.11 (Zokor)
-Linux 7.3.7 · KDE Plasma · encendido 4 d 23 h 21 min
+Linux 7.3.7 · KDE · encendido 4 d 23 h 21 min
 
 ### Sistema operativo
 
