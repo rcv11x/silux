@@ -49,8 +49,9 @@ class TestTheReportSaysWhy(unittest.TestCase):
         # «-»: a blank line doesn't end a list in CommonMark, so the card's
         # «- …» rows after it joined it; another marker starts another list.
         lines = self.report.splitlines()
+        # At its sibling cards' level, «###» on CPU, not one below them.
         title = next(i for i, line in enumerate(lines)
-                     if line.startswith("#### ") and "no se pueden leer" in line)
+                     if line.startswith("### ") and "no se pueden leer" in line)
         rows = lines[title + 2:title + 7]
         self.assertTrue(all(row.startswith("* ") for row in rows), rows)
         self.assertEqual(lines[title + 7], "")
@@ -65,6 +66,8 @@ class TestTheReportSaysWhy(unittest.TestCase):
                                    sections=["graficos"], anonymous=True)
         lines = report.splitlines()
         title = next(i for i, line in enumerate(lines) if line.endswith(_("gpu.unread")))
+        # At the level of the card titles beside it.
+        self.assertEqual(lines[title], f"#### {_('gpu.unread')}")
         rows = [line for line in lines[title + 1:] if line][:3]
         whys = [row for row in rows if row.startswith("* ")]
         after = next(row for row in rows if not row.startswith("* "))
