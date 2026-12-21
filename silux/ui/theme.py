@@ -18,7 +18,9 @@ constructor de cada widget) añadía un parámetro a doce clases sin ganar nada.
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
+import gc
 import os
 import pathlib
 from dataclasses import dataclass
@@ -1158,6 +1160,28 @@ def _base_style_name(app: QApplication) -> str:
     return style.name().lower()
 
 
+@contextlib.contextmanager
+def no_collection(app: QApplication):
+    """Around what has Qt go through every widget alive (a style, a palette,
+    a style sheet, a font): Python's collector doesn't pass meanwhile.
+
+    A widget nobody holds but a cycle is still alive in Qt. Measuring it
+    calls our own size hints, and the collector passing inside one deleted
+    the widget under Qt's feet, which took the process down. What was let go
+    of is collected before, so that it isn't there to be measured now nor in
+    the layouts this leaves for the next turn of the event loop.
+    """
+    on = gc.isenabled()
+    if app.topLevelWidgets():
+        gc.collect()
+    gc.disable()
+    try:
+        yield
+    finally:
+        if on:
+            gc.enable()
+
+
 def apply(app: QApplication, choice: str, density: str,
           font_scale: str = "normal", accent: str = ACCENT_DEFAULT) -> Palette:
     """Deja la aplicación entera con el tema pedido y devuelve la paleta.
@@ -1168,11 +1192,12 @@ def apply(app: QApplication, choice: str, density: str,
     """
     set_density(density, font_scale)
     palette = palette_for(app, choice, accent)
-    # Only when it isn't already: setting a style, even the same, creates a
-    # new one and repolishes every widget alive, which a change of theme
-    # doesn't need (the palette and the style sheet carry it).
-    if _base_style_name(app) != "fusion":
-        app.setStyle("Fusion")
-    app.setPalette(qt_palette(palette))
-    app.setStyleSheet(stylesheet(palette))
+    with no_collection(app):
+        # Only when it isn't already: setting a style, even the same, creates
+        # a new one and repolishes every widget alive, which a change of theme
+        # doesn't need (the palette and the style sheet carry it).
+        if _base_style_name(app) != "fusion":
+            app.setStyle("Fusion")
+        app.setPalette(qt_palette(palette))
+        app.setStyleSheet(stylesheet(palette))
     return palette

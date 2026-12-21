@@ -129,7 +129,10 @@ def reset_font() -> None:
     family = CI_FONT if CI_FONT in QFontDatabase.families() else _default_family
     wanted = QFont(family, CI_FONT_POINTS)
     if _app.font() != wanted:
-        _app.setFont(wanted)
+        from silux.ui import theme
+
+        with theme.no_collection(_app):
+            _app.setFont(wanted)
 
 
 def reset_theme() -> None:
@@ -143,10 +146,12 @@ def reset_theme() -> None:
     # Only what differs: the windows the tests close stay alive until the
     # process ends, and a new style sheet or palette reaches every one.
     if _app.styleSheet():
-        _app.setStyleSheet("")
+        with theme.no_collection(_app):
+            _app.setStyleSheet("")
     standard = _app.style().standardPalette()
     if _app.palette() != standard:
-        _app.setPalette(standard)
+        with theme.no_collection(_app):
+            _app.setPalette(standard)
 
 
 def flush_deletes() -> None:
