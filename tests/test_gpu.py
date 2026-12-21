@@ -497,7 +497,7 @@ class TestIntegradaODedicada(unittest.TestCase):
         # nForce, MCP7x and ION use the system's RAM; pci.ids names them by
         # the chipset's codename (hwdata 0.414): «C61 [GeForce 6150SE nForce
         # 430]», «C79 [ION]», «MCP89 [GeForce 320M]». No dump has one.
-        for codename in ("C51PV", "C61", "C68", "C73", "C77", "C79", "MCP79", "MCP89"):
+        for codename in ("C51PV", "C61", "C68", "C73", "C77", "C79", "MCP79", "MCP7A", "MCP89"):
             with self.subTest(codename):
                 self.assertIs(self._clasificar(vendor="NVIDIA", pci_slot="0000:02:00.0",
                                                driver="nouveau", codename=codename), True)

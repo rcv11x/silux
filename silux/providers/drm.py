@@ -614,8 +614,10 @@ def _is_integrated(gpu: dict, device: Optional[pathlib.Path] = None) -> Optional
     return None
 
 
-# The codename pci.ids gives an NVIDIA chipset's GPU (`_is_integrated`).
-NVIDIA_CHIPSET_CODENAME = re.compile(r"(C\d{2}|MCP\d{2})[A-Z]*")
+# The codename pci.ids gives an NVIDIA chipset's GPU (`_is_integrated`):
+# C51 to C79, and MCP79, MCP7A and MCP89, whose last digit is hexadecimal
+# (hwdata 0.414).
+NVIDIA_CHIPSET_CODENAME = re.compile(r"(C\d{2}|MCP[0-9A-F]{2})[A-Z]*")
 
 
 def _note_asleep(draft: Draft, index: int, gpu: dict) -> None:
