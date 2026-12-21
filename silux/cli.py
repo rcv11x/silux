@@ -713,6 +713,10 @@ def _battery(lines: "_Marked", snapshot: Snapshot, style: Style) -> None:
     for battery in snapshot.batteries:
         title = " ".join(x for x in (battery.manufacturer, battery.model) if x)
         _heading(lines, style, title or _("bat.unnamed"))
+        # A battery that gives nothing: why, where its figures would be,
+        # as the window says it on hover (docs/convenciones.md).
+        for line in _indented(render.battery_empty_why(battery)):
+            lines.append(style.dim(line))
         health = battery.health_percent
         _rows(lines, style, (
             (_("bat.health"), f"{render.percent(health)}   " + style.dim(_("bat.health.of").format(

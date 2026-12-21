@@ -416,7 +416,29 @@ def _lineas(widget, raiz, level: int = 3) -> list[str]:
     if disposicion is not None:
         lineas += _de_layout(disposicion, raiz, saltar=getattr(widget, "_title_label", None),
                              level=level)
+    if widget.property("report_why_once"):
+        lineas = _why_once(lineas)
     return lineas
+
+
+# A row's «—» with its why in brackets, as `_texto_de_etiqueta` writes it.
+_DASH_WHY = re.compile(r": — \((.+)\)$")
+
+
+def _why_once(lines: list[str]) -> list[str]:
+    """A card's rows with the same why after their «—» (a battery that gives
+    nothing), in a widget that asks for it (`report_why_once`): the why
+    written once, after the first."""
+    seen: set[str] = set()
+    out = []
+    for line in lines:
+        found = _DASH_WHY.search(line)
+        if found is not None:
+            if found.group(1) in seen:
+                line = line[:found.start()] + ": —"
+            seen.add(found.group(1))
+        out.append(line)
+    return out
 
 
 def _notice(notice, root) -> list[str]:

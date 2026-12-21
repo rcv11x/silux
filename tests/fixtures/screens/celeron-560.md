@@ -508,7 +508,7 @@ Batería
 SMP · Enchufada, sin cargar
 Li-ion
 - Salud: — (El firmware declara una batería, pero su voltaje y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.)
-- Carga: — (El firmware declara una batería, pero su voltaje y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.)
+- Carga: —
 - Potencia: — (Enchufada, sin cargar. El firmware declara una batería, pero su voltaje y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.)
 - Autonomía: con el cargador
 
@@ -519,7 +519,7 @@ Li-ion
 - Tecnología: Li-ion
 - Voltaje: — (El firmware declara una batería, pero su voltaje y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.)
 - Voltaje nominal: 14.80 V
-- Capacidad: — (El firmware declara una batería, pero su voltaje y su carga están a cero: suele pasar con una celda agotada del todo o desconectada.)
+- Capacidad: —
 - Capacidad de diseño: — (El firmware no da la capacidad de diseño de la celda.)
 
 ## Sistema

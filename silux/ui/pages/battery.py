@@ -78,6 +78,9 @@ class _SeccionBateria(QWidget):
 
         # Lo que responde a la pregunta, arriba y en grande.
         self.tiles = ResponsiveRow(min_item_width=210)
+        # A battery that gives nothing: its why once in the report, not after
+        # each «—» (`full_report._why_once`); the cell's card does the same.
+        self.tiles.setProperty("report_why_once", True)
         self.salud = StatTile(_("bat.health"), "%", palette)
         self.salud.setToolTip(_("bat.health.hint"))
         self.carga = StatTile(_("bat.charge"), "%", palette)
@@ -96,6 +99,7 @@ class _SeccionBateria(QWidget):
 
         self.columnas = columnas = ResponsiveRow(min_item_width=280)
         celda = Card(_("bat.card.cell"))
+        celda.setProperty("report_why_once", True)
         self.celda = InfoGrid()
         for campo in CELDA:
             self.celda.add(_(campo))
@@ -120,16 +124,7 @@ class _SeccionBateria(QWidget):
         # Declared and empty: the battery is there and its figures can't be
         # read. «—», why on hover (docs/convenciones.md), not a page titled
         # «Batería sin datos» with nothing under it.
-        empty_why = ""
-        if bateria.without_data:
-            if bateria.impossible_voltage_v and bateria.design_voltage_v:
-                empty_why = _("bat.nodata.impossible").format(
-                    tension=f"{bateria.impossible_voltage_v:.2f} V",
-                    nominal=f"{bateria.design_voltage_v:.2f} V")
-            elif bateria.zeroed:
-                empty_why = _("bat.nodata.zeroed")
-            else:
-                empty_why = _("bat.nodata")
+        empty_why = render.battery_empty_why(bateria)
         # Not the kernel's node («BAT0») when the firmware names none.
         self.title.setText(bateria.model or _("bat.unnamed"))
         self.subtitle.setText(" · ".join(x for x in (

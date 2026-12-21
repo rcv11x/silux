@@ -500,6 +500,21 @@ def watt_hours(value: Optional[float]) -> str:
     return DASH if _none(value) else f"{float(value):.1f} Wh"
 
 
+def battery_empty_why(battery) -> str:
+    """Why a battery the firmware declares gives no figure: its voltage is
+    impossible, it reads zero, or it gives nothing. "" for one that gives
+    its figures. The window and the terminal say the same."""
+    if not battery.without_data:
+        return ""
+    if battery.impossible_voltage_v and battery.design_voltage_v:
+        return _("bat.nodata.impossible").format(
+            tension=f"{battery.impossible_voltage_v:.2f} V",
+            nominal=f"{battery.design_voltage_v:.2f} V")
+    if battery.zeroed:
+        return _("bat.nodata.zeroed")
+    return _("bat.nodata")
+
+
 def figure(value: Optional[float], decimals: int = 0) -> str:
     """A big tile's figure, without its unit, which goes apart.
 

@@ -63,17 +63,28 @@ class TestTheZeroedBattery(unittest.TestCase):
         self.assertIsNone(battery.percent)
         self.assertEqual(battery.status, "bat.status.notcharging")
 
+    def test_the_terminal_says_why_too(self):
+        # The rule is the terminal's too: where its figures would be, why.
+        from silux import cli
+
+        text = cli.dump(shared_snapshot(DUMP), cli.Style(enabled=False), ["battery"])
+        self.assertIn(" ".join(_("bat.nodata.zeroed").split()[:6]), " ".join(text.split()))
+
     @unittest.skipIf(QApplication is None, "no PySide6")
     def test_the_report_says_why_each_dash(self):
-        # No hover in a report: each «—», a tile's or a cell row's, with why.
+        # No hover in a report: the why after the «—», once per card, not
+        # after each of its seven dashes.
         from silux.ui import full_report
 
         qt.app()
         report = full_report.build(shared_snapshot(DUMP), anonymous=True)
         why = _("bat.nodata.zeroed")
-        for key in ("bat.charge", "bat.voltage", "bat.capacity"):
-            with self.subTest(key):
-                self.assertIn(f"- {_(key)}: {render.DASH} ({why})", report)
+        self.assertIn(f"- {_('bat.health')}: {render.DASH} ({why})", report)
+        self.assertIn(f"- {_('bat.voltage')}: {render.DASH} ({why})", report)
+        self.assertIn(f"- {_('bat.capacity')}: {render.DASH}\n", report + "\n")
+        # Once after the tiles' first «—», once after the cell's, and after
+        # the power's state, which makes its bracket another one.
+        self.assertEqual(report.count(why), 3)
 
 
 if __name__ == "__main__":
