@@ -256,7 +256,7 @@ radeon · Mesa 25.0.7 · integrada · principal
 
 #### Lo que esta gráfica no publica en este equipo
 
-* radeon no publica su temperatura.
+* radeon no publica la temperatura de la gráfica.
 * El uso de su motor gráfico y su motor de vídeo.
 
 - Uso: —

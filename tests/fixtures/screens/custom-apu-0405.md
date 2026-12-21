@@ -420,7 +420,7 @@ Ocupado 88.0 GB · Libre 935 GB
 Una eMMC o una tarjeta SD no guarda un diagnóstico SMART: no tiene temperatura, horas ni lo escrito que leer, tampoco con permisos.
 Ocupado 56.4 GB · Libre 195 GB · Reservado 5.2 GB
 - Modelo: — (El kernel no publica su modelo.)
-- Fabricante: — (El kernel da el fabricante como un número, y Silux todavía no sabe de quién es cada uno.)
+- Fabricante: — (El kernel solo da el fabricante como un número, y Silux no tiene una lista de a quién corresponde cada uno.)
 - Tipo: SSD
 - Conexión: MMC
 - Capacidad: 256 GB
