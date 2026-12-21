@@ -15,8 +15,8 @@ from __future__ import annotations
 
 from typing import Optional
 
-from PySide6.QtCore import QBuffer, QByteArray, QEvent, QSize, Qt
-from PySide6.QtGui import QColor, QImage, QImageReader, QPainter, QPixmap
+from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QImageReader, QPainter, QPixmap
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from .. import sysroot
@@ -62,59 +62,119 @@ def logo_file(key: str, dark: bool) -> str:
     return dark_bg if dark and dark_bg else light_bg
 
 
-# Each logo's area, as a share of its box's height squared: the same for
-# all, so a nearly square one (Intel's) and a long one weigh alike, which
-# filling the box doesn't give. A square one takes the header's whole
-# height (the name and the line under it).
-AREA = 1.0
 # The box's width, in heights: the name starts this far from the margin on
-# every page. A wordmark longer than it (NVIDIA's, AMD's, Qualcomm's) is
-# shrunk to fit and weighs less; wider, a square logo left a wide gap
-# before the name.
-BOX_WIDTH = 1.6
+# every page. Wider, a square logo leaves a wide gap before the name;
+# narrower, the makers' come out too small.
+BOX_WIDTH = 1.8
+# The longest of `LOGOS`, in heights: Qualcomm's, and NVIDIA's just under it.
+LONGEST = 5.5
+# A logo's area, as a share of its box's height squared: the same for every
+# maker's, so a short one (Intel's) and a long one weigh alike, which filling
+# the box doesn't give. The largest at which the longest still fits.
+MAKER_AREA = BOX_WIDTH ** 2 / LONGEST
+# A distribution's is an icon, nearly square, and alone on its page: it
+# takes the header's whole height (the name and the line under it).
+ICON_AREA = 1.0
+# Between the box and the name, at least: the longest logo fills its box.
+NAME_GAP = 16
+# Alpha, of 255, from which a pixel counts as drawn, and the side a logo is
+# looked at to find where its drawing starts.
+DRAWN_ALPHA = 12
+LOOKED_AT = 256
 
 
-def header_height() -> int:
-    """A header's name and the line under it, each on one line, and the
-    room between them: the height a square logo beside them takes."""
-    from PySide6.QtGui import QFont, QFontMetrics
-
+def _header_metrics() -> tuple[QFontMetrics, QFontMetrics]:
+    """A header's name and the line under it, as the style sheet sets them."""
     m = theme.METRICS
     name, line = QFont(), QFont()
     name.setPixelSize(m.headline_px)
     name.setWeight(QFont.Weight.DemiBold)
     line.setPixelSize(m.small_pt + 3)
+    return QFontMetrics(name), QFontMetrics(line)
+
+
+def header_height() -> int:
+    """A header's name and the line under it, each on one line, and the
+    room between them: the height a square logo beside them takes."""
+    name, line = _header_metrics()
     # A card's body puts this between its widgets (`widgets.Card`).
-    gap = max(4, m.card_gap - 2)
-    return QFontMetrics(name).height() + gap + QFontMetrics(line).height()
+    gap = max(4, theme.METRICS.card_gap - 2)
+    return name.height() + gap + line.height()
 
 
-def fitted_size(natural: QSize, box: QSize) -> QSize:
-    """A logo of `natural` proportions at the same area as every other,
+def logo_drop() -> int:
+    """How far below the header's top the logo's box goes, for its middle to
+    be that of the letters: a name has more clear room above its capitals
+    than its line has under its letters, and a logo centred on the labels
+    looked high."""
+    name, line = _header_metrics()
+    return max(0, round((name.ascent() - name.capHeight() - line.descent()) / 2))
+
+
+def fitted_size(natural: QSize, box: QSize, area: float) -> QSize:
+    """A logo of `natural` proportions at `area` (`MAKER_AREA`, `ICON_AREA`),
     never out of `box`."""
     ratio = natural.width() / natural.height()
-    height = (AREA * box.height() ** 2 / ratio) ** 0.5
+    height = (area * box.height() ** 2 / ratio) ** 0.5
     width = ratio * height
     shrink = min(1.0, box.width() / width, box.height() / height)
     return QSize(max(1, round(width * shrink)), max(1, round(height * shrink)))
 
 
-def logo_pixmap(key: str, dark: bool, box: QSize, scale: float = 2.0) -> QPixmap:
-    """`key`'s logo at the area every logo has (`fitted_size`), sharp on
-    dense screens. An empty pixmap where it can't be read."""
-    try:
-        data = (icons.ASSETS / logo_file(key, dark)).read_bytes()
-    except OSError:
-        return QPixmap()
-    buffer = QBuffer()
-    buffer.setData(QByteArray(data))
-    buffer.open(QBuffer.OpenModeFlag.ReadOnly)
-    reader = QImageReader(buffer, b"svg")
+def drawn_rect(image: QImage) -> QRect:
+    """Where `image` has something drawn, without the clear margin around it;
+    empty where nothing is."""
+    alpha = image.convertToFormat(QImage.Format.Format_Alpha8)
+    width, stride = alpha.width(), alpha.bytesPerLine()
+    pixels = bytes(alpha.constBits())
+    faint = bytes(0 if value <= DRAWN_ALPHA else 1 for value in range(256))
+    left, right, rows = width, -1, []
+    for y in range(alpha.height()):
+        row = pixels[y * stride:y * stride + width].translate(faint)
+        first = row.find(1)
+        if first >= 0:
+            rows.append(y)
+            left, right = min(left, first), max(right, row.rfind(1))
+    if not rows:
+        return QRect()
+    return QRect(left, rows[0], right - left + 1, rows[-1] - rows[0] + 1)
+
+
+def _read_logo(path: str, box: QSize, area: float, scale: float) -> QImage:
+    """An image file's drawing at `area`, never out of `box`, `scale` times
+    denser. Its clear margin is left out before it is measured: CachyOS's
+    icon has a quarter of its height clear, and came out smaller than
+    Fedora's. A null image where it can't be read or nothing is drawn."""
+    reader = QImageReader(path)
     natural = reader.size()
-    if not natural.isValid() or natural.isEmpty():
-        return QPixmap()
-    reader.setScaledSize(fitted_size(natural, box) * scale)
+    if not natural.isValid():
+        # A format that doesn't say its size before it is read.
+        natural = QImageReader(path).read().size()
+    if natural.isEmpty():
+        return QImage()
+    looked_at = natural.scaled(LOOKED_AT, LOOKED_AT, Qt.AspectRatioMode.KeepAspectRatio)
+    reader.setScaledSize(looked_at.expandedTo(QSize(1, 1)))
+    drawn = drawn_rect(reader.read())
+    if drawn.isEmpty():
+        return QImage()
+    wanted = fitted_size(drawn.size(), box, area) * scale
+    # The whole file as large as leaves its drawing at the size wanted, and
+    # the drawing cut out of it: a vector file is drawn sharp at that size.
+    across, down = wanted.width() / drawn.width(), wanted.height() / drawn.height()
+    reader = QImageReader(path)
+    reader.setScaledSize(QSize(max(1, round(looked_at.width() * across)),
+                               max(1, round(looked_at.height() * down))))
     image = reader.read()
+    if image.isNull():
+        return image
+    corner = QPoint(round(drawn.x() * across), round(drawn.y() * down))
+    return image.convertToFormat(QImage.Format.Format_ARGB32).copy(QRect(corner, wanted))
+
+
+def logo_pixmap(key: str, dark: bool, box: QSize, scale: float = 2.0) -> QPixmap:
+    """`key`'s logo at the area every maker's has, sharp on dense screens.
+    An empty pixmap where it can't be read."""
+    image = _read_logo(str(icons.ASSETS / logo_file(key, dark)), box, MAKER_AREA, scale)
     if image.isNull():
         return QPixmap()
     pixmap = QPixmap.fromImage(image)
@@ -150,21 +210,6 @@ def _contrast(image: QImage, background: QColor) -> float:
     return (light + 0.05) / (dark + 0.05)
 
 
-def _read_icon(path: str, box: QSize, scale: float) -> QImage:
-    """An icon file at the area every maker's logo has (`fitted_size`),
-    never out of `box`, without stretching it; `scale` times denser."""
-    reader = QImageReader(sysroot.path(path))
-    natural = reader.size()
-    if natural.isValid() and not natural.isEmpty():
-        reader.setScaledSize(fitted_size(natural, box) * scale)
-    image = reader.read()
-    limit = box * scale
-    if not image.isNull() and image.size() != image.size().boundedTo(limit):
-        image = image.scaled(limit, Qt.AspectRatioMode.KeepAspectRatio,
-                             Qt.TransformationMode.SmoothTransformation)
-    return image.convertToFormat(QImage.Format.Format_ARGB32) if not image.isNull() else image
-
-
 # The contrast a logo needs to show (WCAG 2.1's for graphics, 1.4.11).
 CONTRAST_FLOOR = 3.0
 
@@ -178,7 +223,7 @@ def distro_pixmap(files, palette: Palette, box: QSize, scale: float = 2.0) -> QP
     background = QColor(palette.bg)
     found = []
     for path in files:
-        image = _read_icon(path, box, scale)
+        image = _read_logo(sysroot.path(path), box, ICON_AREA, scale)
         if image.isNull():
             continue
         stem = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
@@ -273,10 +318,8 @@ class LogoHeader(QWidget):
         # height a wrapped button asks for, and cut it.
         self.column = QVBoxLayout(self)
         logo.setParent(self)
-        logo.move(0, 0)
-        # The gap between a card's widgets: close enough that a square logo
-        # reads as the name's, far enough to be two things.
-        self._room = logo.width() + theme.METRICS.card_gap
+        logo.move(0, logo_drop())
+        self._room = logo.width() + max(NAME_GAP, theme.METRICS.card_gap)
         self._show_logo(True)
 
     def _show_logo(self, shown: bool) -> None:
@@ -284,7 +327,7 @@ class LogoHeader(QWidget):
         self.column.setContentsMargins(self._room if shown else 0, 0, 0, 0)
         # Laid by hand, the logo isn't counted in the column's height: a
         # header of one short line would cut its bottom.
-        self.setMinimumHeight(self.logo.height() if shown else 0)
+        self.setMinimumHeight(self.logo.y() + self.logo.height() if shown else 0)
         # Another width for the column is another height for what wraps in
         # it: the card above asks again.
         self.updateGeometry()

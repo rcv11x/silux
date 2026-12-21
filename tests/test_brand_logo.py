@@ -6,6 +6,8 @@ own icon, not the maker the hypervisor declares. And the logo never covers
 the name: the longest the dumps have, with the window at its smallest.
 """
 
+import pathlib
+import tempfile
 import unittest
 
 from PySide6.QtCore import QPoint, QSize, Qt
@@ -28,38 +30,77 @@ def _first_card(page):
 
 
 class TestTheSameWeight(unittest.TestCase):
-    """The author's look at CachyOS's logo in System: a square logo takes
-    the header's whole height, and the gap before the name is narrow. So
-    the box is as wide as `BOX_WIDTH` heights, and a wordmark longer than
-    that (AMD's, NVIDIA's, Qualcomm's) shrinks to fit and weighs less."""
+    """Every maker's logo has the same area, the largest at which the longest
+    fits the box: with each as large as the box allowed, Intel's looked
+    twice AMD's, and NVIDIA's small. A distribution's icon, alone on its
+    page, takes the header's whole height."""
 
-    def test_the_same_area_until_the_box_stops_it(self):
+    def _box(self) -> QSize:
         qt.app()
         height = brand.header_height()
-        box = QSize(round(height * brand.BOX_WIDTH), height)
+        return QSize(round(height * brand.BOX_WIDTH), height)
+
+    def test_every_makers_at_the_same_area_inside_the_box(self):
+        box = self._box()
         for key in brand.LOGOS:
-            with self.subTest(key):
-                pixmap = brand.logo_pixmap(key, False, box)
-                self.assertFalse(pixmap.isNull())
-                size = pixmap.deviceIndependentSize()
-                self.assertLessEqual(size.width(), box.width() + 1)
-                self.assertLessEqual(size.height(), box.height() + 1)
-                area = size.width() * size.height()
-                # At the area every logo has, or as wide or as tall as the box
-                # allows (a wordmark; Apple's, taller than wide).
-                at_area = abs(area / (brand.AREA * height ** 2) - 1) < 0.05
-                stopped = size.width() >= box.width() - 1 or size.height() >= box.height() - 1
-                self.assertTrue(at_area or stopped, (key, size))
-        # Intel's, the widest that isn't a wordmark, keeps its whole weight.
-        intel = brand.logo_pixmap("intel", False, box).deviceIndependentSize()
-        self.assertAlmostEqual(intel.width() * intel.height() / height ** 2, brand.AREA,
-                               delta=0.05)
+            for dark in (False, True):
+                with self.subTest(key, dark=dark):
+                    pixmap = brand.logo_pixmap(key, dark, box)
+                    self.assertFalse(pixmap.isNull())
+                    size = pixmap.deviceIndependentSize()
+                    self.assertLessEqual(size.width(), box.width())
+                    self.assertLessEqual(size.height(), box.height())
+                    self.assertAlmostEqual(size.width() * size.height() / box.height() ** 2,
+                                           brand.MAKER_AREA, delta=0.04)
+        # Room isn't wasted: the longest takes the box's whole width.
+        longest = max(brand.logo_pixmap(key, False, box).deviceIndependentSize().width()
+                      for key in brand.LOGOS)
+        self.assertGreaterEqual(longest, box.width() * 0.97)
 
-    def test_a_square_logo_takes_the_header_s_height(self):
-        qt.app()
-        height = brand.header_height()
-        box = QSize(round(height * brand.BOX_WIDTH), height)
-        self.assertEqual(brand.fitted_size(QSize(128, 128), box), QSize(height, height))
+    def test_a_square_icon_takes_the_header_s_height(self):
+        box = self._box()
+        self.assertEqual(brand.fitted_size(QSize(128, 128), box, brand.ICON_AREA),
+                         QSize(box.height(), box.height()))
+
+    def test_a_file_s_clear_margin_doesn_t_count(self):
+        """CachyOS's icon, a quarter of its height clear, came out smaller
+        than Fedora's, which fills its file."""
+        from PySide6.QtGui import QColor, QImage, QPainter
+
+        box = self._box()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        sizes = []
+        for margin in (0, 60):
+            image = QImage(400, 400, QImage.Format.Format_ARGB32)
+            image.fill(QColor(0, 0, 0, 0))
+            painter = QPainter(image)
+            painter.fillRect(margin, margin, 400 - 2 * margin, 400 - 2 * margin,
+                             QColor("#3C6EB4"))
+            painter.end()
+            path = f"{folder.name}/{margin}.png"
+            image.save(path)
+            pixmap = brand.distro_pixmap((path,), theme.LIGHT, box)
+            sizes.append(pixmap.deviceIndependentSize())
+            # Cut on the drawing: no clear row or column left around it.
+            self.assertEqual(brand.drawn_rect(pixmap.toImage()).size(), pixmap.size())
+        self.assertEqual(*sizes)
+        self.assertEqual(sizes[0].height(), box.height())
+
+    def test_a_file_with_nothing_drawn_is_no_logo(self):
+        from PySide6.QtGui import QColor, QImage
+
+        box = self._box()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        image = QImage(64, 64, QImage.Format.Format_ARGB32)
+        image.fill(QColor(0, 0, 0, 0))
+        image.save(f"{folder.name}/clear.png")
+        (pathlib.Path(folder.name) / "broken.svg").write_text("<svg")
+        for name in ("clear.png", "broken.svg", "missing.png"):
+            with self.subTest(name):
+                self.assertTrue(brand.distro_pixmap((f"{folder.name}/{name}",),
+                                                    theme.LIGHT, box).isNull())
 
 
 class TestWhoseLogo(unittest.TestCase):
@@ -139,6 +180,33 @@ class TestTheLogoBesideTheName(unittest.TestCase):
                                         & Qt.AlignmentFlag.AlignLeft)
                         names.add(_x(header.title, window) - _x(box, window))
         self.assertEqual(len(names), 1, names)
+
+    def test_a_gap_before_the_name_and_centred_on_it_and_its_line(self):
+        # On the name and the line under it, never on the permissions' line
+        # below them: the i5-10400's two headers have it, the 5800X3D's CPU too.
+        # With the style sheet, which gives the name and its line their size.
+        self.addCleanup(qt.reset_theme)
+        theme.apply(qt.app(), "light", "normal")
+        for dump in ("i5-10400", "5800x3d"):
+            with pantalla.Ventana(shared_snapshot(EQUIPOS / dump)) as window:
+                window.resize(1920, 1080)
+                for section, _page, header in self._headers(window):
+                    qt.app().processEvents()
+                    with self.subTest(dump=dump, section=section):
+                        logo, title, line = header.brand, header.title, header.subtitle
+                        self.assertGreaterEqual(_x(title, window),
+                                                _x(logo, window) + logo.width() + brand.NAME_GAP)
+                        # From the top of the name's capitals to the foot of
+                        # its line's letters.
+                        name = title.fontMetrics()
+                        top = (title.mapTo(window, QPoint(0, 0)).y()
+                               + (title.height() - name.height()) / 2
+                               + name.ascent() - name.capHeight())
+                        words = line.fontMetrics()
+                        bottom = (line.mapTo(window, QPoint(0, 0)).y()
+                                  + (line.height() + words.height()) / 2 - words.descent())
+                        middle = logo.mapTo(window, QPoint(0, 0)).y() + logo.height() / 2
+                        self.assertAlmostEqual(middle, (top + bottom) / 2, delta=2)
 
     def test_never_lower_than_its_logo(self):
         # Laid by hand, the logo wasn't counted in the header's height: QEMU's
