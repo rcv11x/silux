@@ -497,6 +497,16 @@ def _arbol(arbol) -> list[str]:
     return lines
 
 
+def _column(item) -> bool:
+    """A widget whose own layout stacks more than one piece, top to bottom."""
+    from PySide6.QtWidgets import QBoxLayout
+
+    layout = item.widget().layout() if item.widget() is not None else None
+    return (isinstance(layout, QBoxLayout) and layout.count() > 1
+            and layout.direction() in (QBoxLayout.Direction.TopToBottom,
+                                       QBoxLayout.Direction.BottomToTop))
+
+
 def _de_layout(disposicion, raiz, saltar=None, level: int = 3) -> list[str]:
     """Un layout: si todo lo que lleva son hojas, en una línea (una fila de
     una rejilla, una por fila); si lleva tarjetas o rejillas, recorrido."""
@@ -508,7 +518,9 @@ def _de_layout(disposicion, raiz, saltar=None, level: int = 3) -> list[str]:
                 for f in _filas(disposicion, raiz)]
     horizontal = (isinstance(disposicion, QBoxLayout) and disposicion.direction() in (
         QBoxLayout.Direction.LeftToRight, QBoxLayout.Direction.RightToLeft))
-    if horizontal and _todo_hojas(disposicion):
+    # A row joins its pieces in one line, unless one is a column of lines of
+    # its own (a name and its line, beside the maker's logo): read down.
+    if horizontal and _todo_hojas(disposicion) and not any(_column(i) for i in items):
         texto = " ".join(c for c in (_celda(i, raiz) for i in items) if c)
         return [texto] if texto else []
     lineas: list[str] = []
