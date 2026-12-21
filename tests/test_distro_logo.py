@@ -317,6 +317,12 @@ class TestWhatIsLostOfALogo(unittest.TestCase):
         # it, a hole (Fedora's «f»): the logo is as well recognised.
         ring = [(0, 0, 400, 100, "#FFFFFF"), (32, 8, 336, 84, "#69B53F")]
         hole = [(0, 0, 400, 100, "#51A2DA"), (100, 20, 200, 60, "#FFFFFF")]
+        # All around it but most of it, it is the drawing: a black penguin
+        # of which only the belly would be seen.
+        penguin = [(0, 0, 400, 100, "#000000"), (120, 5, 160, 90, "#FFFFFF"),
+                   (10, 45, 380, 10, "#FFFFFF")]
+        self.assertGreaterEqual(self._share(penguin, dark=True), 0.6)
+        self.assertFalse(self._shows(penguin, dark=True))
         # A small part of it (the words under EndeavourOS's), neither.
         words = [(0, 0, 400, 85, "#7F3FBF"), (0, 88, 400, 12, "#1A1A1A")]
         for name, parts, dark in (("ring", ring, False), ("hole", hole, False),

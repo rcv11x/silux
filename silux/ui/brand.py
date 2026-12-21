@@ -219,11 +219,17 @@ SHOWS_FROM = 0.6
 # Void's black name across its green ring is 0.29 of it on the dark theme,
 # and the strokes Kali's white dragon has outside its disc, 0.12.
 LOST_UP_TO = 0.2
-# A lost part that spans this much of the drawing both ways is its frame.
+# A lost part that spans this much of the drawing both ways is its frame,
+# while it is no more than this much of it: a black penguin with a white
+# belly is no frame round a belly. Linux Mint's ring is 0.29.
 FRAME_SPANS = 0.9
+FRAME_UP_TO = 0.4
+
+# Each point of a logo's drawing, in steps, with whether it is told apart.
+Ink = dict[tuple[int, int], bool]
 
 
-def _ink(image: QImage, background: QColor) -> dict[tuple[int, int], bool]:
+def _ink(image: QImage, background: QColor) -> Ink:
     """A logo's drawing in steps, each point with whether it is told apart
     from the background."""
     paper = _luminance(background.redF(), background.greenF(), background.blueF())
@@ -243,7 +249,10 @@ def _ink(image: QImage, background: QColor) -> dict[tuple[int, int], bool]:
 def shown_share(image: QImage, background: QColor) -> float:
     """How much of a logo is seen on a background, 0 to 1: of its columns
     and of its rows, those with a part told apart, whichever is less."""
-    ink = _ink(image, background)
+    return _shown(_ink(image, background))
+
+
+def _shown(ink: Ink) -> float:
     if not ink:
         return 0.0
     return min(len({point[axis] for point, told in ink.items() if told})
@@ -255,7 +264,10 @@ def lost_share(image: QImage, background: QColor) -> float:
     part inside the rest reads as a hole in it (Fedora's white «f» on the
     light theme), and one all around it as its frame (the white ring of
     Linux Mint's): neither is lost."""
-    ink = _ink(image, background)
+    return _lost(_ink(image, background))
+
+
+def _lost(ink: Ink) -> float:
     if not ink:
         return 0.0
     spans = [max(p[axis] for p in ink) - min(p[axis] for p in ink) + 1 for axis in (0, 1)]
@@ -271,7 +283,7 @@ def lost_share(image: QImage, background: QColor) -> float:
                 if beside in left:
                     left.remove(beside)
                     reached.append(beside)
-        frame = len(part) < len(ink) and all(
+        frame = len(part) <= len(ink) * FRAME_UP_TO and all(
             max(p[axis] for p in part) - min(p[axis] for p in part) + 1
             >= spans[axis] * FRAME_SPANS for axis in (0, 1))
         if outside and not frame:
@@ -281,8 +293,8 @@ def lost_share(image: QImage, background: QColor) -> float:
 
 def shows(image: QImage, background: QColor) -> bool:
     """Whether a logo is recognised on a background."""
-    return (shown_share(image, background) >= SHOWS_FROM
-            and lost_share(image, background) <= LOST_UP_TO)
+    ink = _ink(image, background)
+    return _shown(ink) >= SHOWS_FROM and _lost(ink) <= LOST_UP_TO
 
 
 def _on_a_plate(path: str, palette: Palette, box: QSize, scale: float) -> QImage:
@@ -332,15 +344,16 @@ def distro_pixmap(files, palette: Palette, box: QSize, scale: float = 2.0) -> QP
             painter.fillRect(image.rect(), QColor(palette.ink))
             painter.end()
         variant = 2 if symbolic else 1 if stem.endswith(("-dark", "-light")) else 0
-        found.append((variant, shown_share(image, background), image, path))
+        ink = _ink(image, background)
+        found.append((variant, _shown(ink), _lost(ink), image, path))
     if not found:
         return QPixmap()
     # The plain one first, then the variants, then the symbolic one.
     found.sort(key=lambda f: (f[0], -f[1]))
-    best = next((image for _variant, _share, image, _path in found
-                 if shows(image, background)), None)
+    best = next((image for _variant, shown, lost, image, _path in found
+                 if shown >= SHOWS_FROM and lost <= LOST_UP_TO), None)
     if best is None:
-        best = _on_a_plate(sysroot.path(found[0][3]), palette, box, scale)
+        best = _on_a_plate(sysroot.path(found[0][-1]), palette, box, scale)
     pixmap = QPixmap.fromImage(best)
     pixmap.setDevicePixelRatio(scale)
     return pixmap
