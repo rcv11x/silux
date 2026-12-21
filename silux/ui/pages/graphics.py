@@ -1044,8 +1044,12 @@ class GpuSection(QWidget):
             # With no driver bound, no connector is listed either: the card
             # may well have outputs.
             vacia = _("gpu.displays.nodriver")
+        elif not gpu.drm_node:
+            # Bound to vfio-pci or pci-stub, which aren't display drivers.
+            vacia = _("gpu.displays.nodrm").format(driver=gpu.driver)
         else:
-            vacia = _("gpu.displays.none")
+            # Its section hides (`_apply_no_aplica`): it has no outputs.
+            vacia = ""
         # A card whose running modes couldn't be asked gives each monitor's
         # preferred one: the column says so, and not just the foot.
         preferred = bool(conectadas) and all(

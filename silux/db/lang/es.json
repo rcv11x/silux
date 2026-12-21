@@ -1078,7 +1078,7 @@
   "gpu.displays.free": "{n} salidas libres: {salidas}",
   "gpu.displays.free.one": "1 salida libre: {salidas}",
   "gpu.displays.nodriver": "Sin driver, el kernel no lista sus salidas.",
-  "gpu.displays.none": "Esta tarjeta no tiene salidas de vídeo.",
+  "gpu.displays.nodrm": "Su driver ({driver}) no es de vídeo: el kernel no lista sus salidas.",
   "gpu.displays.nothing": "Ningún monitor conectado.",
   "gpu.displays.preferred.only": "La resolución de {salidas} es la preferida del monitor: no se ha podido preguntar cuál tiene puesta.",
   "gpu.displays.prefers": "{salida} prefiere {res}.",

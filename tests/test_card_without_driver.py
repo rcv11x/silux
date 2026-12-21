@@ -31,7 +31,6 @@ class TestNothingConcluded(unittest.TestCase):
     def test_its_outputs_are_not_said_to_be_none(self):
         graphics = section(DUMP, "Gráficos")
         self.assertTrue(graphics)
-        self.assertNotIn(_("gpu.displays.none"), graphics)
         self.assertIn(_("gpu.displays.nodriver"), graphics)
 
     def test_its_engines_are_not_said_to_be_unpublished(self):

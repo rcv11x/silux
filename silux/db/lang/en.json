@@ -1078,7 +1078,7 @@
   "gpu.displays.free": "{n} free outputs: {salidas}",
   "gpu.displays.free.one": "1 free output: {salidas}",
   "gpu.displays.nodriver": "With no driver, the kernel lists none of its outputs.",
-  "gpu.displays.none": "This card has no video outputs.",
+  "gpu.displays.nodrm": "Its driver ({driver}) isn't a display driver: the kernel lists none of its outputs.",
   "gpu.displays.nothing": "No monitor connected.",
   "gpu.displays.preferred.only": "The resolution of {salidas} is the monitor's preferred one: the one it runs at couldn't be asked.",
   "gpu.displays.prefers": "{salida} prefers {res}.",

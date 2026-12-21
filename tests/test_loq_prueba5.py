@@ -73,7 +73,6 @@ class TestOnItsPages(unittest.TestCase):
     def test_an_nvidia_without_modesetting_has_unpublished_outputs(self):
         textos = self._texts("Gráficos")
         self.assertIn(_("gpu.displays.unpublished"), textos)
-        self.assertNotIn(_("gpu.displays.none"), textos)
 
     def test_an_integrated_card_no_api_uses(self):
         # Vulkan lists the NVIDIA and llvmpipe, OpenGL's context is the NVIDIA's.
