@@ -861,12 +861,13 @@ class GpuSection(QWidget):
     def apply(self, gpu: Gpu, recorte: str = "", apis_on_this_machine: bool = False,
               apis_not_asked: bool = False, codecs_note: str = "",
               usb_outputs: tuple = (), apis_no_answer: bool = False,
-              nvml_missing: bool = False) -> None:
+              nvml_missing: bool = False, nvml_answered: bool = False) -> None:
         """`apis_not_asked`: OpenGL and Vulkan weren't asked yet, to keep a
         card asleep; that a card has none of them says nothing then.
         `apis_no_answer`: they were asked and didn't answer, which isn't
         having none either. `nvml_missing`: NVIDIA's library isn't installed,
-        so its driver's cards have no bar to show.
+        so its driver's cards have no bar to show. `nvml_answered`: it
+        answered this sample, so engines it gave none of aren't published.
         `codecs_note` goes under the codecs (`render.patented_codecs`), and
         `usb_outputs` under the outputs: a USB adapter's, which this GPU
         draws."""
@@ -874,6 +875,7 @@ class GpuSection(QWidget):
         self._apis_not_asked = apis_not_asked
         self._apis_no_answer = apis_no_answer
         self._nvml_missing = nvml_missing
+        self._nvml_answered = nvml_answered
         self._usb_outputs = usb_outputs
         d = render.DASH
         self.title.setText(render.gpu_name(gpu))
@@ -1574,7 +1576,8 @@ class GpuSection(QWidget):
         else:
             self.now.set(_("gpu.now.bus"), None)
         self._apply_engine_bars(gpu)
-        huecos = [_(MOTORES_AL_PIE[clave]) for clave in render.engine_gaps(gpu)]
+        huecos = [_(MOTORES_AL_PIE[clave])
+                  for clave in render.engine_gaps(gpu, nvml_answered=self._nvml_answered)]
         pie = (_("gpu.now.gap").format(motores=render.enumeration(huecos, "list.nor"))
                if huecos else "")
         # Without a bar the card goes (the author's decision):
@@ -1832,6 +1835,7 @@ class GraphicsPage(ScrollPage):
                 apis_not_asked=any(n.key == "prov.apis.asleep" for n in snapshot.notes),
                 apis_no_answer=any(n.key == "prov.apis.noanswer" for n in snapshot.notes),
                 nvml_missing=any(n.path == "gpus.packages.nvml" for n in snapshot.notes),
+                nvml_answered="nvml" in snapshot.capabilities,
                 codecs_note=render.codecs_note(gpu, snapshot.system),
                 usb_outputs=(snapshot.usb_display_outputs
                              if gpu.index == snapshot.working_gpu else ()))

@@ -201,6 +201,19 @@ class TestNvidia(_Pagina, unittest.TestCase):
         said = " ".join(label.text() for line in lines for label in line.findChildren(QLabel))
         self.assertNotIn(_("gpu.now.gap.render"), said)
 
+    def test_nvml_answering_without_engines_says_so(self):
+        # NVML answers for the card (memory, power) and gives NOT_SUPPORTED
+        # for its engines, as on an old GeForce: nvml.py leaves the three at
+        # None. That the card doesn't publish them is true, and said.
+        tarjeta = dataclasses.replace(UNA_4070, busy_percent=None,
+                                      decode_busy_percent=None, encode_busy_percent=None)
+        foto = self.foto((tarjeta,))
+        foto = dataclasses.replace(foto, capabilities=foto.capabilities | {"nvml"})
+        seccion = self.seccion(foto)
+        self.assertEqual(seccion.now_pie.text(), _("gpu.now.gap").format(
+            motores=render.enumeration([_("gpu.now.gap.render"), _("gpu.now.gap.decode"),
+                                        _("gpu.now.gap.encode")], "list.nor")))
+
     def test_one_sample_without_nvml_keeps_the_card(self):
         # A card that had its bars and loses them for a sample (NVML failing
         # once) keeps «Ahora mismo», as before: no swap to the grey line.
