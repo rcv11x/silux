@@ -805,6 +805,16 @@ lo necesita.
 
 ## Interfaz
 
+* `ui/full_report.py` · media · el informe no tiene ratón, y escribe el
+  porqué de un «—» pero no el tooltip de una línea gris: desde que el reloj
+  de las cifras calculadas de una gráfica («con el reloj de 2.97 GHz») y la
+  frase de los sensores de una integrada pasaron al tooltip, el informe ya
+  no los trae. Escribirlos cambia su formato.
+* `render.idle_line` · baja · «cuanto más alto el número, más profundo»
+  supone estados de reposo numerados (C1, C6…); los de PSCI en ARM se
+  llaman `WFI`, `cpu-sleep`, `cluster-sleep`. Sin volcado ARM con cpuidle,
+  no se sabe qué se ve; la decisión, por los nombres del kernel, nunca por
+  el texto traducido.
 * `ui/app.py` · media · una página que lanza con una foto ya no deja sin
   ella a las demás, y su fallo va al informe; pero en pantalla no dice nada
   y se queda como estaba. Falta su aviso de error arriba (regla 5), que se
