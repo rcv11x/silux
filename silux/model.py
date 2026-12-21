@@ -23,6 +23,9 @@ from .spd import SpdInfo, Timings  # noqa: F401  (re-exported by the model)
 # A field's metadata for what only the report writes: what the driver
 # answered to each call, not data for other programs (`to_jsonable`).
 REPORT_ONLY = {"report_only": True}
+# A field's metadata for what only the window uses: neither the JSON nor the
+# report writes it (a file's path on this machine, to paint it).
+WINDOW_ONLY = {"window_only": True}
 
 
 class Need(str, Enum):
@@ -766,7 +769,7 @@ class System:
     # Where that icon was found, each variant it has («-dark», «-light»,
     # «-symbolic»), for the window to take the one that shows on its theme.
     # Paths of the system's own artwork: nothing for other programs.
-    logo_files: tuple[str, ...] = field(default=(), metadata=REPORT_ONLY)
+    logo_files: tuple[str, ...] = field(default=(), metadata=WINDOW_ONLY)
 
     kernel: Optional[str] = None
     kernel_build: Optional[str] = None
@@ -3042,12 +3045,12 @@ def to_jsonable(obj: Any) -> Any:
     Written by hand instead of using `dataclasses.asdict` because the
     computed properties (multipliers, totals) must be included and the sets
     sorted so the output is stable between runs. What is only for the report
-    (`REPORT_ONLY`) is left out.
+    (`REPORT_ONLY`) or only for the window (`WINDOW_ONLY`) is left out.
     """
     if is_dataclass(obj) and not isinstance(obj, type):
         out: dict[str, Any] = {}
         for f in fields(obj):
-            if f.metadata.get("report_only"):
+            if f.metadata.get("report_only") or f.metadata.get("window_only"):
                 continue
             out[f.name] = to_jsonable(getattr(obj, f.name))
         for extra in _COMPUTED.get(type(obj).__name__, ()):

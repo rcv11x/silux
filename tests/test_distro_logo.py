@@ -92,6 +92,19 @@ class TestTheDumpsLogo(unittest.TestCase):
         self.assertEqual(system.logo, "archlinux-logo")
         self.assertEqual(system.logo_files, ())
 
+    def test_its_files_are_the_window_s_alone(self):
+        """Where the icon is, a path on the machine, is for the window: not
+        in the JSON, and marked so, not as what only the report writes."""
+        import dataclasses
+
+        from silux import model
+        marker = {f.name: f.metadata for f in dataclasses.fields(model.System)}["logo_files"]
+        self.assertEqual(marker, model.WINDOW_ONLY)
+        system = dataclasses.replace(shared_snapshot(EQUIPOS / "5800x3d").system,
+                                     logo_files=("/usr/share/icons/cachyos.svg",))
+        self.assertNotIn("logo_files", model.to_jsonable(system))
+        self.assertEqual(model.to_jsonable(system)["logo"], "cachyos")
+
     def test_only_a_plain_icon_name_is_looked_for(self):
         for name in ("../etc/passwd", "/usr/share/x", "two words", ""):
             with self.subTest(name=name):
