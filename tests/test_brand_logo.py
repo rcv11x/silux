@@ -8,7 +8,7 @@ the name: the longest the dumps have, with the window at its smallest.
 
 import unittest
 
-from PySide6.QtCore import QPoint, QSize
+from PySide6.QtCore import QPoint, QSize, Qt
 
 from silux.ui import brand, theme
 from tests import pantalla, qt
@@ -99,6 +99,28 @@ class TestTheLogoBesideTheName(unittest.TestCase):
                                 if w.objectName() == "InlineNotice" and w.isVisible())
                     self.assertTrue([b for b in line.findChildren(Button) if b.isVisible()])
                     self.assertEqual(_x(line, window), _x(title, window))
+
+    def test_on_the_pages_margin_and_the_name_always_in_one_place(self):
+        # The logo starts where the header does, on the page's margin; the
+        # name, at the same x whatever the logo: it doesn't move from page
+        # to page or from maker to maker (Intel, AMD, QEMU's generic icon).
+        from silux.ui.brand import LogoHeader
+
+        names = set()
+        for dump in ("i5-10400", "5800x3d", "qemu-kvm"):
+            with pantalla.Ventana(shared_snapshot(EQUIPOS / dump)) as window:
+                window.resize(1920, 1080)
+                for section, page, header in self._headers(window):
+                    qt.app().processEvents()
+                    with self.subTest(dump=dump, section=section):
+                        box = header.brand.parentWidget()
+                        self.assertIsInstance(box, LogoHeader)
+                        self.assertTrue(header.brand.isVisible())
+                        self.assertEqual(_x(header.brand, window), _x(box, window))
+                        self.assertTrue(header.brand.alignment()
+                                        & Qt.AlignmentFlag.AlignLeft)
+                        names.add(_x(header.title, window) - _x(box, window))
+        self.assertEqual(len(names), 1, names)
 
     def test_it_never_covers_the_name_at_the_smallest_window(self):
         snapshot = shared_snapshot(EQUIPOS / "atom-n470")

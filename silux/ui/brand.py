@@ -108,9 +108,11 @@ class BrandLogo(QLabel):
         super().__init__(parent)
         self._section, self._palette = section, palette
         self.setObjectName("BrandLogo")
-        # Against the name at its right, whatever the logo's width: the
-        # widest, NVIDIA's, fills the box at the area every logo has.
-        self.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        # On the page's own left margin, whatever the logo's width. The box
+        # is as wide as the widest logo (NVIDIA's, at the area every logo
+        # has), so the name at its right starts in the same place on every
+        # page and with every maker.
+        self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         height = int(theme.METRICS.base_pt * 4)
         self.setFixedSize(int(height * 2.05), height)
         self._vendor: Optional[str] = "\0"
@@ -152,7 +154,9 @@ class LogoHeader(QWidget):
         self.column = QVBoxLayout(self)
         logo.setParent(self)
         logo.move(0, 0)
-        self._room = logo.width() + theme.METRICS.card_gap
+        # The same gap as a card's content keeps from its edge: the logo
+        # and the name read as two things, side by side.
+        self._room = logo.width() + theme.METRICS.card_pad_h
         self._show_logo(True)
 
     def _show_logo(self, shown: bool) -> None:
