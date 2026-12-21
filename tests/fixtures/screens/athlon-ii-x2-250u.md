@@ -234,7 +234,7 @@ Sin medir todavía.
 
 ### Mobility Radeon HD 4225/4250
 
-en el chipset
+Integrada en el chipset
 
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: OpenCL.

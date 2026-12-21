@@ -230,7 +230,7 @@ Sin medir todavía.
 
 ### Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics
 
-en el procesador
+Integrada en el Atom N470 · usa la RAM del sistema
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -268,6 +268,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 - Fabricante: Intel
 - Driver: i915
 - Versión del driver: Mesa 25.0.7
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 
 ##### Identificadores
 
@@ -277,6 +278,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 - Nodo DRM: card0
 
 Una integrada no tiene, o no publica, los sensores de una tarjeta aparte.
+Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria propia. Esta no publica su temperatura, su voltaje ni si se está frenando. Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. Esta gráfica no tiene sensor de temperatura propio. Una integrada de Intel no publica su voltaje, y no tiene un SoC aparte. Esta generación de Intel no publica si el motor gráfico se está frenando ni por qué; las más recientes sí.
 
 #### Motores gráficos
 

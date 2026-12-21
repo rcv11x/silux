@@ -237,7 +237,7 @@ Sin medir todavía.
 
 ### AMD Custom GPU 0405
 
-en el procesador
+Integrada en el Custom APU 0405 · 8 unidades de cómputo · usa la RAM del sistema
 
 > **Esta versión no lo conoce todavía**
 > Su telemetría viene en una versión (2.4) que Silux aún no lee.
@@ -268,7 +268,7 @@ en el procesador
 - Relleno de píxeles: 25.6 Gpíxeles/s
 - Relleno de texturas: 51.2 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.60 GHz.
 
 ##### Identificadores
 

@@ -68,21 +68,21 @@ El voltaje del núcleo se lee con permisos de administrador.
 ### Núcleos lógicos
 
 - CPU 0: 3.39 GHz · 2.7 %
-- CPU 1: en reposo
-- CPU 2: en reposo
-- CPU 3: en reposo
-- CPU 4: en reposo
-- CPU 5: en reposo
+- CPU 1: — en reposo
+- CPU 2: — en reposo
+- CPU 3: — en reposo
+- CPU 4: — en reposo
+- CPU 5: — en reposo
 - CPU 6: 3.86 GHz · 0.9 %
-- CPU 7: en reposo
-- CPU 8: en reposo
+- CPU 7: — en reposo
+- CPU 8: — en reposo
 - CPU 9: 4.82 GHz · 18.7 %
 - CPU 10: 3.87 GHz · 0.9 %
-- CPU 11: en reposo
-- CPU 12: en reposo
-- CPU 13: en reposo
-- CPU 14: en reposo
-- CPU 15: en reposo
+- CPU 11: — en reposo
+- CPU 12: — en reposo
+- CPU 13: — en reposo
+- CPU 14: — en reposo
+- CPU 15: — en reposo
 
 ★ Núcleo 0 y núcleo 1 (CPU 0, CPU 1, CPU 8 y CPU 9, que son sus hilos): los mejores núcleos de este procesador.
 
@@ -296,7 +296,7 @@ Intel · 15.9 GiB · PCIe 4.0 × 16
 > Sin OpenCL: no hay ningún driver instalado. VA-API: su driver no arrancó.
 
 - Uso: —
-- Frecuencia: en reposo
+- Frecuencia: 0 MHz (en reposo)
 - Temperatura: 53.0 °C
 - Consumo: 44 W (de 190 W)
 
@@ -315,7 +315,7 @@ i915 no da más datos de esta tarjeta.
 - Unidades de proceso: 512 unidades de ejecución
 - Cálculo FP32: 19.7 TFLOPS
 
-Se calculan, no se leen: cálculo FP32.
+Se calculan, no se leen: cálculo FP32, con el reloj de 2.40 GHz.
 
 ##### Identificadores
 
@@ -334,7 +334,7 @@ i915 no da más datos de su memoria.
 
 i915 no da más relojes.
 
-- Núcleo: en reposo
+- Núcleo: 0 MHz · en reposo
 - Máxima (silicio): 2.40 GHz
 - Eficiente: 600 MHz
 - Mínima (silicio): 300 MHz
@@ -693,21 +693,21 @@ Sensores: 52 en 8 dispositivos
     - CPU 15 · 0.9 %
   - Relojes · 16
     - CPU 0 · 3386 MHz
-    - CPU 1 · en reposo
-    - CPU 2 · en reposo
-    - CPU 3 · en reposo
-    - CPU 4 · en reposo
-    - CPU 5 · en reposo
+    - CPU 1 · — en reposo
+    - CPU 2 · — en reposo
+    - CPU 3 · — en reposo
+    - CPU 4 · — en reposo
+    - CPU 5 · — en reposo
     - CPU 6 · 3858 MHz
-    - CPU 7 · en reposo
-    - CPU 8 · en reposo
+    - CPU 7 · — en reposo
+    - CPU 8 · — en reposo
     - CPU 9 · 4816 MHz
     - CPU 10 · 3867 MHz
-    - CPU 11 · en reposo
-    - CPU 12 · en reposo
-    - CPU 13 · en reposo
-    - CPU 14 · en reposo
-    - CPU 15 · en reposo
+    - CPU 11 · — en reposo
+    - CPU 12 · — en reposo
+    - CPU 13 · — en reposo
+    - CPU 14 · — en reposo
+    - CPU 15 · — en reposo
 - Memoria
   - Uso
     - RAM usada · 53.3 %

@@ -70,21 +70,21 @@ El voltaje del núcleo se lee con permisos de administrador.
 - CPU 0: 3.99 GHz · 0.0 %
 - CPU 1: 5.47 GHz · 1.0 %
 - CPU 2: 5.22 GHz · 0.0 %
-- CPU 3: en reposo
-- CPU 4: en reposo
-- CPU 5: en reposo
-- CPU 6: en reposo
+- CPU 3: — en reposo
+- CPU 4: — en reposo
+- CPU 5: — en reposo
+- CPU 6: — en reposo
 - CPU 7: 5.43 GHz · 1.0 %
-- CPU 8: en reposo
-- CPU 9: en reposo
-- CPU 10: en reposo
-- CPU 11: en reposo
-- CPU 12: en reposo
-- CPU 13: en reposo
-- CPU 14: en reposo
-- CPU 15: en reposo
-- CPU 16: en reposo
-- CPU 17: en reposo
+- CPU 8: — en reposo
+- CPU 9: — en reposo
+- CPU 10: — en reposo
+- CPU 11: — en reposo
+- CPU 12: — en reposo
+- CPU 13: — en reposo
+- CPU 14: — en reposo
+- CPU 15: — en reposo
+- CPU 16: — en reposo
+- CPU 17: — en reposo
 - CPU 18: 5.47 GHz · 1.1 %
 - CPU 19: 5.46 GHz · 25.8 %
 - CPU 20: 4.87 GHz · 13.4 %
@@ -92,13 +92,13 @@ El voltaje del núcleo se lee con permisos de administrador.
 - CPU 22: 5.44 GHz · 0.0 %
 - CPU 23: 5.44 GHz · 0.0 %
 - CPU 24: 3.58 GHz · 0.0 %
-- CPU 25: en reposo
-- CPU 26: en reposo
-- CPU 27: en reposo
-- CPU 28: en reposo
-- CPU 29: en reposo
-- CPU 30: en reposo
-- CPU 31: en reposo
+- CPU 25: — en reposo
+- CPU 26: — en reposo
+- CPU 27: — en reposo
+- CPU 28: — en reposo
+- CPU 29: — en reposo
+- CPU 30: — en reposo
+- CPU 31: — en reposo
 
 ★ Núcleo 3 y núcleo 4 (CPU 3, CPU 4, CPU 19 y CPU 20, que son sus hilos): los mejores núcleos de este procesador.
 
@@ -345,7 +345,7 @@ Sin medir todavía.
 
 ### AMD Radeon RX 7900 XTX
 
-Gigabyte · 24.0 GiB GDDR6 · PCIe 4.0 × 16
+Gigabyte · 24 GiB GDDR6 · PCIe 4.0 × 16
 
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: OpenCL.
@@ -858,21 +858,21 @@ Sensores: 160 en 13 dispositivos
     - CPU 0 · 3993 MHz
     - CPU 1 · 5472 MHz
     - CPU 2 · 5223 MHz
-    - CPU 3 · en reposo
-    - CPU 4 · en reposo
-    - CPU 5 · en reposo
-    - CPU 6 · en reposo
+    - CPU 3 · — en reposo
+    - CPU 4 · — en reposo
+    - CPU 5 · — en reposo
+    - CPU 6 · — en reposo
     - CPU 7 · 5430 MHz
-    - CPU 8 · en reposo
-    - CPU 9 · en reposo
-    - CPU 10 · en reposo
-    - CPU 11 · en reposo
-    - CPU 12 · en reposo
-    - CPU 13 · en reposo
-    - CPU 14 · en reposo
-    - CPU 15 · en reposo
-    - CPU 16 · en reposo
-    - CPU 17 · en reposo
+    - CPU 8 · — en reposo
+    - CPU 9 · — en reposo
+    - CPU 10 · — en reposo
+    - CPU 11 · — en reposo
+    - CPU 12 · — en reposo
+    - CPU 13 · — en reposo
+    - CPU 14 · — en reposo
+    - CPU 15 · — en reposo
+    - CPU 16 · — en reposo
+    - CPU 17 · — en reposo
     - CPU 18 · 5468 MHz
     - CPU 19 · 5464 MHz
     - CPU 20 · 4869 MHz
@@ -880,13 +880,13 @@ Sensores: 160 en 13 dispositivos
     - CPU 22 · 5442 MHz
     - CPU 23 · 5438 MHz
     - CPU 24 · 3582 MHz
-    - CPU 25 · en reposo
-    - CPU 26 · en reposo
-    - CPU 27 · en reposo
-    - CPU 28 · en reposo
-    - CPU 29 · en reposo
-    - CPU 30 · en reposo
-    - CPU 31 · en reposo
+    - CPU 25 · — en reposo
+    - CPU 26 · — en reposo
+    - CPU 27 · — en reposo
+    - CPU 28 · — en reposo
+    - CPU 29 · — en reposo
+    - CPU 30 · — en reposo
+    - CPU 31 · — en reposo
 - ASUS TUF GAMING X670E-PLUS WIFI
   - Temperaturas
     - CPU · 56.0 °C

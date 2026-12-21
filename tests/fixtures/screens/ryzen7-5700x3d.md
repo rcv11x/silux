@@ -71,19 +71,19 @@ El voltaje del núcleo se lee con permisos de administrador.
 - CPU 0: 2.97 GHz · 3.1 %
 - CPU 1: 2.97 GHz · 61.6 %
 - CPU 2: 2.97 GHz · 2.0 %
-- CPU 3: en reposo
-- CPU 4: en reposo
-- CPU 5: en reposo
-- CPU 6: en reposo
-- CPU 7: en reposo
+- CPU 3: — en reposo
+- CPU 4: — en reposo
+- CPU 5: — en reposo
+- CPU 6: — en reposo
+- CPU 7: — en reposo
 - CPU 8: 2.97 GHz · 1.0 %
-- CPU 9: en reposo
-- CPU 10: en reposo
+- CPU 9: — en reposo
+- CPU 10: — en reposo
 - CPU 11: 2.97 GHz · 0.0 %
 - CPU 12: 2.97 GHz · 0.0 %
-- CPU 13: en reposo
-- CPU 14: en reposo
-- CPU 15: en reposo
+- CPU 13: — en reposo
+- CPU 14: — en reposo
+- CPU 15: — en reposo
 
 ★ Núcleo 0 y núcleo 1 (CPU 0, CPU 1, CPU 8 y CPU 9, que son sus hilos): los mejores núcleos de este procesador.
 
@@ -252,7 +252,7 @@ Sin medir todavía.
 
 ASUS · 15.9 GiB GDDR6 · PCIe 4.0 × 16
 - Uso: 1 % (vídeo 0.0 %)
-- Frecuencia: en reposo (memoria 192 MHz)
+- Frecuencia: 0 MHz (en reposo)
 - Temperatura: 50.0 °C (punto caliente 51.0 °C)
 - Consumo: 11 W (de 160 W)
 
@@ -308,7 +308,7 @@ Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 
 #### Relojes y enlace
 
-- Núcleo: en reposo
+- Núcleo: 0 MHz · en reposo
 - Núcleo (máximo): 2.62 GHz
 - Memoria: 192 MHz · 1.5 Gb/s efectivos
 - Memoria (máximo): 2516 MHz · 20.1 Gb/s efectivos
@@ -645,19 +645,19 @@ Sensores: 83 en 6 dispositivos
     - CPU 0 · 2966 MHz
     - CPU 1 · 2970 MHz
     - CPU 2 · 2974 MHz
-    - CPU 3 · en reposo
-    - CPU 4 · en reposo
-    - CPU 5 · en reposo
-    - CPU 6 · en reposo
-    - CPU 7 · en reposo
+    - CPU 3 · — en reposo
+    - CPU 4 · — en reposo
+    - CPU 5 · — en reposo
+    - CPU 6 · — en reposo
+    - CPU 7 · — en reposo
     - CPU 8 · 2970 MHz
-    - CPU 9 · en reposo
-    - CPU 10 · en reposo
+    - CPU 9 · — en reposo
+    - CPU 10 · — en reposo
     - CPU 11 · 2969 MHz
     - CPU 12 · 2968 MHz
-    - CPU 13 · en reposo
-    - CPU 14 · en reposo
-    - CPU 15 · en reposo
+    - CPU 13 · — en reposo
+    - CPU 14 · — en reposo
+    - CPU 15 · — en reposo
   - Energía
     - Ecore000 · 10741 J
     - Ecore001 · 11097 J
@@ -705,7 +705,7 @@ Sensores: 83 en 6 dispositivos
     - SoC · 0.734 V
     - Memoria · 1.250 V
   - Relojes
-    - Núcleo · en reposo
+    - Núcleo · 0 MHz · en reposo
     - Memoria · 192 MHz
     - Memoria (media) · 1 MHz
     - SoC · 417 MHz

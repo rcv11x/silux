@@ -249,7 +249,7 @@ Sin medir todavía.
 
 ### HD Graphics 510
 
-en el procesador
+Integrada en el Celeron G3900 · 12 unidades de ejecución · usa la RAM del sistema
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -259,7 +259,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 * Sin sensor de temperatura propio: se muestra la del procesador. Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 
 - Uso: (necesita permisos)
-- Frecuencia: 350 MHz (en reposo 0.0 %)
+- Frecuencia: 350 MHz (0.0 % en reposo)
 - Temperatura del paquete: 42.0 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
@@ -278,9 +278,10 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 - Driver: i915
 - Versión del driver: Mesa 25.2.8
 - Unidades de proceso: 12 unidades de ejecución
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 - Cálculo FP32: 182 GFLOPS
 
-Se calculan, no se leen: cálculo FP32.
+Se calculan, no se leen: cálculo FP32, con el reloj de 950 MHz.
 
 ##### Identificadores
 
@@ -308,6 +309,7 @@ Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene relo
 - Marcas de los motores: vcs0: hevc, sfc
 
 Una integrada no tiene, o no publica, los sensores de una tarjeta aparte.
+Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria propia. Esta no publica su temperatura, su voltaje ni si se está frenando. Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. Esta gráfica no tiene sensor de temperatura propio. Una integrada de Intel no publica su voltaje, y no tiene un SoC aparte. Esta generación de Intel no publica si el motor gráfico se está frenando ni por qué; las más recientes sí.
 
 #### Motores gráficos
 

@@ -78,15 +78,15 @@ El voltaje del núcleo se lee con permisos de administrador.
 - CPU 4: 4.20 GHz · 13.8 %
 - CPU 5: 4.20 GHz · 0.0 %
 - CPU 6: 4.20 GHz · 4.5 %
-- CPU 7: en reposo
+- CPU 7: — en reposo
 - CPU 8: 4.20 GHz · 0.6 %
 - CPU 9: 4.19 GHz · 0.0 %
-- CPU 10: en reposo
+- CPU 10: — en reposo
 - CPU 11: 4.19 GHz · 0.0 %
-- CPU 12: en reposo
-- CPU 13: en reposo
+- CPU 12: — en reposo
+- CPU 13: — en reposo
 - CPU 14: 4.20 GHz · 1.9 %
-- CPU 15: en reposo
+- CPU 15: — en reposo
 
 ★ Núcleo 2 y núcleo 4 (CPU 2, CPU 4, CPU 10 y CPU 12, que son sus hilos): los mejores núcleos de este procesador.
 
@@ -753,15 +753,15 @@ Sensores: 65 en 9 dispositivos
     - CPU 4 · 4200 MHz
     - CPU 5 · 4197 MHz
     - CPU 6 · 4201 MHz
-    - CPU 7 · en reposo
+    - CPU 7 · — en reposo
     - CPU 8 · 4199 MHz
     - CPU 9 · 4194 MHz
-    - CPU 10 · en reposo
+    - CPU 10 · — en reposo
     - CPU 11 · 4190 MHz
-    - CPU 12 · en reposo
-    - CPU 13 · en reposo
+    - CPU 12 · — en reposo
+    - CPU 13 · — en reposo
     - CPU 14 · 4202 MHz
-    - CPU 15 · en reposo
+    - CPU 15 · — en reposo
 - Memoria
   - Uso
     - RAM usada · 21.3 %

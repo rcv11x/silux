@@ -264,7 +264,7 @@ Sin medir todavía.
 
 ### AMD Radeon RX 6900 XT
 
-ASRock · 16.0 GiB GDDR6 · PCIe 4.0 × 16
+ASRock · 16 GiB GDDR6 · PCIe 4.0 × 16
 
 > **Esta versión no lo conoce todavía**
 > No se sabe todavía de qué es el voltaje de memoria que da amdgpu.

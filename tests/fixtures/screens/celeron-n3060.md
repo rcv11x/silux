@@ -234,7 +234,7 @@ Sin medir todavía.
 
 ### HD Graphics 400
 
-en el procesador
+Integrada en el Celeron N3060 · 12 unidades de ejecución · usa la RAM del sistema
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -248,7 +248,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 * Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio.
 
 - Uso: (necesita permisos)
-- Frecuencia: 200 MHz (en reposo 100.0 %)
+- Frecuencia: 200 MHz (100.0 % en reposo)
 - Consumo: (necesita permisos)
 
 #### Ahora mismo
@@ -266,9 +266,10 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 - Driver: i915
 - Versión del driver: Mesa 25.0.7
 - Unidades de proceso: 12 unidades de ejecución
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 - Cálculo FP32: 115 GFLOPS
 
-Se calculan, no se leen: cálculo FP32.
+Se calculan, no se leen: cálculo FP32, con el reloj de 600 MHz.
 
 ##### Identificadores
 
@@ -293,6 +294,7 @@ Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene relo
 - Mínima (silicio): 200 MHz
 
 Una integrada no tiene, o no publica, los sensores de una tarjeta aparte.
+Una integrada no tiene reguladores de voltaje, ventilador, SoC aparte ni memoria propia. Esta no publica su temperatura, su voltaje ni si se está frenando. Sin chips de memoria propios no hay temperatura ni voltaje de memoria. Los reguladores de voltaje y el ventilador son de una tarjeta aparte: esta se alimenta y se refrigera con el resto del equipo. Esta gráfica no tiene sensor de temperatura propio. Una integrada de Intel no publica su voltaje, y no tiene un SoC aparte. Esta generación de Intel no publica si el motor gráfico se está frenando ni por qué; las más recientes sí.
 
 #### Motores gráficos
 

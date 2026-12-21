@@ -72,13 +72,13 @@ El voltaje del núcleo se lee con permisos de administrador.
 - CPU 1: 3.92 GHz · 0.0 %
 - CPU 2: 3.93 GHz · 0.0 %
 - CPU 3: 3.93 GHz · 3.0 %
-- CPU 4: en reposo
+- CPU 4: — en reposo
 - CPU 5: 4.89 GHz · 11.9 %
 - CPU 6: 3.50 GHz · 2.0 %
 - CPU 7: 3.94 GHz · 3.0 %
-- CPU 8: en reposo
+- CPU 8: — en reposo
 - CPU 9: 3.92 GHz · 2.1 %
-- CPU 10: en reposo
+- CPU 10: — en reposo
 - CPU 11: 4.45 GHz · 6.3 %
 - CPU 12: 3.93 GHz · 4.0 %
 - CPU 13: 4.93 GHz · 13.1 %
@@ -253,7 +253,7 @@ Sin medir todavía.
 
 ### AMD Radeon RX 6600
 
-Gigabyte · 8.0 GiB GDDR6 · PCIe 4.0 × 8 · principal
+Gigabyte · 8 GiB GDDR6 · PCIe 4.0 × 8 · principal
 - Uso: 15 % (vídeo 0.0 %)
 - Frecuencia: 698 MHz (memoria 1750 MHz)
 - Temperatura: 47.0 °C (punto caliente 48.0 °C)
@@ -377,7 +377,7 @@ Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 
 ### Radeon 780M
 
-en el procesador
+Integrada en el Ryzen 7 8700G · 12 unidades de cómputo · usa la RAM del sistema
 - Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 800 MHz (memoria 2800 MHz)
 - Temperatura: 50.0 °C
@@ -404,7 +404,7 @@ en el procesador
 - Relleno de píxeles: 92.8 Gpíxeles/s
 - Relleno de texturas: 139.2 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.90 GHz.
 
 ##### Identificadores
 
@@ -856,13 +856,13 @@ Sensores: 82 en 8 dispositivos
     - CPU 1 · 3925 MHz
     - CPU 2 · 3934 MHz
     - CPU 3 · 3929 MHz
-    - CPU 4 · en reposo
+    - CPU 4 · — en reposo
     - CPU 5 · 4890 MHz
     - CPU 6 · 3502 MHz
     - CPU 7 · 3940 MHz
-    - CPU 8 · en reposo
+    - CPU 8 · — en reposo
     - CPU 9 · 3915 MHz
-    - CPU 10 · en reposo
+    - CPU 10 · — en reposo
     - CPU 11 · 4454 MHz
     - CPU 12 · 3931 MHz
     - CPU 13 · 4925 MHz

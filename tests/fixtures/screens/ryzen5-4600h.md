@@ -325,7 +325,7 @@ HP · 4 GiB · PCIe 3.0 × 8
 - Motores de sombreado: — (NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.)
 - Cálculo FP32: 3.2 TFLOPS
 
-Se calculan, no se leen: cálculo FP32.
+Se calculan, no se leen: cálculo FP32, con el reloj de 1.78 GHz.
 
 ##### Identificadores
 
@@ -389,7 +389,7 @@ NVML no da el punto caliente, la temperatura de la memoria, los reguladores ni l
 
 ### Radeon Vega Series / Radeon Vega Mobile Series
 
-en el procesador · principal
+Integrada en el Ryzen 5 4600H · 6 unidades de cómputo · usa la RAM del sistema · principal
 
 > **Esta versión no lo conoce todavía**
 > Su telemetría viene en una versión (2.2) que Silux aún no lee.
@@ -420,7 +420,7 @@ en el procesador · principal
 - Relleno de píxeles: 12.0 Gpíxeles/s
 - Relleno de texturas: 36.0 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.50 GHz.
 
 ##### Identificadores
 

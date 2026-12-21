@@ -73,34 +73,34 @@ El voltaje del núcleo se lee con permisos de administrador.
 - CPU 1: 5.11 GHz · 4.0 %
 - CPU 2: 2.93 GHz · 1.0 %
 - CPU 3: 2.91 GHz · 6.1 %
-- CPU 4: en reposo
-- CPU 5: en reposo
-- CPU 6: en reposo
-- CPU 7: en reposo
-- CPU 8: en reposo
-- CPU 9: en reposo
-- CPU 10: en reposo
-- CPU 11: en reposo
-- CPU 12: en reposo
-- CPU 13: en reposo
+- CPU 4: — en reposo
+- CPU 5: — en reposo
+- CPU 6: — en reposo
+- CPU 7: — en reposo
+- CPU 8: — en reposo
+- CPU 9: — en reposo
+- CPU 10: — en reposo
+- CPU 11: — en reposo
+- CPU 12: — en reposo
+- CPU 13: — en reposo
 - CPU 14: 2.95 GHz · 4.0 %
-- CPU 15: en reposo
-- CPU 16: en reposo
+- CPU 15: — en reposo
+- CPU 16: — en reposo
 - CPU 17: 5.07 GHz · 0.0 %
-- CPU 18: en reposo
-- CPU 19: en reposo
-- CPU 20: en reposo
-- CPU 21: en reposo
-- CPU 22: en reposo
-- CPU 23: en reposo
-- CPU 24: en reposo
-- CPU 25: en reposo
-- CPU 26: en reposo
-- CPU 27: en reposo
-- CPU 28: en reposo
-- CPU 29: en reposo
-- CPU 30: en reposo
-- CPU 31: en reposo
+- CPU 18: — en reposo
+- CPU 19: — en reposo
+- CPU 20: — en reposo
+- CPU 21: — en reposo
+- CPU 22: — en reposo
+- CPU 23: — en reposo
+- CPU 24: — en reposo
+- CPU 25: — en reposo
+- CPU 26: — en reposo
+- CPU 27: — en reposo
+- CPU 28: — en reposo
+- CPU 29: — en reposo
+- CPU 30: — en reposo
+- CPU 31: — en reposo
 
 ★ Núcleo 0 y núcleo 3 (CPU 0, CPU 3, CPU 16 y CPU 19, que son sus hilos): los mejores núcleos de este procesador.
 
@@ -275,7 +275,7 @@ Sin medir todavía.
 
 ### AMD Radeon 8060S Graphics
 
-en el procesador
+Integrada en el RYZEN AI MAX+ 395 · 40 unidades de cómputo · usa la RAM del sistema
 
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: OpenCL.
@@ -309,7 +309,7 @@ en el procesador
 - Relleno de píxeles: 185.6 Gpíxeles/s
 - Relleno de texturas: 464.0 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.90 GHz.
 
 ##### Identificadores
 
@@ -814,34 +814,34 @@ Sensores: 117 en 13 dispositivos
     - CPU 1 · 5111 MHz
     - CPU 2 · 2935 MHz
     - CPU 3 · 2910 MHz
-    - CPU 4 · en reposo
-    - CPU 5 · en reposo
-    - CPU 6 · en reposo
-    - CPU 7 · en reposo
-    - CPU 8 · en reposo
-    - CPU 9 · en reposo
-    - CPU 10 · en reposo
-    - CPU 11 · en reposo
-    - CPU 12 · en reposo
-    - CPU 13 · en reposo
+    - CPU 4 · — en reposo
+    - CPU 5 · — en reposo
+    - CPU 6 · — en reposo
+    - CPU 7 · — en reposo
+    - CPU 8 · — en reposo
+    - CPU 9 · — en reposo
+    - CPU 10 · — en reposo
+    - CPU 11 · — en reposo
+    - CPU 12 · — en reposo
+    - CPU 13 · — en reposo
     - CPU 14 · 2949 MHz
-    - CPU 15 · en reposo
-    - CPU 16 · en reposo
+    - CPU 15 · — en reposo
+    - CPU 16 · — en reposo
     - CPU 17 · 5070 MHz
-    - CPU 18 · en reposo
-    - CPU 19 · en reposo
-    - CPU 20 · en reposo
-    - CPU 21 · en reposo
-    - CPU 22 · en reposo
-    - CPU 23 · en reposo
-    - CPU 24 · en reposo
-    - CPU 25 · en reposo
-    - CPU 26 · en reposo
-    - CPU 27 · en reposo
-    - CPU 28 · en reposo
-    - CPU 29 · en reposo
-    - CPU 30 · en reposo
-    - CPU 31 · en reposo
+    - CPU 18 · — en reposo
+    - CPU 19 · — en reposo
+    - CPU 20 · — en reposo
+    - CPU 21 · — en reposo
+    - CPU 22 · — en reposo
+    - CPU 23 · — en reposo
+    - CPU 24 · — en reposo
+    - CPU 25 · — en reposo
+    - CPU 26 · — en reposo
+    - CPU 27 · — en reposo
+    - CPU 28 · — en reposo
+    - CPU 29 · — en reposo
+    - CPU 30 · — en reposo
+    - CPU 31 · — en reposo
 - EC de ChromeOS
   - Temperaturas
     - mainboard_power@4d · 38.9 °C

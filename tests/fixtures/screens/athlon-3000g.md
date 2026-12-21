@@ -252,7 +252,7 @@ Sin medir todavía.
 
 ### AMD Radeon Vega 3 Graphics
 
-en el procesador
+Integrada en el Athlon 3000G · 3 unidades de cómputo · usa la RAM del sistema
 - Uso: 0 %
 - Frecuencia: 400 MHz (memoria 933 MHz)
 - Temperatura: 27.0 °C (la de la CPU)
@@ -279,7 +279,7 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 - Relleno de píxeles: 4.4 Gpíxeles/s
 - Relleno de texturas: 13.2 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.10 GHz.
 
 ##### Identificadores
 

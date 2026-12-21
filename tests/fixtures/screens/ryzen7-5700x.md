@@ -284,7 +284,7 @@ Sin medir todavía.
 
 ### AMD Radeon RX 7800 XT
 
-XFX · 16.0 GiB GDDR6 · PCIe 4.0 × 16
+XFX · 16 GiB GDDR6 · PCIe 4.0 × 16
 - Uso: 8 % (vídeo 49.0 %)
 - Frecuencia: 174 MHz (memoria 912 MHz)
 - Temperatura: 39.0 °C (punto caliente 47.0 °C)

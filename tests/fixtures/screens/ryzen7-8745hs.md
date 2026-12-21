@@ -293,7 +293,7 @@ Sin medir todavía.
 
 ### AMD Radeon 780M Graphics
 
-en el procesador
+Integrada en el Ryzen 7 8745HS · 12 unidades de cómputo · usa la RAM del sistema
 
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: OpenCL.
@@ -325,7 +325,7 @@ en el procesador
 - Relleno de píxeles: 83.2 Gpíxeles/s
 - Relleno de texturas: 124.8 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.60 GHz.
 
 ##### Identificadores
 

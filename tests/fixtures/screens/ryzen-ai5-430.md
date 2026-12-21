@@ -68,12 +68,12 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 - CPU 0: 4.55 GHz · 13.0 %
 - CPU 1: 3.05 GHz · 0.0 %
-- CPU 2: en reposo
-- CPU 3: en reposo
-- CPU 4: en reposo
+- CPU 2: — en reposo
+- CPU 3: — en reposo
+- CPU 4: — en reposo
 - CPU 5: 3.39 GHz · 2.0 %
-- CPU 6: en reposo
-- CPU 7: en reposo
+- CPU 6: — en reposo
+- CPU 7: — en reposo
 
 ### Núcleos Zen 5
 
@@ -298,7 +298,7 @@ Sin medir todavía.
 
 ### AMD Radeon 840M Graphics
 
-en el procesador
+Integrada en el Ryzen AI 5 430 · 4 unidades de cómputo · usa la RAM del sistema
 
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: OpenCL.
@@ -331,7 +331,7 @@ en el procesador
 - Relleno de píxeles: 22.4 Gpíxeles/s
 - Relleno de texturas: 44.8 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.80 GHz.
 
 ##### Identificadores
 
@@ -687,12 +687,12 @@ Sensores: 46 en 9 dispositivos
   - Relojes
     - CPU 0 · 4549 MHz
     - CPU 1 · 3051 MHz
-    - CPU 2 · en reposo
-    - CPU 3 · en reposo
-    - CPU 4 · en reposo
+    - CPU 2 · — en reposo
+    - CPU 3 · — en reposo
+    - CPU 4 · — en reposo
     - CPU 5 · 3395 MHz
-    - CPU 6 · en reposo
-    - CPU 7 · en reposo
+    - CPU 6 · — en reposo
+    - CPU 7 · — en reposo
 - ASUS Zenbook 14
   - Temperaturas
     - Temperatura 1 · 42.0 °C

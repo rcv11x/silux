@@ -73,27 +73,27 @@ El voltaje del núcleo se lee con permisos de administrador.
 - CPU 0: 5.50 GHz · 1.0 %
 - CPU 1: 5.50 GHz · 1.0 %
 - CPU 2: 2.77 GHz · 0.0 %
-- CPU 3: en reposo
-- CPU 4: en reposo
+- CPU 3: — en reposo
+- CPU 4: — en reposo
 - CPU 5: 4.48 GHz · 1.0 %
-- CPU 6: en reposo
-- CPU 7: en reposo
+- CPU 6: — en reposo
+- CPU 7: — en reposo
 - CPU 8: 5.50 GHz · 3.1 %
 - CPU 9: 5.51 GHz · 6.1 %
-- CPU 10: en reposo
+- CPU 10: — en reposo
 - CPU 11: 5.52 GHz · 2.0 %
 - CPU 12: 5.52 GHz · 6.1 %
 - CPU 13: 5.53 GHz · 10.2 %
-- CPU 14: en reposo
+- CPU 14: — en reposo
 - CPU 15: 3.75 GHz · 1.0 %
-- CPU 16: en reposo
-- CPU 17: en reposo
-- CPU 18: en reposo
-- CPU 19: en reposo
-- CPU 20: en reposo
-- CPU 21: en reposo
-- CPU 22: en reposo
-- CPU 23: en reposo
+- CPU 16: — en reposo
+- CPU 17: — en reposo
+- CPU 18: — en reposo
+- CPU 19: — en reposo
+- CPU 20: — en reposo
+- CPU 21: — en reposo
+- CPU 22: — en reposo
+- CPU 23: — en reposo
 - CPU 24: 5.51 GHz · 5.2 %
 - CPU 25: 4.51 GHz · 14.1 %
 - CPU 26: 5.51 GHz · 5.1 %
@@ -447,7 +447,7 @@ HDMI-A-1: conectada, pero el sistema no le manda imagen. Su resolución es la pr
 
 ### Radeon 610M
 
-en el procesador
+Integrada en el Ryzen 9 9950X3D · 2 unidades de cómputo · usa la RAM del sistema
 - Uso: 0 % (vídeo 0.0 %)
 - Frecuencia: 600 MHz (memoria 3000 MHz)
 - Temperatura: 47.0 °C
@@ -473,7 +473,7 @@ en el procesador
 - Relleno de píxeles: 17.6 Gpíxeles/s
 - Relleno de texturas: 17.6 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.20 GHz.
 
 ##### Identificadores
 
@@ -907,27 +907,27 @@ Sensores: 145 en 7 dispositivos
     - CPU 0 · 5499 MHz
     - CPU 1 · 5498 MHz
     - CPU 2 · 2775 MHz
-    - CPU 3 · en reposo
-    - CPU 4 · en reposo
+    - CPU 3 · — en reposo
+    - CPU 4 · — en reposo
     - CPU 5 · 4480 MHz
-    - CPU 6 · en reposo
-    - CPU 7 · en reposo
+    - CPU 6 · — en reposo
+    - CPU 7 · — en reposo
     - CPU 8 · 5496 MHz
     - CPU 9 · 5514 MHz
-    - CPU 10 · en reposo
+    - CPU 10 · — en reposo
     - CPU 11 · 5519 MHz
     - CPU 12 · 5519 MHz
     - CPU 13 · 5528 MHz
-    - CPU 14 · en reposo
+    - CPU 14 · — en reposo
     - CPU 15 · 3751 MHz
-    - CPU 16 · en reposo
-    - CPU 17 · en reposo
-    - CPU 18 · en reposo
-    - CPU 19 · en reposo
-    - CPU 20 · en reposo
-    - CPU 21 · en reposo
-    - CPU 22 · en reposo
-    - CPU 23 · en reposo
+    - CPU 16 · — en reposo
+    - CPU 17 · — en reposo
+    - CPU 18 · — en reposo
+    - CPU 19 · — en reposo
+    - CPU 20 · — en reposo
+    - CPU 21 · — en reposo
+    - CPU 22 · — en reposo
+    - CPU 23 · — en reposo
     - CPU 24 · 5511 MHz
     - CPU 25 · 4511 MHz
     - CPU 26 · 5511 MHz

@@ -70,7 +70,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - CPU 0: 2.42 GHz · 9.2 %
 - CPU 1: 2.42 GHz · 36.3 %
 - CPU 2: 1.90 GHz · 14.6 %
-- CPU 3: en reposo
+- CPU 3: — en reposo
 - CPU 4: 1.67 GHz · 9.1 %
 - CPU 5: 1.97 GHz · 28.3 %
 - CPU 6: 1.67 GHz · 13.1 %
@@ -238,7 +238,7 @@ Sin medir todavía.
 
 ### AMD Custom GPU 0405
 
-en el procesador
+Integrada en el Custom APU 0405 · 8 unidades de cómputo · usa la RAM del sistema
 
 > **Esta versión no lo conoce todavía**
 > Su telemetría viene en una versión (2.4) que Silux aún no lee.
@@ -273,7 +273,7 @@ en el procesador
 - Relleno de píxeles: 25.6 Gpíxeles/s
 - Relleno de texturas: 51.2 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.60 GHz.
 
 ##### Identificadores
 
@@ -626,7 +626,7 @@ Sensores: 44 en 8 dispositivos
     - CPU 0 · 2424 MHz
     - CPU 1 · 2425 MHz
     - CPU 2 · 1902 MHz
-    - CPU 3 · en reposo
+    - CPU 3 · — en reposo
     - CPU 4 · 1673 MHz
     - CPU 5 · 1968 MHz
     - CPU 6 · 1666 MHz

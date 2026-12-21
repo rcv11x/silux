@@ -69,17 +69,17 @@ AMD Ryzen 7 9850X3D
 - CPU 0: 4.65 GHz · 1.0 %
 - CPU 1: 4.46 GHz · 1.0 %
 - CPU 2: 4.40 GHz · 0.0 %
-- CPU 3: en reposo
+- CPU 3: — en reposo
 - CPU 4: 5.63 GHz · 9.0 %
 - CPU 5: 5.61 GHz · 3.1 %
 - CPU 6: 4.62 GHz · 0.0 %
 - CPU 7: 5.17 GHz · 1.0 %
-- CPU 8: en reposo
-- CPU 9: en reposo
-- CPU 10: en reposo
+- CPU 8: — en reposo
+- CPU 9: — en reposo
+- CPU 10: — en reposo
 - CPU 11: 5.48 GHz · 2.0 %
 - CPU 12: 5.63 GHz · 11.1 %
-- CPU 13: en reposo
+- CPU 13: — en reposo
 - CPU 14: 5.61 GHz · 0.0 %
 - CPU 15: 5.59 GHz · 1.0 %
 
@@ -298,7 +298,7 @@ Sin medir todavía.
 
 ### GeForce RTX 4080 SUPER
 
-Gigabyte · 16.0 GiB · PCIe 4.0 × 16
+Gigabyte · 16 GiB · PCIe 4.0 × 16
 - Uso: 3 %
 - Frecuencia: 2550 MHz (memoria 11.25 GHz)
 - Temperatura: 47.0 °C
@@ -820,17 +820,17 @@ Sensores: 95 en 10 dispositivos
     - CPU 0 · 4646 MHz
     - CPU 1 · 4457 MHz
     - CPU 2 · 4400 MHz
-    - CPU 3 · en reposo
+    - CPU 3 · — en reposo
     - CPU 4 · 5625 MHz
     - CPU 5 · 5608 MHz
     - CPU 6 · 4617 MHz
     - CPU 7 · 5166 MHz
-    - CPU 8 · en reposo
-    - CPU 9 · en reposo
-    - CPU 10 · en reposo
+    - CPU 8 · — en reposo
+    - CPU 9 · — en reposo
+    - CPU 10 · — en reposo
     - CPU 11 · 5479 MHz
     - CPU 12 · 5626 MHz
-    - CPU 13 · en reposo
+    - CPU 13 · — en reposo
     - CPU 14 · 5613 MHz
     - CPU 15 · 5589 MHz
 - MSI X870E GAMING PLUS WIFI (MS-7E70)

@@ -70,17 +70,17 @@ El voltaje del núcleo se lee con permisos de administrador.
 ### Núcleos lógicos
 
 - CPU 0: 4.44 GHz · 35.7 %
-- CPU 1: en reposo
-- CPU 2: en reposo
-- CPU 3: en reposo
-- CPU 4: en reposo
-- CPU 5: en reposo
-- CPU 6: en reposo
-- CPU 7: en reposo
-- CPU 8: en reposo
-- CPU 9: en reposo
-- CPU 10: en reposo
-- CPU 11: en reposo
+- CPU 1: — en reposo
+- CPU 2: — en reposo
+- CPU 3: — en reposo
+- CPU 4: — en reposo
+- CPU 5: — en reposo
+- CPU 6: — en reposo
+- CPU 7: — en reposo
+- CPU 8: — en reposo
+- CPU 9: — en reposo
+- CPU 10: — en reposo
+- CPU 11: — en reposo
 
 ★ Núcleo 0 y núcleo 1 (CPU 0, CPU 1, CPU 6 y CPU 7, que son sus hilos): los mejores núcleos de este procesador.
 
@@ -245,14 +245,14 @@ Sin medir todavía.
 
 ### AMD Radeon RX 5500 XT
 
-PowerColor · 8.0 GiB GDDR6 · PCIe 3.0 × 8 · principal
+PowerColor · 8 GiB GDDR6 · PCIe 3.0 × 8 · principal
 
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: OpenCL.
 > Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: 0 %
-- Frecuencia: en reposo (memoria 200 MHz)
+- Frecuencia: 0 MHz (en reposo)
 - Temperatura: 33.0 °C (punto caliente 33.0 °C)
 - Consumo: 3.0 W (de 121 W)
 
@@ -306,7 +306,7 @@ Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 
 #### Relojes y enlace
 
-- Núcleo: en reposo
+- Núcleo: 0 MHz · en reposo
 - Núcleo (máximo): 1.90 GHz
 - Memoria: 200 MHz · 1.6 Gb/s efectivos
 - Memoria (máximo): 1750 MHz · 14.0 Gb/s efectivos
@@ -372,7 +372,7 @@ Se calculan, no se leen: unidades de sombreado y unidades de texturas.
 
 ### AMD Radeon Graphics
 
-en el procesador
+Integrada en el Ryzen 5 5600G · 7 unidades de cómputo · usa la RAM del sistema
 
 > **Esta versión no lo conoce todavía**
 > Su telemetría viene en una versión (2.2) que Silux aún no lee.
@@ -403,7 +403,7 @@ en el procesador
 - Relleno de píxeles: 15.2 Gpíxeles/s
 - Relleno de texturas: 53.2 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.90 GHz.
 
 ##### Identificadores
 
@@ -789,17 +789,17 @@ Sensores: 66 en 6 dispositivos
     - CPU 11 · 0.0 %
   - Relojes
     - CPU 0 · 4442 MHz
-    - CPU 1 · en reposo
-    - CPU 2 · en reposo
-    - CPU 3 · en reposo
-    - CPU 4 · en reposo
-    - CPU 5 · en reposo
-    - CPU 6 · en reposo
-    - CPU 7 · en reposo
-    - CPU 8 · en reposo
-    - CPU 9 · en reposo
-    - CPU 10 · en reposo
-    - CPU 11 · en reposo
+    - CPU 1 · — en reposo
+    - CPU 2 · — en reposo
+    - CPU 3 · — en reposo
+    - CPU 4 · — en reposo
+    - CPU 5 · — en reposo
+    - CPU 6 · — en reposo
+    - CPU 7 · — en reposo
+    - CPU 8 · — en reposo
+    - CPU 9 · — en reposo
+    - CPU 10 · — en reposo
+    - CPU 11 · — en reposo
 - Gigabyte B550 GAMING X V2
   - Temperaturas
     - Temperatura 1 · 29.0 °C
@@ -848,7 +848,7 @@ Sensores: 66 en 6 dispositivos
   - Voltajes
     - Núcleo · 0.006 V
   - Relojes
-    - Núcleo · en reposo
+    - Núcleo · 0 MHz · en reposo
     - Memoria · 200 MHz
     - Memoria (media) · 198 MHz
     - SoC · 506 MHz

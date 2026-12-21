@@ -21,7 +21,7 @@ Intel Core Ultra 5 225H
 
 Intel(R) Graphics (ARL)
 integrada · 112 unidades de ejecución
-en reposo
+0 MHz · en reposo
 El uso y el consumo, con permisos.
 
 ### Memoria
@@ -76,19 +76,19 @@ El voltaje del núcleo se lee con permisos de administrador.
 ### Núcleos lógicos
 
 - CPU 0: 1.84 GHz  48° · 0.0 %
-- CPU 1: en reposo  52°
-- CPU 2: en reposo  50°
+- CPU 1: — en reposo  52°
+- CPU 2: — en reposo  50°
 - CPU 3: 1.80 GHz  50° · 1.0 %
 - CPU 4: 3.71 GHz  50° · 0.0 %
 - CPU 5: 3.06 GHz  50° · 1.0 %
-- CPU 6: en reposo  48°
-- CPU 7: en reposo  48°
-- CPU 8: en reposo  48°
+- CPU 6: — en reposo  48°
+- CPU 7: — en reposo  48°
+- CPU 8: — en reposo  48°
 - CPU 9: 4.27 GHz  48° · 16.0 %
 - CPU 10: 4.19 GHz  48° · 0.0 %
-- CPU 11: en reposo  48°
-- CPU 12: en reposo  45°
-- CPU 13: en reposo  45°
+- CPU 11: — en reposo  48°
+- CPU 12: — en reposo  45°
+- CPU 13: — en reposo  45°
 
 ### Potencia y reposo
 
@@ -222,7 +222,7 @@ MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · AVX-VN
 
 #### Relojes
 
-- Frecuencia: en reposo
+- Frecuencia: — en reposo
 - Base: 700 MHz × 7.0
 - Mínima: 400 MHz × 4.0
 - Máxima (kernel): 2.50 GHz × 25.0
@@ -377,7 +377,7 @@ Sin medir todavía.
 
 ### Intel(R) Graphics (ARL)
 
-en el procesador
+Integrada en el Core Ultra 5 225H · 112 unidades de ejecución · usa la RAM del sistema
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -387,7 +387,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 * Sin sensor de temperatura propio: se muestra la del procesador. Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 
 - Uso: (necesita permisos)
-- Frecuencia: en reposo
+- Frecuencia: 0 MHz (en reposo)
 - Temperatura del paquete: 51.0 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
@@ -408,9 +408,10 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 - Driver: i915
 - Versión del driver: Mesa 26.3.2
 - Unidades de proceso: 112 unidades de ejecución
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 - Cálculo FP32: 3.9 TFLOPS
 
-Se calculan, no se leen: cálculo FP32.
+Se calculan, no se leen: cálculo FP32, con el reloj de 2.20 GHz.
 
 ##### Identificadores
 
@@ -429,7 +430,7 @@ Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo,
 
 Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
-- Núcleo: en reposo
+- Núcleo: 0 MHz · en reposo
 - Máxima (silicio): 2.20 GHz
 - Mínima (silicio): 800 MHz
 
@@ -821,19 +822,19 @@ Sensores: 62 en 7 dispositivos
     - CPU 13 · 0.0 %
   - Relojes · 14
     - CPU 0 · 1836 MHz
-    - CPU 1 · en reposo
-    - CPU 2 · en reposo
+    - CPU 1 · — en reposo
+    - CPU 2 · — en reposo
     - CPU 3 · 1800 MHz
     - CPU 4 · 3712 MHz
     - CPU 5 · 3059 MHz
-    - CPU 6 · en reposo
-    - CPU 7 · en reposo
-    - CPU 8 · en reposo
+    - CPU 6 · — en reposo
+    - CPU 7 · — en reposo
+    - CPU 8 · — en reposo
     - CPU 9 · 4270 MHz
     - CPU 10 · 4193 MHz
-    - CPU 11 · en reposo
-    - CPU 12 · en reposo
-    - CPU 13 · en reposo
+    - CPU 11 · — en reposo
+    - CPU 12 · — en reposo
+    - CPU 13 · — en reposo
 - System76 Darter Pro
   - Temperaturas
     - CPU temp · 47.0 °C

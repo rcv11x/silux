@@ -85,7 +85,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - CPU 12: 1.60 GHz  38° · 4.0 %
 - CPU 13: 1.60 GHz  38° · 3.0 %
 - CPU 14: 1.60 GHz  38° · 5.0 %
-- CPU 15: en reposo  38°
+- CPU 15: — en reposo  38°
 - CPU 16: 1.60 GHz  38° · 3.0 %
 - CPU 17: 1.44 GHz  38° · 5.1 %
 - CPU 18: 1.13 GHz  38° · 3.0 %
@@ -416,7 +416,7 @@ Las bibliotecas gráficas no contestaron.
 
 ### Intel Graphics
 
-en el procesador
+Integrada en el Core Ultra 9 285K · 64 unidades de ejecución · usa la RAM del sistema
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -426,7 +426,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 * Sin sensor de temperatura propio: se muestra la del procesador. Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 
 - Uso: (necesita permisos)
-- Frecuencia: en reposo
+- Frecuencia: 0 MHz (en reposo)
 - Temperatura del paquete: 45.0 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
@@ -447,9 +447,10 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 - Driver: i915
 - Versión del driver: — (De Vulkan y OpenGL sale la versión del driver, y esta vez no contestaron.)
 - Unidades de proceso: 64 unidades de ejecución
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 - Cálculo FP32: 2.0 TFLOPS
 
-Se calculan, no se leen: cálculo FP32.
+Se calculan, no se leen: cálculo FP32, con el reloj de 2.00 GHz.
 
 ##### Identificadores
 
@@ -462,7 +463,7 @@ Se calculan, no se leen: cálculo FP32.
 
 Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
-- Núcleo: en reposo
+- Núcleo: 0 MHz · en reposo
 - Máxima (silicio): 2.00 GHz
 - Mínima (silicio): 550 MHz
 
@@ -810,7 +811,7 @@ Sensores: 123 en 7 dispositivos
     - CPU 12 · 1600 MHz
     - CPU 13 · 1600 MHz
     - CPU 14 · 1604 MHz
-    - CPU 15 · en reposo
+    - CPU 15 · — en reposo
     - CPU 16 · 1603 MHz
     - CPU 17 · 1440 MHz
     - CPU 18 · 1134 MHz

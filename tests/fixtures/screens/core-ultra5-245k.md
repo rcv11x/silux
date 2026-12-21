@@ -335,7 +335,7 @@ Sin medir todavía.
 
 ### HELLHOUND RX 7900 GRE
 
-PowerColor · 16.0 GiB GDDR6 · PCIe 4.0 × 16 · principal
+PowerColor · 16 GiB GDDR6 · PCIe 4.0 × 16 · principal
 
 > **Bibliotecas gráficas que no contestaron**
 > Algunas bibliotecas gráficas no contestan: OpenCL.
@@ -466,7 +466,7 @@ La Mesa de este sistema viene sin los códecs con patentes (H.264, HEVC y VC-1):
 
 ### Intel Graphics
 
-en el procesador
+Integrada en el Core Ultra 5 245K · 64 unidades de ejecución · usa la RAM del sistema
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -476,7 +476,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 * Sin sensor de temperatura propio: se muestra la del procesador. Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 
 - Uso: (necesita permisos)
-- Frecuencia: en reposo
+- Frecuencia: 0 MHz (en reposo)
 - Temperatura del paquete: 38.0 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
@@ -497,9 +497,10 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 - Driver: i915
 - Versión del driver: Mesa 26.2.8
 - Unidades de proceso: 64 unidades de ejecución
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 - Cálculo FP32: 1.9 TFLOPS
 
-Se calculan, no se leen: cálculo FP32.
+Se calculan, no se leen: cálculo FP32, con el reloj de 1.90 GHz.
 
 ##### Identificadores
 
@@ -518,7 +519,7 @@ Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo,
 
 Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
-- Núcleo: en reposo
+- Núcleo: 0 MHz · en reposo
 - Máxima (silicio): 1.90 GHz
 - Mínima (silicio): 550 MHz
 

@@ -21,7 +21,7 @@ Intel Core i5-12450H
 
 UHD Graphics
 integrada · 48 unidades de ejecución
-en reposo
+0 MHz · en reposo
 También: GeForce RTX 4050 Max-Q / Mobile. El uso y el consumo, con permisos.
 
 ### Memoria
@@ -78,7 +78,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 - CPU 5: 1.15 GHz  43° · 0.0 %
 - CPU 6: 961 MHz  43° · 1.0 %
 - CPU 7: 400 MHz  43° · 0.0 %
-- CPU 8: en reposo  43°
+- CPU 8: — en reposo  43°
 - CPU 9: 842 MHz  45° · 3.0 %
 - CPU 10: 400 MHz  45° · 1.0 %
 - CPU 11: 400 MHz  45° · 0.0 %
@@ -324,7 +324,7 @@ Sin medir todavía.
 
 ### UHD Graphics
 
-en el procesador · principal
+Integrada en el Core i5-12450H · 48 unidades de ejecución · usa la RAM del sistema · principal
 Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
@@ -342,7 +342,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 * Sin sensor de temperatura propio: se muestra la del procesador. Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 
 - Uso: (necesita permisos)
-- Frecuencia: en reposo
+- Frecuencia: 0 MHz (en reposo)
 - Temperatura del paquete: 47.0 °C (la de la CPU)
 - Consumo: (necesita permisos)
 
@@ -362,9 +362,10 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 - Driver: i915
 - Versión del driver: Mesa 25.0.7
 - Unidades de proceso: 48 unidades de ejecución
+- ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 - Cálculo FP32: 922 GFLOPS
 
-Se calculan, no se leen: cálculo FP32.
+Se calculan, no se leen: cálculo FP32, con el reloj de 1.20 GHz.
 
 ##### Identificadores
 
@@ -383,7 +384,7 @@ Una integrada no tiene memoria propia: usa la del sistema, así que no hay tipo,
 
 Sin memoria de vídeo propia no hay reloj de memoria que enseñar. No tiene reloj de SoC ni perfil de rendimiento, y va dentro del procesador: no cuelga de un enlace PCIe.
 
-- Núcleo: en reposo
+- Núcleo: 0 MHz · en reposo
 - Máxima (silicio): 1.20 GHz
 - Eficiente: 300 MHz
 - Mínima (silicio): 100 MHz
@@ -769,7 +770,7 @@ Sensores: 48 en 7 dispositivos
     - CPU 5 · 1154 MHz
     - CPU 6 · 961 MHz
     - CPU 7 · 400 MHz
-    - CPU 8 · en reposo
+    - CPU 8 · — en reposo
     - CPU 9 · 842 MHz
     - CPU 10 · 400 MHz
     - CPU 11 · 400 MHz

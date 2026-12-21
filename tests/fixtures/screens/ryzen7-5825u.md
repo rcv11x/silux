@@ -66,21 +66,21 @@ El voltaje del núcleo se lee con permisos de administrador.
 ### Núcleos lógicos
 
 - CPU 0: 4.42 GHz · 37.8 %
-- CPU 1: en reposo
+- CPU 1: — en reposo
 - CPU 2: 3.73 GHz · 10.5 %
-- CPU 3: en reposo
+- CPU 3: — en reposo
 - CPU 4: 4.09 GHz · 14.4 %
 - CPU 5: 4.04 GHz · 3.1 %
 - CPU 6: 3.48 GHz · 5.1 %
-- CPU 7: en reposo
+- CPU 7: — en reposo
 - CPU 8: 3.88 GHz · 6.1 %
-- CPU 9: en reposo
+- CPU 9: — en reposo
 - CPU 10: 3.51 GHz · 7.1 %
-- CPU 11: en reposo
+- CPU 11: — en reposo
 - CPU 12: 3.95 GHz · 5.3 %
-- CPU 13: en reposo
+- CPU 13: — en reposo
 - CPU 14: 3.49 GHz · 2.1 %
-- CPU 15: en reposo
+- CPU 15: — en reposo
 
 ★ Núcleo 0 y núcleo 2 (CPU 0, CPU 1, CPU 4 y CPU 5, que son sus hilos): los mejores núcleos de este procesador.
 
@@ -286,7 +286,7 @@ Sin medir todavía.
 
 ### AMD Radeon Graphics
 
-en el procesador
+Integrada en el Ryzen 7 5825U · 8 unidades de cómputo · usa la RAM del sistema
 
 > **Esta versión no lo conoce todavía**
 > Su telemetría viene en una versión (2.2) que Silux aún no lee.
@@ -321,7 +321,7 @@ en el procesador
 - Relleno de píxeles: 16.0 Gpíxeles/s
 - Relleno de texturas: 64.0 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.00 GHz.
 
 ##### Identificadores
 
@@ -734,21 +734,21 @@ Sensores: 51 en 6 dispositivos
     - CPU 15 · 0.0 %
   - Relojes · 16
     - CPU 0 · 4417 MHz
-    - CPU 1 · en reposo
+    - CPU 1 · — en reposo
     - CPU 2 · 3730 MHz
-    - CPU 3 · en reposo
+    - CPU 3 · — en reposo
     - CPU 4 · 4089 MHz
     - CPU 5 · 4043 MHz
     - CPU 6 · 3476 MHz
-    - CPU 7 · en reposo
+    - CPU 7 · — en reposo
     - CPU 8 · 3884 MHz
-    - CPU 9 · en reposo
+    - CPU 9 · — en reposo
     - CPU 10 · 3514 MHz
-    - CPU 11 · en reposo
+    - CPU 11 · — en reposo
     - CPU 12 · 3950 MHz
-    - CPU 13 · en reposo
+    - CPU 13 · — en reposo
     - CPU 14 · 3493 MHz
-    - CPU 15 · en reposo
+    - CPU 15 · — en reposo
 - Memoria
   - Uso
     - RAM usada · 25.4 %

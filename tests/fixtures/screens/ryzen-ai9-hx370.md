@@ -305,7 +305,7 @@ Sin medir todavía.
 
 ### AMD Radeon 890M Graphics
 
-en el procesador
+Integrada en el Ryzen AI 9 HX 370 · 16 unidades de cómputo · usa la RAM del sistema
 - Uso: 1 % (vídeo 0.0 %)
 - Frecuencia: 687 MHz
 - Temperatura: 35.0 °C
@@ -333,7 +333,7 @@ en el procesador
 - Relleno de píxeles: 92.8 Gpíxeles/s
 - Relleno de texturas: 185.6 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas.
+Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.90 GHz.
 
 ##### Identificadores
 

@@ -318,7 +318,7 @@ Sin medir todavía.
 
 ### GeForce RTX 4060
 
-MSI · 8.0 GiB · PCIe 3.0 × 8
+MSI · 8 GiB · PCIe 3.0 × 8
 - Uso: 0 %
 - Frecuencia: 1980 MHz (memoria 8.50 GHz)
 - Temperatura: 48.0 °C
