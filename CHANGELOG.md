@@ -39,8 +39,8 @@ que hace falta.
 - Placa base, Red y Sistema: sin párrafos debajo de las fichas. Lo que el firmware o el sistema no dicen (la revisión de la placa, el modelo de una tarjeta de red, cuánto tarda una fase del arranque, el escritorio) aparece con «—» y el porqué al pasar el ratón; lo que puede no existir (el modelo del chipset en un SoC, el arranque seguro con BIOS heredada, la dirección física de un módem, la versión de una distribución de publicación continua) no sale, y el porqué está en el título de su ficha. Los paquetes que no cuadran salen con «—» en vez de «no cuadran», y el tiempo total del arranque solo sale si se conocen todas las fases
 - Sensores y Dispositivos: lo que el árbol de sensores no dice (una gráfica sin sensor propio, sondas numeradas, valores fijos del firmware) va en una línea gris plegada. En Dispositivos, cómo se lee el árbol USB y qué enseña el Bluetooth se explican al pasar el ratón por su título
 - Lo que tu equipo no tiene ya no sale: sin cámaras o sin Bluetooth no hay sección ni «sin Bluetooth» en la cabecera, y aparecen en cuanto los enchufas. Tampoco la vida restante de un disco de platos, el consumo de una gráfica sin sensor, sus salidas de vídeo si no tiene, ni «En reposo» en una Intel antigua sin ese estado
-- Lo que existe y no se puede leer sale con «—» y el porqué al pasar el ratón: una batería que el firmware declara a cero, la tecnología o el modelo de la celda, la temperatura de una radeon que su driver no publica
-- Almacenamiento: el modelo de un eMMC o de una tarjeta SD, que antes salía con «—»
+- Lo que existe y no se puede leer sale con «—» y el porqué al pasar el ratón: una batería que el firmware declara a cero, la tecnología o el modelo de la celda, el fabricante de una eMMC o de una tarjeta SD. Si una Radeon con el driver radeon no publica su temperatura, Gráficos y Sensores lo dicen en su línea gris plegada
+- Almacenamiento: el modelo de una eMMC o de una tarjeta SD ya sale; antes salía «—»
 
 ### 🐛 Arreglos
 
