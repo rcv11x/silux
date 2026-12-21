@@ -60,7 +60,7 @@ from .rapl import Discarded, package_ceiling_w
 
 SYS_DRM = "/sys/class/drm"
 SYS_PCI = "/sys/bus/pci/devices"
-DEVICE_TREE = "/sys/firmware/devicetree"
+DEVICE_TREE_COMPATIBLE = "/sys/firmware/devicetree/base/compatible"
 
 # Who makes the chip, not always who sells the card.
 VENDORS = {
@@ -251,7 +251,12 @@ class DrmGpus(Provider):
     static = True
 
     def available(self) -> bool:
-        return os.path.isdir(sysroot.path(SYS_DRM))
+        # /sys/class/drm appears when drm.ko loads: a machine with it as a
+        # module and no GPU never loads it, nor one booted with nomodeset.
+        # The PCI bus still says whether there's a GPU (`collect`: none, or
+        # one named without its driver); only with neither can't it be seen.
+        return (os.path.isdir(sysroot.path(SYS_DRM))
+                or os.path.isdir(sysroot.path(SYS_PCI)))
 
     def unavailable_reason(self):
         if self.available():
@@ -271,11 +276,15 @@ class DrmGpus(Provider):
         # card takes the first one on the bus.
         no_driver = _gpus_on_bus()
         if not nodes and not no_driver:
-            if os.path.isdir(sysroot.path(DEVICE_TREE)):
+            if os.path.isfile(sysroot.path(DEVICE_TREE_COMPATIBLE)):
                 # A machine described by a device tree (ARM's, most of them)
-                # has its GPU on the platform bus, not PCI (vc4, panfrost,
-                # lima, msm, etnaviv): with its driver not loaded, nothing
-                # lists it, and none being seen says nothing about none.
+                # may have its GPU on the platform bus, not PCI (vc4,
+                # panfrost, lima, msm, etnaviv): with its driver not loaded,
+                # nothing lists it, and none being seen says nothing about
+                # none. Its root's `compatible`, not the folder: the kernel
+                # makes that with CONFIG_OF on any machine, an arm64 server
+                # booted by ACPI or x86's empty root too (drivers/of/base.c,
+                # of_core_init; drivers/of/empty_root.dts).
                 draft.note("gpus", Need.DRIVER, _("prov.drm.nogpu"),
                            _("prov.drm.nogpu.devicetree"), key="prov.drm.nogpu.devicetree")
             else:
