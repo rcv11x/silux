@@ -654,6 +654,9 @@ class HomePage(ScrollPage):
         # A graphics card without a temperature of its own isn't said here:
         # this card doesn't list it, and its own card and Graphics say why.
         lecturas = self._temperature_readings(snapshot)
+        # A virtual machine has no temperature sensors: the card isn't there
+        # (interfaz 1.8c, case 1). Elsewhere, none read is said.
+        self.temperaturas.setVisible(bool(lecturas) or not snapshot.cpu.in_virtual_machine)
         if not lecturas:
             self.temperaturas.poner(_("home.temp.none"), "", "", "")
             return
