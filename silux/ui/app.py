@@ -86,6 +86,7 @@ from ..settings import Preferences
 from ..tracking import Tracker
 from . import icons, qt_translations, theme
 from .collecting import CollectingHere
+from .fade import Fade
 from .pages.battery import BatteryPage
 from .pages.benchmarks import BenchmarksPage
 from .pages.board import BoardPage
@@ -2131,11 +2132,11 @@ class MainWindow(QMainWindow):
         self._show_saved()
 
     def _aplicar_fluidez(self) -> None:
-        """Smooth motion on or off: the charts, the bars and the marks that
-        slide (`widgets.Glide`)."""
+        """Smooth motion on or off: the charts, the bars, the marks that
+        slide (`widgets.Glide`) and the figures that change (`fade.Fade`)."""
         from .widgets import Deslizador
         Deslizador.fluido = bool(self.prefs.fluid_charts)
-        Glide.on = bool(self.prefs.fluid_charts)
+        Glide.on = Fade.on = bool(self.prefs.fluid_charts)
         if self.prefs.fluid_charts and not self._congelado:
             self._animables = self._graficas(solo_visibles=True)
             self._latir_si_hace_falta()
@@ -3169,6 +3170,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         # un metadato que lee un script, no texto de ventana. Con «sí», Qt lo
         # escribe en Latin-1 dentro del PNG —`s\xed`— y quien lo busque en
         # UTF-8 no lo encuentra; en ASCII no hay dos formas de escribirlo.
+        Fade.finish_all()
         imagen = window.grab().toImage()
         if args.welcome:
             imagen = _with_the_welcome(window, imagen, args.welcome - 1)

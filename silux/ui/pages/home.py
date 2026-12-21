@@ -30,6 +30,7 @@ from ...model import Need, Sensor, SensorKind, Snapshot
 from ...settings import Preferences
 from .. import theme
 from ..brand import BrandLogo, LogoHeader
+from ..fade import Fade
 from ..theme import Palette
 from ..widgets import (
     Button,
@@ -124,6 +125,7 @@ class _TarjetaResumen(Card):
         self.nombre.setWordWrap(True)
         # Where the longest figures would take two lines, on the first one.
         self.nombre.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self.nombre.fade = Fade(self.nombre, palette.surface)
         self.detalle = QLabel("")
         self.detalle.setObjectName("Subhead")
         self.detalle.setWordWrap(True)
@@ -199,6 +201,8 @@ class _TarjetaResumen(Card):
         for label, text in ((self.nombre, headline), (self.detalle, detail),
                             (self.cifras, more), (self.pie, foot)):
             if label.text() != text:
+                if label is self.nombre:
+                    label.fade.before_change()
                 label.setText(text)
         # An empty line takes room too: those that say nothing aren't there.
         for label in (self.detalle, self.cifras, self.pie):
