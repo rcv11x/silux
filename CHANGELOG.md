@@ -33,6 +33,7 @@ que hace falta.
 - Los datos que tienen una explicación al pasar el ratón (de dónde salen o por qué faltan) van subrayados con puntos
 - Gráficos: sin párrafos debajo de las fichas. Lo que la tarjeta tiene pero su driver no publica aparece con «—» y el porqué al pasar el ratón; lo que no tiene no sale, y el porqué está en el título de su ficha. Las cifras calculadas (TFLOPS, rellenos, unidades) ya no llevan «(calculado)» en cada valor: una línea debajo de la ficha dice cuáles son y con qué reloj
 - Informe: cada «—» lleva su porqué entre paréntesis, porque en un informe no se puede pasar el ratón
+- Memoria: lo que tu equipo no publica (cuánto tráfico mueve el controlador de memoria) ya no es un aviso, sino una línea plegada que dice por qué. Lo que declara el chip SPD de cada módulo se explica al pasar el ratón por el título de su tabla
 
 ### 🐛 Arreglos
 

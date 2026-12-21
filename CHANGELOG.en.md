@@ -25,6 +25,7 @@ versions in Spanish.
 - Values with an explanation on hover (where they come from, or why they're missing) have a dotted underline
 - Graphics: no more paragraphs under the cards. What the card has but its driver doesn't publish shows "—", with the reason on hover; what it doesn't have isn't shown, and the reason is on its card's title. Worked-out figures (TFLOPS, fill rates, units) no longer say "(calculated)" one by one: a line under the card says which they are and at what clock
 - Report: every "—" gives its reason in brackets, since a report can't be hovered over
+- Memory: what your machine doesn't publish (how much traffic the memory controller moves) is no longer a notice but a folded line that says why. What each module's SPD chip declares is explained when you hover over its table's title
 
 ### 🐛 Fixed
 
