@@ -122,6 +122,47 @@ FOOT = {
 }
 
 
+# What kind a thing is, where that tells rows apart at a glance (the author's
+# list for the 23rd): a drive's, a network interface's, a device's. In the
+# bar's own strokes and one colour: these are kinds, not brands.
+KINDS = {
+    # An M.2 stick: its board, two chips and the notch of its connector.
+    "drive.nvme": ('<rect x="2.5" y="7" width="15" height="6" rx="1"/>'
+                   '<path d="M5.5 9.5H8.5 M10 9.5H12.5 M15.5 8.5V11.5"/>'),
+    # A 2.5-inch drive: a flat box with its label.
+    "drive.ssd": ('<rect x="3.5" y="3" width="13" height="14" rx="1.5"/>'
+                  '<path d="M7 7H13 M7 10H13 M7 13H10"/>'),
+    # A spinning disk: its platter and the arm over it.
+    "drive.hdd": ('<rect x="3" y="3" width="14" height="14" rx="2"/>'
+                  '<circle cx="10" cy="9.5" r="4"/><path d="M10 9.5H10.01 M13.5 15 L11 11"/>'),
+    # An RJ45 socket.
+    "net.ethernet": ('<path d="M4 5.5H16V13.5H13V16H7V13.5H4Z"/>'
+                     '<path d="M7.5 8.5V10.5 M10 8.5V10.5 M12.5 8.5V10.5"/>'),
+    "net.wifi": ('<path d="M2.5 8 A11 11 0 0 1 17.5 8 M5 11 A7.5 7.5 0 0 1 15 11 '
+                 'M7.5 14 A3.5 3.5 0 0 1 12.5 14"/><path d="M10 16.5H10.01"/>'),
+    "dev.usb": ('<circle cx="10" cy="16" r="1.5"/>'
+                '<path d="M10 14.5V3 M8 5 L10 3 L12 5 M10 11 L6 8.5V7 M10 9.5 L14 7V5.5"/>'),
+    "dev.audio": '<path d="M4 8H7L11 4.5V15.5L7 12H4Z M14 7.5 A3.5 3.5 0 0 1 14 12.5"/>',
+    "dev.camera": ('<rect x="2.5" y="6" width="11" height="8" rx="1.5"/>'
+                   '<path d="M13.5 9 L17.5 6.5V13.5 L13.5 11"/>'),
+    "dev.keyboard": ('<rect x="2.5" y="5.5" width="15" height="9" rx="1.5"/>'
+                     '<path d="M5.5 8.5H5.51 M8.5 8.5H8.51 M11.5 8.5H11.51 M14.5 8.5H14.51 '
+                     'M6.5 11.5H13.5"/>'),
+    "dev.mouse": '<rect x="6" y="3" width="8" height="14" rx="4"/><path d="M10 3V8"/>',
+    "dev.bluetooth": '<path d="M6.5 6.5 L13.5 13 L10 16.5V3.5 L13.5 7 L6.5 13.5"/>',
+    "dev.gamepad": ('<path d="M6 7H14 A3.5 3.5 0 0 1 17 12.5 L16 15 A1.5 1.5 0 0 1 13.5 15.5 '
+                    'L12 13H8 L6.5 15.5 A1.5 1.5 0 0 1 4 15 L3 12.5 A3.5 3.5 0 0 1 6 7Z"/>'
+                    '<path d="M7 9.5V11.5 M6 10.5H8 M12.5 10.5H12.51 M14 9.5H14.01"/>'),
+}
+
+
+def kind_pixmap(kind: str, color: str, lado: int) -> Optional[QPixmap]:
+    """A kind's icon (`KINDS`) as a picture; None for a kind without one,
+    so a row never gets another kind's."""
+    cuerpo = KINDS.get(kind)
+    return _de_trazo(cuerpo, color, lado) if cuerpo is not None else None
+
+
 def foot_icon(name: str, color: str, lado: int) -> QIcon:
     """An icon of the sidebar's foot, in the bar's own strokes."""
     return QIcon(_de_trazo(FOOT[name], color, lado))
