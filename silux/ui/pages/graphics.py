@@ -23,6 +23,7 @@ from ...model import Gpu, Need, Snapshot
 from ...settings import Preferences
 from ...throttling import ThrottleTracker
 from .. import theme
+from ..brand import BrandLogo, beside
 from ..theme import Palette, ui_font
 from ..widgets import (
     Card,
@@ -733,8 +734,15 @@ class GpuSection(QWidget):
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
 
-        card.body.addWidget(self.title)
-        card.body.addWidget(self.subtitle)
+        # The name block, and the maker's logo at its right.
+        name_block = QWidget()
+        block = QVBoxLayout(name_block)
+        block.setContentsMargins(0, 0, 0, 0)
+        block.setSpacing(card.body.spacing())
+        for widget in (self.title, self.subtitle):
+            block.addWidget(widget)
+        self.brand = BrandLogo("nav.graphics", self._p)
+        card.body.addWidget(beside(name_block, self.brand))
         self.recorte = QLabel()
         self.recorte.setObjectName("NoticeHint")
         self.recorte.setWordWrap(True)
@@ -888,6 +896,10 @@ class GpuSection(QWidget):
         self._usb_outputs = usb_outputs
         d = render.DASH
         self.title.setText(render.gpu_name(gpu))
+        # An emulated card (QEMU's, VirtualBox's, VMware's) has no maker's
+        # silicon below: the section's own icon. A card passed through to a
+        # virtual machine is real, and keeps its maker's.
+        self.brand.set_vendor(None if gpu.virtual else gpu.vendor)
         # Va arriba, debajo del nombre: es lo que explica por qué las cifras de
         # al lado no llegan a donde deberían, y escondido en una fila de la
         # ficha de sensores no lo lee quien no sabía que existía.

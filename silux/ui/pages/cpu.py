@@ -26,6 +26,7 @@ from ...i18n import _
 from ...model import CpuType, Need, Snapshot
 from ...settings import Preferences
 from .. import theme
+from ..brand import BrandLogo, beside
 from ..theme import Palette, ui_font
 from ..widgets import (
     Card,
@@ -573,8 +574,15 @@ class CpuPage(ScrollPage):
         self.subtitle.setObjectName("Subhead")
         self.subtitle.setWordWrap(True)
 
-        card.body.addWidget(self.title)
-        card.body.addWidget(self.subtitle)
+        # The name block, and the maker's logo at its right.
+        name_block = QWidget()
+        block = QVBoxLayout(name_block)
+        block.setContentsMargins(0, 0, 0, 0)
+        block.setSpacing(card.body.spacing())
+        for widget in (self.title, self.subtitle):
+            block.addWidget(widget)
+        self.brand = BrandLogo("nav.cpu", self._p)
+        card.body.addWidget(beside(name_block, self.brand))
         # What permissions would bring, a line of the header, as on Memory.
         self._permission_host = QVBoxLayout()
         self._permission_host.setContentsMargins(0, 0, 0, 0)
@@ -619,6 +627,10 @@ class CpuPage(ScrollPage):
         # y como lo dice el silicio.
         self.title.setText(render.cpu_short_name(primary.brand)
                            if primary.brand else _("cpu.unknown"))
+        # A virtual CPU's vendor is what the hypervisor declares, and the
+        # host may be of another make: the section's own icon, as on
+        # Graphics for an emulated card.
+        self.brand.set_vendor(None if primary.in_virtual_machine else primary.vendor)
         # One line of what sets this machine apart; the rest is in the tables
         # (the author's review of the headers).
         self.subtitle.setText(render.cpu_header_line(cpu))
