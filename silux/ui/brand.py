@@ -215,28 +215,74 @@ TOLD_APART = 1.5
 # shows well on a light page at 1.4, and Bazzite's with white letters, at
 # 1.5, loses its name.
 SHOWS_FROM = 0.6
+# And when no more than this much of its drawing is lost (`lost_share`):
+# Void's black name across its green ring is 0.29 of it on the dark theme,
+# and the strokes Kali's white dragon has outside its disc, 0.12.
+LOST_UP_TO = 0.2
+# A lost part that spans this much of the drawing both ways is its frame.
+FRAME_SPANS = 0.9
+
+
+def _ink(image: QImage, background: QColor) -> dict[tuple[int, int], bool]:
+    """A logo's drawing in steps, each point with whether it is told apart
+    from the background."""
+    paper = _luminance(background.redF(), background.greenF(), background.blueF())
+    step = max(1, min(image.width(), image.height()) // 48)
+    points = {}
+    for row, y in enumerate(range(0, image.height(), step)):
+        for column, x in enumerate(range(0, image.width(), step)):
+            pixel = image.pixelColor(x, y)
+            if pixel.alphaF() < 0.5:
+                continue
+            ink = _luminance(pixel.redF(), pixel.greenF(), pixel.blueF())
+            points[column, row] = ((max(ink, paper) + 0.05) / (min(ink, paper) + 0.05)
+                                   >= TOLD_APART)
+    return points
 
 
 def shown_share(image: QImage, background: QColor) -> float:
     """How much of a logo is seen on a background, 0 to 1: of its columns
     and of its rows, those with a part told apart, whichever is less."""
-    paper = _luminance(background.redF(), background.greenF(), background.blueF())
-    step = max(1, min(image.width(), image.height()) // 48)
-    drawn, seen = (set(), set()), (set(), set())
-    for y in range(0, image.height(), step):
-        for x in range(0, image.width(), step):
-            pixel = image.pixelColor(x, y)
-            if pixel.alphaF() < 0.5:
-                continue
-            ink = _luminance(pixel.redF(), pixel.greenF(), pixel.blueF())
-            apart = (max(ink, paper) + 0.05) / (min(ink, paper) + 0.05) >= TOLD_APART
-            for axis, place in enumerate((x, y)):
-                drawn[axis].add(place)
-                if apart:
-                    seen[axis].add(place)
-    if not drawn[0]:
+    ink = _ink(image, background)
+    if not ink:
         return 0.0
-    return min(len(seen[axis]) / len(drawn[axis]) for axis in (0, 1))
+    return min(len({point[axis] for point, told in ink.items() if told})
+               / len({point[axis] for point in ink}) for axis in (0, 1))
+
+
+def lost_share(image: QImage, background: QColor) -> float:
+    """How much of a logo's drawing merges with the background, 0 to 1. A
+    part inside the rest reads as a hole in it (Fedora's white «f» on the
+    light theme), and one all around it as its frame (the white ring of
+    Linux Mint's): neither is lost."""
+    ink = _ink(image, background)
+    if not ink:
+        return 0.0
+    spans = [max(p[axis] for p in ink) - min(p[axis] for p in ink) + 1 for axis in (0, 1)]
+    left = {point for point, told in ink.items() if not told}
+    lost = 0
+    while left:
+        part, reached, outside = [], [left.pop()], False
+        while reached:
+            x, y = reached.pop()
+            part.append((x, y))
+            for beside in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                outside = outside or beside not in ink
+                if beside in left:
+                    left.remove(beside)
+                    reached.append(beside)
+        frame = len(part) < len(ink) and all(
+            max(p[axis] for p in part) - min(p[axis] for p in part) + 1
+            >= spans[axis] * FRAME_SPANS for axis in (0, 1))
+        if outside and not frame:
+            lost += len(part)
+    return lost / len(ink)
+
+
+def shows(image: QImage, background: QColor) -> bool:
+    """Whether a logo is recognised on a background."""
+    return (shown_share(image, background) >= SHOWS_FROM
+            and lost_share(image, background) <= LOST_UP_TO)
 
 
 def _on_a_plate(path: str, palette: Palette, box: QSize, scale: float) -> QImage:
@@ -291,7 +337,8 @@ def distro_pixmap(files, palette: Palette, box: QSize, scale: float = 2.0) -> QP
         return QPixmap()
     # The plain one first, then the variants, then the symbolic one.
     found.sort(key=lambda f: (f[0], -f[1]))
-    best = next((image for _variant, share, image, _path in found if share >= SHOWS_FROM), None)
+    best = next((image for _variant, _share, image, _path in found
+                 if shows(image, background)), None)
     if best is None:
         best = _on_a_plate(sysroot.path(found[0][3]), palette, box, scale)
     pixmap = QPixmap.fromImage(best)

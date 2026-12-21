@@ -266,10 +266,20 @@ class TestWhatIsLostOfALogo(unittest.TestCase):
     """Each drawn as the ones it stands for, beside the page's background."""
 
     def _share(self, parts, dark: bool = False) -> float:
+        from silux.ui import brand
+
+        return brand.shown_share(*self._drawn(parts, dark))
+
+    def _shows(self, parts, dark: bool = False) -> bool:
+        from silux.ui import brand
+
+        return brand.shows(*self._drawn(parts, dark))
+
+    def _drawn(self, parts, dark: bool):
         from PySide6.QtCore import QRect
         from PySide6.QtGui import QPainter
 
-        from silux.ui import brand, theme
+        from silux.ui import theme
 
         qt.app()
         image = QImage(400, 100, QImage.Format.Format_ARGB32)
@@ -279,7 +289,7 @@ class TestWhatIsLostOfALogo(unittest.TestCase):
             painter.fillRect(QRect(x, y, width, height), QColor(colour))
         painter.end()
         page = theme.DARK if dark else theme.LIGHT
-        return brand.shown_share(image, QColor(page.bg))
+        return image, QColor(page.bg)
 
     def test_a_name_that_is_lost_counts_and_an_edge_doesn_t(self):
         from silux.ui.brand import SHOWS_FROM
@@ -295,6 +305,24 @@ class TestWhatIsLostOfALogo(unittest.TestCase):
         ring = [(0, 0, 400, 100, "#FFFFFF"), (32, 8, 336, 84, "#69B53F")]
         self.assertGreater(self._share(ring), SHOWS_FROM)
         self.assertEqual(self._share([(0, 0, 400, 100, "#FFFFFF")]), 0.0)
+
+    def test_a_large_part_lost_puts_it_on_a_plate(self):
+        # A black name across a green ring (Void's): every row and every
+        # column has some green, and a third of the drawing is lost.
+        across = [(60, 0, 280, 100, "#478061"), (0, 35, 400, 30, "#000000")]
+        self.assertGreaterEqual(self._share(across, dark=True), 0.6)
+        self.assertFalse(self._shows(across, dark=True))
+        self.assertTrue(self._shows(across))
+        # Lost all around it, it is a frame (Mint's white ring), and inside
+        # it, a hole (Fedora's «f»): the logo is as well recognised.
+        ring = [(0, 0, 400, 100, "#FFFFFF"), (32, 8, 336, 84, "#69B53F")]
+        hole = [(0, 0, 400, 100, "#51A2DA"), (100, 20, 200, 60, "#FFFFFF")]
+        # A small part of it (the words under EndeavourOS's), neither.
+        words = [(0, 0, 400, 85, "#7F3FBF"), (0, 88, 400, 12, "#1A1A1A")]
+        for name, parts, dark in (("ring", ring, False), ("hole", hole, False),
+                                  ("words", words, True)):
+            with self.subTest(name):
+                self.assertTrue(self._shows(parts, dark))
 
 
 class TestASmallPicture(unittest.TestCase):
