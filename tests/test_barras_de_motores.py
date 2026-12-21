@@ -146,13 +146,22 @@ class TestNvidia(_Pagina, unittest.TestCase):
             motores=render.enumeration([_("gpu.now.gap.decode"), _("gpu.now.gap.encode")],
                                        "list.nor")))
 
+    @staticmethod
+    def nouveau():
+        """A card that never has a bar: the RTX 3070 on nouveau of a real
+        dump. NVIDIA's own driver keeps «Ahora mismo» when NVML gives nothing
+        one sample."""
+        from tests.test_equipos import shared_snapshot
+
+        return shared_snapshot(EQUIPOS / "ryzen7-5800x-nouveau")
+
     def test_without_nvml_the_card_goes_and_the_grey_line_says_why(self):
         """nouveau: no bar at all. «Ahora mismo» goes (the author's decision,
         interfaz 1.6), and what it would have said is in the folded line."""
         from PySide6.QtWidgets import QLabel
         from silux.ui.widgets import Plegable
 
-        seccion = self.seccion(self.foto(()))
+        seccion = self.seccion(self.nouveau())
         self.assertFalse(seccion.now_card.isVisible())
         line = next(p for p in seccion.findChildren(Plegable) if p.objectName() == "UnreadLine")
         said = " ".join(label.text() for label in line.findChildren(QLabel))
@@ -179,7 +188,7 @@ class TestNvidia(_Pagina, unittest.TestCase):
     def test_the_grey_line_stays_open_when_it_changes(self):
         from silux.model import Need, Note
 
-        section = self.seccion(self.foto(()))
+        section = self.seccion(self.nouveau())
         line = section._unread_line
         line.set_abierto(True)
         section._folded_notes = (Note("gpus.0", Need.DRIVER, "Otra razón."),)
@@ -190,7 +199,7 @@ class TestNvidia(_Pagina, unittest.TestCase):
     def test_the_grey_line_doesnt_repeat_its_title(self):
         # «Lo que esta gráfica no publica en este equipo» and then «Esta
         # gráfica no publica cuánto se usa…» said it twice.
-        section = self.seccion(self.foto(()))
+        section = self.seccion(self.nouveau())
         self.assertNotIn(_("gpu.now.gap").split("{")[0], section._now_gap)
         self.assertIn(_("gpu.now.gap.render"), section._now_gap)
 

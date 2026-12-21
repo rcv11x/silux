@@ -571,7 +571,6 @@ class GpuSection(QWidget):
         layout.addLayout(self._unread_host)
         self._folded_notes: tuple = ()
         self._now_gap = ""
-        self._now_had_bars = False
         self._unread_signature: tuple = ()
         self._unread_line: Optional[Plegable] = None
         layout.addWidget(self._build_tiles())
@@ -1577,10 +1576,11 @@ class GpuSection(QWidget):
                if huecos else "")
         # Without a bar the card goes (the author's decision, interfaz 1.6):
         # what it would say of the engines it can't measure goes to the
-        # folded grey line, so it isn't lost. Once it has had a bar it stays:
-        # a sample where NVML fails doesn't swap it for the line.
-        self._now_had_bars = self._now_had_bars or bool(self.now.visible_rows())
-        keep = self._now_had_bars
+        # folded grey line, so it isn't lost. Not on NVIDIA's driver, whose
+        # bars come from NVML, a library that can fail one sample: that
+        # doesn't swap the card for the line. Decided from this sample alone,
+        # as a page opened now would.
+        keep = bool(self.now.visible_rows()) or (gpu.driver == "nvidia" and not gpu.resting)
         self.now_pie.setText(pie if keep else "")
         self.now_pie.setVisible(bool(pie) and keep)
         self.now_card.setVisible(keep)
