@@ -277,6 +277,18 @@ class TestTheScale(unittest.TestCase):
         self.assertEqual((scale.low, scale.high), (0.0, 125e6))
         self.assertTrue(all(0 <= mark <= 125e6 for mark in scale.marks))
 
+    def test_what_was_kept_is_never_cut(self):
+        """The bound is the link's speed of now: with the Wi-Fi gone from
+        866 to 200 Mb/s, the 80 MB/s of before were a block cut at 27.5."""
+        for low, high, unit, bounds in ((10e6, 80e6, "B/s", (0.0, 27.5e6)),
+                                        (1e9, 5.7e9, "Hz", (0.0, 4.5e9)),
+                                        (-70.0, 20.0, "°C", (-60.0, 250.0)),
+                                        (80.0, 130.0, "%", (0.0, 100.0))):
+            with self.subTest(unit=unit):
+                scale = round_scale(low, high, unit, bounds)
+                self.assertLessEqual(scale.low, low)
+                self.assertGreater(scale.high, high)
+
     def test_round_as_it_is_read(self):
         """20 °C is 68 °F: a scale round in what is kept isn't in what is
         read. The same with the network's bits."""
@@ -399,6 +411,19 @@ class TestTheViewSlides(ViewTest):
         view = self.view(store)
         self.assertEqual(view.plot._range(), (0.0, 100.0))
         self.assertEqual(view.plot._scale, PERCENT_SCALE)
+
+    def test_a_link_that_got_slower_keeps_its_past_in_sight(self):
+        store = self.store()
+        fast = Series("net:wlan0/down", "B/s", 119e6)
+        self.fill(store, fast, 25 * MINUTE, 10 * MINUTE, lambda back: 80e6)
+        slow = fast._replace(ceiling=27.5e6)
+        self.fill(store, slow, 10 * MINUTE, 0, lambda back: 10e6)
+        view = self.view(store, slow, render.rate)
+        self.show(view, "history.span.30m")
+        self.assertGreater(view.plot._range()[1], 80e6)
+        # Only what fits under it in sight: the link's speed is the top.
+        self.show(view, "history.span.live")
+        self.assertLessEqual(view.plot._range()[1], 27.5e6)
 
     def test_a_clock_s_scale_starts_at_a_plain_zero(self):
         """A card at rest reads «0 MHz · en reposo»: said of a reading, not

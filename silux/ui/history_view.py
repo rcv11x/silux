@@ -133,7 +133,12 @@ def round_scale(low: float, high: float, unit: str = "",
     marks = [(n * step - plus) / factor for n in range(first, last + 1)]
     bottom, top = marks[0], marks[-1]
     if bounds is not None:
-        bottom, top = max(bottom, bounds[0]), min(top, bounds[1])
+        # A bound is of now (a link's speed, which changes); what was kept
+        # past it was real, and is never cut.
+        if bounds[0] <= low:
+            bottom = max(bottom, bounds[0])
+        if high <= bounds[1]:
+            top = min(top, bounds[1])
         marks = [mark for mark in marks if bottom <= mark <= top]
     return Scale(bottom, top, tuple(marks))
 
@@ -276,14 +281,14 @@ class HistoryPlot(QWidget):
     def _set_scale(self) -> None:
         if not self._buckets:
             return
-        if self._unit == "%":
+        low, high = self._extremes()
+        if self._unit == "%" and PERCENT_SCALE.low <= low and high <= PERCENT_SCALE.high:
             self._scale = PERCENT_SCALE
             return
         shown = self._shown()
         if shown != self._scale_shown:
             # Round in the unit of before, not in this one.
             self._scale, self._scale_shown = None, shown
-        low, high = self._extremes()
         self._scale = next_scale(
             self._scale, round_scale(low, high, self._unit, self._bounds, shown), low, high)
 
