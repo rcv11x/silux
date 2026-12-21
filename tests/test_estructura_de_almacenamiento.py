@@ -64,9 +64,8 @@ class TestLaFichaDeUnDisco(unittest.TestCase):
 
     def test_un_disco_de_platos_no_tiene_vida_restante(self):
         """«Vida restante» con candado en un HDD prometía un dato que, con
-        permisos, era un guion: el desgaste es de las celdas de un SSD. Sin
-        candado: «—», con el porqué al pasar el ratón (el ejemplo del
-        autor)."""
+        permisos, era un guion: el desgaste es de las celdas de un SSD. A disk
+        of platters has none: no row at all (docs/convenciones.md)."""
         vida = _("storage.field.life")
         platos = [d.name for d in self.foto.disks if d.rotational]
         solidos = [d.name for d in self.foto.disks if d.rotational is False]
@@ -76,10 +75,8 @@ class TestLaFichaDeUnDisco(unittest.TestCase):
             for nombre in platos:
                 with self.subTest(disco=nombre):
                     rejilla = pagina._cards[nombre].grid
-                    self.assertTrue(rejilla._values[vida].isVisible())
-                    self.assertEqual(rejilla._values[vida].full_text(), "—")
-                    self.assertFalse(rejilla.is_locked(vida))
-                    self.assertIn(_("storage.na.hdd.life"), rejilla._values[vida].toolTip())
+                    self.assertFalse(rejilla._values[vida].isVisible())
+                    self.assertFalse(rejilla._names[vida].isVisible())
                     self.assertFalse(pagina._cards[nombre].pie.isVisible())
                     # Lo demás del diagnóstico sigue con su candado.
                     self.assertTrue(rejilla.is_locked(_("storage.field.hours")))

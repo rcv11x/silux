@@ -809,7 +809,10 @@ class StoragePage(ScrollPage):
             barra.hide()
 
         f = grid.set
-        f(_("storage.col.model"), disco.model or d)
+        # Every disk has a model; one that doesn't say it (an eMMC's) shows
+        # «—», why on hover (interfaz 1.8c, case 2).
+        f(_("storage.col.model"), disco.model or d,
+          tooltip=None if disco.model else _("storage.na.model"))
         # A disk has a maker and a kind even when it doesn't say them: «—»,
         # the why on hover (docs/convenciones.md). A virtual disk has no maker.
         virtual_disk = disco.kind == "Virtual"
@@ -916,7 +919,9 @@ class StoragePage(ScrollPage):
         # counts it (a KIOXIA's 173 at 141 % says nothing).
         sin_vida = (salud.power_on_hours is not None and salud.life_left_percent is None
                     and not (de_platos or absent))
-        grid.set_visible(_("storage.field.life"), not absent)
+        # A disk of platters has no «remaining life»: the row isn't there
+        # (interfaz 1.8c, case 1; before it showed «—» with why).
+        grid.set_visible(_("storage.field.life"), not (absent or de_platos))
 
         def dash(clave: str, why: str) -> None:
             if why and clave not in bloqueados:
@@ -924,11 +929,7 @@ class StoragePage(ScrollPage):
 
         if no_temperature:
             dash("gpu.sensor.temp", _("storage.na.temp.sata" if sata else "storage.na.temp"))
-        # The author's example: a disk of platters has no «remaining life»,
-        # and its row says so on hover rather than going.
-        if de_platos:
-            dash("storage.field.life", _("storage.na.hdd.life"))
-        elif sin_vida:
+        if sin_vida:
             dash("storage.field.life", render.disk_life_missing(salud))
         if not virtual:
             dash("storage.field.written", " ".join(t for t in (
