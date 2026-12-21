@@ -2969,7 +2969,6 @@
   "sys.mem.swapused": "Intercambio usado",
   "sys.mem.total": "Total",
   "sys.mem.used": "Usada",
-  "sys.na.desktop.both": "No se sabe el escritorio ni la sesión gráfica: el entorno con el que se abrió Silux no los declara.",
   "sys.na.desktop.one": "No se sabe {what}: el entorno con el que se abrió Silux no lo declara.",
   "sys.na.what.desktop": "el escritorio",
   "sys.na.what.session": "la sesión gráfica (X11 o Wayland)",

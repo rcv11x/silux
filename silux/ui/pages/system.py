@@ -91,19 +91,7 @@ class SystemPage(ScrollPage):
         # Las tres en una fila que se reparte sola (ver `BoardPage`).
         row = ResponsiveRow(min_item_width=400, span_last=True)
         self.os = self._grid_card(row, _("sys.card.os"), OS_FIELDS)
-        self.os_pie = QLabel("")
-        self.os_pie.setObjectName("Muted")
-        self.os_pie.setWordWrap(True)
-        self.os_pie.setFont(ui_font(theme.METRICS.small_pt))
-        self.os_pie.hide()
-        self.os.parentWidget().body.addWidget(self.os_pie)
         self.kernel = self._grid_card(row, _("sys.card.kernel"), KERNEL_FIELDS)
-        self.kernel_pie = QLabel("")
-        self.kernel_pie.setObjectName("Muted")
-        self.kernel_pie.setWordWrap(True)
-        self.kernel_pie.setFont(ui_font(theme.METRICS.small_pt))
-        self.kernel_pie.hide()
-        self.kernel.parentWidget().body.addWidget(self.kernel_pie)
         activity_card = Card(_("sys.card.activity"))
         self.activity = InfoGrid()
         for name in ACTIVITY_FIELDS:
@@ -214,19 +202,19 @@ class SystemPage(ScrollPage):
 
         o = self.os.set
         o(_("sys.field.distro"), system.distribution or d)
-        # Una distribución de publicación continua no tiene versión, y casi
-        # ninguna declara variante: no es un dato que falte. La fila se va y
-        # se dice al pie cuál.
+        # A rolling distribution has no version, and hardly any declares a
+        # variant: not a datum missing, so no row; which, on the card's title
+        # (interfaz 1.6, D2).
         o(_("sys.field.version"), system.version_id or d)
         o(_("sys.os.variant"), system.variant or d)
         self.os.set_visible(_("sys.field.version"), bool(system.version_id))
         self.os.set_visible(_("sys.os.variant"), bool(system.variant))
-        faltan = [_(clave).lower() for clave, valor in (
+        undeclared = [_(key).lower() for key, value in (
             ("sys.field.version", system.version_id), ("sys.os.variant", system.variant))
-            if not valor]
-        self.os_pie.setText(_("sys.os.undeclared").format(campos=_("sys.and").join(faltan))
-                            if faltan else "")
-        self.os_pie.setVisible(bool(faltan))
+            if not value]
+        self.os.parentWidget().set_title_tooltip(
+            _("sys.os.undeclared").format(campos=_("sys.and").join(undeclared))
+            if undeclared else "")
         o(_("sys.os.id"), system.distribution_id or d)
         o(_("sys.field.hostname"), system.hostname or d)
         for key, value in (("sys.os.packages", render.packages(system.packages)),
@@ -242,17 +230,14 @@ class SystemPage(ScrollPage):
         k(_("sys.kernel.init"), system.init or d)
         k(_("sys.kernel.desktop"), render.desktop(system.desktop, system.desktop_version) or d)
         k(_("sys.field.session"), system.session_type or d)
-        # Neither declared by this program's environment: hidden and said.
-        unknown = [key for key, value in (("sys.kernel.desktop", system.desktop),
-                                          ("sys.field.session", system.session_type))
-                   if not value]
-        for key in ("sys.kernel.desktop", "sys.field.session"):
-            self.kernel.set_visible(_(key), key not in unknown)
-        sentence = {2: "sys.na.desktop.both", 1: "sys.na.desktop.one"}.get(len(unknown))
-        self.kernel_pie.setText(_(sentence).format(
-            what=_("sys.na.what.desktop" if "sys.kernel.desktop" in unknown
-                   else "sys.na.what.session")) if sentence else "")
-        self.kernel_pie.setVisible(bool(unknown))
+        # Not declared by the environment Silux was opened from: there is a
+        # desktop and a session, unknown here. «—», why in its tooltip
+        # (interfaz 1.6).
+        for key, value, what in (("sys.kernel.desktop", system.desktop, "sys.na.what.desktop"),
+                                 ("sys.field.session", system.session_type,
+                                  "sys.na.what.session")):
+            if not value:
+                k(_(key), d, tooltip=_("sys.na.desktop.one").format(what=_(what)))
         k(_("sys.kernel.shell"), system.shell or d)
         graficos = render.graphics_stack(snapshot)
         k(_("sys.kernel.graphics"), graficos or d)
@@ -356,36 +341,41 @@ class SystemPage(ScrollPage):
         fases = dict(render.boot_phases(arranque))
         hay = bool(arranque.loader or arranque.entry or fases or arranque.cmdline)
         self.boot_card.setVisible(hay)
-        # Solo lo que falta de verdad. El GRUB de Fedora no publica sus
-        # tiempos, pero el firmware sí (FPDT), y lo del kernel en adelante lo
-        # da systemd con cualquier gestor: con él no falta nada.
-        pies = []
-        if not hay:
-            pies.append(_("sys.boot.unpublished"))
-        else:
+        # Only what is really missing. Fedora's GRUB doesn't publish its
+        # times, but the firmware does (FPDT), and from the kernel on systemd
+        # gives them with any loader. A phase that took place and isn't
+        # published: «—», why in its tooltip (interfaz 1.6). Without a boot
+        # card at all, the line under the page says why.
+        whys: dict[str, str] = {}
+        if hay:
             if arranque.firmware_s is None:
                 # Without a loader's name, not «Gestor de arranque no lo
                 # publica» with the generic word standing in for one.
-                pies.append(_("sys.boot.nofirmware").format(gestor=arranque.loader)
-                            if arranque.loader else _("sys.boot.nofirmware.unknown"))
+                why = (_("sys.boot.nofirmware").format(gestor=arranque.loader)
+                       if arranque.loader else _("sys.boot.nofirmware.unknown"))
+                whys.update(dict.fromkeys(("sys.boot.phase.firmware", "sys.boot.phase.loader"),
+                                          why))
             if arranque.kernel_s is None:
                 # Only systemd measures those: on OpenRC there is nobody that
                 # «did not answer».
-                pies.append(_("sys.boot.nosystemd") if system.init in (None, "systemd")
-                            else _("sys.boot.notsystemd").format(init=system.init))
+                why = (_("sys.boot.nosystemd") if system.init in (None, "systemd")
+                       else _("sys.boot.notsystemd").format(init=system.init))
+                whys.update(dict.fromkeys(("sys.boot.phase.kernel", "sys.boot.phase.userspace"),
+                                          why))
             elif arranque.userspace_s is None:
-                pies.append(_("sys.boot.unfinished"))
-        pie = " ".join(pies)
-        self.extra_pie.setText(pie)
-        self.extra_pie.setVisible(bool(pie))
-        # Una fila por fase: en una sola línea, las seis cifras no cabían en
-        # la tarjeta y se cortaban.
-        valores = {"sys.boot.loader": arranque.loader, "sys.boot.entry": arranque.entry, **fases,
-                   "sys.boot.cmdline": " ".join(arranque.cmdline)}
-        for clave in BOOT_FIELDS:
-            valor = valores.get(clave)
-            self.boot.set(_(clave), valor or render.DASH)
-            self.boot.set_visible(_(clave), bool(valor))
+                whys["sys.boot.phase.userspace"] = _("sys.boot.unfinished")
+        line = "" if hay else _("sys.boot.unpublished")
+        self.extra_pie.setText(line)
+        self.extra_pie.setVisible(bool(line))
+        # One row per phase: in a single line the six figures didn't fit in
+        # the card and were cut.
+        values = {"sys.boot.loader": arranque.loader, "sys.boot.entry": arranque.entry, **fases,
+                  "sys.boot.cmdline": " ".join(arranque.cmdline)}
+        for key in BOOT_FIELDS:
+            value = values.get(key)
+            why = None if value else whys.get(key)
+            self.boot.set(_(key), value or render.DASH, tooltip=why)
+            self.boot.set_visible(_(key), bool(value) or why is not None)
 
     @staticmethod
     def _rejilla_nueva(donde, vieja: InfoGrid, filas) -> InfoGrid:

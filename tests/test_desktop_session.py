@@ -52,17 +52,20 @@ class TestTheFallbacks(unittest.TestCase):
 
 class TestOnTheSystemPage(unittest.TestCase):
 
-    def test_no_dash_and_the_foot_says_why(self):
+    def test_a_dash_only_with_its_why(self):
+        # Unknown, the desktop or the session is «—» with why on hover
+        # (interfaz 1.6), never a bare dash.
         qt.app()
         for folder in volcados():
             snapshot = shared_snapshot(folder)
             with self.subTest(folder.name), pantalla.Ventana(snapshot) as window:
                 window.select_section("Sistema")
                 page = window.stack.currentWidget()
-                self.assertEqual(_dashed(page.kernel, ("sys.kernel.desktop",
-                                                       "sys.field.session")), [])
-                unknown = not (snapshot.system.desktop and snapshot.system.session_type)
-                self.assertEqual(not page.kernel_pie.isHidden(), unknown)
+                for key, value in (("sys.kernel.desktop", snapshot.system.desktop),
+                                   ("sys.field.session", snapshot.system.session_type)):
+                    label = page.kernel.value_label(_(key))
+                    self.assertEqual(_dashed(page.kernel, (key,)) == [key], not value, key)
+                    self.assertEqual(label.explained(), not value, key)
 
     def test_cinnamon_without_its_prefix(self):
         qt.app()

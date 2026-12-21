@@ -86,7 +86,11 @@ class TestThePages(unittest.TestCase):
         pagina = SystemPage(theme.palette_for(self.app, "dark"), Preferences().normalized())
         self.addCleanup(pagina.deleteLater)
         pagina.apply(f)
-        return pagina.extra_pie.text()
+        # What the page says of the boot: the line under it, and each
+        # phase's «—» tooltip (interfaz 1.6).
+        tips = [label.explanation() for label in pagina.boot._values.values()
+                if not label.isHidden() and label.full_text() == "—"]
+        return " ".join([pagina.extra_pie.text(), *tips])
 
     def test_without_a_loaders_name_no_generic_word_stands_for_one(self):
         f = foto(EQUIPOS / "qemu-kvm")[0]

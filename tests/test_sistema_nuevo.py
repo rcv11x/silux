@@ -231,12 +231,17 @@ class TestEnLaPagina(unittest.TestCase):
                              {"zram0 (en memoria)":
                               "10.9 MiB de 31.3 GiB · zstd · comprime 3.4 a 1 · prioridad 100"})
             self.assertEqual(self._fases(pagina),
-                             {"Firmware": "13.3 s", "Cargador": "5.3 s", "Total": "18.6 s"})
+                             {"Firmware": "13.3 s", "Cargador": "5.3 s", "Kernel": "—",
+                              "Espacio de usuario": "—", "Total": "18.6 s"})
             self.assertEqual(pagina.boot._values[_("sys.boot.loader")].full_text(),
                              "Limine 12.10.0")
-            # Estos archivos no traen lo que contestó systemd: se dice eso, y nada
-            # del firmware, que sí está.
-            self.assertEqual(pagina.extra_pie.text(), _("sys.boot.nosystemd"))
+            # These files don't hold what systemd answered: said on the
+            # kernel's and userspace's «—» (interfaz 1.6), nothing of the
+            # firmware, which is there.
+            for phase in ("sys.boot.phase.kernel", "sys.boot.phase.userspace"):
+                self.assertIn(_("sys.boot.nosystemd"),
+                              pagina.boot._values[_(phase)].explanation())
+            self.assertFalse(pagina.extra_pie.isVisible())
 
     def test_lo_que_el_equipo_no_publica_se_esconde_y_se_dice(self):
         with pantalla.Ventana(self.sin_nada) as ventana:
@@ -277,10 +282,13 @@ class TestEnLaPagina(unittest.TestCase):
                                                    firmware_s=None, loader_s=None)))
         with pantalla.Ventana(sin) as ventana:
             pagina = self._pagina(ventana)
-            self.assertEqual(self._fases(pagina), {"Kernel": "0.9 s", "Initrd": "1.7 s",
+            self.assertEqual(self._fases(pagina), {"Firmware": "—", "Cargador": "—",
+                                                   "Kernel": "0.9 s", "Initrd": "1.7 s",
                                                    "Espacio de usuario": "19.5 s"})
-            self.assertEqual(pagina.extra_pie.text(),
-                             _("sys.boot.nofirmware").format(gestor="GRUB 2.12"))
+            for phase in ("sys.boot.phase.firmware", "sys.boot.phase.loader"):
+                self.assertIn(_("sys.boot.nofirmware").format(gestor="GRUB 2.12"),
+                              pagina.boot._values[_(phase)].explanation())
+            self.assertFalse(pagina.extra_pie.isVisible())
 
     def test_el_pie_no_dice_que_grub_no_publique_nada(self):
         """El de Fedora sí publica su nombre."""

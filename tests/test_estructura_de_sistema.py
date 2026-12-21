@@ -81,8 +81,8 @@ class TestSistemaYElUsoDeLaMemoria(unittest.TestCase):
         with pantalla.Ventana(f) as ventana:
             pagina = self._abrir(ventana, "Sistema")
             self.assertFalse(pagina.os._values[_("sys.field.version")].isVisible())
-            self.assertTrue(pagina.os_pie.isVisible())
-            self.assertIn("versión", pagina.os_pie.text())
+            # Which, on the card's title: a rolling release has no version.
+            self.assertIn("versión", pagina.os.parentWidget()._title_label.toolTip())
             self.assertTrue(pagina.os._values[_("sys.field.distro")].isVisible())
 
     def test_y_lo_que_si_declara_sale(self):
@@ -93,7 +93,7 @@ class TestSistemaYElUsoDeLaMemoria(unittest.TestCase):
             version = pagina.os._values[_("sys.field.version")]
             self.assertTrue(version.isVisible())
             self.assertEqual(version.full_text(), f.system.version_id)
-            self.assertNotIn("versión", pagina.os_pie.text())
+            self.assertNotIn("versión", pagina.os.parentWidget()._title_label.toolTip())
 
     def test_las_insignias_no_repiten_la_ficha_de_abajo(self):
         f = self.fotos["5800x3d"]
