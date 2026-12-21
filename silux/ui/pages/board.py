@@ -111,18 +111,6 @@ class BoardPage(ScrollPage):
         self.board_pie.setFont(ui_font(theme.METRICS.small_pt))
         self.board_pie.hide()
         self.board.parentWidget().body.addWidget(self.board_pie)
-        self.firmware_pie = QLabel("")
-        self.firmware_pie.setObjectName("Muted")
-        self.firmware_pie.setWordWrap(True)
-        self.firmware_pie.setFont(ui_font(theme.METRICS.small_pt))
-        self.firmware_pie.hide()
-        self.firmware.parentWidget().body.addWidget(self.firmware_pie)
-        self.chipset_pie = QLabel("")
-        self.chipset_pie.setObjectName("Muted")
-        self.chipset_pie.setWordWrap(True)
-        self.chipset_pie.setFont(ui_font(theme.METRICS.small_pt))
-        self.chipset_pie.hide()
-        self.chipset.parentWidget().body.addWidget(self.chipset_pie)
         self.system = self._grid_card(bottom, _("board.card.system"),
                                       SYSTEM_FIELDS)
         self.system_card = self.system.parentWidget()
@@ -200,25 +188,21 @@ class BoardPage(ScrollPage):
         self._apply_badges(board)
 
         d = render.DASH
-        # Lo que el firmware no rellena no es un dato por leer: no está. La
-        # fila se va y el pie de la tarjeta dice cuáles, en vez de una columna
-        # de guiones (regla 5).
-        sin_rellenar = []
+        # What the firmware leaves unfilled the board still has (a revision,
+        # a chassis maker): «—», and why in its tooltip (interfaz 1.6). A
+        # virtual machine has no board: there the rows go, and the line under
+        # the card says why.
+        virtual = snapshot.cpu.in_virtual_machine
         for clave, valor in (
                 ("memory.field.vendor", render.maker(board.vendor)),
                 ("storage.col.model", board.name),
                 ("board.field.revision", board.version),
                 ("board.field.chassistype", _(board.chassis) if board.chassis else None),
                 ("board.field.chassis", render.maker(board.chassis_vendor))):
-            self.board.set(_(clave), valor or d)
-            self.board.set_visible(_(clave), bool(valor))
-            if not valor:
-                sin_rellenar.append(_(NO_DICE[clave]))
-        if snapshot.cpu.in_virtual_machine:
-            pie = [_("board.virtual")]
-        else:
-            pie = ([_("board.unfilled").format(campos=render.enumeration(sin_rellenar, "list.nor"))]
-                   if sin_rellenar else [])
+            why = None if valor else _("board.unfilled").format(campos=_(NO_DICE[clave]))
+            self.board.set(_(clave), valor or d, tooltip=why)
+            self.board.set_visible(_(clave), bool(valor) or not virtual)
+        pie = [_("board.virtual")] if virtual else []
 
         f = self.firmware.set
         f(_("memory.field.type"), render.firmware_type(board) or d)
@@ -230,15 +214,24 @@ class BoardPage(ScrollPage):
         f(_("board.field.smbios"), revision or d, tooltip=_("board.tip.bios"))
         self.firmware.set_visible(_("board.field.smbios"), revision is not None)
         f(_("board.field.secureboot"), self._secure_boot(board))
-        # Secure Boot is UEFI's: with a legacy BIOS there is none to read.
+        # Secure Boot is UEFI's: with a legacy BIOS there is none. What doesn't
+        # exist has no row; why, on the card's title (interfaz 1.6, D2).
         heredada = board.secure_boot is None and not board.firmware_uefi
         self.firmware.set_visible(_("board.field.secureboot"), not heredada)
-        self.firmware_pie.setText(_("board.na.secureboot.legacy") if heredada else "")
-        self.firmware_pie.setVisible(heredada)
+        self.firmware.parentWidget().set_title_tooltip(
+            _("board.na.secureboot.legacy") if heredada else "")
         f("TPM", board.tpm_version or _("board.notdetected"))
 
         c = self.chipset.set
-        c(_("board.field.chipset"), render.board_chipset(board))
+        # pci.ids gives some PCHs only their codename («Wildcat Point-LP»),
+        # and doesn't know a PCH newer than the file at all: the board has a
+        # chipset model, it just isn't known here. «—», with why.
+        sin_modelo = not board.chipset and bool(board.chipset_full)
+        unknown = not board.chipset and not board.chipset_full
+        chipset_why = (_("board.na.chipset.codename") if sin_modelo
+                       else _("board.na.chipset.unknown") if unknown else None)
+        c(_("board.field.chipset"), d if chipset_why else render.board_chipset(board),
+          tooltip=chipset_why)
         c(_("board.field.pciid"), board.chipset_full or d,
           tooltip=_("board.tip.chipset"))
         # 00:00.0 by its class: a host bridge, which pci.ids names as its
@@ -246,18 +239,9 @@ class BoardPage(ScrollPage):
         # always a memory controller.
         c(_("board.field.hostbridge"), board.host_bridge or d,
           tooltip=_("board.tip.memctl"))
-        # pci.ids gives some PCHs only their codename («Wildcat Point-LP»):
-        # there's no model to say, and the row below names it.
-        sin_modelo = not board.chipset and bool(board.chipset_full)
-        # And a PCH this system's pci.ids doesn't know at all (newer than the
-        # file): neither row has anything to say, and the foot says why.
-        unknown = not board.chipset and not board.chipset_full
-        self.chipset.set_visible(_("board.field.chipset"), not (sin_modelo or unknown))
+        # Unknown, the PCI name has nothing to say either: the chipset's «—»
+        # already says why.
         self.chipset.set_visible(_("board.field.pciid"), not unknown)
-        chipset_foot = (_("board.na.chipset.codename") if sin_modelo
-                        else _("board.na.chipset.unknown") if unknown else "")
-        self.chipset_pie.setText(chipset_foot)
-        self.chipset_pie.setVisible(bool(chipset_foot))
 
         # «Equipo» es para los de marca, donde el firmware dice qué equipo es
         # («ThinkCentre M80q»). En una placa suelta esos campos son códigos de
@@ -276,8 +260,11 @@ class BoardPage(ScrollPage):
                 nombre = _(clave) if clave != "SKU" else clave
                 self.system.set(nombre, valor or d)
                 self.system.set_visible(nombre, bool(valor))
-        else:
-            pie.append(_("board.nosystem.built" if board.maker_built else "board.nosystem"))
+        # Without it, the card «Equipo» isn't there: why, on the board card's
+        # title (interfaz 1.6, D2).
+        self.board.parentWidget().set_title_tooltip(
+            "" if de_marca or virtual
+            else _("board.nosystem.built" if board.maker_built else "board.nosystem"))
         self.board_pie.setText(" ".join(pie))
         self.board_pie.setVisible(bool(pie))
 

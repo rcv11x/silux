@@ -182,9 +182,9 @@ class TestTheModelLast(unittest.TestCase):
             for _turn in range(4):
                 qt.app().processEvents()
             page = window.board_page
-            self.assertEqual(page.chipset._values[_("board.field.chipset")].full_text(),
-                             "Intel H670")
-            self.assertNotIn(_("board.na.chipset.codename"), page.chipset_pie.text())
+            chipset = page.chipset._values[_("board.field.chipset")]
+            self.assertEqual(chipset.full_text(), "Intel H670")
+            self.assertNotIn(_("board.na.chipset.codename"), chipset.explanation())
 
 
 class TestElChipsetDeUnaPlacaAmd(unittest.TestCase):
@@ -296,10 +296,13 @@ class TestAChipsetPciIdsDoesNotKnow(unittest.TestCase):
             for _turn in range(4):
                 qt.app().processEvents()
             page = window.board_page
-            for row in ("board.field.chipset", "board.field.pciid"):
-                self.assertFalse(page.chipset._values[_(row)].isVisibleTo(page), row)
-            self.assertEqual(page.chipset_pie.text(), _("board.na.chipset.unknown"))
-            self.assertTrue(page.chipset_pie.isVisibleTo(page))
+            # The board has a chipset; this system's pci.ids doesn't know it:
+            # «—» with why (interfaz 1.6). Its PCI name, with nothing to say, goes.
+            chipset = page.chipset._values[_("board.field.chipset")]
+            self.assertTrue(chipset.isVisibleTo(page))
+            self.assertEqual(chipset.full_text(), "—")
+            self.assertIn(_("board.na.chipset.unknown"), chipset.explanation())
+            self.assertFalse(page.chipset._values[_("board.field.pciid")].isVisibleTo(page))
 
 
 class TestTheHostBridge(unittest.TestCase):

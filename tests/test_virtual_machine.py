@@ -207,7 +207,9 @@ class TestTheOtherPages(unittest.TestCase):
         # Legacy BIOS: no Secure Boot to say «unreadable» about.
         self.assertFalse(pagina.firmware._values[_("board.field.secureboot")]
                          .isVisibleTo(pagina.firmware))
-        self.assertEqual(pagina.firmware_pie.text(), _("board.na.secureboot.legacy"))
+        # Why, on the firmware card's title: it doesn't exist (interfaz 1.6, D2).
+        self.assertEqual(pagina.firmware.parentWidget()._title_label.toolTip(),
+                         _("board.na.secureboot.legacy"))
         # Nothing on the PCI table is on a board or in a processor.
         enlaces = {fila[2].full_text() for fila in pagina.pci._cells[:pagina.pci._rows]}
         self.assertEqual(enlaces, {_("board.pci.virtual")})

@@ -82,7 +82,11 @@ class TestNoDashForWhatIsNotThere(unittest.TestCase):
                         and not _rapl_read_once(EQUIPOS / name)):
                     self.assertNotEqual(tile.value.text(), render.DASH)
                 page = self._page(window, "Placa base")
-                self.assertEqual(_dashed(page.chipset, ("board.field.chipset",)), [])
+                # A chipset pci.ids names only by its codename, or not at all:
+                # «—» with why on hover (interfaz 1.6), never a bare one.
+                silent = [k for k in _dashed(page.chipset, ("board.field.chipset",))
+                          if not page.chipset._values[_(k)].explained()]
+                self.assertEqual(silent, [])
 
     def test_interfaces(self):
         for name, snapshot in self.snapshots.items():

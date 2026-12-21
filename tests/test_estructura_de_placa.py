@@ -38,25 +38,34 @@ class TestLaPaginaDeLaPlaca(unittest.TestCase):
                 pagina = self._pagina(ventana)
                 self.assertIsNone(f.board.system_display_name)
                 self.assertFalse(pagina.system_card.isVisible())
-                self.assertIn(_("board.nosystem"), pagina.board_pie.text())
+                # Why, on the board card's title, not under it (interfaz 1.6).
+                self.assertEqual(self._title_tip(pagina), _("board.nosystem"))
+                self.assertNotIn(_("board.nosystem"), pagina.board_pie.text())
                 textos = pantalla.textos_de(pagina)
                 self.assertNotIn("-CF", textos)
 
-    def test_lo_que_el_firmware_no_rellena_se_esconde_y_se_nombra(self):
+    @staticmethod
+    def _title_tip(pagina) -> str:
+        return pagina.board.parentWidget()._title_label.toolTip()
+
+    def test_what_the_firmware_leaves_unfilled_is_a_dash_with_why(self):
+        # The board has a revision and its chassis a maker; the firmware
+        # doesn't say them: «—», why on hover (interfaz 1.6), no paragraph.
         f = self.fotos["5800x3d"]
         self.assertIsNone(f.board.version)
+        self.assertIsNone(f.board.chassis_vendor)
         with pantalla.Ventana(f) as ventana:
             pagina = self._pagina(ventana)
-            self.assertFalse(pagina.board._values[_("board.field.revision")].isVisible())
-            self.assertIn(_("board.field.revision").lower(), pagina.board_pie.text())
-            # Una frase, no «El firmware no rellena: revisión, fabricante del chasis».
-            self.assertTrue(pagina.board_pie.text().startswith(
-                "El firmware de esta placa no dice su revisión ni el fabricante del chasis."),
-                pagina.board_pie.text())
+            for key, piece in (("board.field.revision", "board.na.revision"),
+                               ("board.field.chassis", "board.na.chassis")):
+                with self.subTest(key=key):
+                    value = pagina.board._values[_(key)]
+                    self.assertTrue(value.isVisible())
+                    self.assertEqual(value.full_text(), "—")
+                    self.assertIn(_("board.unfilled").format(campos=_(piece)),
+                                  value.explanation())
             self.assertTrue(pagina.board._values[_("storage.col.model")].isVisible())
-            # Ni un guion en la tarjeta de la placa.
-            self.assertFalse([e for e in pagina.board._values.values()
-                              if e.isVisible() and e.full_text() == "—"])
+            self.assertFalse(pagina.board_pie.isVisible())
 
     def test_lo_que_si_rellena_sale(self):
         f = self.fotos["i5-10400"]
@@ -81,7 +90,7 @@ class TestLaPaginaDeLaPlaca(unittest.TestCase):
             self.assertEqual(pagina.system._values[_("sys.field.version")].full_text(),
                              "ThinkCentre M80q")
             self.assertFalse(pagina.system._values["SKU"].isVisible())
-            self.assertNotIn(_("board.nosystem"), pagina.board_pie.text())
+            self.assertEqual(self._title_tip(pagina), "")
 
     def test_a_laptop_without_its_name_is_no_retail_board(self):
         # A Chromebook gives «Cyan» as machine and as board, in a laptop's
@@ -92,9 +101,8 @@ class TestLaPaginaDeLaPlaca(unittest.TestCase):
         self.assertIsNone(f.board.system_display_name)
         self.assertTrue(f.board.maker_built)
         with pantalla.Ventana(f) as ventana:
-            pie = self._pagina(ventana).board_pie.text()
-        self.assertIn(_("board.nosystem.built"), pie)
-        self.assertNotIn(_("board.nosystem"), pie)
+            tip = self._title_tip(self._pagina(ventana))
+        self.assertEqual(tip, _("board.nosystem.built"))
 
 
 if __name__ == "__main__":
