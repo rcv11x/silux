@@ -96,6 +96,17 @@ class TestTheSameWeight(unittest.TestCase):
         self.assertEqual(*sizes)
         self.assertEqual(sizes[0].height(), box.height())
 
+    def test_a_vector_file_is_as_tall_as_any_whatever_size_it_says(self):
+        """Manjaro's says 14 px: it isn't a small picture to keep small."""
+        box = self._box()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = pathlib.Path(folder.name) / "logo.svg"
+        path.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" '
+                        'viewBox="0 0 14 14"><path fill="#35BF5C" d="M0 0h14v14H0z"/></svg>')
+        pixmap = brand.distro_pixmap((str(path),), theme.LIGHT, box)
+        self.assertEqual(pixmap.deviceIndependentSize().height(), box.height())
+
     def test_a_file_with_nothing_drawn_is_no_logo(self):
         from PySide6.QtGui import QColor, QImage, QImageReader
 

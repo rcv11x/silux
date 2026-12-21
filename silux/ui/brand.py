@@ -152,6 +152,8 @@ def _read_logo(path: str, box: QSize, area: float, scale: float) -> QImage:
     icon has a quarter of its height clear, and came out smaller than
     Fedora's. A null image where it can't be read or nothing is drawn."""
     reader = QImageReader(path)
+    # Asked before reading: afterwards Qt gives an empty name.
+    vector = bytes(reader.format().data()).startswith(b"svg")
     natural = reader.size()
     if not natural.isValid():
         # A format that doesn't say its size before it is read.
@@ -166,7 +168,7 @@ def _read_logo(path: str, box: QSize, area: float, scale: float) -> QImage:
     if drawn.isEmpty():
         return QImage()
     fitted = fitted_size(drawn.size(), box, area)
-    if not bytes(reader.format().data()).startswith(b"svg"):
+    if not vector:
         # A small picture stays small rather than blurred.
         most = drawn.height() * natural.height() / looked_at.height() * ENLARGED_AT_MOST
         if fitted.height() > most:
