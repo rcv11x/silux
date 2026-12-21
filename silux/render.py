@@ -4775,9 +4775,14 @@ def system_header_line(system) -> str:
     name and the desktop's version are in the page's cards."""
     kernel = None
     if system.kernel:
-        found = re.search(r"\d+\.\d+(?:\.\d+)?", system.kernel)
+        # A release candidate keeps its «-rc5»: «7.4.0» alone is a release
+        # the machine doesn't run.
+        found = re.search(r"\d+\.\d+(?:\.\d+)?(?:-rc\d+)?", system.kernel)
         kernel = f"Linux {found.group(0)}" if found else system.kernel
-    desktop_name = ("KDE Plasma" if system.desktop == "KDE" else system.desktop) or None
+    # As the Desktop row names it (`desktop`): «KDE Plasma» only where
+    # Plasma's version was read.
+    desktop_name = ("KDE Plasma" if system.desktop == "KDE" and system.desktop_version
+                    else system.desktop) or None
     up = (_("sys.header.uptime").format(tiempo=uptime(system.uptime_seconds))
           if system.uptime_seconds else None)
     return " · ".join(p for p in (kernel, desktop_name, up) if p)

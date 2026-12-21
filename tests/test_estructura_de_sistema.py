@@ -111,6 +111,21 @@ class TestSistemaYElUsoDeLaMemoria(unittest.TestCase):
             with self.subTest(repetido):
                 self.assertNotIn(repetido, linea)
 
+    def test_a_release_candidate_keeps_its_rc(self):
+        # 7.4.0-rc5-1-MANJARO: «Linux 7.4.0» alone would be a release.
+        system = shared_snapshot(EQUIPOS / "i7-9700t").system
+        self.assertIn("-rc5", system.kernel)
+        self.assertTrue(render.system_header_line(system).startswith("Linux 7.4.0-rc5 · "))
+
+    def test_kde_named_as_the_desktop_row_names_it(self):
+        # Without Plasma's version read, the row says «KDE»: so does the line.
+        system = shared_snapshot(EQUIPOS / "5800x3d-noviembre").system
+        self.assertEqual(system.desktop, "KDE")
+        self.assertIsNone(system.desktop_version)
+        self.assertIn(" · KDE · ", render.system_header_line(system))
+        with_version = shared_snapshot(EQUIPOS / "5800x3d").system
+        self.assertIn("KDE Plasma", render.system_header_line(with_version))
+
 
 if __name__ == "__main__":
     unittest.main()
