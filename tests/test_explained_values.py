@@ -1,10 +1,11 @@
-"""A value whose tooltip says something is underlined with dots (the
-author's decision).
+"""A «—» whose tooltip says why is underlined with dots (the author's
+decision).
 
 With the notices that only said a datum can't be read moved to the «—»'s
 tooltip, the why is no longer on the page: nothing said it was there. Now a
-value with an explanation (where it comes from, why it's missing) has a
-dotted underline.
+«—» with its why has a dotted underline. A figure whose tooltip says where
+it comes from keeps the tooltip without the dots: underlined everywhere,
+they no longer said «something is missing here».
 
 Not reached with Tab yet: a label that takes focus gets a whole text
 document from QLabel (with every page open there would be hundreds), and
@@ -55,11 +56,23 @@ class TestExplainedValues(unittest.TestCase):
         self.label.resize(240, 30)
         self.label.show()
 
-    def test_with_an_explanation_it_is_underlined(self):
+    def test_a_dash_with_its_why_is_underlined(self):
+        self.label.set_full_text("—")
         plain = _ink_below_text(self.label)
-        self.label.setToolTip("Lo publica el firmware (CPPC).")
+        self.label.setToolTip("El firmware no lo publica.")
         self.assertTrue(self.label.explained())
         self.assertGreater(_ink_below_text(self.label), plain)
+
+    def test_a_figure_with_a_tooltip_isnt(self):
+        # Only a «—»: a figure saying where it comes from on hover keeps its
+        # tooltip and has no dots (the author's review).
+        self.label.setToolTip("Lo publica el firmware (CPPC).")
+        self.assertTrue(self.label.explained())
+        self.assertEqual(_ink_below_text(self.label), 0)
+
+    def test_with_an_explanation_it_takes_no_focus(self):
+        self.label.set_full_text("—")
+        self.label.setToolTip("El firmware no lo publica.")
         # No focus, and so no text document of its own.
         qt.app().processEvents()
         self.assertEqual(self.label.focusPolicy(), Qt.FocusPolicy.NoFocus)

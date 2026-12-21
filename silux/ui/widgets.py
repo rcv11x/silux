@@ -317,7 +317,10 @@ class ElidingLabel(QLabel):
 
     def paintEvent(self, event) -> None:  # noqa: N802
         super().paintEvent(event)
-        if not self.explained() or not self.text():
+        # Only a «—» with its why: a figure with a tooltip on where it comes
+        # from isn't underlined (the author's review), so the dots say «a
+        # datum is missing here, and why is on hover».
+        if not self.explained() or self._full.strip() != render.DASH:
             return
         painter = QPainter(self)
         color = QColor(self.palette().color(self.foregroundRole()))
