@@ -133,6 +133,12 @@ class TestWhichKindEachIs(unittest.TestCase):
             with self.subTest(what=what):
                 self.assertEqual(icons.network_icon(NetworkInterface("x", **fields)), wanted)
 
+    def test_audio_and_video_say_no_more_than_their_class(self):
+        """The USB classes tell sound from video, not a microphone from a
+        loudspeaker nor a camera from a capture device."""
+        self.assertEqual(icons.USB_ICONS["video"], "dev.video")
+        self.assertEqual({icons.USB_ICONS["audio"], icons.PCI_ICONS["audio"]}, {"dev.sound"})
+
     def test_a_usb_or_pci_device(self):
         """Every kind a provider gives, with an icon that is drawn or on
         purpose without one."""
@@ -283,7 +289,7 @@ class TestOnThePages(unittest.TestCase):
             self.assertEqual([_mark(card) for card in (
                 page.usb_card, page.sound_card, page.cameras_card, page.bluetooth_card,
                 page.nodriver_card)],
-                ["dev.usb", "dev.audio", "dev.camera", "dev.bluetooth", None])
+                ["dev.usb", "dev.sound", "dev.camera", "dev.bluetooth", None])
 
     def test_a_drive_changed_for_another_kind_changes_its_icon(self):
         """`sda` unplugged and another plugged in between two samples: the

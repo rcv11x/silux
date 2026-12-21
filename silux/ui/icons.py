@@ -146,7 +146,11 @@ KINDS = {
                  'M7.5 14 A3.5 3.5 0 0 1 12.5 14"/><path d="M10 16.5H10.01"/>'),
     "dev.usb": ('<circle cx="10" cy="16" r="1.5"/>'
                 '<path d="M10 14.5V3 M8 5 L10 3 L12 5 M10 11 L6 8.5V7 M10 9.5 L14 7V5.5"/>'),
-    "dev.audio": '<path d="M4 8H7L11 4.5V15.5L7 12H4Z M14 7.5 A3.5 3.5 0 0 1 14 12.5"/>',
+    # Sound itself, as a wave: a microphone and a loudspeaker are both audio.
+    "dev.sound": '<path d="M3 8.5V11.5 M6.5 6V14 M10 3.5V16.5 M13.5 6V14 M17 8.5V11.5"/>',
+    # A frame and a play mark: a camera and a capture device are both video.
+    "dev.video": ('<rect x="2.5" y="4" width="15" height="12" rx="1.5"/>'
+                  '<path d="M8.3 7.2 L12.7 10 L8.3 12.8 Z"/>'),
     "dev.camera": ('<rect x="2.5" y="6" width="11" height="8" rx="1.5"/>'
                    '<path d="M13.5 9 L17.5 6.5V13.5 L13.5 11"/>'),
     "dev.keyboard": ('<rect x="2.5" y="5.5" width="15" height="9" rx="1.5"/>'
@@ -170,9 +174,9 @@ KINDS["dev.storage"] = NAV["nav.storage"]
 # hubs, printers, card readers, modems, a maker's own class; «input», which
 # may be a gamepad or anything else with buttons; «keyboard_mouse», which is
 # both; and «wireless», a class Bluetooth shares with other radios.
-USB_ICONS = {"audio": "dev.audio", "video": "dev.camera", "keyboard": "dev.keyboard",
+USB_ICONS = {"audio": "dev.sound", "video": "dev.video", "keyboard": "dev.keyboard",
              "mouse": "dev.mouse", "storage": "dev.storage"}
-PCI_ICONS = {"ethernet": "net.ethernet", "wifi": "net.wifi", "audio": "dev.audio",
+PCI_ICONS = {"ethernet": "net.ethernet", "wifi": "net.wifi", "audio": "dev.sound",
              "usb": "dev.usb", "nvme": "drive.nvme"}
 
 # Drivers that give an Ethernet interface with no Ethernet port: a phone's

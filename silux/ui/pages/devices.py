@@ -196,7 +196,7 @@ class DevicesPage(ScrollPage):
         layout.addWidget(fila)
         # Each section holds one kind of thing: its icon goes on the title
         # and not on every row, which would all carry the same.
-        for card, kind in ((self.usb_card, "dev.usb"), (sonido, "dev.audio"),
+        for card, kind in ((self.usb_card, "dev.usb"), (sonido, "dev.sound"),
                            (camaras, "dev.camera"), (bluetooth, "dev.bluetooth")):
             card.set_kind(kind, self._p.muted)
 
