@@ -2679,6 +2679,13 @@ def graphics_where(gpu: Gpu) -> str:
     return built_in(gpu.built_in) if gpu.built_in else _("board.pci.ongpu")
 
 
+def devices_summary(sound_cards: int, cameras: int, bluetooth: int) -> str:
+    """Devices' header line, «2 tarjetas de sonido · 1 cámara»: only what
+    there is. What there's none of isn't named (interfaz 1.8c, case 1)."""
+    return " · ".join(counted(key, n) for key, n in (
+        ("dev.sound", sound_cards), ("dev.cameras", cameras), ("dev.bt", bluetooth)) if n)
+
+
 def sound_card(card, gpu: Optional[Gpu] = None) -> str:
     """«HDMI · Radeon 780M» (`gpu`, the card its sound is), «Board · Realtek
     ALCS1200A», or the USB device's name. Not ALSA's («HDA ATI HDMI»,

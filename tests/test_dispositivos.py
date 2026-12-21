@@ -282,15 +282,36 @@ class TestEnLaPagina(unittest.TestCase):
             nombres = [clave.split("@")[0] for clave in self._arbol(pagina)]
             self.assertNotIn("Disco externo", nombres)
             self.assertEqual(pagina.title.text(), "5 dispositivos USB")
-            self.assertFalse(pagina.cameras.isVisible())
-            self.assertTrue(pagina.cameras_none.isVisible())
-            self.assertTrue(pagina.bluetooth_none.isVisible())
-            # Y vuelve.
+            # Unplugged live, the camera's and Bluetooth's sections go, and
+            # the header doesn't name what there's none of (interfaz 1.8c).
+            self.assertFalse(pagina.cameras_card.isVisible())
+            self.assertFalse(pagina.bluetooth_card.isVisible())
+            self.assertNotIn(render.counted("dev.cameras", 0), pagina.subtitle.text())
+            self.assertNotIn("Bluetooth", pagina.subtitle.text())
+            # Plugged again, they come back.
             ventana._on_sample(self.foto)
             for _vez in range(4):
                 self.app.processEvents()
             self.assertIn("Disco externo", [c.split("@")[0] for c in self._arbol(pagina)])
-            self.assertTrue(pagina.cameras.isVisible())
+            self.assertTrue(pagina.cameras_card.isVisible())
+            self.assertTrue(pagina.bluetooth_card.isVisible())
+
+    def test_with_nothing_plugged_by_usb_the_tree_goes(self):
+        # Only the machine's own hubs: «Nada enchufado por USB» in the header,
+        # as a state, and no tree of empty hubs.
+        with pantalla.Ventana(self.foto) as ventana:
+            pagina = self._pagina(ventana)
+            solo_hubs = dataclasses.replace(self.foto, usb_devices=tuple(
+                u for u in self.foto.usb_devices if u.is_hub))
+            ventana._on_sample(solo_hubs)
+            for _turn in range(4):
+                self.app.processEvents()
+            self.assertEqual(pagina.title.text(), _("dev.title.none"))
+            self.assertFalse(pagina.usb_card.isVisible())
+            ventana._on_sample(self.foto)
+            for _turn in range(4):
+                self.app.processEvents()
+            self.assertTrue(pagina.usb_card.isVisible())
 
     @staticmethod
     def _tree_state(page) -> tuple:

@@ -107,11 +107,12 @@ class DevicesPage(ScrollPage):
         self.sound_card = sonido
         fila.add(sonido)
 
+        # Without cameras or Bluetooth their section isn't there at all
+        # (interfaz 1.8c, case 1); they come and go live as they're plugged.
         camaras = Card(_("dev.card.cameras"))
         self.cameras = Table([_(h) for h in CAMERA_HEADERS], cede=(0,))
         camaras.body.addWidget(self.cameras)
-        self.cameras_none = self._nota(_("dev.camera.none"))
-        camaras.body.addWidget(self.cameras_none)
+        self.cameras_card = camaras
         fila.add(camaras)
 
         bluetooth = Card(_("dev.card.bluetooth"))
@@ -119,8 +120,6 @@ class DevicesPage(ScrollPage):
         bluetooth.body.addWidget(self.bluetooth)
         self._bt_host = bluetooth.body
         self._bt_signature: tuple = ()
-        self.bluetooth_none = self._nota(_("dev.bt.none.long"))
-        bluetooth.body.addWidget(self.bluetooth_none)
         self.bluetooth_card = bluetooth
         fila.add(bluetooth)
         layout.addWidget(fila)
@@ -159,14 +158,12 @@ class DevicesPage(ScrollPage):
         n = len(aparatos)
         self.title.setText(_("dev.title.none") if not n else
                            _("dev.title.one" if n == 1 else "dev.title.many").format(n=n))
-        camaras = len(snapshot.cameras)
-        # A card made in software isn't a piece of the machine.
-        tarjetas = sum(1 for s in snapshot.sound_cards if s.kind != "virtual")
-        self.subtitle.setText(_("dev.subtitle").format(
-            sonido=render.counted("dev.sound", tarjetas),
-            camaras=render.counted("dev.cameras", camaras),
-            bluetooth=render.counted("dev.bt", len(snapshot.bluetooth)) if snapshot.bluetooth
-            else _("dev.bt.none")))
+        # A card made in software isn't a piece of the machine. What there's
+        # none of isn't named: no «0 cámaras», no «sin Bluetooth».
+        sound_cards = sum(1 for s in snapshot.sound_cards if s.kind != "virtual")
+        self.subtitle.setText(render.devices_summary(
+            sound_cards, len(snapshot.cameras), len(snapshot.bluetooth)))
+        self.subtitle.setVisible(bool(self.subtitle.text()))
         insignias = []
         if lentos:
             insignias.append(_("dev.chip.slow").format(n=len(lentos)))
@@ -192,8 +189,7 @@ class DevicesPage(ScrollPage):
             (c.name or _("dev.camera.generic"),
              _("dev.camera.virtual" if c.virtual else "dev.camera.real"))
             for c in snapshot.cameras])
-        self.cameras.setVisible(bool(snapshot.cameras))
-        self.cameras_none.setVisible(not snapshot.cameras)
+        self.cameras_card.setVisible(bool(snapshot.cameras))
 
         self._apply_bluetooth(snapshot.bluetooth)
 
@@ -217,7 +213,9 @@ class DevicesPage(ScrollPage):
         self.nodriver_card.setVisible(bool(sin_driver or usb))
 
     def _apply_usb(self, usb) -> None:
-        self.usb_card.setVisible(bool(usb))
+        # Nothing plugged (only the machine's own hubs) is said as a state in
+        # the header, «Nada enchufado por USB»: the tree of hubs alone goes.
+        self.usb_card.setVisible(any(not u.is_hub for u in usb))
         signature = tuple(usb)
         if signature == self._usb_signature:
             return
@@ -346,7 +344,6 @@ class DevicesPage(ScrollPage):
         else:
             for nombre, valor in filas:
                 self.bluetooth.set(nombre, valor)
-        self.bluetooth.setVisible(bool(filas))
         # What paired devices aren't shown, on the card's title.
-        self.bluetooth_card.set_title_tooltip(_("dev.bt.pie") if filas else "")
-        self.bluetooth_none.setVisible(not filas)
+        self.bluetooth_card.set_title_tooltip(_("dev.bt.pie"))
+        self.bluetooth_card.setVisible(bool(filas))
