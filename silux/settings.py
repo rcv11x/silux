@@ -50,8 +50,11 @@ class Preferences:
     theme: str = "system"                 # system | light | dark
     temperature_unit: str = "c"           # c | f
     density: str = "normal"               # spacious | normal | compact
-    # Larger by default: the base size reads small on a 27" 1440p monitor.
-    font_scale: str = "grande"            # normal | grande | mayor | máximo
+    # «auto» suits the window's size (`theme.letter_size`).
+    font_scale: str = "auto"              # auto | normal | grande | mayor | máximo
+    # Set once a size saved with the old steps has been put in the new ones
+    # (`_in_the_new_steps`): chosen after that, it stays as chosen.
+    font_scale_migrated: bool = True
     # One of ACCENTS. They once had Spanish names: an old «azul» is no
     # choice, and gives the default. «red» became «raspberry», the same choice
     # in a tone apart from what is red for a fault.
@@ -124,7 +127,8 @@ class Preferences:
             density=self.density if self.density in ("spacious", "normal", "compact") else "normal",
             font_scale=(self.font_scale
                         if self.font_scale in ("normal", "grande", "mayor", "máximo")
-                        else "grande"),
+                        else "auto"),
+            font_scale_migrated=_yes_or_no(self.font_scale_migrated, True),
             network_unit="bits" if self.network_unit == "bits" else "bytes",
             show_all_features=_yes_or_no(self.show_all_features, False),
             check_updates=_yes_or_no(self.check_updates, True),
@@ -237,7 +241,21 @@ def load() -> Preferences:
     if "check_updates_migrated" not in raw:
         # Saved when checking was off by default: on, this once.
         valid.update(check_updates=True, check_updates_migrated=True)
+    if "font_scale_migrated" not in raw:
+        valid.update(font_scale=_in_the_new_steps(valid.get("font_scale")),
+                     font_scale_migrated=True)
     return Preferences(**valid).normalized()
+
+
+def _in_the_new_steps(saved) -> str:
+    """A letter size saved when «normal» was a 13 % smaller than now. The
+    old default, «grande», was saved along with any other setting, so it
+    tells nothing of what anyone chose: it is the new default, which in a
+    usual window is that same size. The next one up keeps its size under the
+    name it has now. The smallest grows: it read too small."""
+    if not isinstance(saved, str):
+        return "auto"
+    return {"grande": "auto", "mayor": "grande"}.get(saved, saved)
 
 
 def save(preferences: Preferences) -> bool:

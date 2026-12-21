@@ -195,7 +195,7 @@ NORMAL = Metrics(
     grid_vspace=5, grid_hspace=16, base_pt=11, small_pt=10, mono_pt=10,
     headline_px=23, tile_value_pt=20, hero_pt=30, chart_height=30, cell_w=166, cell_h=42,
     indicator_px=15, arrow_px=14, row_lines=1.65,
-    nav_width=166, min_window_w=480, min_window_h=380,
+    nav_width=166, min_window_w=505, min_window_h=380,
 )
 
 # La barra lateral es más ancha que antes en las tres densidades: cada
@@ -241,11 +241,36 @@ DENSITIES: dict[str, Metrics] = {
 }
 
 
-# Cuánto se agranda la letra. Los pasos son los que se notan de verdad: por
-# debajo de un 15 % el cambio no compensa volver a Ajustes.
+# How much bigger the letter is than each density's own sizes, which read
+# small on a desktop monitor. Each step is one point of the text at least.
 FONT_SCALES: dict[str, float] = {
-    "normal": 1.0, "grande": 1.15, "mayor": 1.3, "máximo": 1.5,
+    "normal": 1.15, "grande": 1.3, "mayor": 1.4, "máximo": 1.5,
 }
+
+# «Automático»: the size that suits the window's. How many times a Full HD
+# window it is, across and down, whichever is less, so that neither a very
+# wide window nor a very tall one counts as big; and from how many each size
+# is used. A maximised window on a 1440p monitor, its panel and title bar
+# taken off, is 1.25 times; one on a 4K monitor without scaling, 1.9.
+AUTOMATIC = "auto"
+FULL_HD = (1920, 1080)
+AUTOMATIC_FROM = ((1.6, "máximo"), (1.2, "grande"), (0.0, "normal"))
+# The size already used is kept until the window is this much smaller than
+# where it starts: resized around that point, it would change back and forth.
+AUTOMATIC_SLACK = 0.04
+
+
+def letter_size(choice: str, width: int, height: int, current: str = "") -> str:
+    """The key of `FONT_SCALES` for a window of `width` × `height`: the one
+    chosen, or with `AUTOMATIC` the one that suits it. `current` is the one
+    it has now."""
+    if choice in FONT_SCALES:
+        return choice
+    times = min(width / FULL_HD[0], height / FULL_HD[1])
+    for start, name in AUTOMATIC_FROM:
+        if times >= start - (AUTOMATIC_SLACK if name == current else 0.0):
+            return name
+    return "normal"
 
 
 def _escalar(base: Metrics, factor: float) -> Metrics:
@@ -276,11 +301,18 @@ def _escalar(base: Metrics, factor: float) -> Metrics:
     )
 
 
-def set_density(name: str, font_scale: str = "normal") -> Metrics:
+def set_density(name: str, font_scale: str = "") -> Metrics:
+    """`font_scale`: a key of `FONT_SCALES`, or `AUTOMATIC` with no window to
+    suit, which is the normal one. Without it, the density's own sizes as
+    they are written above: the window always says one."""
     global METRICS
-    METRICS = _escalar(DENSITIES.get(name, NORMAL),
-                       FONT_SCALES.get(font_scale, 1.0))
+    factor = FONT_SCALES.get(font_scale, FONT_SCALES["normal"]) if font_scale else 1.0
+    METRICS = _escalar(DENSITIES.get(name, NORMAL), factor)
     return METRICS
+
+
+# The sizes unless Settings says otherwise, what a larger letter is compared to.
+NORMAL_LETTER = _escalar(NORMAL, FONT_SCALES["normal"])
 
 
 # --------------------------------------------------------------------------
@@ -508,7 +540,7 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
        dato de la fila de abajo y tiene que quedarse por detrás de él. */
     QLabel#ColumnTitle {{
         color: {p.muted};
-        font-size: {m.small_pt}px;
+        font-size: {m.small_pt}pt;
         font-weight: 600;
     }}
     QWidget#TableBody {{ background: transparent; }}
@@ -954,7 +986,7 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
         border: none;
         border-bottom: 1px solid {p.line};
         padding: 0 {RELLENO_DE_CELDA}px 3px {RELLENO_DE_CELDA}px;
-        font-size: {m.small_pt}px;
+        font-size: {m.small_pt}pt;
         font-weight: 600;
     }}
     QTreeWidget#DeviceTree::item:hover {{ background: transparent; }}
@@ -1200,7 +1232,7 @@ def no_collection(app: QApplication):
 
 
 def apply(app: QApplication, choice: str, density: str,
-          font_scale: str = "normal", accent: str = ACCENT_DEFAULT) -> Palette:
+          font_scale: str = "", accent: str = ACCENT_DEFAULT) -> Palette:
     """Deja la aplicación entera con el tema pedido y devuelve la paleta.
 
     El estilo Fusion se fija a propósito: es el único que se comporta igual en

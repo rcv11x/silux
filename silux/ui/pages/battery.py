@@ -278,6 +278,7 @@ class BatteryPage(ScrollPage):
 
         self.vacio = QLabel(_("bat.none"))
         self.vacio.setObjectName("Muted")
+        self.vacio.setFont(theme.ui_font(m.base_pt))
         self.vacio.setWordWrap(True)
         self._layout.addWidget(self.vacio)
 

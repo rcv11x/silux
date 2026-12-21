@@ -177,7 +177,8 @@ DENSITIES = (("opt.density.spacious", "spacious"), ("opt.density.normal", "norma
 # distintas. La densidad decide cuánto aire hay entre las filas; esto, cómo de
 # grande se lee lo que hay dentro. Quien necesita letra grande no tiene por qué
 # querer además que todo ocupe el doble.
-FONT_SCALES = (("opt.density.normal", "normal"), ("opt.font.large", "grande"),
+FONT_SCALES = (("opt.font.auto", "auto"),
+               ("opt.density.normal", "normal"), ("opt.font.large", "grande"),
                ("opt.font.larger", "mayor"), ("opt.font.largest", "máximo"))
 NETWORK_UNITS = (("opt.net.bytes", "bytes"),
                  ("opt.net.bits", "bits"))
@@ -610,7 +611,7 @@ class SettingsPage(ScrollPage):
             _Renglon(_("settings.theme.label"), self.theme_box),
             _Renglon(_("settings.accent.label"), self.accent_box),
             _Renglon(_("settings.density.label"), self.density_box),
-            _Renglon(_("settings.fontsize.label"), self.font_box),
+            _Renglon(_("settings.fontsize.label"), self.font_box, _("settings.fontsize.help")),
             _Renglon(_("settings.fluid.label"), self.fluid_charts, _("settings.fluid.help")),
         )
 
@@ -683,6 +684,7 @@ class SettingsPage(ScrollPage):
         self.history_size = QLabel(_("settings.history.size.none"))
         self.history_size.setWordWrap(True)
         self.history_size.setObjectName("FieldValue")
+        self.history_size.setFont(ui_font(theme.METRICS.small_pt))
         self.history_clear = Button(_("settings.history.clear"))
         self.history_clear.clicked.connect(self._clear_history)
         size = QWidget()
@@ -990,12 +992,14 @@ class SettingsPage(ScrollPage):
         # The two things that go on the network, both asked for or switched off.
         self.network_note = QLabel(_("about.network"))
         self.network_note.setObjectName("Muted")
+        self.network_note.setFont(ui_font(theme.METRICS.small_pt))
         self.network_note.setWordWrap(True)
         card.body.addWidget(self.network_note)
         self.compat_note: Optional[QLabel] = None
         if updates.normal_would_run():
             self.compat_note = QLabel(_("about.compat.normal").format(archivo=updates.NORMAL))
             self.compat_note.setObjectName("Muted")
+            self.compat_note.setFont(ui_font(theme.METRICS.small_pt))
             self.compat_note.setWordWrap(True)
             card.body.addWidget(self.compat_note)
 

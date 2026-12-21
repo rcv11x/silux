@@ -41,7 +41,9 @@ class TestNarrowStatusBar(unittest.TestCase):
         self.addCleanup(i18n.set_language, language)
         snapshot = shared_snapshot(EQUIPOS / "i5-10400")
         for code in ("es", "en"):
-            for scale in ("normal", "grande"):
+            # The larger ones don't get this narrow: their narrowest window
+            # still has the sidebar.
+            for scale in ("normal",):
                 i18n.set_language(code)
                 prefs = Preferences(language=code, font_scale=scale).normalized()
                 theme.apply(app, "dark", prefs.density, scale)

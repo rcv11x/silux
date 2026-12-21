@@ -232,6 +232,7 @@ class NetworkPage(ScrollPage):
 
         explicacion = QLabel(_("net.units.note"))
         explicacion.setObjectName("Muted")
+        explicacion.setFont(theme.ui_font(theme.METRICS.small_pt))
         explicacion.setWordWrap(True)
         fila.addWidget(explicacion, 1)
 

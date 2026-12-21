@@ -130,8 +130,12 @@ SECTIONS = (
     ("nav.settings", True),
 )
 
-# Por debajo de este ancho la barra lateral estorba más de lo que ayuda.
+# Below this width, with the letter at the density's own size, the sidebar is
+# more in the way than of help (`MainWindow.nav_hides_below`).
 NAV_HIDE_BELOW = 620
+
+# On automatic, the letter changes once the window has kept its size this long.
+LETTER_AFTER_MS = 400
 
 # Cada cuánto se mueven las gráficas de líneas con «Movimiento fluido». Una
 # curva avanza unos pocos píxeles por segundo, y a treinta fotogramas ya no
@@ -288,12 +292,14 @@ class FootNotice(QFrame):
         self.label.setWordWrap(True)
         # Not bold: «Ayuda a mejorar Silux» in bold didn't fit one line of the
         # bar; its colour and size set it apart from the detail.
-        self.label.setFont(ui_font(theme.METRICS.small_pt))
+        # With a detail under it, one size less: in the small type itself it
+        # took two lines of the bar.
+        self.label.setFont(ui_font(max(7, theme.METRICS.small_pt - bool(detail))))
         texts.addWidget(self.label)
         self.detail = QLabel(detail)
         self.detail.setObjectName("NavNoticeText")
         self.detail.setWordWrap(True)
-        self.detail.setFont(ui_font(max(7, theme.METRICS.small_pt - 1)))
+        self.detail.setFont(ui_font(max(7, theme.METRICS.small_pt - 2)))
         self.detail.setVisible(bool(detail))
         texts.addWidget(self.detail)
         self._row.addLayout(texts, 1)
@@ -399,6 +405,10 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("Silux")
         self.resize(prefs.window_width, prefs.window_height)
         self.setMinimumSize(theme.METRICS.min_window_w, theme.METRICS.min_window_h)
+        # The letter's size in use: the chosen one, or on automatic the one
+        # that suits the window (`follow_its_size`).
+        self._letter = theme.letter_size(prefs.font_scale, self.width(), self.height())
+        self._follows_its_size = False
 
         self._last_snapshot: Optional[Snapshot] = None
         # The report preview, and how many permission notes its text had.
@@ -504,6 +514,12 @@ class MainWindow(QMainWindow):
         self._congelado = False
         # A theme, density or font waiting for the next turn (`_on_preferences`).
         self._appearance_pending = False
+        # Once the window has stopped changing size: the letter's change
+        # builds every page anew, too much for each step of a drag.
+        self._resized = QTimer(self)
+        self._resized.setSingleShot(True)
+        self._resized.setInterval(LETTER_AFTER_MS)
+        self._resized.timeout.connect(self._suit_the_letter)
         # (control, saved) to say beside a setting once its page is built
         # anew, if the change rebuilds it.
         self._saved_to_show: Optional[tuple[str, bool]] = None
@@ -1307,6 +1323,37 @@ class MainWindow(QMainWindow):
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
         self._sync_nav_visibility()
+        if self._follows_its_size:
+            self._resized.start()
+
+    def follow_its_size(self) -> None:
+        """On automatic, the letter changes as the window is resized. Only
+        the program's own window: the one a report is read from is never on
+        screen, and its letter would restyle the whole application."""
+        self._follows_its_size = True
+
+    def _suit_the_letter(self) -> None:
+        """The window has a new size: on automatic, the letter that suits
+        it, if it is another one."""
+        from dataclasses import replace
+
+        if self._appearance_pending:
+            return
+        letter = theme.letter_size(self.prefs.font_scale, self.width(), self.height(),
+                                   self._letter)
+        if letter == self._letter:
+            return
+        if (self.benchmarks_page.running() is not None
+                or QApplication.activePopupWidget() is not None):
+            # Building the pages would spoil what the test measures, and
+            # close the list someone has open.
+            self._resized.start()
+            return
+        # The columns someone widened keep what they show.
+        growth = theme.FONT_SCALES[letter] / theme.FONT_SCALES[self._letter]
+        self._keep_prefs(replace(self.prefs, sensor_columns=tuple(
+            round(width * growth) for width in self.prefs.sensor_columns)), save=False)
+        self._apply_appearance()
 
     def select_section(self, name: str) -> bool:
         """Abre una sección por su nombre, en español o en el idioma de ahora.
@@ -1362,7 +1409,7 @@ class MainWindow(QMainWindow):
         how many are missing alone: whole, it pushed the text beside it
         out; its tooltip says what it does."""
         missing = getattr(self, "_blocked_count", 0)
-        narrow = self.width() < NAV_HIDE_BELOW
+        narrow = self.width() < self.nav_hides_below()
         if missing and getattr(self, "_blocked_outdated", False):
             self._blocked.setText(_("status.blocked.outdated"))
         elif missing:
@@ -1381,9 +1428,16 @@ class MainWindow(QMainWindow):
         else:
             short = _("status.refresh.short").format(n=every)
             whole = _("status.refresh").format(n=every)
-        if self.width() < NAV_HIDE_BELOW:
+        if self.width() < self.nav_hides_below():
             return [short]
         return [whole, _("status.freeze")]
+
+    def nav_hides_below(self) -> int:
+        """The width under which the sidebar gives its room to the page. It
+        grows at half the letter's pace, as the margins do: a larger letter
+        needs more of the page, and a window as narrow as it allows had both."""
+        growth = theme.FONT_SCALES[self._letter] - 1
+        return round(NAV_HIDE_BELOW * (1 + growth / 2))
 
     def _sync_nav_visibility(self) -> None:
         """In a narrow window the side bar would take a third of it, so the
@@ -1393,7 +1447,7 @@ class MainWindow(QMainWindow):
         if not hasattr(self, "nav_panel") or not (
                 shiboken6.isValid(self.nav_panel) and shiboken6.isValid(self._compact_nav)):
             return
-        roomy = self.width() >= NAV_HIDE_BELOW
+        roomy = self.width() >= self.nav_hides_below()
         self.nav_panel.setVisible(roomy)
         self._compact_nav.setVisible(not roomy)
         # The hint in the form for this width, at once; a message shown in
@@ -1951,13 +2005,15 @@ class MainWindow(QMainWindow):
         self._letting_go_of_the_pages()
         row = self.nav.currentRow()
         self.settings_page.wait_for_tasks()
+        self._letter = theme.letter_size(self.prefs.font_scale, self.width(), self.height(),
+                                         self._letter)
         self.setUpdatesEnabled(False)
         try:
             old = self.centralWidget()
             if old is not None:
                 shiboken6.delete(old)
             self._palette = theme.apply(QApplication.instance(), self.prefs.theme,
-                                        self.prefs.density, self.prefs.font_scale,
+                                        self.prefs.density, self._letter,
                                         self.prefs.accent)
             self._build_ui(current_row=row)
         finally:
@@ -2833,8 +2889,10 @@ def build_app(argv: Optional[list[str]] = None) -> tuple[QApplication, MainWindo
     # volver a abrir el programa devolvía la interfaz al español.
     i18n.set_language(prefs.language)
     qt_translations.follow_the_interface()
-    theme.apply(app, prefs.theme, prefs.density, prefs.font_scale, prefs.accent)
+    letter = theme.letter_size(prefs.font_scale, prefs.window_width, prefs.window_height)
+    theme.apply(app, prefs.theme, prefs.density, letter, prefs.accent)
     window = MainWindow(prefs, forzadas=forzadas)
+    window.follow_its_size()
     # PySide6 reads the source of every module imported after it, to see
     # whether it uses `__feature__`, and linecache would keep all of it (8 MB)
     # for good. Only a traceback needs it, and that reads the file again.

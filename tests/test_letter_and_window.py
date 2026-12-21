@@ -1,0 +1,306 @@
+"""The letter and the page suit the window: on a large one both grow, instead
+of leaving a third of the screen empty beside small text."""
+
+import dataclasses
+import json
+import os
+import tempfile
+import unittest
+from unittest import mock
+
+from silux import __version__, settings
+from tests import geometry, qt
+from tests.test_equipos import EQUIPOS, shared_snapshot
+
+try:
+    from PySide6.QtGui import QFontInfo
+    from PySide6.QtWidgets import QAbstractButton, QApplication, QComboBox, QLabel
+except ImportError:                                    # pragma: no cover
+    QApplication = None
+
+# Windows as they come: (width, height) and the letter automatic gives them.
+WINDOWS = {
+    "the narrowest": ((480, 380), "normal"),
+    "a laptop's": ((1280, 800), "normal"),
+    "Full HD": ((1920, 1080), "normal"),
+    "1200p": ((1920, 1200), "normal"),
+    "ultrawide 1080p": ((2560, 1080), "normal"),
+    "a portrait 1440p monitor": ((1440, 2560), "normal"),
+    "1440p, maximised under a panel": ((2560, 1360), "grande"),
+    "1440p": ((2560, 1440), "grande"),
+    "ultrawide 1440p": ((3440, 1440), "grande"),
+    "half a 4K screen": ((1920, 2160), "normal"),
+    "4K": ((3840, 2160), "máximo"),
+}
+
+
+class _WithItsOwnSettings(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        patch = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": folder.name})
+        patch.start()
+        self.addCleanup(patch.stop)
+
+
+class TestTheSizeSaved(_WithItsOwnSettings):
+    """The steps moved up one: what a file from before says still means the
+    same size, or the new default if it was the old one."""
+
+    def _loaded(self, **saved):
+        settings.config_dir().mkdir(parents=True, exist_ok=True)
+        settings.config_path().write_text(json.dumps(saved), encoding="utf-8")
+        return settings.load().font_scale
+
+    def test_automatic_without_a_file(self):
+        self.assertEqual(settings.load().font_scale, "auto")
+
+    def test_a_file_from_before(self):
+        for saved, now in (("normal", "normal"), ("grande", "auto"), ("mayor", "grande"),
+                           ("máximo", "máximo"), ("enorme", "auto"), (None, "auto"),
+                           (["grande"], "auto")):
+            with self.subTest(saved=saved):
+                self.assertEqual(self._loaded(font_scale=saved), now)
+        self.assertEqual(self._loaded(theme="dark"), "auto")
+
+    def test_chosen_now_it_stays(self):
+        for chosen in ("auto", "normal", "grande", "mayor", "máximo"):
+            with self.subTest(chosen=chosen):
+                settings.save(dataclasses.replace(settings.Preferences(), font_scale=chosen))
+                self.assertEqual(settings.load().font_scale, chosen)
+
+
+@unittest.skipIf(QApplication is None, "no PySide6")
+class TestTheLetterThatSuits(unittest.TestCase):
+    def test_each_window(self):
+        from silux.ui import theme
+        for name, (size, letter) in WINDOWS.items():
+            with self.subTest(window=name):
+                self.assertEqual(theme.letter_size("auto", *size), letter)
+
+    def test_a_chosen_one_is_the_same_in_every_window(self):
+        from silux.ui import theme
+        for chosen in theme.FONT_SCALES:
+            for name, (size, _letter) in WINDOWS.items():
+                with self.subTest(chosen=chosen, window=name):
+                    self.assertEqual(theme.letter_size(chosen, *size), chosen)
+
+    def test_it_does_not_flicker_where_it_changes(self):
+        from silux.ui import theme
+        edge = (theme.FULL_HD[0] * 1.2, theme.FULL_HD[1] * 1.2)
+        self.assertEqual(theme.letter_size("auto", *edge, "normal"), "grande")
+        below = (edge[0] - 20, edge[1] - 20)
+        self.assertEqual(theme.letter_size("auto", *below, "normal"), "normal")
+        self.assertEqual(theme.letter_size("auto", *below, "grande"), "grande")
+        self.assertEqual(theme.letter_size("auto", *theme.FULL_HD, "grande"), "normal")
+
+    def test_every_step_is_seen(self):
+        """At least one point more of the text than the one before."""
+        from silux.ui import theme
+        for density, base in theme.DENSITIES.items():
+            sizes = [theme._escalar(base, factor).base_pt
+                     for factor in theme.FONT_SCALES.values()]
+            with self.subTest(density=density):
+                self.assertGreater(sizes[0], base.base_pt)
+                self.assertEqual(sizes, sorted(set(sizes)))
+
+
+@unittest.skipIf(QApplication is None, "no PySide6")
+class TestTheWindow(_WithItsOwnSettings):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = qt.app()
+
+    def _window(self, width, height, choice="auto", **kept):
+        from silux.ui import theme
+        from silux.ui.app import MainWindow
+
+        saved = theme.METRICS
+        self.addCleanup(setattr, theme, "METRICS", saved)
+        self.addCleanup(qt.reset_theme)
+        prefs = settings.Preferences(font_scale=choice, window_width=width,
+                                     window_height=height, welcome_shown=True,
+                                     last_run_version=__version__, **kept).normalized()
+        theme.apply(self.app, "dark", prefs.density,
+                    theme.letter_size(choice, prefs.window_width, prefs.window_height))
+        window = MainWindow(prefs)
+        self.addCleanup(qt.close_and_delete, window)
+        window.follow_its_size()
+        window.show()
+        window._on_sample(shared_snapshot(EQUIPOS / "5800x3d"))
+        geometry.settle(self.app)
+        return window
+
+    def _resized(self, window, width, height):
+        """As when the window has kept its new size for a moment."""
+        window.resize(width, height)
+        geometry.settle(self.app)
+        self.assertTrue(window._resized.isActive())
+        window._resized.stop()
+        window._suit_the_letter()
+        geometry.settle(self.app)
+
+    def test_it_grows_with_the_window_and_back(self):
+        from silux.ui import theme
+        window = self._window(1280, 800)
+        normal = theme.METRICS
+        window.select_section("Gráficos")
+        self._resized(window, 2560, 1440)
+        self.assertGreater(theme.METRICS.base_pt, normal.base_pt)
+        self.assertGreater(theme.METRICS.chart_height, normal.chart_height)
+        # The page that was open, still there.
+        self.assertIs(window.stack.currentWidget(), window.graphics_page)
+        self._resized(window, 1280, 800)
+        self.assertEqual(theme.METRICS, normal)
+        # The choice is still automatic, not the size it gave.
+        self.assertEqual(window.prefs.font_scale, "auto")
+
+    def test_the_pages_are_built_only_when_the_letter_changes(self):
+        window = self._window(1280, 800)
+        page = window.home_page
+        self._resized(window, 1500, 900)
+        self.assertIs(window.home_page, page)
+
+    def test_a_chosen_size_stays(self):
+        from silux.ui import theme
+        window = self._window(1280, 800, "normal")
+        page, metrics = window.home_page, theme.METRICS
+        self._resized(window, 2560, 1440)
+        self.assertIs(window.home_page, page)
+        self.assertEqual(theme.METRICS, metrics)
+
+    def test_it_waits_for_a_test_to_end(self):
+        window = self._window(1280, 800)
+        page = window.home_page
+        with mock.patch.object(type(window.benchmarks_page), "running", return_value="cpu"):
+            window.resize(2560, 1440)
+            geometry.settle(self.app)
+            window._suit_the_letter()
+            self.assertIs(window.home_page, page)
+            self.assertTrue(window._resized.isActive())
+        window._suit_the_letter()
+        self.assertIsNot(window.home_page, page)
+
+    def test_the_sensor_columns_someone_widened_grow_too(self):
+        window = self._window(1280, 800, sensor_columns=(300, 100, 100, 100, 100))
+        before = window.prefs.sensor_columns
+        self._resized(window, 2560, 1440)
+        self.assertGreater(window.prefs.sensor_columns[0], before[0])
+
+    def test_a_report_read_from_the_open_window_leaves_its_letter(self):
+        """Its own window, never on screen, is 1400 px wide."""
+        from silux.ui import full_report, theme
+        window = self._window(2560, 1440)
+        metrics, sheet = theme.METRICS, self.app.styleSheet()
+        full_report.build(shared_snapshot(EQUIPOS / "5800x3d"), inside_app=True)
+        self.assertEqual(theme.METRICS, metrics)
+        self.assertEqual(self.app.styleSheet(), sheet)
+        self.assertEqual(window._letter, "grande")
+
+    def test_the_page_uses_a_large_window(self):
+        for (width, height), least, most in (((1280, 800), 0, 1600), ((1920, 1080), 1500, 1600),
+                                             ((2560, 1440), 2000, 2300),
+                                             ((3840, 1440), 2500, 2800)):
+            window = self._window(width, height)
+            for section in ("Inicio", "CPU", "Gráficos", "Sistema"):
+                window.select_section(section)
+                geometry.settle(self.app)
+                page = window.stack.currentWidget()
+                with self.subTest(window=(width, height), section=section):
+                    self.assertGreaterEqual(page.widget().width(), least)
+                    self.assertLessEqual(page.widget().width(), most)
+                    self.assertLessEqual(page.widget().width(), page.viewport().width())
+
+    def test_the_render_and_its_column_grow_with_the_window(self):
+        from silux.ui import theme
+        sizes = {}
+        for size in ((1920, 1080), (2560, 1440)):
+            window = self._window(*size)
+            window.select_section("Rendimiento")
+            geometry.settle(self.app)
+            stage = window.benchmarks_page.render_test.stage
+            self.assertTrue(stage.wide)
+            picture, side = stage.view.size(), stage.side.width()
+            sizes[size] = (picture.width(), side)
+            with self.subTest(window=size):
+                # Its proportions, and all the width between the two.
+                self.assertAlmostEqual(picture.height(),
+                                       stage.view.heightForWidth(picture.width()), delta=1)
+                self.assertEqual(picture.width() + side + theme.METRICS.section_gap,
+                                 stage.width())
+        small, large = sizes.values()
+        self.assertGreater(large[0], small[0] * 1.2)
+        self.assertGreater(large[1], small[1])
+
+    def test_no_text_is_left_out_of_the_letter(self):
+        """A label with no font of its own takes the system's and stays small
+        whatever the size: the names of Graphics' bars did."""
+        window = self._window(1280, 800, "máximo")
+        window.select_section("CPU")
+        from silux.ui import theme
+        least = theme.METRICS.small_pt + 1
+        for row in range(window.nav.count()):
+            window.nav.setCurrentRow(row)
+            geometry.settle(self.app)
+            for kind in (QLabel, QAbstractButton, QComboBox):
+                for widget in window.stack.currentWidget().findChildren(kind):
+                    text = (widget.currentText() if kind is QComboBox else widget.text())
+                    if not text or not widget.isVisible():
+                        continue
+                    with self.subTest(section=window.nav.item(row).text(), text=text[:40]):
+                        self.assertGreaterEqual(QFontInfo(widget.font()).pixelSize(), least)
+
+    def test_performance_fits_the_narrowest_window_with_results_to_show(self):
+        """With a memory test done, the narrowest window at the normal letter
+        ran 26 px off in English, and with a larger one 200, the sidebar
+        still there."""
+        from silux import i18n, memtest
+        from silux.ui import theme
+        from silux.ui.widgets import Table
+        from tests.test_memtest_page import recorded
+
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        patch = mock.patch.dict(os.environ, {"XDG_DATA_HOME": folder.name,
+                                             "XDG_STATE_HOME": folder.name})
+        patch.start()
+        self.addCleanup(patch.stop)
+        memtest.append_history(recorded("i5-10400-window"))
+        self.addCleanup(i18n.set_language, i18n.current())
+        for language in ("es", "en"):
+            i18n.set_language(language)
+            for letter, factor in theme.FONT_SCALES.items():
+                narrowest = theme._escalar(theme.NORMAL, factor).min_window_w
+                window = self._window(narrowest, 700, letter, language=language)
+                window.select_section("Rendimiento")
+                page = window.benchmarks_page
+                page.memory_tab.show_result(recorded())
+                for name in ("cpu", "memory", "disk"):
+                    page.select_tab(name)
+                    geometry.settle(self.app)
+                    tab = page.stack.currentWidget()
+                    with self.subTest(language=language, letter=letter, tab=name):
+                        self.assertLessEqual(tab.widget().width(), tab.viewport().width())
+                        for table in tab.findChildren(Table):
+                            if table.isVisible():
+                                self.assertEqual(table.horizontalScrollBar().maximum(), 0)
+                qt.close_and_delete(window)
+
+    def test_a_tables_header_is_not_smaller_than_its_small_text(self):
+        window = self._window(1280, 800)
+        from silux.ui import theme
+        small = QFontInfo(theme.ui_font(theme.METRICS.small_pt)).pixelSize()
+        seen = 0
+        for row in range(window.nav.count()):
+            window.nav.setCurrentRow(row)
+            geometry.settle(self.app)
+            for label in window.stack.currentWidget().findChildren(QLabel, "ColumnTitle"):
+                if label.isVisible() and label.text():
+                    seen += 1
+                    with self.subTest(title=label.text()):
+                        self.assertGreaterEqual(QFontInfo(label.font()).pixelSize(), small)
+        self.assertGreater(seen, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

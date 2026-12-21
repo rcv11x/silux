@@ -118,16 +118,15 @@ class TestVentana(unittest.TestCase):
         from dataclasses import replace
         from silux.ui import theme
 
-        # Escala explícita: las métricas de theme.NORMAL son las de la letra
-        # sin escalar, y la de serie ya no lo está.
         window = self._window(density="normal", font_scale="normal")
-        pagina = window.cpu_page
-        self.assertEqual(theme.METRICS, theme.NORMAL)
+        page = window.cpu_page
 
         window._on_preferences(replace(window.prefs, density="compact"))
         self.app.processEvents()
-        self.assertEqual(theme.METRICS, theme.COMPACT)
-        self.assertIsNot(window.cpu_page, pagina)
+        # Each density's sizes, at the normal letter.
+        self.assertEqual(theme.METRICS,
+                         theme._escalar(theme.COMPACT, theme.FONT_SCALES["normal"]))
+        self.assertIsNot(window.cpu_page, page)
 
     def test_cambiar_de_tema_cambia_la_paleta(self):
         from dataclasses import replace

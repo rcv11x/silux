@@ -220,9 +220,9 @@ class TestLasPaginasCortasEnUnaVentanaGrande(unittest.TestCase):
                          t.width()) for t in tarjetas if t.isVisible()]
 
     def test_a_2560_se_quedan_en_el_ancho_de_la_pagina(self):
-        # The page stops at PAGE_MAX_WIDTH by the sidebar: there the cards
+        # The page stops at `page_width` by the sidebar: there the cards
         # go as in a window that wide, each row full, none half.
-        from silux.ui.widgets import PAGE_MAX_WIDTH
+        from silux.ui.widgets import page_width
 
         ventana = self._ventana(2560, 1440)
         for seccion, rejillas in (("Placa base", ("board", "firmware", "chipset", "platform")),
@@ -230,7 +230,7 @@ class TestLasPaginasCortasEnUnaVentanaGrande(unittest.TestCase):
             with self.subTest(seccion=seccion):
                 pagina, cajas = self._tarjetas(ventana, seccion, rejillas)
                 self.assertEqual(len(cajas), len(rejillas))
-                self.assertLessEqual(pagina.widget().width(), PAGE_MAX_WIDTH)
+                self.assertLessEqual(pagina.widget().width(), page_width(pagina.width()))
                 filas: dict[int, list] = {}
                 for x, y, ancho in cajas:
                     filas.setdefault(y, []).append((x, ancho))

@@ -83,6 +83,9 @@ TEASER = pathlib.Path(__file__).resolve().parent.parent / "assets" / "render-tea
 # The picture beside the panel only if it is at least this many times as
 # wide as the panel; otherwise the panel goes under it.
 PICTURE_TO_PANEL = 2
+# Beside the picture, the panel takes this share of the width at least: on a
+# large window both grow, not the picture alone.
+PANEL_SHARE = 0.24
 # Placing the picture and the panel may ask to place them again (the panel
 # rewrapping at its new width); at most this many times in a row.
 MAX_ARRANGE_PASSES = 3
@@ -1485,6 +1488,7 @@ class Stage(QWidget):
         gap = theme.METRICS.section_gap
         panel = self.panel_width()
         wide = width - panel - gap >= PICTURE_TO_PANEL * panel
+        panel = max(panel, round(width * PANEL_SHARE))
         across = width - panel - gap if wide else width
         height = min(self.view.heightForWidth(across), self._room)
         picture = QSize(self.view.widthForHeight(height), height)

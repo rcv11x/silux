@@ -408,19 +408,19 @@ per_dump(TestTheLargestFontInANarrowWindow, "with_the_helper_out_of_date",
          TestTheLargestFontInANarrowWindow._with_the_helper_out_of_date)
 
 
-# The width every font size of Settings is checked at: the narrowest window
-# the largest one allows, so the smaller ones fit with room to spare.
+# The width every font size of Settings is checked at: a narrow window with
+# the sidebar still there, which the largest one doesn't allow.
 EVERY_FONT_WIDTH = 720
 
 
 class TestEveryFontAt720(_EveryPageAt, unittest.TestCase):
     """Every page of every dump fits at 720 px with every font size Settings
     offers, its controls growing with the text and none cut. The largest is
-    `TestTheLargestFontInANarrowWindow`'s: 720 px is its narrowest window."""
+    `TestTheLargestFontInANarrowWindow`'s: its narrowest window is wider."""
 
     def _every_page(self, folder):
         for scale in theme.FONT_SCALES:
-            if theme._escalar(theme.NORMAL, theme.FONT_SCALES[scale]).min_window_w != EVERY_FONT_WIDTH:
+            if theme._escalar(theme.NORMAL, theme.FONT_SCALES[scale]).min_window_w <= EVERY_FONT_WIDTH:
                 self._check(folder, scale=scale, width=EVERY_FONT_WIDTH)
 
 

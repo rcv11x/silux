@@ -142,7 +142,7 @@ def reset_theme() -> None:
         return
     from silux.ui import theme
 
-    theme.set_density("normal", "normal")
+    theme.set_density("normal")
     # Only what differs: the windows the tests close stay alive until the
     # process ends, and a new style sheet or palette reaches every one.
     if _app.styleSheet():

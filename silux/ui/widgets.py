@@ -151,11 +151,20 @@ MILISEGUNDOS_DEL_AVISO = 1400
 # A break opportunity that isn't seen: where a word may be split.
 ZERO_WIDTH_SPACE = "\u200b"
 
-# The widest a page's content goes (`ScrollPage`); wider, it stays by the
-# sidebar. Chosen by the author on a 2560 px screen, among 1440 px left,
-# 1440 px centred and the whole width; then widened, as 1400 left space
-# over even at 1920.
+# The widest a page's content goes (`page_width`): this much up to a Full HD
+# window, and in a larger one this share of the page, so it doesn't leave a
+# third of the screen empty. Never past `PAGE_WIDEST` with the normal letter,
+# and more with a larger one: on an ultrawide screen the bars ran the whole
+# width and a notice's buttons ended up far from its text.
 PAGE_MAX_WIDTH = 1600
+PAGE_SHARE = 0.94
+PAGE_WIDEST = 2400
+
+
+def page_width(room: int) -> int:
+    """The widest the content of a page `room` px wide goes."""
+    letter = theme.METRICS.base_pt / theme.NORMAL_LETTER.base_pt
+    return max(PAGE_MAX_WIDTH, min(round(room * PAGE_SHARE), round(PAGE_WIDEST * letter)))
 
 
 class ElidingLabel(QLabel):
@@ -4029,14 +4038,19 @@ class Fact(Card):
 class ScrollPage(QScrollArea):
     """A page of the window: a scroll area that stays where the user left it.
 
-    Its content stops at `PAGE_MAX_WIDTH`, next to the sidebar: on a 2560 px
-    screen the bars ran 2200 px long and a notice's buttons ended up far
-    from its text."""
+    Its content stops at `page_width`, next to the sidebar."""
 
     def setWidget(self, widget: QWidget) -> None:  # noqa: N802
         super().setWidget(widget)
-        widget.setMaximumWidth(PAGE_MAX_WIDTH)
+        widget.setMaximumWidth(page_width(self.width()))
         self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        # Of the page's own width, not the viewport's: the scroll bar coming
+        # and going would change it.
+        if self.widget() is not None:
+            self.widget().setMaximumWidth(page_width(self.width()))
+        super().resizeEvent(event)
 
     def focusNextPrevChild(self, next_: bool) -> bool:  # noqa: N802
         from PySide6.QtWidgets import QApplication
@@ -4929,6 +4943,7 @@ class LevelList(QWidget):
         fila = len(self._rows)
         nombre = QLabel(name)
         nombre.setObjectName("FieldName")
+        nombre.setFont(ui_font(theme.METRICS.small_pt))
         # Two lines before the row runs off a narrow window.
         nombre.setWordWrap(True)
         barra = LevelBar(self._p)

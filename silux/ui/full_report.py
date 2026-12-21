@@ -84,7 +84,8 @@ def build(snapshot, sections: Optional[Iterable[str]] = None,
     from .app import SECTIONS, MainWindow, seccion_que_falta
 
     aplicacion = QApplication.instance() or QApplication(["silux"])
-    preferencias = Preferences(window_width=1400, window_height=1000).normalized()
+    preferencias = Preferences(window_width=1400, window_height=1000,
+                               font_scale="normal").normalized()
     # From the open window (`inside_app`), the user's theme stays: applying
     # one would restyle the whole application.
     if not inside_app:

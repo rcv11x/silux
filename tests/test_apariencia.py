@@ -224,8 +224,9 @@ class TestNucleosConLetraGrande(unittest.TestCase):
     def test_la_celda_crece_con_la_letra(self):
         normal = self._celda("normal")
         maximo = self._celda("máximo")
-        self.assertGreater(maximo, normal * 1.3,
-                           "la celda no acompaña al texto")
+        growth = theme.FONT_SCALES["máximo"] / theme.FONT_SCALES["normal"]
+        self.assertGreater(maximo, normal * growth * 0.95,
+                           "the cell doesn't grow with the text")
 
     def test_y_el_hueco_del_historial_tambien(self):
         """El extra sobre la celda base iba en píxeles fijos."""
@@ -236,7 +237,7 @@ class TestNucleosConLetraGrande(unittest.TestCase):
         self.assertGreater(extra_max, extra_normal)
 
     def tearDown(self):
-        theme.set_density("normal", "normal")
+        theme.set_density("normal")
 
 
 class TestCurvaSuave(unittest.TestCase):

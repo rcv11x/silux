@@ -43,7 +43,7 @@ def help_width() -> int:
     return min(shutil.get_terminal_size().columns, HELP_MAX_WIDTH) - 1
 # The font sizes `--font-scale` takes, in English like the options, and the
 # value the preferences keep for each.
-FONT_SCALES = {"normal": "normal", "large": "grande", "larger": "mayor", "largest": "máximo"}
+FONT_SCALES = {"auto": "auto", "normal": "normal", "large": "grande", "larger": "mayor", "largest": "máximo"}
 # The Performance tabs `--tab` opens: the keys of `ui.pages.benchmarks.TABS`,
 # written here because that module loads Qt. A test keeps them equal.
 BENCHMARK_TABS = ("cpu", "memory", "disk")

@@ -39,7 +39,7 @@ _shtab_silux_options=(
   "--light[light theme]"
   "--compact[compact density]"
   "--accent[accent color]:accent:(amber blue green raspberry purple)"
-  "--font-scale[font size\: normal, large, larger or largest]:SIZE:(normal large larger largest)"
+  "--font-scale[font size\: auto, normal, large, larger or largest]:SIZE:(auto normal large larger largest)"
   "--size[window size, for example 1000x700]:WIDTHxHEIGHT:"
   "--screenshot[save a screenshot of the window as PNG and exit\; works without a display]:FILE:_files"
   "--page[the page to open\: home, cpu, caches, board, memory, graphics, storage, network, devices, battery, system, benchmark, sensors, settings]:PAGE:(home cpu caches board memory graphics storage network devices battery system benchmark sensors settings)"
