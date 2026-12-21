@@ -30,6 +30,9 @@ versions in Spanish.
 - Graphics: notices about the whole page (graphics libraries that don't answer, a missing package) go under the card's header, not above its name, and NVML's goes with the NVIDIA card. What nouveau doesn't give goes in a folded grey line, and "Right now" doesn't show when the card has no bar to show, like an NVIDIA card without the NVML library. The core and memory clocks, which every card has, show "—", with the reason on hover, when its driver doesn't publish them
 - Motherboard, Network and System: no more paragraphs under the cards. What the firmware or the system doesn't say (the board's revision, a network card's model, how long a boot phase took, the desktop) shows "—", with the reason on hover; what may not exist (the chipset model on a SoC, Secure Boot with a legacy BIOS, a modem's hardware address, a rolling distribution's version) isn't shown, and the reason is on its card's title. Packets that don't add up show "—" instead of "don't add up", and the boot's total time only shows when every phase is known
 - Sensors and Devices: what the sensor tree doesn't say (a GPU without its own sensor, numbered probes, the firmware's fixed values) goes in a folded grey line. On Devices, how to read the USB tree and what the Bluetooth card shows are explained on hover over their titles
+- What your machine doesn't have no longer shows: without cameras or Bluetooth there's no section for them and no "no Bluetooth" in the header, and they appear as soon as you plug them in. Nor a spinning disk's remaining life, the power of a GPU with no power sensor, its video outputs if it has none, or "Idle" on an old Intel GPU without that state
+- What exists but can't be read shows "—", with the reason on hover: a battery the firmware declares at zero, the cell's technology or model, a radeon's temperature its driver doesn't publish
+- Storage: the model of an eMMC or an SD card, which used to show "—"
 
 ### 🐛 Fixed
 
