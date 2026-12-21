@@ -108,11 +108,25 @@ class TestWhichKindEachIs(unittest.TestCase):
                  dict(kind="SSD", transport="mmc", rotational=False)),
                 ("a pen drive", None, dict(kind="Flash", transport="usb", rotational=True)),
                 ("a virtual disk", None, dict(kind="Virtual", transport="virtio-blk")),
+                # Google's PersistentDisk, which no list of ours calls virtual.
+                ("a hypervisor's disk with another name", None,
+                 dict(kind="HDD", transport="virtio-scsi", rotational=True)),
+                ("a phone's soldered UFS", None,
+                 dict(kind="SSD", transport=None, rotational=False)),
+                ("a controller's RAID volume or an iSCSI one", None,
+                 dict(kind="HDD", transport=None, rotational=True)),
                 ("one behind USB that may spin or not", None,
                  dict(kind=None, transport="usb", rotational=True)),
                 ("one that says nothing", None, {})):
             with self.subTest(what=what):
                 self.assertEqual(icons.drive_icon(Disk("sda", **fields)), wanted)
+
+    def test_a_virtual_machines_disk_is_no_drive(self):
+        """Whatever it says it is: VirtualBox's NVMe is «ORCL-VBOX-NVME-VER12»."""
+        for disk in (Disk("nvme0n1", model="ORCL-VBOX-NVME-VER12", kind="NVMe", transport="nvme"),
+                     Disk("sda", kind="HDD", transport="sata", rotational=True)):
+            self.assertIsNotNone(icons.drive_icon(disk))
+            self.assertIsNone(icons.drive_icon(disk, virtual_machine=True))
 
     def test_a_network_interface(self):
         for what, wanted, fields in (
@@ -194,7 +208,7 @@ def _mark(card):
 def _check_storage(test, snapshot, page) -> None:
     test.assertEqual(len(page._discos), len(snapshot.disks))
     for row, disk in enumerate(page._discos):
-        kind = icons.drive_icon(disk)
+        kind = icons.drive_icon(disk, snapshot.cpu.in_virtual_machine)
         cells = page.disks._cells[row]
         test.assertEqual(cells[0].kind, kind, disk.name)
         # The word is still there: the icon doesn't replace it.
@@ -245,6 +259,17 @@ class TestOnThePages(unittest.TestCase):
     def test_no_room_kept_where_no_row_has_one(self):
         with _page("qemu-kvm", "nav.storage") as page:
             self.assertEqual([row[0].lead for row in page.disks._cells], [0])
+
+    def test_the_page_knows_it_is_in_a_virtual_machine(self):
+        """A guest's disk under a name no list has, on both its places."""
+        snapshot = shared_snapshot(EQUIPOS / "qemu-kvm")
+        self.assertTrue(snapshot.cpu.in_virtual_machine)
+        guest = dataclasses.replace(snapshot, disks=(
+            Disk("nvme0n1", model="ORCL-VBOX-NVME-VER12", kind="NVMe", transport="nvme"),))
+        with _page("qemu-kvm", "nav.storage") as page:
+            page.apply(guest)
+            self.assertIsNone(page.disks._cells[0][0].kind)
+            self.assertIsNone(_mark(page._cards["nvme0n1"]))
 
     def test_the_icons_go_before_a_text_is_cut(self):
         """Narrowed little by little, the table drops its icons before it

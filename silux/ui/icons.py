@@ -190,13 +190,17 @@ USB_ETHERNET_DRIVERS = frozenset({
     "sr9700", "sr9800"})
 
 
-def drive_icon(disk) -> Optional[str]:
-    """A disk's icon, or None: flash, a virtual disk or one of a kind not
-    known have none. Nor does an eMMC or an SD card, a chip that isn't the
-    drive in its box an SSD's icon draws, nor a disk behind USB that only
-    its name calls an SSD (`providers/storage.py`, `_kind`)."""
-    if disk.kind == "SSD" and (disk.transport == "mmc" or (
-            disk.transport == "usb" and disk.rotational and disk.rotation_rpm is None)):
+def drive_icon(disk, virtual_machine: bool = False) -> Optional[str]:
+    """A disk's icon, or None: pen drives, virtual disks and those of a kind
+    not known have none. Nor has one that isn't on NVMe, SATA or USB: an
+    eMMC, an SD card or a UFS are no SSD, and a RAID controller's volume or
+    an iSCSI one spins or not by the word of what stands before the disks.
+    Nor one behind USB that only its name calls an SSD
+    (`providers/storage.py`, `_kind`)."""
+    if virtual_machine or disk.transport not in ("nvme", "sata", "usb"):
+        return None
+    if (disk.kind == "SSD" and disk.transport == "usb" and disk.rotational
+            and disk.rotation_rpm is None):
         return None
     return {"NVMe": "drive.nvme", "SSD": "drive.ssd", "HDD": "drive.hdd"}.get(disk.kind or "")
 

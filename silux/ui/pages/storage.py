@@ -191,6 +191,7 @@ class StoragePage(ScrollPage):
         self._p = palette
         self._candado = None
         self._first_reading = False
+        self._virtual_machine = False
         # Each drive's card, by name, rebuilt whole when the drives change.
         self._cards: dict[str, _DiskCard] = {}
         # The disk tests to say on each card, and each drive's model.
@@ -382,6 +383,7 @@ class StoragePage(ScrollPage):
     def apply(self, snapshot: Snapshot) -> None:
         discos = sorted(snapshot.disks, key=_orden)
         self._swaps = snapshot.system.swaps
+        self._virtual_machine = snapshot.cpu.in_virtual_machine
         self._first_reading = snapshot.first_reading
         # El diagnóstico (SMART) lo guarda un permiso mientras exista esta
         # nota; de él salen las horas, lo escrito, la vida y, en un SATA sin
@@ -678,7 +680,7 @@ class StoragePage(ScrollPage):
                              self._first_reading))
             for x in discos
         ] or [(_("storage.none"), d, d, d, d, d, d, d)],
-            kinds=[icons.drive_icon(x) for x in discos])
+            kinds=[icons.drive_icon(x, self._virtual_machine) for x in discos])
         self._mark_row(discos)
         for fila, x in enumerate(discos):
             self.disks.set_cell_tooltip(fila, COLUMNA_TEMPERATURA,
@@ -786,7 +788,7 @@ class StoragePage(ScrollPage):
         if card is None:
             return
         grid, barra = card.grid, card.bar
-        card.set_kind(icons.drive_icon(disco), self._p.muted)
+        card.set_kind(icons.drive_icon(disco, self._virtual_machine), self._p.muted)
 
         usado = disco.used_bytes
         if disco.size_bytes and usado:
