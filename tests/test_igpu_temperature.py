@@ -70,14 +70,10 @@ class TestThePackagesTemperature(unittest.TestCase):
         en_pantalla = textos(self.foto, "Gráficos")
         self.assertIn(_("gpu.tile.temp.package"), en_pantalla)
         self.assertIn(_("gpu.tile.package"), en_pantalla)
-        # Whose it is, on hover of the integrated's short sensors line.
-        qt.app()
-        with pantalla.Ventana(self.foto) as ventana:
-            ventana.select_section("Gráficos")
-            from silux.ui.pages.graphics import GpuSection
-            seccion = next(s for s in ventana.stack.currentWidget().findChildren(GpuSection)
-                           if not s.isHidden())
-            self.assertIn(_("gpu.temp.package.note"), seccion.sensors_outside.toolTip())
+        # Whose it is, said in view: in the sensors card's grey line, with the
+        # card's other whys after it (point g of the author's review).
+        nota = _("gpu.temp.package.note")
+        self.assertTrue([t for t in en_pantalla if nota in t], en_pantalla)
         # Nothing on screen calls it the card's own: its own temperature's
         # row («Consumo y temperaturas») is there, hidden.
         from PySide6.QtWidgets import QLabel
