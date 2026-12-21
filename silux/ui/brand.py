@@ -61,9 +61,26 @@ def logo_file(key: str, dark: bool) -> str:
     return dark_bg if dark and dark_bg else light_bg
 
 
+# Each logo's area, as a share of its box's height squared: the same for
+# all, so a nearly square one (Intel's) and a long one (NVIDIA's) weigh
+# alike, which filling the box doesn't give. Small enough that neither the
+# tallest (Apple's) nor the longest (NVIDIA's, Qualcomm's) meets the box.
+AREA = 0.75
+
+
+def fitted_size(natural: QSize, box: QSize) -> QSize:
+    """A logo of `natural` proportions at the same area as every other,
+    never out of `box`."""
+    ratio = natural.width() / natural.height()
+    height = (AREA * box.height() ** 2 / ratio) ** 0.5
+    width = ratio * height
+    shrink = min(1.0, box.width() / width, box.height() / height)
+    return QSize(max(1, round(width * shrink)), max(1, round(height * shrink)))
+
+
 def logo_pixmap(key: str, dark: bool, box: QSize, scale: float = 2.0) -> QPixmap:
-    """`key`'s logo as large as fits in `box` without stretching it, sharp
-    on dense screens. An empty pixmap where it can't be read."""
+    """`key`'s logo at the area every logo has (`fitted_size`), sharp on
+    dense screens. An empty pixmap where it can't be read."""
     try:
         data = (icons.ASSETS / logo_file(key, dark)).read_bytes()
     except OSError:
@@ -75,8 +92,7 @@ def logo_pixmap(key: str, dark: bool, box: QSize, scale: float = 2.0) -> QPixmap
     natural = reader.size()
     if not natural.isValid() or natural.isEmpty():
         return QPixmap()
-    fitted = natural.scaled(box * scale, Qt.AspectRatioMode.KeepAspectRatio)
-    reader.setScaledSize(fitted)
+    reader.setScaledSize(fitted_size(natural, box) * scale)
     image = reader.read()
     if image.isNull():
         return QPixmap()
