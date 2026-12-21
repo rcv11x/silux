@@ -130,15 +130,17 @@ def _contrast(image: QImage, background: QColor) -> float:
     return (light + 0.05) / (dark + 0.05)
 
 
-def _read_icon(path: str, box: QSize) -> QImage:
-    """An icon file as large as fits in `box`, without stretching it."""
+def _read_icon(path: str, box: QSize, scale: float) -> QImage:
+    """An icon file at the area every maker's logo has (`fitted_size`),
+    never out of `box`, without stretching it; `scale` times denser."""
     reader = QImageReader(sysroot.path(path))
     natural = reader.size()
     if natural.isValid() and not natural.isEmpty():
-        reader.setScaledSize(natural.scaled(box, Qt.AspectRatioMode.KeepAspectRatio))
+        reader.setScaledSize(fitted_size(natural, box) * scale)
     image = reader.read()
-    if not image.isNull() and image.size() != image.size().boundedTo(box):
-        image = image.scaled(box, Qt.AspectRatioMode.KeepAspectRatio,
+    limit = box * scale
+    if not image.isNull() and image.size() != image.size().boundedTo(limit):
+        image = image.scaled(limit, Qt.AspectRatioMode.KeepAspectRatio,
                              Qt.TransformationMode.SmoothTransformation)
     return image.convertToFormat(QImage.Format.Format_ARGB32) if not image.isNull() else image
 
@@ -156,7 +158,7 @@ def distro_pixmap(files, palette: Palette, box: QSize, scale: float = 2.0) -> QP
     background = QColor(palette.bg)
     found = []
     for path in files:
-        image = _read_icon(path, box * scale)
+        image = _read_icon(path, box, scale)
         if image.isNull():
             continue
         stem = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
@@ -227,8 +229,8 @@ class BrandLogo(QLabel):
             return
         self._vendor = files
         scale = max(2.0, self.devicePixelRatioF())
-        # Square, as a distribution's icon is, the box's height each way.
-        pixmap = distro_pixmap(files, self._palette, QSize(self.height(), self.height()), scale)
+        # At the area every maker's logo has: a square icon or a wordmark.
+        pixmap = distro_pixmap(files, self._palette, self.size(), scale)
         self.shown = "distribution" if not pixmap.isNull() else None
         self.absent = pixmap.isNull()
         self.setPixmap(pixmap)

@@ -27,7 +27,7 @@ from PySide6.QtGui import QColor, QImage
 from silux import volcado
 from silux.collector import Collector
 from silux.providers import system as system_provider
-from tests import pantalla, qt
+from tests import qt
 from tests.interval import second_snapshot
 from tests.test_equipos import EQUIPOS, shared_snapshot
 

@@ -18,6 +18,7 @@ que hace falta.
 
 ### ✨ Mejoras
 
+- Sistema: el logo de tu distribución junto a su nombre, con el icono que ya trae el sistema (el que nombra `LOGO=` en `/etc/os-release`), en la versión que mejor se ve en el tema claro o en el oscuro. Si no hay, no sale nada
 - CPU y Gráficos: el logo del fabricante (Intel, AMD, NVIDIA, Apple, Qualcomm, Arm) sale en el margen, a la izquierda de la cabecera del procesador y de cada gráfica, en color y con su versión clara en el tema oscuro. Todos ocupan lo mismo y el nombre empieza siempre en el mismo sitio; con la ventana muy estrecha o la letra muy grande, el logo se quita antes de apretar el texto. Una máquina virtual y una gráfica emulada llevan el icono de la sección, porque el fabricante que declaran no tiene por qué ser el del equipo
 - Gráficos: «0.0 % en reposo» bajo la frecuencia de una integrada, en vez de «en reposo el 0.0 % del tiempo», que se cortaba con la ventana estrecha. El tiempo en reposo se escribe igual en todas las páginas: primero la cifra, con un decimal
 - Gráficos: la cabecera de una integrada es una línea completa, como la de una tarjeta: en qué procesador está, cuántas unidades tiene y que usa la RAM del sistema, solo con lo que se lee, en vez de «en el procesador» a secas. La memoria de una tarjeta sale sin «.0» cuando es redonda, y con su tipo (GDDR6…) si se lee
