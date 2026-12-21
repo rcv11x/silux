@@ -123,16 +123,19 @@ FOOT = {
 }
 
 
+# A flash memory chip, its legs on two sides (a processor has them on four).
+# Nothing publishes whether a drive is a stick, a box or a card
+# (`providers/storage.py`), so no drawing says it.
+_FLASH = ('<rect x="5.5" y="3" width="9" height="14" rx="1"/>'
+          '<path d="M3 6H5.5 M3 10H5.5 M3 14H5.5 M14.5 6H17 M14.5 10H17 M14.5 14H17"/>')
+
 # What kind a thing is, where that tells rows apart at a glance (the author's
 # list for the 23rd): a drive's, a network interface's, a device's. In the
 # bar's own strokes and one colour: these are kinds, not brands.
 KINDS = {
-    # An M.2 stick: its board, two chips and the notch of its connector.
-    "drive.nvme": ('<rect x="2.5" y="7" width="15" height="6" rx="1"/>'
-                   '<path d="M5.5 9.5H8.5 M10 9.5H12.5 M15.5 8.5V11.5"/>'),
-    # A 2.5-inch drive: a flat box with its label.
-    "drive.ssd": ('<rect x="3.5" y="3" width="13" height="14" rx="1.5"/>'
-                  '<path d="M7 7H13 M7 10H13 M7 13H10"/>'),
+    # The same chip, and a bolt for the faster way it talks.
+    "drive.nvme": _FLASH + '<path d="M10.8 6 L8.3 10.4 H11.7 L9.2 14"/>',
+    "drive.ssd": _FLASH,
     # A spinning disk: its platter and the arm over it.
     "drive.hdd": ('<rect x="3" y="3" width="14" height="14" rx="2"/>'
                   '<circle cx="10" cy="9.5" r="4"/><path d="M10 9.5H10.01 M13.5 15 L11 11"/>'),

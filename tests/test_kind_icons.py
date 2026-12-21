@@ -49,6 +49,20 @@ class TestTheKinds(unittest.TestCase):
         qt.app()
         self.assertIsNone(icons.kind_image("drive.tape", "#336699", 20))
 
+    def test_nvme_is_the_ssds_chip_and_something_more(self):
+        """What is known is that both are flash and one talks NVMe, never
+        whether either is a stick, a box or a card: one chip, plus a mark
+        that shows at the smallest size on any screen."""
+        qt.app()
+        self.assertIn(icons.KINDS["drive.ssd"], icons.KINDS["drive.nvme"])
+        for pixels in (14, 18, 24, 32):
+            with self.subTest(pixels=pixels):
+                ssd, nvme = (icons.kind_image(kind, "#336699", pixels)
+                             for kind in ("drive.ssd", "drive.nvme"))
+                differ = sum(abs(ssd.pixelColor(x, y).alpha() - nvme.pixelColor(x, y).alpha()) > 100
+                             for x in range(pixels) for y in range(pixels))
+                self.assertGreater(differ, pixels * pixels * 0.025)
+
     def test_sharp_on_a_scaled_desktop(self):
         """At 100, 125, 150 and 200 % the pixels painted are the drawing's
         own, not one stretched, wherever its widget falls."""
