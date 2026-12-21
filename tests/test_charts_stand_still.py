@@ -203,6 +203,40 @@ class TestWhatIsAGap(ClockedTest):
             with self.subTest(interval_s=interval_s):
                 self.assertEqual(len(self.lines(store, 895, interval_s)), 2)
 
+    def test_a_clock_set_back_keeps_what_comes_after(self):
+        """Two systems on a machine, each with its own idea of the clock: it
+        opens an hour ahead and is set right a minute later. All the hour
+        was measured, and all of it was dropped, in memory and in the file."""
+        for minutes_ahead in (1, 12):
+            with self.subTest(minutes_ahead=minutes_ahead):
+                self.folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-back-"))
+                store = self.store()
+                for second in range(minutes_ahead * MINUTE):
+                    # After twelve minutes, batches of it are in the file.
+                    self.clock.now = NOW - 40 * MINUTE + second + HOUR
+                    store.record(USAGE.key, USAGE.unit, 90.0, self.clock.now)
+                    if second % 300 == 0:
+                        self.assertTrue(store.flush_now())
+                self.assertTrue(store.flush_now())
+                self.fill(store, USAGE, 20 * MINUTE, 0, lambda back: 40.0)
+                [line] = self.lines(store, 19 * MINUTE)
+                self.assertEqual({bucket.mean for bucket in line}, {40.0})
+                # A view of the minutes, written and waiting, has each once.
+                read = store.read(USAGE.key, USAGE.unit, NOW - DAY, NOW, 450)
+                self.assertEqual(sum(bucket.n for bucket in read.buckets), 20 * MINUTE)
+                store.close()
+                again = self.store()
+                read = again.read(USAGE.key, USAGE.unit, NOW - DAY, NOW, 450)
+                self.assertEqual(sum(bucket.n for bucket in read.buckets), 20 * MINUTE)
+
+    def test_a_clock_set_back_past_what_memory_holds(self):
+        store = self.store()
+        store.set_keeps({"seconds": HOUR})
+        store.record(USAGE.key, USAGE.unit, 90.0, NOW + DAY)
+        self.fill(store, USAGE, 10 * MINUTE, 0)
+        self.assertEqual(sum(b.n for line in self.lines(store, 15 * MINUTE) for b in line),
+                         10 * MINUTE)
+
     def test_closed_for_a_moment_isnt_a_minute_without_data(self):
         """Closed five seconds at the end of a minute, and the whole minute
         was missing; once the new session's part of it is written, none of
