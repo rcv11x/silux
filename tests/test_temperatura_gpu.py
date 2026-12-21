@@ -83,9 +83,11 @@ class TestEnLasTresPaginas(unittest.TestCase):
         self.assertNotEqual(ficha.tile_temp.value.text(), render.DASH)
         self.assertFalse(ficha.sensors._values[_("gpu.sensor.hotspot")].isVisible())
         # En esta integrada «Consumo y temperaturas» no tiene nada propio y
-        # se va: su explicación queda debajo de la fila de tarjetas.
+        # se va: una línea corta debajo de la fila de tarjetas, y lo que no
+        # tiene ni publica, al pasar el ratón.
         self.assertTrue(ficha.sensors_outside.isVisible())
-        self.assertIn(_("gpu.na.piece.temp"), ficha.sensors_outside.text())
+        self.assertEqual(ficha.sensors_outside.text(), _("gpu.na.sensors.short"))
+        self.assertIn(_("gpu.na.piece.temp"), ficha.sensors_outside.toolTip())
         self.assertIn(_("gpu.na.notemp"), ficha.sensors_outside.toolTip())
         # Las otras fichas de una integrada siguen: uso, reloj y consumo.
         self.assertTrue(ficha.tile_clock.isVisible())

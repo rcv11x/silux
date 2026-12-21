@@ -135,13 +135,15 @@ class TestLaFichaLoEnseña(unittest.TestCase):
     def test_la_ficha_de_cpu_avisa_y_lo_pone_delante(self):
         # Inside a virtual machine the table is not asked (test_virtual_cpu):
         # no codename, package or process come with it.
+        # The header's one line says it first.
         self.cpu.apply(_foto(_tipo(in_virtual_machine=True, hypervisor="VMware",
                                    codename=None, socket=None, technology=None)))
-        self.assertEqual(self._insignias(self.cpu), ["Máquina virtual · VMware", "x86_64"])
+        self.assertTrue(self.cpu.subtitle.text().startswith("Máquina virtual · VMware · "),
+                        self.cpu.subtitle.text())
 
-    def test_en_hierro_la_ficha_sigue_empezando_por_el_nombre_en_clave(self):
+    def test_en_hierro_la_ficha_no_lo_dice(self):
         self.cpu.apply(_foto(_tipo()))
-        self.assertEqual(self._insignias(self.cpu)[0], "Core i5 (Comet Lake-S)")
+        self.assertNotIn("Máquina virtual", self.cpu.subtitle.text())
 
     def test_la_portada_lo_dice_donde_se_entra(self):
         self.inicio.apply(_foto(_tipo(in_virtual_machine=True, hypervisor="VMware")))

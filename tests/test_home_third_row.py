@@ -51,11 +51,14 @@ class TestEveryDump(unittest.TestCase):
 
 
 def _check(self, folder):
-    """In more than one column, every headline on one line."""
+    """In more than one column, every headline shown on one line. A card that
+    isn't shown (Temperatures in a virtual machine) has no width to fit."""
     home = _home(self, shared_snapshot(folder))
     row = home.tercera
     if row._columns > 1:
         for card in (home.temperaturas, home.red, home.placa):
+            if not card.isVisibleTo(row):
+                continue
             with self.subTest(card=card.nombre.text()):
                 self.assertTrue(_one_line(card), card.nombre.text())
 

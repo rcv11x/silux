@@ -60,6 +60,10 @@ class TestHeaders(unittest.TestCase):
         with_labels = {}
         for dump, pages in self.pages.items():
             for key, rows in pages.items():
+                # Caches' sizes are text too, but a row of data, not a
+                # header: on a narrow page it wraps (test_what_stays_in_pills).
+                if key == "nav.caches":
+                    continue
                 for as_text, _legend, labels in rows:
                     if not as_text or not labels:
                         continue
@@ -69,14 +73,13 @@ class TestHeaders(unittest.TestCase):
                         # One line here: a «·» before all but the first.
                         self.assertEqual([sep for _kind, sep, _text in labels],
                                          [False] + [True] * (len(labels) - 1))
-        # Every page that has labels in its header. Memory has them with its
-        # modules read (the laptop's soldered memory), Devices with a slow
-        # device to mark (the desktop), Battery with a battery.
-        both = {"nav.home", "nav.cpu", "nav.board", "nav.graphics", "nav.storage",
-                "nav.network", "nav.system"}
-        self.assertEqual(with_labels, {"5800x3d": both | {"nav.devices"},
-                                       "core-ultra5-225u": both | {"nav.memory",
-                                                                   "nav.battery"}})
+        # Every page that still has labels in its header. Home, CPU, Board,
+        # Graphics, Storage, Network and System have one line of text instead
+        # (point f of the author's review). Memory has them with its modules
+        # read (the laptop's soldered memory), Devices with a slow device to
+        # mark (the desktop), Battery with a battery.
+        self.assertEqual(with_labels, {"5800x3d": {"nav.devices"},
+                                       "core-ultra5-225u": {"nav.memory", "nav.battery"}})
 
     def test_none_in_the_accent(self):
         # The first label went in the accent: «2 × NVMe», the machine's
@@ -99,13 +102,18 @@ class TestHeaders(unittest.TestCase):
                     self.assertEqual({kind for kind, _sep, _text in labels}, {"LegendItem"})
 
     def test_what_stays_in_pills(self):
-        for page in ("nav.cpu", "nav.caches"):
-            with self.subTest(page=page):
-                pills = [labels for as_text, legend, labels in self.pages["5800x3d"][page]
-                         if not as_text and not legend and labels]
-                self.assertTrue(pills)
-                for labels in pills:
-                    self.assertLessEqual({kind for kind, _sep, _text in labels}, PILLS)
+        # The CPU's instruction sets. Caches' sizes went to text (points c
+        # and h of the author's review).
+        pills = [labels for as_text, legend, labels in self.pages["5800x3d"]["nav.cpu"]
+                 if not as_text and not legend and labels]
+        self.assertTrue(pills)
+        for labels in pills:
+            self.assertLessEqual({kind for kind, _sep, _text in labels}, PILLS)
+        caches = [labels for as_text, legend, labels in self.pages["5800x3d"]["nav.caches"]
+                  if labels]
+        self.assertTrue(caches)
+        for labels in caches:
+            self.assertLessEqual({kind for kind, _sep, _text in labels}, TEXT)
 
     def test_no_battery_no_labels(self):
         rows = self.pages["5800x3d"].get("nav.battery", [])

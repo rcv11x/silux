@@ -91,7 +91,7 @@ class TestOnItsPages(unittest.TestCase):
     def test_the_header_names_the_link_it_reaches(self):
         # At idle its NVIDIA ran at PCIe 1.0 and the header read like a fault.
         textos = self._texts("Gráficos")
-        self.assertIn("Lenovo · AD107M · PCIe 4.0 × 8", textos)
+        self.assertIn("Lenovo · 6.0 GiB · PCIe 4.0 × 8", textos)
         self.assertIn("PCIe 1.0 × 8", textos)          # the Link row, as it is now
 
     def test_its_only_battery_is_not_battery_2(self):
