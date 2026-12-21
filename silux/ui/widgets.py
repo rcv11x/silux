@@ -4182,17 +4182,25 @@ class Table(QScrollArea):
         return self._picked
 
     def _mark_picked(self) -> None:
+        # Only where rows can be picked: elsewhere each cell keeps the font
+        # it was given (the figures a step heavier than their labels).
+        if not self._pick_rows:
+            return
         for index, row in enumerate(self._cells):
             mark = index == self._picked
-            for cell in row:
+            for column, cell in enumerate(row):
                 if cell.property("picked") != mark:
                     cell.setProperty("picked", mark)
                     cell.style().unpolish(cell)
                     cell.style().polish(cell)
                     # In bold here: each cell's font is set by hand, and a
-                    # style sheet's weight doesn't reach it.
-                    font = cell.font()
-                    font.setWeight(QFont.Weight.DemiBold if mark else QFont.Weight.Normal)
+                    # style sheet's weight doesn't reach it. A cell with a
+                    # tone keeps its symbol's font (`set_cell_tone`).
+                    if cell.property("tone"):
+                        continue
+                    font = value_font() if column else ui_font(theme.METRICS.small_pt)
+                    if mark:
+                        font.setWeight(QFont.Weight.Bold)
                     cell.setFont(font)
 
     def eventFilter(self, watched, event) -> bool:  # noqa: N802

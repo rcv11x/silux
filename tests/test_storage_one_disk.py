@@ -88,16 +88,34 @@ class TestChoosing(Case):
         window = self.window()
         page = self.page(window)
         row = next(i for i, d in enumerate(page._discos) if d.name == "sda")
+        other_row = next(i for i in range(len(page._discos)) if i != row)
         page.disks.row_picked.emit(row)
         geometry.settle(self.app)
-        picked, other = page.disks._cells[row][0], page.disks._cells[row - 1 or 1][0]
-        accent = window._palette.accent if hasattr(window, "_palette") else None
-        color = picked.palette().color(QPalette.ColorRole.WindowText).name()
-        self.assertEqual(color, other.palette().color(QPalette.ColorRole.WindowText).name())
-        if accent:
-            self.assertNotEqual(color.lower(), str(accent).lower())
-        self.assertGreaterEqual(picked.font().weight(), 600)
-        self.assertLess(other.font().weight(), 600)
+        cells, others = page.disks._cells[row], page.disks._cells[other_row]
+        color = cells[0].palette().color(QPalette.ColorRole.WindowText).name()
+        self.assertEqual(color, others[0].palette().color(QPalette.ColorRole.WindowText).name())
+        self.assertNotEqual(color.lower(), str(window._palette.accent).lower())
+        # Heavier than the other rows, the name and the figures alike: the
+        # figures are already a step heavier than the names everywhere.
+        for column in (0, 1):
+            self.assertGreater(cells[column].font().weight(), others[column].font().weight())
+        from silux.ui.theme import value_font
+
+        self.assertEqual(others[1].font().weight(), value_font().weight())
+
+    def test_a_table_without_picking_keeps_its_figures_weight(self):
+        # Marking the picked row reset every table's figures to normal.
+        from silux.ui.theme import value_font
+
+        window = self.window()
+        window.select_section("Cachés")
+        geometry.settle(self.app)
+        from silux.ui.widgets import Table
+
+        tables = [t for t in window.stack.currentWidget().findChildren(Table) if t._cells]
+        self.assertTrue(tables)
+        for table in tables:
+            self.assertEqual(table._cells[0][1].font().weight(), value_font().weight())
 
     def test_a_row_chooses_its_drive_and_again_every_drive(self):
         from silux.ui.pages.storage import ALL_DISKS
