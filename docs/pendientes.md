@@ -1179,7 +1179,7 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
       de Linux aarch64 piden glibc 2.39 (`manylinux_2_39`, en la 6.9.3 y en
       la 6.12.0). Raspberry Pi OS sobre Debian 12 (glibc 2.36) se queda fuera
       del AppImage: ahí, desde el código con el PySide6 de la distribución,
-      o solo la terminal;
+      o solo la terminal. El de Debian 13 (glibc 2.41) sí entra;
     - el módulo nativo, compilado para aarch64 (Rust lo hace; hay que
       probar sus medidas, que hoy son de x86);
     - la construcción en un contenedor aarch64 (runners ARM de GitHub o
@@ -1193,6 +1193,37 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
     para los tipos de núcleo); un portátil ARM con UEFI, ACPI y SMBIOS
     (Snapdragon X), y un servidor o una máquina virtual ARM con SMBIOS
     (Ampere, Graviton).
+  - **Una gráfica de plataforma** (vc4 de la Raspberry Pi, panfrost o lima
+    de Mali, msm, asahi, etnaviv): no cuelga de PCI. Sin `cardN` en
+    `/sys/class/drm`, un equipo con device tree (`/sys/firmware/devicetree`)
+    no prueba que no tenga gráfica: puede ser que su driver no esté cargado.
+    Ahí Inicio no esconde la tarjeta de la gráfica: «—» con su porqué. La
+    regla está sin test, porque no hay volcado ARM con gráfica; el de la
+    Pi 3 B+ (vc4) es el primero que la probaría.
+  - **El volcado de la Pi 3 B+, paso a paso** (solo la terminal, sin PySide6
+    ni el módulo nativo):
+    1. Raspberry Pi OS (64-bit) con Raspberry Pi Imager: la de escritorio o
+       la Lite, las dos sirven en una Pi 3 B+. Hoy es Debian 13 con el
+       kernel 6.18 y Python 3.13; Silux pide Python 3.10 o más.
+    2. Comprobar en la Pi: `uname -m` dice `aarch64`, `python3 --version`
+       dice 3.10 o más, y `ls /sys/class/drm` lista una `card0` cuyo
+       `readlink /sys/class/drm/card0/device/driver` acaba en `vc4-drm`.
+    3. `sudo apt install -y git`, y `git clone
+       https://github.com/rcv11x/silux.git && cd silux`.
+    4. Sin `sudo`: `python3 tools/volcar_equipo.py bcm2837b0`. El volcado
+       sale siempre anonimizado (no tiene opción `--anonymous`) y queda en
+       `tests/fixtures/equipos/bcm2837b0/`. La vista de la terminal, para
+       ver que funciona: `python3 -m silux.cli --anonymous`.
+    5. Antes de sacarlo de la Pi: `grep -i serial
+       tests/fixtures/equipos/bcm2837b0/proc/cpuinfo` solo da ceros, y
+       `python3 tools/comprobar_privacidad.py` pasa.
+    6. `tar czf bcm2837b0.tar.gz -C tests/fixtures/equipos bcm2837b0`, y al
+       PC por `scp` o en una memoria USB. Si el volcador falla, el error
+       entero: es la primera vez que corre en ARM.
+  - **Un volcado arrancando con `nomodeset`**: con él, `simpledrm` o `efifb`
+    son lo único que hay en `/sys/class/drm`. Esos nodos no son una gráfica y
+    se apartan antes de decidir si hay alguna; la gráfica de verdad sale del
+    bus PCI. Sin volcado real, esa regla también está sin test.
   - **El orden**: volcar la Pi 3 B+ desde el código (`tools/volcar_equipo.py`,
     con el número de serie tapado antes), ver qué falla con su volcado en la
     suite, la identidad por el device tree, y el AppImage al final.
