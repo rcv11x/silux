@@ -71,7 +71,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 #### 1 dato de este procesador no se puede leer en este equipo
 
-- Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+* Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
 
 - Frecuencia: 4.22 GHz
 - Uso: 18 % (carga 4.27)
@@ -263,7 +263,7 @@ Disponible 17.8 GiB · intercambio 6.3 GiB de 32.0 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+* Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Última prueba de memoria
 
@@ -973,9 +973,9 @@ Sensores: 124 en 11 dispositivos
 
 #### Lo que estos sensores no dicen
 
-- it8688: el driver no dice qué mide cada voltaje numerado. Depende de cómo cableó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-- Gigabyte repite las 6 temperaturas de it8688: es el mismo chip leído por otro driver. Se enseñan una vez, las de it8688.
-- ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
+* it8688: el driver no dice qué mide cada voltaje numerado. Depende de cómo cableó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+* Gigabyte repite las 6 temperaturas de it8688: es el mismo chip leído por otro driver. Se enseñan una vez, las de it8688.
+* ACPI: 16.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
 
 ## Diagnóstico
 

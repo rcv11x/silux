@@ -70,7 +70,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 #### 1 dato de este procesador no se puede leer en este equipo
 
-- Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+* Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
 
 - Frecuencia: 2.91 GHz
 - Uso: 6 % (carga 1.39)
@@ -227,7 +227,7 @@ Disponible 1.6 GiB · sin intercambio
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+* Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 

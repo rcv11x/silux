@@ -234,7 +234,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Chipset
 
-- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
+Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
+
 - Identificación PCI: FCH LPC Bridge
 - Puente del host: Krackan Root Complex
 
@@ -296,7 +297,7 @@ Disponible 10.8 GiB · intercambio 0 B de 4.0 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+* Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Última prueba de memoria
 
@@ -760,7 +761,7 @@ Sensores: 46 en 9 dispositivos
 
 #### Lo que estos sensores no dicen
 
-- ACPI: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+* ACPI: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 ## Diagnóstico
 

@@ -248,7 +248,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Chipset
 
-- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
+Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
+
 - Identificación PCI: Alder Lake PCH eSPI Controller
 - Puente del host: 12th Gen Core Processor Host Bridge/DRAM Registers
 
@@ -457,8 +458,6 @@ Sin driver, el sistema no da más datos de esta tarjeta.
 - Ensamblada por: Lenovo
 - Nombre en clave: AD107M
 - Versión del driver: — (Ni Vulkan ni OpenGL usan esta tarjeta en este equipo, y de ellos sale la versión del driver.)
-- ROPs (unidades de salida de render): — (Toda gráfica dedicada lo tiene, pero sin driver el sistema no lo publica.)
-- Motores de sombreado: — (Toda gráfica dedicada lo tiene, pero sin driver el sistema no lo publica.)
 
 ##### Identificadores
 
@@ -820,8 +819,8 @@ Sensores: 48 en 7 dispositivos
 
 #### Lo que estos sensores no dicen
 
-- UHD Graphics: no tiene sensor de temperatura propio.
-- ACPI: 27.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
+* UHD Graphics: no tiene sensor de temperatura propio.
+* ACPI: 27.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
 
 ## Diagnóstico
 

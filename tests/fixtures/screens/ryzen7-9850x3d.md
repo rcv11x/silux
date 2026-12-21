@@ -252,7 +252,7 @@ Disponible 48.2 GiB · intercambio 0 B de 8.0 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+* Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -936,8 +936,8 @@ Sensores: 95 en 10 dispositivos
 
 #### Lo que estos sensores no dicen
 
-- drivetemp, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-- nct6687: un 0.0 °C que no se mueve no es una lectura, sino lo que da el chip en una entrada sin nada conectado.
+* drivetemp, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+* nct6687: un 0.0 °C que no se mueve no es una lectura, sino lo que da el chip en una entrada sin nada conectado.
 
 ## Diagnóstico
 

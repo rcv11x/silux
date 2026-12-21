@@ -241,7 +241,7 @@ Disponible 7.2 GiB · intercambio 2.2 GiB de 32.6 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+* Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -323,8 +323,6 @@ i915 no da más datos de esta tarjeta.
 - Driver: i915
 - Versión del driver: Mesa 26.3.2
 - Unidades de proceso: 512 unidades de ejecución
-- ROPs (unidades de salida de render): — (Toda gráfica dedicada lo tiene, pero i915 no lo publica.)
-- Motores de sombreado: — (Toda gráfica dedicada lo tiene, pero i915 no lo publica.)
 - Cálculo FP32: 19.7 TFLOPS
 
 Se calculan, no se leen: cálculo FP32, con el reloj de 2.40 GHz.
@@ -341,8 +339,6 @@ Se calculan, no se leen: cálculo FP32, con el reloj de 2.40 GHz.
 i915 no da más datos de su memoria.
 
 - Total: 15.9 GiB
-- Tipo: — (Toda gráfica dedicada lo tiene, pero i915 no lo publica.)
-- Bus: — (Toda gráfica dedicada lo tiene, pero i915 no lo publica.)
 
 #### Relojes y enlace
 
@@ -763,7 +759,7 @@ Sensores: 52 en 8 dispositivos
 
 #### Lo que estos sensores no dicen
 
-- drivetemp: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+* drivetemp: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 ## Diagnóstico
 

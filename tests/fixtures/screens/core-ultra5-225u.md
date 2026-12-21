@@ -68,9 +68,9 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 #### 3 datos de este procesador no se pueden leer en este equipo
 
-- Base: Esta máquina no publica su reloj base por ninguna vía.
-- Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
-- Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
+* Base: Esta máquina no publica su reloj base por ninguna vía.
+* Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+* Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
 
 - Frecuencia: 1.43 GHz (400 MHz – 4.80 GHz)
 - Uso: 6 % (carga 0.72)
@@ -312,7 +312,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Chipset
 
-- Chipset: — (La base de datos de dispositivos PCI de este sistema no conoce su chipset.)
+La base de datos de dispositivos PCI de este sistema no conoce su chipset.
+
 - Puente del host: Core Ultra 200U Series Processors with 2 P-Cores 8 E-Cores Host Bridge
 
 ### Equipo
@@ -713,6 +714,7 @@ Solo el adaptador. Lo emparejado no se enseña: es de otros.
 | ELAN:ARM-M4 | propio del fabricante · USB | 04f3:0c8c |
 
 Sin un driver del kernel no funcionan. Puede faltar un módulo que no se cargó, un firmware o un kernel más nuevo; buscar su ID junto al nombre de tu distribución suele decir cuál.
+Lo que va por USB con una interfaz propia del fabricante a veces lo maneja un programa sin driver del kernel: un lector de huellas, por ejemplo.
 
 ## Batería
 
@@ -946,9 +948,9 @@ Sensores: 71 en 11 dispositivos
 
 #### Lo que estos sensores no dicen
 
-- Intel Graphics: no tiene sensor de temperatura propio.
-- ThinkPad: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-- ThinkPad: un 0.0 °C que no se mueve no es una lectura, sino lo que da el chip en una entrada sin nada conectado.
+* Intel Graphics: no tiene sensor de temperatura propio.
+* ThinkPad: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+* ThinkPad: un 0.0 °C que no se mueve no es una lectura, sino lo que da el chip en una entrada sin nada conectado.
 
 ## Diagnóstico
 

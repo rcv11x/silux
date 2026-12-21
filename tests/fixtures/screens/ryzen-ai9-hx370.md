@@ -202,7 +202,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Chipset
 
-- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
+Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
+
 - Identificación PCI: FCH LPC Bridge
 - Puente del host: Strix/Strix Halo Root Complex
 
@@ -260,7 +261,7 @@ Disponible 25.6 GiB · intercambio 0 B de 8.0 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+* Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -818,7 +819,7 @@ Sensores: 76 en 9 dispositivos
 
 #### Lo que estos sensores no dicen
 
-- ACPI, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+* ACPI, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 ## Diagnóstico
 

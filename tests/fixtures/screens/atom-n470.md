@@ -59,9 +59,9 @@ Atom (Pineview) · BGA (soldado) · 45 nm · x86_64
 
 #### 3 datos de este procesador no se pueden leer en este equipo
 
-- Voltaje: Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.
-- Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
-- Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+* Voltaje: Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.
+* Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+* Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 
 - Frecuencia: 1.41 GHz (1.00 GHz – 1.83 GHz)
 - Uso: 56 % (carga 1.90)
@@ -229,7 +229,7 @@ Disponible 1.3 GiB · intercambio 1.0 MiB de 2.0 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-- Este equipo no publica cuánto tráfico mueve el controlador de memoria. El kernel no tiene ese contador para el controlador de memoria de este procesador.
+* Este equipo no publica cuánto tráfico mueve el controlador de memoria. El kernel no tiene ese contador para el controlador de memoria de este procesador.
 
 ### Última prueba de memoria
 
@@ -590,7 +590,7 @@ Sensores: 12 en 3 dispositivos
 
 #### Lo que estos sensores no dicen
 
-- Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics: no tiene sensor de temperatura propio.
+* Atom Processor D4xx/D5xx/N4xx/N5xx Integrated Graphics: no tiene sensor de temperatura propio.
 
 ## Diagnóstico
 

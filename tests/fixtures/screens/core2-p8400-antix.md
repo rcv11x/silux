@@ -62,9 +62,9 @@ Con permisos se lee de la tabla del firmware (SMBIOS), que suele decirlo.
 
 #### 3 datos de este procesador no se pueden leer en este equipo
 
-- Voltaje: Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.
-- Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
-- Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+* Voltaje: Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.
+* Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+* Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 
 - Frecuencia: 0.61 GHz (800 MHz – 2.27 GHz)
 - Uso: —
@@ -177,7 +177,8 @@ Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 
 ### Chipset
 
-- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
+Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
+
 - Identificación PCI: ICH9M-E LPC Interface Controller
 - Puente del host: Mobile 4 Series Chipset Memory Controller Hub
 
@@ -241,7 +242,7 @@ En este equipo la memoria la controla el chipset de la placa, no el procesador: 
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-- Este equipo no publica cuánto tráfico mueve el controlador de memoria. En este equipo el controlador de memoria está en el chipset, no en el procesador, y el kernel no tiene ese contador para él.
+* Este equipo no publica cuánto tráfico mueve el controlador de memoria. En este equipo el controlador de memoria está en el chipset, no en el procesador, y el kernel no tiene ese contador para él.
 
 ### Última prueba de memoria
 
@@ -260,8 +261,8 @@ nouveau · Mesa 25.0.7 · principal
 
 ##### Lo que esta gráfica no publica en este equipo
 
-- nouveau no da las frecuencias, el consumo ni el uso de la tarjeta. Para jugar y ver todos los datos, el driver propietario de NVIDIA, si tu tarjeta aún lo admite: de él salen los relojes, los vatios y los recortes. Con nouveau quedan la temperatura y el enlace PCIe.
-- Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de vídeo ni su codificador de vídeo.
+* nouveau no da las frecuencias, el consumo ni el uso de la tarjeta. Para jugar y ver todos los datos, el driver propietario de NVIDIA, si tu tarjeta aún lo admite: de él salen los relojes, los vatios y los recortes. Con nouveau quedan la temperatura y el enlace PCIe.
+* Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de vídeo ni su codificador de vídeo.
 
 - Temperatura: 49.0 °C
 
@@ -274,8 +275,6 @@ nouveau no da más datos de esta tarjeta.
 - Nombre en clave: G98M
 - Driver: nouveau
 - Versión del driver: Mesa 25.0.7
-- ROPs (unidades de salida de render): — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
-- Motores de sombreado: — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
 
 ##### Identificadores
 

@@ -57,10 +57,10 @@ Athlon II X2 (Regor) · AM3 (PGA-938) · 45 nm · x86_64
 
 #### 4 datos de este procesador no se pueden leer en este equipo
 
-- Voltaje: Este AMD guarda el voltaje del núcleo en un formato que Silux aún no lee.
-- Base: Esta máquina no publica su reloj base por ninguna vía.
-- Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
-- Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+* Voltaje: Este AMD guarda el voltaje del núcleo en un formato que Silux aún no lee.
+* Base: Esta máquina no publica su reloj base por ninguna vía.
+* Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+* Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 
 - Frecuencia: 1.10 GHz (800 MHz – 1.60 GHz)
 - Uso: 36 % (carga 2.45)
@@ -169,7 +169,8 @@ Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 
 ### Chipset
 
-- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
+Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
+
 - Identificación PCI: SB7x0/SB8x0/SB9x0 LPC host controller
 - Puente del host: RS880 Host Bridge
 
@@ -232,7 +233,7 @@ Disponible 5.0 GiB · intercambio 0 B de 7.7 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+* Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Última prueba de memoria
 
@@ -255,7 +256,7 @@ radeon · Mesa 25.0.7 · integrada · principal
 
 ##### Lo que esta gráfica no publica en este equipo
 
-- Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
+* Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
 
 - Uso: —
 - Frecuencia: —

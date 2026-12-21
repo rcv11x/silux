@@ -63,7 +63,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 #### 1 dato de este procesador no se puede leer en este equipo
 
-- Máxima (kernel): Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz. Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
+* Máxima (kernel): Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz. Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
 
 - Frecuencia: 1.94 GHz
 - Uso: 1 % (carga 0.14)
@@ -244,7 +244,7 @@ Disponible 29.9 GiB · sin intercambio
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+* Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 
@@ -336,8 +336,8 @@ nouveau · Mesa 25.0.7 · 8 GiB · principal
 
 ##### Lo que esta gráfica no publica en este equipo
 
-- nouveau no da las frecuencias, el consumo ni el uso de la tarjeta. Para jugar y ver todos los datos, el driver propietario de NVIDIA, si tu tarjeta aún lo admite: de él salen los relojes, los vatios y los recortes. En esta tarjeta nouveau no publica ningún sensor, ni la temperatura.
-- Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de vídeo ni su codificador de vídeo.
+* nouveau no da las frecuencias, el consumo ni el uso de la tarjeta. Para jugar y ver todos los datos, el driver propietario de NVIDIA, si tu tarjeta aún lo admite: de él salen los relojes, los vatios y los recortes. En esta tarjeta nouveau no publica ningún sensor, ni la temperatura.
+* Esta gráfica no publica cuánto se usa su motor gráfico, su decodificador de vídeo ni su codificador de vídeo.
 
 #### Tarjeta
 
@@ -348,8 +348,6 @@ nouveau no da más datos de esta tarjeta.
 - Nombre en clave: GA104
 - Driver: nouveau
 - Versión del driver: Mesa 25.0.7
-- ROPs (unidades de salida de render): — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
-- Motores de sombreado: — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
 
 ##### Identificadores
 
@@ -363,8 +361,6 @@ nouveau no da más datos de esta tarjeta.
 nouveau no da más datos de su memoria.
 
 - Total: 8 GiB
-- Tipo: — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
-- Bus: — (Toda gráfica dedicada lo tiene, pero nouveau no lo publica.)
 
 #### Relojes y enlace
 
@@ -697,7 +693,7 @@ Sensores: 37 en 3 dispositivos
 
 #### Lo que estos sensores no dicen
 
-- GeForce RTX 3070 LHR: nouveau no publica su temperatura.
+* GeForce RTX 3070 LHR: nouveau no publica su temperatura.
 
 ## Diagnóstico
 

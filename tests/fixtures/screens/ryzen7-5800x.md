@@ -64,7 +64,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 #### 2 datos de este procesador no se pueden leer en este equipo
 
-- Máxima (kernel) y Mínima: Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz. Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
+* Máxima (kernel) y Mínima: Base ajustada a mano: 4.20 GHz; la de fábrica, según AMD, es 3.80 GHz. Las frecuencias que calcula el kernel salen de esa base (la máxima, 5.36 GHz) y no son las del procesador: AMD le da 4.70 GHz de turbo. Con el turbo apagado, no pasa de la base.
 
 - Frecuencia: 4.20 GHz
 - Uso: 4 % (carga 0.94)
@@ -247,7 +247,7 @@ Disponible 24.6 GiB · intercambio 96 KiB de 82.9 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+* Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 

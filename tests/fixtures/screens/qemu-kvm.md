@@ -56,7 +56,7 @@ Máquina virtual · KVM · x86_64
 
 #### 1 dato de este procesador no se puede leer en este equipo
 
-- Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+* Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 
 - Uso: —
 
@@ -150,7 +150,8 @@ Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 
 ### Chipset
 
-- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
+Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
+
 - Identificación PCI: 82371SB PIIX3 ISA [Natoma/Triton II]
 - Puente del host: 440FX - 82441FX PMC [Natoma]
 
@@ -205,7 +206,7 @@ bochs-drm · principal
 
 ##### Lo que esta gráfica no publica en este equipo
 
-- Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
+* Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
 
 #### Tarjeta
 

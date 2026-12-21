@@ -68,7 +68,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 #### 1 dato de este procesador no se puede leer en este equipo
 
-- Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+* Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
 
 - Frecuencia: 2.23 GHz (1.40 GHz – 4.00 GHz)
 - Uso: 4 % (carga 0.78)
@@ -192,7 +192,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Chipset
 
-- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
+Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
+
 - Identificación PCI: FCH LPC Bridge
 - Puente del host: Renoir/Cezanne Root Complex
 
@@ -250,7 +251,7 @@ Disponible 9.6 GiB · intercambio 0 B de 15.0 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+* Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 

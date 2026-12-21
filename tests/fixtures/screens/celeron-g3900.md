@@ -466,7 +466,7 @@ puerta 192.168.1.1 · 1 de 2 activas
 - Dirección física: 00:00:5e:00:53:af
 - MTU: 1500
 - Driver: rtl8192eu
-- Modelo: — (El kernel no publica modelo de esta interfaz.)
+- Modelo: — (Ni el aparato ni la base de datos de dispositivos de este sistema dicen su modelo.)
 - Puerto USB: bus 1, puerto 3
 
 ### enp2s0
@@ -658,8 +658,8 @@ Sensores: 13 en 4 dispositivos
 
 #### Lo que estos sensores no dicen
 
-- HD Graphics 510: no tiene sensor de temperatura propio.
-- ACPI: 27.8 °C, 29.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
+* HD Graphics 510: no tiene sensor de temperatura propio.
+* ACPI: 27.8 °C, 29.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
 
 ## Diagnóstico
 

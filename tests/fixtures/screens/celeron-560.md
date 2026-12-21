@@ -67,9 +67,9 @@ x86_64
 
 #### 3 datos de este procesador no se pueden leer en este equipo
 
-- Voltaje: Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.
-- Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
-- Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+* Voltaje: Este procesador no publica el voltaje del núcleo. Los Intel anteriores a la segunda generación de Core no lo publican.
+* Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+* Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 
 - Frecuencia: 1.63 GHz
 - Uso: 98 % (carga 0.95)
@@ -174,7 +174,8 @@ Con BIOS heredada no hay arranque seguro: es cosa de UEFI.
 
 ### Chipset
 
-- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
+Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
+
 - Identificación PCI: 82801HM (ICH8M) LPC Interface Controller
 - Puente del host: Mobile PM965/GM965/GL960 Memory Controller Hub
 
@@ -231,7 +232,7 @@ En este equipo la memoria la controla el chipset de la placa, no el procesador: 
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-- Este equipo no publica cuánto tráfico mueve el controlador de memoria. En este equipo el controlador de memoria está en el chipset, no en el procesador, y el kernel no tiene ese contador para él.
+* Este equipo no publica cuánto tráfico mueve el controlador de memoria. En este equipo el controlador de memoria está en el chipset, no en el procesador, y el kernel no tiene ese contador para él.
 
 ### Módulo 1
 
@@ -635,7 +636,7 @@ Sensores: 10 en 3 dispositivos
 
 #### Lo que estos sensores no dicen
 
-- Mobile GM965/GL960 Integrated Graphics: no tiene sensor de temperatura propio.
+* Mobile GM965/GL960 Integrated Graphics: no tiene sensor de temperatura propio.
 
 ## Diagnóstico
 

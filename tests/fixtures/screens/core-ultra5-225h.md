@@ -68,7 +68,7 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 #### 1 dato de este procesador no se puede leer en este equipo
 
-- Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
+* Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
 
 - Frecuencia: 1.82 GHz (400 MHz – 6.30 GHz)
 - Uso: 2 % (carga 1.50)
@@ -308,7 +308,8 @@ El firmware no dice el nombre comercial de este equipo.
 
 ### Chipset
 
-- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
+Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
+
 - Identificación PCI: Arrow Lake-H eSPI Controller
 - Puente del host: — (En los procesadores modernos va integrado en la propia CPU, no en el chipset.)
 
@@ -884,7 +885,7 @@ Sensores: 62 en 7 dispositivos
 
 #### Lo que estos sensores no dicen
 
-- Intel(R) Graphics (ARL): no tiene sensor de temperatura propio.
+* Intel(R) Graphics (ARL): no tiene sensor de temperatura propio.
 
 ## Diagnóstico
 

@@ -57,7 +57,7 @@ Máquina virtual · KVM · x86_64
 
 #### 1 dato de este procesador no se puede leer en este equipo
 
-- Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
+* Consumo: Esta CPU no expone contadores de energía RAPL. Llegó con los Intel de 2011 (Sandy Bridge) y con los AMD Zen: los anteriores, los ARM y las máquinas virtuales no lo tienen.
 
 - Uso: 19 % (carga 0.77)
 
@@ -148,7 +148,8 @@ Es una máquina virtual: no tiene placa base, y lo que se ve es lo que declara e
 
 ### Chipset
 
-- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
+Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
+
 - Identificación PCI: 82801IB (ICH9) LPC Interface Controller
 - Puente del host: 82G33/G31/P35/P31 Express DRAM Controller
 
@@ -218,7 +219,7 @@ virtio_gpu · Mesa 26.3.1 · principal
 
 ##### Lo que esta gráfica no publica en este equipo
 
-- Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
+* Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
 
 #### Tarjeta
 

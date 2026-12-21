@@ -194,7 +194,8 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Chipset
 
-- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
+Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
+
 - Identificación PCI: FCH LPC Bridge
 - Puente del host: Renoir/Cezanne Root Complex
 
@@ -243,7 +244,7 @@ Disponible 11.2 GiB · sin intercambio
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-- Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
+* Silux aún no lee en los AMD cuánto tráfico mueve el controlador de memoria.
 
 ### Módulo 1
 

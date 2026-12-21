@@ -66,8 +66,8 @@ El voltaje del núcleo se lee con permisos de administrador.
 
 #### 2 datos de este procesador no se pueden leer en este equipo
 
-- Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
-- Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
+* Bus (BCLK): Este equipo no publica su reloj de referencia (BCLK).
+* Máxima (silicio): Este procesador no publica su frecuencia máxima de fábrica. La máxima que aplica el kernel sí está, en su fila.
 
 - Frecuencia: 2.54 GHz (800 MHz – 2.60 GHz)
 - Uso: —
@@ -184,7 +184,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Chipset
 
-- Chipset: — (Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.)
+Su identificación PCI da el nombre en clave del chipset, no un modelo comercial.
+
 - Identificación PCI: Celeron/Pentium Silver Processor LPC Controller
 - Puente del host: Gemini Lake Host Bridge
 
@@ -242,7 +243,7 @@ Disponible 6.4 GiB · intercambio 0 B de 8.3 GiB
 
 #### 1 dato de la memoria no se puede leer en este equipo
 
-- Este equipo no publica cuánto tráfico mueve el controlador de memoria. El kernel no tiene ese contador para el controlador de memoria de este procesador.
+* Este equipo no publica cuánto tráfico mueve el controlador de memoria. El kernel no tiene ese contador para el controlador de memoria de este procesador.
 
 ### Última prueba de memoria
 
@@ -682,7 +683,7 @@ Sensores: 16 en 6 dispositivos
 
 #### Lo que estos sensores no dicen
 
-- UHD Graphics 600: no tiene sensor de temperatura propio.
+* UHD Graphics 600: no tiene sensor de temperatura propio.
 
 ## Diagnóstico
 

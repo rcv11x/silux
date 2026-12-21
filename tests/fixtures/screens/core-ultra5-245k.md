@@ -252,7 +252,8 @@ Es una placa suelta: el firmware no describe un equipo de marca.
 
 ### Chipset
 
-- Chipset: — (La base de datos de dispositivos PCI de este sistema no conoce su chipset.)
+La base de datos de dispositivos PCI de este sistema no conoce su chipset.
+
 - Puente del host: Core Ultra 200S Series Processors with 6 P-Cores 8 E-Cores Host Bridge
 
 ### Plataforma
@@ -1024,9 +1025,9 @@ Sensores: 87 en 7 dispositivos
 
 #### Lo que estos sensores no dicen
 
-- Intel Graphics: no tiene sensor de temperatura propio.
-- Gigabyte, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
-- ACPI: 16.8 °C, 27.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
+* Intel Graphics: no tiene sensor de temperatura propio.
+* Gigabyte, spd5118: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+* ACPI: 16.8 °C, 27.8 °C fijos no es una medida. Es el número que devuelve el firmware por una zona térmica que no conectó a ningún sensor.
 
 ## Diagnóstico
 

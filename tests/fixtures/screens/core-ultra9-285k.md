@@ -264,7 +264,8 @@ Si el firmware lo dice, el nombre de cada ranura («PCIEX16», «M2A_CPU») sale
 
 ### Chipset
 
-- Chipset: — (La base de datos de dispositivos PCI de este sistema no conoce su chipset.)
+La base de datos de dispositivos PCI de este sistema no conoce su chipset.
+
 - Puente del host: — (En los procesadores modernos va integrado en la propia CPU, no en el chipset.)
 
 ### Equipo
@@ -909,8 +910,8 @@ Sensores: 123 en 7 dispositivos
 
 #### Lo que estos sensores no dicen
 
-- Intel Graphics: no tiene sensor de temperatura propio.
-- Dell: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
+* Intel Graphics: no tiene sensor de temperatura propio.
+* Dell: el driver numera las temperaturas sin decir dónde está cada sonda. Depende de cómo montó la placa su fabricante, y ponerles nombre a ojo sería inventarlo.
 
 ## Diagnóstico
 
