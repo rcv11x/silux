@@ -247,7 +247,8 @@ class HomePage(ScrollPage):
         self.permission_notice.hide()
 
         layout.addWidget(self._cabecera())
-        self.notices = NoticeBlock()
+        # Home keeps its cards: its notices as wide as they are.
+        self.notices = NoticeBlock(inset=False)
         self.notices.add_widget(self.permission_notice)
         layout.addWidget(self.notices)
 
@@ -311,6 +312,8 @@ class HomePage(ScrollPage):
     def _tarjeta(self, host: ResponsiveRow, titulo: str, seccion: str,
                  cuerpo: Optional[str] = "grafica") -> _TarjetaResumen:
         tarjeta = _TarjetaResumen(titulo, _(seccion), self._p, cuerpo=cuerpo)
+        # Prototype: Home's summary keeps its cards.
+        tarjeta.setProperty("keepcard", True)
         # The icon of the section it leads to, not Home's.
         tarjeta.setProperty("card_icon", seccion)
         tarjeta.setProperty("card_icon_color", self._p.muted)

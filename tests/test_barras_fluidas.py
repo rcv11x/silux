@@ -238,9 +238,27 @@ class TestLasBarrasDeVerdad(unittest.TestCase):
             matriz.render(lienzo)
             self.assertEqual(fondo.call_count, 1, "con la muestra nueva, una vez")
 
-    def test_each_thread_repaints_only_its_bar_while_it_moves(self):
-        """What reaches the screen in a frame is the strip of each moving bar,
-        not the sixteen cells with their names and curves."""
+    def test_the_heat_map_follows_each_threads_use(self):
+        """Design A: no bar per thread; its cell is filled by how busy it is,
+        so a busy thread's cell is brighter than an idle one's."""
+        from PySide6.QtGui import QImage
+
+        from silux.ui.corematrix import CoreMatrix
+        matrix = self.a_la_vista(CoreMatrix(self.paleta))
+        matrix.set_cores([{"name": f"CPU {n}", "detail": "", "detail_short": "",
+                           "usage": 100.0 if n == 0 else 0.0, "history": (),
+                           "starred": False} for n in range(2)])
+        self.app.processEvents()
+        image = matrix.grab().toImage().convertToFormat(QImage.Format.Format_RGB32)
+        # The middle of each cell: no text, no curve, no bar ever there.
+        busy = image.pixelColor(matrix.width() // 4, matrix.height() // 2)
+        idle = image.pixelColor(matrix.width() * 3 // 4, matrix.height() // 2)
+        self.assertNotEqual(busy.name(), idle.name())
+
+    def test_between_samples_nothing_big_is_repainted(self):
+        """Between two samples only what moves reaches the screen: with the
+        heat map (design A), no bar slides, and the sixteen cells with their
+        names and curves aren't painted again frame after frame."""
         from PySide6.QtCore import QEvent, QObject
 
         from silux.ui.corematrix import CoreMatrix
@@ -271,9 +289,8 @@ class TestLasBarrasDeVerdad(unittest.TestCase):
             self.reloj.pasar(0.03)
             matrix.advance(0.1)
             self.app.processEvents()
-        self.assertTrue(PaintedAreas.areas, "the bars moved and nothing was painted")
         whole = matrix.width() * matrix.height()
-        self.assertLess(max(PaintedAreas.areas), whole * 0.3)
+        self.assertLess(max(PaintedAreas.areas, default=0), whole * 0.3)
 
     def test_si_pintar_el_fondo_falla_el_pintor_se_cierra(self):
         """Un pintor que se queda abierto sobre la imagen del fondo tumbaba

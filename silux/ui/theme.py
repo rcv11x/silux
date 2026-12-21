@@ -468,11 +468,20 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
     QMainWindow, QWidget#Root {{ background: {p.bg}; }}
     QWidget {{ color: {p.ink}; }}
 
+    /* Prototype A: a page is sections, a title and a rule, not boxes; the
+       live figures without a box. Only Home's summary keeps its cards. */
     QFrame#Card {{
+        background: transparent;
+        border: none;
+        border-radius: 0;
+    }}
+    QFrame#Card[keepcard="true"] {{
         background: {p.surface};
         border: 1px solid {p.line_soft};
         border-radius: {card_radius}px;
     }}
+    QFrame#SectionRule {{ background: {con_alfa(p.ink, 0.16)}; border: none; }}
+    QFrame#Card[keepcard="true"] QFrame#SectionRule {{ background: transparent; }}
     QFrame#WelcomePanel {{ background: {p.surface}; border: none; }}
     QFrame#CardFlat {{
         background: {p.surface_alt};
@@ -484,7 +493,13 @@ def stylesheet(p: Palette, m: Metrics | None = None) -> str:
        minúscula. En mayúsculas espaciadas y a peso 700 competía con el
        titular de la página y con las cifras. */
     QLabel#CardTitle {{
-        color: {p.muted};
+        color: {p.ink};
+        font-size: {m.small_pt + 5}px;
+        font-weight: 650;
+        padding-bottom: 2px;
+    }}
+    QFrame#Card[keepcard="true"] QLabel#CardTitle {{
+        color: {p.ink};
         font-size: {m.small_pt + 4}px;
         font-weight: 600;
         padding-bottom: 3px;

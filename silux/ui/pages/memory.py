@@ -149,7 +149,9 @@ class MemoryPage(ScrollPage):
         # What can't be read on this machine, folded in one grey line: not a
         # notice, it asks for nothing, as on the CPU page.
         self._unread_host = QVBoxLayout()
-        self._unread_host.setContentsMargins(0, 0, 0, 0)
+        # In line with the sections' content (design A: no box around them).
+        side = theme.METRICS.card_pad_h
+        self._unread_host.setContentsMargins(side, 0, side, 0)
         layout.addLayout(self._unread_host)
 
         self._slots_host = ResponsiveRow(min_item_width=290)

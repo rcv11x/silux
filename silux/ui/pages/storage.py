@@ -324,6 +324,9 @@ class StoragePage(ScrollPage):
         caption.setObjectName("Muted")
         caption.setFont(ui_font(theme.METRICS.base_pt))
         choice = QHBoxLayout()
+        # In from the edge as a section's content is: outside any section, it
+        # began left of everything under it (the author's review of design A).
+        choice.setContentsMargins(theme.METRICS.card_pad_h, 0, 0, 0)
         choice.setSpacing(8)
         choice.addWidget(caption)
         choice.addWidget(box)

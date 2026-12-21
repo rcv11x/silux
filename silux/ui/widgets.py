@@ -816,6 +816,10 @@ class Card(QFrame):
             # «enp6s0» son nombres, y «NVME0N1» no lo es de nada.
             self._title_label = QLabel(title)
             self._title_label.setObjectName("CardTitle")
+            # No indent: with the style sheet's padding the label has a frame,
+            # and QLabel then indents by half an «x», about 5 px off the content
+            # under it (the author's review of design A).
+            self._title_label.setIndent(0)
             # A long title in a wide font is wider than a narrow window's
             # page: in two lines rather than pushing the page off the edge.
             self._title_label.setWordWrap(True)
@@ -832,6 +836,13 @@ class Card(QFrame):
             row.addWidget(self._icon_label, 0, Qt.AlignmentFlag.AlignTop)
             row.addWidget(self._title_label, 1)
             outer.addLayout(row)
+            # Prototype: a section is its title and a rule under it.
+            rule = QFrame()
+            rule.setObjectName("SectionRule")
+            rule.setFixedHeight(1)
+            outer.addWidget(rule)
+        # Prototype: what the style tells a section from the page's header.
+        self.setProperty("titled", bool(title))
 
         self.body = QVBoxLayout()
         self.body.setContentsMargins(0, 0, 0, 0)
@@ -3263,10 +3274,16 @@ class NoticeBlock(QWidget):
     # What a notice's tone says it asks for (`NEED_TONES`): something to do.
     ASKING = frozenset({"action", "warn", "bad"})
 
-    def __init__(self, parent: Optional[QWidget] = None):
+    def __init__(self, parent: Optional[QWidget] = None, inset: bool = True):
         super().__init__(parent)
         self._column = QVBoxLayout(self)
-        self._column.setContentsMargins(0, 0, 0, 0)
+        # As wide as the content of the sections under it: with no box around
+        # those, notices the page's full width stood out at both sides (the
+        # author's review of design A). Home keeps its cards, and its notices
+        # their width: inset there, they no longer fit the narrowest window
+        # with the largest font.
+        side = theme.METRICS.card_pad_h if inset else 0
+        self._column.setContentsMargins(side, 0, side, 0)
         self._column.setSpacing(6)
         self._open = False
         self.more = Button("")

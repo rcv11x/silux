@@ -278,10 +278,17 @@ class CoreMatrix(QWidget):
                           cell_width, self._cell_h)
 
             destacado = core.get("starred")
-            painter.setPen(QPen(self._p.q("accent", 0.55) if destacado
-                                else self._p.q("line_soft"), 1))
+            # Design A (the author's review): no border per cell; each cell
+            # is filled by how busy its thread is, a heat map, under its text.
+            painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(QBrush(self._p.q("surface_alt")))
-            painter.drawRoundedRect(cell.adjusted(0.5, 0.5, -0.5, -0.5), 5, 5)
+            painter.drawRoundedRect(cell, 4, 4)
+            usage = core.get("usage")
+            if usage is not None:
+                heat = QColor(self._colour_for(usage))
+                heat.setAlphaF(0.12 + 0.5 * min(100.0, max(0.0, usage)) / 100.0)
+                painter.setBrush(QBrush(heat))
+                painter.drawRoundedRect(cell, 4, 4)
 
 
             inner = cell.adjusted(pad_h, pad_v, -pad_h, -pad_v)
@@ -338,12 +345,7 @@ class CoreMatrix(QWidget):
                     max(8.0, inner.height() - text_height - grosor - 3),
                 ), history, i)
 
-            track = QRectF(inner.left(), inner.bottom() - grosor,
-                           inner.width(), grosor)
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QBrush(self._p.q("line")))
-            painter.drawRoundedRect(track, 2, 2)
-            pistas.append((i, track))
+        # The cell's fill is its use: no bar to slide on top.
         return pistas
 
     def _draw_history(self, painter: QPainter, rect: QRectF, values, hilo: int) -> None:

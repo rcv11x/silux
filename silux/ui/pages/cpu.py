@@ -517,7 +517,8 @@ class CpuPage(ScrollPage):
         # What can't be read on this machine, folded in one grey line: not a
         # notice, it asks for nothing (`told_on_the_page`).
         self._unread_host = QVBoxLayout()
-        self._unread_host.setContentsMargins(0, 0, 0, 0)
+        # In line with the sections' content (design A: no box around them).
+        self._unread_host.setContentsMargins(m.card_pad_h, 0, m.card_pad_h, 0)
         self._layout.addLayout(self._unread_host)
 
         # Lo que el procesador está haciendo ahora, antes que sus fichas: aquí
