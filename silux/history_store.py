@@ -490,6 +490,23 @@ def _join(stretches: dict[int, list[float]], b: int, low: float, mean: float, hi
         slot[3] += n
 
 
+def _without(point: tuple, also: list[tuple]) -> Optional[tuple]:
+    """A point (low, mean, high, n) without what `also` has of it, points
+    alike: what is left, or None. The mean and the count are exact. Its
+    lowest and its highest are known to be there only when `also` doesn't
+    reach them; otherwise all that is known of them is the mean."""
+    low, mean, high, n = point
+    if not also:
+        return point
+    left = n - sum(other[3] for other in also)
+    if left <= 0:
+        return None
+    rest = (mean * n - sum(other[1] * other[3] for other in also)) / left
+    rest = min(max(rest, low), high)
+    return (low if low < min(other[0] for other in also) else rest, rest,
+            high if high > max(other[2] for other in also) else rest, left)
+
+
 class HistoryStore:
     """The history file of one data folder. `record` from any thread; `read`
     from the window's; `close` when the window goes."""
@@ -1082,18 +1099,17 @@ class HistoryStore:
             with self._lock:
                 row = connection.execute("SELECT id FROM series WHERE key = ? AND unit = ?",
                                          (key, unit)).fetchone()
+                mark = self._minutes_until
+                before, meets = ([], None) if row is None else self._before(
+                    connection, row[0], tier, start, end, width, (key, unit))
+                found = before + ([] if row is None else self._rows(
+                    connection, row[0], tier, start, end, width, mark))
                 with self._queue_lock:
-                    mark = self._minutes_until
                     kept = self._seconds.get((key, unit))
                     # The seconds' tier reads every second in memory; the
                     # others, those whose minute isn't in the file yet.
                     since = start if tier is SECONDS or mark is None else max(start, mark)
                     memory = list(kept.items(since, end)) if kept else []
-                    oldest = kept.oldest() if kept else None
-                before = [] if row is None else self._before(
-                    connection, row[0], tier, start, end, width, oldest)
-                found = before + ([] if row is None else self._rows(
-                    connection, row[0], tier, start, end, width, mark))
         except sqlite3.Error as exc:
             log.warning("history: reading failed (%s)", exc)
             return Read([], tier.step, width)
@@ -1105,8 +1121,15 @@ class HistoryStore:
         # the view's width, every one of them looked like a gap.
         step = self._coarser(tier).step if before else tier.step
         coarse = {row[0] for row in before}
-        return Read([Bucket(b * width, low, total / n, high, n,
-                            max(width, step) if b in coarse else width)
+
+        def covers(b: int) -> int:
+            if b not in coarse:
+                return width
+            # Up to where the finer points begin, if that is inside it.
+            ends = b * width + step if meets is None else min(b * width + step, meets)
+            return max(width, ends - b * width)
+
+        return Read([Bucket(b * width, low, total / n, high, n, covers(b))
                      for b, (low, total, high, n) in sorted(stretches.items())], step, width)
 
     def _coarser(self, tier: Tier) -> Optional[Tier]:
@@ -1115,29 +1138,61 @@ class HistoryStore:
         return next((t for t in TIERS[index + 1:] if self._keeps[t.table] > 0), None)
 
     def _before(self, connection: sqlite3.Connection, series: int, tier: Tier, start: int,
-                end: float, width: int, oldest_second: Optional[int]) -> list[tuple]:
+                end: float, width: int,
+                name: tuple[str, str]) -> tuple[list[tuple], Optional[int]]:
         """What the next tier that keeps anything has from `start` (the
-        point it falls in included) to where `tier` begins for the series,
-        its whole stretches only: a tier just lengthened in Settings, or cut
-        by the cap, holds less than its span, and the coarser one has the
-        rest. The seconds begin where memory does (`oldest_second`): before
-        Silux last opened, a view of seconds shows minutes."""
+        point it falls in included) to where `tier` begins for the series: a
+        tier just lengthened in Settings, or cut by the cap, holds less than
+        its span, and the coarser one has the rest. The seconds begin where
+        memory does: before Silux last opened, a view of seconds shows
+        minutes.
+
+        `tier` can begin inside a coarse point: Silux closed and opened
+        again within a minute, or the first minutes of an hour already let
+        go. That point is in it too, only with what it has from before
+        (`_without`), and with it where the first stretch of `tier` starts,
+        which is where the point is seen to end."""
         coarser = self._coarser(tier)
         if coarser is None:
-            return []
+            return [], None
+        also: list[tuple] = []
         if tier is SECONDS:
-            oldest = oldest_second
+            with self._queue_lock:
+                kept = self._seconds.get(name)
+                oldest = kept.oldest() if kept else None
+                if oldest is not None:
+                    also = [(value, value, value, n) for _second, value, n
+                            in kept.items(oldest, (oldest // coarser.step + 1) * coarser.step)]
         else:
             oldest = connection.execute(f"SELECT min(t) FROM {tier.table} WHERE series = ?",
                                         (series,)).fetchone()[0]
         until = end if oldest is None else min(end, oldest)
         if until <= start:
-            return []
-        return connection.execute(
+            return [], None
+        step = coarser.step
+        inside = oldest // step * step if oldest is not None and oldest < end else None
+        found = connection.execute(
             f"SELECT t / ? AS b, min(low), sum(mean * n) / sum(n), "
             f"max(high), sum(n) FROM {coarser.table} WHERE series = ? AND t > ? "
-            f"AND t + ? <= ? GROUP BY b",
-            (width, series, start - coarser.step, coarser.step, until)).fetchall()
+            f"AND t < ? GROUP BY b",
+            (width, series, start - step, until if inside is None else inside)).fetchall()
+        if inside is None or inside == oldest:
+            return found, None
+        point = connection.execute(
+            f"SELECT low, mean, high, n FROM {coarser.table} WHERE t = ? AND series = ?",
+            (inside, series)).fetchone()
+        mark = self._minutes_until
+        if tier is not SECONDS:
+            also = connection.execute(
+                f"SELECT low, mean, high, n FROM {tier.table} WHERE series = ? AND t >= ? "
+                f"AND t < ?", (series, inside, inside + step)).fetchall()
+        elif coarser is MINUTES and (mark is None or inside >= mark):
+            # This session's part of it isn't in the file yet.
+            also = []
+        point = _without(point, also) if point else None
+        if point is None:
+            return found, None
+        return found + [(inside // width, *point)], max(inside, oldest // width * width)
 
     @staticmethod
     def _rows(connection: sqlite3.Connection, series: int, tier: Tier, start: int,

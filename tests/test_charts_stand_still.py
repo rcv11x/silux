@@ -180,6 +180,50 @@ class TestWhatIsAGap(ClockedTest):
                 with self.subTest(interval_s=interval_s, span=span):
                     self.assertEqual(len(self.lines(store, span, interval_s)), 1)
 
+    def test_closed_for_a_moment_isnt_a_minute_without_data(self):
+        """Closed five seconds at the end of a minute, and the whole minute
+        was missing; once the new session's part of it is written, none of
+        its samples counts twice."""
+        first = HistoryStore(self.folder, clock=self.clock)
+        # A round minute is NOW - 41: closed 10 s before one ends.
+        opened = 5 * MINUTE + 41 + 5
+        self.fill(first, USAGE, 20 * MINUTE + 41, opened + 5, lambda back: 20.0)
+        first.close()
+        store = self.store()
+        self.fill(store, USAGE, opened, 0, lambda back: 30.0)
+        total = 20 * MINUTE + 41 - 5
+        for name in ("waiting", "written"):
+            with self.subTest(minute=name):
+                [line] = self.lines(store, 21 * MINUTE)
+                self.assertEqual(sum(bucket.n for bucket in line), total)
+                straddling = next(b for b in line if b.at <= NOW - opened - 5 < b.at + b.span)
+                self.assertEqual((straddling.low, straddling.mean, straddling.high),
+                                 (20.0, 20.0, 20.0))
+                self.assertLessEqual(straddling.at + straddling.span, NOW - opened + 1)
+            self.assertTrue(store.flush_now())
+
+    def test_the_hour_whose_first_minutes_are_gone_has_the_rest(self):
+        """At the edge of the seven days the minutes go by age and their
+        hour stays: its first minutes read «sin datos»."""
+        store = self.store()
+        self.fill(store, USAGE, 7 * DAY + 3 * HOUR, 7 * DAY - 2 * HOUR,
+                  lambda back: 90.0 if back % HOUR < 60 else 20.0, every=15)
+        self.clock.now = NOW
+        store.close()
+        store = self.store()
+        store.close()           # Closing sweeps: the old minutes go.
+        store = self.store()
+        edge = store.oldest()["minutes"]
+        self.assertTrue(edge % HOUR)
+        read = store.read(USAGE.key, USAGE.unit, NOW - 7 * DAY - 30 * MINUTE,
+                          NOW - 7 * DAY + HOUR, 450)
+        [_line] = runs(read.buckets, 1.0)
+        inside = edge // HOUR * HOUR
+        found = next(bucket for bucket in read.buckets if bucket.at == inside)
+        self.assertEqual(found.at + found.span, edge)
+        self.assertEqual(sum(b.n for b in read.buckets if inside <= b.at < inside + HOUR),
+                         HOUR // 15)
+
     def test_a_clock_set_ahead_is_a_gap_and_set_back_makes_no_future(self):
         store = self.store()
         self.fill(store, USAGE, 2 * HOUR, HOUR)
