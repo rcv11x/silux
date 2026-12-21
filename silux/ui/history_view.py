@@ -774,14 +774,17 @@ class HistoryView(QDialog):
         found += [Bucket(b * read.width, min(values), sum(values) / len(values), max(values),
                          len(values), read.width) for b, values in sorted(recent.items())]
         lines = runs(found, self._interval_s)
-        self.plot.set_data(lines, start, end, self._gaps(found, lines, start, end, now))
+        written = read.buckets[-1].at + read.buckets[-1].span if read.buckets else -math.inf
+        self.plot.set_data(lines, start, end, self._gaps(found, lines, start, end, now, written))
         self.back.setVisible(not self.following)
         self._show_stats(found)
 
     def _gaps(self, found: list[Bucket], lines: list[list[Bucket]], start: float, end: float,
-              now: float) -> list[tuple[float, float]]:
+              now: float, written: float) -> list[tuple[float, float]]:
         """The stretches in sight with no data, each from when to when: before
-        the first line, between two, and after the last one."""
+        the first line, between two, and after the last one. After `written`,
+        the last point read, only up to what the history can know: another
+        Silux may be measuring what it hasn't written yet."""
         ends = [(line[0].at, line[-1].at + line[-1].span) for line in lines]
         if not ends:
             gaps = [(start, end)]
@@ -791,7 +794,11 @@ class HistoryView(QDialog):
                 gaps.insert(0, (start, ends[0][0]))
             if now - ends[-1][1] > silence_allowed(found, len(found), self._interval_s):
                 gaps.append((ends[-1][1], end))
-        return gaps
+        known = self._store.known_until()
+        if known < now:
+            gaps = [(since, until if since < written else min(until, known))
+                    for since, until in gaps]
+        return [(since, until) for since, until in gaps if until > since]
 
     def set_interval(self, seconds: float) -> None:
         """How often a sample is taken, changed with the view open."""

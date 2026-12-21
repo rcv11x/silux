@@ -608,9 +608,9 @@ class TestWhatIsNotKnownIsSaid(ViewTest):
 
     def test_what_another_silux_writes_and_this_one_s_last_points(self):
         """Two windows: this one reads the other's file and draws its own
-        last points; asleep in between, they stay where they were."""
+        last points, where they were."""
         writer = self.store()
-        self.fill(writer, USAGE, HOUR, 10 * MINUTE)
+        self.fill(writer, USAGE, HOUR, 20 * MINUTE)
         self.assertTrue(writer.flush_now())
         reader = self.store()
         self.assertEqual(reader.mode, "read")
@@ -622,8 +622,34 @@ class TestWhatIsNotKnownIsSaid(ViewTest):
                 charts.record(USAGE, 30.0, at=(5000 - back) * 10**9)
         view = self.view(reader, charts=charts)
         self.show(view, "history.span.30m")
-        self.assertEqual(self.back(view), [(10, 1)])
+        self.assertEqual(self.back(view), [(20, 12)])
         self.assertEqual(sum(b.n for b in view.plot._runs[-1]), 60)
+
+    def test_what_another_silux_hasnt_written_yet_isnt_said_missing(self):
+        """The window that writes puts its points in the file by batches of
+        up to ten minutes: this one can't say of them that nothing was
+        measured. Of what is older, it can."""
+        for last_written, said in ((6, []), (20, [(20, 12)])):
+            with self.subTest(last_written=last_written):
+                self.folder = pathlib.Path(tempfile.mkdtemp(prefix="silux-reader-"))
+                writer = self.store()
+                self.fill(writer, USAGE, 40 * MINUTE, last_written * MINUTE)
+                self.assertTrue(writer.flush_now())
+                reader = self.store()
+                self.assertEqual(reader.mode, "read")
+                view = self.view(reader)
+                self.show(view, "history.span.30m")
+                self.assertEqual(self.back(view), said)
+
+    def test_a_history_that_failed_says_nothing_is_missing(self):
+        """A full disk stops the writer: what was measured before can't be
+        read, and that isn't that it wasn't measured."""
+        store = self.store()
+        self.fill(store, USAGE, 20 * MINUTE, 0)
+        view = self.view(store)
+        store._stop_writing()
+        self.show(view, "history.span.15m")
+        self.assertEqual(self.back(view), [])
 
     def test_the_interval_changed_with_the_view_open(self):
         """Every second to every ten: before the second point came, the end

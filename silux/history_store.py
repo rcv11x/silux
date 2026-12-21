@@ -68,6 +68,9 @@ SLOW_FLUSH_S = 600.0
 # A minute is written once it ended this long ago: a sample's point comes
 # a moment after its time.
 LATE_S = 15.0
+# How long a point can take to be in the file: the slowest batch, the minute
+# it is in and a little more.
+UNWRITTEN_S = SLOW_FLUSH_S + 120.0
 # The seconds kept in memory never go below this, whatever their span: the
 # minutes are made from them, a batch or two later.
 SECONDS_AT_LEAST = 3600
@@ -1231,6 +1234,14 @@ class HistoryStore:
                 f"GROUP BY b", (width, series, boundary, until)).fetchall()
             boundary = until
         return found
+
+    def known_until(self) -> float:
+        """Up to when what isn't here wasn't measured. This Silux knows it of
+        now; one that only reads, of what the one that writes has had time to
+        put in the file; and one whose file failed knows nothing."""
+        if self.mode == "write":
+            return self._clock()
+        return self._clock() - UNWRITTEN_S if self.mode == "read" else -math.inf
 
     def _reading(self) -> sqlite3.Connection:
         if self._reader is None:
