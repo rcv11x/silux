@@ -405,7 +405,7 @@ NEVER_COPIED = ("/sys/firmware/dmi/tables/", "/sys/firmware/dmi/entries/",
 # Files Silux looks at only for being there, whose content says who uses the
 # machine: Podman's mark holds the container's name, id and image. A dump
 # keeps them, empty, so that they are still there.
-ONLY_THERE = frozenset(mark for mark, _manager in container.MARKS)
+ONLY_THERE = frozenset(mark for mark, _manager in container.MARKS + container.TOOLS)
 
 
 def never_copied(path: str) -> bool:

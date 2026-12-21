@@ -27,6 +27,11 @@ NAMED_BY = ("/run/host/container-manager", "/run/systemd/container")
 # The marks Podman and Docker leave, looked at for being there and never
 # opened: Podman's holds the container's name and id.
 MARKS = (("/run/.containerenv", "podman"), ("/.dockerenv", "docker"))
+# The tools that run a whole distribution in a Podman or Docker container,
+# by the empty file each one leaves, looked at first: Toolbx's
+# (toolbox-create(1): «identified by … the /run/.toolboxenv file») and the
+# one distrobox-init writes once it has set the container up.
+TOOLS = (("/run/.toolboxenv", "toolbx"), ("/run/.containersetupdone", "distrobox"))
 # OpenVZ: its own folder in /proc, without the one its host has.
 OPENVZ = ("/proc/vz", "/proc/bc")
 # systemd's last resort: a PID namespace that isn't the machine's first one,
@@ -38,7 +43,10 @@ FIRST_PID_NAMESPACE = "pid:[4026531836]"
 
 def kind() -> Optional[str]:
     """The container's manager, as systemd names it; None outside one, or
-    where nothing a user can read says so."""
+    where nothing a user can read says so. Toolbx and Distrobox by their own
+    names, not their engine's."""
+    if tool := next((name for mark, name in TOOLS if _there(mark)), None):
+        return tool
     if _there(OPENVZ[0]) and not _there(OPENVZ[1]):
         return "openvz"
     for name in NAMED_BY:

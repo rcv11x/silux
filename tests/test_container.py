@@ -44,6 +44,16 @@ class TestWhichContainer(unittest.TestCase):
         with machine({"/.dockerenv": ""}):
             self.assertEqual(container.kind(), "docker")
 
+    def test_toolbx_and_distrobox_by_their_own_names(self):
+        # Both are Podman containers (Distrobox, Docker's too): their own
+        # file says which, before the engine's mark.
+        with machine({"/run/.containerenv": "", "/run/.toolboxenv": ""}):
+            self.assertEqual(container.kind(), "toolbx")
+        with machine({"/run/.containerenv": "", "/run/.containersetupdone": ""}):
+            self.assertEqual(container.kind(), "distrobox")
+        with machine({"/.dockerenv": "", "/run/.containersetupdone": ""}):
+            self.assertEqual(container.kind(), "distrobox")
+
     def test_openvz_without_its_hosts_folder(self):
         with machine({"/proc/vz/veinfo": ""}):
             self.assertEqual(container.kind(), "openvz")
