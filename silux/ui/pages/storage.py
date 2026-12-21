@@ -247,7 +247,16 @@ class StoragePage(ScrollPage):
         self.disks = Table([_(h) for h in DISK_HEADERS],
                            numeric=(False, False, False, True, True, True, True, True),
                            cede=(1,),      # el modelo, antes que cortar las cifras
-                           pick_rows=True, icon_color=self._p.muted)
+                           pick_rows=True, icon_color=self._p.muted,
+                           widest={COLUMNA_OCUPADO: render.possible_texts(render.decimal_size,
+                                                                          1000 ** 5),
+                                   COLUMNA_TEMPERATURA: [render.temperature(
+                                       100.0, self._prefs.fahrenheit)],
+                                   **{DISK_HEADERS.index(tile): [
+                                       render.calculating(),
+                                       *render.possible_texts(render.rate, 16e9)]
+                                      for tile in ("storage.tile.reading",
+                                                   "storage.tile.writing")}})
         self.disks.row_picked.connect(self._on_row_picked)
         disk_card.body.addWidget(self.disks)
         layout.addWidget(disk_card)

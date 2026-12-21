@@ -317,6 +317,38 @@ class TestOnThePages(unittest.TestCase):
             self.assertEqual(len(starts), 1)
             self.assertGreater(starts.pop(), icons.kind_side(page.usb.fontMetrics().height()))
 
+    def test_the_icons_dont_come_or_go_with_the_figures(self):
+        """At rest and at full speed, at every width from a narrow window to a
+        wide one: whether there are icons is decided for the widest figures,
+        so the names never jump while running."""
+        snapshot = shared_snapshot(EQUIPOS / "5800x3d")
+        busy = dataclasses.replace(
+            snapshot,
+            network=tuple(dataclasses.replace(i, traffic=dataclasses.replace(
+                i.traffic, rx_rate_bps=999.9e6, tx_rate_bps=999.9e6, rx_bytes=100 * 10**6,
+                tx_bytes=100 * 10**6, rx_packets=10**11, tx_packets=10**11, rx_dropped=500_000,
+                rx_errors=500_000)) for i in snapshot.network),
+            disks=tuple(dataclasses.replace(d, temp_c=100.0, io=dataclasses.replace(
+                d.io, read_rate_bps=999.9e6, write_rate_bps=999.9e6)) for d in snapshot.disks))
+        for section, table in (("nav.network", "traffic"), ("nav.storage", "disks")):
+            with _page("5800x3d", section) as page:
+                window, shown = page.window(), set()
+                for width in range(1600, window.minimumWidth(), -20):
+                    window.resize(width, 900)
+                    QApplication.processEvents()
+                    leads = []
+                    # Each state as in a window just opened: a column keeps
+                    # the width the figures before gave it.
+                    for state in (snapshot, busy):
+                        rows = getattr(window.stack.currentWidget(), table)
+                        rows._anchos = [0] * len(rows._anchos)
+                        window.stack.currentWidget().apply(state)
+                        leads.append(rows._cells[0][0].lead > 0)
+                    with self.subTest(section=section, width=width):
+                        self.assertEqual(leads[0], leads[1])
+                    shown.add(leads[0])
+                self.assertEqual(shown, {True, False})
+
     def test_the_usb_icons_go_before_the_tree_scrolls(self):
         with _page("5800x3d", "nav.devices") as page:
             window, seen = page.window(), set()

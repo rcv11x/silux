@@ -4237,9 +4237,13 @@ class Table(QScrollArea):
     def __init__(self, headers: Sequence[str], numeric: Sequence[bool] = (),
                  parent: Optional[QWidget] = None, cede: Sequence[int] = (),
                  spare: Sequence[int] = (), short: Optional[dict[int, str]] = None,
-                 pick_rows: bool = False, roomy: Optional[int] = None, icon_color: str = ""):
+                 pick_rows: bool = False, roomy: Optional[int] = None, icon_color: str = "",
+                 widest: Optional[dict[int, Sequence[str]]] = None):
         """`icon_color`: the colour of the icons its rows may carry in their
         first cell (`set_rows`); without it, the table takes none.
+
+        `widest`: what the columns whose figures change can come to say
+        (`render.possible_texts`), to decide whether the icons fit.
 
         `cede`: las columnas de texto que pueden salir recortadas, con
         puntos suspensivos, cuando la tabla no cabe (`_encajar`).
@@ -4260,6 +4264,9 @@ class Table(QScrollArea):
         self._headers = list(headers)
         self._pick_rows = pick_rows
         self._icon_color = icon_color
+        figures = QFontMetricsF(value_font())
+        self._widest = {column: math.ceil(max(map(figures.horizontalAdvance, texts))) + 1
+                        for column, texts in (widest or {}).items()}
         # The room its icons ask for in the first column (`_place_icons`).
         self._icon_room = 0
         self._picked: Optional[int] = None
@@ -4544,11 +4551,16 @@ class Table(QScrollArea):
     def _fit_icons(self) -> int:
         """The room kept for the icons, on every row alike. None where the
         table would cut a text or scroll for them: the icon only helps, and
-        goes before a datum does."""
+        goes before a datum does. Decided with the widest figures (`widest`)
+        and not with those of now: the names would jump with the traffic."""
         room = self._icon_room
         width = self.viewport().width()
-        if room and width > 0 and self._width_in_two_lines(room) > width:
-            room = 0
+        if room and width > 0:
+            contents = [max(ancho, self._widest.get(column, 0))
+                        for column, ancho in enumerate(self._anchos)]
+            contents[0] += room
+            if self._width_in_two_lines(contents) > width:
+                room = 0
         if self._icon_color:
             for row in self._cells:
                 row[0].set_lead(room)
@@ -4759,14 +4771,14 @@ class Table(QScrollArea):
         full = self._headers[column] if self._shortened and column in self._short else ""
         return "\n".join(text for text in (full, self._tips.get(column, "")) if text)
 
-    def _width_in_two_lines(self, icon_room: int = 0) -> int:
+    def _width_in_two_lines(self, contents: Optional[Sequence[int]] = None) -> int:
         """What the table takes with every column and its full title broken
-        into two lines at most, at the least air between columns, and with
-        `icon_room` in the first one."""
-        widths = [max(ancho + (icon_room if column == 0 else 0),
-                      self._title_width(column, self._two_lines,
-                                        self._headers[column] if column in self._short else None))
-                  for column, ancho in enumerate(self._anchos)]
+        into two lines at most, at the least air between columns. `contents`:
+        how wide each column's texts are; without it, those it has had."""
+        widths = [max(ancho, self._title_width(column, self._two_lines,
+                                               self._headers[column]
+                                               if column in self._short else None))
+                  for column, ancho in enumerate(self._anchos if contents is None else contents)]
         return sum(widths) + self.MIN_COLUMN_GAP * max(0, len(widths) - 1)
 
     def _two_lines(self, text: str) -> list[str]:
