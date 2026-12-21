@@ -1216,7 +1216,10 @@ De la quinta auditoría, sin comprobar uno a uno si siguen igual:
        ver que funciona: `python3 -m silux.cli --anonymous`.
     5. Antes de sacarlo de la Pi: `grep -i serial
        tests/fixtures/equipos/bcm2837b0/proc/cpuinfo` solo da ceros, y
-       `python3 tools/comprobar_privacidad.py` pasa.
+       `python3 tools/comprobar_privacidad.py` pasa. Si el equipo se llama
+       `raspberrypi`, mirar que `compatible` del device tree sigue diciendo
+       `raspberrypi,3-model-b-plus`: el nombre del equipo se tapa, y solo
+       cuenta como común si el volcado trae un driver con esa palabra.
     6. `tar czf bcm2837b0.tar.gz -C tests/fixtures/equipos bcm2837b0`, y al
        PC por `scp` o en una memoria USB. Si el volcador falla, el error
        entero: es la primera vez que corre en ARM.
